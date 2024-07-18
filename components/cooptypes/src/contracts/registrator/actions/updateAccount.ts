@@ -7,9 +7,9 @@ export const authorizations = [{ permissions: [Permissions.active], actor: Actor
 /**
  * Имя действия
  */
-export const actionName = 'update'
+export const actionName = 'updateaccnt'
 
 /**
  * @interface
  */
-export type IUpdateAccount = Registrator.IUpdate
+export type IUpdateAccount = Registrator.IUpdateaccnt

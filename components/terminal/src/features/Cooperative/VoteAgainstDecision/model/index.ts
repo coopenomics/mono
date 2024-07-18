@@ -11,7 +11,7 @@ export function useVoteAgainstDecision() {
 
     const result = useGlobalStore().transact({
       account: SovietContract.contractName.production,
-      name: SovietContract.Actions.Decisions.VoteFor.actionName,
+      name: SovietContract.Actions.Decisions.VoteAgainst.actionName,
       authorization: [
         {
           actor: session.username,
