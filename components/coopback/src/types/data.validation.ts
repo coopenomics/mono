@@ -21,6 +21,10 @@ export interface IGenerate {
 }
 
 export interface IGetDocuments {
+  /**
+   * Unknown Property
+   */
+  [x: string]: unknown;
   filter?: {
     receiver?: string;
   };
@@ -50,6 +54,10 @@ export interface RGenerate {
 
 export interface RGetDocuments {
   query?: {
+    /**
+     * Unknown Property
+     */
+    [x: string]: unknown;
     filter?: {
       receiver?: string;
     };
