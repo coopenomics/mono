@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useRequestStore } from 'src/entities/Request/model/stores'
 import { RequestCard } from 'src/widgets/Request/RequestCard'
-import { OfferPage } from 'src/pages/marketplace/OfferPage'
+import { OfferPage } from 'src/pages/Marketplace/OfferPage'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 

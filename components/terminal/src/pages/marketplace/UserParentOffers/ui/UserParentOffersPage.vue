@@ -3,7 +3,7 @@ import { useRequestStore } from 'src/entities/Request/model/stores'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RequestCard } from 'src/widgets/Request/RequestCard'
-import { OfferPage } from 'src/pages/marketplace/OfferPage'
+import { OfferPage } from 'src/pages/Marketplace/OfferPage'
 
 import type { IRequestData } from 'src/entities/Request'
 const requestsStore = useRequestStore()
