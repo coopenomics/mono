@@ -4,7 +4,7 @@ import { Actors } from '../../../common'
 /**
  * Имя таблицы
  */
-export const tableName = 'progcomarket'
+export const tableName = 'programs'
 
 /**
  * Таблица хранится в {@link Actors._coopname | области памяти кооператива}.
