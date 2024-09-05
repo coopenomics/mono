@@ -1,7 +1,7 @@
 import type { JSONSchemaType } from 'ajv'
 
-import type { IMetaDocument, ITemplate } from '../Interfaces'
-import { IMetaJSONSchema } from '../Services/Validator'
+import type { IGenerate, IMetaDocument, ITemplate } from '../Interfaces'
+import { IMetaJSONSchema } from '../Schema/MetaSchema'
 import { individualSchema } from '../Schema/IndividualSchema'
 import type { ExternalIndividualData, ExternalOrganizationData } from '../Models'
 import { organizationSchema } from '../Schema'
@@ -9,8 +9,18 @@ import { type CooperativeData, CooperativeSchema } from '../Models/Cooperative'
 import type { ExternalEntrepreneurData } from '../Models/Entrepreneur'
 import { entrepreneurSchema } from '../Schema/EntrepreneurSchema'
 
+export const registry_id = 100
+
+/**
+ * Интерфейс генерации заявления на вступление в кооператив
+ */
+export interface Action extends IGenerate {
+  signature: string
+  skip_save: boolean
+}
+
 // Модель данных
-export interface Interface {
+export interface Model {
   type: string
   individual?: ExternalIndividualData
   organization?: ExternalOrganizationData
@@ -21,7 +31,7 @@ export interface Interface {
 }
 
 // Схема для сверки
-export const Schema: JSONSchemaType<Interface> = {
+export const Schema: JSONSchemaType<Model> = {
   type: 'object',
   properties: {
     type: {
@@ -79,7 +89,7 @@ export const Schema: JSONSchemaType<Interface> = {
   additionalProperties: true,
 }
 
-export const Template: ITemplate<Interface> = {
+export const Template: ITemplate<Model> = {
   title: 'Заявление на вступление в кооператив',
   description: 'Форма заявления на вступление в потребительский кооператив',
   model: Schema,

@@ -1,14 +1,21 @@
 import type { JSONSchemaType } from 'ajv'
-import type { IMetaDocument, ITemplate } from '../Interfaces'
-import { IMetaJSONSchema } from '../Services/Validator'
+import type { IGenerate, IMetaDocument, ITemplate } from '../Interfaces'
+import { IMetaJSONSchema } from '../Schema/MetaSchema'
+
+export const registry_id = 1
+
+// Модель действия для генерации
+export interface Action extends IGenerate {
+  registry_id: number
+}
 
 // Модель данных
-export interface Interface {
+export interface Model {
   meta: IMetaDocument
 }
 
 // Схема для сверки
-export const Schema: JSONSchemaType<Interface> = {
+export const Schema: JSONSchemaType<Model> = {
   type: 'object',
   properties: {
     meta: {
@@ -24,7 +31,7 @@ export const Schema: JSONSchemaType<Interface> = {
   additionalProperties: true,
 }
 
-export const Template: ITemplate<Interface> = {
+export const Template: ITemplate<Model> = {
   title: 'Форма присоединения к ЦПП «ЦИФРОВОЙ КОШЕЛЕК»',
   description: 'Форма присоединения к целевой потребительской программе «ЦИФРОВОЙ КОШЕЛЕК»',
   model: Schema,
