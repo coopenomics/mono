@@ -1,5 +1,5 @@
 /** Return value of `/v1/chain/get_info` */
-export interface BlockchainInfoInterface {
+export interface GetInfoResult {
   server_version: string;
   chain_id: string;
   head_block_num: number;

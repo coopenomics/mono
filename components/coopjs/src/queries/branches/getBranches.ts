@@ -5,7 +5,7 @@ import { extensionSelector } from '../../selectors/extensions/extensionSelector'
 import { branchSelector } from '../../selectors';
 
 /**
- * Извлекает кооперативные участки 
+ * Извлекает подробную информацию о кооперативных участках
  */
 export const getBranches = Selector("Query")({
   getBranches: [{data: $('data', 'GetBranchesInput!')}, branchSelector]
