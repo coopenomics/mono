@@ -1,11 +1,11 @@
 import { ObjectType, Field } from '@nestjs/graphql';
 import { IsString, IsBoolean, IsArray } from 'class-validator';
-import { BlockchainDocumentDTO } from './blockchain-document.dto';
+import { SignedBlockchainDocumentDTO } from '../../common/dto/signed-blockchain-document.dto';
 import type { RegistratorContract } from 'cooptypes';
-import { VerificationDTO } from './verification.dto';
+import { VerificationDTO } from '../../common/dto/verification.dto';
 
-@ObjectType('BaseUserAccount')
-export class BaseUserAccountDTO implements RegistratorContract.Tables.Accounts.IAccount {
+@ObjectType('UserAccount')
+export class UserAccountDTO implements RegistratorContract.Tables.Accounts.IAccount {
   @Field(() => String, { description: 'Имя аккаунта' })
   @IsString()
   public readonly username!: string;
@@ -43,7 +43,7 @@ export class BaseUserAccountDTO implements RegistratorContract.Tables.Accounts.I
   @IsString()
   public readonly verifications!: VerificationDTO[];
 
-  constructor(data: BaseUserAccountDTO | null) {
+  constructor(data: UserAccountDTO | null) {
     Object.assign(this, data);
   }
 }

@@ -167,8 +167,8 @@ export class RefundRequestDTO {
   public readonly cpu_amount!: string;
 }
 
-@ObjectType('SystemAccount')
-export class SystemAccountDTO {
+@ObjectType('BlockchainAccount')
+export class BlockchainAccountDTO {
   @Field(() => String, { description: 'Имя аккаунта' })
   @IsString()
   public readonly account_name!: string;

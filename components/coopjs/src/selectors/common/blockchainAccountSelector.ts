@@ -1,8 +1,8 @@
 import type { MakeAllFieldsRequired } from "../../utils/MakeAllFieldsRequired";
 import { type ValueTypes, Selector } from "../../zeus";
 
-// Селектор для system_account
-export const rawSystemAccountSelector = {
+// Селектор для blockchain_account
+export const rawBlockchainAccountSelector = {
   account_name: true,
   core_liquid_balance: true,
   cpu_limit: {
@@ -73,10 +73,10 @@ export const rawSystemAccountSelector = {
 };
 // Валидация селекторов
 const validateSystemAccountSelector = (
-  selector: typeof rawSystemAccountSelector,
-): MakeAllFieldsRequired<ValueTypes["SystemAccount"]> => selector;
-validateSystemAccountSelector(rawSystemAccountSelector);
+  selector: typeof rawBlockchainAccountSelector,
+): MakeAllFieldsRequired<ValueTypes["BlockchainAccount"]> => selector;
+validateSystemAccountSelector(rawBlockchainAccountSelector);
 
-export const systemAccountSelector = Selector("SystemAccount")(
-  rawSystemAccountSelector,
+export const systemAccountSelector = Selector("BlockchainAccount")(
+  rawBlockchainAccountSelector,
 );

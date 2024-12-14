@@ -1,6 +1,6 @@
 import { ObjectType, Field } from '@nestjs/graphql';
 import { IsString, IsBoolean, IsArray } from 'class-validator';
-import { BlockchainDocumentDTO } from './blockchain-document.dto';
+import { SignedBlockchainDocumentDTO } from './signed-blockchain-document.dto';
 import type { RegistratorContract } from 'cooptypes';
 import { VerificationDTO } from './verification.dto';
 
@@ -72,8 +72,8 @@ export class CooperativeOperatorAccountDTO
   @IsString()
   public readonly created_at!: string;
 
-  @Field(() => BlockchainDocumentDTO, { description: 'Документ кооператива' })
-  public readonly document!: BlockchainDocumentDTO;
+  @Field(() => SignedBlockchainDocumentDTO, { description: 'Документ кооператива' })
+  public readonly document!: SignedBlockchainDocumentDTO;
 
   @Field(() => String, { description: 'Реферал кооператива' })
   @IsString()

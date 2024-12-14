@@ -1,8 +1,8 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { IsString } from 'class-validator';
 
-@ObjectType('BlockchainDocument')
-export class BlockchainDocumentDTO {
+@ObjectType('SignedBlockchainDocument')
+export class SignedBlockchainDocumentDTO {
   @Field(() => String, { description: 'Хеш документа' })
   @IsString()
   public readonly hash!: string;
@@ -19,7 +19,7 @@ export class BlockchainDocumentDTO {
   @IsString()
   public readonly meta!: string;
 
-  constructor(data: Partial<BlockchainDocumentDTO>) {
+  constructor(data: SignedBlockchainDocumentDTO) {
     Object.assign(this, data);
   }
 }
