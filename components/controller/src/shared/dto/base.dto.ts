@@ -1,10 +1,10 @@
 import { ObjectType, Field } from '@nestjs/graphql';
 
 /**
- * Базовый GraphQL Output DTO для сущностей CHAIRMAN
+ * Базовый GraphQL Output DTO для сущностей
  */
-@ObjectType('ChairmanBaseEntity', {
-  description: 'Базовые поля сущности CHAIRMAN',
+@ObjectType('BaseEntity', {
+  description: 'Базовые поля сущности',
 })
 export class BaseOutputDTO {
   @Field(() => String, {
