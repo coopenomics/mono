@@ -26,7 +26,7 @@ div
 
     div(v-else)
       p.text-subtitle1.text-center ПРОВЕРЬТЕ ПОЧТУ
-      span.q-mt-md На вашу электронную почту отправлено письмо со ссылкой для перевыпуска ключа. Пожалуйста, перейдите по ссылке для продолжения. Время действия ссылки - 10 минут. Эту страницу можно закрыть.
+      span.q-mt-md На вашу электронную почту отправлено письмо со ссылкой для перевыпуска ключа. Пожалуйста, перейдите по ссылке для продолжения.
 
 </template>
 <script lang="ts" setup>
@@ -73,7 +73,7 @@ const finish = async () => {
       return
     }
     loading.value = true
-    await resetKey(token.value as string, account.value.public_key)
+    await resetKey({ token: token.value as string, public_key: account.value.public_key })
 
     SuccessAlert('Ключ доступа успешно установлен')
     loading.value = false
