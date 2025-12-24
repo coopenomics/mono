@@ -1,5 +1,4 @@
-import { api } from '../api';
-import type { IUpdateSettingsInput, IUpdateSettingsOutput } from '../api';
+import { systemSettingsApi as api, type IUpdateSettingsInput, type IUpdateSettingsOutput } from 'app/extensions/chairman/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
 
 export function useUpdateSettings() {

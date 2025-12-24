@@ -8,7 +8,7 @@ div.page-shell
       | понять, что важно сделать в первую очередь.
 
   q-card.surface-card(flat)
-    UpdateSettingsForm(
+    DefaultPagesForm(
       :loading='saving'
       @submit='onSubmit'
       @success='onSuccess'
@@ -19,7 +19,7 @@ div.page-shell
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
-import UpdateSettingsForm from 'app/extensions/chairman/features/UpdateSettings/ui/UpdateSettingsForm.vue';
+import { DefaultPagesForm } from 'app/extensions/chairman/features/UpdateSettings/ui';
 
 const saving = ref(false);
 const systemStore = useSystemStore();
