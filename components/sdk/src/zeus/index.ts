@@ -30912,7 +30912,9 @@ export enum StoryStatus {
 /** Формат содержимого требования (истории) в CAPITAL */
 export enum CapitalStoryContentFormat {
 	BPMN = "BPMN",
-	MARKDOWN = "MARKDOWN"
+	DRAWIO = "DRAWIO",
+	MARKDOWN = "MARKDOWN",
+	MERMAID = "MERMAID"
 }
 /** Состояние контроллера кооператива */
 export enum SystemStatus {
