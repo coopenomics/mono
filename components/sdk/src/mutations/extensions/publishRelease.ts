@@ -9,6 +9,7 @@ export const mutation = Selector('Mutation')({
       status: true,
       requestId: true,
       transactionId: true,
+      moderationId: true,
       error: true,
     },
   ],
