@@ -26,6 +26,7 @@ export type MessageKey =
   | 'common.state.empty'
   | 'common.state.loading'
   | 'errors.CHAIN_ASSERT'
+  | 'errors.CHAIN_ERROR'
   | 'errors.COMMON_BAD_REQUEST'
   | 'errors.COMMON_CONFLICT'
   | 'errors.COMMON_FORBIDDEN'
