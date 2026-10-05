@@ -8,7 +8,7 @@ import { ExpenseProposalStatus } from '../../domain/enums/expense-proposal-statu
 
 export const EntityName = 'expense_proposals';
 
-export class ExpenseProposalTypeormEntity extends ChainRecord {
+export class ExpenseProposalRecord extends ChainRecord {
   static getTableName(): string {
     return EntityName;
   }

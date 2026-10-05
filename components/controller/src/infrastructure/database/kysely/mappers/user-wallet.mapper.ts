@@ -1,10 +1,10 @@
 import { UserWalletDomainEntity } from '~/domain/wallet/entities/user-wallet-domain.entity';
-import { UserWalletTypeormEntity } from '../entities/user-wallet.typeorm-entity';
+import { UserWalletRecord } from '../records/user-wallet.record';
 import type { IUserWalletDatabaseData } from '~/domain/wallet/interfaces/user-wallet-database.interface';
 import type { IUserWalletBlockchainData } from '~/domain/wallet/interfaces/user-wallet-blockchain.interface';
 
 export class UserWalletMapper {
-  static toDomain(entity: UserWalletTypeormEntity): UserWalletDomainEntity {
+  static toDomain(entity: UserWalletRecord): UserWalletDomainEntity {
     const databaseData: IUserWalletDatabaseData = {
       _id: entity._id,
       _created_at: entity._created_at,
@@ -25,8 +25,8 @@ export class UserWalletMapper {
     return new UserWalletDomainEntity(databaseData, blockchainData);
   }
 
-  static toEntity(domain: UserWalletDomainEntity): UserWalletTypeormEntity {
-    const entity = new UserWalletTypeormEntity();
+  static toEntity(domain: UserWalletDomainEntity): UserWalletRecord {
+    const entity = new UserWalletRecord();
 
     entity._id = (domain as any)._id;
     entity._created_at = (domain as any)._created_at || new Date();

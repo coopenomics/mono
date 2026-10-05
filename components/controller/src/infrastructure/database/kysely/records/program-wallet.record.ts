@@ -6,7 +6,7 @@ export const EntityName = 'program_wallets';
  * TypeORM сущность для программных кошельков
  * Хранит информацию о балансах пайщиков в целевых потребительских программах кооператива
  */
-export class ProgramWalletTypeormEntity extends ChainRecord {
+export class ProgramWalletRecord extends ChainRecord {
   static getTableName(): string {
     return EntityName;
   }

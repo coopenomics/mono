@@ -7,7 +7,7 @@ export const EntityName = 'expense_requisite_snapshots';
  * или удаление платёжного метода пайщиком не меняет то, куда платить по уже
  * поданной смете. Источник реквизитов для поручения бухгалтеру (payexp).
  */
-export class ExpenseRequisiteSnapshotTypeormEntity {
+export class ExpenseRequisiteSnapshotRecord {
   static getTableName(): string {
     return EntityName;
   }

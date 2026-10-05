@@ -1,5 +1,5 @@
 import { ProgramWalletDomainEntity } from '~/domain/wallet/entities/program-wallet-domain.entity';
-import { ProgramWalletTypeormEntity } from '../entities/program-wallet.typeorm-entity';
+import { ProgramWalletRecord } from '../records/program-wallet.record';
 import type { IProgramWalletDatabaseData } from '~/domain/wallet/interfaces/program-wallet-database.interface';
 import type { IProgramWalletBlockchainData } from '~/domain/wallet/interfaces/program-wallet-blockchain.interface';
 
@@ -10,7 +10,7 @@ export class ProgramWalletMapper {
   /**
    * Преобразование из TypeORM entity в Domain entity
    */
-  static toDomain(typeormEntity: ProgramWalletTypeormEntity): ProgramWalletDomainEntity {
+  static toDomain(typeormEntity: ProgramWalletRecord): ProgramWalletDomainEntity {
     const databaseData: IProgramWalletDatabaseData = {
       _id: typeormEntity._id,
       _created_at: typeormEntity._created_at,
@@ -37,8 +37,8 @@ export class ProgramWalletMapper {
   /**
    * Преобразование из Domain entity в TypeORM entity
    */
-  static toEntity(domainEntity: ProgramWalletDomainEntity): ProgramWalletTypeormEntity {
-    const typeormEntity = new ProgramWalletTypeormEntity();
+  static toEntity(domainEntity: ProgramWalletDomainEntity): ProgramWalletRecord {
+    const typeormEntity = new ProgramWalletRecord();
 
     // Копируем базовые поля
     typeormEntity._id = (domainEntity as any)._id;

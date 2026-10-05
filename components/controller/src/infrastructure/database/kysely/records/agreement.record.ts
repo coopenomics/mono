@@ -3,7 +3,7 @@ import type { ISignedDocument } from '@coopenomics/innercoop';
 import { ChainRecord } from '@coopenomics/extension-kit/sync';
 
 export const EntityName = 'agreements';
-export class AgreementTypeormEntity extends ChainRecord {
+export class AgreementRecord extends ChainRecord {
   static getTableName(): string {
     return EntityName;
   }

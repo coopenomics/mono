@@ -10,7 +10,7 @@ export const EntityName = 'user_agreements';
  * `IProgramAgreement[]`. Удалённая запись блокчейна → `present=false`,
  * строка остаётся для версионирования и форк-процедур.
  */
-export class UserAgreementTypeormEntity extends ChainRecord {
+export class UserAgreementRecord extends ChainRecord {
   static getTableName(): string {
     return EntityName;
   }

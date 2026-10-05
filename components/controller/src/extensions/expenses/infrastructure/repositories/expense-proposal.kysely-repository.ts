@@ -4,19 +4,19 @@ import { Inject, Injectable } from '@nestjs/common';
 import { BaseChainRepository, ChainVersioningService } from '@coopenomics/extension-kit/sync';
 import type { IBlockchainSyncRepository } from '@coopenomics/extension-kit/sync';
 import { ExpenseProposalDomainEntity } from '../../domain/entities/expense-proposal.entity';
-import { ExpenseProposalTypeormEntity } from '../entities/expense-proposal.typeorm-entity';
+import { ExpenseProposalRecord } from '../entities/expense-proposal.record';
 import { ExpenseProposalMapper } from '../mappers/expense-proposal.mapper';
 import type { ExpenseProposalRepository } from '../../domain/repositories/expense-proposal.repository';
 import type { IExpenseProposalDatabaseData } from '../../domain/interfaces/expense-proposal-database.interface';
 import type { IExpenseProposalBlockchainData } from '../../domain/interfaces/expense-proposal-blockchain.interface';
 
 @Injectable()
-export class ExpenseProposalTypeormRepository
-  extends BaseChainRepository<ExpenseProposalDomainEntity, ExpenseProposalTypeormEntity>
+export class ExpenseProposalKyselyRepository
+  extends BaseChainRepository<ExpenseProposalDomainEntity, ExpenseProposalRecord>
   implements ExpenseProposalRepository, IBlockchainSyncRepository<ExpenseProposalDomainEntity>
 {
   constructor(
-    @Inject(EXPENSES_PROPOSAL_STORE) repository: TableStore<ExpenseProposalTypeormEntity>,
+    @Inject(EXPENSES_PROPOSAL_STORE) repository: TableStore<ExpenseProposalRecord>,
     @Inject(ChainVersioningService) versioning: ChainVersioningService
   ) {
     super(repository, versioning);

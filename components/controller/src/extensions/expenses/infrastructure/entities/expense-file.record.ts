@@ -2,7 +2,7 @@ import { ExpenseFileKind } from '../../domain/enums/expense-file-kind.enum';
 
 export const EntityName = 'expense_files';
 
-export class ExpenseFileTypeormEntity {
+export class ExpenseFileRecord {
   static getTableName(): string {
     return EntityName;
   }

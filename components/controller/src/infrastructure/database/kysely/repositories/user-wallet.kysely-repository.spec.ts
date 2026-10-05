@@ -1,5 +1,5 @@
-import { UserWalletTypeormRepository } from './user-wallet.typeorm-repository';
-import { UserWalletTypeormEntity } from '../entities/user-wallet.typeorm-entity';
+import { UserWalletKyselyRepository } from './user-wallet.kysely-repository';
+import { UserWalletRecord } from '../records/user-wallet.record';
 
 /**
  * Контракт удаляет строку кошелька при нулевом остатке, а копия в базе
@@ -8,15 +8,15 @@ import { UserWalletTypeormEntity } from '../entities/user-wallet.typeorm-entity'
  * оформления и панель кошелька показывают деньги, которых в цепи нет
  * (прецедент 14.09.2026: заявление о переводе недосчитано на 81 RUB).
  */
-describe('UserWalletTypeormRepository — только живые строки', () => {
+describe('UserWalletKyselyRepository — только живые строки', () => {
   const row = (
     id: string,
     wallet_name: string,
     available: string,
     present: boolean,
     username = 'ant'
-  ): UserWalletTypeormEntity =>
-    Object.assign(new UserWalletTypeormEntity(), {
+  ): UserWalletRecord =>
+    Object.assign(new UserWalletRecord(), {
       _id: `db-${id}`,
       _created_at: new Date(),
       _updated_at: new Date(),
@@ -32,7 +32,7 @@ describe('UserWalletTypeormRepository — только живые строки',
 
   // Надгробие членского кошелька (81) и живая строка с новым id (438) —
   // ровно то состояние базы, при котором случился отказ контракта.
-  const table: UserWalletTypeormEntity[] = [
+  const table: UserWalletRecord[] = [
     row('7', 'w.mkt.member', '81.0000 RUB', false),
     row('120', 'w.mkt.member', '438.0000 RUB', true),
     row('9', 'w.mkt.share', '270.0000 RUB', false),
@@ -40,7 +40,7 @@ describe('UserWalletTypeormRepository — только живые строки',
     row('85', 'w.wal.share', '10.0000 RUB', true, 'bob'),
   ];
 
-  const matches = (entity: UserWalletTypeormEntity, where: Record<string, unknown>) =>
+  const matches = (entity: UserWalletRecord, where: Record<string, unknown>) =>
     Object.entries(where).every(([key, value]) => (entity as unknown as Record<string, unknown>)[key] === value);
 
   // Шлюз таблицы: условие отбора — первый аргумент.
@@ -49,7 +49,7 @@ describe('UserWalletTypeormRepository — только живые строки',
     findOne: jest.fn(async (where: Record<string, unknown>) => table.find((e) => matches(e, where)) ?? null),
   };
 
-  const repo = new UserWalletTypeormRepository(store as never, {} as never);
+  const repo = new UserWalletKyselyRepository(store as never, {} as never);
 
   beforeEach(() => jest.clearAllMocks());
 

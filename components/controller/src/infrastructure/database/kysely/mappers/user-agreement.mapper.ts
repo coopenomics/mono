@@ -1,10 +1,10 @@
 import { UserAgreementDomainEntity } from '~/domain/wallet/entities/user-agreement-domain.entity';
-import { UserAgreementTypeormEntity } from '../entities/user-agreement.typeorm-entity';
+import { UserAgreementRecord } from '../records/user-agreement.record';
 import type { IUserAgreementDatabaseData } from '~/domain/wallet/interfaces/user-agreement-database.interface';
 import type { IUserAgreementBlockchainData } from '~/domain/wallet/interfaces/user-agreement-blockchain.interface';
 
 export class UserAgreementMapper {
-  static toDomain(entity: UserAgreementTypeormEntity): UserAgreementDomainEntity {
+  static toDomain(entity: UserAgreementRecord): UserAgreementDomainEntity {
     const databaseData: IUserAgreementDatabaseData = {
       _id: entity._id,
       _created_at: entity._created_at,
@@ -22,8 +22,8 @@ export class UserAgreementMapper {
     return new UserAgreementDomainEntity(databaseData, blockchainData);
   }
 
-  static toEntity(domain: UserAgreementDomainEntity): UserAgreementTypeormEntity {
-    const entity = new UserAgreementTypeormEntity();
+  static toEntity(domain: UserAgreementDomainEntity): UserAgreementRecord {
+    const entity = new UserAgreementRecord();
 
     entity._id = (domain as any)._id;
     entity._created_at = (domain as any)._created_at || new Date();

@@ -1,16 +1,16 @@
 import { TableStore } from '@coopenomics/extension-kit';
 import { EXPENSES_FILE_STORE } from '../../infrastructure/database/expenses-stores';
 import { Inject, Injectable } from '@nestjs/common';
-import { ExpenseFileTypeormEntity } from '../entities/expense-file.typeorm-entity';
+import { ExpenseFileRecord } from '../entities/expense-file.record';
 import { ExpenseFileMapper } from '../mappers/expense-file.mapper';
 import type { ExpenseFileRepository } from '../../domain/repositories/expense-file.repository';
 import type { IExpenseFileDatabaseData } from '../../domain/interfaces/expense-file-database.interface';
 
 @Injectable()
-export class ExpenseFileTypeormRepository implements ExpenseFileRepository {
+export class ExpenseFileKyselyRepository implements ExpenseFileRepository {
   constructor(
     @Inject(EXPENSES_FILE_STORE)
-    private readonly repository: TableStore<ExpenseFileTypeormEntity>
+    private readonly repository: TableStore<ExpenseFileRecord>
   ) {}
 
   async create(data: IExpenseFileDatabaseData): Promise<IExpenseFileDatabaseData> {

@@ -1,84 +1,84 @@
-// infrastructure/database/typeorm/typeorm.module.ts
+// infrastructure/database/kysely/kysely.module.ts
 import { Global, Module } from '@nestjs/common';
 import { EXTENSION_REPOSITORY, LOG_EXTENSION_REPOSITORY } from '@coopenomics/extension-kit';
 import { MAIN_DATABASE } from '@coopenomics/extension-kit';
-import { PG_POOL, kyselyProvider, mainDatabaseProvider, pgPoolProvider } from '../kysely/kysely.provider';
-import { KYSELY } from '../kysely/kysely.tokens';
+import { PG_POOL, kyselyProvider, mainDatabaseProvider, pgPoolProvider } from './kysely.provider';
+import { KYSELY } from './kysely.tokens';
 import { MEMBERSHIP_EXIT_REQUEST_REPOSITORY } from '~/domain/membership-exit/repositories/membership-exit-request.repository';
-import { MembershipExitRequestKyselyRepository } from '../kysely/repositories/membership-exit-request.kysely-repository';
-import { ExtensionKyselyRepository } from '../kysely/repositories/extension.kysely-repository';
-import { LogExtensionKyselyRepository } from '../kysely/repositories/log-extension.kysely-repository';
+import { MembershipExitRequestKyselyRepository } from './repositories/membership-exit-request.kysely-repository';
+import { ExtensionKyselyRepository } from './repositories/extension.kysely-repository';
+import { LogExtensionKyselyRepository } from './repositories/log-extension.kysely-repository';
 import { MEET_REPOSITORY } from '~/domain/meet/repositories/meet-pre.repository';
-import { MeetPreKyselyRepository } from '../kysely/repositories/meet-pre.kysely-repository';
+import { MeetPreKyselyRepository } from './repositories/meet-pre.kysely-repository';
 import { MIGRATION_REPOSITORY } from '~/domain/system/repositories/migration-domain.repository';
-import { MigrationKyselyRepository } from '../kysely/repositories/migration.kysely-repository';
+import { MigrationKyselyRepository } from './repositories/migration.kysely-repository';
 import { CANDIDATE_REPOSITORY } from '~/domain/account/repository/candidate.repository';
-import { CandidateKyselyRepository } from '../kysely/repositories/candidate.kysely-repository';
-import { ChainTextKyselyRepository } from '../kysely/repositories/chain-text.kysely-repository';
+import { CandidateKyselyRepository } from './repositories/candidate.kysely-repository';
+import { ChainTextKyselyRepository } from './repositories/chain-text.kysely-repository';
 import { CHAIN_TEXT_REPOSITORY } from '~/domain/chain-text/chain-text.repository';
 import { ChainTextService } from '~/domain/chain-text/chain-text.service';
 import { MEET_PROCESSED_REPOSITORY } from '~/domain/meet/repositories/meet-processed.repository';
-import { MeetProcessedKyselyRepository } from '../kysely/repositories/meet-processed.kysely-repository';
+import { MeetProcessedKyselyRepository } from './repositories/meet-processed.kysely-repository';
 import { PAYMENT_REPOSITORY } from '~/domain/gateway/repositories/payment.repository';
-import { PaymentKyselyRepository } from '../kysely/repositories/payment.kysely-repository';
+import { PaymentKyselyRepository } from './repositories/payment.kysely-repository';
 import { PAYMENT_FILE_REPOSITORY } from '~/domain/gateway/repositories/payment-file.repository';
-import { PaymentFileKyselyRepository } from '../kysely/repositories/payment-file.kysely-repository';
+import { PaymentFileKyselyRepository } from './repositories/payment-file.kysely-repository';
 import { NOTIFICATION_SUBSCRIPTION_PORT } from '~/domain/notification/interfaces/web-push-subscription.port';
-import { WebPushSubscriptionKyselyRepository } from '../kysely/repositories/web-push-subscription.kysely-repository';
+import { WebPushSubscriptionKyselyRepository } from './repositories/web-push-subscription.kysely-repository';
 import {
   NOTIFICATION_DELIVERY_REPOSITORY,
   NOTIFICATION_INBOX_REPOSITORY,
   NOTIFICATION_OUTBOX_REPOSITORY,
 } from '~/domain/notification/repositories/notification-store.repository';
-import { NotificationOutboxKyselyRepository } from '../kysely/repositories/notification-outbox.kysely-repository';
-import { NotificationDeliveryKyselyRepository } from '../kysely/repositories/notification-delivery.kysely-repository';
-import { NotificationInboxKyselyRepository } from '../kysely/repositories/notification-inbox.kysely-repository';
+import { NotificationOutboxKyselyRepository } from './repositories/notification-outbox.kysely-repository';
+import { NotificationDeliveryKyselyRepository } from './repositories/notification-delivery.kysely-repository';
+import { NotificationInboxKyselyRepository } from './repositories/notification-inbox.kysely-repository';
 import { LEDGER_OPERATION_REPOSITORY } from '~/domain/ledger/repositories/ledger-operation.repository';
-import { LedgerOperationKyselyRepository } from '../kysely/repositories/ledger-operation.kysely-repository';
+import { LedgerOperationKyselyRepository } from './repositories/ledger-operation.kysely-repository';
 import { AGREEMENT_REPOSITORY } from '~/domain/agreement/repositories/agreement.repository';
-import { AgreementTypeormRepository } from './repositories/agreement.typeorm-repository';
+import { AgreementKyselyRepository } from './repositories/agreement.kysely-repository';
 import { AgreementDeltaMapper } from './blockchain/mappers/agreement-delta.mapper';
 import { AgreementSyncService } from './blockchain/services/agreement-sync.service';
-import { DraftRegistryKyselyRepository } from '../kysely/repositories/draft-registry.kysely-repository';
-import { coreStoreProviders } from '../kysely/core-stores';
+import { DraftRegistryKyselyRepository } from './repositories/draft-registry.kysely-repository';
+import { coreStoreProviders } from './core-stores';
 import { ChainVersioningService } from '@coopenomics/extension-kit/sync';
 import { ACTION_REPOSITORY_PORT } from '~/domain/parser/ports/action-repository.port';
 import { DELTA_REPOSITORY_PORT } from '~/domain/parser/ports/delta-repository.port';
 import { FORK_REPOSITORY_PORT } from '~/domain/parser/ports/fork-repository.port';
 import { SYNC_STATE_REPOSITORY_PORT } from '~/domain/parser/ports/sync-state-repository.port';
-import { BlockchainActionKyselyRepository } from '../kysely/repositories/blockchain-action.kysely-repository';
-import { BlockchainDeltaKyselyRepository } from '../kysely/repositories/blockchain-delta.kysely-repository';
-import { BlockchainForkKyselyRepository } from '../kysely/repositories/blockchain-fork.kysely-repository';
-import { BlockchainSyncStateKyselyRepository } from '../kysely/repositories/blockchain-sync-state.kysely-repository';
+import { BlockchainActionKyselyRepository } from './repositories/blockchain-action.kysely-repository';
+import { BlockchainDeltaKyselyRepository } from './repositories/blockchain-delta.kysely-repository';
+import { BlockchainForkKyselyRepository } from './repositories/blockchain-fork.kysely-repository';
+import { BlockchainSyncStateKyselyRepository } from './repositories/blockchain-sync-state.kysely-repository';
 import { CONSUMER_DEDUP_REPOSITORY_PORT } from '~/domain/parser/ports/consumer-dedup-repository.port';
-import { ConsumerDedupKyselyRepository } from '../kysely/repositories/consumer-dedup.kysely-repository';
+import { ConsumerDedupKyselyRepository } from './repositories/consumer-dedup.kysely-repository';
 import { SETTINGS_REPOSITORY } from '~/domain/settings/repositories/settings.repository';
-import { SettingsKyselyRepository } from '../kysely/repositories/settings.kysely-repository';
+import { SettingsKyselyRepository } from './repositories/settings.kysely-repository';
 import { TOKEN_REPOSITORY } from '~/domain/token/repositories/token.repository';
-import { TokenKyselyRepository } from '../kysely/repositories/token.kysely-repository';
+import { TokenKyselyRepository } from './repositories/token.kysely-repository';
 import { USER_REPOSITORY } from '~/domain/user/repositories/user.repository';
-import { UserKyselyRepository } from '../kysely/repositories/user.kysely-repository';
+import { UserKyselyRepository } from './repositories/user.kysely-repository';
 import { VAULT_REPOSITORY } from '~/domain/vault/repositories/vault.repository';
-import { VaultKyselyRepository } from '../kysely/repositories/vault.kysely-repository';
+import { VaultKyselyRepository } from './repositories/vault.kysely-repository';
 import { IPN_REPOSITORY } from '~/domain/gateway/repositories/ipn.repository';
-import { IpnKyselyRepository } from '../kysely/repositories/ipn.kysely-repository';
+import { IpnKyselyRepository } from './repositories/ipn.kysely-repository';
 import { PAYMENT_STATE_REPOSITORY } from '~/domain/gateway/repositories/payment-state.repository';
-import { PaymentStateKyselyRepository } from '../kysely/repositories/payment-state.kysely-repository';
+import { PaymentStateKyselyRepository } from './repositories/payment-state.kysely-repository';
 import { MUTATION_LOG_REPOSITORY } from '~/domain/mutation-log/repositories/mutation-log.repository';
-import { MutationLogKyselyRepository } from '../kysely/repositories/mutation-log.kysely-repository';
+import { MutationLogKyselyRepository } from './repositories/mutation-log.kysely-repository';
 import { PROGRAM_WALLET_REPOSITORY } from '~/domain/wallet/repositories/program-wallet.repository';
-import { ProgramWalletTypeormRepository } from './repositories/program-wallet.typeorm-repository';
+import { ProgramWalletKyselyRepository } from './repositories/program-wallet.kysely-repository';
 import { ProgramWalletDeltaMapper } from './blockchain/mappers/program-wallet-delta.mapper';
 import { USER_AGREEMENT_REPOSITORY } from '~/domain/wallet/repositories/user-agreement.repository';
-import { UserAgreementTypeormRepository } from './repositories/user-agreement.typeorm-repository';
+import { UserAgreementKyselyRepository } from './repositories/user-agreement.kysely-repository';
 import { UserAgreementDeltaMapper } from './blockchain/mappers/user-agreement-delta.mapper';
 import { UserAgreementSyncService } from './blockchain/services/user-agreement-sync.service';
 import { USER_WALLET_REPOSITORY } from '~/domain/wallet/repositories/user-wallet.repository';
-import { UserWalletTypeormRepository } from './repositories/user-wallet.typeorm-repository';
+import { UserWalletKyselyRepository } from './repositories/user-wallet.kysely-repository';
 import { UserWalletDeltaMapper } from './blockchain/mappers/user-wallet-delta.mapper';
 import { UserWalletSyncService } from './blockchain/services/user-wallet-sync.service';
 import { SIGNED_DOCUMENT_REPOSITORY } from '~/domain/document/repository/signed-document.repository';
-import { SignedDocumentKyselyRepository } from '../kysely/repositories/signed-document.kysely-repository';
+import { SignedDocumentKyselyRepository } from './repositories/signed-document.kysely-repository';
 
 @Global()
 @Module({
@@ -139,9 +139,9 @@ import { SignedDocumentKyselyRepository } from '../kysely/repositories/signed-do
     // Agreement компоненты
     {
       provide: AGREEMENT_REPOSITORY,
-      useClass: AgreementTypeormRepository,
+      useClass: AgreementKyselyRepository,
     },
-    AgreementTypeormRepository,
+    AgreementKyselyRepository,
     AgreementDeltaMapper,
     AgreementSyncService,
     DraftRegistryKyselyRepository,
@@ -196,24 +196,24 @@ import { SignedDocumentKyselyRepository } from '../kysely/repositories/signed-do
     // ProgramWallet компоненты
     {
       provide: PROGRAM_WALLET_REPOSITORY,
-      useClass: ProgramWalletTypeormRepository,
+      useClass: ProgramWalletKyselyRepository,
     },
-    ProgramWalletTypeormRepository,
+    ProgramWalletKyselyRepository,
     ProgramWalletDeltaMapper,
     // UserAgreement компоненты (wallet::users, Эпик 2)
     {
       provide: USER_AGREEMENT_REPOSITORY,
-      useClass: UserAgreementTypeormRepository,
+      useClass: UserAgreementKyselyRepository,
     },
-    UserAgreementTypeormRepository,
+    UserAgreementKyselyRepository,
     UserAgreementDeltaMapper,
     UserAgreementSyncService,
     // UserWallet компоненты (ledger2::userwallets, Эпик 3)
     {
       provide: USER_WALLET_REPOSITORY,
-      useClass: UserWalletTypeormRepository,
+      useClass: UserWalletKyselyRepository,
     },
-    UserWalletTypeormRepository,
+    UserWalletKyselyRepository,
     UserWalletDeltaMapper,
     UserWalletSyncService,
     // Реестр подписанных документов (Postgres-проекция, C28-21)
@@ -274,4 +274,4 @@ import { SignedDocumentKyselyRepository } from '../kysely/repositories/signed-do
     SIGNED_DOCUMENT_REPOSITORY,
   ],
 })
-export class TypeOrmModule {}
+export class KyselyModule {}

@@ -1,8 +1,8 @@
-import { CORE_AGREEMENT_STORE } from '../../kysely/core-stores';
+import { CORE_AGREEMENT_STORE } from '../core-stores';
 import { PaginationUtils, type TableStore, oneOf, within } from '@coopenomics/extension-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { AgreementDomainEntity } from '~/domain/agreement/entities/agreement.entity';
-import { AgreementTypeormEntity } from '../entities/agreement.typeorm-entity';
+import { AgreementRecord } from '../records/agreement.record';
 import { AgreementMapper } from '../mappers/agreement.mapper';
 import type { AgreementRepository, AgreementFilterInput } from '~/domain/agreement/repositories/agreement.repository';
 import type { IBlockchainSyncRepository } from '@coopenomics/extension-kit/sync';
@@ -14,16 +14,30 @@ import type {
   PaginationResultDomainInterface,
 } from '~/domain/common/interfaces/pagination.interface';
 
+
+/** Условия отбора соглашений по фильтру списка; незаданное поле условия не даёт. */
+function agreementConditions(filter?: AgreementFilterInput): Record<string, unknown> {
+  const where: Record<string, unknown> = {};
+  if (!filter) return where;
+  for (const field of ['coopname', 'username', 'type'] as const) {
+    if (filter[field]) where[field] = filter[field];
+  }
+  if (filter.program_id !== undefined) where.program_id = filter.program_id;
+  if (filter.statuses && filter.statuses.length > 0) where.blockchain_status = oneOf(filter.statuses);
+  if (filter.created_from || filter.created_to) where._created_at = within(filter.created_from, filter.created_to);
+  return where;
+}
+
 /**
- * TypeORM реализация репозитория соглашений
+ * Хранилище соглашений
  */
 @Injectable()
-export class AgreementTypeormRepository
-  extends BaseChainRepository<AgreementDomainEntity, AgreementTypeormEntity>
+export class AgreementKyselyRepository
+  extends BaseChainRepository<AgreementDomainEntity, AgreementRecord>
   implements AgreementRepository, IBlockchainSyncRepository<AgreementDomainEntity>
 {
   constructor(
-    @Inject(CORE_AGREEMENT_STORE) repository: TableStore<AgreementTypeormEntity>,
+    @Inject(CORE_AGREEMENT_STORE) repository: TableStore<AgreementRecord>,
     @Inject(ChainVersioningService) versioning: ChainVersioningService
   ) {
     super(repository, versioning);
@@ -65,13 +79,7 @@ export class AgreementTypeormRepository
     // Получаем параметры для SQL запроса
     const { limit, offset } = PaginationUtils.getSqlPaginationParams(validatedOptions);
 
-    const where: Record<string, unknown> = {};
-    if (filter?.coopname) where.coopname = filter.coopname;
-    if (filter?.username) where.username = filter.username;
-    if (filter?.type) where.type = filter.type;
-    if (filter?.program_id !== undefined) where.program_id = filter.program_id;
-    if (filter?.statuses && filter.statuses.length > 0) where.blockchain_status = oneOf(filter.statuses);
-    if (filter?.created_from || filter?.created_to) where._created_at = within(filter.created_from, filter.created_to);
+    const where = agreementConditions(filter);
 
     // Имя вне полей записи заменяется датой создания; порядок по умолчанию — свежие первыми.
     const sortBy = this.repository.sortField(validatedOptions.sortBy, '_created_at');

@@ -1,8 +1,8 @@
-import { CORE_PROGRAM_WALLET_STORE } from '../../kysely/core-stores';
+import { CORE_PROGRAM_WALLET_STORE } from '../core-stores';
 import { type TableStore } from '@coopenomics/extension-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { ProgramWalletDomainEntity } from '~/domain/wallet/entities/program-wallet-domain.entity';
-import { ProgramWalletTypeormEntity } from '../entities/program-wallet.typeorm-entity';
+import { ProgramWalletRecord } from '../records/program-wallet.record';
 import { ProgramWalletMapper } from '../mappers/program-wallet.mapper';
 import type { ProgramWalletRepository } from '~/domain/wallet/repositories/program-wallet.repository';
 import type { IBlockchainSyncRepository } from '@coopenomics/extension-kit/sync';
@@ -11,16 +11,16 @@ import type { IProgramWalletBlockchainData } from '~/domain/wallet/interfaces/pr
 import type { IProgramWalletDatabaseData } from '~/domain/wallet/interfaces/program-wallet-database.interface';
 
 /**
- * TypeORM реализация репозитория программных кошельков
+ * Хранилище программных кошельков
  * Обеспечивает синхронизацию данных кошельков между блокчейном и базой данных
  */
 @Injectable()
-export class ProgramWalletTypeormRepository
-  extends BaseChainRepository<ProgramWalletDomainEntity, ProgramWalletTypeormEntity>
+export class ProgramWalletKyselyRepository
+  extends BaseChainRepository<ProgramWalletDomainEntity, ProgramWalletRecord>
   implements ProgramWalletRepository, IBlockchainSyncRepository<ProgramWalletDomainEntity>
 {
   constructor(
-    @Inject(CORE_PROGRAM_WALLET_STORE) repository: TableStore<ProgramWalletTypeormEntity>,
+    @Inject(CORE_PROGRAM_WALLET_STORE) repository: TableStore<ProgramWalletRecord>,
     @Inject(ChainVersioningService) versioning: ChainVersioningService
   ) {
     super(repository, versioning);

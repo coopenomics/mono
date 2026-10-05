@@ -1,8 +1,8 @@
-import { CORE_USER_AGREEMENT_STORE } from '../../kysely/core-stores';
+import { CORE_USER_AGREEMENT_STORE } from '../core-stores';
 import { type TableStore, contains } from '@coopenomics/extension-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { UserAgreementDomainEntity } from '~/domain/wallet/entities/user-agreement-domain.entity';
-import { UserAgreementTypeormEntity } from '../entities/user-agreement.typeorm-entity';
+import { UserAgreementRecord } from '../records/user-agreement.record';
 import { UserAgreementMapper } from '../mappers/user-agreement.mapper';
 import type { UserAgreementRepository } from '~/domain/wallet/repositories/user-agreement.repository';
 import type { IBlockchainSyncRepository } from '@coopenomics/extension-kit/sync';
@@ -11,19 +11,19 @@ import type { IUserAgreementBlockchainData } from '~/domain/wallet/interfaces/us
 import type { IUserAgreementDatabaseData } from '~/domain/wallet/interfaces/user-agreement-database.interface';
 
 /**
- * TypeORM-репозиторий owner'ов программных соглашений (`wallet::users`).
+ * Хранилище owner'ов программных соглашений (`wallet::users`).
  *
  * `findByProgramId` фильтрует по jsonb-полю `programs` через
  * `programs @> '[{"program_id": N}]'` — индекс GIN на `programs` рекомендуется
  * для prod-нагрузок (создаётся миграцией, не synchronize).
  */
 @Injectable()
-export class UserAgreementTypeormRepository
-  extends BaseChainRepository<UserAgreementDomainEntity, UserAgreementTypeormEntity>
+export class UserAgreementKyselyRepository
+  extends BaseChainRepository<UserAgreementDomainEntity, UserAgreementRecord>
   implements UserAgreementRepository, IBlockchainSyncRepository<UserAgreementDomainEntity>
 {
   constructor(
-    @Inject(CORE_USER_AGREEMENT_STORE) repository: TableStore<UserAgreementTypeormEntity>,
+    @Inject(CORE_USER_AGREEMENT_STORE) repository: TableStore<UserAgreementRecord>,
     @Inject(ChainVersioningService) versioning: ChainVersioningService
   ) {
     super(repository, versioning);

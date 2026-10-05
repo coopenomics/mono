@@ -15,7 +15,7 @@ export const EntityName = 'user_wallets';
  * `idx_user_wallets_natural_key`. С partial индексом удалённые записи
  * выпадают из ограничения, новая может встать рядом.
  */
-export class UserWalletTypeormEntity extends ChainRecord {
+export class UserWalletRecord extends ChainRecord {
   static getTableName(): string {
     return EntityName;
   }

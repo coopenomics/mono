@@ -1,8 +1,8 @@
-import { CORE_USER_WALLET_STORE } from '../../kysely/core-stores';
+import { CORE_USER_WALLET_STORE } from '../core-stores';
 import { type TableStore } from '@coopenomics/extension-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { UserWalletDomainEntity } from '~/domain/wallet/entities/user-wallet-domain.entity';
-import { UserWalletTypeormEntity } from '../entities/user-wallet.typeorm-entity';
+import { UserWalletRecord } from '../records/user-wallet.record';
 import { UserWalletMapper } from '../mappers/user-wallet.mapper';
 import type { UserWalletRepository } from '~/domain/wallet/repositories/user-wallet.repository';
 import type { IBlockchainSyncRepository } from '@coopenomics/extension-kit/sync';
@@ -25,12 +25,12 @@ import type { IUserWalletDatabaseData } from '~/domain/wallet/interfaces/user-wa
  * контракт отказал в заказе «требуется 600, доступно 519».
  */
 @Injectable()
-export class UserWalletTypeormRepository
-  extends BaseChainRepository<UserWalletDomainEntity, UserWalletTypeormEntity>
+export class UserWalletKyselyRepository
+  extends BaseChainRepository<UserWalletDomainEntity, UserWalletRecord>
   implements UserWalletRepository, IBlockchainSyncRepository<UserWalletDomainEntity>
 {
   constructor(
-    @Inject(CORE_USER_WALLET_STORE) repository: TableStore<UserWalletTypeormEntity>,
+    @Inject(CORE_USER_WALLET_STORE) repository: TableStore<UserWalletRecord>,
     @Inject(ChainVersioningService) versioning: ChainVersioningService
   ) {
     super(repository, versioning);

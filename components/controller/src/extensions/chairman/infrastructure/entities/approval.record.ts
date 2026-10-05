@@ -5,7 +5,7 @@ import { ChainRecord } from '@coopenomics/extension-kit/sync';
 export const EntityName = 'chairman_approvals';
 
 /** Запись зеркала одобрений председателя (таблица цепи `approvals`). */
-export class ApprovalTypeormEntity extends ChainRecord {
+export class ApprovalRecord extends ChainRecord {
   static getTableName(): string {
     return EntityName;
   }

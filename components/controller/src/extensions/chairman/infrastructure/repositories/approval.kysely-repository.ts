@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Expression, SqlBool } from 'kysely';
 import { ApprovalDomainEntity } from '../../domain/entities/approval.entity';
-import { ApprovalTypeormEntity } from '../entities/approval-typeorm.entity';
+import { ApprovalRecord } from '../entities/approval.record';
 import { ApprovalMapper } from '../mappers/approval.mapper';
 import { BaseChainRepository, ChainVersioningService } from '@coopenomics/extension-kit/sync';
 import { CHAIRMAN_APPROVAL_STORE } from '../database/chairman-stores';
@@ -38,12 +38,12 @@ const SORTABLE = [
 
 /** Хранилище зеркала одобрений председателя. */
 @Injectable()
-export class ApprovalTypeormRepository
-  extends BaseChainRepository<ApprovalDomainEntity, ApprovalTypeormEntity>
+export class ApprovalKyselyRepository
+  extends BaseChainRepository<ApprovalDomainEntity, ApprovalRecord>
   implements ApprovalRepository
 {
   constructor(
-    @Inject(CHAIRMAN_APPROVAL_STORE) repository: TableStore<ApprovalTypeormEntity>,
+    @Inject(CHAIRMAN_APPROVAL_STORE) repository: TableStore<ApprovalRecord>,
     @Inject(ChainVersioningService) versioning: ChainVersioningService
   ) {
     super(repository, versioning);

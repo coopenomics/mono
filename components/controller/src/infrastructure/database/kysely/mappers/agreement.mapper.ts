@@ -1,5 +1,6 @@
+import { pickDefined } from '@coopenomics/extension-kit';
 import { AgreementDomainEntity } from '~/domain/agreement/entities/agreement.entity';
-import { AgreementTypeormEntity } from '../entities/agreement.typeorm-entity';
+import { AgreementRecord } from '../records/agreement.record';
 import type { IAgreementDatabaseData } from '~/domain/agreement/interfaces/agreement-database.interface';
 import type { IAgreementBlockchainData } from '~/domain/agreement/interfaces/agreement-blockchain.interface';
 
@@ -10,7 +11,7 @@ export class AgreementMapper {
   /**
    * Преобразование TypeORM сущности в доменную сущность
    */
-  static toDomain(entity: AgreementTypeormEntity): AgreementDomainEntity {
+  static toDomain(entity: AgreementRecord): AgreementDomainEntity {
     const databaseData: IAgreementDatabaseData = {
       _id: entity._id,
       block_num: entity.block_num,
@@ -40,8 +41,8 @@ export class AgreementMapper {
   /**
    * Преобразование доменной сущности в TypeORM сущность для создания
    */
-  static toEntity(domain: Partial<AgreementDomainEntity>): Partial<AgreementTypeormEntity> {
-    const entity: Partial<AgreementTypeormEntity> = {
+  static toEntity(domain: Partial<AgreementDomainEntity>): Partial<AgreementRecord> {
+    const entity: Partial<AgreementRecord> = {
       _id: domain._id,
       block_num: domain.block_num,
       present: domain.present,
@@ -50,15 +51,11 @@ export class AgreementMapper {
       _updated_at: domain._updated_at,
     };
 
-    // Поля из блокчейна
-    if (domain.id !== undefined) entity.id = domain.id;
-    if (domain.coopname !== undefined) entity.coopname = domain.coopname;
-    if (domain.username !== undefined) entity.username = domain.username;
-    if (domain.type !== undefined) entity.type = domain.type;
-    if (domain.program_id !== undefined) entity.program_id = Number(domain.program_id);
-    if (domain.draft_id !== undefined) entity.draft_id = Number(domain.draft_id);
-    if (domain.version !== undefined) entity.version = Number(domain.version);
-    if (domain.document !== undefined) entity.document = domain.document;
+    // Поля из блокчейна: переносятся только заданные.
+    Object.assign(entity, pickDefined(domain, ['id', 'coopname', 'username', 'type', 'document']));
+    for (const field of ['program_id', 'draft_id', 'version'] as const) {
+      if (domain[field] !== undefined) entity[field] = Number(domain[field]);
+    }
     if (domain.blockchain_status !== undefined) entity.blockchain_status = domain.blockchain_status.toString();
     if (domain.updated_at !== undefined) entity.updated_at = new Date(domain.updated_at);
 
