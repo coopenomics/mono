@@ -30,7 +30,7 @@
  */
 import { execSync } from 'node:child_process'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIN_URL, SERVER_SECRET, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
+import { API_URL, CHAIN_URL, SERVER_SECRET, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
 
 const PROVIDER_URL = process.env.PROVIDER_URL || 'http://127.0.0.1:3005'
 const COOP = 'partner1'
@@ -64,6 +64,28 @@ async function provider<T = any>(method: string, path: string, body?: unknown): 
 
 const subscriptionsOf = (coop: string) => provider<any[]>('GET', `/subscriptions/by-username/${coop}`)
 const paymentsOf = (id: number) => provider<any[]>('GET', `/subscriptions/${id}/payments`)
+
+// ── Метрики хаба ────────────────────────────────────────────────────────────
+/** Адрес /metrics контроллера хаба: тот же узел, что и GraphQL. */
+const HUB_METRICS_URL = process.env.HUB_METRICS_URL || API_URL.replace(/\/v1\/graphql\/?$/, '/metrics')
+
+/** Значение ряда метрики хаба с меткой member; undefined — ряда нет. */
+async function hubMetric(name: string, member: string): Promise<number | undefined> {
+  const text = await (await fetch(HUB_METRICS_URL)).text()
+  const line = text.split('\n').find(l => l.startsWith(`${name}{member="${member}"}`))
+  return line ? Number(line.trim().split(/\s+/).pop()) : undefined
+}
+
+/** Остаток членского кошелька пайщика-кооператива в леджере оператора — из цепи. */
+async function billingWallet(member: string): Promise<number> {
+  const res = await fetch(`${CHAIN_URL}/v1/chain/get_table_rows`, {
+    method: 'POST',
+    body: JSON.stringify({ code: 'ledger2', scope: OPERATOR, table: 'userwallets', json: true, limit: 1000 }),
+  })
+  const { rows } = (await res.json()) as { rows: Array<{ wallet_name: string, username: string, available: string }> }
+  const row = rows.find(r => r.wallet_name === 'w.wal.bill' && r.username === member)
+  return row ? amount(row.available) : 0
+}
 
 // ── Цепь ────────────────────────────────────────────────────────────────────
 async function axonBalance(account: string): Promise<number> {
@@ -267,6 +289,26 @@ describe('бак AXON: пробный период → объём месяца �
     await new Promise(r => setTimeout(r, 130_000))
     const paymentsLater = (await paymentsOf(docflow.id)).length
     expect(paymentsLater, 'при баке не ниже кванта новых квантов нет').toBe(paymentsNow)
+  })
+
+  // Тревога о деньгах кооператива смотрит на запас членского кошелька в сутках
+  // (C28-53, 28.11.2026): хаб считает его по остатку w.wal.bill и журналу своих
+  // списаний. Суточный расход — сумма окна на прожитые сутки плюс одни; на
+  // стенде все списания прошли за минуты, поэтому делитель чуть больше единицы.
+  it('запас членского кошелька: хаб отдаёт в /metrics остаток w.wal.bill, суточный расход и запас в сутках', async () => {
+    const days = await waitFor('ряд запаса partner1 в /metrics хаба', 3 * 60_000, () =>
+      hubMetric('coop_billing_reserve_days', COOP))
+    const wallet = await hubMetric('coop_billing_wallet_rub', COOP)
+    const daily = await hubMetric('coop_billing_daily_spend_rub', COOP)
+
+    expect(wallet, 'остаток — тот же, что в цепи').toBeCloseTo(await billingWallet(COOP), 2)
+    let paidRub = 0
+    for (const s of await subscriptionsOf(COOP)) {
+      for (const p of await paymentsOf(s.id)) paidRub += Number(p.amount)
+    }
+    expect(paidRub, 'хаб что-то списал').toBeGreaterThan(0)
+    expect(Number(daily), 'расход не меньше суммы платежей провайдера').toBeGreaterThanOrEqual(paidRub / 1.05)
+    expect(days, 'запас — остаток на суточный расход').toBeCloseTo(Number(wallet) / Number(daily), 3)
   })
 
   it('квант стоит по курсу 10 ₽ за AXON: 5 AXON = 50 ₽', () => {

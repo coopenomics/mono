@@ -6,6 +6,7 @@ import { BillingConversionListener } from '~/infrastructure/billing/billing-conv
 import { BillingPaymentListener } from '~/infrastructure/billing/billing-payment.listener';
 import { BillingPaymentLogService } from '~/infrastructure/billing/billing-payment-log.service';
 import { BillingCronService } from '~/domain/billing/services/billing-cron.service';
+import { BillingReserveMetricsService } from './services/billing-reserve-metrics.service';
 import { ProviderModule } from '~/application/provider/provider.module';
 import { DocumentDomainModule } from '~/domain/document/document.module';
 import { CoreRightsModule } from '~/application/rights/core-rights.module';
@@ -25,6 +26,9 @@ import { CoreRightsModule } from '~/application/rights/core-rights.module';
  * `action::` (от парсера блокчейна) и реактивно уведомляет провайдера.
  * BillingPaymentListener аналогично ловит `billing::pay` — второй (реактивный)
  * путь подтверждения time-оплат; первый — синхронный confirm в cron'е.
+ *
+ * BillingReserveMetricsService отдаёт в /metrics запас членских кошельков
+ * кооперативов в сутках — по нему Prometheus поднимает тревогу о деньгах.
  */
 @Module({
   imports: [CoreRightsModule, ProviderModule, DocumentDomainModule],
@@ -36,6 +40,7 @@ import { CoreRightsModule } from '~/application/rights/core-rights.module';
     BillingPaymentListener,
     BillingPaymentLogService,
     BillingCronService,
+    BillingReserveMetricsService,
   ],
   exports: [BillingService],
 })

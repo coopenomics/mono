@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Counter, register as globalRegistry, type Registry } from 'prom-client';
+import { type Counter, register as globalRegistry } from 'prom-client';
+import { ensureCounter } from '~/application/metrics/prom-metrics.utils';
 
 /**
  * Контур аутентификации как метка метрики. Сейчас живой источник — только новый
@@ -7,20 +8,6 @@ import { Counter, register as globalRegistry, type Registry } from 'prom-client'
  * (Эпик 7 / Story 7.12 — alert по `auth_errors_total{contour="oidc"}`).
  */
 export type AuthContour = 'oidc' | 'legacy';
-
-/**
- * Идемпотентная регистрация счётчика: повторный вызов конструктора (юнит-тест,
- * HMR, повторная сборка модуля) переиспользует уже зарегистрированный на реестре
- * счётчик вместо throw «metric already registered».
- */
-function ensureCounter(
-  registry: Registry,
-  config: { name: string; help: string; labelNames: string[] },
-): Counter<string> {
-  const existing = registry.getSingleMetric(config.name);
-  if (existing) return existing as Counter<string>;
-  return new Counter({ ...config, registers: [registry] });
-}
 
 /**
  * Auth-специфичные метрики контура CoopID (Story 9.11, NFR28). Счётчики живут на

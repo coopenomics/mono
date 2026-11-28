@@ -16,6 +16,7 @@ import { CoreSettingsCoopLogo1795200000000 } from './1795200000000-settings-coop
 import { CoreExtensionsSoftUninstall1795501306341 } from './1795501306341-extensions-soft-uninstall';
 import { CoreMeetPreReplacedBy1795536951950 } from './1795536951950-meet-pre-replaced-by';
 import { CoreDecisionDeclineReasons1795596709426 } from './1795596709426-decision-decline-reasons';
+import { CoreBillingPaymentLogCreatedAt1795893595065 } from './1795893595065-billing-payment-log-created-at';
 
 /**
  * Миграции таблиц ядра — в порядке появления (метка времени в имени класса).
@@ -38,4 +39,5 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CoreDepositPaymentExpiry1793869546649,
   CoreBankSafePaymentPurpose1793946153183, CoreSignedDocumentParticipants1794926742339,
   CoreSignedDocumentJournal1794992888820, CoreSettingsCoopLogo1795200000000, CoreExtensionsSoftUninstall1795501306341,
-  CoreMeetPreReplacedBy1795536951950, CoreDecisionDeclineReasons1795596709426];
+  CoreMeetPreReplacedBy1795536951950, CoreDecisionDeclineReasons1795596709426,
+  CoreBillingPaymentLogCreatedAt1795893595065];
