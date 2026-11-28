@@ -153,4 +153,47 @@ export class BillingPaymentLogService {
   async recordError(paymentHash: string, reason: string): Promise<void> {
     await this.patch(paymentHash, { last_error: reason.slice(0, 4000) });
   }
+
+  /**
+   * Сколько членского взноса списано с каждого кооператива за последние
+   * `windowDays` суток — для метрики запаса членского кошелька.
+   *
+   * Журнал хранит только расходы `w.wal.bill`: конвертации в AXON и оплаты
+   * подписок; пополнения (`billing::convert`) в журнал не пишутся. В сумму идут
+   * записи, принятые цепью (SUBMITTED, CONFIRMED): SUBMITTING ещё неизвестен,
+   * FAILED денег не тронул.
+   *
+   * Сумма и выборка окна — в самом запросе, по индексу `created_at`: журнал
+   * растёт с каждым квантом. Время сравнивается с `localtimestamp`, потому что
+   * колонка без часового пояса и заполняется `now()` той же сессии.
+   * `span_seconds` — возраст первой записи окна: у кооператива, начавшего
+   * тратить вчера, средний расход делится на прожитые сутки, а не на всё окно.
+   */
+  async spentByCoopname(windowDays: number): Promise<BillingSpending[]> {
+    const rows = await this.db
+      .selectFrom('billing_payment_log')
+      .select([
+        'coopname',
+        sql<string>`coalesce(sum(split_part("quantity", ' ', 1)::numeric), 0)`.as('spent'),
+        sql<string>`extract(epoch from (localtimestamp - min("created_at")))`.as('span_seconds'),
+      ])
+      .where('status', 'in', [BillingPaymentLogStatus.SUBMITTED, BillingPaymentLogStatus.CONFIRMED])
+      .where(sql<boolean>`"created_at" >= localtimestamp - make_interval(days => ${windowDays})`)
+      .groupBy('coopname')
+      .execute();
+    return rows.map((row) => ({
+      coopname: row.coopname,
+      spent: Number(row.spent),
+      spanSeconds: Number(row.span_seconds),
+    }));
+  }
+}
+
+/** Расход членского кошелька одного кооператива за окно (см. spentByCoopname). */
+export interface BillingSpending {
+  coopname: string;
+  /** Списано за окно, в единицах суммы журнала (рубли). */
+  spent: number;
+  /** Сколько секунд прошло с первой записи окна. */
+  spanSeconds: number;
 }
