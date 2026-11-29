@@ -31,14 +31,43 @@ name: Billing E2E
 # цепи; тест components/boot/src/tests/catalog-apps-two-coop.test.ts ведёт
 # приложение каталога через подписку у провайдера, строку общего счёта, оплату
 # хабом, установку на узле partner1, отмену и снятие. Фазы —
-# scripts/blackbox/two-coop-e2e.sh. Код каталога закрытый: его берёт секрет
-# COOPENOMICS_PAT; ветка — ввод catalog_ref, иначе переменная репозитория
-# TWO_COOP_CATALOG_REF, иначе dev.
+# scripts/blackbox/two-coop-e2e.sh.
+#
+# Код каталога закрытый и на GitHub не хранится (слово владельца 29.11.2026):
+# задание клонирует его прямо из Gitea по SSH ключом развёртывания только для
+# чтения, секрет CATALOG_DEPLOY_KEY (ключ заведён в C9S/apps-catalog).
 #
 # Код провайдера закрытый: его берёт ключ только для чтения, секрет
-# PROVIDER_DEPLOY_KEY. Ветка провайдера: ввод provider_ref при ручном запуске,
-# иначе переменная репозитория BILLING_E2E_PROVIDER_REF, иначе main.
+# PROVIDER_DEPLOY_KEY, из зеркала coopenomics/provider.
+#
+# Ветки провайдера и каталога: ввод provider_ref / catalog_ref при ручном
+# запуске, иначе файл scripts/blackbox/companions.env этой ветки mono (ветка
+# mono сама называет ветки, с которыми проходит проверку), иначе переменные
+# репозитория BILLING_E2E_PROVIDER_REF / TWO_COOP_CATALOG_REF, иначе main/dev.
+#
+# Blackbox (blackbox.yaml) зовёт этот workflow заданием «каталог и биллинг»
+# (workflow_call, force) — ночной запуск полного контура гоняет оба задания.
 on:
+  workflow_call:
+    inputs:
+      suite:
+        description: Какие задания гнать — all, billing, two-coop
+        type: string
+        required: false
+        default: all
+      force:
+        description: Гнать без фильтра изменённых файлов
+        type: boolean
+        required: false
+        default: true
+      provider_ref:
+        type: string
+        required: false
+        default: ''
+      catalog_ref:
+        type: string
+        required: false
+        default: ''
   push:
     branches: [ci/billing-e2e, dev, main]
   schedule:
@@ -50,7 +79,7 @@ on:
         required: false
         default: ''
       catalog_ref:
-        description: Ветка coopenomics/apps-catalog (задание two-coop)
+        description: Ветка C9S/apps-catalog в Gitea (задание two-coop)
         required: false
         default: ''
       suite:
@@ -79,11 +108,12 @@ jobs:
       - id: decide
         env:
           EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
           REF: ${{ github.ref_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: |
-          if [ "$EVENT" != "push" ] || [ "$REF" = "ci/billing-e2e" ]; then
+          if [ "$FORCE" = "true" ] || [ "$EVENT" != "push" ] || [ "$REF" = "ci/billing-e2e" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "two_coop=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if ! git cat-file -e "$BEFORE" 2>/dev/null; then
@@ -119,11 +149,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ветки провайдера и каталога
+        id: refs
+        run: |
+          # Файл ветки mono называет ветки соседних репозиториев, с которыми она
+          # проходит проверку; пустое значение — переменная репозитория, затем
+          # ветка по умолчанию.
+          f=scripts/blackbox/companions.env
+          prov="$(sed -n 's/^PROVIDER_REF=//p' "$f" 2>/dev/null | tail -1)"
+          cat_="$(sed -n 's/^CATALOG_REF=//p' "$f" 2>/dev/null | tail -1)"
+          echo "provider=${prov}" >> "$GITHUB_OUTPUT"
+          echo "catalog=${cat_}" >> "$GITHUB_OUTPUT"
+
       - name: Код провайдера
         uses: actions/checkout@v4
         with:
           repository: coopenomics/provider
-          ref: ${{ inputs.provider_ref || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
+          ref: ${{ inputs.provider_ref || steps.refs.outputs.provider || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
           path: _provider
           ssh-key: ${{ secrets.PROVIDER_DEPLOY_KEY }}
           persist-credentials: false
@@ -255,23 +297,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ветки провайдера и каталога
+        id: refs
+        run: |
+          # Файл ветки mono называет ветки соседних репозиториев, с которыми она
+          # проходит проверку; пустое значение — переменная репозитория, затем
+          # ветка по умолчанию.
+          f=scripts/blackbox/companions.env
+          prov="$(sed -n 's/^PROVIDER_REF=//p' "$f" 2>/dev/null | tail -1)"
+          cat_="$(sed -n 's/^CATALOG_REF=//p' "$f" 2>/dev/null | tail -1)"
+          echo "provider=${prov}" >> "$GITHUB_OUTPUT"
+          echo "catalog=${cat_}" >> "$GITHUB_OUTPUT"
+
       - name: Код провайдера
         uses: actions/checkout@v4
         with:
           repository: coopenomics/provider
-          ref: ${{ inputs.provider_ref || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
+          ref: ${{ inputs.provider_ref || steps.refs.outputs.provider || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
           path: _provider
           ssh-key: ${{ secrets.PROVIDER_DEPLOY_KEY }}
           persist-credentials: false
 
-      - name: Код каталога приложений
-        uses: actions/checkout@v4
-        with:
-          repository: coopenomics/apps-catalog
-          ref: ${{ inputs.catalog_ref || vars.TWO_COOP_CATALOG_REF || 'dev' }}
-          path: _catalog
-          token: ${{ secrets.COOPENOMICS_PAT }}
-          persist-credentials: false
+      # Каталог — из Gitea, не из GitHub. Ключ хоста Gitea закреплён: подмена
+      # адреса не подставит чужой код.
+      - name: Код каталога приложений (Gitea, ключ только для чтения)
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+          CATALOG_REF: ${{ inputs.catalog_ref || steps.refs.outputs.catalog || vars.TWO_COOP_CATALOG_REF || 'dev' }}
+        run: |
+          if [ -z "$CATALOG_DEPLOY_KEY" ]; then
+            echo "✗ нет секрета CATALOG_DEPLOY_KEY — ключа чтения C9S/apps-catalog" >&2
+            exit 1
+          fi
+          k="$RUNNER_TEMP/catalog-key"
+          printf '%s\n' "$CATALOG_DEPLOY_KEY" > "$k"
+          chmod 600 "$k"
+          echo '[git.coopenomics.world]:222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAZFWZWnExX5MzcfwAujX1V8UHlgJRfBQUhRngS2IALq' > "$RUNNER_TEMP/gitea-known-hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $k -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/gitea-known-hosts -o StrictHostKeyChecking=yes"
+          git clone --depth 1 --branch "$CATALOG_REF" ssh://git@git.coopenomics.world:222/C9S/apps-catalog.git _catalog
+          rm -f "$k"
+          echo "каталог: $CATALOG_REF @ $(git -C _catalog rev-parse --short HEAD)" 
 
       - uses: pnpm/action-setup@v4
         with:

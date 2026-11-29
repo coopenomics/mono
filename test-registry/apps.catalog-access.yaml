@@ -809,8 +809,7 @@ cases:
       остатке проверка подписке не мешает — доступ всё равно закрыт у провайдера до первого списания
     test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет провайдера подключения и кошелька оператора"
+    api: components/boot/src/tests/catalog-apps-two-coop.test.ts
 
   # 28.11.2026, слово владельца: «в шапке каталога кошелёк, который отображает
   # баланс у оператора… пополнение только на столе оператора»: кнопка ведёт в кабинет оператора.
