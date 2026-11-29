@@ -17,6 +17,10 @@
 #   fixture   демо-приложение @voskhod/demoapp: архив в Nexus, пакет, активный
 #             выпуск, цена плана default. Путь издателя (подпись, модерация)
 #             сценарий не проверяет — пакет кладётся фикстурой
+#   exampleapp приложение @voskhod/exampleapp путём издателя: стол разработчика
+#             узла voskhod выдаёт ключ издателя, scripts/catalog-release.sh
+#             набора издателя кладёт образ бэкенда и пакет в каталог, издатель
+#             назначает цену, модератор одобряет выпуск. На нём тест прав ядра
 #   permission разрешение voskhod@provider в цепи — им провайдер подписывает
 #             канал оператора каталога; до провайдера
 #   provider  провайдер (billing-e2e.sh provider) с каналом каталога и
@@ -28,7 +32,7 @@
 #   collect / summary — логи и сводка
 #
 # Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
-# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|provider|permission|slave|test|collect|summary>
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>
 
 set -euo pipefail
 
@@ -149,6 +153,17 @@ cmd_fixture() {
       -d "{\"name\":\"${NEXUS_REPO}\",\"online\":true,\"storage\":{\"blobStoreName\":\"default\",\"strictContentTypeValidation\":true,\"writePolicy\":\"ALLOW\"}}"
   fi
   echo "✓ Nexus: репозиторий ${NEXUS_REPO}"
+  # Склад образов бэкендов приложений: каталог отдаёт и принимает образы
+  # путём /repository/docker-hosted/v2 (как playbooks apps-catalog/nexus-setup).
+  if ! curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories/docker-hosted"; then
+    curl -sf -u "admin:${NEXUS_PASSWORD}" -X POST -H 'Content-Type: application/json' \
+      "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories/docker/hosted" \
+      -d '{"name":"docker-hosted","online":true,"storage":{"blobStoreName":"default","strictContentTypeValidation":true,"writePolicy":"ALLOW"},"docker":{"v1Enabled":false,"forceBasicAuth":true,"httpPort":8083}}'
+  fi
+  curl -sf -u "admin:${NEXUS_PASSWORD}" -X PUT -H 'Content-Type: application/json' \
+    "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/security/realms/active" \
+    -d '["NexusAuthenticatingRealm","DockerToken"]'
+  echo "✓ Nexus: склад образов docker-hosted, вход по токену Docker"
   # Community Edition с 3.77 не пускает запись, пока не принято соглашение:
   # без этого и загрузка архива, и npm publish отвечают 403.
   local eula
@@ -191,16 +206,27 @@ INSERT INTO releases (package_id, version, status, scope, moderated_by, publishe
 VALUES ('${PACKAGE}', '${version}', 'ACTIVE', '{"type":"all"}', 'moderator', now(), now())
 ON CONFLICT (package_id, version) DO UPDATE SET status = 'ACTIVE', scope = '{"type":"all"}';
 SQL
-  # Цена плана default: 0.5 RUB в час — 360 ₽ за месяц стенда.
+  # Цена плана default: 0.5 RUB в час — 360 ₽ за месяц стенда, без пробного
+  # срока (путь оплаты вперёд). Каталог v5 принимает только полное имя пакета.
   curl -sf -X POST "http://127.0.0.1:${OPERATOR_PORT}/v1/admin/pricing" \
     -H "Authorization: Bearer ${ADMIN_API_KEY}" -H 'Content-Type: application/json' \
-    -d '{"package_id":"demoapp","plan":"default","hourly_rate":"0.5000 RUB"}'
+    -d "{\"package_id\":\"${PACKAGE}\",\"plan\":\"default\",\"hourly_rate\":\"0.5000 RUB\",\"trial_days\":0}"
   echo
   wait_for "install.js демо-приложения отдаётся" 120 5 \
     curl -sf -o /dev/null -H "Authorization: Bearer ${ADMIN_API_KEY}" \
       "http://127.0.0.1:${OPERATOR_PORT}/v1/public/packages/voskhod/demoapp/install.js"
 }
 
+# ── приложение с правами ядра путём издателя ────────────────────────────────
+cmd_exampleapp() {
+  (cd components/boot && \
+    API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+    CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+    CATALOG_URL="http://127.0.0.1:3001" \
+    PACKAGE_DIR="$CATALOG_DIR/examples/example-app" \
+    CHAIN_ID="$(chain_id)" \
+    pnpm exec esno src/two-coop/publish-exampleapp.ts)
+}
 # ── провайдер ────────────────────────────────────────────────────────────────
 provider_key() {
   if [ ! -s "$PROVIDER_KEY_FILE" ]; then
@@ -289,7 +315,7 @@ cmd_test() {
   BILLING_PERIOD_MINUTES="$PERIOD_MINUTES" \
   SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
   SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
-    pnpm exec vitest run src/tests/catalog-key.test.ts src/tests/catalog-apps-two-coop.test.ts \
+    pnpm exec vitest run src/tests/catalog-key.test.ts src/tests/catalog-apps-two-coop.test.ts src/tests/catalog-app-rights-two-coop.test.ts \
       --testTimeout=600000 --hookTimeout=300000 \
       --reporter=default --reporter=junit --outputFile="$OUT/two-coop.junit.xml"
 }
@@ -332,11 +358,12 @@ case "${1:-}" in
   catalog) cmd_catalog ;;
   master) cmd_master ;;
   fixture) cmd_fixture ;;
+  exampleapp) cmd_exampleapp ;;
   provider) cmd_provider ;;
   permission) cmd_permission ;;
   slave) cmd_slave ;;
   test) cmd_test ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <catalog|master|fixture|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
 esac

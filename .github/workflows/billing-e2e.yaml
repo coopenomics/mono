@@ -429,6 +429,10 @@ jobs:
         timeout-minutes: 20
         run: bash scripts/blackbox/two-coop-e2e.sh fixture
 
+      - name: Каталог — приложение с правами ядра путём издателя (образ, пакет, цена, модерация)
+        timeout-minutes: 25
+        run: bash scripts/blackbox/two-coop-e2e.sh exampleapp
+
       - name: Разрешение voskhod@provider в цепи
         run: bash scripts/blackbox/two-coop-e2e.sh permission
 
