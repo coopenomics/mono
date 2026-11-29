@@ -1,32 +1,26 @@
-// Epic 9 stories 9.4 (skeleton) + 9.4.b (real fetch+eval) → E12-3.
+// Загрузчик фронтов приложений каталога (E12-3, 487-18).
 //
-// На boot'е desktop'а, после регистрации bundle-extensions, идём в coopback
-// за списком фронтов, реально УСТАНОВЛЕННЫХ у текущего кооператива, и
-// dynamic-eval'ом распаковываем install.js каждого, чтобы получить
-// `IWorkspaceConfig[]` и добавить роуты в router.
+// На загрузке стола и по таймеру стол спрашивает у ядра фронты пакетов,
+// УСТАНОВЛЕННЫХ у кооператива, и подключает каждый рабочим столом:
+//   - список — REST `GET /v1/apps-catalog/installed-frontends`: ядро отдаёт
+//     кэш оркестратора, где лежат только пакеты с действующей подпиской;
+//     sha256 файла фронта там уже сверен с манифестом пакета;
+//   - файл фронта — REST `GET /v1/apps-catalog/install/:scope/:name` с ключом
+//     пайщика; стол сверяет sha256 тела с `X-Install-Script-Sha256`;
+//   - файл — описатель изолированной рамки: стол показывает страницу
+//     приложения в iframe без сети, связь с ядром — мост postMessage.
 //
-// E12-3 (заменяет публичный каталог как источник):
-//   - Список — REST `GET /v1/apps-catalog/installed-frontends`: coopback
-//     проксирует volume-кэш orchestrator'а (E12-2), где лежат только
-//     пакеты с активной подпиской кооператива; sha256 install.js там
-//     уже сверен с декларацией манифеста (fail-closed).
-//   - На каждый — REST `GET /v1/apps-catalog/install/:scope/:name` за CJS
-//     install.js. HTTP JWT desktop'а (JWT-gated доставка).
-//   - Перед eval сверяем sha256 тела с `X-Install-Script-Sha256`
-//     (crypto.subtle); расхождение — отказ установки пакета.
-//   - eval через `new Function('module','exports','require', code)` —
-//     контракт `module.exports = { install: () => Promise<IWorkspaceConfig[]> }`.
-//   - Try/catch per item: падение одного пакета не валит остальные.
-//
-// Изоляция: V1 НЕ выполняет код пакетов в sandbox — это будет в story 11.x.
-// На MVP исполнение происходит в том же window/contexte что и desktop SPA.
+// Код издателя в окне стола не выполняется (решение владельца 29.11.2026):
+// файл-сценарий `install.js` стол отвергает, пакет не подключается.
+// Падение одного пакета не валит остальные.
 
 import axios from 'axios';
 import type { Router } from 'vue-router';
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
-import { frameWorkspace, parseFrameDescriptor } from './frame-descriptor';
+import { requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame';
+import { frameWorkspace } from './frame-descriptor';
 
 export interface RemoteExtensionDescriptor {
   packageId: string;
@@ -36,11 +30,6 @@ export interface RemoteExtensionDescriptor {
   version: string | null;
   title: string;
   description: string;
-}
-
-interface RemoteInstallModule {
-  install?: () => Promise<IWorkspaceConfig[]> | IWorkspaceConfig[];
-  default?: () => Promise<IWorkspaceConfig[]> | IWorkspaceConfig[];
 }
 
 /**
@@ -156,7 +145,7 @@ async function fetchInstallScript(
 }
 
 /**
- * E12-3: перед eval тело сверяется с `X-Install-Script-Sha256` —
+ * E12-3: до разбора тело сверяется с `X-Install-Script-Sha256` —
  * заголовок едет из volume-кэша orchestrator'а, где sha уже проверен
  * против декларации манифеста. Расхождение = повреждение/подмена по
  * дороге → пакет не устанавливается.
@@ -182,67 +171,21 @@ async function verifyInstallScript(
   }
 }
 
-/** Исполнить install.js в CJS-обёртке и получить workspace'ы, которые вернул install() пакета. */
-async function evalInstallScript(
-  code: string,
-  desc: RemoteExtensionDescriptor,
-): Promise<IWorkspaceConfig[]> {
-  const module: { exports: RemoteInstallModule } = { exports: {} };
-  const requireNotSupported = (id: string) => {
-    throw new Error(
-      // i18n-ignore: ошибка загрузки пакета для журнала разработчика — installRemoteExtensions ловит её и пишет в консоль, пайщику текст не показывается
-      `require("${id}") не поддерживается в remote-loader; пакет ${desc.packageId} должен быть CJS без внешних зависимостей`,
-    );
-  };
-
-  const factory = new Function(
-    'module',
-    'exports',
-    'require',
-    `"use strict";\n${code}`,
-  ) as (
-    module: { exports: RemoteInstallModule },
-    exports: RemoteInstallModule,
-    require: (id: string) => unknown,
-  ) => void;
-  factory(module, module.exports, requireNotSupported);
-
-  const installFn = module.exports.install ?? module.exports.default;
-  if (typeof installFn !== 'function') {
-    throw new Error(
-    // i18n-ignore: ошибка загрузки пакета для журнала разработчика — installRemoteExtensions ловит её и пишет в консоль, пайщику текст не показывается
-      `пакет ${desc.packageId} не экспортирует install() — ${typeof installFn}`,
-    );
-  }
-  const cfgs = await installFn();
-  if (!Array.isArray(cfgs)) {
-    throw new Error(
-    // i18n-ignore: ошибка загрузки пакета для журнала разработчика — installRemoteExtensions ловит её и пишет в консоль, пайщику текст не показывается
-      `install() пакета ${desc.packageId} вернул не массив: ${typeof cfgs}`,
-    );
-  }
-  return cfgs;
-}
-
-/** Скачать install.js пакета, сверить sha256 и исполнить: workspace'ы, которые вернул install() пакета. */
+/** Скачать файл фронта пакета, сверить sha256 и подключить рамку: рабочий стол пакета. */
 export async function loadRemoteExtension(
   desc: RemoteExtensionDescriptor,
 ): Promise<IWorkspaceConfig[]> {
   const { code, declaredSha } = await fetchInstallScript(desc);
   await verifyInstallScript(code, declaredSha, desc);
-  // Изолированный фронт (487-18): файл — описатель, а не сценарий. Стол его не
-  // выполняет: страница приложения работает в рамке с отдельным происхождением.
-  const frame = parseFrameDescriptor(code);
-  if (frame !== null) return frameWorkspace(desc.packageId, frame);
-  return evalInstallScript(code, desc);
+  return frameWorkspace(desc.packageId, requireFrameDescriptor(code, desc.packageId));
 }
 
 /**
- * Память pass'а: столы уже eval'нутых в этой SPA-сессии пакетов.
+ * Память pass'а: столы уже подключённых в этой SPA-сессии пакетов.
  * Ключ — `packageId@version`: новая версия пакета считается новым
- * кандидатом на установку (повторный eval того же кода не делаем), а
+ * кандидатом на установку (тот же файл повторно не скачивается), а
  * столы прежних остаются в памяти — выключенное и снова включённое
- * приложение возвращается на стол без повторного eval.
+ * приложение возвращается на стол без повторной загрузки.
  */
 const installedRemoteConfigs = new Map<string, IWorkspaceConfig[]>();
 

@@ -15,7 +15,6 @@ import { defineComponent, h, markRaw } from 'vue';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
 
-export { parseFrameDescriptor } from 'src/widgets/IsolatedAppFrame';
 
 /**
  * Рабочий стол изолированного фронта: один маршрут, страница которого —

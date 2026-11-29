@@ -52,7 +52,7 @@ function descriptorWorkspace(value: unknown): FrameDescriptor['workspace'] {
 /**
  * Разобрать файл фронта как описатель. `null` — файл не описатель (прежний
  * сценарий `install.js`). Ошибка — описатель заявлен, но составлен неверно:
- * такой фронт не подключается, выполнять его как сценарий нельзя.
+ * такой фронт не подключается.
  */
 export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   const data = descriptorData(code);
@@ -63,4 +63,19 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
     throw new Error('описатель фронта: страница приложения пуста');
   }
   return { workspace, html: data.html };
+}
+
+/**
+ * Фронт пакета каталога — только изолированная рамка (решение владельца
+ * 29.11.2026). Прежний сценарий `install.js` стол выполнял в своём окне, и
+ * код издателя получал всё, что доступно столу, включая ключ пайщика. Такой
+ * файл стол не выполняет: пакет не подключается, причина пишется в журнал.
+ */
+export function requireFrameDescriptor(code: string, packageId: string): FrameDescriptor {
+  const descriptor = parseFrameDescriptor(code);
+  if (descriptor === null) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw new Error(`пакет ${packageId}: фронт выпущен сценарием — стол подключает только изолированную рамку (coopenomics.frontend.frame)`);
+  }
+  return descriptor;
 }
