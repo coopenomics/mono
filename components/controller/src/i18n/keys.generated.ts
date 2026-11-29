@@ -210,6 +210,7 @@ export type MessageKey =
   | 'appsCatalogProxy.catalog.priceNotSet'
   | 'appsCatalogProxy.catalog.pricesUnavailable'
   | 'appsCatalogProxy.catalog.providerUnavailable'
+  | 'appsCatalogProxy.catalog.tenantTokenFailed'
   | 'appsCatalogProxy.publishers.notAssigned'
   | 'appsCatalogProxy.publishers.packageOutOfScope'
   | 'appsCatalogProxy.publishers.packagePublished'

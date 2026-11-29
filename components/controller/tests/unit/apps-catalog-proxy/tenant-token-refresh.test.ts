@@ -66,6 +66,33 @@ describe('токен каталога: 401 → новый токен и один
     expect(cat.releaseAuth).toEqual([`Bearer ${jwt(1)}`, `Bearer ${jwt(2)}`]);
   });
 
+  // 29.11.2026, задание каталога Blackbox: каталог не знал кооператива и
+  // отвечал 401 на проверку подписи. Отказ выпуска токена доходил до
+  // обработчика ответов, тот повторял запрос проверки тем же клиентом — без
+  // конца: 72 тысячи запросов к каталогу за 5 минут, ответа на мутацию не было.
+  it('break: каталог отвергает проверку подписи — запрос получает отказ, выпуск токена не повторяется без конца', async () => {
+    let verifies = 0;
+    const server = http.createServer((req, res) => {
+      req.resume();
+      req.on('end', () => {
+        res.setHeader('content-type', 'application/json');
+        if (req.url === '/v1/auth/challenge') return res.end(JSON.stringify({ challenge_string: 'ch' }));
+        if (req.url === '/v1/auth/verify') {
+          verifies += 1;
+          res.statusCode = 401;
+          return res.end(JSON.stringify({ error: { code: 'COOP_NOT_REGISTERED' } }));
+        }
+        res.statusCode = 500;
+        res.end('{}');
+      });
+    });
+    close = () => server.close();
+    const svc = await serviceAt(server);
+    const r = await svc.createRelease({ packageId: '@voskhod/demoapp', version: '1.0.0' } as any);
+    expect(r.status).toBe('failed');
+    expect(verifies).toBe(1);
+  });
+
   it('break: каталог отвергает и свежий токен — отказ после одного повтора', async () => {
     const cat = fakeCatalog(() => null);
     close = () => cat.server.close();

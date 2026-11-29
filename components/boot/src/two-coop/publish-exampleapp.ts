@@ -83,12 +83,25 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
       throw e
   }
 
-  const issued: any = await gqlAs(token, 'mutation($d:IssueMyPublisherTokenInputDTO!){ issueMyPublisherToken(data:$d){ status token error } }', {
-    d: { packageIds: [EXAMPLE_APP], allPackages: false, label: `blackbox ${version}` },
-  })
-  const publisherToken = issued.issueMyPublisherToken.token
-  if (issued.issueMyPublisherToken.status !== 'CREATED' || !publisherToken)
-    throw new Error(`ключ издателя не выпущен: ${issued.issueMyPublisherToken.error ?? issued.issueMyPublisherToken.status}`)
+  // Каталог узнаёт кооператив от провайдера его тактом: сразу после старта
+  // провайдера выпуск ключа издателя получает отказ — повторяем до трёх минут.
+  const deadline = Date.now() + 3 * 60_000
+  let publisherToken: string | null = null
+  let lastError = ''
+  while (!publisherToken) {
+    const issued: any = await gqlAs(token, 'mutation($d:IssueMyPublisherTokenInputDTO!){ issueMyPublisherToken(data:$d){ status token error } }', {
+      d: { packageIds: [EXAMPLE_APP], allPackages: false, label: `blackbox ${version}` },
+    })
+    if (issued.issueMyPublisherToken.status === 'CREATED' && issued.issueMyPublisherToken.token) {
+      publisherToken = issued.issueMyPublisherToken.token
+      break
+    }
+    lastError = issued.issueMyPublisherToken.error ?? issued.issueMyPublisherToken.status
+    if (Date.now() > deadline)
+      throw new Error(`ключ издателя не выпущен: ${lastError}`)
+    // timing: backoff — каталог ещё не знает кооператив, провайдер передаст его своим тактом
+    await new Promise(r => setTimeout(r, 10_000))
+  }
 
   execFileSync('bash', [RELEASE_SCRIPT], {
     stdio: 'inherit',
