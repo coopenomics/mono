@@ -56,7 +56,7 @@ async function rightsOf(token: string): Promise<any> {
 const hasSubgraph = async () => (await subgraphsOnSlave()).some(n => n.includes('exampleapp'))
 
 async function setAutoAccept(token: string, enabled: boolean): Promise<void> {
-  await gqlOnSlave(token, `mutation($d:SetCatalogAppRightsAutoAcceptInputDTO!){ setCatalogAppRightsAutoAccept(data:$d){ autoAccept } }`, {
+  await gqlOnSlave(token, `mutation($d:SetCatalogAppRightsAutoAcceptInput!){ setCatalogAppRightsAutoAccept(data:$d){ autoAccept } }`, {
     d: { packageId: PACKAGE, enabled },
   })
 }
@@ -107,7 +107,7 @@ describe('права ядра приложения каталога: запро�
   it('согласие председателя: узел устанавливает фронт, контейнер бэкенда и подграф в шлюзе', async () => {
     const granted: any = await gqlOnSlave(
       nodeToken,
-      `mutation($d:GrantCatalogAppRightsInputDTO!){ grantCatalogAppRights(data:$d){ ${RIGHTS_FIELDS} } }`,
+      `mutation($d:GrantCatalogAppRightsInput!){ grantCatalogAppRights(data:$d){ ${RIGHTS_FIELDS} } }`,
       { d: { packageId: PACKAGE, ports: requested.ports, chainActions: requested.chainActions } },
     )
     expect(granted.grantCatalogAppRights.granted.ports).toEqual(expect.arrayContaining(requested.ports))
@@ -139,7 +139,7 @@ describe('права ядра приложения каталога: запро�
     expect(await frontendVersionOnSlave(PACKAGE), 'работает прежняя версия').toBe('0.3.1')
 
     const pending = (await rightsOf(nodeToken)).pending
-    await gqlOnSlave(nodeToken, `mutation($d:GrantCatalogAppRightsInputDTO!){ grantCatalogAppRights(data:$d){ packageId } }`, {
+    await gqlOnSlave(nodeToken, `mutation($d:GrantCatalogAppRightsInput!){ grantCatalogAppRights(data:$d){ packageId } }`, {
       d: { packageId: PACKAGE, ports: pending.ports, chainActions: pending.chainActions },
     })
     await versionReached(version)

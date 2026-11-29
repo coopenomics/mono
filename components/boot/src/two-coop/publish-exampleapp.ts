@@ -133,7 +133,7 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
   })
 
   // Бесплатное приложение без пробного срока: путь прав не зависит от оплаты.
-  await gqlNode(token, 'mutation($d:SetAppsPackagePricingInputDTO!){ setAppsPackagePricing(data:$d){ packageId rubPerMonth } }', {
+  await gqlNode(token, 'mutation($d:SetAppsPackagePricingInput!){ setAppsPackagePricing(data:$d){ packageId rubPerMonth } }', {
     d: { packageId: EXAMPLE_APP, rubPerMonth: 0, trialDays: 0 },
   })
 
