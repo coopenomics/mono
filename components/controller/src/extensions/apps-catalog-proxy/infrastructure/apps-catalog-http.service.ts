@@ -314,6 +314,10 @@ export interface InstalledInstallScript {
  * у каталога перевыпускается, только когда до истечения остаётся меньше
  * двух периодов передачи (каталог выдаёт его на 30 минут).
  */
+/** Срок памяти ответа о допуске к столу разработчика: список меняет оператор каталога редко. */
+const DEVELOPER_ACCESS_TTL_MS = 5 * 60_000;
+/** Повтор вопроса о допуске после отказа связи с каталогом. */
+const DEVELOPER_ACCESS_RETRY_MS = 10_000;
 const ORCHESTRATOR_TOKEN_PUSH_MS = 60_000;
 const ORCHESTRATOR_TOKEN_RETRY_MS = 60_000;
 
@@ -621,6 +625,31 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       return null;
     }
   }
+
+  /**
+   * Допуск кооператива к столу разработчика (белый список издателей каталога,
+   * решение владельца 29.11.2026). Ответ помнится на `DEVELOPER_ACCESS_TTL_MS`:
+   * права столов проверяются на каждом запросе. Каталог не ответил — прежний
+   * ответ (вначале «допуска нет») держится до повтора через 10 секунд.
+   */
+  async developerAccess(): Promise<boolean> {
+    if (!this.authClient) return false;
+    if (Date.now() - this.developerAccessAt < DEVELOPER_ACCESS_TTL_MS) return this.developerAllowed;
+    this.developerAccessAt = Date.now();
+    try {
+      const res = await this.authClient.get<{ allowed?: boolean }>('/v1/developer/access');
+      this.developerAllowed = res.data.allowed === true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`developerAccess failed: ${msg}`);
+      // Отказ связи не держит прежний ответ весь срок: повтор через 10 секунд.
+      this.developerAccessAt = Date.now() - DEVELOPER_ACCESS_TTL_MS + DEVELOPER_ACCESS_RETRY_MS;
+    }
+    return this.developerAllowed;
+  }
+
+  private developerAllowed = false;
+  private developerAccessAt = 0;
 
   /**
    * У узла есть ключ оператора каталога. Ключ держит только узел оператора:

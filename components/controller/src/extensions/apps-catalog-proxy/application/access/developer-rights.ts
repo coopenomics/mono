@@ -26,9 +26,18 @@ export type DeveloperRole = 'chairman' | 'operator' | 'publisher';
  *  - `Publisher:manage` — свои пакеты, их цены и ключи каталога; «Стол
  *    разработчика».
  *
- * Издателем становится любой принятый пайщик: он сам регистрирует пакет на
- * странице «Мои пакеты» (решение владельца 27.11.2026 — прежде издателя
- * назначал председатель, и без него пайщик не мог начать). Выпуск по-прежнему
+ * Столы разработчика и администратора каталога работают только у
+ * кооперативов из белого списка издателей каталога (решение владельца
+ * 29.11.2026: «оператор ≠ издатель», стол предоставляет каталог; пока это
+ * voskhod). Узел спрашивает допуск у каталога (`developerAccess`); без допуска
+ * ролей председателя и издателя нет, операции отвечают отказом в праве, а сам
+ * каталог отказывает операциям издателя независимо от узла. Право модерации
+ * от белого списка не зависит: его даёт ключ оператора каталога.
+ *
+ * У допущенного кооператива издателем становится любой принятый пайщик: он
+ * сам регистрирует пакет на странице «Мои пакеты» (решение владельца
+ * 27.11.2026 — прежде издателя назначал председатель, и без него пайщик не
+ * мог начать). Выпуск по-прежнему
  * проходит модерацию. Операции издателя сверяют назначение «аккаунт → пакет»
  * в сервисе: право открывает стол, назначение — конкретный пакет.
  */
@@ -59,11 +68,13 @@ export class DeveloperRights implements AppRights<DeveloperRole, never>, OnModul
     this.grantsRegistry.register(desktopGrantsOf(this));
   }
 
-  roles(caller: RightsCaller): Promise<DeveloperRole[]> {
-    const roles: DeveloperRole[] = councilRolesOf(caller.role).includes('chairman') ? ['chairman'] : [];
+  async roles(caller: RightsCaller): Promise<DeveloperRole[]> {
+    const chairman = councilRolesOf(caller.role).includes('chairman');
+    const developer = await this.catalog.developerAccess();
+    const roles: DeveloperRole[] = chairman && developer ? ['chairman'] : [];
     // Оператор каталога — председатель узла, у которого есть ключ оператора.
-    if (roles.length > 0 && this.catalog.hasOperatorAccess) roles.push('operator');
-    if (caller.status === ACCEPTED_STATUS) roles.push('publisher');
-    return Promise.resolve(roles);
+    if (chairman && this.catalog.hasOperatorAccess) roles.push('operator');
+    if (developer && caller.status === ACCEPTED_STATUS) roles.push('publisher');
+    return roles;
   }
 }
