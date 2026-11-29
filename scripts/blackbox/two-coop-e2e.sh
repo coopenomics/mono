@@ -114,6 +114,9 @@ CATALOG_OPERATOR_CHAIN_ID=$(chain_id)
 ADMIN_API_KEY=${ADMIN_API_KEY}
 NEXUS_ADMIN_PASSWORD=${NEXUS_PASSWORD}
 NEXUS_NPM_REPO=${NEXUS_REPO}
+# Оператор каталога заводит издателю пользователя Nexus с этим паролем
+# (выпуск exampleapp путём издателя).
+NEXUS_PUBLISHER_PASSWORD=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(18).toString("base64url"))')
 EOF
   catalog_compose up -d --build postgres redis nexus migrate catalog-delivery catalog-operator
   wait_for "catalog-delivery" 600 5 curl -sf "http://127.0.0.1:3001/health"
