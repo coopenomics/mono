@@ -429,16 +429,18 @@ jobs:
         timeout-minutes: 20
         run: bash scripts/blackbox/two-coop-e2e.sh fixture
 
-      - name: Каталог — приложение с правами ядра путём издателя (образ, пакет, цена, модерация)
-        timeout-minutes: 25
-        run: bash scripts/blackbox/two-coop-e2e.sh exampleapp
-
       - name: Разрешение voskhod@provider в цепи
         run: bash scripts/blackbox/two-coop-e2e.sh permission
 
       - name: Провайдер подключения с каналом каталога
         timeout-minutes: 20
         run: bash scripts/blackbox/two-coop-e2e.sh provider
+
+      # После провайдера: каталог узнаёт кооперативы от провайдера, без этого
+      # проверка подписи узла voskhod в каталоге отвечает 401.
+      - name: Каталог — приложение с правами ядра путём издателя (образ, пакет, цена, модерация)
+        timeout-minutes: 25
+        run: bash scripts/blackbox/two-coop-e2e.sh exampleapp
 
       - name: Узел partner1 (второй стенд без своей цепи)
         timeout-minutes: 30

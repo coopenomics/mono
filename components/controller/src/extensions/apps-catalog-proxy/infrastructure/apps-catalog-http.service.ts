@@ -415,7 +415,17 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
     // подписью ключа входа в каталог из хранилища узла, с кэшем и
     // обновлением по истечении.
     authClient.interceptors.request.use(async (req) => {
-      const jwt = tenantJwt ?? (await this.ensureTenantJwt());
+      let jwt: string;
+      try {
+        jwt = tenantJwt ?? (await this.ensureTenantJwt());
+      } catch (err) {
+        // Отказ выпуска токена — не ответ на этот запрос. Ошибка axios с 401
+        // от проверки подписи дошла бы до обработчика ответов ниже, и тот
+        // повторял бы уже запрос проверки — тем же клиентом и тем же
+        // перехватчиком, без конца (29.11.2026: 72 тысячи запросов к каталогу
+        // за 5 минут, пока каталог не знал кооператива).
+        throw new Error(t('appsCatalogProxy.catalog.tenantTokenFailed', { detail: failureOf(err).detail }));
+      }
       req.headers.Authorization = `Bearer ${jwt}`;
       return req;
     });
