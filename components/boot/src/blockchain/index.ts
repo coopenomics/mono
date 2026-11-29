@@ -643,6 +643,30 @@ export default class Blockchain {
     console.log('Оператор сети назначен: ', params.operator_name)
   }
 
+  /**
+   * Ведущий сети записывает кооперативу оператора (`registrator::setoperator`).
+   * Ведущему одной подписи хватает: через него проходит подключение. По этой
+   * записи узел кооператива находит оператора — кошелёк членских взносов,
+   * пополнение бака AXON, заверение.
+   */
+  async setOperator(params: RegistratorContract.Actions.SetOperator.ISetOperator) {
+    await this.update_pass_instance()
+    await this.api.transact(
+      {
+        actions: [
+          {
+            account: RegistratorContract.contractName.production,
+            name: RegistratorContract.Actions.SetOperator.actionName,
+            authorization: [{ actor: config.provider, permission: 'active' }],
+            data: { ...params },
+          },
+        ],
+      },
+      { blocksBehind: 3, expireSeconds: 30 },
+    )
+    console.log(`Оператор кооператива ${params.coopname}: ${params.operator_name}`)
+  }
+
   async preInit(
     params: RegistratorContract.Actions.SetCoopStatus.ISetCoopStatus,
   ) {

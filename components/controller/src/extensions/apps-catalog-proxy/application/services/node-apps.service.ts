@@ -461,14 +461,17 @@ export function userWalletKey(walletName: string, username: string): bigint {
 
 /**
  * Отменённая подписка дорабатывает оплаченный или пробный период (слово
- * владельца 29.11.2026). Подписка, не дождавшаяся первого списания, периода не
- * имеет. Правило то же, что у провайдера (`runsAfterCancel`).
+ * владельца 29.11.2026). Подписка, не дождавшаяся первого списания, и
+ * бесплатная периода не имеют. Правило то же, что у провайдера (`runsAfterCancel`).
  */
 export function runsAfterCancel(
-  s: Pick<InnerAppSubscription, 'status' | 'is_trial' | 'started_at' | 'expires_at'>,
+  s: Pick<InnerAppSubscription, 'status' | 'is_trial' | 'started_at' | 'expires_at'> & { amount_per_period?: number; price?: number },
   now: Date = new Date(),
 ): boolean {
   if (s.status !== InnerAppSubscriptionStatus.CANCELLED) return false;
+  // Бесплатная подписка ничего не оплачивала: отмена снимает приложение сразу.
+  const amount = s.amount_per_period ?? s.price;
+  if (!s.is_trial && amount !== undefined && Number(amount) <= 0) return false;
   const expires = new Date(s.expires_at).getTime();
   const awaitingFirstPayment = !s.is_trial && expires <= new Date(s.started_at).getTime();
   return !awaitingFirstPayment && expires > now.getTime();

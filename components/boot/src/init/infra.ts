@@ -630,6 +630,10 @@ export async function installExtraData(
       username: config.provider,
       status: 'active',
     })
+    // Оператор partner1 — ведущий стенда: по этой записи узел partner1 находит
+    // кошелёк членских взносов, бак AXON и заверение у оператора. Без неё узел
+    // не видел своего кошелька (29.11.2026, задание каталога Blackbox).
+    await blockchain.setOperator({ coopname: account.username, operator_name: config.provider })
   }
   else {
     console.log('candidate-mode: пропускаем regcoop+preInit (UI Connect делает руками)')
