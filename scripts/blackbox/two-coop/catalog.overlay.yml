@@ -18,6 +18,9 @@ services:
   catalog-delivery:
     ports:
       - '127.0.0.1:3001:3001'
+    # Узел ведущего ходит в доставку каталога по имени контейнера: ключ входа
+    # кооператива в каталог, стол разработчика (ключ издателя, цены).
+    networks: [apps-catalog-net, master]
 
   catalog-operator:
     ports:
