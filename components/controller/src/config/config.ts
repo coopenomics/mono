@@ -153,6 +153,15 @@ const envVarsSchema = z.object({
       // i18n-ignore: описание переменной окружения — документация конфигурации
       'квант бака AXON для подсказки кооперативу в кабинете: ниже него провайдер выписывает квант 5 AXON за 50 ₽; само решение о пополнении принимает провайдер по переданному балансу',
     ),
+  BILLING_RESERVE_WINDOW_DAYS: z
+    .string()
+    .default('30')
+    .transform((v) => Number(v))
+    .pipe(z.number().int().min(1))
+    .describe(
+      // i18n-ignore: описание переменной окружения — документация конфигурации
+      'окно в сутках, по которому хаб считает средний суточный расход членского кошелька кооператива для метрики запаса (по умолчанию 30: в окно попадает месячная оплата подписок)',
+    ),
   // Новые переменные для PostgreSQL
   // i18n-ignore: описание/валидация переменной окружения для схемы конфигурации при старте, до пайщика не доходит
   POSTGRES_HOST: z.string().min(1, { message: 'Не должно быть пустым' }).default('127.0.0.1'),
@@ -727,6 +736,10 @@ export default {
     package_cron_expression: envVars.data.BILLING_PACKAGE_CRON_EXPRESSION,
     // Квант бака для подсказки в кабинете кооператива (решение — у провайдера).
     package_low_water_axon: envVars.data.BILLING_PACKAGE_LOW_WATER_AXON,
+    // Окно среднего расхода членского кошелька для метрики запаса
+    // (BillingReserveMetricsService): тревога «запас меньше недели» считает
+    // сутки по фактическим списаниям журнала хаба, а не по остатку AXON.
+    reserve_window_days: envVars.data.BILLING_RESERVE_WINDOW_DAYS,
     // Список коопов — из on-chain `registrator.coops` через ProviderService
     // (см. BillingCronService.activeCoopnames). Env-override отсутствует.
     // Подписант списаний — ведущий сети (аккаунт узла, config.coopname);
