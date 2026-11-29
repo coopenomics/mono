@@ -29,7 +29,7 @@
       align='spread'
     )
     DataRow(
-      v-if='sub && live && sub.nextPaymentDue',
+      v-if='sub && live && sub.nextPaymentDue && !cancelled',
       :label="$t('catalogApp.info.nextCharge')",
       :value='formatDay(sub.nextPaymentDue)',
       align='spread'
@@ -52,7 +52,7 @@
 import { computed } from 'vue';
 import { BaseBadge } from 'src/shared/ui/base';
 import { DataRow } from 'src/shared/ui/domain';
-import { type CatalogApp, awaitsFirstPayment, isLiveSubscription } from 'src/entities/CatalogApp';
+import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, runsAfterCancel } from 'src/entities/CatalogApp';
 import { catalogAppPrice, catalogAppState, formatDay } from '../lib/presentation';
 
 const props = defineProps<{ app: CatalogApp }>();
@@ -61,6 +61,8 @@ const sub = computed(() => props.app.subscription);
 /** Первый месяц ещё не списан: «Оплачено по» не показывается. */
 const awaitingPayment = computed(() => awaitsFirstPayment(sub.value));
 const live = computed(() => isLiveSubscription(sub.value));
+/** Подписка отменена и дорабатывает период: следующего списания нет. */
+const cancelled = computed(() => runsAfterCancel(sub.value));
 const price = computed(() => catalogAppPrice(props.app));
 const state = computed(() => catalogAppState(props.app));
 </script>

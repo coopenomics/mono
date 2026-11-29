@@ -40,7 +40,17 @@
         :disabled='!canManage || !!busy',
         @click='toggle(true)'
       ) {{ $t('catalogApp.actions.enable') }}
+      //- Отменённая подписка дорабатывает период: вместо отписки —
+      //- возобновление с прежним сроком (29.11.2026).
       BaseButton(
+        v-if='cancelled',
+        variant='primary',
+        type='button',
+        :disabled='!canManage || !!busy',
+        @click='openSubscribe'
+      ) {{ $t('catalogApp.actions.resume') }}
+      BaseButton(
+        v-else,
         variant='danger',
         type='button',
         :loading='busy === "unsubscribe"',
@@ -64,7 +74,7 @@ import { useConfirm } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { t } from 'src/shared/i18n';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { type CatalogApp, isLiveSubscription, useCatalogAppStore } from 'src/entities/CatalogApp';
+import { type CatalogApp, isLiveSubscription, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import CatalogAppInstallProgress from './CatalogAppInstallProgress.vue';
 import { DesktopsList, type IDesktopConfig } from 'src/widgets/ExtensionDesktopsList';
@@ -77,6 +87,7 @@ const desktop = useDesktopStore();
 const { confirm } = useConfirm();
 
 const live = computed(() => isLiveSubscription(props.app.subscription));
+const cancelled = computed(() => runsAfterCancel(props.app.subscription));
 /** Стол пакета уже в меню: установка завершена, ход показывать незачем. */
 const deskReady = computed(() =>
   props.app.installed &&

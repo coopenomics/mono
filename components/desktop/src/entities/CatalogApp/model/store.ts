@@ -46,9 +46,23 @@ export const awaitsConsent = (rights: CatalogAppRights | undefined): boolean => 
 /** Имя приложения каталога в маршруте: пакет `@scope/name` приходит как есть. */
 export const isCatalogAppName = (name: unknown): boolean => typeof name === 'string' && name.startsWith('@');
 
-/** Подписка действует: приложение доступно кооперативу. */
+/**
+ * Отменённая подписка дорабатывает оплаченный или пробный период (слово
+ * владельца 29.11.2026): до срока оплаты приложение работает, деньги не
+ * возвращаются. Подписка без первого списания периода не имеет.
+ */
+export const runsAfterCancel = (s: CatalogAppSubscription | null | undefined): boolean =>
+  !!s &&
+  s.status === Zeus.ProviderAppSubscriptionStatus.CANCELLED &&
+  (s.isTrial || new Date(s.expiresAt).getTime() > new Date(s.startedAt).getTime()) &&
+  new Date(s.expiresAt).getTime() > Date.now();
+
+/** Подписка действует: приложение доступно кооперативу, в том числе отменённое до конца периода. */
 export const isLiveSubscription = (s: CatalogAppSubscription | null | undefined): boolean =>
-  !!s && (s.status === Zeus.ProviderAppSubscriptionStatus.ACTIVE || s.status === Zeus.ProviderAppSubscriptionStatus.TRIAL);
+  !!s &&
+  (s.status === Zeus.ProviderAppSubscriptionStatus.ACTIVE ||
+    s.status === Zeus.ProviderAppSubscriptionStatus.TRIAL ||
+    runsAfterCancel(s));
 
 /**
  * Подписка ждёт первого списания: оплата вперёд (28.11.2026), срок оплаты у

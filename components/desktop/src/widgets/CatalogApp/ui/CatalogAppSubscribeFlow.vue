@@ -111,7 +111,7 @@ import { SuccessAlert } from 'src/shared/api/alerts';
 import { t } from 'src/shared/i18n';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { api as extensionApi } from 'src/entities/Extension/api';
-import { type CatalogApp, type CatalogAppRightsSet, useCatalogAppStore } from 'src/entities/CatalogApp';
+import { type CatalogApp, type CatalogAppRightsSet, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import { formatDay, formatRub } from '../lib/presentation';
 import { operatorCabinetUrl, rubOfAsset } from '../lib/operatorWallet';
@@ -171,17 +171,21 @@ const trialEndsOn = computed(() => {
  * приложения уже стоит в счёте оператора, председатель подтверждает права.
  */
 const renewing = computed(() => !!props.app.subscription);
+/** Отменённая подписка дорабатывает период: возобновление без списания до срока оплаты. */
+const resuming = computed(() => runsAfterCancel(props.app.subscription));
 /** Месяц приложения: у прежней подписки — её сумма в счёте, у новой — цена каталога. */
 const ownPrice = computed(() =>
   renewing.value ? (props.app.subscription?.amountPerPeriod ?? props.app.rubPerMonth) : props.app.rubPerMonth,
 );
 const firstCharge = computed(() => {
+  if (resuming.value) return t('catalogApp.subscribe.resumeCharge', { date: formatDay(props.app.subscription?.expiresAt) });
   if (renewing.value) return t('catalogApp.subscribe.rub', { amount: formatRub(ownPrice.value) });
   return hasTrial.value
     ? t('catalogApp.subscribe.chargeOn', { date: trialEndsOn.value, amount: formatRub(props.app.rubPerMonth) })
     : t('catalogApp.subscribe.chargeNow', { amount: formatRub(props.app.rubPerMonth) });
 });
 const chargeNote = computed(() => {
+  if (resuming.value) return t('catalogApp.subscribe.noteResume', { date: formatDay(props.app.subscription?.expiresAt) });
   if (renewing.value) return t('catalogApp.subscribe.noteRenew');
   return hasTrial.value ? t('catalogApp.subscribe.noteTrial') : t('catalogApp.subscribe.notePaid');
 });
@@ -215,7 +219,9 @@ const shortageText = computed(() => {
   return renewing.value ? `${base} ${t('catalogApp.subscribe.shortageRenew')}` : base;
 });
 // Правило держит и узел: без остатка подписка без пробного срока не оформляется.
-const shortage = computed(() => paid.value && !hasTrial.value && balance.value !== null && balance.value + 1e-9 < need.value);
+const shortage = computed(
+  () => paid.value && !hasTrial.value && !resuming.value && balance.value !== null && balance.value + 1e-9 < need.value,
+);
 
 async function load(): Promise<void> {
   loading.value = true;

@@ -76,8 +76,7 @@ cases:
       версия не допущена
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.side.01
     level: backend
@@ -103,8 +102,7 @@ cases:
       после выключения следующее новое право снова ждёт согласия
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.happy.04
     level: backend
@@ -116,8 +114,7 @@ cases:
       согласие отдаётся; согласие и включение переключателя просят оркестратор повторить установку
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "автоприём новых прав требует второй версии пакета в каталоге стенда внешнего слоя"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   # ── Уведомление председателю ─────────────────────────────────────────────
   - id: apps.consent.happy.06
@@ -131,8 +128,7 @@ cases:
       второго уведомления не даёт; версия в пределах согласия и приём переключателем уведомление о запросе не шлют
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.break.05
     level: backend
@@ -169,8 +165,7 @@ cases:
       ключ выдан с новым правом, запрос новых прав закрыт
     test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
     status: written
-    external: unreachable
-    external_reason: "вход выдачи ключа принимает только межсервисный секрет узла из docker-сети"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.side.02
     level: backend
@@ -219,8 +214,7 @@ cases:
       ближайшим опросом и снимает паузу после неудачной установки; сигнал разовый
     test: components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.spec.ts
     status: written
-    external: unreachable
-    external_reason: "оркестратор опрашивает каталог приложений, которого у стенда внешнего слоя нет"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   # ── Закрытая сеть контейнеров приложений ─────────────────────────────────
   # Контейнер приложения стоял в общей сети узла и открывал соединение к базе,
@@ -291,8 +285,7 @@ cases:
       Обновление допущено само, права добавлены к согласованным, запроса нет
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора: согласие на права проверено на стенде разработки 4"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.break.20
     level: backend

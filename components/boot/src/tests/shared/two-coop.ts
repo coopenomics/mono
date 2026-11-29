@@ -71,6 +71,15 @@ export async function installedOnSlave(): Promise<string[]> {
   return body.items.map(i => i.packageId)
 }
 
+/** Версия фронта пакета, которую оркестратор узла partner1 поставил; `null` — фронта нет. */
+export async function frontendVersionOnSlave(packageId: string): Promise<string | null> {
+  const res = await fetch(`${SLAVE_ORCHESTRATOR_URL}/v1/internal/extensions/frontend`, { headers: internalHeaders() })
+  if (!res.ok)
+    throw new Error(`оркестратор partner1 → ${res.status}`)
+  const body = (await res.json()) as { items: Array<{ packageId: string, version: string }> }
+  return body.items.find(i => i.packageId === packageId)?.version ?? null
+}
+
 /** Подграфы приложений в шлюзе узла partner1 (бэкенды, которые оркестратор поднял). */
 export async function subgraphsOnSlave(): Promise<string[]> {
   const res = await fetch(`${SLAVE_ORCHESTRATOR_URL}/v1/internal/composition/status`, { headers: internalHeaders() })
