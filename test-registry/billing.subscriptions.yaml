@@ -430,7 +430,7 @@ cases:
     api: components/boot/src/tests/billing-tank.test.ts
     status: passing
 
-  - id: bill.happy.21
+  - id: bill.happy.23
     level: backend
     kind: happy
     scenario: >
