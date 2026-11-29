@@ -64,8 +64,7 @@ cases:
       согласованное не меняется; приложение числится среди тех, что ждут согласия
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.happy.02
     level: backend
@@ -118,7 +117,7 @@ cases:
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
     external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора"
+    external_reason: "автоприём новых прав требует второй версии пакета в каталоге стенда внешнего слоя"
 
   # ── Уведомление председателю ─────────────────────────────────────────────
   - id: apps.consent.happy.06
@@ -196,8 +195,7 @@ cases:
       заявка не стёрта
     test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
     status: written
-    external: unreachable
-    external_reason: "оркестратор управляет контейнерами узла через docker, внешний слой работает только через API"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.break.04
     level: backend
@@ -209,8 +207,7 @@ cases:
       фронт новой версии к прежнему бэкенду не подключается; после установки фронт обновляется вслед за бэкендом
     test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
     status: written
-    external: unreachable
-    external_reason: "оркестратор управляет контейнерами узла через docker, внешний слой работает только через API"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.side.03
     level: backend
@@ -306,8 +303,7 @@ cases:
       Установка не допущена и на повторе: строка первой установки приём новых прав не включает
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора: согласие на права проверено на стенде разработки 4"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.happy.21
     level: backend
@@ -318,8 +314,7 @@ cases:
       Приём новых прав включается; следующее обновление с новым правом допущено само
     test: components/controller/tests/unit/apps-catalog-proxy/app-rights-consent.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора: согласие на права проверено на стенде разработки 4"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.side.20
     level: backend
@@ -348,8 +343,7 @@ cases:
       каталог не спрашивается
     test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора"
+    api: components/boot/src/tests/catalog-app-rights-two-coop.test.ts
 
   - id: apps.consent.side.04
     level: ui

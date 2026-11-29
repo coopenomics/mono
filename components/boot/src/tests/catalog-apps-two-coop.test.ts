@@ -37,19 +37,24 @@
  */
 import { execSync } from 'node:child_process'
 import process from 'node:process'
-import { Buffer } from 'node:buffer'
-import ecc from 'eosjs-ecc'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { partner1Keys } from '../init/partner1-key'
-import { CHAIN_URL, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
-import { paymentsOf, provider, subscriptionsOf, waitFor } from './shared/stand'
+import { ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
+import { paymentsOf, provider, waitFor } from './shared/stand'
+import {
+  COOP,
+  OPERATOR,
+  PARTNER1_EMAIL,
+  appSubscription as appSubscriptionOf,
+  catalogRow as catalogRowOf,
+  gqlOnSlave,
+  installedOnSlave,
+  loginOnSlave,
+  subscribeOnSlave,
+  unsubscribeOnSlave,
+} from './shared/two-coop'
 
-const COOP = 'partner1'
-const OPERATOR = 'voskhod'
 const PACKAGE = process.env.CATALOG_PACKAGE || '@voskhod/demoapp'
-const SLAVE_API_URL = process.env.SLAVE_API_URL || 'http://127.0.0.1:3998/v1/graphql'
-const SLAVE_ORCHESTRATOR_URL = process.env.SLAVE_ORCHESTRATOR_URL || 'http://127.0.0.1:4000'
-const PARTNER1_EMAIL = process.env.PARTNER1_EMAIL || `chairman.${COOP}@example.com`
 // Ключ partner1 — тот, которым boot завёл аккаунт в цепи ведущего; им же
 // входит председатель на узле partner1 (стандартный ключ dev-сети).
 let PARTNER1_WIF = ''
@@ -57,63 +62,9 @@ let PARTNER1_WIF = ''
 const DAY_MS = Number(process.env.BILLING_PERIOD_MINUTES || 30) * 60_000 / 30
 
 const APP_FIELDS = 'package_id title price period_days trial_days subscription { status amount_per_period started_at expires_at is_trial }'
-const CATALOG_FIELDS = 'packageId title rubPerMonth trialDays installed enabled rightsPending subscription { status isTrial trialEndsAt startedAt expiresAt nextPaymentDue amountPerPeriod }'
 
-/** GraphQL узла partner1 от лица его председателя. */
-async function gqlOnSlave<T = any>(token: string | null, query: string, variables?: unknown): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (token)
-    headers.Authorization = `Bearer ${token}`
-  const res = await fetch(SLAVE_API_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
-  const text = await res.text()
-  let payload: any
-  try {
-    payload = JSON.parse(text)
-  }
-  catch {
-    throw new Error(`gql узла partner1 не-JSON (status=${res.status}): ${text.slice(0, 200)}`)
-  }
-  if (payload.errors)
-    throw new Error(`gql узла partner1: ${payload.errors[0]?.message ?? JSON.stringify(payload.errors).slice(0, 300)}`)
-  return payload.data as T
-}
-
-/** Вход председателя на узле partner1 — подпись head_block_time, как в SDK. */
-async function loginOnSlave(): Promise<string> {
-  const info: any = await (await fetch(`${CHAIN_URL}/v1/chain/get_info`)).json()
-  const now = info.head_block_time
-  const signature = ecc.signHash(ecc.sha256(Buffer.from(now, 'utf8'), 'hex'), PARTNER1_WIF)
-  const d: any = await gqlOnSlave(
-    null,
-    'mutation($d:LoginInput!){ login(data:$d){ tokens{ access{ token } } account{ username } } }',
-    { d: { email: PARTNER1_EMAIL, now, signature } },
-  )
-  return d.login.tokens.access.token
-}
-
-/** Строка витрины узла partner1 по пакету. */
-async function catalogRow(token: string): Promise<any | null> {
-  const res: any = await gqlOnSlave(token, `{ appsCatalogRemotePackages(page:1, pageSize:50) { ${CATALOG_FIELDS} } }`)
-  return res.appsCatalogRemotePackages.find((a: any) => a.packageId === PACKAGE) ?? null
-}
-
-/** Фронт-части, которые оркестратор узла partner1 реально поставил. */
-async function installedOnSlave(): Promise<string[]> {
-  // Служебные маршруты оркестратора принимают только секрет узла (487-37).
-  const res = await fetch(`${SLAVE_ORCHESTRATOR_URL}/v1/internal/extensions/frontend`, {
-    headers: { 'server-secret': process.env.SERVER_SECRET || 'SECRET' },
-  })
-  if (!res.ok)
-    throw new Error(`оркестратор partner1 → ${res.status}`)
-  const body = (await res.json()) as { items: Array<{ packageId: string }> }
-  return body.items.map(i => i.packageId)
-}
-
-/** Подписка приложения у провайдера: та, что не отменена. */
-async function appSubscription(): Promise<any | null> {
-  const subs = await subscriptionsOf(COOP)
-  return subs.find(s => s.subscription_type_name === PACKAGE && s.status !== 'CANCELLED') ?? null
-}
+const catalogRow = (token: string) => catalogRowOf(token, PACKAGE)
+const appSubscription = () => appSubscriptionOf(PACKAGE)
 
 /** Кошелёк членских взносов partner1 у оператора и наступившие строки счёта — глазами узла. */
 async function nodeBilling(token: string): Promise<{ available: number, dueAmount: number, lines: any[] }> {
@@ -142,13 +93,7 @@ async function topUpAtOperator(hubToken: string, amountRub: number): Promise<voi
   )
 }
 
-function subscribe(token: string) {
-  return gqlOnSlave(
-    token,
-    'mutation($d:SubscribePackageInputDTO!){ subscribePackage(data:$d){ status state packageId endAt error } }',
-    { d: { packageId: PACKAGE } },
-  )
-}
+const subscribe = (token: string) => subscribeOnSlave(token, PACKAGE)
 
 describe('приложение каталога на связке двух кооперативов: оплата вперёд → установка → выключение → продление → отмена', () => {
   let hubToken: string
@@ -158,10 +103,10 @@ describe('приложение каталога на связке двух ко�
   beforeAll(async () => {
     PARTNER1_WIF = (await partner1Keys()).privateKey
     hubToken = await loginAs({ email: PARTNER1_EMAIL, wif: PARTNER1_WIF, account: COOP })
-    nodeToken = await loginOnSlave()
+    nodeToken = await loginOnSlave(PARTNER1_WIF)
     // Прогон повторяем: подписку прошлого прогона снимаем с узла.
     if (await appSubscription())
-      await gqlOnSlave(nodeToken, 'mutation($d:SubscribePackageInputDTO!){ unsubscribePackage(data:$d){ status } }', { d: { packageId: PACKAGE } })
+      await unsubscribeOnSlave(nodeToken, PACKAGE)
     await gqlOnSlave(nodeToken, 'mutation($d:SetCatalogAppEnabledInput!){ setCatalogAppEnabled(data:$d) }', { d: { packageId: PACKAGE, enabled: true } })
   })
 
@@ -289,11 +234,7 @@ describe('приложение каталога на связке двух ко�
   })
 
   it('отмена на узле: подписка отменена, узел partner1 снимает приложение', async () => {
-    const res: any = await gqlOnSlave(
-      nodeToken,
-      'mutation($d:SubscribePackageInputDTO!){ unsubscribePackage(data:$d){ status packageId error } }',
-      { d: { packageId: PACKAGE } },
-    )
+    const res: any = await unsubscribeOnSlave(nodeToken, PACKAGE)
     expect(res.unsubscribePackage.status, res.unsubscribePackage.error ?? '').toBe('CANCELLED')
     expect(await appSubscription()).toBeNull()
     expect((await catalogRow(nodeToken)).subscription).toBeNull()

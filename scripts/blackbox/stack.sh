@@ -230,6 +230,7 @@ cmd_tests() {
     --exclude 'src/tests/billing-tank.test.ts' \
     --exclude 'src/tests/catalog-key.test.ts' \
     --exclude 'src/tests/catalog-apps-two-coop.test.ts' \
+    --exclude 'src/tests/catalog-app-rights-two-coop.test.ts' \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit.xml" \
     ${BLACKBOX_TESTS:-}
