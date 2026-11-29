@@ -14,9 +14,15 @@ export type IConvertToBillingOutput =
 // Видимость диалога — синглтон на уровне модуля (кнопка-триггер и сам диалог
 // должны делить один ref, как useSelectBranch().isVisible).
 const isVisible = ref(false)
+// Сумма — тоже общая: кошелёк членских взносов подставляет недостающую при
+// просрочке, пайщику остаётся подписать (27.10.2026).
+const amountRub = ref<number | null>(null)
+// Счётчик состоявшихся пополнений: кошелёк начинает ждать оплату только по
+// нему, а не по закрытию окна — «Отмена» ничего не пополняет (27.10.2026).
+const convertedCount = ref(0)
 
 export function useConvertToBillingVisibility() {
-  return { isVisible }
+  return { isVisible, amountRub, convertedCount }
 }
 
 /**
@@ -34,7 +40,6 @@ export function useConvertToBillingVisibility() {
  */
 export function useConvertToBilling() {
   const isSubmitting = ref(false)
-  const amountRub = ref<number | null>(null)
 
   const system = useSystemStore()
   const session = useSessionStore()
@@ -65,6 +70,7 @@ export function useConvertToBilling() {
 
       isVisible.value = false
       amountRub.value = null
+      convertedCount.value += 1
       return result
     } finally {
       isSubmitting.value = false

@@ -101,7 +101,7 @@ nav:
   - Лицензия: new/installation/index.md          # Главная страница раздела
   - Облачная поставка: new/connection/index.md
   - Установка: new/installation/chairman.md
-  - Дашборд подключения: new/connection/dashboard.md
+  - Подключение у оператора: new/connection/dashboard.md
   - Разработчикам:
     - new/installation/dev.md
     - Быстрый старт: new/installation/dev/quick-start.md
@@ -130,6 +130,7 @@ nav:
 
   - Блокчейн:
     - new/blockchain/index.md
+    - Роли сети: new/blockchain/roles.md
     
   - Смарт-контракты:
     - new/contracts/index.md

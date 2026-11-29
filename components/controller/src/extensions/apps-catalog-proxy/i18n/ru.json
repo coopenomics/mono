@@ -1,24 +1,51 @@
 {
   "appsCatalogProxy": {
     "catalog": {
-      "adminNotConfigured": "Каталог приложений не подключён: не заданы APPS_CATALOG_URL и APPS_CATALOG_API_KEY",
-      "authNotConfigured": "Подписка через каталог не настроена: не заданы APPS_CATALOG_AUTH_URL и COOPERATIVE_WIF",
+      "adminNotConfigured": "Каталог приложений не подключён: не заданы APPS_CATALOG_OPERATOR_URL и APPS_CATALOG_OPERATOR_API_KEY",
+      "authNotConfigured": "Подписка через каталог не настроена: не задан APPS_CATALOG_DELIVERY_URL",
       "emptyChallenge": "Каталог не выдал строку для подписи при входе кооператива",
       "emptyToken": "Каталог не выдал токен входа кооператива",
-      "noCooperativeKey": "Не задан COOPERATIVE_WIF: кооперативу нечем войти в каталог",
-      "tenantJwtNotConfigured": "Подписка через каталог не настроена: не заданы APPS_CATALOG_AUTH_URL и APPS_CATALOG_TENANT_JWT"
+      "noCooperativeKey": "Ключ входа в каталог ещё не выпущен: узел выпускает его после ввода ключа кооператива",
+      "pricesUnavailable": "Провайдер подключения не ответил — цены приложений не получены, витрина не показана. Повторите позже",
+      "providerUnavailable": "Провайдер подключения не ответил — подписка не оформлена. Повторите позже",
+      "tenantTokenFailed": "Каталог не выпустил ключ доступа узлу: {detail}",
+      "insufficientFunds": "На кошельке членских взносов {available} ₽, для подписки необходимо {need} ₽: первый месяц списывается сразу. Пополните кошелёк у оператора и повторите подписку",
+      "insufficientFundsWithDebt": "На кошельке членских взносов {available} ₽, к списанию {need} ₽: {price} ₽ за первый месяц приложения и {debt} ₽ по неоплаченным подпискам кооператива. Оператор списывает счёт целиком. Пополните кошелёк у оператора и повторите подписку",
+      "priceNotSet": "Цена приложения не назначена. Издатель назначает цену на странице «Мои пакеты» стола разработчика; после этого повторите одобрение"
     },
     "publishers": {
       "notAssigned": "Аккаунт {username} не назначен издателем пакета {packageId}",
       "packageOutOfScope": "Пакет должен входить в пространство {'@'}{coopname}/",
+      "packagePublished": "Пакет {packageId} уже есть в каталоге. Издателя такому пакету назначает администратор каталога",
+      "packageTaken": "Пакет {packageId} зарегистрирован другим пайщиком",
+      "tokenNeedsPackages": "Отметьте хотя бы один пакет либо выпустите ключ на все пакеты",
       "tokenNotFound": "Ключ не найден среди ваших ключей"
     },
     "remotePackage": {
-      "description": "Приложение издателя {publisher} из каталога. Ставится без перезапуска сервера."
+      "description": "Приложение из каталога. Устанавливается без перезапуска сервера."
     },
     "scope": {
       "cooperativesRequired": "Для охвата «кооперативы» укажите хотя бы один кооператив",
       "subnetsRequired": "Для охвата «подсети» укажите хотя бы одну подсеть"
     }
+  },
+  "errors": {
+    "APPS_CATALOG_PROXY_APP_CHAIN_ACTIONS_EMPTY": "Список действий цепи пуст",
+    "APPS_CATALOG_PROXY_APP_CHAIN_ACTION_NOT_GRANTED": "Приложение {package_id} не заявляло действие цепи {action}",
+    "APPS_CATALOG_PROXY_APP_COOP_KEY_NOT_FOUND": "Ключ кооператива {coopname} не найден в хранилище узла",
+    "APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND": "Документ с хэшем {hash} на узле не найден",
+    "APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY": "Заявки приложений заводит только оркестратор узла",
+    "APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED": "Приложение {package_id} не заявляло порт {port}",
+    "APPS_CATALOG_PROXY_APP_PORT_TOKEN_INVALID": "Токен приложения не принят: приложение не установлено или его доступ отозван",
+    "APPS_CATALOG_PROXY_APP_PORT_UNKNOWN": "Порт {port}.{method} приложениям каталога не открыт",
+    "APPS_CATALOG_PROXY_APP_SESSION_NO_MEMBER": "Токен приложения выдаётся только вошедшему пайщику",
+    "APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED": "Приложение {package_id} запрашивает права ядра сверх согласия председателя. Ключ выпускается после согласия на странице приложения",
+    "APPS_CATALOG_PROXY_APP_SESSION_NO_SECRET": "На узле не задан SERVER_SECRET: токен приложения подписать нечем",
+    "APPS_CATALOG_PROXY_APP_SESSION_UNAVAILABLE": "Приложение {package_id} не установлено на узле или не заявляло опознание пайщика",
+    "APPS_CATALOG_PROXY_PRICING_FAILED": "Каталог приложений не принял цену пакета {package_id}. Повторите позже",
+    "APPS_CATALOG_PROXY_PRICING_FOREIGN_PACKAGE": "Пакет {package_id} принадлежит другому кооперативу: цену назначает его издатель",
+    "APPS_CATALOG_PROXY_PRICING_INVALID": "Цена пакета {package_id} не принята: укажите от 0 до 1 000 000 ₽ с точностью до копейки",
+    "APPS_CATALOG_PROXY_PUBLISHER_FOREIGN_ASSIGNMENT": "Пайщик регистрирует пакет только на себя. Другого пайщика издателем пакета {package_id} назначает администратор каталога",
+    "APPS_CATALOG_PROXY_PRICING_PACKAGE_NOT_REGISTERED": "Пакет {package_id} не зарегистрирован в каталоге. Подайте первый выпуск, затем назначьте цену"
   }
 }

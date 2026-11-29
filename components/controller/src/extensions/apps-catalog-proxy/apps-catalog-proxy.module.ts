@@ -2,12 +2,20 @@ import './i18n';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_RIGHTS, RightsGuard } from '@coopenomics/extension-kit';
+import { DeveloperLiveFeedService } from './application/services/developer-live-feed.service';
 import { AppsPublishersService } from './application/services/apps-publishers.service';
+import { CatalogAppsStateService } from './application/services/catalog-apps-state.service';
 import { DeveloperExtension } from './developer-extension';
 import { DeveloperRights } from './application/access/developer-rights';
 import { appsCatalogProxyStoreProviders } from './infrastructure/database/apps-catalog-proxy-stores';
 import { AppsCatalogHttpService } from './infrastructure/apps-catalog-http.service';
 import { AppsCatalogInstallScriptController } from './application/controllers/install-script.controller';
+import { AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
+import { AppPortGrantsService } from './application/services/app-port-grants.service';
+import { AppRightsConsentService } from './application/services/app-rights-consent.service';
+import { AppRightsNotifierService } from './application/services/app-rights-notifier.service';
+import { AppSessionService } from './application/services/app-session.service';
+import { RemotePortsService } from './application/services/remote-ports.service';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
 /**
@@ -15,23 +23,30 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
  *
  * GraphQL `Query.appsCatalogRemotePackages` (9.5.b) + REST
  * `GET /v1/apps-catalog/install/:scope/:name` (9.4.b) + HTTP-клиент к
- * ca-admin. Своя таблица — назначения издателей (`apps_publishers`).
+ * catalog-operator. Своя таблица — назначения издателей (`apps_publishers`).
  * Включается в `ExtensionsModule` в общий imports/exports список.
  */
 @Module({
   imports: [ConfigModule],
-  controllers: [AppsCatalogInstallScriptController],
+  controllers: [AppsCatalogInstallScriptController, AppPortsController, AppPortGrantsController],
   providers: [
     AppsCatalogHttpService,
     AppsCatalogProxyResolver,
     AppsPublishersService,
+    DeveloperLiveFeedService,
+    CatalogAppsStateService,
+    AppPortGrantsService,
+    AppRightsConsentService,
+    AppRightsNotifierService,
+    AppSessionService,
+    RemotePortsService,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
     DeveloperRights,
     { provide: APP_RIGHTS, useExisting: DeveloperRights },
     RightsGuard,
   ],
-  exports: [AppsCatalogHttpService, DeveloperExtension],
+  exports: [AppsCatalogHttpService, CatalogAppsStateService, AppRightsConsentService, DeveloperExtension],
 })
 export class AppsCatalogProxyModule {
   constructor(private readonly developerExtension: DeveloperExtension) {}

@@ -1,0 +1,206 @@
+/**
+ * @fileoverview Реальный импл {@link ReleaseMetadataPort} — Story 10.5b.
+ *
+ * Откуда берётся install-spec: npm-манифест пакета в catalog-delivery pull-registry
+ * (`GET /registry/:scope/:name`) содержит package.json каждой версии, а в
+ * нём — секцию `coopenomics.backend` (image, subgraphPort, healthcheck;
+ * Story 10.7a). Доступ к registry — по per-package JWT, который выдаётся
+ * `POST /v1/package/:scope/:name/token` ТОЛЬКО при активной подписке
+ * кооператива. Вход — tenant JWT кооператива, который оркестратору передаёт
+ * ядро: ключ входа в каталог у оркестратора не хранится (487-34).
+ *
+ * Тот же JWT возвращается в spec'е как `pullJwt` — им же делается
+ * docker login/pull. Так подписка кооператива остаётся единственным
+ * источником доступа и к метаданным, и к артефактам.
+ *
+ * Если у версии нет `coopenomics.backend` — пакет frontend-only,
+ * возвращаем `null` (desktop подхватит install.js своим поллингом).
+ */
+import { Logger } from '@nestjs/common';
+import type { FrontendManifestVerifierPort } from '../frontend-cache/ports';
+import { extensionContainerName } from '../orchestrator/install-orchestrator.service';
+import type { ReleaseInstallSpec, ReleaseMetadataPort } from './ports';
+import type { CatalogTenantToken } from './catalog-tenant-token';
+import type { LatestVersionPort } from './catalog-delivery-event-stream.impl';
+
+const REQUEST_TIMEOUT_MS = 10_000;
+
+export interface CatalogDeliveryReleaseMetadataConfig {
+  catalogDeliveryBaseUrl: string;
+  coopname: string;
+  /** Docker-сеть, в которой поднимаются расширения (для containerEnv/DNS). */
+  extensionsNetwork?: string;
+}
+
+interface NpmVersionManifest {
+  coopenomics?: {
+    backend?: {
+      image?: string;
+      subgraphPort?: number;
+      healthcheck?: string;
+      env?: string[];
+    };
+    /** Порты ядра, которые приложение вызывает по сети. */
+    ports?: string[];
+    /** Действия цепи, которые ядро подписывает по просьбе приложения: `контракт::действие`. */
+    chainActions?: string[];
+    frontend?: {
+      tarball?: string;
+      installSha256?: string;
+    };
+  };
+}
+
+interface NpmPackumentLike {
+  'dist-tags'?: Record<string, string>;
+  versions?: Record<string, NpmVersionManifest>;
+}
+
+/** Массив строк из манифеста; всё прочее — пусто. */
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+export class CatalogDeliveryReleaseMetadata
+  implements ReleaseMetadataPort, FrontendManifestVerifierPort, LatestVersionPort
+{
+  private readonly logger = new Logger(CatalogDeliveryReleaseMetadata.name);
+
+  constructor(
+    private readonly cfg: CatalogDeliveryReleaseMetadataConfig,
+    private readonly token: CatalogTenantToken,
+  ) {}
+
+  /** `dist-tags.latest` пакета для этого кооператива; `null` — выпуска нет. */
+  async latestVersion(packageId: string): Promise<string | null> {
+    const coords = splitPackageId(packageId);
+    if (coords === null) return null;
+    const packument = await this.fetchPackument(coords, await this.issuePackageJwt(coords));
+    return packument['dist-tags']?.latest ?? null;
+  }
+
+  async fetchInstallSpec(opts: {
+    packageId: string;
+    version: string;
+  }): Promise<ReleaseInstallSpec | null> {
+    const coords = splitPackageId(opts.packageId);
+    if (coords === null) {
+      this.logger.warn(`packageId без @scope/name-формы: ${opts.packageId} → skip`);
+      return null;
+    }
+
+    const jwt = await this.issuePackageJwt(coords);
+    const packument = await this.fetchPackument(coords, jwt);
+
+    const version =
+      opts.version && opts.version !== 'active'
+        ? opts.version
+        : packument['dist-tags']?.latest;
+    if (!version) {
+      this.logger.warn(`${opts.packageId}: нет dist-tags.latest → skip`);
+      return null;
+    }
+    const manifest = packument.versions?.[version];
+    if (!manifest) {
+      this.logger.warn(`${opts.packageId}@${version}: версии нет в registry → skip`);
+      return null;
+    }
+
+    const backend = manifest.coopenomics?.backend;
+    if (!backend?.image) {
+      // frontend-only пакет: install.js подхватит desktop, контейнер не нужен.
+      return null;
+    }
+
+    const port = backend.subgraphPort ?? 3001;
+    const containerName = extensionContainerName(opts.packageId);
+    const healthPath = backend.healthcheck ?? '/_health';
+
+    return {
+      url: `http://${containerName}:${port}/v1/graphql`,
+      healthUrl: `http://${containerName}:${port}${healthPath.startsWith('/') ? healthPath : `/${healthPath}`}`,
+      imageRef: backend.image,
+      containerName,
+      pullJwt: jwt,
+      // Секрет ядра (JWT_SECRET) в контейнер не передаётся: с ним чужой код
+      // выпускал бы токен любого пайщика. Пайщика приложение опознаёт через
+      // порт ядра accessToken; токен приложения добавляет установка.
+      containerEnv: {
+        SUBGRAPH_PORT: String(port),
+        COOPNAME: this.cfg.coopname,
+      },
+      corePorts: {
+        ports: strings(manifest.coopenomics?.ports),
+        chainActions: strings(manifest.coopenomics?.chainActions),
+      },
+    };
+  }
+
+  /**
+   * Декларированный sha256 install.js версии (E12-2,
+   * {@link FrontendManifestVerifierPort}): `coopenomics.frontend.installSha256`
+   * из npm-манифеста в catalog-delivery registry. `null` — пакет/версия не
+   * декларирует sha (поле опционально). Транспортная ошибка — throw:
+   * кэш фронт-частей обязан fail-closed.
+   */
+  async fetchInstallSha256(packageId: string, version: string): Promise<string | null> {
+    const coords = splitPackageId(packageId);
+    if (coords === null) return null;
+    const jwt = await this.issuePackageJwt(coords);
+    const packument = await this.fetchPackument(coords, jwt);
+    return packument.versions?.[version]?.coopenomics?.frontend?.installSha256 ?? null;
+  }
+
+  private async issuePackageJwt(coords: { scope: string; name: string }): Promise<string> {
+    const path = `/v1/package/@${coords.scope}/${coords.name}/token`;
+    const body = (await this.request('POST', path, {
+      Authorization: `Bearer ${this.token.require()}`,
+    })) as { token?: string };
+    if (typeof body.token !== 'string' || body.token.length === 0) {
+      throw new Error(`catalog-delivery ${path}: пустой token`);
+    }
+    return body.token;
+  }
+
+  private async fetchPackument(
+    coords: { scope: string; name: string },
+    jwt: string,
+  ): Promise<NpmPackumentLike> {
+    const path = `/registry/@${coords.scope}/${coords.name}`;
+    return (await this.request('GET', path, {
+      Authorization: `Bearer ${jwt}`,
+    })) as NpmPackumentLike;
+  }
+
+  private async request(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+  ): Promise<unknown> {
+    const ctrl = new AbortController();
+    // timing: timeout — запрос к каталогу не держит установку дольше 10 секунд
+    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const resp = await fetch(`${this.cfg.catalogDeliveryBaseUrl}${path}`, {
+        method,
+        headers,
+        signal: ctrl.signal,
+      });
+      if (!resp.ok) {
+        throw new Error(`catalog-delivery ${method} ${path} → HTTP ${resp.status}`);
+      }
+      return await resp.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+/** `@scope/name` → {scope, name}; null для неподдерживаемых форм. */
+export function splitPackageId(
+  packageId: string,
+): { scope: string; name: string } | null {
+  const match = /^@([a-z0-9][a-z0-9-]{0,63})\/([a-z0-9][a-z0-9-]{0,63})$/.exec(packageId);
+  if (!match) return null;
+  return { scope: match[1], name: match[2] };
+}

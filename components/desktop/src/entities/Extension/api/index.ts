@@ -99,11 +99,78 @@ async function rejectModeration(
   return output;
 }
 
+async function unsubscribePackage(
+  data: Mutations.Extensions.UnsubscribePackage.IInput['data'],
+): Promise<Mutations.Extensions.UnsubscribePackage.IOutput[typeof Mutations.Extensions.UnsubscribePackage.name]> {
+  const { [Mutations.Extensions.UnsubscribePackage.name]: output } = await client.Mutation(
+    Mutations.Extensions.UnsubscribePackage.mutation,
+    { variables: { data } },
+  );
+  return output;
+}
+
+async function setCatalogAppEnabled(
+  data: Mutations.Extensions.SetCatalogAppEnabled.IInput['data'],
+): Promise<boolean> {
+  const { [Mutations.Extensions.SetCatalogAppEnabled.name]: output } = await client.Mutation(
+    Mutations.Extensions.SetCatalogAppEnabled.mutation,
+    { variables: { data } },
+  );
+  return output;
+}
+
+/** Права ядра приложения каталога на узле: что просит версия, что разрешено, что ждёт согласия. */
+async function loadCatalogAppRights(
+  packageId: string,
+): Promise<Queries.Extensions.CatalogAppRights.IOutput[typeof Queries.Extensions.CatalogAppRights.name]> {
+  const { [Queries.Extensions.CatalogAppRights.name]: output } = await client.Query(
+    Queries.Extensions.CatalogAppRights.query,
+    { variables: { packageId } },
+  );
+  return output;
+}
+
+/** Согласие председателя на права ядра приложения. */
+async function grantCatalogAppRights(
+  data: Mutations.Extensions.GrantCatalogAppRights.IInput['data'],
+): Promise<Mutations.Extensions.GrantCatalogAppRights.IOutput[typeof Mutations.Extensions.GrantCatalogAppRights.name]> {
+  const { [Mutations.Extensions.GrantCatalogAppRights.name]: output } = await client.Mutation(
+    Mutations.Extensions.GrantCatalogAppRights.mutation,
+    { variables: { data } },
+  );
+  return output;
+}
+
+/** Переключатель «Принимать новые права после одобрения модератора каталога». */
+async function setCatalogAppRightsAutoAccept(
+  data: Mutations.Extensions.SetCatalogAppRightsAutoAccept.IInput['data'],
+): Promise<Mutations.Extensions.SetCatalogAppRightsAutoAccept.IOutput[typeof Mutations.Extensions.SetCatalogAppRightsAutoAccept.name]> {
+  const { [Mutations.Extensions.SetCatalogAppRightsAutoAccept.name]: output } = await client.Mutation(
+    Mutations.Extensions.SetCatalogAppRightsAutoAccept.mutation,
+    { variables: { data } },
+  );
+  return output;
+}
+
+async function loadAppsNodeBilling(): Promise<Queries.Extensions.AppsNodeBilling.IOutput[typeof Queries.Extensions.AppsNodeBilling.name]> {
+  const { [Queries.Extensions.AppsNodeBilling.name]: output } = await client.Query(
+    Queries.Extensions.AppsNodeBilling.query,
+    { variables: {} },
+  );
+  return output;
+}
+
 export const api ={
   loadExtensions,
   loadExtensionLogs,
   loadAppsCatalogRemotePackages,
   subscribePackage,
+  unsubscribePackage,
+  setCatalogAppEnabled,
+  loadCatalogAppRights,
+  grantCatalogAppRights,
+  setCatalogAppRightsAutoAccept,
+  loadAppsNodeBilling,
   loadPendingModerations,
   approveModeration,
   rejectModeration

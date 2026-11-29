@@ -36,7 +36,9 @@ import {
   InstallExtensionInput,
   InstallOutcome,
 } from '../orchestrator/install-orchestrator.service';
+import { AppConsentRequiredError } from '../orchestrator/ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
+import type { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
 import { FrontendCacheService } from '../frontend-cache/frontend-cache.service';
 
 class FakeFrontendCache {
@@ -82,6 +84,10 @@ class FakeOrchestrator {
     this.calls.push(input);
     return { ...this.outcome, packageId: input.packageId };
   }
+  uninstalled: string[] = [];
+  async uninstall(packageId: string): Promise<void> {
+    this.uninstalled.push(packageId);
+  }
 }
 
 class FakeRegistryService {
@@ -100,12 +106,14 @@ const buildHarness = (
   orchestrator: FakeOrchestrator;
   registry: FakeRegistryService;
   frontendCache: FakeFrontendCache;
+  refresh: { forced: boolean[] };
 } => {
   const stream = new FakeEventStream();
   const metadata = new FakeMetadata();
   const orchestrator = new FakeOrchestrator();
   const registry = new FakeRegistryService();
   const frontendCache = new FakeFrontendCache();
+  const refresh = { forced: [] as boolean[], trigger: async (force = false) => { refresh.forced.push(force); return { ready: true, recomposed: force }; } };
   const watcher = new OnChainWatcherService(
     stream,
     metadata,
@@ -113,8 +121,9 @@ const buildHarness = (
     orchestrator as unknown as InstallOrchestratorService,
     registry as unknown as SubgraphRegistryService,
     frontendCache as unknown as FrontendCacheService,
+    refresh as unknown as SupergraphRefreshService,
   );
-  return { watcher, stream, metadata, orchestrator, registry, frontendCache };
+  return { watcher, stream, metadata, orchestrator, registry, frontendCache, refresh };
 };
 
 const PACKAGE_ID = '@coopenomics/chatcoop';
@@ -262,7 +271,10 @@ describe('OnChainWatcherService', () => {
   });
 
   describe('subscription-expired', () => {
-    it('для нашего coop → registry.deactivate', async () => {
+    // Снятие идёт через uninstall установщика: он выключает запись реестра
+    // И удаляет контейнер. Прямой registry.deactivate оставлял контейнер
+    // отписавшегося приложения работать (25.11.2026).
+    it('для нашего coop → uninstall установщика и фронт убран из кэша', async () => {
       const h = buildHarness();
       await h.watcher.handle({
         kind: 'subscription-expired',
@@ -270,7 +282,8 @@ describe('OnChainWatcherService', () => {
         packageId: PACKAGE_ID,
         blockNum: 400,
       });
-      expect(h.registry.deactivated).toEqual([PACKAGE_ID]);
+      expect(h.orchestrator.uninstalled).toEqual([PACKAGE_ID]);
+      expect(h.frontendCache.evicted).toEqual([PACKAGE_ID]);
     });
 
     it('для чужого coop → ignore', async () => {
@@ -281,7 +294,92 @@ describe('OnChainWatcherService', () => {
         packageId: PACKAGE_ID,
         blockNum: 401,
       });
-      expect(h.registry.deactivated).toEqual([]);
+      expect(h.orchestrator.uninstalled).toEqual([]);
+    });
+  });
+
+  // Поток событий повторяет установку, только если обработчик бросил
+  // исключение. Раньше неудача установки лишь писалась в лог: сбой сети при
+  // первом docker pull оставлял приложение неустановленным до перезапуска.
+  describe('неудачная установка', () => {
+    it('break: install вернул failed → обработчик бросает исключение с причиной', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, '', SPEC);
+      h.orchestrator.outcome = { status: 'failed', packageId: '', reason: 'docker-pull', error: 'unauthorized' };
+      await expect(
+        h.watcher.handle({
+          kind: 'subscription-activated',
+          coopname: 'voskhod',
+          packageId: PACKAGE_ID,
+          expiresAtUnix: 0,
+          blockNum: 300,
+        }),
+      ).rejects.toThrow(/docker-pull/);
+    });
+
+    // 487-37: приложение ждёт согласия председателя на права ядра.
+    it('break: подписка без согласия на права — исключение ожидания согласия, фронт не кэшируется', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, '', SPEC);
+      h.orchestrator.outcome = { status: 'failed', packageId: '', reason: 'consent-required', error: 'ждёт согласия' };
+      await expect(
+        h.watcher.handle({
+          kind: 'subscription-activated',
+          coopname: 'voskhod',
+          packageId: PACKAGE_ID,
+          expiresAtUnix: 0,
+          blockNum: 301,
+        }),
+      ).rejects.toBeInstanceOf(AppConsentRequiredError);
+      expect(h.frontendCache.synced).toEqual([]);
+    });
+
+    it('break: обновление без согласия на новые права — фронт новой версии к прежнему бэкенду не подключается', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, VERSION, SPEC);
+      h.frontendCache.cachedIds.add(PACKAGE_ID);
+      h.orchestrator.outcome = { status: 'failed', packageId: '', reason: 'consent-required', error: 'ждёт согласия' };
+      await expect(
+        h.watcher.handle({ kind: 'release-published', packageId: PACKAGE_ID, version: VERSION, scopeType: 'all', blockNum: 302 }),
+      ).rejects.toBeInstanceOf(AppConsentRequiredError);
+      expect(h.frontendCache.synced).toEqual([]);
+    });
+
+    it('happy: обновление установлено — фронт закэшированного пакета обновляется после бэкенда', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, VERSION, SPEC);
+      h.frontendCache.cachedIds.add(PACKAGE_ID);
+      await h.watcher.handle({ kind: 'release-published', packageId: PACKAGE_ID, version: VERSION, scopeType: 'all', blockNum: 303 });
+      expect(h.orchestrator.calls).toHaveLength(1);
+      expect(h.frontendCache.synced).toEqual([PACKAGE_ID]);
+    });
+  });
+
+  // Обновление версии меняет схему приложения, а имя и адрес в реестре
+  // прежние: шлюз отдавал схему прежней версии, пока его не перезапустят.
+  describe('пересборка схемы шлюза', () => {
+    const activated = {
+      kind: 'subscription-activated' as const,
+      coopname: 'voskhod',
+      packageId: PACKAGE_ID,
+      expiresAtUnix: 0,
+      blockNum: 300,
+    };
+
+    it('happy: контейнер приложения заменён — схема пересобирается принудительно', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, '', SPEC);
+      h.orchestrator.outcome = { status: 'applied', packageId: '', healthAfterMs: 1, containerReplaced: true };
+      await h.watcher.handle(activated);
+      expect(h.refresh.forced).toEqual([true]);
+    });
+
+    it('break: контейнер оставлен как был — лишней пересборки нет', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, '', SPEC);
+      h.orchestrator.outcome = { status: 'applied', packageId: '', healthAfterMs: 1, containerReplaced: false };
+      await h.watcher.handle(activated);
+      expect(h.refresh.forced).toEqual([]);
     });
   });
 

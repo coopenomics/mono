@@ -30,11 +30,13 @@
     "reboot:extra": "cd components/boot/scripts && bash extra_reboot.sh",
     "reboot:blago": "cd components/boot/scripts && bash blago_reboot.sh",
     "create-coop": "esno src/index.ts create-coop",
+    "coop:site": "esno src/index.ts coop-site",
     "clear": "./scripts/clear.sh",
     "start": "./scripts/restart.sh",
     "stop": "./scripts/stop.sh",
     "test": "vitest run src/tests/capital.test.ts --testTimeout=240000",
     "test:all": "vitest run --testTimeout=240000",
+    "test:two-coop": "bash scripts/two_coop_test.sh",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

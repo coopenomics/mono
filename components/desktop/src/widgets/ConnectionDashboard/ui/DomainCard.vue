@@ -1,26 +1,33 @@
 <template lang="pug">
 .domain-card
-  BaseCard
-    //- Адрес — самое крупное на странице: это «шильдик» кооператива, по нему
-    //- его находят пайщики. Поэтому название карточки уходит в eyebrow, а
-    //- место заголовка занимает сам домен. Шапка BaseCard не используется:
-    //- вне режима правки тело карточки было бы пустым и давало лишний отступ.
-    .domain-card__top
-      .domain-card__head
-        .t-eyebrow.t-muted {{ $t('connectionDashboard.domainCard.addressEyebrow') }}
-        .domain-card__host.t-mono(:class="{ 't-muted': isEditing }") {{ announce || '—' }}
-      .domain-card__actions
-        BaseBadge(:variant="delegationVariant") {{ delegationLabel }}
-        BaseButton(
-          v-if="!isEditing"
-          variant="secondary"
-          size="sm"
-          type="button"
-          :aria-label="$t('connectionDashboard.domainCard.editAria')"
-          @click="startEdit"
-        )
-          q-icon(name="edit" size="14px").q-mr-xs
-          | {{ $t('connectionDashboard.domainCard.edit') }}
+  BaseCard(
+    :title="$t('connectionDashboard.domainCard.addressEyebrow')"
+    :subtitle="$t('connectionDashboard.domainCard.subtitle')"
+  )
+    //- Действие — в шапке карточки (канон): менять адрес приходится редко.
+    template(#actions)
+      BaseButton(
+        v-if="!isEditing"
+        variant="secondary"
+        size="sm"
+        type="button"
+        :aria-label="$t('connectionDashboard.domainCard.editAria')"
+        @click="startEdit"
+      )
+        q-icon(name="edit" size="14px").q-mr-xs
+        | {{ $t('connectionDashboard.domainCard.edit') }}
+
+    template(v-if="!isEditing")
+      DataRow(
+        :label="$t('connectionDashboard.domainCard.domainRow')"
+        :value="announce || '—'"
+        mono
+        copyable
+        align="spread"
+      )
+      DataRow(:label="$t('connectionDashboard.domainCard.stateRow')" align="spread")
+        template(#value-override)
+          BaseBadge(:variant="delegationVariant") {{ delegationLabel }}
 
     template(v-if="isEditing")
       BaseBanner(variant="warn").q-mb-md
@@ -71,6 +78,7 @@ import {
   BaseCard,
   BaseInput,
 } from 'src/shared/ui/base'
+import { DataRow } from 'src/shared/ui/domain'
 import { useProviderSubscriptions } from 'src/features/Provider/model'
 import { t, t as i18nT } from 'src/shared/i18n';
 
@@ -148,38 +156,9 @@ const saveDomain = async () => {
 </script>
 
 <style scoped>
-.domain-card__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--p-4);
-}
-.domain-card__head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-  min-width: 0;
-}
-.domain-card__host {
-  font-size: var(--p-fs-h1);
-  line-height: var(--p-lh-h1);
-  letter-spacing: var(--p-ls-h1);
-  font-weight: 600;
-  color: var(--p-ink);
-  word-break: break-all;
-}
-.domain-card__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
-  flex-shrink: 0;
-}
 .domain-card__edit-actions {
   display: flex;
   gap: var(--p-2);
   margin-top: var(--p-3);
-}
-.domain-card__top + * {
-  margin-top: var(--p-4);
 }
 </style>

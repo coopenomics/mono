@@ -2,7 +2,7 @@
  * @fileoverview Сценарий установки subgraph-расширения (Story 10.4).
  *
  * Шаги pipeline'а:
- *  1. (опционально) issue OCI token у CA-auth и docker pull образа;
+ *  1. (опционально) issue OCI token у catalog-delivery и docker pull образа;
  *  2. (опционально) docker compose up сервиса в проекте orchestrator'а;
  *  3. healthcheck по URL — ждём пока subgraph внутри контейнера
  *     прогреется и начнёт отвечать 200;
@@ -20,9 +20,12 @@
  * {@link OciTokenClientPort}. Тесты гоняют сценарий через моки портов
  * без реального docker daemon'а.
  */
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import {
+  APP_GRANTS,
+  AppConsentRequiredError,
+  AppGrantsPort,
   DOCKER_RUNNER,
   DockerRunnerPort,
   HEALTH_PROBE,
@@ -60,12 +63,12 @@ export interface InstallExtensionInput {
    */
   composeFile?: string;
   /**
-   * Per-package JWT от CA-auth для docker pull. Нужен только
+   * Per-package JWT от catalog-delivery для docker pull. Нужен только
    * если задан `imageRef`.
    */
   cooperativeJwt?: string;
   /**
-   * Имя кооператива — username для docker login (CA-auth ожидает
+   * Имя кооператива — username для docker login (catalog-delivery ожидает
    * совпадение с `sub`-claim'ом JWT). Нужен только если задан `imageRef`.
    */
   coopname?: string;
@@ -84,8 +87,26 @@ export interface InstallExtensionInput {
   containerName?: string;
   /** Docker-сеть контейнера расширения (DNS-видимость для gateway/coopback). */
   containerNetwork?: string;
-  /** Env контейнера расширения (SUBGRAPH_PORT, JWT_SECRET, COOPNAME). */
+  /** Env контейнера расширения (SUBGRAPH_PORT, COOPNAME). */
   containerEnv?: Record<string, string>;
+  /**
+   * Заявка приложения на порты ядра из манифеста пакета
+   * (`coopenomics.ports`, `coopenomics.chainActions`). По ней ядро выдаёт
+   * токен приложения — он идёт в окружение контейнера.
+   */
+  corePorts?: { ports: string[]; chainActions: string[] };
+}
+
+/**
+ * Пределы памяти и процессора контейнера приложения. По умолчанию их нет
+ * (решение владельца 26.11.2026): потребление настоящих приложений ещё не
+ * замерено, а предел наугад убивал бы приложение, которому его мало. Узел
+ * задаёт предел переменными, когда замер есть. Для ориентира:
+ * `@voskhod/exampleapp` — 36–56 МБ в покое, 85 МБ под нагрузкой.
+ */
+function limitFromEnv(name: string): number | undefined {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 /**
@@ -101,14 +122,63 @@ export function deriveHealthUrl(subgraphUrl: string): string {
   }
 }
 
+/** Кооператив этого узла из окружения оркестратора; пусто — узел не назван. */
+function nodeCoopname(): string {
+  return process.env.COOPNAME ?? '';
+}
+
+/**
+ * Имя контейнера расширения по пакету каталога и кооперативу узла:
+ * `@voskhod/exampleapp` на узле `partner1` → `ext-partner1-exampleapp`. Одна
+ * функция на установку и снятие: снятие обязано найти ровно тот контейнер,
+ * который поставила установка.
+ *
+ * Кооператив в имени — с 26.11.2026: имя контейнера одно на весь docker
+ * машины, и два узла на одной машине (связка стендов, CI) с именем
+ * `ext-exampleapp` отбирали контейнер друг у друга. Без названного
+ * кооператива имя прежнее — `ext-<пакет>`.
+ */
+export function extensionContainerName(packageId: string, coopname: string = nodeCoopname()): string {
+  const name = packageId.includes('/') ? packageId.slice(packageId.indexOf('/') + 1) : packageId;
+  const owner = coopname.length > 0 ? `${coopname}-` : '';
+  return `ext-${owner}${name}`.replace(/[^a-zA-Z0-9_.-]/g, '-');
+}
+
+/**
+ * Метка контейнера приложения каталога, значение — пакет (`@scope/name`).
+ * По ней оркестратор после перезапуска узнаёт, какие приложения стоят на
+ * узле, и снимает те, у которых подписки больше нет.
+ */
+export const EXTENSION_PACKAGE_LABEL = 'coop.extension.package';
+
+/**
+ * Метка контейнера приложения: кооператив узла, который его поставил. По ней
+ * оркестратор видит только свои контейнеры, когда на машине несколько узлов.
+ */
+export const EXTENSION_COOP_LABEL = 'coop.extension.coopname';
+
+/** Метки своего узла для отбора контейнеров; узел не назван — без отбора. */
+function ownContainers(): Record<string, string> | undefined {
+  const coopname = nodeCoopname();
+  return coopname.length > 0 ? { [EXTENSION_COOP_LABEL]: coopname } : undefined;
+}
+
 export type InstallOutcome =
-  | { status: 'applied'; packageId: string; healthAfterMs: number }
+  | {
+      status: 'applied';
+      packageId: string;
+      healthAfterMs: number;
+      /** Контейнер создан заново (первая установка или новая версия): шлюз пересобирает схему. */
+      containerReplaced?: boolean;
+    }
   | { status: 'failed'; packageId: string; reason: InstallFailureReason; error: string };
 
 export type InstallFailureReason =
   | 'oci-token'
   | 'docker-pull'
   | 'compose-up'
+  /** Версия просит права ядра сверх согласия председателя: прежняя версия работает, установка повторится после согласия. */
+  | 'consent-required'
   | 'healthcheck'
   | 'registry-write';
 
@@ -121,6 +191,7 @@ export class InstallOrchestratorService {
     @Inject(HEALTH_PROBE) private readonly health: HealthProbePort,
     @Inject(OCI_TOKEN_CLIENT) private readonly oci: OciTokenClientPort,
     private readonly registry: SubgraphRegistryService,
+    @Optional() @Inject(APP_GRANTS) private readonly grants?: AppGrantsPort,
   ) {}
 
   async install(input: InstallExtensionInput): Promise<InstallOutcome> {
@@ -155,6 +226,7 @@ export class InstallOrchestratorService {
       }
     }
 
+    let containerReplaced = false;
     // 2. (опц.) запуск контейнера: compose-сервис, если описан заранее,
     //    иначе прямой docker run по containerName (путь auto-install'а).
     if (input.composeService !== undefined && input.composeFile !== undefined) {
@@ -169,14 +241,44 @@ export class InstallOrchestratorService {
       }
     } else if (input.containerName !== undefined && input.imageRef !== undefined) {
       try {
-        await this.docker.runContainer({
-          imageRef: input.imageRef,
-          name: input.containerName,
-          network: input.containerNetwork,
-          env: input.containerEnv,
-        });
+        // Контейнер уже работает на этом образе — не трогаем его. Установку
+        // вызывает и первый опрос после перезапуска оркестратора: без этой
+        // проверки каждый его перезапуск пересоздавал все приложения узла,
+        // и они теряли состояние в памяти и простаивали (25.11.2026).
+        const state = await this.docker.containerState(input.containerName);
+        // Контейнер вне сети приложений узла пересоздаётся: узел перевёл приложения
+      // в закрытую сеть, а этот контейнер запущен до перевода (487-37).
+      const offNetwork = input.containerNetwork !== undefined && state?.networks !== undefined && !state.networks.includes(input.containerNetwork);
+      containerReplaced = !(state?.running === true && state.imageRef === input.imageRef) || offNetwork;
+        if (!containerReplaced) {
+          this.logger.log(`контейнер ${input.containerName} уже работает на ${input.imageRef} — оставляем`);
+        } else {
+          // Заявка заводится только вместе с новым контейнером: повторная
+          // выдача заменяет токен, а работающий контейнер держит прежний.
+          const env = { ...(input.containerEnv ?? {}) };
+          if (this.grants !== undefined) {
+            env.CORE_PORTS_URL = this.grants.coreUrl;
+            env.CORE_PORTS_TOKEN = await this.grants.issue({
+              packageId: input.packageId,
+              version: input.version,
+              ports: input.corePorts?.ports ?? [],
+              chainActions: input.corePorts?.chainActions ?? [],
+            });
+          }
+          await this.docker.runContainer({
+            imageRef: input.imageRef,
+            name: input.containerName,
+            network: input.containerNetwork,
+            env,
+            labels: { [EXTENSION_PACKAGE_LABEL]: input.packageId, ...(ownContainers() ?? {}) },
+            memoryMb: limitFromEnv('EXTENSION_MEMORY_MB'),
+            cpus: limitFromEnv('EXTENSION_CPUS'),
+          });
+        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
+        // Ядро отказывает в ключе до замены контейнера: прежняя версия работает с прежним ключом.
+        if (e instanceof AppConsentRequiredError) return this.failed(input.packageId, 'consent-required', msg);
         return this.failed(input.packageId, 'compose-up', msg);
       }
     }
@@ -204,7 +306,36 @@ export class InstallOrchestratorService {
     }
 
     this.logger.log(`install applied: ${input.packageId}@${input.version} (health ${health.elapsedMs}ms)`);
-    return { status: 'applied', packageId: input.packageId, healthAfterMs: health.elapsedMs };
+    return { status: 'applied', packageId: input.packageId, healthAfterMs: health.elapsedMs, containerReplaced };
+  }
+
+  /**
+   * Снять расширение с узла: запись реестра выключается (шлюз убирает его
+   * схему), контейнер останавливается и удаляется. До 25.11.2026 снятие
+   * только выключало запись — контейнер отписавшегося приложения работал
+   * дальше и держал память узла.
+   */
+  async uninstall(packageId: string): Promise<void> {
+    await this.registry.deactivate(packageId);
+    const container = extensionContainerName(packageId);
+    await this.docker.removeContainer(container);
+    // Заявка стирается после контейнера: токен приложения больше не действует.
+    await this.grants?.revoke(packageId);
+    this.logger.log(`uninstall: ${packageId} — запись выключена, контейнер ${container} снят`);
+  }
+
+  /** Пакеты, чьи контейнеры стоят на узле (по метке {@link EXTENSION_PACKAGE_LABEL}). */
+  installedPackages(): Promise<string[]> {
+    return this.docker.listLabelValues(EXTENSION_PACKAGE_LABEL, { having: ownContainers() });
+  }
+
+  /**
+   * Пакеты, чей контейнер сейчас работает либо перезапускается docker'ом.
+   * По этому списку опрос каталога замечает контейнер, который остановили
+   * или удалили мимо оркестратора.
+   */
+  runningPackages(): Promise<string[]> {
+    return this.docker.listLabelValues(EXTENSION_PACKAGE_LABEL, { runningOnly: true, having: ownContainers() });
   }
 
   private async rollbackComposeIfAny(input: InstallExtensionInput): Promise<void> {
@@ -229,7 +360,8 @@ export class InstallOrchestratorService {
     reason: InstallFailureReason,
     error: string,
   ): InstallOutcome {
-    this.logger.error(`install failed (${reason}) ${packageId}: ${error}`);
+    if (reason === 'consent-required') this.logger.warn(`install postponed (${reason}) ${packageId}: ${error}`);
+    else this.logger.error(`install failed (${reason}) ${packageId}: ${error}`);
     return { status: 'failed', packageId, reason, error };
   }
 }

@@ -23,7 +23,7 @@
  * вызов с тем же `(packageId, version)` no-op. Uninstall переводит
  * запись в active=false; повторный uninstall тоже no-op.
  */
-import { Inject, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown, Optional } from '@nestjs/common';
 import {
   APPS_CONTRACT_EVENT_STREAM,
   AppsContractEvent,
@@ -33,7 +33,9 @@ import {
   ReleaseMetadataPort,
 } from './ports';
 import { InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
+import { AppConsentRequiredError } from '../orchestrator/ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
+import { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
 import { FrontendCacheService } from '../frontend-cache/frontend-cache.service';
 
 export interface OnChainWatcherConfig {
@@ -61,6 +63,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     private readonly orchestrator: InstallOrchestratorService,
     private readonly registry: SubgraphRegistryService,
     private readonly frontendCache: FrontendCacheService,
+    @Optional() private readonly refresh?: SupergraphRefreshService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -97,33 +100,39 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       );
       return;
     }
-    // E12-2: обновить фронт-часть у уже установленных пакетов. Кэш как
-    // маркер подписки: «не закэширован, но подписан» доезжает на
-    // subscription-activated initial-снапшота при следующем старте.
-    if (await this.frontendCache.isCached(e.packageId)) {
-      await this.frontendCache.syncPackage(e.packageId);
-    }
     const spec = await this.metadata.fetchInstallSpec({
       packageId: e.packageId,
       version: e.version,
     });
     if (spec === null) {
+      // У пакета только фронт-часть: ключа ядра у него нет, фронт обновляется сразу.
+      await this.syncCachedFrontend(e.packageId);
       this.logger.warn(
         `release-published ${e.packageId}@${e.version}: metadata not found, install skipped`,
       );
       return;
     }
+    // Бэкенд раньше фронта (487-37): версия, которая ждёт согласия председателя
+    // на новые права, не ставится, и фронт новой версии к прежнему бэкенду не подключается.
     await this.callInstall(e.packageId, e.version, spec);
+    await this.syncCachedFrontend(e.packageId);
+  }
+
+  /**
+   * E12-2: обновить фронт-часть у уже установленных пакетов. Кэш как
+   * маркер подписки: «не закэширован, но подписан» получает фронт на
+   * subscription-activated первого снимка при следующем старте.
+   */
+  private async syncCachedFrontend(packageId: string): Promise<void> {
+    if (await this.frontendCache.isCached(packageId)) {
+      await this.frontendCache.syncPackage(packageId);
+    }
   }
 
   private async handleSubscriptionActivated(
     e: Extract<AppsContractEvent, { kind: 'subscription-activated' }>,
   ): Promise<void> {
     if (e.coopname !== this.cfg.coopname) return;
-    // E12-2: фронт-часть кэшируется независимо от backend-спеки — для
-    // frontend-only пакетов fetchInstallSpec вернёт null, а install.js
-    // активного релиза всё равно должен попасть в кэш.
-    await this.frontendCache.syncPackage(e.packageId);
     // На subscription-activated нам не приходит конкретная версия —
     // нужно сходить в apps-catalog за active-релизом. fetchInstallSpec
     // с пустой version интерпретируется реальным impl'ом как «дай active».
@@ -132,7 +141,13 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       version: '',
     });
     if (spec === null) {
-      this.logger.warn(`subscription-activated ${e.packageId}: active release not found`);
+      // Пакет только с фронт-частью спеки бэкенда не имеет: его установка —
+      // кэш install.js выше. Пустая спека у пакета с бэкендом означает, что
+      // активного выпуска в каталоге нет.
+      await this.frontendCache.syncPackage(e.packageId);
+      this.logger.log(
+        `subscription-activated ${e.packageId}: спеки бэкенда нет — установлена только фронт-часть`,
+      );
       return;
     }
     // Так как реальной версии в event'е нет, оставим version пустой —
@@ -141,6 +156,10 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     // используем packageId как метку записи — registry хранит
     // packageId как primary key, версия пишется отдельным полем.
     await this.callInstall(e.packageId, 'active', spec);
+    // E12-2: фронт-часть кэшируется после бэкенда (487-37). Приложение, которое
+    // ждёт согласия председателя на права ядра, стол не показывает: фронт без
+    // бэкенда дал бы рабочий стол с отказами на каждый запрос.
+    await this.frontendCache.syncPackage(e.packageId);
   }
 
   private async handleReleaseWithdrawn(
@@ -148,7 +167,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
   ): Promise<void> {
     await this.registry.deactivate(e.packageId);
     // E12-2: syncPackage сам разрулит исход — есть другой активный релиз
-    // → фронт обновится на него; активных не осталось → ca-admin отдаст
+    // → фронт обновится на него; активных не осталось → catalog-operator отдаст
     // 404 и кэш-запись будет убрана.
     if (await this.frontendCache.isCached(e.packageId)) {
       await this.frontendCache.syncPackage(e.packageId);
@@ -160,7 +179,8 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     e: Extract<AppsContractEvent, { kind: 'subscription-expired' }>,
   ): Promise<void> {
     if (e.coopname !== this.cfg.coopname) return;
-    await this.registry.deactivate(e.packageId);
+    // Запись реестра выключается, контейнер приложения снимается.
+    await this.orchestrator.uninstall(e.packageId);
     // E12-2: подписка кончилась — фронт убирается из кэша, desktop
     // перестаёт получать install.js этого пакета.
     await this.frontendCache.evict(e.packageId);
@@ -200,14 +220,28 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       containerName: spec.containerName,
       containerNetwork: this.cfg.extensionsNetwork,
       containerEnv: spec.containerEnv,
+      corePorts: spec.corePorts,
       healthUrl: spec.healthUrl,
       cooperativeJwt: spec.pullJwt ?? this.cfg.cooperativeJwt,
       coopname: this.cfg.coopname,
     });
+    if (result.status === 'failed' && result.reason === 'consent-required') {
+      // Не сбой: приложение ждёт согласия председателя. Исключение сообщает
+      // потоку событий, что версия не установлена и установку следует повторить.
+      throw new AppConsentRequiredError(packageId);
+    }
     if (result.status === 'failed') {
       this.logger.error(
         `install via watcher failed: ${packageId}@${version} reason=${result.reason} ${result.error}`,
       );
+      // О неудаче сообщаем исключением: поток событий по нему понимает, что
+      // подписка не установлена, и повторяет установку позже. Без этого
+      // сбой сети при первом docker pull оставлял приложение неустановленным
+      // до перезапуска оркестратора (найдено 25.11.2026 на exampleapp).
+      throw new Error(`установка ${packageId} не удалась (${result.reason}): ${result.error}`);
     }
+    // Контейнер заменён — шлюз пересобирает схему сразу: у новой версии
+    // приложения она другая, а отпечаток реестра (имя и адрес) прежний.
+    if (result.containerReplaced === true) await this.refresh?.trigger(true);
   }
 }

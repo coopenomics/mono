@@ -9,7 +9,10 @@ import config from '~/config/config';
 import { BlockchainPort } from '~/domain/common/ports/blockchain.port';
 import type { ActiveKeysQuorum, EndorsementRecord, OwnPlatformKeyResult, ServedCooperative } from '~/domain/common/ports/blockchain.port';
 import { RpcPool, chainUnavailable, isChainUnreachable } from './rpc-pool.service';
-import { CHAIN_EXHAUSTION_CODES, retryOnChainExhaustion } from './chain-retry';
+import { CHAIN_EXHAUSTION_CODES, retryOnChainExhaustion, type AccountResourceKind } from './chain-retry';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { CHAIN_RESOURCE_SHORTAGE_EVENT, type ChainResourceShortagePayload } from '@coopenomics/innercoop';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import type { GetInfoResult } from '~/types/shared/blockchain.types';
 import type { BlockchainAccountInterface } from '~/types/shared';
@@ -48,11 +51,26 @@ interface EndorsementRow {
   credential: unknown;
 }
 
+/** Метка «идёт аренда ресурсов по нехватке»: транзакция аренды повторную аренду не просит. */
+const resourceRecovery = new AsyncLocalStorage<true>();
+
+/** Срок памяти ответов о ролях сети (ведущий, оператор), мс. */
+const NETWORK_ROLES_TTL_MS = 60_000;
+
+/**
+ * Таблицы нет в ABI контракта: цепь работает на контрактах до появления
+ * таблицы. Узел отвечает отказом разбора таблицы, а не пустым списком.
+ */
+function isMissingTable(e: unknown): boolean {
+  const message = String((e as { message?: string })?.message ?? e ?? '');
+  return /table .*not (found|specified)|not specified in the ABI|unknown table|no table/i.test(message);
+}
+
 function isMissingAccount(e: unknown): boolean {
   const err = e as { error?: { name?: string; code?: number }; message?: string };
   if (err?.error?.name === 'account_query_exception' || err?.error?.code === 3060002) return true;
   const message = String(err?.message ?? '');
-  if (e instanceof DomainError && e.code === 'BLOCKCHAIN_ABI_NOT_FOUND') return true;
+  if (e instanceof DomainError && e.code === 'BLOCKCHAIN_ABI_NOT_FOUND') return true; // enum-literal: код DomainError — ключ перевода errors.*, перечисления кодов нет
   return message.includes('account_query_exception') || message.includes('Account Query Exception');
 }
 
@@ -79,7 +97,10 @@ export class BlockchainService implements BlockchainPort {
     // Необязателен: мигратор собирает сервис руками, без потребителя цепи.
     // Токен явно: тип-объединение с null метаданные внедрения стирают до
     // Object, и Nest молча отдавал бы null — ожидание выключалось незаметно.
-    @Optional() @Inject(ActionReleaseGate) private readonly blockProgress: ActionReleaseGate | null = null
+    @Optional() @Inject(ActionReleaseGate) private readonly blockProgress: ActionReleaseGate | null = null,
+    // Шина событий узла: по ней ядро объявляет нехватку ресурсов аккаунта и
+    // ждёт аренду. Необязательна по той же причине, что и гейт выше.
+    @Optional() @Inject(EventEmitter2) private readonly events: EventEmitter2 | null = null
   ) {
     this.logger.setContext(BlockchainService.name);
     // Видно при старте, включён ли ответ после разбора блока: без гейта
@@ -231,6 +252,9 @@ export class BlockchainService implements BlockchainPort {
             this.logger.warn(
               `Транзакция не уложилась в лимит цепи (${reason}) — повтор ${attempt}/${attempts} через ${delayMs}мс`
             ),
+          // Аккаунту не хватило своих ресурсов — аренда сразу, не дожидаясь
+          // плановой проверки. Чужая отправка (broadcast=false) аренду не ждёт.
+          replenish: broadcast ? ({ kind, reason }) => this.replenishResources(String(session?.actor ?? ''), kind, reason) : undefined,
         }
       );
     } catch (error) {
@@ -240,6 +264,42 @@ export class BlockchainService implements BlockchainPort {
     }
     if (broadcast) await this.awaitBlockProcessed(result);
     return result;
+  }
+
+  /** Аренды ресурсов в работе, по аккаунту: вторая транзакция ждёт ту же аренду. */
+  private readonly replenishInFlight = new Map<string, Promise<boolean>>();
+
+  /**
+   * Аренда ресурсов по нехватке (28.11.2026). Ядро объявляет событие
+   * `CHAIN_RESOURCE_SHORTAGE_EVENT` и ждёт слушателей; расширение аренды
+   * ресурсов арендует их и отвечает `true`. Раньше транзакция падала, а аренда
+   * шла только плановой проверкой раз в минуту.
+   *
+   * Транзакция самой аренды в этот путь не входит: иначе нехватка ресурсов на
+   * неё вызывала бы аренду снова, по кругу. Несколько транзакций одного
+   * аккаунта ждут одну аренду.
+   */
+  private async replenishResources(account: string, kind: AccountResourceKind, reason: string): Promise<boolean> {
+    if (!this.events || !account || resourceRecovery.getStore()) return false;
+    let pending = this.replenishInFlight.get(account);
+    if (!pending) {
+      const events = this.events;
+      const payload: ChainResourceShortagePayload = { account, kind, reason };
+      pending = resourceRecovery
+        .run(true, async () => {
+          try {
+            this.logger.warn(`Аккаунту ${account} не хватило ресурсов цепи (${kind}) — аренда до повтора транзакции`);
+            const answers = await events.emitAsync(CHAIN_RESOURCE_SHORTAGE_EVENT, payload);
+            return answers.some((answer) => answer === true);
+          } catch (e) {
+            this.logger.warn(`Аренда ресурсов по нехватке не прошла: ${e instanceof Error ? e.message : String(e)}`);
+            return false;
+          }
+        })
+        .finally(() => this.replenishInFlight.delete(account));
+      this.replenishInFlight.set(account, pending);
+    }
+    return pending;
   }
 
   /**
@@ -411,6 +471,15 @@ export class BlockchainService implements BlockchainPort {
    * именно затем, чтобы подпись удостоверений и распоряжение средствами не совпадали.
    */
   public async publishCertPermission(account: string, publicKey: string, signer?: string): Promise<void> {
+    await this.publishPermission(account, 'cert', publicKey, signer);
+  }
+
+  /**
+   * Публикует служебное разрешение аккаунта: дочернее к `active`, ровно один ключ,
+   * без делегирования. Правило то же, что у права заверения: проверяющий вне цепи
+   * сверяет подпись с единственным ключом разрешения.
+   */
+  public async publishPermission(account: string, permission: string, publicKey: string, signer?: string): Promise<void> {
     // Подписывает либо сам аккаунт, либо кооператив, которому переданы его
     // распорядительные права: цепь разрешает подпись по делегированию, а полномочие
     // указывается всё равно от имени аккаунта, которому меняют право.
@@ -426,7 +495,7 @@ export class BlockchainService implements BlockchainPort {
       authorization: [{ actor: account, permission: 'active' }],
       data: {
         account,
-        permission: 'cert',
+        permission,
         parent: 'active',
         auth: {
           threshold: 1,
@@ -690,6 +759,79 @@ export class BlockchainService implements BlockchainPort {
       Name.from(coopname)
     );
     return cooperative;
+  }
+
+  public async getOperatorNode(coopname: string): Promise<{ operator: string; url: string } | null> {
+    const self = await this.getCooperative(coopname);
+    const operator = String(self?.parent_username ?? '');
+    if (!operator || operator === coopname) return null;
+    const operatorRow = await this.getCooperative(operator);
+    const domain = String(operatorRow?.announce ?? '')
+      .trim()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/+$/, '');
+    return domain ? { operator, url: `https://${domain}` } : null;
+  }
+
+  /**
+   * Ведущий сети из строки `network` реестра. Строки или самой таблицы нет
+   * (цепь с контрактами до 28.11.2026) — ведущий по умолчанию. Ответ помнится
+   * минуту: ведущий меняется раз в жизни сети, а спрашивают его на каждом
+   * запросе сведений о системе.
+   */
+  public async getNetworkLead(): Promise<string> {
+    return this.remember('lead', async () => {
+      const contract = RegistratorContract.contractName.production;
+      const fallback = RegistratorContract.Tables.Network.defaultLead;
+      try {
+        const rows = await this.query<RegistratorContract.Tables.Network.INetworkState>(
+          contract,
+          contract,
+          RegistratorContract.Tables.Network.tableName,
+          { maxRows: 1 },
+        );
+        return String(rows[0]?.lead || fallback);
+      }
+      catch (e) {
+        if (isMissingTable(e) || isMissingAccount(e)) return fallback;
+        throw e;
+      }
+    });
+  }
+
+  /**
+   * Кооператив в списке операторов сети. Таблицы нет (цепь с контрактами до
+   * 28.11.2026) — оператором считается ведущий: до списка кооперативы подключал
+   * только он. Ответ помнится минуту.
+   */
+  public async isNetworkOperator(coopname: string): Promise<boolean> {
+    return this.remember(`operator:${coopname}`, async () => {
+      const contract = RegistratorContract.contractName.production;
+      try {
+        const row = await this.getSingleRow<RegistratorContract.Tables.Operators.INetworkOperator>(
+          contract,
+          contract,
+          RegistratorContract.Tables.Operators.tableName,
+          Name.from(coopname),
+        );
+        return row != null;
+      }
+      catch (e) {
+        if (isMissingTable(e) || isMissingAccount(e)) return coopname === (await this.getNetworkLead());
+        throw e;
+      }
+    });
+  }
+
+  /** Короткая память ответов о ролях сети: ключ → значение и срок. */
+  private readonly rolesMemo = new Map<string, { at: number; value: unknown }>();
+
+  private async remember<T>(key: string, read: () => Promise<T>): Promise<T> {
+    const hit = this.rolesMemo.get(key);
+    if (hit && Date.now() - hit.at < NETWORK_ROLES_TTL_MS) return hit.value as T;
+    const value = await read();
+    this.rolesMemo.set(key, { at: Date.now(), value });
+    return value;
   }
 
   public async changeKey(data: RegistratorContract.Actions.ChangeKey.IChangeKey): Promise<void> {

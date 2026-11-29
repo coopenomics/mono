@@ -3,7 +3,13 @@ import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useCommandStore } from 'src/entities/Command';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { extensionsRegistry, getAvailableExtensions } from './extensions-registry';
-import { installRemoteExtensions } from './remote-loader';
+import { runRemotePass } from './remote-pass';
+
+// Виджеты приложений каталога импортируют проход напрямую из './remote-pass':
+// импорт этого модуля из страниц замыкал цикл extensions-registry → install
+// расширения → страница → виджет → этот модуль, и на сервере страница
+// приложений оказывалась undefined при установке расширения «apps».
+export { runRemotePass };
 
 export async function useInitExtensionsProcess(router: Router) {
   const store = useDesktopStore();
@@ -78,32 +84,6 @@ export async function useInitExtensionsProcess(router: Router) {
 
 const REMOTE_REFRESH_INTERVAL_MS = 60_000;
 
-async function runRemotePass(router: Router): Promise<void> {
-  const store = useDesktopStore();
-  try {
-    const coopname = (store as any).currentCoopname ?? '';
-    const remoteConfigs: IWorkspaceConfig[] = await installRemoteExtensions(
-      coopname,
-      router,
-    );
-    for (const config of remoteConfigs) {
-      if (config?.workspace && config?.routes?.length) {
-        store.setRoutes(config.workspace, config.routes as any);
-        const baseRoute = router.getRoutes().find((r) => r.name === 'base');
-        if (baseRoute) {
-          config.routes.forEach((r: any) => {
-            const existing = router.getRoutes().find((x) => x.name === r.name);
-            if (!existing) {
-              router.addRoute('base', r);
-            }
-          });
-        }
-      }
-    }
-  } catch (err) {
-    console.error('[init-installed-extensions] remote pass failed:', err);
-  }
-}
 
 // Функция для динамической загрузки маршрутов конкретного расширения.
 // Возвращает список workspace-конфигов расширения — вызывающий код

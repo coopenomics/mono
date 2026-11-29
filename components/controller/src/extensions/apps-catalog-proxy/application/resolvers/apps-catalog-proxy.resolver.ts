@@ -1,7 +1,8 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { BadRequestException, Logger, UseGuards } from '@nestjs/common';
-import { GqlJwtAuthGuard, RightsGuard, RequireRight, CurrentUser } from '@coopenomics/extension-kit';
-import type { IMonoAccount } from '@coopenomics/innercoop';
+import { BadRequestException, Logger, Optional, UseGuards } from '@nestjs/common';
+import { DomainError, GqlJwtAuthGuard, RightsGuard, RequireRight, CurrentUser, councilRolesOf } from '@coopenomics/extension-kit';
+import { AppsPackagePricingDTO, SetAppsPackagePricingInputDTO } from '../dto/apps-package-pricing.dto';
+import { type IMonoAccount } from '@coopenomics/innercoop';
 import { t } from '../../i18n';
 import {
   AppsCatalogHttpService,
@@ -9,7 +10,6 @@ import {
   type ModerationStatus,
   type ReleaseScopeInput,
 } from '../../infrastructure/apps-catalog-http.service';
-import { AppsCatalogRemotePackageDTO } from '../dto/apps-catalog-remote-package.dto';
 import { ApproveModerationInputDTO } from '../dto/approve-moderation-input.dto';
 import {
   ApproveModerationResultDTO,
@@ -27,6 +27,7 @@ import {
   AppsPublisherDTO,
   IssueMyPublisherTokenInputDTO,
 } from '../dto/apps-publisher.dto';
+import { DeveloperLiveFeedService } from '../services/developer-live-feed.service';
 import { AppsPublishersService } from '../services/apps-publishers.service';
 import type { AppsPublisherRecord } from '../../infrastructure/records/apps-publisher.record';
 import {
@@ -46,12 +47,6 @@ import {
   RejectModerationResultDTO,
   RejectModerationStatus,
 } from '../dto/reject-moderation-result.dto';
-import { SubscribePackageInputDTO } from '../dto/subscribe-package-input.dto';
-import {
-  SubscribePackageResultDTO,
-  SubscribePackageStatus,
-  SubscriptionStateEnum,
-} from '../dto/subscribe-package-result.dto';
 
 const toReleaseScope = (dto: ReleaseScopeInputDTO): ReleaseScopeInput => {
   switch (dto.type) {
@@ -83,7 +78,7 @@ const toReleaseScope = (dto: ReleaseScopeInputDTO): ReleaseScopeInput => {
 /**
  * Story 9.5.b — публичный каталог remote-пакетов на desktop'е магазина.
  *
- * Прокси-резолвер: controller ходит к ca-admin /v1/public/packages, маппит
+ * Прокси-резолвер: controller ходит к catalog-operator /v1/public/packages, маппит
  * snake_case wire-формат в camelCase GraphQL-проекцию, добавляет UI-поля
  * (title/description/rubPerMonth) для витрины. В V1 description и
  * rubPerMonth — заглушки; в V2 будут читаться из package manifest и
@@ -93,6 +88,30 @@ const toReleaseScope = (dto: ReleaseScopeInputDTO): ReleaseScopeInput => {
  * (по умолчанию роль `user`). Self-filter и self-sub bypass делает
  * desktop по сравнению `publisher` и текущего coopname.
  */
+/** Коды отказа каталога при назначении цены. */
+enum CatalogPricingRefusal {
+  SCOPE_MISMATCH = 'SCOPE_MISMATCH',
+  PACKAGE_NOT_FOUND = 'PACKAGE_NOT_FOUND',
+  INVALID_PRICING = 'INVALID_PRICING',
+}
+
+/**
+ * Отказ каталога в назначении цены → ошибка с кодом узла. Код каталога
+ * сравнивается по перечню: текст отказа каталога пайщику не показывается.
+ */
+function pricingRefusal(code: string | undefined, packageId: string): DomainError {
+  switch (code) {
+    case CatalogPricingRefusal.SCOPE_MISMATCH:
+      return DomainError.forbidden('APPS_CATALOG_PROXY_PRICING_FOREIGN_PACKAGE', { package_id: packageId });
+    case CatalogPricingRefusal.PACKAGE_NOT_FOUND:
+      return DomainError.notFound('APPS_CATALOG_PROXY_PRICING_PACKAGE_NOT_REGISTERED', { package_id: packageId });
+    case CatalogPricingRefusal.INVALID_PRICING:
+      return DomainError.badRequest('APPS_CATALOG_PROXY_PRICING_INVALID', { package_id: packageId });
+    default:
+      return DomainError.badRequest('APPS_CATALOG_PROXY_PRICING_FAILED', { package_id: packageId });
+  }
+}
+
 /** Назначение издателя → GraphQL (487-27). */
 function toPublisherDTO(r: AppsPublisherRecord): AppsPublisherDTO {
   return {
@@ -103,12 +122,13 @@ function toPublisherDTO(r: AppsPublisherRecord): AppsPublisherDTO {
   };
 }
 
-/** ca-auth snake_case → GraphQL camelCase (487-27). */
+/** catalog-delivery snake_case → GraphQL camelCase (487-27). */
 function toPublisherTokenDTO(w: PublisherTokenWire): PublisherTokenDTO {
   return {
     id: w.id,
     username: w.username,
-    packageId: w.package_id,
+    packageIds: w.package_ids,
+    allPackages: w.all_packages,
     label: w.label,
     tokenPrefix: w.token_prefix,
     createdBy: w.created_by,
@@ -126,64 +146,32 @@ export class AppsCatalogProxyResolver {
   constructor(
     private readonly client: AppsCatalogHttpService,
     private readonly publishers: AppsPublishersService,
+    @Optional() private readonly live?: DeveloperLiveFeedService,
   ) {}
-
-  @Query(() => [AppsCatalogRemotePackageDTO], {
-    name: 'appsCatalogRemotePackages',
-    description:
-      'Список remote-пакетов из публичного каталога apps-catalog. ' +
-      'Защищён JWT (видят только авторизованные пайщики). ' +
-      'Источник — ca-admin /v1/public/packages; controller проксирует.',
-  })
-  @UseGuards(GqlJwtAuthGuard)
-  async appsCatalogRemotePackages(
-    @Args('page', { type: () => Number, defaultValue: 1 }) page: number,
-    @Args('pageSize', { type: () => Number, defaultValue: 50 }) pageSize: number,
-  ): Promise<AppsCatalogRemotePackageDTO[]> {
-    const packages = await this.client.listPublicPackages(page, pageSize);
-    return packages.map((p) => ({
-      packageId: p.packageId,
-      publisher: p.publisher,
-      compatibleSubnets: p.compatibleSubnets,
-      lastActiveVersion: p.lastActiveVersion,
-      title: this.buildTitle(p.packageId),
-      description: this.buildDescription(p.publisher),
-      rubPerMonth: 1000,
-    }));
-  }
-
-  private buildTitle(packageId: string): string {
-    const tail = packageId.split('/').pop() ?? packageId;
-    return tail.charAt(0).toUpperCase() + tail.slice(1);
-  }
-
-  private buildDescription(publisher: string): string {
-    return t('appsCatalogProxy.remotePackage.description', { publisher });
-  }
 
   /**
    * Story 9.3.b-pub — стол разработчика публикует пакет в каталоге восхода.
    *
    * Защита: только chairman кооператива-оператора (`voskhod` на dev).
-   * Сама подпись on-chain `apps::regpkg` делает ca-admin от имени chairman'а
+   * Запись пакета в базу каталога делает catalog-operator от имени chairman'а
    * восхода — controller только проксирует HTTP-запрос и возвращает
    * discriminated outcome (`applied | conflict | failed`).
    *
    * Multipart upload install.js здесь НЕ делается. Под архитектуру E10
    * расширения публикуются как npm-package + docker-image в Nexus
    * отдельной процедурой (`npm publish` / `docker push`) через scoped
-   * JWT от CA-auth. Эта мутация — только on-chain маркер «такой
+   * JWT от catalog-delivery. Эта мутация — только запись в каталоге «такой
    * пакет существует».
    */
   @Mutation(() => PublishPackageResultDTO, {
     name: 'publishPackage',
     description:
-      'Регистрирует пакет on-chain (action apps::regpkg) через ca-admin. ' +
+      'Регистрирует пакет в каталоге приложений через catalog-operator. ' +
       'Подписывает chairman кооператива-оператора каталога. Доступно ' +
       'только chairman\'у (стол разработчика).',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Developer', 'manage')
+  @RequireRight('CatalogOperator', 'manage')
   async publishPackage(
     @Args('data', { type: () => PublishPackageInputDTO })
     data: PublishPackageInputDTO,
@@ -216,16 +204,16 @@ export class AppsCatalogProxyResolver {
   /**
    * Story 9.3.b-rel — стол разработчика выкладывает новый релиз пакета.
    *
-   * Прокидывает manifest + версию на ca-admin `POST /v1/admin/releases`.
-   * ca-admin валидирует manifest Zod-схемой и подписывает on-chain
-   * `apps::setrelease` от имени chairman'а кооператива-оператора. Под
+   * Прокидывает manifest + версию на catalog-operator `POST /v1/admin/releases`.
+   * catalog-operator валидирует manifest Zod-схемой и записывает выпуск в базу
+   * каталога от имени chairman'а кооператива-оператора. Под
    * архитектуру E10 manifest должен содержать ссылки на артефакты в
    * Nexus (`coopenomics.backend.image` + `coopenomics.frontend.tarball`).
    */
   @Mutation(() => PublishReleaseResultDTO, {
     name: 'publishRelease',
     description:
-      'Создаёт новый релиз пакета (action apps::setrelease) через ca-admin. ' +
+      'Создаёт новый релиз пакета в каталоге приложений через catalog-operator. ' +
       'Подписывает chairman кооператива-оператора каталога. Доступно ' +
       'только chairman\'у (стол разработчика).',
   })
@@ -282,21 +270,31 @@ export class AppsCatalogProxyResolver {
   @Mutation(() => AppsPublisherDTO, {
     name: 'addAppsPublisher',
     description:
-      'Назначить пайщика издателем пакета. Дальше он сам выпускает ключ ' +
-      'каталога на этот пакет со своего стола. Только chairman.',
+      'Назначить издателя пакета. Пайщик регистрирует на себя новый пакет; ' +
+      'издателя пакету, который уже есть в каталоге, и другого пайщика назначает администратор каталога. ' +
+      'Дальше издатель сам выпускает ключ каталога на пакет со своего стола.',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Developer', 'manage')
+  @RequireRight('Publisher', 'manage')
   async addAppsPublisher(
     @Args('data', { type: () => AppsPublisherAssignmentInputDTO })
     data: AppsPublisherAssignmentInputDTO,
     @CurrentUser() currentUser: IMonoAccount,
   ): Promise<AppsPublisherDTO> {
-    const row = await this.publishers.add({
-      username: data.username,
-      packageId: data.packageId,
-      addedBy: currentUser.username,
-    });
+    // Администратор назначает любого пайщика на любой пакет кооператива;
+    // остальные регистрируют только себя и только на свободный пакет.
+    if (councilRolesOf(currentUser.role).includes('chairman')) {
+      const row = await this.publishers.add({
+        username: data.username,
+        packageId: data.packageId,
+        addedBy: currentUser.username,
+      });
+      return toPublisherDTO(row);
+    }
+    if (data.username !== currentUser.username) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_PUBLISHER_FOREIGN_ASSIGNMENT', { package_id: data.packageId });
+    }
+    const row = await this.publishers.register({ username: currentUser.username, packageId: data.packageId });
     return toPublisherDTO(row);
   }
 
@@ -332,6 +330,19 @@ export class AppsCatalogProxyResolver {
     return rows.map(toPublisherDTO);
   }
 
+  @Query(() => String, {
+    name: 'appsCatalogPublicUrl',
+    nullable: true,
+    description:
+      'Адрес каталога приложений для команд набора издателя на компьютере разработчика. ' +
+      'Пусто — адрес узлу не задан.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
+  appsCatalogPublicUrl(): string | null {
+    return this.client.publicCatalogUrl;
+  }
+
   @Query(() => [PublisherTokenDTO], {
     name: 'myPublisherTokens',
     description: 'Мои ключи каталога (без секретов).',
@@ -347,8 +358,8 @@ export class AppsCatalogProxyResolver {
   @Mutation(() => CreatePublisherTokenResultDTO, {
     name: 'issueMyPublisherToken',
     description:
-      'Выпустить ключ каталога на свой пакет. Кладётся в .npmrc репозитория ' +
-      'приложения; plaintext возвращается один раз.',
+      'Выпустить ключ каталога на свои пакеты либо на все свои пакеты. Ключ ' +
+      'принимает команда выпуска; текст ключа возвращается один раз.',
   })
   @UseGuards(GqlJwtAuthGuard)
   async issueMyPublisherToken(
@@ -358,14 +369,14 @@ export class AppsCatalogProxyResolver {
   ): Promise<CreatePublisherTokenResultDTO> {
     const outcome = await this.publishers.issueToken({
       username: currentUser.username,
-      packageId: data.packageId,
+      packageIds: data.packageIds ?? [],
+      allPackages: data.allPackages === true,
       label: data.label,
       expiresInDays: data.expiresInDays ?? undefined,
     });
     if (outcome.status === 'created') {
-      this.logger.log(
-        `issueMyPublisherToken: ${currentUser.username} → ${data.packageId} (id ${outcome.record.id})`,
-      );
+      const scope = data.allPackages ? 'all-packages' : (data.packageIds ?? []).join(', ');
+      this.logger.log(`issueMyPublisherToken: ${currentUser.username} → ${scope} (id ${outcome.record.id})`);
       return {
         status: CreatePublisherTokenStatus.CREATED,
         token: outcome.token,
@@ -397,9 +408,50 @@ export class AppsCatalogProxyResolver {
    * в указанном статусе (по умолчанию SUBMITTED), отсортированные
    * `updatedAt` ASC (старшие — первыми).
    *
-   * На degraded-mode (без APPS_CATALOG_API_KEY) — пустой массив, чтобы
+   * На degraded-mode (без APPS_CATALOG_OPERATOR_API_KEY) — пустой массив, чтобы
    * UI стола восхода нормально показал «pending пусто».
    */
+  @Query(() => [AppsPackagePricingDTO], {
+    name: 'appsPackagePricing',
+    description:
+      'Цены пакетов в каталоге приложений: администратору каталога — все пакеты кооператива, ' +
+      'издателю — его пакеты. Без цены первый выпуск пакета не одобряется.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
+  async appsPackagePricing(@CurrentUser() currentUser: IMonoAccount): Promise<AppsPackagePricingDTO[]> {
+    if (councilRolesOf(currentUser.role).includes('chairman')) return this.publishers.allPricing();
+    return this.publishers.myPricing(currentUser.username);
+  }
+
+  @Mutation(() => AppsPackagePricingDTO, {
+    name: 'setAppsPackagePricing',
+    description:
+      'Назначить цену своему пакету: рубли в месяц и пробный срок. Цену назначает только издатель пакета; ' +
+      'новая цена действует для новых подписок.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
+  async setAppsPackagePricing(
+    @Args('data', { type: () => SetAppsPackagePricingInputDTO })
+    data: SetAppsPackagePricingInputDTO,
+    @CurrentUser() currentUser: IMonoAccount,
+  ): Promise<AppsPackagePricingDTO> {
+    const outcome = await this.publishers.setPricing({
+      username: currentUser.username,
+      packageId: data.packageId,
+      rubPerMonth: data.rubPerMonth,
+      trialDays: data.trialDays ?? 0,
+    });
+    if (outcome.status === 'applied') {
+      this.logger.log(
+        `setAppsPackagePricing: ${currentUser.username} → ${data.packageId} ${data.rubPerMonth} ₽/мес, пробный срок ${data.trialDays ?? 0} дн.`,
+      );
+      return outcome.pricing;
+    }
+    throw pricingRefusal(outcome.code, data.packageId);
+  }
+
   @Query(() => [ModerationRequestDTO], {
     name: 'appsCatalogPendingModerations',
     description:
@@ -407,7 +459,7 @@ export class AppsCatalogProxyResolver {
       'SUBMITTED (ждут approve/reject). Только chairman.',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Developer', 'manage')
+  @RequireRight('CatalogOperator', 'manage')
   async appsCatalogPendingModerations(
     @Args('status', {
       type: () => ModerationStatusEnum,
@@ -434,16 +486,18 @@ export class AppsCatalogProxyResolver {
       submittedAt: r.submittedAt,
       updatedAt: r.updatedAt,
       requiresOverride: r.requiresOverride,
+      rubPerMonth: r.rubPerMonth,
+      trialDays: r.trialDays,
     }));
   }
 
   /**
    * Story 9.9-approve — chairman восхода одобряет заявку на модерацию.
    *
-   * Защита: только chairman кооператива-оператора (voskhod). ca-admin
+   * Защита: только chairman кооператива-оператора (voskhod). catalog-operator
    * атомарно переводит moderation в APPROVED + активирует release +
    * выкладывает outbox-event `release.activated` (он же триггер для
-   * on-chain `apps::setrelease` и orchestrator'а install pipeline).
+   * записи выпуска в базе каталога и установки оркестратором).
    *
    * Discriminated outcome — клиент должен switch на `status`.
    */
@@ -453,7 +507,7 @@ export class AppsCatalogProxyResolver {
       'Одобряет заявку на модерацию в каталоге восхода. Только chairman.',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Developer', 'manage')
+  @RequireRight('CatalogOperator', 'manage')
   async approveModeration(
     @Args('data', { type: () => ApproveModerationInputDTO })
     data: ApproveModerationInputDTO,
@@ -463,6 +517,9 @@ export class AppsCatalogProxyResolver {
       scope: toReleaseScope(data.scope),
       override: data.override,
     });
+    // Очередь модерации и состояние пакета на столах — по ленте ядра (487-37).
+    await this.live?.moderationChanged(data.moderationId);
+    if (outcome.status === 'applied') await this.live?.packageChanged(outcome.packageId);
     if (outcome.status === 'applied') {
       this.logger.log(
         `approveModeration applied: ${outcome.packageId}@${outcome.version} (request ${outcome.requestId})`,
@@ -514,7 +571,7 @@ export class AppsCatalogProxyResolver {
       'Отклоняет заявку на модерацию с причиной. Только chairman.',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Developer', 'manage')
+  @RequireRight('CatalogOperator', 'manage')
   async rejectModeration(
     @Args('data', { type: () => RejectModerationInputDTO })
     data: RejectModerationInputDTO,
@@ -523,6 +580,7 @@ export class AppsCatalogProxyResolver {
       moderationId: data.moderationId,
       reason: data.reason,
     });
+    await this.live?.moderationChanged(data.moderationId);
     if (outcome.status === 'applied') {
       this.logger.log(
         `rejectModeration applied: ${data.moderationId} (request ${outcome.requestId})`,
@@ -546,74 +604,4 @@ export class AppsCatalogProxyResolver {
     };
   }
 
-  /**
-   * Story 9.3.b-sub — пайщик подписывает свой кооператив на пакет.
-   *
-   * Защита: только chairman кооператива-партнёра. ca-auth активирует
-   * подписку tenant'а (кооператива пайщика читается из tenant JWT, не
-   * из body), on-chain `apps::regsub` подписывает ca-auth от имени
-   * каталога-оператора. После активации pricing-watcher на coopback
-   * партнёра подхватит подписку и начнёт списания (см. story 9.6).
-   *
-   * Discriminated outcome:
-   *  - `activated` — подписка ACTIVE/trial;
-   *  - `alreadyActive` — у кооператива уже есть подписка;
-   *  - `clientNotRegistered` — кооператив не в каталоге (нужен onboarding);
-   *  - `unavailable` — каталог временно недоступен;
-   *  - `failed` — прочие ошибки.
-   */
-  @Mutation(() => SubscribePackageResultDTO, {
-    name: 'subscribePackage',
-    description:
-      'Подписывает кооператив-партнёр на пакет из каталога восхода. ' +
-      'Tenant читается из server-side JWT, body не может его переопределить. ' +
-      'Только chairman кооператива-партнёра.',
-  })
-  @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Developer', 'manage')
-  async subscribePackage(
-    @Args('data', { type: () => SubscribePackageInputDTO })
-    data: SubscribePackageInputDTO,
-  ): Promise<SubscribePackageResultDTO> {
-    const outcome = await this.client.activateSubscription({
-      packageId: data.packageId,
-      plan: data.plan,
-    });
-    if (outcome.status === 'activated') {
-      this.logger.log(
-        `subscribePackage activated: ${outcome.packageId} (state ${outcome.state}, до ${outcome.endAt})`,
-      );
-      return {
-        status: SubscribePackageStatus.ACTIVATED,
-        state: outcome.state as unknown as SubscriptionStateEnum,
-        packageId: outcome.packageId,
-        plan: outcome.plan,
-        startAt: outcome.startAt,
-        endAt: outcome.endAt,
-        freeTrialUsed: outcome.freeTrialUsed,
-      };
-    }
-    if (outcome.status === 'alreadyActive') {
-      return {
-        status: SubscribePackageStatus.ALREADY_ACTIVE,
-        error: outcome.error,
-      };
-    }
-    if (outcome.status === 'clientNotRegistered') {
-      return {
-        status: SubscribePackageStatus.CLIENT_NOT_REGISTERED,
-        error: outcome.error,
-      };
-    }
-    if (outcome.status === 'unavailable') {
-      return {
-        status: SubscribePackageStatus.UNAVAILABLE,
-        error: outcome.error,
-      };
-    }
-    return {
-      status: SubscribePackageStatus.FAILED,
-      error: outcome.error,
-    };
-  }
 }

@@ -1,27 +1,23 @@
-import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { GatewayModule } from './gateway/gateway.module';
 import { OrchestratorModule } from './orchestrator/orchestrator.module';
 import { WatcherModule } from './watcher/watcher.module';
-import { loadAppConfig } from './config/app-config';
-import { SubgraphRegistryEntity } from './gateway/subgraph-registry.entity';
-
-const cfg = loadAppConfig();
+import { CatalogTenantTokenModule } from './watcher/catalog-tenant-token.module';
+import { DatabaseModule } from './database/database.module';
+import { InternalSecretMiddleware } from './orchestrator/internal-secret.middleware';
 
 @Module({
   imports: [
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      url: cfg.postgresUrl,
-      entities: [SubgraphRegistryEntity],
-      // На bootstrap безопасно создаём таблицу — registry — единственный
-      // объект, который реально нужен gateway. Прод схему мигрирует
-      // отдельная миграция при PR на интеграцию с deploy-pipeline.
-      synchronize: true,
-    }),
+    DatabaseModule,
     GatewayModule,
     OrchestratorModule,
+    CatalogTenantTokenModule,
     WatcherModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  /** Служебные маршруты — только с секретом узла: оркестратор виден из сети приложений. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(InternalSecretMiddleware).forRoutes('v1/internal');
+  }
+}

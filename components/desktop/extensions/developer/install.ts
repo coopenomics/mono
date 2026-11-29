@@ -1,36 +1,29 @@
-// Стол разработчика — Epic 9, story 9.3.
+// «Стол разработчика» — стол пайщика-издателя приложений каталога.
 //
-// Виден по праву `Developer:manage`, которое контроллер выдаёт председателю
-// (таблица прав DeveloperRights, расширение `developer`). Стол издателя —
-// отдельное расширение `publisher` («Мои приложения»).
-//
-// Страницы: мои пакеты, публикация пакета/релиза, модерация заявок
-// (операторский approve восхода), подписчики, pricing. Все реальные
-// действия идут GraphQL-мутациями apps-catalog-proxy controller'а,
-// который проксирует их в ca-admin/ca-auth каталога.
+// Виден по праву `Publisher:manage`, которое ядро выдаёт каждому принятому
+// пайщику (таблица прав DeveloperRights, расширение `developer`): издателем
+// становится любой пайщик, зарегистрировав пакет на странице «Мои пакеты».
+// Ключи API для команды выпуска — отдельная страница (487-37): ключ действует
+// на отмеченные пакеты либо на все пакеты издателя. Выпуск версии идёт из
+// терминала набором издателя — третья страница стола, «Справка». Стол
+// администратора каталога — `admin/install.ts`.
 
 import './i18n';
 import { markRaw } from 'vue';
 import { t } from './i18n';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { DeveloperMyPackagesPage } from './pages/DeveloperMyPackagesPage';
-import { DeveloperPublishReleasePage } from './pages/DeveloperPublishReleasePage';
-import { DeveloperModerationPage } from './pages/DeveloperModerationPage';
-import { DeveloperSubscribersPage } from './pages/DeveloperSubscribersPage';
-import { DeveloperPricingPage } from './pages/DeveloperPricingPage';
-import { DeveloperPublishersPage } from './pages/DeveloperPublishersPage';
+import { DeveloperApiKeysPage } from './pages/DeveloperApiKeysPage';
+import { DeveloperReleaseGuidePage } from './pages/DeveloperReleaseGuidePage';
 
 /** Страницы стола: путь, имя маршрута, компонент, ключ заголовка, иконка. */
 const PAGES = [
   { path: 'packages', name: 'developer-my-packages', component: DeveloperMyPackagesPage, title: 'developer.install.myPackages', icon: 'inventory_2' },
-  { path: 'publish', name: 'developer-publish-release', component: DeveloperPublishReleasePage, title: 'developer.install.publishRelease', icon: 'upload' },
-  { path: 'moderation', name: 'developer-moderation', component: DeveloperModerationPage, title: 'developer.install.moderation', icon: 'fact_check' },
-  { path: 'publishers', name: 'developer-publishers', component: DeveloperPublishersPage, title: 'developer.install.publishers', icon: 'key' },
-  { path: 'subscribers', name: 'developer-subscribers', component: DeveloperSubscribersPage, title: 'developer.install.subscribers', icon: 'group' },
-  { path: 'pricing', name: 'developer-pricing', component: DeveloperPricingPage, title: 'developer.install.pricing', icon: 'currency_ruble' },
+  { path: 'api-keys', name: 'developer-api-keys', component: DeveloperApiKeysPage, title: 'developer.install.apiKeys', icon: 'key' },
+  { path: 'release-guide', name: 'developer-release-guide', component: DeveloperReleaseGuidePage, title: 'developer.install.releaseGuide', icon: 'help_outline' },
 ] as const;
 
-const REQUIRES = 'Developer:manage';
+const REQUIRES = 'Publisher:manage';
 
 export default async function (): Promise<IWorkspaceConfig[]> {
   return [{

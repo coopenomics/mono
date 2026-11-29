@@ -5,15 +5,15 @@ import { GraphQLJSON } from 'graphql-type-json';
  * Входные данные `Mutation.publishRelease` (story 9.3.b-rel).
  *
  * Эта мутация регистрирует новый релиз ранее зарегистрированного
- * пакета (см. `publishPackage`/9.3.b-pub). Прокидывается на ca-admin
- * `POST /v1/admin/releases` (action `apps::setrelease` on-chain), который
+ * пакета (см. `publishPackage`/9.3.b-pub). Прокидывается на catalog-operator
+ * `POST /v1/admin/releases` (запись выпуска в базе каталога), который
  * сам подписывает от имени chairman'а кооператива-оператора.
  *
  * `manifest` под архитектуру E10 содержит ссылки на артефакты в Nexus:
  * `coopenomics.backend.image` — docker-image (для subgraph'а
  * расширения), `coopenomics.frontend.tarball` — npm tarball (для
  * desktop-bundle). Сам manifest валидируется Zod-схемой
- * `PackageManifestSchema` на стороне ca-admin (HTTP 422 → resolver
+ * `PackageManifestSchema` на стороне catalog-operator (HTTP 422 → resolver
  * мапит в `failed`).
  */
 @InputType()

@@ -9,6 +9,8 @@ export * as ChangeProviderTariff from './changeProviderTariff'
 
 /** Выбрать тариф подключения: провайдер заказывает сервер и заводит подписки тарифа */
 export * as SelectProviderTariff from './selectProviderTariff'
+export * as SetCoopPrice from './setCoopPrice'
+export * as RemoveCoopPrice from './removeCoopPrice'
 
 /** Произвести инициализацию программного обеспечения перед установкой совета методом install */
 export * as InitSystem from './initSystem'
@@ -33,3 +35,5 @@ export * as UpdateSystem from './updateSystem'
 
 /** Приложить устав кооператива к заявке на подключение */
 export * as UploadCooperativeCharter from './uploadCooperativeCharter'
+export * as SubscribeProviderApp from './subscribeProviderApp'
+export * as CancelProviderApp from './cancelProviderApp'

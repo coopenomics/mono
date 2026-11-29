@@ -1,6 +1,6 @@
 {
   "_комментарий": "Сравнения со строкой ПРОПИСНЫМИ вместо константы перечисления по файлам (scripts/check-enum-literals.mjs). Тронул файл — переведи на перечисление; долг только снижается.",
-  "_commit": "ed8f476809ab8424bf33d53a7d6e2fd696cb33ec",
+  "_commit": "e858a85481d3d2952e5761c679c7200a90300fd5",
   "files": {
     "components/controller/src/application/auth-v2/verification/passport-change.listener.ts": 1,
     "components/controller/src/application/ledger2/services/ledger2.service.ts": 1,
@@ -33,7 +33,6 @@
     "components/controller/src/extensions/marketplace/infrastructure/adapters/marketplace-order-repository.adapter.ts": 7,
     "components/controller/src/extensions/marketplace/infrastructure/adapters/marketplace-review-repository.adapter.ts": 1,
     "components/controller/src/extensions/reports/application/services/funds.service.ts": 1,
-    "components/controller/src/infrastructure/blockchain/blockchain.service.ts": 1,
     "components/controller/src/infrastructure/blockchain/rpc-pool.service.ts": 1,
     "components/controller/src/infrastructure/database/kysely/kysely.provider.ts": 1,
     "components/controller/src/infrastructure/database/kysely/repositories/candidate.kysely-repository.ts": 1,
@@ -47,7 +46,6 @@
     "components/desktop/extensions/capital/widgets/ProjectVotingSegmentsWidget/ProjectVotingSegmentsWidget.vue": 2,
     "components/desktop/extensions/chairman/widgets/ApprovalsTableWidget/ui/ApprovalsTableWidget.vue": 2,
     "components/desktop/extensions/chatcoop/pages/SecretaryRoomsPage/ui/SecretaryRoomsPage.vue": 6,
-    "components/desktop/extensions/developer/pages/DeveloperModerationPage.vue": 2,
     "components/desktop/extensions/edubridge/features/OfferGate/ui/EduOfferGate.vue": 3,
     "components/desktop/extensions/edubridge/shared/lib/subscriptionDue.ts": 1,
     "components/desktop/extensions/expenses/pages/ExpenseProposalCreateDialog.vue": 1,

@@ -178,7 +178,8 @@ export class CooperativeClass {
       params: {
         is_cooperative: true,
         coop_type: 'conscoop',
-        announce: 'voskhod-dev.coopenomics.world',
+        // Сайт кооператива стенда — из окружения стенда (COOP_SITE_DOMAIN).
+        announce: config.site,
         description: 'Восход — тестовый кооператив-оператор (dev-стенд)',
         initial: `100.0000 ${config.token.govern_symbol}`,
         minimum: `300.0000 ${config.token.govern_symbol}`,
@@ -187,6 +188,14 @@ export class CooperativeClass {
       },
       document,
     })
+
+    // Ведущий сети на стенде подключает кооперативы сам: он назначает себя
+    // оператором. Без записи в списке операторов `setoperator` его не примет,
+    // и узел ведущего не возьмёт новый кооператив на обслуживание.
+    if (account.username === config.provider) {
+      console.log('Назначаем ведущего сети оператором')
+      await this.blockchain.appointOperator({ operator_name: account.username })
+    }
 
     console.log('Переводим инициализационные токены')
     await this.blockchain.transfer({ from: 'eosio', to: account.username, quantity: `100.0000 ${SYMBOL}`, memo: '' })

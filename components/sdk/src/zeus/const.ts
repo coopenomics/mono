@@ -1142,6 +1142,9 @@ export const AllTypesProps: Record<string,any> = {
 	GlobalSearchInput:{
 
 	},
+	GrantCatalogAppRightsInput:{
+
+	},
 	GreetingAccountType: "enum" as const,
 	GreetingDeliveryState: "enum" as const,
 	GreetingPreviewInput:{
@@ -1865,6 +1868,9 @@ export const AllTypesProps: Record<string,any> = {
 		cancelMembershipExit:{
 
 		},
+		cancelProviderApp:{
+			data:"ProviderAppInput"
+		},
 		capitalAddAuthor:{
 			data:"AddAuthorInput"
 		},
@@ -2563,6 +2569,9 @@ export const AllTypesProps: Record<string,any> = {
 			data:"GenerateDocumentInput",
 			options:"GenerateDocumentOptionsInput"
 		},
+		grantCatalogAppRights:{
+			data:"GrantCatalogAppRightsInput"
+		},
 		greetingsDeleteTemplate:{
 
 		},
@@ -3032,6 +3041,9 @@ export const AllTypesProps: Record<string,any> = {
 		removeAppsPublisher:{
 			data:"AppsPublisherAssignmentInputDTO"
 		},
+		removeCoopPrice:{
+			data:"RemoveCoopPriceInput"
+		},
 		reportExpenseItem:{
 			data:"ReportExpenseItemInput"
 		},
@@ -3049,6 +3061,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		requestForceRecoveryConsent:{
 			data:"RequestForceRecoveryConsentInput"
+		},
+		requestTankTopup:{
+			data:"RequestTankTopupInput"
 		},
 		resendNotification:{
 
@@ -3098,8 +3113,20 @@ export const AllTypesProps: Record<string,any> = {
 		sendAgreement:{
 			data:"SendAgreementInput"
 		},
+		setAppsPackagePricing:{
+			data:"SetAppsPackagePricingInput"
+		},
 		setBranchPrivate:{
 			data:"SetBranchPrivateInput"
+		},
+		setCatalogAppEnabled:{
+			data:"SetCatalogAppEnabledInput"
+		},
+		setCatalogAppRightsAutoAccept:{
+			data:"SetCatalogAppRightsAutoAcceptInput"
+		},
+		setCoopPrice:{
+			data:"SetCoopPriceInput"
 		},
 		setLoginFactors:{
 			data:"SetLoginFactorsInput"
@@ -3137,11 +3164,17 @@ export const AllTypesProps: Record<string,any> = {
 		subscribePackage:{
 			data:"SubscribePackageInputDTO"
 		},
+		subscribeProviderApp:{
+			data:"ProviderAppInput"
+		},
 		triggerNotificationWorkflow:{
 			data:"TriggerNotificationWorkflowInput"
 		},
 		uninstallExtension:{
 			data:"UninstallExtensionInput"
+		},
+		unsubscribePackage:{
+			data:"SubscribePackageInputDTO"
 		},
 		unverifyParticipant:{
 			data:"UnverifyParticipantInput"
@@ -3323,6 +3356,10 @@ export const AllTypesProps: Record<string,any> = {
 	ProposeDocumentApprovalInput:{
 
 	},
+	ProviderAppInput:{
+
+	},
+	ProviderAppSubscriptionStatus: "enum" as const,
 	ProviderBillingPeriod: "enum" as const,
 	ProviderSubscriptionStatus: "enum" as const,
 	PublishPackageInputDTO:{
@@ -3542,6 +3579,9 @@ export const AllTypesProps: Record<string,any> = {
 		cardcoopEntry:{
 			data:"CardcoopEntryInput"
 		},
+		catalogAppRights:{
+
+		},
 		chairmanApproval:{
 
 		},
@@ -3728,6 +3768,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		getCapitalProjectLogs:{
 			data:"GetCapitalLogsInput"
+		},
+		getCoopPrices:{
+
 		},
 		getCooperativeCharter:{
 
@@ -4294,6 +4337,9 @@ export const AllTypesProps: Record<string,any> = {
 	RemoveAvailableCategoryTypesInput:{
 		categoryTypes:"CategoryTypeInput"
 	},
+	RemoveCoopPriceInput:{
+
+	},
 	RemoveSecretaryRoomInput:{
 
 	},
@@ -4342,6 +4388,9 @@ export const AllTypesProps: Record<string,any> = {
 	RequestKuTrustedInput:{
 		application:"BranchTrustedLiabilityAgreementSignedDocumentInput",
 		authority:"BranchTrustedPowerOfAttorneySignedDocumentInput"
+	},
+	RequestTankTopupInput:{
+
 	},
 	RequisiteSource: "enum" as const,
 	ResetKeyInput:{
@@ -4448,6 +4497,9 @@ export const AllTypesProps: Record<string,any> = {
 	SendAgreementInput:{
 		document:"SignedDigitalDocumentInput"
 	},
+	SetAppsPackagePricingInput:{
+
+	},
 	SetBranchPrivateInput:{
 
 	},
@@ -4457,8 +4509,17 @@ export const AllTypesProps: Record<string,any> = {
 	SetCapitalProjectPriorityInput:{
 		priority:"ProjectPriority"
 	},
+	SetCatalogAppEnabledInput:{
+
+	},
+	SetCatalogAppRightsAutoAcceptInput:{
+
+	},
 	SetConfigInput:{
 		config:"ConfigInput"
+	},
+	SetCoopPriceInput:{
+
 	},
 	SetIssueMetricBindingsInput:{
 		bindings:"IssueMetricBindingItemInput"
@@ -4583,6 +4644,7 @@ export const AllTypesProps: Record<string,any> = {
 	UninstallExtensionInput:{
 
 	},
+	UnsubscribePackageStatus: "enum" as const,
 	UnverifyParticipantInput:{
 
 	},
@@ -4864,13 +4926,14 @@ export const ReturnTypes: Record<string,any> = {
 		version:"String"
 	},
 	AppsCatalogPublisherToken:{
+		allPackages:"Boolean",
 		createdAt:"String",
 		createdBy:"String",
 		expiresAt:"String",
 		id:"String",
 		label:"String",
 		lastUsedAt:"String",
-		packageId:"String",
+		packageIds:"String",
 		revokedAt:"String",
 		tokenPrefix:"String",
 		username:"String"
@@ -4878,11 +4941,61 @@ export const ReturnTypes: Record<string,any> = {
 	AppsCatalogRemotePackageDTO:{
 		compatibleSubnets:"String",
 		description:"String",
+		enabled:"Boolean",
+		installed:"Boolean",
 		lastActiveVersion:"String",
 		packageId:"String",
 		publisher:"String",
+		rightsPending:"Boolean",
 		rubPerMonth:"Float",
-		title:"String"
+		subscription:"AppsCatalogSubscription",
+		title:"String",
+		trialDays:"Int"
+	},
+	AppsCatalogSubscription:{
+		amountPerPeriod:"Float",
+		expiresAt:"String",
+		isTrial:"Boolean",
+		nextPaymentDue:"String",
+		startedAt:"String",
+		status:"ProviderAppSubscriptionStatus",
+		trialEndsAt:"String"
+	},
+	AppsNodeBilling:{
+		available:"Boolean",
+		dueAmount:"Float",
+		monthlyTotal:"Float",
+		nextPaymentDue:"String",
+		operator:"String",
+		operatorSite:"String",
+		subscriptions:"AppsNodeSubscription",
+		wallet:"AppsNodeWallet"
+	},
+	AppsNodeSubscription:{
+		code:"String",
+		expiresAt:"String",
+		id:"Int",
+		isTrial:"Boolean",
+		kind:"String",
+		name:"String",
+		nextPaymentDue:"String",
+		packageId:"String",
+		periodDays:"Int",
+		price:"Float",
+		startedAt:"String",
+		status:"ProviderAppSubscriptionStatus"
+	},
+	AppsNodeWallet:{
+		axonAvailable:"String",
+		membershipAvailable:"String"
+	},
+	AppsPackagePricing:{
+		inCatalog:"Boolean",
+		lastActiveVersion:"String",
+		packageId:"String",
+		rubPerMonth:"Float",
+		trialDays:"Int",
+		updatedAt:"String"
 	},
 	AppsPublisher:{
 		addedBy:"String",
@@ -6181,6 +6294,21 @@ export const ReturnTypes: Record<string,any> = {
 		memberSince:"String",
 		state:"CardcoopAttestationState"
 	},
+	CatalogAppRights:{
+		autoAccept:"Boolean",
+		consentedAt:"String",
+		consentedBy:"String",
+		granted:"CatalogAppRightsSet",
+		packageId:"String",
+		pending:"CatalogAppRightsSet",
+		pendingVersion:"String",
+		requested:"CatalogAppRightsSet",
+		version:"String"
+	},
+	CatalogAppRightsSet:{
+		chainActions:"String",
+		ports:"String"
+	},
 	ChainChange:{
 		block_num:"Int",
 		code:"String",
@@ -6289,6 +6417,16 @@ export const ReturnTypes: Record<string,any> = {
 		draft_id:"Int",
 		program_id:"Int",
 		type:"String"
+	},
+	CoopPrice:{
+		amount_per_month:"Float",
+		code:"String",
+		created_by:"String",
+		list_price_per_month:"Float",
+		name:"String",
+		reason:"String",
+		subscription_type_id:"Int",
+		updated_at:"String"
 	},
 	CooperativeCharter:{
 		checksum_sha256:"String",
@@ -8999,10 +9137,12 @@ export const ReturnTypes: Record<string,any> = {
 		packageId:"String",
 		releaseType:"ReleaseTypeEnum",
 		requiresOverride:"Boolean",
+		rubPerMonth:"Float",
 		scope:"JSON",
 		status:"ModerationStatusEnum",
 		submittedAt:"String",
 		submittedBy:"String",
+		trialDays:"Int",
 		updatedAt:"String",
 		version:"String"
 	},
@@ -9041,6 +9181,7 @@ export const ReturnTypes: Record<string,any> = {
 		billingConvert:"BillingResult",
 		billingPay:"BillingResult",
 		cancelMembershipExit:"Boolean",
+		cancelProviderApp:"ProviderApp",
 		capitalAddAuthor:"CapitalProject",
 		capitalAddFavorite:"CapitalFavorite",
 		capitalAddWorklog:"CapitalTimeEntry",
@@ -9262,6 +9403,7 @@ export const ReturnTypes: Record<string,any> = {
 		generateSovietDecisionOnAnnualMeetDocument:"GeneratedDocument",
 		generateUserAgreement:"GeneratedDocument",
 		generateWalletAgreement:"GeneratedDocument",
+		grantCatalogAppRights:"CatalogAppRights",
 		greetingsDeleteTemplate:"Boolean",
 		greetingsSaveTemplate:"GreetingTemplate",
 		greetingsSendTest:"Boolean",
@@ -9419,12 +9561,14 @@ export const ReturnTypes: Record<string,any> = {
 		rejectVerification:"VerificationReview",
 		removeAppsPublisher:"Boolean",
 		removeAvatar:"Boolean",
+		removeCoopPrice:"Boolean",
 		reportExpenseItem:"ExpenseReportResult",
 		reportNotMe:"RevokedSessionsResult",
 		reportsEditFund:"ReportsFund",
 		requestCooperativeEndorsement:"Boolean",
 		requestEmailVerification:"EmailVerificationRequestDTO",
 		requestForceRecoveryConsent:"Boolean",
+		requestTankTopup:"Boolean",
 		resendNotification:"Notification",
 		resetKey:"Boolean",
 		resetParticipantTwoFactor:"Boolean",
@@ -9443,7 +9587,11 @@ export const ReturnTypes: Record<string,any> = {
 		selectBranch:"Boolean",
 		selectProviderTariff:"SelectProviderTariffResult",
 		sendAgreement:"Transaction",
+		setAppsPackagePricing:"AppsPackagePricing",
 		setBranchPrivate:"Branch",
+		setCatalogAppEnabled:"Boolean",
+		setCatalogAppRightsAutoAccept:"CatalogAppRights",
+		setCoopPrice:"CoopPrice",
 		setLoginFactors:"LoginFactors",
 		setPaymentStatus:"GatewayPayment",
 		setRecoveryStrategy:"Boolean",
@@ -9457,8 +9605,10 @@ export const ReturnTypes: Record<string,any> = {
 		startResetKey:"Boolean",
 		submitExpenseReport:"Transaction",
 		subscribePackage:"SubscribePackageResultDTO",
+		subscribeProviderApp:"ProviderApp",
 		triggerNotificationWorkflow:"Boolean",
 		uninstallExtension:"Boolean",
+		unsubscribePackage:"UnsubscribePackageResultDTO",
 		unverifyParticipant:"ParticipantVerification",
 		updateAccount:"Account",
 		updateBankAccount:"PaymentMethod",
@@ -10113,6 +10263,23 @@ export const ReturnTypes: Record<string,any> = {
 		discount_percent:"Float",
 		enabled:"Boolean"
 	},
+	ProviderApp:{
+		package_id:"String",
+		period_days:"Int",
+		price:"Float",
+		subscription:"ProviderAppSubscription",
+		title:"String",
+		trial_days:"Int"
+	},
+	ProviderAppSubscription:{
+		amount_per_period:"Float",
+		expires_at:"String",
+		is_trial:"Boolean",
+		next_payment_due:"String",
+		started_at:"String",
+		status:"ProviderAppSubscriptionStatus",
+		trial_ends_at:"String"
+	},
 	ProviderCatalogServerOption:{
 		description:"String",
 		instance_type_id:"Int",
@@ -10138,6 +10305,7 @@ export const ReturnTypes: Record<string,any> = {
 	ProviderConnectionCatalog:{
 		annual_billing:"ProviderAnnualBilling",
 		current_tariff:"ProviderCurrentTariff",
+		individual_prices:"ProviderIndividualPrice",
 		server_options:"ProviderCatalogServerOption",
 		tariffs:"ProviderTariff",
 		types:"ProviderCatalogSubscriptionType"
@@ -10148,6 +10316,11 @@ export const ReturnTypes: Record<string,any> = {
 		daily_axon:"Float",
 		docflow_axon:"Float",
 		trial_days:"Int"
+	},
+	ProviderIndividualPrice:{
+		amount_per_month:"Float",
+		code:"String",
+		subscription_type_id:"Int"
 	},
 	ProviderSubscription:{
 		created_at:"String",
@@ -10224,7 +10397,10 @@ export const ReturnTypes: Record<string,any> = {
 		agreementTemplates:"AgreementTemplate",
 		agreements:"PaginatedAgreementsPaginationResult",
 		appsCatalogPendingModerations:"ModerationRequestDTO",
+		appsCatalogPublicUrl:"String",
 		appsCatalogRemotePackages:"AppsCatalogRemotePackageDTO",
+		appsNodeBilling:"AppsNodeBilling",
+		appsPackagePricing:"AppsPackagePricing",
 		appsPublishers:"AppsPublisher",
 		auditDocumentReproducibility:"DocumentReproducibilityAudit",
 		buildInitialReportEdits:"BuildInitialReportEdits",
@@ -10284,6 +10460,7 @@ export const ReturnTypes: Record<string,any> = {
 		cardcoopEntry:"CardcoopEntry",
 		cardcoopEntryAvailable:"Boolean",
 		cardcoopMyCard:"CardcoopMyCard",
+		catalogAppRights:"CatalogAppRights",
 		chairmanApproval:"Approval",
 		chairmanApprovals:"PaginatedChairmanApprovalsPaginationResult",
 		chatcoopCheckUsernameAvailability:"Boolean",
@@ -10378,6 +10555,7 @@ export const ReturnTypes: Record<string,any> = {
 		getCapitalOnboardingState:"CapitalOnboardingState",
 		getCapitalProjectLogs:"PaginatedCapitalLogsPaginationResult",
 		getChairmanOnboardingState:"ChairmanOnboardingState",
+		getCoopPrices:"CoopPrice",
 		getCooperativeCharter:"CooperativeCharter",
 		getCooperativePayments:"CooperativePayment",
 		getCooperativesRegistry:"CooperativeRegistryItem",
@@ -10414,6 +10592,7 @@ export const ReturnTypes: Record<string,any> = {
 		getPayments:"PaginatedGatewayPaymentsPaginationResult",
 		getProgramWallet:"ProgramWallet",
 		getProgramWallets:"ProgramWalletsPaginationResult",
+		getProviderApps:"ProviderApp",
 		getProviderConnectionCatalog:"ProviderConnectionCatalog",
 		getProviderSubscriptionById:"ProviderSubscription",
 		getProviderSubscriptions:"ProviderSubscription",
@@ -11035,8 +11214,11 @@ export const ReturnTypes: Record<string,any> = {
 		cooperator_account:"CooperativeOperatorAccount",
 		coopname:"String",
 		features:"SystemFeatures",
+		has_provider:"Boolean",
+		is_operator:"Boolean",
 		is_providered:"Boolean",
 		is_unioned:"Boolean",
+		network_lead:"String",
 		settings:"Settings",
 		symbols:"Symbols",
 		system_status:"SystemStatus",
@@ -11077,6 +11259,11 @@ export const ReturnTypes: Record<string,any> = {
 	},
 	UnreadNotificationsCount:{
 		count:"Int"
+	},
+	UnsubscribePackageResultDTO:{
+		error:"String",
+		packageId:"String",
+		status:"UnsubscribePackageStatus"
 	},
 	UserAccount:{
 		meta:"String",

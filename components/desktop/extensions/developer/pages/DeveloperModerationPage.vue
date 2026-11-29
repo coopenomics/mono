@@ -1,63 +1,86 @@
 <template lang="pug">
-q-page(padding)
-  .q-pa-md
-    BaseBanner.q-mb-md(variant='info')
-      | {{ $t('developer.moderation.intro') }}
+//- Каркас страницы списка по образцу «Мои заказы»: подсказка → каркас
+//- загрузки → пустое состояние → строки заявок.
+//- Строка: опознание (пакет и версия, кто и когда подал, сводка прав ядра) →
+//- деньги (цена издателя) → состояние (что мешает решению) → действия.
+//- Нажатие открывает панель заявки: права ядра перечнем, пояснение издателя.
+.q-pa-md
+  PageHint.q-mb-md(storage-key='developer:moderation:hint-dismissed')
+    | {{ $t('developer.moderation.intro') }}
 
-    TableSkeleton(
-      v-if='loading && !items.length',
-      :columns='skeletonColumns',
-      :rows='3'
+  BaseBanner.q-mb-md(v-if='error', variant='neg') {{ error }}
+
+  CardListSkeleton(v-else-if='firstLoad', :count='2')
+
+  EmptyState(
+    v-else-if='!items.length',
+    :title="$t('developer.moderation.emptyTitle')",
+    :body="$t('developer.moderation.emptyBody')"
+  )
+    template(#icon)
+      q-icon(name='fact_check', size='32px')
+
+  .moderation__list(v-else)
+    PackageRow(
+      v-for='row in items',
+      :key='row.id',
+      :title='releaseName(row)',
+      :meta='submittedLine(row)',
+      :note='rightsSummary(row)',
+      note-icon='shield',
+      :note-warn='needsAttention(row)',
+      :sum="hasPrice(row) ? priceLabel(row) : ''",
+      :sum-caption='trialLabel(row)',
+      :badge-label='stateOf(row).label',
+      :badge-variant='stateOf(row).variant',
+      @open='openRequest(row)'
     )
+      template(v-if='row.requiresOverride', #badges)
+        BaseBadge(variant='neg') {{ $t('developer.moderation.vulnerability') }}
+      template(v-if='isSubmitted(row)', #actions)
+        BaseButton(variant='danger', size='sm', @click='openReject(row)') {{ $t('developer.moderation.reject') }}
+        BaseButton(variant='primary', size='sm', :disabled='!hasPrice(row)', @click='openApprove(row)')
+          | {{ $t('developer.moderation.approve') }}
 
-    BaseBanner.q-mb-md(v-else-if='error', variant='neg')
-      | {{ error }}
+  //- Панель заявки: состояние → цена крупно → права ядра перечнем (каждое
+  //- право — что оно даёт приложению) → пояснение издателя → факты. Решение — в подвале.
+  DetailsDrawer(v-model='drawerOpen', :title="current ? releaseName(current) : ''", :width='520')
+    template(v-if='current')
+      .moderation__head
+        .moderation__badges
+          BaseBadge(:variant='stateOf(current).variant') {{ stateOf(current).label }}
+          BaseBadge(v-if='current.requiresOverride', variant='neg') {{ $t('developer.moderation.vulnerability') }}
+        .t-sm.t-muted(v-if='!hasPrice(current) && isSubmitted(current)') {{ $t('developer.moderation.priceRequired') }}
+        .moderation__price(v-if='hasPrice(current)')
+          .moderation__price-sum {{ priceLabel(current) }}
+          .moderation__price-caption {{ trialLabel(current) }}
 
-    EmptyState(
-      v-else-if='!items.length',
-      :title="$t('developer.moderation.emptyTitle')",
-      :body="$t('developer.moderation.emptyBody')"
-    )
-      template(#icon)
-        q-icon(name='fact_check', size='28px')
+      .moderation__section
+        .t-eyebrow.q-mb-sm {{ rightsTitle(current) }}
+        CoreRightsList(
+          v-if='rightsOf(current).length',
+          :ports='portsOf(current)',
+          :chain-actions='actionsOf(current)'
+        )
+        .t-sm.t-muted(v-else) {{ $t('developer.rights.none') }}
+        BaseBanner.q-mt-sm(v-for='note in notesOf(current)', :key='note', variant='warn') {{ note }}
 
-    .table-wrap(v-else)
-      .table-scroll
-        table.table
-          thead
-            tr
-              th {{ $t('developer.column.package') }}
-              th {{ $t('developer.column.version') }}
-              th {{ $t('developer.column.description') }}
-              th {{ $t('developer.column.status') }}
-              th.col-action {{ $t('developer.column.actions') }}
-          tbody
-            tr(v-for='m in items', :key='m.id')
-              td
-                .t-mono {{ m.packageId }}
-                .t-sm.t-muted {{ m.submittedBy }} · {{ formatDate(m.submittedAt) }}
-              td
-                span.t-mono {{ m.version }}
-              td.moderation__brief {{ m.brief }}
-              td
-                BaseBadge(:variant="statusMap[m.status]?.variant ?? 'neutral'")
-                  | {{ statusMap[m.status]?.label ?? m.status }}
-                BaseBadge.q-ml-xs(v-if='m.requiresOverride', variant='neg')
-                  | {{ $t('developer.moderation.vulnerability') }}
-              td.col-action
-                .moderation__actions
-                  BaseButton(
-                    variant='primary',
-                    size='sm',
-                    :disabled="m.status !== 'SUBMITTED'",
-                    @click='openApprove(m)'
-                  ) {{ $t('developer.moderation.approve') }}
-                  BaseButton(
-                    variant='danger',
-                    size='sm',
-                    :disabled="m.status !== 'SUBMITTED'",
-                    @click='openReject(m)'
-                  ) {{ $t('developer.moderation.reject') }}
+      .moderation__section(v-if='briefOf(current).text')
+        .t-eyebrow.q-mb-sm {{ $t('developer.moderation.briefTitle') }}
+        .moderation__brief {{ briefOf(current).text }}
+
+      .moderation__section
+        .moderation__publisher
+          .t-sm.t-muted {{ $t('developer.column.publisher') }}
+          IdentityCell(:account-name='current.submittedBy', :full-name='accountName(current.submittedBy)')
+        DataRow(align='spread', :label="$t('developer.moderation.submittedLabel')", :value='formatDate(current.submittedAt)')
+
+    template(v-if='current && isSubmitted(current)', #footer)
+      .moderation__footer
+        BaseButton(variant='danger', @click='openReject(current)') {{ $t('developer.moderation.reject') }}
+        q-space
+        BaseButton(variant='primary', :disabled='!hasPrice(current)', @click='openApprove(current)')
+          | {{ $t('developer.moderation.approve') }}
 
   BaseDialog(v-model='approveDialog', :title="$t('developer.moderation.approveTitle')", size='sm')
     p.t-sm.t-muted.q-mb-sm
@@ -101,7 +124,7 @@ q-page(padding)
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import {
   BaseBadge,
   BaseBanner,
@@ -109,43 +132,131 @@ import {
   BaseCheckbox,
   BaseDialog,
   BaseInput,
+  CardListSkeleton,
   EmptyState,
-  TableSkeleton,
 } from 'src/shared/ui/base';
-import type { TableSkeletonColumn } from 'src/shared/ui/base/TableSkeleton/TableSkeleton.types';
+import { DataRow, DetailsDrawer, IdentityCell, PageHint } from 'src/shared/ui/domain';
+import { useFirstLoad } from 'src/shared/lib/composables';
+import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';
 import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
 import { api as extensionApi } from 'src/entities/Extension/api';
 import { Zeus, type Queries } from '@coopenomics/sdk';
+import { splitModerationBrief, type ModerationBrief } from '../shared/lib/coreRights';
+import { accountName, resolveAccountNames } from '../shared/lib/accountNames';
+import { formatDate, formatRub } from '../shared/lib/format';
+import { CoreRightsList, coreRightLines } from 'src/widgets/CatalogApp';
+import PackageRow from '../shared/ui/PackageRow.vue';
 import { t } from '../i18n';
 
+/**
+ * «Модерация» стола администратора: заявки издателей на выпуск. Администратор
+ * видит, какие права ядра просит версия, цену издателя и пояснение, и решает:
+ * одобрить либо отклонить с причиной.
+ */
 type ModerationRow = Queries.Extensions.AppsCatalogPendingModerations.IOutput[
   typeof Queries.Extensions.AppsCatalogPendingModerations.name
 ][number];
 
 const items = ref<ModerationRow[]>([]);
-const loading = ref(false);
+// Признак включён с самого начала: до конца первой загрузки на экране каркас, а не «пусто».
+const loading = ref(true);
 const error = ref<string | null>(null);
+const firstLoad = useFirstLoad(loading);
+// Живое обновление по ленте узла: очередь модерации (сигнал ядра после
+// решения и по опросу каталога) и цены пакетов.
+useLiveReload([APPS_CATALOG_LIVE.moderation, APPS_CATALOG_LIVE.packages], () => load());
 
-const skeletonColumns: TableSkeletonColumn[] = [
-  { label: t('developer.column.package') },
-  { label: t('developer.column.version'), width: '100px' },
-  { label: t('developer.column.description') },
-  { label: t('developer.column.status'), cell: 'badge' },
-  { label: t('developer.column.actions'), cell: 'icon', class: 'col-action' },
-];
+/** Заявка ждёт решения модератора: только такую одобряют и отклоняют. */
+function isSubmitted(row: ModerationRow): boolean {
+  return row.status === Zeus.ModerationStatusEnum.SUBMITTED;
+}
 
-const statusMap: Record<string, { label: string; variant: BaseBadgeVariant }> = {
-  SUBMITTED: { label: t('developer.moderation.status.submitted'), variant: 'warn' },
+const releaseName = (row: ModerationRow) => `${row.packageId}@${row.version}`;
+
+/** Мета-строка: кто подал и когда. Издатель — ФИО, пока имя не найдено — имя аккаунта. */
+const submittedLine = (row: ModerationRow) =>
+  `${accountName(row.submittedBy) ?? row.submittedBy} · ${formatDate(row.submittedAt)}`;
+
+function hasPrice(row: ModerationRow): boolean {
+  return row.rubPerMonth != null;
+}
+
+function priceLabel(row: ModerationRow): string {
+  const rub = row.rubPerMonth ?? 0;
+  return rub === 0 ? t('developer.price.free') : t('developer.perMonth', { amount: formatRub(rub) });
+}
+
+function trialLabel(row: ModerationRow): string {
+  return row.trialDays > 0 ? t('developer.price.trialDays', { days: row.trialDays }) : t('developer.price.noTrial');
+}
+
+const STATES: Record<string, { label: string; variant: BaseBadgeVariant }> = {
+  SUBMITTED: { label: t('developer.moderation.status.submitted'), variant: 'info' },
   APPROVED: { label: t('developer.moderation.status.approved'), variant: 'pos' },
   APPROVED_PENDING_CHAIN: { label: t('developer.moderation.status.approvedPendingChain'), variant: 'info' },
   REJECTED: { label: t('developer.moderation.status.rejected'), variant: 'neg' },
   WITHDRAWN: { label: t('developer.moderation.status.withdrawn'), variant: 'neutral' },
 };
+/** Заявка без цены издателя решения не ждёт: одобрить её нельзя. */
+const WAITS_PRICE = { label: t('developer.moderation.status.waitsPrice'), variant: 'warn' as BaseBadgeVariant };
 
-function formatDate(iso?: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('ru-RU');
+/** Состояние заявки одним бейджем: что с ней сейчас. */
+function stateOf(row: ModerationRow): { label: string; variant: BaseBadgeVariant } {
+  if (isSubmitted(row) && !hasPrice(row)) return WAITS_PRICE;
+  return STATES[row.status] ?? { label: row.status, variant: 'neutral' };
+}
+
+// ── Права ядра ─────────────────────────────────────────────────────────────
+/**
+ * Права ядра и пояснение издателя по заявке. Перечень прав каталог берёт из
+ * манифеста версии; разбор — один раз на заявку.
+ */
+const briefs = new Map<string, ModerationBrief>();
+function briefOf(row: ModerationRow): ModerationBrief {
+  const key = `${row.id}:${row.brief}`;
+  const known = briefs.get(key);
+  if (known) return known;
+  const parsed = splitModerationBrief(row.brief);
+  briefs.set(key, parsed);
+  return parsed;
+}
+const notesOf = (row: ModerationRow) => briefOf(row).rights?.notes ?? [];
+
+const portsOf = (row: ModerationRow) => briefOf(row).rights?.ports ?? [];
+const actionsOf = (row: ModerationRow) => briefOf(row).rights?.chainActions ?? [];
+/** Права заявки строками перечня — тем же словарём, что у согласия председателя при установке. */
+const rightsOf = (row: ModerationRow) => coreRightLines(portsOf(row), actionsOf(row));
+
+/** Обновление просит права сверх одобренных либо порт вне перечня ядра. */
+function needsAttention(row: ModerationRow): boolean {
+  return !!briefOf(row).rights?.expansion || rightsOf(row).some((right) => right.unknown) || notesOf(row).length > 0;
+}
+
+/** Сводка прав для строки списка: сколько портов и действий цепи; перечень — в панели. */
+function rightsSummary(row: ModerationRow): string {
+  const rights = briefOf(row).rights;
+  if (!rights) return t('developer.rights.none');
+  const parts = [
+    rights.ports.length ? t('developer.rights.portsCount', { n: rights.ports.length }, rights.ports.length) : '',
+    rights.chainActions.length ? t('developer.rights.actionsCount', { n: rights.chainActions.length }, rights.chainActions.length) : '',
+    ...rights.notes,
+  ].filter(Boolean);
+  const summary = parts.join(' · ');
+  return rights.expansion ? t('developer.rights.expansionSummary', { summary }) : summary;
+}
+
+const rightsTitle = (row: ModerationRow) =>
+  briefOf(row).rights?.expansion ? t('developer.rights.expansionTitle') : t('developer.column.rights');
+
+// ── Панель заявки ──────────────────────────────────────────────────────────
+const drawerOpen = ref(false);
+/** Заявка в панели — по идентификатору: после решения панель показывает свежее. */
+const currentId = ref<string | null>(null);
+const current = computed(() => items.value.find((row) => row.id === currentId.value) ?? null);
+
+function openRequest(row: ModerationRow) {
+  currentId.value = row.id;
+  drawerOpen.value = true;
 }
 
 async function load() {
@@ -153,6 +264,7 @@ async function load() {
   error.value = null;
   try {
     items.value = await extensionApi.loadPendingModerations();
+    void resolveAccountNames(items.value.map((row) => row.submittedBy));
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -199,6 +311,7 @@ async function confirmApprove() {
       result.status === Zeus.ApproveModerationStatus.PENDING_CHAIN
     ) {
       approveDialog.value = false;
+      drawerOpen.value = false;
       await load();
     } else if (result.status === Zeus.ApproveModerationStatus.REQUIRES_OVERRIDE) {
       actionError.value = t('developer.moderation.overrideRequired');
@@ -229,6 +342,7 @@ async function confirmReject() {
     });
     if (result.status === Zeus.RejectModerationStatus.APPLIED) {
       rejectDialog.value = false;
+      drawerOpen.value = false;
       await load();
     } else {
       actionError.value = result.error || t('developer.moderation.rejectFailed');
@@ -240,22 +354,55 @@ async function confirmReject() {
   }
 }
 
-// realtime: нет источника — заявки живут во внешнем каталоге, лента цепи кооператива о них не сообщает.
 onMounted(load);
 </script>
 
-<style scoped lang="scss">
-.table-scroll {
-  overflow-x: auto;
-}
-
-.moderation__brief {
-  max-width: 320px;
-}
-
-.moderation__actions {
+<style scoped>
+.moderation__list {
   display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
+}
+.moderation__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--p-3);
+}
+.moderation__badges {
+  display: flex;
+  gap: var(--p-1);
+}
+.moderation__price-sum {
+  font-size: var(--p-fs-h1);
+  font-weight: 700;
+  line-height: var(--p-lh-h1);
+  font-variant-numeric: tabular-nums;
+}
+.moderation__price-caption {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+.moderation__section {
+  margin-top: var(--p-5);
+  padding-top: var(--p-4);
+  border-top: 1px solid var(--p-line);
+}
+.moderation__brief {
+  color: var(--p-ink-2);
+  overflow-wrap: anywhere;
+}
+.moderation__publisher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3);
+  margin-bottom: var(--p-2);
+}
+.moderation__footer {
+  display: flex;
+  align-items: center;
   gap: var(--p-2);
-  justify-content: flex-end;
+  width: 100%;
 }
 </style>

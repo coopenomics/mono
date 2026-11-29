@@ -173,7 +173,6 @@ static constexpr uint64_t _eduteacher_program_id = 6;
 #define MEET "meet"
 #define LEDGER "ledger"
 #define LEDGER2 "ledger2"
-#define APPS "apps"
 #define BILLING "billing"
 #define EDUBRIDGE "edubridge"
 
@@ -182,7 +181,11 @@ static constexpr uint64_t _eduteacher_program_id = 6;
 * @ingroup public_consts
 * @{ 
 */
-    static constexpr eosio::name _provider = "voskhod"_n;
+    // Ведущий сети по умолчанию. Действующего ведущего хранит строка `network`
+    // реестра (lib/domain/table_registrator_network.hpp, функция network_lead());
+    // эта константа — значение для цепи, где строки ещё нет. Раньше имя
+    // называлось `_provider` и было вкомпилировано в каждый контракт.
+    static constexpr eosio::name _default_lead = "voskhod"_n;
     static constexpr eosio::name _provider_chairman = "ant"_n;
     
     static constexpr eosio::name _capital = "capital"_n;
@@ -200,7 +203,6 @@ static constexpr uint64_t _eduteacher_program_id = 6;
     static constexpr eosio::name _meet = "meet"_n;
     static constexpr eosio::name _ledger = "ledger"_n;
     static constexpr eosio::name _ledger2 = "ledger2"_n;
-    static constexpr eosio::name _apps = "apps"_n;
     static constexpr eosio::name _edubridge = "edubridge"_n;
     static constexpr eosio::name _expense = "expense"_n;
     static constexpr eosio::name _billing = "billing"_n;
@@ -232,7 +234,6 @@ static constexpr uint64_t _eduteacher_program_id = 6;
         "ledger"_n,
         "ledger2"_n,
         "capital"_n,
-        "apps"_n,
         "expense"_n,
         "billing"_n,
         "edubridge"_n
@@ -247,8 +248,9 @@ static constexpr uint64_t _eduteacher_program_id = 6;
         "eosio.saving"_n,
         "eosio.power"_n,
         "eosio.ram"_n,
-        "eosio.stake"_n,
-        _provider
+        "eosio.stake"_n
+        // Ведущий сети в список не входит: его имя хранит цепь, перевод
+        // токена сверяет его отдельно (eosio.token, is_can_transfer).
         // Добавьте другие аккаунты в список по мере необходимости
       };    
 

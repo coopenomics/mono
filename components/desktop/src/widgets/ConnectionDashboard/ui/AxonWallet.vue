@@ -13,9 +13,12 @@ WalletCard(
   //- объясняет подсказка, в строку такое пояснение не помещается.
   template(v-if="metrics.length" #actions)
     .axon-capacity
-      .axon-capacity__item(v-for="metric in metrics" :key="metric.key")
-        .axon-capacity__value.t-mono.t-num {{ metric.value }}
-        .axon-capacity__label.t-meta {{ metric.label }}
+      template(v-for="(metric, i) in metrics" :key="metric.key")
+        //- Союз между показателями: они делят один остаток, а не складываются.
+        .axon-capacity__or.t-meta(v-if="i > 0") {{ $t('connectionDashboard.axonWallet.or') }}
+        .axon-capacity__item
+          .axon-capacity__value.t-mono.t-num {{ metric.value }}
+          .axon-capacity__label.t-meta {{ metric.label }}
       q-tooltip {{ capacityHint }}
 </template>
 
@@ -36,15 +39,18 @@ import { AXON_CAPACITY_HINT, axonCapacityMetrics } from 'src/shared/lib/axon';
  */
 const session = useSessionStore();
 
-const axon = computed(() =>
-  splitAsset2Digits(`${session.blockchainAccount?.core_liquid_balance || '0'} AXON`),
-);
+/**
+ * Остаток AXON с символом. Без него берётся счёт вошедшего пайщика — так на
+ * сайте оператора, где вошёл сам кооператив. Узел кооператива передаёт остаток
+ * кооператива из цепи: вошедший на узле — председатель, не кооператив.
+ */
+const props = defineProps<{ balance?: string | null }>();
+const raw = computed(() => props.balance ?? session.blockchainAccount?.core_liquid_balance ?? '0');
+
+const axon = computed(() => splitAsset2Digits(`${String(raw.value).split(' ')[0] || '0'} AXON`));
 
 /** Числовой баланс для прикидки запаса: в строке цепи есть символ и разделители. */
-const axonBalance = computed(() => {
-  const raw = session.blockchainAccount?.core_liquid_balance || '0';
-  return Number.parseFloat(String(raw).replace(/[^\d.-]/g, '')) || 0;
-});
+const axonBalance = computed(() => Number.parseFloat(String(raw.value).replace(/[^\d.-]/g, '')) || 0);
 
 const metrics = computed(() => axonCapacityMetrics(axonBalance.value));
 const capacityHint = AXON_CAPACITY_HINT;
@@ -54,7 +60,13 @@ const capacityHint = AXON_CAPACITY_HINT;
 .axon-capacity {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--p-2) var(--p-6);
+  align-items: flex-start;
+  gap: var(--p-2) var(--p-4);
+}
+.axon-capacity__or {
+  color: var(--p-ink-3);
+  line-height: 1.2;
+  padding-top: 2px;
 }
 
 .axon-capacity__value {

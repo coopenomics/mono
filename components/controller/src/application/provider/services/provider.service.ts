@@ -1,5 +1,7 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
-import { DomainError } from '@coopenomics/extension-kit';
+import { InnerAppSubscriptionStatus, type InnerAppSubscription } from '@coopenomics/innercoop';
+import { DomainError, catalogAppTitle } from '@coopenomics/extension-kit';
+import type { ProviderAppDTO } from '../dto/provider-app.dto';
 import axios from 'axios';
 import { RegistratorContract } from 'cooptypes';
 import { ProviderSubscriptionDTO } from '../dto/provider-subscription.dto';
@@ -19,6 +21,7 @@ import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/bloc
 import { ORGANIZATION_REPOSITORY, type OrganizationRepository } from '~/domain/common/repositories/organization.repository';
 import { CooperativeCharterService } from './cooperative-charter.service';
 import { CooperativeCharterOutputDTO } from '../dto/cooperative-charter.output';
+import { CoopPriceDTO } from '../dto/coop-price.dto';
 import { t } from '~/i18n';
 
 const listOf = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
@@ -34,6 +37,9 @@ function toConnectionCatalog(data: any): ProviderConnectionCatalogDTO {
     server_options: listOf(data.server_options),
     tariffs: listOf(data.tariffs),
     current_tariff: data.current_tariff ?? null,
+    // Индивидуальные цены кооператива (28.10.2026): провайдер до них
+    // отдаёт только прейскурант — пустой список.
+    individual_prices: listOf(data.individual_prices),
     annual_billing: {
       enabled: data.annual_billing?.enabled === true,
       discount_percent: Number(data.annual_billing?.discount_percent ?? 0),
@@ -55,6 +61,58 @@ function describeProviderError(error: any): string {
   const reason = cause ? cause.code || cause.message || String(cause) : '';
   return reason ? `${message} (${reason})` : message;
 }
+
+/** Предложение приложения у провайдера: пакет каталога, цена и период. */
+export interface ProviderAppOffer {
+  package_id: string;
+  price: number;
+  period_days: number;
+  /** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня. */
+  trial_days: number;
+}
+
+/** Строка карточки «Приложения»: предложение и действующая подписка, если есть. */
+export function toProviderApp(offer: ProviderAppOffer, subscription: ProviderAppSubscription | null): ProviderAppDTO {
+  return {
+    package_id: offer.package_id,
+    title: catalogAppTitle(offer.package_id),
+    price: offer.price,
+    period_days: offer.period_days,
+    trial_days: offer.trial_days,
+    subscription: subscription
+      ? {
+          status: subscription.status,
+          amount_per_period: Number(subscription.amount_per_period),
+          started_at: subscription.started_at,
+          expires_at: subscription.expires_at,
+          is_trial: Boolean(subscription.is_trial),
+          trial_ends_at: subscription.trial_ends_at ?? null,
+          next_payment_due: subscription.next_payment_due ?? null,
+        }
+      : null,
+  };
+}
+
+/** Сводка счёта кооператива у провайдера (`GET /subscriptions/billing-summary/:coopname`). */
+export interface ProviderBillingSummaryWire {
+  coopname: string;
+  period_days: number;
+  total_amount: number;
+  currency: string;
+  next_payment_due: string | null;
+  items: Array<{
+    subscription_id: number;
+    subscription_type_id: number;
+    subscription_type_name: string;
+    status: InnerAppSubscriptionStatus;
+    amount: number;
+    is_free: boolean;
+    is_due?: boolean;
+  }>;
+}
+
+/** Подписка кооператива на приложение каталога в ответе провайдера (`/apps/:coopname/subscriptions`). */
+export type ProviderAppSubscription = InnerAppSubscription & { subscription_id: number; subscription_type_id: number };
 
 @Injectable()
 export class ProviderService {
@@ -318,6 +376,66 @@ export class ProviderService {
   }
 
   /**
+   * Индивидуальные цены услуг кооператива у провайдера (28.10.2026):
+   * оператор ведёт их из реестра кооперативов. Канал — server-secret, как у
+   * остальных команд оператора.
+   */
+  async listCoopPrices(coopname: string): Promise<CoopPriceDTO[]> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    const response = await axios.get(`${config.provider_base_url}/coop-prices/${coopname}`, {
+      headers: { 'server-secret': config.server_secret },
+      timeout: 10_000,
+    });
+    return listOf<CoopPriceDTO>(response.data);
+  }
+
+  /**
+   * Назначить кооперативу цену услуги в месяц (0 — бесплатно). Провайдер
+   * применяет её к витрине, новым и живым подпискам сразу.
+   */
+  async setCoopPrice(
+    coopname: string,
+    subscriptionTypeId: number,
+    amountPerMonth: number,
+    reason: string | null,
+  ): Promise<CoopPriceDTO> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    try {
+      const response = await axios.put(
+        `${config.provider_base_url}/coop-prices/${coopname}/${subscriptionTypeId}`,
+        { amount_per_month: amountPerMonth, reason: reason ?? undefined },
+        { headers: { 'server-secret': config.server_secret }, timeout: 30_000 },
+      );
+      return response.data as CoopPriceDTO;
+    } catch (error: any) {
+      const message = error?.response?.data?.message || describeProviderError(error);
+      this.logger.error(`Индивидуальная цена ${coopname} / услуга #${subscriptionTypeId} не назначена: ${message}`);
+      throw DomainError.badRequest('PROVIDER_COOP_PRICE_FAILED', { reason: message });
+    }
+  }
+
+  /** Снять индивидуальную цену: кооператив на общих основаниях. */
+  async removeCoopPrice(coopname: string, subscriptionTypeId: number): Promise<void> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    try {
+      await axios.delete(`${config.provider_base_url}/coop-prices/${coopname}/${subscriptionTypeId}`, {
+        headers: { 'server-secret': config.server_secret },
+        timeout: 30_000,
+      });
+    } catch (error: any) {
+      const message = error?.response?.data?.message || describeProviderError(error);
+      this.logger.error(`Индивидуальная цена ${coopname} / услуга #${subscriptionTypeId} не снята: ${message}`);
+      throw DomainError.badRequest('PROVIDER_COOP_PRICE_FAILED', { reason: message });
+    }
+  }
+
+  /**
    * Тариф, выбранный кооперативом в мастере подключения (тарифная сетка,
    * 16.10.2026). Уходит провайдеру тем же server-secret каналом, что и смена
    * тарифа, до заявки в цепь: провайдер по нему заказывает сервер и заводит
@@ -345,6 +463,119 @@ export class ProviderService {
       const message = error?.response?.data?.message || error?.message || t('provider.hostingPlan.unknownError');
       this.logger.error(`Выбор тарифа ${tariffCode} для ${username} не принят: ${message}`);
       throw DomainError.badRequest('PROVIDER_TARIFF_SELECT_FAILED', { reason: message });
+    }
+  }
+
+  /**
+   * Подписки кооператива на приложения каталога (487-34): строки общего счёта
+   * у провайдера. Тот же server-secret канал, что и выбор тарифа.
+   */
+  async listAppSubscriptions(username: string): Promise<ProviderAppSubscription[]> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    const response = await axios.get(`${config.provider_base_url}/apps/${username}/subscriptions`, {
+      headers: { 'server-secret': config.server_secret },
+      timeout: 10_000,
+    });
+    return (response.data ?? []) as ProviderAppSubscription[];
+  }
+
+  /**
+   * Приложения каталога, которые провайдер предлагает кооперативу: типы
+   * подписок с пакетом каталога и их цена (487-34). Провайдер заводит такие
+   * типы сам по списку пакетов каталога и выключает снятые.
+   */
+  async listAppOffers(username: string): Promise<ProviderAppOffer[]> {
+    const catalog = await this.getConnectionCatalog(username);
+    return (catalog.types as any[])
+      .filter((type) => type?.catalog_package_id && type.is_active !== false)
+      .map((type) => ({
+        package_id: String(type.catalog_package_id),
+        price: Number(type.price ?? 0),
+        period_days: Number(type.period_days ?? 30),
+        trial_days: Math.max(0, Number(type.trial_days ?? 0)),
+      }));
+  }
+
+  /**
+   * Сводка счёта кооператива у провайдера: сумма за период, ближайшее
+   * списание, строки. Тот же server-secret канал, что и подписки; узел
+   * кооператива читает ей свою сводку только для показа — пополнение и
+   * смена тарифа остаются на столе пайщика у оператора.
+   */
+  async getBillingSummary(username: string, periodDays = 30): Promise<ProviderBillingSummaryWire> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    const response = await axios.get(`${config.provider_base_url}/subscriptions/billing-summary/${username}`, {
+      params: { period: periodDays },
+      headers: { 'server-secret': config.server_secret },
+      timeout: 10_000,
+    });
+    return response.data as ProviderBillingSummaryWire;
+  }
+
+  /**
+   * Карточка «Приложения» стола подключения: предложения провайдера и
+   * действующие подписки кооператива на них одним списком.
+   */
+  async listApps(username: string): Promise<ProviderAppDTO[]> {
+    const [offers, subscriptions] = await Promise.all([
+      this.listAppOffers(username),
+      this.listAppSubscriptions(username),
+    ]);
+    const byPackage = new Map(subscriptions.map((s) => [s.package_id, s]));
+    return offers.map((offer) => toProviderApp(offer, byPackage.get(offer.package_id) ?? null));
+  }
+
+  /**
+   * Оформить подписку кооператива на приложение каталога. Провайдер заводит
+   * строку счёта и сам передаёт подписку каталогу. Повтор возвращает
+   * действующую подписку с `created = false`.
+   */
+  async subscribeApp(
+    username: string,
+    packageId: string,
+  ): Promise<{ subscription: ProviderAppSubscription; created: boolean }> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    try {
+      const response = await axios.post(
+        `${config.provider_base_url}/apps/${username}/subscriptions`,
+        { package_id: packageId },
+        { headers: { 'server-secret': config.server_secret }, timeout: 15_000 },
+      );
+      return response.data;
+    } catch (error: any) {
+      if (error?.response?.status === 400) {
+        throw DomainError.badRequest('PROVIDER_APP_NOT_OFFERED', { package_id: packageId });
+      }
+      const message = error?.response?.data?.message || error?.message || t('provider.hostingPlan.unknownError');
+      this.logger.error(`Подписка ${username} на ${packageId} не оформлена: ${message}`);
+      throw DomainError.badRequest('PROVIDER_APP_SUBSCRIBE_FAILED', { reason: message });
+    }
+  }
+
+  /** Отменить подписку кооператива на приложение: каталог закрывает доступ. */
+  async cancelApp(username: string, packageId: string): Promise<ProviderAppSubscription> {
+    if (!this.isProviderAvailable()) {
+      throw DomainError.badRequest('PROVIDER_BASE_URL_MISSING');
+    }
+    try {
+      const response = await axios.delete(
+        `${config.provider_base_url}/apps/${username}/subscriptions/${packageId.replace(/^@/, '')}`,
+        { headers: { 'server-secret': config.server_secret }, timeout: 15_000 },
+      );
+      return response.data;
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        throw DomainError.badRequest('PROVIDER_APP_NOT_SUBSCRIBED', { package_id: packageId });
+      }
+      const message = error?.response?.data?.message || error?.message || t('provider.hostingPlan.unknownError');
+      this.logger.error(`Подписка ${username} на ${packageId} не отменена: ${message}`);
+      throw DomainError.badRequest('PROVIDER_APP_CANCEL_FAILED', { reason: message });
     }
   }
 

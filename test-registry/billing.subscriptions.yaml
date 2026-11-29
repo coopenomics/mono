@@ -58,8 +58,10 @@ sources:
     - components/desktop/src/widgets/Billing/**
     - components/desktop/src/entities/Billing/**
     - components/desktop/src/entities/Wallet/model/useCooperativeMainWallet.ts
+    - components/desktop/src/widgets/ConnectionDashboard/ui/MembershipCard.vue
     - components/desktop/src/widgets/ConnectionDashboard/ui/AxonWallet.vue
-    - components/desktop/src/widgets/ConnectionDashboard/ui/MembershipWallet.vue
+    - components/desktop/src/features/Union/CoopPrices/**
+    - components/desktop/src/widgets/Union/CoopPricesCard/**
 
 cases:
   # 07.11.2026 (99D-27): в общие реестры ledger2 добавлены кошельки и операции
@@ -414,6 +416,35 @@ cases:
     external_reason: "каталог и выбор тарифа coopback проксирует к провайдеру; внешний слой стенда провайдера не поднимает, а Billing E2E выбирает тариф прямо у провайдера"
     status: passing
 
+  - id: bill.break.19
+    level: backend
+    kind: break
+    scenario: >
+      Такт бака застал неоплаченный счёт за подписки (срок подошёл, позиции
+      платные), на кошельке членских взносов денег ровно на счёт.
+    expect: >
+      бак ждёт: провайдер о пакете не спрашивается, конвертации и записи журнала
+      нет; сначала списывается счёт за подписки (слово владельца 27.10.2026),
+      бак пополняется следующим тактом после оплаты счёта
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: passing
+
+  - id: bill.happy.23
+    level: backend
+    kind: happy
+    scenario: >
+      Кооператив пополнил кошелёк членских взносов (billing::convert) при
+      неоплаченном счёте за подписки.
+    expect: >
+      счёт списывается сразу после пополнения тем же путём, что и такт
+      (invoice → журнал → billing::pay → confirmPayment), не дожидаясь крона;
+      если такт уже идёт — списывает он, второго списания нет; отказ списания
+      не роняет пополнение
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: passing
+
   # 13.11.2026 (C28-97): авария provider-1 09–10.11 — 107 тактов × 9 кооперативов
   # дали 1 263 строки «ошибка», такты наезжали друг на друга.
   - id: bill.break.16
@@ -460,6 +491,35 @@ cases:
       под меткой «пробный период» — «до ДД.ММ.ГГГГ» (expires_at); описание документооборота и
       правило объёма одним абзацем, число AXON без «RUB», слова «членский взнос» и
       «приобретается» вместо «докупается»
+    status: missing
+
+  # ── Индивидуальные цены кооперативов (решение владельца 28.10.2026) ──────
+  # Оператор назначает кооперативу цену услуги до подписки: витрина и новые
+  # подписки кооператива берут её сразу, живые подписки провайдер
+  # переоценивает сам. Хранит провайдер; узел оператора только передаёт.
+  - id: bill.happy.22
+    level: backend
+    kind: happy
+    scenario: Оператор назначает и снимает индивидуальную цену (setCoopPrice / removeCoopPrice / getCoopPrices)
+    expect: запросы идут к провайдеру PUT/DELETE/GET /coop-prices тем же каналом server-secret; ответ провайдера возвращается как есть; каталог витрины отдаёт individual_prices, у старого провайдера — пустой список
+    test: components/controller/src/application/provider/services/provider-catalog.spec.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: passing
+
+  - id: bill.break.20
+    level: backend
+    kind: break
+    scenario: Провайдер отказал (услуга не найдена, цена отрицательная) или не настроен
+    expect: понятная ошибка с причиной отказа провайдера; без адреса провайдера запрос не отправляется
+    test: components/controller/src/application/provider/services/provider-catalog.spec.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: passing
+
+  - id: bill.ui.09
+    level: ui
+    kind: happy
+    scenario: Вкладка «Индивидуальные цены» карточки кооператива в реестре оператора
+    expect: реестр цен услуга — прейскурант — цена кооператива; «Назначить цену» открывает правую панель с выбором услуги и суммой в месяц; строка открывает панель с фактами, «Изменить» и «Снять»; на вкладке «Подписки» строка тарифа с индивидуальной ценой показывает её, прейскурант зачёркнут
     status: missing
 
   # 01.11.2026 (C28-80): billing попал в mono после правила «у каждого
