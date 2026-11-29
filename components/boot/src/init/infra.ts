@@ -633,6 +633,11 @@ export async function installExtraData(
     // Оператор partner1 — ведущий стенда: по этой записи узел partner1 находит
     // кошелёк членских взносов, бак AXON и заверение у оператора. Без неё узел
     // не видел своего кошелька (29.11.2026, задание каталога Blackbox).
+    // Ведущий записывает себя в список операторов при создании своего
+    // кооператива; boot регистрирует partner1 раньше — назначаем, если записи нет.
+    const operators = await blockchain.getTableRows('registrator', 'registrator', 'operators', 100)
+    if (!operators.some((o: { username?: string }) => o.username === config.provider))
+      await blockchain.appointOperator({ operator_name: config.provider })
     await blockchain.setOperator({ coopname: account.username, operator_name: config.provider })
   }
   else {
