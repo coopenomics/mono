@@ -295,5 +295,5 @@ describe('жизненный цикл подписки на приложение
 
     await waitFor('приложение снято после льготного срока', 10 * 60_000, async () =>
       !(await installedOnSlave()).includes(PACKAGE))
-  })
+  }, 15 * 60_000)
 })
