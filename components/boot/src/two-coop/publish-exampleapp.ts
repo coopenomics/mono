@@ -135,7 +135,8 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
     env: {
       ...process.env,
       CATALOG_URL,
-      CATALOG_PUBLISHER_TOKEN: publisherToken,
+      // Цикл выше выходит только с выпущенным ключом; null тип не исключает.
+      CATALOG_PUBLISHER_TOKEN: publisherToken ?? undefined,
       PACKAGE_DIR,
       RELEASE_BRIEF: `Blackbox: ${EXAMPLE_APP}@${version}`,
     },

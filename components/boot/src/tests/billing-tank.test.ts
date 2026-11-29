@@ -30,7 +30,7 @@
  */
 import { execSync } from 'node:child_process'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { API_URL, CHAIN_URL, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
+import { API_URL, CHAIN_URL, CHAIRMAN, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
 import { paymentsOf, provider, subscriptionsOf, waitFor } from './shared/stand'
 
 const COOP = 'partner1'
