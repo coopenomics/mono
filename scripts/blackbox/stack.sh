@@ -227,10 +227,7 @@ cmd_tests() {
   # Тесты каталога приложений требуют каталог, провайдер и узел partner1 — их
   # гоняет задание каталога (scripts/blackbox/two-coop-e2e.sh), здесь их нет.
   pnpm exec vitest run \
-    --exclude 'src/tests/billing-tank.test.ts' \
-    --exclude 'src/tests/catalog-key.test.ts' \
-    --exclude 'src/tests/catalog-apps-two-coop.test.ts' \
-    --exclude 'src/tests/catalog-app-rights-two-coop.test.ts' \
+    --exclude 'src/tests/{billing-tank,catalog-key,catalog-apps-two-coop,catalog-app-rights-two-coop}.test.ts' \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit.xml" \
     ${BLACKBOX_TESTS:-}
