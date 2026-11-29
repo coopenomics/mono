@@ -421,6 +421,10 @@ jobs:
         timeout-minutes: 25
         run: bash scripts/blackbox/two-coop-e2e.sh catalog
 
+      - name: Узел voskhod подключается к каталогу
+        timeout-minutes: 15
+        run: bash scripts/blackbox/two-coop-e2e.sh master
+
       - name: Каталог — демо-приложение (архив в Nexus, выпуск, цена)
         timeout-minutes: 20
         run: bash scripts/blackbox/two-coop-e2e.sh fixture

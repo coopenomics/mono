@@ -11,6 +11,9 @@
 #   catalog   каталог приложений из $CATALOG_DIR: базы, Nexus, catalog-delivery,
 #             catalog-operator (оверлей two-coop/catalog.overlay.yml — сеть
 #             ведущего и порты хоста)
+#   master    узел ведущего voskhod подключается к каталогу: адреса доставки и
+#             оператора каталога в .env контроллера, перезапуск контроллера.
+#             Узел публикует ключ входа voskhod@catalog (catalog-key.test.ts)
 #   fixture   демо-приложение @voskhod/demoapp: архив в Nexus, пакет, активный
 #             выпуск, цена плана default. Путь издателя (подпись, модерация)
 #             сценарий не проверяет — пакет кладётся фикстурой
@@ -25,7 +28,7 @@
 #   collect / summary — логи и сводка
 #
 # Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
-# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|fixture|provider|permission|slave|test|collect|summary>
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|provider|permission|slave|test|collect|summary>
 
 set -euo pipefail
 
@@ -34,6 +37,8 @@ OUT="${BLACKBOX_OUT:-$ROOT/.blackbox}"
 mkdir -p "$OUT"
 cd "$ROOT"
 
+# shellcheck source=lib-env.sh
+source "$ROOT/scripts/blackbox/lib-env.sh"
 CATALOG_DIR="${CATALOG_DIR:-$ROOT/_catalog}"
 PROVIDER_DIR="${PROVIDER_DIR:-$ROOT/_provider}"
 SLAVE_DIR="${SLAVE_DIR:-$(dirname "$ROOT")/two-coop-slave}"
@@ -111,6 +116,21 @@ EOF
   wait_for "catalog-operator" 600 5 curl -sf "http://127.0.0.1:${OPERATOR_PORT}/health"
 }
 
+# ── узел ведущего в каталоге ────────────────────────────────────────────────
+master_graphql_up() {
+  curl -sf -m 5 -H 'content-type: application/json' \
+    -d '{"query":"{ getSystemInfo { coopname } }"}' \
+    "http://127.0.0.1:${API_PORT}/v1/graphql" | grep -q voskhod
+}
+cmd_master() {
+  set_env "$CTL_ENV" APPS_CATALOG_DELIVERY_URL "http://apps-catalog-delivery:3001"
+  set_env "$CTL_ENV" APPS_CATALOG_OPERATOR_URL "http://apps-catalog-operator:${OPERATOR_PORT}"
+  set_env "$CTL_ENV" APPS_CATALOG_OPERATOR_API_KEY "$ADMIN_API_KEY"
+  # env_file перечитывается только пересозданием контейнера.
+  docker compose up -d --force-recreate --no-deps coopback
+  # timing: timeout — контроллер стенда стартует минуты
+  wait_for "контроллер voskhod с каталогом" 600 5 master_graphql_up
+}
 nexus_up() { curl -sf "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/status/writable"; }
 
 # ── фикстура демо-приложения ────────────────────────────────────────────────
@@ -269,7 +289,7 @@ cmd_test() {
   BILLING_PERIOD_MINUTES="$PERIOD_MINUTES" \
   SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
   SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
-    pnpm exec vitest run src/tests/catalog-apps-two-coop.test.ts \
+    pnpm exec vitest run src/tests/catalog-key.test.ts src/tests/catalog-apps-two-coop.test.ts \
       --testTimeout=600000 --hookTimeout=300000 \
       --reporter=default --reporter=junit --outputFile="$OUT/two-coop.junit.xml"
 }
@@ -310,6 +330,7 @@ PY
 
 case "${1:-}" in
   catalog) cmd_catalog ;;
+  master) cmd_master ;;
   fixture) cmd_fixture ;;
   provider) cmd_provider ;;
   permission) cmd_permission ;;
@@ -317,5 +338,5 @@ case "${1:-}" in
   test) cmd_test ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <catalog|fixture|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <catalog|master|fixture|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
 esac
