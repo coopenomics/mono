@@ -89,21 +89,30 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
 
   const token = await loginAs(CHAIRMAN)
 
-  try {
-    await gqlNode(token, 'mutation($d:AppsPublisherAssignmentInputDTO!){ addAppsPublisher(data:$d){ username packageId } }', {
-      d: { username: CHAIRMAN.account, packageId: EXAMPLE_APP },
-    })
-    console.log(`✓ издатель ${EXAMPLE_APP}: ${CHAIRMAN.account}`)
-  }
-  catch (e) {
-    // Повтор: назначение уже есть.
-    if (!/уже|already|exists|conflict/i.test(String(e)))
-      throw e
+  // Каталог узнаёт кооператив от провайдера его тактом: сразу после старта
+  // провайдера каталог не выпускает узлу ключ доступа. Стол разработчика
+  // открывается только с допуском каталога (белый список издателей, 29.11.2026),
+  // поэтому назначение издателя и выпуск ключа повторяются до трёх минут.
+  const deadline = Date.now() + 3 * 60_000
+  for (;;) {
+    try {
+      await gqlNode(token, 'mutation($d:AppsPublisherAssignmentInputDTO!){ addAppsPublisher(data:$d){ username packageId } }', {
+        d: { username: CHAIRMAN.account, packageId: EXAMPLE_APP },
+      })
+      console.log(`✓ издатель ${EXAMPLE_APP}: ${CHAIRMAN.account}`)
+      break
+    }
+    catch (e) {
+      // Повтор: назначение уже есть.
+      if (/уже|already|exists|conflict/i.test(String(e)))
+        break
+      if (!/Недостаточно прав/.test(String(e)) || Date.now() > deadline)
+        throw e
+      // timing: backoff — каталог ещё не знает кооператив, узел спросит допуск повторно через 10 секунд
+      await new Promise(r => setTimeout(r, 10_000))
+    }
   }
 
-  // Каталог узнаёт кооператив от провайдера его тактом: сразу после старта
-  // провайдера выпуск ключа издателя получает отказ — повторяем до трёх минут.
-  const deadline = Date.now() + 3 * 60_000
   let publisherToken: string | null = null
   let lastError = ''
   while (!publisherToken) {
