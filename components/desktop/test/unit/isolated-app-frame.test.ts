@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BRIDGE_MARK, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
-import { parseFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
+import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 
 const HASH = 'a'.repeat(64);
 const msg = (over: Record<string, unknown>) => ({ coopBridge: BRIDGE_MARK, id: 1, method: 'init', params: {}, ...over });
@@ -85,10 +85,10 @@ describe('политика рамки', () => {
   });
 });
 
-describe('описатель фронта', () => {
-  const descriptor = (over: Record<string, unknown> = {}) =>
-    JSON.stringify({ coopenomicsFrontend: 'frame', workspace: { name: 'exampleapp', title: 'Example', icon: 'extension' }, html: '<p>x</p>', ...over });
+const descriptor = (over: Record<string, unknown> = {}) =>
+  JSON.stringify({ coopenomicsFrontend: 'frame', workspace: { name: 'exampleapp', title: 'Example', icon: 'extension' }, html: '<p>x</p>', ...over });
 
+describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     expect(parseFrameDescriptor(descriptor())).toEqual({
       workspace: { name: 'exampleapp', title: 'Example', icon: 'extension' },
@@ -115,6 +115,23 @@ describe('описатель фронта', () => {
     ['страница не строка', { html: { a: 1 } }],
   ])('break: %s — описатель отклонён, как сценарий он не выполняется', (_title, over) => {
     expect(() => parseFrameDescriptor(descriptor(over))).toThrow(/описатель фронта/);
+  });
+});
+
+// 29.11.2026, решение владельца: код издателя в окне стола не выполняется.
+// Прежний сценарий install.js получал всё, что доступно столу, включая ключ
+// пайщика; теперь стол подключает фронт пакета только рамкой.
+describe('фронт пакета каталога — только рамка', () => {
+  it('happy: описатель рамки подключается', () => {
+    expect(requireFrameDescriptor(descriptor(), '@voskhod/exampleapp').workspace.name).toBe('exampleapp');
+  });
+
+  it.each([
+    ['сценарий CommonJS', "'use strict';\nmodule.exports = { install: () => [] };"],
+    ['сценарий с вызовом сразу', '(function(){ window.stolen = localStorage })()'],
+    ['JSON без признака рамки', '{ "workspace": { "name": "x", "title": "X" }, "html": "<b>" }'],
+  ])('break: %s — пакет не подключается, причина называет пакет и рамку', (_title, code) => {
+    expect(() => requireFrameDescriptor(code, '@voskhod/demoapp')).toThrow(/@voskhod\/demoapp.*изолированную рамку/);
   });
 });
 

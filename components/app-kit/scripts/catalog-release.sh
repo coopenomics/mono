@@ -3,8 +3,9 @@
 # catalog-release.sh — один шаг CI издателя (487-27, 487-31):
 #   1. обновить в package.json coopenomics.frontend.{tarball,installSha256}
 #      по фактическому install.js и coopenomics.backend.image по версии пакета;
-#      у изолированного фронта (coopenomics.frontend.frame) install.js —
-#      описатель, скрипт собирает его из страницы приложения;
+#      фронт — только изолированная рамка (coopenomics.frontend.frame):
+#      install.js — описатель, скрипт собирает его из страницы приложения;
+#      install.js без рамки выпуск отвергает;
 #   2. контейнерное приложение (объявлен coopenomics.backend.image): собрать
 #      docker-образ и положить его в каталог — `docker push` тем же ключом;
 #   3. `npm publish` в catalog-delivery каталога publisher-токеном;
@@ -101,6 +102,12 @@ const descriptor = {
 fs.writeFileSync(mainFile, JSON.stringify(descriptor) + '\n');
 NODE
   log "frontend: изолированная рамка ${FRAME_FILE} → ${MAIN_FILE}"
+elif [[ -f "$MAIN_FILE" ]]; then
+  # Стол подключает фронт только рамкой (решение владельца 29.11.2026):
+  # сценарий install.js выполнялся бы в окне стола с доступом к ключу пайщика.
+  # Выпуск отказывает сразу — иначе пакет вышел бы, а стол его не показал.
+  log "frontend FAILED: ${MAIN_FILE} без coopenomics.frontend.frame — стол подключает фронт только изолированной рамкой; укажите страницу в coopenomics.frontend.frame"
+  exit 1
 fi
 SHA=""
 # Хэш считает node: утилиты sha256sum на macOS нет.
