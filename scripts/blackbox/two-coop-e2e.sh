@@ -206,11 +206,12 @@ INSERT INTO releases (package_id, version, status, scope, moderated_by, publishe
 VALUES ('${PACKAGE}', '${version}', 'ACTIVE', '{"type":"all"}', 'moderator', now(), now())
 ON CONFLICT (package_id, version) DO UPDATE SET status = 'ACTIVE', scope = '{"type":"all"}';
 SQL
-  # Цена плана default: 0.5 RUB в час — 360 ₽ за месяц стенда, без пробного
-  # срока (путь оплаты вперёд). Каталог v5 принимает только полное имя пакета.
+  # Цена плана default: 0.5 RUB в час — 360 ₽ за месяц стенда, пробный срок
+  # 2 дня стенда (2 минуты): тест проходит пробный срок, его конец и
+  # одноразовость. Каталог v5 принимает только полное имя пакета.
   curl -sf -X POST "http://127.0.0.1:${OPERATOR_PORT}/v1/admin/pricing" \
     -H "Authorization: Bearer ${ADMIN_API_KEY}" -H 'Content-Type: application/json' \
-    -d "{\"package_id\":\"${PACKAGE}\",\"plan\":\"default\",\"hourly_rate\":\"0.5000 RUB\",\"trial_days\":0}"
+    -d "{\"package_id\":\"${PACKAGE}\",\"plan\":\"default\",\"hourly_rate\":\"0.5000 RUB\",\"trial_days\":2}"
   echo
   wait_for "install.js демо-приложения отдаётся" 120 5 \
     curl -sf -o /dev/null -H "Authorization: Bearer ${ADMIN_API_KEY}" \
@@ -240,6 +241,7 @@ provider_key() {
 cmd_provider() {
   PROVIDER_EXTRA_ENV="$(cat <<EOF
 SELF_HOSTED_COOPS=partner1
+SUBSCRIPTION_POLICY_GRACE_PERIOD_DAYS=2
 CATALOG_OPERATOR_URL=http://apps-catalog-operator:3002
 CATALOG_OPERATOR_ACCOUNT=voskhod
 CATALOG_PROVIDER_KEY=$(provider_key)
@@ -292,6 +294,9 @@ DESKTOP_HOST_PORT=3999
 ORCHESTRATOR_HOST_PORT=${SLAVE_ORCH_PORT}
 NGINX_HOST_PORT=8109
 API_URL=http://127.0.0.1:3998/v1/graphql
+# Оркестратор узла проверяет выпуски каждый второй опрос подписок (30 секунд):
+# тест обновлений ждёт выпуск минутами, а не по пять минут.
+WATCHER_RELEASE_POLL_EVERY=2
 EOF
 }
 
@@ -315,6 +320,9 @@ cmd_test() {
   BILLING_PERIOD_MINUTES="$PERIOD_MINUTES" \
   SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
   SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
+  CATALOG_URL="http://127.0.0.1:3001" \
+  PACKAGE_DIR="$CATALOG_DIR/examples/example-app" \
+  CHAIN_ID="$(cd "$ROOT" && chain_id)" \
     pnpm exec vitest run src/tests/catalog-key.test.ts src/tests/catalog-apps-two-coop.test.ts src/tests/catalog-app-rights-two-coop.test.ts \
       --testTimeout=600000 --hookTimeout=300000 \
       --reporter=default --reporter=junit --outputFile="$OUT/two-coop.junit.xml"

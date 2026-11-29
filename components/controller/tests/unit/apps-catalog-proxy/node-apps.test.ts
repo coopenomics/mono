@@ -214,6 +214,29 @@ describe('unsubscribePackage и переключатель', () => {
     expect(second.state.markUnsubscribed).toHaveBeenCalledWith(PKG);
   });
 
+  // Отмена (слово владельца 29.11.2026): оплаченный или пробный период
+  // дорабатывает до конца, деньги не возвращаются.
+  it('side: отменённая подписка с оставшимся сроком — приложение остаётся на столе, согласие на права сохраняется', async () => {
+    const paidUntil = new Date(Date.now() + 10 * 86_400_000).toISOString();
+    const cancel = jest.fn(async () => ({
+      status: 'cancelled' as const,
+      subscription: { ...SUB, status: InnerAppSubscriptionStatus.CANCELLED, expires_at: paidUntil },
+    }));
+    const { service, state, consents } = harness({ port: { cancel } });
+    expect((await service.unsubscribe(PKG)).status).toBe(UnsubscribePackageStatus.CANCELLED);
+    expect(state.markUnsubscribed).not.toHaveBeenCalled();
+    expect(consents.forget).not.toHaveBeenCalled();
+  });
+
+  it('break: отменённая подписка без оплаченного периода снимается со стола сразу', async () => {
+    const unpaid = { ...SUB, status: InnerAppSubscriptionStatus.CANCELLED, expires_at: SUB.started_at }
+    const cancel = jest.fn(async () => ({ status: 'cancelled' as const, subscription: unpaid }));
+    const { service, state, consents } = harness({ port: { cancel } });
+    await service.unsubscribe(PKG);
+    expect(state.markUnsubscribed).toHaveBeenCalledWith(PKG);
+    expect(consents.forget).toHaveBeenCalledWith(PKG);
+  });
+
   it('break: провайдер не подключён — unavailable', async () => {
     expect((await harness({ port: null }).service.unsubscribe(PKG)).status).toBe(UnsubscribePackageStatus.UNAVAILABLE);
   });

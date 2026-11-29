@@ -2,7 +2,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { t } from 'src/shared/i18n';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
 import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
-import { type CatalogApp, awaitsFirstPayment } from 'src/entities/CatalogApp';
+import { type CatalogApp, awaitsFirstPayment, runsAfterCancel } from 'src/entities/CatalogApp';
 
 /**
  * Подписи приложения каталога — одни на карточку витрины, страницу
@@ -31,6 +31,14 @@ function activeState(app: CatalogApp): { label: string; variant: BaseBadgeVarian
     : { label: t('catalogApp.state.disabled'), variant: 'warn' };
 }
 
+/** Отменённая подписка дорабатывает оплаченный период (29.11.2026): «Отменена · работает до …». */
+function cancelledState(app: CatalogApp): { label: string; variant: BaseBadgeVariant } | null {
+  const s = app.subscription;
+  return s && runsAfterCancel(s)
+    ? { label: t('catalogApp.state.cancelledUntil', { date: formatDay(s.expiresAt) }), variant: 'warn' }
+    : null;
+}
+
 /**
  * Одна пометка состояния: ждёт согласия на права, пробный период до даты,
  * подключено, выключено, не оплачено. Без подписки пометки нет — витрина говорит ценой.
@@ -51,6 +59,8 @@ export function catalogAppState(app: CatalogApp): { label: string; variant: Base
       return activeState(app);
     case Zeus.ProviderAppSubscriptionStatus.EXPIRED:
       return { label: t('catalogApp.state.unpaid'), variant: 'neg' };
+    case Zeus.ProviderAppSubscriptionStatus.CANCELLED:
+      return cancelledState(app);
     default:
       return null;
   }

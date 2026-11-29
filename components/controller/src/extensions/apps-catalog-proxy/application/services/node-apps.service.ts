@@ -40,10 +40,6 @@ import { AppsNodeBillingDTO, AppsNodeSubscriptionDTO } from '../dto/apps-node-bi
 import { SubscribePackageResultDTO, SubscribePackageStatus, SubscriptionStateEnum } from '../dto/subscribe-package-result.dto';
 import { UnsubscribePackageResultDTO, UnsubscribePackageStatus } from '../dto/catalog-app-input.dto';
 
-/** Подписка, по которой приложение сейчас доступно кооперативу. */
-function isLive(s: InnerAppSubscription): boolean {
-  return s.status === InnerAppSubscriptionStatus.ACTIVE || s.status === InnerAppSubscriptionStatus.TRIAL;
-}
 
 function toSubscriptionDTO(s: InnerAppSubscription): AppsCatalogSubscriptionDTO {
   return {
@@ -210,7 +206,7 @@ export class NodeAppsService {
     const offer = offers?.find((o) => o.package_id === packageId);
     if (!offer || offer.trial_days > 0 || offer.price <= 0) return null;
     const billing = await this.nodeBilling();
-    if (billing.subscriptions.some((s) => s.packageId === packageId)) return null;
+    if (await this.hasSubscription(packageId, billing)) return null;
     if (!billing.wallet) return null;
     const available = Number.parseFloat(billing.wallet.membershipAvailable);
     if (!Number.isFinite(available)) return null;
@@ -229,7 +225,24 @@ export class NodeAppsService {
         });
   }
 
-  /** Отменить подписку: провайдер снимает строку счёта, каталог закрывает пакет. */
+  /**
+   * Подписка на пакет у провайдера уже есть: неоплаченная (месяц уже в счёте)
+   * либо отменённая с оставшимся сроком (возобновляется без списания).
+   */
+  private async hasSubscription(packageId: string, billing: AppsNodeBillingDTO): Promise<boolean> {
+    if (billing.subscriptions.some((s) => s.packageId === packageId)) return true;
+    const own = (await this.providerApps?.listSubscriptions(this.coopname))?.find((s) => s.package_id === packageId);
+    return !!own && runsAfterCancel(own);
+  }
+
+  /**
+   * Отменить подписку: провайдер перестаёт продлевать строку счёта.
+   *
+   * Оплаченный или пробный период дорабатывает до конца, деньги не
+   * возвращаются (слово владельца 29.11.2026): приложение остаётся на столе,
+   * каталог закрывает пакет сам по сроку оплаты, оркестратор тогда снимает
+   * фронт. Подписку без оплаченного периода стол снимает сразу.
+   */
   async unsubscribe(packageId: string): Promise<UnsubscribePackageResultDTO> {
     if (!this.providerApps) {
       return { status: UnsubscribePackageStatus.UNAVAILABLE, error: t('appsCatalogProxy.catalog.providerUnavailable') };
@@ -237,8 +250,12 @@ export class NodeAppsService {
     const outcome = await this.providerApps.cancel(this.coopname, packageId);
     switch (outcome.status) {
       case 'cancelled':
-        // Стол пакета снимается сразу: приложение выключается на узле до того,
-        // как оркестратор уберёт фронт.
+        if (runsAfterCancel(outcome.subscription)) {
+          this.logger.log(`unsubscribePackage: ${packageId} отменена, работает до ${outcome.subscription.expires_at}`);
+          return { status: UnsubscribePackageStatus.CANCELLED, packageId };
+        }
+        // Оплаченного периода нет: стол пакета снимается сразу, до того как
+        // оркестратор уберёт фронт.
         await this.state.markUnsubscribed(packageId);
         // Согласие на права действует, пока действует подписка: при новой подписке председатель отвечает заново.
         await this.consents.forget(packageId);
@@ -440,4 +457,19 @@ export class NodeAppsService {
  */
 export function userWalletKey(walletName: string, username: string): bigint {
   return (BigInt(Name.from(walletName).value.toString()) << 64n) | BigInt(Name.from(username).value.toString());
+}
+
+/**
+ * Отменённая подписка дорабатывает оплаченный или пробный период (слово
+ * владельца 29.11.2026). Подписка, не дождавшаяся первого списания, периода не
+ * имеет. Правило то же, что у провайдера (`runsAfterCancel`).
+ */
+export function runsAfterCancel(
+  s: Pick<InnerAppSubscription, 'status' | 'is_trial' | 'started_at' | 'expires_at'>,
+  now: Date = new Date(),
+): boolean {
+  if (s.status !== InnerAppSubscriptionStatus.CANCELLED) return false;
+  const expires = new Date(s.expires_at).getTime();
+  const awaitingFirstPayment = !s.is_trial && expires <= new Date(s.started_at).getTime();
+  return !awaitingFirstPayment && expires > now.getTime();
 }

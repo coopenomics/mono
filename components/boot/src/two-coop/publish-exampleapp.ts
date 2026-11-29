@@ -13,6 +13,9 @@
  *   3. издатель назначает цену (setAppsPackagePricing);
  *   4. модератор одобряет заявку (approveModeration) с областью «все».
  *
+ * Тест прав зовёт `publishExampleApp` для выпусков обновлений: без новых прав
+ * (активируется сразу) и с новым действием цепи (модерация).
+ *
  * У exampleapp есть права ядра (четыре порта и действие цепи) и контейнер с
  * бэкендом: на нём тест проверяет согласие председателя на права.
  *
@@ -22,47 +25,70 @@
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import process from 'node:process'
 import { CHAIRMAN, gqlAs, loginAs } from '../tests/marketplace/chainHelpers'
 
-const PACKAGE = '@voskhod/exampleapp'
+export const EXAMPLE_APP = '@voskhod/exampleapp'
 const CATALOG_URL = process.env.CATALOG_URL || 'http://127.0.0.1:3001'
 const PACKAGE_DIR = process.env.PACKAGE_DIR || ''
 const CHAIN_ID = process.env.CHAIN_ID || ''
-const RELEASE_SCRIPT = resolve(__dirname, '../../../app-kit/scripts/catalog-release.sh')
+// Модуль ES: каталог файла — из import.meta.url.
+const RELEASE_SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../app-kit/scripts/catalog-release.sh')
 
-async function main(): Promise<void> {
+export interface PublishExampleAppOptions {
+  /** Версия выпуска; по умолчанию — версия манифеста. */
+  version?: string
+  /** Действия цепи сверх манифеста: обновление с новыми правами. */
+  extraChainActions?: string[]
+}
+
+/**
+ * Выпустить версию exampleapp путём издателя. Первый выпуск пакета и выпуск с
+ * новыми правами каталог отправляет на модерацию — модератор одобряет;
+ * обновление без новых прав активируется сразу.
+ *
+ * @returns версия выпуска
+ */
+export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Promise<string> {
   if (!PACKAGE_DIR || !CHAIN_ID)
     throw new Error('укажите PACKAGE_DIR и CHAIN_ID')
 
-  // Подсеть стенда — в манифест: каталог показывает пакет только совместимым подсетям.
+  // Подсеть стенда — в манифест: каталог показывает пакет только совместимым
+  // подсетям. Версия и новые права — для выпусков обновлений.
   const manifestPath = join(PACKAGE_DIR, 'package.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   manifest.catalog = { ...(manifest.catalog ?? {}), compatibleSubnets: [CHAIN_ID] }
+  if (opts.version)
+    manifest.version = opts.version
+  if (opts.extraChainActions?.length) {
+    const actions = new Set<string>([...(manifest.coopenomics.chainActions ?? []), ...opts.extraChainActions])
+    manifest.coopenomics.chainActions = [...actions]
+  }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  const version: string = manifest.version
 
   const token = await loginAs(CHAIRMAN)
 
   try {
     await gqlAs(token, 'mutation($d:AppsPublisherAssignmentInputDTO!){ addAppsPublisher(data:$d){ username packageId } }', {
-      d: { username: CHAIRMAN.account, packageId: PACKAGE },
+      d: { username: CHAIRMAN.account, packageId: EXAMPLE_APP },
     })
-    console.log(`✓ издатель ${PACKAGE}: ${CHAIRMAN.account}`)
+    console.log(`✓ издатель ${EXAMPLE_APP}: ${CHAIRMAN.account}`)
   }
   catch (e) {
-    // Повтор на том же стенде: назначение уже есть.
+    // Повтор: назначение уже есть.
     if (!/уже|already|exists|conflict/i.test(String(e)))
       throw e
   }
 
   const issued: any = await gqlAs(token, 'mutation($d:IssueMyPublisherTokenInputDTO!){ issueMyPublisherToken(data:$d){ status token error } }', {
-    d: { packageIds: [PACKAGE], allPackages: false, label: 'blackbox' },
+    d: { packageIds: [EXAMPLE_APP], allPackages: false, label: `blackbox ${version}` },
   })
   const publisherToken = issued.issueMyPublisherToken.token
   if (issued.issueMyPublisherToken.status !== 'CREATED' || !publisherToken)
     throw new Error(`ключ издателя не выпущен: ${issued.issueMyPublisherToken.error ?? issued.issueMyPublisherToken.status}`)
-  console.log('✓ ключ издателя выпущен')
 
   execFileSync('bash', [RELEASE_SCRIPT], {
     stdio: 'inherit',
@@ -71,29 +97,35 @@ async function main(): Promise<void> {
       CATALOG_URL,
       CATALOG_PUBLISHER_TOKEN: publisherToken,
       PACKAGE_DIR,
-      RELEASE_BRIEF: 'Blackbox: приложение с правами ядра и контейнером',
+      RELEASE_BRIEF: `Blackbox: ${EXAMPLE_APP}@${version}`,
     },
   })
 
   // Бесплатное приложение без пробного срока: путь прав не зависит от оплаты.
   await gqlAs(token, 'mutation($d:SetAppsPackagePricingInputDTO!){ setAppsPackagePricing(data:$d){ packageId rubPerMonth } }', {
-    d: { packageId: PACKAGE, rubPerMonth: 0, trialDays: 0 },
+    d: { packageId: EXAMPLE_APP, rubPerMonth: 0, trialDays: 0 },
   })
-  console.log('✓ цена: бесплатно')
 
   const pending: any = await gqlAs(token, '{ appsCatalogPendingModerations { id packageId version status } }')
-  const request = pending.appsCatalogPendingModerations.find((m: any) => m.packageId === PACKAGE)
-  if (!request)
-    throw new Error(`заявки ${PACKAGE} на модерации нет`)
-  const approved: any = await gqlAs(token, 'mutation($d:ApproveModerationInputDTO!){ approveModeration(data:$d){ status error } }', {
-    d: { moderationId: request.id, scope: { type: 'ALL' } },
-  })
-  if (!['APPLIED', 'PENDING_CHAIN'].includes(approved.approveModeration.status))
-    throw new Error(`выпуск ${PACKAGE}@${request.version} не одобрен: ${approved.approveModeration.error ?? approved.approveModeration.status}`)
-  console.log(`✓ ${PACKAGE}@${request.version} одобрен: ${approved.approveModeration.status}`)
+  const request = pending.appsCatalogPendingModerations.find((m: any) => m.packageId === EXAMPLE_APP && m.version === version)
+  if (request) {
+    const approved: any = await gqlAs(token, 'mutation($d:ApproveModerationInputDTO!){ approveModeration(data:$d){ status error } }', {
+      d: { moderationId: request.id, scope: { type: 'ALL' } },
+    })
+    if (!['APPLIED', 'PENDING_CHAIN'].includes(approved.approveModeration.status))
+      throw new Error(`выпуск ${EXAMPLE_APP}@${version} не одобрен: ${approved.approveModeration.error ?? approved.approveModeration.status}`)
+    console.log(`✓ ${EXAMPLE_APP}@${version} одобрен модератором: ${approved.approveModeration.status}`)
+  }
+  else {
+    console.log(`✓ ${EXAMPLE_APP}@${version} активирован без модерации`)
+  }
+  return version
 }
 
-main().catch((e) => {
-  console.error('✗', e instanceof Error ? e.message : e)
-  process.exit(1)
-})
+// Запуск файлом (фаза exampleapp сценария): первый выпуск пакета.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  publishExampleApp().catch((e) => {
+    console.error('✗', e instanceof Error ? e.message : e)
+    process.exit(1)
+  })
+}
