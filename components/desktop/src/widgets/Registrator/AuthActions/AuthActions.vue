@@ -11,7 +11,7 @@ import { useRoute, useRouter } from 'vue-router';
 import config from 'src/app/config';
 import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const route = useRoute();
 const router = useRouter();

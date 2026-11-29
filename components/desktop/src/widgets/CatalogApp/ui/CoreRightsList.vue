@@ -13,7 +13,7 @@ q-list.core-rights(separator)
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { coreRightLines } from '../lib/coreRights';
 
 const props = defineProps<{ ports: string[]; chainActions: string[] }>();

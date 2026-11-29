@@ -32,7 +32,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { Notify } from 'quasar'
-import { BaseCard } from 'src/shared/ui/base'
+import { BaseCard } from '@coopenomics/ui-kit';
 import { ResourceMonitor } from 'src/widgets/PowerUp/ResourceMonitor'
 import { PowerupSettingsForm } from 'src/features/PowerUp/SettingsForm'
 import { useExtensionStore } from 'src/entities/Extension/model'

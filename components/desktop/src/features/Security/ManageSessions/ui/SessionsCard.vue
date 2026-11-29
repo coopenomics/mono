@@ -56,7 +56,7 @@ BaseCard(
 
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
-import { BaseButton, BaseCard, BaseChip, BaseDialog, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, BaseChip, BaseDialog, EmptyState } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import { type IAccountSession, useManageSessions } from '../model';

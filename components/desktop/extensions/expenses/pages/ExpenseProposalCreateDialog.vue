@@ -130,10 +130,7 @@ BaseDialog(
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { BaseDialog, BaseButton, BaseInput, EmptyState } from '@coopenomics/ui-kit';
 import { useExpenseProposalActions, type ICreateProposalDraftItem } from '../model';
 import { t } from '../i18n';
 

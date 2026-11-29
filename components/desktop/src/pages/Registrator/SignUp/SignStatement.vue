@@ -27,7 +27,7 @@ import { FailAlert } from 'src/shared/api';
 import { Loader } from 'src/shared/ui/Loader';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { useCreateUser } from 'src/features/User/CreateUser';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 // Импортируем класс
 import { Classes } from '@coopenomics/sdk';

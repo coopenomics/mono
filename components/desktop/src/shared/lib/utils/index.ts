@@ -18,7 +18,8 @@ export * from './markdown';
 export * from './sanitizeEditorMarkdown';
 export * from './sanitizeDocumentHtml';
 export * from './scopeDocumentStyles';
-export * from './generateInitials';
+// Инициалы аватара живут в наборе интерфейса (487-38) вместе с Avatar.
+export { avatarInitials, generateInitials, type AvatarInitials } from '@coopenomics/ui-kit/lib/initials';
 export * from './sameHash';
 export * from './formatContributorName';
 export * from './pluralizeHours';

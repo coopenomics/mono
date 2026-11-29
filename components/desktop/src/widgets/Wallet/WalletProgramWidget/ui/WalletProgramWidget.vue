@@ -50,7 +50,7 @@ import { useDesktopStore } from 'src/entities/Desktop/model/store';
 import { collectWalletCards } from 'src/processes/init-installed-extensions/wallet-cards-registry';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import type { WalletProgram } from 'src/shared/ui/domain/WalletCard';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { splitAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 
 interface WalletCardEntry {

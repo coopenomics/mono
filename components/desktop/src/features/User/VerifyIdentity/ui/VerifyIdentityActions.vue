@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { useSessionStore } from 'src/entities/Session';
 import { getName } from 'src/shared/lib/utils';
 import { participantVerificationView } from 'src/shared/lib/verification';

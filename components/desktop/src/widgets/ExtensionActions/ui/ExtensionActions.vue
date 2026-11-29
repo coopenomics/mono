@@ -63,7 +63,7 @@ import { UninstallButton } from 'src/features/Extension/UninstallExtension';
 import { EnableButton } from 'src/features/Extension/EnableExtension';
 import { DisableButton } from 'src/features/Extension/DisableExtension';
 import { DesktopsList } from 'src/widgets/ExtensionDesktopsList';
-import { BaseBadge, BaseButton } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 
 interface Props {
   extension: IExtension;

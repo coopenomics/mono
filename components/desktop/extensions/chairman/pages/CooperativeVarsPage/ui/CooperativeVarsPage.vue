@@ -20,7 +20,7 @@
 import { computed, ref, watch } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { WindowLoader } from 'src/shared/ui/Loader';
 import { t } from 'src/shared/i18n';
 import {

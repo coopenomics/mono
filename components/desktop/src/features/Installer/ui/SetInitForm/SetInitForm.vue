@@ -82,7 +82,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { notEmpty } from 'src/shared/lib/utils';
 import { stripLegacyBankKpp } from 'src/shared/lib/utils/stripLegacyBankKpp';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 defineEmits<{

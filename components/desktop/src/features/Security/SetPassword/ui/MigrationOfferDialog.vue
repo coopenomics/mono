@@ -52,7 +52,7 @@ BaseDialog(
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { PASSWORD_POLICY_HINT } from '@coopenomics/auth';
-import { BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { useSessionStore } from 'src/entities/Session';
 import {
   migrationOfferDismissed as dismissed,

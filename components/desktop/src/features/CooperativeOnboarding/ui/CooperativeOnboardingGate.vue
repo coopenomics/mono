@@ -17,7 +17,7 @@
 
 <script lang="ts" setup>
 import { onMounted, computed } from 'vue'
-import { BaseBanner, BaseButton } from 'src/shared/ui/base'
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { useExtensionCooperativeOnboarding } from '../model/composable'
 import CooperativeOnboardingSteps from './CooperativeOnboardingSteps.vue'
 import type { IExtensionOnboardingStepState } from '../model/types'

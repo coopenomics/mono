@@ -53,10 +53,8 @@ BaseDialog(
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseChip } from 'src/shared/ui/base/BaseChip';
-import type { BaseChipVariant } from 'src/shared/ui/base/BaseChip/BaseChip.types';
+import { BaseDialog, BaseButton, BaseChip } from '@coopenomics/ui-kit';
+import type { BaseChipVariant } from '@coopenomics/ui-kit';
 import { AuthCard } from 'src/shared/ui/domain/AuthCard';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useLogoutUser } from 'src/features/User/Logout/model';

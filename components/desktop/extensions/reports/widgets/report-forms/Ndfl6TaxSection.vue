@@ -139,7 +139,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { uiLocale } from 'src/shared/i18n';
-import { BaseCard, BaseInput, BaseBadge, EmptyState } from 'src/shared/ui/base'
+import { BaseCard, BaseInput, BaseBadge, EmptyState } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain'
 import type { Ndfl6Edits, Ndfl6Certificate } from './ndfl6-edits'
 import { t } from '../../i18n';

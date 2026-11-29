@@ -44,7 +44,7 @@ BaseDialog(
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { PinPad } from 'src/shared/ui/domain';
 import { useSessionStore } from 'src/entities/Session';
 import { navigateToPath } from 'src/shared/lib/navigation';

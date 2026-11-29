@@ -21,7 +21,7 @@ BaseCard.uv-ndfl(v-if='editsValue', :title='$t("reports.uvNdflAmountSection.titl
 
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { BaseCard, BaseInput } from 'src/shared/ui/base'
+import { BaseCard, BaseInput } from '@coopenomics/ui-kit';
 import { uvNdflPeriodTitle } from './uv-ndfl-edits'
 import type { UvNdflEdits } from './uv-ndfl-edits'
 import { cloneEdits } from 'app/extensions/reports/shared/lib/clone-edits'

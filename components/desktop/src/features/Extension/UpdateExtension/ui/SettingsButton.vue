@@ -7,7 +7,7 @@ BaseButton(variant='secondary', block, @click='openSettings')
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const router = useRouter();
 

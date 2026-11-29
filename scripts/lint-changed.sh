@@ -103,16 +103,16 @@ if [ -n "$DESK_FILES" ]; then
       "max-depth": ["error", 4],
       "max-lines-per-function": ["error", {"max": 60, "skipBlankLines": true, "skipComments": true}],
       "vue/no-restricted-html-elements": ["error",
-        {"element": "q-btn",      "message": "Канон: BaseButton из shared/ui/base."},
-        {"element": "q-input",    "message": "Канон: BaseInput из shared/ui/base."},
-        {"element": "q-select",   "message": "Канон: BaseSelect из shared/ui/base."},
-        {"element": "q-card",     "message": "Канон: BaseCard из shared/ui/base."},
-        {"element": "q-table",    "message": "Канон: BaseTable из shared/ui/base."},
-        {"element": "q-chip",     "message": "Канон: BaseChip из shared/ui/base."},
-        {"element": "q-badge",    "message": "Канон: BaseBadge из shared/ui/base."},
-        {"element": "q-dialog",   "message": "Канон: BaseDialog из shared/ui/base."},
-        {"element": "q-banner",   "message": "Канон: BaseBanner из shared/ui/base."},
-        {"element": "q-checkbox", "message": "Канон: BaseCheckbox из shared/ui/base."}
+        {"element": "q-btn",      "message": "Канон: BaseButton из @coopenomics/ui-kit."},
+        {"element": "q-input",    "message": "Канон: BaseInput из @coopenomics/ui-kit."},
+        {"element": "q-select",   "message": "Канон: BaseSelect из @coopenomics/ui-kit."},
+        {"element": "q-card",     "message": "Канон: BaseCard из @coopenomics/ui-kit."},
+        {"element": "q-table",    "message": "Канон: BaseTable из @coopenomics/ui-kit."},
+        {"element": "q-chip",     "message": "Канон: BaseChip из @coopenomics/ui-kit."},
+        {"element": "q-badge",    "message": "Канон: BaseBadge из @coopenomics/ui-kit."},
+        {"element": "q-dialog",   "message": "Канон: BaseDialog из @coopenomics/ui-kit."},
+        {"element": "q-banner",   "message": "Канон: BaseBanner из @coopenomics/ui-kit."},
+        {"element": "q-checkbox", "message": "Канон: BaseCheckbox из @coopenomics/ui-kit."}
       ]
     }' complexity max-depth max-lines-per-function vue/no-restricted-html-elements || STATUS=1
 fi

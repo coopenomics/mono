@@ -44,7 +44,8 @@ import { useDesktopStore } from 'src/entities/Desktop';
 import { ImportParticipantsButton } from 'src/features/User/ImportParticipants';
 import { ParticipantsTable, PARTICIPANT_LIVE_TABLES, useVerificationNaming } from 'src/widgets/Participants';
 import { VerificationsJournal } from 'src/widgets/Verifications';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout/PageTabs';
+import { PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { useHeaderActions } from 'src/shared/hooks';
 import {
   AccountTypes,

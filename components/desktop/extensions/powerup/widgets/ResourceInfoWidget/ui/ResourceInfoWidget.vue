@@ -239,8 +239,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog'
-import { BaseButton } from 'src/shared/ui/base/BaseButton'
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 
 // Диалог "Как это работает"
 const showHowItWorksDialog = ref(false)

@@ -16,7 +16,7 @@ BaseButton(
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useDisableExtension } from '../model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import {
   extractGraphQLErrorMessages,

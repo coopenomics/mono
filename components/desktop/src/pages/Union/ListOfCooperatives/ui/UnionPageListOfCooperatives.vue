@@ -78,7 +78,7 @@
 import { computed, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import moment from 'src/shared/lib/utils/dates/moment'
-import { BaseCard, BaseChip, EmptyState } from 'src/shared/ui/base'
+import { BaseCard, BaseChip, EmptyState } from '@coopenomics/ui-kit';
 import Loader from 'src/shared/ui/Loader/Loader.vue'
 import { useLoadCooperatives } from 'src/features/Union/LoadCooperatives'
 import { useUnionStore } from 'src/entities/Union/model'

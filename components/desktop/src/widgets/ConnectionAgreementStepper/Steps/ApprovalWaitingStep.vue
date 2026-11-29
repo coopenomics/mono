@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { BaseButton, BaseChip } from 'src/shared/ui/base'
+import { BaseButton, BaseChip } from '@coopenomics/ui-kit';
 import { useConnectionAgreementStore, CONNECTION_STEP } from 'src/entities/ConnectionAgreement'
 import StepFrame from '../ui/StepFrame.vue'
 import WaitingIcon from '../ui/WaitingIcon.vue'

@@ -27,7 +27,7 @@ BaseForm(:loading='sending', @submit='submit')
  * стол его не дублирует: рисует, что пришло, включая виды полей, которых сегодня в потоках нет.
  */
 import { computed, ref, watch } from 'vue';
-import { BaseButton, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { fieldError, type FlowChallenge, type FlowField } from 'src/shared/api/authentik-flow';
 
 type InputType = 'text' | 'email' | 'password' | 'number' | 'date';

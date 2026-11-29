@@ -118,7 +118,7 @@ import { useDefaultLayoutLogic } from './useDefaultLayoutLogic';
 import { usePWAThemeColor } from 'src/shared/lib/composables/usePWAThemeColor';
 import { useRightDrawerReader } from 'src/shared/hooks/useRightDrawer';
 import { WindowLoader } from 'src/shared/ui/Loader';
-import { PAGE_TABS_HOST } from 'src/shared/ui/layout/PageTabs';
+import { PAGE_TABS_HOST } from '@coopenomics/ui-kit';
 import { AUTH_LEGAL_TEXT } from 'src/shared/ui/layout/AuthSplit';
 import { Zeus } from '@coopenomics/sdk';
 

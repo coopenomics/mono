@@ -66,7 +66,8 @@ import {
   proposalPurpose,
   useLiveProposalPages,
 } from 'src/shared/lib/expenses';
-import { BaseBadge, BaseButton, BaseTable, EmptyState, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { getExpenseProposalStatusLabel, getExpenseProposalStatusVariant } from '../model';
 import { t } from '../i18n';
 

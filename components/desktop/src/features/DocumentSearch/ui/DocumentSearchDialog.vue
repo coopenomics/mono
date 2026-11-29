@@ -50,7 +50,7 @@ q-dialog(v-model='isOpen' position='top' transition-show='slide-down' transition
 import { ref, watch } from 'vue'
 import { uiLocale } from 'src/shared/i18n';
 import { client } from 'src/shared/api/client'
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge'
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { DocumentModel } from 'src/entities/Document'
 
 const props = defineProps<{

@@ -104,7 +104,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { t } from 'src/shared/i18n';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useFormDraft } from 'src/shared/lib/composables';
-import { BaseButton, BaseDialog, BaseInput, BaseSegmented } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput, BaseSegmented } from '@coopenomics/ui-kit';
 import { lookupEntrepreneur, lookupOrganization, useRegistryLookup } from 'src/shared/ui/UserDataForm/useRegistryLookup';
 import {
   checkExpenseCounterpartyRequisites,

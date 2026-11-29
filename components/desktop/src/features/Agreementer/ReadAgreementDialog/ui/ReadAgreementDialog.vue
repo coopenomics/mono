@@ -23,7 +23,7 @@ span.agreement-link(@click.stop='(event) => showDialog(event)').q-ml-xs {{text}}
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Loader } from 'src/shared/ui/Loader';
 import { Form } from 'src/shared/ui/Form';
 import { SovietContract } from 'cooptypes';

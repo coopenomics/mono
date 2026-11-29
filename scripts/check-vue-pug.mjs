@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = join(REPO_ROOT, 'scripts/lib/vue-pug-baseline.json');
-const ROOTS = ['components/desktop/src', 'components/desktop/extensions'];
+const ROOTS = ['components/desktop/src', 'components/desktop/extensions', 'components/ui-kit/src'];
 const SKIP = new Set(['node_modules', 'dist', '.quasar']);
 
 /** Открывающие теги шаблона верхнего уровня: `<template ...>` в начале строки. */

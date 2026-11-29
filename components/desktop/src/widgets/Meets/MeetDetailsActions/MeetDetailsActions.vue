@@ -45,7 +45,7 @@ import { useRouter } from 'vue-router'
 import { useCloseMeet } from 'src/features/Meet/CloseMeetWithDecision/model'
 import { useRestartMeet } from 'src/features/Meet/RestartMeet/model'
 import { RestartMeet } from 'src/features/Meet/RestartMeet'
-import { BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument'
 import { useMeetStore } from 'src/entities/Meet'
 import type { IMeet } from 'src/entities/Meet'

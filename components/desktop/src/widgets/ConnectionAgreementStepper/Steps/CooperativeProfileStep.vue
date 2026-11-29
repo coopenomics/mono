@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { BaseInput, BaseChip, BaseButton } from 'src/shared/ui/base'
+import { BaseInput, BaseChip, BaseButton } from '@coopenomics/ui-kit';
 import { FileUploader } from 'src/shared/ui/domain/FileUploader'
 import {
   useConnectionAgreementStore,

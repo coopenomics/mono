@@ -102,8 +102,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { BaseBadge, BaseBanner, BaseButton, BaseDialog, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base/BaseTable/BaseTable.types';
+import { BaseBadge, BaseBanner, BaseButton, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, IdentityCell, PageHint } from 'src/shared/ui/domain';
 import { UserSearchSelector } from 'src/shared/ui';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';

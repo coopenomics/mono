@@ -71,13 +71,7 @@ import { useUpdateCoop } from 'src/features/Cooperative/UpdateCoop'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { isCoopDomain } from 'src/shared/lib/utils'
 import { useSessionStore } from 'src/entities/Session'
-import {
-  BaseBadge,
-  BaseBanner,
-  BaseButton,
-  BaseCard,
-  BaseInput,
-} from 'src/shared/ui/base'
+import { BaseBadge, BaseBanner, BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain'
 import { useProviderSubscriptions } from 'src/features/Provider/model'
 import { t, t as i18nT } from 'src/shared/i18n';

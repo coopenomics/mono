@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { DataRow, DocumentRow } from 'src/shared/ui/domain';
 import { DocumentViewerDialog } from 'src/shared/ui/domain/DocumentViewerDialog';
 import { meetTurnout, type IMeet } from 'src/entities/Meet';

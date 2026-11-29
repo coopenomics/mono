@@ -18,7 +18,7 @@
 
 <script lang="ts" setup>
 import { ref } from 'vue';
-import { BaseButton, BaseChip, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseChip, BaseDialog } from '@coopenomics/ui-kit';
 import { SuccessAlert } from 'src/shared/api';
 import { loadUserContext } from 'src/processes/init-wallet/loadUserContext';
 import { useAccountEmail } from '../model';

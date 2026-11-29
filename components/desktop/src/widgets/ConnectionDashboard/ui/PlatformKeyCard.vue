@@ -58,7 +58,7 @@ component(
 import { onMounted, ref } from 'vue'
 import { copyToClipboard } from 'quasar'
 import { RegistratorContract } from 'cooptypes'
-import { BaseBanner, BaseButton, BaseCard } from 'src/shared/ui/base'
+import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime'
 import { useSessionStore } from 'src/entities/Session'

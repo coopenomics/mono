@@ -320,3 +320,6 @@ cases:
     test: components/controller/tests/unit/capital/capital-rights.test.ts
     api: components/api-tests/src/rights/matrix.test.ts
     status: written
+
+# 29.11.2026 (487-38): импорты обёрток канона переведены на пакет @coopenomics/ui-kit —
+# поведение фичи не менялось, проверки прежние.

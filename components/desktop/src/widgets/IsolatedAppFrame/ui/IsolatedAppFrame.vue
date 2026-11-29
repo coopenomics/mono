@@ -36,7 +36,7 @@ q-page.isolated-frame
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import axios from 'axios';
-import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';

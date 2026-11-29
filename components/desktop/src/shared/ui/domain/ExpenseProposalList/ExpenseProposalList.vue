@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { uiLocale } from 'src/shared/i18n';
-import { BaseBadge, EmptyState } from 'src/shared/ui/base';
+import { BaseBadge, EmptyState } from '@coopenomics/ui-kit';
 import {
   proposalStatusLabel,
   proposalStatusVariant,

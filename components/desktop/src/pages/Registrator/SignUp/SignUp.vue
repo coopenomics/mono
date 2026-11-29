@@ -78,7 +78,7 @@ import SelectBranch from './SelectBranch.vue';
 import Welcome from './Welcome.vue';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
 import { AuthActions } from 'src/widgets/Registrator/AuthActions';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { useSessionStore } from 'src/entities/Session';

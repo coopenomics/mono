@@ -81,7 +81,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useWindowSize, useHeaderActionsReader } from 'src/shared/hooks';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { AppHeader } from 'src/shared/ui/layout/AppHeader';
-import { ThemeToggle } from 'src/shared/ui/base/ThemeToggle';
+import { ThemeToggle } from 'src/shared/ui/layout';
 import { BackButton } from 'src/widgets/Header/BackButton';
 import { NotificationCenter } from 'src/widgets/NotificationCenter';
 import logoSvg from 'src/assets/logo.svg?raw';

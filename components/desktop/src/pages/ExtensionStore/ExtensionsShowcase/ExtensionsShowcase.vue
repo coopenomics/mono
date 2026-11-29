@@ -35,7 +35,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useCatalogAppStore } from 'src/entities/CatalogApp';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { CatalogAppCard, ExtensionCard } from 'src/widgets/ExtensionCard';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 
 const extStore = useExtensionStore();
 const systemStore = useSystemStore();

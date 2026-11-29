@@ -219,7 +219,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { UserSearchSelector } from 'src/shared/ui';
 import { VerticalStepper } from 'src/shared/ui/domain/VerticalStepper';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import type { CreateMeetPreset } from './types';
 import type { AgendaPoint } from 'src/shared/hooks/useAgendaPoints';

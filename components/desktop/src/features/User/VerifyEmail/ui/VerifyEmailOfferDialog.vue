@@ -34,7 +34,7 @@ BaseDialog(
 
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';
 import { loadUserContext } from 'src/processes/init-wallet/loadUserContext';

@@ -53,8 +53,8 @@ import {
   FIRST_ONBOARDING_STEP,
 } from 'src/entities/ConnectionAgreement';
 import { ConnectionAgreementStepper } from 'src/widgets/ConnectionAgreementStepper';
-import { BaseButton, BaseCard, EmptyState } from 'src/shared/ui/base';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout/PageTabs';
+import { BaseButton, BaseCard, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { WindowLoader } from 'src/shared/ui/Loader';
 import { Zeus } from '@coopenomics/sdk';
 import { t } from 'src/shared/i18n';

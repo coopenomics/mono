@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { BaseButton, BaseChip, BaseInput } from 'src/shared/ui/base'
+import { BaseButton, BaseChip, BaseInput } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain'
 import { useConnectionAgreementStore, CONNECTION_STEP } from 'src/entities/ConnectionAgreement'
 import { useProviderSubscriptions } from 'src/features/Provider/model'

@@ -53,7 +53,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { BaseChip } from 'src/shared/ui/base/BaseChip';
+import { BaseChip } from '@coopenomics/ui-kit';
 import type { FilterBarProps, FilterValues } from './FilterBar.types';
 
 const props = withDefaults(defineProps<FilterBarProps>(), {

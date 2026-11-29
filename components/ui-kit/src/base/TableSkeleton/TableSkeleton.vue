@@ -2,7 +2,7 @@
 //- Скелетон canon-таблицы: та же структура .table-wrap/.table, что и у
 //- реальной таблицы, поэтому при подгрузке данных каркас не дёргается.
 //- Заголовки показываем сразу, в ячейках — мерцающие плейсхолдеры (.skel).
-.table-wrap.table-wrap--skel(aria-busy='true', :aria-label='$t("ui.tableSkeleton.loadingLabel")')
+.table-wrap.table-wrap--skel(aria-busy='true', :aria-label='lt("uiKit.tableSkeleton.loadingLabel")')
   .table-scroll
     table.table(:style='minWidth ? { minWidth } : undefined')
       thead
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { lt } from '@coopenomics/i18n';
 import { computed } from 'vue';
 import type { TableSkeletonColumn, TableSkeletonProps } from './TableSkeleton.types';
 

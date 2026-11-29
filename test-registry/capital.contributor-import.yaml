@@ -254,3 +254,6 @@ cases:
       создаётся
     test: components/boot/src/tests/capital.test.ts
     status: written
+
+# 29.11.2026 (487-38): импорты обёрток канона переведены на пакет @coopenomics/ui-kit —
+# поведение фичи не менялось, проверки прежние.

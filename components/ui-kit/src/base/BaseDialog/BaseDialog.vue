@@ -26,7 +26,7 @@
           round
           dense
           icon="close"
-          :aria-label="$t('common.action.close')"
+          :aria-label="lt('common.action.close')"
           @click="emit('update:modelValue', false)"
         />
       </q-card-section>
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { lt } from '@coopenomics/i18n';
 import type { BaseDialogProps, BaseDialogSize } from './BaseDialog.types';
 
 withDefaults(defineProps<BaseDialogProps>(), {

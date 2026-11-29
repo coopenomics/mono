@@ -57,16 +57,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { api, type IExpenseAdvanceRow } from 'src/entities/ExpenseProposal';
 import { formatProposalAmount, formatProposalDay, useLiveProposalPages } from 'src/shared/lib/expenses';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseTable,
-  EmptyState,
-  type BaseBadgeVariant,
-  type BaseTableColumn,
-} from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
-import { PageTabs } from 'src/shared/ui/layout';
 import { t } from '../i18n';
 
 /**

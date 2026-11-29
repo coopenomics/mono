@@ -35,7 +35,7 @@ import { ref } from 'vue';
 import { UserDataForm } from 'src/shared/ui/UserDataForm/UserDataForm';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { StaticPrivacyDialog } from 'src/features/Agreementer/StaticPrivacyDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const store = useRegistratorStore();
 

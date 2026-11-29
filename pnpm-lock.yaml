@@ -970,6 +970,9 @@ importers:
       '@coopenomics/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@coopenomics/ui-kit':
+        specifier: workspace:*
+        version: link:../ui-kit
       '@dicebear/collection':
         specifier: ^9.0.1
         version: 9.4.2(@dicebear/core@9.4.2)
@@ -1741,6 +1744,21 @@ importers:
       '@types/inquirer':
         specifier: ^9.0.7
         version: 9.0.9
+
+  components/ui-kit:
+    dependencies:
+      '@coopenomics/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      quasar:
+        specifier: ^2.16.0
+        version: 2.19.1
+      vue:
+        specifier: ^3.4.18
+        version: 3.5.31(typescript@5.9.3)
+      vue-router:
+        specifier: ^4.0.12
+        version: 4.6.4(vue@3.5.31(typescript@5.9.3))
 
 packages:
 

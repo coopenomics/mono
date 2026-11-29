@@ -52,7 +52,7 @@ section.meet-voting
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { BaseBadge, BaseButton } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import { MeetQuestion } from 'src/widgets/Meets/MeetQuestion';
 import { noVoteMessage, type IMeet } from 'src/entities/Meet';
 import { useSessionStore } from 'src/entities/Session';

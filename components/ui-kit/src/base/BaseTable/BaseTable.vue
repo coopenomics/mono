@@ -55,7 +55,7 @@
 import { computed, ref, watch } from 'vue';
 import type { QTableProps } from 'quasar';
 import type { BaseTableProps } from './BaseTable.types';
-import { useFirstLoad } from 'src/shared/lib/composables';
+import { useFirstLoad } from '../../lib/useFirstLoad';
 
 /**
  * Канон-таблица платформы: единственный способ показать реестр в

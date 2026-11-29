@@ -27,8 +27,8 @@
 </template>
 
 <script lang="ts" setup>
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge'
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge'
+import { BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 interface PowerupLog {

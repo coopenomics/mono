@@ -12,7 +12,7 @@ StatusPage(
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { StatusPage } from 'src/shared/ui/domain';
 import { useGoHome } from 'src/shared/lib/navigation';
 

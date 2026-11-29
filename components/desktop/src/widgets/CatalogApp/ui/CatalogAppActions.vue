@@ -69,7 +69,7 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useConfirm } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { t } from 'src/shared/i18n';

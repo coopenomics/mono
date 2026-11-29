@@ -104,9 +104,8 @@ div
 import { computed, ref, watch } from 'vue';
 import { hasErrorCode } from 'src/shared/api/errors';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner';
+import { BaseButton, BaseDialog, BaseBanner } from '@coopenomics/ui-kit';
+import type { BaseButtonVariant } from '@coopenomics/ui-kit';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
 import { Form } from 'src/shared/ui/Form';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
@@ -121,7 +120,6 @@ import {
   type IMembershipExitReturnPreview,
 } from '../model';
 
-import type { BaseButtonVariant } from 'src/shared/ui/base/BaseButton/BaseButton.types';
 import { t, t as i18nT } from 'src/shared/i18n';
 
 interface Props {
