@@ -29,7 +29,19 @@ export async function gqlOnSlave<T = any>(token: string | null, query: string, v
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token)
     headers.Authorization = `Bearer ${token}`
-  const res = await fetch(SLAVE_API_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
+  const send = () => fetch(SLAVE_API_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
+  let res: Response
+  try {
+    res = await send()
+  }
+  catch (e) {
+    // После паузы теста `fetch` берёт из пула соединение, которое узел уже
+    // закрыл (keep-alive), и первый запрос получает «fetch failed». Сетевой
+    // отказ повторяется один раз; ответ узла с ошибкой не повторяется.
+    if (!(e instanceof TypeError))
+      throw e
+    res = await send()
+  }
   const text = await res.text()
   let payload: any
   try {
