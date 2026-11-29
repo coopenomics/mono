@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { Counter, Gauge, register as globalRegistry, type Registry } from 'prom-client';
+import { type Counter, type Gauge, register as globalRegistry } from 'prom-client';
+import { ensureCounter, ensureGauge, toNumber } from './prom-metrics.utils';
+import { NodeSyncStatus } from '~/application/system/enum/node-sync-status.enum';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { PLATFORM_METRICS_PORT, type PlatformMetricsPort } from '~/domain/metrics/ports/platform-metrics.port';
 import { USER_ACTIVITY_PORT, type UserActivityPort } from '~/domain/metrics/ports/user-activity.port';
@@ -16,33 +18,6 @@ const REFRESH_MS = Number(process.env.PLATFORM_METRICS_INTERVAL_MS) || 60_000;
 
 /** Окна активности, попадающие в метку `window`. */
 const ACTIVITY_WINDOWS: Record<string, number> = { '1d': 1, '7d': 7, '30d': 30 };
-
-/**
- * Идемпотентная регистрация метрики: повторный вызов конструктора (юнит-тест,
- * пересборка модуля) переиспользует уже зарегистрированную на реестре метрику
- * вместо throw «metric already registered». Тот же приём, что в
- * `AuthMetricsService`.
- */
-function ensureGauge(registry: Registry, config: { name: string; help: string; labelNames?: string[] }): Gauge<string> {
-  const existing = registry.getSingleMetric(config.name);
-  if (existing) return existing as Gauge<string>;
-  return new Gauge({ labelNames: [], ...config, registers: [registry] });
-}
-
-function ensureCounter(registry: Registry, config: { name: string; help: string; labelNames?: string[] }): Counter<string> {
-  const existing = registry.getSingleMetric(config.name);
-  if (existing) return existing as Counter<string>;
-  return new Counter({ labelNames: [], ...config, registers: [registry] });
-}
-
-/**
- * Число из ответа цепи. Величины ресурсов приходят строками, остаток токена —
- * строкой вида `967.0000 AXON`; всё, что числом не стало, идёт в метрику нулём.
- */
-function toNumber(value: unknown): number {
-  const parsed = parseFloat(String(value ?? '0'));
-  return Number.isFinite(parsed) ? parsed : 0;
-}
 
 /** Состояние синхронизации в виде, не завязанном на DTO модуля system. */
 export interface NodeSyncMetricInput {
@@ -295,7 +270,7 @@ export class PlatformMetricsService {
         this.parserCursorAge.set(Math.max(0, (Date.now() - movedAt) / 1000));
       }
 
-      this.parserSynced.set(state.status === 'SYNCED' ? 1 : 0);
+      this.parserSynced.set(state.status === NodeSyncStatus.SYNCED ? 1 : 0);
     } catch (error: any) {
       this.logger.warn(`Метрика состояния узла не записана: ${error?.message}`);
     }

@@ -531,3 +531,60 @@ cases:
     expect: действие есть и проходит; правил нет — контракт своих таблиц не ведёт; чужая подпись отклоняется
     test: components/boot/src/tests/contracts-cleanup.test.ts
     status: written
+
+  # 28.11.2026 (C28-53): тревога о деньгах кооператива смотрела на остаток AXON,
+  # а хаб держит там 2–7 AXON и докупает квант каждые сутки — у Горожан она
+  # горела при 950 ₽ в членском кошельке. Хаб отдаёт запас кошелька в сутках:
+  # остаток w.wal.bill из зеркала кошельков, расход из журнала платежей.
+  - id: bill.happy.21
+    level: backend
+    kind: happy
+    scenario: >
+      У кооператива строка w.wal.bill в леджере оператора и списания за окно в
+      журнале хаба (кванты по 50 ₽).
+    expect: >
+      coop_billing_wallet_rub — остаток, coop_billing_daily_spend_rub — сумма
+      принятых цепью записей окна на (прожитые сутки + 1), не больше окна;
+      coop_billing_reserve_days — остаток на суточный расход; метка member
+    test: components/controller/tests/unit/billing/billing-reserve-metrics.service.test.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: written
+
+  - id: bill.break.17
+    level: backend
+    kind: break
+    scenario: >
+      Контракт стёр пустой кошелёк (строки w.wal.bill нет), а списания за окно
+      есть.
+    expect: >
+      кооператив остаётся в выдаче с остатком 0 и запасом 0 суток — тревога
+      срабатывает, а не гаснет
+    test: components/controller/tests/unit/billing/billing-reserve-metrics.service.test.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: written
+
+  - id: bill.side.22
+    level: backend
+    kind: side
+    scenario: >
+      Кошелёк без списаний за окно; кооператив пропал из обоих списков; база не
+      ответила на пересчёте.
+    expect: >
+      без расхода ряда запаса нет; пропавший удаляется из выдачи; при отказе
+      базы прежние значения остаются, время успеха не меняется, отказ не
+      выходит из такта
+    test: components/controller/tests/unit/billing/billing-reserve-metrics.service.test.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: written
+
+  - id: bill.side.23
+    level: backend
+    kind: side
+    scenario: сумма расхода журнала по окну для метрики запаса
+    expect: >
+      сумма и возраст первой записи считаются в одном запросе с group by по
+      кооперативу и окном по created_at (индекс); SUBMITTING и FAILED в сумму
+      не входят
+    test: components/controller/tests/unit/billing/billing-payment-log.service.test.ts
+    api: components/boot/src/tests/billing-tank.test.ts
+    status: written

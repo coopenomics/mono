@@ -89,3 +89,23 @@ describe('BillingPaymentLogService.begin', () => {
     expect(h.queries[2].parameters).toEqual([BillingPaymentLogStatus.CONFIRMED, HASH]);
   });
 });
+
+describe('BillingPaymentLogService.spentByCoopname — расход для метрики запаса', () => {
+  it('happy: сумма и возраст первой записи считаются в запросе по окну; в сумму идут только принятые цепью записи', async () => {
+    const h = build([{ rows: [{ coopname: 'fgrtejiwnynn', spent: '400.0000', span_seconds: '558000.5' }] }]);
+    await expect(h.svc.spentByCoopname(30)).resolves.toEqual([
+      { coopname: 'fgrtejiwnynn', spent: 400, spanSeconds: 558000.5 },
+    ]);
+    const q = h.queries[0];
+    expect(q.sql).toMatch(/sum\(split_part\("quantity", ' ', 1\)::numeric\)/);
+    expect(q.sql).toMatch(/"status" in \(\$1, \$2\)/);
+    expect(q.sql).toMatch(/"created_at" >= localtimestamp - make_interval\(days => \$3\)/);
+    expect(q.sql).toMatch(/group by "coopname"/);
+    expect(q.parameters).toEqual([BillingPaymentLogStatus.SUBMITTED, BillingPaymentLogStatus.CONFIRMED, 30]);
+  });
+
+  it('side: списаний за окно нет → пустой список', async () => {
+    const h = build([{ rows: [] }]);
+    await expect(h.svc.spentByCoopname(7)).resolves.toEqual([]);
+  });
+});
