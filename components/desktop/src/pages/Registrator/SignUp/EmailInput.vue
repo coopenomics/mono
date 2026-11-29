@@ -82,8 +82,7 @@ import { useRegistratorStore } from 'src/entities/Registrator';
 import { env } from 'src/shared/config';
 import { client } from 'src/shared/api/client';
 import { Queries, Zeus } from '@coopenomics/sdk';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { EmailCodeForm } from 'src/features/User/VerifyEmail';
 import { t } from 'src/shared/i18n';
 

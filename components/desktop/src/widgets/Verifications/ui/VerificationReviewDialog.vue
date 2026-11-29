@@ -54,7 +54,7 @@ BaseDialog(
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { AccountBadge, DataRow } from 'src/shared/ui/domain';
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils/dates';
 import type { IVerificationReview, IVerificationReviewPhoto } from '../api';

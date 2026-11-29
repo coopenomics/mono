@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { Queries, Zeus } from '@coopenomics/sdk';
 import { client } from 'src/shared/api/client';
-import { BaseBadge, BaseButton, BaseSelect } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseSelect } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderUnitLabel, MarketplaceSaleForm, type MarketplaceUnitOfMeasure } from 'src/shared/lib/consts';

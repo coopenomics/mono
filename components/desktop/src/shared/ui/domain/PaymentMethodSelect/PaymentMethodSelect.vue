@@ -21,8 +21,8 @@
 import { computed, ref, watch } from 'vue';
 import { client } from 'src/shared/api/client';
 import { Queries } from '@coopenomics/sdk';
-import { BaseSelect } from 'src/shared/ui/base/BaseSelect';
-import type { BaseSelectOption } from 'src/shared/ui/base/BaseSelect';
+import { BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import {
   formatPaymentMethodShort,
   type IPaymentMethodLike,

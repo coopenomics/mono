@@ -40,7 +40,7 @@ import { useAccountStore, getAccountStatusBadge } from 'src/entities/Account';
 import type { IAccount } from 'src/entities/Account/types';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { ParticipantDetails, PARTICIPANT_LIVE_TABLES, useVerificationNaming } from 'src/widgets/Participants';
-import { BaseBadge, EmptyState } from 'src/shared/ui/base';
+import { BaseBadge, EmptyState } from '@coopenomics/ui-kit';
 import { IdentityPanel, type Identity } from 'src/shared/ui/domain/IdentityPanel';
 import { FailAlert } from 'src/shared/api';
 import { getName } from 'src/shared/lib/utils';

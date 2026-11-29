@@ -9,17 +9,9 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseTable,
-  EmptyState,
-  TablePager,
-  type BaseBadgeVariant,
-  type BaseTableColumn,
-} from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState, TablePager, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, FilterBar, PageHint } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import {
   listReviews,
   setReviewStatus,

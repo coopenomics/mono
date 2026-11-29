@@ -35,7 +35,7 @@ q-btn-dropdown(
 </template>
 <script lang="ts" setup>
 import { useRouter } from 'vue-router';
-import { ThemeToggle } from 'src/shared/ui/base/ThemeToggle';
+import { ThemeToggle } from 'src/shared/ui/layout';
 import { computed } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
 

@@ -89,7 +89,7 @@ import { marketplaceQuantityLabel } from 'src/shared/lib/consts';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { paymentStatusLabel } from 'src/shared/lib/payment';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain';
 import { orderStatusDisplay } from 'src/widgets/Marketplace/OrderCard';
 import { getOutgoingPayment, type MarketplaceOutgoingPaymentDetailView } from '../api';

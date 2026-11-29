@@ -75,7 +75,7 @@ import { asDateInput, asText } from 'src/shared/lib/utils';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert } from 'src/shared/api';
 import { useHeaderActions } from 'src/shared/hooks';
-import { Avatar, BaseBadge, BaseButton, BaseCard, BaseChip, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { Avatar, BaseBadge, BaseButton, BaseCard, BaseChip, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint } from 'src/shared/ui/domain';
 import {
   ACCESS_STATE_LABELS,

@@ -5,7 +5,8 @@ import { marketLiveTables } from 'src/shared/lib/marketplace'
 import { useRoute, useRouter } from 'vue-router'
 import { OperatorBranchBar } from 'src/entities/OperatorBranch'
 import { useDesktopStore } from 'src/entities/Desktop'
-import { PageTabs, type PageTab } from 'src/shared/ui/layout'
+import { PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { OperatorInventoryLabelingSection } from 'src/pages/Marketplace/OperatorInventoryLabeling'
 import { OperatorOwnWarehouseSection } from 'src/pages/Marketplace/OperatorOwnWarehouse'
 import { OperatorContainersSection } from 'src/pages/Marketplace/OperatorContainers'

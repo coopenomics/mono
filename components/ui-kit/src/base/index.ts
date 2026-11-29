@@ -19,4 +19,3 @@ export * from './TableSkeleton';
 export * from './TablePager';
 export * from './CardListSkeleton';
 export * from './Avatar';
-export * from './ThemeToggle';

@@ -109,17 +109,8 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useHeaderActions } from 'src/shared/hooks';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import {
-  BaseBanner,
-  BaseButton,
-  BaseCard,
-  BaseCheckbox,
-  BaseInput,
-  BaseSegmented,
-  BaseSelect,
-  EmptyState,
-  type BaseSelectOption,
-} from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, BaseCheckbox, BaseInput, BaseSegmented, BaseSelect, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { BackLink, DataRow } from 'src/shared/ui/domain';
 import { Editor } from 'src/shared/ui/Editor';
 import {

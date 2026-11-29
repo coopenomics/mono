@@ -61,7 +61,7 @@
 import { computed } from 'vue';
 import { intlLocale } from '@coopenomics/i18n';
 import { currentLocale, t, t as i18nT } from 'src/shared/i18n';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import type {
   NotificationCategory,
   NotificationCenterProps,

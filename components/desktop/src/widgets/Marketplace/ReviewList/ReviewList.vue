@@ -8,7 +8,7 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
-import { Avatar, BaseButton } from 'src/shared/ui/base';
+import { Avatar, BaseButton } from '@coopenomics/ui-kit';
 import { listReviews, type MarketplaceReviewView } from 'src/entities/MarketplaceReview';
 
 /**

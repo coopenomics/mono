@@ -49,8 +49,8 @@ BaseDialog(
 </template>
 
 <script setup lang="ts">
-  import { BaseDialog } from 'src/shared/ui/base/BaseDialog'
-  import { BaseButton } from 'src/shared/ui/base/BaseButton'
+  import { BaseDialog } from '@coopenomics/ui-kit'
+  import { BaseButton } from '@coopenomics/ui-kit'
   import { Form } from 'src/shared/ui/Form'
   import { Loader } from 'src/shared/ui/Loader'
   import { BranchSelector } from 'src/shared/ui/BranchSelector'

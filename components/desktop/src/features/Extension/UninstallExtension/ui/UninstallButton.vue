@@ -18,7 +18,7 @@ BaseButton(
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUninstallExtension } from '../model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useConfirm } from 'src/shared/lib/composables';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import {

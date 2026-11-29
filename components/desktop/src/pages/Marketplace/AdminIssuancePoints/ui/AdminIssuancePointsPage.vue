@@ -12,8 +12,8 @@ import { useMarketplaceKUDetailsStore } from 'src/entities/MarketplaceKUDetails'
 // иначе тип стирается при компиляции → ReferenceError в шаблоне.
 import { GeocodeStatus, KuDetailsStatus, formatWorkingHours } from 'src/entities/MarketplaceKUDetails'
 import type { IMarketplaceKUDetails } from 'src/entities/MarketplaceKUDetails'
-import { BaseBadge, BaseButton, EmptyState, TableSkeleton } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, TableSkeletonColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, IdentityCell, PageHint } from 'src/shared/ui/domain'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { marketLiveTables } from 'src/shared/lib/marketplace';

@@ -8,7 +8,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { OrderRegistryDetail } from 'src/widgets/Marketplace/OrderRegistryDetail';
 
 const route = useRoute();

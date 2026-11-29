@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { BaseButton, BaseCard, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, BaseDialog } from '@coopenomics/ui-kit';
 import {
   ActDialogLayout,
   ActLineItem,

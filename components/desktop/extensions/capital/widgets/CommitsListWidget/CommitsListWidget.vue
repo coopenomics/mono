@@ -130,8 +130,8 @@ import type { IGetCommitsFilter } from 'app/extensions/capital/entities/Commit/m
 import { ApproveCommitButton } from 'app/extensions/capital/features/Commit/ApproveCommit';
 import { DeclineCommitButton } from 'app/extensions/capital/features/Commit/DeclineCommit';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
-import { EmptyState, BaseBadge, BaseButton } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import { EmptyState, BaseBadge, BaseButton } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain/DataRow';
 import { Zeus } from '@coopenomics/sdk';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';

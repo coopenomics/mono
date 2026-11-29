@@ -59,7 +59,7 @@ import { useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
 import { VerticalStepper } from 'src/shared/ui/domain/VerticalStepper';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const router = useRouter();

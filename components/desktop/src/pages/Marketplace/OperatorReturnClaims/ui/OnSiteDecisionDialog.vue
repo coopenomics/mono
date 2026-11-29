@@ -5,7 +5,7 @@ import { useGlobalStore } from 'src/shared/store';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { signDocument } from 'src/shared/lib/document';
 import { TakeoverDialog } from 'src/widgets/Marketplace/TakeoverDialog';
-import { BaseInput } from 'src/shared/ui/base';
+import { BaseInput } from '@coopenomics/ui-kit';
 import { FileUploader, type FileUploaderError } from 'src/shared/ui/domain';
 import { fileToBase64, formatAsset2Digits } from 'src/shared/lib/utils';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';

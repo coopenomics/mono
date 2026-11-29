@@ -9,10 +9,9 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseBadge, BaseButton, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import {
   getOpenWriteoffDraft,

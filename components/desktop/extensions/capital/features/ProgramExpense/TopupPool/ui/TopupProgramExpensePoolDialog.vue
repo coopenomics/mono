@@ -30,8 +30,7 @@ BaseDialog(
 import { computed, ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
 import { useTopupProgramExpensePool } from '../model';
 import { t } from '../../../../i18n';

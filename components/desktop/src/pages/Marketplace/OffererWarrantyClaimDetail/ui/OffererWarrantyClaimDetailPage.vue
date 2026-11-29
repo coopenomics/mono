@@ -4,7 +4,7 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useRoute, useRouter } from 'vue-router';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import { ActivityTimeline, type ActivityEvent } from 'src/shared/ui/domain';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';

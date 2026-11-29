@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { api, type IVerificationReview, type IVerificationReviewPhoto } from '../api';
 import { t } from 'src/shared/i18n';
 

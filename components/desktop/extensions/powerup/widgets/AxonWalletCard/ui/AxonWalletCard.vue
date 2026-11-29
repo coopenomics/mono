@@ -39,7 +39,7 @@ import {
   axonDocumentPackagesAffordable,
   axonMembersAffordable,
 } from 'src/shared/lib/axon';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 const systemStore = useSystemStore();

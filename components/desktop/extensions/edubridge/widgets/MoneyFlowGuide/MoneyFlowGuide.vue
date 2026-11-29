@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
 const open = ref(false);

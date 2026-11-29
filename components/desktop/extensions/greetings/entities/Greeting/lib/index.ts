@@ -1,5 +1,5 @@
 import { Zeus } from '@coopenomics/sdk';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import type { ChainTableRef } from 'src/shared/lib/realtime';
 import { t } from '../../../i18n';
 

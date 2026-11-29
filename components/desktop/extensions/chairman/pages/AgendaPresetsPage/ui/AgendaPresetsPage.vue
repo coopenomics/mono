@@ -60,7 +60,7 @@ div
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader'
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog'
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { useAgendaPresets, useBlagorostPresets } from 'app/extensions/chairman/features/AgendaPresets'
 import { useSessionStore } from 'src/entities/Session'
 

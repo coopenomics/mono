@@ -90,9 +90,8 @@ import {
   type IAvailableReport,
   type IReportType,
 } from 'src/entities/Report'
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge'
-import { BaseButton } from 'src/shared/ui/base/BaseButton'
-import type { BaseBadgeProps } from 'src/shared/ui/base/BaseBadge/BaseBadge.types'
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
+import type { BaseBadgeProps } from '@coopenomics/ui-kit';
 import ReportEditorDialog from './ReportEditorDialog.vue'
 import { t } from '../../../i18n';
 

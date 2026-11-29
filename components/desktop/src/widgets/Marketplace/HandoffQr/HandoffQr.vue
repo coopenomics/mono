@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import QRCode from 'qrcode';
 import { copyToClipboard } from 'quasar';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**

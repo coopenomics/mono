@@ -77,7 +77,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import moment from 'src/shared/lib/utils/dates/moment'
-import { BaseBadge, BaseButton, BaseForm, BaseInput, BaseSelect, BaseTable, EmptyState } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseForm, BaseInput, BaseSelect, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import { AmountInput, DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables'
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts'

@@ -40,7 +40,7 @@ div
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { BaseButton, BaseDialog, BaseForm } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseForm } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
 import { useCreateProgramInvest } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';

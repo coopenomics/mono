@@ -9,7 +9,7 @@ StatusPage(
 </template>
 
 <script lang="ts" setup>
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { StatusPage } from 'src/shared/ui/domain';
 import { useGoHome } from 'src/shared/lib/navigation';
 import { setSsrStatus } from 'src/shared/lib/ssr/setSsrStatus';

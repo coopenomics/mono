@@ -21,7 +21,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { saveTeacherProfile, type ITeacherProfile } from '../../../entities/Teacher';
 
 /**

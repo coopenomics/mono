@@ -46,7 +46,7 @@ BaseDialog(v-model='open', :title='$t("security.changePasswordDialog.title")', s
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
 import { PASSWORD_POLICY_HINT, passwordPolicyErrors } from '@coopenomics/auth';
-import { BaseBanner, BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useChangePassword } from '../model';
 import { t } from 'src/shared/i18n';

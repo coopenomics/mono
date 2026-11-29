@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useDesktopStore } from 'src/entities/Desktop'
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge'
+import { BaseBadge } from '@coopenomics/ui-kit';
 import {
   highestVerificationLevel,
   participantVerificationView,

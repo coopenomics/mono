@@ -11,7 +11,7 @@ BaseButton(
 import { ref } from 'vue';
 import { useSubmitVote } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../../../i18n';
 
 interface Props {

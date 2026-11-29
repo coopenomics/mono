@@ -13,7 +13,7 @@
  * «вы уже внутри», и кнопка ведёт в стол; перезапуска потока нет — отказ повторился бы.
  */
 import { computed } from 'vue';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import type { FlowChallenge } from 'src/shared/api/authentik-flow';
 import { t } from 'src/shared/i18n';
 

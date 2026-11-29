@@ -111,7 +111,7 @@ OrderRegistryOverlay(
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Zeus } from '@coopenomics/sdk'
-import { BaseBadge, BaseButton } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import { AccountBadge, ActivityTimeline, DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import type { ActivityEvent, ActivityEventType } from 'src/shared/ui/domain'
 import { useLiveReload } from 'src/shared/lib/realtime'

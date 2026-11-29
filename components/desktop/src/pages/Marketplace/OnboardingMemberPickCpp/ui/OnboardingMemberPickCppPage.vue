@@ -10,7 +10,7 @@ import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { useMarketplaceCartStore } from 'src/entities/MarketplaceCart';
 import { useMarketplaceKUDetailsStore } from 'src/entities/MarketplaceKUDetails';
-import { BaseBanner, BaseCard, BaseButton, BaseCheckbox, BaseChip, BaseDialog } from 'src/shared/ui/base';
+import { BaseBanner, BaseCard, BaseButton, BaseCheckbox, BaseChip, BaseDialog } from '@coopenomics/ui-kit';
 import { Loader } from 'src/shared/ui/Loader';
 import { loadExtensionRoutes } from 'src/processes/init-installed-extensions';
 import type { DigitalDocument } from 'src/shared/lib/document';

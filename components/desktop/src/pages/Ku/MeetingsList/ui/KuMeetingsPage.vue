@@ -115,17 +115,8 @@ import {
   getTimezoneLabel,
 } from 'src/shared/lib/utils/dates/timezone';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseDialog,
-  BaseForm,
-  BaseInput,
-  BaseSelect,
-  EmptyState,
-  TableSkeleton,
-} from 'src/shared/ui/base';
-import type { TableSkeletonColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseDialog, BaseForm, BaseInput, BaseSelect, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
+import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { CreateKuMeetingButton } from '../../shared/CreateKuMeetingButton';
 import { t } from 'src/shared/i18n';
 

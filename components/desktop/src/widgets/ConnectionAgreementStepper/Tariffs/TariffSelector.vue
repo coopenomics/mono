@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { BaseRadioCard, BaseButton } from 'src/shared/ui/base'
+import { BaseRadioCard, BaseButton } from '@coopenomics/ui-kit';
 import type { ITariff } from 'src/entities/ConnectionAgreement'
 import { useConnectionCatalog } from 'src/features/Provider/model'
 import { AXON_QUANT, DOCUMENT_PACKAGE_PRICE_RUB, MEMBER_PRICE_RUB, QUANT_PRICE_RUB, tariffVolumeBreakdown } from 'src/shared/lib/axon'

@@ -61,7 +61,8 @@ import { onMounted, reactive, ref } from 'vue';
 import { FailAlert } from 'src/shared/api';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import { BaseBadge, BaseTable, EmptyState, TablePager, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint } from 'src/shared/ui/domain';
 import {
   GREETINGS_LIVE,

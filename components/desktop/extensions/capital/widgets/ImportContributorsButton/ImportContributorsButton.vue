@@ -157,7 +157,7 @@ import { ref, computed, onMounted } from 'vue';
 import { FailAlert, NotifyAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { useConfigStore } from 'app/extensions/capital/entities/Config/model';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { useWindowSize } from 'src/shared/hooks';
 import { t } from '../../i18n';
 

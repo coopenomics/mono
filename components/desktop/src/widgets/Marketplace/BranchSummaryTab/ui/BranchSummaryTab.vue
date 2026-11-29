@@ -82,8 +82,8 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates';
 import { splitAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBadge, BaseButton, BaseCard, BaseTable } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseTable } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, WalletCard } from 'src/shared/ui/domain';
 import { t } from 'src/shared/i18n';
 

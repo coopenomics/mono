@@ -6,10 +6,10 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { Dialog, debounce } from 'quasar';
 import { SuccessAlert, FailAlert, NotifyAlert } from 'src/shared/api';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseButton, BaseDialog, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { Map as MapView } from 'src/shared/ui/Map';
 import { PageHint } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import { SupplyPartyCard } from 'src/widgets/Marketplace/SupplyPartyCard';
 import { marketplaceOrderSaleUnit, marketplaceOrderSaleUnitLabel, marketplaceQuantityLabel } from 'src/shared/lib/consts/marketplace-units';
 import {

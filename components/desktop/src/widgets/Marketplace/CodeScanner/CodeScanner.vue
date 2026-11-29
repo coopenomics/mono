@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useTemplateRef } from 'vue';
-import { BaseButton, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**

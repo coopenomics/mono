@@ -31,7 +31,7 @@ div
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { useDeleteProject } from '../model';
 import { t } from '../../../../i18n';

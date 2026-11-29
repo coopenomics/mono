@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { BaseButton, BaseInput, BaseSelect, FieldHelp } from 'src/shared/ui/base';
+import { BaseButton, BaseInput, BaseSelect, FieldHelp } from '@coopenomics/ui-kit';
 import { getTimezoneLabel } from 'src/shared/lib/utils/dates';
 import { RESERVE_WEEKDAY, WEEKDAY_OPTIONS, type IScheduleSlot } from '../../entities/Lesson';
 import { t } from '../../i18n';

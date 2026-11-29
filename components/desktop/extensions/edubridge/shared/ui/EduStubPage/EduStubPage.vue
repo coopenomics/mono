@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 
 /**

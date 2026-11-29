@@ -41,7 +41,7 @@ BaseCard.access-card
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Avatar, BaseButton, BaseCard, BaseDialog, CardListSkeleton } from 'src/shared/ui/base';
+import { Avatar, BaseButton, BaseCard, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
 import { UserSearchSelector } from 'src/shared/ui';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';

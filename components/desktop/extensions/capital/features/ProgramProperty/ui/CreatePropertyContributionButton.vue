@@ -79,7 +79,7 @@ div
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { LocalStorage } from 'quasar';
-import { BaseButton, BaseDialog, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
 import type { IGeneratedDocumentOutput } from 'src/shared/lib/types/document';

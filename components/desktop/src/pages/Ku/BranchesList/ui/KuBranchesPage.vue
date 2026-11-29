@@ -70,8 +70,8 @@ import { useBranchStore } from 'src/entities/Branch/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { useDismissibleBanner } from 'src/shared/hooks/useDismissibleBanner';
 import { FailAlert } from 'src/shared/api';
-import { BaseCard, BaseChip, EmptyState, TableSkeleton } from 'src/shared/ui/base';
-import type { TableSkeletonColumn } from 'src/shared/ui/base';
+import { BaseCard, BaseChip, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
+import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const skeletonColumns: TableSkeletonColumn[] = [

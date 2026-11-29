@@ -1,5 +1,5 @@
 import { Zeus } from '@coopenomics/sdk';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import type { IProgramProperty } from 'app/extensions/capital/features/ProgramProperty';
 import type { IContribution } from 'app/extensions/capital/entities/Contribution';
 import { t } from '../../i18n';

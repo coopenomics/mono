@@ -79,7 +79,7 @@ import { client } from 'src/shared/api/client';
 import { FailAlert } from 'src/shared/api';
 import { t, uiLocale } from 'src/shared/i18n';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseCard, BaseChip, EmptyState } from 'src/shared/ui/base';
+import { BaseCard, BaseChip, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow } from '../DataRow';
 import { ActivityTimeline, type ActivityEvent } from '../ActivityTimeline';
 import { ExpenseProposalDocuments } from '../ExpenseProposalDocuments';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
-import { BaseInput } from 'src/shared/ui/base'
+import { BaseInput } from '@coopenomics/ui-kit';
 import { notEmpty } from 'src/shared/lib/utils'
 import { useConnectionAgreementStore, CONNECTION_STEP } from 'src/entities/ConnectionAgreement'
 import StepFrame from '../ui/StepFrame.vue'

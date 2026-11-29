@@ -66,9 +66,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { liveWindow, useLiveReload, type LiveWindow } from 'src/shared/lib/realtime'
 import { useExtensionStore, type IExtensionLogsResult } from 'src/entities/Extension/model/store'
-import { BaseButton } from 'src/shared/ui/base/BaseButton'
-import { BaseInput } from 'src/shared/ui/base/BaseInput'
-import { EmptyState } from 'src/shared/ui/base/EmptyState'
+import { BaseButton, BaseInput, EmptyState } from '@coopenomics/ui-kit';
 import { date } from 'quasar'
 import { t } from 'src/shared/i18n';
 

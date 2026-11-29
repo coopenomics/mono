@@ -100,8 +100,8 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useExpandableState } from 'src/shared/lib/composables';
 import { goBackOr } from 'src/shared/lib/navigation';
 import { WindowLoader } from 'src/shared/ui/Loader';
-import { EmptyState, BaseButton, BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import { EmptyState, BaseButton, BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import {
   ProjectVotingSegmentsWidget,

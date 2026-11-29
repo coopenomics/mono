@@ -2,10 +2,10 @@
 name: mono-desktop-canon
 description: >-
   Канон вёрстки desktop цифрового кооператива (mono, components/desktop).
-  Обязывает собирать экраны из shared/ui/base (BaseButton/BaseInput/BaseSelect/BaseCard/BaseTable/BaseChip/BaseBadge/BaseDialog/BaseBanner/BaseForm/BaseCheckbox/EmptyState…),
+  Обязывает собирать экраны из @coopenomics/ui-kit (BaseButton/BaseInput/BaseSelect/BaseCard/BaseTable/BaseChip/BaseBadge/BaseDialog/BaseBanner/BaseForm/BaseCheckbox/EmptyState…),
   shared/ui/domain (WalletCard/DataRow/DocumentRow/IdentityPanel/PersonCard/SignatureCard/VerticalStepper/FilterBar…)
   и shared/ui/layout (AppDrawer/AppHeader/PageHead/PageTabs) вместо прямых q-input/q-btn/q-card/q-table/q-chip/q-dialog/q-select.
-  Цвета/отступы/типографика — токены --p-* (src/css/mono-platform/tokens.css) и Quasar utility-классы, без хардкод-hex/px.
+  Цвета/отступы/типографика — токены --p-* (components/ui-kit/src/css/tokens.css) и Quasar utility-классы, без хардкод-hex/px.
   Иконки — q-icon с Material-именами; FontAwesome запрещён. Эталон — /_dev/ui.
   Use when creating or editing any .vue/.scss in components/desktop (core + extensions/*),
   or when the user mentions «вёрстка десктопа», «канон дизайна», «defui», «базовые компоненты»,
@@ -20,22 +20,22 @@ description: >-
 
 | Что | Путь |
 |---|---|
-| Токены палитры/типографики/spacing/radii (`--p-*`) | `src/css/mono-platform/tokens.css` |
-| Прототип-классы компонентов + typography-утилиты `.t-*` | `src/css/mono-platform/components.css` |
-| Оверрайды Quasar-компонентов под канон | `src/css/mono-platform/quasar-canon.css` |
+| Токены палитры/типографики/spacing/radii (`--p-*`) | `components/ui-kit/src/css/tokens.css` |
+| Прототип-классы компонентов + typography-утилиты `.t-*` | `components/ui-kit/src/css/components.css` |
+| Оверрайды Quasar-компонентов под канон | `components/ui-kit/src/css/quasar-canon.css` |
 | Минимальная SCSS-палитра Quasar (`$primary`, `$dark`) | `src/css/quasar.variables.scss` |
-| Базовые обёртки | `src/shared/ui/base/` |
+| Базовые обёртки | `components/ui-kit/src/base/` (пакет `@coopenomics/ui-kit`) |
 | Доменные компоненты | `src/shared/ui/domain/` |
 | Layout-шелл страниц | `src/shared/ui/layout/` |
 | **Живой эталон (открывать в браузере `/_dev/ui`)** | `src/pages/_dev/ui/index.vue` |
 
-Все три `mono-platform/*.css` подключены глобально в `quasar.config.cjs` (`css: [...]`) — токены и стили доступны везде без импортов. **При сомнении в каноне — открой `tokens.css` и `_dev/ui/index.vue` и смотри, как сделано там.**
+Все три CSS канона (`@coopenomics/ui-kit/css/*.css`) подключены глобально в `quasar.config.cjs` (`css: [...]`) — токены и стили доступны везде без импортов. **При сомнении в каноне — открой `tokens.css` и `_dev/ui/index.vue` и смотри, как сделано там.**
 
 Связанные правила проекта: строгие Zeus-типы (`SuccessAlert`/`FailAlert`); дублирование UI → вынос в `shared`; type-check делегируется CI (локальный `tsc` не крутить без запроса).
 
 ## Правило №1 (главное): экран собирается из готовых компонентов, не из сырого Quasar
 
-В `features/`, `widgets/`, `pages/`, `processes/`, `entities/` и в `extensions/*` **запрещено** использовать Quasar-компоненты, у которых есть обёртка. Бери обёртки из `shared/ui/base`, доменные блоки — из `shared/ui/domain`, каркас страницы — из `shared/ui/layout`.
+В `features/`, `widgets/`, `pages/`, `processes/`, `entities/` и в `extensions/*` **запрещено** использовать Quasar-компоненты, у которых есть обёртка. Бери обёртки из `@coopenomics/ui-kit`, доменные блоки — из `shared/ui/domain`, каркас страницы — из `shared/ui/layout`.
 
 | ❌ Прямой Quasar (старое) | ✅ Обёртка (канон) |
 |---|---|
@@ -58,7 +58,7 @@ description: >-
 Импорт — из единой точки:
 
 ```ts
-import { BaseButton, BaseInput, BaseCard, BaseChip, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseInput, BaseCard, BaseChip, EmptyState } from '@coopenomics/ui-kit';
 import { WalletCard, DataRow, DocumentRow, VerticalStepper } from 'src/shared/ui/domain';
 import { PageHead, PageTabs } from 'src/shared/ui/layout';
 ```
@@ -129,7 +129,7 @@ import { PageHead, PageTabs } from 'src/shared/ui/layout';
 
 ## Рабочий цикл при правке/создании UI
 
-1. **Перед написанием** — глянь `ls src/shared/ui/base`, `ls src/shared/ui/domain`, `ls src/shared/ui/layout`: есть ли готовый компонент. Открой эталон `_dev/ui/index.vue` — как там собран похожий экран.
+1. **Перед написанием** — глянь `ls ../ui-kit/src/base`, `ls src/shared/ui/domain`, `ls src/shared/ui/layout`: есть ли готовый компонент. Открой эталон `_dev/ui/index.vue` — как там собран похожий экран.
 2. **Не угадывай props** — читай `*.types.ts` обёртки.
 3. **Замечаешь старое** в файле, что правишь (`q-input`/hex/inline-px, `--mp-*`/`--tr-*`, FontAwesome `fa-*`, gradient, bouncy-easing) — заменяй на канон попутно.
 4. **После правки** — самопроверка: нет сырых `q-input/q-btn/q-card/q-table/q-chip/q-dialog/q-select` вне `shared/ui`; нет hex/inline-px; цвета/отступы — `--p-*` или utility; иконки — Material `q-icon`.

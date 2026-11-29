@@ -24,8 +24,8 @@ span
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useWindowSize } from 'src/shared/hooks';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import type { BaseSelectOption } from 'src/shared/ui/base/BaseSelect';
+import { BaseButton } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { useProjectStore } from 'app/extensions/capital/entities/Project/model';
 import { reloadProgramFunds } from '../../reloadProgramFunds';
 import { useConfigStore } from 'app/extensions/capital/entities/Config/model';

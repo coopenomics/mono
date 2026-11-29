@@ -12,7 +12,7 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useRoute } from 'vue-router';
 import { FailAlert } from 'src/shared/api';
 import { OperatorBranchBar, useOperatorBranchStore } from 'src/entities/OperatorBranch';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { PageHint, StatusFilterButton } from 'src/shared/ui/domain';
 import {
   ORDER_REGISTRY_FILTERS,

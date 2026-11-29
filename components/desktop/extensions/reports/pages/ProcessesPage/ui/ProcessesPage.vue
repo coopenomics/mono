@@ -163,7 +163,7 @@ import { EntityIdBadge } from 'src/shared/ui'
 import { copyToClipboard } from 'quasar'
 import type { IProcessSummary } from 'src/entities/Process'
 import { useDeskFioCache, useDeskRegistries } from 'app/extensions/reports/shared/lib/registries'
-import { BaseButton } from 'src/shared/ui/base'
+import { BaseButton } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain'
 import { useQueryOverlay } from 'src/shared/lib/navigation'
 import { DeskProcessView } from '../../../shared/ui'

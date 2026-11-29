@@ -17,7 +17,7 @@ import { uiLocale, t } from 'src/shared/i18n';
 import { FailAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnit } from 'src/shared/lib/consts/marketplace-units';
-import { BaseBadge, BaseButton, BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { EntityIdBadge } from 'src/shared/ui';
 import { ActivityTimeline, DataRow, type ActivityEvent } from 'src/shared/ui/domain';
 import { ProcessDetailCard } from 'src/widgets/Process/ProcessDetailCard';

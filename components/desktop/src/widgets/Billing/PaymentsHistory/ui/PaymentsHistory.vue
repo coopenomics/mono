@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import moment from 'src/shared/lib/utils/dates/moment'
-import { BaseBanner, BaseCard, BaseChip, BaseTable, EmptyState } from 'src/shared/ui/base'
+import { BaseBanner, BaseCard, BaseChip, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits'
 import { paymentStatusLabel, paymentStatusVariant } from 'src/entities/Union'

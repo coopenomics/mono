@@ -1,6 +1,6 @@
 import { Mutations, Queries, Zeus } from '@coopenomics/sdk';
 import { client } from 'src/shared/api/client';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**

@@ -117,7 +117,7 @@
 import { computed, ref, toRef } from 'vue';
 import { uiLocale } from 'src/shared/i18n';
 import { useQuasar } from 'quasar';
-import { BaseButton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, EmptyState } from '@coopenomics/ui-kit';
 import { useMetricSuperposition } from '../model';
 import {
   buildPolarSectors,

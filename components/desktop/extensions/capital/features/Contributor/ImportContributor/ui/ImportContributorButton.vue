@@ -83,7 +83,7 @@ div
 import { ref } from 'vue';
 import { useImportContributor } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { useSystemStore } from 'src/entities/System/model';
 import { useWindowSize } from 'src/shared/hooks';

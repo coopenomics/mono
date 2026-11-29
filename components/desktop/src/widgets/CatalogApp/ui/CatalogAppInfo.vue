@@ -50,7 +50,7 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, runsAfterCancel } from 'src/entities/CatalogApp';
 import { catalogAppPrice, catalogAppState, formatDay } from '../lib/presentation';

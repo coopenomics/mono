@@ -31,7 +31,7 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { BackLink, DetailsDrawer } from 'src/shared/ui/domain';
 import { fetchCourse, type ICourse } from '../../entities/Course';
 import { fetchCourseGroups, type IGroup } from '../../entities/Group';

@@ -62,9 +62,9 @@ import {
   proposalPurpose,
   useLiveProposalPages,
 } from 'src/shared/lib/expenses';
-import { BaseButton, BaseTable, EmptyState, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseButton, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
-import { PageTabs } from 'src/shared/ui/layout';
 import { t } from '../i18n';
 
 // Ширины колонок вместе с колонкой назначения укладываются в min-width

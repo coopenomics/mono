@@ -48,8 +48,7 @@ import { useCreateUser } from 'src/features/User/CreateUser'
 import { FailAlert } from 'src/shared/api';
 import { Loader } from 'src/shared/ui/Loader';
 import { ReadAgreementDialog } from 'src/features/Agreementer/ReadAgreementDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseCheckbox } from 'src/shared/ui/base/BaseCheckbox';
+import { BaseButton, BaseCheckbox } from '@coopenomics/ui-kit';
 
 import { useRegistratorStore } from 'src/entities/Registrator'
 import { useRegistrationStore } from 'src/entities/Registration'

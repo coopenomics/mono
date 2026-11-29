@@ -90,8 +90,7 @@ import { Ledger2 } from 'cooptypes'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useSystemStore } from 'src/entities/System/model'
 import { useLedger2Store, type ILedger2Wallet } from 'src/entities/Ledger2'
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog'
-import { BaseButton } from 'src/shared/ui/base/BaseButton'
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 interface Props {

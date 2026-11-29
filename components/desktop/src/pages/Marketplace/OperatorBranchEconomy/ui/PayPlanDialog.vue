@@ -50,7 +50,7 @@ import { useSystemStore } from 'src/entities/System/model'
 import { DigitalDocument } from 'src/shared/lib/document'
 import { generateUniqueHash } from 'src/shared/lib/utils/generateUniqueHash'
 import { formatAsset2Digits } from 'src/shared/lib/utils'
-import { BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { DocumentPreview } from 'src/shared/ui/domain'
 import {
   formatStatementDeadline,

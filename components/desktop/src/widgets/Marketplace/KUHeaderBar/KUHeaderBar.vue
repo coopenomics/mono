@@ -52,7 +52,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { marketLiveTables } from 'src/shared/lib/marketplace'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { BaseButton, BaseCard, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseCard, BaseDialog } from '@coopenomics/ui-kit';
 import { KUSelector } from 'src/widgets/Marketplace/KUSelector'
 import { formatWorkingHours, useMarketplaceKUDetailsStore } from 'src/entities/MarketplaceKUDetails'
 import { useMarketplaceCartStore } from 'src/entities/MarketplaceCart'

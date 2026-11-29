@@ -120,7 +120,7 @@ import { useRegistratorStore } from 'src/entities/Registrator';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
 import { AuthActions } from 'src/widgets/Registrator/AuthActions';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**

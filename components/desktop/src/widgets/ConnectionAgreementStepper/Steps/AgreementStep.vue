@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader'
 import { Loader } from 'src/shared/ui/Loader'
-import { BaseBanner, BaseButton } from 'src/shared/ui/base'
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { useConnectionAgreementStore, CONNECTION_STEP } from 'src/entities/ConnectionAgreement'
 import { useAddCooperative } from 'src/features/Union/AddCooperative/model'
 import { selectProviderTariff } from 'src/features/Provider/api'

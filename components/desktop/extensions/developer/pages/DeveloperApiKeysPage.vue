@@ -127,19 +127,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  BaseBadge,
-  BaseBanner,
-  BaseButton,
-  BaseCheckbox,
-  BaseDialog,
-  BaseInput,
-  BaseSegmented,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
-import type { BaseTableColumn } from 'src/shared/ui/base/BaseTable/BaseTable.types';
+import { BaseBadge, BaseBanner, BaseButton, BaseCheckbox, BaseDialog, BaseInput, BaseSegmented, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint } from 'src/shared/ui/domain';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';

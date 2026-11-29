@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { env } from 'src/shared/config'
-import { BaseBanner } from 'src/shared/ui/base'
+import { BaseBanner } from '@coopenomics/ui-kit';
 import { loadYandexMaps } from 'src/shared/lib/yandexMaps'
 import { formatWorkingHours, type IMarketplaceKUDetails } from 'src/entities/MarketplaceKUDetails'
 import { t } from 'src/shared/i18n';

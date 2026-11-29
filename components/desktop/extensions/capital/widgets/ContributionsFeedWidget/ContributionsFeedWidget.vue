@@ -90,7 +90,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { CapitalContract, Ledger2Contract } from 'cooptypes';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseButton, BaseTable, EmptyState, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';

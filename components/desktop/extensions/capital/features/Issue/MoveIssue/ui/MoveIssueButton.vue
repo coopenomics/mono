@@ -53,7 +53,7 @@ import { ref, computed, watch, nextTick } from 'vue';
 import type { QSelect } from 'quasar';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { EMPTY_HASH } from 'src/shared/lib/consts';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { Zeus } from '@coopenomics/sdk';
 import { useSystemStore } from 'src/entities/System/model';

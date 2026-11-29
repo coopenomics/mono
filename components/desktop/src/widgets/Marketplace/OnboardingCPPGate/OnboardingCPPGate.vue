@@ -38,7 +38,7 @@ BaseCard.mp-onboarding-gate
 
 <script setup lang="ts">
 import { computed, reactive, type PropType } from 'vue'
-import { BaseCard, BaseButton, BaseCheckbox, BaseChip } from 'src/shared/ui/base'
+import { BaseCard, BaseButton, BaseCheckbox, BaseChip } from '@coopenomics/ui-kit';
 import type { CPPDocument } from './OnboardingCPPGate.types'
 import { t } from 'src/shared/i18n';
 

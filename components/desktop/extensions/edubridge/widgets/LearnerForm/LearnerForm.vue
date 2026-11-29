@@ -19,7 +19,7 @@ BaseForm(:loading="loading" @submit="submit")
 import { computed, reactive, ref, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, BaseForm, BaseInput, BaseRadioCard, BaseSelect } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput, BaseRadioCard, BaseSelect } from '@coopenomics/ui-kit';
 import { useSessionStore } from 'src/entities/Session';
 import { addLearner, OPEN_RECIPIENT_TYPES, RECIPIENT_LABELS, updateLearner, type ILearner, type ILearnerInput } from '../../entities/Learner';
 import { selfLearnerInput } from './model/selfLearner';

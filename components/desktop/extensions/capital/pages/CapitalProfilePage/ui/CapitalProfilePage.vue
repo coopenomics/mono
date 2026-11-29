@@ -44,7 +44,7 @@ import { useSessionStore } from 'src/entities/Session/model/store';
 import { useSystemStore } from 'src/entities/System/model';
 import { EditAboutInput, EditHoursPerDayInput, EditRatePerHourInput } from 'app/extensions/capital/features/Contributor/EditContributor';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseCard } from 'src/shared/ui/base';
+import { BaseCard } from '@coopenomics/ui-kit';
 import { IdentityPanel, type Identity } from 'src/shared/ui/domain/IdentityPanel';
 import { CapitalWalletsCardsWidget } from 'app/extensions/capital/widgets/CapitalWalletsCardsWidget';
 import { t } from '../../../i18n';

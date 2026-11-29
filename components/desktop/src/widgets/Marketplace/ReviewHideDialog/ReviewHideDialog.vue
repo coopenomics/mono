@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
-import { BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { setReviewStatus, type MarketplaceReviewView } from 'src/entities/MarketplaceReview';
 
 /**

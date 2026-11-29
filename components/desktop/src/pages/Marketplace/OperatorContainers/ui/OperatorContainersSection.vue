@@ -5,16 +5,8 @@ import { useFirstLoad } from 'src/shared/lib/composables'
 import QRCode from 'qrcode'
 import { useRoute } from 'vue-router'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import {
-  BaseBadge,
-  BaseButton,
-  BaseDialog,
-  BaseInput,
-  BaseSelect,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base'
-import type { BaseSelectOption, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseSelect, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseSelectOption, BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain'
 import { ContainerContentsDrawer } from 'src/widgets/Marketplace/ContainerContentsDrawer'
 import { useOperatorBranchStore } from 'src/entities/OperatorBranch'

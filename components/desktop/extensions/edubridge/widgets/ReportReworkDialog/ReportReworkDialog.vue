@@ -21,7 +21,7 @@ BaseDialog(:model-value="Boolean(target)" :title="$t('edubridge.reportReworkDial
 import { ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { asText } from 'src/shared/lib/utils';
-import { BaseBanner, BaseButton, BaseDialog, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { commitLessonMaterials, reworkContribution, type IContribution } from '../../entities/Teacher';
 import { materialsToText, parseMaterials } from '../../shared/lib/materials';
 import { t } from '../../i18n';

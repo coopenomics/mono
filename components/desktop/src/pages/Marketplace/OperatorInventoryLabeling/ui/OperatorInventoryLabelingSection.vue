@@ -14,18 +14,8 @@ import { InventoryItemDrawer } from 'src/widgets/Marketplace/InventoryItemDrawer
 import { OfferRegistryOverlay } from 'src/widgets/Marketplace/OfferRegistryOverlay'
 import { useQueryOverlay } from 'src/shared/lib/navigation'
 import { ScannerDialog } from 'src/widgets/Marketplace/ScannerDialog'
-import {
-  BaseBadge,
-  BaseButton,
-  BaseCheckbox,
-  BaseDialog,
-  BaseInput,
-  BaseMarkupTable,
-  BaseSelect,
-  CardListSkeleton,
-  EmptyState,
-} from 'src/shared/ui/base'
-import type { BaseSelectOption } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseCheckbox, BaseDialog, BaseInput, BaseMarkupTable, BaseSelect, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain'
 import { marketLiveTables, useMarketplaceHandoffSignal } from 'src/shared/lib/marketplace'
 import { resolveScan } from 'src/entities/MarketplaceHandoff'

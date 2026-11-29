@@ -26,7 +26,7 @@ BaseDialog(
 </template>
 
 <script setup lang="ts">
-import { BaseBanner, BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseBanner, BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import type { IContentConflict } from '../lib/conflict'
 
 const props = defineProps<{

@@ -88,7 +88,8 @@ import { useDeclineApproval } from 'app/extensions/chairman/features/Approval/De
 import { get_approval_action_label, is_approval_declinable } from 'app/extensions/chairman/shared';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { DataRow, DetailsDrawer, IdentityCell } from 'src/shared/ui/domain';
 import { t } from '../../../i18n';

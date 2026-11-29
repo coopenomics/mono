@@ -15,7 +15,7 @@
 import { computed, ref, watch } from 'vue';
 import { asDateInput } from 'src/shared/lib/utils';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBadge, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBadge, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { SETTLEMENT_STATUS_LABELS, fetchMyShareReturnDocuments, type ISettlementEntry, type IShareReturnDocument } from '../../entities/Teacher';

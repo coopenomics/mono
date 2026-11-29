@@ -4,7 +4,7 @@ import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
 import { useGlobalStore } from 'src/shared/store';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { signDocument } from 'src/shared/lib/document';
-import { BaseButton, BaseCard, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
 import { FileUploader, type FileUploaderError } from 'src/shared/ui/domain';
 import { TakeoverDialog } from 'src/widgets/Marketplace/TakeoverDialog';
 import { fileToBase64 } from 'src/shared/lib/utils';

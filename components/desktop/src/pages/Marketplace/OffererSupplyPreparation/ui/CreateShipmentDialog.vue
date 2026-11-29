@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { uiLocale, t } from 'src/shared/i18n';
 import { Zeus } from '@coopenomics/sdk';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import { BaseButton, BaseDialog, BaseInput, BaseRadioCard } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput, BaseRadioCard } from '@coopenomics/ui-kit';
 import { createShipment, type CreateShipmentVariables } from '../api';
 import { groupAcceptedByKu, type ShipmentKuBucket } from '../lib/shipmentFormation';
 import type { MarketplaceOrderView } from '../../MyOrders/types';

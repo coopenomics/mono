@@ -3,16 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { date } from 'quasar';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseCard,
-  BaseDialog,
-  BaseInput,
-  BaseTable,
-  EmptyState,
-  type BaseTableColumn,
-} from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseInput, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { floorDecimalString } from 'src/shared/lib/utils/floorDecimalString';

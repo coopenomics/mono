@@ -174,7 +174,7 @@ import { FailAlert } from 'src/shared/api';
 import { Zeus } from '@coopenomics/sdk';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
-import { EmptyState, BaseBadge, BaseInput, BaseButton } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge, BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
 interface Props {

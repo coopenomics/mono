@@ -71,7 +71,7 @@ import { useSessionStore } from 'src/entities/Session';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner';
+import { BaseBanner } from '@coopenomics/ui-kit';
 import { OtpInput } from 'src/shared/ui/domain/OtpInput';
 import { t } from 'src/shared/i18n';
 

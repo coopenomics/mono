@@ -39,7 +39,7 @@ BaseButton.operator-wallet(v-if='visible', variant='secondary', size='sm', type=
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
 import { Ledger2Contract } from 'cooptypes';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { api as extensionApi } from 'src/entities/Extension/api';

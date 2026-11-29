@@ -4,15 +4,8 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { Dialog, Notify, debounce } from 'quasar';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseInput,
-  BaseDialog,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseInput, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import {

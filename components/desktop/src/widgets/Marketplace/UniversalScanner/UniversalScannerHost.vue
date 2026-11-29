@@ -11,7 +11,7 @@ import {
 } from 'src/entities/MarketplaceHandoff';
 import { useActionsStore } from 'src/shared/lib/stores/actions.store';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { BARCODE_FORMATS } from 'src/widgets/Marketplace/CodeScanner';
 import { ScannerDialog } from 'src/widgets/Marketplace/ScannerDialog';
 import {

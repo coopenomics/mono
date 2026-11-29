@@ -35,8 +35,7 @@ BaseDialog(
 </template>
 
 <script setup lang="ts">
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain/AccountBadge';
 import type { VerificationConfirmDialogProps } from './VerificationConfirmDialog.types';
 import { t } from 'src/shared/i18n';

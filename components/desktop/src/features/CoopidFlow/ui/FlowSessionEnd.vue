@@ -11,7 +11,7 @@
 <script lang="ts" setup>
 /** Завершение сессии (стадия `ak-stage-session-end`) после выхода из стороннего сервиса. */
 import { computed } from 'vue';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import type { FlowChallenge } from 'src/shared/api/authentik-flow';
 import { t } from 'src/shared/i18n';
 

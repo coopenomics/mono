@@ -64,8 +64,8 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert } from 'src/shared/api';
-import { EmptyState, BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { formatAsset2Digits, addAssets } from 'src/shared/lib/utils';
 import {
   useSegmentStore,

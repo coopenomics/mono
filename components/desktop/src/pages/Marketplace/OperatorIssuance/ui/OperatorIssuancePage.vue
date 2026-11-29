@@ -7,7 +7,7 @@ import { debounce } from 'quasar';
 import { useRoute } from 'vue-router';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { OperatorBranchBar, useOperatorBranchStore } from 'src/entities/OperatorBranch';
-import { Avatar, BaseBadge, BaseButton, BaseDialog, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { Avatar, BaseBadge, BaseButton, BaseDialog, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { AccountBadge, IdentityCell, PageHint } from 'src/shared/ui/domain';
 import { VerifyIdentityDialog } from 'src/features/User/VerifyIdentity';
 import { useUniversalScanner } from 'src/widgets/Marketplace/UniversalScanner';

@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseBanner, BaseButton, BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow, PageHint } from 'src/shared/ui/domain';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { FailAlert } from 'src/shared/api';

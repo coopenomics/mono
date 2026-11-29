@@ -135,8 +135,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { BaseBadge, BaseBanner, BaseButton, BaseDialog, BaseInput, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import { BaseBadge, BaseBanner, BaseButton, BaseDialog, BaseInput, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint, VerticalStepper } from 'src/shared/ui/domain';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper/VerticalStepper.types';
 import { useFirstLoad } from 'src/shared/lib/composables';

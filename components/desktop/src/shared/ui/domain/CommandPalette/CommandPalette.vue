@@ -147,7 +147,7 @@ q-dialog(
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 import type {
   CommandPaletteCommand,

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { DepositButton } from 'src/features/Wallet/DepositToWallet';
 import { useWalletStore, type ILoadUserWallet } from 'src/entities/Wallet';

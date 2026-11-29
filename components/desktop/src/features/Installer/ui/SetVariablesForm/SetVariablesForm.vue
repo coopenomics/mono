@@ -18,7 +18,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useInstallCooperative } from '../../model';
 import { CooperativeVarsFields, hasMissingRequired } from 'src/features/Cooperative/EditVars';
 import { ref, onMounted } from 'vue';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const installStore = useInstallCooperativeStore();

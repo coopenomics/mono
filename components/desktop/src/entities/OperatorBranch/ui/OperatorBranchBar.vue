@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { BaseBadge, BaseSelect } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseSelectOption } from 'src/shared/ui/base'
+import { BaseBadge, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseSelectOption } from '@coopenomics/ui-kit';
 import { useOperatorBranchStore } from '../model'
 import { t } from 'src/shared/i18n';
 

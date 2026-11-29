@@ -30,7 +30,7 @@ BaseDialog(
 <script lang="ts" setup>
 import { ref } from 'vue'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { CodeScanner, BARCODE_FORMATS } from 'src/widgets/Marketplace/CodeScanner'
 import { bindInventoryBarcode, type MarketplaceInventoryItemView } from 'src/entities/MarketplaceInventory'
 import { t } from 'src/shared/i18n'

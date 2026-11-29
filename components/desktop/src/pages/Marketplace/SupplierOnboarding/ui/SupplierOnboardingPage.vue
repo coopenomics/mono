@@ -7,7 +7,7 @@ import { useRouter } from 'vue-router';
 import { FailAlert } from 'src/shared/api';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseCard, BaseButton, BaseInput, BaseChip, BaseBanner } from 'src/shared/ui/base';
+import { BaseCard, BaseButton, BaseInput, BaseChip, BaseBanner } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { loadExtensionRoutes } from 'src/processes/init-installed-extensions';
 import {

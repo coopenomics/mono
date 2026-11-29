@@ -35,8 +35,8 @@ BaseCard.process-content(variant='flat')
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { BaseBadge, BaseButton, BaseCard, BaseTable } from 'src/shared/ui/base'
-import type { BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseCard, BaseTable } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { formatAsset2Digits } from 'src/shared/lib/utils'
 import { t } from 'src/shared/i18n'
 import type { IProcessContent } from 'src/entities/Process'

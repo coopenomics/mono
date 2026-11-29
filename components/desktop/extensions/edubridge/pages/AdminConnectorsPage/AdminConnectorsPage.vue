@@ -47,7 +47,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { asDateInput } from 'src/shared/lib/utils';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseForm, BaseInput, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseForm, BaseInput, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DataRow, PageHint } from 'src/shared/ui/domain';
 import { CARRIER_LABELS, HIDDEN_CARRIERS } from '../../entities/Course';
 import { HEALTH_LABELS, checkConnector, fetchConnectors, setConnectorCredentials, setConnectorEnabled, type IConnector } from '../../entities/Admin';

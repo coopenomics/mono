@@ -59,8 +59,8 @@ BaseTable(
 
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { BaseBadge, BaseTable } from 'src/shared/ui/base'
-import type { BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseTable } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain'
 import {
   inventoryDate,

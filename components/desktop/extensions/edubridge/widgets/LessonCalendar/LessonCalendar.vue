@@ -31,7 +31,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { asText } from 'src/shared/lib/utils';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { COOP_TIMEZONE_LABEL, WEEKDAY_OPTIONS, coopMoment, type ICalendarLesson } from '../../entities/Lesson';
 import { t } from '../../i18n';
 

@@ -25,7 +25,7 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert } from 'src/shared/api';
 import { useHeaderActions } from 'src/shared/hooks';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { CourseCardSkeleton } from '../../shared/ui/CourseCardSkeleton';
 import { PageHint } from 'src/shared/ui/domain';
 import { fetchCourses, type ICourse } from '../../entities/Course';

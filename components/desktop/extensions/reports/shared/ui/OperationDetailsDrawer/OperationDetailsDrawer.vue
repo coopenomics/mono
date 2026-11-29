@@ -69,8 +69,8 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Ledger2 } from 'cooptypes'
 import { FailAlert } from 'src/shared/api'
-import { BaseButton, BaseTable, TableSkeleton } from 'src/shared/ui/base'
-import type { BaseTableColumn, TableSkeletonColumn } from 'src/shared/ui/base'
+import { BaseButton, BaseTable, TableSkeleton } from '@coopenomics/ui-kit';
+import type { BaseTableColumn, TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain'
 import { formatAsset2Digits } from 'src/shared/lib/utils'
 import { RegistrySource } from 'src/shared/lib/registry-source'

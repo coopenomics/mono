@@ -63,7 +63,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { DetailsDrawer, DataRow, IdentityCell } from 'src/shared/ui/domain';
-import { BaseBadge, BaseButton } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import type { MarketplaceSupplierView } from '../api';
 import {
   SUPPLIER_MODEL_LABEL,

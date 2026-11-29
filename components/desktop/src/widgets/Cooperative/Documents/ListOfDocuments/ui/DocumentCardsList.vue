@@ -43,8 +43,7 @@
 import { reactive, computed } from 'vue';
 import { DocumentRow } from 'src/shared/ui/domain/DocumentRow';
 import type { DocumentRowDoc } from 'src/shared/ui/domain/DocumentRow';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { BaseButton, EmptyState } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import {
   prepareDocumentPackageArchive,

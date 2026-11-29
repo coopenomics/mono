@@ -22,7 +22,7 @@
 </template>
 
 <script lang="ts" setup>
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner'
+import { BaseBanner } from '@coopenomics/ui-kit';
 import CpuResourceWidget from '../../../widgets/CpuResourceWidget'
 import NetResourceWidget from '../../../widgets/NetResourceWidget'
 import RamResourceWidget from '../../../widgets/RamResourceWidget'

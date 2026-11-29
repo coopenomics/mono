@@ -80,7 +80,7 @@ import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { FailAlert } from 'src/shared/api';
 import { Zeus } from '@coopenomics/sdk';
 import { DetailsDrawer } from 'src/shared/ui/domain';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { Editor, AutoSaveIndicator } from 'src/shared/ui';
 import {
   ConflictDialog,

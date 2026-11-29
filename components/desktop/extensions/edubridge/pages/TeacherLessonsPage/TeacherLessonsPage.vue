@@ -34,7 +34,7 @@ import { computed, ref, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { asText } from 'src/shared/lib/utils';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseBanner, BaseButton, BaseCard, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DetailsDrawer, PageHint } from 'src/shared/ui/domain';
 import type { ILesson } from '../../entities/Teacher';
 import { formatLessonMoment, hasEnded, isReportable } from '../../entities/Lesson';

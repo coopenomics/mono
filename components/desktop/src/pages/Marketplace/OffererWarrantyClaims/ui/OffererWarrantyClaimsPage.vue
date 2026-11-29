@@ -5,7 +5,7 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { useRouter } from 'vue-router';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { PageHint, WalletCard } from 'src/shared/ui/domain';
 import { useSystemStore } from 'src/entities/System/model';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';

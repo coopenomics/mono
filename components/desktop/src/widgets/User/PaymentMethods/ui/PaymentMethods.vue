@@ -58,9 +58,8 @@ import type {
   ISBPData,
 } from 'src/entities/Wallet/model/types';
 import { DeletePaymentButton } from 'src/features/PaymentMethod/DeletePaymentMethod/ui';
-import { BaseCard } from 'src/shared/ui/base/BaseCard';
+import { BaseCard, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain/DataRow';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
 import { t } from 'src/shared/i18n';
 
 const props = defineProps({

@@ -50,7 +50,7 @@
 
 <script lang="ts" setup>
 import { onMounted, toRef } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { OtpInput } from 'src/shared/ui/domain/OtpInput';
 import type { Zeus } from '@coopenomics/sdk';
 import { EMAIL_CODE_LENGTH, useEmailVerification } from '../model';

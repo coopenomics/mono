@@ -89,7 +89,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session/model/store';
 import { useExpandableState } from 'src/shared/lib/composables';
 import { WindowLoader } from 'src/shared/ui/Loader';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { useTimeStatsStore } from 'app/extensions/capital/entities/TimeStats/model';
 import { TimeStatsWidget, TimeIssuesWidget, TimeEntriesWidget, ActiveTimerWidget } from 'app/extensions/capital/widgets';

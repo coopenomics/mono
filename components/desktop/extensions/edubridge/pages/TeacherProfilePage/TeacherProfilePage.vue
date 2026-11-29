@@ -83,7 +83,7 @@ import { AvatarUpload } from 'src/features/User/Avatar';
 import { getName } from 'src/shared/lib/utils/account';
 import { asDateInput, asText } from 'src/shared/lib/utils';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseForm, BaseInput, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseForm, BaseInput, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, IdentityPanel, PageHint, type Identity } from 'src/shared/ui/domain';
 import { AssignmentDetails } from '../../widgets/AssignmentDetails';
 import {

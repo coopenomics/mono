@@ -20,7 +20,7 @@ span
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { SetPlanDialog } from './Dialog';
 import type { IProject } from '../../../../entities/Project/model';
 

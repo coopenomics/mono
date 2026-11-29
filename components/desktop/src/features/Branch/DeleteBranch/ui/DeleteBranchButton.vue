@@ -30,7 +30,7 @@ div
 <script lang="ts" setup>
 import { ref } from 'vue';
 import type { IBranch } from 'src/entities/Branch/model/types';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { useDeleteBranch } from '../model';
 

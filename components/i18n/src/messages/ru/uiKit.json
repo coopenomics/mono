@@ -1,0 +1,19 @@
+{
+  "uiKit": {
+    "tablePager": {
+      "nextLabel": "Вперёд",
+      "rangeText": "{label} {from}–{to} из {rowsNumber}",
+      "rowsLabel": "Строки"
+    },
+    "tabsScrollArrow": {
+      "scrollLeftAriaLabel": "Прокрутить вкладки влево",
+      "scrollRightAriaLabel": "Прокрутить вкладки вправо"
+    },
+    "tableSkeleton": {
+      "loadingLabel": "Загрузка данных"
+    },
+    "cardListSkeleton": {
+      "loadingLabel": "Загрузка данных"
+    }
+  }
+}

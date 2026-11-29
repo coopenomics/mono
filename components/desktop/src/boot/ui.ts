@@ -18,20 +18,8 @@ import OtpInput from 'src/shared/ui/domain/OtpInput/OtpInput.vue';
 import PersonCard from 'src/shared/ui/domain/PersonCard/PersonCard.vue';
 import SignatureCard from 'src/shared/ui/domain/SignatureCard/SignatureCard.vue';
 import VerticalStepper from 'src/shared/ui/domain/VerticalStepper/VerticalStepper.vue';
-import BaseButton from 'src/shared/ui/base/BaseButton/BaseButton.vue';
-import BaseInput from 'src/shared/ui/base/BaseInput/BaseInput.vue';
-import BaseSelect from 'src/shared/ui/base/BaseSelect/BaseSelect.vue';
-import BaseCard from 'src/shared/ui/base/BaseCard/BaseCard.vue';
-import BaseTable from 'src/shared/ui/base/BaseTable/BaseTable.vue';
-import BaseMarkupTable from 'src/shared/ui/base/BaseMarkupTable/BaseMarkupTable.vue';
-import BaseChip from 'src/shared/ui/base/BaseChip/BaseChip.vue';
-import BaseBadge from 'src/shared/ui/base/BaseBadge/BaseBadge.vue';
-import BaseDialog from 'src/shared/ui/base/BaseDialog/BaseDialog.vue';
-import BaseBanner from 'src/shared/ui/base/BaseBanner/BaseBanner.vue';
-import BaseForm from 'src/shared/ui/base/BaseForm/BaseForm.vue';
-import EmptyState from 'src/shared/ui/base/EmptyState/EmptyState.vue';
-import Avatar from 'src/shared/ui/base/Avatar/Avatar.vue';
-import ThemeToggle from 'src/shared/ui/base/ThemeToggle/ThemeToggle.vue';
+import { BaseButton, BaseInput, BaseSelect, BaseCard, BaseTable, BaseMarkupTable, BaseChip, BaseBadge, BaseDialog, BaseBanner, BaseForm, EmptyState, Avatar } from '@coopenomics/ui-kit';
+import { ThemeToggle } from 'src/shared/ui/layout';
 
 export default boot(({ app }) => {
   app.component('AccountBadge', AccountBadge);

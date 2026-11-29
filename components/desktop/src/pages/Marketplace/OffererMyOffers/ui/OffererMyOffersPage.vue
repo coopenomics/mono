@@ -15,9 +15,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
 import { useHeaderActions } from 'src/shared/hooks';
 import { marketplaceOfferImageUrls } from 'src/shared/lib/utils';
-import { BaseButton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { FilterBar, PageHint } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import CreateOfferHeaderButton from './CreateOfferHeaderButton.vue';
 import {
   CatalogOfferCard,

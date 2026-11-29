@@ -31,9 +31,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Avatar } from 'src/shared/ui/base/Avatar';
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner';
-import { BaseChip } from 'src/shared/ui/base/BaseChip';
+import { Avatar, BaseBanner, BaseChip } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain/AccountBadge';
 import type { SignatureCardProps, SignatureStatus } from './SignatureCard.types';
 import { t } from 'src/shared/i18n';

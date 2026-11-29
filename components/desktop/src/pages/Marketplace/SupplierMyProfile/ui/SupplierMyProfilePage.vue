@@ -6,7 +6,7 @@ import { FailAlert } from 'src/shared/api';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { AvatarUpload } from 'src/features/User/Avatar';
 import { PageHint } from 'src/shared/ui/domain';
 import { useSessionStore } from 'src/entities/Session';

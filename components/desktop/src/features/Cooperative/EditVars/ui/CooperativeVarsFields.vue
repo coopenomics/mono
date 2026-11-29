@@ -126,7 +126,7 @@
 </template>
 
 <script lang="ts" setup>
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
+import { BaseInput } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 import { AGREEMENT_VAR_KEYS, type AgreementVarKey, type IAgreementVarForm } from '../model';
 

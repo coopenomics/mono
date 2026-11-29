@@ -39,7 +39,7 @@ div
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import type { IProject } from '../../../../../entities/Project/model';
 import { formatCapitalFabLabel } from 'app/extensions/capital/shared/lib';
 import { t } from '../../../../../i18n';

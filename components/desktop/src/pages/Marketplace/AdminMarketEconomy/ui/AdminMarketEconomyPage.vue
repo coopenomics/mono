@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { marketLiveTables } from 'src/shared/lib/marketplace'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { AmountInput, PageHint, WalletCard } from 'src/shared/ui/domain'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { TurnoverTop } from 'src/widgets/Marketplace/TurnoverTop'

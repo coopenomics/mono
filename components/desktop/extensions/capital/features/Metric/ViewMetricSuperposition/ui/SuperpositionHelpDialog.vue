@@ -180,7 +180,7 @@ BaseDialog(
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useQuasar } from 'quasar';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { buildPolarSectors, softHeatColor } from '../lib/superpositionPolar';
 import SuperpositionTargetChart from './SuperpositionTargetChart.vue';
 import { t } from '../../../../i18n';

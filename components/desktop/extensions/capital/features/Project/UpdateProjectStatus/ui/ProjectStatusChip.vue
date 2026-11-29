@@ -21,7 +21,7 @@
 import { ref, computed, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert } from 'src/shared/api';
-import { BaseChip } from 'src/shared/ui/base';
+import { BaseChip } from '@coopenomics/ui-kit';
 import { InlineSelectMenu } from 'app/extensions/capital/shared/ui/InlineSelectMenu';
 import {
   PROJECT_STATUS_OPTIONS,

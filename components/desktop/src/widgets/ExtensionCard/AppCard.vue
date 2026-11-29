@@ -32,8 +32,8 @@ article.app-card(
 
 <script lang="ts" setup>
 import { AutoAvatar } from 'src/shared/ui/domain/AutoAvatar';
-import { BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import { BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 
 export interface AppCardState {
   label: string;

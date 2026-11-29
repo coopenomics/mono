@@ -25,7 +25,7 @@ BaseDialog(
 
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { printBarcodeSheet } from 'src/shared/lib/marketplace'
 
 defineProps<{ modelValue: boolean }>()

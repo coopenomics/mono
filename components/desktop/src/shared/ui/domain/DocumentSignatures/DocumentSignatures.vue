@@ -79,7 +79,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import type { DocumentSignaturesProps } from './DocumentSignatures.types';
 import { sameHash } from 'src/shared/lib/utils/sameHash';
 

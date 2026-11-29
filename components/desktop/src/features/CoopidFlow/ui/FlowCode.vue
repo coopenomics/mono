@@ -17,7 +17,7 @@
  * приложения-аутентификатора код просто вводится. Последняя цифра отправляет код сама.
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { BaseButton, BaseForm } from 'src/shared/ui/base';
+import { BaseButton, BaseForm } from '@coopenomics/ui-kit';
 import { OtpInput } from 'src/shared/ui/domain';
 import { fieldError, FlowStage, type FlowChallenge } from 'src/shared/api/authentik-flow';
 import { t } from 'src/shared/i18n';

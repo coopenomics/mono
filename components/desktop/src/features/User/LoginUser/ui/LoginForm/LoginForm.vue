@@ -115,7 +115,7 @@ import { client } from 'src/shared/api/client';
 import { useEnterDesktop, useLoginUser } from 'src/features/User/LoginUser';
 import { useNotificationPermissionDialog } from 'src/features/NotificationPermissionDialog';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { MigrationExplainer } from 'src/features/Security/SetPassword';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { env } from 'src/shared/config';

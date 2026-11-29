@@ -42,7 +42,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { useSystemStore } from 'src/entities/System/model';
 import { CreateDialog } from 'src/shared/ui/CreateDialog';
-import { BaseInput } from 'src/shared/ui/base';
+import { BaseInput } from '@coopenomics/ui-kit';
 import { useCreateStory } from '../../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { resolveStoryPageRoute } from 'app/extensions/capital/features/Story/EditRequirement';

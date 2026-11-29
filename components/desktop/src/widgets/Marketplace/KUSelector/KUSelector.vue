@@ -24,7 +24,7 @@ import { computed, onMounted } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { marketLiveTables } from 'src/shared/lib/marketplace'
 import { FailAlert } from 'src/shared/api'
-import { EmptyState } from 'src/shared/ui/base'
+import { EmptyState } from '@coopenomics/ui-kit';
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { KUMapWithList } from 'src/widgets/KUMapWithList'
 import {

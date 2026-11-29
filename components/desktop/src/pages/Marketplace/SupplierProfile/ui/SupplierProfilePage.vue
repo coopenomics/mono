@@ -7,9 +7,9 @@ import { t } from 'src/shared/i18n';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { getMembershipFeePercent, marketLiveTables } from 'src/shared/lib/marketplace';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import { BaseButton, BaseCard, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import { useMarketplaceCartStore } from 'src/entities/MarketplaceCart';
 import {
   loadSupplierProfile,

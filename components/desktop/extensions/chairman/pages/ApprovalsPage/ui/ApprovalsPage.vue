@@ -22,7 +22,7 @@ import { ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { FailAlert } from 'src/shared/api';
 import { ApprovalsTableWidget } from 'app/extensions/chairman/widgets/ApprovalsTableWidget/ui';
-import { BaseSelect } from 'src/shared/ui/base';
+import { BaseSelect } from '@coopenomics/ui-kit';
 import { FilterBar } from 'src/shared/ui/domain';
 import { useApprovalStore } from 'app/extensions/chairman/entities/Approval/model';
 

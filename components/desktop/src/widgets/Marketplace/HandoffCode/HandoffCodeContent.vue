@@ -4,7 +4,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { useSessionStore } from 'src/entities/Session';
 import { loadHandoffCode } from 'src/entities/MarketplaceHandoff';
 import { HandoffQr } from 'src/widgets/Marketplace/HandoffQr';
-import { BaseBanner, EmptyState } from 'src/shared/ui/base';
+import { BaseBanner, EmptyState } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { HandoffTokenKind } from 'src/shared/lib/marketplace';
 import { participantVerificationView } from 'src/shared/lib/verification';

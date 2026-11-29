@@ -78,7 +78,7 @@ import type { ISegment } from 'app/extensions/capital/entities/Segment/model';
 import { useConvertSegment } from '../model';
 import { useSegmentStore } from 'app/extensions/capital/entities/Segment/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
-import { BaseButton, BaseDialog, BaseForm } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseForm } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useSystemStore } from 'src/entities/System/model';

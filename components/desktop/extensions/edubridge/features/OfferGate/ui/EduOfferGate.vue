@@ -28,7 +28,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { BaseBanner, BaseCard, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBanner, BaseCard, CardListSkeleton } from '@coopenomics/ui-kit';
 import { PageHint, VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import type { DigitalDocument } from 'src/shared/lib/document';
 import { buildContractDocument, fetchMyContract, fetchMyTeacherProfile, signContract, type IContract, type IContractDraft, type ITeacherProfile } from '../../../entities/Teacher';

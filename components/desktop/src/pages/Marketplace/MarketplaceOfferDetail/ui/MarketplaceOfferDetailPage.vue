@@ -7,7 +7,7 @@ import { debounce } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { FailAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton, BaseBadge, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseBadge, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { OfferGallery } from 'src/widgets/Marketplace/OfferGallery';
 import { ReviewHideDialog } from 'src/widgets/Marketplace/ReviewHideDialog';

@@ -41,7 +41,7 @@ import { useLiveReload, liveWindow, type LiveWindow } from 'src/shared/lib/realt
 import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert } from 'src/shared/api';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { useProjectStore } from 'app/extensions/capital/entities/Project/model';
 import type { IGetProjectsInput } from 'app/extensions/capital/entities/Project/model';
 import { ComponentListRow } from 'app/extensions/capital/widgets/ComponentsListWidget';

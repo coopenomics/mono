@@ -1,4 +1,4 @@
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { t } from '../i18n';
 
 /** Этап решения в журнале робота → подпись и вариант бейджа. Ключи — enum RobotDecisionStage бэкенда. */

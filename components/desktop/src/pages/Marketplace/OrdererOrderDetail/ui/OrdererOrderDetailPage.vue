@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { debounce } from 'quasar';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { Map as MapView } from 'src/shared/ui/Map';
 import { ActivityTimeline, type ActivityEvent } from 'src/shared/ui/domain';
 import { OfferGallery } from 'src/widgets/Marketplace/OfferGallery';

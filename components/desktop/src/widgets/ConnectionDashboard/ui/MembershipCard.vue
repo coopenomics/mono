@@ -37,7 +37,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { Ledger2Contract } from 'cooptypes'
-import { BaseBadge, BaseButton } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain'
 import { useBillingWallet } from 'src/entities/Wallet/model'
 import { useConnectionAgreementStore } from 'src/entities/ConnectionAgreement'

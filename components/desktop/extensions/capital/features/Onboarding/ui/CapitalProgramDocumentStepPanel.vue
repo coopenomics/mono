@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { BaseButton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, EmptyState } from '@coopenomics/ui-kit';
 import CapitalProgramInlineDocumentPreview from './CapitalProgramInlineDocumentPreview.vue';
 import { FIELD_LABELS, type EditableFieldKey } from '../model/capitalProgramDocFields';
 

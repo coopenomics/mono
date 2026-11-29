@@ -6,8 +6,8 @@ import { debounce } from 'quasar'
 import { useRoute } from 'vue-router'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useOperatorBranchStore } from 'src/entities/OperatorBranch'
-import { BaseButton, BaseInput, BaseSelect, EmptyState } from 'src/shared/ui/base'
-import type { BaseSelectOption } from 'src/shared/ui/base'
+import { BaseButton, BaseInput, BaseSelect, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain'
 import { WarehouseInventoryTable } from 'src/widgets/Marketplace/WarehouseInventoryTable'
 import { InventoryItemDrawer } from 'src/widgets/Marketplace/InventoryItemDrawer'

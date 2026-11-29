@@ -5,15 +5,8 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session/model';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseInput,
-  BaseDialog,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseInput, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { IdentityCell, PageHint } from 'src/shared/ui/domain';
 import { UserSearchSelector } from 'src/shared/ui/UserSearchSelector';
 import { useBranchStore } from 'src/entities/Branch/model';

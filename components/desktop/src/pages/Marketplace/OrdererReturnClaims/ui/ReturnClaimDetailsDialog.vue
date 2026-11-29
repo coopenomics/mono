@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { uiLocale } from 'src/shared/i18n';
-import { BaseCard } from 'src/shared/ui/base';
+import { BaseCard } from '@coopenomics/ui-kit';
 import { TakeoverDialog } from 'src/widgets/Marketplace/TakeoverDialog';
 import { HandoffCodeContent } from 'src/widgets/Marketplace/HandoffCode';
 import { formatAsset2Digits } from 'src/shared/lib/utils';

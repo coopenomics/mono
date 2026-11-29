@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import { computed, useSlots } from 'vue';
-import { Avatar, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { Avatar, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import ActWorkspaceRow from './ActWorkspaceRow.vue';
 
 const props = withDefaults(

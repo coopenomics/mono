@@ -62,9 +62,7 @@ import { useNewPasswordForm } from 'src/features/Security/SetPassword';
 import { FailAlert, SuccessAlert, extractGraphQLErrorMessages } from 'src/shared/api';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
 import { AuthActions } from 'src/widgets/Registrator/AuthActions';
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
+import { BaseBanner, BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { useSystemStore } from 'src/entities/System/model';
 import { t } from 'src/shared/i18n';
 

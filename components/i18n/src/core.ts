@@ -12,6 +12,7 @@ import common from './messages/ru/common.json';
 import errors from './messages/ru/errors.json';
 import kit from './messages/ru/kit.json';
 import sdkClient from './messages/ru/sdkClient.json';
+import uiKit from './messages/ru/uiKit.json';
 import validation from './messages/ru/validation.json';
 import { mergeMessages, type LocaleMessages, type MessageTree } from './messages';
 
@@ -21,6 +22,7 @@ const RU: Array<[string, MessageTree]> = [
   ['errors', errors as MessageTree],
   ['kit', kit as MessageTree],
   ['sdkClient', sdkClient as MessageTree],
+  ['uiKit', uiKit as MessageTree],
   ['validation', validation as MessageTree],
 ];
 

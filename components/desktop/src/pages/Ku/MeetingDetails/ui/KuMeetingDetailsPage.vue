@@ -220,18 +220,8 @@ import { useSessionStore } from 'src/entities/Session';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseCard,
-  BaseDialog,
-  BaseForm,
-  BaseInput,
-  BaseSelect,
-  EmptyState,
-  TableSkeleton,
-} from 'src/shared/ui/base';
-import type { TableSkeletonColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseForm, BaseInput, BaseSelect, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
+import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { DataRow, DocumentRow } from 'src/shared/ui/domain';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import { AgendaNumberAvatar } from 'src/shared/ui/AgendaNumberAvatar';

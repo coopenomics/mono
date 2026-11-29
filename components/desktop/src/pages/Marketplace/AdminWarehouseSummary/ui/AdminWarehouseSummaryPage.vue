@@ -13,7 +13,8 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PageTabs, type PageTab } from 'src/shared/ui/layout'
+import { PageTabs, BaseInput, EmptyState } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { WarehouseArchive } from 'src/widgets/Marketplace/WarehouseArchive'
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { debounce } from 'quasar'
@@ -28,7 +29,6 @@ import { OfferRegistryOverlay } from 'src/widgets/Marketplace/OfferRegistryOverl
 import type { WarehouseRow } from 'src/widgets/Marketplace/WarehouseSummaryGrid'
 import { WarehouseInventoryTable } from 'src/widgets/Marketplace/WarehouseInventoryTable'
 import { InventoryItemDrawer } from 'src/widgets/Marketplace/InventoryItemDrawer'
-import { BaseInput, EmptyState } from 'src/shared/ui/base'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { fetchCategoryNames } from 'src/entities/MarketplaceOffer'
 import {

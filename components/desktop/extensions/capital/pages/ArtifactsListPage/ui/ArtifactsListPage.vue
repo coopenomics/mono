@@ -47,7 +47,7 @@ import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { Zeus } from '@coopenomics/sdk';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert } from 'src/shared/api';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { api as StoryApi } from 'app/extensions/capital/entities/Story/api';
 import type { IStory } from 'app/extensions/capital/entities/Story/model';

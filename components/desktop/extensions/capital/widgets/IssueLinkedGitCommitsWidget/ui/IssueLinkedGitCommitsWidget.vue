@@ -35,7 +35,7 @@
 <script lang="ts" setup>
 import type { Zeus } from '@coopenomics/sdk';
 import { uiLocale } from 'src/shared/i18n';
-import { BaseChip } from 'src/shared/ui/base';
+import { BaseChip } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 type CapitalIssueLinkedGitCommit = Zeus.ModelTypes['CapitalIssueLinkedGitCommit'];

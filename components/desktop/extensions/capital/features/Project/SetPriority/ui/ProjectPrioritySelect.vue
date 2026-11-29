@@ -12,7 +12,7 @@ BaseSelect(
 import { ref, computed, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert } from 'src/shared/api';
-import { BaseSelect } from 'src/shared/ui/base';
+import { BaseSelect } from '@coopenomics/ui-kit';
 import { ISSUE_PRIORITY_OPTIONS } from 'app/extensions/capital/shared/lib';
 import { useSetProjectPriority } from '../model';
 import type { IProject } from 'app/extensions/capital/entities/Project/model';

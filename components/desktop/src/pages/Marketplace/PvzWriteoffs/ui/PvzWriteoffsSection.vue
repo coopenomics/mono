@@ -7,15 +7,8 @@ import { FailAlert } from 'src/shared/api';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseCard,
-  BaseTable,
-  CardListSkeleton,
-  EmptyState,
-} from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseTable, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import { DocumentViewerDialog } from 'src/shared/ui/domain/DocumentViewerDialog';
 import type { IDocumentAggregate } from 'src/entities/Document/model';

@@ -30,7 +30,7 @@ BaseCard.edu-course-card(variant="default" role="link" tabindex="0" @click="emit
 </template>
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseBadge, BaseCard } from 'src/shared/ui/base';
+import { BaseBadge, BaseCard } from '@coopenomics/ui-kit';
 import { courseSectionLabel, type ICatalogCourse } from '../../entities/Course';
 import { programSpanLabel } from '../../shared/lib/courseMonths';
 import { FeeAmount } from '../../shared/ui/FeeAmount';

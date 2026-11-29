@@ -58,7 +58,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session/model/store';
 import { FailAlert } from 'src/shared/api';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { EMPTY_HASH } from 'src/shared/lib/consts';
 import { MoveIssueButton } from 'app/extensions/capital/features/Issue/MoveIssue';
 import { CreateIssueHeaderButton } from 'app/extensions/capital/features/Issue/CreateIssue';

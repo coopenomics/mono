@@ -12,7 +12,7 @@ BaseButton(
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUpdateExtension } from '../model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import {
   extractGraphQLErrorMessages,
   FailAlert,

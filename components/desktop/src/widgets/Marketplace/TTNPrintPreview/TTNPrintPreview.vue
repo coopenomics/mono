@@ -120,7 +120,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import { uiLocale, t } from 'src/shared/i18n';
 import QRCode from 'qrcode'
-import { BaseButton, BaseMarkupTable } from 'src/shared/ui/base'
+import { BaseButton, BaseMarkupTable } from '@coopenomics/ui-kit';
 import { SuccessAlert } from 'src/shared/api'
 import type { TTNData } from './TTNPrintPreview.types'
 

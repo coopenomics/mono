@@ -7,7 +7,7 @@ BaseButton(
 </template>
 
 <script setup lang="ts">
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 defineEmits<{
   click: [event: Event];

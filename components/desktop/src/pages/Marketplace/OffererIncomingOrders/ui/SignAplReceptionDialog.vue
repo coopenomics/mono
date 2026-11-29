@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { ensureSigningUnlocked } from 'src/shared/lib/document';
-import { BaseButton, BaseChip, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseChip, BaseDialog } from '@coopenomics/ui-kit';
 import {
   ActDialogLayout,
   ActLineItem,

@@ -63,7 +63,7 @@ import { useRouter } from 'vue-router'
 import { useSystemStore } from 'src/entities/System/model'
 import { useSessionStore } from 'src/entities/Session/model'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { BaseBadge, BaseButton, BaseCard } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { useTimeEntriesStore } from 'app/extensions/capital/entities/TimeEntries/model'
 import { t } from '../../i18n';
 

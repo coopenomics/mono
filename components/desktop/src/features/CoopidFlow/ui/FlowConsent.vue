@@ -14,7 +14,7 @@
  * переводятся здесь; права, названные в блюпринтах по-русски, идут как есть.
  */
 import { computed } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import type { FlowChallenge } from 'src/shared/api/authentik-flow';
 import { t } from 'src/shared/i18n';
 

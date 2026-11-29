@@ -332,7 +332,7 @@ q-dialog(
 </template>
 
 <script setup lang="ts">
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge'
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { computed, ref, watch } from 'vue'
 import { useConfirm } from 'src/shared/lib/composables'
 import { uiLocale } from 'src/shared/i18n';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { BaseInput } from 'src/shared/ui/base'
+import { BaseInput } from '@coopenomics/ui-kit';
 import { isCoopDomain } from 'src/shared/lib/utils'
 import {
   useConnectionAgreementStore,

@@ -72,7 +72,7 @@ import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useSystemStore } from 'src/entities/System/model';
 import { Zeus } from '@coopenomics/sdk';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
-import { EmptyState, BaseBadge } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge } from '@coopenomics/ui-kit';
 import {
   getSegmentShortStatus,
   getSegmentStatusVariant,

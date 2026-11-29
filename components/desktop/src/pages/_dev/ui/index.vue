@@ -5,7 +5,7 @@
         <div class="t-eyebrow">MONO Platform v2</div>
         <h1 class="dev-ui__title">Базовые компоненты</h1>
         <p class="t-sm t-muted">
-          Минимальный набор обёрток <code>src/shared/ui/base/*</code>, регистрируется
+          Минимальный набор обёрток <code>@coopenomics/ui-kit</code> (components/ui-kit/src/base), регистрируется
           глобально через <code>boot/ui.ts</code>. Используется как фундамент для
           компоновки страниц.
         </p>
@@ -1467,15 +1467,14 @@
 </template>
 
 <script setup lang="ts">
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { PageHead, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Dark } from 'quasar';
 import { useConfirm } from 'src/shared/lib/composables';
 import { AppDrawer } from 'src/shared/ui/layout/AppDrawer';
 import { AppHeader } from 'src/shared/ui/layout/AppHeader';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
-import { PageHead } from 'src/shared/ui/layout/PageHead';
-import { PageTabs } from 'src/shared/ui/layout/PageTabs';
 import { RailUserCard } from 'src/shared/ui/domain/RailUserCard';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { WalletCardMini } from 'src/widgets/wallet-card-mini';
@@ -1507,7 +1506,6 @@ const authSplitSteps = [
   { key: 'sign', label: 'Подпись' },
   { key: 'pay', label: 'Вступительный взнос' },
 ];
-import type { PageTab } from 'src/shared/ui/layout/PageTabs';
 import type { IGeneratedAccount } from 'src/shared/lib/types/user';
 import type { ContactItem } from 'src/shared/ui/domain/ContactSheet';
 import type { Identity } from 'src/shared/ui/domain/IdentityPanel';

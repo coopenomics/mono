@@ -73,7 +73,7 @@ import { ref, computed, nextTick, onMounted, watch } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { useRoute, useRouter } from 'vue-router';
 import { CreateDialog } from 'src/shared/ui/CreateDialog';
-import { BaseInput, BaseSelect, BaseCheckbox } from 'src/shared/ui/base';
+import { BaseInput, BaseSelect, BaseCheckbox } from '@coopenomics/ui-kit';
 import { Zeus } from '@coopenomics/sdk';
 import { getIssueStatusLabel, capitalRouteName, ISSUE_PRIORITY_OPTIONS } from 'app/extensions/capital/shared/lib';
 import { useFormDraft } from 'src/shared/lib/composables';
