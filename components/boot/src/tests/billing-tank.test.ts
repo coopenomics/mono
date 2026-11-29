@@ -30,9 +30,9 @@
  */
 import { execSync } from 'node:child_process'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { API_URL, CHAIN_URL, SERVER_SECRET, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
+import { API_URL, CHAIN_URL, CHAIRMAN, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
+import { paymentsOf, provider, subscriptionsOf, waitFor } from './shared/stand'
 
-const PROVIDER_URL = process.env.PROVIDER_URL || 'http://127.0.0.1:3005'
 const COOP = 'partner1'
 const OPERATOR = 'voskhod'
 const PARTNER1_WIF = process.env.PARTNER1_WIF || '5KQwrPbwdL6PhXujxW37FSSQZ1JiwsST4cqQzDeyXtP79zkvFD3'
@@ -42,28 +42,6 @@ const DAY_MS = Number(process.env.BILLING_PERIOD_MINUTES || 30) * 60_000 / 30
 const AXON_PRICE_RUB = 10
 const QUANT_AXON = 5
 const QUANT_RUB = 50
-
-// ── Провайдер (server-secret, как хаб) ──────────────────────────────────────
-const PROVIDER_BEARER_TOKEN = process.env.PROVIDER_BEARER_TOKEN || ''
-
-/** Каталог витрины провайдер отдаёт по Bearer-токену Восхода, остальное — по server-secret. */
-async function provider<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-  const auth: Record<string, string> = path.startsWith('/v1/')
-    ? { Authorization: `Bearer ${PROVIDER_BEARER_TOKEN}` }
-    : { 'server-secret': SERVER_SECRET }
-  const res = await fetch(`${PROVIDER_URL}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...auth },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  const text = await res.text()
-  if (!res.ok)
-    throw new Error(`provider ${method} ${path} → ${res.status}: ${text.slice(0, 300)}`)
-  return text ? JSON.parse(text) : (undefined as T)
-}
-
-const subscriptionsOf = (coop: string) => provider<any[]>('GET', `/subscriptions/by-username/${coop}`)
-const paymentsOf = (id: number) => provider<any[]>('GET', `/subscriptions/${id}/payments`)
 
 // ── Метрики хаба ────────────────────────────────────────────────────────────
 /** Адрес /metrics контроллера хаба: тот же узел, что и GraphQL. */
@@ -111,20 +89,6 @@ async function chain(): Promise<any> {
 async function rentResources(payer: string, axon: number): Promise<void> {
   const bc = await chain()
   await bc.powerup({ payer, receiver: payer, days: 1, payment: `${axon.toFixed(4)} AXON`, transfer: false })
-}
-
-// ── Ожидания ────────────────────────────────────────────────────────────────
-async function waitFor<T>(label: string, timeoutMs: number, probe: () => Promise<T | null | undefined | false>): Promise<T> {
-  const deadline = Date.now() + timeoutMs
-  for (;;) {
-    const value = await probe().catch(() => null)
-    if (value)
-      return value as T
-    if (Date.now() > deadline)
-      throw new Error(`не дождались: ${label} за ${Math.round(timeoutMs / 1000)} с`)
-    // timing: backoff — опрос стенда, пока такт хаба или провайдера не сделает своё
-    await new Promise(r => setTimeout(r, 5_000))
-  }
 }
 
 /**
@@ -313,5 +277,53 @@ describe('бак AXON: пробный период → объём месяца �
 
   it('квант стоит по курсу 10 ₽ за AXON: 5 AXON = 50 ₽', () => {
     expect(QUANT_AXON * AXON_PRICE_RUB).toBe(QUANT_RUB)
+  })
+
+  /**
+   * Индивидуальная цена услуги (решение @ant 28.10.2026): председатель
+   * оператора назначает её из реестра кооперативов; провайдер подставляет её
+   * в витрину и переоценивает живую подписку сразу, объём AXON остаётся по
+   * тарифу. Снятие возвращает строку тарифа.
+   */
+  it('индивидуальная цена поддержки: витрина и живая подписка по ней сразу, AXON по тарифу; снятие возвращает тариф', async () => {
+    const operator = await loginAs(CHAIRMAN)
+    const set: any = await gqlAs(
+      operator,
+      'mutation($d:SetCoopPriceInput!){ setCoopPrice(data:$d){ subscription_type_id code amount_per_month list_price_per_month } }',
+      { d: { coopname: COOP, subscription_type_id: typeByCode.support, amount_per_month: 1000, reason: 'прогон бака' } },
+    )
+    expect(set.setCoopPrice).toMatchObject({ code: 'support', amount_per_month: 1000, list_price_per_month: 2000 })
+
+    const listed: any = await gqlAs(operator, 'query($c:String!){ getCoopPrices(coopname:$c){ code amount_per_month } }', { c: COOP })
+    expect(listed.getCoopPrices).toEqual([{ code: 'support', amount_per_month: 1000 }])
+
+    // Витрина кооператива: строка тарифа по индивидуальной цене, итог пересчитан, объём AXON прежний.
+    const catalog: any = await gqlAs(
+      token,
+      'query($c:String){ getProviderConnectionCatalog(coopname:$c){ tariffs{ code support{ price } monthly_total docflow_axon } individual_prices{ code amount_per_month } } }',
+      { c: COOP },
+    )
+    const standard = catalog.getProviderConnectionCatalog.tariffs.find((t: any) => t.code === 'standard')
+    expect(standard).toMatchObject({ support: { price: 1000 }, monthly_total: 16300, docflow_axon: 480 })
+    expect(catalog.getProviderConnectionCatalog.individual_prices).toEqual([{ code: 'support', amount_per_month: 1000 }])
+
+    const support = (await subscriptionsOf(COOP)).find(s => s.subscription_type_code === 'support')
+    expect(Number(support.price), 'живая подписка переоценена сразу').toBe(1000)
+    expect(support.price_locked).toBe(true)
+
+    // Кооператив цену соседу не назначит и чужие цены не видит.
+    await expect(
+      gqlAs(token, 'mutation($d:SetCoopPriceInput!){ setCoopPrice(data:$d){ code } }', {
+        d: { coopname: COOP, subscription_type_id: typeByCode.support, amount_per_month: 0 },
+      }),
+    ).rejects.toThrow()
+
+    const removed: any = await gqlAs(operator, 'mutation($d:RemoveCoopPriceInput!){ removeCoopPrice(data:$d) }', {
+      d: { coopname: COOP, subscription_type_id: typeByCode.support },
+    })
+    expect(removed.removeCoopPrice).toBe(true)
+    const restored = (await subscriptionsOf(COOP)).find(s => s.subscription_type_code === 'support')
+    expect(Number(restored.price), 'снятие возвращает строку тарифа').toBe(2000)
+    expect((await gqlAs(operator, 'query($c:String!){ getCoopPrices(coopname:$c){ code } }', { c: COOP })).getCoopPrices).toEqual([])
   })
 })

@@ -4,6 +4,7 @@ import {
   CHAIN_PORT,
   CHAIN_RESOURCES_PORT,
   PROVIDER_TARIFF_PORT,
+  PROVIDER_APPS_PORT,
   CHAIRMAN_APPROVALS_PORT,
   POWERS_OF_ATTORNEY_PORT,
   CHAIN_DELTA_WAIT_PORT,
@@ -12,6 +13,7 @@ import {
   ACCOUNT_PORT,
   AGREEMENT_CATALOG_PORT,
   BRANCH_PORT,
+  ACCESS_TOKEN_PORT,
   COOPERATIVE_VARS_PORT,
   COUNCIL_PORT,
   DECISION_TRACKING_PORT,
@@ -72,6 +74,7 @@ import { RedisModule } from '~/infrastructure/redis/redis.module';
 import { RedisService } from '~/infrastructure/redis/redis.service';
 import { SystemDomainModule } from '~/domain/system/system-domain.module';
 import { CooperativeVarsInnercoopAdapter } from '~/infrastructure/innercoop/cooperative-vars-innercoop.adapter';
+import { AccessTokenInnercoopAdapter } from '~/infrastructure/innercoop/access-token-innercoop.adapter';
 import { DocumentInnercoopAdapter } from '~/infrastructure/innercoop/document-innercoop.adapter';
 import { AccountInnercoopAdapter } from '~/infrastructure/innercoop/account-innercoop.adapter';
 import { AccountInfrastructureModule } from '~/infrastructure/account/account-infrastructure.module';
@@ -124,6 +127,7 @@ import { AgreementCatalogInnercoopAdapter } from '~/infrastructure/innercoop/agr
 import { ExtensionConfigInnercoopAdapter } from '~/infrastructure/innercoop/extension-config-innercoop.adapter';
 import { ChainResourcesInnercoopAdapter } from '~/infrastructure/innercoop/chain-resources-innercoop.adapter';
 import { ProviderTariffInnercoopAdapter } from '~/infrastructure/innercoop/provider-tariff-innercoop.adapter';
+import { ProviderAppsInnercoopAdapter } from '~/infrastructure/innercoop/provider-apps-innercoop.adapter';
 import { ProviderModule } from '~/application/provider/provider.module';
 import { UserModule } from '~/application/user/user.module';
 import { RegistrationModule } from '~/application/registration/registration.module';
@@ -224,6 +228,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
   ],
   providers: [
     CooperativeVarsInnercoopAdapter,
+    AccessTokenInnercoopAdapter,
     DocumentInnercoopAdapter,
     AccountInnercoopAdapter,
     NotificationInnercoopAdapter,
@@ -257,6 +262,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     ExtensionConfigInnercoopAdapter,
     ChainResourcesInnercoopAdapter,
     ProviderTariffInnercoopAdapter,
+    ProviderAppsInnercoopAdapter,
     OrganizationInnercoopAdapter,
     CoopCredentialInnercoopAdapter,
     IndividualInnercoopAdapter,
@@ -337,6 +343,11 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     {
       provide: COOPERATIVE_VARS_PORT,
       useExisting: CooperativeVarsInnercoopAdapter,
+    },
+    {
+      // Опознание пайщика для приложений каталога в своих контейнерах (487-17).
+      provide: ACCESS_TOKEN_PORT,
+      useExisting: AccessTokenInnercoopAdapter,
     },
     {
       provide: DOCUMENT_PORT,
@@ -493,6 +504,11 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
       useExisting: ProviderTariffInnercoopAdapter,
     },
     {
+      // Подписка на приложение каталога у провайдера (узел оператора).
+      provide: PROVIDER_APPS_PORT,
+      useExisting: ProviderAppsInnercoopAdapter,
+    },
+    {
       // Реестр ядра совпадает с портом по форме: расширение только кладёт себя.
       provide: DESKTOP_GRANTS_REGISTRY_PORT,
       useExisting: ExtensionGrantsRegistry,
@@ -591,6 +607,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     LOGGER_PORT,
     MESSAGE_CHANNEL_PORT,
     COOPERATIVE_VARS_PORT,
+    ACCESS_TOKEN_PORT,
     DOCUMENT_PORT,
     ACCOUNT_PORT,
     NOTIFICATION_PORT,
@@ -629,6 +646,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     EXTENSION_CONFIG_PORT,
     CHAIN_RESOURCES_PORT,
     PROVIDER_TARIFF_PORT,
+    PROVIDER_APPS_PORT,
     DESKTOP_GRANTS_REGISTRY_PORT,
     DESKTOP_GRANTS_FILTER_REGISTRY_PORT,
     REGISTRATION_OFFER_FILTER_REGISTRY_PORT,

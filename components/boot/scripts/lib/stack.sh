@@ -14,7 +14,10 @@
 # раскладывает запросы по уже поднятым.
 STACK_INFRA_SERVICES="postgres monoredis minio"
 STACK_AUTH_SERVICES="authentik-server authentik-worker"
-STACK_APP_SERVICES="parser2 coopback desktop nginx"
+# Оркестратор приложений каталога — часть стенда наравне с контроллером
+# (решение владельца 26.11.2026): без него подписка на приложение ничего не
+# ставит, и проверить каталог на стенде нельзя.
+STACK_APP_SERVICES="parser2 coopback desktop nginx orchestrator core-ports"
 
 # ── Окружение ────────────────────────────────────────────────────────────────
 
@@ -42,6 +45,16 @@ stack_wipe_containers() {
   echo "▸ Останавливаем и удаляем контейнеры стенда..."
   docker compose rm -fsv $STACK_INFRA_SERVICES $STACK_AUTH_SERVICES $STACK_APP_SERVICES || true
   docker compose stop node || true
+  # Контейнеры приложений каталога оркестратор запускает сам, в компоузе их
+  # нет. База стенда стирается, и прежние приложения остались бы работать без
+  # подписки и без записи о них.
+  local apps
+  apps="$(docker ps -aq --filter label=coop.extension.package --filter "network=${STACK_PROJECT}_default" 2>/dev/null)"
+  if [ -n "$apps" ]; then
+    echo "  снимаем контейнеры приложений каталога"
+    # shellcheck disable=SC2086 — список идентификаторов передаётся словами
+    docker rm -f $apps >/dev/null 2>&1 || true
+  fi
 }
 
 # Именованные тома `rm -v` не трогает — только анонимные. Удаляем поимённо,
@@ -221,6 +234,28 @@ stack_up_authentik() {
   echo "  authentik прогревается в фоне"
 }
 
+# Каталог приложений dev-стенда (~/apps-catalog, scripts/dev-stack/up.sh) живёт
+# в общей сети mono-shared и подключает к ней контроллер, оркестратор и цепь
+# стенда. Пересозданный контейнер это подключение теряет — ядро перестаёт
+# находить catalog-delivery (EAI_AGAIN), витрина приложений пустеет. Поэтому
+# после подъёма стенд подключается к сети сам, если она есть.
+stack_attach_catalog_net() {
+  # Ведомый кооператив связки (two_coop_slave.sh) ходит в каталог своим
+  # ретранслятором: второй `coopback` в общей сети сделал бы имя неоднозначным.
+  [ "${STACK_CATALOG_NET:-1}" = "1" ] || return 0
+  docker network inspect mono-shared >/dev/null 2>&1 || return 0
+  local svc container
+  for svc in coopback orchestrator node; do
+    container="$(docker compose ps -q "$svc" 2>/dev/null | head -1)"
+    [ -n "$container" ] || continue
+    docker network inspect mono-shared --format '{{range .Containers}}{{.Name}}|{{end}}' \
+      | tr '|' '\n' | grep -qx "$(docker inspect -f '{{.Name}}' "$container" | sed 's#^/##')" && continue
+    docker network connect --alias "$svc" mono-shared "$container" >/dev/null 2>&1 \
+      && echo "  + ${svc} → mono-shared (каталог приложений)"
+  done
+  return 0
+}
+
 stack_up_app() {
   echo "▸ Поднимаем индексер, бэкенд, рабочий стол и единый вход..."
   # Индексер parser2 — источник событий для контроллера, поднимается ДО него:
@@ -231,18 +266,34 @@ stack_up_app() {
   docker compose up -d --force-recreate coopback || true
   # Фронт могли запустить с хоста через `quasar dev` — тогда контейнер лишь
   # отобрал бы у него порт. Поднимаем контейнер, только если порт молчит.
-  if curl -sf -o /dev/null --max-time 2 "http://127.0.0.1:${DESKTOP_HOST_PORT:-2999}"; then
+  # STACK_SKIP_DESKTOP=1 — стенд только для API (ведомый узел в CI).
+  if [ "${STACK_SKIP_DESKTOP:-}" = "1" ]; then
+    echo "  рабочий стол не поднимаем (STACK_SKIP_DESKTOP=1)"
+  elif curl -sf -o /dev/null --max-time 2 "http://127.0.0.1:${DESKTOP_HOST_PORT:-2999}"; then
     echo "  фронт уже отвечает на ${DESKTOP_HOST_PORT:-2999} — оставляем как есть"
   else
     docker compose up -d desktop
   fi
-  docker compose up -d nginx
+  if [ "${STACK_SKIP_DESKTOP:-}" = "1" ]; then
+    # nginx зависит от desktop в компоузе — без рабочего стола поднимаем отдельно.
+    docker compose up -d --no-deps nginx
+  else
+    docker compose up -d nginx
+  fi
+  # Оркестратор ставит приложения каталога и держит общий шлюз GraphQL. Ядро
+  # обязательно для его схемы: до готовности контроллера docker перезапускает
+  # оркестратор сам (restart: unless-stopped). Без каталога в контуре он
+  # простаивает: ядро не передаёт ему токен каталога, опрос не начинается.
+  # Вход портов ядра для контейнеров приложений — отдельный контейнер в сети
+  # приложений: приложение каталога вызывает порты ядра только через него.
+  docker compose up -d --no-deps orchestrator core-ports
   # Контроллер и рабочий стол дальше прогреваются сами, и скрипт их не караулит.
   # Оба поднимаются через компиляцию (ts-node типизирует проект, quasar собирает
   # маршруты) и на занятой машине занимают минуты — караулить их значило держать
   # человека у экрана ради строчки «готов». Свои миграции контроллер теперь
   # накатывает сам при старте (AUTO_MIGRATE в компоузе), отдельный заход по
   # живому контейнеру не нужен.
+  stack_attach_catalog_net
   echo "  контроллер и рабочий стол прогреваются в фоне"
   echo "    смотреть: docker compose logs -f coopback"
 }

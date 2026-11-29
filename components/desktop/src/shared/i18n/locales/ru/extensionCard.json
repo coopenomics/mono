@@ -3,7 +3,8 @@
     "extensionCard": {
       "inDevelopmentBadge": "В разработке",
       "installedBadge": "Установлено",
-      "moreLink": "Подробнее"
+      "disabledBadge": "Выключено",
+      "free": "Бесплатно"
     }
   }
 }

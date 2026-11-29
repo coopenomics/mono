@@ -19,7 +19,7 @@ export interface DockerRunnerPort {
    * Подтянуть образ из приватного registry.
    *
    * `username`/`password` — credentials для `docker login` (password —
-   * per-package JWT от CA-auth; docker сам обменяет его на Bearer через
+   * per-package JWT от catalog-delivery; docker сам обменяет его на Bearer через
    * OCI token endpoint `GET /v2/auth/token` по `WWW-Authenticate`-flow).
    */
   pullImage(opts: { imageRef: string; username: string; password: string }): Promise<void>;
@@ -38,12 +38,66 @@ export interface DockerRunnerPort {
     name: string;
     network?: string;
     env?: Record<string, string>;
+    /** Метки контейнера: по ним оркестратор находит контейнеры приложений. */
+    labels?: Record<string, string>;
+    /** Предел памяти контейнера, МБ; не задан — без предела. */
+    memoryMb?: number;
+    /** Предел процессора контейнера, ядер; не задан — без предела. */
+    cpus?: number;
   }): Promise<void>;
+  /** Значения метки у всех контейнеров, где она стоит (работающих и остановленных). */
+  listLabelValues(
+    label: string,
+    options?: { runningOnly?: boolean; /** Отбор по значениям других меток. */ having?: Record<string, string> },
+  ): Promise<string[]>;
   /** Снять контейнер расширения (rollback/uninstall). Idempotent. */
   removeContainer(name: string): Promise<void>;
+  /**
+   * Состояние контейнера расширения: работает ли он и из какого образа
+   * создан. `null` — контейнера с таким именем нет. По нему установка
+   * решает, трогать ли контейнер: здоровое приложение на нужном образе
+   * пересоздавать незачем. `networks` — docker-сети контейнера: контейнер вне
+   * сети приложений узла пересоздаётся (487-37).
+   */
+  containerState(name: string): Promise<{ running: boolean; imageRef: string; networks?: string[] } | null>;
 }
 
 export const DOCKER_RUNNER = Symbol('DockerRunnerPort');
+
+/**
+ * Заявки приложений на порты ядра (487-17). Установка заводит заявку и
+ * получает токен приложения для окружения контейнера; снятие стирает заявку,
+ * и ядро перестаёт принимать токен.
+ */
+export interface AppGrantsPort {
+  /**
+   * Завести или заменить заявку пакета. Возвращает токен приложения.
+   *
+   * @throws AppConsentRequiredError — версия просит права сверх согласия председателя.
+   */
+  issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[] }): Promise<string>;
+  /** Стереть заявку пакета. Idempotent. */
+  revoke(packageId: string): Promise<void>;
+  /**
+   * Адрес входа портов ядра для контейнера приложения. Узел с закрытой сетью
+   * приложений называет вход шлюза портов: само ядро из этой сети недоступно.
+   */
+  readonly coreUrl: string;
+}
+
+export const APP_GRANTS = Symbol('AppGrantsPort');
+
+/**
+ * Ядро отказало в ключе: версия просит права сверх согласия председателя
+ * (487-37). Это не сбой установки: работающая версия остаётся работать, а
+ * установка повторится после согласия.
+ */
+export class AppConsentRequiredError extends Error {
+  constructor(readonly packageId: string) {
+    super(`приложение ${packageId} ждёт согласия председателя на права ядра`);
+    this.name = 'AppConsentRequiredError';
+  }
+}
 
 /**
  * Порт healthcheck'а subgraph'а. Делает GET к указанному URL и считает
@@ -67,13 +121,13 @@ export type HealthOutcome =
 export const HEALTH_PROBE = Symbol('HealthProbePort');
 
 /**
- * Порт preflight-проверки docker pull у CA-auth: обмен per-package JWT
+ * Порт preflight-проверки docker pull у catalog-delivery: обмен per-package JWT
  * на OCI access_token через `GET /v2/auth/token` (Basic-auth, JWT в
  * password). Реальный pull делает `docker login` тем же JWT — этот порт
  * нужен, чтобы провалить install быстро и с внятной причиной (нет
  * подписки / scope mismatch), не дожидаясь невнятного 403 от docker CLI.
  *
- * @see ca-auth/src/modules/registry/web/oci-token.controller.ts (Story 10.6)
+ * @see catalog-delivery/src/modules/registry/web/oci-token.controller.ts (Story 10.6)
  */
 export interface OciTokenClientPort {
   issueToken(opts: { packageId: string; coopname: string; jwt: string }): Promise<string>;

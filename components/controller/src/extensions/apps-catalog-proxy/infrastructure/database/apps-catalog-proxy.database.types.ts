@@ -9,7 +9,35 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export interface AppsCatalogApps {
+  config: Generated<Json>;
+  enabled: Generated<boolean>;
+  package_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface AppsPortGrants {
+  chain_actions: Generated<Json>;
+  created_at: Generated<Timestamp>;
+  package_id: string;
+  ports: Generated<Json>;
+  token_hash: string;
+  updated_at: Generated<Timestamp>;
+}
 
 export interface AppsPublishers {
   added_by: string;
@@ -20,6 +48,24 @@ export interface AppsPublishers {
   username: string;
 }
 
+export interface AppsRightsConsents {
+  auto_accept: Generated<boolean>;
+  chain_actions: Generated<Json>;
+  consented_at: Timestamp | null;
+  consented_by: string | null;
+  created_at: Generated<Timestamp>;
+  package_id: string;
+  pending_at: Timestamp | null;
+  pending_chain_actions: Generated<Json>;
+  pending_ports: Generated<Json>;
+  pending_version: string | null;
+  ports: Generated<Json>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface DB {
+  apps_catalog_apps: AppsCatalogApps;
+  apps_port_grants: AppsPortGrants;
   apps_publishers: AppsPublishers;
+  apps_rights_consents: AppsRightsConsents;
 }

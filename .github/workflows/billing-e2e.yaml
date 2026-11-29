@@ -26,10 +26,48 @@ name: Billing E2E
 #     умолчанию) — ловит изменения провайдера, о которых mono не знает;
 #   - вручную (Actions → Billing E2E → Run workflow) с веткой провайдера.
 #
+# Второе задание — two-coop (487-34): связка двух кооперативов. Рядом с хабом
+# voskhod поднимаются каталог приложений (с Nexus) и узел partner1 без своей
+# цепи; тест components/boot/src/tests/catalog-apps-two-coop.test.ts ведёт
+# приложение каталога через подписку у провайдера, строку общего счёта, оплату
+# хабом, установку на узле partner1, отмену и снятие. Фазы —
+# scripts/blackbox/two-coop-e2e.sh.
+#
+# Код каталога закрытый и на GitHub не хранится (слово владельца 29.11.2026):
+# задание клонирует его прямо из Gitea по SSH ключом развёртывания только для
+# чтения, секрет CATALOG_DEPLOY_KEY (ключ заведён в C9S/apps-catalog).
+#
 # Код провайдера закрытый: его берёт ключ только для чтения, секрет
-# PROVIDER_DEPLOY_KEY. Ветка провайдера: ввод provider_ref при ручном запуске,
-# иначе переменная репозитория BILLING_E2E_PROVIDER_REF, иначе main.
+# PROVIDER_DEPLOY_KEY, из зеркала coopenomics/provider.
+#
+# Ветки провайдера и каталога: ввод provider_ref / catalog_ref при ручном
+# запуске, иначе файл scripts/blackbox/companions.env этой ветки mono (ветка
+# mono сама называет ветки, с которыми проходит проверку), иначе переменные
+# репозитория BILLING_E2E_PROVIDER_REF / TWO_COOP_CATALOG_REF, иначе main/dev.
+#
+# Blackbox (blackbox.yaml) зовёт этот workflow заданием «каталог и биллинг»
+# (workflow_call, force) — ночной запуск полного контура гоняет оба задания.
 on:
+  workflow_call:
+    inputs:
+      suite:
+        description: Какие задания гнать — all, billing, two-coop
+        type: string
+        required: false
+        default: all
+      force:
+        description: Гнать без фильтра изменённых файлов
+        type: boolean
+        required: false
+        default: true
+      provider_ref:
+        type: string
+        required: false
+        default: ''
+      catalog_ref:
+        type: string
+        required: false
+        default: ''
   push:
     branches: [ci/billing-e2e, dev, main]
   schedule:
@@ -40,6 +78,16 @@ on:
         description: Ветка coopenomics/provider
         required: false
         default: ''
+      catalog_ref:
+        description: Ветка C9S/apps-catalog в Gitea (задание two-coop)
+        required: false
+        default: ''
+      suite:
+        description: Какие задания гнать
+        required: false
+        default: all
+        type: choice
+        options: [all, billing, two-coop]
 
 permissions:
   contents: read
@@ -52,6 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      two_coop: ${{ steps.decide.outputs.two_coop }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,15 +108,23 @@ jobs:
       - id: decide
         env:
           EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
           REF: ${{ github.ref_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: |
-          if [ "$EVENT" != "push" ] || [ "$REF" = "ci/billing-e2e" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          if [ "$FORCE" = "true" ] || [ "$EVENT" != "push" ] || [ "$REF" = "ci/billing-e2e" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "two_coop=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if ! git cat-file -e "$BEFORE" 2>/dev/null; then
-            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "two_coop=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Связка двух кооперативов: каталог в ядре, оркестратор, провайдерские
+          # приложения, скрипты связки и сам прогон.
+          if git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^(components/controller/src/extensions/apps-catalog-proxy/|components/controller/src/application/provider/|components/controller/src/application/auth-v2/certificate/catalog-key|components/orchestrator/src/|components/boot/scripts/two_coop|components/boot/src/two-coop/|components/boot/src/tests/catalog-apps-two-coop\.test\.ts|docker-compose\.slave\.yaml|scripts/blackbox/two-coop|\.github/workflows/billing-e2e\.yaml)'; then
+            echo "two_coop=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "two_coop=false" >> "$GITHUB_OUTPUT"
           fi
           if git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^(components/controller/src/(domain|infrastructure|application)/billing/|components/controller/src/application/provider/|components/controller/src/extensions/powerup/|components/contracts/cpp/billing/|components/boot/src/tests/billing-tank\.test\.ts|components/boot/src/init/infra\.ts|scripts/blackbox/billing-e2e\.sh|\.github/workflows/billing-e2e\.yaml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -77,7 +134,7 @@ jobs:
 
   billing-e2e:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.run == 'true' && (inputs.suite || 'all') != 'two-coop'
     # 22.04 — как у Blackbox: node_modules с нативными модулями ставятся на
     # хосте и монтируются в контейнер node:22-slim (glibc 2.36).
     runs-on: ubuntu-22.04
@@ -92,11 +149,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ветки провайдера и каталога
+        id: refs
+        run: |
+          # Файл ветки mono называет ветки соседних репозиториев, с которыми она
+          # проходит проверку; пустое значение — переменная репозитория, затем
+          # ветка по умолчанию.
+          f=scripts/blackbox/companions.env
+          prov="$(sed -n 's/^PROVIDER_REF=//p' "$f" 2>/dev/null | tail -1)"
+          cat_="$(sed -n 's/^CATALOG_REF=//p' "$f" 2>/dev/null | tail -1)"
+          echo "provider=${prov}" >> "$GITHUB_OUTPUT"
+          echo "catalog=${cat_}" >> "$GITHUB_OUTPUT"
+
       - name: Код провайдера
         uses: actions/checkout@v4
         with:
           repository: coopenomics/provider
-          ref: ${{ inputs.provider_ref || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
+          ref: ${{ inputs.provider_ref || steps.refs.outputs.provider || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
           path: _provider
           ssh-key: ${{ secrets.PROVIDER_DEPLOY_KEY }}
           persist-credentials: false
@@ -211,3 +280,192 @@ jobs:
       - name: Сводка
         if: always()
         run: bash scripts/blackbox/billing-e2e.sh summary
+
+  two-coop:
+    needs: changes
+    if: needs.changes.outputs.two_coop == 'true' && (inputs.suite || 'all') != 'billing'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+
+    env:
+      COMPOSE_FILE: ${{ github.workspace }}/docker-compose.yaml:${{ github.workspace }}/scripts/blackbox/docker-compose.blackbox.yml
+      BLACKBOX_OUT: ${{ github.workspace }}/.blackbox
+      CONTRACTS_MODE: test
+      PROVIDER_DIR: ${{ github.workspace }}/_provider
+      CATALOG_DIR: ${{ github.workspace }}/_catalog
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ветки провайдера и каталога
+        id: refs
+        run: |
+          # Файл ветки mono называет ветки соседних репозиториев, с которыми она
+          # проходит проверку; пустое значение — переменная репозитория, затем
+          # ветка по умолчанию.
+          f=scripts/blackbox/companions.env
+          prov="$(sed -n 's/^PROVIDER_REF=//p' "$f" 2>/dev/null | tail -1)"
+          cat_="$(sed -n 's/^CATALOG_REF=//p' "$f" 2>/dev/null | tail -1)"
+          echo "provider=${prov}" >> "$GITHUB_OUTPUT"
+          echo "catalog=${cat_}" >> "$GITHUB_OUTPUT"
+
+      - name: Код провайдера
+        uses: actions/checkout@v4
+        with:
+          repository: coopenomics/provider
+          ref: ${{ inputs.provider_ref || steps.refs.outputs.provider || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
+          path: _provider
+          ssh-key: ${{ secrets.PROVIDER_DEPLOY_KEY }}
+          persist-credentials: false
+
+      # Каталог — из Gitea, не из GitHub. Ключ хоста Gitea закреплён: подмена
+      # адреса не подставит чужой код.
+      - name: Код каталога приложений (Gitea, ключ только для чтения)
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+          CATALOG_REF: ${{ inputs.catalog_ref || steps.refs.outputs.catalog || vars.TWO_COOP_CATALOG_REF || 'dev' }}
+        run: |
+          if [ -z "$CATALOG_DEPLOY_KEY" ]; then
+            echo "✗ нет секрета CATALOG_DEPLOY_KEY — ключа чтения C9S/apps-catalog" >&2
+            exit 1
+          fi
+          k="$RUNNER_TEMP/catalog-key"
+          printf '%s\n' "$CATALOG_DEPLOY_KEY" > "$k"
+          chmod 600 "$k"
+          echo '[git.coopenomics.world]:222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAZFWZWnExX5MzcfwAujX1V8UHlgJRfBQUhRngS2IALq' > "$RUNNER_TEMP/gitea-known-hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $k -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/gitea-known-hosts -o StrictHostKeyChecking=yes"
+          git clone --depth 1 --branch "$CATALOG_REF" ssh://git@git.coopenomics.world:222/C9S/apps-catalog.git _catalog
+          rm -f "$k"
+          echo "каталог: $CATALOG_REF @ $(git -C _catalog rev-parse --short HEAD)" 
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace
+        run: pnpm install --frozen-lockfile
+
+      # Контракты — те же кеш и сборка, что у Blackbox: ключ кеша общий.
+      - name: Контракты — кеш
+        id: contracts
+        uses: actions/cache/restore@v4
+        with:
+          path: components/contracts/build
+          key: blackbox-contracts-build-${{ env.CONTRACTS_MODE }}-${{ hashFiles('components/contracts/**', '!components/contracts/build/**', '!components/contracts/docs/**') }}
+          restore-keys: blackbox-contracts-build-${{ env.CONTRACTS_MODE }}-
+
+      - name: Контракты — CDT
+        if: steps.contracts.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            curl ca-certificates cmake make build-essential \
+            libz3-4 libtinfo6 libxml2 zlib1g
+          curl -fsSL -o /tmp/cdt.deb \
+            https://git.coopenomics.world/C9S/cdt/releases/download/v4.2.0/cdt_4.2.0-1_amd64.deb
+          sudo apt-get install -y /tmp/cdt.deb
+          sudo mkdir -p /cdt
+          sudo ln -sfn /usr/opt/cdt/4.2.0 /cdt/build
+
+      - name: Контракты — компиляция
+        if: steps.contracts.outputs.cache-hit != 'true'
+        working-directory: components/contracts
+        env:
+          MAKEFLAGS: -j4
+        run: |
+          if [ -d build ]; then find build -type f -exec touch {} +; fi
+          ./build_contracts_cdt.sh "$CONTRACTS_MODE"
+
+      - name: Контракты — сохранить в кеш
+        if: steps.contracts.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: components/contracts/build
+          key: ${{ steps.contracts.outputs.cache-primary-key }}
+
+      - name: Build all workspace packages
+        run: pnpm lerna run build
+
+      - name: Стенд — окружение и секреты
+        run: bash scripts/blackbox/stack.sh env
+
+      - name: Стенд — образ контроллера
+        run: bash scripts/blackbox/stack.sh image
+
+      - name: Стенд — базы, хранилище, CoopID, миграции
+        run: bash scripts/blackbox/stack.sh infra
+
+      # EXTRA_RENT=1: partner1 — активный кооператив в цепи и пайщик-организация
+      # ВОСХОДа (с паевого кошелька пополняет биллинг-кошелёк).
+      - name: Стенд — цепь, контракты, совет, пайщики и partner1
+        timeout-minutes: 30
+        env:
+          EXTRA_RENT: '1'
+        run: bash scripts/blackbox/stack.sh boot
+
+      - name: Хаб биллинга в окружении контроллера
+        run: bash scripts/blackbox/billing-e2e.sh hub
+
+      - name: Стенд — индексер и контроллер
+        id: app
+        timeout-minutes: 20
+        run: bash scripts/blackbox/stack.sh app
+
+      - name: Каталог приложений — базы, Nexus, catalog-delivery, catalog-operator
+        timeout-minutes: 25
+        run: bash scripts/blackbox/two-coop-e2e.sh catalog
+
+      - name: Узел voskhod подключается к каталогу
+        timeout-minutes: 15
+        run: bash scripts/blackbox/two-coop-e2e.sh master
+
+      - name: Каталог — демо-приложение (архив в Nexus, выпуск, цена)
+        timeout-minutes: 20
+        run: bash scripts/blackbox/two-coop-e2e.sh fixture
+
+      - name: Разрешение voskhod@provider в цепи
+        run: bash scripts/blackbox/two-coop-e2e.sh permission
+
+      - name: Провайдер подключения с каналом каталога
+        timeout-minutes: 20
+        run: bash scripts/blackbox/two-coop-e2e.sh provider
+
+      # После провайдера: каталог узнаёт кооперативы от провайдера, без этого
+      # проверка подписи узла voskhod в каталоге отвечает 401.
+      - name: Каталог — приложение с правами ядра путём издателя (образ, пакет, цена, модерация)
+        timeout-minutes: 25
+        run: bash scripts/blackbox/two-coop-e2e.sh exampleapp
+
+      - name: Узел partner1 (второй стенд без своей цепи)
+        timeout-minutes: 30
+        run: bash scripts/blackbox/two-coop-e2e.sh slave
+
+      - name: Сквозной сценарий приложения каталога
+        id: test
+        timeout-minutes: 25
+        run: bash scripts/blackbox/two-coop-e2e.sh test
+
+      - name: Логи стенда
+        if: always()
+        run: |
+          bash scripts/blackbox/stack.sh collect || true
+          bash scripts/blackbox/two-coop-e2e.sh collect || true
+
+      - name: Артефакты
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-coop-e2e-${{ github.run_id }}
+          path: .blackbox
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Сводка
+        if: always()
+        run: bash scripts/blackbox/two-coop-e2e.sh summary

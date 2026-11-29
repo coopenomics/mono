@@ -1,30 +1,19 @@
 <template lang="pug">
+//- Оболочка стола «Приложения»: разделы (Каталог / Установленные / Подписки)
+//- называет вертикальное меню стола, второго меню на странице нет
+//- (решение владельца 26.10.2026). Страница приложения живёт под той же
+//- оболочкой со своей кнопкой «Назад».
 .catalog-shell
-  //- На карточке расширения (one-extension) табы каталога не показываем —
-  //- видна только подстраница приложения с кнопкой «Назад» в топбаре.
-  PageTabs(v-if='showTabs', :tabs='tabs')
   .catalog-shell__content
     router-view
+  //- Кошелёк членских взносов у оператора — в шапке всех страниц стола
+  //- (28.11.2026): подписки оплачиваются из него, остаток виден сразу.
+  Teleport(to='#header-actions-host', defer)
+    OperatorWalletButton
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue';
-import { useRoute } from 'vue-router';
-import { PageTabs } from 'src/shared/ui/layout';
-import { t } from 'src/shared/i18n';
-
-// Shell-страница «Каталог приложений»: канон-меню второго уровня
-// (Витрина / Установленные) вместо кнопок в топбаре.
-const tabs = [
-  { key: 'extstore-showcase', routeName: 'extstore-showcase', label: t('extensionStore.extensionsManagement.showcaseTab'), icon: 'storefront' },
-  { key: 'appstore-installed', routeName: 'appstore-installed', label: t('extensionStore.extensionsManagement.installedTab'), icon: 'check_circle' },
-];
-
-const route = useRoute();
-// На странице конкретного приложения и его подстраницах табы каталога прячем.
-const showTabs = computed(() =>
-  !route.matched.some((m) => m.name === 'one-extension'),
-);
+import { OperatorWalletButton } from 'src/widgets/CatalogApp';
 </script>
 
 <style scoped lang="scss">

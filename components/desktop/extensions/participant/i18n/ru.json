@@ -16,7 +16,10 @@
       "settingsTitle": "Настройки",
       "supportTitle": "Поддержка",
       "title": "Стол пайщика",
-      "walletTitle": "Кошелёк"
+      "walletTitle": "Кошелёк",
+      "connectionSubscriptionsTitle": "Подписки",
+      "connectionPaymentsTitle": "Списания",
+      "connectionSettingsTitle": "Настройки подключения"
     }
   }
 }

@@ -1,6 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import { Interval } from '@nestjs/schedule';
+import { InnerKeyPermission, VAULT_PORT, type IVaultPort } from '@coopenomics/innercoop';
 import { PrivateKey } from '@wharfkit/antelope';
-import axios, { type AxiosInstance, AxiosError } from 'axios';
+import axios, { type AxiosInstance, AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 import { ConfigService } from '@nestjs/config';
 import { platformSettings } from '@coopenomics/extension-kit';
@@ -16,9 +18,22 @@ function failureOf(err: unknown): { status: number | undefined; detail: string }
   return { status: response?.status, detail };
 }
 
+/** Коды отказа каталога приложений, по которым ядро меняет своё поведение. */
+enum CatalogRefusalCode {
+  /** Издатель не назначил цену — выпуск не активируется. */
+  PRICING_NOT_SET = 'PRICING_NOT_SET',
+}
+
+/** Код отказа каталога (`error.code` в теле ответа); `undefined` — тела с кодом нет. */
+function catalogErrorCode(err: unknown): string | undefined {
+  const data = (err as AxiosError<{ error?: { code?: unknown } }>).response?.data;
+  const code = typeof data === 'object' && data ? data.error?.code : undefined;
+  return typeof code === 'string' ? code : undefined;
+}
+
 /**
  * Достать `exp` (мс) из JWT без проверки подписи — нужен только для
- * планирования обновления токена, доверие к содержимому даёт ca-auth.
+ * планирования обновления токена, доверие к содержимому даёт catalog-delivery.
  * `null`, если токен не разбирается или `exp` отсутствует.
  */
 function decodeJwtExpMs(token: string): number | null {
@@ -70,7 +85,7 @@ export interface CreateReleaseInput {
 }
 
 /**
- * 487-27: релиз подаётся tenant-путём ca-auth `POST /v1/releases`.
+ * 487-27: релиз подаётся tenant-путём catalog-delivery `POST /v1/releases`.
  * `applied` — пакет доверенный, релиз активирован сразу; `queued` —
  * первый релиз пакета, ждёт модератора; `notPublished` — версии нет в
  * реестре (сначала `npm publish`); `conflict` — версия уже подана.
@@ -83,11 +98,14 @@ export type CreateReleaseOutcome =
   | { status: 'invalidManifest'; requestId: string; error: string }
   | { status: 'failed'; requestId: string; error: string };
 
-/** Publisher-токен издателя-пайщика (487-27), как отдаёт ca-auth. */
+/** Publisher-токен издателя-пайщика (487-27), как отдаёт catalog-delivery. */
 export interface PublisherTokenWire {
   id: string;
   username: string;
-  package_id: string;
+  /** Пакеты ключа (487-37: ключ на несколько пакетов либо на все). */
+  package_ids: string[];
+  /** Ключ на все пакеты издателя: узел добавляет в него новые пакеты. */
+  all_packages: boolean;
   label: string;
   token_prefix: string;
   created_by: string;
@@ -99,8 +117,10 @@ export interface PublisherTokenWire {
 
 export interface CreatePublisherTokenInput {
   username: string;
-  /** Пакет, на который выдаётся ключ (ключ = один пакет). */
-  packageId: string;
+  /** Пакеты ключа. У ключа «на все» — текущие пакеты издателя. */
+  packageIds: string[];
+  /** Ключ на все пакеты издателя. */
+  allPackages: boolean;
   label: string;
   createdBy: string;
   expiresInDays?: number;
@@ -117,6 +137,44 @@ export type ModerationStatus =
   | 'APPROVED_PENDING_CHAIN'
   | 'REJECTED';
 
+/** Цена пакета издателя, как её отдаёт catalog-delivery. */
+interface DeveloperPricingWire {
+  package_id: string;
+  monthly_rub: number | null;
+  trial_days: number;
+  last_active_version: string | null;
+  /** Пакет записан в каталоге (подан первый выпуск). */
+  in_catalog?: boolean;
+  updated_at: string | null;
+}
+
+/** Цена пакета издателя. */
+export interface DeveloperPricingRow {
+  packageId: string;
+  rubPerMonth: number | null;
+  trialDays: number;
+  lastActiveVersion: string | null;
+  /** Пакет записан в каталоге: подан первый выпуск. */
+  inCatalog: boolean;
+  updatedAt: string | null;
+}
+
+/** Исход назначения цены: применено либо отказ каталога с его кодом. */
+export type SetDeveloperPricingOutcome =
+  | { status: 'applied'; pricing: DeveloperPricingRow }
+  | { status: 'failed'; code: string | undefined };
+
+function toDeveloperPricingRow(w: DeveloperPricingWire): DeveloperPricingRow {
+  return {
+    packageId: w.package_id,
+    rubPerMonth: w.monthly_rub,
+    trialDays: w.trial_days,
+    lastActiveVersion: w.last_active_version,
+    inCatalog: w.in_catalog ?? true,
+    updatedAt: w.updated_at,
+  };
+}
+
 export interface ModerationRequestRow {
   id: string;
   packageId: string;
@@ -129,6 +187,9 @@ export interface ModerationRequestRow {
   submittedAt: string;
   updatedAt: string;
   requiresOverride: boolean;
+  /** Цена приложения, ₽ в месяц; `null` — издатель цену не назначил. */
+  rubPerMonth: number | null;
+  trialDays: number;
 }
 
 interface ModerationRequestWireFormat {
@@ -143,6 +204,8 @@ interface ModerationRequestWireFormat {
   submitted_at: string;
   updated_at: string;
   requires_override: boolean;
+  monthly_rub?: number | null;
+  trial_days?: number;
 }
 
 export type ReleaseScopeInput =
@@ -197,43 +260,24 @@ export type RejectModerationOutcome =
   | { status: 'conflict'; requestId: string; error: string }
   | { status: 'failed'; requestId: string; error: string };
 
-export type SubscriptionState = 'trial' | 'active' | 'expired';
-
-export interface ActivateSubscriptionInput {
-  packageId: string;
-  /** eosio::name плана; в MVP `'default'`. */
-  plan?: string;
-}
-
-export type ActivateSubscriptionOutcome =
-  | {
-      status: 'activated';
-      state: SubscriptionState;
-      packageId: string;
-      plan: string;
-      startAt: string;
-      endAt: string;
-      freeTrialUsed: boolean;
-    }
-  | { status: 'alreadyActive'; error: string }
-  | { status: 'clientNotRegistered'; error: string }
-  | { status: 'unavailable'; error: string }
-  | { status: 'failed'; error: string };
-
-interface ActivateSubscriptionWireFormat {
-  state: SubscriptionState;
-  package_id: string;
-  plan: string;
-  start_at: string;
-  end_at: string;
-  free_trial_used: boolean;
-}
-
 /**
  * Метаданные фронт-части из volume-кэша orchestrator'а (E12-2):
  * только пакеты, реально установленные у кооператива, sha256 проверен
  * orchestrator'ом перед записью в кэш.
  */
+/** Права ядра, которые просит версия пакета, и сама версия. */
+export interface AppRequestedRights {
+  version: string | null;
+  ports: string[];
+  chainActions: string[];
+}
+
+/** `@voskhod/exampleapp` → `voskhod/exampleapp` для адреса маршрута оркестратора. */
+function orchestratorPackagePath(packageId: string): string {
+  const [scope, name] = packageId.replace(/^@/, '').split('/');
+  return `${encodeURIComponent(scope ?? '')}/${encodeURIComponent(name ?? '')}`;
+}
+
 export interface InstalledFrontendMeta {
   packageId: string;
   scope: string;
@@ -251,23 +295,41 @@ export interface InstalledInstallScript {
 }
 
 /**
- * HTTP-клиент к ca-admin (apps-catalog) для Story 9.5.b. Защищён admin-API
- * ключом из env (APPS_CATALOG_API_KEY). Используется только сервером —
+ * HTTP-клиент к catalog-operator (apps-catalog) для Story 9.5.b. Защищён admin-API
+ * ключом из env (APPS_CATALOG_OPERATOR_API_KEY). Используется только сервером —
  * ключ в браузер не утекает.
  *
- * Degraded mode: если APPS_CATALOG_URL / APPS_CATALOG_API_KEY не заданы —
+ * Degraded mode: если APPS_CATALOG_OPERATOR_URL / APPS_CATALOG_OPERATOR_API_KEY не заданы —
  * возвращает пустой список вместо ошибки, чтобы dev-окружение без
  * apps-catalog (или CI без сети) не валило desktop boot.
  */
+/**
+ * Как часто ядро передаёт оркестратору tenant JWT каталога — раз в минуту.
+ *
+ * Оркестратор держит токен в памяти и после своего перезапуска остаётся без
+ * него: подписки не опрашиваются, приложения не ставятся и не снимаются,
+ * пока ядро не передаст токен снова. При периоде в 10 минут перезапуск
+ * оркестратора останавливал установку на те же 10 минут (найдено 25.11.2026
+ * на стенде). Минута ограничивает простой; сам токен берётся из кэша ядра и
+ * у каталога перевыпускается, только когда до истечения остаётся меньше
+ * двух периодов передачи (каталог выдаёт его на 30 минут).
+ */
+/** Срок памяти ответа о допуске к столу разработчика: список меняет оператор каталога редко. */
+const DEVELOPER_ACCESS_TTL_MS = 5 * 60_000;
+/** Повтор вопроса о допуске после отказа связи с каталогом. */
+const DEVELOPER_ACCESS_RETRY_MS = 10_000;
+const ORCHESTRATOR_TOKEN_PUSH_MS = 60_000;
+const ORCHESTRATOR_TOKEN_RETRY_MS = 60_000;
+
 @Injectable()
-export class AppsCatalogHttpService {
+export class AppsCatalogHttpService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AppsCatalogHttpService.name);
   private readonly client: AxiosInstance | null;
   /**
-   * Отдельный клиент для ca-auth (tenant-scoped endpoints). Базовый URL
-   * и tenant JWT отличаются от ca-admin: ca-admin — admin API key
-   * кооператива-оператора (voskhod); ca-auth — JWT кооператива-партнёра,
-   * выписанный ca-admin'ом отдельно.
+   * Отдельный клиент для catalog-delivery (tenant-scoped endpoints). Базовый URL
+   * и tenant JWT отличаются от catalog-operator: catalog-operator — admin API key
+   * кооператива-оператора (voskhod); catalog-delivery — JWT кооператива-партнёра,
+   * выписанный catalog-operator'ом отдельно.
    */
   private readonly authClient: AxiosInstance | null;
   /**
@@ -278,12 +340,14 @@ export class AppsCatalogHttpService {
   private readonly orchestratorClient: AxiosInstance | null;
 
   /**
-   * Кэш авто-выпущенного tenant JWT (ca-auth выдаёт их на 30 минут) и
+   * Кэш авто-выпущенного tenant JWT (catalog-delivery выдаёт их на 30 минут) и
    * его `exp` в миллисекундах. Обновляется лениво в
    * {@link ensureTenantJwt} с минутным запасом до истечения.
    */
   private tenantJwt: string | null = null;
   private tenantJwtExpMs = 0;
+  /** Когда оркестратор последний раз получил токен; 0 — ещё не получил. */
+  private tokenPushedAt = 0;
 
   /**
    * Настройки расширения — из env через ConfigService (как у chatcoop), а не
@@ -295,29 +359,34 @@ export class AppsCatalogHttpService {
     catalogApiKey: string | undefined;
     authUrl: string | undefined;
     tenantJwt: string | undefined;
-    cooperativeWif: string | undefined;
     orchestratorUrl: string | undefined;
+    serverSecret: string | undefined;
+    publicUrl: string | undefined;
   };
 
-  constructor(configService: ConfigService) {
+  constructor(
+    configService: ConfigService,
+    @Inject(VAULT_PORT) private readonly vault: IVaultPort,
+  ) {
     const env = (name: string): string | undefined => {
       const value = configService.get<string>(name);
       return value === undefined || value === '' ? undefined : value;
     };
     this.settings = {
-      catalogUrl: env('APPS_CATALOG_URL'),
-      catalogApiKey: env('APPS_CATALOG_API_KEY'),
-      authUrl: env('APPS_CATALOG_AUTH_URL'),
+      catalogUrl: env('APPS_CATALOG_OPERATOR_URL'),
+      catalogApiKey: env('APPS_CATALOG_OPERATOR_API_KEY'),
+      authUrl: env('APPS_CATALOG_DELIVERY_URL'),
       tenantJwt: env('APPS_CATALOG_TENANT_JWT'),
-      cooperativeWif: env('COOPERATIVE_WIF'),
       orchestratorUrl: env('ORCHESTRATOR_URL'),
+      publicUrl: env('APPS_CATALOG_PUBLIC_URL'),
+      serverSecret: env('SERVER_SECRET'),
     };
     this.client = this.createAdminClient();
     this.authClient = this.createAuthClient();
     this.orchestratorClient = this.createOrchestratorClient();
   }
 
-  /** Клиент ca-admin под admin API-ключом; без адреса и ключа — режим деградации. */
+  /** Клиент catalog-operator под admin API-ключом; без адреса и ключа — режим деградации. */
   private createAdminClient(): AxiosInstance | null {
     const { catalogUrl, catalogApiKey } = this.settings;
     if (catalogUrl && catalogApiKey) {
@@ -328,17 +397,17 @@ export class AppsCatalogHttpService {
       });
     }
     this.logger.warn(
-      'APPS_CATALOG_URL/APPS_CATALOG_API_KEY не заданы — apps-catalog-proxy в degraded mode (пустой каталог)',
+      'APPS_CATALOG_OPERATOR_URL/APPS_CATALOG_OPERATOR_API_KEY не заданы — узел кооператива: перечень приложений строится по предложениям провайдера, модерация каталога недоступна',
     );
     return null;
   }
 
-  /** Клиент ca-auth под tenant JWT кооператива; без адреса и ключа — режим деградации. */
+  /** Клиент catalog-delivery под tenant JWT кооператива; без адреса и ключа — режим деградации. */
   private createAuthClient(): AxiosInstance | null {
-    const { authUrl, tenantJwt, cooperativeWif } = this.settings;
-    if (!authUrl || !(tenantJwt || cooperativeWif)) {
+    const { authUrl, tenantJwt } = this.settings;
+    if (!authUrl) {
       this.logger.warn(
-        'APPS_CATALOG_AUTH_URL + (COOPERATIVE_WIF или APPS_CATALOG_TENANT_JWT) не заданы — subscribe mutation в degraded mode',
+        'APPS_CATALOG_DELIVERY_URL не задан — subscribe mutation в degraded mode',
       );
       return null;
     }
@@ -347,24 +416,90 @@ export class AppsCatalogHttpService {
     // через полчаса после деплоя. Поэтому заголовок ставится
     // interceptor'ом: статический APPS_CATALOG_TENANT_JWT (если задан —
     // отладочный режим) или авто-выпущенный через challenge→verify
-    // подписью COOPERATIVE_WIF, с кэшем и обновлением по истечении.
+    // подписью ключа входа в каталог из хранилища узла, с кэшем и
+    // обновлением по истечении.
     authClient.interceptors.request.use(async (req) => {
-      const jwt = tenantJwt ?? (await this.ensureTenantJwt());
+      let jwt: string;
+      try {
+        jwt = tenantJwt ?? (await this.ensureTenantJwt());
+      } catch (err) {
+        // Отказ выпуска токена — не ответ на этот запрос. Ошибка axios с 401
+        // от проверки подписи дошла бы до обработчика ответов ниже, и тот
+        // повторял бы уже запрос проверки — тем же клиентом и тем же
+        // перехватчиком, без конца (29.11.2026: 72 тысячи запросов к каталогу
+        // за 5 минут, пока каталог не знал кооператива).
+        throw new Error(t('appsCatalogProxy.catalog.tenantTokenFailed', { detail: failureOf(err).detail }));
+      }
       req.headers.Authorization = `Bearer ${jwt}`;
       return req;
+    });
+    // 401 на выпущенный токен: каталог сменил ключ подписи или отозвал токены
+    // кооператива. Кэш сбрасывается, запрос повторяется один раз со свежим
+    // токеном, а оркестратор получает новый токен на ближайшем такте — иначе
+    // узел до получаса ходил бы с мёртвым токеном.
+    authClient.interceptors.response.use(undefined, async (error: unknown) => {
+      const failed = error as { response?: { status?: number }; config?: InternalAxiosRequestConfig & { tenantRetried?: boolean } };
+      const req = failed.config;
+      if (failed.response?.status !== 401 || tenantJwt || !req || req.tenantRetried) throw error;
+      req.tenantRetried = true;
+      this.tenantJwt = null;
+      this.tenantJwtExpMs = 0;
+      this.tokenPushedAt = 0;
+      return authClient.request(req);
     });
     return authClient;
   }
 
-  /** Клиент оркестратора контура; без адреса install.js отдаётся напрямую из ca-admin. */
+  /** Клиент оркестратора контура; без адреса install.js отдаётся напрямую из catalog-operator. */
   private createOrchestratorClient(): AxiosInstance | null {
     if (this.settings.orchestratorUrl) {
-      return axios.create({ baseURL: this.settings.orchestratorUrl, timeout: 5000 });
+      // Служебные маршруты оркестратора принимают только секрет узла (487-37):
+      // оркестратор виден из сети приложений, и без секрета приложение вызывало бы их само.
+      const headers = this.settings.serverSecret ? { 'server-secret': this.settings.serverSecret } : undefined;
+      return axios.create({ baseURL: this.settings.orchestratorUrl, timeout: 5000, headers });
     }
     this.logger.warn(
-      'ORCHESTRATOR_URL не задан — install.js отдаётся напрямую из ca-admin без фильтра установленности (degraded)',
+      'ORCHESTRATOR_URL не задан — install.js отдаётся напрямую из catalog-operator без фильтра установленности (degraded)',
     );
     return null;
+  }
+
+  /** Оркестратор получает токен сразу при старте, не дожидаясь первого такта. */
+  onApplicationBootstrap(): void {
+    void this.pushCatalogTokenToOrchestrator();
+  }
+
+  /**
+   * Передать оркестратору tenant JWT каталога (Архитектура v5, 487-34).
+   *
+   * Оркестратор узнаёт подписки кооператива и скачивает пакеты из
+   * catalog-delivery от имени кооператива. Ключа входа в каталог у него нет:
+   * ключ живёт в хранилище ядра, и ядро отдаёт оркестратору только выпущенный
+   * этим ключом токен с ограниченным сроком. Направление — от ядра к
+   * оркестратору: токен не лежит на маршруте, который мог бы спросить любой
+   * контейнер сети расширений.
+   *
+   * Сбой не роняет ядро: оркестратор доработает на прежнем токене, следующий
+   * такт повторит передачу.
+   */
+  @Interval(ORCHESTRATOR_TOKEN_RETRY_MS) // timing: schedule — передача токена раз в минуту: оркестратор после перезапуска ждёт его не дольше минуты
+  async pushCatalogTokenToOrchestrator(): Promise<void> {
+    if (!this.orchestratorClient || !this.settings.authUrl) return;
+    // Запас в 5 с: такт и период равны, без запаса дрожание таймера
+    // пропускало бы каждую вторую передачу.
+    if (Date.now() - this.tokenPushedAt < ORCHESTRATOR_TOKEN_PUSH_MS - 5_000) return;
+    try {
+      // Оркестратор держит переданный токен до следующей передачи: токен
+      // обязан прожить этот промежуток, иначе опрос каталога получает 401.
+      const token =
+        this.settings.tenantJwt ??
+        (await this.ensureTenantJwt(ORCHESTRATOR_TOKEN_PUSH_MS + ORCHESTRATOR_TOKEN_RETRY_MS));
+      await this.orchestratorClient.put('/v1/internal/catalog/tenant-token', { token });
+      this.tokenPushedAt = Date.now();
+    }
+    catch (err) {
+      this.logger.warn(`tenant JWT каталога оркестратору не передан: ${failureOf(err).detail}`);
+    }
   }
 
   /** Сконфигурирован ли orchestrator-источник (E12-3 fallback-решение в контроллере). */
@@ -392,11 +527,72 @@ export class AppsCatalogHttpService {
   }
 
   /**
+   * Права ядра, которые просит действующая версия пакета: оркестратор читает
+   * их из манифеста версии — тем же путём, каким возьмёт их при установке.
+   * `null` — оркестратор недоступен либо версии с бэкендом у пакета нет.
+   */
+  async fetchAppRights(packageId: string): Promise<AppRequestedRights | null> {
+    if (!this.orchestratorClient) return null;
+    try {
+      const res = await this.orchestratorClient.get<{ version?: string | null; ports?: string[]; chain_actions?: string[] }>(
+        `/v1/internal/extensions/rights/${orchestratorPackagePath(packageId)}`,
+      );
+      return {
+        version: res.data.version ?? null,
+        ports: res.data.ports ?? [],
+        chainActions: res.data.chain_actions ?? [],
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`fetchAppRights ${packageId} failed: ${msg}`);
+      return null;
+    }
+  }
+
+  /**
+   * Права действующей версии пакета из каталога — без подписки (487-37).
+   * Экран подписки показывает их председателю до оформления: оркестратор
+   * узнаёт манифест только после подписки. `null` — каталог не ответил.
+   */
+  async fetchCatalogRights(packageId: string): Promise<AppRequestedRights | null> {
+    if (!this.authClient) return null;
+    try {
+      const res = await this.authClient.get<{ version?: string | null; ports?: string[]; chain_actions?: string[] }>(
+        `/v1/package-rights/${orchestratorPackagePath(packageId)}`,
+      );
+      return {
+        version: res.data.version ?? null,
+        ports: res.data.ports ?? [],
+        chainActions: res.data.chain_actions ?? [],
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`fetchCatalogRights ${packageId} failed: ${msg}`);
+      return null;
+    }
+  }
+
+  /**
+   * Попросить оркестратор повторить установку пакета ближайшим опросом:
+   * председатель дал согласие, ждать планового опроса выпусков незачем.
+   * Отказ не роняет согласие — оркестратор дойдёт до пакета плановым опросом.
+   */
+  async recheckApp(packageId: string): Promise<void> {
+    if (!this.orchestratorClient) return;
+    try {
+      await this.orchestratorClient.post(`/v1/internal/extensions/recheck/${orchestratorPackagePath(packageId)}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`recheckApp ${packageId} failed: ${msg}`);
+    }
+  }
+
+  /**
    * E12-3: install.js установленного пакета из кэша orchestrator'а
    * вместе с заголовками целостности (sha256 + версия) — desktop сверяет
    * sha256 перед eval. `null` — фронт не установлен / orchestrator
    * недоступен; вызывающий контроллер решает, падать в 404 или в
-   * fallback на прямой ca-admin путь (degraded dev-стенд).
+   * fallback на прямой catalog-operator путь (degraded dev-стенд).
    */
   async fetchInstalledInstallScript(
     scope: string,
@@ -430,6 +626,51 @@ export class AppsCatalogHttpService {
     }
   }
 
+  /**
+   * Допуск кооператива к столу разработчика (белый список издателей каталога,
+   * решение владельца 29.11.2026). Ответ помнится на `DEVELOPER_ACCESS_TTL_MS`:
+   * права столов проверяются на каждом запросе. Каталог не ответил — прежний
+   * ответ (вначале «допуска нет») держится до повтора через 10 секунд.
+   */
+  async developerAccess(): Promise<boolean> {
+    if (!this.authClient) return false;
+    if (Date.now() - this.developerAccessAt < DEVELOPER_ACCESS_TTL_MS) return this.developerAllowed;
+    this.developerAccessAt = Date.now();
+    try {
+      const res = await this.authClient.get<{ allowed?: boolean }>('/v1/developer/access');
+      this.developerAllowed = res.data.allowed === true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`developerAccess failed: ${msg}`);
+      // Отказ связи не держит прежний ответ весь срок: повтор через 10 секунд.
+      this.developerAccessAt = Date.now() - DEVELOPER_ACCESS_TTL_MS + DEVELOPER_ACCESS_RETRY_MS;
+    }
+    return this.developerAllowed;
+  }
+
+  private developerAllowed = false;
+  private developerAccessAt = 0;
+
+  /**
+   * У узла есть ключ оператора каталога. Ключ держит только узел оператора:
+   * он ведёт модерацию и видит полный перечень пакетов. Узлу кооператива ключ
+   * не положен — перечень приложений он строит по предложениям провайдера.
+   */
+  get hasOperatorAccess(): boolean {
+    return this.client !== null;
+  }
+
+  /**
+   * Адрес каталога для компьютера издателя: стол подставляет его в команды
+   * набора издателя (487-37). Адрес узла бывает внутренним (имя контейнера),
+   * поэтому публичный задаётся отдельно; без него годится адрес узла по https.
+   */
+  get publicCatalogUrl(): string | null {
+    const { publicUrl, authUrl } = this.settings;
+    if (publicUrl) return publicUrl.replace(/\/+$/, '');
+    return authUrl && authUrl.startsWith('https://') ? authUrl.replace(/\/+$/, '') : null;
+  }
+
   async listPublicPackages(page = 1, pageSize = 50): Promise<AppsCatalogPackage[]> {
     if (!this.client) return [];
     try {
@@ -453,9 +694,9 @@ export class AppsCatalogHttpService {
   /**
    * Story 9.4.b: получить install.js пакета remote-расширения.
    *
-   * Возвращает plain CJS-текст из ca-admin endpoint'а
+   * Возвращает plain CJS-текст из catalog-operator endpoint'а
    * `GET /v1/public/packages/:scope/:name/install.js`. На degraded mode
-   * (без env-config'а apps-catalog'а) либо если ca-admin отвечает 404
+   * (без env-config'а apps-catalog'а) либо если catalog-operator отвечает 404
    * — возвращает `null`, чтобы desktop'у было ясно «нет такого пакета /
    * каталог недоступен» вместо ошибки 500 в браузере.
    *
@@ -465,17 +706,17 @@ export class AppsCatalogHttpService {
   /**
    * Story 9.3.b-pub: первичная регистрация пакета в каталоге.
    *
-   * Прокидывает входной DTO на ca-admin `POST /v1/admin/package`. ca-admin
-   * сам подписывает on-chain action `apps::regpkg` от имени chairman'а
+   * Прокидывает входной DTO на catalog-operator `POST /v1/admin/package`. catalog-operator
+   * сам записывает пакет в базу каталога от имени chairman'а
    * кооператива-оператора каталога (voskhod на dev) — поэтому здесь не
    * требуется session-key пайщика.
    *
    * Discriminated outcome (vs. throw):
-   *  - `applied` — HTTP 200, on-chain transaction подтверждён;
+   *  - `applied` — HTTP 200, пакет записан;
    *  - `conflict` — HTTP 409 (пакет уже зарегистрирован или дубликат
    *    `request_id`); resolver мапит на `status: 'conflict'`;
    *  - `failed` — любое прочее (network, 400, 401, degraded-mode без
-   *    APPS_CATALOG_API_KEY); resolver мапит на `status: 'failed'`.
+   *    APPS_CATALOG_OPERATOR_API_KEY); resolver мапит на `status: 'failed'`.
    *
    * Degraded mode (нет client'а) — возвращает `failed` с явным сообщением:
    * mutation в degraded-стенде не делает silent no-op, чтобы UI не
@@ -516,16 +757,16 @@ export class AppsCatalogHttpService {
   }
 
   /**
-   * Story 9.3.b-rel: создание нового релиза пакета (action `apps::setrelease`).
+   * Story 9.3.b-rel: создание нового релиза пакета в базе каталога.
    *
-   * Прокидывает manifest + версию на ca-admin `POST /v1/admin/releases`.
-   * ca-admin сам валидирует manifest Zod-схемой и подписывает on-chain.
+   * Прокидывает manifest + версию на catalog-operator `POST /v1/admin/releases`.
+   * catalog-operator сам валидирует manifest Zod-схемой и записывает выпуск.
    *
    * Discriminated outcome:
-   *  - `applied` — HTTP 200, on-chain прошёл; в payload может быть
+   *  - `applied` — HTTP 200, выпуск записан; в payload может быть
    *    `transaction_id` (если адаптер не stub'овый);
    *  - `invalidManifest` — HTTP 422 INVALID_MANIFEST (manifest не прошёл
-   *    Zod-валидацию на стороне ca-admin); `error` содержит детали
+   *    Zod-валидацию на стороне catalog-operator); `error` содержит детали
    *    валидации в стабильном формате;
    *  - `failed` — прочие ошибки (network, 401, 503, degraded-mode).
    */
@@ -576,7 +817,7 @@ export class AppsCatalogHttpService {
   }
 
   /**
-   * 487-27: список publisher-токенов кооператива (ca-auth
+   * 487-27: список publisher-токенов кооператива (catalog-delivery
    * `GET /v1/publisher-tokens`, tenant-JWT). Degraded → пустой список.
    */
   async listPublisherTokens(
@@ -595,7 +836,23 @@ export class AppsCatalogHttpService {
     return res.data.items;
   }
 
-  /** 487-27: отозвать все ключи пайщика на пакет (снятие издателя). */
+  /**
+   * 487-37: пайщик назначен издателем пакета — каталог добавляет пакет во все
+   * его действующие ключи «на все пакеты». Возвращает число пополненных ключей.
+   */
+  async grantPublisherPackage(username: string, packageId: string): Promise<number> {
+    if (!this.authClient) return 0;
+    const res = await this.authClient.post<{ ok: boolean; granted: number }>(
+      '/v1/publisher-tokens/grant-package',
+      { username, package_id: packageId },
+    );
+    return res.data.granted;
+  }
+
+  /**
+   * Снятие издателя: каталог убирает пакет из ключей пайщика, ключ без
+   * пакетов (не «на все») отзывается.
+   */
   async revokePublisherAccess(username: string, packageId: string): Promise<number> {
     if (!this.authClient) return 0;
     const res = await this.authClient.post<{ ok: boolean; revoked: number }>(
@@ -620,7 +877,8 @@ export class AppsCatalogHttpService {
         '/v1/publisher-tokens',
         {
           username: input.username,
-          package_id: input.packageId,
+          package_ids: input.packageIds,
+          all_packages: input.allPackages,
           label: input.label,
           created_by: input.createdBy,
           ...(input.expiresInDays ? { expires_in_days: input.expiresInDays } : {}),
@@ -648,13 +906,52 @@ export class AppsCatalogHttpService {
   }
 
   /**
+   * 487-31: пакеты своего кооператива с ценами (catalog-delivery
+   * `GET /v1/developer/pricing`, токен кооператива). Без адреса каталога —
+   * пустой список.
+   */
+  async listDeveloperPricing(extraPackageIds: string[] = []): Promise<DeveloperPricingRow[]> {
+    if (!this.authClient) return [];
+    // `extra` — пакеты, зарегистрированные на узле до первого выпуска: их цену
+    // назначают при регистрации (487-37), каталогу без выпуска они неизвестны.
+    const params = extraPackageIds.length > 0 ? { extra: extraPackageIds.join(',') } : undefined;
+    const res = await this.authClient.get<{ items: DeveloperPricingWire[] }>('/v1/developer/pricing', { params });
+    return res.data.items.map(toDeveloperPricingRow);
+  }
+
+  /**
+   * 487-31: издатель назначает цену своему пакету (catalog-delivery
+   * `PUT /v1/developer/pricing/:scope/:name`). Отказ каталога — исход с кодом
+   * каталога: резолвер переводит его в ошибку с понятным текстом.
+   */
+  async setDeveloperPricing(input: {
+    packageId: string;
+    rubPerMonth: number;
+    trialDays: number;
+  }): Promise<SetDeveloperPricingOutcome> {
+    if (!this.authClient) return { status: 'failed', code: undefined };
+    const [scope, name] = input.packageId.replace(/^@/, '').split('/');
+    try {
+      const res = await this.authClient.put<DeveloperPricingWire>(
+        `/v1/developer/pricing/${encodeURIComponent(scope)}/${encodeURIComponent(name)}`,
+        { monthly_rub: input.rubPerMonth, trial_days: input.trialDays },
+      );
+      return { status: 'applied', pricing: toDeveloperPricingRow(res.data) };
+    } catch (err) {
+      const { detail } = failureOf(err);
+      this.logger.warn(`setDeveloperPricing ${input.packageId} отклонён каталогом: ${detail}`);
+      return { status: 'failed', code: catalogErrorCode(err) };
+    }
+  }
+
+  /**
    * Story 9.9: список заявок на модерацию по статусу.
    *
-   * Дёргает ca-admin `GET /v1/admin/moderation?status=...&limit=...`.
+   * Дёргает catalog-operator `GET /v1/admin/moderation?status=...&limit=...`.
    * Используется столом восхода (chairman voskhod) для просмотра pending
    * заявок и принятия решения (approve/reject).
    *
-   * Degraded mode (нет ca-admin client'а) → пустой массив, чтобы UI
+   * Degraded mode (нет catalog-operator client'а) → пустой массив, чтобы UI
    * нормально показал «pending пусто» вместо ошибки.
    */
   async listSubmittedModerations(
@@ -680,6 +977,8 @@ export class AppsCatalogHttpService {
         submittedAt: r.submitted_at,
         updatedAt: r.updated_at,
         requiresOverride: r.requires_override,
+        rubPerMonth: r.monthly_rub ?? null,
+        trialDays: r.trial_days ?? 0,
       }));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -691,15 +990,15 @@ export class AppsCatalogHttpService {
   /**
    * Story 9.9: chairman восхода одобряет заявку на модерацию.
    *
-   * Дёргает ca-admin `POST /v1/admin/moderation/:id/approve`. ca-admin
+   * Дёргает catalog-operator `POST /v1/admin/moderation/:id/approve`. catalog-operator
    * атомарно переводит moderation в APPROVED, активирует release и
    * выкладывает outbox-event `release.activated` (он же триггер для
-   * on-chain `apps::setrelease` и orchestrator'а install pipeline).
+   * записи выпуска в базе каталога и установки оркестратором).
    *
    * Discriminated outcome:
    *  - `applied` — HTTP 200, release ACTIVE, package_id/version в payload;
    *  - `pendingChain` — HTTP 423 APPROVED_PENDING_CHAIN: moderation
-   *    одобрена, но on-chain провалился; recovery worker повторит;
+   *    одобрена, но запись выпуска не удалась;
    *  - `conflict` — HTTP 409: заявка не в SUBMITTED (уже approved /
    *    withdrawn);
    *  - `requiresOverride` — HTTP 403: scan_report критичен, нужен
@@ -747,7 +1046,10 @@ export class AppsCatalogHttpService {
         this.logger.warn(
           `approveModeration conflict ${input.moderationId}: ${detail}`,
         );
-        return { status: 'conflict', requestId, error: detail };
+        // Каталог не активирует выпуск без цены: модератор получает причину
+        // словами, а не тело ответа каталога.
+        const error = catalogErrorCode(err) === CatalogRefusalCode.PRICING_NOT_SET ? t('appsCatalogProxy.catalog.priceNotSet') : detail;
+        return { status: 'conflict', requestId, error };
       }
       if (httpStatus === 403) {
         this.logger.warn(
@@ -765,8 +1067,8 @@ export class AppsCatalogHttpService {
   /**
    * Story 9.9: chairman восхода отклоняет заявку на модерацию.
    *
-   * Дёргает ca-admin `POST /v1/admin/moderation/:id/reject` с `reason`.
-   * ca-admin переводит moderation в REJECTED (compare-and-set из
+   * Дёргает catalog-operator `POST /v1/admin/moderation/:id/reject` с `reason`.
+   * catalog-operator переводит moderation в REJECTED (compare-and-set из
    * SUBMITTED) и пишет аудит-запись.
    *
    * Discriminated outcome:
@@ -811,39 +1113,24 @@ export class AppsCatalogHttpService {
   }
 
   /**
-   * Story 9.3.b-sub: активация подписки кооператива-партнёра на пакет.
-   *
-   * Дёргает ca-auth `POST /v1/subscriptions/activate` с tenant JWT
-   * кооператива. На первой попытке создаётся trial-подписка
-   * (free_trial_period_seconds), на повторной активации после expired —
-   * pay (min_payment_period_seconds). tenant читается ca-auth'ом только
-   * из JWT — body не может переопределить кооператива.
-   *
-   * Discriminated outcome:
-   *  - `activated` — HTTP 201, подписка ACTIVE/trial;
-   *  - `alreadyActive` — HTTP 409 SUBSCRIPTION_ALREADY_ACTIVE;
-   *  - `clientNotRegistered` — HTTP 403 CLIENT_NOT_REGISTERED: кооператив
-   *    не зарегистрирован в каталоге восхода (нужен onboarding);
-   *  - `unavailable` — HTTP 423 KE_UNAVAILABLE (катаклиз с key-escrow);
-   *  - `failed` — прочие ошибки (network, 400, 401, degraded mode).
-   */
-  /**
    * Вернуть валидный tenant JWT кооператива, выпустив новый при
    * необходимости: `POST /v1/auth/challenge` → подпись challenge-строки
-   * ключом `coopname@active` (COOPERATIVE_WIF) → `POST /v1/auth/verify`.
+   * ключом входа в каталог → `POST /v1/auth/verify`. Ключ выпускает и
+   * публикует ядро (`<coop>@catalog`, CatalogKeyService), хранится он в
+   * хранилище узла; каталог сверяет подпись с ключом этого разрешения в цепи
+   * подсети кооператива. Транзакцию этим ключом не подписать.
    * Токен кэшируется до `exp` с минутным запасом — при штатной работе
    * выпуск происходит раз в ~29 минут, а не на каждый запрос.
    *
    * Запросы идут чистым axios, не через `authClient`, — иначе
    * interceptor зациклится на самом себе.
    */
-  private async ensureTenantJwt(): Promise<string> {
-    const REFRESH_MARGIN_MS = 60_000;
-    if (this.tenantJwt && Date.now() + REFRESH_MARGIN_MS < this.tenantJwtExpMs) {
+  private async ensureTenantJwt(minValidityMs = 60_000): Promise<string> {
+    if (this.tenantJwt && Date.now() + minValidityMs < this.tenantJwtExpMs) {
       return this.tenantJwt;
     }
-    const wif = this.settings.cooperativeWif;
-    if (!wif) {
+    const signingKey = await this.vault.getWif(platformSettings().coopname, InnerKeyPermission.CATALOG);
+    if (!signingKey) {
       throw new Error(t('appsCatalogProxy.catalog.noCooperativeKey'));
     }
     const base = this.settings.authUrl;
@@ -856,7 +1143,7 @@ export class AppsCatalogHttpService {
     if (typeof challenge !== 'string' || challenge.length === 0) {
       throw new Error(t('appsCatalogProxy.catalog.emptyChallenge'));
     }
-    const signature = PrivateKey.from(wif).signMessage(Buffer.from(challenge)).toString();
+    const signature = PrivateKey.from(signingKey).signMessage(Buffer.from(challenge)).toString();
     const verifyRes = await axios.post<{ token?: string }>(
       `${base}/v1/auth/verify`,
       { coopname: platformSettings().coopname, challenge_string: challenge, signature },
@@ -874,61 +1161,7 @@ export class AppsCatalogHttpService {
     return token;
   }
 
-  async activateSubscription(
-    input: ActivateSubscriptionInput,
-  ): Promise<ActivateSubscriptionOutcome> {
-    if (!this.authClient) {
-      const error =
-        t('appsCatalogProxy.catalog.tenantJwtNotConfigured');
-      this.logger.warn(
-        `activateSubscription refused (degraded mode): ${input.packageId}`,
-      );
-      return { status: 'failed', error };
-    }
-    try {
-      const res = await this.authClient.post<ActivateSubscriptionWireFormat>(
-        '/v1/subscriptions/activate',
-        {
-          package_id: input.packageId,
-          ...(input.plan ? { plan: input.plan } : {}),
-        },
-      );
-      return {
-        status: 'activated',
-        state: res.data.state,
-        packageId: res.data.package_id,
-        plan: res.data.plan,
-        startAt: res.data.start_at,
-        endAt: res.data.end_at,
-        freeTrialUsed: res.data.free_trial_used,
-      };
-    } catch (err) {
-      const httpStatus = (err as AxiosError).response?.status;
-      const { detail } = failureOf(err);
-      if (httpStatus === 409) {
-        this.logger.warn(
-          `activateSubscription alreadyActive ${input.packageId}: ${detail}`,
-        );
-        return { status: 'alreadyActive', error: detail };
-      }
-      if (httpStatus === 403) {
-        this.logger.warn(
-          `activateSubscription clientNotRegistered ${input.packageId}: ${detail}`,
-        );
-        return { status: 'clientNotRegistered', error: detail };
-      }
-      if (httpStatus === 423) {
-        this.logger.warn(
-          `activateSubscription unavailable ${input.packageId}: ${detail}`,
-        );
-        return { status: 'unavailable', error: detail };
-      }
-      this.logger.error(
-        `activateSubscription failed ${input.packageId}: ${detail}`,
-      );
-      return { status: 'failed', error: detail };
-    }
-  }
+
 
   async fetchInstallScript(scope: string, name: string): Promise<string | null> {
     if (!this.client) return null;

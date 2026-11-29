@@ -3,6 +3,7 @@ export * as GetCooperativePayments from './getCooperativePayments'
 
 /** Реестр кооперативов оператора (список из блокчейна + данные провайдера) */
 export * as GetCooperativesRegistry from './getCooperativesRegistry'
+export * as GetCoopPrices from './getCoopPrices'
 
 /** Получить текущий инстанс пользователя */
 export * as GetCurrentInstance from './getCurrentInstance'
@@ -27,3 +28,6 @@ export * as GetCooperativeCharter from './getCooperativeCharter'
 
 /** Каталог витрины подключения: услуги и конфигурации сервера провайдера */
 export * as GetProviderConnectionCatalog from './getProviderConnectionCatalog'
+
+/** Приложения каталога на столе подключения и подписки кооператива на них */
+export * as GetProviderApps from './getProviderApps'

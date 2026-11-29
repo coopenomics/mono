@@ -1832,6 +1832,8 @@ export type ValueTypes = {
 	review_id: string | Variable<any, string>
 };
 	["AppsCatalogPublisherToken"]: AliasType<{
+	/** Ключ на все пакеты издателя, включая будущие */
+	allPackages?:boolean | `@${string}`,
 	/** ISO-дата выдачи */
 	createdAt?:boolean | `@${string}`,
 	/** Кто выдал */
@@ -1840,12 +1842,12 @@ export type ValueTypes = {
 	expiresAt?:boolean | `@${string}`,
 	/** UUID токена (им же отзывают) */
 	id?:boolean | `@${string}`,
-	/** Метка («CI demo-app») */
+	/** Название ключа */
 	label?:boolean | `@${string}`,
 	/** ISO-дата последнего использования */
 	lastUsedAt?:boolean | `@${string}`,
-	/** Пакет, на который действует ключ */
-	packageId?:boolean | `@${string}`,
+	/** Пакеты, на которые действует ключ */
+	packageIds?:boolean | `@${string}`,
 	/** ISO-дата отзыва; null — действует */
 	revokedAt?:boolean | `@${string}`,
 	/** Первые символы токена для узнавания */
@@ -1858,20 +1860,122 @@ export type ValueTypes = {
 	["AppsCatalogRemotePackageDTO"]: AliasType<{
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets?:boolean | `@${string}`,
-	/** Краткое описание (в MVP — заглушка, в будущем из manifest) */
+	/** Краткое описание */
 	description?:boolean | `@${string}`,
+	/** Приложение включено на рабочем столе узла */
+	enabled?:boolean | `@${string}`,
+	/** Фронт приложения получен оркестратором и готов к показу */
+	installed?:boolean | `@${string}`,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?:boolean | `@${string}`,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
 	packageId?:boolean | `@${string}`,
 	/** Имя владельца пакета (кооператив-разработчик) */
 	publisher?:boolean | `@${string}`,
-	/** Стоимость подписки, RUB/месяц (в MVP — фиксированно из dev-pricing seed) */
+	/** Новая версия просит права ядра сверх согласия и ждёт ответа председателя */
+	rightsPending?:boolean | `@${string}`,
+	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth?:boolean | `@${string}`,
-	/** Заголовок пакета для UI (в MVP — packageId, в будущем из manifest) */
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?:ValueTypes["AppsCatalogSubscription"],
+	/** Название приложения */
 	title?:boolean | `@${string}`,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trialDays?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on AppsCatalogRemotePackageDTO']?: Omit<ValueTypes["AppsCatalogRemotePackageDTO"], "...on AppsCatalogRemotePackageDTO">
+}>;
+	/** Подписка кооператива на приложение каталога */
+["AppsCatalogSubscription"]: AliasType<{
+	/** Цена за период, ₽ — зафиксирована при оформлении */
+	amountPerPeriod?:boolean | `@${string}`,
+	/** Оплачено по */
+	expiresAt?:boolean | `@${string}`,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	isTrial?:boolean | `@${string}`,
+	/** Ближайшее списание с кошелька членских взносов у оператора */
+	nextPaymentDue?:boolean | `@${string}`,
+	/** Начало подписки */
+	startedAt?:boolean | `@${string}`,
+	/** Состояние подписки у провайдера */
+	status?:boolean | `@${string}`,
+	/** Конец пробного срока; пусто — подписка платная */
+	trialEndsAt?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on AppsCatalogSubscription']?: Omit<ValueTypes["AppsCatalogSubscription"], "...on AppsCatalogSubscription">
+}>;
+	/** Подписки, счёт и кошелёк кооператива у провайдера подключения */
+["AppsNodeBilling"]: AliasType<{
+	/** Узел связан с провайдером подключения */
+	available?:boolean | `@${string}`,
+	/** К оплате сейчас: позиции с наступившим сроком, ₽ */
+	dueAmount?:boolean | `@${string}`,
+	/** Сумма всех действующих подписок за месяц, ₽ */
+	monthlyTotal?:boolean | `@${string}`,
+	/** Ближайшее списание */
+	nextPaymentDue?:boolean | `@${string}`,
+	/** Имя аккаунта оператора, у которого ведётся кошелёк */
+	operator?:boolean | `@${string}`,
+	/** Адрес сайта оператора: на нём кооператив пополняет кошелёк и меняет тариф */
+	operatorSite?:boolean | `@${string}`,
+	/** Подписки кооператива, без отменённых */
+	subscriptions?:ValueTypes["AppsNodeSubscription"],
+	/** Кошелёк у оператора; пусто — узел не прочитал цепь */
+	wallet?:ValueTypes["AppsNodeWallet"],
+		__typename?: boolean | `@${string}`,
+	['...on AppsNodeBilling']?: Omit<ValueTypes["AppsNodeBilling"], "...on AppsNodeBilling">
+}>;
+	/** Подписка кооператива у провайдера подключения */
+["AppsNodeSubscription"]: AliasType<{
+	/** Код типа: hosting, docflow, catalog:@scope/name */
+	code?:boolean | `@${string}`,
+	/** Оплачено по */
+	expiresAt?:boolean | `@${string}`,
+	id?:boolean | `@${string}`,
+	/** Идёт пробный срок */
+	isTrial?:boolean | `@${string}`,
+	/** time — повременная, package — пакетная */
+	kind?:boolean | `@${string}`,
+	/** Название подписки */
+	name?:boolean | `@${string}`,
+	/** Ближайшее списание */
+	nextPaymentDue?:boolean | `@${string}`,
+	/** Пакет каталога, если подписка на приложение */
+	packageId?:boolean | `@${string}`,
+	/** Период оплаты, дней */
+	periodDays?:boolean | `@${string}`,
+	/** Цена за период, ₽ */
+	price?:boolean | `@${string}`,
+	startedAt?:boolean | `@${string}`,
+	/** Состояние подписки */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on AppsNodeSubscription']?: Omit<ValueTypes["AppsNodeSubscription"], "...on AppsNodeSubscription">
+}>;
+	/** Кошелёк кооператива у оператора, из которого списываются подписки */
+["AppsNodeWallet"]: AliasType<{
+	/** Остаток AXON кооператива, с символом */
+	axonAvailable?:boolean | `@${string}`,
+	/** Остаток членских взносов на оплату подписок, с символом */
+	membershipAvailable?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on AppsNodeWallet']?: Omit<ValueTypes["AppsNodeWallet"], "...on AppsNodeWallet">
+}>;
+	["AppsPackagePricing"]: AliasType<{
+	/** Пакет записан в каталоге: подан первый выпуск. Нет — цена назначена при регистрации */
+	inCatalog?:boolean | `@${string}`,
+	/** Действующая версия приложения. Пусто — действующего выпуска нет */
+	lastActiveVersion?:boolean | `@${string}`,
+	/** Идентификатор пакета (например, @voskhod/demoapp) */
+	packageId?:boolean | `@${string}`,
+	/** Цена подписки, ₽ в месяц. Пусто — цена не назначена, первый выпуск не одобряется */
+	rubPerMonth?:boolean | `@${string}`,
+	/** Пробный срок, дней; 0 — оплата с первого дня */
+	trialDays?:boolean | `@${string}`,
+	/** Когда цена назначена (ISO 8601) */
+	updatedAt?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on AppsPackagePricing']?: Omit<ValueTypes["AppsPackagePricing"], "...on AppsPackagePricing">
 }>;
 	["AppsPublisher"]: AliasType<{
 	/** Кто назначил */
@@ -5846,6 +5950,36 @@ export type ValueTypes = {
 	/** Системное имя кооператива-источника */
 	from_coopname: string | Variable<any, string>
 };
+	["CatalogAppRights"]: AliasType<{
+	/** Новые права принимаются без вопроса, после одобрения модератора каталога */
+	autoAccept?:boolean | `@${string}`,
+	/** Когда дано согласие (ISO 8601) */
+	consentedAt?:boolean | `@${string}`,
+	/** Кто дал согласие */
+	consentedBy?:boolean | `@${string}`,
+	/** Права, с которыми председатель согласился */
+	granted?:ValueTypes["CatalogAppRightsSet"],
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId?:boolean | `@${string}`,
+	/** Права, которые новая версия просит сверх согласия. Пусто — запроса нет */
+	pending?:ValueTypes["CatalogAppRightsSet"],
+	/** Версия, которая ждёт согласия */
+	pendingVersion?:boolean | `@${string}`,
+	/** Права, которые просит действующая версия. Пусто — перечень сейчас недоступен */
+	requested?:ValueTypes["CatalogAppRightsSet"],
+	/** Действующая версия пакета в каталоге */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CatalogAppRights']?: Omit<ValueTypes["CatalogAppRights"], "...on CatalogAppRights">
+}>;
+	["CatalogAppRightsSet"]: AliasType<{
+	/** Действия цепи вида contract::action */
+	chainActions?:boolean | `@${string}`,
+	/** Порты ядра: имена из манифеста приложения */
+	ports?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CatalogAppRightsSet']?: Omit<ValueTypes["CatalogAppRightsSet"], "...on CatalogAppRightsSet">
+}>;
 	["CategoryTypeInput"]: {
 	/** ID категории */
 	categoryId: number | Variable<any, string>,
@@ -6233,6 +6367,27 @@ export type ValueTypes = {
 	type?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on CoopAgreement']?: Omit<ValueTypes["CoopAgreement"], "...on CoopAgreement">
+}>;
+	/** Индивидуальная цена услуги для кооператива у оператора */
+["CoopPrice"]: AliasType<{
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month?:boolean | `@${string}`,
+	/** Машинный код услуги */
+	code?:boolean | `@${string}`,
+	/** Кто назначил */
+	created_by?:boolean | `@${string}`,
+	/** Цена по прейскуранту сейчас, ₽ в месяц */
+	list_price_per_month?:boolean | `@${string}`,
+	/** Название услуги */
+	name?:boolean | `@${string}`,
+	/** Основание */
+	reason?:boolean | `@${string}`,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id?:boolean | `@${string}`,
+	/** Когда назначена или изменена */
+	updated_at?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CoopPrice']?: Omit<ValueTypes["CoopPrice"], "...on CoopPrice">
 }>;
 	/** Статус кооператива в блокчейне: pending | active | blocked */
 ["CooperativeChainStatus"]:CooperativeChainStatus;
@@ -10474,6 +10629,14 @@ export type ValueTypes = {
 		__typename?: boolean | `@${string}`,
 	['...on GlobalSearchRoute']?: Omit<ValueTypes["GlobalSearchRoute"], "...on GlobalSearchRoute">
 }>;
+	["GrantCatalogAppRightsInput"]: {
+	/** Действия цепи, с которыми председатель согласен */
+	chainActions: Array<string> | Variable<any, string>,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string | Variable<any, string>,
+	/** Порты ядра, с которыми председатель согласен */
+	ports: Array<string> | Variable<any, string>
+};
 	/** Пайщик — физическое лицо или индивидуальный предприниматель */
 ["GreetingAccountType"]:GreetingAccountType;
 	/** День рождения пайщика в календаре */
@@ -10805,12 +10968,14 @@ export type ValueTypes = {
 	metric_hash: string | Variable<any, string>
 };
 	["IssueMyPublisherTokenInputDTO"]: {
+	/** Ключ на все свои пакеты, включая будущие */
+	allPackages: boolean | Variable<any, string>,
 	/** Срок в днях; пусто — бессрочно */
 	expiresInDays?: number | undefined | null | Variable<any, string>,
-	/** Метка («CI github/voskhod/demoapp») */
+	/** Название ключа («Ноутбук», «Сборка на сервере») */
 	label: string | Variable<any, string>,
-	/** Свой пакет, на который выпускается ключ */
-	packageId: string | Variable<any, string>
+	/** Свои пакеты, на которые выпускается ключ. Пусто при ключе на все пакеты */
+	packageIds: Array<string> | Variable<any, string>
 };
 	/** Приоритет задачи в системе CAPITAL */
 ["IssuePriority"]:IssuePriority;
@@ -15591,6 +15756,8 @@ export type ValueTypes = {
 	releaseType?:boolean | `@${string}`,
 	/** Требуется ли явный override:true при approve (критическая уязвимость в scan_report) */
 	requiresOverride?:boolean | `@${string}`,
+	/** Цена приложения, ₽ в месяц. Пусто — издатель цену не назначил, заявка не одобряется */
+	rubPerMonth?:boolean | `@${string}`,
 	/** ReleaseScope: { type, subnets?, coopnames? } */
 	scope?:boolean | `@${string}`,
 	/** Текущий статус */
@@ -15599,6 +15766,8 @@ export type ValueTypes = {
 	submittedAt?:boolean | `@${string}`,
 	/** Кто подал заявку (Antelope-имя) */
 	submittedBy?:boolean | `@${string}`,
+	/** Пробный срок приложения, дней */
+	trialDays?:boolean | `@${string}`,
 	/** Когда последний раз обновлена (ISO 8601) */
 	updatedAt?:boolean | `@${string}`,
 	/** Версия пакета (SemVer) */
@@ -15666,6 +15835,7 @@ authorizeForceRecovery?: [{	data: ValueTypes["AuthorizeForceRecoveryInput"] | Va
 billingConvert?: [{	input: ValueTypes["BillingConvertInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
 billingPay?: [{	input: ValueTypes["BillingPayInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string | Variable<any, string>,	username: string | Variable<any, string>},boolean | `@${string}`],
+cancelProviderApp?: [{	data: ValueTypes["ProviderAppInput"] | Variable<any, string>},ValueTypes["ProviderApp"]],
 capitalAddAuthor?: [{	data: ValueTypes["AddAuthorInput"] | Variable<any, string>},ValueTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ValueTypes["CapitalFavoriteInput"] | Variable<any, string>},ValueTypes["CapitalFavorite"]],
 capitalAddWorklog?: [{	data: ValueTypes["CapitalAddWorklogInput"] | Variable<any, string>},ValueTypes["CapitalTimeEntry"]],
@@ -15890,6 +16060,7 @@ generateSignatureAgreement?: [{	data: ValueTypes["GenerateDocumentInput"] | Vari
 generateSovietDecisionOnAnnualMeetDocument?: [{	data: ValueTypes["AnnualGeneralMeetingSovietDecisionGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateUserAgreement?: [{	data: ValueTypes["GenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateWalletAgreement?: [{	data: ValueTypes["GenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
+grantCatalogAppRights?: [{	data: ValueTypes["GrantCatalogAppRightsInput"] | Variable<any, string>},ValueTypes["CatalogAppRights"]],
 greetingsDeleteTemplate?: [{	id: string | Variable<any, string>},boolean | `@${string}`],
 greetingsSaveTemplate?: [{	data: ValueTypes["GreetingTemplateInput"] | Variable<any, string>},ValueTypes["GreetingTemplate"]],
 greetingsSendTest?: [{	data: ValueTypes["GreetingPreviewInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -16051,12 +16222,14 @@ rejectVerification?: [{	data: ValueTypes["RejectVerificationInput"] | Variable<a
 removeAppsPublisher?: [{	data: ValueTypes["AppsPublisherAssignmentInputDTO"] | Variable<any, string>},boolean | `@${string}`],
 	/** Снять фотографию пайщика — в удостоверении снова будут инициалы. */
 	removeAvatar?:boolean | `@${string}`,
+removeCoopPrice?: [{	data: ValueTypes["RemoveCoopPriceInput"] | Variable<any, string>},boolean | `@${string}`],
 reportExpenseItem?: [{	data: ValueTypes["ReportExpenseItemInput"] | Variable<any, string>},ValueTypes["ExpenseReportResult"]],
 reportNotMe?: [{	data: ValueTypes["ReportNotMeInput"] | Variable<any, string>},ValueTypes["RevokedSessionsResult"]],
 reportsEditFund?: [{	input: ValueTypes["ReportsEditFundInput"] | Variable<any, string>},ValueTypes["ReportsFund"]],
 requestCooperativeEndorsement?: [{	data: ValueTypes["RequestCooperativeEndorsementInput"] | Variable<any, string>},boolean | `@${string}`],
 requestEmailVerification?: [{	data: ValueTypes["RequestEmailVerificationInputDTO"] | Variable<any, string>},ValueTypes["EmailVerificationRequestDTO"]],
 requestForceRecoveryConsent?: [{	data: ValueTypes["RequestForceRecoveryConsentInput"] | Variable<any, string>},boolean | `@${string}`],
+requestTankTopup?: [{	data: ValueTypes["RequestTankTopupInput"] | Variable<any, string>},boolean | `@${string}`],
 resendNotification?: [{	id: string | Variable<any, string>},ValueTypes["Notification"]],
 resetKey?: [{	data: ValueTypes["ResetKeyInput"] | Variable<any, string>},boolean | `@${string}`],
 resetParticipantTwoFactor?: [{	data: ValueTypes["ResetParticipantTwoFactorInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -16077,7 +16250,11 @@ saveReportDraft?: [{	input: ValueTypes["SaveReportDraftInput"] | Variable<any, s
 selectBranch?: [{	data: ValueTypes["SelectBranchInput"] | Variable<any, string>},boolean | `@${string}`],
 selectProviderTariff?: [{	data: ValueTypes["SelectProviderTariffInput"] | Variable<any, string>},ValueTypes["SelectProviderTariffResult"]],
 sendAgreement?: [{	data: ValueTypes["SendAgreementInput"] | Variable<any, string>},ValueTypes["Transaction"]],
+setAppsPackagePricing?: [{	data: ValueTypes["SetAppsPackagePricingInput"] | Variable<any, string>},ValueTypes["AppsPackagePricing"]],
 setBranchPrivate?: [{	data: ValueTypes["SetBranchPrivateInput"] | Variable<any, string>},ValueTypes["Branch"]],
+setCatalogAppEnabled?: [{	data: ValueTypes["SetCatalogAppEnabledInput"] | Variable<any, string>},boolean | `@${string}`],
+setCatalogAppRightsAutoAccept?: [{	data: ValueTypes["SetCatalogAppRightsAutoAcceptInput"] | Variable<any, string>},ValueTypes["CatalogAppRights"]],
+setCoopPrice?: [{	data: ValueTypes["SetCoopPriceInput"] | Variable<any, string>},ValueTypes["CoopPrice"]],
 setLoginFactors?: [{	data: ValueTypes["SetLoginFactorsInput"] | Variable<any, string>},ValueTypes["LoginFactors"]],
 setPaymentStatus?: [{	data: ValueTypes["SetPaymentStatusInput"] | Variable<any, string>},ValueTypes["GatewayPayment"]],
 setRecoveryStrategy?: [{	data: ValueTypes["SetRecoveryStrategyInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -16092,8 +16269,10 @@ startInstall?: [{	data: ValueTypes["StartInstallInput"] | Variable<any, string>}
 startResetKey?: [{	data: ValueTypes["StartResetKeyInput"] | Variable<any, string>},boolean | `@${string}`],
 submitExpenseReport?: [{	data: ValueTypes["SubmitExpenseReportInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 subscribePackage?: [{	data: ValueTypes["SubscribePackageInputDTO"] | Variable<any, string>},ValueTypes["SubscribePackageResultDTO"]],
+subscribeProviderApp?: [{	data: ValueTypes["ProviderAppInput"] | Variable<any, string>},ValueTypes["ProviderApp"]],
 triggerNotificationWorkflow?: [{	data: ValueTypes["TriggerNotificationWorkflowInput"] | Variable<any, string>},boolean | `@${string}`],
 uninstallExtension?: [{	data: ValueTypes["UninstallExtensionInput"] | Variable<any, string>},boolean | `@${string}`],
+unsubscribePackage?: [{	data: ValueTypes["SubscribePackageInputDTO"] | Variable<any, string>},ValueTypes["UnsubscribePackageResultDTO"]],
 unverifyParticipant?: [{	data: ValueTypes["UnverifyParticipantInput"] | Variable<any, string>},ValueTypes["ParticipantVerification"]],
 updateAccount?: [{	data: ValueTypes["UpdateAccountInput"] | Variable<any, string>},ValueTypes["Account"]],
 updateBankAccount?: [{	data: ValueTypes["UpdateBankAccountInput"] | Variable<any, string>},ValueTypes["PaymentMethod"]],
@@ -17846,6 +18025,48 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 		__typename?: boolean | `@${string}`,
 	['...on ProviderAnnualBilling']?: Omit<ValueTypes["ProviderAnnualBilling"], "...on ProviderAnnualBilling">
 }>;
+	/** Приложение каталога, которое кооператив может подключить */
+["ProviderApp"]: AliasType<{
+	/** Пакет каталога, например @voskhod/demoapp */
+	package_id?:boolean | `@${string}`,
+	/** Период оплаты, дней */
+	period_days?:boolean | `@${string}`,
+	/** Цена за период, ₽ */
+	price?:boolean | `@${string}`,
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?:ValueTypes["ProviderAppSubscription"],
+	/** Название приложения */
+	title?:boolean | `@${string}`,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trial_days?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on ProviderApp']?: Omit<ValueTypes["ProviderApp"], "...on ProviderApp">
+}>;
+	["ProviderAppInput"]: {
+	/** Пакет каталога, например @voskhod/demoapp */
+	package_id: string | Variable<any, string>
+};
+	/** Подписка кооператива на приложение каталога */
+["ProviderAppSubscription"]: AliasType<{
+	/** Цена за период, ₽ — зафиксирована при оформлении */
+	amount_per_period?:boolean | `@${string}`,
+	/** Оплачено по */
+	expires_at?:boolean | `@${string}`,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	is_trial?:boolean | `@${string}`,
+	/** Ближайшее списание с кошелька членских взносов */
+	next_payment_due?:boolean | `@${string}`,
+	/** Начало подписки */
+	started_at?:boolean | `@${string}`,
+	/** Состояние подписки */
+	status?:boolean | `@${string}`,
+	/** Конец пробного срока; пусто — подписка платная */
+	trial_ends_at?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on ProviderAppSubscription']?: Omit<ValueTypes["ProviderAppSubscription"], "...on ProviderAppSubscription">
+}>;
+	/** Состояние подписки на приложение у провайдера подключения */
+["ProviderAppSubscriptionStatus"]:ProviderAppSubscriptionStatus;
 	/** Период оплаты тарифа подключения */
 ["ProviderBillingPeriod"]:ProviderBillingPeriod;
 	/** Конфигурация сервера на выбор (блок «Сервер» витрины подключения) */
@@ -17900,6 +18121,8 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 	annual_billing?:ValueTypes["ProviderAnnualBilling"],
 	/** Тариф кооператива из запроса; пусто — тариф не выбран или кооператив чужой */
 	current_tariff?:ValueTypes["ProviderCurrentTariff"],
+	/** Индивидуальные цены кооператива из запроса: цены услуг, конфигураций и строк тарифов выше уже подставлены; без кооператива — пусто */
+	individual_prices?:ValueTypes["ProviderIndividualPrice"],
 	/** Конфигурации сервера на выбор */
 	server_options?:ValueTypes["ProviderCatalogServerOption"],
 	/** Тарифная сетка подключения */
@@ -17923,6 +18146,17 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 	trial_days?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on ProviderCurrentTariff']?: Omit<ValueTypes["ProviderCurrentTariff"], "...on ProviderCurrentTariff">
+}>;
+	/** Индивидуальная цена услуги для кооператива */
+["ProviderIndividualPrice"]: AliasType<{
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month?:boolean | `@${string}`,
+	/** Машинный код услуги */
+	code?:boolean | `@${string}`,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on ProviderIndividualPrice']?: Omit<ValueTypes["ProviderIndividualPrice"], "...on ProviderIndividualPrice">
 }>;
 	["ProviderSubscription"]: AliasType<{
 	/** Дата создания */
@@ -18055,7 +18289,7 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 	["PublishPackageResultDTO"]: AliasType<{
 	/** Человекочитаемое сообщение об ошибке */
 	error?:boolean | `@${string}`,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId?:boolean | `@${string}`,
 	/** Discriminator */
 	status?:boolean | `@${string}`,
@@ -18091,11 +18325,11 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 	error?:boolean | `@${string}`,
 	/** Идентификатор заявки на модерацию (487-27) */
 	moderationId?:boolean | `@${string}`,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId?:boolean | `@${string}`,
 	/** Discriminator */
 	status?:boolean | `@${string}`,
-	/** Устарело: on-chain tx теперь ставит ca-admin при одобрении */
+	/** Устарело: выпуск записывает catalog-operator при одобрении */
 	transactionId?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on PublishReleaseResultDTO']?: Omit<ValueTypes["PublishReleaseResultDTO"], "...on PublishReleaseResultDTO">
@@ -18114,7 +18348,13 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 agreementTemplates?: [{	coopname: string | Variable<any, string>},ValueTypes["AgreementTemplate"]],
 agreements?: [{	filter?: ValueTypes["AgreementFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedAgreementsPaginationResult"]],
 appsCatalogPendingModerations?: [{	limit?: number | undefined | null | Variable<any, string>,	status?: ValueTypes["ModerationStatusEnum"] | undefined | null | Variable<any, string>},ValueTypes["ModerationRequestDTO"]],
+	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
+	appsCatalogPublicUrl?:boolean | `@${string}`,
 appsCatalogRemotePackages?: [{	page: number | Variable<any, string>,	pageSize: number | Variable<any, string>},ValueTypes["AppsCatalogRemotePackageDTO"]],
+	/** Подписки кооператива у провайдера подключения, сумма к оплате и кошелёк у оператора — только для показа. Пополнение и смена тарифа — на столе пайщика у оператора. */
+	appsNodeBilling?:ValueTypes["AppsNodeBilling"],
+	/** Цены пакетов в каталоге приложений: администратору каталога — все пакеты кооператива, издателю — его пакеты. Без цены первый выпуск пакета не одобряется. */
+	appsPackagePricing?:ValueTypes["AppsPackagePricing"],
 	/** Назначения издателей «аккаунт → пакет». Только chairman. */
 	appsPublishers?:ValueTypes["AppsPublisher"],
 auditDocumentReproducibility?: [{	data?: ValueTypes["DocumentReproducibilityAuditInput"] | undefined | null | Variable<any, string>},ValueTypes["DocumentReproducibilityAudit"]],
@@ -18177,6 +18417,7 @@ cardcoopEntry?: [{	data: ValueTypes["CardcoopEntryInput"] | Variable<any, string
 	cardcoopEntryAvailable?:boolean | `@${string}`,
 	/** Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством */
 	cardcoopMyCard?:ValueTypes["CardcoopMyCard"],
+catalogAppRights?: [{	packageId: string | Variable<any, string>},ValueTypes["CatalogAppRights"]],
 chairmanApproval?: [{	id: string | Variable<any, string>},ValueTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ValueTypes["ApprovalFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedChairmanApprovalsPaginationResult"]],
 chatcoopCheckUsernameAvailability?: [{	data: ValueTypes["CheckMatrixUsernameInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -18306,6 +18547,7 @@ getCapitalIssueLogs?: [{	data: ValueTypes["GetCapitalIssueLogsInput"] | Variable
 getCapitalProjectLogs?: [{	data: ValueTypes["GetCapitalLogsInput"] | Variable<any, string>},ValueTypes["PaginatedCapitalLogsPaginationResult"]],
 	/** Получить состояние онбординга председателя */
 	getChairmanOnboardingState?:ValueTypes["ChairmanOnboardingState"],
+getCoopPrices?: [{	coopname: string | Variable<any, string>},ValueTypes["CoopPrice"]],
 getCooperativeCharter?: [{	coopname: string | Variable<any, string>,	username: string | Variable<any, string>},ValueTypes["CooperativeCharter"]],
 getCooperativePayments?: [{	coopname: string | Variable<any, string>,	limit?: number | undefined | null | Variable<any, string>},ValueTypes["CooperativePayment"]],
 	/** Реестр кооперативов оператора: список кооперативов из блокчейна с данными провайдера (подписки, инстанс, биллинг) */
@@ -18350,6 +18592,8 @@ getPaymentMethods?: [{	data?: ValueTypes["GetPaymentMethodsInput"] | undefined |
 getPayments?: [{	data?: ValueTypes["PaymentFiltersInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedGatewayPaymentsPaginationResult"]],
 getProgramWallet?: [{	filter: ValueTypes["ProgramWalletFilterInput"] | Variable<any, string>},ValueTypes["ProgramWallet"]],
 getProgramWallets?: [{	filter?: ValueTypes["ProgramWalletFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["ProgramWalletsPaginationResult"]],
+	/** Приложения каталога, которые кооператив может подключить, и его подписки на них */
+	getProviderApps?:ValueTypes["ProviderApp"],
 getProviderConnectionCatalog?: [{	coopname?: string | undefined | null | Variable<any, string>},ValueTypes["ProviderConnectionCatalog"]],
 getProviderSubscriptionById?: [{	id: number | Variable<any, string>},ValueTypes["ProviderSubscription"]],
 	/** Получить подписки пользователя у провайдера */
@@ -18847,6 +19091,13 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	/** Типы товаров для удаления */
 	categoryTypes: Array<ValueTypes["CategoryTypeInput"]> | Variable<any, string>
 };
+	/** Снять индивидуальную цену услуги: кооператив на общих основаниях */
+["RemoveCoopPriceInput"]: {
+	/** Кооператив */
+	coopname: string | Variable<any, string>,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number | Variable<any, string>
+};
 	["RemoveSecretaryRoomInput"]: {
 	/** Идентификатор комнаты в реестре, которую нужно удалить */
 	id: string | Variable<any, string>
@@ -19190,6 +19441,10 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	hash: string | Variable<any, string>,
 	/** Пайщик-заявитель */
 	username: string | Variable<any, string>
+};
+	["RequestTankTopupInput"]: {
+	/** Имя аккаунта кооператива, чей бак AXON опустел */
+	coopname: string | Variable<any, string>
 };
 	["RequisiteFieldView"]: AliasType<{
 	source?:boolean | `@${string}`,
@@ -19836,6 +20091,14 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	/** Имя аккаунта пользователя */
 	username: string | Variable<any, string>
 };
+	["SetAppsPackagePricingInput"]: {
+	/** Идентификатор пакета своего кооператива (@scope/name) */
+	packageId: string | Variable<any, string>,
+	/** Цена подписки, ₽ в месяц; 0 — бесплатно */
+	rubPerMonth: number | Variable<any, string>,
+	/** Пробный срок, дней; по умолчанию 0 */
+	trialDays?: number | undefined | null | Variable<any, string>
+};
 	["SetBranchPrivateInput"]: {
 	/** Имя аккаунта кооперативного участка */
 	braname: string | Variable<any, string>,
@@ -19856,11 +20119,34 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	/** Хэш проекта или компонента */
 	project_hash: string | Variable<any, string>
 };
+	["SetCatalogAppEnabledInput"]: {
+	/** true — включить на рабочем столе, false — выключить */
+	enabled: boolean | Variable<any, string>,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string | Variable<any, string>
+};
+	["SetCatalogAppRightsAutoAcceptInput"]: {
+	/** true — принимать новые права без вопроса */
+	enabled: boolean | Variable<any, string>,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string | Variable<any, string>
+};
 	["SetConfigInput"]: {
 	/** Конфигурация контракта */
 	config: ValueTypes["ConfigInput"] | Variable<any, string>,
 	/** Имя аккаунта кооператива */
 	coopname: string | Variable<any, string>
+};
+	/** Назначить кооперативу индивидуальную цену услуги */
+["SetCoopPriceInput"]: {
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number | Variable<any, string>,
+	/** Кооператив */
+	coopname: string | Variable<any, string>,
+	/** Основание */
+	reason?: string | undefined | null | Variable<any, string>,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number | Variable<any, string>
 };
 	["SetIssueMetricBindingsInput"]: {
 	/** Полный список привязок задачи к метрикам */
@@ -20343,10 +20629,16 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	coopname?:boolean | `@${string}`,
 	/** Доступные функции платформы */
 	features?:ValueTypes["SystemFeatures"],
-	/** Доступен ли функционал провайдера для подписок и запуска ПО */
+	/** Узел подключён к провайдеру: доступны каталог приложений, облачный хостинг и подписки */
+	has_provider?:boolean | `@${string}`,
+	/** Кооператив узла назначен оператором сети: он подключает другие кооперативы и обслуживает их */
+	is_operator?:boolean | `@${string}`,
+	/** Устарело: то же, что has_provider */
 	is_providered?:boolean | `@${string}`,
 	/** Устарело: всегда false */
 	is_unioned?:boolean | `@${string}`,
+	/** Ведущий сети — кооператив, который запустил цепь и ведёт сеть: назначает операторов, регистрирует кооперативы */
+	network_lead?:boolean | `@${string}`,
 	/** Настройки системы */
 	settings?:ValueTypes["Settings"],
 	/** Символы и их точности блокчейна */
@@ -20445,6 +20737,18 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 		__typename?: boolean | `@${string}`,
 	['...on UnreadNotificationsCount']?: Omit<ValueTypes["UnreadNotificationsCount"], "...on UnreadNotificationsCount">
 }>;
+	["UnsubscribePackageResultDTO"]: AliasType<{
+	/** Причина отказа */
+	error?:boolean | `@${string}`,
+	/** Пакет каталога */
+	packageId?:boolean | `@${string}`,
+	/** Исход */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on UnsubscribePackageResultDTO']?: Omit<ValueTypes["UnsubscribePackageResultDTO"], "...on UnsubscribePackageResultDTO">
+}>;
+	/** Исход отмены подписки на приложение */
+["UnsubscribePackageStatus"]:UnsubscribePackageStatus;
 	/** Отзыв верификации личности пайщика председателем кооператива */
 ["UnverifyParticipantInput"]: {
 	/** Имя аккаунта пайщика */
@@ -21995,6 +22299,8 @@ export type ResolverInputTypes = {
 	review_id: string
 };
 	["AppsCatalogPublisherToken"]: AliasType<{
+	/** Ключ на все пакеты издателя, включая будущие */
+	allPackages?:boolean | `@${string}`,
 	/** ISO-дата выдачи */
 	createdAt?:boolean | `@${string}`,
 	/** Кто выдал */
@@ -22003,12 +22309,12 @@ export type ResolverInputTypes = {
 	expiresAt?:boolean | `@${string}`,
 	/** UUID токена (им же отзывают) */
 	id?:boolean | `@${string}`,
-	/** Метка («CI demo-app») */
+	/** Название ключа */
 	label?:boolean | `@${string}`,
 	/** ISO-дата последнего использования */
 	lastUsedAt?:boolean | `@${string}`,
-	/** Пакет, на который действует ключ */
-	packageId?:boolean | `@${string}`,
+	/** Пакеты, на которые действует ключ */
+	packageIds?:boolean | `@${string}`,
 	/** ISO-дата отзыва; null — действует */
 	revokedAt?:boolean | `@${string}`,
 	/** Первые символы токена для узнавания */
@@ -22020,18 +22326,115 @@ export type ResolverInputTypes = {
 	["AppsCatalogRemotePackageDTO"]: AliasType<{
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets?:boolean | `@${string}`,
-	/** Краткое описание (в MVP — заглушка, в будущем из manifest) */
+	/** Краткое описание */
 	description?:boolean | `@${string}`,
+	/** Приложение включено на рабочем столе узла */
+	enabled?:boolean | `@${string}`,
+	/** Фронт приложения получен оркестратором и готов к показу */
+	installed?:boolean | `@${string}`,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?:boolean | `@${string}`,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
 	packageId?:boolean | `@${string}`,
 	/** Имя владельца пакета (кооператив-разработчик) */
 	publisher?:boolean | `@${string}`,
-	/** Стоимость подписки, RUB/месяц (в MVP — фиксированно из dev-pricing seed) */
+	/** Новая версия просит права ядра сверх согласия и ждёт ответа председателя */
+	rightsPending?:boolean | `@${string}`,
+	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth?:boolean | `@${string}`,
-	/** Заголовок пакета для UI (в MVP — packageId, в будущем из manifest) */
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?:ResolverInputTypes["AppsCatalogSubscription"],
+	/** Название приложения */
 	title?:boolean | `@${string}`,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trialDays?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Подписка кооператива на приложение каталога */
+["AppsCatalogSubscription"]: AliasType<{
+	/** Цена за период, ₽ — зафиксирована при оформлении */
+	amountPerPeriod?:boolean | `@${string}`,
+	/** Оплачено по */
+	expiresAt?:boolean | `@${string}`,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	isTrial?:boolean | `@${string}`,
+	/** Ближайшее списание с кошелька членских взносов у оператора */
+	nextPaymentDue?:boolean | `@${string}`,
+	/** Начало подписки */
+	startedAt?:boolean | `@${string}`,
+	/** Состояние подписки у провайдера */
+	status?:boolean | `@${string}`,
+	/** Конец пробного срока; пусто — подписка платная */
+	trialEndsAt?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Подписки, счёт и кошелёк кооператива у провайдера подключения */
+["AppsNodeBilling"]: AliasType<{
+	/** Узел связан с провайдером подключения */
+	available?:boolean | `@${string}`,
+	/** К оплате сейчас: позиции с наступившим сроком, ₽ */
+	dueAmount?:boolean | `@${string}`,
+	/** Сумма всех действующих подписок за месяц, ₽ */
+	monthlyTotal?:boolean | `@${string}`,
+	/** Ближайшее списание */
+	nextPaymentDue?:boolean | `@${string}`,
+	/** Имя аккаунта оператора, у которого ведётся кошелёк */
+	operator?:boolean | `@${string}`,
+	/** Адрес сайта оператора: на нём кооператив пополняет кошелёк и меняет тариф */
+	operatorSite?:boolean | `@${string}`,
+	/** Подписки кооператива, без отменённых */
+	subscriptions?:ResolverInputTypes["AppsNodeSubscription"],
+	/** Кошелёк у оператора; пусто — узел не прочитал цепь */
+	wallet?:ResolverInputTypes["AppsNodeWallet"],
+		__typename?: boolean | `@${string}`
+}>;
+	/** Подписка кооператива у провайдера подключения */
+["AppsNodeSubscription"]: AliasType<{
+	/** Код типа: hosting, docflow, catalog:@scope/name */
+	code?:boolean | `@${string}`,
+	/** Оплачено по */
+	expiresAt?:boolean | `@${string}`,
+	id?:boolean | `@${string}`,
+	/** Идёт пробный срок */
+	isTrial?:boolean | `@${string}`,
+	/** time — повременная, package — пакетная */
+	kind?:boolean | `@${string}`,
+	/** Название подписки */
+	name?:boolean | `@${string}`,
+	/** Ближайшее списание */
+	nextPaymentDue?:boolean | `@${string}`,
+	/** Пакет каталога, если подписка на приложение */
+	packageId?:boolean | `@${string}`,
+	/** Период оплаты, дней */
+	periodDays?:boolean | `@${string}`,
+	/** Цена за период, ₽ */
+	price?:boolean | `@${string}`,
+	startedAt?:boolean | `@${string}`,
+	/** Состояние подписки */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Кошелёк кооператива у оператора, из которого списываются подписки */
+["AppsNodeWallet"]: AliasType<{
+	/** Остаток AXON кооператива, с символом */
+	axonAvailable?:boolean | `@${string}`,
+	/** Остаток членских взносов на оплату подписок, с символом */
+	membershipAvailable?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["AppsPackagePricing"]: AliasType<{
+	/** Пакет записан в каталоге: подан первый выпуск. Нет — цена назначена при регистрации */
+	inCatalog?:boolean | `@${string}`,
+	/** Действующая версия приложения. Пусто — действующего выпуска нет */
+	lastActiveVersion?:boolean | `@${string}`,
+	/** Идентификатор пакета (например, @voskhod/demoapp) */
+	packageId?:boolean | `@${string}`,
+	/** Цена подписки, ₽ в месяц. Пусто — цена не назначена, первый выпуск не одобряется */
+	rubPerMonth?:boolean | `@${string}`,
+	/** Пробный срок, дней; 0 — оплата с первого дня */
+	trialDays?:boolean | `@${string}`,
+	/** Когда цена назначена (ISO 8601) */
+	updatedAt?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
 	["AppsPublisher"]: AliasType<{
@@ -25910,6 +26313,34 @@ export type ResolverInputTypes = {
 	/** Системное имя кооператива-источника */
 	from_coopname: string
 };
+	["CatalogAppRights"]: AliasType<{
+	/** Новые права принимаются без вопроса, после одобрения модератора каталога */
+	autoAccept?:boolean | `@${string}`,
+	/** Когда дано согласие (ISO 8601) */
+	consentedAt?:boolean | `@${string}`,
+	/** Кто дал согласие */
+	consentedBy?:boolean | `@${string}`,
+	/** Права, с которыми председатель согласился */
+	granted?:ResolverInputTypes["CatalogAppRightsSet"],
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId?:boolean | `@${string}`,
+	/** Права, которые новая версия просит сверх согласия. Пусто — запроса нет */
+	pending?:ResolverInputTypes["CatalogAppRightsSet"],
+	/** Версия, которая ждёт согласия */
+	pendingVersion?:boolean | `@${string}`,
+	/** Права, которые просит действующая версия. Пусто — перечень сейчас недоступен */
+	requested?:ResolverInputTypes["CatalogAppRightsSet"],
+	/** Действующая версия пакета в каталоге */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["CatalogAppRightsSet"]: AliasType<{
+	/** Действия цепи вида contract::action */
+	chainActions?:boolean | `@${string}`,
+	/** Порты ядра: имена из манифеста приложения */
+	ports?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	["CategoryTypeInput"]: {
 	/** ID категории */
 	categoryId: number,
@@ -26281,6 +26712,26 @@ export type ResolverInputTypes = {
 	program_id?:boolean | `@${string}`,
 	/** Тип соглашения (wallet, privacy, signature, user, blagorost, generator, marketplace) */
 	type?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Индивидуальная цена услуги для кооператива у оператора */
+["CoopPrice"]: AliasType<{
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month?:boolean | `@${string}`,
+	/** Машинный код услуги */
+	code?:boolean | `@${string}`,
+	/** Кто назначил */
+	created_by?:boolean | `@${string}`,
+	/** Цена по прейскуранту сейчас, ₽ в месяц */
+	list_price_per_month?:boolean | `@${string}`,
+	/** Название услуги */
+	name?:boolean | `@${string}`,
+	/** Основание */
+	reason?:boolean | `@${string}`,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id?:boolean | `@${string}`,
+	/** Когда назначена или изменена */
+	updated_at?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
 	/** Статус кооператива в блокчейне: pending | active | blocked */
@@ -30413,6 +30864,14 @@ export type ResolverInputTypes = {
 	query?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	["GrantCatalogAppRightsInput"]: {
+	/** Действия цепи, с которыми председатель согласен */
+	chainActions: Array<string>,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string,
+	/** Порты ядра, с которыми председатель согласен */
+	ports: Array<string>
+};
 	/** Пайщик — физическое лицо или индивидуальный предприниматель */
 ["GreetingAccountType"]:GreetingAccountType;
 	/** День рождения пайщика в календаре */
@@ -30732,12 +31191,14 @@ export type ResolverInputTypes = {
 	metric_hash: string
 };
 	["IssueMyPublisherTokenInputDTO"]: {
+	/** Ключ на все свои пакеты, включая будущие */
+	allPackages: boolean,
 	/** Срок в днях; пусто — бессрочно */
 	expiresInDays?: number | undefined | null,
-	/** Метка («CI github/voskhod/demoapp») */
+	/** Название ключа («Ноутбук», «Сборка на сервере») */
 	label: string,
-	/** Свой пакет, на который выпускается ключ */
-	packageId: string
+	/** Свои пакеты, на которые выпускается ключ. Пусто при ключе на все пакеты */
+	packageIds: Array<string>
 };
 	/** Приоритет задачи в системе CAPITAL */
 ["IssuePriority"]:IssuePriority;
@@ -35364,6 +35825,8 @@ export type ResolverInputTypes = {
 	releaseType?:boolean | `@${string}`,
 	/** Требуется ли явный override:true при approve (критическая уязвимость в scan_report) */
 	requiresOverride?:boolean | `@${string}`,
+	/** Цена приложения, ₽ в месяц. Пусто — издатель цену не назначил, заявка не одобряется */
+	rubPerMonth?:boolean | `@${string}`,
 	/** ReleaseScope: { type, subnets?, coopnames? } */
 	scope?:boolean | `@${string}`,
 	/** Текущий статус */
@@ -35372,6 +35835,8 @@ export type ResolverInputTypes = {
 	submittedAt?:boolean | `@${string}`,
 	/** Кто подал заявку (Antelope-имя) */
 	submittedBy?:boolean | `@${string}`,
+	/** Пробный срок приложения, дней */
+	trialDays?:boolean | `@${string}`,
 	/** Когда последний раз обновлена (ISO 8601) */
 	updatedAt?:boolean | `@${string}`,
 	/** Версия пакета (SemVer) */
@@ -35437,6 +35902,7 @@ authorizeForceRecovery?: [{	data: ResolverInputTypes["AuthorizeForceRecoveryInpu
 billingConvert?: [{	input: ResolverInputTypes["BillingConvertInput"]},ResolverInputTypes["BillingResult"]],
 billingPay?: [{	input: ResolverInputTypes["BillingPayInput"]},ResolverInputTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string,	username: string},boolean | `@${string}`],
+cancelProviderApp?: [{	data: ResolverInputTypes["ProviderAppInput"]},ResolverInputTypes["ProviderApp"]],
 capitalAddAuthor?: [{	data: ResolverInputTypes["AddAuthorInput"]},ResolverInputTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ResolverInputTypes["CapitalFavoriteInput"]},ResolverInputTypes["CapitalFavorite"]],
 capitalAddWorklog?: [{	data: ResolverInputTypes["CapitalAddWorklogInput"]},ResolverInputTypes["CapitalTimeEntry"]],
@@ -35661,6 +36127,7 @@ generateSignatureAgreement?: [{	data: ResolverInputTypes["GenerateDocumentInput"
 generateSovietDecisionOnAnnualMeetDocument?: [{	data: ResolverInputTypes["AnnualGeneralMeetingSovietDecisionGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
 generateUserAgreement?: [{	data: ResolverInputTypes["GenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
 generateWalletAgreement?: [{	data: ResolverInputTypes["GenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
+grantCatalogAppRights?: [{	data: ResolverInputTypes["GrantCatalogAppRightsInput"]},ResolverInputTypes["CatalogAppRights"]],
 greetingsDeleteTemplate?: [{	id: string},boolean | `@${string}`],
 greetingsSaveTemplate?: [{	data: ResolverInputTypes["GreetingTemplateInput"]},ResolverInputTypes["GreetingTemplate"]],
 greetingsSendTest?: [{	data: ResolverInputTypes["GreetingPreviewInput"]},boolean | `@${string}`],
@@ -35822,12 +36289,14 @@ rejectVerification?: [{	data: ResolverInputTypes["RejectVerificationInput"]},Res
 removeAppsPublisher?: [{	data: ResolverInputTypes["AppsPublisherAssignmentInputDTO"]},boolean | `@${string}`],
 	/** Снять фотографию пайщика — в удостоверении снова будут инициалы. */
 	removeAvatar?:boolean | `@${string}`,
+removeCoopPrice?: [{	data: ResolverInputTypes["RemoveCoopPriceInput"]},boolean | `@${string}`],
 reportExpenseItem?: [{	data: ResolverInputTypes["ReportExpenseItemInput"]},ResolverInputTypes["ExpenseReportResult"]],
 reportNotMe?: [{	data: ResolverInputTypes["ReportNotMeInput"]},ResolverInputTypes["RevokedSessionsResult"]],
 reportsEditFund?: [{	input: ResolverInputTypes["ReportsEditFundInput"]},ResolverInputTypes["ReportsFund"]],
 requestCooperativeEndorsement?: [{	data: ResolverInputTypes["RequestCooperativeEndorsementInput"]},boolean | `@${string}`],
 requestEmailVerification?: [{	data: ResolverInputTypes["RequestEmailVerificationInputDTO"]},ResolverInputTypes["EmailVerificationRequestDTO"]],
 requestForceRecoveryConsent?: [{	data: ResolverInputTypes["RequestForceRecoveryConsentInput"]},boolean | `@${string}`],
+requestTankTopup?: [{	data: ResolverInputTypes["RequestTankTopupInput"]},boolean | `@${string}`],
 resendNotification?: [{	id: string},ResolverInputTypes["Notification"]],
 resetKey?: [{	data: ResolverInputTypes["ResetKeyInput"]},boolean | `@${string}`],
 resetParticipantTwoFactor?: [{	data: ResolverInputTypes["ResetParticipantTwoFactorInput"]},boolean | `@${string}`],
@@ -35848,7 +36317,11 @@ saveReportDraft?: [{	input: ResolverInputTypes["SaveReportDraftInput"]},Resolver
 selectBranch?: [{	data: ResolverInputTypes["SelectBranchInput"]},boolean | `@${string}`],
 selectProviderTariff?: [{	data: ResolverInputTypes["SelectProviderTariffInput"]},ResolverInputTypes["SelectProviderTariffResult"]],
 sendAgreement?: [{	data: ResolverInputTypes["SendAgreementInput"]},ResolverInputTypes["Transaction"]],
+setAppsPackagePricing?: [{	data: ResolverInputTypes["SetAppsPackagePricingInput"]},ResolverInputTypes["AppsPackagePricing"]],
 setBranchPrivate?: [{	data: ResolverInputTypes["SetBranchPrivateInput"]},ResolverInputTypes["Branch"]],
+setCatalogAppEnabled?: [{	data: ResolverInputTypes["SetCatalogAppEnabledInput"]},boolean | `@${string}`],
+setCatalogAppRightsAutoAccept?: [{	data: ResolverInputTypes["SetCatalogAppRightsAutoAcceptInput"]},ResolverInputTypes["CatalogAppRights"]],
+setCoopPrice?: [{	data: ResolverInputTypes["SetCoopPriceInput"]},ResolverInputTypes["CoopPrice"]],
 setLoginFactors?: [{	data: ResolverInputTypes["SetLoginFactorsInput"]},ResolverInputTypes["LoginFactors"]],
 setPaymentStatus?: [{	data: ResolverInputTypes["SetPaymentStatusInput"]},ResolverInputTypes["GatewayPayment"]],
 setRecoveryStrategy?: [{	data: ResolverInputTypes["SetRecoveryStrategyInput"]},boolean | `@${string}`],
@@ -35863,8 +36336,10 @@ startInstall?: [{	data: ResolverInputTypes["StartInstallInput"]},ResolverInputTy
 startResetKey?: [{	data: ResolverInputTypes["StartResetKeyInput"]},boolean | `@${string}`],
 submitExpenseReport?: [{	data: ResolverInputTypes["SubmitExpenseReportInput"]},ResolverInputTypes["Transaction"]],
 subscribePackage?: [{	data: ResolverInputTypes["SubscribePackageInputDTO"]},ResolverInputTypes["SubscribePackageResultDTO"]],
+subscribeProviderApp?: [{	data: ResolverInputTypes["ProviderAppInput"]},ResolverInputTypes["ProviderApp"]],
 triggerNotificationWorkflow?: [{	data: ResolverInputTypes["TriggerNotificationWorkflowInput"]},boolean | `@${string}`],
 uninstallExtension?: [{	data: ResolverInputTypes["UninstallExtensionInput"]},boolean | `@${string}`],
+unsubscribePackage?: [{	data: ResolverInputTypes["SubscribePackageInputDTO"]},ResolverInputTypes["UnsubscribePackageResultDTO"]],
 unverifyParticipant?: [{	data: ResolverInputTypes["UnverifyParticipantInput"]},ResolverInputTypes["ParticipantVerification"]],
 updateAccount?: [{	data: ResolverInputTypes["UpdateAccountInput"]},ResolverInputTypes["Account"]],
 updateBankAccount?: [{	data: ResolverInputTypes["UpdateBankAccountInput"]},ResolverInputTypes["PaymentMethod"]],
@@ -37530,6 +38005,46 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	enabled?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	/** Приложение каталога, которое кооператив может подключить */
+["ProviderApp"]: AliasType<{
+	/** Пакет каталога, например @voskhod/demoapp */
+	package_id?:boolean | `@${string}`,
+	/** Период оплаты, дней */
+	period_days?:boolean | `@${string}`,
+	/** Цена за период, ₽ */
+	price?:boolean | `@${string}`,
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?:ResolverInputTypes["ProviderAppSubscription"],
+	/** Название приложения */
+	title?:boolean | `@${string}`,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trial_days?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["ProviderAppInput"]: {
+	/** Пакет каталога, например @voskhod/demoapp */
+	package_id: string
+};
+	/** Подписка кооператива на приложение каталога */
+["ProviderAppSubscription"]: AliasType<{
+	/** Цена за период, ₽ — зафиксирована при оформлении */
+	amount_per_period?:boolean | `@${string}`,
+	/** Оплачено по */
+	expires_at?:boolean | `@${string}`,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	is_trial?:boolean | `@${string}`,
+	/** Ближайшее списание с кошелька членских взносов */
+	next_payment_due?:boolean | `@${string}`,
+	/** Начало подписки */
+	started_at?:boolean | `@${string}`,
+	/** Состояние подписки */
+	status?:boolean | `@${string}`,
+	/** Конец пробного срока; пусто — подписка платная */
+	trial_ends_at?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Состояние подписки на приложение у провайдера подключения */
+["ProviderAppSubscriptionStatus"]:ProviderAppSubscriptionStatus;
 	/** Период оплаты тарифа подключения */
 ["ProviderBillingPeriod"]:ProviderBillingPeriod;
 	/** Конфигурация сервера на выбор (блок «Сервер» витрины подключения) */
@@ -37582,6 +38097,8 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	annual_billing?:ResolverInputTypes["ProviderAnnualBilling"],
 	/** Тариф кооператива из запроса; пусто — тариф не выбран или кооператив чужой */
 	current_tariff?:ResolverInputTypes["ProviderCurrentTariff"],
+	/** Индивидуальные цены кооператива из запроса: цены услуг, конфигураций и строк тарифов выше уже подставлены; без кооператива — пусто */
+	individual_prices?:ResolverInputTypes["ProviderIndividualPrice"],
 	/** Конфигурации сервера на выбор */
 	server_options?:ResolverInputTypes["ProviderCatalogServerOption"],
 	/** Тарифная сетка подключения */
@@ -37602,6 +38119,16 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	docflow_axon?:boolean | `@${string}`,
 	/** Пробный период тарифа, дней */
 	trial_days?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Индивидуальная цена услуги для кооператива */
+["ProviderIndividualPrice"]: AliasType<{
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month?:boolean | `@${string}`,
+	/** Машинный код услуги */
+	code?:boolean | `@${string}`,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
 	["ProviderSubscription"]: AliasType<{
@@ -37729,7 +38256,7 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	["PublishPackageResultDTO"]: AliasType<{
 	/** Человекочитаемое сообщение об ошибке */
 	error?:boolean | `@${string}`,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId?:boolean | `@${string}`,
 	/** Discriminator */
 	status?:boolean | `@${string}`,
@@ -37764,11 +38291,11 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	error?:boolean | `@${string}`,
 	/** Идентификатор заявки на модерацию (487-27) */
 	moderationId?:boolean | `@${string}`,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId?:boolean | `@${string}`,
 	/** Discriminator */
 	status?:boolean | `@${string}`,
-	/** Устарело: on-chain tx теперь ставит ca-admin при одобрении */
+	/** Устарело: выпуск записывает catalog-operator при одобрении */
 	transactionId?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
@@ -37786,7 +38313,13 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 agreementTemplates?: [{	coopname: string},ResolverInputTypes["AgreementTemplate"]],
 agreements?: [{	filter?: ResolverInputTypes["AgreementFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedAgreementsPaginationResult"]],
 appsCatalogPendingModerations?: [{	limit?: number | undefined | null,	status?: ResolverInputTypes["ModerationStatusEnum"] | undefined | null},ResolverInputTypes["ModerationRequestDTO"]],
+	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
+	appsCatalogPublicUrl?:boolean | `@${string}`,
 appsCatalogRemotePackages?: [{	page: number,	pageSize: number},ResolverInputTypes["AppsCatalogRemotePackageDTO"]],
+	/** Подписки кооператива у провайдера подключения, сумма к оплате и кошелёк у оператора — только для показа. Пополнение и смена тарифа — на столе пайщика у оператора. */
+	appsNodeBilling?:ResolverInputTypes["AppsNodeBilling"],
+	/** Цены пакетов в каталоге приложений: администратору каталога — все пакеты кооператива, издателю — его пакеты. Без цены первый выпуск пакета не одобряется. */
+	appsPackagePricing?:ResolverInputTypes["AppsPackagePricing"],
 	/** Назначения издателей «аккаунт → пакет». Только chairman. */
 	appsPublishers?:ResolverInputTypes["AppsPublisher"],
 auditDocumentReproducibility?: [{	data?: ResolverInputTypes["DocumentReproducibilityAuditInput"] | undefined | null},ResolverInputTypes["DocumentReproducibilityAudit"]],
@@ -37849,6 +38382,7 @@ cardcoopEntry?: [{	data: ResolverInputTypes["CardcoopEntryInput"]},ResolverInput
 	cardcoopEntryAvailable?:boolean | `@${string}`,
 	/** Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством */
 	cardcoopMyCard?:ResolverInputTypes["CardcoopMyCard"],
+catalogAppRights?: [{	packageId: string},ResolverInputTypes["CatalogAppRights"]],
 chairmanApproval?: [{	id: string},ResolverInputTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ResolverInputTypes["ApprovalFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedChairmanApprovalsPaginationResult"]],
 chatcoopCheckUsernameAvailability?: [{	data: ResolverInputTypes["CheckMatrixUsernameInput"]},boolean | `@${string}`],
@@ -37978,6 +38512,7 @@ getCapitalIssueLogs?: [{	data: ResolverInputTypes["GetCapitalIssueLogsInput"],	o
 getCapitalProjectLogs?: [{	data: ResolverInputTypes["GetCapitalLogsInput"]},ResolverInputTypes["PaginatedCapitalLogsPaginationResult"]],
 	/** Получить состояние онбординга председателя */
 	getChairmanOnboardingState?:ResolverInputTypes["ChairmanOnboardingState"],
+getCoopPrices?: [{	coopname: string},ResolverInputTypes["CoopPrice"]],
 getCooperativeCharter?: [{	coopname: string,	username: string},ResolverInputTypes["CooperativeCharter"]],
 getCooperativePayments?: [{	coopname: string,	limit?: number | undefined | null},ResolverInputTypes["CooperativePayment"]],
 	/** Реестр кооперативов оператора: список кооперативов из блокчейна с данными провайдера (подписки, инстанс, биллинг) */
@@ -38022,6 +38557,8 @@ getPaymentMethods?: [{	data?: ResolverInputTypes["GetPaymentMethodsInput"] | und
 getPayments?: [{	data?: ResolverInputTypes["PaymentFiltersInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedGatewayPaymentsPaginationResult"]],
 getProgramWallet?: [{	filter: ResolverInputTypes["ProgramWalletFilterInput"]},ResolverInputTypes["ProgramWallet"]],
 getProgramWallets?: [{	filter?: ResolverInputTypes["ProgramWalletFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["ProgramWalletsPaginationResult"]],
+	/** Приложения каталога, которые кооператив может подключить, и его подписки на них */
+	getProviderApps?:ResolverInputTypes["ProviderApp"],
 getProviderConnectionCatalog?: [{	coopname?: string | undefined | null},ResolverInputTypes["ProviderConnectionCatalog"]],
 getProviderSubscriptionById?: [{	id: number},ResolverInputTypes["ProviderSubscription"]],
 	/** Получить подписки пользователя у провайдера */
@@ -38509,6 +39046,13 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	/** Типы товаров для удаления */
 	categoryTypes: Array<ResolverInputTypes["CategoryTypeInput"]>
 };
+	/** Снять индивидуальную цену услуги: кооператив на общих основаниях */
+["RemoveCoopPriceInput"]: {
+	/** Кооператив */
+	coopname: string,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
+};
 	["RemoveSecretaryRoomInput"]: {
 	/** Идентификатор комнаты в реестре, которую нужно удалить */
 	id: string
@@ -38834,6 +39378,10 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	hash: string,
 	/** Пайщик-заявитель */
 	username: string
+};
+	["RequestTankTopupInput"]: {
+	/** Имя аккаунта кооператива, чей бак AXON опустел */
+	coopname: string
 };
 	["RequisiteFieldView"]: AliasType<{
 	source?:boolean | `@${string}`,
@@ -39460,6 +40008,14 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	/** Имя аккаунта пользователя */
 	username: string
 };
+	["SetAppsPackagePricingInput"]: {
+	/** Идентификатор пакета своего кооператива (@scope/name) */
+	packageId: string,
+	/** Цена подписки, ₽ в месяц; 0 — бесплатно */
+	rubPerMonth: number,
+	/** Пробный срок, дней; по умолчанию 0 */
+	trialDays?: number | undefined | null
+};
 	["SetBranchPrivateInput"]: {
 	/** Имя аккаунта кооперативного участка */
 	braname: string,
@@ -39480,11 +40036,34 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	/** Хэш проекта или компонента */
 	project_hash: string
 };
+	["SetCatalogAppEnabledInput"]: {
+	/** true — включить на рабочем столе, false — выключить */
+	enabled: boolean,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
+	["SetCatalogAppRightsAutoAcceptInput"]: {
+	/** true — принимать новые права без вопроса */
+	enabled: boolean,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
 	["SetConfigInput"]: {
 	/** Конфигурация контракта */
 	config: ResolverInputTypes["ConfigInput"],
 	/** Имя аккаунта кооператива */
 	coopname: string
+};
+	/** Назначить кооперативу индивидуальную цену услуги */
+["SetCoopPriceInput"]: {
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Кооператив */
+	coopname: string,
+	/** Основание */
+	reason?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
 };
 	["SetIssueMetricBindingsInput"]: {
 	/** Полный список привязок задачи к метрикам */
@@ -39956,10 +40535,16 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	coopname?:boolean | `@${string}`,
 	/** Доступные функции платформы */
 	features?:ResolverInputTypes["SystemFeatures"],
-	/** Доступен ли функционал провайдера для подписок и запуска ПО */
+	/** Узел подключён к провайдеру: доступны каталог приложений, облачный хостинг и подписки */
+	has_provider?:boolean | `@${string}`,
+	/** Кооператив узла назначен оператором сети: он подключает другие кооперативы и обслуживает их */
+	is_operator?:boolean | `@${string}`,
+	/** Устарело: то же, что has_provider */
 	is_providered?:boolean | `@${string}`,
 	/** Устарело: всегда false */
 	is_unioned?:boolean | `@${string}`,
+	/** Ведущий сети — кооператив, который запустил цепь и ведёт сеть: назначает операторов, регистрирует кооперативы */
+	network_lead?:boolean | `@${string}`,
 	/** Настройки системы */
 	settings?:ResolverInputTypes["Settings"],
 	/** Символы и их точности блокчейна */
@@ -40051,6 +40636,17 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	count?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	["UnsubscribePackageResultDTO"]: AliasType<{
+	/** Причина отказа */
+	error?:boolean | `@${string}`,
+	/** Пакет каталога */
+	packageId?:boolean | `@${string}`,
+	/** Исход */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Исход отмены подписки на приложение */
+["UnsubscribePackageStatus"]:UnsubscribePackageStatus;
 	/** Отзыв верификации личности пайщика председателем кооператива */
 ["UnverifyParticipantInput"]: {
 	/** Имя аккаунта пайщика */
@@ -41565,7 +42161,9 @@ export type ModelTypes = {
 	review_id: string
 };
 	["AppsCatalogPublisherToken"]: {
-		/** ISO-дата выдачи */
+		/** Ключ на все пакеты издателя, включая будущие */
+	allPackages: boolean,
+	/** ISO-дата выдачи */
 	createdAt: string,
 	/** Кто выдал */
 	createdBy: string,
@@ -41573,12 +42171,12 @@ export type ModelTypes = {
 	expiresAt?: string | undefined | null,
 	/** UUID токена (им же отзывают) */
 	id: string,
-	/** Метка («CI demo-app») */
+	/** Название ключа */
 	label: string,
 	/** ISO-дата последнего использования */
 	lastUsedAt?: string | undefined | null,
-	/** Пакет, на который действует ключ */
-	packageId: string,
+	/** Пакеты, на которые действует ключ */
+	packageIds: Array<string>,
 	/** ISO-дата отзыва; null — действует */
 	revokedAt?: string | undefined | null,
 	/** Первые символы токена для узнавания */
@@ -41589,18 +42187,110 @@ export type ModelTypes = {
 	["AppsCatalogRemotePackageDTO"]: {
 		/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets: Array<string>,
-	/** Краткое описание (в MVP — заглушка, в будущем из manifest) */
+	/** Краткое описание */
 	description: string,
+	/** Приложение включено на рабочем столе узла */
+	enabled: boolean,
+	/** Фронт приложения получен оркестратором и готов к показу */
+	installed: boolean,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?: string | undefined | null,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
 	packageId: string,
 	/** Имя владельца пакета (кооператив-разработчик) */
 	publisher: string,
-	/** Стоимость подписки, RUB/месяц (в MVP — фиксированно из dev-pricing seed) */
+	/** Новая версия просит права ядра сверх согласия и ждёт ответа председателя */
+	rightsPending: boolean,
+	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth: number,
-	/** Заголовок пакета для UI (в MVP — packageId, в будущем из manifest) */
-	title: string
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?: ModelTypes["AppsCatalogSubscription"] | undefined | null,
+	/** Название приложения */
+	title: string,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trialDays: number
+};
+	/** Подписка кооператива на приложение каталога */
+["AppsCatalogSubscription"]: {
+		/** Цена за период, ₽ — зафиксирована при оформлении */
+	amountPerPeriod: number,
+	/** Оплачено по */
+	expiresAt: string,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	isTrial: boolean,
+	/** Ближайшее списание с кошелька членских взносов у оператора */
+	nextPaymentDue?: string | undefined | null,
+	/** Начало подписки */
+	startedAt: string,
+	/** Состояние подписки у провайдера */
+	status: ModelTypes["ProviderAppSubscriptionStatus"],
+	/** Конец пробного срока; пусто — подписка платная */
+	trialEndsAt?: string | undefined | null
+};
+	/** Подписки, счёт и кошелёк кооператива у провайдера подключения */
+["AppsNodeBilling"]: {
+		/** Узел связан с провайдером подключения */
+	available: boolean,
+	/** К оплате сейчас: позиции с наступившим сроком, ₽ */
+	dueAmount: number,
+	/** Сумма всех действующих подписок за месяц, ₽ */
+	monthlyTotal: number,
+	/** Ближайшее списание */
+	nextPaymentDue?: string | undefined | null,
+	/** Имя аккаунта оператора, у которого ведётся кошелёк */
+	operator?: string | undefined | null,
+	/** Адрес сайта оператора: на нём кооператив пополняет кошелёк и меняет тариф */
+	operatorSite?: string | undefined | null,
+	/** Подписки кооператива, без отменённых */
+	subscriptions: Array<ModelTypes["AppsNodeSubscription"]>,
+	/** Кошелёк у оператора; пусто — узел не прочитал цепь */
+	wallet?: ModelTypes["AppsNodeWallet"] | undefined | null
+};
+	/** Подписка кооператива у провайдера подключения */
+["AppsNodeSubscription"]: {
+		/** Код типа: hosting, docflow, catalog:@scope/name */
+	code?: string | undefined | null,
+	/** Оплачено по */
+	expiresAt: string,
+	id: number,
+	/** Идёт пробный срок */
+	isTrial: boolean,
+	/** time — повременная, package — пакетная */
+	kind?: string | undefined | null,
+	/** Название подписки */
+	name: string,
+	/** Ближайшее списание */
+	nextPaymentDue?: string | undefined | null,
+	/** Пакет каталога, если подписка на приложение */
+	packageId?: string | undefined | null,
+	/** Период оплаты, дней */
+	periodDays: number,
+	/** Цена за период, ₽ */
+	price: number,
+	startedAt: string,
+	/** Состояние подписки */
+	status: ModelTypes["ProviderAppSubscriptionStatus"]
+};
+	/** Кошелёк кооператива у оператора, из которого списываются подписки */
+["AppsNodeWallet"]: {
+		/** Остаток AXON кооператива, с символом */
+	axonAvailable?: string | undefined | null,
+	/** Остаток членских взносов на оплату подписок, с символом */
+	membershipAvailable: string
+};
+	["AppsPackagePricing"]: {
+		/** Пакет записан в каталоге: подан первый выпуск. Нет — цена назначена при регистрации */
+	inCatalog: boolean,
+	/** Действующая версия приложения. Пусто — действующего выпуска нет */
+	lastActiveVersion?: string | undefined | null,
+	/** Идентификатор пакета (например, @voskhod/demoapp) */
+	packageId: string,
+	/** Цена подписки, ₽ в месяц. Пусто — цена не назначена, первый выпуск не одобряется */
+	rubPerMonth?: number | undefined | null,
+	/** Пробный срок, дней; 0 — оплата с первого дня */
+	trialDays: number,
+	/** Когда цена назначена (ISO 8601) */
+	updatedAt?: string | undefined | null
 };
 	["AppsPublisher"]: {
 		/** Кто назначил */
@@ -45371,6 +46061,32 @@ export type ModelTypes = {
 	/** Системное имя кооператива-источника */
 	from_coopname: string
 };
+	["CatalogAppRights"]: {
+		/** Новые права принимаются без вопроса, после одобрения модератора каталога */
+	autoAccept: boolean,
+	/** Когда дано согласие (ISO 8601) */
+	consentedAt?: string | undefined | null,
+	/** Кто дал согласие */
+	consentedBy?: string | undefined | null,
+	/** Права, с которыми председатель согласился */
+	granted: ModelTypes["CatalogAppRightsSet"],
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string,
+	/** Права, которые новая версия просит сверх согласия. Пусто — запроса нет */
+	pending?: ModelTypes["CatalogAppRightsSet"] | undefined | null,
+	/** Версия, которая ждёт согласия */
+	pendingVersion?: string | undefined | null,
+	/** Права, которые просит действующая версия. Пусто — перечень сейчас недоступен */
+	requested?: ModelTypes["CatalogAppRightsSet"] | undefined | null,
+	/** Действующая версия пакета в каталоге */
+	version?: string | undefined | null
+};
+	["CatalogAppRightsSet"]: {
+		/** Действия цепи вида contract::action */
+	chainActions: Array<string>,
+	/** Порты ядра: имена из манифеста приложения */
+	ports: Array<string>
+};
 	["CategoryTypeInput"]: {
 	/** ID категории */
 	categoryId: number,
@@ -45726,6 +46442,25 @@ export type ModelTypes = {
 	program_id: number,
 	/** Тип соглашения (wallet, privacy, signature, user, blagorost, generator, marketplace) */
 	type: string
+};
+	/** Индивидуальная цена услуги для кооператива у оператора */
+["CoopPrice"]: {
+		/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Машинный код услуги */
+	code?: string | undefined | null,
+	/** Кто назначил */
+	created_by?: string | undefined | null,
+	/** Цена по прейскуранту сейчас, ₽ в месяц */
+	list_price_per_month: number,
+	/** Название услуги */
+	name: string,
+	/** Основание */
+	reason?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number,
+	/** Когда назначена или изменена */
+	updated_at: string
 };
 	["CooperativeChainStatus"]:CooperativeChainStatus;
 	/** Устав кооператива, приложенный к заявке на подключение. */
@@ -49696,6 +50431,14 @@ export type ModelTypes = {
 	/** Параметры запроса в адресе страницы */
 	query?: ModelTypes["JSON"] | undefined | null
 };
+	["GrantCatalogAppRightsInput"]: {
+	/** Действия цепи, с которыми председатель согласен */
+	chainActions: Array<string>,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string,
+	/** Порты ядра, с которыми председатель согласен */
+	ports: Array<string>
+};
 	["GreetingAccountType"]:GreetingAccountType;
 	/** День рождения пайщика в календаре */
 ["GreetingCalendarEntry"]: {
@@ -49994,12 +50737,14 @@ export type ModelTypes = {
 	metric_hash: string
 };
 	["IssueMyPublisherTokenInputDTO"]: {
+	/** Ключ на все свои пакеты, включая будущие */
+	allPackages: boolean,
 	/** Срок в днях; пусто — бессрочно */
 	expiresInDays?: number | undefined | null,
-	/** Метка («CI github/voskhod/demoapp») */
+	/** Название ключа («Ноутбук», «Сборка на сервере») */
 	label: string,
-	/** Свой пакет, на который выпускается ключ */
-	packageId: string
+	/** Свои пакеты, на которые выпускается ключ. Пусто при ключе на все пакеты */
+	packageIds: Array<string>
 };
 	["IssuePriority"]:IssuePriority;
 	["IssueStatus"]:IssueStatus;
@@ -54412,6 +55157,8 @@ export type ModelTypes = {
 	releaseType: ModelTypes["ReleaseTypeEnum"],
 	/** Требуется ли явный override:true при approve (критическая уязвимость в scan_report) */
 	requiresOverride: boolean,
+	/** Цена приложения, ₽ в месяц. Пусто — издатель цену не назначил, заявка не одобряется */
+	rubPerMonth?: number | undefined | null,
 	/** ReleaseScope: { type, subnets?, coopnames? } */
 	scope: ModelTypes["JSON"],
 	/** Текущий статус */
@@ -54420,6 +55167,8 @@ export type ModelTypes = {
 	submittedAt: string,
 	/** Кто подал заявку (Antelope-имя) */
 	submittedBy: string,
+	/** Пробный срок приложения, дней */
+	trialDays: number,
 	/** Когда последний раз обновлена (ISO 8601) */
 	updatedAt: string,
 	/** Версия пакета (SemVer) */
@@ -54467,7 +55216,7 @@ export type ModelTypes = {
 	["Mutation"]: {
 		/** Подтвердить подключение второго фактора первым кодом */
 	activateTwoFactor: boolean,
-	/** Назначить пайщика издателем пакета. Дальше он сам выпускает ключ каталога на этот пакет со своего стола. Только chairman. */
+	/** Назначить издателя пакета. Пайщик регистрирует на себя новый пакет; издателя пакету, который уже есть в каталоге, и другого пайщика назначает администратор каталога. Дальше издатель сам выпускает ключ каталога на пакет со своего стола. */
 	addAppsPublisher: ModelTypes["AppsPublisher"],
 	/** Добавить пайщика в белый список приватного кооперативного участка */
 	addBranchWhitelist: ModelTypes["Branch"],
@@ -54499,6 +55248,8 @@ export type ModelTypes = {
 	billingPay: ModelTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
+	/** Отключить приложение каталога: подписка отменяется, приложение снимается с узла кооператива */
+	cancelProviderApp: ModelTypes["ProviderApp"],
 	/** Добавление автора проекта в CAPITAL контракте */
 	capitalAddAuthor: ModelTypes["CapitalProject"],
 	/** Добавить сущность в личное избранное */
@@ -54941,6 +55692,8 @@ export type ModelTypes = {
 	generateUserAgreement: ModelTypes["GeneratedDocument"],
 	/** Сгенерировать документ соглашения о целевой потребительской программе "Цифровой Кошелёк" */
 	generateWalletAgreement: ModelTypes["GeneratedDocument"],
+	/** Согласие председателя на права ядра приложения. Без согласия ядро не выдаёт приложению ключ: новое приложение не ставится, обновление с новыми правами ждёт на прежней версии. */
+	grantCatalogAppRights: ModelTypes["CatalogAppRights"],
 	/** Удалить шаблон поздравления */
 	greetingsDeleteTemplate: boolean,
 	/** Сохранить шаблон поздравления: без идентификатора создаётся черновик */
@@ -54955,7 +55708,7 @@ export type ModelTypes = {
 	installExtension: ModelTypes["Extension"],
 	/** Произвести установку членов совета перед началом работы */
 	installSystem: ModelTypes["SystemInfo"],
-	/** Выпустить ключ каталога на свой пакет. Кладётся в .npmrc репозитория приложения; plaintext возвращается один раз. */
+	/** Выпустить ключ каталога на свои пакеты либо на все свои пакеты. Ключ принимает команда выпуска; текст ключа возвращается один раз. */
 	issueMyPublisherToken: ModelTypes["CreatePublisherTokenResultDTO"],
 	/** Одобрить заявку доверенного встречной подписью председателя участка */
 	kuApproveTrusted: ModelTypes["Transaction"],
@@ -55235,11 +55988,11 @@ export type ModelTypes = {
 	payWithheldTax: string,
 	/** Вынести редакцию документа или пакет документов на утверждение совета: проект решения с текстом редакции публикуется в повестку */
 	proposeDocumentApproval: Array<ModelTypes["DocumentTemplate"]>,
-	/** Регистрирует пакет on-chain (action apps::regpkg) через ca-admin. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
+	/** Регистрирует пакет в каталоге приложений через catalog-operator. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
 	publishPackage: ModelTypes["PublishPackageResultDTO"],
 	/** Опубликовать предложенную повестку и проект решения для голосования совета. Возвращает созданный пункт повестки (или null, если он ещё не проиндексирован) для немедленного отображения на фронте. */
 	publishProjectOfFreeDecision?: ModelTypes["AgendaWithDocuments"] | undefined | null,
-	/** Создаёт новый релиз пакета (action apps::setrelease) через ca-admin. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
+	/** Создаёт новый релиз пакета в каталоге приложений через catalog-operator. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
 	publishRelease: ModelTypes["PublishReleaseResultDTO"],
 	/** Обновить токен доступа аккаунта */
 	refresh: ModelTypes["RegisteredAccount"],
@@ -55255,6 +56008,8 @@ export type ModelTypes = {
 	removeAppsPublisher: boolean,
 	/** Снять фотографию пайщика — в удостоверении снова будут инициалы. */
 	removeAvatar: boolean,
+	/** Снять индивидуальную цену услуги: кооператив платит по тарифу или прейскуранту */
+	removeCoopPrice: boolean,
 	/** Отчитаться по строке-авансу: при совпадении факта с авансом — закрыть позицию; при недо-/перерасходе — завести платёжку расчёта разницы. */
 	reportExpenseItem: ModelTypes["ExpenseReportResult"],
 	/** Сигнал «Это не я»: немедленно завершить все сессии пайщика */
@@ -55267,6 +56022,8 @@ export type ModelTypes = {
 	requestEmailVerification: ModelTypes["EmailVerificationRequestDTO"],
 	/** Запросить согласие пайщика на принудительное восстановление (председатель) */
 	requestForceRecoveryConsent: boolean,
+	/** Пополнить бак AXON кооператива сразу, без ожидания планового такта оператора */
+	requestTankTopup: boolean,
 	/** Переотправить уведомление (force-постановка новой строки в очередь доставки) */
 	resendNotification: ModelTypes["Notification"],
 	/** Заменить приватный ключ аккаунта */
@@ -55303,8 +56060,16 @@ export type ModelTypes = {
 	selectProviderTariff: ModelTypes["SelectProviderTariffResult"],
 	/** Отправить соглашение */
 	sendAgreement: ModelTypes["Transaction"],
+	/** Назначить цену своему пакету: рубли в месяц и пробный срок. Цену назначает только издатель пакета; новая цена действует для новых подписок. */
+	setAppsPackagePricing: ModelTypes["AppsPackagePricing"],
 	/** Установить приватность кооперативного участка (выбор только из белого списка) */
 	setBranchPrivate: ModelTypes["Branch"],
+	/** Включает или выключает приложение каталога на рабочем столе; подписка при этом не меняется. */
+	setCatalogAppEnabled: boolean,
+	/** Переключатель «Принимать новые права после одобрения модератора каталога»: включён — обновления с новыми правами ставятся без вопроса. */
+	setCatalogAppRightsAutoAccept: ModelTypes["CatalogAppRights"],
+	/** Назначить кооперативу индивидуальную цену услуги в месяц (0 — бесплатно): витрина, новые и живые подписки кооператива берут её сразу */
+	setCoopPrice: ModelTypes["CoopPrice"],
 	/** Изменить настройки подтверждения входа (изменение фактора приложения требует TOTP-код) */
 	setLoginFactors: ModelTypes["LoginFactors"],
 	/** Управление статусом платежа осущствляется мутацией setPaymentStatus. При переходе платежа в статус PAID вызывается эффект в блокчейне, который завершает операцию автоматическим переводом платежа в статус COMPLETED. При установке статуса REFUNDED запускается процесс отмены платежа в блокчейне. Остальные статусы не приводят к эффектам в блокчейне. */
@@ -55329,12 +56094,16 @@ export type ModelTypes = {
 	startResetKey: boolean,
 	/** Финализировать СЗ-отчёт по смете расхода (все items закрыты — оплата/чек/возврат). */
 	submitExpenseReport: ModelTypes["Transaction"],
-	/** Подписывает кооператив-партнёр на пакет из каталога восхода. Tenant читается из server-side JWT, body не может его переопределить. Только chairman кооператива-партнёра. */
+	/** Оформляет подписку кооператива на приложение из каталога у провайдера подключения. С пробным сроком из публикации подписка стартует пробной. Только председатель. */
 	subscribePackage: ModelTypes["SubscribePackageResultDTO"],
+	/** Подключить приложение каталога: подписка входит в общий счёт кооператива у провайдера */
+	subscribeProviderApp: ModelTypes["ProviderApp"],
 	/** Запустить воркфлоу уведомлений (только для председателя или server-secret) */
 	triggerNotificationWorkflow: boolean,
 	/** Удалить расширение */
 	uninstallExtension: boolean,
+	/** Отменяет подписку кооператива на приложение: строка счёта снимается, доступ к пакету закрывается. */
+	unsubscribePackage: ModelTypes["UnsubscribePackageResultDTO"],
 	/** Отозвать верификацию личности пайщика */
 	unverifyParticipant: Array<ModelTypes["ParticipantVerification"]>,
 	/** Обновить аккаунт в системе провайдера. Обновление аккаунта пользователя производится по username. Мутация позволяет изменить приватные данные пользователя, а также, адрес электронной почты в MONO. Использовать мутацию может только председатель совета. */
@@ -56899,6 +57668,43 @@ export type ModelTypes = {
 	/** Годовая оплата доступна */
 	enabled: boolean
 };
+	/** Приложение каталога, которое кооператив может подключить */
+["ProviderApp"]: {
+		/** Пакет каталога, например @voskhod/demoapp */
+	package_id: string,
+	/** Период оплаты, дней */
+	period_days: number,
+	/** Цена за период, ₽ */
+	price: number,
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?: ModelTypes["ProviderAppSubscription"] | undefined | null,
+	/** Название приложения */
+	title: string,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trial_days: number
+};
+	["ProviderAppInput"]: {
+	/** Пакет каталога, например @voskhod/demoapp */
+	package_id: string
+};
+	/** Подписка кооператива на приложение каталога */
+["ProviderAppSubscription"]: {
+		/** Цена за период, ₽ — зафиксирована при оформлении */
+	amount_per_period: number,
+	/** Оплачено по */
+	expires_at: string,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	is_trial: boolean,
+	/** Ближайшее списание с кошелька членских взносов */
+	next_payment_due?: string | undefined | null,
+	/** Начало подписки */
+	started_at: string,
+	/** Состояние подписки */
+	status: ModelTypes["ProviderAppSubscriptionStatus"],
+	/** Конец пробного срока; пусто — подписка платная */
+	trial_ends_at?: string | undefined | null
+};
+	["ProviderAppSubscriptionStatus"]:ProviderAppSubscriptionStatus;
 	["ProviderBillingPeriod"]:ProviderBillingPeriod;
 	/** Конфигурация сервера на выбор (блок «Сервер» витрины подключения) */
 ["ProviderCatalogServerOption"]: {
@@ -56948,6 +57754,8 @@ export type ModelTypes = {
 	annual_billing: ModelTypes["ProviderAnnualBilling"],
 	/** Тариф кооператива из запроса; пусто — тариф не выбран или кооператив чужой */
 	current_tariff?: ModelTypes["ProviderCurrentTariff"] | undefined | null,
+	/** Индивидуальные цены кооператива из запроса: цены услуг, конфигураций и строк тарифов выше уже подставлены; без кооператива — пусто */
+	individual_prices: Array<ModelTypes["ProviderIndividualPrice"]>,
 	/** Конфигурации сервера на выбор */
 	server_options: Array<ModelTypes["ProviderCatalogServerOption"]>,
 	/** Тарифная сетка подключения */
@@ -56967,6 +57775,15 @@ export type ModelTypes = {
 	docflow_axon: number,
 	/** Пробный период тарифа, дней */
 	trial_days: number
+};
+	/** Индивидуальная цена услуги для кооператива */
+["ProviderIndividualPrice"]: {
+		/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Машинный код услуги */
+	code?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
 };
 	["ProviderSubscription"]: {
 		/** Дата создания */
@@ -57086,7 +57903,7 @@ export type ModelTypes = {
 	["PublishPackageResultDTO"]: {
 		/** Человекочитаемое сообщение об ошибке */
 	error?: string | undefined | null,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId: string,
 	/** Discriminator */
 	status: ModelTypes["PublishPackageStatus"]
@@ -57119,11 +57936,11 @@ export type ModelTypes = {
 	error?: string | undefined | null,
 	/** Идентификатор заявки на модерацию (487-27) */
 	moderationId?: string | undefined | null,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId: string,
 	/** Discriminator */
 	status: ModelTypes["PublishReleaseStatus"],
-	/** Устарело: on-chain tx теперь ставит ca-admin при одобрении */
+	/** Устарело: выпуск записывает catalog-operator при одобрении */
 	transactionId?: string | undefined | null
 };
 	["PublishReleaseStatus"]:PublishReleaseStatus;
@@ -57142,8 +57959,14 @@ export type ModelTypes = {
 	agreements: ModelTypes["PaginatedAgreementsPaginationResult"],
 	/** Заявки на модерацию пакетов в каталоге восхода. По умолчанию SUBMITTED (ждут approve/reject). Только chairman. */
 	appsCatalogPendingModerations: Array<ModelTypes["ModerationRequestDTO"]>,
-	/** Список remote-пакетов из публичного каталога apps-catalog. Защищён JWT (видят только авторизованные пайщики). Источник — ca-admin /v1/public/packages; controller проксирует. */
+	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
+	appsCatalogPublicUrl?: string | undefined | null,
+	/** Приложения каталога для этого узла: цена и пробный срок у провайдера подключения, подписка кооператива, получен ли фронт и включено ли приложение. Пакет без цены у провайдера не показывается. */
 	appsCatalogRemotePackages: Array<ModelTypes["AppsCatalogRemotePackageDTO"]>,
+	/** Подписки кооператива у провайдера подключения, сумма к оплате и кошелёк у оператора — только для показа. Пополнение и смена тарифа — на столе пайщика у оператора. */
+	appsNodeBilling: ModelTypes["AppsNodeBilling"],
+	/** Цены пакетов в каталоге приложений: администратору каталога — все пакеты кооператива, издателю — его пакеты. Без цены первый выпуск пакета не одобряется. */
+	appsPackagePricing: Array<ModelTypes["AppsPackagePricing"]>,
 	/** Назначения издателей «аккаунт → пакет». Только chairman. */
 	appsPublishers: Array<ModelTypes["AppsPublisher"]>,
 	/** Пересобрать сохранённые документы узла по их метаданным и сравнить с хранилищем. Отчёт по видам документов и версиям сборщика, без содержимого документов. */
@@ -57262,6 +58085,8 @@ export type ModelTypes = {
 	cardcoopEntryAvailable: boolean,
 	/** Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством */
 	cardcoopMyCard: ModelTypes["CardcoopMyCard"],
+	/** Права ядра приложения каталога на этом узле: что просит действующая версия, с чем председатель согласился и какой запрос новых прав ждёт ответа. */
+	catalogAppRights: ModelTypes["CatalogAppRights"],
 	/** Получение одобрения по внутреннему ID базы данных */
 	chairmanApproval?: ModelTypes["Approval"] | undefined | null,
 	/** Получение списка одобрений председателя совета с фильтрацией */
@@ -57450,6 +58275,8 @@ export type ModelTypes = {
 	getCapitalProjectLogs: ModelTypes["PaginatedCapitalLogsPaginationResult"],
 	/** Получить состояние онбординга председателя */
 	getChairmanOnboardingState: ModelTypes["ChairmanOnboardingState"],
+	/** Индивидуальные цены услуг кооператива у оператора: назначены заранее, действуют на витрину и подписки */
+	getCoopPrices: Array<ModelTypes["CoopPrice"]>,
 	/** Последний устав кооператива со свежей ссылкой на скачивание. */
 	getCooperativeCharter?: ModelTypes["CooperativeCharter"] | undefined | null,
 	/** История оплат кооператива: списания подписок из журнала биллинга хаба, свежие сверху */
@@ -57521,6 +58348,8 @@ export type ModelTypes = {
 	getProgramWallet?: ModelTypes["ProgramWallet"] | undefined | null,
 	/** Получить список программных кошельков с фильтрацией и пагинацией */
 	getProgramWallets: ModelTypes["ProgramWalletsPaginationResult"],
+	/** Приложения каталога, которые кооператив может подключить, и его подписки на них */
+	getProviderApps: Array<ModelTypes["ProviderApp"]>,
 	/** Каталог витрины подключения (Epic 28): услуги и конфигурации сервера с живыми ценами провайдера */
 	getProviderConnectionCatalog: ModelTypes["ProviderConnectionCatalog"],
 	/** Получить подписку провайдера по ID */
@@ -58125,6 +58954,13 @@ export type ModelTypes = {
 	/** Типы товаров для удаления */
 	categoryTypes: Array<ModelTypes["CategoryTypeInput"]>
 };
+	/** Снять индивидуальную цену услуги: кооператив на общих основаниях */
+["RemoveCoopPriceInput"]: {
+	/** Кооператив */
+	coopname: string,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
+};
 	["RemoveSecretaryRoomInput"]: {
 	/** Идентификатор комнаты в реестре, которую нужно удалить */
 	id: string
@@ -58429,6 +59265,10 @@ export type ModelTypes = {
 	hash: string,
 	/** Пайщик-заявитель */
 	username: string
+};
+	["RequestTankTopupInput"]: {
+	/** Имя аккаунта кооператива, чей бак AXON опустел */
+	coopname: string
 };
 	["RequisiteFieldView"]: {
 		source: ModelTypes["RequisiteSource"],
@@ -59029,6 +59869,14 @@ export type ModelTypes = {
 	/** Имя аккаунта пользователя */
 	username: string
 };
+	["SetAppsPackagePricingInput"]: {
+	/** Идентификатор пакета своего кооператива (@scope/name) */
+	packageId: string,
+	/** Цена подписки, ₽ в месяц; 0 — бесплатно */
+	rubPerMonth: number,
+	/** Пробный срок, дней; по умолчанию 0 */
+	trialDays?: number | undefined | null
+};
 	["SetBranchPrivateInput"]: {
 	/** Имя аккаунта кооперативного участка */
 	braname: string,
@@ -59049,11 +59897,34 @@ export type ModelTypes = {
 	/** Хэш проекта или компонента */
 	project_hash: string
 };
+	["SetCatalogAppEnabledInput"]: {
+	/** true — включить на рабочем столе, false — выключить */
+	enabled: boolean,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
+	["SetCatalogAppRightsAutoAcceptInput"]: {
+	/** true — принимать новые права без вопроса */
+	enabled: boolean,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
 	["SetConfigInput"]: {
 	/** Конфигурация контракта */
 	config: ModelTypes["ConfigInput"],
 	/** Имя аккаунта кооператива */
 	coopname: string
+};
+	/** Назначить кооперативу индивидуальную цену услуги */
+["SetCoopPriceInput"]: {
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Кооператив */
+	coopname: string,
+	/** Основание */
+	reason?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
 };
 	["SetIssueMetricBindingsInput"]: {
 	/** Полный список привязок задачи к метрикам */
@@ -59513,10 +60384,16 @@ export type ModelTypes = {
 	coopname: string,
 	/** Доступные функции платформы */
 	features: ModelTypes["SystemFeatures"],
-	/** Доступен ли функционал провайдера для подписок и запуска ПО */
+	/** Узел подключён к провайдеру: доступны каталог приложений, облачный хостинг и подписки */
+	has_provider: boolean,
+	/** Кооператив узла назначен оператором сети: он подключает другие кооперативы и обслуживает их */
+	is_operator: boolean,
+	/** Устарело: то же, что has_provider */
 	is_providered: boolean,
 	/** Устарело: всегда false */
 	is_unioned: boolean,
+	/** Ведущий сети — кооператив, который запустил цепь и ведёт сеть: назначает операторов, регистрирует кооперативы */
+	network_lead: string,
 	/** Настройки системы */
 	settings: ModelTypes["Settings"],
 	/** Символы и их точности блокчейна */
@@ -59599,6 +60476,15 @@ export type ModelTypes = {
 		/** Число непрочитанных уведомлений */
 	count: number
 };
+	["UnsubscribePackageResultDTO"]: {
+		/** Причина отказа */
+	error?: string | undefined | null,
+	/** Пакет каталога */
+	packageId?: string | undefined | null,
+	/** Исход */
+	status: ModelTypes["UnsubscribePackageStatus"]
+};
+	["UnsubscribePackageStatus"]:UnsubscribePackageStatus;
 	/** Отзыв верификации личности пайщика председателем кооператива */
 ["UnverifyParticipantInput"]: {
 	/** Имя аккаунта пайщика */
@@ -61121,6 +62007,8 @@ export type GraphQLTypes = {
 };
 	["AppsCatalogPublisherToken"]: {
 	__typename: "AppsCatalogPublisherToken",
+	/** Ключ на все пакеты издателя, включая будущие */
+	allPackages: boolean,
 	/** ISO-дата выдачи */
 	createdAt: string,
 	/** Кто выдал */
@@ -61129,12 +62017,12 @@ export type GraphQLTypes = {
 	expiresAt?: string | undefined | null,
 	/** UUID токена (им же отзывают) */
 	id: string,
-	/** Метка («CI demo-app») */
+	/** Название ключа */
 	label: string,
 	/** ISO-дата последнего использования */
 	lastUsedAt?: string | undefined | null,
-	/** Пакет, на который действует ключ */
-	packageId: string,
+	/** Пакеты, на которые действует ключ */
+	packageIds: Array<string>,
 	/** ISO-дата отзыва; null — действует */
 	revokedAt?: string | undefined | null,
 	/** Первые символы токена для узнавания */
@@ -61147,19 +62035,121 @@ export type GraphQLTypes = {
 	__typename: "AppsCatalogRemotePackageDTO",
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets: Array<string>,
-	/** Краткое описание (в MVP — заглушка, в будущем из manifest) */
+	/** Краткое описание */
 	description: string,
+	/** Приложение включено на рабочем столе узла */
+	enabled: boolean,
+	/** Фронт приложения получен оркестратором и готов к показу */
+	installed: boolean,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?: string | undefined | null,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
 	packageId: string,
 	/** Имя владельца пакета (кооператив-разработчик) */
 	publisher: string,
-	/** Стоимость подписки, RUB/месяц (в MVP — фиксированно из dev-pricing seed) */
+	/** Новая версия просит права ядра сверх согласия и ждёт ответа председателя */
+	rightsPending: boolean,
+	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth: number,
-	/** Заголовок пакета для UI (в MVP — packageId, в будущем из manifest) */
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?: GraphQLTypes["AppsCatalogSubscription"] | undefined | null,
+	/** Название приложения */
 	title: string,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trialDays: number,
 	['...on AppsCatalogRemotePackageDTO']: Omit<GraphQLTypes["AppsCatalogRemotePackageDTO"], "...on AppsCatalogRemotePackageDTO">
+};
+	/** Подписка кооператива на приложение каталога */
+["AppsCatalogSubscription"]: {
+	__typename: "AppsCatalogSubscription",
+	/** Цена за период, ₽ — зафиксирована при оформлении */
+	amountPerPeriod: number,
+	/** Оплачено по */
+	expiresAt: string,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	isTrial: boolean,
+	/** Ближайшее списание с кошелька членских взносов у оператора */
+	nextPaymentDue?: string | undefined | null,
+	/** Начало подписки */
+	startedAt: string,
+	/** Состояние подписки у провайдера */
+	status: GraphQLTypes["ProviderAppSubscriptionStatus"],
+	/** Конец пробного срока; пусто — подписка платная */
+	trialEndsAt?: string | undefined | null,
+	['...on AppsCatalogSubscription']: Omit<GraphQLTypes["AppsCatalogSubscription"], "...on AppsCatalogSubscription">
+};
+	/** Подписки, счёт и кошелёк кооператива у провайдера подключения */
+["AppsNodeBilling"]: {
+	__typename: "AppsNodeBilling",
+	/** Узел связан с провайдером подключения */
+	available: boolean,
+	/** К оплате сейчас: позиции с наступившим сроком, ₽ */
+	dueAmount: number,
+	/** Сумма всех действующих подписок за месяц, ₽ */
+	monthlyTotal: number,
+	/** Ближайшее списание */
+	nextPaymentDue?: string | undefined | null,
+	/** Имя аккаунта оператора, у которого ведётся кошелёк */
+	operator?: string | undefined | null,
+	/** Адрес сайта оператора: на нём кооператив пополняет кошелёк и меняет тариф */
+	operatorSite?: string | undefined | null,
+	/** Подписки кооператива, без отменённых */
+	subscriptions: Array<GraphQLTypes["AppsNodeSubscription"]>,
+	/** Кошелёк у оператора; пусто — узел не прочитал цепь */
+	wallet?: GraphQLTypes["AppsNodeWallet"] | undefined | null,
+	['...on AppsNodeBilling']: Omit<GraphQLTypes["AppsNodeBilling"], "...on AppsNodeBilling">
+};
+	/** Подписка кооператива у провайдера подключения */
+["AppsNodeSubscription"]: {
+	__typename: "AppsNodeSubscription",
+	/** Код типа: hosting, docflow, catalog:@scope/name */
+	code?: string | undefined | null,
+	/** Оплачено по */
+	expiresAt: string,
+	id: number,
+	/** Идёт пробный срок */
+	isTrial: boolean,
+	/** time — повременная, package — пакетная */
+	kind?: string | undefined | null,
+	/** Название подписки */
+	name: string,
+	/** Ближайшее списание */
+	nextPaymentDue?: string | undefined | null,
+	/** Пакет каталога, если подписка на приложение */
+	packageId?: string | undefined | null,
+	/** Период оплаты, дней */
+	periodDays: number,
+	/** Цена за период, ₽ */
+	price: number,
+	startedAt: string,
+	/** Состояние подписки */
+	status: GraphQLTypes["ProviderAppSubscriptionStatus"],
+	['...on AppsNodeSubscription']: Omit<GraphQLTypes["AppsNodeSubscription"], "...on AppsNodeSubscription">
+};
+	/** Кошелёк кооператива у оператора, из которого списываются подписки */
+["AppsNodeWallet"]: {
+	__typename: "AppsNodeWallet",
+	/** Остаток AXON кооператива, с символом */
+	axonAvailable?: string | undefined | null,
+	/** Остаток членских взносов на оплату подписок, с символом */
+	membershipAvailable: string,
+	['...on AppsNodeWallet']: Omit<GraphQLTypes["AppsNodeWallet"], "...on AppsNodeWallet">
+};
+	["AppsPackagePricing"]: {
+	__typename: "AppsPackagePricing",
+	/** Пакет записан в каталоге: подан первый выпуск. Нет — цена назначена при регистрации */
+	inCatalog: boolean,
+	/** Действующая версия приложения. Пусто — действующего выпуска нет */
+	lastActiveVersion?: string | undefined | null,
+	/** Идентификатор пакета (например, @voskhod/demoapp) */
+	packageId: string,
+	/** Цена подписки, ₽ в месяц. Пусто — цена не назначена, первый выпуск не одобряется */
+	rubPerMonth?: number | undefined | null,
+	/** Пробный срок, дней; 0 — оплата с первого дня */
+	trialDays: number,
+	/** Когда цена назначена (ISO 8601) */
+	updatedAt?: string | undefined | null,
+	['...on AppsPackagePricing']: Omit<GraphQLTypes["AppsPackagePricing"], "...on AppsPackagePricing">
 };
 	["AppsPublisher"]: {
 	__typename: "AppsPublisher",
@@ -65134,6 +66124,36 @@ export type GraphQLTypes = {
 	/** Системное имя кооператива-источника */
 	from_coopname: string
 };
+	["CatalogAppRights"]: {
+	__typename: "CatalogAppRights",
+	/** Новые права принимаются без вопроса, после одобрения модератора каталога */
+	autoAccept: boolean,
+	/** Когда дано согласие (ISO 8601) */
+	consentedAt?: string | undefined | null,
+	/** Кто дал согласие */
+	consentedBy?: string | undefined | null,
+	/** Права, с которыми председатель согласился */
+	granted: GraphQLTypes["CatalogAppRightsSet"],
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string,
+	/** Права, которые новая версия просит сверх согласия. Пусто — запроса нет */
+	pending?: GraphQLTypes["CatalogAppRightsSet"] | undefined | null,
+	/** Версия, которая ждёт согласия */
+	pendingVersion?: string | undefined | null,
+	/** Права, которые просит действующая версия. Пусто — перечень сейчас недоступен */
+	requested?: GraphQLTypes["CatalogAppRightsSet"] | undefined | null,
+	/** Действующая версия пакета в каталоге */
+	version?: string | undefined | null,
+	['...on CatalogAppRights']: Omit<GraphQLTypes["CatalogAppRights"], "...on CatalogAppRights">
+};
+	["CatalogAppRightsSet"]: {
+	__typename: "CatalogAppRightsSet",
+	/** Действия цепи вида contract::action */
+	chainActions: Array<string>,
+	/** Порты ядра: имена из манифеста приложения */
+	ports: Array<string>,
+	['...on CatalogAppRightsSet']: Omit<GraphQLTypes["CatalogAppRightsSet"], "...on CatalogAppRightsSet">
+};
 	["CategoryTypeInput"]: {
 		/** ID категории */
 	categoryId: number,
@@ -65521,6 +66541,27 @@ export type GraphQLTypes = {
 	/** Тип соглашения (wallet, privacy, signature, user, blagorost, generator, marketplace) */
 	type: string,
 	['...on CoopAgreement']: Omit<GraphQLTypes["CoopAgreement"], "...on CoopAgreement">
+};
+	/** Индивидуальная цена услуги для кооператива у оператора */
+["CoopPrice"]: {
+	__typename: "CoopPrice",
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Машинный код услуги */
+	code?: string | undefined | null,
+	/** Кто назначил */
+	created_by?: string | undefined | null,
+	/** Цена по прейскуранту сейчас, ₽ в месяц */
+	list_price_per_month: number,
+	/** Название услуги */
+	name: string,
+	/** Основание */
+	reason?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number,
+	/** Когда назначена или изменена */
+	updated_at: string,
+	['...on CoopPrice']: Omit<GraphQLTypes["CoopPrice"], "...on CoopPrice">
 };
 	/** Статус кооператива в блокчейне: pending | active | blocked */
 ["CooperativeChainStatus"]: CooperativeChainStatus;
@@ -69762,6 +70803,14 @@ export type GraphQLTypes = {
 	query?: GraphQLTypes["JSON"] | undefined | null,
 	['...on GlobalSearchRoute']: Omit<GraphQLTypes["GlobalSearchRoute"], "...on GlobalSearchRoute">
 };
+	["GrantCatalogAppRightsInput"]: {
+		/** Действия цепи, с которыми председатель согласен */
+	chainActions: Array<string>,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string,
+	/** Порты ядра, с которыми председатель согласен */
+	ports: Array<string>
+};
 	/** Пайщик — физическое лицо или индивидуальный предприниматель */
 ["GreetingAccountType"]: GreetingAccountType;
 	/** День рождения пайщика в календаре */
@@ -70093,12 +71142,14 @@ export type GraphQLTypes = {
 	metric_hash: string
 };
 	["IssueMyPublisherTokenInputDTO"]: {
-		/** Срок в днях; пусто — бессрочно */
+		/** Ключ на все свои пакеты, включая будущие */
+	allPackages: boolean,
+	/** Срок в днях; пусто — бессрочно */
 	expiresInDays?: number | undefined | null,
-	/** Метка («CI github/voskhod/demoapp») */
+	/** Название ключа («Ноутбук», «Сборка на сервере») */
 	label: string,
-	/** Свой пакет, на который выпускается ключ */
-	packageId: string
+	/** Свои пакеты, на которые выпускается ключ. Пусто при ключе на все пакеты */
+	packageIds: Array<string>
 };
 	/** Приоритет задачи в системе CAPITAL */
 ["IssuePriority"]: IssuePriority;
@@ -74880,6 +75931,8 @@ export type GraphQLTypes = {
 	releaseType: GraphQLTypes["ReleaseTypeEnum"],
 	/** Требуется ли явный override:true при approve (критическая уязвимость в scan_report) */
 	requiresOverride: boolean,
+	/** Цена приложения, ₽ в месяц. Пусто — издатель цену не назначил, заявка не одобряется */
+	rubPerMonth?: number | undefined | null,
 	/** ReleaseScope: { type, subnets?, coopnames? } */
 	scope: GraphQLTypes["JSON"],
 	/** Текущий статус */
@@ -74888,6 +75941,8 @@ export type GraphQLTypes = {
 	submittedAt: string,
 	/** Кто подал заявку (Antelope-имя) */
 	submittedBy: string,
+	/** Пробный срок приложения, дней */
+	trialDays: number,
 	/** Когда последний раз обновлена (ISO 8601) */
 	updatedAt: string,
 	/** Версия пакета (SemVer) */
@@ -74940,7 +75995,7 @@ export type GraphQLTypes = {
 	__typename: "Mutation",
 	/** Подтвердить подключение второго фактора первым кодом */
 	activateTwoFactor: boolean,
-	/** Назначить пайщика издателем пакета. Дальше он сам выпускает ключ каталога на этот пакет со своего стола. Только chairman. */
+	/** Назначить издателя пакета. Пайщик регистрирует на себя новый пакет; издателя пакету, который уже есть в каталоге, и другого пайщика назначает администратор каталога. Дальше издатель сам выпускает ключ каталога на пакет со своего стола. */
 	addAppsPublisher: GraphQLTypes["AppsPublisher"],
 	/** Добавить пайщика в белый список приватного кооперативного участка */
 	addBranchWhitelist: GraphQLTypes["Branch"],
@@ -74972,6 +76027,8 @@ export type GraphQLTypes = {
 	billingPay: GraphQLTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
+	/** Отключить приложение каталога: подписка отменяется, приложение снимается с узла кооператива */
+	cancelProviderApp: GraphQLTypes["ProviderApp"],
 	/** Добавление автора проекта в CAPITAL контракте */
 	capitalAddAuthor: GraphQLTypes["CapitalProject"],
 	/** Добавить сущность в личное избранное */
@@ -75414,6 +76471,8 @@ export type GraphQLTypes = {
 	generateUserAgreement: GraphQLTypes["GeneratedDocument"],
 	/** Сгенерировать документ соглашения о целевой потребительской программе "Цифровой Кошелёк" */
 	generateWalletAgreement: GraphQLTypes["GeneratedDocument"],
+	/** Согласие председателя на права ядра приложения. Без согласия ядро не выдаёт приложению ключ: новое приложение не ставится, обновление с новыми правами ждёт на прежней версии. */
+	grantCatalogAppRights: GraphQLTypes["CatalogAppRights"],
 	/** Удалить шаблон поздравления */
 	greetingsDeleteTemplate: boolean,
 	/** Сохранить шаблон поздравления: без идентификатора создаётся черновик */
@@ -75428,7 +76487,7 @@ export type GraphQLTypes = {
 	installExtension: GraphQLTypes["Extension"],
 	/** Произвести установку членов совета перед началом работы */
 	installSystem: GraphQLTypes["SystemInfo"],
-	/** Выпустить ключ каталога на свой пакет. Кладётся в .npmrc репозитория приложения; plaintext возвращается один раз. */
+	/** Выпустить ключ каталога на свои пакеты либо на все свои пакеты. Ключ принимает команда выпуска; текст ключа возвращается один раз. */
 	issueMyPublisherToken: GraphQLTypes["CreatePublisherTokenResultDTO"],
 	/** Одобрить заявку доверенного встречной подписью председателя участка */
 	kuApproveTrusted: GraphQLTypes["Transaction"],
@@ -75708,11 +76767,11 @@ export type GraphQLTypes = {
 	payWithheldTax: string,
 	/** Вынести редакцию документа или пакет документов на утверждение совета: проект решения с текстом редакции публикуется в повестку */
 	proposeDocumentApproval: Array<GraphQLTypes["DocumentTemplate"]>,
-	/** Регистрирует пакет on-chain (action apps::regpkg) через ca-admin. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
+	/** Регистрирует пакет в каталоге приложений через catalog-operator. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
 	publishPackage: GraphQLTypes["PublishPackageResultDTO"],
 	/** Опубликовать предложенную повестку и проект решения для голосования совета. Возвращает созданный пункт повестки (или null, если он ещё не проиндексирован) для немедленного отображения на фронте. */
 	publishProjectOfFreeDecision?: GraphQLTypes["AgendaWithDocuments"] | undefined | null,
-	/** Создаёт новый релиз пакета (action apps::setrelease) через ca-admin. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
+	/** Создаёт новый релиз пакета в каталоге приложений через catalog-operator. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
 	publishRelease: GraphQLTypes["PublishReleaseResultDTO"],
 	/** Обновить токен доступа аккаунта */
 	refresh: GraphQLTypes["RegisteredAccount"],
@@ -75728,6 +76787,8 @@ export type GraphQLTypes = {
 	removeAppsPublisher: boolean,
 	/** Снять фотографию пайщика — в удостоверении снова будут инициалы. */
 	removeAvatar: boolean,
+	/** Снять индивидуальную цену услуги: кооператив платит по тарифу или прейскуранту */
+	removeCoopPrice: boolean,
 	/** Отчитаться по строке-авансу: при совпадении факта с авансом — закрыть позицию; при недо-/перерасходе — завести платёжку расчёта разницы. */
 	reportExpenseItem: GraphQLTypes["ExpenseReportResult"],
 	/** Сигнал «Это не я»: немедленно завершить все сессии пайщика */
@@ -75740,6 +76801,8 @@ export type GraphQLTypes = {
 	requestEmailVerification: GraphQLTypes["EmailVerificationRequestDTO"],
 	/** Запросить согласие пайщика на принудительное восстановление (председатель) */
 	requestForceRecoveryConsent: boolean,
+	/** Пополнить бак AXON кооператива сразу, без ожидания планового такта оператора */
+	requestTankTopup: boolean,
 	/** Переотправить уведомление (force-постановка новой строки в очередь доставки) */
 	resendNotification: GraphQLTypes["Notification"],
 	/** Заменить приватный ключ аккаунта */
@@ -75776,8 +76839,16 @@ export type GraphQLTypes = {
 	selectProviderTariff: GraphQLTypes["SelectProviderTariffResult"],
 	/** Отправить соглашение */
 	sendAgreement: GraphQLTypes["Transaction"],
+	/** Назначить цену своему пакету: рубли в месяц и пробный срок. Цену назначает только издатель пакета; новая цена действует для новых подписок. */
+	setAppsPackagePricing: GraphQLTypes["AppsPackagePricing"],
 	/** Установить приватность кооперативного участка (выбор только из белого списка) */
 	setBranchPrivate: GraphQLTypes["Branch"],
+	/** Включает или выключает приложение каталога на рабочем столе; подписка при этом не меняется. */
+	setCatalogAppEnabled: boolean,
+	/** Переключатель «Принимать новые права после одобрения модератора каталога»: включён — обновления с новыми правами ставятся без вопроса. */
+	setCatalogAppRightsAutoAccept: GraphQLTypes["CatalogAppRights"],
+	/** Назначить кооперативу индивидуальную цену услуги в месяц (0 — бесплатно): витрина, новые и живые подписки кооператива берут её сразу */
+	setCoopPrice: GraphQLTypes["CoopPrice"],
 	/** Изменить настройки подтверждения входа (изменение фактора приложения требует TOTP-код) */
 	setLoginFactors: GraphQLTypes["LoginFactors"],
 	/** Управление статусом платежа осущствляется мутацией setPaymentStatus. При переходе платежа в статус PAID вызывается эффект в блокчейне, который завершает операцию автоматическим переводом платежа в статус COMPLETED. При установке статуса REFUNDED запускается процесс отмены платежа в блокчейне. Остальные статусы не приводят к эффектам в блокчейне. */
@@ -75802,12 +76873,16 @@ export type GraphQLTypes = {
 	startResetKey: boolean,
 	/** Финализировать СЗ-отчёт по смете расхода (все items закрыты — оплата/чек/возврат). */
 	submitExpenseReport: GraphQLTypes["Transaction"],
-	/** Подписывает кооператив-партнёр на пакет из каталога восхода. Tenant читается из server-side JWT, body не может его переопределить. Только chairman кооператива-партнёра. */
+	/** Оформляет подписку кооператива на приложение из каталога у провайдера подключения. С пробным сроком из публикации подписка стартует пробной. Только председатель. */
 	subscribePackage: GraphQLTypes["SubscribePackageResultDTO"],
+	/** Подключить приложение каталога: подписка входит в общий счёт кооператива у провайдера */
+	subscribeProviderApp: GraphQLTypes["ProviderApp"],
 	/** Запустить воркфлоу уведомлений (только для председателя или server-secret) */
 	triggerNotificationWorkflow: boolean,
 	/** Удалить расширение */
 	uninstallExtension: boolean,
+	/** Отменяет подписку кооператива на приложение: строка счёта снимается, доступ к пакету закрывается. */
+	unsubscribePackage: GraphQLTypes["UnsubscribePackageResultDTO"],
 	/** Отозвать верификацию личности пайщика */
 	unverifyParticipant: Array<GraphQLTypes["ParticipantVerification"]>,
 	/** Обновить аккаунт в системе провайдера. Обновление аккаунта пользователя производится по username. Мутация позволяет изменить приватные данные пользователя, а также, адрес электронной почты в MONO. Использовать мутацию может только председатель совета. */
@@ -77577,6 +78652,48 @@ export type GraphQLTypes = {
 	enabled: boolean,
 	['...on ProviderAnnualBilling']: Omit<GraphQLTypes["ProviderAnnualBilling"], "...on ProviderAnnualBilling">
 };
+	/** Приложение каталога, которое кооператив может подключить */
+["ProviderApp"]: {
+	__typename: "ProviderApp",
+	/** Пакет каталога, например @voskhod/demoapp */
+	package_id: string,
+	/** Период оплаты, дней */
+	period_days: number,
+	/** Цена за период, ₽ */
+	price: number,
+	/** Действующая подписка кооператива; пусто — приложение не подключено */
+	subscription?: GraphQLTypes["ProviderAppSubscription"] | undefined | null,
+	/** Название приложения */
+	title: string,
+	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
+	trial_days: number,
+	['...on ProviderApp']: Omit<GraphQLTypes["ProviderApp"], "...on ProviderApp">
+};
+	["ProviderAppInput"]: {
+		/** Пакет каталога, например @voskhod/demoapp */
+	package_id: string
+};
+	/** Подписка кооператива на приложение каталога */
+["ProviderAppSubscription"]: {
+	__typename: "ProviderAppSubscription",
+	/** Цена за период, ₽ — зафиксирована при оформлении */
+	amount_per_period: number,
+	/** Оплачено по */
+	expires_at: string,
+	/** Идёт пробный срок: до его конца оплата не списывается */
+	is_trial: boolean,
+	/** Ближайшее списание с кошелька членских взносов */
+	next_payment_due?: string | undefined | null,
+	/** Начало подписки */
+	started_at: string,
+	/** Состояние подписки */
+	status: GraphQLTypes["ProviderAppSubscriptionStatus"],
+	/** Конец пробного срока; пусто — подписка платная */
+	trial_ends_at?: string | undefined | null,
+	['...on ProviderAppSubscription']: Omit<GraphQLTypes["ProviderAppSubscription"], "...on ProviderAppSubscription">
+};
+	/** Состояние подписки на приложение у провайдера подключения */
+["ProviderAppSubscriptionStatus"]: ProviderAppSubscriptionStatus;
 	/** Период оплаты тарифа подключения */
 ["ProviderBillingPeriod"]: ProviderBillingPeriod;
 	/** Конфигурация сервера на выбор (блок «Сервер» витрины подключения) */
@@ -77632,6 +78749,8 @@ export type GraphQLTypes = {
 	annual_billing: GraphQLTypes["ProviderAnnualBilling"],
 	/** Тариф кооператива из запроса; пусто — тариф не выбран или кооператив чужой */
 	current_tariff?: GraphQLTypes["ProviderCurrentTariff"] | undefined | null,
+	/** Индивидуальные цены кооператива из запроса: цены услуг, конфигураций и строк тарифов выше уже подставлены; без кооператива — пусто */
+	individual_prices: Array<GraphQLTypes["ProviderIndividualPrice"]>,
 	/** Конфигурации сервера на выбор */
 	server_options: Array<GraphQLTypes["ProviderCatalogServerOption"]>,
 	/** Тарифная сетка подключения */
@@ -77654,6 +78773,17 @@ export type GraphQLTypes = {
 	/** Пробный период тарифа, дней */
 	trial_days: number,
 	['...on ProviderCurrentTariff']: Omit<GraphQLTypes["ProviderCurrentTariff"], "...on ProviderCurrentTariff">
+};
+	/** Индивидуальная цена услуги для кооператива */
+["ProviderIndividualPrice"]: {
+	__typename: "ProviderIndividualPrice",
+	/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Машинный код услуги */
+	code?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number,
+	['...on ProviderIndividualPrice']: Omit<GraphQLTypes["ProviderIndividualPrice"], "...on ProviderIndividualPrice">
 };
 	["ProviderSubscription"]: {
 	__typename: "ProviderSubscription",
@@ -77787,7 +78917,7 @@ export type GraphQLTypes = {
 	__typename: "PublishPackageResultDTO",
 	/** Человекочитаемое сообщение об ошибке */
 	error?: string | undefined | null,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId: string,
 	/** Discriminator */
 	status: GraphQLTypes["PublishPackageStatus"],
@@ -77823,11 +78953,11 @@ export type GraphQLTypes = {
 	error?: string | undefined | null,
 	/** Идентификатор заявки на модерацию (487-27) */
 	moderationId?: string | undefined | null,
-	/** Идентификатор запроса (UUIDv4), который ca-admin использовал для идемпотентности */
+	/** Идентификатор запроса (UUIDv4), который catalog-operator использовал для идемпотентности */
 	requestId: string,
 	/** Discriminator */
 	status: GraphQLTypes["PublishReleaseStatus"],
-	/** Устарело: on-chain tx теперь ставит ca-admin при одобрении */
+	/** Устарело: выпуск записывает catalog-operator при одобрении */
 	transactionId?: string | undefined | null,
 	['...on PublishReleaseResultDTO']: Omit<GraphQLTypes["PublishReleaseResultDTO"], "...on PublishReleaseResultDTO">
 };
@@ -77849,8 +78979,14 @@ export type GraphQLTypes = {
 	agreements: GraphQLTypes["PaginatedAgreementsPaginationResult"],
 	/** Заявки на модерацию пакетов в каталоге восхода. По умолчанию SUBMITTED (ждут approve/reject). Только chairman. */
 	appsCatalogPendingModerations: Array<GraphQLTypes["ModerationRequestDTO"]>,
-	/** Список remote-пакетов из публичного каталога apps-catalog. Защищён JWT (видят только авторизованные пайщики). Источник — ca-admin /v1/public/packages; controller проксирует. */
+	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
+	appsCatalogPublicUrl?: string | undefined | null,
+	/** Приложения каталога для этого узла: цена и пробный срок у провайдера подключения, подписка кооператива, получен ли фронт и включено ли приложение. Пакет без цены у провайдера не показывается. */
 	appsCatalogRemotePackages: Array<GraphQLTypes["AppsCatalogRemotePackageDTO"]>,
+	/** Подписки кооператива у провайдера подключения, сумма к оплате и кошелёк у оператора — только для показа. Пополнение и смена тарифа — на столе пайщика у оператора. */
+	appsNodeBilling: GraphQLTypes["AppsNodeBilling"],
+	/** Цены пакетов в каталоге приложений: администратору каталога — все пакеты кооператива, издателю — его пакеты. Без цены первый выпуск пакета не одобряется. */
+	appsPackagePricing: Array<GraphQLTypes["AppsPackagePricing"]>,
 	/** Назначения издателей «аккаунт → пакет». Только chairman. */
 	appsPublishers: Array<GraphQLTypes["AppsPublisher"]>,
 	/** Пересобрать сохранённые документы узла по их метаданным и сравнить с хранилищем. Отчёт по видам документов и версиям сборщика, без содержимого документов. */
@@ -77969,6 +79105,8 @@ export type GraphQLTypes = {
 	cardcoopEntryAvailable: boolean,
 	/** Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством */
 	cardcoopMyCard: GraphQLTypes["CardcoopMyCard"],
+	/** Права ядра приложения каталога на этом узле: что просит действующая версия, с чем председатель согласился и какой запрос новых прав ждёт ответа. */
+	catalogAppRights: GraphQLTypes["CatalogAppRights"],
 	/** Получение одобрения по внутреннему ID базы данных */
 	chairmanApproval?: GraphQLTypes["Approval"] | undefined | null,
 	/** Получение списка одобрений председателя совета с фильтрацией */
@@ -78157,6 +79295,8 @@ export type GraphQLTypes = {
 	getCapitalProjectLogs: GraphQLTypes["PaginatedCapitalLogsPaginationResult"],
 	/** Получить состояние онбординга председателя */
 	getChairmanOnboardingState: GraphQLTypes["ChairmanOnboardingState"],
+	/** Индивидуальные цены услуг кооператива у оператора: назначены заранее, действуют на витрину и подписки */
+	getCoopPrices: Array<GraphQLTypes["CoopPrice"]>,
 	/** Последний устав кооператива со свежей ссылкой на скачивание. */
 	getCooperativeCharter?: GraphQLTypes["CooperativeCharter"] | undefined | null,
 	/** История оплат кооператива: списания подписок из журнала биллинга хаба, свежие сверху */
@@ -78228,6 +79368,8 @@ export type GraphQLTypes = {
 	getProgramWallet?: GraphQLTypes["ProgramWallet"] | undefined | null,
 	/** Получить список программных кошельков с фильтрацией и пагинацией */
 	getProgramWallets: GraphQLTypes["ProgramWalletsPaginationResult"],
+	/** Приложения каталога, которые кооператив может подключить, и его подписки на них */
+	getProviderApps: Array<GraphQLTypes["ProviderApp"]>,
 	/** Каталог витрины подключения (Epic 28): услуги и конфигурации сервера с живыми ценами провайдера */
 	getProviderConnectionCatalog: GraphQLTypes["ProviderConnectionCatalog"],
 	/** Получить подписку провайдера по ID */
@@ -78855,6 +79997,13 @@ export type GraphQLTypes = {
 		/** Типы товаров для удаления */
 	categoryTypes: Array<GraphQLTypes["CategoryTypeInput"]>
 };
+	/** Снять индивидуальную цену услуги: кооператив на общих основаниях */
+["RemoveCoopPriceInput"]: {
+		/** Кооператив */
+	coopname: string,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
+};
 	["RemoveSecretaryRoomInput"]: {
 		/** Идентификатор комнаты в реестре, которую нужно удалить */
 	id: string
@@ -79198,6 +80347,10 @@ export type GraphQLTypes = {
 	hash: string,
 	/** Пайщик-заявитель */
 	username: string
+};
+	["RequestTankTopupInput"]: {
+		/** Имя аккаунта кооператива, чей бак AXON опустел */
+	coopname: string
 };
 	["RequisiteFieldView"]: {
 	__typename: "RequisiteFieldView",
@@ -79844,6 +80997,14 @@ export type GraphQLTypes = {
 	/** Имя аккаунта пользователя */
 	username: string
 };
+	["SetAppsPackagePricingInput"]: {
+		/** Идентификатор пакета своего кооператива (@scope/name) */
+	packageId: string,
+	/** Цена подписки, ₽ в месяц; 0 — бесплатно */
+	rubPerMonth: number,
+	/** Пробный срок, дней; по умолчанию 0 */
+	trialDays?: number | undefined | null
+};
 	["SetBranchPrivateInput"]: {
 		/** Имя аккаунта кооперативного участка */
 	braname: string,
@@ -79864,11 +81025,34 @@ export type GraphQLTypes = {
 	/** Хэш проекта или компонента */
 	project_hash: string
 };
+	["SetCatalogAppEnabledInput"]: {
+		/** true — включить на рабочем столе, false — выключить */
+	enabled: boolean,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
+	["SetCatalogAppRightsAutoAcceptInput"]: {
+		/** true — принимать новые права без вопроса */
+	enabled: boolean,
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
 	["SetConfigInput"]: {
 		/** Конфигурация контракта */
 	config: GraphQLTypes["ConfigInput"],
 	/** Имя аккаунта кооператива */
 	coopname: string
+};
+	/** Назначить кооперативу индивидуальную цену услуги */
+["SetCoopPriceInput"]: {
+		/** Цена кооператива, ₽ в месяц; 0 — бесплатно */
+	amount_per_month: number,
+	/** Кооператив */
+	coopname: string,
+	/** Основание */
+	reason?: string | undefined | null,
+	/** ID услуги (типа подписки) у провайдера */
+	subscription_type_id: number
 };
 	["SetIssueMetricBindingsInput"]: {
 		/** Полный список привязок задачи к метрикам */
@@ -80354,10 +81538,16 @@ export type GraphQLTypes = {
 	coopname: string,
 	/** Доступные функции платформы */
 	features: GraphQLTypes["SystemFeatures"],
-	/** Доступен ли функционал провайдера для подписок и запуска ПО */
+	/** Узел подключён к провайдеру: доступны каталог приложений, облачный хостинг и подписки */
+	has_provider: boolean,
+	/** Кооператив узла назначен оператором сети: он подключает другие кооперативы и обслуживает их */
+	is_operator: boolean,
+	/** Устарело: то же, что has_provider */
 	is_providered: boolean,
 	/** Устарело: всегда false */
 	is_unioned: boolean,
+	/** Ведущий сети — кооператив, который запустил цепь и ведёт сеть: назначает операторов, регистрирует кооперативы */
+	network_lead: string,
 	/** Настройки системы */
 	settings: GraphQLTypes["Settings"],
 	/** Символы и их точности блокчейна */
@@ -80455,6 +81645,18 @@ export type GraphQLTypes = {
 	count: number,
 	['...on UnreadNotificationsCount']: Omit<GraphQLTypes["UnreadNotificationsCount"], "...on UnreadNotificationsCount">
 };
+	["UnsubscribePackageResultDTO"]: {
+	__typename: "UnsubscribePackageResultDTO",
+	/** Причина отказа */
+	error?: string | undefined | null,
+	/** Пакет каталога */
+	packageId?: string | undefined | null,
+	/** Исход */
+	status: GraphQLTypes["UnsubscribePackageStatus"],
+	['...on UnsubscribePackageResultDTO']: Omit<GraphQLTypes["UnsubscribePackageResultDTO"], "...on UnsubscribePackageResultDTO">
+};
+	/** Исход отмены подписки на приложение */
+["UnsubscribePackageStatus"]: UnsubscribePackageStatus;
 	/** Отзыв верификации личности пайщика председателем кооператива */
 ["UnverifyParticipantInput"]: {
 		/** Имя аккаунта пайщика */
@@ -82447,6 +83649,13 @@ export enum ProjectStatus {
 	UNDEFINED = "UNDEFINED",
 	VOTING = "VOTING"
 }
+/** Состояние подписки на приложение у провайдера подключения */
+export enum ProviderAppSubscriptionStatus {
+	ACTIVE = "ACTIVE",
+	CANCELLED = "CANCELLED",
+	EXPIRED = "EXPIRED",
+	TRIAL = "TRIAL"
+}
 /** Период оплаты тарифа подключения */
 export enum ProviderBillingPeriod {
 	month = "month",
@@ -82612,6 +83821,13 @@ export enum TranscriptionStatus {
 	ACTIVE = "ACTIVE",
 	COMPLETED = "COMPLETED",
 	FAILED = "FAILED"
+}
+/** Исход отмены подписки на приложение */
+export enum UnsubscribePackageStatus {
+	CANCELLED = "CANCELLED",
+	FAILED = "FAILED",
+	NOT_SUBSCRIBED = "NOT_SUBSCRIBED",
+	UNAVAILABLE = "UNAVAILABLE"
 }
 /** Статус пользователя */
 export enum UserStatus {
@@ -83065,6 +84281,7 @@ type ZEUS_VARIABLES = {
 	["GetVoteInput"]: ValueTypes["GetVoteInput"];
 	["GlobalSearchGroupStatus"]: ValueTypes["GlobalSearchGroupStatus"];
 	["GlobalSearchInput"]: ValueTypes["GlobalSearchInput"];
+	["GrantCatalogAppRightsInput"]: ValueTypes["GrantCatalogAppRightsInput"];
 	["GreetingAccountType"]: ValueTypes["GreetingAccountType"];
 	["GreetingDeliveryState"]: ValueTypes["GreetingDeliveryState"];
 	["GreetingPreviewInput"]: ValueTypes["GreetingPreviewInput"];
@@ -83383,6 +84600,8 @@ type ZEUS_VARIABLES = {
 	["ProjectPriority"]: ValueTypes["ProjectPriority"];
 	["ProjectStatus"]: ValueTypes["ProjectStatus"];
 	["ProposeDocumentApprovalInput"]: ValueTypes["ProposeDocumentApprovalInput"];
+	["ProviderAppInput"]: ValueTypes["ProviderAppInput"];
+	["ProviderAppSubscriptionStatus"]: ValueTypes["ProviderAppSubscriptionStatus"];
 	["ProviderBillingPeriod"]: ValueTypes["ProviderBillingPeriod"];
 	["ProviderSubscriptionStatus"]: ValueTypes["ProviderSubscriptionStatus"];
 	["PublishPackageInputDTO"]: ValueTypes["PublishPackageInputDTO"];
@@ -83406,6 +84625,7 @@ type ZEUS_VARIABLES = {
 	["ReleaseTypeEnum"]: ValueTypes["ReleaseTypeEnum"];
 	["RemoveAvailableCategoriesInput"]: ValueTypes["RemoveAvailableCategoriesInput"];
 	["RemoveAvailableCategoryTypesInput"]: ValueTypes["RemoveAvailableCategoryTypesInput"];
+	["RemoveCoopPriceInput"]: ValueTypes["RemoveCoopPriceInput"];
 	["RemoveSecretaryRoomInput"]: ValueTypes["RemoveSecretaryRoomInput"];
 	["ReplaceAvailableItemsInput"]: ValueTypes["ReplaceAvailableItemsInput"];
 	["ReportExpenseItemInput"]: ValueTypes["ReportExpenseItemInput"];
@@ -83424,6 +84644,7 @@ type ZEUS_VARIABLES = {
 	["RequestEmailVerificationInputDTO"]: ValueTypes["RequestEmailVerificationInputDTO"];
 	["RequestForceRecoveryConsentInput"]: ValueTypes["RequestForceRecoveryConsentInput"];
 	["RequestKuTrustedInput"]: ValueTypes["RequestKuTrustedInput"];
+	["RequestTankTopupInput"]: ValueTypes["RequestTankTopupInput"];
 	["RequisiteSource"]: ValueTypes["RequisiteSource"];
 	["ResetKeyInput"]: ValueTypes["ResetKeyInput"];
 	["ResetParticipantTwoFactorInput"]: ValueTypes["ResetParticipantTwoFactorInput"];
@@ -83462,10 +84683,14 @@ type ZEUS_VARIABLES = {
 	["SelectBranchSignedMetaDocumentInput"]: ValueTypes["SelectBranchSignedMetaDocumentInput"];
 	["SelectProviderTariffInput"]: ValueTypes["SelectProviderTariffInput"];
 	["SendAgreementInput"]: ValueTypes["SendAgreementInput"];
+	["SetAppsPackagePricingInput"]: ValueTypes["SetAppsPackagePricingInput"];
 	["SetBranchPrivateInput"]: ValueTypes["SetBranchPrivateInput"];
 	["SetCapitalProjectDevelopmentRepositoryUrlInput"]: ValueTypes["SetCapitalProjectDevelopmentRepositoryUrlInput"];
 	["SetCapitalProjectPriorityInput"]: ValueTypes["SetCapitalProjectPriorityInput"];
+	["SetCatalogAppEnabledInput"]: ValueTypes["SetCatalogAppEnabledInput"];
+	["SetCatalogAppRightsAutoAcceptInput"]: ValueTypes["SetCatalogAppRightsAutoAcceptInput"];
 	["SetConfigInput"]: ValueTypes["SetConfigInput"];
+	["SetCoopPriceInput"]: ValueTypes["SetCoopPriceInput"];
 	["SetIssueMetricBindingsInput"]: ValueTypes["SetIssueMetricBindingsInput"];
 	["SetLoginFactorsInput"]: ValueTypes["SetLoginFactorsInput"];
 	["SetMasterInput"]: ValueTypes["SetMasterInput"];
@@ -83505,6 +84730,7 @@ type ZEUS_VARIABLES = {
 	["TriggerNotificationWorkflowInput"]: ValueTypes["TriggerNotificationWorkflowInput"];
 	["TwoFactorCodeInput"]: ValueTypes["TwoFactorCodeInput"];
 	["UninstallExtensionInput"]: ValueTypes["UninstallExtensionInput"];
+	["UnsubscribePackageStatus"]: ValueTypes["UnsubscribePackageStatus"];
 	["UnverifyParticipantInput"]: ValueTypes["UnverifyParticipantInput"];
 	["Update"]: ValueTypes["Update"];
 	["UpdateAccountInput"]: ValueTypes["UpdateAccountInput"];

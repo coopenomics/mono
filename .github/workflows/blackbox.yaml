@@ -29,7 +29,19 @@ on:
     # (playbooks: mono/blackbox-nightly.yaml), ждёт исхода и падает вместе с ним,
     # так падение приходит обычной тревогой Semaphore (решение владельца 01.11.2026).
     branches: [ci/blackbox, 'ci/blackbox-fast-*', ci/blackbox-cardcoop, ci/blackbox-nightly]
+  # Ручной запуск — с выбором набора (слово владельца 29.11.2026): всё вместе
+  # либо отдельный блок, например только каталог приложений с провайдером.
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Какие задания гнать
+        required: false
+        default: all
+        type: choice
+        # all — основной стенд и задание «каталог и биллинг»; core — только
+        # основной стенд; catalog — только каталог приложений на связке двух
+        # кооперативов с провайдером; billing — только оплата подписок и бак AXON.
+        options: [all, core, catalog, billing]
 
 # Прогоны не отменяют друг друга: полигоны ci/tests и ci/blackbox общие для
 # нескольких агентов, и отмена прежнего прогона новым пушем обрывала чужую
@@ -41,6 +53,7 @@ permissions:
 
 jobs:
   blackbox:
+    if: (inputs.suite || 'all') == 'all' || inputs.suite == 'core'
     # 22.04 — как на dev-машинах: node_modules с нативными модулями ставятся на
     # хосте и монтируются в контейнер node:22-slim (bookworm, glibc 2.36).
     # Собранное под glibc 2.39 (24.04) в нём могло бы не загрузиться.
@@ -271,3 +284,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SEED_OUTCOME: ${{ steps.seed.outcome }}
         run: bash scripts/blackbox/stack.sh summary
+
+  # Каталог приложений и оплата подписок (решение владельца 29.11.2026): полный
+  # путь приложения на связке двух кооперативов — витрина, права ядра,
+  # подписка, оплата вперёд, установка, выключение, включение, продление,
+  # отписка и снятие — и оплата подписок с баком AXON. Провайдер — из закрытого
+  # репозитория, каталог — из Gitea. Задания живут в billing-e2e.yaml и идут
+  # рядом с основным стендом: ночной запуск полного контура ждёт оба.
+  # Быстрые полигоны ci/blackbox-fast-* и набор карты кооператора их не гоняют.
+  catalog:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.suite != 'core') ||
+      (github.event_name == 'push' && (github.ref_name == 'ci/blackbox' || github.ref_name == 'ci/blackbox-nightly'))
+    uses: ./.github/workflows/billing-e2e.yaml
+    secrets: inherit
+    with:
+      suite: ${{ inputs.suite == 'catalog' && 'two-coop' || inputs.suite == 'billing' && 'billing' || 'all' }}
+      force: true

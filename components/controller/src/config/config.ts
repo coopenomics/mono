@@ -111,6 +111,11 @@ const envVarsSchema = z.object({
     .default('http://localhost:4090')
     // i18n-ignore: описание/валидация переменной окружения для схемы конфигурации при старте, до пайщика не доходит
     .describe('адрес сервиса GRAPHQL'),
+  // ПРОВАЙДЕР — внешний сервис каталога приложений, облачного хостинга и
+  // подписок. Подключается по желанию: пустой адрес — узел работает без
+  // провайдера, доступны встроенные приложения. Кооперативы к сети провайдер
+  // не подключает: это роль оператора. Ведущего сети и операторов узел читает
+  // из цепи (реестр, таблицы `network` и `operators`), настройки для них нет.
   // i18n-ignore: описание/валидация переменной окружения для схемы конфигурации при старте, до пайщика не доходит
   PROVIDER_BASE_URL: z.string().default('').describe('базовый URL сервиса провайдера'),
   PROVIDER_BEARER_TOKEN: z
@@ -497,38 +502,41 @@ const envVarsSchema = z.object({
     .describe('База публичного URL контроллера для read-URL; пусто — берётся BACKEND_URL'),
 
   // apps-catalog proxy (Story 9.5.b). Витрина remote-пакетов — это HTTP-прокси
-  // через controller → ca-admin /v1/public/packages. Браузер напрямую в каталог
+  // через controller → catalog-operator /v1/public/packages. Браузер напрямую в каталог
   // не ходит, admin-secret в SPA не утекает (см. architecture-choice C).
-  APPS_CATALOG_URL: z
+  APPS_CATALOG_OPERATOR_URL: z
     .string()
     .optional()
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
-    .describe('Base URL ca-admin (apps-catalog). Пусто = резолвер вернёт пустой список (degraded mode).'),
-  APPS_CATALOG_API_KEY: z
+    .describe('Base URL catalog-operator (apps-catalog). Пусто = резолвер вернёт пустой список (degraded mode).'),
+  APPS_CATALOG_OPERATOR_API_KEY: z
     .string()
     .optional()
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
     .describe('Admin API ключ для apps-catalog. Пусто = degraded mode.'),
 
   // Subscription proxy (Story 9.3.b-sub). Активация подписки идёт через
-  // ca-auth tenant-scoped endpoint, который требует tenant JWT, выписанный
-  // ca-admin'ом на конкретного кооператива-партнёра. tenant JWT хранится
+  // catalog-delivery tenant-scoped endpoint, который требует tenant JWT, выписанный
+  // catalog-operator'ом на конкретного кооператива-партнёра. tenant JWT хранится
   // ТОЛЬКО на сервере кооператива (не на каталоге восхода).
-  APPS_CATALOG_AUTH_URL: z
+  APPS_CATALOG_DELIVERY_URL: z
     .string()
     .optional()
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
-    .describe('Base URL ca-auth (apps-catalog tenant API). Пусто = subscribe mutation в degraded mode.'),
+    .describe('Base URL catalog-delivery (apps-catalog tenant API). Пусто = subscribe mutation в degraded mode.'),
+  // Публичный адрес catalog-delivery для компьютера издателя: стол разработчика
+  // подставляет его в команды набора издателя (487-37). Пусто — адрес узла,
+  // если он https.
+  APPS_CATALOG_PUBLIC_URL: z
+    .string()
+    .optional()
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до подключения переводов
+    .describe('Публичный адрес каталога приложений для команд набора издателя (https://catalog.example).'),
   APPS_CATALOG_TENANT_JWT: z
     .string()
     .optional()
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
-    .describe('Статический tenant JWT (только отладка: ca-auth выписывает их на 30 минут). В production использовать COOPERATIVE_WIF — coopback сам выпускает и обновляет JWT.'),
-  COOPERATIVE_WIF: z
-    .string()
-    .optional()
-    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
-    .describe('Приватный ключ coopname@active. Coopback выпускает tenant JWT сам через challenge→verify ca-auth и обновляет его по истечении. Пусто и без APPS_CATALOG_TENANT_JWT = subscribe mutation в degraded mode.'),
+    .describe('Статический tenant JWT (только отладка: catalog-delivery выписывает их на 30 минут). В production coopback сам выпускает и обновляет JWT ключом разрешения catalog из хранилища.'),
 
   // E12-3: доставка фронт-частей расширений. install.js берётся из
   // volume-кэша orchestrator'а (только реально установленные у кооператива
@@ -537,7 +545,7 @@ const envVarsSchema = z.object({
     .string()
     .optional()
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
-    .describe('Base URL orchestrator-сервиса контура (http://orchestrator:4000). Пусто = fallback на прямой ca-admin путь (degraded, без фильтра установленности).'),
+    .describe('Base URL orchestrator-сервиса контура (http://orchestrator:4000). Пусто = fallback на прямой catalog-operator путь (degraded, без фильтра установленности).'),
   MIN_SOVIET_MEMBERS_COUNT: z
     .string()
     .optional()
@@ -734,7 +742,7 @@ export default {
     reserve_window_days: envVars.data.BILLING_RESERVE_WINDOW_DAYS,
     // Список коопов — из on-chain `registrator.coops` через ProviderService
     // (см. BillingCronService.activeCoopnames). Env-override отсутствует.
-    // Подписант списаний — оператор платформы (аккаунт узла, config.coopname);
+    // Подписант списаний — ведущий сети (аккаунт узла, config.coopname);
     // отдельного BILLING_CRON_PAYER больше нет: пайщик-плательщик = сам
     // кооператив, владелец w.wal.bill.
   },
@@ -801,13 +809,12 @@ export default {
     public_base_url: envVars.data.FILE_STORAGE_PUBLIC_BASE_URL || envVars.data.BACKEND_URL,
   },
   apps_catalog: {
-    url: envVars.data.APPS_CATALOG_URL,
-    api_key: envVars.data.APPS_CATALOG_API_KEY,
+    url: envVars.data.APPS_CATALOG_OPERATOR_URL,
+    api_key: envVars.data.APPS_CATALOG_OPERATOR_API_KEY,
   },
   apps_catalog_auth: {
-    url: envVars.data.APPS_CATALOG_AUTH_URL,
+    url: envVars.data.APPS_CATALOG_DELIVERY_URL,
     tenant_jwt: envVars.data.APPS_CATALOG_TENANT_JWT,
-    cooperative_wif: envVars.data.COOPERATIVE_WIF,
   },
   orchestrator: {
     url: envVars.data.ORCHESTRATOR_URL,

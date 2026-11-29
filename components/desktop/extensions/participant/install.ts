@@ -3,7 +3,7 @@ import { ProfilePage } from 'src/pages/User/ProfilePage';
 import { CardcoopPage } from 'src/pages/User/CardcoopPage';
 import { WalletPage } from 'src/pages/User/WalletPage';
 import { MembershipExitConfirmPage } from 'src/pages/User/MembershipExitConfirmPage';
-import { ConnectionAgreementPage, InstallationCompletedPage } from 'src/pages/Union/ConnectionAgreement';
+import { ConnectionAgreementPage, ConnectionOverviewPage, ConnectionPaymentsPage, ConnectionSettingsPage, ConnectionSubscriptionsPage, InstallationCompletedPage } from 'src/pages/Union/ConnectionAgreement';
 import { UserPaymentMethodsPage } from 'src/pages/User/PaymentMethodsPage';
 import { UserSettingsPage } from 'src/pages/User/SettingsPage';
 import { ContactsPage } from 'src/pages/Contacts';
@@ -94,12 +94,15 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(CardcoopPage),
             children: [],
           },
+          // Подключение к платформе у оператора — только учётной записи
+          // кооператива: до установки мастер, после — вкладки «Подключение»,
+          // «Подписки», «Ключ установки» внутри одного пункта (26.10.2026).
           {
             meta: {
               title: t('participant.install.connectionTitle'),
               icon: 'link',
               requires: 'ProviderSubscription:read:own',
-              conditions: 'isCoop === true && coopname === "voskhod"',
+              conditions: 'isCoop === true && isOperator === true',
               requiresAuth: true,
             },
             path: '/:coopname/connect',
@@ -107,16 +110,73 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ConnectionAgreementPage),
             children: [
               {
+                path: 'overview',
+                name: 'connect-overview',
+                component: markRaw(ConnectionOverviewPage),
+                meta: {
+                  title: t('participant.install.connectionTitle'),
+                  icon: 'link',
+                  requires: 'ProviderSubscription:read:own',
+                  conditions: 'isCoop === true && isOperator === true',
+                  requiresAuth: true,
+                  hidden: true,
+                  menuKey: 'connect',
+                },
+              },
+              {
+                path: 'subscriptions',
+                name: 'connect-subscriptions',
+                component: markRaw(ConnectionSubscriptionsPage),
+                meta: {
+                  title: t('participant.install.connectionSubscriptionsTitle'),
+                  icon: 'receipt_long',
+                  requires: 'ProviderSubscription:read:own',
+                  conditions: 'isCoop === true && isOperator === true',
+                  requiresAuth: true,
+                  hidden: true,
+                  menuKey: 'connect',
+                },
+              },
+              {
+                path: 'payments',
+                name: 'connect-payments',
+                component: markRaw(ConnectionPaymentsPage),
+                meta: {
+                  title: t('participant.install.connectionPaymentsTitle'),
+                  icon: 'history',
+                  requires: 'ProviderSubscription:read:own',
+                  conditions: 'isCoop === true && isOperator === true',
+                  requiresAuth: true,
+                  hidden: true,
+                  menuKey: 'connect',
+                },
+              },
+              {
+                path: 'settings',
+                name: 'connect-settings',
+                component: markRaw(ConnectionSettingsPage),
+                meta: {
+                  title: t('participant.install.connectionSettingsTitle'),
+                  icon: 'tune',
+                  requires: 'ProviderSubscription:read:own',
+                  conditions: 'isCoop === true && isOperator === true',
+                  requiresAuth: true,
+                  hidden: true,
+                  menuKey: 'connect',
+                },
+              },
+              {
                 path: 'completed',
                 name: 'installation-completed',
                 component: markRaw(InstallationCompletedPage),
                 meta: {
                   title: t('participant.install.installationCompletedTitle'),
-                  icon: 'fas fa-check-circle',
+                  icon: 'check_circle',
                   requires: 'ProviderSubscription:read:own',
-                  conditions: 'isCoop === true && coopname === "voskhod"',
+                  conditions: 'isCoop === true && isOperator === true',
                   requiresAuth: true,
                   hidden: true,
+                  menuKey: 'connect',
                 },
               },
             ],
@@ -128,7 +188,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               requires: 'PaymentMethod:manage:own',
               requiresAuth: true,
             },
-            path: '/:coopname/connect',
+            path: 'requisites',
             name: 'payment-methods',
             component: markRaw(UserPaymentMethodsPage),
           },

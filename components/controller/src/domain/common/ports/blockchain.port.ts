@@ -129,6 +129,13 @@ export interface BlockchainPort {
    */
   publishCertPermission(account: string, publicKey: string, signer?: string): Promise<void>;
   /**
+   * Публикует служебное разрешение аккаунта (дочернее к `active`) — строго один
+   * ключ без делегирования. Такое разрешение не привязано ни к одному действию:
+   * им нельзя подписать транзакцию, только удостоверить кооператив вне цепи
+   * (например, ключ входа в каталог приложений `catalog`).
+   */
+  publishPermission(account: string, permission: string, publicKey: string, signer?: string): Promise<void>;
+  /**
    * Читает заверение субъекта из цепочки доверия. `null` — заверения нет, то есть
    * никто не подтверждал, что субъект вправе выпускать удостоверения.
    */
@@ -147,7 +154,7 @@ export interface BlockchainPort {
 
   /**
    * Назначить кооперативу обслуживающего оператора (`registrator::setoperator`).
-   * Подписывает оператор — провайдер платформы, которому контракт разрешает это
+   * Подписывает оператор — ведущий сети, которому контракт разрешает это
    * одному. Без оператора кооператив не попадает в обход заверений и остаётся с
    * «Удостоверение не утверждено».
    */
@@ -166,6 +173,24 @@ export interface BlockchainPort {
    */
   canManageAccount(account: string, steward: string): Promise<boolean>;
   getCooperative(coopname: string): Promise<any>;
+  /**
+   * Узел оператора, подключившего кооператив: имя оператора (`parent_username`
+   * строки кооператива в реестре) и адрес его узла (`announce` строки
+   * оператора) с `https://`. `null` — кооператив на своей платформе либо
+   * оператор адрес не объявил.
+   */
+  getOperatorNode(coopname: string): Promise<{ operator: string; url: string } | null>;
+  /**
+   * Ведущий сети — кооператив, который запустил цепь и ведёт сеть: назначает
+   * операторов, регистрирует кооперативы. Имя хранит строка `network` реестра;
+   * цепь без строки отвечает ведущим по умолчанию.
+   */
+  getNetworkLead(): Promise<string>;
+  /**
+   * Кооператив назначен оператором сети: он подключает другие кооперативы и
+   * обслуживает их. Список операторов ведёт ведущий (таблица `operators`).
+   */
+  isNetworkOperator(coopname: string): Promise<boolean>;
   changeKey(data: RegistratorContract.Actions.ChangeKey.IChangeKey): Promise<void>;
 
   // Powerup related methods

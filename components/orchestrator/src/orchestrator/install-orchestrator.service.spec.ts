@@ -12,10 +12,13 @@
  *  6. registry write error → failed + rollback composeDown.
  */
 import {
+  extensionContainerName,
   InstallOrchestratorService,
   InstallExtensionInput,
 } from './install-orchestrator.service';
 import {
+  AppConsentRequiredError,
+  AppGrantsPort,
   DockerRunnerPort,
   HealthOutcome,
   HealthProbePort,
@@ -40,20 +43,40 @@ class FakeDockerRunner implements DockerRunnerPort {
   async composeDown(opts: { composeFile: string; serviceName: string }): Promise<void> {
     this.downs.push(opts);
   }
-  runs: Array<{ imageRef: string; name: string; network?: string; env?: Record<string, string> }> = [];
+  runs: Array<{
+    imageRef: string;
+    name: string;
+    network?: string;
+    env?: Record<string, string>;
+    labels?: Record<string, string>;
+    memoryMb?: number;
+    cpus?: number;
+  }> = [];
   removed: string[] = [];
   runError?: Error;
+  /** Что «уже стоит» на узле: имя контейнера → состояние. */
+  states = new Map<string, { running: boolean; imageRef: string; networks?: string[] }>();
+  labelValues: string[] = [];
   async runContainer(opts: {
     imageRef: string;
     name: string;
     network?: string;
     env?: Record<string, string>;
+    labels?: Record<string, string>;
+    memoryMb?: number;
+    cpus?: number;
   }): Promise<void> {
     this.runs.push(opts);
     if (this.runError) throw this.runError;
   }
   async removeContainer(name: string): Promise<void> {
     this.removed.push(name);
+  }
+  async containerState(name: string): Promise<{ running: boolean; imageRef: string; networks?: string[] } | null> {
+    return this.states.get(name) ?? null;
+  }
+  async listLabelValues(): Promise<string[]> {
+    return this.labelValues;
   }
 }
 
@@ -88,26 +111,51 @@ class FakeRegistryService {
   async setHealthStatus(packageId: string, healthStatus: string): Promise<void> {
     this.healthSets.push({ packageId, healthStatus });
   }
+  deactivated: string[] = [];
+  async deactivate(packageId: string): Promise<void> {
+    this.deactivated.push(packageId);
+  }
 }
 
-const buildHarness = (): {
+/** Заявки приложений в ядре: что выдано и что стёрто. */
+class FakeAppGrants implements AppGrantsPort {
+  readonly coreUrl = 'http://coopback:2998';
+  issued: Array<{ packageId: string; version: string; ports: string[]; chainActions: string[] }> = [];
+  revoked: string[] = [];
+  issueError?: Error;
+  async issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[] }): Promise<string> {
+    if (this.issueError) throw this.issueError;
+    this.issued.push(opts);
+    return `apt_token_${this.issued.length}`;
+  }
+  async revoke(packageId: string): Promise<void> {
+    this.revoked.push(packageId);
+  }
+}
+
+const buildHarness = (
+  withGrants = false,
+): {
   service: InstallOrchestratorService;
   docker: FakeDockerRunner;
   health: FakeHealthProbe;
   oci: FakeOciTokenClient;
   registry: FakeRegistryService;
+  grants: FakeAppGrants;
 } => {
   const docker = new FakeDockerRunner();
   const health = new FakeHealthProbe();
   const oci = new FakeOciTokenClient();
   const registry = new FakeRegistryService();
+  const grants = new FakeAppGrants();
   const service = new InstallOrchestratorService(
     docker,
     health,
     oci,
     registry as unknown as SubgraphRegistryService,
+    withGrants ? grants : undefined,
   );
-  return { service, docker, health, oci, registry };
+  return { service, docker, health, oci, registry, grants };
 };
 
 const baseInput: InstallExtensionInput = {
@@ -255,6 +303,10 @@ describe('InstallOrchestratorService', () => {
         name: 'ext-chatcoop',
         network: 'mono-net',
         env: { SUBGRAPH_PORT: '3001' },
+        labels: { 'coop.extension.package': '@coopenomics/chatcoop' },
+        // Пределов по умолчанию нет: узел задаёт их переменными после замера.
+        memoryMb: undefined,
+        cpus: undefined,
       },
     ]);
 
@@ -263,5 +315,197 @@ describe('InstallOrchestratorService', () => {
     const failed = await h2.service.install(input);
     expect(failed.status).toBe('failed');
     expect(h2.docker.removed).toEqual(['ext-chatcoop']);
+  });
+
+  // Установку вызывает и первый опрос после перезапуска оркестратора. До
+  // 25.11.2026 каждый его перезапуск пересоздавал контейнеры всех приложений
+  // узла: они простаивали и теряли состояние в памяти.
+  describe('контейнер приложения уже стоит на узле', () => {
+    const input = {
+      ...baseInput,
+      imageRef: 'registry.local/coopenomics/chatcoop:1.0.0',
+      cooperativeJwt: 'jwt-of-voskhod',
+      coopname: 'voskhod',
+      containerName: 'ext-chatcoop',
+    };
+
+    it('break: работает на том же образе → docker run не зовётся, здоровье и реестр проверяются', async () => {
+      const h = buildHarness();
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: input.imageRef });
+      const result = await h.service.install(input);
+      expect(result.status).toBe('applied');
+      expect(h.docker.runs).toEqual([]);
+      expect(h.docker.removed).toEqual([]);
+      expect(h.health.calls).toHaveLength(1);
+      expect(h.registry.upserts).toHaveLength(1);
+    });
+
+    it('side: работает на другом образе (вышла новая версия) → контейнер заменяется', async () => {
+      const h = buildHarness();
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: 'registry.local/coopenomics/chatcoop:0.9.0' });
+      await h.service.install(input);
+      expect(h.docker.runs.map((r) => r.imageRef)).toEqual([input.imageRef]);
+    });
+
+    it('side: контейнер есть, но остановлен → запускается заново', async () => {
+      const h = buildHarness();
+      h.docker.states.set('ext-chatcoop', { running: false, imageRef: input.imageRef });
+      await h.service.install(input);
+      expect(h.docker.runs).toHaveLength(1);
+    });
+  });
+
+  // До 25.11.2026 снятие только выключало запись реестра: контейнер
+  // отписавшегося приложения работал дальше и держал память узла.
+  describe('uninstall', () => {
+    it('happy: запись реестра выключена, контейнер пакета снят', async () => {
+      const h = buildHarness();
+      await h.service.uninstall('@voskhod/exampleapp');
+      expect(h.registry.deactivated).toEqual(['@voskhod/exampleapp']);
+      expect(h.docker.removed).toEqual(['ext-exampleapp']);
+    });
+
+    it('side: имя контейнера при снятии совпадает с именем при установке', () => {
+      expect(extensionContainerName('@voskhod/exampleapp')).toBe('ext-exampleapp');
+      // Символы вне [a-zA-Z0-9_.-] заменяются дефисом: имя годится для docker.
+      expect(extensionContainerName('@coop/стол заказов')).toBe(`ext-${'-'.repeat(12)}`);
+      expect(extensionContainerName('plain')).toBe('ext-plain');
+    });
+
+    // Имя контейнера одно на docker машины: два узла на одной машине (связка
+    // стендов 26.11.2026) с именем ext-exampleapp отбирали контейнер друг у друга.
+    it('side: кооператив узла входит в имя — у двух узлов одной машины имена разные', () => {
+      expect(extensionContainerName('@voskhod/exampleapp', 'partner1')).toBe('ext-partner1-exampleapp');
+      expect(extensionContainerName('@voskhod/exampleapp', 'voskhod')).toBe('ext-voskhod-exampleapp');
+      expect(extensionContainerName('@voskhod/exampleapp', '')).toBe('ext-exampleapp');
+    });
+
+    it('happy: installedPackages отдаёт пакеты по метке контейнеров', async () => {
+      const h = buildHarness();
+      h.docker.labelValues = ['@voskhod/exampleapp'];
+      expect(await h.service.installedPackages()).toEqual(['@voskhod/exampleapp']);
+    });
+  });
+
+  // Приложение обращается к ядру по сети со своим токеном (487-17). Секрет
+  // ядра в контейнер не передаётся; токен выдаётся вместе с новым контейнером.
+  describe('заявка приложения на порты ядра', () => {
+    const input = {
+      ...baseInput,
+      imageRef: 'registry.local/coopenomics/chatcoop:1.0.0',
+      cooperativeJwt: 'jwt-of-voskhod',
+      coopname: 'voskhod',
+      containerName: 'ext-chatcoop',
+      containerEnv: { SUBGRAPH_PORT: '3001', COOPNAME: 'voskhod' },
+      corePorts: { ports: ['document'], chainActions: ['soviet::createagenda'] },
+    };
+
+    it('happy: новый контейнер получает адрес ядра и токен приложения; заявка несёт порты и действия из манифеста', async () => {
+      const h = buildHarness(true);
+      const result = await h.service.install(input);
+      expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: true }));
+      expect(h.grants.issued).toEqual([
+        { packageId: '@coopenomics/chatcoop', version: '1.0.0', ports: ['document'], chainActions: ['soviet::createagenda'] },
+      ]);
+      expect(h.docker.runs[0]?.env).toEqual({
+        SUBGRAPH_PORT: '3001',
+        COOPNAME: 'voskhod',
+        CORE_PORTS_URL: 'http://coopback:2998',
+        CORE_PORTS_TOKEN: 'apt_token_1',
+      });
+      expect(h.docker.runs[0]?.env).not.toHaveProperty('JWT_SECRET');
+    });
+
+    it('break: работающий контейнер оставлен — заявка не перевыпускается, иначе его токен перестал бы действовать', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: input.imageRef });
+      const result = await h.service.install(input);
+      expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: false }));
+      expect(h.grants.issued).toEqual([]);
+      expect(h.docker.runs).toEqual([]);
+    });
+
+    // 487-37: узел перевёл приложения в закрытую сеть.
+    it('happy: контейнер запущен вне сети приложений узла — пересоздаётся в ней с новым ключом', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: input.imageRef, networks: ['mono_default'] });
+      const result = await h.service.install({ ...input, containerNetwork: 'mono_apps' });
+      expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: true }));
+      expect(h.docker.runs[0]).toEqual(expect.objectContaining({ network: 'mono_apps' }));
+      expect(h.grants.issued).toHaveLength(1);
+    });
+
+    it('side: контейнер уже в сети приложений узла — оставлен, ключ не перевыпущен', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: input.imageRef, networks: ['mono_apps'] });
+      const result = await h.service.install({ ...input, containerNetwork: 'mono_apps' });
+      expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: false }));
+      expect(h.docker.runs).toEqual([]);
+      expect(h.grants.issued).toEqual([]);
+    });
+
+    it('side: манифест портов не заявляет — заявка пустая, токен всё равно выдан (опознание приложения)', async () => {
+      const h = buildHarness(true);
+      await h.service.install({ ...input, corePorts: undefined });
+      expect(h.grants.issued).toEqual([{ packageId: '@coopenomics/chatcoop', version: '1.0.0', ports: [], chainActions: [] }]);
+    });
+
+    it('side: ядро не завело заявку — установка не удалась, контейнер без токена не запускается', async () => {
+      const h = buildHarness(true);
+      h.grants.issueError = new Error('ядро не завело заявку: HTTP 503');
+      const result = await h.service.install(input);
+      expect(result.status).toBe('failed');
+      expect(h.docker.runs).toEqual([]);
+    });
+
+    // 487-37: ключ выдаётся только в пределах согласия председателя.
+    it('break: версия просит права сверх согласия — исход consent-required, контейнер не запускается', async () => {
+      const h = buildHarness(true);
+      h.grants.issueError = new AppConsentRequiredError('@coopenomics/chatcoop');
+      const result = await h.service.install(input);
+      expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'consent-required' }));
+      expect(h.docker.runs).toEqual([]);
+    });
+
+    it('break: обновление без согласия на новые права — прежний контейнер не снят и не заменён', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: 'registry.local/coopenomics/chatcoop:0.9.0' });
+      h.grants.issueError = new AppConsentRequiredError('@coopenomics/chatcoop');
+      const result = await h.service.install(input);
+      expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'consent-required' }));
+      expect(h.docker.runs).toEqual([]);
+      expect(h.docker.removed).toEqual([]);
+      expect(h.grants.revoked).toEqual([]);
+    });
+
+    it('side: узел без секрета сервиса (заявок нет) — контейнер ставится без доступа к портам ядра', async () => {
+      const h = buildHarness(false);
+      await h.service.install(input);
+      expect(h.docker.runs[0]?.env).toEqual({ SUBGRAPH_PORT: '3001', COOPNAME: 'voskhod' });
+    });
+
+    it('side: узел задал пределы переменными — контейнер получает их; без переменных пределов нет', async () => {
+      process.env.EXTENSION_MEMORY_MB = '512';
+      process.env.EXTENSION_CPUS = '2';
+      try {
+        const h = buildHarness(true);
+        await h.service.install(input);
+        expect(h.docker.runs[0]).toEqual(expect.objectContaining({ memoryMb: 512, cpus: 2 }));
+      } finally {
+        delete process.env.EXTENSION_MEMORY_MB;
+        delete process.env.EXTENSION_CPUS;
+      }
+      const free = buildHarness(true);
+      await free.service.install(input);
+      expect(free.docker.runs[0]?.memoryMb).toBeUndefined();
+      expect(free.docker.runs[0]?.cpus).toBeUndefined();
+    });
+
+    it('happy: снятие приложения стирает его заявку', async () => {
+      const h = buildHarness(true);
+      await h.service.uninstall('@coopenomics/chatcoop');
+      expect(h.docker.removed).toEqual(['ext-chatcoop']);
+      expect(h.grants.revoked).toEqual(['@coopenomics/chatcoop']);
+    });
   });
 });

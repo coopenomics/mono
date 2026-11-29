@@ -25,8 +25,12 @@ const decl = (extension_name: string, registry_id: number, order = 10, extra: Pa
 describe('DocumentDeclarationsRegistryService', () => {
   let registry: DocumentDeclarationsRegistryService;
 
+  // Ведущего сети реестр читает из цепи; в этом наборе узел — узел ведущего.
+  const chain = { getNetworkLead: jest.fn(async () => 'voskhod') } as any;
+
   beforeEach(() => {
-    registry = new DocumentDeclarationsRegistryService(logger);
+    chain.getNetworkLead.mockReset().mockResolvedValue('voskhod');
+    registry = new DocumentDeclarationsRegistryService(logger, chain);
   });
 
   it('при старте объявляет базовый набор ядра', async () => {
@@ -80,10 +84,30 @@ describe('DocumentDeclarationsRegistryService', () => {
     expect(forms).toEqual([R.ParticipantApplication.registry_id, R.SelectBranchStatement.registry_id]);
   });
 
-  it('оферту о присоединении к платформе объявляет только оператор платформы', () => {
+  it('оферту о присоединении к платформе объявляет только ведущий сети', () => {
     const offer = Registry.CoopenomicsAgreement.registry_id;
-    expect(coreDocumentDeclarationsFor('voskhod').some((d) => d.registry_id === offer)).toBe(true);
-    expect(coreDocumentDeclarationsFor('sosedi').some((d) => d.registry_id === offer)).toBe(false);
-    expect(coreDocumentDeclarationsFor('sosedi')).toHaveLength(CORE_DOCUMENT_DECLARATIONS.length - 1);
+    expect(coreDocumentDeclarationsFor('voskhod', 'voskhod').some((d) => d.registry_id === offer)).toBe(true);
+    expect(coreDocumentDeclarationsFor('sosedi', 'voskhod').some((d) => d.registry_id === offer)).toBe(false);
+    expect(coreDocumentDeclarationsFor('sosedi', 'voskhod')).toHaveLength(CORE_DOCUMENT_DECLARATIONS.length - 1);
+  });
+
+  // 28.11.2026: ведущего сети называет цепь (реестр, строка network), а не имя в коде.
+  it('side: ведущий сети в цепи — другой кооператив: оферту объявляет он, voskhod её теряет', () => {
+    const offer = Registry.CoopenomicsAgreement.registry_id;
+    expect(coreDocumentDeclarationsFor('hubcoop', 'hubcoop').some((d) => d.registry_id === offer)).toBe(true);
+    expect(coreDocumentDeclarationsFor('voskhod', 'hubcoop').some((d) => d.registry_id === offer)).toBe(false);
+  });
+
+  it('side: узел кооператива при ведущем-другом стартует без оферты о присоединении', async () => {
+    chain.getNetworkLead.mockResolvedValue('hubcoop');
+    await registry.onModuleInit();
+    expect(registry.getByRegistryId(Registry.CoopenomicsAgreement.registry_id)).toBeNull();
+  });
+
+  it('break: цепь при старте не ответила — реестр поднимается с ведущим по умолчанию', async () => {
+    chain.getNetworkLead.mockRejectedValue(new Error('chain down'));
+    await registry.onModuleInit();
+    expect(registry.getByRegistryId(Registry.CoopenomicsAgreement.registry_id)).not.toBeNull();
+    expect(logger.warn).toHaveBeenCalled();
   });
 });

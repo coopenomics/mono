@@ -507,3 +507,19 @@ cases:
     test: components/controller/tests/unit/decision-tracking/protocol-date.test.ts
     api: components/api-tests/src/edubridge/links.test.ts
     status: passing
+
+  # 28.11.2026: ведущего сети называет цепь (реестр, строка network), а не имя
+  # в коде. Роли сети — network.roles.
+  - id: doc.appr.side.30
+    level: backend
+    kind: side
+    scenario: >
+      ведущий сети в цепи — кооператив с другим именем; цепь при старте узла не отвечает
+    expect: >
+      оферту о присоединении к платформе объявляет узел ведущего сети, кооператив с прежним именем
+      voskhod её в своём реестре шаблонов не имеет; без ответа цепи реестр шаблонов поднимается с
+      ведущим по умолчанию
+    test: components/controller/tests/unit/document-approval/document-declarations-registry.test.ts
+    status: written
+    external: unreachable
+    external_reason: "ведущего называет цепь, через API стенда его не сменить"

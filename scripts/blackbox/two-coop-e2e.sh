@@ -1,0 +1,380 @@
+#!/usr/bin/env bash
+# Сквозной прогон приложения каталога на связке двух кооперативов в CI
+# (487-34, задание two-coop в .github/workflows/billing-e2e.yaml).
+#
+# Ведущий кооператив voskhod поднимает scripts/blackbox/stack.sh (цепь,
+# контроллер-хаб биллинга). Этот скрипт достраивает остальное и гоняет тест
+# components/boot/src/tests/catalog-apps-two-coop.test.ts: подписка partner1 на
+# приложение у провайдера → строка общего счёта → оплата хабом → установка на
+# узле partner1 → отмена → снятие.
+#
+#   catalog   каталог приложений из $CATALOG_DIR: базы, Nexus, catalog-delivery,
+#             catalog-operator (оверлей two-coop/catalog.overlay.yml — сеть
+#             ведущего и порты хоста)
+#   master    узел ведущего voskhod подключается к каталогу: адреса доставки и
+#             оператора каталога в .env контроллера, перезапуск контроллера.
+#             Узел публикует ключ входа voskhod@catalog (catalog-key.test.ts)
+#   fixture   демо-приложение @voskhod/demoapp: архив в Nexus, пакет, активный
+#             выпуск, цена плана default. Путь издателя (подпись, модерация)
+#             сценарий не проверяет — пакет кладётся фикстурой
+#   exampleapp приложение @voskhod/exampleapp путём издателя: стол разработчика
+#             узла voskhod выдаёт ключ издателя, scripts/catalog-release.sh
+#             набора издателя кладёт образ бэкенда и пакет в каталог, издатель
+#             назначает цену, модератор одобряет выпуск. На нём тест прав ядра
+#   permission разрешение voskhod@provider в цепи — им провайдер подписывает
+#             канал оператора каталога; до провайдера
+#   provider  провайдер (billing-e2e.sh provider) с каналом каталога и
+#             собственной установкой partner1 (SELF_HOSTED_COOPS)
+#   slave     узел partner1 — копия рабочей папки в $SLAVE_DIR (исходники из git,
+#             node_modules и сборки — жёсткими ссылками), свой .env с другими
+#             портами, components/boot/scripts/two_coop_slave.sh
+#   test      сценарий полного пути
+#   collect / summary — логи и сводка
+#
+# Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+OUT="${BLACKBOX_OUT:-$ROOT/.blackbox}"
+mkdir -p "$OUT"
+cd "$ROOT"
+
+# shellcheck source=lib-env.sh
+source "$ROOT/scripts/blackbox/lib-env.sh"
+CATALOG_DIR="${CATALOG_DIR:-$ROOT/_catalog}"
+PROVIDER_DIR="${PROVIDER_DIR:-$ROOT/_provider}"
+SLAVE_DIR="${SLAVE_DIR:-$(dirname "$ROOT")/two-coop-slave}"
+CTL_ENV=components/controller/.env
+CHAIN_PORT=8888
+API_PORT=2998
+PROVIDER_PORT=3005
+OPERATOR_PORT=3002
+NEXUS_PORT=8081
+NEXUS_PASSWORD=a-very-strong-password-1234 # дефолт compose каталога (NEXUS_ADMIN_PASSWORD)
+NEXUS_REPO=npm-hosted
+ADMIN_API_KEY=dev-fixture-admin-api-key-DO-NOT-USE-IN-PROD-12345 # дефолт compose каталога
+BEARER=billing-e2e-provider-bearer # тот же, что в billing-e2e.sh
+PERIOD_MINUTES=30
+MASTER_NETWORK="${COMPOSE_PROJECT_NAME:-blackbox}_default"
+SLAVE_ORCH_PORT=4001
+PACKAGE=@voskhod/demoapp
+# Файл с ключом провайдера: им подписан канал оператора, его открытая часть —
+# разрешение voskhod@provider.
+PROVIDER_KEY_FILE="$OUT/.catalog-provider-key"
+
+server_secret() { sed -n 's/^SERVER_SECRET=//p' "$ROOT/$CTL_ENV" | tail -1; }
+
+chain_id() {
+  curl -sf "http://127.0.0.1:${CHAIN_PORT}/v1/chain/get_info" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["chain_id"])'
+}
+
+wait_for() {
+  local label="$1" total="$2" pause="$3"
+  shift 3
+  local deadline=$(( $(date +%s) + total ))
+  until "$@" >/dev/null 2>&1; do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "✗ не дождались: $label за ${total} с" >&2
+      return 1
+    fi
+    sleep "$pause"
+  done
+  echo "✓ $label"
+}
+
+catalog_compose() {
+  (cd "$CATALOG_DIR" && docker compose -p apps-catalog \
+    -f docker-compose.yml -f "$ROOT/scripts/blackbox/two-coop/catalog.overlay.yml" \
+    --env-file .env.two-coop "$@")
+}
+
+# ── каталог ──────────────────────────────────────────────────────────────────
+cmd_catalog() {
+  if [ ! -f "$CATALOG_DIR/docker-compose.yml" ]; then
+    echo "✗ нет кода каталога в $CATALOG_DIR" >&2
+    exit 1
+  fi
+  # Пара ключей JWT каталога — на прогон (Ed25519, общего секрета нет).
+  local keys
+  keys="$(node -e '
+    const k = require("node:crypto").generateKeyPairSync("ed25519");
+    console.log(k.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"));
+    console.log(k.publicKey.export({ format: "der", type: "spki" }).toString("base64"));
+  ')"
+  cat > "$CATALOG_DIR/.env.two-coop" <<EOF
+MASTER_NETWORK=${MASTER_NETWORK}
+CATALOG_JWT_PRIVATE_KEY=$(echo "$keys" | sed -n 1p)
+CATALOG_JWT_PUBLIC_KEY=$(echo "$keys" | sed -n 2p)
+CATALOG_OPERATOR_ACCOUNT=voskhod
+CATALOG_OPERATOR_CHAIN_RPC_URL=http://node:8888
+CATALOG_OPERATOR_CHAIN_ID=$(chain_id)
+ADMIN_API_KEY=${ADMIN_API_KEY}
+NEXUS_ADMIN_PASSWORD=${NEXUS_PASSWORD}
+NEXUS_NPM_REPO=${NEXUS_REPO}
+# Оператор каталога заводит издателю пользователя Nexus с этим паролем
+# (выпуск exampleapp путём издателя).
+NEXUS_PUBLISHER_PASSWORD=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(18).toString("base64url"))')
+EOF
+  catalog_compose up -d --build postgres redis nexus migrate catalog-delivery catalog-operator
+  wait_for "catalog-delivery" 600 5 curl -sf "http://127.0.0.1:3001/health"
+  wait_for "catalog-operator" 600 5 curl -sf "http://127.0.0.1:${OPERATOR_PORT}/health"
+}
+
+# ── узел ведущего в каталоге ────────────────────────────────────────────────
+master_graphql_up() {
+  curl -sf -m 5 -H 'content-type: application/json' \
+    -d '{"query":"{ getSystemInfo { coopname } }"}' \
+    "http://127.0.0.1:${API_PORT}/v1/graphql" | grep -q voskhod
+}
+cmd_master() {
+  set_env "$CTL_ENV" APPS_CATALOG_DELIVERY_URL "http://apps-catalog-delivery:3001"
+  set_env "$CTL_ENV" APPS_CATALOG_OPERATOR_URL "http://apps-catalog-operator:${OPERATOR_PORT}"
+  set_env "$CTL_ENV" APPS_CATALOG_OPERATOR_API_KEY "$ADMIN_API_KEY"
+  # env_file перечитывается только пересозданием контейнера.
+  docker compose up -d --force-recreate --no-deps coopback
+  # timing: timeout — контроллер стенда стартует минуты
+  wait_for "контроллер voskhod с каталогом" 600 5 master_graphql_up
+}
+nexus_up() { curl -sf "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/status/writable"; }
+
+# ── фикстура демо-приложения ────────────────────────────────────────────────
+cmd_fixture() {
+  # Nexus стартует минуты: пароль администратора при первом старте лежит в файле.
+  wait_for "Nexus принимает запись" 900 10 nexus_up
+  if ! curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories"; then
+    local initial
+    initial="$(docker exec apps-catalog-nexus cat /nexus-data/admin.password)"
+    curl -sf -u "admin:${initial}" -X PUT -H 'Content-Type: text/plain' --data "$NEXUS_PASSWORD" \
+      "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/security/users/admin/change-password"
+  fi
+  if ! curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories/${NEXUS_REPO}"; then
+    curl -sf -u "admin:${NEXUS_PASSWORD}" -X POST -H 'Content-Type: application/json' \
+      "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories/npm/hosted" \
+      -d "{\"name\":\"${NEXUS_REPO}\",\"online\":true,\"storage\":{\"blobStoreName\":\"default\",\"strictContentTypeValidation\":true,\"writePolicy\":\"ALLOW\"}}"
+  fi
+  echo "✓ Nexus: репозиторий ${NEXUS_REPO}"
+  # Склад образов бэкендов приложений: каталог отдаёт и принимает образы
+  # путём /repository/docker-hosted/v2 (как playbooks apps-catalog/nexus-setup).
+  if ! curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories/docker-hosted"; then
+    curl -sf -u "admin:${NEXUS_PASSWORD}" -X POST -H 'Content-Type: application/json' \
+      "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories/docker/hosted" \
+      -d '{"name":"docker-hosted","online":true,"storage":{"blobStoreName":"default","strictContentTypeValidation":true,"writePolicy":"ALLOW"},"docker":{"v1Enabled":false,"forceBasicAuth":true,"httpPort":8083}}'
+  fi
+  curl -sf -u "admin:${NEXUS_PASSWORD}" -X PUT -H 'Content-Type: application/json' \
+    "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/security/realms/active" \
+    -d '["NexusAuthenticatingRealm","DockerToken"]'
+  echo "✓ Nexus: склад образов docker-hosted, вход по токену Docker"
+  # Community Edition с 3.77 не пускает запись, пока не принято соглашение:
+  # без этого и загрузка архива, и npm publish отвечают 403.
+  local eula
+  eula="$(curl -sf -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/system/eula" || true)"
+  if [ -n "$eula" ] && echo "$eula" | grep -q '"accepted" *: *false'; then
+    echo "$eula" | python3 -c 'import json,sys; d=json.load(sys.stdin); d["accepted"]=True; print(json.dumps(d))' \
+      | curl -sf -u "admin:${NEXUS_PASSWORD}" -X POST -H 'Content-Type: application/json' --data @- \
+        "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/system/eula"
+    echo "✓ Nexus: соглашение Community Edition принято"
+  fi
+
+  local app="$CATALOG_DIR/examples/demo-app" version tgz
+  version="$(node -p "require('$app/package.json').version")"
+  # Архив — npm pack, загрузка — REST API компонентов Nexus с паролем
+  # администратора: npm publish по базовой авторизации Nexus отвергает (403).
+  tgz="$(cd "$app" && npm pack --silent --pack-destination "$OUT")"
+  if ! curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" \
+      "http://127.0.0.1:${NEXUS_PORT}/repository/${NEXUS_REPO}/${PACKAGE}"; then
+    local code
+    code="$(curl -sS -o "$OUT/nexus-upload.txt" -w '%{http_code}' -u "admin:${NEXUS_PASSWORD}" -X POST \
+      -F "npm.asset=@${OUT}/${tgz};type=application/x-compressed" \
+      "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/components?repository=${NEXUS_REPO}")"
+    if [ "${code:0:1}" != "2" ]; then
+      echo "✗ загрузка архива в Nexus: HTTP $code" >&2
+      cat "$OUT/nexus-upload.txt" >&2
+      exit 1
+    fi
+  fi
+  wait_for "${PACKAGE} в репозитории Nexus" 60 3 \
+    curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/repository/${NEXUS_REPO}/${PACKAGE}"
+  echo "✓ ${PACKAGE}@${version} в Nexus"
+
+  local subnet
+  subnet="$(chain_id)"
+  docker exec -i apps-catalog-postgres psql -v ON_ERROR_STOP=1 -q -U catalog_app -d catalog_operator <<SQL
+INSERT INTO packages (package_id, owner_username, compatible_subnets)
+VALUES ('${PACKAGE}', 'voskhod', ARRAY['${subnet}'])
+ON CONFLICT (package_id) DO UPDATE SET compatible_subnets = EXCLUDED.compatible_subnets;
+INSERT INTO releases (package_id, version, status, scope, moderated_by, published_at, updated_at)
+VALUES ('${PACKAGE}', '${version}', 'ACTIVE', '{"type":"all"}', 'moderator', now(), now())
+ON CONFLICT (package_id, version) DO UPDATE SET status = 'ACTIVE', scope = '{"type":"all"}';
+SQL
+  # Цена плана default: 0.5 RUB в час — 360 ₽ за месяц стенда, пробный срок
+  # 2 дня стенда (2 минуты): тест проходит пробный срок, его конец и
+  # одноразовость. Каталог v5 принимает только полное имя пакета.
+  curl -sf -X POST "http://127.0.0.1:${OPERATOR_PORT}/v1/admin/pricing" \
+    -H "Authorization: Bearer ${ADMIN_API_KEY}" -H 'Content-Type: application/json' \
+    -d "{\"package_id\":\"${PACKAGE}\",\"plan\":\"default\",\"hourly_rate\":\"0.5000 RUB\",\"trial_days\":2}"
+  echo
+  wait_for "install.js демо-приложения отдаётся" 120 5 \
+    curl -sf -o /dev/null -H "Authorization: Bearer ${ADMIN_API_KEY}" \
+      "http://127.0.0.1:${OPERATOR_PORT}/v1/public/packages/voskhod/demoapp/install.js"
+}
+
+# ── приложение с правами ядра путём издателя ────────────────────────────────
+cmd_exampleapp() {
+  (cd components/boot && \
+    API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+    CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+    CATALOG_URL="http://127.0.0.1:3001" \
+    PACKAGE_DIR="$CATALOG_DIR/examples/example-app" \
+    CHAIN_ID="$(chain_id)" \
+    pnpm exec esno src/two-coop/publish-exampleapp.ts)
+}
+# ── провайдер ────────────────────────────────────────────────────────────────
+provider_key() {
+  if [ ! -s "$PROVIDER_KEY_FILE" ]; then
+    (cd "$ROOT/components/boot" && node -e "require('eosjs-ecc').randomKey().then(k => process.stdout.write(k))") > "$PROVIDER_KEY_FILE"
+  fi
+  cat "$PROVIDER_KEY_FILE"
+}
+
+# Разрешение — до старта провайдера: провайдер сразу запрашивает у каталога
+# перечень пакетов, и без разрешения каталог отвечает «cooperative not registered».
+cmd_provider() {
+  PROVIDER_EXTRA_ENV="$(cat <<EOF
+SELF_HOSTED_COOPS=partner1
+SUBSCRIPTION_POLICY_GRACE_PERIOD_DAYS=2
+CATALOG_OPERATOR_URL=http://apps-catalog-operator:3002
+CATALOG_OPERATOR_ACCOUNT=voskhod
+CATALOG_PROVIDER_KEY=$(provider_key)
+EOF
+)" bash scripts/blackbox/billing-e2e.sh provider
+}
+
+cmd_permission() {
+  local key
+  key="$(provider_key)"
+  (cd components/boot && CATALOG_PROVIDER_KEY="$key" pnpm exec esno src/two-coop/provider-permission.ts)
+}
+
+# ── ведомый узел partner1 ───────────────────────────────────────────────────
+# Второй чекаут: исходники — из git (настоящие файлы, их правят скрипты стенда),
+# node_modules, сборки пакетов и секреты CoopID — жёсткими ссылками на ведущего:
+# мгновенно и без места на диске. Файлы, которые стенд переписывает, —
+# отдельные копии.
+make_slave_dir() {
+  rm -rf "$SLAVE_DIR"
+  mkdir -p "$SLAVE_DIR"
+  git ls-files -z | (cd "$ROOT" && cpio -0pdm --quiet "$SLAVE_DIR")
+  local d
+  while IFS= read -r d; do
+    mkdir -p "$SLAVE_DIR/$(dirname "$d")"
+    cp -al "$ROOT/$d" "$SLAVE_DIR/$d"
+  done < <(find . -maxdepth 3 \( -name node_modules -o -name dist \) -type d -not -path './.git/*' -not -path './_*' -prune -printf '%P\n')
+  cp -a infra/coopid/secrets "$SLAVE_DIR/infra/coopid/" 2>/dev/null || true
+  cp "$CTL_ENV" "$SLAVE_DIR/$CTL_ENV"
+  cp components/boot/.env "$SLAVE_DIR/components/boot/.env"
+  # Рабочий стол ведомому не нужен, но компоуз читает env_file всех сервисов.
+  cp components/desktop/.env-example "$SLAVE_DIR/components/desktop/.env"
+  # Свой проект компоуза и свои порты хоста: ведущий уже занял стандартные.
+  sed -e 's/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=slave/' \
+      -e '/^\(NODE_HTTP_PORT\|COOPBACK_HOST_PORT\|POSTGRES_PORT\|DESKTOP_HOST_PORT\|NGINX_HOST_PORT\|API_URL\)=/d' \
+      .env > "$SLAVE_DIR/.env"
+  cat >> "$SLAVE_DIR/.env" <<EOF
+NODE_HTTP_PORT=18888
+NODE_P2P_PORT=19876
+NODE_HISTORY_PORT=18070
+COOPBACK_HOST_PORT=3998
+POSTGRES_PORT=5533
+PG_HOST_PORT=5533
+MONGO_HOST_PORT=27018
+REDIS_HOST_PORT=6380
+MINIO_HOST_PORT=9100
+MINIO_CONSOLE_HOST_PORT=9101
+AUTHENTIK_HOST_PORT=9018
+DESKTOP_HOST_PORT=3999
+ORCHESTRATOR_HOST_PORT=${SLAVE_ORCH_PORT}
+NGINX_HOST_PORT=8109
+API_URL=http://127.0.0.1:3998/v1/graphql
+# Оркестратор узла проверяет выпуски каждый второй опрос подписок (30 секунд):
+# тест обновлений ждёт выпуск минутами, а не по пять минут.
+WATCHER_RELEASE_POLL_EVERY=2
+EOF
+}
+
+cmd_slave() {
+  make_slave_dir
+  (cd "$SLAVE_DIR" && \
+    MASTER_DIR="$ROOT" PROVIDER_DIR="$PROVIDER_DIR" STACK_SKIP_DESKTOP=1 \
+    SLAVE_COMPOSE_EXTRA=scripts/blackbox/docker-compose.blackbox.yml \
+    APPS_CATALOG_OPERATOR_API_KEY="$ADMIN_API_KEY" \
+    bash components/boot/scripts/two_coop_slave.sh)
+}
+
+# ── тест ─────────────────────────────────────────────────────────────────────
+cmd_test() {
+  cd components/boot
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  PROVIDER_URL="http://127.0.0.1:${PROVIDER_PORT}" \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  PROVIDER_BEARER_TOKEN="$BEARER" \
+  BILLING_PERIOD_MINUTES="$PERIOD_MINUTES" \
+  SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
+  SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
+  CATALOG_URL="http://127.0.0.1:3001" \
+  PACKAGE_DIR="$CATALOG_DIR/examples/example-app" \
+  CHAIN_ID="$(cd "$ROOT" && chain_id)" \
+    pnpm exec vitest run src/tests/catalog-key.test.ts src/tests/catalog-apps-two-coop.test.ts src/tests/catalog-app-rights-two-coop.test.ts \
+      --testTimeout=600000 --hookTimeout=300000 \
+      --reporter=default --reporter=junit --outputFile="$OUT/two-coop.junit.xml"
+}
+
+cmd_collect() {
+  mkdir -p "$OUT/logs"
+  local c
+  for c in apps-catalog-delivery apps-catalog-operator apps-catalog-migrate apps-catalog-nexus; do
+    docker logs --timestamps "$c" > "$OUT/logs/$c.log" 2>&1 || true
+  done
+  for c in coopback orchestrator node nginx parser2; do
+    docker logs --timestamps "slave-$c-1" > "$OUT/logs/slave-$c.log" 2>&1 || true
+  done
+  (cd "$PROVIDER_DIR" && docker compose -p provider -f docker-compose.dev-stack.yml --env-file .env.dev-stack logs --no-color --timestamps backend) \
+    > "$OUT/logs/provider-backend.log" 2>&1 || true
+}
+
+cmd_summary() {
+  local summary="${GITHUB_STEP_SUMMARY:-$OUT/summary.md}"
+  {
+    echo "## Two-coop E2E — приложение каталога на связке двух кооперативов"
+    echo
+    if [ -s "$OUT/two-coop.junit.xml" ]; then
+      python3 - "$OUT/two-coop.junit.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+print('| Шаг | Итог |')
+print('|---|---|')
+for case in root.iter('testcase'):
+    failed = case.find('failure') is not None or case.find('error') is not None
+    print(f"| {case.get('name')} | {'✗' if failed else '✓'} |")
+PY
+    else
+      echo "_тест не запускался — связка не поднялась, смотри шаги выше_"
+    fi
+  } >> "$summary"
+}
+
+case "${1:-}" in
+  catalog) cmd_catalog ;;
+  master) cmd_master ;;
+  fixture) cmd_fixture ;;
+  exampleapp) cmd_exampleapp ;;
+  provider) cmd_provider ;;
+  permission) cmd_permission ;;
+  slave) cmd_slave ;;
+  test) cmd_test ;;
+  collect) cmd_collect ;;
+  summary) cmd_summary ;;
+  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
+esac

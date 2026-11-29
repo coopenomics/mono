@@ -72,6 +72,8 @@ export type AppsContractEvent =
  */
 export interface AppsContractEventStreamPort {
   subscribe(handler: (e: AppsContractEvent) => Promise<void>): Promise<{ unsubscribe(): void }>;
+  /** Повторить установку пакета ближайшим опросом; поток без опроса сигнал пропускает. */
+  recheck?(packageId: string): void;
 }
 
 export const APPS_CONTRACT_EVENT_STREAM = Symbol('AppsContractEventStreamPort');
@@ -84,7 +86,7 @@ export const APPS_CONTRACT_EVENT_STREAM = Symbol('AppsContractEventStreamPort');
  * `composeService`, `subgraphUrl` — они лежат в `coopenomics`-секции
  * package manifest'а в apps-catalog (Story 10.7a/b).
  *
- * Реальный impl бьёт по `GET /v1/package/:scope/:name/metadata` ca-auth'а
+ * Реальный impl бьёт по `GET /v1/package/:scope/:name/metadata` catalog-delivery'а
  * (Story 9.4.c) или по `/v1/registry/...` напрямую.
  */
 export interface ReleaseMetadataPort {
@@ -92,6 +94,8 @@ export interface ReleaseMetadataPort {
     packageId: string;
     version: string;
   }): Promise<ReleaseInstallSpec | null>;
+  /** Действующая версия пакета для этого кооператива; `null` — выпуска нет. */
+  latestVersion?(packageId: string): Promise<string | null>;
 }
 
 export interface ReleaseInstallSpec {
@@ -112,12 +116,14 @@ export interface ReleaseInstallSpec {
   /** URL healthcheck'а (default — origin url + /_health). */
   healthUrl?: string;
   /**
-   * Per-package JWT, полученный по подписке через signed-request к CA-auth.
+   * Per-package JWT, выданный catalog-delivery по действующей подписке кооператива.
    * Идёт в docker login для pull'а из приватного registry.
    */
   pullJwt?: string;
-  /** Env-переменные контейнера расширения (SUBGRAPH_PORT, JWT_SECRET, COOPNAME). */
+  /** Env-переменные контейнера расширения (SUBGRAPH_PORT, COOPNAME). */
   containerEnv?: Record<string, string>;
+  /** Заявка приложения на порты ядра из манифеста пакета. */
+  corePorts?: { ports: string[]; chainActions: string[] };
 }
 
 export const RELEASE_METADATA_PORT = Symbol('ReleaseMetadataPort');

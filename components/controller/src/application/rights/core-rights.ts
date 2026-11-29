@@ -82,6 +82,9 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         // Журнал списаний за свои подписки и пополнение биллинг-кошелька.
         ProviderPayment: ['read:own'],
         ProviderSubscription: ['read:own'],
+        // Приложения каталога на столе подключения: подписка кооператива —
+        // строка его общего счёта у провайдера, оформляет и отменяет он сам.
+        ProviderApp: ['read:own', 'subscribe:own'],
         Billing: ['convert'],
         PushSubscription: ['manage:own'],
         ExtensionOnboarding: ['read'],
@@ -132,6 +135,8 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         // приложениями (расходы, кооперативы союза).
         Expense: ['read:all'],
         Union: ['read'],
+        // Индивидуальные цены услуг кооперативов у оператора: совет видит.
+        CoopPrice: ['read'],
       },
     },
   ],
@@ -159,6 +164,8 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         // Тариф сервера своего кооператива и оплата подписок с биллинг-кошелька.
         ProviderHostingPlan: ['change:own'],
         Billing: ['pay'],
+        // Индивидуальные цены услуг кооперативов назначает председатель оператора.
+        CoopPrice: ['manage'],
       },
     },
   ],
