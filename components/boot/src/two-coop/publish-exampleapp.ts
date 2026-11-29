@@ -37,6 +37,24 @@ const CHAIN_ID = process.env.CHAIN_ID || ''
 // Модуль ES: каталог файла — из import.meta.url.
 const RELEASE_SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../app-kit/scripts/catalog-release.sh')
 
+/**
+ * Запрос к узлу voskhod с одним повтором при сетевом отказе. Скрипт выпуска
+ * идёт десятки секунд, и `fetch` после паузы берёт из пула соединение, которое
+ * узел уже закрыл (keep-alive): первый запрос получает «fetch failed»
+ * (29.11.2026, задание каталога Blackbox). Ответ узла с ошибкой не повторяется.
+ */
+async function gqlNode<T = any>(token: string, query: string, variables?: unknown): Promise<T> {
+  try {
+    return await gqlAs<T>(token, query, variables)
+  }
+  catch (e) {
+    if (!(e instanceof TypeError))
+      throw e
+    console.warn(`повтор запроса к узлу после сетевого отказа: ${(e as any).cause?.code ?? e.message}`)
+    return gqlAs<T>(token, query, variables)
+  }
+}
+
 export interface PublishExampleAppOptions {
   /** Версия выпуска; по умолчанию — версия манифеста. */
   version?: string
@@ -72,7 +90,7 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
   const token = await loginAs(CHAIRMAN)
 
   try {
-    await gqlAs(token, 'mutation($d:AppsPublisherAssignmentInputDTO!){ addAppsPublisher(data:$d){ username packageId } }', {
+    await gqlNode(token, 'mutation($d:AppsPublisherAssignmentInputDTO!){ addAppsPublisher(data:$d){ username packageId } }', {
       d: { username: CHAIRMAN.account, packageId: EXAMPLE_APP },
     })
     console.log(`✓ издатель ${EXAMPLE_APP}: ${CHAIRMAN.account}`)
@@ -89,7 +107,7 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
   let publisherToken: string | null = null
   let lastError = ''
   while (!publisherToken) {
-    const issued: any = await gqlAs(token, 'mutation($d:IssueMyPublisherTokenInputDTO!){ issueMyPublisherToken(data:$d){ status token error } }', {
+    const issued: any = await gqlNode(token, 'mutation($d:IssueMyPublisherTokenInputDTO!){ issueMyPublisherToken(data:$d){ status token error } }', {
       d: { packageIds: [EXAMPLE_APP], allPackages: false, label: `blackbox ${version}` },
     })
     if (issued.issueMyPublisherToken.status === 'CREATED' && issued.issueMyPublisherToken.token) {
@@ -115,14 +133,14 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
   })
 
   // Бесплатное приложение без пробного срока: путь прав не зависит от оплаты.
-  await gqlAs(token, 'mutation($d:SetAppsPackagePricingInputDTO!){ setAppsPackagePricing(data:$d){ packageId rubPerMonth } }', {
+  await gqlNode(token, 'mutation($d:SetAppsPackagePricingInputDTO!){ setAppsPackagePricing(data:$d){ packageId rubPerMonth } }', {
     d: { packageId: EXAMPLE_APP, rubPerMonth: 0, trialDays: 0 },
   })
 
-  const pending: any = await gqlAs(token, '{ appsCatalogPendingModerations { id packageId version status } }')
+  const pending: any = await gqlNode(token, '{ appsCatalogPendingModerations { id packageId version status } }')
   const request = pending.appsCatalogPendingModerations.find((m: any) => m.packageId === EXAMPLE_APP && m.version === version)
   if (request) {
-    const approved: any = await gqlAs(token, 'mutation($d:ApproveModerationInputDTO!){ approveModeration(data:$d){ status error } }', {
+    const approved: any = await gqlNode(token, 'mutation($d:ApproveModerationInputDTO!){ approveModeration(data:$d){ status error } }', {
       d: { moderationId: request.id, scope: { type: 'ALL' } },
     })
     if (!['APPLIED', 'PENDING_CHAIN'].includes(approved.approveModeration.status))
