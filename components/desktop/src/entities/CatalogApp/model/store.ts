@@ -49,12 +49,12 @@ export const isCatalogAppName = (name: unknown): boolean => typeof name === 'str
 /**
  * Отменённая подписка дорабатывает оплаченный или пробный период (слово
  * владельца 29.11.2026): до срока оплаты приложение работает, деньги не
- * возвращаются. Подписка без первого списания периода не имеет.
+ * возвращаются. Подписка без первого списания и бесплатная периода не имеют.
  */
 export const runsAfterCancel = (s: CatalogAppSubscription | null | undefined): boolean =>
   !!s &&
   s.status === Zeus.ProviderAppSubscriptionStatus.CANCELLED &&
-  (s.isTrial || new Date(s.expiresAt).getTime() > new Date(s.startedAt).getTime()) &&
+  (s.isTrial || (s.amountPerPeriod > 0 && new Date(s.expiresAt).getTime() > new Date(s.startedAt).getTime())) &&
   new Date(s.expiresAt).getTime() > Date.now();
 
 /** Подписка действует: приложение доступно кооперативу, в том числе отменённое до конца периода. */

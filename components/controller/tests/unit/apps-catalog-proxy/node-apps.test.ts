@@ -228,6 +228,15 @@ describe('unsubscribePackage и переключатель', () => {
     expect(consents.forget).not.toHaveBeenCalled();
   });
 
+  it('break: отменённая бесплатная подписка снимается со стола сразу — оплаченного периода нет', async () => {
+    const paidUntil = new Date(Date.now() + 10 * 86_400_000).toISOString();
+    const free = { ...SUB, status: InnerAppSubscriptionStatus.CANCELLED, amount_per_period: 0, expires_at: paidUntil };
+    const cancel = jest.fn(async () => ({ status: 'cancelled' as const, subscription: free }));
+    const { service, state } = harness({ port: { cancel } });
+    await service.unsubscribe(PKG);
+    expect(state.markUnsubscribed).toHaveBeenCalledWith(PKG);
+  });
+
   it('break: отменённая подписка без оплаченного периода снимается со стола сразу', async () => {
     const unpaid = { ...SUB, status: InnerAppSubscriptionStatus.CANCELLED, expires_at: SUB.started_at }
     const cancel = jest.fn(async () => ({ status: 'cancelled' as const, subscription: unpaid }));
