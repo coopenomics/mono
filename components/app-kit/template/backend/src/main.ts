@@ -1,10 +1,15 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { loadExtensionConfig } from '@coopenomics/extension-sdk';
+import { loadExtensionConfig, runAppMigrations } from '@coopenomics/extension-sdk';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const cfg = loadExtensionConfig();
+  // Своя база приложения: адрес задаёт оркестратор, если package.json
+  // запрашивает её (coopenomics.backend.database). Схему создают файлы
+  // migrations/*.sql — до подъёма приложения, иначе запросы упадут на
+  // отсутствующих таблицах.
+  if (cfg.databaseUrl) await runAppMigrations({ databaseUrl: cfg.databaseUrl });
   const app = await NestFactory.create(AppModule);
   await app.listen(cfg.subgraphPort);
   // eslint-disable-next-line no-console

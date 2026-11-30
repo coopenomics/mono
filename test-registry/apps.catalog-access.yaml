@@ -45,6 +45,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service.ts
     - components/orchestrator/src/watcher/**
     - components/orchestrator/src/orchestrator/**
+    - components/extension-sdk/src/database/**
     - components/orchestrator/src/gateway/supergraph-manager.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
@@ -1005,3 +1006,62 @@ cases:
     status: missing
     external: unreachable
     external_reason: "стенд внешнего слоя запускается не в режиме production и каталога приложений не имеет"
+
+  # 30.11.2026 (487-42, решение владельца «по базам все принято»): у приложения
+  # каталога своя база. Оркестратор заводит роль и базу на PostgreSQL узла по
+  # манифесту `coopenomics.backend.database`, адрес — в DATABASE_URL контейнера;
+  # схему создают миграции приложения (`migrations/*.sql`) через
+  # runAppMigrations из @coopenomics/extension-sdk. Проверено на PostgreSQL
+  # стенда 4: роль создаёт таблицы и доверенное расширение uuid-ossp, dblink и
+  # CREATE DATABASE отклонены, таблицы ядра закрыты.
+  - id: apps.access.happy.47
+    level: backend
+    kind: happy
+    scenario: >
+      Новая версия пакета с `coopenomics.backend.database` в манифесте устанавливается на узел.
+    expect: >
+      Оркестратор заводит роль и базу `ext_<кооператив>_<издатель>_<пакет>` (роль без привилегий, база во
+      владении роли, вход прочим закрыт) и передаёт контейнеру DATABASE_URL; пакет без поля базы
+      DATABASE_URL не получает
+    test: components/orchestrator/src/orchestrator/app-database.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.access.side.47
+    level: backend
+    kind: side
+    scenario: >
+      Повторная установка той же версии, смена версии, работающий контейнер на нужном образе.
+    expect: >
+      База и роль не создаются заново, данные сохраняются; пароль роли выводится из секрета узла и
+      выставляется заново только вместе с новым контейнером
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.access.break.47
+    level: backend
+    kind: break
+    scenario: >
+      Узел без SERVER_SECRET либо PostgreSQL отказал в создании роли или базы.
+    expect: >
+      Установка отказывает с причиной `database` до запуска контейнера; прежняя версия работает
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.access.break.48
+    level: backend
+    kind: break
+    scenario: >
+      Миграция приложения изменена после применения либо падает с ошибкой SQL.
+    expect: >
+      Контейнер не стартует (AppMigrationError), упавшая миграция откатывается целиком и в журнал не
+      попадает; оркестратор не видит здорового приложения и оставляет прежнюю версию
+    test: components/extension-sdk/src/database/app-migrations.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"

@@ -4,7 +4,10 @@
  * SUBGRAPH_PORT     — порт, на котором subgraph слушает (например 3001)
  * JWT_SECRET        — общий секрет с core'ом для валидации JWT
  * COOPNAME          — account name кооператива-tenant'а
- * DATABASE_URL      — connection string Postgres tenant'а (опц.)
+ * DATABASE_URL      — адрес собственной базы приложения (опц.): его задаёт
+ *                     оркестратор, если манифест запрашивает базу
+ *                     (`coopenomics.backend.database`); схему создаёт
+ *                     `runAppMigrations` из `migrations/*.sql`
  * CORE_GRAPHQL_URL  — endpoint core subgraph'а для inter-extension fetch (опц.)
  *
  * Расширение читает их через `loadExtensionConfig()` на bootstrap; падает

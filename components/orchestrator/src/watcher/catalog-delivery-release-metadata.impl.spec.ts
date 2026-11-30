@@ -3,7 +3,7 @@
  * install-spec из npm-манифеста catalog-delivery registry. Сеть подменена mock'ом
  * global.fetch. Вход в каталог — tenant JWT от ядра (487-34).
  */
-import { CatalogDeliveryReleaseMetadata, splitPackageId } from './catalog-delivery-release-metadata.impl';
+import { CatalogDeliveryReleaseMetadata, isDatabaseRequested, splitPackageId } from './catalog-delivery-release-metadata.impl';
 import { CatalogTenantToken } from './catalog-tenant-token';
 
 const PACKUMENT = {
@@ -31,6 +31,17 @@ describe('splitPackageId', () => {
     expect(splitPackageId('@voskhod/chatcoop')).toEqual({ scope: 'voskhod', name: 'chatcoop' });
     expect(splitPackageId('chatcoop')).toBeNull();
     expect(splitPackageId('@Bad/Name')).toBeNull();
+  });
+});
+
+describe('isDatabaseRequested (487-42)', () => {
+  it('happy: объект параметров и true — пакет получает свою базу', () => {
+    expect(isDatabaseRequested({})).toBe(true);
+    expect(isDatabaseRequested(true)).toBe(true);
+  });
+
+  it('side: нет поля, false, null, строка, массив — базы нет', () => {
+    for (const value of [undefined, false, null, 'yes', [], 1]) expect(isDatabaseRequested(value)).toBe(false);
   });
 });
 
@@ -90,6 +101,8 @@ describe('CatalogDeliveryReleaseMetadata', () => {
       },
       // Манифест пакета портов не заявляет — заявка пустая.
       corePorts: { ports: [], chainActions: [] },
+      // Манифест базы не запрашивает — контейнер без DATABASE_URL.
+      database: false,
     });
 
     // токен пакета выдаётся по tenant JWT кооператива, подписи запроса нет
@@ -100,6 +113,14 @@ describe('CatalogDeliveryReleaseMetadata', () => {
     // registry-запрос с Bearer per-package JWT
     const regCall = calls.find((c) => c.url.includes('/registry/'));
     expect(regCall?.headers['Authorization']).toBe('Bearer per-package-jwt');
+  });
+
+  it('happy: манифест запрашивает базу — spec несёт database: true (487-42)', async () => {
+    const withDb = structuredClone(PACKUMENT) as typeof PACKUMENT;
+    (withDb.versions['1.2.0'].coopenomics.backend as Record<string, unknown>).database = {};
+    global.fetch = buildFetch(withDb) as typeof fetch;
+    const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
+    expect(spec?.database).toBe(true);
   });
 
   it('break: tenant JWT от ядра ещё не получен — в каталог не ходим', async () => {
