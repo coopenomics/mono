@@ -27,12 +27,19 @@ services:
   postgres:
     image: postgres:18
     restart: always
+    # Правила входа для приложений каталога (487-42): из сети приложений
+    # входят только роли ext_* и только в свою базу. Сценарий собирает
+    # pg_hba.conf при запуске и передаёт управление штатному запуску образа.
+    entrypoint: ["/bin/sh", "/usr/local/bin/apps-hba-entrypoint.sh"]
+    command: ["postgres"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres!23!23
       POSTGRES_DB: voskhod
+      APPS_SUBNET: ${APPS_SUBNET:-10.213.0.0/24}
     volumes:
       - postgres_data:/var/lib/postgresql
+      - ./infra/postgres/apps-hba-entrypoint.sh:/usr/local/bin/apps-hba-entrypoint.sh:ro
       # init-скрипт CoopID выполняется ТОЛЬКО при пустом data dir: на свежей
       # машине создаёт authentik_db + coop_domain_db с ролевой изоляцией. На уже
       # инициализированном томе БД заводятся вручную (см. infra/coopid/README.md).
@@ -43,6 +50,13 @@ services:
       - coop_pg_app_password
     ports:
       - "127.0.0.1:${PG_HOST_PORT:-5532}:5432"
+    # Базы приложений каталога живут в этом PostgreSQL (решение владельца
+    # 30.11.2026): контейнер приложения видит его в своей сети как apps-db.
+    networks:
+      default: {}
+      apps:
+        aliases:
+          - apps-db
     healthcheck:
       # authentik стартует только после готовности обеих БД CoopID; pg_isready
       # их бы не проверил и замаскировал недоинициализированный том.
@@ -177,6 +191,10 @@ services:
       # Адрес входа портов ядра для контейнера приложения: контейнер core-ports
       # отдаёт в сеть приложений только маршрут /v1/internal/ports/.
       APPS_CORE_PORTS_URL: ${APPS_CORE_PORTS_URL:-http://core-ports:8090}
+      # Собственные базы приложений (487-42): PostgreSQL стенда из сети
+      # приложений — apps-db. Базы заводит оркестратор под своей учётной
+      # записью DATABASE_URL.
+      APPS_DB_HOST: ${APPS_DB_HOST:-apps-db:5432}
       # Заявки приложений на порты ядра (487-17): оркестратор заводит их в
       # ядре межсервисным секретом узла — тем же, что SERVER_SECRET ядра
       # (components/controller/.env; на стендах разработки — SECRET). При
@@ -338,6 +356,13 @@ services:
 networks:
   apps:
     name: ${COMPOSE_PROJECT_NAME:-mono}_apps
+    # Подсеть закреплена: правило pg_hba «прочие роли из сети приложений —
+    # отказ» совпадает с ней всегда. Смена подсети пересоздаёт сеть, поэтому
+    # у стенда с уже созданной сетью APPS_SUBNET равна её нынешней подсети
+    # (docker network inspect <проект>_apps).
+    ipam:
+      config:
+        - subnet: ${APPS_SUBNET:-10.213.0.0/24}
 
 secrets:
   coop_pg_authentik_password:
