@@ -67,6 +67,7 @@ function portsHarness(wif: string | null = '5Kwif') {
     getDeliveries: jest.fn(async () => []),
   };
   const userDirectory = { findByRoles: jest.fn(async () => [{ username: 'ant', email: 'a@x', role: 'chairman' }]) };
+  const chainChanges = { publishApp: jest.fn(async () => undefined) };
   const chain = {
     initialize: jest.fn(),
     transact: jest.fn(async () => ({ signatures: ['SIG_K1_x'] })),
@@ -85,8 +86,9 @@ function portsHarness(wif: string | null = '5Kwif') {
     vault as any,
     // Токены приложений проверяет свой тест (app-session.test.ts).
     { verify: jest.fn(() => null) } as any,
+    chainChanges as any,
   );
-  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault };
+  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges };
 }
 
 const grant = (over: Partial<AppPortGrantRecord> = {}): AppPortGrantRecord => ({
@@ -245,6 +247,49 @@ describe('учётные записи, письма и справочник дл
       'APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED',
     );
     expect(h.account.getAccounts).not.toHaveBeenCalled();
+  });
+});
+
+// 30.11.2026 (487-39, слово владельца): живое обновление экранов приложения.
+describe('сигналы живого обновления приложения', () => {
+  const g = grant({ packageId: '@voskhod/greetings', ports: ['liveFeed'] });
+
+  it('happy: сигнал идёт в ленту под кодом пакета заявки, видимость — как задало приложение', async () => {
+    const h = portsHarness();
+    await h.ports.call(g, 'romashka', 'liveFeed', 'publish', [
+      [{ table: 'greetings_templates', key: 'abc-1', staffOnly: true }, { table: 'greetings_sends', owners: ['ant'] }],
+    ]);
+    expect(h.chainChanges.publishApp.mock.calls).toEqual([
+      ['@voskhod/greetings', { table: 'greetings_templates', key: 'abc-1', staffOnly: true, owners: [] }],
+      ['@voskhod/greetings', { table: 'greetings_sends', key: '', staffOnly: false, owners: ['ant'] }],
+    ]);
+  });
+
+  it('break: код другого пакета в сигнале не задать — код берётся из заявки', async () => {
+    const h = portsHarness();
+    await h.ports.call(g, 'romashka', 'liveFeed', 'publish', [[{ table: 'wallets', code: '@voskhod/market', packageId: 'x' }]]);
+    expect(h.chainChanges.publishApp).toHaveBeenCalledWith('@voskhod/greetings', expect.objectContaining({ table: 'wallets' }));
+  });
+
+  it('break: таблица вне формата, пустой список, больше 50 изменений, владелец не учётное имя — отказ APPS_CATALOG_PROXY_APP_LIVE_FEED_INVALID', async () => {
+    const h = portsHarness();
+    for (const changes of [
+      [{ table: 'soviet::decisions' }],
+      [],
+      Array.from({ length: 51 }, () => ({ table: 't' })),
+      [{ table: 't', owners: ['<script>'] }],
+      'greetings_templates',
+    ]) {
+      expect(await code(() => h.ports.call(g, 'romashka', 'liveFeed', 'publish', [changes]))).toBe('APPS_CATALOG_PROXY_APP_LIVE_FEED_INVALID');
+    }
+    expect(h.chainChanges.publishApp).not.toHaveBeenCalled();
+  });
+
+  it('break: порт не заявлен — сигнал не отправлен', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant({ ports: ['account'] }), 'romashka', 'liveFeed', 'publish', [[{ table: 't' }]]))).toBe(
+      'APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED',
+    );
   });
 });
 

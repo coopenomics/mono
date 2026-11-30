@@ -1,7 +1,8 @@
 <template lang="pug">
 //- Изолированная рамка приложения каталога (487-18). Код приложения стол не
 //- выполняет: он живёт в рамке с отдельным происхождением (sandbox без
-//- allow-same-origin) и общается со столом командами моста.
+//- allow-same-origin) и общается со столом командами моста. Фронт — сборка по
+//- адресу версии (src, 487-39) либо одна страница строкой (srcdoc).
 q-page.isolated-frame
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
   CardListSkeleton.isolated-frame__skeleton(v-if='!loaded')
@@ -10,7 +11,8 @@ q-page.isolated-frame
     :class="{ 'isolated-frame__view--pending': !loaded }",
     sandbox='allow-scripts',
     referrerpolicy='no-referrer',
-    :srcdoc='framedHtml',
+    :src='src || undefined',
+    :srcdoc='src ? undefined : framedHtml',
     :title="$t('isolatedApp.frameTitle', { app: title })",
     @load='loaded = true'
   )
@@ -45,6 +47,7 @@ import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { t } from 'src/shared/i18n';
 import { useHeaderActions } from 'src/shared/hooks';
+import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
 import BridgeActionButton from './BridgeActionButton.vue';
 import {
@@ -63,8 +66,10 @@ const props = defineProps<{
   packageId: string;
   /** Название приложения для заголовков. */
   title: string;
-  /** Страница приложения — HTML из проверенного по хэшу пакета. */
+  /** Страница приложения — HTML из проверенного по хэшу пакета (одностраничный фронт). */
   html: string;
+  /** Адрес входного файла сборки фронта по версии; задан — `html` не используется. */
+  src?: string | null;
   /** Рабочий стол приложения: из его имени стол строит имена маршрутов страниц. */
   workspace?: string;
   /** Страницы приложения в меню стола; пусто — приложение одностраничное. */
@@ -265,6 +270,25 @@ function setActions(params: Record<string, unknown>): unknown {
   return { shown: actions.length };
 }
 
+// ── Живое обновление ─────────────────────────────────────────────────────
+// Таблицы приложения слушает стол: подписка на ленту изменений у него одна на
+// все экраны. Сигнал по таблице стол передаёт рамке, рамка перечитывает экран.
+let watching: Array<{ dispose: () => void }> = [];
+
+function stopWatching() {
+  for (const handle of watching) handle.dispose();
+  watching = [];
+}
+
+function watch(params: Record<string, unknown>): unknown {
+  stopWatching();
+  const tables = params.tables as string[];
+  watching = tables.map((table) =>
+    registerLiveReload([{ code: props.packageId, table }], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
+  );
+  return { watching: tables.length };
+}
+
 async function execute(request: BridgeRequest): Promise<unknown> {
   switch (request.method) {
     case 'init':
@@ -281,6 +305,8 @@ async function execute(request: BridgeRequest): Promise<unknown> {
       return navigate(request.params);
     case 'setActions':
       return setActions(request.params);
+    case 'watch':
+      return watch(request.params);
     default:
       return requestSign(request.params);
   }
@@ -324,6 +350,7 @@ onBeforeUnmount(() => {
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
+  stopWatching();
 });
 </script>
 

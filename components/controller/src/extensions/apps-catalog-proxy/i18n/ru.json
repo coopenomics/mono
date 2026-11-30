@@ -36,6 +36,7 @@
     "APPS_CATALOG_PROXY_APP_COOP_KEY_NOT_FOUND": "Ключ кооператива {coopname} не найден в хранилище узла",
     "APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND": "Документ с хэшем {hash} на узле не найден",
     "APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY": "Заявки приложений заводит только оркестратор узла",
+    "APPS_CATALOG_PROXY_APP_LIVE_FEED_INVALID": "Сигнал обновления приложения {package_id} составлен неверно: нужен список до 50 изменений с именем таблицы",
     "APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED": "Приложение {package_id} не заявляло порт {port}",
     "APPS_CATALOG_PROXY_APP_PORT_TOKEN_INVALID": "Токен приложения не принят: приложение не установлено или его доступ отозван",
     "APPS_CATALOG_PROXY_APP_PORT_UNKNOWN": "Порт {port}.{method} приложениям каталога не открыт",

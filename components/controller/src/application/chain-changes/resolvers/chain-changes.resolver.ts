@@ -12,6 +12,27 @@ import {
 import config from '~/config/config';
 import { ChainChangeDTO, ChainChangesInputDTO } from '../dto/chain-change.dto';
 
+
+/** Код ленты приложения каталога — пакет `@scope/name`. */
+const APP_PACKAGE_CODE = /^@[a-z0-9][a-z0-9-]{0,63}\/[a-z0-9][a-z0-9-]{0,63}$/;
+/** Таблица приложения: имя таблицы базы. */
+const APP_TABLE = /^[a-z][a-z0-9_]{0,62}$/;
+
+
+function isAppTable(ref: { code: string; table: string }): boolean {
+  return APP_PACKAGE_CODE.test(ref.code) && APP_TABLE.test(ref.table);
+}
+
+/** Каналы таблицы приложения, положенные пайщику: общий, свой и — персоналу — служебный. */
+function appTableTopics(ref: { code: string; table: string }, username: string, staff: boolean): string[] {
+  const topics = [
+    chainChangesTopic(config.coopname, ref.code, ref.table),
+    chainChangesOwnerTopic(config.coopname, ref.code, ref.table, username),
+  ];
+  if (staff) topics.push(chainChangesStaffTopic(config.coopname, ref.code, ref.table));
+  return topics;
+}
+
 @Resolver()
 export class ChainChangesResolver {
   constructor(
@@ -31,6 +52,33 @@ export class ChainChangesResolver {
     description: 'Изменения данных кооператива в цепи: сигнал к дочитке. Приходит, когда изменение уже в базе узла.',
     resolve: (payload: { chainChanges: ChainChangeDTO }) => payload.chainChanges,
   })
+  /**
+   * Каналы таблицы, положенные пайщику. Таблица приложения каталога (код —
+   * пакет `@scope/name`, 487-39) ядром не объявляется, видимость сигнала
+   * задаёт приложение при публикации: пайщик слушает общий канал, свой и —
+   * персоналу — служебный, сигнал другой видимости до него не дойдёт.
+   */
+  private topicsOf(ref: { code: string; table: string }, user: { username?: string; role?: string }, username: string): string[] {
+    const declared = this.feed.tableOf(ref.code, ref.table);
+    const staff = this.feed.isStaff(ref.code, user);
+    if (!declared && isAppTable(ref)) return appTableTopics(ref, username, staff);
+    if (!declared) {
+      throw DomainError.forbidden('BLOCKCHAIN_CHANGES_TABLE_NOT_IN_FEED', { contract: ref.code, table: ref.table });
+    }
+    if (declared.staff_only) {
+      // Служебная таблица: пайщик вне персонала её сигналов не получает.
+      return staff ? [chainChangesStaffTopic(config.coopname, ref.code, ref.table)] : [];
+    }
+    if (declared.owner_field) {
+      return [
+        staff
+          ? chainChangesStaffTopic(config.coopname, ref.code, ref.table)
+          : chainChangesOwnerTopic(config.coopname, ref.code, ref.table, username),
+      ];
+    }
+    return [chainChangesTopic(config.coopname, ref.code, ref.table)];
+  }
+
   chainChanges(
     @CurrentUser() user: { username?: string; role?: string },
     @Args('input') input: ChainChangesInputDTO
@@ -46,23 +94,7 @@ export class ChainChangesResolver {
 
     const topics = new Set<string>();
     for (const ref of requested) {
-      const declared = this.feed.tableOf(ref.code, ref.table);
-      if (!declared) {
-        throw DomainError.forbidden('BLOCKCHAIN_CHANGES_TABLE_NOT_IN_FEED', { contract: ref.code, table: ref.table });
-      }
-      const staff = this.feed.isStaff(ref.code, user);
-      if (declared.staff_only) {
-        // Служебная таблица: пайщику вне персонала её сигналы не нужны.
-        if (staff) topics.add(chainChangesStaffTopic(config.coopname, ref.code, ref.table));
-      } else if (declared.owner_field) {
-        topics.add(
-          staff
-            ? chainChangesStaffTopic(config.coopname, ref.code, ref.table)
-            : chainChangesOwnerTopic(config.coopname, ref.code, ref.table, username)
-        );
-      } else {
-        topics.add(chainChangesTopic(config.coopname, ref.code, ref.table));
-      }
+      for (const topic of this.topicsOf(ref, user, username)) topics.add(topic);
     }
     return this.pubSub.asyncIterator([...topics]);
   }

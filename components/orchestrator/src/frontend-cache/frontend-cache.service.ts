@@ -30,6 +30,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { contentTypeOf, isSafeAssetPath, parseFrontendFiles } from './frontend-files';
 import {
   CachedFrontendMeta,
   FRONTEND_INSTALL_SOURCE,
@@ -110,6 +111,15 @@ export class FrontendCacheService {
       }
     }
 
+    // Сборка фронта (487-39): файлы из того же архива, каждый сверен с
+    // перечнем проверенного описателя. Хоть один не сошёлся — пакет не кэшируется.
+    let assets: Map<string, Buffer> | null;
+    try {
+      assets = collectAssets(fetched.content, fetched.archive);
+    } catch (e) {
+      return this.rejected(packageId, e instanceof Error ? e.message : String(e));
+    }
+
     const meta: CachedFrontendMeta = {
       packageId,
       scope: coords.scope,
@@ -117,8 +127,9 @@ export class FrontendCacheService {
       version,
       sha256,
       cachedAt: new Date().toISOString(),
+      ...(assets ? { entry: parseFrontendFiles(fetched.content)?.entry } : {}),
     };
-    await this.writeAtomic(this.entryDir(coords.scope, coords.name), fetched.content, meta);
+    await this.writeAtomic(this.entryDir(coords.scope, coords.name), fetched.content, meta, assets);
     this.logger.log(`frontend cached: ${packageId}@${version} sha256=${sha256.slice(0, 12)}…`);
     return { status: 'cached', packageId, version, sha256 };
   }
@@ -171,6 +182,27 @@ export class FrontendCacheService {
     }
   }
 
+  /**
+   * Файл сборки фронта пакета для рамки стола. `null` — пакета, версии или
+   * файла нет: старую версию узел не хранит, рамка грузит действующую.
+   */
+  async readAsset(
+    scope: string,
+    name: string,
+    version: string,
+    file: string,
+  ): Promise<{ content: Buffer; contentType: string } | null> {
+    if (!isSafeAssetPath(file)) return null;
+    const meta = await this.readMeta(scope, name);
+    if (meta === null || meta.version !== version || !meta.entry) return null;
+    try {
+      const content = await readFile(path.join(this.entryDir(scope, name), 'files', file));
+      return { content, contentType: contentTypeOf(file) };
+    } catch {
+      return null;
+    }
+  }
+
   private async readMeta(scope: string, name: string): Promise<CachedFrontendMeta | null> {
     if (!NAME_REGEX.test(scope) || !NAME_REGEX.test(name)) return null;
     try {
@@ -186,11 +218,21 @@ export class FrontendCacheService {
    * tmp-каталог + rename: читатель никогда не видит полузаписанную пару
    * install.js/meta.json (rename на одной ФС атомарен).
    */
-  private async writeAtomic(dir: string, content: Buffer, meta: CachedFrontendMeta): Promise<void> {
+  private async writeAtomic(
+    dir: string,
+    content: Buffer,
+    meta: CachedFrontendMeta,
+    assets: Map<string, Buffer> | null = null,
+  ): Promise<void> {
     const tmp = `${dir}.tmp-${process.pid}`;
     await rm(tmp, { recursive: true, force: true });
     await mkdir(tmp, { recursive: true });
     await writeFile(path.join(tmp, 'install.js'), content);
+    for (const [file, data] of assets ?? []) {
+      const target = path.join(tmp, 'files', file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, data);
+    }
     await writeFile(path.join(tmp, 'meta.json'), JSON.stringify(meta, null, 2));
     await rm(dir, { recursive: true, force: true });
     await rename(tmp, dir);
@@ -204,6 +246,26 @@ export class FrontendCacheService {
     this.logger.error(`syncPackage ${packageId} rejected: ${reason}`);
     return { status: 'rejected', packageId, reason };
   }
+}
+
+/**
+ * Файлы сборки фронта из архива пакета, сверенные с перечнем описателя.
+ * `null` — фронт одностраничный. Ошибка — перечень неверен, файла нет в
+ * архиве либо его содержимое расходится с хэшем.
+ */
+export function collectAssets(installJs: Buffer, archive: ((p: string) => Buffer | null) | undefined): Map<string, Buffer> | null {
+  const listed = parseFrontendFiles(installJs);
+  if (listed === null) return null;
+  if (!archive) throw new Error('источник фронта не отдал архив пакета: сборку фронта взять неоткуда');
+  const assets = new Map<string, Buffer>();
+  for (const [file, expected] of Object.entries(listed.files)) {
+    const data = archive(`package/${listed.root}/${file}`);
+    if (data === null) throw new Error(`файла сборки ${file} нет в архиве пакета`);
+    const actual = createHash('sha256').update(data).digest('hex');
+    if (actual !== expected) throw new Error(`sha256 файла сборки ${file} ${actual} ≠ ${expected} из описателя`);
+    assets.set(file, data);
+  }
+  return assets;
 }
 
 /** `@scope/name` → {scope, name}; null для неподдерживаемых форм. */
@@ -222,6 +284,7 @@ function isCachedFrontendMeta(value: unknown): value is CachedFrontendMeta {
     typeof v.name === 'string' &&
     typeof v.version === 'string' &&
     typeof v.sha256 === 'string' &&
-    typeof v.cachedAt === 'string'
+    typeof v.cachedAt === 'string' &&
+    (v.entry === undefined || typeof v.entry === 'string')
   );
 }

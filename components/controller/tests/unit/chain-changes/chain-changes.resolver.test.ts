@@ -103,4 +103,30 @@ describe('ChainChangesResolver.chainChanges', () => {
     member.resolver.chainChanges({ username: 'ant', role: 'user' }, input(tables));
     expect(member.pubSub.asyncIterator).toHaveBeenCalledWith([]);
   });
+
+  // 30.11.2026 (487-39): таблицы приложений каталога в их собственных базах.
+  it('таблица приложения: пайщику — общий и свой каналы, председателю — ещё служебный; объявлять таблицу не требуется', () => {
+    const tables = [{ code: '@voskhod/greetings', table: 'greetings_templates' }];
+    const member = build();
+    member.resolver.chainChanges({ username: 'ant', role: 'user' }, input(tables));
+    expect(member.pubSub.asyncIterator).toHaveBeenCalledWith([
+      chainChangesTopic('voskhod', '@voskhod/greetings', 'greetings_templates'),
+      chainChangesOwnerTopic('voskhod', '@voskhod/greetings', 'greetings_templates', 'ant'),
+    ]);
+
+    const chairman = build();
+    chairman.resolver.chainChanges({ username: 'chair', role: 'chairman' }, input(tables));
+    expect(chairman.pubSub.asyncIterator).toHaveBeenCalledWith([
+      chainChangesTopic('voskhod', '@voskhod/greetings', 'greetings_templates'),
+      chainChangesOwnerTopic('voskhod', '@voskhod/greetings', 'greetings_templates', 'chair'),
+      chainChangesStaffTopic('voskhod', '@voskhod/greetings', 'greetings_templates'),
+    ]);
+  });
+
+  it('таблица под кодом не пакета либо с именем вне формата — отказ, как необъявленная', () => {
+    for (const tables of [[{ code: 'greetings', table: 'greetings_templates' }], [{ code: '@voskhod/greetings', table: 'Bad Name' }]]) {
+      const { resolver } = build();
+      expect(() => resolver.chainChanges({ username: 'ant', role: 'user' }, input(tables))).toThrow(ForbiddenException);
+    }
+  });
 });

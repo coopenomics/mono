@@ -527,6 +527,38 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
   }
 
   /**
+   * Файл сборки фронта приложения из кэша оркестратора (487-39): рамка стола
+   * грузит его по адресу версии. `null` — оркестратора нет, пакета, версии
+   * или файла нет.
+   */
+  async fetchFrontendFile(
+    scope: string,
+    name: string,
+    version: string,
+    file: string,
+  ): Promise<{ content: Buffer; contentType: string } | null> {
+    if (!this.orchestratorClient) return null;
+    try {
+      const res = await this.orchestratorClient.get<ArrayBuffer>(
+        `/v1/internal/extensions/frontend/${encodeURIComponent(scope)}/${encodeURIComponent(name)}/files/${encodeURIComponent(version)}/${file
+          .split('/')
+          .map(encodeURIComponent)
+          .join('/')}`,
+        { responseType: 'arraybuffer' },
+      );
+      const contentType = (res.headers as Record<string, unknown>)['content-type'];
+      return {
+        content: Buffer.from(res.data),
+        contentType: typeof contentType === 'string' ? contentType : 'application/octet-stream',
+      };
+    } catch (err) {
+      const status = (err as AxiosError).response?.status;
+      if (status !== 404) this.logger.warn(`файл фронта @${scope}/${name}@${version}/${file} не получен: ${(err as Error).message}`);
+      return null;
+    }
+  }
+
+  /**
    * Права ядра, которые просит действующая версия пакета: оркестратор читает
    * их из манифеста версии — тем же путём, каким возьмёт их при установке.
    * `null` — оркестратор недоступен либо версии с бэкендом у пакета нет.

@@ -107,6 +107,21 @@ describe('мост стола: переходы и действия в шапк�
     }
   });
 
+  it('happy: watch — таблицы приложения без повторов; пустой список снимает подписку', () => {
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: ['greetings_templates', 'greetings_sends', 'greetings_templates'] } }))).toEqual({
+      id: 1,
+      method: 'watch',
+      params: { tables: ['greetings_templates', 'greetings_sends'] },
+    });
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [] } }))).toMatchObject({ params: { tables: [] } });
+  });
+
+  it('break: watch с таблицей ядра под чужим кодом, с пробелом в имени, больше 20 таблиц — отказ', () => {
+    for (const tables of [['soviet::decisions'], ['users; drop'], Array.from({ length: 21 }, (_v, i) => `t${i}`), 'greetings_templates']) {
+      expect(parseBridgeRequest(msg({ method: 'watch', params: { tables } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
   it('happy: событие стола рамке — признак моста, имя события и данные, без идентификатора запроса', () => {
     expect(bridgeEvent(BridgeEvent.ACTION, { id: 'create' })).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
     // Сообщение события мостом стола не исполняется: это ответ, а не команда.
@@ -152,6 +167,7 @@ describe('описатель фронта', () => {
     expect(parseFrameDescriptor(descriptor())).toEqual({
       workspace: { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [] },
       html: '<p>x</p>',
+      entry: null,
     });
   });
 
@@ -185,6 +201,21 @@ describe('описатель фронта', () => {
     ['тринадцать страниц', Array.from({ length: 13 }, (_v, i) => ({ name: `p${i}`, path: `p${i}`, title: 'P' }))],
   ])('break: %s — описатель отклонён', (_title, pages) => {
     expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', pages } }))).toThrow(/описатель фронта/);
+  });
+
+  // 30.11.2026 (487-39): фронт — сборка по адресу версии.
+  it('happy: описатель сборки — входной файл, страницы строкой нет', () => {
+    const parsed = parseFrameDescriptor(descriptor({ html: undefined, root: 'frontend/dist', entry: 'index.html', files: { 'index.html': 'a'.repeat(64) } }));
+    expect(parsed?.entry).toBe('index.html');
+    expect(parsed?.html).toBeNull();
+  });
+
+  it.each([
+    ['входной файл с выходом наверх', '../../install.js'],
+    ['входной файл — абсолютный адрес', 'https://evil.example/x.html'],
+    ['входного файла нет', undefined],
+  ])('break: %s — описатель сборки отклонён', (_title, entry) => {
+    expect(() => parseFrameDescriptor(descriptor({ html: undefined, root: 'frontend/dist', entry, files: { 'index.html': 'a'.repeat(64) } }))).toThrow(/описатель фронта/);
   });
 
   it('side: значок вне формата заменяется значком по умолчанию', () => {

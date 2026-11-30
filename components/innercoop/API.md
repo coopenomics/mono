@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 368.
+Всего экспортов: 369.
 
 ## ACCESS_TOKEN_PORT
 
@@ -353,6 +353,7 @@
 - `declareLocalTables(tables: InnerChainChangesTable[]): void`
 - `setStaff(code: string, usernames: string[]): void`
 - `publishLocal(table: string, primary_key: string, row?: Record<string, unknown>): Promise<void>`
+- `publishApp(packageId: string, change: InnerAppLiveChange): Promise<void>`
 
 ## IChainDeltaWaitPort
 
@@ -785,6 +786,15 @@
 `type` · core-ports
 
 - `| { status: 'cancelled'`
+
+## InnerAppLiveChange
+
+`interface` · core-ports
+
+- `table: string`
+- `key: string`
+- `staffOnly: boolean`
+- `owners: string[]`
 
 ## InnerAppOffer
 

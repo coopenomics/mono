@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PubSub } from 'graphql-subscriptions';
 import type { IDelta } from '@coopenomics/extension-kit/sync';
-import type { IChainChangesPort, InnerChainChangesTable } from '@coopenomics/innercoop';
+import type { IChainChangesPort, InnerAppLiveChange, InnerChainChangesTable } from '@coopenomics/innercoop';
 import {
   BranchContract,
   DraftContract,
@@ -276,6 +276,26 @@ export class ChainChangesService implements IChainChangesPort {
       primary_key,
       block_num: 0,
     }, owner);
+  }
+
+  /**
+   * Сигнал по таблице приложения каталога (487-39, порт `liveFeed`). Таблица
+   * живёт в базе приложения, ядро её не объявляет: видимость сигнала задаёт
+   * само приложение — «только персоналу», владельцам строки либо всем. Код
+   * сигнала — пакет приложения; его задаёт ядро по ключу приложения, и
+   * приложение не может выдать себя за другое. Данных строки в сигнале нет.
+   */
+  async publishApp(packageId: string, change: InnerAppLiveChange): Promise<void> {
+    const declared: InnerChainChangesTable = {
+      code: packageId,
+      table: change.table,
+      ...(change.staffOnly ? { staff_only: true } : change.owners.length > 0 ? { owner_field: 'owners' } : {}),
+    };
+    await this.route(
+      declared,
+      { code: packageId, table: change.table, scope: config.coopname, primary_key: change.key, block_num: 0 },
+      change.owners,
+    );
   }
 
   /**

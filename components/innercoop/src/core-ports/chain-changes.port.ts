@@ -61,6 +61,25 @@ export interface IChainChangesPort {
    * Звать после фиксации записи; `row` — для владельца личной таблицы.
    */
   publishLocal(table: string, primary_key: string, row?: Record<string, unknown>): Promise<void>;
+
+  /**
+   * Сигнал по таблице приложения каталога в его собственной базе (487-39).
+   * Код сигнала — пакет приложения; видимость задаёт приложение: только
+   * персоналу (`staffOnly`), владельцам строки (`owners`) либо всем.
+   */
+  publishApp(packageId: string, change: InnerAppLiveChange): Promise<void>;
+}
+
+/** Изменение строки таблицы приложения каталога — без данных строки. */
+export interface InnerAppLiveChange {
+  /** Таблица базы приложения. */
+  table: string;
+  /** Ключ строки; пусто — изменилась таблица целиком. */
+  key: string;
+  /** Сигнал только персоналу: совету и назначенным приложением. */
+  staffOnly: boolean;
+  /** Владельцы строки: учётные имена пайщиков, которым сигнал положен. */
+  owners: string[];
 }
 
 export const CHAIN_CHANGES_PORT = Symbol.for('Innercoop.CorePort.ChainChanges');

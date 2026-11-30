@@ -15,7 +15,37 @@ export const REMOTE_PORT_TOKENS = {
   chain: Symbol.for('Innercoop.CorePort.Chain'),
   notification: Symbol.for('Innercoop.CorePort.Notification'),
   userDirectory: Symbol.for('Innercoop.CorePort.UserDirectory'),
+  liveFeed: Symbol.for('Innercoop.CorePort.LiveFeed'),
 } as const;
+
+/** Изменение строки таблицы приложения для живого обновления экранов — без данных строки. */
+export interface AppLiveChange {
+  /** Таблица базы приложения. */
+  table: string;
+  /** Ключ строки; не задан — изменилась таблица целиком. */
+  key?: string;
+  /** Сигнал только персоналу: совету и назначенным приложением. */
+  staffOnly?: boolean;
+  /** Владельцы строки — учётные имена пайщиков, которым сигнал положен. */
+  owners?: string[];
+}
+
+/**
+ * Живое обновление экранов приложения (порт `liveFeed`, 487-39). После
+ * записи в свою базу бэкенд сообщает ядру, какие таблицы изменились; стол
+ * передаёт сигнал рамке приложения, рамка перечитывает экран.
+ *
+ * ```ts
+ * constructor(@Inject(LIVE_FEED_PORT) private readonly live: IAppLiveFeed) {}
+ * await this.live.publish([{ table: 'greetings_templates', key: id, staffOnly: true }]);
+ * ```
+ */
+export interface IAppLiveFeed {
+  publish(changes: AppLiveChange[]): Promise<void>;
+}
+
+/** DI-токен порта живого обновления. */
+export const LIVE_FEED_PORT = REMOTE_PORT_TOKENS.liveFeed;
 
 /** Имя порта ядра, доступного по сети. */
 export type RemotePortName = keyof typeof REMOTE_PORT_TOKENS;
@@ -36,6 +66,7 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   // Письмо — только по сценариям писем кооператива; служебный сценарий ядро отклонит.
   notification: ['notifyUser', 'getDeliveries'],
   userDirectory: ['findByRoles'],
+  liveFeed: ['publish'],
 };
 
 export interface ExtensionPortsOptions {
