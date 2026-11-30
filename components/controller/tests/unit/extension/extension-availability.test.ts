@@ -56,11 +56,14 @@ describe('Доступность расширений по сети', () => {
       expect(isExtensionAvailable(AppRegistry.market.availability, false)).toBe(true);
     });
 
-    it('Стол разработчика открыт только в контуре разработки и не ставится сам (решение владельца 23.10.2026)', () => {
-      expect(AppRegistry.developer.availability).toBe(ExtensionAvailability.DEVELOPMENT_ONLY);
+    // 29.11.2026, решение владельца: допуск к столу разработчика даёт белый
+    // список издателей каталога, а не сеть. Прежде (23.10.2026) стол был
+    // DEVELOPMENT_ONLY и на testnet не попадал даже в каталог приложений.
+    it('Стол разработчика есть в каталоге в любой сети и сам не устанавливается', () => {
+      expect(AppRegistry.developer.availability).toBe(ExtensionAvailability.EVERYWHERE);
       expect(AppRegistry.developer.defaults).toBeUndefined();
-      expect(isExtensionAvailable(AppRegistry.developer.availability, false, false)).toBe(false);
-      expect(isExtensionAvailable(AppRegistry.developer.availability, true, false)).toBe(false);
+      expect(isExtensionAvailable(AppRegistry.developer.availability, false, false)).toBe(true);
+      expect(isExtensionAvailable(AppRegistry.developer.availability, true, false)).toBe(true);
     });
 
     // 20.10.2026: DaData приезжала в каждый кооператив установленной и выключенной.
