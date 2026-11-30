@@ -62,8 +62,13 @@ services:
       - "127.0.0.1:${PG_HOST_PORT:-5532}:5432"
     # Базы приложений каталога живут в этом PostgreSQL (решение владельца
     # 30.11.2026): контейнер приложения видит его в своей сети как apps-db.
+    # Имя core-db есть только в сети узла: оркестратор стоит в обеих сетях, и
+    # имя службы postgres он разрешил бы в адрес из сети приложений, а из этой
+    # сети pg_hba суперпользователя не пускает.
     networks:
-      default: {}
+      default:
+        aliases:
+          - core-db
       apps:
         aliases:
           - apps-db
@@ -179,7 +184,8 @@ services:
       HOME: /tmp
       GATEWAY_PORT: 4000
       # Пароль postgres содержит `!` — в URL он закодирован как %21.
-      DATABASE_URL: ${ORCHESTRATOR_DATABASE_URL:-postgres://postgres:postgres%2123%2123@postgres:5432/voskhod}
+      # База ядра — по имени core-db из сети узла (см. службу postgres).
+      DATABASE_URL: ${ORCHESTRATOR_DATABASE_URL:-postgres://postgres:postgres%2123%2123@core-db:5432/voskhod}
       CORE_SUBGRAPH_URL: ${CORE_SUBGRAPH_URL:-http://coopback:2998/v1/graphql}
       COOPNAME: ${COOPNAME:-voskhod}
       JWT_SECRET: ${JWT_SECRET:-secret}
