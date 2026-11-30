@@ -1598,6 +1598,9 @@ importers:
       graphql:
         specifier: ^16.9.0
         version: 16.13.2
+      ioredis:
+        specifier: ^5.4.1
+        version: 5.10.1
       kysely:
         specifier: 0.28.17
         version: 0.28.17

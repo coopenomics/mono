@@ -33,7 +33,8 @@ import { REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from
  */
 @Injectable()
 export class RemotePortsService {
-  private readonly targets: Record<RemotePortName, object>;
+  /** Реализации портов с методами по сети; у тем шины событий (`events.*`) методов нет. */
+  private readonly targets: Partial<Record<RemotePortName, object>>;
 
   constructor(
     @Inject(DOCUMENT_PORT) document: IDocumentPort,

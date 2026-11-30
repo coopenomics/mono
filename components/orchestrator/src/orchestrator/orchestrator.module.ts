@@ -10,7 +10,8 @@ import { GatewayModule } from '../gateway/gateway.module';
 import { CompositionController } from './composition.controller';
 import { InstallController } from './install.controller';
 import { InstallOrchestratorService } from './install-orchestrator.service';
-import { APP_DATABASE, APP_GRANTS, DOCKER_RUNNER, HEALTH_PROBE, OCI_TOKEN_CLIENT } from './ports';
+import { APP_DATABASE, APP_EVENTS, APP_GRANTS, DOCKER_RUNNER, HEALTH_PROBE, OCI_TOKEN_CLIENT } from './ports';
+import { RedisAppEvents } from './app-events.impl';
 import { PostgresAppDatabase } from './app-database.impl';
 import { HttpAppGrants } from './app-grants.impl';
 import { loadAppConfig } from '../config/app-config';
@@ -56,6 +57,24 @@ import { CatalogDeliveryOciTokenClient } from './oci-token-client.impl';
           appHost: process.env.APPS_DB_HOST || undefined,
           secret,
           coopname: cfg.coopname,
+        });
+      },
+    },
+    {
+      // Шина событий узла (487-42): роли Redis приложений. Пароли ролей
+      // выводятся из SERVER_SECRET. APPS_REDIS_ADMIN_URL — Redis узла с правом
+      // вести роли, APPS_REDIS_HOST — его адрес из сети приложений. Без них
+      // приложение с темами шины в манифесте не устанавливается.
+      provide: APP_EVENTS,
+      useFactory: () => {
+        const secret = process.env.SERVER_SECRET;
+        const adminUrl = process.env.APPS_REDIS_ADMIN_URL;
+        if (!secret || !adminUrl) return undefined;
+        return new RedisAppEvents({
+          adminUrl,
+          appHost: process.env.APPS_REDIS_HOST || undefined,
+          secret,
+          coopname: loadAppConfig().coopname,
         });
       },
     },

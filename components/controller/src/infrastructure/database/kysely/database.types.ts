@@ -120,6 +120,28 @@ export interface Agreements {
   version: number;
 }
 
+export interface AppsBusOutbox {
+  block_num: Int8 | null;
+  created_at: Generated<Timestamp>;
+  event_id: string;
+  id: Generated<Int8>;
+  payload: Json;
+  published_at: Timestamp | null;
+  /**
+   * Порядок издания; пусто — событие подготовлено, ядро его ещё обрабатывает
+   */
+  seq: Int8 | null;
+  subject: string | null;
+  /**
+   * Тема шины: chain — события цепи кооператива, core — события ядра
+   */
+  topic: string;
+  /**
+   * Имя события, под которым его получают слушатели: delta::<контракт>::<таблица>, action::<контракт>::<действие>, fork, participant::registered
+   */
+  type: string;
+}
+
 export interface AppsCatalogApps {
   config: Generated<Json>;
   enabled: Generated<boolean>;
@@ -3083,6 +3105,7 @@ export interface WebPushSubscriptions {
 
 export interface DB {
   agreements: Agreements;
+  apps_bus_outbox: AppsBusOutbox;
   apps_catalog_apps: AppsCatalogApps;
   apps_port_grants: AppsPortGrants;
   apps_publishers: AppsPublishers;

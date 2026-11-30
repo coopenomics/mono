@@ -248,6 +248,22 @@ describe('учётные записи, письма и справочник дл
   });
 });
 
+// 30.11.2026 (487-42): тема шины событий узла — право в заявке рядом с портами.
+describe('темы шины событий в заявке приложения', () => {
+  it('happy: темы шины остаются в заявке — согласие председателя на них то же, что на порты', async () => {
+    const { grants } = grantsHarness();
+    const issued = await grants.issue(PKG, { ports: ['account', 'events.core', 'events.chain', 'events.sessions'], chainActions: [] });
+    // Неизвестная тема в заявку не попадает, как неизвестный порт.
+    expect(issued.ports).toEqual(['account', 'events.chain', 'events.core']);
+  });
+
+  it('break: у темы шины нет методов по сети — вызов порта отклонён', async () => {
+    const h = portsHarness();
+    const g = grant({ ports: ['events.core'] });
+    expect(await code(() => h.ports.call(g, 'romashka', 'events.core', 'read', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+  });
+});
+
 describe('действия цепи по просьбе приложения', () => {
   const action = (account: string, name: string) => ({
     account,

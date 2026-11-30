@@ -546,6 +546,16 @@ const envVarsSchema = z.object({
     .optional()
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
     .describe('Base URL orchestrator-сервиса контура (http://orchestrator:4000). Пусто = fallback на прямой catalog-operator путь (degraded, без фильтра установленности).'),
+  // Шина событий приложений каталога (487-42): срок и предел журнала в Redis узла.
+  // Пустая строка из .env — «значение не задано»: без этого coerce дал бы 0 и отказ при старте.
+  APPS_BUS_RETENTION_DAYS: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1).default(7))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Сколько суток поток шины событий приложений хранит события. Приложение, которое не работало дольше, получает отметку о пропуске и пересчитывает данные целиком.'),
+  APPS_BUS_MAX_LEN: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1000).default(500000))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Предел числа событий в одном потоке шины приложений: страховка памяти Redis узла поверх срока хранения.'),
   MIN_SOVIET_MEMBERS_COUNT: z
     .string()
     .optional()
@@ -818,5 +828,11 @@ export default {
   },
   orchestrator: {
     url: envVars.data.ORCHESTRATOR_URL,
+  },
+  apps_bus: {
+    // Шина работает на узле с приложениями каталога: без оркестратора читать её некому.
+    enabled: Boolean(envVars.data.ORCHESTRATOR_URL),
+    retention_days: envVars.data.APPS_BUS_RETENTION_DAYS,
+    max_len: envVars.data.APPS_BUS_MAX_LEN,
   },
 };
