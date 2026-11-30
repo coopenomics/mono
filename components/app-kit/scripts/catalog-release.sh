@@ -139,6 +139,23 @@ if (distDir) {
 fs.writeFileSync(mainFile, JSON.stringify(descriptor) + '\n');
 NODE
   log "frontend: изолированная рамка ${DIST_DIR:-$FRAME_FILE} → ${MAIN_FILE}"
+  if [[ -n "$DIST_DIR" ]]; then
+    # Файлы сборки обязаны попасть в архив npm: узел берёт их только из
+    # архива. npm исключает файлы по .gitignore вложенной папки даже при поле
+    # files (frontend/.gitignore с dist) — такой пакет вышел бы без фронта, и
+    # узел отклонил бы его после подписки. Сверка — до публикации.
+    PACKED_JSON="$(npm pack --dry-run --json --ignore-scripts 2>/dev/null)" || { log "frontend FAILED: npm pack --dry-run не выполнен"; exit 1; }
+    MISSING="$(PACKED_JSON="$PACKED_JSON" node - "$MAIN_FILE" <<'NODE'
+const fs = require('fs');
+const descriptor = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const packed = new Set(JSON.parse(process.env.PACKED_JSON)[0].files.map((f) => f.path));
+const missing = Object.keys(descriptor.files).map((f) => `${descriptor.root}/${f}`).filter((f) => !packed.has(f));
+process.stdout.write(missing.slice(0, 5).join(' ') + (missing.length > 5 ? ` … всего ${missing.length}` : ''));
+NODE
+)"
+    [[ -z "$MISSING" ]] || { log "frontend FAILED: файлов сборки нет в архиве npm: ${MISSING} — проверьте .gitignore и .npmignore в ${DIST_DIR%/*} (npm исключает по ним даже при поле files)"; exit 1; }
+    log "frontend: все файлы сборки в архиве npm"
+  fi
 elif [[ -f "$MAIN_FILE" ]]; then
   # Стол подключает фронт только рамкой (решение владельца 29.11.2026):
   # сценарий install.js выполнялся бы в окне стола с доступом к ключу пайщика.
