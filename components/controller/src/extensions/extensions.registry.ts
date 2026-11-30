@@ -252,9 +252,12 @@ export const AppRegistry: INamedExtension = {
   },
   developer: {
     is_internal: true,
-    // Стол разработчика пока не выпускается: на тестнете и в основной сети его
-    // нет вовсе, работа с ним идёт на локальных стендах (решение владельца 23.10.2026).
-    availability: ExtensionAvailability.DEVELOPMENT_ONLY,
+    // Стол разработчика доступен в любой сети: кому он работает, решает белый
+    // список издателей каталога (решение владельца 29.11.2026, пока voskhod).
+    // Без допуска каталога роли столов не выдаются, и стол пуст. Прежде, с
+    // 23.10.2026, стол жил только на локальных стендах (DEVELOPMENT_ONLY), и на
+    // testnet его не было даже в каталоге приложений.
+    availability: ExtensionAvailability.EVERYWHERE,
     desktops: [
       {
         name: 'developer',
