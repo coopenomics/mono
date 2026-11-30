@@ -31,7 +31,9 @@ export function sortColumn<const TColumn extends string>(
 /** Направление сортировки — только возрастание или убывание. */
 export function sortDirection(requested: unknown, fallback: 'asc' | 'desc' = 'desc'): 'asc' | 'desc' {
   const value = typeof requested === 'string' ? requested.toUpperCase() : '';
+  // enum-literal: направление сортировки из входа пагинации (строка протокола GraphQL)
   if (value === 'ASC') return 'asc';
+  // enum-literal: направление сортировки из входа пагинации (строка протокола GraphQL)
   if (value === 'DESC') return 'desc';
   return fallback;
 }

@@ -174,6 +174,8 @@ services:
       COOPNAME: ${COOPNAME:-voskhod}
       JWT_SECRET: ${JWT_SECRET:-secret}
       COMPOSITION_POLL_INTERVAL_MS: ${COMPOSITION_POLL_INTERVAL_MS:-10000}
+      # Часовой пояс кооператива: оркестратор передаёт его контейнерам приложений.
+      TIMEZONE: ${TIMEZONE:-Europe/Moscow}
       CATALOG_DELIVERY_BASE_URL: ${CATALOG_DELIVERY_BASE_URL:-http://catalog-delivery:3001}
       COOPERATIVE_JWT: ${COOPERATIVE_JWT:-}
       # Watcher установки: опрос подписок кооператива и версий выпусков в

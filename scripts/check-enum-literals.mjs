@@ -27,6 +27,9 @@ import { REPO_ROOT, annotationNear, listFiles, splitLines, verdict } from './lib
 const ROOTS = [
   'components/controller/src',
   'components/extension-kit/src',
+  // Слой базы, переехавший из extension-kit 30.11.2026 (487-42): его долг
+  // переехал вместе с ним.
+  'components/extension-sdk/src/database',
   'components/desktop/src',
   'components/desktop/extensions',
 ];

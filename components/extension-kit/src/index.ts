@@ -34,11 +34,10 @@ export * from './lifecycle/events';
 export * from './registry/registry.contract';
 export * from './registry/extension-field-description';
 export * from './registry/installed-database-migrations';
-export * from './database/kysely';
-export * from './database/table-store';
-export * from './database/transaction';
-export * from './database/sql-builder';
-export * from './database/relations';
+// Слой базы (Kysely, шлюз таблицы, транзакции) переехал в extension-sdk
+// 30.11.2026 (487-42): им пользуются и приложения каталога в контейнерах.
+// Расширения ядра импортируют его из extension-kit, как прежде.
+export * from '@coopenomics/extension-sdk/database';
 export * from './database/schema-migration';
 export * from './dto/pagination.dto';
 // Типы реестров бухгалтерии и процессов: одни и те же у операций ядра и у
