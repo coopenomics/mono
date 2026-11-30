@@ -49,9 +49,29 @@ export class ChainChangesResolver {
    */
   @Subscription(() => ChainChangeDTO, {
     name: 'chainChanges',
-    description: 'Изменения данных кооператива в цепи: сигнал к дочитке. Приходит, когда изменение уже в базе узла.',
+    description: 'Изменения данных кооператива в цепи: сигнал к дочитке. Ядро отправляет его, когда изменение уже в базе узла.',
     resolve: (payload: { chainChanges: ChainChangeDTO }) => payload.chainChanges,
   })
+  chainChanges(
+    @CurrentUser() user: { username?: string; role?: string },
+    @Args('input') input: ChainChangesInputDTO
+  ): AsyncIterator<{ chainChanges: ChainChangeDTO }> {
+    if (input.coopname !== config.coopname) {
+      throw DomainError.forbidden('BLOCKCHAIN_CHANGES_FOREIGN_COOPERATIVE');
+    }
+    const username = user?.username;
+    if (!username) {
+      throw DomainError.forbidden('BLOCKCHAIN_CHANGES_MEMBER_ONLY');
+    }
+    const requested = input.tables?.length ? input.tables : this.feed.declared();
+
+    const topics = new Set<string>();
+    for (const ref of requested) {
+      for (const topic of this.topicsOf(ref, user, username)) topics.add(topic);
+    }
+    return this.pubSub.asyncIterator([...topics]);
+  }
+
   /**
    * Каналы таблицы, положенные пайщику. Таблица приложения каталога (код —
    * пакет `@scope/name`, 487-39) ядром не объявляется, видимость сигнала
@@ -77,25 +97,5 @@ export class ChainChangesResolver {
       ];
     }
     return [chainChangesTopic(config.coopname, ref.code, ref.table)];
-  }
-
-  chainChanges(
-    @CurrentUser() user: { username?: string; role?: string },
-    @Args('input') input: ChainChangesInputDTO
-  ): AsyncIterator<{ chainChanges: ChainChangeDTO }> {
-    if (input.coopname !== config.coopname) {
-      throw DomainError.forbidden('BLOCKCHAIN_CHANGES_FOREIGN_COOPERATIVE');
-    }
-    const username = user?.username;
-    if (!username) {
-      throw DomainError.forbidden('BLOCKCHAIN_CHANGES_MEMBER_ONLY');
-    }
-    const requested = input.tables?.length ? input.tables : this.feed.declared();
-
-    const topics = new Set<string>();
-    for (const ref of requested) {
-      for (const topic of this.topicsOf(ref, user, username)) topics.add(topic);
-    }
-    return this.pubSub.asyncIterator([...topics]);
   }
 }
