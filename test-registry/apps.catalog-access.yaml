@@ -60,6 +60,8 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts
     - components/controller/src/infrastructure/innercoop/provider-apps-innercoop.adapter.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/apps-publishers.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/first-party-publishers.ts
+    - components/controller/src/extensions/apps-catalog-proxy/developer-extension.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/developer-live-feed.service.ts
   ui:
@@ -1112,3 +1114,39 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает контейнерные приложения"
+
+  - id: apps.access.happy.50
+    level: backend
+    kind: happy
+    scenario: >
+      Узел ВОСХОДа включает стол разработчика; в перечне первых приложений платформы есть пакет из ядра (@voskhod/greetings).
+    expect: >
+      Председатель назначен издателем пакета; пакет виден в «Моих пакетах», председатель назначает цену без ручной регистрации
+    test: components/controller/tests/unit/apps-catalog-proxy/first-party-publishers.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"
+
+  - id: apps.access.side.49
+    level: backend
+    kind: side
+    scenario: >
+      Стол разработчика включает узел другого кооператива либо кооператива с похожим именем scope.
+    expect: >
+      Назначений нет, справочник пользователей не спрашивается
+    test: components/controller/tests/unit/apps-catalog-proxy/first-party-publishers.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"
+
+  - id: apps.access.break.50
+    level: backend
+    kind: break
+    scenario: >
+      Справочник пользователей недоступен при запуске стола разработчика.
+    expect: >
+      Предупреждение в журнале; стол запускается, назначение повторится при следующем запуске
+    test: components/controller/tests/unit/apps-catalog-proxy/first-party-publishers.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"
