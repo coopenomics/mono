@@ -74,7 +74,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { useSessionStore } from 'src/entities/Session';
-import { useDismissibleBanner } from 'src/shared/hooks/useDismissibleBanner';
+import { useDismissibleBanner } from '@coopenomics/ui-kit/lib/useDismissibleBanner';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { BaseBadge, BaseButton, BaseTable } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';

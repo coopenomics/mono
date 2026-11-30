@@ -132,7 +132,7 @@ import { DeclineCommitButton } from 'app/extensions/capital/features/Commit/Decl
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
 import { EmptyState, BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { Zeus } from '@coopenomics/sdk';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { formatHours } from 'src/shared/lib/utils';

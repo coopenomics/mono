@@ -1,4 +1,4 @@
 export * from './useWindowSize';
 export * from './useAgendaPoints';
 export * from './useHeaderActions';
-export * from './useDismissibleBanner';
+export { useDismissibleBanner } from '@coopenomics/ui-kit/lib/useDismissibleBanner';

@@ -2,13 +2,9 @@ export * from './AccountBadge';
 export * from './ActivityTimeline';
 export * from './AmountInput';
 export * from './AuthCard';
-export * from './BackLink';
 export * from './CommandPalette';
 export * from './ContactSheet';
-export * from './ConfirmDialog';
-export * from './DataRow';
 export * from './CodeBlock';
-export * from './DetailsDrawer';
 export * from './DocumentPreview';
 export * from './DocumentRow';
 export * from './DocumentSignSheet';
@@ -28,7 +24,6 @@ export * from './IdentityCell';
 export * from './IdentityPanel';
 export * from './NotificationCenter';
 export * from './OtpInput';
-export * from './PageHint';
 export * from './PaymentMethodSelect';
 export * from './PersonCard';
 export * from './PinPad';
@@ -39,3 +34,17 @@ export * from './VerticalStepper';
 export * from './WalletCard';
 export * from './StatusPage';
 export * from './MenuSelectButton';
+
+// Перенесены в @coopenomics/ui-kit (487-39): ими пользуются и приложения каталога в рамке.
+export {
+  BackLink,
+  ConfirmDialog,
+  DataRow,
+  DetailsDrawer,
+  PageHint,
+  type DataRowAlign,
+  type DataRowProps,
+  type DetailsDrawerProps,
+  type PageHintProps,
+  type PageHintVariant,
+} from '@coopenomics/ui-kit';

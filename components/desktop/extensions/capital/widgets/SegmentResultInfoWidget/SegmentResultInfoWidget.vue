@@ -82,7 +82,7 @@
 import { computed } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { ResultPreviewCard } from '../../features/Result/PreviewResult/ui';
 
 interface Props {

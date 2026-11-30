@@ -203,11 +203,6 @@
       "typeLlcOption": "ООО",
       "typeProductionOption": "Производственный Кооператив"
     },
-    "dataRow": {
-      "copiedText": "Скопировано",
-      "copyErrorText": "Не удалось скопировать",
-      "copyValueAriaLabel": "Скопировать значение"
-    },
     "descriptionSaveButtons": {
       "cancelLabel": "Отмена"
     },
@@ -504,9 +499,6 @@
     "otpInput": {
       "ariaLabel": "Код подтверждения, {length} цифр",
       "digitAriaLabel": "Цифра {index}"
-    },
-    "pageHint": {
-      "hideAriaLabel": "Скрыть подсказку"
     },
     "paymentDetails": {
       "accountNumberLabel": "Номер счета",

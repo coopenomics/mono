@@ -51,7 +51,7 @@ import { computed, onMounted, ref } from 'vue';
 import { SovietContract } from 'cooptypes';
 import { useLiveReload, liveTable } from 'src/shared/lib/realtime';
 import { uiLocale } from 'src/shared/i18n';
-import { useDismissibleBanner } from 'src/shared/hooks/useDismissibleBanner';
+import { useDismissibleBanner } from '@coopenomics/ui-kit/lib/useDismissibleBanner';
 import { FailAlert } from 'src/shared/api';
 import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';

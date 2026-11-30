@@ -59,7 +59,7 @@ import type {
 } from 'src/entities/Wallet/model/types';
 import { DeletePaymentButton } from 'src/features/PaymentMethod/DeletePaymentMethod/ui';
 import { BaseCard, EmptyState } from '@coopenomics/ui-kit';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const props = defineProps({
