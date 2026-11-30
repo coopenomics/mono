@@ -13,7 +13,7 @@
  */
 import { defineComponent, h, markRaw } from 'vue';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
-import { IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
+import { FRAME_ACCESS_GRANT, IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
 
 
 /** Пустой компонент дочернего маршрута: страницу рисует рамка родительского маршрута. */
@@ -29,8 +29,11 @@ const FramePageSlot = markRaw(defineComponent({ name: 'IsolatedAppPageSlot', set
  * открытую страницу событием `route` (487-39). Одностраничное приложение —
  * один маршрут, как прежде.
  */
+export { frameGrantsFor } from 'src/widgets/IsolatedAppFrame';
+
 export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, src: string | null = null): IWorkspaceConfig[] {
-  const { name, title, icon, pages } = descriptor.workspace;
+  const { name, title, icon, pages, access } = descriptor.workspace;
+  const requires = FRAME_ACCESS_GRANT[access];
   const frame = markRaw(
     defineComponent({
       name: 'IsolatedAppPage',
@@ -44,7 +47,7 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
         name,
         component: frame,
         redirect: { name: `${name}-${firstPage.name}` },
-        meta: { title, icon, requiresAuth: true },
+        meta: { title, icon, requires, requiresAuth: true },
         children: pages.map((page) => ({
           path: page.path,
           name: `${name}-${page.name}`,
@@ -52,13 +55,14 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
           meta: {
             title: page.title,
             icon: page.icon,
+            requires,
             requiresAuth: true,
             ...(page.hidden ? { hidden: true } : {}),
             ...(page.menu ? { menuKey: `${name}-${page.menu}` } : {}),
           },
         })),
       }
-    : { path: name, name: `${name}-home`, component: frame, meta: { title, icon, requiresAuth: true } };
+    : { path: name, name: `${name}-home`, component: frame, meta: { title, icon, requires, requiresAuth: true } };
   const config = {
     extension_name: name,
     workspace: name,

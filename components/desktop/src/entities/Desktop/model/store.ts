@@ -485,6 +485,12 @@ export const useDesktopStore = defineStore(namespace, () => {
     icon?: string | null;
     defaultRoute?: string;
     routes: RouteRecordRaw[];
+    /**
+     * Права пайщика на стол пакета. Своих таблиц прав в ядре у пакета нет:
+     * стол выдаёт их по роли пайщика и уровню доступа описателя (487-39).
+     * Не задано — служебное право для всех вошедших.
+     */
+    grants?: string[];
   }): RouteRecordRaw[] {
     const routes = canonicalRemoteRoutes(entry);
     const ws = {
@@ -494,7 +500,7 @@ export const useDesktopStore = defineStore(namespace, () => {
       extension_title: entry.title,
       icon: entry.icon ?? 'extension',
       defaultRoute: entry.defaultRoute,
-      grants: [REMOTE_GRANT],
+      grants: entry.grants ?? [REMOTE_GRANT],
       routes,
     } as unknown as IDesktop['workspaces'][number];
     remoteWorkspaces.value = { ...remoteWorkspaces.value, [entry.name]: ws };

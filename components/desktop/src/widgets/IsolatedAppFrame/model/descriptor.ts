@@ -40,14 +40,35 @@ export interface FramePage {
  * HTML строкой (`html`), либо входной файл сборки (`entry`), которую узел
  * отдаёт по адресу версии (487-39).
  */
+/**
+ * Кому стол показывает рабочий стол приложения в меню: всем принятым
+ * пайщикам, совету либо только председателю. Это видимость, не защита:
+ * запросы чужого пайщика отклоняет бэкенд приложения.
+ */
+export enum FrameAccess {
+  MEMBERS = 'members',
+  COUNCIL = 'council',
+  CHAIRMAN = 'chairman',
+}
+
+const FRAME_ACCESS: ReadonlySet<string> = new Set(Object.values(FrameAccess));
+
 export interface FrameDescriptor {
-  workspace: { name: string; title: string; icon: string; pages: FramePage[] };
+  workspace: { name: string; title: string; icon: string; pages: FramePage[]; access: FrameAccess };
   html: string | null;
   entry: string | null;
 }
 
 /** Входной файл сборки: путь без выхода наверх. */
 const ENTRY_REGEX = /^(?!.*(^|\/)\.\.?(\/|$))[A-Za-z0-9._@-]+(\/[A-Za-z0-9._@-]+){0,7}$/;
+
+/** Уровень доступа; не задан — все принятые пайщики, неизвестный — отказ. */
+function frameAccess(value: unknown): FrameAccess {
+  if (value === undefined) return FrameAccess.MEMBERS;
+  if (typeof value === 'string' && FRAME_ACCESS.has(value)) return value as FrameAccess;
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  throw descriptorError('уровень доступа workspace.access вне перечня');
+}
 
 /** Отказ разбора описателя: текст для журнала стола. */
 function descriptorError(message: string): Error {
@@ -59,9 +80,12 @@ function descriptorError(message: string): Error {
 function framePage(item: unknown): FramePage {
   const { name, path, title, icon, hidden, menu } = (item ?? {}) as Record<string, unknown>;
   const pageName = matching(name, PAGE_NAME_REGEX);
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pageName === null) throw descriptorError('имя страницы вне формата');
   const pagePath = matching(path, PAGE_PATH_REGEX);
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pagePath === null) throw descriptorError(`путь страницы ${pageName} вне формата`);
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (!isTitle(title)) throw descriptorError(`заголовок страницы ${pageName} пуст или длиннее предела`);
   return {
     name: pageName,
@@ -134,6 +158,7 @@ function descriptorWorkspace(value: unknown): FrameDescriptor['workspace'] {
     title,
     icon: typeof icon === 'string' && ICON_REGEX.test(icon) ? icon : 'extension',
     pages: descriptorPages((value as Record<string, unknown>).pages),
+    access: frameAccess((value as Record<string, unknown>).access),
   };
 }
 
@@ -149,9 +174,11 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
   if (data.files !== undefined) {
     const entry = matching(data.entry, ENTRY_REGEX);
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     if (entry === null) throw descriptorError('входной файл сборки вне формата');
     return { workspace, html: null, entry };
   }
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (typeof data.html !== 'string' || data.html.length === 0) throw descriptorError('страница приложения пуста');
   return { workspace, html: data.html, entry: null };
 }
