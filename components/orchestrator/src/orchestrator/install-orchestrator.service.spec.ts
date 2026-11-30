@@ -18,6 +18,7 @@ import {
 } from './install-orchestrator.service';
 import {
   AppConsentRequiredError,
+  AppDatabasePort,
   AppGrantsPort,
   DockerRunnerPort,
   HealthOutcome,
@@ -133,8 +134,20 @@ class FakeAppGrants implements AppGrantsPort {
   }
 }
 
+/** Выдача баз приложений: для каких пакетов выдан адрес. */
+class FakeAppDatabase implements AppDatabasePort {
+  ensured: string[] = [];
+  ensureError?: Error;
+  async ensure(packageId: string): Promise<string> {
+    if (this.ensureError) throw this.ensureError;
+    this.ensured.push(packageId);
+    return `postgres://ext_role:pw@postgres:5432/ext_${this.ensured.length}`;
+  }
+}
+
 const buildHarness = (
   withGrants = false,
+  withDatabases = false,
 ): {
   service: InstallOrchestratorService;
   docker: FakeDockerRunner;
@@ -142,20 +155,23 @@ const buildHarness = (
   oci: FakeOciTokenClient;
   registry: FakeRegistryService;
   grants: FakeAppGrants;
+  databases: FakeAppDatabase;
 } => {
   const docker = new FakeDockerRunner();
   const health = new FakeHealthProbe();
   const oci = new FakeOciTokenClient();
   const registry = new FakeRegistryService();
   const grants = new FakeAppGrants();
+  const databases = new FakeAppDatabase();
   const service = new InstallOrchestratorService(
     docker,
     health,
     oci,
     registry as unknown as SubgraphRegistryService,
     withGrants ? grants : undefined,
+    withDatabases ? databases : undefined,
   );
-  return { service, docker, health, oci, registry, grants };
+  return { service, docker, health, oci, registry, grants, databases };
 };
 
 const baseInput: InstallExtensionInput = {
@@ -507,5 +523,56 @@ describe('InstallOrchestratorService', () => {
       expect(h.docker.removed).toEqual(['ext-chatcoop']);
       expect(h.grants.revoked).toEqual(['@coopenomics/chatcoop']);
     });
+  });
+});
+
+// Своя база приложения (487-42): адрес выдаётся вместе с новым контейнером.
+describe('InstallOrchestratorService — база приложения', () => {
+  const input: InstallExtensionInput = {
+    ...baseInput,
+    imageRef: 'registry.local/voskhod/greetings:1.0.0',
+    cooperativeJwt: 'jwt-of-voskhod',
+    coopname: 'voskhod',
+    containerName: 'ext-voskhod-greetings',
+    containerEnv: { SUBGRAPH_PORT: '3011', COOPNAME: 'voskhod' },
+    database: true,
+  };
+
+  it('happy: пакет запрашивает базу — новый контейнер получает DATABASE_URL своей базы', async () => {
+    const h = buildHarness(true, true);
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: true }));
+    expect(h.databases.ensured).toEqual(['@coopenomics/chatcoop']);
+    expect(h.docker.runs[0]?.env?.DATABASE_URL).toBe('postgres://ext_role:pw@postgres:5432/ext_1');
+  });
+
+  it('side: пакет базу не запрашивает — DATABASE_URL нет, выдача баз не вызывается', async () => {
+    const h = buildHarness(true, true);
+    await h.service.install({ ...input, database: undefined });
+    expect(h.databases.ensured).toEqual([]);
+    expect(h.docker.runs[0]?.env).not.toHaveProperty('DATABASE_URL');
+  });
+
+  it('break: работающий контейнер оставлен — база не перевыдаётся', async () => {
+    const h = buildHarness(true, true);
+    h.docker.states.set('ext-voskhod-greetings', { running: true, imageRef: input.imageRef as string });
+    await h.service.install(input);
+    expect(h.databases.ensured).toEqual([]);
+    expect(h.docker.runs).toEqual([]);
+  });
+
+  it('break: узел баз не выдаёт (нет SERVER_SECRET) — установка отказывает до запуска контейнера', async () => {
+    const h = buildHarness(true, false);
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'database' }));
+    expect(h.docker.runs).toEqual([]);
+  });
+
+  it('break: PostgreSQL отказал — установка отказывает с причиной database, контейнер не запущен', async () => {
+    const h = buildHarness(true, true);
+    h.databases.ensureError = new Error('permission denied to create role');
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'database', error: 'permission denied to create role' }));
+    expect(h.docker.runs).toEqual([]);
   });
 });

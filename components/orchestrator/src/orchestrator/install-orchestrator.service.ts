@@ -23,7 +23,9 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import {
+  APP_DATABASE,
   APP_GRANTS,
+  AppDatabasePort,
   AppConsentRequiredError,
   AppGrantsPort,
   DOCKER_RUNNER,
@@ -95,6 +97,11 @@ export interface InstallExtensionInput {
    * токен приложения — он идёт в окружение контейнера.
    */
   corePorts?: { ports: string[]; chainActions: string[] };
+  /**
+   * Пакет запрашивает свою базу (`coopenomics.backend.database` в манифесте):
+   * контейнер получает `DATABASE_URL` своей базы на PostgreSQL узла.
+   */
+  database?: boolean;
 }
 
 /**
@@ -179,6 +186,8 @@ export type InstallFailureReason =
   | 'compose-up'
   /** Версия просит права ядра сверх согласия председателя: прежняя версия работает, установка повторится после согласия. */
   | 'consent-required'
+  /** Базу приложения не удалось выдать: PostgreSQL узла отказал или узел не настроен. */
+  | 'database'
   | 'healthcheck'
   | 'registry-write';
 
@@ -192,6 +201,7 @@ export class InstallOrchestratorService {
     @Inject(OCI_TOKEN_CLIENT) private readonly oci: OciTokenClientPort,
     private readonly registry: SubgraphRegistryService,
     @Optional() @Inject(APP_GRANTS) private readonly grants?: AppGrantsPort,
+    @Optional() @Inject(APP_DATABASE) private readonly databases?: AppDatabasePort,
   ) {}
 
   async install(input: InstallExtensionInput): Promise<InstallOutcome> {
@@ -256,6 +266,18 @@ export class InstallOrchestratorService {
           // Заявка заводится только вместе с новым контейнером: повторная
           // выдача заменяет токен, а работающий контейнер держит прежний.
           const env = { ...(input.containerEnv ?? {}) };
+          if (input.database === true) {
+            // Без выдачи баз узел не запускает приложение с базой: без
+            // DATABASE_URL оно упало бы на старте и крутилось в перезапусках.
+            if (this.databases === undefined) {
+              return this.failed(input.packageId, 'database', 'узел не выдаёт базы приложениям: SERVER_SECRET не задан');
+            }
+            try {
+              env.DATABASE_URL = await this.databases.ensure(input.packageId);
+            } catch (e) {
+              return this.failed(input.packageId, 'database', e instanceof Error ? e.message : String(e));
+            }
+          }
           if (this.grants !== undefined) {
             env.CORE_PORTS_URL = this.grants.coreUrl;
             env.CORE_PORTS_TOKEN = await this.grants.issue({
