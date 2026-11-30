@@ -80,7 +80,7 @@ import { FailAlert } from 'src/shared/api';
 import { t, uiLocale } from 'src/shared/i18n';
 import { useSystemStore } from 'src/entities/System/model';
 import { BaseCard, BaseChip, EmptyState } from '@coopenomics/ui-kit';
-import { DataRow } from '../DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { ActivityTimeline, type ActivityEvent } from '../ActivityTimeline';
 import { ExpenseProposalDocuments } from '../ExpenseProposalDocuments';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';

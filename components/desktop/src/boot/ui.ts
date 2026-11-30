@@ -5,8 +5,8 @@ import ActivityTimeline from 'src/shared/ui/domain/ActivityTimeline/ActivityTime
 import AmountInput from 'src/shared/ui/domain/AmountInput/AmountInput.vue';
 import CommandPalette from 'src/shared/ui/domain/CommandPalette/CommandPalette.vue';
 import ContactSheet from 'src/shared/ui/domain/ContactSheet/ContactSheet.vue';
-import DataRow from 'src/shared/ui/domain/DataRow/DataRow.vue';
-import DetailsDrawer from 'src/shared/ui/domain/DetailsDrawer/DetailsDrawer.vue';
+import { DataRow } from '@coopenomics/ui-kit';
+import { DetailsDrawer } from '@coopenomics/ui-kit';
 import DocumentPreview from 'src/shared/ui/domain/DocumentPreview/DocumentPreview.vue';
 import DocumentRow from 'src/shared/ui/domain/DocumentRow/DocumentRow.vue';
 import DocumentSignatures from 'src/shared/ui/domain/DocumentSignatures/DocumentSignatures.vue';

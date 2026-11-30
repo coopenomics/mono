@@ -1,19 +1,27 @@
 {
   "uiKit": {
+    "cardListSkeleton": {
+      "loadingLabel": "Загрузка данных"
+    },
+    "dataRow": {
+      "copiedText": "Скопировано",
+      "copyErrorText": "Не удалось скопировать",
+      "copyValueAriaLabel": "Скопировать значение"
+    },
+    "pageHint": {
+      "hideAriaLabel": "Скрыть подсказку"
+    },
     "tablePager": {
       "nextLabel": "Вперёд",
       "rangeText": "{label} {from}–{to} из {rowsNumber}",
       "rowsLabel": "Строки"
     },
-    "tabsScrollArrow": {
-      "scrollLeftAriaLabel": "Прокрутить вкладки влево",
-      "scrollRightAriaLabel": "Прокрутить вкладки вправо"
-    },
     "tableSkeleton": {
       "loadingLabel": "Загрузка данных"
     },
-    "cardListSkeleton": {
-      "loadingLabel": "Загрузка данных"
+    "tabsScrollArrow": {
+      "scrollLeftAriaLabel": "Прокрутить вкладки влево",
+      "scrollRightAriaLabel": "Прокрутить вкладки вправо"
     }
   }
 }

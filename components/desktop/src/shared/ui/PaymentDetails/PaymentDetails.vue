@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { formatAsset2Digits } from 'src/shared/lib/utils';
 import type { IPayment, IBankAccount, ISbpAccount } from 'src/entities/Payment';
 

@@ -32,7 +32,7 @@ import { mechanicsLabel, proposalHeaderOf } from 'src/shared/lib/expenses';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { BaseCard } from '@coopenomics/ui-kit';
-import { DataRow } from '../DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import type { ExpenseProposalItem, ExpenseProposalRequisite } from '../ExpenseProposalDetails';
 
 /**

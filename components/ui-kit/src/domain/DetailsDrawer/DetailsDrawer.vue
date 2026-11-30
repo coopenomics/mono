@@ -23,7 +23,7 @@ q-dialog(
       button.details-drawer__close(
         v-if='closable',
         type='button',
-        :aria-label='$t("common.action.close")',
+        :aria-label='lt("common.action.close")',
         @click='close'
       )
         q-icon(name='close', size='20px')
@@ -36,6 +36,7 @@ q-dialog(
 </template>
 
 <script setup lang="ts">
+import { lt } from '@coopenomics/i18n';
 import { computed, useSlots } from 'vue';
 import { useQuasar } from 'quasar';
 import type { DetailsDrawerProps } from './DetailsDrawer.types';

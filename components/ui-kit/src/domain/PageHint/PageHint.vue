@@ -7,7 +7,7 @@
     variant='ghost',
     icon-only,
     size='sm',
-    :aria-label='$t("ui.pageHint.hideAriaLabel")',
+    :aria-label='lt("uiKit.pageHint.hideAriaLabel")',
     @click='dismiss'
   )
     template(#icon-left)
@@ -16,8 +16,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseButton } from '@coopenomics/ui-kit';
-import { useDismissibleBanner } from 'src/shared/hooks';
+import { BaseButton } from '../../base';
+import { lt } from '@coopenomics/i18n';
+import { useDismissibleBanner } from '../../lib/useDismissibleBanner';
 import type { PageHintProps, PageHintVariant } from './PageHint.types';
 
 /**

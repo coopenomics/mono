@@ -163,3 +163,30 @@ cases:
     test: ~
     status: missing
     decision_needed: true
+
+  # 30.11.2026 (487-39): страницы приложения в меню стола, переходы и кнопки в шапке.
+  - id: apps.frame.happy.20
+    level: ui
+    kind: happy
+    scenario: >
+      Описатель фронта объявляет страницы (workspace.pages); рамка запрашивает переход и кнопки действий.
+    expect: >
+      Стол заводит пункт меню на каждую видимую страницу; переход меняет адрес стола без перезагрузки рамки,
+      рамка получает событие route; кнопки стоят в шапке стола, нажатие приходит рамке событием action
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не устанавливает приложения каталога с фронтом в рамке"
+
+  - id: apps.frame.break.21
+    level: ui
+    kind: break
+    scenario: >
+      Рамка запрашивает переход на путь вместо имени страницы, с параметром-путём; больше четырёх кнопок;
+      описатель со страницей вне формата.
+    expect: >
+      Стол отклоняет команду; описатель со страницей вне формата не подключается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не устанавливает приложения каталога с фронтом в рамке"

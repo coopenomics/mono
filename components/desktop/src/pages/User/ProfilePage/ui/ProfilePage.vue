@@ -216,7 +216,7 @@ import { useDisplayName } from 'src/shared/lib/composables/useDisplayName';
 import { AvatarUpload } from 'src/features/User/Avatar';
 import { IdentityPanel } from 'src/shared/ui/domain/IdentityPanel';
 import type { Identity } from 'src/shared/ui/domain/IdentityPanel';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { BaseCard, BaseChip, BaseButton, EmptyState, BaseDialog } from '@coopenomics/ui-kit';
 import type { BaseChipVariant } from '@coopenomics/ui-kit';
 import { CertificateQr } from 'src/features/User/ShowCertificate';
