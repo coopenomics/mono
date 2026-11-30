@@ -55,3 +55,14 @@ export {
   type ExtensionPortsOptions,
   type RemotePortName,
 } from './ports/extension-ports.module';
+
+export {
+  runAppMigrations,
+  applyAppMigrations,
+  readAppMigrations,
+  migrationChecksum,
+  AppMigrationError,
+  type AppMigrationsOptions,
+  type AppMigrationFile,
+  type MigrationConnection,
+} from './database/app-migrations';
