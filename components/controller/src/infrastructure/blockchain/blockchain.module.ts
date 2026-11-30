@@ -39,10 +39,11 @@ import { WalletContractInfoService } from './services/wallet-contract-info.servi
 import { Ledger2ContractInfoService } from './services/ledger2-contract-info.service';
 import { DomainToBlockchainUtils } from '@coopenomics/extension-kit';
 import { BlockchainArchiveRetentionService } from '~/shared/sync/services/blockchain-archive-retention.service';
+import { AppsBusModule } from '../apps-bus/apps-bus.module';
 
 @Global()
 @Module({
-  imports: [RedisModule, EventsInfrastructureModule, VaultInfrastructureModule, VaultDomainModule],
+  imports: [RedisModule, EventsInfrastructureModule, VaultInfrastructureModule, VaultDomainModule, AppsBusModule],
   providers: [
     RpcPool,
     BlockchainService,

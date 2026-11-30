@@ -20,12 +20,14 @@
  * {@link OciTokenClientPort}. Тесты гоняют сценарий через моки портов
  * без реального docker daemon'а.
  */
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import {
   APP_DATABASE,
+  APP_EVENTS,
   APP_GRANTS,
   AppDatabasePort,
+  AppEventsPort,
   AppConsentRequiredError,
   AppGrantsPort,
   DOCKER_RUNNER,
@@ -34,6 +36,7 @@ import {
   HealthProbePort,
   OCI_TOKEN_CLIENT,
   OciTokenClientPort,
+  eventTopicsOf,
 } from './ports';
 
 export interface InstallExtensionInput {
@@ -188,12 +191,23 @@ export type InstallFailureReason =
   | 'consent-required'
   /** Базу приложения не удалось выдать: PostgreSQL узла отказал или узел не настроен. */
   | 'database'
+  /** Доступ к шине событий не удалось выдать: Redis узла отказал или узел не настроен. */
+  | 'events'
   | 'healthcheck'
   | 'registry-write';
 
+/**
+ * Как часто оркестратор повторяет выдачу ролей Redis установленным
+ * приложениям: роли живут в памяти Redis и после его перезапуска пропадают.
+ */
+const EVENT_ROLES_REFRESH_MS = 60_000;
+
 @Injectable()
-export class InstallOrchestratorService {
+export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(InstallOrchestratorService.name);
+  /** Темы шины установленных приложений — для повторной выдачи ролей Redis. */
+  private readonly eventTopics = new Map<string, string[]>();
+  private eventRolesTimer: NodeJS.Timeout | null = null;
 
   constructor(
     @Inject(DOCKER_RUNNER) private readonly docker: DockerRunnerPort,
@@ -202,7 +216,32 @@ export class InstallOrchestratorService {
     private readonly registry: SubgraphRegistryService,
     @Optional() @Inject(APP_GRANTS) private readonly grants?: AppGrantsPort,
     @Optional() @Inject(APP_DATABASE) private readonly databases?: AppDatabasePort,
+    @Optional() @Inject(APP_EVENTS) private readonly appEvents?: AppEventsPort,
   ) {}
+
+  onModuleInit(): void {
+    if (this.appEvents === undefined) return;
+    this.eventRolesTimer = setInterval(() => void this.refreshEventRoles(), EVENT_ROLES_REFRESH_MS);
+  }
+
+  onModuleDestroy(): void {
+    if (this.eventRolesTimer) clearInterval(this.eventRolesTimer);
+    this.eventRolesTimer = null;
+  }
+
+  /**
+   * Повторить выдачу ролей Redis установленным приложениям. Вызов без
+   * изменений ничего не меняет; после перезапуска Redis возвращает роли.
+   */
+  async refreshEventRoles(): Promise<void> {
+    for (const [packageId, topics] of this.eventTopics) {
+      try {
+        await this.appEvents?.ensure(packageId, topics);
+      } catch (e) {
+        this.logger.warn(`роль шины событий ${packageId} не обновлена: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
 
   async install(input: InstallExtensionInput): Promise<InstallOutcome> {
     const timeoutMs = input.healthcheckTimeoutMs ?? 60_000;
@@ -260,8 +299,17 @@ export class InstallOrchestratorService {
       // в закрытую сеть, а этот контейнер запущен до перевода (487-37).
       const offNetwork = input.containerNetwork !== undefined && state?.networks !== undefined && !state.networks.includes(input.containerNetwork);
       containerReplaced = !(state?.running === true && state.imageRef === input.imageRef) || offNetwork;
+        const topics = eventTopicsOf(input.corePorts?.ports);
         if (!containerReplaced) {
           this.logger.log(`контейнер ${input.containerName} уже работает на ${input.imageRef} — оставляем`);
+          // Работающее приложение согласие уже получило: роль шины только
+          // подтверждается (Redis мог перезапуститься) и запоминается.
+          if (topics.length > 0 && this.appEvents !== undefined) {
+            this.eventTopics.set(input.packageId, topics);
+            await this.appEvents.ensure(input.packageId, topics).catch((e: unknown) => {
+              this.logger.warn(`роль шины событий ${input.packageId} не подтверждена: ${e instanceof Error ? e.message : String(e)}`);
+            });
+          }
         } else {
           // Заявка заводится только вместе с новым контейнером: повторная
           // выдача заменяет токен, а работающий контейнер держит прежний.
@@ -286,6 +334,19 @@ export class InstallOrchestratorService {
               ports: input.corePorts?.ports ?? [],
               chainActions: input.corePorts?.chainActions ?? [],
             });
+          }
+          // Доступ к шине событий — после ключа портов: ядро уже проверило
+          // согласие председателя на заявку, в которой стоят и темы шины.
+          if (topics.length > 0) {
+            if (this.appEvents === undefined) {
+              return this.failed(input.packageId, 'events', 'узел не выдаёт доступ к шине событий: APPS_REDIS_ADMIN_URL не задан');
+            }
+            try {
+              Object.assign(env, await this.appEvents.ensure(input.packageId, topics));
+              this.eventTopics.set(input.packageId, topics);
+            } catch (e) {
+              return this.failed(input.packageId, 'events', e instanceof Error ? e.message : String(e));
+            }
           }
           await this.docker.runContainer({
             imageRef: input.imageRef,
@@ -343,6 +404,10 @@ export class InstallOrchestratorService {
     await this.docker.removeContainer(container);
     // Заявка стирается после контейнера: токен приложения больше не действует.
     await this.grants?.revoke(packageId);
+    this.eventTopics.delete(packageId);
+    await this.appEvents?.revoke(packageId).catch((e: unknown) => {
+      this.logger.warn(`роль шины событий ${packageId} не стёрта: ${e instanceof Error ? e.message : String(e)}`);
+    });
     this.logger.log(`uninstall: ${packageId} — запись выключена, контейнер ${container} снят`);
   }
 

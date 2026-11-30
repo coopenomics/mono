@@ -153,3 +153,30 @@ export interface OciTokenClientPort {
 }
 
 export const OCI_TOKEN_CLIENT = Symbol('OciTokenClientPort');
+
+/**
+ * Доступ приложения к шине событий узла (487-42). Тему шины приложение
+ * заявляет в манифесте рядом с портами (`events.chain`, `events.core`);
+ * заявка проходит то же согласие председателя, что порты. Оркестратор заводит
+ * приложению роль Redis с правом только читать потоки заявленных тем.
+ */
+export interface AppEventsPort {
+  /**
+   * Завести либо обновить роль Redis пакета и вернуть переменные окружения
+   * контейнера (адрес Redis с ролью, префикс потоков, темы). Повторный вызов
+   * с теми же темами ничего не меняет: пароль выводится из секрета узла.
+   */
+  ensure(packageId: string, topics: string[]): Promise<Record<string, string>>;
+  /** Стереть роль пакета: приложение снято. Idempotent. */
+  revoke(packageId: string): Promise<void>;
+}
+
+export const APP_EVENTS = Symbol('AppEventsPort');
+
+/** Приставка имени порта-темы шины в манифесте: `events.chain` → тема `chain`. */
+export const EVENTS_PORT_PREFIX = 'events.';
+
+/** Темы шины из заявки портов манифеста. */
+export function eventTopicsOf(ports: readonly string[] | undefined): string[] {
+  return (ports ?? []).filter((port) => port.startsWith(EVENTS_PORT_PREFIX)).map((port) => port.slice(EVENTS_PORT_PREFIX.length));
+}

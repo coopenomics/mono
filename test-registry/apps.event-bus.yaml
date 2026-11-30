@@ -1,0 +1,133 @@
+feature: apps.event-bus
+title: Шина событий узла для приложений каталога — ядро издаёт события цепи и ядра в потоки Redis
+
+# 30.11.2026 (487-42, решение владельца: «ок, делай на redis, outbox сразу»).
+#
+# Приложение каталога живёт в своём контейнере и событий внутренней шины ядра
+# не получает. Шина узла передаёт их без задержки: ядро — единственный
+# издатель, пишет событие в поток Redis узла `bus:<кооператив>:<тема>` после
+# собственной обработки (дельта — после слушателей ядра, действие — когда блок
+# разобран целиком, форк — после отката). Темы: `chain` — события цепи своего
+# кооператива, `core` — события ядра без личных данных.
+#
+# Событие сначала записывается в таблицу `apps_bus_outbox` (до отметки
+# «обработано» у потребителя цепи), затем издатель переносит его в поток по
+# порядку выпуска. Так событие переживает простой Redis и падение ядра.
+# Доставка «хотя бы раз»: повтор отсекается по идентификатору события.
+#
+# Отклонено: опрос порта ядра (задержка), чтение потока parser2 приложением
+# напрямую (события до обработки ядром и чужих кооперативов, поток обрезается),
+# вебхуки и SSE (доставку и повторы вело бы ядро), Kafka (контейнер на каждом
+# узле; транспорт скрыт в SDK, замена возможна без правки приложений).
+#
+# Сторона приложения (чтение с закладкой, форки, @OnEvent) и роль Redis
+# приложения — следующие шаги той же задачи.
+sources:
+  backend:
+    - components/controller/src/infrastructure/apps-bus/**
+    - components/controller/src/infrastructure/database/migrations/1796053525145-apps-bus-outbox.ts
+    - components/orchestrator/src/orchestrator/app-events.impl.ts
+
+cases:
+  - id: apps.bus.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Ядро получает от parser2 дельту и действие своего кооператива.
+    expect: >
+      Событие сохраняется для шины до отметки «обработано»; дельта выпускается после слушателей ядра,
+      действие — при разборе блока, вместе со слушателями ядра; порядок издания равен порядку ядра
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает приложения каталога и потоки шины снаружи не читает"
+
+  - id: apps.bus.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Форк цепи: часть действий отрезанных блоков ждала разбора блока.
+    expect: >
+      Подготовленные события отрезанных блоков стёрты; событие форка издано в тему цепи после отката ядра
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "форк цепи на стенде внешнего слоя не воспроизводится"
+
+  - id: apps.bus.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      Пайщик вступил, изменил личные данные, получил роль.
+    expect: >
+      В тему ядра идёт событие без личных данных: имя пайщика и тип субъекта; даты рождения в шине нет
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя потоки шины снаружи не читает"
+
+  - id: apps.bus.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Повтор события от parser2; событие чужого кооператива; узел без приложений каталога.
+    expect: >
+      Повтор и чужое событие в шину не пишутся; на узле без оркестратора шина выключена и в базу не пишет
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя потоки шины снаружи не читает"
+
+  - id: apps.bus.break.05
+    level: backend
+    kind: break
+    scenario: >
+      База недоступна при сохранении события для шины; ядро упало между сохранением и выпуском.
+    expect: >
+      Событие цепи не отмечается обработанным, parser2 доставит его снова; застоявшаяся подготовленная
+      строка выпускается проверкой, после перезапуска ядра — сразу
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ базы и падение ядра на стенде внешнего слоя не воспроизводятся"
+
+  - id: apps.bus.break.06
+    level: backend
+    kind: break
+    scenario: >
+      Redis узла недоступен; ядро упало между записью в поток и отметкой строки.
+    expect: >
+      События ждут в таблице и издаются по порядку после восстановления Redis; событие может быть издано
+      повторно — приложение отсекает повтор по идентификатору
+    test: ~
+    status: missing
+    external: unreachable
+    external_reason: "отказ Redis на стенде внешнего слоя не воспроизводится"
+
+  # Право читать тему шины — в заявке приложения рядом с портами
+  # (`events.chain`, `events.core`); роль Redis приложения заводит оркестратор.
+  - id: apps.bus.happy.07
+    level: backend
+    kind: happy
+    scenario: >
+      Манифест приложения заявляет темы шины; председатель дал согласие, оркестратор запускает контейнер.
+    expect: >
+      Темы остаются в заявке ядра; оркестратор заводит роль Redis с правом читать только потоки заявленных
+      тем и передаёт контейнеру адрес Redis, префикс потоков и темы
+    test: components/orchestrator/src/orchestrator/app-events.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.bus.break.08
+    level: backend
+    kind: break
+    scenario: >
+      Согласия председателя нет; тема не из перечня шины; узел без доступа к Redis шины; Redis перезапущен.
+    expect: >
+      Без согласия роль не заводится; неизвестная тема в заявку не попадает; без Redis шины установка
+      отказывает с причиной events; после перезапуска Redis роль выдаётся заново по расписанию
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"

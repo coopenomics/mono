@@ -16,7 +16,18 @@ export interface CoreRightLine {
 }
 
 /** Порты ядра, открытые приложениям каталога. */
-const PORTS = ['document', 'cooperativeVars', 'accessToken', 'account', 'chain', 'notification', 'userDirectory'] as const;
+const PORTS = [
+  'document',
+  'cooperativeVars',
+  'accessToken',
+  'account',
+  'chain',
+  'notification',
+  'userDirectory',
+  // Темы шины событий узла: право читать поток событий, а не порт с методами.
+  'events.chain',
+  'events.core',
+] as const;
 type KnownPort = (typeof PORTS)[number];
 
 const isKnownPort = (port: string): port is KnownPort => (PORTS as readonly string[]).includes(port);
