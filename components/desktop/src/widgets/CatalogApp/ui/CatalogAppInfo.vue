@@ -8,7 +8,9 @@
 
   p.catalog-app-info__desc {{ app.description }}
 
-  .catalog-app-info__facts
+  //- Краткий вид — пока идёт установка: стоимость и сроки оплаты председатель
+  //- уже видел на экране подписки, на странице остаётся ход установки.
+  .catalog-app-info__facts(v-if='!brief')
     DataRow(:label="$t('catalogApp.info.price')", :value='price', align='spread')
     DataRow(
       v-if='!live && app.trialDays > 0',
@@ -45,7 +47,7 @@
 
   //- Откуда списываются деньги — одним абзацем: на узле кооператива кошелька
   //- нет, он у оператора; без этой фразы председатель искал его здесь.
-  p.catalog-app-info__note(v-if='app.rubPerMonth > 0') {{ $t('catalogApp.info.billingNote') }}
+  p.catalog-app-info__note(v-if='!brief && app.rubPerMonth > 0') {{ $t('catalogApp.info.billingNote') }}
 </template>
 
 <script lang="ts" setup>
@@ -55,7 +57,7 @@ import { DataRow } from 'src/shared/ui/domain';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, runsAfterCancel } from 'src/entities/CatalogApp';
 import { catalogAppPrice, catalogAppState, formatDay } from '../lib/presentation';
 
-const props = defineProps<{ app: CatalogApp }>();
+const props = defineProps<{ app: CatalogApp; brief?: boolean }>();
 
 const sub = computed(() => props.app.subscription);
 /** Первый месяц ещё не списан: «Оплачено по» не показывается. */

@@ -57,16 +57,14 @@
         :disabled='!canManage || !!busy',
         @click='unsubscribe'
       ) {{ $t('catalogApp.actions.unsubscribe') }}
-    //- Установка идёт на узле: шаги и опрос — в карточке хода установки,
-    //- пока стол пакета не появится в меню.
-    CatalogAppInstallProgress(v-if='app.enabled && !deskReady', :app='app')
-    //- Столы пакета — тем же блоком, что у встроенного приложения.
+    //- Ход установки — в правой зоне страницы во всю ширину (слово
+    //- владельца 01.12.2026); столы пакета — тем же блоком, что у встроенного.
     DesktopsList(v-if='deskReady', :desktops='packageDesktops')
 
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { BaseButton } from '@coopenomics/ui-kit';
@@ -76,8 +74,8 @@ import { t } from 'src/shared/i18n';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { type CatalogApp, isLiveSubscription, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
-import CatalogAppInstallProgress from './CatalogAppInstallProgress.vue';
-import { DesktopsList, type IDesktopConfig } from 'src/widgets/ExtensionDesktopsList';
+import { DesktopsList } from 'src/widgets/ExtensionDesktopsList';
+import { useCatalogAppDesk } from '../lib/useCatalogAppDesk';
 
 const props = defineProps<{ app: CatalogApp }>();
 
@@ -88,17 +86,7 @@ const { confirm } = useConfirm();
 
 const live = computed(() => isLiveSubscription(props.app.subscription));
 const cancelled = computed(() => runsAfterCancel(props.app.subscription));
-/** Стол пакета уже в меню: установка завершена, ход показывать незачем. */
-const deskReady = computed(() =>
-  props.app.installed &&
-  (desktop.currentDesktop?.workspaces ?? []).some((w) => (w as { extension_name?: string }).extension_name === props.app.packageId),
-);
-/** Столы пакета на рабочем столе — для блока «Рабочие столы», как у встроенных. */
-const packageDesktops = computed<IDesktopConfig[]>(() =>
-  (desktop.currentDesktop?.workspaces ?? [])
-    .filter((w) => (w as { extension_name?: string }).extension_name === props.app.packageId)
-    .map((w) => ({ name: w.name, title: w.title, icon: (w as { icon?: string }).icon ?? 'extension' }) as IDesktopConfig),
-);
+const { deskReady, packageDesktops } = useCatalogAppDesk(toRef(props, 'app'));
 // Действия — по праву `Apps:manage`; совет видит страницу, но кнопки закрыты.
 const canManage = computed(() => desktop.hasGrant('apps', 'Apps:manage'));
 
