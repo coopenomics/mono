@@ -152,8 +152,8 @@ function variantLabel(v: string): string {
 const actionableReceptions = computed(() =>
   items.value.filter(
     (r) =>
-      r.status === 'PENDING_SUPPLIER_SIGN' ||
-      r.status === 'PENDING_CHAIRMAN_RECEPTION_SIGN',
+      r.status === Zeus.MarketplaceAplReceptionStatus.PENDING_SUPPLIER_SIGN ||
+      r.status === Zeus.MarketplaceAplReceptionStatus.PENDING_CHAIRMAN_RECEPTION_SIGN,
   ),
 );
 
@@ -220,8 +220,8 @@ async function loadOffererContents(): Promise<void> {
 // SUPPLY_PREPARED». Кейс: поставщик приехал повторно, пока прошлая часть ждёт
 // подписи председателя — заново сдавать её не нужно.
 function isOrderAwaitingPickup(o: MarketplaceSupplierPickupOrderView): boolean {
-  if (o.status === 'ACCEPTED') return true;
-  if (o.status === 'SUPPLY_PREPARED') {
+  if (o.status === Zeus.MarketplaceOrderStatus.ACCEPTED) return true;
+  if (o.status === Zeus.MarketplaceOrderStatus.SUPPLY_PREPARED) {
     return pendingShipments.value.some((s) => s.id === o.shipment_id);
   }
   return false;
@@ -418,19 +418,19 @@ const takeAddon = ref(true);
 const declaredOrders = computed(() =>
   pickupOrders.value.filter(
     (o) =>
-      o.status === 'SUPPLY_PREPARED' &&
+      o.status === Zeus.MarketplaceOrderStatus.SUPPLY_PREPARED &&
       pendingShipments.value.some((s) => s.id === o.shipment_id),
   ),
 );
 const addonOrders = computed(() =>
-  pickupOrders.value.filter((o) => o.status === 'ACCEPTED'),
+  pickupOrders.value.filter((o) => o.status === Zeus.MarketplaceOrderStatus.ACCEPTED),
 );
 
 // ── Окно приёмки: строка позиции, её сумма и итог ──
 // Строка участвует в приёмке: задекларированная — отмеченная галкой, добор —
 // при включённом «Принять добор».
 function isLineActive(o: MarketplaceSupplierPickupOrderView): boolean {
-  return o.status === 'ACCEPTED' ? takeAddon.value : isSelected(o.id);
+  return o.status === Zeus.MarketplaceOrderStatus.ACCEPTED ? takeAddon.value : isSelected(o.id);
 }
 
 /** Короткая единица в поле «Принять»: «упак.» при отпуске упаковкой, иначе «кг», «л», «шт». */
@@ -451,7 +451,7 @@ function rub(value: number): string {
 
 /** Мета-строка позиции: что такое единица отпуска и по какой ТТН пришла. */
 function lineMeta(o: MarketplaceSupplierPickupOrderView): string {
-  const ttn = o.status === 'ACCEPTED' ? null : shipmentForOrder(o)?.ttn_number;
+  const ttn = o.status === Zeus.MarketplaceOrderStatus.ACCEPTED ? null : shipmentForOrder(o)?.ttn_number;
   const unit = saleUnitSuffix(o);
   return ttn ? `${unit} · ${t('marketplace.operatorReception.ttnText', { ttn })}` : unit;
 }
@@ -625,7 +625,7 @@ async function openPickupForSupplier(account: string): Promise<void> {
     // принимаем: добор включён по умолчанию, иначе принимать было бы нечего.
     const hasDeclaredBatch = orders.some(
       (o) =>
-        o.status === 'SUPPLY_PREPARED' && pendingShipments.value.some((s) => s.id === o.shipment_id),
+        o.status === Zeus.MarketplaceOrderStatus.SUPPLY_PREPARED && pendingShipments.value.some((s) => s.id === o.shipment_id),
     );
     takeAddon.value = !hasDeclaredBatch;
     pickupDialogOpen.value = true;

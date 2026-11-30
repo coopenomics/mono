@@ -154,7 +154,7 @@ const latestArchivedReturnClaim = computed(() => {
   return archived[0] ?? null;
 });
 const canSubmitReturn = computed(
-  () => order.value?.status === 'RECEIVED' && warrantyActive.value && !openReturnClaim.value,
+  () => order.value?.status === Zeus.MarketplaceOrderStatus.RECEIVED && warrantyActive.value && !openReturnClaim.value,
 );
 // Что показать в блоке возврата: открытая заявка приоритетнее архивной.
 const displayedReturnClaim = computed(() => openReturnClaim.value ?? latestArchivedReturnClaim.value);
@@ -493,7 +493,7 @@ q-page.order-detail(role="region", :aria-label="$t('marketplace.ordererOrderDeta
                   q-icon(name="rate_review", size="16px")
                 | {{ $t('marketplace.ordererOrderDetailPage.reviewLeaveButton') }}
 
-      BaseCard.order-detail__card(v-if="order.status === 'RECEIVED'")
+      BaseCard.order-detail__card(v-if="order.status === Zeus.MarketplaceOrderStatus.RECEIVED")
         template(#head)
           .t-h3 {{ $t('marketplace.ordererOrderDetailPage.warrantyReturnLabel') }}
         .order-detail__return

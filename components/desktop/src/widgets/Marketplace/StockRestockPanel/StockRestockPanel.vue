@@ -65,7 +65,7 @@ const proposals = ref<MarketplaceStockProposalView[]>([]);
 
 const activeProposals = computed(() =>
   proposals.value.filter(
-    (p) => p.member_account === props.memberAccount && p.status === 'PROPOSED',
+    (p) => p.member_account === props.memberAccount && p.status === Zeus.MarketplaceStockProposalStatus.PROPOSED,
   ),
 );
 

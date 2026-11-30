@@ -142,7 +142,7 @@ const isVotingCompleted = (proj: any) => {
   if (!proj) return false;
   const status = String(proj.status);
   const voting = proj.voting;
-  if (status === Zeus.ProjectStatus.RESULT || status === 'RESULT') return true;
+  if (status === Zeus.ProjectStatus.RESULT) return true;
   if (voting && voting.votes_received === voting.total_voters) return true;
   return false;
 };

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed } from 'vue';
 import { uiLocale } from 'src/shared/i18n';
 import { BaseCard } from '@coopenomics/ui-kit';
@@ -32,13 +33,13 @@ const emit = defineEmits<{
 const statusKind = computed<'info' | 'success' | 'warning' | 'danger'>(() => {
   if (!props.claim) return 'info';
   switch (props.claim.status) {
-    case 'ACCEPTED_BY_COUNCIL':
+    case Zeus.MarketplaceReturnClaimStatus.ACCEPTED_BY_COUNCIL:
       return 'success';
-    case 'REJECTED_REMOTELY':
-    case 'REJECTED_AT_VISIT':
+    case Zeus.MarketplaceReturnClaimStatus.REJECTED_REMOTELY:
+    case Zeus.MarketplaceReturnClaimStatus.REJECTED_AT_VISIT:
       return 'danger';
-    case 'APPROVED_FOR_VISIT':
-    case 'DECLINED_BY_COUNCIL':
+    case Zeus.MarketplaceReturnClaimStatus.APPROVED_FOR_VISIT:
+    case Zeus.MarketplaceReturnClaimStatus.DECLINED_BY_COUNCIL:
       return 'warning';
     default:
       return 'info';
@@ -74,7 +75,7 @@ TakeoverDialog(
     .mp-return-details
       //- Один код у пайщика на всё: оператор сканирует его общим сканером,
       //- сервер сам находит заявление на осмотр (598-62).
-      BaseCard.q-mb-md(v-if="claim.status === 'APPROVED_FOR_VISIT'")
+      BaseCard.q-mb-md(v-if="claim.status === Zeus.MarketplaceReturnClaimStatus.APPROVED_FOR_VISIT")
         .flex.flex-center.column
           .text-subtitle1.q-mb-sm {{ $t('marketplace.returnClaimDetailsDialog.showCodeHint') }}
           HandoffCodeContent(:coopname="claim.coopname", :kind="HandoffTokenKind.Receive", :size="240")
@@ -117,7 +118,7 @@ TakeoverDialog(
           )
             img(:src="p.url" :alt="$t(`marketplace.returnClaimDetailsDialog.inspectionPhotoLabel`, { index: i + 1 })")
 
-      BaseCard.q-mb-md(v-if="claim.status === 'PENDING_COUNCIL'")
+      BaseCard.q-mb-md(v-if="claim.status === Zeus.MarketplaceReturnClaimStatus.PENDING_COUNCIL")
         .text-subtitle1 {{ $t('marketplace.returnClaimDetailsDialog.acceptedPendingBoardTitle') }}
         .q-mt-sm
           | {{ $t('marketplace.returnClaimDetailsDialog.pendingBoardText1') }}
@@ -125,7 +126,7 @@ TakeoverDialog(
           | {{ $t('marketplace.returnClaimDetailsDialog.pendingBoardText3') }}
           | {{ $t('marketplace.returnClaimDetailsDialog.pendingBoardText4') }}
 
-      BaseCard.q-mb-md(v-if="claim.status === 'DECLINED_BY_COUNCIL'")
+      BaseCard.q-mb-md(v-if="claim.status === Zeus.MarketplaceReturnClaimStatus.DECLINED_BY_COUNCIL")
         .text-subtitle1 {{ $t('marketplace.returnClaimDetailsDialog.boardDeclinedTitle') }}
         .q-mt-sm
           | {{ $t('marketplace.returnClaimDetailsDialog.boardDeclinedText') }}

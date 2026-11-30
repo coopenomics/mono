@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
@@ -39,7 +40,7 @@ const loading = ref(false);
 const admitting = ref(false);
 const disagreeDialog = ref(false);
 
-const isPending = computed(() => claim.value?.status === 'PENDING');
+const isPending = computed(() => claim.value?.status === Zeus.MarketplaceSupplierClaimStatus.PENDING);
 
 function quantityLabel(c: MarketplaceSupplierClaimView): string {
   return marketplaceOrderSaleUnitLabel(c.actual_quantity, c.unit_of_measure, c.package_size);

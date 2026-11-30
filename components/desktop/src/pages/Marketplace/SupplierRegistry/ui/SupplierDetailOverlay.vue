@@ -59,6 +59,7 @@ DetailsDrawer(
 </template>
 
 <script setup lang="ts">
+import { Zeus } from '@coopenomics/sdk';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
@@ -127,12 +128,12 @@ const contractLabel = computed(() => {
 });
 
 const canModerate = computed(
-  () => !!props.canModerate && supplier.value?.status === 'PENDING',
+  () => !!props.canModerate && supplier.value?.status === Zeus.MarketplaceSupplierStatus.PENDING,
 );
 
 // GraphQL отдаёт статус именем перечисления (APPROVED, SUSPENDED).
-const canSuspend = computed(() => !!props.canModerate && supplier.value?.status === 'APPROVED');
-const canResume = computed(() => !!props.canModerate && supplier.value?.status === 'SUSPENDED');
+const canSuspend = computed(() => !!props.canModerate && supplier.value?.status === Zeus.MarketplaceSupplierStatus.APPROVED);
+const canResume = computed(() => !!props.canModerate && supplier.value?.status === Zeus.MarketplaceSupplierStatus.SUSPENDED);
 </script>
 
 <style lang="scss" scoped>

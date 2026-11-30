@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, ref, watch } from 'vue';
 import { uiLocale, t } from 'src/shared/i18n';
 import { useGlobalStore } from 'src/shared/store';
@@ -118,9 +119,9 @@ async function acceptWithStatement(
     signed_reclamation,
   });
   SuccessAlert(
-    result.claim.status === 'ACCEPTED_BY_COUNCIL'
+    result.claim.status === Zeus.MarketplaceReturnClaimStatus.ACCEPTED_BY_COUNCIL
       ? t('marketplace.onSiteDecisionDialog.boardCancelledMessage', { amount: formatAsset2Digits(result.claim.total_refund) })
-      : result.claim.status === 'DECLINED_BY_COUNCIL'
+      : result.claim.status === Zeus.MarketplaceReturnClaimStatus.DECLINED_BY_COUNCIL
         ? t('marketplace.onSiteDecisionDialog.boardDeclinedMessage')
         : t('marketplace.onSiteDecisionDialog.acceptedPendingBoardMessage'),
   );

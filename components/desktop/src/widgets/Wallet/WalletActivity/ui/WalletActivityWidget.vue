@@ -231,6 +231,7 @@ function routeEnd(side: 'from' | 'to', wallet: string | null | undefined): Route
       description: t(`wallet.walletActivity.route.${key}Description`),
     };
   }
+  // enum-literal: WalletKind — объединение строк из реестра кошельков контракта (cooptypes), опечатку ловит TypeScript
   const member = Ledger2.getWalletKind(wallet) === 'USER_SHARED';
   // Ключ словаря пишется целиком в шаблонной строке: так проверка типов
   // словаря узнаёт раздел `wallet.` и принимает ключ.

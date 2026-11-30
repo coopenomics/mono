@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { uiLocale, t } from 'src/shared/i18n';
@@ -210,7 +211,7 @@ interface PendingSignEntry {
 const pendingSignByOrder = computed(() => {
   const byCycle = new Map<string, MarketplaceAplReceptionView[]>();
   for (const r of receptions.value) {
-    if (r.status !== 'PENDING_SUPPLIER_SIGN') continue;
+    if (r.status !== Zeus.MarketplaceAplReceptionStatus.PENDING_SUPPLIER_SIGN) continue;
     // Акт без цикла (одиночная поставка) — сам себе группа.
     const cycleKey = r.cycle_id || `reception:${r.id}`;
     const list = byCycle.get(cycleKey);
@@ -248,7 +249,7 @@ function openSign(group: ReceptionGroup<MarketplaceAplReceptionView>): void {
 const parties = computed<SupplierParty[]>(() => {
   const buckets = new Map<string, SupplierParty>();
   for (const o of items.value) {
-    const collecting = o.status === 'ACTIVE';
+    const collecting = o.status === Zeus.MarketplaceOrderStatus.ACTIVE;
     const key = collecting
       ? `collect:${o.offer_id}::${o.delivery_braname}`
       : o.cycle_id

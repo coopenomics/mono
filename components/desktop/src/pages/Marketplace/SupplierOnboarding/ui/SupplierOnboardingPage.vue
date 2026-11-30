@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
@@ -44,12 +45,12 @@ const model = ref<WorkModel>('MEMBERSHIP');
 const contractNumber = ref('');
 const contractDate = ref('');
 
-const isPending = computed(() => state.value?.status === 'PENDING');
-const isRejected = computed(() => state.value?.status === 'REJECTED');
+const isPending = computed(() => state.value?.status === Zeus.MarketplaceSupplierStatus.PENDING);
+const isRejected = computed(() => state.value?.status === Zeus.MarketplaceSupplierStatus.REJECTED);
 
 const canSubmit = computed(
   () =>
-    model.value === 'MEMBERSHIP' &&
+    model.value === Zeus.MarketplaceSupplierModel.MEMBERSHIP &&
     contractNumber.value.trim().length > 0 &&
     contractDate.value.length > 0,
 );
@@ -75,7 +76,7 @@ async function load(): Promise<void> {
     state.value = await fetchMySupplierState();
     // Уже одобрен — грант Onboarding:offerer не выдан, страница открыта по
     // прямой ссылке: уводим на стол поставщика.
-    if (state.value?.status === 'APPROVED') await proceedToDesk();
+    if (state.value?.status === Zeus.MarketplaceSupplierStatus.APPROVED) await proceedToDesk();
   } catch (e) {
     FailAlert(e);
   } finally {
@@ -163,7 +164,7 @@ q-page.mp-role-offerer.supplier-onboarding(role="region", :aria-label="$t('marke
         //- Рубильник модели: членская активна, паевая — заглушка «скоро».
         .supplier-onboarding__models
           .supplier-onboarding__model(
-            :class="{ 'supplier-onboarding__model--active': model === 'MEMBERSHIP' }",
+            :class="{ 'supplier-onboarding__model--active': model === Zeus.MarketplaceSupplierModel.MEMBERSHIP }",
             role="button",
             tabindex="0",
             @click="model = 'MEMBERSHIP'",
@@ -173,7 +174,7 @@ q-page.mp-role-offerer.supplier-onboarding(role="region", :aria-label="$t('marke
               q-icon(name="card_membership", size="20px")
               .text-weight-medium {{ $t('marketplace.supplierOnboardingPage.membershipModelTitle') }}
               q-icon.supplier-onboarding__model-check(
-                v-if="model === 'MEMBERSHIP'",
+                v-if="model === Zeus.MarketplaceSupplierModel.MEMBERSHIP",
                 name="check_circle",
                 size="18px"
               )
@@ -186,7 +187,7 @@ q-page.mp-role-offerer.supplier-onboarding(role="region", :aria-label="$t('marke
             .text-body2.text-grey-7 {{ $t('marketplace.supplierOnboardingPage.shareModelHint') }}
 
         //- Реквизиты договора по членской модели.
-        .supplier-onboarding__form(v-if="model === 'MEMBERSHIP'")
+        .supplier-onboarding__form(v-if="model === Zeus.MarketplaceSupplierModel.MEMBERSHIP")
           BaseBanner.q-mb-sm(variant="info")
             p.q-mb-xs {{ $t('marketplace.supplierOnboardingPage.contractFormHint') }}
             .q-mb-none(v-if="contacts?.email || contacts?.phone")

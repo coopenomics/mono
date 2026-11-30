@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { marketLiveTables } from 'src/shared/lib/marketplace'
@@ -58,7 +59,7 @@ const emit = defineEmits<{
 
 const kuStore = useMarketplaceKUDetailsStore()
 // Только активные КУ: заказчику нельзя выбрать выключенный пункт выдачи.
-const details = computed(() => kuStore.details.filter((d) => d.status !== 'INACTIVE'))
+const details = computed(() => kuStore.details.filter((d) => d.status !== Zeus.MarketplaceKUStatus.INACTIVE))
 // Скелетон — только пока участков ещё нет. Список перечитывается при каждом
 // открытии окна и по каждому сигналу ленты; раньше любая дочитка заменяла
 // готовый список скелетоном, и участки «прыгали» (замечание владельца 19.11.2026).

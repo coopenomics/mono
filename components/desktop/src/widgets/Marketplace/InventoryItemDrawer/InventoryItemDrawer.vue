@@ -260,6 +260,7 @@ const MOVEMENT_DESCRIPTION: Record<string, (m: MovementView) => string | undefin
 const receivedByName = computed<string | undefined>(() => {
   const account = item.value?.received_by_operator_account
   if (!account) return undefined
+  // enum-literal: вид движения склада — строка в схеме GraphQL, перечисления нет
   const step = movements.value.find((m) => m.kind === 'RECEIVED' && m.actor_account === account)
   return step?.actor_name || undefined
 })

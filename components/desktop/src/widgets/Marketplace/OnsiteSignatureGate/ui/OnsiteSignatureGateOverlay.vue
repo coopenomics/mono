@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref, watch } from 'vue';
 import { BaseButton, BaseCard, BaseDialog } from '@coopenomics/ui-kit';
 import {
@@ -340,14 +341,14 @@ const anySigning = computed(() => signingKey.value !== null);
 
 /** Сага вне бандла: что именно подписываем — заявление или акт. */
 function sagaTaskTitle(s: { stage: string }): string {
-  return s.stage === 'FACT_FIXED' ? t('marketplace.onsiteSignatureGateOverlay.sagaTaskTitleStatement') : t('marketplace.onsiteSignatureGateOverlay.actLabel');
+  return s.stage === Zeus.MarketplaceIssuanceSagaStage.FACT_FIXED ? t('marketplace.onsiteSignatureGateOverlay.sagaTaskTitleStatement') : t('marketplace.onsiteSignatureGateOverlay.actLabel');
 }
 /** Надпись на кнопке саги: заявление — то же «подписать и получить», что и в бандле. */
 function sagaTaskAction(s: { stage: string }): string {
-  return s.stage === 'FACT_FIXED' ? t('marketplace.onsiteSignatureGateOverlay.signAndReceiveButton') : t('marketplace.onsiteSignatureGateOverlay.signActButton');
+  return s.stage === Zeus.MarketplaceIssuanceSagaStage.FACT_FIXED ? t('marketplace.onsiteSignatureGateOverlay.signAndReceiveButton') : t('marketplace.onsiteSignatureGateOverlay.signActButton');
 }
 function sagaTaskSub(s: { stage: string }): string {
-  return s.stage === 'FACT_FIXED'
+  return s.stage === Zeus.MarketplaceIssuanceSagaStage.FACT_FIXED
     ? t('marketplace.onsiteSignatureGateOverlay.sagaTaskSubStatement')
     : t('marketplace.onsiteSignatureGateOverlay.sagaTaskSubAct');
 }
