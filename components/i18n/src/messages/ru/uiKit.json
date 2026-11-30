@@ -8,6 +8,11 @@
       "copyErrorText": "Не удалось скопировать",
       "copyValueAriaLabel": "Скопировать значение"
     },
+    "editor": {
+      "initError": "Ошибка инициализации редактора",
+      "placeholder": "Начните писать...",
+      "previewOnlyLabel": "Только превью"
+    },
     "pageHint": {
       "hideAriaLabel": "Скрыть подсказку"
     },

@@ -1772,6 +1772,12 @@ importers:
       '@coopenomics/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@milkdown/crepe':
+        specifier: ^7.18.0
+        version: 7.20.0(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.7)(typescript@5.9.3)
+      mermaid:
+        specifier: ^11.13.0
+        version: 11.13.0
       quasar:
         specifier: ^2.16.0
         version: 2.19.1
@@ -18847,6 +18853,7 @@ packages:
 
   uuid@9.0.1:
     resolution: {integrity: sha512-b+1eJOlsR9K8HJpow9Ok3fiWOWSIcIzXodvv0rQjVoOVNpWMpxf1wZNpt4y9h10odCNrqnYp1OBzRktckBe3sA==}
+    deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
     hasBin: true
 
   v8-compile-cache-lib@3.0.1:
