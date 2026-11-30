@@ -6,6 +6,8 @@ import {
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
+  NOTIFICATION_PORT,
+  USER_DIRECTORY_PORT,
   VAULT_PORT,
   type IAccessTokenPort,
   type IAccountPort,
@@ -13,11 +15,13 @@ import {
   type ICooperativeVarsPort,
   type IDocumentPort,
   type InnerChainAction,
+  type INotificationPort,
+  type IUserDirectoryPort,
   type IVaultPort,
 } from '@coopenomics/innercoop';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
 import { AppSessionService } from './app-session.service';
-import { REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
+import { REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -36,11 +40,13 @@ export class RemotePortsService {
     @Inject(COOPERATIVE_VARS_PORT) cooperativeVars: ICooperativeVarsPort,
     @Inject(ACCESS_TOKEN_PORT) accessToken: IAccessTokenPort,
     @Inject(ACCOUNT_PORT) account: IAccountPort,
+    @Inject(NOTIFICATION_PORT) notification: INotificationPort,
+    @Inject(USER_DIRECTORY_PORT) userDirectory: IUserDirectoryPort,
     @Inject(CHAIN_PORT) private readonly chain: IChainPort,
     @Inject(VAULT_PORT) private readonly vault: IVaultPort,
     private readonly sessions: AppSessionService,
   ) {
-    this.targets = { document, cooperativeVars, accessToken, account, chain };
+    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory };
   }
 
   /**
@@ -68,6 +74,12 @@ export class RemotePortsService {
     }
     if (port === 'chain' && method === 'transact') {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
+    }
+    if (port === 'notification' && method === 'notifyUser' && !REMOTE_NOTIFICATION_WORKFLOWS.has(String(args[1]))) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
+        package_id: grant.packageId,
+        workflow: String(args[1]),
+      });
     }
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.

@@ -56,7 +56,17 @@ function portsHarness(wif: string | null = '5Kwif') {
   const document = { generate: jest.fn(async () => ({ hash: 'H' })), saveData: jest.fn() };
   const cooperativeVars = { get: jest.fn(async () => ({ coopname: 'romashka', name: 'Ромашка', shortAbbr: 'ПК' })) };
   const accessToken = { identify: jest.fn(async () => ({ username: 'ant', role: 'chairman', status: 'active' })) };
-  const account = { getDisplayName: jest.fn(async () => 'Иванов И. И.') };
+  const account = {
+    getDisplayName: jest.fn(async () => 'Иванов И. И.'),
+    getAccount: jest.fn(async () => ({ username: 'ant' })),
+    getAccounts: jest.fn(async () => ({ items: [], totalCount: 0, totalPages: 0, currentPage: 1 })),
+  };
+  const notification = {
+    notify: jest.fn(),
+    notifyUser: jest.fn(async () => ({ outboxId: 'o1' })),
+    getDeliveries: jest.fn(async () => []),
+  };
+  const userDirectory = { findByRoles: jest.fn(async () => [{ username: 'ant', email: 'a@x', role: 'chairman' }]) };
   const chain = {
     initialize: jest.fn(),
     transact: jest.fn(async () => ({ signatures: ['SIG_K1_x'] })),
@@ -69,12 +79,14 @@ function portsHarness(wif: string | null = '5Kwif') {
     cooperativeVars as any,
     accessToken as any,
     account as any,
+    notification as any,
+    userDirectory as any,
     chain as any,
     vault as any,
     // Токены приложений проверяет свой тест (app-session.test.ts).
     { verify: jest.fn(() => null) } as any,
   );
-  return { ports, document, cooperativeVars, accessToken, account, chain, vault };
+  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault };
 }
 
 const grant = (over: Partial<AppPortGrantRecord> = {}): AppPortGrantRecord => ({
@@ -183,6 +195,56 @@ describe('вызов порта от имени приложения', () => {
     const h = portsHarness();
     expect(await code(() => h.ports.call(grant(), 'romashka', 'chain', 'initialize', ['romashka', '5Kwif']))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
     expect(h.chain.initialize).not.toHaveBeenCalled();
+  });
+});
+
+// 30.11.2026, слово владельца (487-42): для выноса «Рассылок» приложениям
+// открыты учётные записи пайщиков, письма и справочник ролей.
+describe('учётные записи, письма и справочник для приложений', () => {
+  const g = grant({ ports: ['account', 'notification', 'userDirectory'] });
+
+  it('happy: перечень пайщиков, учётная запись и председатель доходят до ядра с теми же аргументами', async () => {
+    const h = portsHarness();
+    await h.ports.call(g, 'romashka', 'account', 'getAccounts', [{ role: 'user' }, { page: 2, limit: 50 }]);
+    expect(h.account.getAccounts).toHaveBeenCalledWith({ role: 'user' }, { page: 2, limit: 50 });
+    await h.ports.call(g, 'romashka', 'account', 'getAccount', ['ant']);
+    expect(h.account.getAccount).toHaveBeenCalledWith('ant');
+    expect(await h.ports.call(g, 'romashka', 'userDirectory', 'findByRoles', [['chairman']])).toEqual([
+      { username: 'ant', email: 'a@x', role: 'chairman' },
+    ]);
+  });
+
+  it('happy: письмо по сценарию кооператива и состояние доставки доходят до центра уведомлений', async () => {
+    const h = portsHarness();
+    await h.ports.call(g, 'romashka', 'notification', 'notifyUser', ['ant', 'pozdravlenie-s-dnem-rozhdeniya', { subject: 'С днём рождения' }]);
+    expect(h.notification.notifyUser).toHaveBeenCalledWith('ant', 'pozdravlenie-s-dnem-rozhdeniya', { subject: 'С днём рождения' });
+    await h.ports.call(g, 'romashka', 'notification', 'notifyUser', ['ant', 'informatsionnaya-rassylka', {}]);
+    await h.ports.call(g, 'romashka', 'notification', 'getDeliveries', [['o1']]);
+    expect(h.notification.getDeliveries).toHaveBeenCalledWith(['o1']);
+  });
+
+  it('break: служебный сценарий ядра — отказ APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED, письмо не поставлено', async () => {
+    const h = portsHarness();
+    for (const workflow of ['vkhod-v-kabinet', 'dokument-na-podpis', '', undefined]) {
+      expect(await code(() => h.ports.call(g, 'romashka', 'notification', 'notifyUser', ['ant', workflow, {}]))).toBe(
+        'APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED',
+      );
+    }
+    expect(h.notification.notifyUser).not.toHaveBeenCalled();
+  });
+
+  it('break: общий notify (любой подписчик, любой сценарий) приложению не открыт', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(g, 'romashka', 'notification', 'notify', [{}]))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(h.notification.notify).not.toHaveBeenCalled();
+  });
+
+  it('break: порт не заявлен — личные данные пайщиков не отдаются', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant({ ports: ['document'] }), 'romashka', 'account', 'getAccounts', [{}]))).toBe(
+      'APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED',
+    );
+    expect(h.account.getAccounts).not.toHaveBeenCalled();
   });
 });
 

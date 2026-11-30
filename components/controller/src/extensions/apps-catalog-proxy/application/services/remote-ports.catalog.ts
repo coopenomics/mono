@@ -1,3 +1,5 @@
+import { Workflows } from '@coopenomics/notifications';
+
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
  *
@@ -16,8 +18,21 @@ export const REMOTE_PORTS = {
   cooperativeVars: ['get'],
   /** Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. */
   accessToken: ['identify'],
-  /** Учётные записи пайщиков: отображаемое имя. */
-  account: ['getDisplayName'],
+  /**
+   * Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с
+   * личными данными (ФИО, тип, статус членства, дата рождения). Перечень
+   * открыт 30.11.2026 словом владельца для выноса «Рассылок» (487-42);
+   * председатель видит право в согласии при установке.
+   */
+  account: ['getDisplayName', 'getAccount', 'getAccounts'],
+  /**
+   * Уведомления: письмо пайщику и состояние доставки. Сценарий письма —
+   * только из {@link REMOTE_NOTIFICATION_WORKFLOWS}: служебные сценарии ядра
+   * (вход, подписи, решения совета) приложению недоступны.
+   */
+  notification: ['notifyUser', 'getDeliveries'],
+  /** Справочник пользователей: кто председатель, кто в совете. */
+  userDirectory: ['findByRoles'],
   /**
    * Цепь. `transact` — действия из заявки пакета; подписывает ядро ключом
    * узла, ключ приложению не передаётся. Чтение таблиц — без ограничений
@@ -25,6 +40,16 @@ export const REMOTE_PORTS = {
    */
   chain: ['transact', 'getSingleRow', 'queryRows'],
 } as const;
+
+/**
+ * Сценарии уведомлений, которые приложение вправе отправить. Только письма,
+ * текст которых пишет кооператив: приложение не выдаст своё письмо за код
+ * входа или документ на подпись. Новый сценарий вносится отдельным решением.
+ */
+export const REMOTE_NOTIFICATION_WORKFLOWS: ReadonlySet<string> = new Set([
+  Workflows.BirthdayGreeting.id,
+  Workflows.InformationalMailing.id,
+]);
 
 /** Имя удалённого порта. */
 export type RemotePortName = keyof typeof REMOTE_PORTS;

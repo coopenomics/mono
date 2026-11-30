@@ -46,6 +46,10 @@ const RETRYABLE = new Set([
   'cooperativeVars.get',
   'accessToken.identify',
   'account.getDisplayName',
+  'account.getAccount',
+  'account.getAccounts',
+  'notification.getDeliveries',
+  'userDirectory.findByRoles',
   'chain.getSingleRow',
   'chain.queryRows',
 ]);
