@@ -28,9 +28,8 @@ import {
 } from 'vue';
 import type { Crepe } from '@milkdown/crepe';
 import { CrepeFeature } from '@milkdown/crepe';
-import { sanitizeEditorMarkdown } from 'src/shared/lib/utils/sanitizeEditorMarkdown';
 import { crepeMermaidRenderPreview } from './crepeMermaidRenderPreview';
-import { t } from 'src/shared/i18n';
+import { lt as t } from '@coopenomics/i18n';
 
 interface Props {
   modelValue: string | null | undefined;
@@ -40,6 +39,11 @@ interface Props {
   padded?: boolean;
   /** Рамка при фокусе — для полей внутри форм рядом с q-input и т.п. На полноэкранных страницах описания — false */
   showFocusRing?: boolean;
+  /**
+   * Очистка Markdown перед выдачей наружу. Стол передаёт свою (из cooptypes,
+   * общую с сервером); без неё текст выдаётся как есть.
+   */
+  sanitize?: (markdown: string) => string;
 }
 
 interface Emits {
@@ -50,10 +54,11 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
-  placeholder: t('ui.editor.placeholder'),
+  placeholder: t('uiKit.editor.placeholder'),
   minHeight: 0,
   padded: true,
   showFocusRing: false,
+  sanitize: (markdown: string) => markdown,
 });
 
 const emit = defineEmits<Emits>();
@@ -91,7 +96,7 @@ const initEditor = async (initialMarkdown?: string) => {
      * Палитра задаётся в <style> от .easymde-editor-container; CodeMirror в Crepe тоже берёт фон из --crepe-*.
      */
     const { Crepe } = await import('@milkdown/crepe');
-    const markdown = sanitizeEditorMarkdown(initialMarkdown ?? props.modelValue ?? '');
+    const markdown = props.sanitize(initialMarkdown ?? props.modelValue ?? '');
 
     const editor = new Crepe({
       root: editorRef.value,
@@ -107,7 +112,7 @@ const initEditor = async (initialMarkdown?: string) => {
           /* Сначала превью (mermaid и т.д.), код — по «Редактировать»; «Только превью» — обратно. */
           previewOnlyByDefault: true,
           previewToggleText: (previewOnly: boolean) =>
-            previewOnly ? t('common.action.edit') : t('ui.editor.previewOnlyLabel'),
+            previewOnly ? t('common.action.edit') : t('uiKit.editor.previewOnlyLabel'),
         },
       },
     });
@@ -115,7 +120,7 @@ const initEditor = async (initialMarkdown?: string) => {
     editor.on((listener) => {
       listener.markdownUpdated((_ctx, md) => {
         if (props.readonly || !isMounted.value || isDestroyed.value || isUpdating.value) return;
-        const cleaned = sanitizeEditorMarkdown(md);
+        const cleaned = props.sanitize(md);
         try {
           if (cleaned === md) {
             isInternalChange.value = true;
@@ -160,7 +165,7 @@ const initEditor = async (initialMarkdown?: string) => {
     emit('ready');
     console.log('Milkdown (Crepe) editor created');
   } catch (err) {
-    error.value = t('ui.editor.initError');
+    error.value = t('uiKit.editor.initError');
     console.error('Milkdown initialization failed:', err);
     isMounted.value = false;
   }
@@ -188,7 +193,7 @@ watch(
 
     try {
       isUpdating.value = true;
-      const incoming = sanitizeEditorMarkdown(newValue ?? '');
+      const incoming = props.sanitize(newValue ?? '');
       const currentValue = crepeRef.value.getMarkdown();
       if (incoming !== currentValue) {
         await destroyEditor();
@@ -289,7 +294,7 @@ defineExpose({
       return null;
     }
     try {
-      return sanitizeEditorMarkdown(crepeRef.value.getMarkdown());
+      return props.sanitize(crepeRef.value.getMarkdown());
     } catch (err) {
       console.error('Failed to get editor data:', err);
       return null;

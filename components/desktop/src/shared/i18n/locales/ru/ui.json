@@ -302,11 +302,6 @@
       "typeProductionOption": "Производственный Кооператив",
       "updatedText": "Данные аккаунта обновлены"
     },
-    "editor": {
-      "initError": "Ошибка инициализации редактора",
-      "placeholder": "Начните писать...",
-      "previewOnlyLabel": "Только превью"
-    },
     "entityIdBadge": {
       "copiedText": "Скопировано",
       "copyErrorText": "Не удалось скопировать",
