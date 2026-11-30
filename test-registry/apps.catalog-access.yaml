@@ -1082,3 +1082,33 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  # 30.11.2026, слово владельца «2. Ок» (487-42): для выноса «Рассылок»
+  # приложениям открыты учётные записи пайщиков (getAccount, getAccounts),
+  # письма (notifyUser, getDeliveries) и справочник ролей (findByRoles).
+  # Письмо — только по сценариям писем кооператива (поздравление, рассылка).
+  - id: apps.access.happy.49
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение с заявленными портами account, notification, userDirectory запрашивает перечень пайщиков,
+      председателя и направляет поздравление.
+    expect: >
+      Вызовы доходят до реализаций ядра с теми же аргументами; ответ — данные без объектов с методами
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает контейнерные приложения"
+
+  - id: apps.access.break.49
+    level: backend
+    kind: break
+    scenario: >
+      Приложение направляет уведомление служебным сценарием ядра (вход, документ на подпись) либо зовёт общий notify.
+    expect: >
+      Отказ APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED (сценарий) или APPS_CATALOG_PROXY_APP_PORT_UNKNOWN (notify);
+      уведомление не поставлено
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает контейнерные приложения"

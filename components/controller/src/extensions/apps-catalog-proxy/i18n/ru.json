@@ -32,6 +32,7 @@
   "errors": {
     "APPS_CATALOG_PROXY_APP_CHAIN_ACTIONS_EMPTY": "Список действий цепи пуст",
     "APPS_CATALOG_PROXY_APP_CHAIN_ACTION_NOT_GRANTED": "Приложение {package_id} не заявляло действие цепи {action}",
+    "APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED": "Приложению {package_id} недоступен сценарий уведомления {workflow}: приложения направляют только письма кооператива",
     "APPS_CATALOG_PROXY_APP_COOP_KEY_NOT_FOUND": "Ключ кооператива {coopname} не найден в хранилище узла",
     "APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND": "Документ с хэшем {hash} на узле не найден",
     "APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY": "Заявки приложений заводит только оркестратор узла",

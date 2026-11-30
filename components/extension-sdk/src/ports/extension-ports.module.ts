@@ -13,6 +13,8 @@ export const REMOTE_PORT_TOKENS = {
   accessToken: Symbol.for('Innercoop.CorePort.AccessToken'),
   account: Symbol.for('Innercoop.CorePort.Account'),
   chain: Symbol.for('Innercoop.CorePort.Chain'),
+  notification: Symbol.for('Innercoop.CorePort.Notification'),
+  userDirectory: Symbol.for('Innercoop.CorePort.UserDirectory'),
 } as const;
 
 /** Имя порта ядра, доступного по сети. */
@@ -29,8 +31,11 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   document: ['generate', 'getByHash', 'validateSigned', 'buildAggregate'],
   cooperativeVars: ['get'],
   accessToken: ['identify'],
-  account: ['getDisplayName'],
+  account: ['getDisplayName', 'getAccount', 'getAccounts'],
   chain: ['transact', 'getSingleRow', 'queryRows'],
+  // Письмо — только по сценариям писем кооператива; служебный сценарий ядро отклонит.
+  notification: ['notifyUser', 'getDeliveries'],
+  userDirectory: ['findByRoles'],
 };
 
 export interface ExtensionPortsOptions {

@@ -89,7 +89,7 @@ describe('токен приложения: выдача и опознание', 
 describe('порт accessToken.identify: токен приложения', () => {
   function ports(sessions: AppSessionService) {
     const accessToken = { identify: jest.fn(async () => ({ username: 'by-jwt', role: 'user', status: 'active' })) };
-    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, sessions);
+    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions);
     return { service, accessToken };
   }
   const grant = (packageId: string) => ({ packageId, ports: ['accessToken'], chainActions: [] }) as any;
