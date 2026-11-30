@@ -374,12 +374,14 @@ function errorOf(field: FormField): string | undefined {
 function serverIssueText(field: FormField): string | undefined {
   if (!checkedNow(field)) return undefined;
   const code = serverIssues.value[field.key];
+  // enum-literal: код проверки реквизитов сервер отдаёт строкой, перечисления в схеме нет
   if (code === 'CHECKSUM') {
     const pair = field.checked_with ? fields.value.find((f) => f.key === field.checked_with) : undefined;
     return pair
       ? t('ui.expenseCounterparty.fieldChecksumWith', { field: pair.label })
       : t('ui.expenseCounterparty.fieldChecksum');
   }
+  // enum-literal: код проверки реквизитов сервер отдаёт строкой, перечисления в схеме нет
   if (code === 'FORMAT') return t('ui.expenseCounterparty.fieldFormat');
   return undefined;
 }

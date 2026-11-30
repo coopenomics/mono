@@ -986,3 +986,6 @@ cases:
     test: components/controller/tests/unit/apps-catalog-proxy/developer-rights.test.ts
     status: written
     api: components/api-tests/src/rights/matrix.test.ts
+
+# 30.11.2026 (487-38): сравнения со строкой переведены на перечисления Zeus
+# (храповик check-enum-literals) — поведение фичи не менялось, проверки прежние.

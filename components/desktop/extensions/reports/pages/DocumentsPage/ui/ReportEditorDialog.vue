@@ -579,7 +579,7 @@ const reportTitle = computed(() =>
 // хватает номера квартала или месяца.
 const periodSuffix = computed(() => {
   if (!props.period) return ''
-  if (props.reportType === 'UV_NDFL') return ` · ${uvNdflPeriodTitle(props.period)}`
+  if (props.reportType === Zeus.ReportType.UV_NDFL) return ` · ${uvNdflPeriodTitle(props.period)}`
   return t('reports.reportEditorDialog.periodSuffixLabel', { period: props.period })
 })
 
@@ -796,8 +796,8 @@ async function applyMark(nextMark: CurrentMark, confirmMsg: string): Promise<voi
   markLoading.value = true
   try {
     const sdkMark =
-      nextMark === 'NOT_REQUIRED' ? Zeus.ReportSubmissionMark.NOT_REQUIRED :
-      nextMark === 'SUBMITTED_EXTERNALLY' ? Zeus.ReportSubmissionMark.SUBMITTED_EXTERNALLY :
+      nextMark === Zeus.ReportSubmissionMark.NOT_REQUIRED ? Zeus.ReportSubmissionMark.NOT_REQUIRED :
+      nextMark === Zeus.ReportSubmissionMark.SUBMITTED_EXTERNALLY ? Zeus.ReportSubmissionMark.SUBMITTED_EXTERNALLY :
       null
     await reportStore.markPeriod({
       reportType: props.reportType,

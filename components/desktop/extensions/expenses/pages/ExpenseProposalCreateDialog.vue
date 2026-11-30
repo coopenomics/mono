@@ -128,6 +128,7 @@ BaseDialog(
 </template>
 
 <script setup lang="ts">
+import { Zeus } from '@coopenomics/sdk';
 import { computed, reactive, ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { BaseDialog, BaseButton, BaseInput, EmptyState } from '@coopenomics/ui-kit';
@@ -167,7 +168,7 @@ const mechanicsOptions = [
 
 // Пайщик получает только аванс под отчёт; организация — только прямую оплату.
 function onRecipientTypeChange(item: ICreateProposalDraftItem): void {
-  item.mechanics = item.recipient_type === 'ORG' ? 'DIRECT' : 'ADVANCE';
+  item.mechanics = item.recipient_type === Zeus.ExpenseRecipientType.ORG ? 'DIRECT' : 'ADVANCE';
 }
 
 const canSubmit = computed(

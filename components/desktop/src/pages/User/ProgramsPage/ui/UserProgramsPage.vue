@@ -87,6 +87,7 @@ const formatDate = (value: unknown): string =>
 
 function walletHint(wallet: IMembershipExitReturnPreview['programs'][number]['wallets'][number]): string {
   if (wallet.returns) return t('user.userProgramsPage.walletHint.returns');
+  // enum-literal: ExitWalletPolicy — объединение строк из реестра кошельков контракта (cooptypes), опечатку ловит TypeScript
   if (wallet.policy === 'BLOCKER') return t('user.userProgramsPage.walletHint.blocker');
   return t('user.userProgramsPage.walletHint.kept');
 }
