@@ -65,21 +65,9 @@ export class RemotePortsService {
     method: string,
     args: unknown[],
   ): Promise<unknown> {
-    const methods: readonly string[] | undefined = (REMOTE_PORTS as Record<string, readonly string[]>)[port];
-    if (methods === undefined || !methods.includes(method)) {
-      throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port, method });
-    }
-    if (!grant.ports.includes(port)) {
-      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', { package_id: grant.packageId, port });
-    }
+    this.assertAllowed(grant, port, method, args);
     if (port === 'chain' && method === 'transact') {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
-    }
-    if (port === 'notification' && method === 'notifyUser' && !REMOTE_NOTIFICATION_WORKFLOWS.has(String(args[1]))) {
-      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
-        package_id: grant.packageId,
-        workflow: String(args[1]),
-      });
     }
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
@@ -88,6 +76,27 @@ export class RemotePortsService {
     }
     const target = this.targets[port as RemotePortName] as Record<string, (...a: unknown[]) => unknown>;
     return target[method](...args);
+  }
+
+  /**
+   * Вызов в пределах заявки: метод открыт каталогом портов, порт заявлен
+   * пакетом, письмо — по сценарию из белого списка писем кооператива.
+   * Действия цепи сверяются с заявкой отдельно, в {@link transact}.
+   */
+  private assertAllowed(grant: AppPortGrantRecord, port: string, method: string, args: unknown[]): void {
+    const methods: readonly string[] | undefined = (REMOTE_PORTS as Record<string, readonly string[]>)[port];
+    if (methods === undefined || !methods.includes(method)) {
+      throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port, method });
+    }
+    if (!grant.ports.includes(port)) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', { package_id: grant.packageId, port });
+    }
+    if (port === 'notification' && method === 'notifyUser' && !REMOTE_NOTIFICATION_WORKFLOWS.has(String(args[1]))) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
+        package_id: grant.packageId,
+        workflow: String(args[1]),
+      });
+    }
   }
 
   /**
