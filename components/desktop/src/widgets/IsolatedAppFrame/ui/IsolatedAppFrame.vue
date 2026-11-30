@@ -280,7 +280,7 @@ function stopWatching() {
   watching = [];
 }
 
-function watch(params: Record<string, unknown>): unknown {
+function watchTables(params: Record<string, unknown>): unknown {
   stopWatching();
   const tables = params.tables as string[];
   watching = tables.map((table) =>
@@ -306,7 +306,7 @@ async function execute(request: BridgeRequest): Promise<unknown> {
     case 'setActions':
       return setActions(request.params);
     case 'watch':
-      return watch(request.params);
+      return watchTables(request.params);
     default:
       return requestSign(request.params);
   }

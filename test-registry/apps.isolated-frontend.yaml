@@ -227,3 +227,14 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает приложения каталога"
+
+  - id: apps.frame.side.25
+    level: ui
+    kind: side
+    scenario: >
+      Описатель фронта задаёт уровень доступа стола (workspace.access: members, council, chairman).
+    expect: >
+      Стол показывает стол приложения в меню только пайщикам нужной роли; уровень не задан — всем принятым
+      пайщикам; неизвестный уровень — описатель отклонён. Запросы чужого пайщика отклоняет бэкенд приложения
+    test: components/desktop/test/unit/frame-access.test.ts
+    status: written

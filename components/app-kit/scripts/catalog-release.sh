@@ -111,6 +111,7 @@ const descriptor = {
     title: workspace.title ?? short,
     icon: workspace.icon ?? 'extension',
     ...(Array.isArray(workspace.pages) ? { pages: workspace.pages } : {}),
+    ...(typeof workspace.access === 'string' ? { access: workspace.access } : {}),
   },
 };
 if (distDir) {

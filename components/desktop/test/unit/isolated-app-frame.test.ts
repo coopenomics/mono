@@ -165,7 +165,7 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     expect(parseFrameDescriptor(descriptor())).toEqual({
-      workspace: { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [] },
+      workspace: { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' },
       html: '<p>x</p>',
       entry: null,
     });
@@ -216,6 +216,15 @@ describe('описатель фронта', () => {
     ['входного файла нет', undefined],
   ])('break: %s — описатель сборки отклонён', (_title, entry) => {
     expect(() => parseFrameDescriptor(descriptor({ html: undefined, root: 'frontend/dist', entry, files: { 'index.html': 'a'.repeat(64) } }))).toThrow(/описатель фронта/);
+  });
+
+  it('happy: уровень доступа стола — из описателя; не задан — все принятые пайщики', () => {
+    expect(parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', access: 'chairman' } }))?.workspace.access).toBe('chairman');
+    expect(parseFrameDescriptor(descriptor())?.workspace.access).toBe('members');
+  });
+
+  it('break: уровень доступа вне перечня — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', access: 'admin' } }))).toThrow(/описатель фронта/);
   });
 
   it('side: значок вне формата заменяется значком по умолчанию', () => {
