@@ -22,11 +22,14 @@ import {
   HttpStatus,
   Param,
   Res,
+  StreamableFile,
 } from '@nestjs/common';
 import { FrontendCacheService } from './frontend-cache.service';
 import type { CachedFrontendMeta } from './ports';
 
 const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** Версия пакета: semver с пометками. */
+const VERSION_REGEX = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/;
 
 /**
  * Минимум express-Response, который тут нужен. Пакет @types/express в
@@ -45,6 +48,28 @@ export class FrontendCacheController {
   @Get()
   async list(): Promise<{ items: CachedFrontendMeta[] }> {
     return { items: await this.cache.list() };
+  }
+
+  /**
+   * Файл сборки фронта пакета (487-39): `…/files/<версия>/<путь>`. Ядро
+   * проксирует его рамке стола со своими заголовками безопасности. Версия в
+   * адресе неизменна: старую версию узел не хранит, ответ — 404.
+   */
+  @Get(':scope/:name/files/:version/*')
+  async asset(
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+    @Param('version') version: string,
+    @Param('0') file: string,
+    @Res({ passthrough: true }) res: HeaderSettableResponse,
+  ): Promise<StreamableFile> {
+    if (!NAME_REGEX.test(scope) || !NAME_REGEX.test(name) || !VERSION_REGEX.test(version)) {
+      throw new HttpException('Invalid package coordinates', HttpStatus.NOT_FOUND);
+    }
+    const found = await this.cache.readAsset(scope, name, version, file);
+    if (found === null) throw new HttpException('frontend file not found', HttpStatus.NOT_FOUND);
+    res.setHeader('Content-Type', found.contentType);
+    return new StreamableFile(found.content);
   }
 
   @Get(':scope/:name/install.js')

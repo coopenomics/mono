@@ -123,7 +123,7 @@ async function computeSha256Hex(code: string): Promise<string | null> {
 /** Тело install.js пакета и заявленный кэшем оркестратора sha256. */
 async function fetchInstallScript(
   desc: RemoteExtensionDescriptor,
-): Promise<{ code: string; declaredSha: unknown }> {
+): Promise<{ code: string; declaredSha: unknown; version: string | null }> {
   const token = await resolveAccessToken();
   const url = `${env.BACKEND_URL}/v1/apps-catalog/install/${encodeURIComponent(
     desc.scope,
@@ -138,9 +138,11 @@ async function fetchInstallScript(
   if (typeof code !== 'string' || code.length === 0) {
     throw new Error('empty install.js response');
   }
+  const headers = response.headers as Record<string, unknown>;
   return {
     code,
-    declaredSha: (response.headers as Record<string, unknown>)['x-install-script-sha256'],
+    declaredSha: headers['x-install-script-sha256'],
+    version: typeof headers['x-package-version'] === 'string' ? headers['x-package-version'] : null,
   };
 }
 
@@ -171,13 +173,28 @@ async function verifyInstallScript(
   }
 }
 
+/**
+ * Адрес входного файла сборки фронта (487-39): узел отдаёт файлы по адресу
+ * версии, рамка грузит их по ссылке. `null` — фронт одностраничный.
+ */
+function frameSource(desc: RemoteExtensionDescriptor, entry: string | null, version: string | null): string | null {
+  if (entry === null) return null;
+  if (!version) {
+    // i18n-ignore: ошибка загрузки пакета для журнала разработчика
+    throw new Error(`пакет ${desc.packageId}: узел не назвал версию фронта — адрес сборки не построить`);
+  }
+  const parts = [desc.scope, desc.name, version, ...entry.split('/')].map(encodeURIComponent);
+  return `${env.BACKEND_URL}/v1/apps-frontend/${parts.join('/')}`;
+}
+
 /** Скачать файл фронта пакета, сверить sha256 и подключить рамку: рабочий стол пакета. */
 export async function loadRemoteExtension(
   desc: RemoteExtensionDescriptor,
 ): Promise<IWorkspaceConfig[]> {
-  const { code, declaredSha } = await fetchInstallScript(desc);
+  const { code, declaredSha, version } = await fetchInstallScript(desc);
   await verifyInstallScript(code, declaredSha, desc);
-  return frameWorkspace(desc.packageId, requireFrameDescriptor(code, desc.packageId));
+  const descriptor = requireFrameDescriptor(code, desc.packageId);
+  return frameWorkspace(desc.packageId, descriptor, frameSource(desc, descriptor.entry, version ?? desc.version));
 }
 
 /**

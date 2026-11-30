@@ -3,8 +3,9 @@
 # catalog-release.sh — один шаг CI издателя (487-27, 487-31):
 #   1. обновить в package.json coopenomics.frontend.{tarball,installSha256}
 #      по фактическому install.js и coopenomics.backend.image по версии пакета;
-#      фронт — только изолированная рамка (coopenomics.frontend.frame):
-#      install.js — описатель, скрипт собирает его из страницы приложения;
+#      фронт — только изолированная рамка (coopenomics.frontend.dist —
+#      папка сборки, либо coopenomics.frontend.frame — одна страница):
+#      install.js — описатель, скрипт собирает его из сборки фронта;
 #      install.js без рамки выпуск отвергает;
 #   2. контейнерное приложение (объявлен coopenomics.backend.image): собрать
 #      docker-образ и положить его в каталог — `docker push` тем же ключом;
@@ -77,18 +78,31 @@ fi
 
 # --- 1. манифест: sha256 install.js ---------------------------------------
 MAIN_FILE="$(node -p "require('./package.json').main || 'install.js'")"
-# Изолированный фронт (487-18): страница приложения из coopenomics.frontend.frame
-# упаковывается в описатель — данные о рабочем столе и HTML. Стол такой файл не
-# выполняет, а показывает страницу в изолированной рамке. Описатель — файл
-# сборки: он записывается на место MAIN_FILE перед подсчётом хэша.
+# Изолированный фронт (487-18, 487-39). Стол показывает фронт приложения в
+# рамке и сам его не выполняет. Описатель (MAIN_FILE) несёт рабочий стол и его
+# страницы и один из двух видов фронта:
+#  - coopenomics.frontend.dist — папка обычной сборки (Vite и т.п.). Узел отдаёт
+#    её файлы по адресу версии, рамка грузит их по ссылке, страницы
+#    подгружаются по требованию. Описатель перечисляет файлы с их sha256:
+#    хэш описателя сверяет узел, а описатель — каждый файл;
+#  - coopenomics.frontend.frame — одна страница HTML строкой (малые приложения).
+# Описатель — файл сборки: он записывается на место MAIN_FILE до подсчёта хэша.
 FRAME_FILE="$(node -p "require('./package.json').coopenomics?.frontend?.frame || ''")"
-if [[ -n "$FRAME_FILE" ]]; then
-  [[ -f "$FRAME_FILE" ]] || { log "frontend FAILED: нет файла ${FRAME_FILE} из coopenomics.frontend.frame"; exit 1; }
-  node - "$FRAME_FILE" "$MAIN_FILE" <<'NODE'
+DIST_DIR="$(node -p "require('./package.json').coopenomics?.frontend?.dist || ''")"
+if [[ -n "$FRAME_FILE" || -n "$DIST_DIR" ]]; then
+  if [[ -n "$DIST_DIR" ]]; then
+    [[ -f "${DIST_DIR}/index.html" ]] || { log "frontend FAILED: нет ${DIST_DIR}/index.html — соберите фронт (coopenomics.frontend.dist)"; exit 1; }
+  else
+    [[ -f "$FRAME_FILE" ]] || { log "frontend FAILED: нет файла ${FRAME_FILE} из coopenomics.frontend.frame"; exit 1; }
+  fi
+  node - "$FRAME_FILE" "$DIST_DIR" "$MAIN_FILE" <<'NODE'
 const fs = require('fs');
-const [frameFile, mainFile] = process.argv.slice(2);
+const path = require('path');
+const crypto = require('crypto');
+const [frameFile, distDir, mainFile] = process.argv.slice(2);
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-const workspace = pkg.coopenomics.frontend.workspace ?? {};
+const frontend = pkg.coopenomics.frontend;
+const workspace = frontend.workspace ?? {};
 const short = pkg.name.includes('/') ? pkg.name.split('/')[1] : pkg.name;
 const descriptor = {
   coopenomicsFrontend: 'frame',
@@ -96,17 +110,39 @@ const descriptor = {
     name: workspace.name ?? short,
     title: workspace.title ?? short,
     icon: workspace.icon ?? 'extension',
+    ...(Array.isArray(workspace.pages) ? { pages: workspace.pages } : {}),
   },
-  html: fs.readFileSync(frameFile, 'utf8'),
 };
+if (distDir) {
+  const files = {};
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) {
+        const rel = path.relative(distDir, full).split(path.sep).join('/');
+        files[rel] = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
+      }
+    }
+  };
+  walk(distDir);
+  descriptor.root = distDir.replace(/\/+$/, '');
+  descriptor.entry = 'index.html';
+  descriptor.files = files;
+  // Папка сборки едет в архиве пакета: узел берёт файлы из него.
+  pkg.files = Array.from(new Set([...(pkg.files ?? []), descriptor.root]));
+  fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+} else {
+  descriptor.html = fs.readFileSync(frameFile, 'utf8');
+}
 fs.writeFileSync(mainFile, JSON.stringify(descriptor) + '\n');
 NODE
-  log "frontend: изолированная рамка ${FRAME_FILE} → ${MAIN_FILE}"
+  log "frontend: изолированная рамка ${DIST_DIR:-$FRAME_FILE} → ${MAIN_FILE}"
 elif [[ -f "$MAIN_FILE" ]]; then
   # Стол подключает фронт только рамкой (решение владельца 29.11.2026):
   # сценарий install.js выполнялся бы в окне стола с доступом к ключу пайщика.
   # Выпуск отказывает сразу — иначе пакет вышел бы, а стол его не показал.
-  log "frontend FAILED: ${MAIN_FILE} без coopenomics.frontend.frame — стол подключает фронт только изолированной рамкой; укажите страницу в coopenomics.frontend.frame"
+  log "frontend FAILED: ${MAIN_FILE} без coopenomics.frontend.dist либо .frame — стол подключает фронт только изолированной рамкой; укажите папку сборки в coopenomics.frontend.dist"
   exit 1
 fi
 SHA=""

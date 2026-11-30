@@ -29,12 +29,12 @@ const FramePageSlot = markRaw(defineComponent({ name: 'IsolatedAppPageSlot', set
  * открытую страницу событием `route` (487-39). Одностраничное приложение —
  * один маршрут, как прежде.
  */
-export function frameWorkspace(packageId: string, descriptor: FrameDescriptor): IWorkspaceConfig[] {
+export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, src: string | null = null): IWorkspaceConfig[] {
   const { name, title, icon, pages } = descriptor.workspace;
   const frame = markRaw(
     defineComponent({
       name: 'IsolatedAppPage',
-      setup: () => () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html, workspace: name, pages }),
+      setup: () => () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html ?? '', src, workspace: name, pages }),
     }),
   );
   const firstPage = pages.find((page) => !page.hidden);

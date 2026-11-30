@@ -3,6 +3,7 @@ import { DomainError } from '@coopenomics/extension-kit';
 import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
+  CHAIN_CHANGES_PORT,
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
@@ -11,9 +12,11 @@ import {
   VAULT_PORT,
   type IAccessTokenPort,
   type IAccountPort,
+  type IChainChangesPort,
   type IChainPort,
   type ICooperativeVarsPort,
   type IDocumentPort,
+  type InnerAppLiveChange,
   type InnerChainAction,
   type INotificationPort,
   type IUserDirectoryPort,
@@ -46,6 +49,7 @@ export class RemotePortsService {
     @Inject(CHAIN_PORT) private readonly chain: IChainPort,
     @Inject(VAULT_PORT) private readonly vault: IVaultPort,
     private readonly sessions: AppSessionService,
+    @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort,
   ) {
     this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory };
   }
@@ -70,6 +74,7 @@ export class RemotePortsService {
     if (port === 'chain' && method === 'transact') {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
     }
+    if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
     if (port === 'accessToken' && method === 'identify' && AppSessionService.isAppSession(args[0])) {
@@ -77,6 +82,19 @@ export class RemotePortsService {
     }
     const target = this.targets[port as RemotePortName] as Record<string, (...a: unknown[]) => unknown>;
     return target[method](...args);
+  }
+
+  /**
+   * Сигналы живого обновления приложения. Код сигнала — пакет заявки: чужим
+   * именем приложение сигнал не пошлёт. Данных строки в сигнале нет.
+   *
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_LIVE_FEED_INVALID` — список изменений составлен неверно.
+   */
+  private async publishLive(grant: AppPortGrantRecord, input: unknown): Promise<null> {
+    const changes = liveChanges(input);
+    if (changes === null) throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_LIVE_FEED_INVALID', { package_id: grant.packageId });
+    for (const change of changes) await this.chainChanges.publishApp(grant.packageId, change);
+    return null;
   }
 
   /**
@@ -128,4 +146,35 @@ export class RemotePortsService {
     }));
     return this.chain.transact(signed as InnerChainAction[], broadcast);
   }
+}
+
+/** Имя таблицы базы приложения, ключ строки и учётное имя пайщика. */
+const LIVE_TABLE = /^[a-z][a-z0-9_]{0,62}$/;
+const LIVE_KEY = /^[A-Za-z0-9._:@-]{0,128}$/;
+const LIVE_OWNER = /^[a-z1-5.]{1,12}$/;
+/** Предел изменений в одном вызове и владельцев строки. */
+const LIVE_CHANGES_MAX = 50;
+const LIVE_OWNERS_MAX = 20;
+
+/** Изменения таблиц приложения из вызова порта; `null` — составлены неверно. */
+function liveChanges(input: unknown): InnerAppLiveChange[] | null {
+  if (!Array.isArray(input) || input.length === 0 || input.length > LIVE_CHANGES_MAX) return null;
+  const changes = input.map(liveChange);
+  return changes.every((change): change is InnerAppLiveChange => change !== null) ? changes : null;
+}
+
+function liveChange(item: unknown): InnerAppLiveChange | null {
+  const { table, key, staffOnly, owners } = (item ?? {}) as Record<string, unknown>;
+  if (typeof table !== 'string' || !LIVE_TABLE.test(table)) return null;
+  const rowKey = key === undefined || key === null ? '' : String(key);
+  const list = liveOwners(owners);
+  if (!LIVE_KEY.test(rowKey) || list === null) return null;
+  return { table, key: rowKey, staffOnly: staffOnly === true, owners: list };
+}
+
+/** Владельцы строки; `null` — не список учётных имён либо длиннее предела. */
+function liveOwners(owners: unknown): string[] | null {
+  const list = owners === undefined ? [] : owners;
+  if (!Array.isArray(list) || list.length > LIVE_OWNERS_MAX) return null;
+  return list.every((o) => typeof o === 'string' && LIVE_OWNER.test(o)) ? (list as string[]) : null;
 }

@@ -9,10 +9,12 @@
  *  - `graphql`    — запрос к бэкенду приложения (токен подставляет стол);
  *  - `sign`       — подпись документа по хэшу (окно подписи рисует стол);
  *  - `navigate`   — переход на страницу приложения (стол меняет свой адрес);
- *  - `setActions` — кнопки действий страницы в шапке стола.
+ *  - `setActions` — кнопки действий страницы в шапке стола;
+ *  - `watch`      — таблицы приложения для живого обновления экранов.
  *
  * Стол сообщает рамке события: `route` — открыта другая страница,
- * `action` — нажата кнопка действия в шапке.
+ * `action` — нажата кнопка действия в шапке, `changed` — изменилась таблица
+ * приложения (бэкенд сообщил ядру портом `liveFeed`).
  *
  * Сторона стола — `widgets/IsolatedAppFrame` в mono; протокол обязан
  * совпадать с ней.
@@ -70,7 +72,7 @@ export class FrameRequestError extends Error {
 }
 
 type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
-type EventName = 'route' | 'action';
+type EventName = 'route' | 'action' | 'changed';
 
 export class FrameBridge {
   private nextId = 1;
@@ -111,9 +113,19 @@ export class FrameBridge {
     await this.request('setActions', { actions });
   }
 
+  /**
+   * Слушать изменения таблиц приложения: стол передаёт событие `changed`.
+   * Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при
+   * публикации: пайщик получает только положенные ему сигналы.
+   */
+  async watch(tables: string[]): Promise<void> {
+    await this.request('watch', { tables });
+  }
+
   /** Подписаться на событие стола; возвращает отписку. */
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
   on(event: 'action', handler: (action: { id: string }) => void): () => void;
+  on(event: 'changed', handler: (change: { table: string }) => void): () => void;
   on(event: EventName, handler: (data: never) => void): () => void {
     const set = this.listeners.get(event) ?? new Set();
     set.add(handler as (data: unknown) => void);

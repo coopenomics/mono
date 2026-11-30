@@ -24,6 +24,7 @@ const PORTS = [
   'chain',
   'notification',
   'userDirectory',
+  'liveFeed',
   // Темы шины событий узла: право читать поток событий, а не порт с методами.
   'events.chain',
   'events.core',

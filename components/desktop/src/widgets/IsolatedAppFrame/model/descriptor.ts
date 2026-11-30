@@ -35,11 +35,19 @@ export interface FramePage {
   menu: string | null;
 }
 
-/** Изолированный фронт: рабочий стол, его страницы и страница приложения. */
+/**
+ * Изолированный фронт: рабочий стол, его страницы и сам фронт — либо страница
+ * HTML строкой (`html`), либо входной файл сборки (`entry`), которую узел
+ * отдаёт по адресу версии (487-39).
+ */
 export interface FrameDescriptor {
   workspace: { name: string; title: string; icon: string; pages: FramePage[] };
-  html: string;
+  html: string | null;
+  entry: string | null;
 }
+
+/** Входной файл сборки: путь без выхода наверх. */
+const ENTRY_REGEX = /^(?!.*(^|\/)\.\.?(\/|$))[A-Za-z0-9._@-]+(\/[A-Za-z0-9._@-]+){0,7}$/;
 
 /** Отказ разбора описателя: текст для журнала стола. */
 function descriptorError(message: string): Error {
@@ -138,11 +146,14 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   const data = descriptorData(code);
   if (data === null) return null;
   const workspace = descriptorWorkspace(data.workspace);
-  if (typeof data.html !== 'string' || data.html.length === 0) {
-    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
-    throw new Error('описатель фронта: страница приложения пуста');
+  // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
+  if (data.files !== undefined) {
+    const entry = matching(data.entry, ENTRY_REGEX);
+    if (entry === null) throw descriptorError('входной файл сборки вне формата');
+    return { workspace, html: null, entry };
   }
-  return { workspace, html: data.html };
+  if (typeof data.html !== 'string' || data.html.length === 0) throw descriptorError('страница приложения пуста');
+  return { workspace, html: data.html, entry: null };
 }
 
 /**

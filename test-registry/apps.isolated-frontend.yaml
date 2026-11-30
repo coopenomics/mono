@@ -27,6 +27,8 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/install-script.controller.ts
   ui:
     - components/desktop/src/widgets/IsolatedAppFrame/**
+    - components/orchestrator/src/frontend-cache/frontend-files.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-frontend-files.controller.ts
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
 
@@ -175,8 +177,6 @@ cases:
       рамка получает событие route; кнопки стоят в шапке стола, нажатие приходит рамке событием action
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
-    external: unreachable
-    external_reason: "стенд внешнего слоя не устанавливает приложения каталога с фронтом в рамке"
 
   - id: apps.frame.break.21
     level: ui
@@ -188,5 +188,42 @@ cases:
       Стол отклоняет команду; описатель со страницей вне формата не подключается
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  # 30.11.2026 (487-39, решение владельца): фронт по адресу версии и живое обновление.
+  - id: apps.frame.happy.22
+    level: backend
+    kind: happy
+    scenario: >
+      Пакет выпущен со сборкой фронта (coopenomics.frontend.dist); узел устанавливает его по подписке.
+    expect: >
+      Оркестратор берёт файлы сборки из архива пакета, сверяет каждый с перечнем проверенного описателя и
+      отдаёт по адресу версии; ядро проксирует их рамке с политикой без сети, вечным кэшем и CORS для модулей
+    test: components/orchestrator/src/frontend-cache/frontend-files.spec.ts
+    status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не устанавливает приложения каталога с фронтом в рамке"
+
+  - id: apps.frame.break.23
+    level: backend
+    kind: break
+    scenario: >
+      Файл сборки в архиве подменён, файла нет в перечне, путь с выходом наверх, запрос чужой версии.
+    expect: >
+      Подменённый пакет не кэшируется целиком; файла вне перечня, чужой версии и пути наверх узел не отдаёт
+    test: components/orchestrator/src/frontend-cache/frontend-files.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "подмену архива пакета на стенде внешнего слоя не воспроизвести"
+
+  - id: apps.frame.happy.24
+    level: backend
+    kind: happy
+    scenario: >
+      Бэкенд приложения после записи вызывает liveFeed.publish; рамка слушает таблицы командой watch.
+    expect: >
+      Сигнал идёт в ленту под кодом пакета заявки с видимостью, заданной приложением; пайщик получает
+      общий и свой каналы, персонал — ещё служебный; стол передаёт рамке событие changed
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает приложения каталога"

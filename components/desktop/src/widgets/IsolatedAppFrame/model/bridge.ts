@@ -16,11 +16,13 @@
  *  - `navigate`   — переход на страницу приложения: стол меняет свой адрес,
  *                   работают «Назад» и ссылки, рамка не перезагружается;
  *  - `setActions` — кнопки действий страницы в шапке стола (канон: главные
- *                   действия — справа вверху). Нажатие стол передаёт рамке.
+ *                   действия — справа вверху). Нажатие стол передаёт рамке;
+ *  - `watch`      — таблицы приложения для живого обновления: стол слушает
+ *                   ленту изменений и передаёт рамке событие `changed`.
  *
  * Сам стол сообщает рамке события (сообщение без `id`, с полем `event`):
  * `route` — открыта другая страница приложения, `action` — нажата кнопка
- * действия.
+ * действия, `changed` — изменилась таблица приложения.
  *
  * Токен пайщика, токен приложения и ключ в рамку не передаются.
  */
@@ -29,7 +31,7 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions'] as const;
+export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch'] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -141,6 +143,19 @@ function actionsParams(params: Record<string, unknown>): Record<string, unknown>
   return ids.size === clean.length ? { actions: clean } : null;
 }
 
+/** Имя таблицы базы приложения для ленты изменений. */
+const LIVE_TABLE_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
+/** Предел таблиц, которые рамка слушает. */
+const WATCH_MAX = 20;
+
+/** Параметры `watch`: список таблиц приложения; пустой список снимает подписку. */
+function watchParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { tables } = params;
+  if (!Array.isArray(tables) || tables.length > WATCH_MAX) return null;
+  if (!tables.every((table) => typeof table === 'string' && LIVE_TABLE_REGEX.test(table))) return null;
+  return { tables: [...new Set(tables as string[])] };
+}
+
 /** Проверка параметров по командам; команда без параметров получает пустой объект. */
 const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Record<string, unknown> | null> = {
   init: () => ({}),
@@ -148,6 +163,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   sign: signParams,
   navigate: navigateParams,
   setActions: actionsParams,
+  watch: watchParams,
 };
 
 /** События стола для рамки. */
@@ -156,6 +172,8 @@ export enum BridgeEvent {
   ROUTE = 'route',
   /** Нажата кнопка действия в шапке. */
   ACTION = 'action',
+  /** Изменилась таблица приложения (лента изменений ядра). */
+  CHANGED = 'changed',
 }
 
 /** Сообщение стола рамке о событии. */
