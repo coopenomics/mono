@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
 import type { DocumentSignSheetProps } from './DocumentSignSheet.types';
 

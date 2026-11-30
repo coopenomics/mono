@@ -21,9 +21,9 @@ BaseDialog(
 
 <script setup lang="ts">
 import { ref, nextTick, watch, type ComponentPublicInstance } from 'vue';
-import { BaseDialog } from '../base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from '../Form';
-import type { BaseDialogSize } from '../base/BaseDialog/BaseDialog.types';
+import type { BaseDialogSize } from '@coopenomics/ui-kit';
 
 const FOCUSABLE_SELECTOR =
   'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([disabled]), ' +

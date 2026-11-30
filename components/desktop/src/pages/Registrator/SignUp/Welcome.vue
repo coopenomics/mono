@@ -12,7 +12,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { env } from 'src/shared/config';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const router = useRouter()
 const store = useRegistratorStore()

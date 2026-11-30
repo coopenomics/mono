@@ -94,10 +94,8 @@ q-card.council-onboarding(flat, :class="{ 'council-onboarding--loading': loading
 <script setup lang="ts">
 import { ref, computed, useSlots } from 'vue';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner';
-import { BaseBadge, type BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import { EmptyState, BaseButton, BaseBanner, BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { useConfirm } from 'src/shared/lib/composables';
 import type {
   ICouncilOnboardingStep,

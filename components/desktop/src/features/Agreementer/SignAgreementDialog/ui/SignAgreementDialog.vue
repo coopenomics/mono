@@ -30,8 +30,7 @@ BaseDialog(
 <script lang="ts" setup>
 import { useAgreementStore } from 'src/entities/Agreement';
 import { computed, ref } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 import { SovietContract } from 'cooptypes';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSignAgreement } from '../model';

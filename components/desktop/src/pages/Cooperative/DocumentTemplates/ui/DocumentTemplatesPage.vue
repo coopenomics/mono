@@ -90,8 +90,8 @@ q-page.document-templates
 import { computed, onMounted, reactive, ref } from 'vue';
 import { uiLocale, t as i18nT } from 'src/shared/i18n';
 import { useRouter } from 'vue-router';
-import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base/BaseTable/BaseTable.types';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import type { IDocumentAggregate } from 'src/entities/Document/model';
 import { useFirstLoad } from 'src/shared/lib/composables';

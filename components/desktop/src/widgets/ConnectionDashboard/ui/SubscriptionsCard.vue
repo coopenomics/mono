@@ -156,16 +156,8 @@ import type { ITariff } from 'src/entities/ConnectionAgreement'
 import { tariffVolumeBreakdown } from 'src/shared/lib/axon'
 import { useSystemStore } from 'src/entities/System/model'
 import { subscriptionStatusLabel, subscriptionStatusVariant } from 'src/entities/Union'
-import {
-  BaseBadge,
-  BaseBanner,
-  BaseButton,
-  BaseDialog,
-  BaseRadioCard,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base'
-import type { BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseBanner, BaseButton, BaseDialog, BaseRadioCard, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits'

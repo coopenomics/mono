@@ -65,8 +65,8 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
 import type { Queries } from '@coopenomics/sdk';
-import { BaseBadge, BaseBanner, BaseButton, BaseCard, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseBanner, BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, WalletCard } from 'src/shared/ui/domain';
 import { AxonWallet } from 'src/widgets/ConnectionDashboard';
 import { useFirstLoad } from 'src/shared/lib/composables';

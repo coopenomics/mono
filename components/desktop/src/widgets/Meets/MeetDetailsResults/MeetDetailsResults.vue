@@ -28,7 +28,7 @@ section.meet-results
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { IMeet } from 'src/entities/Meet';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { MeetQuestion } from 'src/widgets/Meets/MeetQuestion';
 
 const props = defineProps<{

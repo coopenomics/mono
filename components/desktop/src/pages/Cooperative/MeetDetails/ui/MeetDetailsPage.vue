@@ -61,7 +61,7 @@ import { MeetDetailsActions } from 'src/widgets/Meets/MeetDetailsActions';
 import { MeetDetailsAgenda } from 'src/widgets/Meets/MeetDetailsAgenda';
 import { MeetDetailsVoting } from 'src/widgets/Meets/MeetDetailsVoting';
 import { MeetDetailsResults } from 'src/widgets/Meets/MeetDetailsResults';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { useMeetStore, MEET_LIVE_TABLES, canSignNotification, useMeetBoundaryReload } from 'src/entities/Meet';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { useVoteOnMeet } from 'src/features/Meet/VoteOnMeet';

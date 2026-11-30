@@ -28,7 +28,7 @@ import { isLiveSubscription, useCatalogAppStore } from 'src/entities/CatalogApp'
 import { onMounted, computed } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { CatalogAppCard, ExtensionCard } from 'src/widgets/ExtensionCard';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 
 const extStore = useExtensionStore();
 const catalog = useCatalogAppStore();

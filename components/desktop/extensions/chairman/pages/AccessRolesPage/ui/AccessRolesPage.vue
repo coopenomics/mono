@@ -83,7 +83,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { Avatar, BaseButton, BaseCard, BaseDialog, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { Avatar, BaseButton, BaseCard, BaseDialog, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import { UserSearchSelector } from 'src/shared/ui';
 import { useFirstLoad } from 'src/shared/lib/composables';

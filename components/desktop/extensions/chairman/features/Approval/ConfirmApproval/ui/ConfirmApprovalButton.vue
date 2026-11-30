@@ -32,7 +32,7 @@ div
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useConfirmApproval } from '../model';
 import { ref } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import type { IDocumentAggregate } from 'src/entities/Document/model/types';
 import { t } from '../../../../i18n';

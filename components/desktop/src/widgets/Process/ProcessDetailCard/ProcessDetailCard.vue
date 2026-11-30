@@ -137,8 +137,8 @@ import { uiLocale, t } from 'src/shared/i18n';
 import { copyToClipboard } from 'quasar'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { EntityIdBadge } from 'src/shared/ui'
-import { BaseCard, BaseChip, CardListSkeleton, TableSkeleton } from 'src/shared/ui/base'
-import type { TableSkeletonColumn } from 'src/shared/ui/base'
+import { BaseCard, BaseChip, CardListSkeleton, TableSkeleton } from '@coopenomics/ui-kit';
+import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { DocumentRow, type DocumentRowDoc } from 'src/shared/ui/domain/DocumentRow'
 import { DocumentViewerDialog } from 'src/shared/ui/domain/DocumentViewerDialog'
 import type { IDocumentAggregate } from 'src/entities/Document/model'

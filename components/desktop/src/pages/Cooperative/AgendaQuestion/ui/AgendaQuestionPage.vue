@@ -46,7 +46,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
-import { BaseButton, BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { BackLink } from 'src/shared/ui/domain';
 import { useAgendaBoard } from 'src/processes/process-decisions/agenda-board';
 import { ChairmanDecisionButton, QuestionDetails, VotingButtons, isQuestionRejected } from 'src/widgets/Questions';

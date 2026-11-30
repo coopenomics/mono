@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import { PageTabs } from 'src/shared/ui/layout'
+import { PageTabs } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 // Shell-страница «Отчётность»: канон-меню второго уровня

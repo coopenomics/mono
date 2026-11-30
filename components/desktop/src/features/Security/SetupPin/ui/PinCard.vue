@@ -50,7 +50,7 @@ BaseCard(
 
 <script lang="ts" setup>
 import { ref } from 'vue';
-import { BaseBanner, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';
 import SetPinDialog from './SetPinDialog.vue';

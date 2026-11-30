@@ -109,8 +109,7 @@ BaseDialog(
 import { computed, ref } from 'vue';
 import { useAddPaymentMethod } from '../model';
 import { FailAlert } from 'src/shared/api';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
+import { BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
 

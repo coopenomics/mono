@@ -30,7 +30,7 @@
 import { computed } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { ZodForm } from 'src/shared/ui/ZodForm';
-import { BaseCard } from 'src/shared/ui/base/BaseCard';
+import { BaseCard } from '@coopenomics/ui-kit';
 import { isExtensionSchemaEmpty } from 'src/shared/lib/utils';
 import { useExtensionStore } from 'src/entities/Extension/model';
 import { InstallButton } from 'src/features/Extension/InstallExtension';

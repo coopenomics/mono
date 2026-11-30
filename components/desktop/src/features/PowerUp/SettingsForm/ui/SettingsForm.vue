@@ -58,7 +58,7 @@
 
 <script setup lang="ts">
 import { reactive, computed } from 'vue'
-import { BaseButton, BaseCard, BaseForm, BaseInput } from 'src/shared/ui/base'
+import { BaseButton, BaseCard, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { useSystemStore } from 'src/entities/System/model'
 
 interface PowerupSettingsValue {

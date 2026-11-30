@@ -661,3 +661,6 @@ cases:
     test: components/controller/tests/unit/marketplace/marketplace-supplier-profile-service.test.ts
     api: components/api-tests/src/marketplace/reviews.test.ts
     status: written
+
+# 29.11.2026 (487-38): импорты обёрток канона переведены на пакет @coopenomics/ui-kit —
+# поведение фичи не менялось, проверки прежние.

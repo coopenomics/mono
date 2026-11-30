@@ -17,7 +17,7 @@ BaseButton(
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useEnableExtension } from '../model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { loadExtensionRoutes } from 'src/processes/init-installed-extensions';

@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-import { ThemeToggle } from 'src/shared/ui/base/ThemeToggle';
+import { ThemeToggle } from 'src/shared/ui/layout';
 </script>
 
 <style scoped>

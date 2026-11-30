@@ -27,7 +27,7 @@
 <script lang="ts" setup>
 /** Шаг пароля (стадия `ak-stage-password`): над полем — кого опознали на прошлом шаге. */
 import { computed, ref } from 'vue';
-import { BaseButton, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { fieldError, type FlowChallenge } from 'src/shared/api/authentik-flow';
 
 const props = defineProps<{ challenge: FlowChallenge; sending: boolean }>();

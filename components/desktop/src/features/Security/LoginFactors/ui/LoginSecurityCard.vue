@@ -83,7 +83,7 @@ BaseCard(
 
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
-import { BaseBanner, BaseButton, BaseCard, BaseDialog } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, BaseDialog } from '@coopenomics/ui-kit';
 import { OtpInput } from 'src/shared/ui/domain/OtpInput';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';

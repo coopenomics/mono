@@ -27,7 +27,7 @@ import { onMounted, ref, computed, onUnmounted, watch } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useRoute, useRouter } from 'vue-router';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { DocumentModel } from 'src/entities/Document';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { useSessionStore } from 'src/entities/Session';

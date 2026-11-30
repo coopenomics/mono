@@ -12,7 +12,7 @@ BaseButton(
   q-tooltip(v-if='micro') {{ $t('billing.convertToBilling.title') }}
 </template>
 <script setup lang="ts">
-import { BaseButton } from 'src/shared/ui/base'
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useConvertToBillingVisibility } from '../model'
 
 interface Props {

@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useDismissibleBanner } from 'src/shared/hooks';
 import type { PageHintProps, PageHintVariant } from './PageHint.types';
 

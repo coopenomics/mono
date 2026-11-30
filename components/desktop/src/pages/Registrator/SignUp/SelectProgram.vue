@@ -32,8 +32,7 @@ div(v-show='registratorStore.isStep("SelectProgram")')
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { useRegistratorStore } from 'src/entities/Registrator';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseRadioCard } from 'src/shared/ui/base/BaseRadioCard';
+import { BaseButton, BaseRadioCard } from '@coopenomics/ui-kit';
 
 const registratorStore = useRegistratorStore();
 

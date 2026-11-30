@@ -19,7 +19,7 @@ BaseDialog(
 </template>
 
 <script setup lang="ts">
-import { BaseDialog } from 'src/shared/ui/base'
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument'
 import type { IDocumentAggregate } from 'src/entities/Document/model'
 

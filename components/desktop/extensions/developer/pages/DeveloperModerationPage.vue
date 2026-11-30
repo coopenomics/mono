@@ -125,20 +125,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import {
-  BaseBadge,
-  BaseBanner,
-  BaseButton,
-  BaseCheckbox,
-  BaseDialog,
-  BaseInput,
-  CardListSkeleton,
-  EmptyState,
-} from 'src/shared/ui/base';
+import { BaseBadge, BaseBanner, BaseButton, BaseCheckbox, BaseDialog, BaseInput, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, IdentityCell, PageHint } from 'src/shared/ui/domain';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
 import { api as extensionApi } from 'src/entities/Extension/api';
 import { Zeus, type Queries } from '@coopenomics/sdk';
 import { splitModerationBrief, type ModerationBrief } from '../shared/lib/coreRights';

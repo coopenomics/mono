@@ -8,7 +8,7 @@ BaseButton(variant='primary', size='sm', :icon-only='isCompact', :aria-label='la
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useQuasar } from 'quasar';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 /**
  * Главное действие страницы в шапке приложения: страница регистрирует его

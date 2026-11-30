@@ -28,7 +28,7 @@ const { info } = useSystemStore()
 
 import { computed, watch, ref } from 'vue'
 import { BranchSelector } from 'src/shared/ui/BranchSelector';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const store = useRegistratorStore()
 const branchStore = useBranchStore()

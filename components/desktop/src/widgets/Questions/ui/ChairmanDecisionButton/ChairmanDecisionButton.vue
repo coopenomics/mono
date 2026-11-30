@@ -30,8 +30,7 @@ template(v-if='isChairman')
 import { computed, ref } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
 import type { IAgenda } from 'src/entities/Agenda/model';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { isQuestionRejected } from '../../model';
 
 /**

@@ -24,7 +24,8 @@ import { computed, ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';
 import { fileToBase64 } from 'src/shared/lib/utils';
-import { Avatar, type AvatarSize } from 'src/shared/ui/base';
+import { Avatar } from '@coopenomics/ui-kit';
+import type { AvatarSize } from '@coopenomics/ui-kit';
 import { removeAvatar, uploadAvatar } from '../api';
 import { t } from 'src/shared/i18n';
 

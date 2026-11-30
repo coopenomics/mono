@@ -67,8 +67,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseBanner, BaseButton, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base/BaseTable';
+import { BaseBadge, BaseBanner, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain';
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils/dates';
 import type { VerificationNaming } from 'src/shared/lib/verification';

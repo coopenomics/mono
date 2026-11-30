@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { BaseInput } from 'src/shared/ui/base';
+import { BaseInput } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain';
 
 /** Поля цены пакета: при регистрации пакета и при смене цены. */

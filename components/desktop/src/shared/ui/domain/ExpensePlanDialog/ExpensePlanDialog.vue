@@ -154,7 +154,7 @@ import { computed, ref, watch } from 'vue'
 import { Zeus } from '@coopenomics/sdk'
 import { uiLocale, t as i18nT } from 'src/shared/i18n'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { BaseButton, BaseDialog, BaseInput, BaseSegmented } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog, BaseInput, BaseSegmented } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput'
 import { DataRow } from 'src/shared/ui/domain/DataRow'
 import { ExpenseCounterpartySelect } from 'src/shared/ui/domain/ExpenseCounterpartySelect'

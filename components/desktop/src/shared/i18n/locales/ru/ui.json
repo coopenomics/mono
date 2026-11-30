@@ -67,9 +67,6 @@
     "branchSelector": {
       "label": "Кооперативный участок"
     },
-    "cardListSkeleton": {
-      "loadingLabel": "Загрузка данных"
-    },
     "commandPalette": {
       "activeLabel": "Активный",
       "closeHint": "для закрытия",
@@ -570,18 +567,6 @@
       "ariaLabel": "{buttonLabel}: выбор состояний",
       "defaultLabel": "Фильтр",
       "showAllLabel": "Показать все"
-    },
-    "tablePager": {
-      "nextLabel": "Вперёд",
-      "rangeText": "{label} {from}–{to} из {rowsNumber}",
-      "rowsLabel": "Строки"
-    },
-    "tableSkeleton": {
-      "loadingLabel": "Загрузка данных"
-    },
-    "tabsScrollArrow": {
-      "scrollLeftAriaLabel": "Прокрутить вкладки влево",
-      "scrollRightAriaLabel": "Прокрутить вкладки вправо"
     },
     "themeToggle": {
       "darkThemeLabel": "Тёмная тема",

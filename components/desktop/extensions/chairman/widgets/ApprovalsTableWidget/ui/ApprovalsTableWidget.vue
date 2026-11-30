@@ -51,7 +51,7 @@ div
           BaseBadge(:variant="statusOf(current.status).variant") {{ statusOf(current.status).label }}
       ComplexDocument.q-mt-md(v-if="current.document" :document="current.document" collapsible)
     template(#footer)
-      .row.justify-end.q-gutter-sm(v-if="current && current.status === 'PENDING'")
+      .row.justify-end.q-gutter-sm(v-if="current && current.status === Zeus.ApprovalStatus.PENDING")
         BaseButton(variant="ghost" :loading="singleBusy" @click="askSingle('decline')" v-if="declinable(current)") {{ $t('chairman.declineApprovalButton.declineLabel') }}
         BaseButton(variant="primary" :loading="singleBusy" @click="askSingle('approve')") {{ $t('chairman.confirmApprovalButton.approveLabel') }}
 
@@ -77,6 +77,7 @@ div
 </template>
 
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, ref, watch, type Ref } from 'vue';
 import { uiLocale } from 'src/shared/i18n';
 import type { IApproval } from 'app/extensions/chairman/entities/Approval/model/types';
@@ -88,7 +89,8 @@ import { useDeclineApproval } from 'app/extensions/chairman/features/Approval/De
 import { get_approval_action_label, is_approval_declinable } from 'app/extensions/chairman/shared';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { DataRow, DetailsDrawer, IdentityCell } from 'src/shared/ui/domain';
 import { t } from '../../../i18n';
@@ -135,7 +137,7 @@ const declineReason = ref('');
 const bulkBusy = ref(false);
 const singleBusy = ref(false);
 
-const selectedPending = computed(() => selected.value.filter((a) => a.status === 'PENDING'));
+const selectedPending = computed(() => selected.value.filter((a) => a.status === Zeus.ApprovalStatus.PENDING));
 const detailsTitle = computed(() => (current.value ? actionLabel(current.value) : t('chairman.approvalsTableWidget.detailsDefaultTitle')));
 const confirmTitle = computed(() => (confirmKind.value === 'approve' ? t('chairman.confirmApprovalButton.title') : t('chairman.approvalsTableWidget.declineConfirmTitle')));
 const confirmText = computed(() => {

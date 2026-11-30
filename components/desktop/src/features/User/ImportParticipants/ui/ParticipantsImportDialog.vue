@@ -217,8 +217,7 @@ q-dialog(v-model='show', maximized, @hide='onClose')
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseRadioCard } from 'src/shared/ui/base/BaseRadioCard';
+import { BaseButton, BaseRadioCard } from '@coopenomics/ui-kit';
 import { useParticipantCsvParser } from '../lib/useParticipantCsvParser';
 import {
   type ParticipantType,

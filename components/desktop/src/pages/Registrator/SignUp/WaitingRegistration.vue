@@ -58,7 +58,7 @@ import { SovietContract } from 'cooptypes';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { useSessionStore } from 'src/entities/Session';
 import { useAccountStore } from 'src/entities/Account';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { Zeus } from '@coopenomics/sdk';
 import { useResetRegistration } from 'src/features/Account/ResetRegistration';

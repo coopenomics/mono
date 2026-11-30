@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { uiLocale, t } from 'src/shared/i18n';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import { DocumentRow } from '../DocumentRow';
 import type { DocumentRowDoc } from '../DocumentRow';

@@ -71,7 +71,7 @@ DocumentsTable(
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Registry } from '@coopenomics/docs-templates';
-import { BaseInput, BaseSegmented, BaseSelect } from 'src/shared/ui/base';
+import { BaseInput, BaseSegmented, BaseSelect } from '@coopenomics/ui-kit';
 import type { IDocumentListOptions } from 'src/entities/Document/model/store';
 import { t } from 'src/shared/i18n';
 import { DocumentModel } from 'src/entities/Document';

@@ -68,7 +68,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
 import logoSvg from 'src/assets/logo.svg?raw';
-import { ThemeToggle } from 'src/shared/ui/base/ThemeToggle';
+import { ThemeToggle } from '../ThemeToggle';
 import { ContactsFooter } from 'src/shared/ui/Footer';
 import { AUTH_LEGAL_TEXT, type AuthSplitProps } from './AuthSplit.types';
 

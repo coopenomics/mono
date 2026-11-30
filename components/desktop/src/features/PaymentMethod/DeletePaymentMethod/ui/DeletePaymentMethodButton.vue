@@ -29,8 +29,8 @@ div
 import { computed, ref, type PropType } from 'vue';
 import { useDeletePaymentMethod } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, type BaseButtonSize } from 'src/shared/ui/base/BaseButton';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
+import type { BaseButtonSize } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
 

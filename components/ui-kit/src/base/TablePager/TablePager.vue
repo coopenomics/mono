@@ -9,11 +9,11 @@
  * `q-table` в каждом реестре, и они расходились в мелочах.
  */
 import { computed } from 'vue';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '../BaseButton';
 import type { TablePagerProps } from './TablePager.types';
-import { t } from 'src/shared/i18n';
+import { lt } from '@coopenomics/i18n';
 
-const props = withDefaults(defineProps<TablePagerProps>(), { label: t('ui.tablePager.rowsLabel') });
+const props = withDefaults(defineProps<TablePagerProps>(), { label: lt('uiKit.tablePager.rowsLabel') });
 
 const emit = defineEmits<{
   'update:page': [page: number];
@@ -31,14 +31,14 @@ function go(page: number): void {
 
 <template lang="pug">
 .table-pager
-  span {{ $t('ui.tablePager.rangeText', { label, from, to, rowsNumber }) }}
+  span {{ lt('uiKit.tablePager.rangeText', { label, from, to, rowsNumber }) }}
   .table-pager__buttons
     BaseButton(variant='ghost', size='sm', :disabled='!hasPrev', @click='go(page - 1)')
       template(#icon-left)
         q-icon(name='chevron_left', size='18px')
-      | {{ $t('common.action.back') }}
+      | {{ lt('common.action.back') }}
     BaseButton(variant='ghost', size='sm', :disabled='!hasNext', @click='go(page + 1)')
-      | {{ $t('ui.tablePager.nextLabel') }}
+      | {{ lt('uiKit.tablePager.nextLabel') }}
       template(#icon-right)
         q-icon(name='chevron_right', size='18px')
 </template>

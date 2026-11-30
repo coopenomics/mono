@@ -1,5 +1,5 @@
 import { Zeus, type Mutations, type Queries } from '@coopenomics/sdk';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { t as i18nT } from 'src/shared/i18n';
 
 export type IDocumentTemplate =

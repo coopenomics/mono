@@ -233,12 +233,8 @@ import { ReportExpenseAdvancePanel } from 'src/features/Payment/ReportExpenseAdv
 import { ExpenseSettlementBasisPanel } from 'src/features/Payment/ExpenseSettlementBasis';
 import { useSessionStore } from 'src/entities/Session';
 import { PaymentDetails } from 'src/shared/ui';
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
-import { TableSkeleton } from 'src/shared/ui/base/TableSkeleton';
-import type { TableSkeletonColumn } from 'src/shared/ui/base/TableSkeleton';
+import { BaseBadge, BaseButton, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, TableSkeletonColumn } from '@coopenomics/ui-kit';
 import type { IPayment } from 'src/entities/Payment/model/types';
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils/dates/formatDateToHumanDateTime';

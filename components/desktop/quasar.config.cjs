@@ -58,9 +58,9 @@ module.exports = configure(function (ctx) {
     css: [
       // MONO Platform v2 — canon design system: токены и стили базовых компонентов.
       // Импортируются ДО приложения, чтобы переопределения проекта могли наследоваться.
-      'mono-platform/tokens.css',
-      'mono-platform/components.css',
-      'mono-platform/quasar-canon.css',
+      '~@coopenomics/ui-kit/css/tokens.css',
+      '~@coopenomics/ui-kit/css/components.css',
+      '~@coopenomics/ui-kit/css/quasar-canon.css',
       '../app/styles/app.scss',
       '../app/styles/style.css',
       '../app/styles/variables.sass',

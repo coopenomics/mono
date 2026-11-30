@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { BaseBanner, BaseCard } from 'src/shared/ui/base'
+import { BaseBanner, BaseCard } from '@coopenomics/ui-kit';
 import Loader from 'src/shared/ui/Loader/Loader.vue'
 
 interface ResourceUsage {

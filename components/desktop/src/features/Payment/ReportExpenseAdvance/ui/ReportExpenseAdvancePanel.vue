@@ -70,7 +70,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
 import { FileUploader } from 'src/shared/ui/domain/FileUploader';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { formatAsset2Digits, readFileForUpload } from 'src/shared/lib/utils';
 import { ExpenseReportState } from 'src/shared/lib/expenses';
 import {

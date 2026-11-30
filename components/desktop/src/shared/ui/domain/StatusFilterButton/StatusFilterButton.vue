@@ -44,7 +44,7 @@ BaseButton(
  * выбрано, видно счётчиком на кнопке.
  */
 import { computed } from 'vue';
-import { BaseBadge, BaseButton } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import type { StatusFilterButtonProps, StatusFilterOption } from './StatusFilterButton.types';
 import { t } from 'src/shared/i18n';
 

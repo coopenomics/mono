@@ -7,8 +7,7 @@ import { onMounted, onBeforeUnmount, ref, computed } from 'vue';
 import QRCode from 'qrcode';
 import { copyToClipboard } from 'quasar';
 import { SuccessAlert } from 'src/shared/api';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 interface IOrderData {

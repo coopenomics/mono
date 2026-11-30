@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import type { StatusPageProps } from './StatusPage.types';
 
 defineProps<StatusPageProps>();

@@ -37,8 +37,8 @@
 </template>
 
 <script setup lang="ts">
-import { BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import { BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 
 /** Строка пакета в списках столов разработчика и администратора каталога. */
 withDefaults(

@@ -33,7 +33,7 @@ BaseDialog(v-model='visible', :title='$t("security.totpEnrollDialog.title")', si
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
 import QRCode from 'qrcode';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { OtpInput } from 'src/shared/ui/domain/OtpInput';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { api } from '../api';

@@ -21,7 +21,7 @@ BaseDialog(v-model='open', :title='title', size='sm')
 
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { PinPad } from 'src/shared/ui/domain';
 import { useSessionStore } from 'src/entities/Session';
 import { t } from 'src/shared/i18n';

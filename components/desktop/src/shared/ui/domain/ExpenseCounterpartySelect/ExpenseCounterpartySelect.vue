@@ -42,8 +42,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton, BaseSelect } from 'src/shared/ui/base';
-import type { BaseSelectOption } from 'src/shared/ui/base';
+import { BaseButton, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { ExpenseCounterpartyFormDialog } from 'src/shared/ui/domain/ExpenseCounterpartyFormDialog';
 import { listExpenseCounterparties, type ExpenseCounterpartyView } from 'src/shared/lib/expenses/counterparties';
 

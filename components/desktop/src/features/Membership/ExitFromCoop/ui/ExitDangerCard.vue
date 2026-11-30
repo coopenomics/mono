@@ -60,7 +60,7 @@ BaseCard(
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseBanner, BaseButton, BaseCard, BaseDialog } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, BaseDialog } from '@coopenomics/ui-kit';
 import ExitButton from './ExitButton.vue';
 
 const infoOpen = ref(false);

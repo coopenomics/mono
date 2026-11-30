@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseDialog, BaseForm, BaseInput, BaseButton } from 'src/shared/ui/base';
+import { BaseDialog, BaseForm, BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { useSessionStore } from 'src/entities/Session';
 import { api } from 'src/entities/Account/api';
 import { SuccessAlert, FailAlert } from 'src/shared/api';

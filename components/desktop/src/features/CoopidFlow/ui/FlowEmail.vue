@@ -14,7 +14,7 @@
  * и минута видна человеку; отметка переживает перезагрузку страницы.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import type { FlowChallenge } from 'src/shared/api/authentik-flow';
 
 const props = defineProps<{ challenge: FlowChallenge; sending: boolean; slug: string }>();

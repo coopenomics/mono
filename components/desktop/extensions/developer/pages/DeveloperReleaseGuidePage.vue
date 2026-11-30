@@ -36,7 +36,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { BaseBanner, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { CodeBlock, PageHint, type CodeBlockProps } from 'src/shared/ui/domain';
 import { useSystemStore } from 'src/entities/System/model';
 import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';

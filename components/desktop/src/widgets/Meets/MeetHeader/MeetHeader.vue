@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { meetDatesLine, meetKindLine, meetStatusView, type IMeet } from 'src/entities/Meet';
 
 const props = defineProps<{ meet: IMeet }>();

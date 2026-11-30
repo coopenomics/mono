@@ -29,9 +29,7 @@ BaseDialog(
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSetStatus } from '../../model';
 import { ref } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
+import { BaseDialog, BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
 const {setCancelledStatus} = useSetStatus()

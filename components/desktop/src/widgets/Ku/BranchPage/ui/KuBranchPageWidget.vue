@@ -37,9 +37,8 @@ import { KU_LIVE_TABLES } from 'src/entities/Ku/model';
 import { useSessionStore } from 'src/entities/Session';
 import { getBranchTabs, type BranchTabEntry } from 'src/shared/lib/branch-tabs';
 import { useLiveReload, type ChainTableRef } from 'src/shared/lib/realtime';
-import { BaseChip } from 'src/shared/ui/base';
-import { PageTabs } from 'src/shared/ui/layout';
-import type { PageTab } from 'src/shared/ui/layout';
+import { BaseChip, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { KuBranchDetailsWidget } from 'src/widgets/Ku/BranchDetails';
 import { t } from 'src/shared/i18n';
 

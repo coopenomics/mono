@@ -20,8 +20,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { ZodForm } from 'src/shared/ui/ZodForm';
-import { BaseCard } from 'src/shared/ui/base/BaseCard';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { BaseCard, EmptyState } from '@coopenomics/ui-kit';
 import { isExtensionSchemaEmpty } from 'src/shared/lib/utils';
 
 interface Props {

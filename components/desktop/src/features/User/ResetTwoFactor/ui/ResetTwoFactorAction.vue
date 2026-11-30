@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { BaseBadge, BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { useSessionStore } from 'src/entities/Session';
 import { getName } from 'src/shared/lib/utils';
 import type { IAccount } from 'src/entities/Account/types';

@@ -45,8 +45,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Avatar } from 'src/shared/ui/base/Avatar';
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge';
+import { Avatar, BaseBadge } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain/AccountBadge';
 import type { IdentityPanelProps, IdentityStatus } from './IdentityPanel.types';
 import { t } from 'src/shared/i18n';

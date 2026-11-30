@@ -1,5 +1,5 @@
 import { Zeus } from '@coopenomics/sdk';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { t } from '../i18n';
 
 export const expenseItemStatusLabel: Record<Zeus.ExpenseItemStatus, string> = {
