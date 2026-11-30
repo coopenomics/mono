@@ -7,12 +7,19 @@ import { appDatabaseName, appDatabasePassword, PostgresAppDatabase, type AdminQu
 const ADMIN = 'postgres://postgres:admin-pw@postgres:5432/coop?sslmode=disable';
 
 /** Поддельный PostgreSQL: помнит команды, роли и базы. */
-function fakePostgres(existing: { roles?: string[]; databases?: string[] } = {}) {
+function fakePostgres(existing: { roles?: string[]; databases?: string[]; publicOpen?: string[]; loginRoles?: string[] } = {}) {
   const roles = new Set(existing.roles ?? []);
   const databases = new Set(existing.databases ?? []);
+  // Базы ядра, куда PUBLIC пока входит, и роли узла с правом входа.
+  const publicOpen = new Set(existing.publicOpen ?? []);
+  const loginRoles = existing.loginRoles ?? [];
   const log: string[] = [];
   const query: AdminQuery = async (text, params) => {
     log.push(text);
+    if (text.startsWith('SELECT datname FROM pg_database')) return { rows: [...publicOpen].map((datname) => ({ datname })) };
+    if (text.startsWith('SELECT rolname FROM pg_roles')) return { rows: loginRoles.map((rolname) => ({ rolname })) };
+    const revoke = /^REVOKE CONNECT, TEMPORARY ON DATABASE "([^"]+)" FROM PUBLIC/.exec(text);
+    if (revoke) publicOpen.delete(revoke[1]);
     if (text.startsWith('SELECT 1 FROM pg_roles')) return { rows: roles.has(String(params?.[0])) ? [1] : [] };
     if (text.startsWith('SELECT 1 FROM pg_database')) return { rows: databases.has(String(params?.[0])) ? [1] : [] };
     const role = /^CREATE ROLE "([^"]+)"/.exec(text);
@@ -27,7 +34,7 @@ function fakePostgres(existing: { roles?: string[]; databases?: string[] } = {})
     }
     return { rows: [] };
   };
-  return { query, log, roles, databases };
+  return { query, log, roles, databases, publicOpen };
 }
 
 describe('appDatabaseName', () => {
@@ -98,6 +105,36 @@ describe('PostgresAppDatabase', () => {
     expect(second).toBe(first);
     expect(pg.log.some((q) => q.startsWith('CREATE'))).toBe(false);
     expect(pg.log.some((q) => q.startsWith(`ALTER ROLE "${NAME}" WITH LOGIN PASSWORD`))).toBe(true);
+  });
+
+  // Решение владельца 30.11.2026: базы приложений в PostgreSQL узла, рядом с ядром.
+  it('happy: вход PUBLIC в базы ядра закрыт, роли узла сохраняют вход явным правом', async () => {
+    const pg = fakePostgres({ publicOpen: ['voskhod', 'postgres'], loginRoles: ['parser'] });
+    await build(pg).ensure('@voskhod/greetings');
+    expect(pg.publicOpen.size).toBe(0);
+    for (const db of ['voskhod', 'postgres']) {
+      const grant = pg.log.indexOf(`GRANT CONNECT, TEMPORARY ON DATABASE "${db}" TO "parser"`);
+      const revoke = pg.log.indexOf(`REVOKE CONNECT, TEMPORARY ON DATABASE "${db}" FROM PUBLIC`);
+      // Сначала явное право роли узла, затем отзыв у PUBLIC: окна без входа нет.
+      expect(grant).toBeGreaterThan(-1);
+      expect(revoke).toBeGreaterThan(grant);
+    }
+    // Отбор баз и ролей исключает базы и роли приложений.
+    expect(pg.log.find((q) => q.startsWith('SELECT datname'))).toContain("NOT LIKE 'ext\\_%'");
+    expect(pg.log.find((q) => q.startsWith('SELECT rolname'))).toContain("NOT LIKE 'ext\\_%'");
+  });
+
+  it('side: базы ядра уже закрыты — повторная выдача прав не выдаёт и не отзывает', async () => {
+    const pg = fakePostgres({ loginRoles: ['parser'] });
+    await build(pg).ensure('@voskhod/greetings');
+    expect(pg.log.some((q) => q.startsWith('SELECT rolname'))).toBe(false);
+    expect(pg.log.some((q) => q.includes('FROM PUBLIC') && !q.includes(NAME))).toBe(false);
+  });
+
+  it('side: имя базы узла с кавычкой экранируется', async () => {
+    const pg = fakePostgres({ publicOpen: ['we"ird'], loginRoles: [] });
+    await build(pg).ensure('@voskhod/greetings');
+    expect(pg.log).toContain('REVOKE CONNECT, TEMPORARY ON DATABASE "we""ird" FROM PUBLIC');
   });
 
   it('side: приложение видит PostgreSQL по другому адресу — хост из APPS_DB_HOST', async () => {

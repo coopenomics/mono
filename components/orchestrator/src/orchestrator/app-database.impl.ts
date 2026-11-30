@@ -13,6 +13,16 @@
  * PostgreSQL отклоняет без суперпользователя. Перечень безопасных расширений
  * держит сама СУБД, своего списка здесь нет.
  *
+ * Базы приложений живут в PostgreSQL узла рядом с базами ядра (решение
+ * владельца 30.11.2026: один экземпляр СУБД, без отдельного контейнера). По
+ * умолчанию PostgreSQL разрешает вход в любую базу всем ролям (PUBLIC), и
+ * роль приложения входила в базу ядра: данные закрыты правами таблиц, но
+ * каталог объектов и функции видны. Поэтому при выдаче базы оркестратор
+ * закрывает вход PUBLIC во все базы, кроме баз приложений и шаблонов. Роли
+ * узла, которые входили в базу через PUBLIC, перед этим получают право входа
+ * явно и работают как прежде. Роль, заведённая на узле позже, право входа
+ * в базу ядра получает явно (`GRANT CONNECT`).
+ *
  * Пароль роли не хранится: он выводится из секрета узла и имени базы
  * (HMAC-SHA256). Поэтому повторная установка и перезапуск оркестратора
  * получают тот же пароль без таблицы паролей. Смена секрета узла
@@ -73,6 +83,11 @@ export interface PostgresAppDatabaseOptions {
 }
 
 /** Код PostgreSQL: объект уже есть (роль или база создана параллельным вызовом). */
+/** Имя объекта PostgreSQL в кавычках: имена баз и ролей узла задаёт не оркестратор. */
+function quoteIdent(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
 const DUPLICATE_CODES = new Set(['42710', '42P04']);
 
 function isDuplicate(error: unknown): boolean {
@@ -110,9 +125,37 @@ export class PostgresAppDatabase implements AppDatabasePort {
       // имя базы, в неё не войдут.
       await query(`REVOKE ALL ON DATABASE ${ident} FROM PUBLIC`);
       await query(`GRANT CONNECT, CREATE, TEMPORARY ON DATABASE ${ident} TO ${ident}`);
+      await this.closeCoreDatabases(query);
     });
 
     return this.appUrl(name, password);
+  }
+
+  /**
+   * Закрыть вход PUBLIC в базы ядра узла. Повторный вызов ничего не делает:
+   * базы, где PUBLIC уже не входит, отбираются запросом и не трогаются.
+   */
+  private async closeCoreDatabases(query: AdminQuery): Promise<void> {
+    const open = await query(
+      `SELECT datname FROM pg_database
+        WHERE datallowconn AND NOT datistemplate AND datname NOT LIKE 'ext\\_%'
+          AND has_database_privilege('public', datname, 'CONNECT')`,
+    );
+    if (open.rows.length === 0) return;
+    // Роли узла, которые входили через PUBLIC: вход им выдаётся явно.
+    // Суперпользователь и владелец базы входят без явного права, служебные роли
+    // PostgreSQL (pg_*) не входят, роли приложений (ext_*) входа не получают.
+    const roles = await query(
+      `SELECT rolname FROM pg_roles
+        WHERE rolcanlogin AND NOT rolsuper AND rolname NOT LIKE 'pg\\_%' AND rolname NOT LIKE 'ext\\_%'`,
+    );
+    for (const row of open.rows as Array<{ datname: string }>) {
+      const db = quoteIdent(row.datname);
+      for (const role of roles.rows as Array<{ rolname: string }>) {
+        await query(`GRANT CONNECT, TEMPORARY ON DATABASE ${db} TO ${quoteIdent(role.rolname)}`);
+      }
+      await query(`REVOKE CONNECT, TEMPORARY ON DATABASE ${db} FROM PUBLIC`);
+    }
   }
 
   /** Адрес базы для контейнера: роль и база пакета, хост — как его видит приложение. */
