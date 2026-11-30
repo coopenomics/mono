@@ -9,6 +9,9 @@
  *                     (`coopenomics.backend.database`); схему создаёт
  *                     `runAppMigrations` из `migrations/*.sql`
  * CORE_GRAPHQL_URL  — endpoint core subgraph'а для inter-extension fetch (опц.)
+ * EVENTS_REDIS_URL / EVENTS_STREAM_PREFIX / EVENTS_TOPICS — шина событий узла:
+ *                     их задаёт оркестратор, если манифест заявляет темы
+ *                     (`events.chain`, `events.core` в `coopenomics.ports`)
  * TIMEZONE          — часовой пояс кооператива, как у ядра узла
  *                     (по умолчанию Europe/Moscow)
  *
@@ -33,6 +36,12 @@ export interface ExtensionConfig {
   coreGraphqlUrl?: string;
   /** Часовой пояс кооператива (IANA), тот же, что у ядра узла. */
   timezone: string;
+  /** Адрес Redis шины событий узла с ролью приложения (`EVENTS_REDIS_URL`). */
+  eventsRedisUrl?: string;
+  /** Префикс потоков шины (`EVENTS_STREAM_PREFIX`), например `bus:voskhod:`. */
+  eventsStreamPrefix: string;
+  /** Темы шины, заявленные приложением (`EVENTS_TOPICS`, через запятую). */
+  eventsTopics: string[];
 }
 
 export class ExtensionConfigError extends Error {
@@ -66,5 +75,8 @@ export function loadExtensionConfig(env: NodeJS.ProcessEnv = process.env): Exten
     databaseUrl: env.DATABASE_URL,
     coreGraphqlUrl: env.CORE_GRAPHQL_URL,
     timezone: env.TIMEZONE || 'Europe/Moscow',
+    eventsRedisUrl: env.EVENTS_REDIS_URL || undefined,
+    eventsStreamPrefix: env.EVENTS_STREAM_PREFIX || '',
+    eventsTopics: (env.EVENTS_TOPICS || '').split(',').map((topic) => topic.trim()).filter(Boolean),
   };
 }

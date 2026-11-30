@@ -66,3 +66,22 @@ export {
   type AppMigrationFile,
   type MigrationConnection,
 } from './database/app-migrations';
+
+export {
+  BusReader,
+  MemoryCursorStore,
+  BUS_GAP_EVENT,
+  parseBusEntry,
+  type BusEvent,
+  type BusGap,
+  type BusCursorStore,
+  type BusRedis,
+  type BusReaderOptions,
+  type StreamEntry,
+} from './events/bus-reader';
+export {
+  ExtensionEventsModule,
+  ExtensionEventsService,
+  PostgresCursorStore,
+  type ExtensionEventsOptions,
+} from './events/extension-events.module';
