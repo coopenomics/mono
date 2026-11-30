@@ -19,6 +19,15 @@ const PUBLISHED_TTL_MS = 24 * 60 * 60 * 1000;
 /** Запас сверх сроков обработки события ядром, после которого строка считается застоявшейся. */
 const STALE_MARGIN_MS = 10_000;
 
+/**
+ * Запись события в поток вместе с порядковым номером темы. Счётчик и запись
+ * идут одной операцией Redis: номера в потоке стоят подряд без пропусков, и
+ * приложение по разрыву номеров видит, что часть событий стёрта до чтения.
+ * KEYS: поток, счётчик темы. ARGV: граница обрезки по сроку, затем поля события.
+ */
+const APPEND_SCRIPT = `local n = redis.call('INCR', KEYS[2])
+return redis.call('XADD', KEYS[1], 'MINID', '~', ARGV[1], '*', 'seq', n, unpack(ARGV, 2))`;
+
 interface OutboxRow {
   id: string;
   topic: string;
@@ -35,7 +44,7 @@ interface OutboxRow {
  * `apps_bus_outbox` в потоки Redis узла строго по порядку выпуска.
  *
  * Событие в потоке — конверт CloudEvents 1.0 (`id`, `type`, `source`, `time`,
- * `subject`, `data`) плюс номер блока. Запись идёт с обрезкой потока по сроку
+ * `subject`, `data`) плюс номер блока и порядковый номер в теме (`seq`). Запись идёт с обрезкой потока по сроку
  * хранения; предел по числу записей страхует память Redis.
  *
  * Доставка «хотя бы раз»: ядро, упавшее между записью в поток и отметкой
@@ -113,7 +122,8 @@ export class AppsBusPublisherService implements OnApplicationBootstrap, OnModule
       const done: string[] = [];
       try {
         for (const row of batch.rows) {
-          await redis.xadd(appsBusStream(config.coopname, row.topic), 'MINID', '~', minId, '*', ...this.fields(row));
+          const stream = appsBusStream(config.coopname, row.topic);
+          await redis.eval(APPEND_SCRIPT, 2, stream, `${stream}:seq`, minId, ...this.fields(row));
           done.push(row.id);
         }
       } finally {

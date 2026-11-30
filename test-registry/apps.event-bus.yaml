@@ -27,6 +27,7 @@ sources:
     - components/controller/src/infrastructure/apps-bus/**
     - components/controller/src/infrastructure/database/migrations/1796053525145-apps-bus-outbox.ts
     - components/orchestrator/src/orchestrator/app-events.impl.ts
+    - components/extension-sdk/src/events/**
 
 cases:
   - id: apps.bus.happy.01
@@ -131,3 +132,30 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  # Сторона приложения — читатель шины в @coopenomics/extension-sdk.
+  - id: apps.bus.happy.09
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение читает темы шины: первое чтение, обычная работа, перезапуск приложения.
+    expect: >
+      Первое чтение начинается с конца потока; события обрабатываются по порядку, закладка сохраняется
+      после каждого; после перезапуска чтение продолжается с закладки; повтор издателя обработчик получает один раз
+    test: components/extension-sdk/src/events/bus-reader.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает приложения каталога"
+
+  - id: apps.bus.break.10
+    level: backend
+    kind: break
+    scenario: >
+      Обработчик события упал; Redis отказал в чтении; приложение не работало дольше срока хранения потока.
+    expect: >
+      Закладка не двигается, событие получено снова; чтение повторяется после паузы; разрыв номеров событий
+      даёт приложению сигнал пропуска перед следующим событием
+    test: components/extension-sdk/src/events/bus-reader.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает приложения каталога"

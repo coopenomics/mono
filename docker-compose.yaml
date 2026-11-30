@@ -23,6 +23,16 @@ services:
     restart: always
     ports:
       - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+    # Шина событий приложений каталога (487-42) — потоки этого Redis:
+    # контейнер приложения видит его в своей сети как apps-redis и входит
+    # своей ролью с правом только читать потоки заявленных тем. Redis стенда
+    # без пароля: учётная запись по умолчанию из сети приложений открыта.
+    # Это допущение стенда разработки; на узле Redis закрыт паролем.
+    networks:
+      default: {}
+      apps:
+        aliases:
+          - apps-redis
 
   postgres:
     image: postgres:18
@@ -197,6 +207,10 @@ services:
       # приложений — apps-db. Базы заводит оркестратор под своей учётной
       # записью DATABASE_URL.
       APPS_DB_HOST: ${APPS_DB_HOST:-apps-db:5432}
+      # Шина событий узла (487-42): Redis, где оркестратор ведёт роли
+      # приложений, и его адрес из сети приложений.
+      APPS_REDIS_ADMIN_URL: ${APPS_REDIS_ADMIN_URL:-redis://monoredis:6379}
+      APPS_REDIS_HOST: ${APPS_REDIS_HOST:-apps-redis:6379}
       # Заявки приложений на порты ядра (487-17): оркестратор заводит их в
       # ядре межсервисным секретом узла — тем же, что SERVER_SECRET ядра
       # (components/controller/.env; на стендах разработки — SECRET). При
