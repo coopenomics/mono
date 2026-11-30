@@ -1065,3 +1065,20 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  # 30.11.2026, решение владельца: базы приложений — в PostgreSQL узла, без
+  # отдельного контейнера. Проверка на стенде 4 показала: роль приложения
+  # входила в базы ядра через PUBLIC (каталог объектов и функции видны).
+  - id: apps.access.side.48
+    level: backend
+    kind: side
+    scenario: >
+      Узлу впервые выдаётся база приложения; PUBLIC входит в базы ядра (`voskhod`, `postgres`),
+      роли узла (authentik, приложения узла) входили через PUBLIC.
+    expect: >
+      Роли узла получают вход явным правом, затем вход PUBLIC отзывается; роль приложения входит
+      только в свою базу; повторная выдача ничего не меняет
+    test: components/orchestrator/src/orchestrator/app-database.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
