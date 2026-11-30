@@ -426,6 +426,13 @@ jobs:
             echo "FROM docker:29-cli AS dockercli"
             echo "FROM dicoop/mono-base:$TAG_NAME"
             echo "COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker"
+            # pnpm prune --prod базового образа оставляет node_modules
+            # оркестратора пустым: v2026.11.29 падал на старте «Cannot find
+            # module 'reflect-metadata'» (30.11.2026, testnet). Prod-зависимости
+            # оркестратора доустанавливаются по lock-файлу; проверка сборки —
+            # загрузка модуля приложения целиком.
+            echo 'RUN CI=true pnpm install --prod --frozen-lockfile --ignore-scripts --filter @coopenomics/orchestrator'
+            echo "RUN cd components/orchestrator && node -e \"require('reflect-metadata'); require('./dist/app.module')\""
             echo 'CMD ["pnpm", "-F", "@coopenomics/orchestrator", "run", "start"]'
           } > Dockerfile.orchestrator
           docker build -t "dicoop/orchestrator:$TAG_NAME" -f Dockerfile.orchestrator .
