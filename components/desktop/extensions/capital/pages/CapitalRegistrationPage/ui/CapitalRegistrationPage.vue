@@ -76,7 +76,7 @@ import { useGenerateCapitalRegistrationDocuments } from 'app/extensions/capital/
 import { useCompleteCapitalRegistration } from 'app/extensions/capital/features/Contributor/CompleteCapitalRegistration/model';
 import { useContributorStore } from 'app/extensions/capital/entities/Contributor/model';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
-import { BaseButton, BaseCard, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, EmptyState } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';
 import { t } from '../../../i18n';

@@ -89,7 +89,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{ deposited: [] }>();
 import { ref, computed } from 'vue';
 import { Form } from 'src/shared/ui/Form';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { useWalletStore } from 'src/entities/Wallet';
 import type { ILoadUserWallet } from 'src/entities/Wallet/model';
 import { PayWithProvider } from 'src/shared/ui/PayWithProvider';

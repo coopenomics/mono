@@ -11,7 +11,7 @@ import {
   useMarketplaceCartStore,
   type IMarketplaceCartItem,
 } from 'src/entities/MarketplaceCart';
-import { BaseCard, BaseButton, BaseChip, BaseDialog, EmptyState } from 'src/shared/ui/base';
+import { BaseCard, BaseButton, BaseChip, BaseDialog, EmptyState } from '@coopenomics/ui-kit';
 import { DepositButton } from 'src/features/Wallet/DepositToWallet';
 import { KUHeaderBar } from 'src/widgets/Marketplace/KUHeaderBar';
 import { marketplaceOrderUnitLabel } from 'src/shared/lib/consts';

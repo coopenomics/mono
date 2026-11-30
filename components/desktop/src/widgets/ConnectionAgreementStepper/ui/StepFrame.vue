@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BaseButton, BaseCard, BaseForm } from 'src/shared/ui/base'
+import { BaseButton, BaseCard, BaseForm } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**

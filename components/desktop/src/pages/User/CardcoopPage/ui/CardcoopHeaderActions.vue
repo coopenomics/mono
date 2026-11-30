@@ -12,7 +12,7 @@
 </template>
 
 <script lang="ts" setup>
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { cardcoopHeaderState } from '../model/header';
 
 /** Главное действие страницы карты — в шапке, как у всех страниц стола (канон). */

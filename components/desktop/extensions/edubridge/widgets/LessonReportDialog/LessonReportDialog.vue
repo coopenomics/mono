@@ -19,7 +19,7 @@ BaseDialog(:model-value="Boolean(lesson)" :title="lesson ? $t('edubridge.teacher
 import { ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { asText } from 'src/shared/lib/utils';
-import { BaseButton, BaseDialog, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { commitLessonMaterials, fetchMyContributions, reportLesson, type ILesson } from '../../entities/Teacher';
 import { formatLessonMoment } from '../../entities/Lesson';

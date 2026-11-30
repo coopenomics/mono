@@ -39,7 +39,7 @@ import type { IAgenda } from 'src/entities/Agenda/model';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBanner, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBanner, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { formatLessonMoment } from '../../entities/Lesson';
 import { fetchContributionBrief, RID_TYPE_LABELS, type IContributionBrief } from '../../entities/Teacher';

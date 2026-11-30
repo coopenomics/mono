@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref } from 'vue';
 import { uiLocale } from 'src/shared/i18n';
-import { Avatar, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { Avatar, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import type { MarketplaceSupplierProfileView } from 'src/entities/MarketplaceSupplierProfile';
 import GeneratedCover from './GeneratedCover.vue';
 

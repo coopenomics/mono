@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import MeetRow from './MeetRow.vue';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import type { IMeet } from 'src/entities/Meet';
 import { useRouter } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';

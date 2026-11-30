@@ -77,7 +77,7 @@ import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { FailAlert, NotifyAlert, SuccessAlert } from 'src/shared/api';
 import { useMarketplaceCartStore } from 'src/entities/MarketplaceCart';
-import { BaseCard, BaseButton, EmptyState } from 'src/shared/ui/base';
+import { BaseCard, BaseButton, EmptyState } from '@coopenomics/ui-kit';
 import { VerticalStepper } from 'src/shared/ui/domain';
 import { toOrderCardModel } from 'src/widgets/Marketplace/OrderCard';
 import { formatOrderPrice } from 'src/shared/lib/marketplace';

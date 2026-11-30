@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 /** Действия строки справочника — раздела или уровня: порядок стрелками, остальное в меню. */
 defineProps<{ canUp: boolean; canDown: boolean; archived: boolean; busy: boolean; upLabel: string; downLabel: string }>();

@@ -5,7 +5,7 @@ import { useSessionStore } from 'src/entities/Session';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { DigitalDocument } from 'src/shared/lib/document';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Loader } from 'src/shared/ui/Loader';
 import {
   cancelWriteoffDraft,

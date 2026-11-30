@@ -25,7 +25,8 @@ BaseDialog(:model-value="modelValue" :title="$t('edubridge.shareReturn.title')" 
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, BaseDialog, BaseSelect, type BaseSelectOption } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { paymentMethodDescription, paymentMethodLabel, useWalletStore } from 'src/entities/Wallet';

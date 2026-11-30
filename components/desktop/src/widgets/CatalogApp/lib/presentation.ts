@@ -1,7 +1,7 @@
 import { Zeus } from '@coopenomics/sdk';
 import { t } from 'src/shared/i18n';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge/BaseBadge.types';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { type CatalogApp, awaitsFirstPayment, runsAfterCancel } from 'src/entities/CatalogApp';
 
 /**

@@ -33,7 +33,7 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { asText } from 'src/shared/lib/utils';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseButton, BaseCard, BaseSelect, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, BaseSelect, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DetailsDrawer, PageHint } from 'src/shared/ui/domain';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { EduLive } from '../../shared/lib/live';

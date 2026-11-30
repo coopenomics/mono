@@ -53,8 +53,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { QMenu } from 'quasar';
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import { NotificationCenter as NotificationPanel } from 'src/shared/ui/domain/NotificationCenter';
 import { useWebPushNotifications } from 'src/features/WebPushNotifications';
 import { useSessionStore } from 'src/entities/Session';

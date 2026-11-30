@@ -22,7 +22,7 @@ import { computed, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useConfirm } from 'src/shared/lib/composables';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { greetingsApi, useCanManageGreetings, type IGreetingTemplate } from '../../../entities/Greeting';
 import { t } from '../../../i18n';
 

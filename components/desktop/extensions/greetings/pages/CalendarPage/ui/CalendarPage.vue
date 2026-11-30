@@ -103,7 +103,8 @@ import { FailAlert } from 'src/shared/api';
 import { uiLocale } from 'src/shared/i18n';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import { BaseBadge, BaseButton, BaseTable, EmptyState, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint } from 'src/shared/ui/domain';
 import {
   GREETINGS_LIVE,

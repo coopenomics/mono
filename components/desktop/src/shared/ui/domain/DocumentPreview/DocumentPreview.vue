@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import DOMPurify from 'dompurify';
-import { BaseBanner } from 'src/shared/ui/base/BaseBanner';
+import { BaseBanner } from '@coopenomics/ui-kit';
 import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
 import type { DocumentPreviewProps } from './DocumentPreview.types';
 

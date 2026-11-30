@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseCard, type BaseBadgeVariant } from 'src/shared/ui/base';
+import { BaseBadge, BaseCard } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates';

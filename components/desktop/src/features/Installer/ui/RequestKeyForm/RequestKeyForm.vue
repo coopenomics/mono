@@ -22,8 +22,7 @@ import { FailAlert } from 'src/shared/api';
 import { ref } from 'vue';
 import { useInstallCooperative } from '../../model';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const privateKey = ref('');

@@ -1,5 +1,5 @@
 import { Zeus } from '@coopenomics/sdk'
-import type { BaseBadgeVariant } from 'src/shared/ui/base'
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates'
 import { marketplaceOrderSaleUnit } from 'src/shared/lib/consts/marketplace-units'
 import { t } from 'src/shared/i18n'

@@ -18,7 +18,7 @@ import { computed, ref } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useFavoritesStore } from 'app/extensions/capital/entities/Favorite';
 import type { IFavoriteTargetType } from 'app/extensions/capital/entities/Favorite';
 import { t } from '../../../../i18n';

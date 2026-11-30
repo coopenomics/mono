@@ -88,11 +88,8 @@
 import { reactive, ref, computed } from 'vue';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { EntityIdBadge } from 'src/shared/ui/EntityIdBadge';
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
-import { TableSkeleton } from 'src/shared/ui/base/TableSkeleton';
-import type { TableSkeletonColumn } from 'src/shared/ui/base/TableSkeleton';
+import { BaseBadge, BaseButton, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
+import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import {
   prepareDocumentPackageArchive,

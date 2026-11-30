@@ -67,8 +67,8 @@ q-page.poa-page
 import { computed, onMounted, ref } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert } from 'src/shared/api';
-import { BaseBadge, BaseTable, EmptyState, TablePager, type BaseTableColumn } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import { BaseBadge, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseTableColumn, BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import { useLiveReload } from 'src/shared/lib/realtime';

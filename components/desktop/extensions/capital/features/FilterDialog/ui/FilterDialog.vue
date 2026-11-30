@@ -130,7 +130,7 @@ import { ref, computed, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { ContributorSelector } from 'app/extensions/capital/entities/Contributor';
 import { useContributorStore } from 'app/extensions/capital/entities/Contributor/model';
-import { BaseDialog, BaseButton, BaseCheckbox } from 'src/shared/ui/base';
+import { BaseDialog, BaseButton, BaseCheckbox } from '@coopenomics/ui-kit';
 import type { IContributor } from 'app/extensions/capital/entities/Contributor/model/types';
 import { getIssueStatusLabel } from 'app/extensions/capital/shared/lib/issueStatus';
 import { ISSUE_PRIORITY_OPTIONS } from 'app/extensions/capital/shared/lib/issuePriority';

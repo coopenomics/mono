@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { HANDOFF_CODE_COPY, type AccountHandoffKind } from './copy';
 import HandoffCodeContent from './HandoffCodeContent.vue';
 

@@ -65,7 +65,7 @@
 <script setup lang="ts">
 import { inject, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useTabsScroll } from 'src/shared/hooks/useTabsScroll';
+import { useTabsScroll } from '../../lib/useTabsScroll';
 import { TabsScrollArrow } from '../TabsScrollArrow';
 import { useHoistedTabsHeight } from './useHoistedTabsHeight';
 import { PAGE_TABS_HOST } from './PageTabs.types';

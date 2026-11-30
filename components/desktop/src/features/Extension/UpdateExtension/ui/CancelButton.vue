@@ -4,7 +4,7 @@ BaseButton(variant='ghost', :block='block', @click='cancel') {{ $t('extension.ca
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 /** На всю ширину колонки — в левой колонке настроек; в строке действий — по содержимому */
 withDefaults(defineProps<{ block?: boolean }>(), { block: true });

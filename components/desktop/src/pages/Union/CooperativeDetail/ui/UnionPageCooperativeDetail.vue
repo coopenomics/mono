@@ -183,17 +183,10 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import moment from 'src/shared/lib/utils/dates/moment'
-import {
-  BaseBanner,
-  BaseButton,
-  BaseCard,
-  BaseChip,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base'
+import { BaseBanner, BaseButton, BaseCard, BaseChip, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import Loader from 'src/shared/ui/Loader/Loader.vue'
 import { DocumentRow } from 'src/shared/ui/domain'
-import { PageTabs, type PageTab } from 'src/shared/ui/layout'
 import { CooperativeDecisionActions } from 'src/widgets/CooperativeDecision'
 import { PaymentsHistory } from 'src/widgets/Billing/PaymentsHistory'
 import { CoopPricesCard } from 'src/widgets/Union/CoopPricesCard'

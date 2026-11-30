@@ -83,7 +83,7 @@ import { useSessionStore } from 'src/entities/Session/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { formatAsset2Digits, formatDateToHumanDateTime } from 'src/shared/lib/utils';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
-import { EmptyState, BaseBadge } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { InvitationDetailsWidget } from '../../InvitationDetailsWidget';
 import { storeToRefs } from 'pinia';

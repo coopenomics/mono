@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseBanner, BaseButton, BaseCard, BaseInput } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
 import { useSetCooperativeKey } from 'src/features/System/SetCooperativeKey';
 import { SuccessAlert, FailAlert, extractGraphQLErrorMessages } from 'src/shared/api';
 import { t } from 'src/shared/i18n';

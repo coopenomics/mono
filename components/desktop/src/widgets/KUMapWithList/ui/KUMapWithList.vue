@@ -30,9 +30,10 @@
 </template>
 
 <script setup lang="ts">
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { env } from 'src/shared/config'
-import { BaseBanner } from 'src/shared/ui/base'
+import { BaseBanner } from '@coopenomics/ui-kit';
 import { loadYandexMaps } from 'src/shared/lib/yandexMaps'
 import { formatWorkingHours, type IMarketplaceKUDetails } from 'src/entities/MarketplaceKUDetails'
 import { t } from 'src/shared/i18n';
@@ -122,17 +123,17 @@ function escapeHtml(value: string): string {
 }
 
 function cardClass(pvz: IMarketplaceKUDetails): string {
-  if (pvz.status === 'INACTIVE') return 'ku-map-with-list__item--inactive'
+  if (pvz.status === Zeus.MarketplaceKUStatus.INACTIVE) return 'ku-map-with-list__item--inactive'
   return ''
 }
 
 function geocodeWarnClass(pvz: IMarketplaceKUDetails): string {
-  return pvz.geocodeStatus === 'FAILED' ? 'text-negative' : 'text-warning'
+  return pvz.geocodeStatus === Zeus.MarketplaceGeocodeStatus.FAILED ? 'text-negative' : 'text-warning'
 }
 
 function geocodeWarnText(pvz: IMarketplaceKUDetails): string {
-  if (pvz.geocodeStatus === 'PENDING') return t('kUMapWithList.kUMapWithList.geocodePendingWarning')
-  if (pvz.geocodeStatus === 'FAILED') {
+  if (pvz.geocodeStatus === Zeus.MarketplaceGeocodeStatus.PENDING) return t('kUMapWithList.kUMapWithList.geocodePendingWarning')
+  if (pvz.geocodeStatus === Zeus.MarketplaceGeocodeStatus.FAILED) {
     return pvz.geocodeErrorMessage
       ? t('kUMapWithList.kUMapWithList.geocodeErrorWithMessage', { errorMessage: pvz.geocodeErrorMessage })
       : t('kUMapWithList.kUMapWithList.geocodeErrorGeneric')
@@ -185,7 +186,7 @@ async function initMap() {
  */
 function placemarkPreset(pvz: IMarketplaceKUDetails): string {
   if (pvz.coreBraname === props.selectedBraname) return 'islands#darkGreenStretchyIcon'
-  return pvz.status === 'INACTIVE' ? 'islands#grayStretchyIcon' : 'islands#blueStretchyIcon'
+  return pvz.status === Zeus.MarketplaceKUStatus.INACTIVE ? 'islands#grayStretchyIcon' : 'islands#blueStretchyIcon'
 }
 
 /** Выбранная метка идёт поверх соседних — иначе крупная «капля» прячется за точками. */

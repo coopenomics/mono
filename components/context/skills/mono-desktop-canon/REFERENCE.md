@@ -6,15 +6,15 @@
 
 | Что | Путь |
 |---|---|
-| Токены: палитра, типографика, spacing, radii, тени, motion (`--p-*`) | `src/css/mono-platform/tokens.css` |
-| Прототип-классы компонентов + typography-утилиты `.t-*` | `src/css/mono-platform/components.css` |
-| Оверрайды Quasar (`q-btn`/`q-field`/`q-chip`…) под канон | `src/css/mono-platform/quasar-canon.css` |
+| Токены: палитра, типографика, spacing, radii, тени, motion (`--p-*`) | `components/ui-kit/src/css/tokens.css` |
+| Прототип-классы компонентов + typography-утилиты `.t-*` | `components/ui-kit/src/css/components.css` |
+| Оверрайды Quasar (`q-btn`/`q-field`/`q-chip`…) под канон | `components/ui-kit/src/css/quasar-canon.css` |
 | Минимальная SCSS-палитра Quasar (`$primary:#00695c`, `$dark`) | `src/css/quasar.variables.scss` |
-| Базовые обёртки | `src/shared/ui/base/` (+ `index.ts`) |
+| Базовые обёртки | `components/ui-kit/src/base/` (+ `index.ts`), импорт `@coopenomics/ui-kit` |
 | Доменные компоненты | `src/shared/ui/domain/` (+ `index.ts`) |
 | Layout-шелл | `src/shared/ui/layout/` |
 | **Живой эталон, открывать `/_dev/ui`** | `src/pages/_dev/ui/index.vue` |
-| Подключение CSS глобально | `quasar.config.cjs` → `css: ['mono-platform/tokens.css', 'mono-platform/components.css', 'mono-platform/quasar-canon.css', …]` |
+| Подключение CSS глобально | `quasar.config.cjs` → `css: ['~@coopenomics/ui-kit/css/tokens.css', '~@coopenomics/ui-kit/css/components.css', '~@coopenomics/ui-kit/css/quasar-canon.css', …]` |
 
 > **Важно про токены.** Палитра живёт в `tokens.css` как CSS-переменные `--p-*` (light в `:root,[data-theme="light"]`, dark в `[data-theme="dark"]`). Там же `--p-*` пробрасываются в Quasar: `--q-primary: var(--p-primary)` и т.д. — поэтому `color="primary"`, `bg-primary`, `text-positive` рисуются в канон-палитре сами. `quasar.variables.scss` **почти пустой** (только `$primary`/`$dark`) и НЕ является источником токенов. SCSS-`$`-переменные руками в кастомном CSS не используем — берём `--p-*`.
 
@@ -38,7 +38,7 @@
 
 Легитимные префиксы CSS-переменных: `--p-*`, `--q-*` (Quasar, не трогать), `--prog-*`. Запрещены/удаляются: `--mp-*` (`marketplace-tokens.scss`), `--tr-*`, `--ds-*`.
 
-## Экспорты `shared/ui/base` (импорт `from 'src/shared/ui/base'`)
+## Экспорты `@coopenomics/ui-kit` (импорт `from '@coopenomics/ui-kit'`)
 
 | Компонент | Тип props (`*.types.ts`) | На базе |
 |---|---|---|

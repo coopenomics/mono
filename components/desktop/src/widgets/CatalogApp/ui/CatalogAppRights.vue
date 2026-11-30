@@ -31,7 +31,7 @@ section.catalog-app-rights(v-if='rights')
 
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { t } from 'src/shared/i18n';
 import { useDesktopStore } from 'src/entities/Desktop/model';

@@ -58,7 +58,7 @@ import { useQuasar } from 'quasar';
 import type { Registry } from '@coopenomics/docs-templates';
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session';
-import { BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { api as documentApi } from 'src/shared/lib/document/api';
 import { api } from '../api';
 import CapitalProgramInlineDocumentPreview from './CapitalProgramInlineDocumentPreview.vue';

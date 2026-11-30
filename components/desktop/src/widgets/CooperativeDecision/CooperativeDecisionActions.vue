@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { useActivateCooperative } from 'src/features/Union/ActivateCooperative'
 import { useBlockCooperative } from 'src/features/Union/BlockCooperative'
 import { isRegistryStatus } from 'src/entities/Union'

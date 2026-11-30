@@ -63,7 +63,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { kuMeetingHeaderActions } from '../model/header-actions-store';
 
 const state = computed(() => kuMeetingHeaderActions.value);

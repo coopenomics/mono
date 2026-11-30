@@ -91,8 +91,7 @@ div.capital-onboarding.q-pa-md
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useQuasar } from 'quasar';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseBanner, BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { WindowLoader, Loader } from 'src/shared/ui/Loader';
 import { VerticalStepper } from 'src/shared/ui/domain/VerticalStepper';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper';

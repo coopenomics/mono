@@ -5,7 +5,7 @@
 
   CardListSkeleton(v-if="!state" :count="1")
   BaseCard(v-else variant="default")
-    BaseBanner(v-if="offer?.source === 'NOT_CONFIGURED'" variant="warn")
+    BaseBanner(v-if="offer?.source === Zeus.EduOnboardingSource.NOT_CONFIGURED" variant="warn")
       template(#icon)
         q-icon(name="info")
       | {{ $t('edubridge.eduOfferGate.notConfiguredNotice') }}
@@ -28,7 +28,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { BaseBanner, BaseCard, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBanner, BaseCard, CardListSkeleton } from '@coopenomics/ui-kit';
 import { PageHint, VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import type { DigitalDocument } from 'src/shared/lib/document';
 import { buildContractDocument, fetchMyContract, fetchMyTeacherProfile, signContract, type IContract, type IContractDraft, type ITeacherProfile } from '../../../entities/Teacher';
@@ -78,7 +78,7 @@ const profile = ref<ITeacherProfile | null>(null);
 
 const isTeacher = computed(() => props.kind === Zeus.EduOfferKind.TEACHER);
 const offer = computed(() => (isTeacher.value ? state.value?.teacher : state.value?.parent) ?? null);
-const offerSigned = computed(() => offer.value?.source === 'AGREEMENT_SIGNED');
+const offerSigned = computed(() => offer.value?.source === Zeus.EduOnboardingSource.AGREEMENT_SIGNED);
 // Договор считается подписанным преподавателем, пока председатель не отказал и договор не прекращён.
 const RESIGNABLE: string[] = [Zeus.EduContractStatus.DECLINED, Zeus.EduContractStatus.TERMINATED];
 const contractSigned = computed(() => Boolean(contract.value) && !RESIGNABLE.includes(contract.value?.status ?? ''));
@@ -164,7 +164,7 @@ async function load(): Promise<void> {
     if (isTeacher.value) profile.value = await fetchMyTeacherProfile();
     // Договор читается по подписанной оферте — раньше бэкенд его не отдаст.
     if (isTeacher.value && offerSigned.value) contract.value = await fetchMyContract();
-    if (!activeStep.value && offer.value?.source !== 'NOT_CONFIGURED') await goToDesk();
+    if (!activeStep.value && offer.value?.source !== Zeus.EduOnboardingSource.NOT_CONFIGURED) await goToDesk();
   } catch (e) {
     FailAlert(e);
   }

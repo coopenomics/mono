@@ -23,7 +23,7 @@ BaseCard.edu-hero(variant="default")
 </template>
 
 <script setup lang="ts">
-import { BaseCard } from 'src/shared/ui/base';
+import { BaseCard } from '@coopenomics/ui-kit';
 import { courseSectionLabel } from '../../entities/Course';
 import { BackLink } from 'src/shared/ui/domain';
 

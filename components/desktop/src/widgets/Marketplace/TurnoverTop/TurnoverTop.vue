@@ -9,9 +9,9 @@
  * Количество остаётся рядом — им проверяют, что за суммой стоит.
  */
 import { computed } from 'vue'
-import { BaseTable, EmptyState } from 'src/shared/ui/base'
+import { BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { MenuSelectButton, WalletCard } from 'src/shared/ui/domain'
-import type { BaseTableColumn } from 'src/shared/ui/base'
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits'
 import { marketplaceOrderUnitLabel } from 'src/shared/lib/consts/marketplace-units'
 import {

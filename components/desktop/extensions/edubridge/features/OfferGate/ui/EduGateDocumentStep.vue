@@ -31,7 +31,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { FailAlert } from 'src/shared/api';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
-import { BaseBanner, BaseButton, BaseCheckbox, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCheckbox, CardListSkeleton } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 /**

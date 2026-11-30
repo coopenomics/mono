@@ -40,7 +40,7 @@ import { useBranchPrivacy } from '../model';
 import { useSystemStore } from 'src/entities/System/model';
 import { useBranchStore, type IBranch } from 'src/entities/Branch/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, BaseCheckbox } from 'src/shared/ui/base';
+import { BaseButton, BaseCheckbox } from '@coopenomics/ui-kit';
 import { UserSearchSelector } from 'src/shared/ui';
 import { t } from 'src/shared/i18n';
 

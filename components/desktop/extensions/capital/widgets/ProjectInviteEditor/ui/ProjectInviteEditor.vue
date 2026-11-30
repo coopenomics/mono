@@ -28,7 +28,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { IProjectPermissions } from 'app/extensions/capital/entities/Project/model';
 import { useProjectLoader } from 'app/extensions/capital/entities/Project/model';
 import { Editor } from 'src/shared/ui';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { buildEditProjectInput, useEditProject } from 'app/extensions/capital/features/Project/EditProject';
 import { useUnsavedGuard } from 'app/extensions/capital/features/ContentRevisions';
 import { toMarkdown } from 'src/shared/lib/utils';

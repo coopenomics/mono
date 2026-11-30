@@ -27,7 +27,7 @@ import { FailAlert } from 'src/shared/api/alerts';
 import type { ISegment } from 'app/extensions/capital/entities/Segment/model';
 import { useSystemStore } from 'src/entities/System/model';
 import type { IRefreshSegmentProps } from '../model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 interface Props {
   segment: ISegment;

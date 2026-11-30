@@ -69,7 +69,7 @@
 import { computed, ref } from 'vue';
 import { copyToClipboard, Notify } from 'quasar';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
-import { BaseCheckbox } from 'src/shared/ui/base/BaseCheckbox';
+import { BaseCheckbox } from '@coopenomics/ui-kit';
 import { useSystemStore } from 'src/entities/System/model';
 import type { ResetKeyFormProps } from './ResetKeyForm.types';
 import { t } from 'src/shared/i18n';

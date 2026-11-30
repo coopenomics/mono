@@ -44,7 +44,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useEditContributor } from '../model';
 import { useContributorStore } from 'app/extensions/capital/entities/Contributor/model';
 import { useSessionStore } from 'src/entities/Session/model';
-import { BaseButton, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { t } from '../../../../i18n';
 
 const emit = defineEmits<{

@@ -220,7 +220,7 @@ BaseForm.edu-course-form(ref="formEl" :loading="loading" :error="error" @submit=
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBanner, BaseButton, BaseCheckbox, BaseForm, BaseInput, BaseSelect, FieldHelp } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCheckbox, BaseForm, BaseInput, BaseSelect, FieldHelp } from '@coopenomics/ui-kit';
 import { DataRow, IdentityCell } from 'src/shared/ui/domain';
 import { ScheduleSlotsEditor } from '../ScheduleSlotsEditor';
 import { COURSE_IMAGE_ACCEPT, type ICourse } from '../../entities/Course';

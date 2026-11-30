@@ -1,4 +1,4 @@
-import type { BaseDialogSize } from 'src/shared/ui/base/BaseDialog';
+import type { BaseDialogSize } from '@coopenomics/ui-kit';
 
 /** Диалог сверки личности пайщика с документом перед подтверждением. */
 export interface VerificationConfirmDialogProps {

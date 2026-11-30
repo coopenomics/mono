@@ -1,4 +1,4 @@
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 export const SUPPLIER_STATUS_LABEL: Record<string, string> = {

@@ -61,7 +61,7 @@ import { liveTable, useLiveReload } from 'src/shared/lib/realtime'
 import { useRouter } from 'vue-router'
 import { useCooperativeStore } from 'src/entities/Cooperative'
 import { useSessionStore } from 'src/entities/Session'
-import { BaseButton, BaseCard } from 'src/shared/ui/base'
+import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
 
 const router = useRouter()
 const coop = useCooperativeStore()

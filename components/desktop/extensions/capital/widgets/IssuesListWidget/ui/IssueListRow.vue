@@ -75,7 +75,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { EntityIdBadge } from 'src/shared/ui';
-import { BaseChip } from 'src/shared/ui/base';
+import { BaseChip } from '@coopenomics/ui-kit';
 import { PrivateShieldIcon } from 'app/extensions/capital/shared/ui';
 import { FavoriteStarButton } from 'app/extensions/capital/features/Favorite/ToggleFavorite';
 import { Zeus } from '@coopenomics/sdk';

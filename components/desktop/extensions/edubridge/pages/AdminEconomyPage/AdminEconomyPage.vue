@@ -132,12 +132,12 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { asDateInput, asText } from 'src/shared/lib/utils';
 import { formatAsset2Digits, splitAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseButton, BaseCard, BaseForm, BaseInput, BaseTable, EmptyState, FieldHelp, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, BaseForm, BaseInput, BaseTable, EmptyState, FieldHelp, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, IdentityCell, PageHint, WalletCard } from 'src/shared/ui/domain';
 import { MoneyFlowGuide } from '../../widgets/MoneyFlowGuide';
 import { PROGRAM_WALLET_ICONS, PROGRAM_WALLET_ORDER, type ProgramWalletId } from '../../shared/lib/programWallets';
 import { FeeAmount } from '../../shared/ui/FeeAmount';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import { ExpenseCreateDialog, ExpenseProposalDetails, ExpenseProposalList, type ExpenseCreatePayload, type ExpenseProposalListRow } from 'src/shared/ui/domain';
 import {
   EDU_EXPENSE_WALLET,

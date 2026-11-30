@@ -36,7 +36,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
 import { AuthActions } from 'src/widgets/Registrator/AuthActions';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { env } from 'src/shared/config';
 import { t } from 'src/shared/i18n';
 

@@ -10,7 +10,7 @@ BaseButton(
 <script setup lang="ts">
 import { useSignAct } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import type { ISegment } from 'app/extensions/capital/entities/Segment/model';
 import { t } from '../../../../i18n';
 

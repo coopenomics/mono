@@ -58,7 +58,7 @@
 import { computed, defineAsyncComponent, ref, toRef } from 'vue';
 import { useQuasar } from 'quasar';
 import type { ApexOptions } from 'apexcharts';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { ClientOnly } from 'src/shared/ui/ClientOnly';
 import { useMetricSeries } from '../model';
 import { formatPeriodLabel } from '../lib/formatPeriodLabel';

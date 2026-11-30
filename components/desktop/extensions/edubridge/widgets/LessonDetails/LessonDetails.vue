@@ -27,7 +27,7 @@ div
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { formatLessonMoment, lessonStateOf, type ICalendarLesson } from '../../entities/Lesson';
 

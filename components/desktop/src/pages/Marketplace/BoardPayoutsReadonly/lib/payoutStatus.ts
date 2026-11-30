@@ -1,4 +1,4 @@
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import type { StatusFilterOption } from 'src/shared/ui/domain';
 import { t } from 'src/shared/i18n';
 

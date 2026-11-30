@@ -12,7 +12,7 @@ import { ref } from 'vue';
 import { useApproveCommit } from '../model';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useWindowSize } from 'src/shared/hooks';
 import { t } from '../../../../i18n';
 

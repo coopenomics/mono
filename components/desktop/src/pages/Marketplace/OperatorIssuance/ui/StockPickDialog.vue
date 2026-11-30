@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Queries } from '@coopenomics/sdk';
 import { client } from 'src/shared/api/client';
-import { BaseDialog, BaseButton, BaseBadge, BaseSelect } from 'src/shared/ui/base';
+import { BaseDialog, BaseButton, BaseBadge, BaseSelect } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnitLabel, marketplaceOrderUnitLabel } from 'src/shared/lib/consts/marketplace-units';

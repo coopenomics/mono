@@ -41,7 +41,7 @@ DetailsDrawer(
 import { useRouter } from 'vue-router';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { DetailsDrawer } from 'src/shared/ui/domain';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { OfferRegistryDetail } from 'src/widgets/Marketplace/OfferRegistryDetail';
 
 const props = withDefaults(

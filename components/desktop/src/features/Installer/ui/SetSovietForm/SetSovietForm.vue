@@ -69,7 +69,7 @@ import {
 } from '../../lib';
 import { notEmpty } from 'src/shared/lib/utils';
 import { validEmail } from 'src/shared/lib/utils/validEmailRule';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const installStore = useInstallCooperativeStore();
 const minSovietMembers = getMinSovietMembersCount();

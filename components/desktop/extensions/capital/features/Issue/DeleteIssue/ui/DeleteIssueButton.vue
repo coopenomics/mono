@@ -30,8 +30,7 @@ div
 <script lang="ts" setup>
 import { ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton } from 'src/shared/ui/base';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { useDeleteIssue } from '../model';
 import { t, t as i18nT } from '../../../../i18n';

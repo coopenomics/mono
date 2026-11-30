@@ -34,7 +34,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { useMayCloseExpense } from 'src/entities/ExpenseProposal';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { ExpenseProposalDetails } from 'src/shared/ui/domain/ExpenseProposalDetails';
 import { api } from 'app/extensions/capital/entities/ProgramExpense/api';
 import { useProgramExpenseStore, shortExpenseId } from 'app/extensions/capital/entities/ProgramExpense/model';

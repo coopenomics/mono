@@ -46,7 +46,7 @@ import { onMounted, ref, watch } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { generateUniqueHash } from 'src/shared/lib/utils/generateUniqueHash';
 import { CreateDialog } from 'src/shared/ui/CreateDialog';
-import { BaseInput, BaseSelect } from 'src/shared/ui/base';
+import { BaseInput, BaseSelect } from '@coopenomics/ui-kit';
 import type { ICreateProjectInput, IProject } from 'app/extensions/capital/entities/Project/model';
 import { useFormDraft } from 'src/shared/lib/composables';
 import { useCreateComponent, useEditableProjects } from '../../model';

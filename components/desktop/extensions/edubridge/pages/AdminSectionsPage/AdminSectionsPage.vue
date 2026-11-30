@@ -72,7 +72,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert } from 'src/shared/api';
 import { useHeaderActions } from 'src/shared/hooks';
-import { BaseCheckbox, BaseBadge, BaseButton, BaseCard, BaseDialog, BaseInput, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseCheckbox, BaseBadge, BaseButton, BaseCard, BaseDialog, BaseInput, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import {
   archiveLevel,

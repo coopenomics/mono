@@ -40,7 +40,7 @@ BaseDialog(
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { BaseDialog, BaseButton } from 'src/shared/ui/base'
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain'
 import { SuccessAlert, FailAlert } from 'src/shared/api'
 import { useSystemStore } from 'src/entities/System/model'

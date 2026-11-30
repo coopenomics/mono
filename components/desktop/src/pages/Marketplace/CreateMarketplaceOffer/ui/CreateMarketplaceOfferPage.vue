@@ -435,13 +435,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { VerticalStepper } from 'src/shared/ui/domain/VerticalStepper';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper';
 import { AmountInput, PageHint } from 'src/shared/ui/domain';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseCheckbox } from 'src/shared/ui/base/BaseCheckbox';
-import { BaseChip } from 'src/shared/ui/base/BaseChip';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
-import { BaseRadioCard } from 'src/shared/ui/base/BaseRadioCard';
-import { BaseSelect } from 'src/shared/ui/base/BaseSelect';
+import { BaseButton, BaseCheckbox, BaseChip, BaseDialog, BaseInput, BaseRadioCard, BaseSelect } from '@coopenomics/ui-kit';
 import { Map as MapView } from 'src/shared/ui/Map';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
@@ -562,7 +556,7 @@ const infoText = computed(() => {
   if (!isEdit.value) {
     return t('marketplace.createOffer.step1Description');
   }
-  if (currentStatus.value === 'WITHDRAWN') {
+  if (currentStatus.value === Zeus.MarketplaceOfferStatus.WITHDRAWN) {
     return t('marketplace.createOffer.editUnpublishedHint');
   }
   return t('marketplace.createOffer.editPublishedHint');
@@ -571,7 +565,7 @@ const submitLabel = computed(() => {
   if (!isEdit.value) return t('marketplace.createOffer.publishButton');
   // Отклонённую правят, чтобы переотправить — подпись честно говорит, что
   // сохранение снова отправит оферту на модерацию.
-  if (currentStatus.value === 'REJECTED') return t('marketplace.createOffer.resubmitButton');
+  if (currentStatus.value === Zeus.MarketplaceOfferStatus.REJECTED) return t('marketplace.createOffer.resubmitButton');
   return t('marketplace.createOffer.saveChangesButton');
 });
 
@@ -595,11 +589,11 @@ const statusVariant = computed(() =>
 );
 // Снять можно опубликованную или ожидающую модерации.
 const canWithdraw = computed(
-  () => currentStatus.value === 'PENDING_MODERATION' || currentStatus.value === 'ACTIVE'
+  () => currentStatus.value === Zeus.MarketplaceOfferStatus.PENDING_MODERATION || currentStatus.value === Zeus.MarketplaceOfferStatus.ACTIVE
 );
 // Вернуть на публикацию — только снятую. На этих столах кнопки взаимоисключающие:
 // видно либо «Снять с публикации», либо «Опубликовать снова».
-const canRepublish = computed(() => currentStatus.value === 'WITHDRAWN');
+const canRepublish = computed(() => currentStatus.value === Zeus.MarketplaceOfferStatus.WITHDRAWN);
 const republishing = ref(false);
 
 function onRepublish(): void {
@@ -1390,7 +1384,7 @@ async function onSubmit(): Promise<void> {
   submitting.value = true;
   try {
     if (isEdit.value && editId.value) {
-      const wasRejected = currentStatus.value === 'REJECTED';
+      const wasRejected = currentStatus.value === Zeus.MarketplaceOfferStatus.REJECTED;
       await updateOffer({ id: editId.value, ...payload });
       SuccessAlert(
         wasRejected

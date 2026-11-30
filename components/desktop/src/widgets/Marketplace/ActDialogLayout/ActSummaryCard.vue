@@ -33,7 +33,7 @@ BaseCard.act-summary
 </template>
 
 <script setup lang="ts">
-import { BaseCard } from 'src/shared/ui/base';
+import { BaseCard } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 
 withDefaults(

@@ -19,7 +19,7 @@ div
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useWindowSize } from 'src/shared/hooks';
 import { CreateIssueDialog } from './Dialog';
 

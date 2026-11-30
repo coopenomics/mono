@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseChip } from 'src/shared/ui/base';
+import { BaseChip } from '@coopenomics/ui-kit';
 import {
   ISSUE_PRIORITY_OPTIONS,
   getIssuePriorityIcon,

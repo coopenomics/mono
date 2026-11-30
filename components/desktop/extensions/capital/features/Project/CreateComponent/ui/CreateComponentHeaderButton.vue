@@ -20,7 +20,7 @@ div(v-if='hasEditableProjects')
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useWindowSize } from 'src/shared/hooks';
 import { CreateComponentDialog } from './Dialog';
 import { useEditableProjects } from '../model';

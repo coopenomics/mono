@@ -174,7 +174,7 @@ import { FailAlert } from 'src/shared/api';
 import { Zeus } from '@coopenomics/sdk';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
-import { EmptyState, BaseBadge, BaseInput, BaseButton } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge, BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
 interface Props {
@@ -295,7 +295,7 @@ const isVotingCompleted = computed(() => {
   if (!props.project) return false;
   const status = String(props.project.status);
   const voting = props.project.voting;
-  if (status === Zeus.ProjectStatus.RESULT || status === 'RESULT') return true;
+  if (status === Zeus.ProjectStatus.RESULT) return true;
   if (voting && voting.votes_received === voting.total_voters) return true;
   return false;
 });
@@ -303,7 +303,7 @@ const isVotingCompleted = computed(() => {
 const isResultStatus = computed(() => {
   if (!props.project) return false;
   const status = String(props.project.status);
-  return status === Zeus.ProjectStatus.RESULT || status === 'RESULT';
+  return status === Zeus.ProjectStatus.RESULT;
 });
 
 const isValidVoting = computed(() => {

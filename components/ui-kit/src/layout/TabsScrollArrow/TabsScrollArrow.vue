@@ -4,7 +4,7 @@
     class="icon-btn tabbar__arrow"
     :class="{ 'tabbar__arrow--faded': disabled }"
     :disabled="disabled"
-    :aria-label="direction === 'left' ? $t('ui.tabsScrollArrow.scrollLeftAriaLabel') : $t('ui.tabsScrollArrow.scrollRightAriaLabel')"
+    :aria-label="direction === 'left' ? lt('uiKit.tabsScrollArrow.scrollLeftAriaLabel') : lt('uiKit.tabsScrollArrow.scrollRightAriaLabel')"
     @click="emit('scroll')"
   >
     <q-icon :name="direction === 'left' ? 'chevron_left' : 'chevron_right'" size="20px" />
@@ -12,6 +12,7 @@
 </template>
 
 <script setup lang="ts">
+import { lt } from '@coopenomics/i18n';
 /**
  * Стрелка прокрутки полосы вкладок. Логика доступности — в useTabsScroll,
  * разметка полосы — в PageTabs.

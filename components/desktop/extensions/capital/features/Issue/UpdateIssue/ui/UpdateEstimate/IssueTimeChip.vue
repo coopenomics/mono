@@ -158,7 +158,7 @@ import { useUpdateIssue } from '../../model';
 import { useIssueStore } from 'app/extensions/capital/entities/Issue/model';
 import { useIssueTimeTracking } from 'app/extensions/capital/features/Issue/TrackTime';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { t } from '../../../../../i18n';
 
 interface Props {

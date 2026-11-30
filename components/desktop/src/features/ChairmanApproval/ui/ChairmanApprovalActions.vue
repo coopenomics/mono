@@ -26,7 +26,7 @@
 import { ref } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session/model';
-import { BaseButton, BaseDialog, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { useChairmanApprovalDecision } from '../model';
 import { t } from 'src/shared/i18n';
 

@@ -35,7 +35,7 @@ span(:class='{ "create-host--row": row }')
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { CreateIssueDialog } from './Dialog';
 
 defineProps<{

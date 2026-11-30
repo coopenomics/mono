@@ -50,8 +50,8 @@ import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { uiLocale } from 'src/shared/i18n';
 import { useProjectStore } from '../../entities/Project/model';
 import { Zeus } from '@coopenomics/sdk';
-import { EmptyState, BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { t } from '../../i18n';
 

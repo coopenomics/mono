@@ -85,7 +85,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
 import { AuthActions } from 'src/widgets/Registrator/AuthActions';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { FlowStage, hasIdpSession } from 'src/shared/api/authentik-flow';
 import { FlowState, createFlowRunner, type FlowRunner } from 'src/features/CoopidFlow/model/flow-runner';
 import {

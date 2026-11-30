@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { asDateInput, asText } from 'src/shared/lib/utils';
-import { BaseBadge, CardListSkeleton } from 'src/shared/ui/base';
+import { BaseBadge, CardListSkeleton } from '@coopenomics/ui-kit';
 import { DataRow, IdentityCell } from 'src/shared/ui/domain';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import {

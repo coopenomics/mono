@@ -80,7 +80,8 @@
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import { BaseCard, BaseChip, EmptyState } from 'src/shared/ui/base';
+import { BaseCard, BaseChip, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseChipVariant } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { useHeaderActions } from 'src/shared/hooks';
 import { useSessionStore } from 'src/entities/Session';
@@ -88,7 +89,6 @@ import { useSystemStore } from 'src/entities/System/model';
 import { cardcoopCardApi, type ICardcoopCard } from 'src/entities/CardcoopCard';
 import { useDisplayName } from 'src/shared/lib/composables/useDisplayName';
 import { formatDocumentDate } from 'src/shared/lib/utils/dates';
-import type { BaseChipVariant } from 'src/shared/ui/base/BaseChip/BaseChip.types';
 import { cardcoopHeaderState } from '../model/header';
 import CardcoopHeaderActions from './CardcoopHeaderActions.vue';
 import { t } from 'src/shared/i18n';

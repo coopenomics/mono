@@ -1,11 +1,12 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, ref, watch } from 'vue';
 import { uiLocale, t } from 'src/shared/i18n';
 import { useGlobalStore } from 'src/shared/store';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { signDocument } from 'src/shared/lib/document';
 import { TakeoverDialog } from 'src/widgets/Marketplace/TakeoverDialog';
-import { BaseInput } from 'src/shared/ui/base';
+import { BaseInput } from '@coopenomics/ui-kit';
 import { FileUploader, type FileUploaderError } from 'src/shared/ui/domain';
 import { fileToBase64, formatAsset2Digits } from 'src/shared/lib/utils';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
@@ -118,9 +119,9 @@ async function acceptWithStatement(
     signed_reclamation,
   });
   SuccessAlert(
-    result.claim.status === 'ACCEPTED_BY_COUNCIL'
+    result.claim.status === Zeus.MarketplaceReturnClaimStatus.ACCEPTED_BY_COUNCIL
       ? t('marketplace.onSiteDecisionDialog.boardCancelledMessage', { amount: formatAsset2Digits(result.claim.total_refund) })
-      : result.claim.status === 'DECLINED_BY_COUNCIL'
+      : result.claim.status === Zeus.MarketplaceReturnClaimStatus.DECLINED_BY_COUNCIL
         ? t('marketplace.onSiteDecisionDialog.boardDeclinedMessage')
         : t('marketplace.onSiteDecisionDialog.acceptedPendingBoardMessage'),
   );

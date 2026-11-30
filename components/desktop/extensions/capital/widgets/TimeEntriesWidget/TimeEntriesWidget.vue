@@ -102,7 +102,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useContributorStore } from 'app/extensions/capital/entities/Contributor/model'
 import { useIssueTimeTracking } from 'app/extensions/capital/features/Issue/TrackTime'
 import { formatHours } from 'src/shared/lib/utils'
-import { BaseBadge, BaseButton, BaseDialog, BaseForm, BaseInput } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
 const props = defineProps<{

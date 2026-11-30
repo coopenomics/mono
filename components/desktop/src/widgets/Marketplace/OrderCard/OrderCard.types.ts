@@ -1,6 +1,6 @@
 // Типы вынесены из SFC: tsc не читает содержимое .vue, и реэкспорт типа из index.ts ломается.
 
-import type { BaseBadgeVariant } from 'src/shared/ui/base'
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 
 export type OrderStatus =
   | 'draft'

@@ -12,8 +12,8 @@
  */
 import { computed } from 'vue'
 import { Zeus } from '@coopenomics/sdk'
-import { BaseBadge, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates'
 import { marketplaceOrderSaleUnit } from 'src/shared/lib/consts/marketplace-units'

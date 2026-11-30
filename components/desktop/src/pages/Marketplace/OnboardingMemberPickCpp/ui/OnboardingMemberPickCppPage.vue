@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { SovietContract, WalletContract } from 'cooptypes';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
@@ -10,7 +11,7 @@ import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { useMarketplaceCartStore } from 'src/entities/MarketplaceCart';
 import { useMarketplaceKUDetailsStore } from 'src/entities/MarketplaceKUDetails';
-import { BaseBanner, BaseCard, BaseButton, BaseCheckbox, BaseChip, BaseDialog } from 'src/shared/ui/base';
+import { BaseBanner, BaseCard, BaseButton, BaseCheckbox, BaseChip, BaseDialog } from '@coopenomics/ui-kit';
 import { Loader } from 'src/shared/ui/Loader';
 import { loadExtensionRoutes } from 'src/processes/init-installed-extensions';
 import type { DigitalDocument } from 'src/shared/lib/document';
@@ -107,9 +108,9 @@ const selectedName = computed<string>(() => {
 // (`MarketplaceOrderStatusView`): сравнивать member'ы enum'а из SDK с литералами
 // напрямую TS не даёт.
 const onboardingSource = computed<string>(() => `${state.value?.source ?? ''}`);
-const requiresGate = computed(() => onboardingSource.value === 'GATE_REQUIRED');
-const alreadySigned = computed(() => onboardingSource.value === 'AGREEMENT_SIGNED');
-const cppNotConfigured = computed(() => onboardingSource.value === 'NOT_CONFIGURED');
+const requiresGate = computed(() => onboardingSource.value === Zeus.MarketplaceOnboardingSource.GATE_REQUIRED);
+const alreadySigned = computed(() => onboardingSource.value === Zeus.MarketplaceOnboardingSource.AGREEMENT_SIGNED);
+const cppNotConfigured = computed(() => onboardingSource.value === Zeus.MarketplaceOnboardingSource.NOT_CONFIGURED);
 // «Продолжить» доступно: ЦПП подключена кооперативом, КУ выбран (всегда
 // обязателен), согласие — только если требуется подпись.
 const canContinue = computed(

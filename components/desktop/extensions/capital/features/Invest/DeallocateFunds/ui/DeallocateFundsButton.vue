@@ -21,7 +21,7 @@ span(@click.stop)
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { reloadProgramFunds } from '../../reloadProgramFunds';
 import DeallocateFundsDialog from './DeallocateFundsDialog.vue';
 

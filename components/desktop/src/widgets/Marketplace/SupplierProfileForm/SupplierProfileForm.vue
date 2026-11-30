@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
 import { fileToBase64 } from 'src/shared/lib/utils';
-import { BaseButton, BaseCard, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
 import type {
   IUpdateSupplierProfileInput,
   MarketplaceSupplierProfileView,

@@ -106,15 +106,8 @@ import { useWindowSize } from 'src/shared/hooks';
 import moment from 'src/shared/lib/utils/dates/moment';
 import { ParticipantCard, ParticipantDetails } from '.';
 import { getName } from 'src/shared/lib/utils';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseTable,
-  CardListSkeleton,
-  EmptyState,
-  TablePager,
-  type BaseTableColumn,
-} from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, CardListSkeleton, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseTableColumn, BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { useAccountStore } from 'src/entities/Account/model';
@@ -128,7 +121,6 @@ import {
   verificationBadgeVariant,
   type VerificationNaming,
 } from 'src/shared/lib/verification';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
 import {
   type IAccount,
   type IIndividualData,

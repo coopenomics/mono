@@ -16,7 +16,7 @@ span
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { BaseButton } from 'src/shared/ui/base'
+import { BaseButton } from '@coopenomics/ui-kit';
 import RevisionsDialog from './RevisionsDialog.vue'
 import type { IContentEntityType, IContentRevisionSummary } from '../api'
 

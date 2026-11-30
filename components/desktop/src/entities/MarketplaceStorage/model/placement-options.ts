@@ -1,4 +1,4 @@
-import type { BaseSelectOption } from 'src/shared/ui/base'
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { uiLocale, t } from 'src/shared/i18n';
 import { containerLabel, type StorageIndex } from './format'
 import type {

@@ -5,15 +5,8 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session/model';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseInput,
-  BaseDialog,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseInput, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { IdentityCell, PageHint } from 'src/shared/ui/domain';
 import { UserSearchSelector } from 'src/shared/ui/UserSearchSelector';
 import { useBranchStore } from 'src/entities/Branch/model';
@@ -98,7 +91,7 @@ async function resolveSupplierNames(): Promise<void> {
  * ширину колонки (жалоба владельца 14.09.2026).
  */
 const hasPendingRequests = computed(
-  () => isChairman.value && items.value.some((row) => row.status === 'PENDING'),
+  () => isChairman.value && items.value.some((row) => row.status === Zeus.MarketplaceSupplierStatus.PENDING),
 );
 
 const columns = computed<BaseTableColumn<MarketplaceSupplierView>[]>(() => [
@@ -278,7 +271,7 @@ q-page.mp-role-admin.supplier-registry(role="region", :aria-label="$t('marketpla
     template(#cell-status="{ row }")
       BaseBadge(:variant="SUPPLIER_STATUS_VARIANT[row.status] || 'neutral'") {{ SUPPLIER_STATUS_LABEL[row.status] || row.status }}
     template(#cell-actions="{ row }")
-      .cell-actions(v-if="row.status === 'PENDING'", @click.stop)
+      .cell-actions(v-if="row.status === Zeus.MarketplaceSupplierStatus.PENDING", @click.stop)
         BaseButton(
           variant="primary",
           size="sm",

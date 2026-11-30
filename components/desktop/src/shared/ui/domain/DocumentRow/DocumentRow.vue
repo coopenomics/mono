@@ -23,7 +23,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge';
+import { BaseBadge } from '@coopenomics/ui-kit';
 import type { DocumentRowProps, DocumentStatus, DocumentType } from './DocumentRow.types';
 import { t as i18nT } from 'src/shared/i18n';
 

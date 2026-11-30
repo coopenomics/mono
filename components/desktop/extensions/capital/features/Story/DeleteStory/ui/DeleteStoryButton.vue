@@ -32,7 +32,7 @@ div
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useDeleteStory } from '../model';
 import { ref } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { t } from '../../../../i18n';
 

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 /**
  * Карточка предложения для реестров стола администратора — читающая, без
  * заказа и корзины. Её открывают оверлеем реестр предложений, реестр заказов
@@ -16,8 +17,8 @@ import { uiLocale, t } from 'src/shared/i18n';
 import { FailAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
 import { useDesktopStore } from 'src/entities/Desktop';
-import { BaseBadge, BaseButton, BaseCard, EmptyState } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { EntityIdBadge } from 'src/shared/ui';
 import { DataRow } from 'src/shared/ui/domain';
 import { OfferGallery } from 'src/widgets/Marketplace/OfferGallery';
@@ -219,7 +220,7 @@ function editWarranty(): void {
 }
 
 const canModerate = computed(
-  () => canModerateOffers.value && offer.value?.status === 'PENDING_MODERATION',
+  () => canModerateOffers.value && offer.value?.status === Zeus.MarketplaceOfferStatus.PENDING_MODERATION,
 );
 
 // Карточка предложения живёт по ленте: модерация, остатки и правка

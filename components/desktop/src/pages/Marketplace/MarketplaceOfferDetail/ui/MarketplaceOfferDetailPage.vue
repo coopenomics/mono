@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { uiLocale, t } from 'src/shared/i18n';
@@ -7,7 +8,7 @@ import { debounce } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { FailAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton, BaseBadge, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, BaseBadge, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { OfferGallery } from 'src/widgets/Marketplace/OfferGallery';
 import { ReviewHideDialog } from 'src/widgets/Marketplace/ReviewHideDialog';
@@ -78,7 +79,7 @@ const backTarget = computed<{ label: string; name: string }>(() => {
 // Модерация прямо на странице: показываем «Одобрить»/«Отклонить», только если
 // открыто на столе администратора и предложение ещё ждёт решения.
 const canModerate = computed(
-  () => readonly.value && offer.value?.status === 'PENDING_MODERATION',
+  () => readonly.value && offer.value?.status === Zeus.MarketplaceOfferStatus.PENDING_MODERATION,
 );
 
 function backToModeration(): void {

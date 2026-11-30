@@ -34,7 +34,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { uiLocale, t as i18nT } from 'src/shared/i18n';
 import { TRUST_ANCHOR_ANO_CERT_PUBKEY, verifyOffline } from '@coopenomics/auth';
-import { BaseButton, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { env } from 'src/shared/config';
 import { useSystemStore } from 'src/entities/System/model';
 

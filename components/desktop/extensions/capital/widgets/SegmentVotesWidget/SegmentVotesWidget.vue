@@ -24,7 +24,7 @@ import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { useVoteStore } from 'app/extensions/capital/entities/Vote/model';
 import { FailAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { EmptyState } from 'src/shared/ui/base';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
 interface Props {

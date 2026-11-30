@@ -8,7 +8,7 @@ span(:class="classes" :aria-label="name")
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { avatarInitials } from 'src/shared/lib/utils/generateInitials';
+import { avatarInitials } from '../../lib/initials';
 import type { AvatarProps } from './Avatar.types';
 
 const props = withDefaults(defineProps<AvatarProps>(), {

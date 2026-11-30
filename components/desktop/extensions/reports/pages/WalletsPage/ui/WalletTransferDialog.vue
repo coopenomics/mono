@@ -90,8 +90,7 @@ import { Ledger2 } from 'cooptypes'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useSystemStore } from 'src/entities/System/model'
 import { useLedger2Store, type ILedger2Wallet } from 'src/entities/Ledger2'
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog'
-import { BaseButton } from 'src/shared/ui/base/BaseButton'
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../../i18n';
 
 interface Props {
@@ -134,6 +133,7 @@ function resolveAccountId(walletName: string): number | null {
     if (op.kind === 'adjustment') continue
     if (op.debit === null && op.credit === null) continue
     if (op.wallet_from === walletName && op.credit !== null) return op.credit
+    // enum-literal: WalletOp — объединение строк из реестра операций контракта (cooptypes), опечатку ловит TypeScript
     if (op.wallet_to === walletName && op.wallet_op === 'ISSUE' && op.credit !== null) return op.credit
     if (op.wallet_to === walletName && op.debit !== null) return op.debit
     if (op.wallet_from === walletName && op.debit !== null) return op.debit

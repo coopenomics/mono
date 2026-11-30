@@ -7,7 +7,7 @@
  */
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { OrderRegistryDetail } from 'src/widgets/Marketplace/OrderRegistryDetail';
 import { t } from 'src/shared/i18n';
 

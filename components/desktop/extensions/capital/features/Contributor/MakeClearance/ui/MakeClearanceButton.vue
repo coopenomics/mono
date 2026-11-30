@@ -42,7 +42,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useProjectStore } from 'app/extensions/capital/entities/Project/model';
 import { useContributorStore } from 'app/extensions/capital/entities/Contributor/model';
 import { CreateDialog } from 'src/shared/ui/CreateDialog';
-import { BaseInput } from 'src/shared/ui/base';
+import { BaseInput } from '@coopenomics/ui-kit';
 import { t } from '../../../../i18n';
 
 interface Props {

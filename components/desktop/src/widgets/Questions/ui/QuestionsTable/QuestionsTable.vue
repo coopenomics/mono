@@ -34,7 +34,7 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import type { IAgenda } from 'src/entities/Agenda/model';
 import { QuestionCard } from '../QuestionCard';
 

@@ -32,7 +32,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useProjectStore } from 'app/extensions/capital/entities/Project/model';
 import { ActivityTimeline } from 'src/shared/ui/domain/ActivityTimeline';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { mapCapitalLogToActivity } from 'app/extensions/capital/shared/lib/mapCapitalLogToActivity';
 import { t } from '../../../i18n';

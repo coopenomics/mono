@@ -67,7 +67,7 @@ import {
   useReportStore,
   type IReportType,
 } from 'src/entities/Report'
-import { BaseBadge } from 'src/shared/ui/base/BaseBadge'
+import { BaseBadge } from '@coopenomics/ui-kit';
 import { t as i18nT } from '../../../i18n';
 
 const MVP_REPORT_TYPES = ['BUHOTCH', 'NDFL6', 'RSV', 'PSV', 'FSS4'] as IReportType[]

@@ -14,7 +14,7 @@ BaseButton(
 </template>
 
 <script setup lang="ts">
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 const props = defineProps<{
   /** Header-action рендерится через useHeaderActions — emit оттуда не проходит, поэтому колбэк. */

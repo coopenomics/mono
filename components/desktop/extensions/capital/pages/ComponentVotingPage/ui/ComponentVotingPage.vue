@@ -100,8 +100,8 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useExpandableState } from 'src/shared/lib/composables';
 import { goBackOr } from 'src/shared/lib/navigation';
 import { WindowLoader } from 'src/shared/ui/Loader';
-import { EmptyState, BaseButton, BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import { EmptyState, BaseButton, BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import {
   ProjectVotingSegmentsWidget,
@@ -142,7 +142,7 @@ const isVotingCompleted = (proj: any) => {
   if (!proj) return false;
   const status = String(proj.status);
   const voting = proj.voting;
-  if (status === Zeus.ProjectStatus.RESULT || status === 'RESULT') return true;
+  if (status === Zeus.ProjectStatus.RESULT) return true;
   if (voting && voting.votes_received === voting.total_voters) return true;
   return false;
 };

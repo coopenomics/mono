@@ -52,7 +52,7 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { fieldError, type FlowChallenge, type FlowSource } from 'src/shared/api/authentik-flow';
 import { t } from 'src/shared/i18n';
 

@@ -140,7 +140,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBadge, BaseBanner, BaseButton, BaseCard, CardListSkeleton, EmptyState, FieldHelp } from 'src/shared/ui/base';
+import { BaseBadge, BaseBanner, BaseButton, BaseCard, CardListSkeleton, EmptyState, FieldHelp } from '@coopenomics/ui-kit';
 import { AccountBadge, DataRow, DetailsDrawer } from 'src/shared/ui/domain';
 import { COOP_TIMEZONE_LABEL, cancelLesson, fetchLessonCalendar, type ICalendarLesson } from '../../entities/Lesson';
 import { fetchAssignments, type IAssignment } from '../../entities/Teacher';

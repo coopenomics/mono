@@ -14,8 +14,8 @@
  */
 import { computed, ref, watch, type PropType } from 'vue'
 import { uiLocale, t } from 'src/shared/i18n';
-import { BaseButton, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseTableColumn } from 'src/shared/ui/base'
+import { BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { FilterBar } from 'src/shared/ui/domain'
 import type { FilterDefinition, FilterValues } from 'src/shared/ui/domain'
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates'

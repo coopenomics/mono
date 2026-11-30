@@ -103,7 +103,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Ledger2Contract } from 'cooptypes';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBanner, BaseButton } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { APPS_CATALOG_LIVE, liveTable, useLiveReload } from 'src/shared/lib/realtime';

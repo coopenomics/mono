@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed } from 'vue'
-import { BaseBadge, BaseSelect } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseSelectOption } from 'src/shared/ui/base'
+import { BaseBadge, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseSelectOption } from '@coopenomics/ui-kit';
 import { useOperatorBranchStore } from '../model'
 import { t } from 'src/shared/i18n';
 
@@ -22,7 +23,7 @@ const subtitle = computed(() => (active.value?.name ? active.value.address : '')
 const status = computed<{ label: string; variant: BaseBadgeVariant }>(() => {
   const d = active.value?.details
   if (!d) return { label: t('operatorBranch.operatorBranchBar.statusNotConnected'), variant: 'warn' }
-  return d.status === 'ACTIVE'
+  return d.status === Zeus.MarketplaceKUStatus.ACTIVE
     ? { label: t('operatorBranch.operatorBranchBar.statusActive'), variant: 'pos' }
     : { label: t('operatorBranch.operatorBranchBar.statusDeactivated'), variant: 'neutral' }
 })

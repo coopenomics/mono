@@ -6,7 +6,7 @@ import { useIssuanceCloser } from 'src/features/Marketplace/IssuanceCloser';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { ensureSigningUnlocked } from 'src/shared/lib/document';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**

@@ -39,10 +39,8 @@ BaseDialog(
 import { computed, ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseSelect } from 'src/shared/ui/base/BaseSelect';
-import type { BaseSelectOption } from 'src/shared/ui/base/BaseSelect';
+import { BaseDialog, BaseButton, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
 import { useAllocateFunds } from '../model';
 import { t } from '../../../../i18n';

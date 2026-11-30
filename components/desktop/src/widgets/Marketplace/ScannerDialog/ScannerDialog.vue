@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BaseDialog } from 'src/shared/ui/base';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { CodeScanner } from 'src/widgets/Marketplace/CodeScanner';
 
 /**

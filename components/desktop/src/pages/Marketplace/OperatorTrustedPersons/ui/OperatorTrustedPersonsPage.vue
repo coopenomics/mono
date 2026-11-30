@@ -5,8 +5,8 @@ import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useSessionStore } from 'src/entities/Session'
 import { OperatorBranchBar, useOperatorBranchStore } from 'src/entities/OperatorBranch'
 import { useManageTrusted } from 'src/features/Branch/ManageTrusted'
-import { BaseBadge, BaseButton, BaseDialog, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain'
 import { UserSearchSelector } from 'src/shared/ui'
 import { t as i18nT } from 'src/shared/i18n';

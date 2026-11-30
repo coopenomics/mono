@@ -83,7 +83,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { asDateInput, asText } from 'src/shared/lib/utils';
 import { FailAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseBanner, BaseButton, BaseDialog, BaseRadioCard, BaseSelect } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseDialog, BaseRadioCard, BaseSelect } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { DepositButton } from 'src/features/Wallet/DepositToWallet';
 import type { DigitalDocument } from 'src/shared/lib/document';

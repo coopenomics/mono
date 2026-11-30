@@ -15,8 +15,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useContributorStore } from 'app/extensions/capital/entities/Contributor/model';
 import { useConfigStore } from 'app/extensions/capital/entities/Config/model';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseChip } from 'src/shared/ui/base';
-import type { BaseChipVariant } from 'src/shared/ui/base/BaseChip/BaseChip.types';
+import { BaseChip } from '@coopenomics/ui-kit';
+import type { BaseChipVariant } from '@coopenomics/ui-kit';
 
 const contributorStore = useContributorStore();
 const configStore = useConfigStore();

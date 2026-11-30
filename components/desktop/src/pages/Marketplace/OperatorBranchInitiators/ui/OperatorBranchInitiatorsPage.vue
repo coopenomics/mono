@@ -15,11 +15,10 @@ import { formatAsset2Digits } from 'src/shared/lib/utils'
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime'
 import type { MarketplaceMessageKey } from 'src/shared/lib/marketplace'
 import { Ledger2Contract } from 'cooptypes'
-import { BaseBadge, BaseButton, BaseDialog, BaseForm, BaseInput, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseDialog, BaseForm, BaseInput, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { AmountInput, DataRow, DetailsDrawer, DocumentSignSheet, PageHint, WalletCard } from 'src/shared/ui/domain'
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument'
-import { PageTabs, type PageTab } from 'src/shared/ui/layout'
 import { ChairmanApprovalActions } from 'src/features/ChairmanApproval'
 import { refreshMenuBadges } from 'src/shared/lib/menuBadges'
 import {

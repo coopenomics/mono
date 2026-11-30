@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useFirstLoad } from 'src/shared/lib/composables';
@@ -6,8 +7,8 @@ import { debounce } from 'quasar';
 import { useRoute } from 'vue-router';
 import { FailAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';
-import { BaseBadge, BaseButton, BaseDialog, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import { EntityIdBadge } from 'src/shared/ui/EntityIdBadge';
 import { useMarketplaceKUDetailsStore } from 'src/entities/MarketplaceKUDetails';
@@ -161,7 +162,7 @@ function deliveryVariantLabel(v: string): string {
   return DELIVERY_VARIANT_LABEL[v] ?? v;
 }
 
-const isExpeditor = (v?: string | null): boolean => v === 'EXPEDITOR' || v === 'B';
+const isExpeditor = (v?: string | null): boolean => v === Zeus.MarketplaceShipmentDeliveryVariant.EXPEDITOR || v === 'B';
 
 /**
  * Следующий шаг по сформированной партии — что делать дальше. После
@@ -170,11 +171,11 @@ const isExpeditor = (v?: string | null): boolean => v === 'EXPEDITOR' || v === '
  */
 function nextStep(row: MarketplaceShipmentView): string {
   switch (row.status) {
-    case 'SUPPLY_PREPARED':
+    case Zeus.MarketplaceShipmentStatus.SUPPLY_PREPARED:
       return isExpeditor(row.delivery_variant)
         ? t('marketplace.offererSupplyPreparationPage.statusHintExpeditor')
         : t('marketplace.offererSupplyPreparationPage.statusHintSelf');
-    case 'RECEPTION_IN_PROGRESS':
+    case Zeus.MarketplaceShipmentStatus.RECEPTION_IN_PROGRESS:
       return t('marketplace.offererSupplyPreparationPage.statusHintReceiving');
     // ACCEPTED_TO_COOP — терминальный: следующего шага нет, подсказка
     // дублировала бы бейдж статуса («Принята кооперативом» дважды).
@@ -211,7 +212,7 @@ async function load(): Promise<void> {
     acceptedOrders.value = ordersResult.items;
     shipmentOrders.value = shipmentOrdersResult.items;
     preparedOrders.value = shipmentOrdersResult.items.filter(
-      (o) => o.status === 'SUPPLY_PREPARED',
+      (o) => o.status === Zeus.MarketplaceOrderStatus.SUPPLY_PREPARED,
     );
   } catch (e) {
     FailAlert(e, t('marketplace.offererSupplyPreparationPage.loadPartiesFailedMessage'));

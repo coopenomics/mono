@@ -16,7 +16,7 @@ import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 
 /**
  * Кнопка «Создать предложение» для правого верхнего угла шапки (телепорт через

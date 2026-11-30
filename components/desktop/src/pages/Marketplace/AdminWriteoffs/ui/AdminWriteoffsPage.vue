@@ -9,10 +9,9 @@ import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseBadge, BaseButton, BaseTable, EmptyState } from 'src/shared/ui/base';
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import {
   getOpenWriteoffDraft,
@@ -171,17 +170,17 @@ const route = useRoute();
 
 function statusVariant(status: MarketplaceWriteoffProposalView['status']): BaseBadgeVariant {
   switch (status) {
-    case 'DRAFT':
+    case Zeus.MarketplaceWriteoffProposalStatus.DRAFT:
       return 'neutral';
-    case 'ON_AGENDA':
+    case Zeus.MarketplaceWriteoffProposalStatus.ON_AGENDA:
       return 'accent';
-    case 'AUTHORIZED':
-    case 'PENDING_CONFIRMATION':
-    case 'EXECUTING':
+    case Zeus.MarketplaceWriteoffProposalStatus.AUTHORIZED:
+    case Zeus.MarketplaceWriteoffProposalStatus.PENDING_CONFIRMATION:
+    case Zeus.MarketplaceWriteoffProposalStatus.EXECUTING:
       return 'info';
-    case 'EXECUTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.EXECUTED:
       return 'pos';
-    case 'REJECTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.REJECTED:
       return 'neg';
     default:
       return 'neutral';
@@ -190,19 +189,19 @@ function statusVariant(status: MarketplaceWriteoffProposalView['status']): BaseB
 
 function humanStatus(status: MarketplaceWriteoffProposalView['status']): string {
   switch (status) {
-    case 'DRAFT':
+    case Zeus.MarketplaceWriteoffProposalStatus.DRAFT:
       return t('marketplace.writeoff.status.draft');
-    case 'ON_AGENDA':
+    case Zeus.MarketplaceWriteoffProposalStatus.ON_AGENDA:
       return i18nT('marketplace.adminWriteoffs.stageOnAgenda');
-    case 'AUTHORIZED':
+    case Zeus.MarketplaceWriteoffProposalStatus.AUTHORIZED:
       return i18nT('marketplace.adminWriteoffs.stageApproved');
-    case 'PENDING_CONFIRMATION':
+    case Zeus.MarketplaceWriteoffProposalStatus.PENDING_CONFIRMATION:
       return t('marketplace.writeoff.status.pendingWarehouse');
-    case 'EXECUTING':
+    case Zeus.MarketplaceWriteoffProposalStatus.EXECUTING:
       return t('marketplace.writeoff.status.inProgress');
-    case 'EXECUTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.EXECUTED:
       return t('marketplace.writeoff.status.done');
-    case 'REJECTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.REJECTED:
       return t('marketplace.writeoff.status.rejected');
     default:
       return String(status);
@@ -313,7 +312,7 @@ q-page.writeoffs(role="region", :aria-label="$t('marketplace.writeoffs.pageAriaL
       template(#cell-state="{ row }")
         .writeoffs__state
           BaseBadge(:variant="candidateStateVariant(row)") {{ candidateStateLabel(row) }}
-          BaseBadge(v-if="row.origin === 'WARRANTY_RETURN'", variant="warn") {{ $t('marketplace.writeoffs.warrantyReturnLabel') }}
+          BaseBadge(v-if="row.origin === Zeus.MarketplaceInventoryOrigin.WARRANTY_RETURN", variant="warn") {{ $t('marketplace.writeoffs.warrantyReturnLabel') }}
       template(#cell-expiry_date="{ row }")
         | {{ row.expiry_date ? formatDate(row.expiry_date) : '—' }}
       template(#cell-amount="{ row }")
@@ -355,7 +354,7 @@ q-page.writeoffs(role="region", :aria-label="$t('marketplace.writeoffs.pageAriaL
         .writeoffs__state
           BaseBadge(:variant="statusVariant(row.status)") {{ humanStatus(row.status) }}
           BaseButton(
-            v-if="row.status === 'PENDING_CONFIRMATION'",
+            v-if="row.status === Zeus.MarketplaceWriteoffProposalStatus.PENDING_CONFIRMATION",
             variant="ghost",
             size="sm",
             @click.stop="goToWarehouseWriteoffs"

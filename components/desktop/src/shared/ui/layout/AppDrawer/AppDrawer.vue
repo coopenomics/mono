@@ -103,7 +103,7 @@ aside.rail(role='navigation', :aria-label='$t("ui.appDrawer.navAriaLabel")')
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseCounter } from 'src/shared/ui/base/BaseCounter';
+import { BaseCounter } from '@coopenomics/ui-kit';
 import type { AppDrawerProps, RailItem, RailSection } from './AppDrawer.types';
 
 const props = defineProps<AppDrawerProps>();

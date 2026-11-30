@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BaseDialog, BaseButton } from 'src/shared/ui/base';
+import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { cancelOrder } from 'src/pages/Marketplace/MyOrders/api';
 import { t } from 'src/shared/i18n';

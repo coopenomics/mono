@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseBanner, BaseButton, BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { DataRow, PageHint } from 'src/shared/ui/domain';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { FailAlert } from 'src/shared/api';
@@ -87,6 +87,7 @@ const formatDate = (value: unknown): string =>
 
 function walletHint(wallet: IMembershipExitReturnPreview['programs'][number]['wallets'][number]): string {
   if (wallet.returns) return t('user.userProgramsPage.walletHint.returns');
+  // enum-literal: ExitWalletPolicy — объединение строк из реестра кошельков контракта (cooptypes), опечатку ловит TypeScript
   if (wallet.policy === 'BLOCKER') return t('user.userProgramsPage.walletHint.blocker');
   return t('user.userProgramsPage.walletHint.kept');
 }

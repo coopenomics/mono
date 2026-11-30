@@ -62,7 +62,7 @@ import {
   type CapitalListScope,
   type ICapitalListSort,
 } from 'app/extensions/capital/shared/lib/listPreferences';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useWindowSize } from 'src/shared/hooks';
 
 const { isMobile } = useWindowSize();

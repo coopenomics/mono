@@ -16,7 +16,7 @@ import {
   offerCardUnitCost,
   offerCardUnitLabel,
 } from 'src/shared/lib/marketplace';
-import { BaseButton, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import {
   CatalogOfferCard,

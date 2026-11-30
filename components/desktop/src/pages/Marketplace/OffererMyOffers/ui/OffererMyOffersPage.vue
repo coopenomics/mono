@@ -15,9 +15,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
 import { useHeaderActions } from 'src/shared/hooks';
 import { marketplaceOfferImageUrls } from 'src/shared/lib/utils';
-import { BaseButton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { FilterBar, PageHint } from 'src/shared/ui/domain';
-import { PageTabs, type PageTab } from 'src/shared/ui/layout';
 import CreateOfferHeaderButton from './CreateOfferHeaderButton.vue';
 import {
   CatalogOfferCard,
@@ -298,10 +298,10 @@ q-page.my-offers(role="region", :aria-label="$t('marketplace.offererMyOffersPage
       .row.q-col-gutter-md
         .col-12.col-sm-6.col-md-4.col-lg-3(v-for="card in cards", :key="card.id")
           CatalogOfferCard(:offer="card", :fee-percent="feePercent", :show-fee-note="true", @click="goCard(card)")
-          .my-offers__reason(v-if="card.domainStatus === 'REJECTED' && card.rejectReason")
+          .my-offers__reason(v-if="card.domainStatus === Zeus.MarketplaceOfferStatus.REJECTED && card.rejectReason")
             q-icon(name="error", color="negative", size="16px")
             span {{ card.rejectReason }}
-          .my-offers__action(v-if="card.domainStatus === 'WITHDRAWN'")
+          .my-offers__action(v-if="card.domainStatus === Zeus.MarketplaceOfferStatus.WITHDRAWN")
             BaseButton(
               variant="secondary",
               size="sm",

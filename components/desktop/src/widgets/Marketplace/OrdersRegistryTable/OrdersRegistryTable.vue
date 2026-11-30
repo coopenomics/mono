@@ -15,8 +15,8 @@
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { uiLocale, t } from 'src/shared/i18n';
 import { marketplaceOrderSaleUnit } from 'src/shared/lib/consts/marketplace-units';
-import { BaseBadge, BaseTable, EmptyState, TablePager } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { EntityIdBadge } from 'src/shared/ui';
 import { orderStatusDisplay } from 'src/widgets/Marketplace/OrderCard';
 import type { OrderRegistryView } from './lib/types';

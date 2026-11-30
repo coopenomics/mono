@@ -16,7 +16,7 @@ import { ref, watch } from 'vue';
 import { asText } from 'src/shared/lib/utils';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseButton, BaseDialog, BaseForm, BaseInput } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { submitGuaranteeClaim, type IGuaranteeState } from '../api';
 import { t } from '../../../i18n';

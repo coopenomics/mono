@@ -6,7 +6,7 @@
 //- каркас, пока данных ещё нет. Раньше идиома `.skel`-карточек копировалась в
 //- OffererIncomingOrders / OffererMyOffers / Cart / SupplyPreparation — здесь
 //- единый компонент на все витрины-списки.
-.card-skel-list(aria-busy='true', :aria-label='$t("ui.cardListSkeleton.loadingLabel")')
+.card-skel-list(aria-busy='true', :aria-label='lt("uiKit.cardListSkeleton.loadingLabel")')
   .card-skel(v-for='n in count', :key='n')
     .skel.skel--title.card-skel__line.card-skel__line--head
     .skel.skel--text.card-skel__line.card-skel__line--title
@@ -14,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+import { lt } from '@coopenomics/i18n';
 withDefaults(defineProps<{ count?: number }>(), { count: 3 });
 </script>
 

@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { BaseButton, BaseChip } from 'src/shared/ui/base';
+import { BaseButton, BaseChip } from '@coopenomics/ui-kit';
 import type { ICouncilOnboardingStep } from 'src/shared/ui/CouncilOnboarding';
 
 defineProps<{

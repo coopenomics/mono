@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatarInitials } from 'src/shared/lib/utils/generateInitials';
+import { avatarInitials } from '@coopenomics/ui-kit/lib/initials';
 
 /**
  * Кружок аватара: кавычки и формы собственности не должны попадать в инициалы.

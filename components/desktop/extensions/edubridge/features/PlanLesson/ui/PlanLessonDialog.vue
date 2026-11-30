@@ -21,7 +21,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { asText } from 'src/shared/lib/utils';
 import { convertLocalDateToUTC, formatDateToLocalTimezone, getCurrentLocalDateForForm } from 'src/shared/lib/utils/dates';
-import { BaseButton, BaseDialog, BaseForm, BaseInput, BaseSelect } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog, BaseForm, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
 import { COOP_TIMEZONE_LABEL, moveLesson, planLesson, type ICalendarLesson } from '../../../entities/Lesson';
 import { t } from '../../../i18n';
 

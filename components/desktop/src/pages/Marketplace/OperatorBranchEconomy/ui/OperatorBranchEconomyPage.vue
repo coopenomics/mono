@@ -8,8 +8,8 @@ import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useSessionStore } from 'src/entities/Session'
 import { OperatorBranchBar, branchPersonName, branchPersonNames, useOperatorBranchStore } from 'src/entities/OperatorBranch'
 import { DigitalDocument } from 'src/shared/lib/document'
-import { BaseBadge, BaseButton, BaseDialog, BaseSelect, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseDialog, BaseSelect, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { AmountInput, DataRow, DetailsDrawer, PageHint, VerticalStepper, WalletCard } from 'src/shared/ui/domain'
 import { getBranchInvestment, type MarketplaceBranchInvestmentView } from 'src/entities/MarketplaceInvestment'
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper/VerticalStepper.types'
@@ -17,7 +17,6 @@ import { ExpenseCreateDialog, type ExpenseCreatePayload } from 'src/shared/ui/do
 import { PaymentMethodSelect } from 'src/shared/ui/domain/PaymentMethodSelect'
 import { ExpensePlanDialog } from 'src/shared/ui/domain/ExpensePlanDialog'
 import PayPlanDialog from './PayPlanDialog.vue'
-import { PageTabs, type PageTab } from 'src/shared/ui/layout'
 import { TurnoverTop } from 'src/widgets/Marketplace/TurnoverTop'
 import { OrderRegistryOverlay } from 'src/widgets/Marketplace/OrderRegistryOverlay'
 import { OfferRegistryOverlay } from 'src/widgets/Marketplace/OfferRegistryOverlay'

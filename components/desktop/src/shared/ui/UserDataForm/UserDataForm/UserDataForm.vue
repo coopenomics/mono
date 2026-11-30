@@ -51,8 +51,7 @@ import type { IUserData } from 'src/shared/lib/types/user/IUserData';
 import { IndividualDataForm } from '../IndividualDataForm';
 import { OrganizationDataForm } from '../OrganizationDataForm';
 import { EntrepreneurDataForm } from '../EntrepreneurDataForm';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseRadioCard } from 'src/shared/ui/base/BaseRadioCard';
+import { BaseButton, BaseRadioCard } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const props = defineProps<{ userData: IUserData }>();

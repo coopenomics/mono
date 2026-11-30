@@ -122,7 +122,8 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { formatAsset2Digits } from 'src/shared/lib/utils';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
-import { BaseBadge, BaseButton, BaseTable, EmptyState, type BaseBadgeVariant, type BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, VerticalStepper } from 'src/shared/ui/domain';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper/VerticalStepper.types';
 import { PayWithProvider } from 'src/shared/ui/PayWithProvider';
@@ -230,6 +231,7 @@ function routeEnd(side: 'from' | 'to', wallet: string | null | undefined): Route
       description: t(`wallet.walletActivity.route.${key}Description`),
     };
   }
+  // enum-literal: WalletKind — объединение строк из реестра кошельков контракта (cooptypes), опечатку ловит TypeScript
   const member = Ledger2.getWalletKind(wallet) === 'USER_SHARED';
   // Ключ словаря пишется целиком в шаблонной строке: так проверка типов
   // словаря узнаёт раздел `wallet.` и принимает ключ.

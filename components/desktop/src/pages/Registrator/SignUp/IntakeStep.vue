@@ -25,7 +25,7 @@ div(v-show='store.isStep("IntakeStep")')
 <script lang="ts" setup>
 import { useRegistratorStore } from 'src/entities/Registrator';
 import type { IExtensionConfigSchema } from 'src/entities/Extension/model';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { ZodForm } from 'src/shared/ui/ZodForm';
 
 /**

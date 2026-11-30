@@ -20,7 +20,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert } from 'src/shared/api';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { BaseCard, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { BackLink } from 'src/shared/ui/domain';
 import { fetchTeachers, type ITeacher } from '../../entities/Teacher';

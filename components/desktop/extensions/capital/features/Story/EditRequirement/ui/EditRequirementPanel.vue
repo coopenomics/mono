@@ -132,7 +132,7 @@ import { useEditorViewportMinHeight } from 'src/shared/lib/composables/useEditor
 import { Zeus } from '@coopenomics/sdk';
 import { ClientOnly } from 'src/shared/ui/ClientOnly';
 import { Editor } from 'src/shared/ui';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useEntityTabActionsHost } from 'app/extensions/capital/shared/lib/entityTabActions';
 import { FavoriteStarButton } from 'app/extensions/capital/features/Favorite/ToggleFavorite';
 import { storyContentIcon } from 'app/extensions/capital/shared/lib/storyContentIcon';

@@ -84,7 +84,7 @@ BaseDialog(
 import { computed, reactive, ref, watch } from 'vue'
 import type { QForm } from 'quasar'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { BaseButton, BaseDialog } from 'src/shared/ui/base'
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { useMarketplaceKUDetailsStore } from 'src/entities/MarketplaceKUDetails'
 import type {
   IMarketplaceKUDetails,

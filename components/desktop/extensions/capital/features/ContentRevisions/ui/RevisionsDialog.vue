@@ -60,7 +60,7 @@ BaseDialog(
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { BaseButton, BaseChip, BaseDialog, CardListSkeleton, EmptyState } from 'src/shared/ui/base'
+import { BaseButton, BaseChip, BaseDialog, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { DiffViewer } from 'src/shared/ui'
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils'
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts'

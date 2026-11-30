@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { formatAsset2Digits } from 'src/shared/lib/utils';
 import type { MarketplaceSupplierClaimView } from '../api';

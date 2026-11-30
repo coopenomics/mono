@@ -18,7 +18,7 @@ BaseDialog(
 
 <script setup lang="ts">
 import { useConfirmState } from 'src/shared/lib/composables';
-import { BaseBanner, BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 
 /**
  * Окно подтверждения платформы: живёт одно на всё приложение глобальным

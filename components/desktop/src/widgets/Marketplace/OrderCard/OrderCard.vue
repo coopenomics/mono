@@ -169,7 +169,7 @@
 import { computed, type PropType } from 'vue'
 import { formatOrderPrice } from 'src/shared/lib/marketplace'
 import { uiLocale, t } from 'src/shared/i18n';
-import { BaseCard, BaseBadge, BaseButton } from 'src/shared/ui/base'
+import { BaseCard, BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import type { OrderStatus, OrderRole, Order } from './OrderCard.types'
 
 interface OrderAction {

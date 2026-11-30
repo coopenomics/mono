@@ -50,8 +50,7 @@ import { updateOpenReplayUser } from 'src/shared/config';
 import { useSystemStore } from 'src/entities/System/model';
 import { useAccountStore } from 'src/entities/Account/model';
 import { useSessionStore } from 'src/entities/Session';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
+import { BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
 

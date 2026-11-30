@@ -138,17 +138,8 @@ import { CollectPassportDialog, useRequirePassport } from 'src/features/User/Col
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import {
-  BaseBadge,
-  BaseButton,
-  BaseDialog,
-  BaseForm,
-  BaseInput,
-  EmptyState,
-  TableSkeleton,
-  BaseCard,
-} from 'src/shared/ui/base';
-import type { TableSkeletonColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseDialog, BaseForm, BaseInput, EmptyState, TableSkeleton, BaseCard } from '@coopenomics/ui-kit';
+import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { DataRow, PersonCard } from 'src/shared/ui/domain';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import type { Person } from 'src/shared/ui/domain/PersonCard';

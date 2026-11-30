@@ -76,7 +76,7 @@ import { useConfirm } from 'src/shared/lib/composables';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseBadge, BaseBanner, BaseButton, BaseCheckbox, BaseDialog, BaseForm, BaseInput, BaseSelect } from 'src/shared/ui/base';
+import { BaseBadge, BaseBanner, BaseButton, BaseCheckbox, BaseDialog, BaseForm, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain';
 import { fetchPlatformCourses, type ICourse } from '../../entities/Course';
 import { fetchCourseEconomy, type ICourseEconomy } from '../../entities/Economy';

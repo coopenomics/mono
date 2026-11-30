@@ -25,7 +25,7 @@ BaseCard(:title="$t('catalogApp.progress.title')")
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, useCatalogAppStore } from 'src/entities/CatalogApp';

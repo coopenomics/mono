@@ -20,8 +20,7 @@ BaseForm.form-shim(@submit='handlerSubmit', :loading='isSubmitting')
 </template>
 
 <script setup lang="ts">
-import { BaseForm } from 'src/shared/ui/base/BaseForm';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseForm, BaseButton } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 const emit = defineEmits(['cancel']);

@@ -71,7 +71,7 @@ import type { ITimeStatsPagination } from 'app/extensions/capital/entities/TimeS
 import { useSystemStore } from 'src/entities/System/model';
 import { CreateCommitButton } from 'app/extensions/capital/features/Commit/CreateCommit/ui';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
-import { EmptyState, BaseBadge, BaseButton } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
 const HOURS_EPS = 1e-9;

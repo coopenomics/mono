@@ -31,7 +31,7 @@ import { client } from 'src/shared/api/client';
 import { mechanicsLabel, proposalHeaderOf } from 'src/shared/lib/expenses';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
-import { BaseCard } from 'src/shared/ui/base';
+import { BaseCard } from '@coopenomics/ui-kit';
 import { DataRow } from '../DataRow';
 import type { ExpenseProposalItem, ExpenseProposalRequisite } from '../ExpenseProposalDetails';
 
@@ -73,13 +73,13 @@ const rows = computed(() =>
   (meta.value?.items ?? []).map((item, idx) => {
     const chainItem = chainItems.value[idx];
     const requisite = chainItem ? requisites.value.find((r) => normalizeHash(r.item_hash) === normalizeHash(chainItem.item_hash)) : undefined;
-    const isSelf = item.recipient_type === 'SELF';
+    const isSelf = item.recipient_type === Zeus.ExpenseRecipientType.SELF;
     return {
       key: chainItem?.item_hash ?? `${idx}`,
       number: item.number,
       description: item.description,
       amount: item.amount,
-      mechanics: item.mechanics === 'DIRECT' ? Zeus.ExpenseMechanics.DIRECT : Zeus.ExpenseMechanics.ADVANCE,
+      mechanics: item.mechanics === Zeus.ExpenseMechanics.DIRECT ? Zeus.ExpenseMechanics.DIRECT : Zeus.ExpenseMechanics.ADVANCE,
       // Сам заявитель — по сертификату вопроса; пайщик и организация — по снимку реквизитов.
       recipient: isSelf ? applicantName.value : requisite?.recipient || chainItem?.recipient || '',
       requisites: requisite?.requisites || '',

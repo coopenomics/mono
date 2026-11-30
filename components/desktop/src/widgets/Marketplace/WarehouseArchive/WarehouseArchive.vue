@@ -38,7 +38,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { FailAlert } from 'src/shared/api'
-import { BaseButton, EmptyState } from 'src/shared/ui/base'
+import { BaseButton, EmptyState } from '@coopenomics/ui-kit';
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { useQueryOverlay } from 'src/shared/lib/navigation'
 import { useLiveReload } from 'src/shared/lib/realtime'

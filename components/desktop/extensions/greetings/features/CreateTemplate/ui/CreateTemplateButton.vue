@@ -7,7 +7,7 @@ BaseButton(v-if='canManage' variant='primary' size='sm' @click='create')
 
 <script lang="ts" setup>
 import { useRoute, useRouter } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useCanManageGreetings } from '../../../entities/Greeting';
 
 /** Кнопка шапки «Создать шаблон»: открывает редактор нового черновика. Видна председателю. */

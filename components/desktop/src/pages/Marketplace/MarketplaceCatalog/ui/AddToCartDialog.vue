@@ -12,7 +12,7 @@ import {
   saleQuantityStep,
   quantizeSaleQuantity,
 } from 'src/shared/lib/marketplace';
-import { BaseDialog, BaseInput, BaseButton, BaseSelect } from 'src/shared/ui/base';
+import { BaseDialog, BaseInput, BaseButton, BaseSelect } from '@coopenomics/ui-kit';
 import { marketplaceOrderUnitLabel, MarketplaceSaleForm } from 'src/shared/lib/consts';
 import type { MarketplaceOfferView } from '../types';
 

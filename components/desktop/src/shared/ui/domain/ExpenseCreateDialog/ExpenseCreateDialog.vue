@@ -167,11 +167,7 @@ import {
 } from 'src/shared/lib/expenses/statement';
 import { formatToAsset } from 'src/shared/lib/utils/formatToAsset';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
-import { BaseInput } from 'src/shared/ui/base/BaseInput';
-import { BaseSelect } from 'src/shared/ui/base/BaseSelect';
-import { EmptyState } from 'src/shared/ui/base/EmptyState';
+import { BaseDialog, BaseButton, BaseInput, BaseSelect, EmptyState } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { PaymentMethodSelect } from 'src/shared/ui/domain/PaymentMethodSelect';

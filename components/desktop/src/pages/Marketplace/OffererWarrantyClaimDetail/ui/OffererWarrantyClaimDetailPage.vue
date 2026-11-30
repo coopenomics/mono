@@ -1,10 +1,11 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed, onMounted, ref } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useRoute, useRouter } from 'vue-router';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import { ActivityTimeline, type ActivityEvent } from 'src/shared/ui/domain';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
@@ -39,7 +40,7 @@ const loading = ref(false);
 const admitting = ref(false);
 const disagreeDialog = ref(false);
 
-const isPending = computed(() => claim.value?.status === 'PENDING');
+const isPending = computed(() => claim.value?.status === Zeus.MarketplaceSupplierClaimStatus.PENDING);
 
 function quantityLabel(c: MarketplaceSupplierClaimView): string {
   return marketplaceOrderSaleUnitLabel(c.actual_quantity, c.unit_of_measure, c.package_size);

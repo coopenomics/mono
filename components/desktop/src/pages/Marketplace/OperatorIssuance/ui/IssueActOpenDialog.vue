@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, BaseBadge, BaseCheckbox, BaseDialog, BaseInput, type BaseBadgeVariant } from 'src/shared/ui/base';
+import { BaseButton, BaseBadge, BaseCheckbox, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import {
   ActDialogLayout,
   ActLineItem,

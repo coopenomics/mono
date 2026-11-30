@@ -69,8 +69,8 @@ div
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard, BaseDialog, TableSkeleton } from 'src/shared/ui/base';
-import type { BaseBadgeVariant, TableSkeletonColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, TableSkeleton } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, TableSkeletonColumn } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
 import type { IDocumentAggregate } from 'src/entities/Document/model';
 import { previewAggregate as toPreviewAggregate } from 'src/entities/Document/model';

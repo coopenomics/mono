@@ -20,7 +20,7 @@ span
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { CreateRequirementWithEditorDialog } from './Dialog';
 import type { IIssuePermissions } from 'app/extensions/capital/entities/Issue/model';
 import type { IProjectPermissions } from 'app/extensions/capital/entities/Project/model';

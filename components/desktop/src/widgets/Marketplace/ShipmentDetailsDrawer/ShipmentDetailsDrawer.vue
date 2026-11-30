@@ -10,8 +10,8 @@
  * Состав грузится по требованию: заказы партии нужны только когда её открыли.
  */
 import { computed } from 'vue'
-import { BaseBadge, BaseButton, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { EntityIdBadge } from 'src/shared/ui/EntityIdBadge'
 import { formatAsset2Digits } from 'src/shared/lib/utils'

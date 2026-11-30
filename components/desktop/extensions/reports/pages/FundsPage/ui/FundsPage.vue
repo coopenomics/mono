@@ -134,8 +134,8 @@ import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { addAssets, formatAsset2Digits, splitAsset2Digits } from 'src/shared/lib/utils'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { useHeaderActions } from 'src/shared/hooks/useHeaderActions'
-import { BaseButton, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState } from 'src/shared/ui/base'
-import type { BaseTableColumn } from 'src/shared/ui/base'
+import { BaseButton, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint, WalletCard } from 'src/shared/ui/domain'
 import { LEDGER_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import {

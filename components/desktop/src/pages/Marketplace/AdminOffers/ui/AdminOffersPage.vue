@@ -16,8 +16,8 @@ import { MarketplaceSaleForm, marketplaceQuantityLabel } from 'src/shared/lib/co
 import { applyMembershipFee, getMembershipFeePercent, marketplacePackageStockLabel, marketLiveTables } from 'src/shared/lib/marketplace';
 import { useSystemStore } from 'src/entities/System/model';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseBadge, BaseTable, EmptyState, TablePager } from 'src/shared/ui/base';
-import type { BaseBadgeVariant, BaseTableColumn } from 'src/shared/ui/base';
+import { BaseBadge, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { EntityIdBadge } from 'src/shared/ui';
 import { PageHint, StatusFilterButton } from 'src/shared/ui/domain';
 import { useHeaderActions } from 'src/shared/hooks';

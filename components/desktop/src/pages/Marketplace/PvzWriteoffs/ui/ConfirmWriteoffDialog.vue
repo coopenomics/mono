@@ -4,7 +4,7 @@ import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
 import { useSessionStore } from 'src/entities/Session';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { DigitalDocument } from 'src/shared/lib/document';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Loader } from 'src/shared/ui/Loader';
 import {
   confirmWriteoff,

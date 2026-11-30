@@ -67,7 +67,7 @@ withDefaults(defineProps<Props>(), {
   micro: false,
 });
 import { ref, computed, watch } from 'vue';
-import { BaseDialog } from 'src/shared/ui/base/BaseDialog';
+import { BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { env } from 'src/shared/config';
 import { paymentMethodDescription, paymentMethodLabel, useWalletStore } from 'src/entities/Wallet';

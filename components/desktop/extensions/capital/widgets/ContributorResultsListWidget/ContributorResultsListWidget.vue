@@ -97,7 +97,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted } from 'vue';
-import { EmptyState, BaseBadge, BaseButton } from 'src/shared/ui/base';
+import { EmptyState, BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useExpandableState } from 'src/shared/lib/composables';

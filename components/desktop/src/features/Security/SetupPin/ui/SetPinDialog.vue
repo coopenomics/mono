@@ -35,7 +35,7 @@ BaseDialog(
 
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue';
-import { BaseButton, BaseDialog } from 'src/shared/ui/base';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { PinPad } from 'src/shared/ui/domain';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';

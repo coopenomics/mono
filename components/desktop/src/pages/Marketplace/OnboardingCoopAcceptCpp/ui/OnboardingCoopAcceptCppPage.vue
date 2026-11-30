@@ -3,8 +3,8 @@ import { computed, onMounted } from 'vue';
 import { SovietContract } from 'cooptypes';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { CouncilOnboardingCard } from 'src/shared/ui/CouncilOnboarding';
-import { BaseBadge } from 'src/shared/ui/base';
-import type { BaseBadgeVariant } from 'src/shared/ui/base';
+import { BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { useMarketplaceOnboarding } from '../model/composable';
 import { t } from 'src/shared/i18n';
 

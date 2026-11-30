@@ -1,10 +1,11 @@
 <script lang="ts" setup>
+import { Zeus } from '@coopenomics/sdk';
 import { computed } from 'vue';
 import { uiLocale, t, t as i18nT } from 'src/shared/i18n';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
-import { BaseDialog, BaseBadge, BaseCard, BaseTable } from 'src/shared/ui/base';
-import type { BaseTableColumn } from 'src/shared/ui/base';
+import { BaseDialog, BaseBadge, BaseCard, BaseTable } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow } from 'src/shared/ui/domain/DataRow';
 import { ActivityTimeline } from 'src/shared/ui/domain/ActivityTimeline';
 import type { ActivityEvent, ActivityEventType } from 'src/shared/ui/domain/ActivityTimeline';
@@ -31,19 +32,19 @@ function fmtDate(value: string | null | undefined): string {
 
 function humanStatus(status: MarketplaceWriteoffProposalView['status']): string {
   switch (status) {
-    case 'DRAFT':
+    case Zeus.MarketplaceWriteoffProposalStatus.DRAFT:
       return t('marketplace.writeoff.status.draft');
-    case 'ON_AGENDA':
+    case Zeus.MarketplaceWriteoffProposalStatus.ON_AGENDA:
       return t('marketplace.writeoffDetailsDialog.status.onAgendaFull');
-    case 'AUTHORIZED':
+    case Zeus.MarketplaceWriteoffProposalStatus.AUTHORIZED:
       return i18nT('marketplace.writeoffProposalDetails.approvedStatus');
-    case 'PENDING_CONFIRMATION':
+    case Zeus.MarketplaceWriteoffProposalStatus.PENDING_CONFIRMATION:
       return t('marketplace.writeoff.status.pendingWarehouse');
-    case 'EXECUTING':
+    case Zeus.MarketplaceWriteoffProposalStatus.EXECUTING:
       return t('marketplace.writeoff.status.inProgress');
-    case 'EXECUTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.EXECUTED:
       return t('marketplace.writeoff.status.done');
-    case 'REJECTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.REJECTED:
       return t('marketplace.writeoff.status.rejected');
     default:
       return String(status);
@@ -53,11 +54,11 @@ function humanStatus(status: MarketplaceWriteoffProposalView['status']): string 
 // Итог рассмотрения советом — человеку, не служебный номер решения.
 function councilOutcome(status: MarketplaceWriteoffProposalView['status']): string {
   switch (status) {
-    case 'DRAFT':
+    case Zeus.MarketplaceWriteoffProposalStatus.DRAFT:
       return t('marketplace.writeoffDetailsDialog.decisionStatus.notSubmitted');
-    case 'ON_AGENDA':
+    case Zeus.MarketplaceWriteoffProposalStatus.ON_AGENDA:
       return t('marketplace.writeoffDetailsDialog.decisionStatus.underReview');
-    case 'REJECTED':
+    case Zeus.MarketplaceWriteoffProposalStatus.REJECTED:
       return t('marketplace.writeoffDetailsDialog.decisionStatus.rejectedBySoviet');
     default:
       return t('marketplace.writeoffDetailsDialog.decisionStatus.approvedBySoviet');

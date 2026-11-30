@@ -6,18 +6,9 @@ import { useFirstLoad } from 'src/shared/lib/composables'
 import { debounce } from 'quasar'
 import { useRoute } from 'vue-router'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
-import {
-  BaseBadge,
-  BaseButton,
-  BaseDialog,
-  BaseInput,
-  BaseSelect,
-  BaseTable,
-  EmptyState,
-} from 'src/shared/ui/base'
-import type { BaseSelectOption, BaseTableColumn } from 'src/shared/ui/base'
+import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseSelect, BaseTable, EmptyState, PageTabs } from '@coopenomics/ui-kit';
+import type { BaseSelectOption, BaseTableColumn, PageTab } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain'
-import { PageTabs, type PageTab } from 'src/shared/ui/layout'
 import { ContainerContentsDrawer } from 'src/widgets/Marketplace/ContainerContentsDrawer'
 import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useDesktopStore } from 'src/entities/Desktop'

@@ -24,7 +24,7 @@ BaseButton(variant='secondary' size='sm')
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseButton } from 'src/shared/ui/base';
+import { BaseButton } from '@coopenomics/ui-kit';
 import type { MenuSelectButtonProps } from './MenuSelectButton.types';
 
 const props = defineProps<MenuSelectButtonProps>();

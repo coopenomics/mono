@@ -5,14 +5,8 @@ import { useRoute } from 'vue-router';
 import { useGlobalStore } from 'src/shared/store';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { ensureSigningUnlocked } from 'src/shared/lib/document';
-import {
-  BaseBanner,
-  BaseButton,
-  BaseDialog,
-  BaseInput,
-  BaseSelect,
-} from 'src/shared/ui/base';
-import type { BaseSelectOption } from 'src/shared/ui/base';
+import { BaseBanner, BaseButton, BaseDialog, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import {
   ActDialogLayout,
   ActLineItem,

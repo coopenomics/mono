@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { BaseCard, EmptyState } from 'src/shared/ui/base'
+import { BaseCard, EmptyState } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain'
 
 const route = useRoute()

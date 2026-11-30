@@ -42,7 +42,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { asText } from 'src/shared/lib/utils';
 import { useFirstLoad, useFormDraft } from 'src/shared/lib/composables';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton, CardListSkeleton, EmptyState } from 'src/shared/ui/base';
+import { BaseButton, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import { fetchCourse, type ICourse } from '../../entities/Course';
 import { CourseForm, provideCourseForm, type CourseFormSection } from '../../widgets/CourseForm';

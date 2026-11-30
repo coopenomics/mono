@@ -5,5 +5,5 @@
 
 <script setup lang="ts">
 // Индикатор ожидания допуска к проекту/компоненту
-import { BaseChip } from 'src/shared/ui/base';
+import { BaseChip } from '@coopenomics/ui-kit';
 </script>

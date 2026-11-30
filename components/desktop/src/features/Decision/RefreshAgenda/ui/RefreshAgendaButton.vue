@@ -18,7 +18,7 @@ BaseButton(
 
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
-import { BaseButton } from 'src/shared/ui/base/BaseButton';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useAgendaStore } from 'src/entities/Agenda/model';
 
 const route = useRoute();

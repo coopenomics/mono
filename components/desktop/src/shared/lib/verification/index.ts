@@ -5,7 +5,7 @@ import {
   verificationTypeShortLabel,
 } from '@coopenomics/auth';
 import { uiLocale, t } from 'src/shared/i18n';
-import type { BaseBadgeVariant } from 'src/shared/ui/base/BaseBadge';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 
 /**
  * Данные аккаунта, достаточные для вывода уровней верификации.
