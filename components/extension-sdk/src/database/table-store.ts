@@ -148,6 +148,7 @@ export class TableStore<TRecord extends object> {
   async find(where: WhereInput<TRecord> = {}, options: FindOptions<TRecord> = {}): Promise<TRecord[]> {
     let query = this.db.selectFrom(this.options.table).selectAll().where((eb) => this.filter(eb, where));
     for (const [field, direction] of Object.entries(options.order ?? {})) {
+      // enum-literal: направление сортировки SQL
       query = query.orderBy(this.column(field), direction === 'DESC' ? 'desc' : 'asc');
     }
     if (options.offset) query = query.offset(options.offset);

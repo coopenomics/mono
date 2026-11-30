@@ -9,6 +9,8 @@
  *                     (`coopenomics.backend.database`); схему создаёт
  *                     `runAppMigrations` из `migrations/*.sql`
  * CORE_GRAPHQL_URL  — endpoint core subgraph'а для inter-extension fetch (опц.)
+ * TIMEZONE          — часовой пояс кооператива, как у ядра узла
+ *                     (по умолчанию Europe/Moscow)
  *
  * Расширение читает их через `loadExtensionConfig()` на bootstrap; падает
  * сразу же если обязательное поле не задано — fail-fast, чтобы orchestrator
@@ -29,6 +31,8 @@ export interface ExtensionConfig {
   coopname: string;
   databaseUrl?: string;
   coreGraphqlUrl?: string;
+  /** Часовой пояс кооператива (IANA), тот же, что у ядра узла. */
+  timezone: string;
 }
 
 export class ExtensionConfigError extends Error {
@@ -61,5 +65,6 @@ export function loadExtensionConfig(env: NodeJS.ProcessEnv = process.env): Exten
     coopname,
     databaseUrl: env.DATABASE_URL,
     coreGraphqlUrl: env.CORE_GRAPHQL_URL,
+    timezone: env.TIMEZONE || 'Europe/Moscow',
   };
 }

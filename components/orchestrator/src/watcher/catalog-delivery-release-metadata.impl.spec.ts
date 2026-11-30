@@ -98,6 +98,7 @@ describe('CatalogDeliveryReleaseMetadata', () => {
       containerEnv: {
         SUBGRAPH_PORT: '3001',
         COOPNAME: 'voskhod',
+        TIMEZONE: process.env.TIMEZONE || 'Europe/Moscow',
       },
       // Манифест пакета портов не заявляет — заявка пустая.
       corePorts: { ports: [], chainActions: [] },

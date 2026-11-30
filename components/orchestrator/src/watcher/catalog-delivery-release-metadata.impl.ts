@@ -138,6 +138,9 @@ export class CatalogDeliveryReleaseMetadata
       containerEnv: {
         SUBGRAPH_PORT: String(port),
         COOPNAME: this.cfg.coopname,
+        // Часовой пояс кооператива — тот же, что у ядра (TIMEZONE узла): дата
+        // письма, срока и отчёта приложения совпадает с датой ядра.
+        TIMEZONE: process.env.TIMEZONE || 'Europe/Moscow',
       },
       corePorts: {
         ports: strings(manifest.coopenomics?.ports),

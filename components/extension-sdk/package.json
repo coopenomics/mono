@@ -7,6 +7,24 @@
   "description": "SDK для разработки backend-расширений Apollo Federation v2 subgraph'ов экосистемы кооперативов",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./database": {
+      "types": "./dist/database/index.d.ts",
+      "default": "./dist/database/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "database": [
+        "./dist/database/index.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist",
     "templates",
@@ -17,6 +35,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "kysely": "0.28.17",
     "pg": "^8.13.0"
   },
   "peerDependencies": {

@@ -63,6 +63,7 @@ export async function readAppMigrations(dir: string): Promise<AppMigrationFile[]
   try {
     names = await readdir(dir);
   } catch (e) {
+    // enum-literal: код ошибки файловой системы Node
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
     throw e;
   }

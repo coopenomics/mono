@@ -37,6 +37,9 @@
     "build": "unbuild",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@coopenomics/extension-sdk": "workspace:*"
+  },
   "peerDependencies": {
     "@casl/ability": "^7.0.0",
     "@coopenomics/docs-templates": "1.6.15",
