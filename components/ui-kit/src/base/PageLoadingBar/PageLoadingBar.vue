@@ -1,8 +1,7 @@
-<template>
-  <!-- Полоса загрузки страницы: вдоль верхнего края, цвет основного акцента. -->
-  <div v-if="pageLoadingVisible" class="page-loading-bar" role="progressbar" aria-busy="true">
-    <div class="page-loading-bar__runner" />
-  </div>
+<template lang="pug">
+//- Полоса загрузки страницы: вдоль верхнего края, цвет основного акцента.
+.page-loading-bar(v-if='pageLoadingVisible', role='progressbar', aria-busy='true')
+  .page-loading-bar__runner
 </template>
 
 <script setup lang="ts">
