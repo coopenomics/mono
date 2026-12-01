@@ -2510,6 +2510,8 @@ export type MessageKey =
   | 'connectionAgreementStepper.tariffSelector.periodLabel'
   | 'connectionAgreementStepper.tariffSelector.periodMonth'
   | 'connectionAgreementStepper.tariffSelector.periodYear'
+  | 'connectionAgreementStepper.tariffSelector.prepaidLine'
+  | 'connectionAgreementStepper.tariffSelector.serverLine'
   | 'connectionAgreementStepper.tariffSelector.subtitle'
   | 'connectionAgreementStepper.tariffSelector.supportLine'
   | 'connectionAgreementStepper.tariffSelector.testTariffDescription'
