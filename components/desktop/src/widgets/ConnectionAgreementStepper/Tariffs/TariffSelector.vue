@@ -130,6 +130,11 @@ defineExpose({
           //- Значок называет строку, текст — только величину: строки короче
           //- и при переносе остаются ровным столбиком.
           ul.tariff-card__includes(v-if="tariff.code")
+            //- Конфигурация сервера плана: по ней провайдер считает взнос за
+            //- размещение (Соглашение о подключении, B2D-34).
+            li(v-if="tariff.serverCpu")
+              q-icon(name="dns" size="16px")
+              span {{ $t('connectionAgreementStepper.tariffSelector.serverLine', { cpu: tariff.serverCpu, ram: tariff.serverRamGb }) }}
             //- Первой строкой — объём месяца в новых пайщиках и операциях, как на
             //- сайте: тариф выбирают по нему. Предел «до N пайщиков» в карточке
             //- не нужен (решение @ant 18.10.2026), AXON кооперативу ничего не говорят.
@@ -150,6 +155,11 @@ defineExpose({
             li(v-if="tariff.trialDays")
               q-icon(name="hourglass_empty" size="16px")
               span {{ $t('connectionAgreementStepper.tariffSelector.trialLine', { days: tariff.trialDays }) }}
+            //- План без пробного периода оплачивается вперёд: взнос за сервер и
+            //- поддержку списывается при подключении, сервер — после списания.
+            li(v-else)
+              q-icon(name="payments" size="16px")
+              span {{ $t('connectionAgreementStepper.tariffSelector.prepaidLine') }}
           span.tariff-card__specs(v-else) {{ tariff.specs }}
     //- Тариф сетки уже включает документооборот — одна строка о составе цены.
     //- Состав цены и цена сверх объёма — одинаковые у всех тарифов, поэтому
