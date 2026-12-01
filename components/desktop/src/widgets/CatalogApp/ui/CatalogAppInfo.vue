@@ -21,37 +21,20 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, watch } from 'vue';
+import { computed } from 'vue';
 import { BaseBadge } from '@coopenomics/ui-kit';
-import { type CatalogApp, isLiveSubscription, useCatalogAppStore } from 'src/entities/CatalogApp';
+import { type CatalogApp, isLiveSubscription } from 'src/entities/CatalogApp';
 import { AppReadme } from 'src/shared/ui/AppReadme';
-import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';
 import { catalogAppState } from '../lib/presentation';
+import { useCatalogAppAbout } from '../lib/useCatalogAppAbout';
 
 const props = defineProps<{ app: CatalogApp; installing?: boolean }>();
 
 const live = computed(() => isLiveSubscription(props.app.subscription));
 const state = computed(() => catalogAppState(props.app));
 
-// О приложении — тексты действующей версии из каталога. Каталог не ответил —
-// страница остаётся с коротким описанием, без отказа.
-const store = useCatalogAppStore();
-const about = computed(() => store.aboutOf(props.app.packageId));
-async function loadAbout(): Promise<void> {
-  try {
-    await store.loadAbout(props.app.packageId);
-  } catch (error) {
-    // Короткое описание из карточки остаётся на странице; причина — в консоли
-    // (журнал стола), иначе отказ не виден никому.
-    // i18n-ignore: диагностика страницы приложения, пишется в консоль
-    console.warn('[catalog-app] о приложении не загружено:', error);
-  }
-}
-// Живое обновление по ленте узла: пакеты каталога изменились — новая версия
-// могла принести другие тексты.
-useLiveReload([APPS_CATALOG_LIVE.packages], loadAbout);
-onMounted(loadAbout);
-watch(() => [props.app.packageId, props.app.lastActiveVersion], loadAbout);
+// О приложении — тексты действующей версии из каталога.
+const { about } = useCatalogAppAbout(() => props.app);
 </script>
 
 <style scoped lang="scss">

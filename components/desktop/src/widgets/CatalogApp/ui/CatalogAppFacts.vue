@@ -30,7 +30,7 @@
       :value='formatDay(sub.nextPaymentDue)',
       align='spread'
     )
-    DataRow(:label="$t('catalogApp.info.publisher')", :value='about?.publisher || app.publisher', align='spread')
+    DataRow(:label="$t('catalogApp.info.publisher')", :value='catalogAppPublisher(app, about)', align='spread')
 
   //- Версии: установленная может отставать от каталога — обновление с новыми
   //- правами ждёт согласия председателя.
@@ -60,7 +60,7 @@
 import { computed } from 'vue';
 import { DataRow } from 'src/shared/ui/domain';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
-import { catalogAppPrice, catalogAppVersions, formatDay } from '../lib/presentation';
+import { catalogAppPrice, catalogAppPublisher, catalogAppVersions, formatDay } from '../lib/presentation';
 
 const props = defineProps<{ app: CatalogApp; brief?: boolean }>();
 
