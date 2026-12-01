@@ -104,6 +104,8 @@ describe('CatalogDeliveryReleaseMetadata', () => {
       corePorts: { ports: [], chainActions: [] },
       // Манифест базы не запрашивает — контейнер без DATABASE_URL.
       database: false,
+      // Порты приложений (487-48) манифест не заявляет — пусто.
+      appPorts: { provides: [], uses: [] },
     });
 
     // токен пакета выдаётся по tenant JWT кооператива, подписи запроса нет
@@ -122,6 +124,16 @@ describe('CatalogDeliveryReleaseMetadata', () => {
     global.fetch = buildFetch(withDb) as typeof fetch;
     const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
     expect(spec?.database).toBe(true);
+  });
+
+  it('happy: манифест заявляет порты приложений — spec несёт provides/uses без мусора (487-48)', async () => {
+    const withPorts = structuredClone(PACKUMENT) as typeof PACKUMENT;
+    const manifest = withPorts.versions['1.2.0'].coopenomics as Record<string, unknown>;
+    manifest.provides = ['organization-lookup', 'organization-lookup', 'Bad Name', 42];
+    manifest.uses = ['matrix-room-messaging', '../etc'];
+    global.fetch = buildFetch(withPorts) as typeof fetch;
+    const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
+    expect(spec?.appPorts).toEqual({ provides: ['organization-lookup'], uses: ['matrix-room-messaging'] });
   });
 
   it('break: tenant JWT от ядра ещё не получен — в каталог не ходим', async () => {
