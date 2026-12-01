@@ -4,8 +4,8 @@ name: Billing E2E
 #
 # Поднимает стенд mono, как полигон Blackbox (scripts/blackbox/stack.sh), рядом
 # поднимает провайдер подключения из coopenomics/provider и гоняет тест
-# components/boot/src/tests/billing-tank.test.ts: кооператив partner1 с тарифом
-# Стандарт проходит пробный период, первую оплату одной транзакцией, объём
+# components/boot/src/tests/billing-tank.test.ts: кооператив partner1 с Планом
+# Старт (единственный План с пробным периодом, B2D-34) проходит пробный период, первую оплату одной транзакцией, объём
 # месяца документооборота в бак AXON и квант при пустом баке. Время провайдера
 # сжато: месяц живёт 30 минут, сутки — минуту.
 #
@@ -254,7 +254,7 @@ jobs:
         timeout-minutes: 20
         run: bash scripts/blackbox/billing-e2e.sh provider
 
-      - name: Тариф Стандарт для partner1
+      - name: План Старт для partner1
         run: bash scripts/blackbox/billing-e2e.sh tariff
 
       - name: Сквозной тест оплаты (бак AXON, сжатое время)
