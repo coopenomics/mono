@@ -689,6 +689,19 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * председатель дал согласие, ждать планового опроса выпусков незачем.
    * Отказ не роняет согласие — оркестратор дойдёт до пакета плановым опросом.
    */
+  /**
+   * Выключить или включить приложение на узле (487-42, слово владельца
+   * 01.12.2026): оркестратор останавливает контейнер сразу либо запускает его
+   * снова. Отказ оркестратора — исключение: стол не должен показывать
+   * «Выключено» у работающего приложения. Оркестратора на узле нет —
+   * переключать нечего.
+   */
+  async setAppRunning(packageId: string, running: boolean): Promise<void> {
+    if (!this.orchestratorClient) return;
+    const action = running ? 'start' : 'stop';
+    await this.orchestratorClient.post(`/v1/internal/extensions/${action}/${orchestratorPackagePath(packageId)}`);
+  }
+
   async recheckApp(packageId: string): Promise<void> {
     if (!this.orchestratorClient) return;
     try {

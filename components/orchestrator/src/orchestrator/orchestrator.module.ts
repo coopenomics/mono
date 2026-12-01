@@ -7,6 +7,8 @@
  */
 import { Module } from '@nestjs/common';
 import { GatewayModule } from '../gateway/gateway.module';
+import { DatabaseModule } from '../database/database.module';
+import { STOPPED_APPS, StoppedAppsStore } from './stopped-apps.store';
 import { CompositionController } from './composition.controller';
 import { InstallController } from './install.controller';
 import { InstallOrchestratorService } from './install-orchestrator.service';
@@ -20,10 +22,11 @@ import { HttpHealthProbe } from './health-probe.impl';
 import { CatalogDeliveryOciTokenClient } from './oci-token-client.impl';
 
 @Module({
-  imports: [GatewayModule],
+  imports: [GatewayModule, DatabaseModule],
   controllers: [CompositionController, InstallController],
   providers: [
     InstallOrchestratorService,
+    { provide: STOPPED_APPS, useClass: StoppedAppsStore },
     { provide: DOCKER_RUNNER, useClass: ShellDockerRunner },
     { provide: HEALTH_PROBE, useClass: HttpHealthProbe },
     {

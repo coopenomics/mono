@@ -348,7 +348,19 @@ export class NodeAppsService {
     return toRightsDTO(packageId, requested, consent);
   }
 
+  /**
+   * «Выключить» / «Включить» (487-42, слово владельца 01.12.2026): контейнер
+   * приложения останавливается сразу либо запускается снова — даже когда
+   * подписка действует. Сначала оркестратор, потом отметка стола: при отказе
+   * оркестратора отметка не меняется, председатель видит отказ.
+   */
   async setEnabled(packageId: string, enabled: boolean): Promise<boolean> {
+    try {
+      await this.catalog.setAppRunning(packageId, enabled);
+    } catch (err) {
+      this.logger.warn(`setEnabled ${packageId}=${enabled}: ${err instanceof Error ? err.message : String(err)}`);
+      throw new ServiceUnavailableException(t('appsCatalogProxy.catalog.orchestratorUnavailable'));
+    }
     const row = await this.state.setEnabled(packageId, enabled);
     return row.enabled;
   }

@@ -52,6 +52,12 @@ export interface CatalogDeliveryEventStreamConfig {
    * не работало до перезапуска оркестратора.
    */
   runningPackages?: () => Promise<string[]>;
+  /**
+   * Приложения, выключенные председателем (487-42): их контейнер остановлен
+   * намеренно. Опрос их не переустанавливает и не обновляет — новая версия
+   * установится после включения.
+   */
+  stoppedPackages?: () => Promise<string[]>;
 }
 
 interface ActiveSubscriptionWire {
@@ -125,6 +131,13 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
     this.recheckQueue.add(packageId);
   }
 
+  forget(packageId: string): void {
+    this.failedInstalls.delete(packageId);
+    this.knownSubs.delete(packageId);
+    this.containerSeen.delete(packageId);
+    this.recheckQueue.add(packageId);
+  }
+
   /** @internal exposed для юнит-тестов. */
   async poll(handler: (e: AppsContractEvent) => Promise<void>): Promise<void> {
     const live = await this.fetchLive();
@@ -134,7 +147,8 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         if (!live.has(packageId)) this.knownSubs.add(packageId);
       }
     }
-    await this.dropVanishedContainers(live);
+    const stopped = new Set((await this.cfg.stoppedPackages?.()) ?? []);
+    await this.dropVanishedContainers(live, stopped);
     const events: AppsContractEvent[] = [];
     const activation = new Map<AppsContractEvent, string>();
 
@@ -142,6 +156,9 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
     const postponed = new Set<string>();
     for (const [packageId, endAtUnix] of live) {
       if (this.knownSubs.has(packageId)) continue;
+      // Выключенное приложение не устанавливается: председатель включит —
+      // оркестратор запустит контейнер либо забудет установку (forget).
+      if (stopped.has(packageId)) continue;
       const failed = this.failedInstalls.get(packageId);
       if (failed !== undefined && failed.retryAt > now) {
         // Пауза после неудачи ещё идёт: подписку не считаем установленной.
@@ -174,7 +191,10 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
     // выпусков повторяет обновление. Без этого сбой обновления ждал перезапуска оркестратора.
     const previousVersion = new Map<AppsContractEvent, { packageId: string; version: string | undefined }>();
     if (this.initialised && (this.polls % this.cfg.releasePollEvery === 0 || this.recheckQueue.size > 0)) {
-      events.push(...(await this.releaseEvents(live, previousVersion)));
+      // Выключенные приложения не обновляются: версия не запоминается, и
+      // после включения опрос выпусков обновит приложение.
+      const updatable = new Map([...live].filter(([packageId]) => !stopped.has(packageId)));
+      events.push(...(await this.releaseEvents(updatable, previousVersion)));
       this.recheckQueue.clear();
     }
     this.polls += 1;
@@ -213,11 +233,12 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
    * приложение без бэкенда контейнера не имеет, и переустанавливать его
    * каждый опрос незачем.
    */
-  private async dropVanishedContainers(live: Map<string, number>): Promise<void> {
+  private async dropVanishedContainers(live: Map<string, number>, stopped: Set<string>): Promise<void> {
     if (this.cfg.runningPackages === undefined) return;
     const running = new Set(await this.cfg.runningPackages());
     for (const packageId of this.containerSeen) {
-      if (!live.has(packageId)) {
+      if (!live.has(packageId) || stopped.has(packageId)) {
+        // Подписки нет либо контейнер остановлен председателем: не переустанавливать.
         this.containerSeen.delete(packageId);
       } else if (!running.has(packageId) && this.knownSubs.has(packageId)) {
         this.logger.warn(`контейнер приложения ${packageId} не работает — устанавливаю заново`);

@@ -27,7 +27,18 @@ export interface OrchestratorSchemaMigrationsTable {
   applied_at: Timestamp;
 }
 
+/**
+ * Приложения, выключенные председателем (487-42, 01.12.2026): контейнер
+ * остановлен, схема снята со шлюза. Наблюдатель их не переустанавливает и
+ * не обновляет, пока председатель не включит приложение снова.
+ */
+export interface StoppedAppsTable {
+  package_id: string;
+  stopped_at: Timestamp;
+}
+
 export interface OrchestratorDB {
   subgraph_registry: SubgraphRegistryTable;
   orchestrator_schema_migrations: OrchestratorSchemaMigrationsTable;
+  stopped_apps: StoppedAppsTable;
 }
