@@ -63,21 +63,29 @@
           //- Пока идёт установка, правая зона — название и ход установки во
           //- всю ширину; описание и права ядра скрыты (слово владельца
           //- 01.12.2026). После установки — описание; права ядра — слева.
-          CatalogAppInfo(v-if='isMain', :app='catalogApp', :installing='installing')
+          CatalogAppInfo(v-if='isMain', :app='catalogApp', :installing='installing || awaitingSettings')
           CatalogAppInstallProgress.extension-page__progress(v-if='isMain && installing', :app='catalogApp')
+          //- Завершение установки (487-48): у приложения есть обязательные
+          //- настройки — форма стоит здесь же, сразу после установки, как у
+          //- встроенных расширений; до сохранения описание скрыто.
+          CatalogAppSettings.extension-page__progress(
+            v-if='isMain && !installing',
+            :app='catalogApp',
+            mode='finish',
+            @awaiting='awaitingSettings = $event'
+          )
           //- Оркестратор приложений не ответил: состояние установки неизвестно,
           //- хода установки нет — мягко и честно (слово владельца 01.12.2026).
           BaseBanner.extension-page__progress(v-if='isMain && orchestratorSilent', variant='warn')
             strong {{ $t('catalogApp.orchestrator.silentTitle') }}
             div {{ $t('catalogApp.orchestrator.silentHint') }}
-          //- Настроек у пакетов каталога пока нет: страница есть, чтобы путь
-          //- был тем же, что у встроенных; схема появится вместе с манифестом.
+          //- Настройки приложения каталога: форму отдаёт само приложение
+          //- (порт app-settings); у приложения без настроек — пояснение.
           template(v-if='isSettings || isInstall')
             .extension-page__heading
               h2.extension-page__title {{ catalogApp.title }}
               .extension-page__subtitle {{ $t('extensionSettings.extensionSettings.subtitle') }}
-            BaseCard(:title="$t('extensionInstall.extensionInstall.settingsTitle')")
-              p.extension-page__note {{ $t('catalogApp.settings.none') }}
+            CatalogAppSettings(:app='catalogApp', mode='edit')
 </template>
 <script lang="ts" setup>
 import { useExtensionStore } from 'src/entities/Extension/model';
@@ -86,7 +94,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { isExtensionSchemaEmpty } from 'src/shared/lib/utils';
 import { AutoAvatar } from 'src/shared/ui/domain/AutoAvatar';
-import { BaseBanner, BaseCard } from '@coopenomics/ui-kit';
+import { BaseBanner } from '@coopenomics/ui-kit';
 import { ExtensionActions } from 'src/widgets/ExtensionActions';
 import { ExtensionInfo } from 'src/widgets/ExtensionInfo';
 import { ExtensionSettings } from 'src/widgets/ExtensionSettings';
@@ -97,6 +105,7 @@ import {
   CatalogAppInfo,
   CatalogAppInstallProgress,
   CatalogAppRights,
+  CatalogAppSettings,
   CatalogAppSubscribeFlow,
   useCatalogAppDesk,
 } from 'src/widgets/CatalogApp';
@@ -137,6 +146,8 @@ const catalogApp = computed(() => (isCatalog.value ? catalog.find(routeName.valu
 
 /** Идёт установка приложения каталога: стола пакета в меню ещё нет. */
 const { installing, orchestratorSilent } = useCatalogAppDesk(catalogApp);
+/** Приложение установлено, но ждёт обязательных настроек — установка не завершена (487-48). */
+const awaitingSettings = ref(false);
 
 const seed = computed(() => extension.value?.name || catalogApp.value?.packageId || routeName.value);
 

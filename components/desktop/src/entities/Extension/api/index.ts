@@ -119,6 +119,31 @@ async function setCatalogAppEnabled(
   return output;
 }
 
+/**
+ * Настройки приложения каталога (487-48): форма, значения и завершена ли
+ * установка. `null` — настроек нет либо приложение не установлено или выключено.
+ */
+async function loadCatalogAppSettings(
+  packageId: string,
+): Promise<Queries.Extensions.CatalogAppSettings.IOutput[typeof Queries.Extensions.CatalogAppSettings.name]> {
+  const { [Queries.Extensions.CatalogAppSettings.name]: output } = await client.Query(
+    Queries.Extensions.CatalogAppSettings.query,
+    { variables: { packageId } },
+  );
+  return output;
+}
+
+/** Сохранить настройки приложения каталога; ответ — обновлённая форма. */
+async function saveCatalogAppSettings(
+  data: Mutations.Extensions.SaveCatalogAppSettings.IInput['data'],
+): Promise<Mutations.Extensions.SaveCatalogAppSettings.IOutput[typeof Mutations.Extensions.SaveCatalogAppSettings.name]> {
+  const { [Mutations.Extensions.SaveCatalogAppSettings.name]: output } = await client.Mutation(
+    Mutations.Extensions.SaveCatalogAppSettings.mutation,
+    { variables: { data } },
+  );
+  return output;
+}
+
 /** Права ядра приложения каталога на узле: что просит версия, что разрешено, что ждёт согласия. */
 async function loadCatalogAppRights(
   packageId: string,
@@ -178,6 +203,8 @@ export const api ={
   subscribePackage,
   unsubscribePackage,
   setCatalogAppEnabled,
+  loadCatalogAppSettings,
+  saveCatalogAppSettings,
   loadCatalogAppRights,
   loadCatalogAppAbout,
   grantCatalogAppRights,

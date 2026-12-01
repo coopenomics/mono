@@ -51,7 +51,8 @@ function harness(
     // Установленная версия — от оркестратора (487-42): у фронта в кэше она своя.
     listInstalledFrontends: jest.fn(async () => (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1' }))),
     // Оркестратор не ответил — null (487-42): витрина пишет «не отвечает», а не «не установлено».
-    tryListInstalledFrontends: jest.fn(async () =>
+    // Установленные — фронты вместе с бэкендами приложений без стола (487-48).
+    tryListInstalledApps: jest.fn(async () =>
       opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1' })),
     ),
     // Права версии: оркестратор знает их после подписки, каталог — до неё.

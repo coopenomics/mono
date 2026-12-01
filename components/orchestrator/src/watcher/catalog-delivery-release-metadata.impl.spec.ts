@@ -88,6 +88,7 @@ describe('CatalogDeliveryReleaseMetadata', () => {
       version: '1.2.0',
     });
     expect(spec).toEqual({
+      version: '1.2.0',
       url: 'http://ext-chatcoop:3001/v1/graphql',
       healthUrl: 'http://ext-chatcoop:3001/_health',
       imageRef: 'registry.coopenomics.world/voskhod/chatcoop:1.2.0',

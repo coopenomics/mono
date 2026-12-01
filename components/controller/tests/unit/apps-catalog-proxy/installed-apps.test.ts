@@ -1,0 +1,80 @@
+/**
+ * Установленные приложения каталога на узле (487-48): фронты из кэша
+ * оркестратора вместе с бэкендами из его реестра. Приложение без своего стола
+ * (только бэкенд и настройки в каталоге) установлено, когда его бэкенд в
+ * реестре; иначе страница приложения вечно показывала бы «не установлено».
+ *
+ * Реестр случаев: test-registry/apps.catalog-access.yaml (apps.access.installed.*)
+ */
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { configurePlatformSettings } from '@coopenomics/extension-kit';
+import { AppsCatalogHttpService } from '~/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service';
+
+configurePlatformSettings({ coopname: 'romashka', blockchain: {} } as any);
+
+type Routes = Record<string, { status: number; body: unknown }>;
+
+async function orchestrator(routes: Routes): Promise<{ base: string; close: () => void }> {
+  const server = http.createServer((req, res) => {
+    const route = routes[req.url ?? ''] ?? { status: 404, body: { message: 'Cannot GET' } };
+    res.writeHead(route.status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(route.body));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return { base: `http://127.0.0.1:${port}`, close: () => server.close() };
+}
+
+function service(base: string): AppsCatalogHttpService {
+  const values: Record<string, string | undefined> = { ORCHESTRATOR_URL: base, SERVER_SECRET: 'node-secret' };
+  return new AppsCatalogHttpService({ get: (k: string) => values[k] } as any, { getWif: async () => undefined } as any);
+}
+
+const FRONTENDS = { status: 200, body: { items: [{ packageId: '@voskhod/greetings', version: '0.1.9' }] } };
+
+describe('установленные приложения каталога на узле', () => {
+  it('happy: приложение без стола установлено по реестру бэкендов, версия — из реестра', async () => {
+    const orch = await orchestrator({
+      '/v1/internal/extensions/frontend': FRONTENDS,
+      '/v1/internal/extensions/installed': {
+        status: 200,
+        body: {
+          items: [
+            { packageId: '@voskhod/greetings', version: '0.1.9', active: true },
+            { packageId: '@voskhod/dadata', version: '0.2.0', active: true },
+            { packageId: '@voskhod/legacy', version: 'active', active: true },
+          ],
+        },
+      },
+    });
+    try {
+      expect(await service(orch.base).tryListInstalledApps()).toEqual([
+        { packageId: '@voskhod/greetings', version: '0.1.9' },
+        { packageId: '@voskhod/dadata', version: '0.2.0' },
+        // Прежняя запись реестра без номера версии: установлено, версия неизвестна.
+        { packageId: '@voskhod/legacy', version: null },
+      ]);
+    } finally {
+      orch.close();
+    }
+  });
+
+  it('side: оркестратор прежней версии без списка бэкендов — установленные считаются по фронтам', async () => {
+    const orch = await orchestrator({ '/v1/internal/extensions/frontend': FRONTENDS });
+    try {
+      expect(await service(orch.base).tryListInstalledApps()).toEqual([{ packageId: '@voskhod/greetings', version: '0.1.9' }]);
+    } finally {
+      orch.close();
+    }
+  });
+
+  it('break: оркестратор не ответил — null, витрина пишет «оркестратор не отвечает», а не «не установлено»', async () => {
+    const orch = await orchestrator({ '/v1/internal/extensions/frontend': { status: 502, body: {} } });
+    try {
+      expect(await service(orch.base).tryListInstalledApps()).toBeNull();
+    } finally {
+      orch.close();
+    }
+  });
+});

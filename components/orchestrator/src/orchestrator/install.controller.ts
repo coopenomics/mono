@@ -9,13 +9,14 @@
  * `install` возвращает discriminated outcome (`applied | failed`);
  * клиент должен switch'ить на `status` поле.
  */
-import { Body, Controller, Delete, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import {
   InstallOrchestratorService,
   InstallExtensionInput,
   InstallOutcome,
 } from './install-orchestrator.service';
 import { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
+import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 
 interface UninstallResult {
   ok: boolean;
@@ -27,7 +28,14 @@ export class InstallController {
   constructor(
     private readonly orchestrator: InstallOrchestratorService,
     private readonly refresh: SupergraphRefreshService,
+    private readonly registry: SubgraphRegistryService,
   ) {}
+
+  /** Установленные приложения с бэкендом: ядро считает по ним «установлено» у приложений без стола (487-48). */
+  @Get('installed')
+  async installed(): Promise<{ items: Array<{ packageId: string; version: string; active: boolean }> }> {
+    return { items: await this.registry.listInstalled() };
+  }
 
   @Post('install')
   async install(@Body() input: InstallExtensionInput): Promise<InstallOutcome> {

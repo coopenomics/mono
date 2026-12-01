@@ -216,7 +216,8 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
   ): Promise<void> {
     const result = await this.orchestrator.install({
       packageId,
-      version,
+      // Номер версии из метаданных: активация подписки передаёт `active`.
+      version: spec.version ?? version,
       url: spec.url,
       imageRef: spec.imageRef,
       composeService: spec.composeService,

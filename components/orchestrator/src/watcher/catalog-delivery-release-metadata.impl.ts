@@ -131,6 +131,7 @@ export class CatalogDeliveryReleaseMetadata
     const healthPath = backend.healthcheck ?? '/_health';
 
     return {
+      version,
       url: `http://${containerName}:${port}/v1/graphql`,
       healthUrl: `http://${containerName}:${port}${healthPath.startsWith('/') ? healthPath : `/${healthPath}`}`,
       imageRef: backend.image,

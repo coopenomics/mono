@@ -6,6 +6,7 @@ import { AppsCatalogProxyModule } from './apps-catalog-proxy.module';
 import { AppsExtension } from './apps-extension';
 import { AppsRights } from './application/access/apps-rights';
 import { NodeAppsService } from './application/services/node-apps.service';
+import { CatalogAppSettingsService } from './application/services/catalog-app-settings.service';
 import { AppsResolver } from './application/resolvers/apps.resolver';
 
 /**
@@ -18,6 +19,7 @@ import { AppsResolver } from './application/resolvers/apps.resolver';
   providers: [
     AppsExtension,
     NodeAppsService,
+    CatalogAppSettingsService,
     AppsResolver,
     AppsRights,
     { provide: APP_RIGHTS, useExisting: AppsRights },

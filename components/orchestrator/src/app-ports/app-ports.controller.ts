@@ -38,8 +38,14 @@ export class AppPortsController {
 
   @Post('v1/internal/app-ports/:port/:method')
   @HttpCode(200)
-  fromCore(@Param('port') port: string, @Param('method') method: string, @Body() body: CallBody): Promise<{ result: unknown }> {
-    return this.invoke({ kind: 'core' }, port, method, body);
+  fromCore(
+    @Param('port') port: string,
+    @Param('method') method: string,
+    @Body() body: CallBody,
+    // Адресный вызов: ядро называет пакет, порт которого спрашивает (настройки приложения).
+    @Headers('x-app-target') target?: string,
+  ): Promise<{ result: unknown }> {
+    return this.invoke({ kind: 'core' }, port, method, body, target || undefined);
   }
 
   @Get('v1/internal/app-ports/:port')
@@ -47,10 +53,10 @@ export class AppPortsController {
     return { port, connected: await this.broker.connected(port) };
   }
 
-  private async invoke(caller: AppPortCaller, port: string, method: string, body: CallBody): Promise<{ result: unknown }> {
+  private async invoke(caller: AppPortCaller, port: string, method: string, body: CallBody, target?: string): Promise<{ result: unknown }> {
     const args = Array.isArray(body?.args) ? body.args : [];
     try {
-      return { result: await this.broker.call(caller, port, method, args) };
+      return { result: await this.broker.call(caller, port, method, args, target) };
     } catch (e) {
       throw toHttp(e);
     }
