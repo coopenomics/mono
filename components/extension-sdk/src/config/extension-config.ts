@@ -14,6 +14,10 @@
  *                     (`events.chain`, `events.core` в `coopenomics.ports`)
  * TIMEZONE          — часовой пояс кооператива, как у ядра узла
  *                     (по умолчанию Europe/Moscow)
+ * APP_PACKAGE_ID / APP_PORTS_URL / APP_PORTS_TOKEN / APP_PORTS_INBOUND_TOKEN —
+ *                     порты приложений (01.12.2026): имя пакета, вход
+ *                     посредника оркестратора, исходящий и входящий токены
+ * APP_SECRETS_KEY   — ключ шифрования секретных настроек приложения
  *
  * Расширение читает их через `loadExtensionConfig()` на bootstrap; падает
  * сразу же если обязательное поле не задано — fail-fast, чтобы orchestrator
@@ -42,6 +46,16 @@ export interface ExtensionConfig {
   eventsStreamPrefix: string;
   /** Темы шины, заявленные приложением (`EVENTS_TOPICS`, через запятую). */
   eventsTopics: string[];
+  /** Имя пакета приложения (`APP_PACKAGE_ID`), например `@voskhod/dadata`. */
+  packageId?: string;
+  /** Вход посредника портов приложений (`APP_PORTS_URL`). */
+  appPortsUrl?: string;
+  /** Токен вызова портов других приложений (`APP_PORTS_TOKEN`). */
+  appPortsToken?: string;
+  /** Токен, которым посредник входит в это приложение (`APP_PORTS_INBOUND_TOKEN`). */
+  appPortsInboundToken?: string;
+  /** Ключ шифрования секретных настроек, base64 32 байт (`APP_SECRETS_KEY`). */
+  appSecretsKey?: string;
 }
 
 export class ExtensionConfigError extends Error {
@@ -78,5 +92,10 @@ export function loadExtensionConfig(env: NodeJS.ProcessEnv = process.env): Exten
     eventsRedisUrl: env.EVENTS_REDIS_URL || undefined,
     eventsStreamPrefix: env.EVENTS_STREAM_PREFIX || '',
     eventsTopics: (env.EVENTS_TOPICS || '').split(',').map((topic) => topic.trim()).filter(Boolean),
+    packageId: env.APP_PACKAGE_ID || undefined,
+    appPortsUrl: env.APP_PORTS_URL || undefined,
+    appPortsToken: env.APP_PORTS_TOKEN || undefined,
+    appPortsInboundToken: env.APP_PORTS_INBOUND_TOKEN || undefined,
+    appSecretsKey: env.APP_SECRETS_KEY || undefined,
   };
 }

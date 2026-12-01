@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 369.
+Всего экспортов: 372.
 
 ## ACCESS_TOKEN_PORT
 
@@ -2540,6 +2540,14 @@
 - `registerStep(step: InnerOnboardingStep): void`
 - `unregisterStepsByExtension(extensionName: string): void`
 
+## IOrganizationLookupAppPort
+
+`interface` · hooks
+
+- `countries(): Promise<string[]>`
+- `findByInn(country: string, inn: string): Promise<InnerOrganizationLookupRecord | null>`
+- `findEntrepreneurByInn(country: string, inn: string): Promise<InnerEntrepreneurLookupRecord | null>`
+
 ## IOrganizationLookupHook
 
 `interface` · hooks
@@ -2554,6 +2562,7 @@
 `interface` · hooks
 
 - `register(provider: IOrganizationLookupHook): void`
+- `registerRemote?(source: IOrganizationLookupAppPort): void`
 
 ## IOrganizationPort
 
@@ -2926,6 +2935,18 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.OnboardingStepRegistry')`
+
+## ORGANIZATION_LOOKUP_APP_PORT
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.OrganizationLookupRegistry')`
+
+## ORGANIZATION_LOOKUP_APP_PORT_METHODS
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.OrganizationLookupRegistry')`
 
 ## ORGANIZATION_LOOKUP_REGISTRY_PORT
 

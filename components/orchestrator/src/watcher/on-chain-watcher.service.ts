@@ -226,6 +226,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       containerEnv: spec.containerEnv,
       corePorts: spec.corePorts,
       database: spec.database,
+      appPorts: spec.appPorts,
       healthUrl: spec.healthUrl,
       cooperativeJwt: spec.pullJwt ?? this.cfg.cooperativeJwt,
       coopname: this.cfg.coopname,
