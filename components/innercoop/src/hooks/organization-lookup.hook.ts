@@ -82,7 +82,7 @@ export interface IOrganizationLookupHook {
  * (для России — «Анкета по ИНН») даёт его ядру через посредника
  * оркестратора. Имя стоит в манифесте поставщика (`coopenomics.provides`).
  */
-export const ORGANIZATION_LOOKUP_APP_PORT = 'organization-lookup';
+export const ORGANIZATION_LOOKUP_APP_PORT_NAME = 'organization-lookup';
 
 /** Методы порта, открытые посреднику. */
 export const ORGANIZATION_LOOKUP_APP_PORT_METHODS = ['countries', 'findByInn', 'findEntrepreneurByInn'] as const;

@@ -17,7 +17,8 @@ class LookupTimeoutError extends Error {}
 /**
  * Реестр поставщиков сведений об организации по ИНН.
  *
- * Расширение-коннектор (для России — DaData) кладёт себя сюда при запуске,
+ * Расширение-коннектор регистрирует себя здесь при запуске; приложение каталога
+ * (для России — «Анкета по ИНН») подключается удалённым поставщиком (487-48),
  * анкета вступления спрашивает по стране. На страну — один поставщик:
  * последний зарегистрированный заменяет прежнего. Остановленное расширение
  * снимается по `EXTENSION_APP_TERMINATE_EVENT`, и анкета этой страны
@@ -87,6 +88,7 @@ export class OrganizationLookupRegistry implements IOrganizationLookupRegistryPo
     const provider = this.providers.get(country);
     const remote = this.remote;
     if (!provider && !remote) return null;
+    // i18n-ignore: имя поставщика для записи в журнал узла
     const name = provider ? provider.extensionName : 'приложение каталога';
     try {
       return await withTimeout(provider ? lookup(provider) : lookupRemote(remote as IOrganizationLookupAppPort), ORGANIZATION_LOOKUP_TIMEOUT_MS);

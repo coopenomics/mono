@@ -8,7 +8,7 @@
  * пишет в журнал и тоже отвечает пусто.
  */
 import {
-  ORGANIZATION_LOOKUP_APP_PORT,
+  ORGANIZATION_LOOKUP_APP_PORT_NAME,
   type IOrganizationLookupAppPort,
   type InnerEntrepreneurLookupRecord,
   type InnerOrganizationLookupRecord,
@@ -33,7 +33,7 @@ export class AppPortOrganizationLookup implements IOrganizationLookupAppPort {
 
   private async ask<T>(method: string, args: unknown[]): Promise<T | null> {
     try {
-      return await this.catalog.callAppPort<T>(ORGANIZATION_LOOKUP_APP_PORT, method, args);
+      return await this.catalog.callAppPort<T>(ORGANIZATION_LOOKUP_APP_PORT_NAME, method, args);
     } catch (error) {
       if (error instanceof AppPortNotConnectedError) return null;
       throw error;

@@ -39,6 +39,10 @@ title: Вход узла кооператива в каталог приложе
 # действия цепи подписывает ядро и только заявленные; пайщика по токену
 # опознаёт ядро (порт accessToken) — завершённая сессия приложением не
 # принимается. Проверено на стенде 4 пакетом @voskhod/exampleapp 0.2.0.
+# Правка 01.12.2026 (487-48): ядро вызывает порт приложения (анкета по ИНН у
+# «Анкеты по ИНН») через посредника оркестратора — callAppPort с секретом узла;
+# поставщика нет — признак «не подключено», анкета заполняется вручную.
+
 sources:
   backend:
     - components/controller/src/application/auth-v2/certificate/catalog-key.service.ts
@@ -1150,3 +1154,51 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"
+
+  - id: apps.access.app-port.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      ядро спрашивает порт приложения (organization-lookup.findByInn)
+    expect: >
+      посреднику оркестратора передаются аргументы с секретом узла, ядро получает ответ приложения
+    test: components/controller/tests/unit/apps-catalog-proxy/call-app-port.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-port.side.01
+    level: backend
+    kind: side
+    scenario: >
+      на узле нет приложения-поставщика порта
+    expect: >
+      отказ с признаком «не подключено»; анкета вступления заполняется вручную, без ошибки
+    test: components/controller/tests/unit/apps-catalog-proxy/call-app-port.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-port.side.02
+    level: backend
+    kind: side
+    scenario: >
+      адрес оркестратора на узле не задан
+    expect: >
+      порт считается не подключённым
+    test: components/controller/tests/unit/apps-catalog-proxy/call-app-port.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-port.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение-поставщик отказало (например, ключ DaData не задан)
+    expect: >
+      ошибка с текстом поставщика, а не «не подключено»; реестр поиска пишет причину в журнал узла
+    test: components/controller/tests/unit/apps-catalog-proxy/call-app-port.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

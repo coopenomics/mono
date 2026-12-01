@@ -717,6 +717,7 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       return (res.data?.result ?? null) as T;
     } catch (err) {
       const data = (err as { response?: { data?: { code?: string; message?: string } } }).response?.data;
+      // enum-literal: код отказа посредника портов оркестратора — внешний протокол узла
       if (data?.code === 'APP_PORT_NOT_CONNECTED') throw new AppPortNotConnectedError(port);
       throw new Error(data?.message ?? (err instanceof Error ? err.message : String(err)));
     }
@@ -1329,6 +1330,7 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
 /** Порт приложения не подключён: поставщика на узле нет или он выключен. */
 export class AppPortNotConnectedError extends Error {
   constructor(readonly port: string) {
+    // i18n-ignore: служебная ошибка для журнала узла, пайщику анкета отвечает пустым ответом
     super(`порт приложений ${port} не подключён`);
     this.name = 'AppPortNotConnectedError';
   }
