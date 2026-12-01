@@ -5,7 +5,7 @@
  * обычными данными. Смену темы стол сообщает событием `theme`.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
+import { isProxy, reactive } from 'vue';
 
 type Listener = (event: { source: unknown; data: unknown }) => void;
 const listeners: Listener[] = [];
@@ -15,8 +15,9 @@ const { FrameBridge } = await import('@coopenomics/ui-kit/lib/frameBridge');
 
 function harness() {
   const sent: unknown[] = [];
-  // Стол-заглушка копирует сообщение так же строго, как браузер.
-  const target = { postMessage: (message: unknown) => sent.push(structuredClone(message)) };
+  // Стол-заглушка принимает сообщение как есть; тест проверяет, что в нём нет
+  // реактивных объектов Vue — их браузер не копирует.
+  const target = { postMessage: (message: unknown) => sent.push(message) };
   const bridge = new FrameBridge(target as unknown as Window);
   const deliver = (data: unknown) => listeners.forEach((fn) => fn({ source: target, data }));
   return { bridge, sent, deliver };
@@ -30,6 +31,8 @@ describe('клиент моста рамки', () => {
     expect(sent).toHaveLength(1);
     const message = sent[0] as { id: number; method: string; params: { actions: unknown[] } };
     expect(message.method).toBe('setActions');
+    expect(isProxy(message.params)).toBe(false);
+    expect(isProxy(message.params.actions)).toBe(false);
     expect(message.params.actions).toEqual([{ id: 'create', label: 'Создать шаблон', icon: 'add', variant: 'primary' }]);
     deliver({ coopBridge: 1, id: message.id, result: { shown: 1 } });
     await expect(done).resolves.toBeUndefined();
