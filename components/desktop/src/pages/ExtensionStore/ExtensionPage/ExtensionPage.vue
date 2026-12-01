@@ -32,6 +32,9 @@
           :is-empty='isEmpty'
         )
         CatalogAppActions(v-else-if='catalogApp', :app='catalogApp')
+        //- Факты и версии — под кнопками (слово владельца 01.12.2026); пока
+        //- идёт установка — только версии: стоимость председатель видел при подписке.
+        CatalogAppFacts(v-if='catalogApp && isMain', :app='catalogApp', :brief='installing')
 
       .extension-page__main
         template(v-if='extension')
@@ -54,12 +57,16 @@
             :form-ref='myFormRef'
           )
         template(v-else-if='catalogApp')
-          //- Пока идёт установка, правая зона — название, описание и ход
-          //- установки во всю ширину; стоимость и права ядра скрыты (слово
-          //- владельца 01.12.2026). После установки — факты подписки и
-          //- свёрнутые права ядра.
-          CatalogAppInfo(v-if='isMain', :app='catalogApp', :brief='installing')
+          //- Пока идёт установка, правая зона — название и ход установки во
+          //- всю ширину; описание и права ядра скрыты (слово владельца
+          //- 01.12.2026). После установки — описание и свёрнутые права ядра.
+          CatalogAppInfo(v-if='isMain', :app='catalogApp', :installing='installing')
           CatalogAppInstallProgress.extension-page__progress(v-if='isMain && installing', :app='catalogApp')
+          //- Оркестратор приложений не ответил: состояние установки неизвестно,
+          //- хода установки нет — мягко и честно (слово владельца 01.12.2026).
+          BaseBanner.extension-page__progress(v-if='isMain && orchestratorSilent', variant='warn')
+            strong {{ $t('catalogApp.orchestrator.silentTitle') }}
+            div {{ $t('catalogApp.orchestrator.silentHint') }}
           CatalogAppRights(v-if='isMain && !installing', :app='catalogApp')
           //- Настроек у пакетов каталога пока нет: страница есть, чтобы путь
           //- был тем же, что у встроенных; схема появится вместе с манифестом.
@@ -77,13 +84,14 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { isExtensionSchemaEmpty } from 'src/shared/lib/utils';
 import { AutoAvatar } from 'src/shared/ui/domain/AutoAvatar';
-import { BaseCard } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseCard } from '@coopenomics/ui-kit';
 import { ExtensionActions } from 'src/widgets/ExtensionActions';
 import { ExtensionInfo } from 'src/widgets/ExtensionInfo';
 import { ExtensionSettings } from 'src/widgets/ExtensionSettings';
 import { ExtensionInstall } from 'src/widgets/ExtensionInstall';
 import {
   CatalogAppActions,
+  CatalogAppFacts,
   CatalogAppInfo,
   CatalogAppInstallProgress,
   CatalogAppRights,
@@ -126,7 +134,7 @@ const extension = computed(() =>
 const catalogApp = computed(() => (isCatalog.value ? catalog.find(routeName.value) : undefined));
 
 /** Идёт установка приложения каталога: стола пакета в меню ещё нет. */
-const { installing } = useCatalogAppDesk(catalogApp);
+const { installing, orchestratorSilent } = useCatalogAppDesk(catalogApp);
 
 const seed = computed(() => extension.value?.name || catalogApp.value?.packageId || routeName.value);
 

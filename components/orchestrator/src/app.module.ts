@@ -4,11 +4,13 @@ import { OrchestratorModule } from './orchestrator/orchestrator.module';
 import { WatcherModule } from './watcher/watcher.module';
 import { CatalogTenantTokenModule } from './watcher/catalog-tenant-token.module';
 import { DatabaseModule } from './database/database.module';
+import { HealthModule } from './health/health.module';
 import { InternalSecretMiddleware } from './orchestrator/internal-secret.middleware';
 
 @Module({
   imports: [
     DatabaseModule,
+    HealthModule,
     GatewayModule,
     OrchestratorModule,
     CatalogTenantTokenModule,
