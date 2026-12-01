@@ -45,6 +45,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service.ts
     - components/orchestrator/src/watcher/**
     - components/orchestrator/src/orchestrator/**
+    - components/extension-sdk/src/database/**
     - components/orchestrator/src/gateway/supergraph-manager.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
@@ -59,6 +60,8 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts
     - components/controller/src/infrastructure/innercoop/provider-apps-innercoop.adapter.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/apps-publishers.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/first-party-publishers.ts
+    - components/controller/src/extensions/apps-catalog-proxy/developer-extension.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/developer-live-feed.service.ts
   ui:
@@ -1005,3 +1008,145 @@ cases:
     status: missing
     external: unreachable
     external_reason: "стенд внешнего слоя запускается не в режиме production и каталога приложений не имеет"
+
+  # 30.11.2026 (487-42, решение владельца «по базам все принято»): у приложения
+  # каталога своя база. Оркестратор заводит роль и базу на PostgreSQL узла по
+  # манифесту `coopenomics.backend.database`, адрес — в DATABASE_URL контейнера;
+  # схему создают миграции приложения (`migrations/*.sql`) через
+  # runAppMigrations из @coopenomics/extension-sdk. Проверено на PostgreSQL
+  # стенда 4: роль создаёт таблицы и доверенное расширение uuid-ossp, dblink и
+  # CREATE DATABASE отклонены, таблицы ядра закрыты.
+  - id: apps.access.happy.47
+    level: backend
+    kind: happy
+    scenario: >
+      Новая версия пакета с `coopenomics.backend.database` в манифесте устанавливается на узел.
+    expect: >
+      Оркестратор заводит роль и базу `ext_<кооператив>_<издатель>_<пакет>` (роль без привилегий, база во
+      владении роли, вход прочим закрыт) и передаёт контейнеру DATABASE_URL; пакет без поля базы
+      DATABASE_URL не получает
+    test: components/orchestrator/src/orchestrator/app-database.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.access.side.47
+    level: backend
+    kind: side
+    scenario: >
+      Повторная установка той же версии, смена версии, работающий контейнер на нужном образе.
+    expect: >
+      База и роль не создаются заново, данные сохраняются; пароль роли выводится из секрета узла и
+      выставляется заново только вместе с новым контейнером
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.access.break.47
+    level: backend
+    kind: break
+    scenario: >
+      Узел без SERVER_SECRET либо PostgreSQL отказал в создании роли или базы.
+    expect: >
+      Установка отказывает с причиной `database` до запуска контейнера; прежняя версия работает
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  - id: apps.access.break.48
+    level: backend
+    kind: break
+    scenario: >
+      Миграция приложения изменена после применения либо падает с ошибкой SQL.
+    expect: >
+      Контейнер не стартует (AppMigrationError), упавшая миграция откатывается целиком и в журнал не
+      попадает; оркестратор не видит здорового приложения и оставляет прежнюю версию
+    test: components/extension-sdk/src/database/app-migrations.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  # 30.11.2026, решение владельца: базы приложений — в PostgreSQL узла, без
+  # отдельного контейнера. Проверка на стенде 4 показала: роль приложения
+  # входила в базы ядра через PUBLIC (каталог объектов и функции видны).
+  - id: apps.access.side.48
+    level: backend
+    kind: side
+    scenario: >
+      Узлу впервые выдаётся база приложения; PUBLIC входит в базы ядра (`voskhod`, `postgres`),
+      роли узла (authentik, приложения узла) входили через PUBLIC.
+    expect: >
+      Роли узла получают вход явным правом, затем вход PUBLIC отзывается; роль приложения входит
+      только в свою базу; повторная выдача ничего не меняет
+    test: components/orchestrator/src/orchestrator/app-database.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает оркестратор с контейнерными приложениями"
+
+  # 30.11.2026, слово владельца «2. Ок» (487-42): для выноса «Рассылок»
+  # приложениям открыты учётные записи пайщиков (getAccount, getAccounts),
+  # письма (notifyUser, getDeliveries) и справочник ролей (findByRoles).
+  # Письмо — только по сценариям писем кооператива (поздравление, рассылка).
+  - id: apps.access.happy.49
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение с заявленными портами account, notification, userDirectory запрашивает перечень пайщиков,
+      председателя и направляет поздравление.
+    expect: >
+      Вызовы доходят до реализаций ядра с теми же аргументами; ответ — данные без объектов с методами
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает контейнерные приложения"
+
+  - id: apps.access.break.49
+    level: backend
+    kind: break
+    scenario: >
+      Приложение направляет уведомление служебным сценарием ядра (вход, документ на подпись) либо зовёт общий notify.
+    expect: >
+      Отказ APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED (сценарий) или APPS_CATALOG_PROXY_APP_PORT_UNKNOWN (notify);
+      уведомление не поставлено
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает контейнерные приложения"
+
+  - id: apps.access.happy.50
+    level: backend
+    kind: happy
+    scenario: >
+      Узел ВОСХОДа включает стол разработчика; в перечне первых приложений платформы есть пакет из ядра (@voskhod/greetings).
+    expect: >
+      Председатель назначен издателем пакета; пакет виден в «Моих пакетах», председатель назначает цену без ручной регистрации
+    test: components/controller/tests/unit/apps-catalog-proxy/first-party-publishers.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"
+
+  - id: apps.access.side.49
+    level: backend
+    kind: side
+    scenario: >
+      Стол разработчика включает узел другого кооператива либо кооператива с похожим именем scope.
+    expect: >
+      Назначений нет, справочник пользователей не спрашивается
+    test: components/controller/tests/unit/apps-catalog-proxy/first-party-publishers.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"
+
+  - id: apps.access.break.50
+    level: backend
+    kind: break
+    scenario: >
+      Справочник пользователей недоступен при запуске стола разработчика.
+    expect: >
+      Предупреждение в журнале; стол запускается, назначение повторится при следующем запуске
+    test: components/controller/tests/unit/apps-catalog-proxy/first-party-publishers.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений: назначение проверено на стенде разработки 5"

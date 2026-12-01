@@ -18,6 +18,8 @@ import {
 } from './install-orchestrator.service';
 import {
   AppConsentRequiredError,
+  AppDatabasePort,
+  AppEventsPort,
   AppGrantsPort,
   DockerRunnerPort,
   HealthOutcome,
@@ -133,8 +135,36 @@ class FakeAppGrants implements AppGrantsPort {
   }
 }
 
+/** Выдача баз приложений: для каких пакетов выдан адрес. */
+class FakeAppDatabase implements AppDatabasePort {
+  ensured: string[] = [];
+  ensureError?: Error;
+  async ensure(packageId: string): Promise<string> {
+    if (this.ensureError) throw this.ensureError;
+    this.ensured.push(packageId);
+    return `postgres://ext_role:pw@postgres:5432/ext_${this.ensured.length}`;
+  }
+}
+
+/** Роли Redis приложений: кому и на какие темы выдан доступ к шине. */
+class FakeAppEvents implements AppEventsPort {
+  ensured: Array<{ packageId: string; topics: string[] }> = [];
+  revoked: string[] = [];
+  ensureError?: Error;
+  async ensure(packageId: string, topics: string[]): Promise<Record<string, string>> {
+    if (this.ensureError) throw this.ensureError;
+    this.ensured.push({ packageId, topics });
+    return { EVENTS_REDIS_URL: 'redis://ext_role:pw@apps-redis:6379', EVENTS_STREAM_PREFIX: 'bus:voskhod:', EVENTS_TOPICS: topics.join(',') };
+  }
+  async revoke(packageId: string): Promise<void> {
+    this.revoked.push(packageId);
+  }
+}
+
 const buildHarness = (
   withGrants = false,
+  withDatabases = false,
+  withEvents = false,
 ): {
   service: InstallOrchestratorService;
   docker: FakeDockerRunner;
@@ -142,20 +172,26 @@ const buildHarness = (
   oci: FakeOciTokenClient;
   registry: FakeRegistryService;
   grants: FakeAppGrants;
+  databases: FakeAppDatabase;
+  appEvents: FakeAppEvents;
 } => {
   const docker = new FakeDockerRunner();
   const health = new FakeHealthProbe();
   const oci = new FakeOciTokenClient();
   const registry = new FakeRegistryService();
   const grants = new FakeAppGrants();
+  const databases = new FakeAppDatabase();
+  const appEvents = new FakeAppEvents();
   const service = new InstallOrchestratorService(
     docker,
     health,
     oci,
     registry as unknown as SubgraphRegistryService,
     withGrants ? grants : undefined,
+    withDatabases ? databases : undefined,
+    withEvents ? appEvents : undefined,
   );
-  return { service, docker, health, oci, registry, grants };
+  return { service, docker, health, oci, registry, grants, databases, appEvents };
 };
 
 const baseInput: InstallExtensionInput = {
@@ -507,5 +543,127 @@ describe('InstallOrchestratorService', () => {
       expect(h.docker.removed).toEqual(['ext-chatcoop']);
       expect(h.grants.revoked).toEqual(['@coopenomics/chatcoop']);
     });
+  });
+});
+
+// Своя база приложения (487-42): адрес выдаётся вместе с новым контейнером.
+describe('InstallOrchestratorService — база приложения', () => {
+  const input: InstallExtensionInput = {
+    ...baseInput,
+    imageRef: 'registry.local/voskhod/greetings:1.0.0',
+    cooperativeJwt: 'jwt-of-voskhod',
+    coopname: 'voskhod',
+    containerName: 'ext-voskhod-greetings',
+    containerEnv: { SUBGRAPH_PORT: '3011', COOPNAME: 'voskhod' },
+    database: true,
+  };
+
+  it('happy: пакет запрашивает базу — новый контейнер получает DATABASE_URL своей базы', async () => {
+    const h = buildHarness(true, true);
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: true }));
+    expect(h.databases.ensured).toEqual(['@coopenomics/chatcoop']);
+    expect(h.docker.runs[0]?.env?.DATABASE_URL).toBe('postgres://ext_role:pw@postgres:5432/ext_1');
+  });
+
+  it('side: пакет базу не запрашивает — DATABASE_URL нет, выдача баз не вызывается', async () => {
+    const h = buildHarness(true, true);
+    await h.service.install({ ...input, database: undefined });
+    expect(h.databases.ensured).toEqual([]);
+    expect(h.docker.runs[0]?.env).not.toHaveProperty('DATABASE_URL');
+  });
+
+  it('break: работающий контейнер оставлен — база не перевыдаётся', async () => {
+    const h = buildHarness(true, true);
+    h.docker.states.set('ext-voskhod-greetings', { running: true, imageRef: input.imageRef as string });
+    await h.service.install(input);
+    expect(h.databases.ensured).toEqual([]);
+    expect(h.docker.runs).toEqual([]);
+  });
+
+  it('break: узел баз не выдаёт (нет SERVER_SECRET) — установка отказывает до запуска контейнера', async () => {
+    const h = buildHarness(true, false);
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'database' }));
+    expect(h.docker.runs).toEqual([]);
+  });
+
+  it('break: PostgreSQL отказал — установка отказывает с причиной database, контейнер не запущен', async () => {
+    const h = buildHarness(true, true);
+    h.databases.ensureError = new Error('permission denied to create role');
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'database', error: 'permission denied to create role' }));
+    expect(h.docker.runs).toEqual([]);
+  });
+});
+
+// Шина событий узла (487-42): темы стоят в заявке портов (`events.<тема>`).
+describe('InstallOrchestratorService — шина событий', () => {
+  const input: InstallExtensionInput = {
+    ...baseInput,
+    imageRef: 'registry.local/voskhod/greetings:1.0.0',
+    cooperativeJwt: 'jwt-of-voskhod',
+    coopname: 'voskhod',
+    containerName: 'ext-voskhod-greetings',
+    containerEnv: { SUBGRAPH_PORT: '3011', COOPNAME: 'voskhod' },
+    corePorts: { ports: ['account', 'events.core'], chainActions: [] },
+  };
+
+  it('happy: заявка с темой шины — новый контейнер получает адрес Redis со своей ролью, префикс потоков и темы', async () => {
+    const h = buildHarness(true, false, true);
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'applied', containerReplaced: true }));
+    expect(h.appEvents.ensured).toEqual([{ packageId: '@coopenomics/chatcoop', topics: ['core'] }]);
+    expect(h.docker.runs[0]?.env).toEqual(
+      expect.objectContaining({ EVENTS_REDIS_URL: 'redis://ext_role:pw@apps-redis:6379', EVENTS_STREAM_PREFIX: 'bus:voskhod:', EVENTS_TOPICS: 'core' }),
+    );
+    // Заявка в ядро несёт темы вместе с портами: согласие председателя общее.
+    expect(h.grants.issued[0].ports).toEqual(['account', 'events.core']);
+  });
+
+  it('side: заявка без тем шины — роль Redis не заводится, переменных шины нет', async () => {
+    const h = buildHarness(true, false, true);
+    await h.service.install({ ...input, corePorts: { ports: ['account'], chainActions: [] } });
+    expect(h.appEvents.ensured).toEqual([]);
+    expect(h.docker.runs[0]?.env).not.toHaveProperty('EVENTS_REDIS_URL');
+  });
+
+  it('break: ядро отказало в ключе (нет согласия) — роль шины не заводится', async () => {
+    const h = buildHarness(true, false, true);
+    h.grants.issueError = new AppConsentRequiredError('@coopenomics/chatcoop');
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'consent-required' }));
+    expect(h.appEvents.ensured).toEqual([]);
+  });
+
+  it('break: узел без доступа к Redis шины либо Redis отказал — установка отказывает с причиной events до запуска контейнера', async () => {
+    const off = buildHarness(true, false, false);
+    expect(await off.service.install(input)).toEqual(expect.objectContaining({ status: 'failed', reason: 'events' }));
+    expect(off.docker.runs).toEqual([]);
+
+    const down = buildHarness(true, false, true);
+    down.appEvents.ensureError = new Error('NOPERM');
+    expect(await down.service.install(input)).toEqual(expect.objectContaining({ status: 'failed', reason: 'events', error: 'NOPERM' }));
+    expect(down.docker.runs).toEqual([]);
+  });
+
+  it('happy: работающий контейнер оставлен — роль подтверждается, а после перезапуска Redis выдаётся заново по расписанию', async () => {
+    const h = buildHarness(true, false, true);
+    h.docker.states.set('ext-voskhod-greetings', { running: true, imageRef: input.imageRef as string });
+    await h.service.install(input);
+    expect(h.docker.runs).toEqual([]);
+    expect(h.appEvents.ensured).toHaveLength(1);
+    await h.service.refreshEventRoles();
+    expect(h.appEvents.ensured).toHaveLength(2);
+    expect(h.appEvents.ensured[1]).toEqual({ packageId: '@coopenomics/chatcoop', topics: ['core'] });
+  });
+
+  it('happy: снятие приложения стирает роль и останавливает её повторную выдачу', async () => {
+    const h = buildHarness(true, false, true);
+    await h.service.install(input);
+    await h.service.uninstall('@coopenomics/chatcoop');
+    expect(h.appEvents.revoked).toEqual(['@coopenomics/chatcoop']);
+    await h.service.refreshEventRoles();
+    expect(h.appEvents.ensured).toHaveLength(1);
   });
 });

@@ -115,7 +115,11 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     // Бэкенд раньше фронта (487-37): версия, которая ждёт согласия председателя
     // на новые права, не ставится, и фронт новой версии к прежнему бэкенду не подключается.
     await this.callInstall(e.packageId, e.version, spec);
-    await this.syncCachedFrontend(e.packageId);
+    // Бэкенд версии стоит — фронт этой версии грузится всегда, а не только
+    // поверх кэша: первая загрузка фронта могла не удаться (каталог
+    // недоступен, пакет без файлов сборки), и иначе новая версия фронт так и
+    // не получила бы до перезапуска оркестратора (487-42, greetings 0.1.0).
+    await this.frontendCache.syncPackage(e.packageId);
   }
 
   /**
@@ -221,6 +225,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       containerNetwork: this.cfg.extensionsNetwork,
       containerEnv: spec.containerEnv,
       corePorts: spec.corePorts,
+      database: spec.database,
       healthUrl: spec.healthUrl,
       cooperativeJwt: spec.pullJwt ?? this.cfg.cooperativeJwt,
       coopname: this.cfg.coopname,

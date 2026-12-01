@@ -95,6 +95,7 @@ export class SqlBuilder<TRecord extends object> {
   }
 
   addOrderBy(expression: string, direction: 'ASC' | 'DESC' = 'ASC'): this {
+    // enum-literal: направление сортировки SQL
     this.orders.push(`${expression} ${direction === 'DESC' ? 'DESC' : 'ASC'}`);
     return this;
   }

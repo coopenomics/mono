@@ -51,6 +51,8 @@ function harness(
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
     fetchCatalogRights: jest.fn(async (): Promise<any> => null),
+    // О пакете (487-42): страница, шаги и издатель из выпуска в каталоге.
+    fetchPackageAbout: jest.fn(async (): Promise<any> => null),
   };
   const state = {
     disabledPackageIds: jest.fn(async () => new Set(opts.disabled ?? [])),
@@ -421,5 +423,57 @@ describe('права ядра приложения на узле', () => {
     const h = harness();
     await h.service.unsubscribe(PKG);
     expect(h.consents.forget).toHaveBeenCalledWith(PKG);
+  });
+});
+
+describe('название, описание и страница приложения из выпуска издателя (487-42)', () => {
+  it('happy: карточка берёт название и описание из предложения провайдера', async () => {
+    const h = harness({
+      port: {
+        listOffers: jest.fn(async () => [
+          { package_id: PKG, price: 0, period_days: 30, trial_days: 0, title: 'Информационные рассылки', description: 'Рассылки пайщикам' },
+        ]),
+      },
+    });
+    const [item] = await h.service.listCatalogApps(1, 50);
+    expect(item).toMatchObject({ title: 'Информационные рассылки', description: 'Рассылки пайщикам' });
+  });
+
+  it('side: предложение без названия — название из имени пакета и общая строка описания', async () => {
+    const [item] = await harness().service.listCatalogApps(1, 50);
+    expect(item.title).toBeTruthy();
+    expect(item.title).not.toBe(PKG);
+    expect(item.description).toBeTruthy();
+  });
+
+  it('happy: о приложении — страница, шаги и издатель из каталога', async () => {
+    const h = harness();
+    h.catalog.fetchPackageAbout.mockResolvedValueOnce({
+      version: '0.1.2',
+      title: 'Информационные рассылки',
+      description: 'Рассылки пайщикам',
+      catalogMd: '# Рассылки',
+      installMd: '1. Шаг',
+      publisher: 'ПК «ВОСХОД»',
+    });
+    expect(await h.service.about(PKG)).toEqual({
+      packageId: PKG,
+      version: '0.1.2',
+      title: 'Информационные рассылки',
+      description: 'Рассылки пайщикам',
+      catalogMd: '# Рассылки',
+      installMd: '1. Шаг',
+      publisher: 'ПК «ВОСХОД»',
+    });
+  });
+
+  it('break: имя пакета вне формата — каталог не спрашивается; каталог недоступен — страница без текста, издатель из scope', async () => {
+    const h = harness();
+    const odd = await h.service.about('../admin');
+    expect(h.catalog.fetchPackageAbout).not.toHaveBeenCalled();
+    expect(odd.catalogMd).toBeNull();
+
+    const down = await h.service.about(PKG);
+    expect(down).toMatchObject({ catalogMd: null, installMd: null, publisher: PKG.replace(/^@/, '').split('/')[0] });
   });
 });

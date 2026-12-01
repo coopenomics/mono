@@ -31,6 +31,8 @@ COPY vendor ./vendor
 RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile --prod; else pnpm install --prod; fi && pnpm store prune
 
 COPY --from=builder /app/dist ./dist
+# Миграции своей базы: runAppMigrations читает их из /app/migrations при старте.
+COPY --from=builder /app/migrations ./migrations
 
 EXPOSE 3011
 

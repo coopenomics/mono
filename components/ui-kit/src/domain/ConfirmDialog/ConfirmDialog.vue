@@ -12,13 +12,14 @@ BaseDialog(
       q-icon(name="warning_amber")
     | {{ state.options.note }}
   .row.justify-end.q-gutter-sm.q-mt-lg
-    BaseButton(variant="ghost" @click="answer(false)") {{ state.options.cancelLabel || $t('common.action.cancel') }}
-    BaseButton(:variant="state.options.danger ? 'danger' : 'primary'" @click="answer(true)") {{ state.options.confirmLabel || $t('common.action.confirm') }}
+    BaseButton(variant="ghost" @click="answer(false)") {{ state.options.cancelLabel || lt('common.action.cancel') }}
+    BaseButton(:variant="state.options.danger ? 'danger' : 'primary'" @click="answer(true)") {{ state.options.confirmLabel || lt('common.action.confirm') }}
 </template>
 
 <script setup lang="ts">
-import { useConfirmState } from 'src/shared/lib/composables';
-import { BaseBanner, BaseButton, BaseDialog } from '@coopenomics/ui-kit';
+import { lt } from '@coopenomics/i18n';
+import { useConfirmState } from '../../lib/useConfirm';
+import { BaseBanner, BaseButton, BaseDialog } from '../../base';
 
 /**
  * Окно подтверждения платформы: живёт одно на всё приложение глобальным

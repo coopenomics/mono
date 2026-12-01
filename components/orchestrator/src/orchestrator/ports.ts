@@ -88,6 +88,25 @@ export interface AppGrantsPort {
 export const APP_GRANTS = Symbol('AppGrantsPort');
 
 /**
+ * Собственная база приложения (487-42). Пакет с `coopenomics.backend.database`
+ * в манифесте получает свою базу и свою роль PostgreSQL; адрес базы идёт в
+ * окружение контейнера (`DATABASE_URL`). Схему приложение создаёт само —
+ * миграциями из своего образа при старте.
+ *
+ * База переживает снятие приложения и смену версии: данные кооператива не
+ * стираются молча. Удаляет базу председатель отдельным действием.
+ */
+export interface AppDatabasePort {
+  /**
+   * Завести базу и роль пакета, если их нет, и вернуть адрес базы для
+   * контейнера. Повторный вызов базу не трогает, пароль роли выставляет заново.
+   */
+  ensure(packageId: string): Promise<string>;
+}
+
+export const APP_DATABASE = Symbol('AppDatabasePort');
+
+/**
  * Ядро отказало в ключе: версия просит права сверх согласия председателя
  * (487-37). Это не сбой установки: работающая версия остаётся работать, а
  * установка повторится после согласия.
@@ -134,3 +153,30 @@ export interface OciTokenClientPort {
 }
 
 export const OCI_TOKEN_CLIENT = Symbol('OciTokenClientPort');
+
+/**
+ * Доступ приложения к шине событий узла (487-42). Тему шины приложение
+ * заявляет в манифесте рядом с портами (`events.chain`, `events.core`);
+ * заявка проходит то же согласие председателя, что порты. Оркестратор заводит
+ * приложению роль Redis с правом только читать потоки заявленных тем.
+ */
+export interface AppEventsPort {
+  /**
+   * Завести либо обновить роль Redis пакета и вернуть переменные окружения
+   * контейнера (адрес Redis с ролью, префикс потоков, темы). Повторный вызов
+   * с теми же темами ничего не меняет: пароль выводится из секрета узла.
+   */
+  ensure(packageId: string, topics: string[]): Promise<Record<string, string>>;
+  /** Стереть роль пакета: приложение снято. Idempotent. */
+  revoke(packageId: string): Promise<void>;
+}
+
+export const APP_EVENTS = Symbol('AppEventsPort');
+
+/** Приставка имени порта-темы шины в манифесте: `events.chain` → тема `chain`. */
+export const EVENTS_PORT_PREFIX = 'events.';
+
+/** Темы шины из заявки портов манифеста. */
+export function eventTopicsOf(ports: readonly string[] | undefined): string[] {
+  return (ports ?? []).filter((port) => port.startsWith(EVENTS_PORT_PREFIX)).map((port) => port.slice(EVENTS_PORT_PREFIX.length));
+}

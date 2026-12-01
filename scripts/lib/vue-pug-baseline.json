@@ -11,7 +11,7 @@
   "components/desktop/src/pages/Registrator/SignIn/ui/SignInPage.vue",
   "components/desktop/src/pages/_dev/ui/index.vue",
   "components/desktop/src/shared/ui/DiffViewer/DiffViewer.vue",
-  "components/desktop/src/shared/ui/Editor/Editor.vue",
+  "components/ui-kit/src/editor/Editor.vue",
   "components/ui-kit/src/base/BaseBadge/BaseBadge.vue",
   "components/ui-kit/src/base/BaseBanner/BaseBanner.vue",
   "components/ui-kit/src/base/BaseButton/BaseButton.vue",

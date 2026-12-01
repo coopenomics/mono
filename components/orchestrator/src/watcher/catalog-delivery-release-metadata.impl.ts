@@ -39,6 +39,8 @@ interface NpmVersionManifest {
       subgraphPort?: number;
       healthcheck?: string;
       env?: string[];
+      /** Своя база приложения: `{}` или `true` (487-42). */
+      database?: unknown;
     };
     /** Порты ядра, которые приложение вызывает по сети. */
     ports?: string[];
@@ -57,6 +59,14 @@ interface NpmPackumentLike {
 }
 
 /** Массив строк из манифеста; всё прочее — пусто. */
+/**
+ * Запрос своей базы в манифесте: объект (параметры базы, сейчас пустой) или
+ * `true`. Прочие значения — `false`, `null`, строка — базы не дают.
+ */
+export function isDatabaseRequested(value: unknown): boolean {
+  return value === true || (typeof value === 'object' && value !== null && !Array.isArray(value));
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
@@ -128,11 +138,16 @@ export class CatalogDeliveryReleaseMetadata
       containerEnv: {
         SUBGRAPH_PORT: String(port),
         COOPNAME: this.cfg.coopname,
+        // Часовой пояс кооператива — тот же, что у ядра (TIMEZONE узла): дата
+        // письма, срока и отчёта приложения совпадает с датой ядра.
+        TIMEZONE: process.env.TIMEZONE || 'Europe/Moscow',
       },
       corePorts: {
         ports: strings(manifest.coopenomics?.ports),
         chainActions: strings(manifest.coopenomics?.chainActions),
       },
+      // Своя база: поле — объект (будущие параметры базы) или true.
+      database: isDatabaseRequested(backend.database),
     };
   }
 

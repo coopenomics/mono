@@ -13,35 +13,68 @@
  */
 import { defineComponent, h, markRaw } from 'vue';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
-import { IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
+import { FRAME_ACCESS_GRANT, IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
 
+
+/** Пустой компонент дочернего маршрута: страницу рисует рамка родительского маршрута. */
+const FramePageSlot = markRaw(defineComponent({ name: 'IsolatedAppPageSlot', setup: () => () => null }));
 
 /**
- * Рабочий стол изолированного фронта: один маршрут, страница которого —
- * рамка стола с HTML приложения. Кода приложения в окне стола нет.
+ * Рабочий стол изолированного фронта. Код приложения в окне стола не
+ * выполняется: страница маршрута — рамка стола с HTML приложения.
+ *
+ * Приложение со страницами (`workspace.pages`) получает родительский маршрут
+ * с рамкой и дочерний маршрут на каждую страницу — из них стол строит меню.
+ * Переход между дочерними маршрутами рамку не пересоздаёт: стол сообщает ей
+ * открытую страницу событием `route` (487-39). Одностраничное приложение —
+ * один маршрут, как прежде.
  */
-export function frameWorkspace(packageId: string, descriptor: FrameDescriptor): IWorkspaceConfig[] {
-  const { name, title, icon } = descriptor.workspace;
-  const page = markRaw(
+export { frameGrantsFor } from 'src/widgets/IsolatedAppFrame';
+
+export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, src: string | null = null): IWorkspaceConfig[] {
+  const { name, title, icon, pages, access } = descriptor.workspace;
+  const requires = FRAME_ACCESS_GRANT[access];
+  const frame = markRaw(
     defineComponent({
       name: 'IsolatedAppPage',
-      setup: () => () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html }),
+      setup: () => () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html ?? '', src, workspace: name, pages }),
     }),
   );
+  const firstPage = pages.find((page) => !page.hidden);
+  // Многостраничное приложение стол берёт как есть, поэтому его адрес — под
+  // кооперативом, как у встроенных (`/:coopname/<имя>`): без кооператива в
+  // адресе стол скрывает левое меню столов (487-42, слово владельца
+  // 01.12.2026). Одностраничное стол сам размещает под `/:coopname/<имя>`
+  // (ensureRemoteWorkspace), его адрес остаётся относительным.
+  const route = firstPage
+    ? {
+        path: `/:coopname/${name}`,
+        name,
+        component: frame,
+        redirect: { name: `${name}-${firstPage.name}` },
+        meta: { title, icon, requires, requiresAuth: true },
+        children: pages.map((page) => ({
+          path: page.path,
+          name: `${name}-${page.name}`,
+          component: FramePageSlot,
+          meta: {
+            title: page.title,
+            icon: page.icon,
+            requires,
+            requiresAuth: true,
+            ...(page.hidden ? { hidden: true } : {}),
+            ...(page.menu ? { menuKey: `${name}-${page.menu}` } : {}),
+          },
+        })),
+      }
+    : { path: name, name: `${name}-home`, component: frame, meta: { title, icon, requires, requiresAuth: true } };
   const config = {
     extension_name: name,
     workspace: name,
     title,
     icon,
-    defaultRoute: `${name}-home`,
-    routes: [
-      {
-        path: name,
-        name: `${name}-home`,
-        component: page,
-        meta: { title, icon, requiresAuth: true },
-      },
-    ],
+    defaultRoute: firstPage ? `${name}-${firstPage.name}` : `${name}-home`,
+    routes: [route],
   };
   return [config as unknown as IWorkspaceConfig];
 }

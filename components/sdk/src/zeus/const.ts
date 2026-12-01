@@ -1145,19 +1145,6 @@ export const AllTypesProps: Record<string,any> = {
 	GrantCatalogAppRightsInput:{
 
 	},
-	GreetingAccountType: "enum" as const,
-	GreetingDeliveryState: "enum" as const,
-	GreetingPreviewInput:{
-		kind:"GreetingTemplateKind"
-	},
-	GreetingSendStatus: "enum" as const,
-	GreetingSkipReason: "enum" as const,
-	GreetingTemplateInput:{
-		kind:"GreetingTemplateKind"
-	},
-	GreetingTemplateKind: "enum" as const,
-	GreetingTemplateStatus: "enum" as const,
-	GreetingVariable: "enum" as const,
 	ImportContributorInput:{
 
 	},
@@ -2572,18 +2559,6 @@ export const AllTypesProps: Record<string,any> = {
 		grantCatalogAppRights:{
 			data:"GrantCatalogAppRightsInput"
 		},
-		greetingsDeleteTemplate:{
-
-		},
-		greetingsSaveTemplate:{
-			data:"GreetingTemplateInput"
-		},
-		greetingsSendTest:{
-			data:"GreetingPreviewInput"
-		},
-		greetingsSetTemplateStatus:{
-			status:"GreetingTemplateStatus"
-		},
 		initSystem:{
 			data:"Init"
 		},
@@ -3384,6 +3359,9 @@ export const AllTypesProps: Record<string,any> = {
 			filter:"AgreementFilter",
 			options:"PaginationInput"
 		},
+		appsCatalogPackageAbout:{
+
+		},
 		appsCatalogPendingModerations:{
 			status:"ModerationStatusEnum"
 		},
@@ -3906,24 +3884,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		globalSearch:{
 			data:"GlobalSearchInput"
-		},
-		greetingsCalendar:{
-
-		},
-		greetingsJournal:{
-			options:"PaginationInput"
-		},
-		greetingsMailings:{
-
-		},
-		greetingsPreview:{
-			data:"GreetingPreviewInput"
-		},
-		greetingsTemplate:{
-
-		},
-		greetingsUpcoming:{
-
 		},
 		inviteRecipient:{
 			data:"InviteRecipientInput"
@@ -6294,6 +6254,15 @@ export const ReturnTypes: Record<string,any> = {
 		memberSince:"String",
 		state:"CardcoopAttestationState"
 	},
+	CatalogAppAbout:{
+		catalogMd:"String",
+		description:"String",
+		installMd:"String",
+		packageId:"String",
+		publisher:"String",
+		title:"String",
+		version:"String"
+	},
 	CatalogAppRights:{
 		autoAccept:"Boolean",
 		consentedAt:"String",
@@ -7524,77 +7493,6 @@ export const ReturnTypes: Record<string,any> = {
 		name:"String",
 		params:"JSON",
 		query:"JSON"
-	},
-	GreetingCalendarEntry:{
-		account_type:"GreetingAccountType",
-		age:"Int",
-		date:"String",
-		day:"Int",
-		displayName:"String",
-		month:"Int",
-		send_status:"GreetingSendStatus",
-		template_title:"String",
-		username:"String"
-	},
-	GreetingMailingOccurrence:{
-		completed:"Boolean",
-		date:"String",
-		delivered:"Int",
-		failed:"Int",
-		pending:"Int",
-		repeat_yearly:"Boolean",
-		sent:"Int",
-		status:"GreetingTemplateStatus",
-		subject:"String",
-		template_id:"String",
-		title:"String",
-		undelivered:"Int"
-	},
-	GreetingPreview:{
-		age:"Int",
-		bodyHtml:"String",
-		displayName:"String",
-		subject:"String",
-		unknownVariables:"String",
-		username:"String"
-	},
-	GreetingSend:{
-		attempts:"Int",
-		created_at:"DateTime",
-		delivery:"GreetingDeliveryState",
-		displayName:"String",
-		error:"String",
-		id:"String",
-		kind:"GreetingTemplateKind",
-		occasion_date:"String",
-		reason:"GreetingSkipReason",
-		status:"GreetingSendStatus",
-		subject:"String",
-		template_title:"String",
-		updated_at:"DateTime",
-		username:"String",
-		year:"Int"
-	},
-	GreetingTemplate:{
-		body:"String",
-		created_at:"DateTime",
-		created_by:"String",
-		id:"String",
-		kind:"GreetingTemplateKind",
-		period_end:"String",
-		period_start:"String",
-		repeat_yearly:"Boolean",
-		sent_on:"String",
-		status:"GreetingTemplateStatus",
-		subject:"String",
-		title:"String",
-		updated_at:"DateTime"
-	},
-	GreetingVariableInfo:{
-		birthdayOnly:"Boolean",
-		description:"String",
-		token:"String",
-		variable:"GreetingVariable"
 	},
 	InboxNotification:{
 		actorSubscriberId:"String",
@@ -9404,10 +9302,6 @@ export const ReturnTypes: Record<string,any> = {
 		generateUserAgreement:"GeneratedDocument",
 		generateWalletAgreement:"GeneratedDocument",
 		grantCatalogAppRights:"CatalogAppRights",
-		greetingsDeleteTemplate:"Boolean",
-		greetingsSaveTemplate:"GreetingTemplate",
-		greetingsSendTest:"Boolean",
-		greetingsSetTemplateStatus:"GreetingTemplate",
 		initSystem:"SystemInfo",
 		installExtension:"Extension",
 		installSystem:"SystemInfo",
@@ -9939,12 +9833,6 @@ export const ReturnTypes: Record<string,any> = {
 		totalCount:"Int",
 		totalPages:"Int"
 	},
-	PaginatedGreetingSendsPaginationResult:{
-		currentPage:"Int",
-		items:"GreetingSend",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
 	PaginatedKuDecisionsPaginationResult:{
 		currentPage:"Int",
 		items:"KuDecision",
@@ -10396,6 +10284,7 @@ export const ReturnTypes: Record<string,any> = {
 	Query:{
 		agreementTemplates:"AgreementTemplate",
 		agreements:"PaginatedAgreementsPaginationResult",
+		appsCatalogPackageAbout:"CatalogAppAbout",
 		appsCatalogPendingModerations:"ModerationRequestDTO",
 		appsCatalogPublicUrl:"String",
 		appsCatalogRemotePackages:"AppsCatalogRemotePackageDTO",
@@ -10615,14 +10504,6 @@ export const ReturnTypes: Record<string,any> = {
 		getWithheldTaxPayments:"WithheldTaxPaymentPage",
 		getWithheldTaxState:"WithheldTaxState",
 		globalSearch:"GlobalSearchGroup",
-		greetingsCalendar:"GreetingCalendarEntry",
-		greetingsJournal:"PaginatedGreetingSendsPaginationResult",
-		greetingsMailings:"GreetingMailingOccurrence",
-		greetingsPreview:"GreetingPreview",
-		greetingsTemplate:"GreetingTemplate",
-		greetingsTemplates:"GreetingTemplate",
-		greetingsUpcoming:"GreetingCalendarEntry",
-		greetingsVariables:"GreetingVariableInfo",
 		inviteRecipient:"InviteRecipient",
 		isEmailRegistered:"Boolean",
 		kuDecision:"KuDecision",

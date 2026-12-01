@@ -17,7 +17,9 @@
  *  - subscription-activated нашего coop → frontendCache.syncPackage,
  *    в том числе для frontend-only пакета (metadata=null);
  *  - subscription-expired нашего coop → frontendCache.evict;
- *  - release-published: syncPackage только для уже закэшированных;
+ *  - release-published: бэкенд версии поставлен → syncPackage и без кэша
+ *    (первая загрузка фронта могла не удаться); без спеки — только для
+ *    закэшированных;
  *  - release-withdrawn: syncPackage для закэшированных (сам разрулит
  *    «другой активный релиз vs evict»).
  */
@@ -422,7 +424,7 @@ describe('OnChainWatcherService', () => {
       expect(h.frontendCache.evicted).toEqual([PACKAGE_ID]);
     });
 
-    it('release-published: syncPackage только если фронт уже в кэше', async () => {
+    it('release-published: бэкенд версии поставлен — фронт грузится и без кэша', async () => {
       const h = buildHarness();
       h.metadata.setSpec(PACKAGE_ID, VERSION, SPEC);
       await h.watcher.handle({
@@ -432,6 +434,18 @@ describe('OnChainWatcherService', () => {
         scopeType: 'all',
         blockNum: 503,
       });
+      expect(h.frontendCache.synced).toEqual([PACKAGE_ID]);
+    });
+
+    it('release-published без спеки бэкенда: фронт обновляется только поверх кэша', async () => {
+      const h = buildHarness();
+      await h.watcher.handle({
+        kind: 'release-published',
+        packageId: PACKAGE_ID,
+        version: VERSION,
+        scopeType: 'all',
+        blockNum: 505,
+      });
       expect(h.frontendCache.synced).toEqual([]);
 
       h.frontendCache.cachedIds.add(PACKAGE_ID);
@@ -440,7 +454,7 @@ describe('OnChainWatcherService', () => {
         packageId: PACKAGE_ID,
         version: '1.1.0',
         scopeType: 'all',
-        blockNum: 504,
+        blockNum: 506,
       });
       expect(h.frontendCache.synced).toEqual([PACKAGE_ID]);
     });

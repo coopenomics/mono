@@ -12,7 +12,7 @@ export default boot(async ({ app }) => {
 
   try {
     // Динамический импорт ChatWoot только на клиенте
-    const { createChatWoot, useChatWoot } = await import('@productdevbook/chatwoot/vue');
+    const { createChatWoot } = await import('@productdevbook/chatwoot/vue');
 
     // Глобальная инициализация ChatWoot - оборачиваем в отдельный try-catch
     let chatwoot;
@@ -87,16 +87,12 @@ export default boot(async ({ app }) => {
         return;
       }
 
-      let toggle, setUser, setCustomAttributes;
-      try {
-        const chatwootApi = useChatWoot();
-        toggle = chatwootApi.toggle;
-        setUser = chatwootApi.setUser;
-        setCustomAttributes = chatwootApi.setCustomAttributes;
-      } catch (apiError) {
-        console.error('Failed to get ChatWoot API:', apiError);
-        return;
-      }
+      // Вызовы виджета — напрямую через window.$chatwoot, когда он готов.
+      // useChatWoot() пакета для этого не годится: он регистрирует хуки
+      // жизненного цикла Vue, а здесь не компонент — Vue писал
+      // предупреждения «onMounted/onBeforeUnmount is called when there is no
+      // active component instance» на каждой загрузке стола (487-42).
+      const { toggle, setUser, setCustomAttributes } = chatwootApi();
 
       try {
         // Получаем доступ к stores
@@ -160,3 +156,41 @@ export default boot(async ({ app }) => {
     console.error('Failed to initialize ChatWoot globally:', error);
   }
 });
+
+/** Виджет поддержки: методы, которые стол вызывает у window.$chatwoot. */
+interface ChatwootWidget {
+  toggle(state?: string): void;
+  setUser(key: string, args: Record<string, unknown>): void;
+  setCustomAttributes(attributes: Record<string, unknown>): void;
+}
+
+/** Предел ожидания виджета после готовности SDK: виджет создаёт себя сам. */
+const WIDGET_WAIT_MS = 30_000;
+const WIDGET_POLL_MS = 150;
+
+/** Дождаться window.$chatwoot; не дождались за предел — null, без исключения. */
+function chatwootWidget(): Promise<ChatwootWidget | null> {
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+      const widget = (window as unknown as { $chatwoot?: ChatwootWidget }).$chatwoot;
+      if (widget) resolve(widget);
+      else if (Date.now() - startedAt >= WIDGET_WAIT_MS) resolve(null);
+      // timing: schedule — виджет поддержки событий готовности не шлёт; опрос с жёстким пределом
+      else setTimeout(check, WIDGET_POLL_MS);
+    };
+    check();
+  });
+}
+
+/** Те же вызовы, что у useChatWoot() пакета, но без хуков жизненного цикла Vue. */
+function chatwootApi() {
+  const call = (fn: (widget: ChatwootWidget) => void) => {
+    void chatwootWidget().then((widget) => widget && fn(widget));
+  };
+  return {
+    toggle: (state?: string) => call((w) => w.toggle(state)),
+    setUser: (key: string, args: Record<string, unknown>) => call((w) => w.setUser(key, args)),
+    setCustomAttributes: (attributes: Record<string, unknown>) => call((w) => w.setCustomAttributes(attributes)),
+  };
+}

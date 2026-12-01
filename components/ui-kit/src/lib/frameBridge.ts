@@ -1,0 +1,200 @@
+/**
+ * Клиент моста рамки для фронта приложения каталога (487-39).
+ *
+ * Фронт приложения работает в изолированной рамке стола: сети, токена
+ * пайщика и памяти стола у него нет. Со столом он говорит сообщениями, и
+ * стол исполняет пять команд:
+ *
+ *  - `init`       — кто пайщик, кооператив, тема оформления, открытая страница;
+ *  - `graphql`    — запрос к бэкенду приложения (токен подставляет стол);
+ *  - `sign`       — подпись документа по хэшу (окно подписи рисует стол);
+ *  - `navigate`   — переход на страницу приложения (стол меняет свой адрес);
+ *  - `setActions` — кнопки действий страницы в шапке стола;
+ *  - `watch`      — таблицы приложения для живого обновления экранов.
+ *
+ * Стол сообщает рамке события: `route` — открыта другая страница,
+ * `action` — нажата кнопка действия в шапке, `changed` — изменилась таблица
+ * приложения (бэкенд сообщил ядру портом `liveFeed`), `theme` — пайщик
+ * переключил тему стола (рамка применяет её через `applyFrameTheme`).
+ *
+ * Сторона стола — `widgets/IsolatedAppFrame` в mono; протокол обязан
+ * совпадать с ней.
+ */
+
+import { Dark } from 'quasar';
+
+/** Признак сообщения моста и версия протокола. */
+const BRIDGE_MARK = 1;
+
+/** Предел ожидания ответа стола, мс. Подпись ждёт пайщика — у неё предела нет. */
+const REPLY_TIMEOUT_MS = 60_000;
+
+/** Открытая страница приложения и параметры её адреса. */
+export interface FrameRoute {
+  page: string;
+  params: Record<string, string>;
+}
+
+/** Ответ `init`. */
+export interface FrameInit {
+  packageId: string;
+  username: string;
+  coopname: string;
+  theme: { mode: string; tokens: Record<string, string> };
+  /** Открытая страница; `null` — приложение одностраничное. */
+  route: FrameRoute | null;
+}
+
+/** Вид кнопки действия — из обёрток канона. */
+export type FrameActionVariant = 'primary' | 'secondary' | 'danger';
+
+/** Кнопка действия страницы в шапке стола. */
+export interface FrameAction {
+  id: string;
+  label: string;
+  icon?: string;
+  variant?: FrameActionVariant;
+  disabled?: boolean;
+}
+
+/** Ответ GraphQL бэкенда приложения. */
+interface GraphqlReply<T> {
+  data?: T;
+  errors?: Array<{ message: string; extensions?: { code?: string } }>;
+}
+
+/** Отказ бэкенда приложения: текст и код из ответа GraphQL. */
+export class FrameRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | null = null,
+  ) {
+    super(message);
+    this.name = 'FrameRequestError';
+  }
+}
+
+type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
+type EventName = 'route' | 'action' | 'changed' | 'theme';
+
+export class FrameBridge {
+  private nextId = 1;
+  private readonly pending = new Map<number, Pending>();
+  private readonly listeners = new Map<EventName, Set<(data: unknown) => void>>();
+
+  constructor(private readonly target: Window = window.parent) {
+    window.addEventListener('message', (event) => this.onMessage(event));
+  }
+
+  /** Познакомиться со столом. Вызывается первым: до ответа стол рамку не знает. */
+  init(): Promise<FrameInit> {
+    return this.request('init', {}) as Promise<FrameInit>;
+  }
+
+  /** Запрос к бэкенду приложения. Ошибка GraphQL — исключение с текстом и кодом отказа. */
+  async graphql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    const reply = (await this.request('graphql', { query, variables })) as GraphqlReply<T>;
+    if (reply.errors?.length) {
+      const [first] = reply.errors;
+      throw new FrameRequestError(first.message, first.extensions?.code ?? null);
+    }
+    return reply.data as T;
+  }
+
+  /** Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. */
+  sign(hash: string): Promise<unknown> {
+    return this.request('sign', { hash }, null);
+  }
+
+  /** Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`. */
+  navigate(page: string, params: Record<string, string> = {}): Promise<FrameRoute | null> {
+    return this.request('navigate', { page, params }) as Promise<FrameRoute | null>;
+  }
+
+  /** Показать кнопки действий страницы в шапке стола; пустой список снимает их. */
+  async setActions(actions: FrameAction[]): Promise<void> {
+    await this.request('setActions', { actions });
+  }
+
+  /**
+   * Слушать изменения таблиц приложения: стол передаёт событие `changed`.
+   * Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при
+   * публикации: пайщик получает только положенные ему сигналы.
+   */
+  async watch(tables: string[]): Promise<void> {
+    await this.request('watch', { tables });
+  }
+
+  /** Подписаться на событие стола; возвращает отписку. */
+  on(event: 'route', handler: (route: FrameRoute) => void): () => void;
+  on(event: 'action', handler: (action: { id: string }) => void): () => void;
+  on(event: 'changed', handler: (change: { table: string }) => void): () => void;
+  on(event: 'theme', handler: (theme: FrameInit['theme']) => void): () => void;
+  on(event: EventName, handler: (data: never) => void): () => void {
+    const set = this.listeners.get(event) ?? new Set();
+    set.add(handler as (data: unknown) => void);
+    this.listeners.set(event, set);
+    return () => set.delete(handler as (data: unknown) => void);
+  }
+
+  private request(method: string, params: Record<string, unknown>, timeoutMs: number | null = REPLY_TIMEOUT_MS): Promise<unknown> {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer =
+        timeoutMs === null
+          ? null
+          : // timing: timeout — стол не ответил на команду моста
+            setTimeout(() => {
+              this.pending.delete(id);
+              reject(new Error(`стол не ответил на команду ${method}`));
+            }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      // Параметры — копия обычными данными: реактивный объект Vue (Proxy)
+      // postMessage не копирует (DataCloneError), и команда до стола не
+      // доходила — так пропадала кнопка «Создать шаблон» (487-42).
+      const plain = JSON.parse(JSON.stringify(params)) as Record<string, unknown>;
+      // Происхождение стола рамке неизвестно (sandbox без allow-same-origin): адресат — `*`.
+      this.target.postMessage({ coopBridge: BRIDGE_MARK, id, method, params: plain }, '*');
+    });
+  }
+
+  private onMessage(event: MessageEvent): void {
+    if (event.source !== this.target) return;
+    const data = event.data as Record<string, unknown> | null;
+    if (!data || data.coopBridge !== BRIDGE_MARK) return;
+    if (typeof data.event === 'string') {
+      for (const handler of this.listeners.get(data.event as EventName) ?? []) handler(data.data);
+      return;
+    }
+    const waiting = typeof data.id === 'number' ? this.pending.get(data.id) : undefined;
+    if (!waiting) return;
+    this.pending.delete(data.id as number);
+    if (waiting.timer) clearTimeout(waiting.timer);
+    const error = data.error as { message?: string } | undefined;
+    if (error) waiting.reject(new Error(error.message ?? 'отказ стола'));
+    else waiting.resolve(data.result);
+  }
+}
+
+/**
+ * Тема оформления стола в рамке: признак светлой и тёмной темы на `<html>`
+ * и значения токенов `--p-*`. Стол передаёт их в ответе `init`.
+ */
+export function applyFrameTheme(theme: FrameInit['theme']): void {
+  const root = document.documentElement;
+  const dark = theme.mode === 'dark';
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  // Тёмный режим Quasar — как у стола: плагин Dark переключает тёмные
+  // варианты компонентов (карточка таблицы, меню, диалоги) и классы body.
+  // Одного класса body--dark мало: карточка таблицы оставалась белой, и её
+  // фон проступал белой рамкой (487-42). Без Quasar в приложении — классы.
+  try {
+    Dark.set(dark);
+  } catch {
+    document.body?.classList.toggle('body--dark', dark);
+    document.body?.classList.toggle('body--light', !dark);
+  }
+  for (const [name, value] of Object.entries(theme.tokens)) {
+    if (/^--p-[a-z0-9-]+$/.test(name) && value) root.style.setProperty(name, value);
+  }
+}

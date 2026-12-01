@@ -4,7 +4,7 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 
 const HASH = 'a'.repeat(64);
@@ -32,7 +32,7 @@ describe('мост стола: разбор сообщения рамки', () =
     });
   });
 
-  it.each(['getMemberToken', 'transact', 'eval', 'navigate', ''])('break: команда «%s» вне перечня — отказ с её именем', (method) => {
+  it.each(['getMemberToken', 'transact', 'eval', 'setToken', ''])('break: команда «%s» вне перечня — отказ с её именем', (method) => {
     expect(parseBridgeRequest(msg({ method }))).toEqual({ refusal: 'unknownMethod', id: 1, method });
   });
 
@@ -52,6 +52,80 @@ describe('мост стола: разбор сообщения рамки', () =
     for (const data of [null, 'text', 42, {}, { coopBridge: 2, id: 1, method: 'init' }, { coopBridge: BRIDGE_MARK, method: 'init' }]) {
       expect(parseBridgeRequest(data)).toEqual({ refusal: 'notBridge' });
     }
+  });
+});
+
+// 30.11.2026 (487-39): страницы приложения, переходы и действия в шапке стола.
+describe('мост стола: переходы и действия в шапке', () => {
+  it('happy: navigate — имя страницы и параметры адреса, лишние поля отброшены', () => {
+    expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'template', params: { id: 'abc-1' }, url: 'https://x' } }))).toEqual({
+      id: 1,
+      method: 'navigate',
+      params: { page: 'template', params: { id: 'abc-1' } },
+    });
+    expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'journal' } }))).toMatchObject({ params: { page: 'journal', params: {} } });
+  });
+
+  it('break: navigate с путём вместо имени, параметром с разделителем пути или не строкой — отказ', () => {
+    for (const params of [
+      { page: '../admin' },
+      { page: 'template', params: { id: '../../wallet' } },
+      { page: 'template', params: { id: 5 } },
+      { page: 'template', params: ['x'] },
+      { page: 'template', params: { a: 'x', b: 'x', c: 'x', d: 'x', e: 'x' } },
+    ]) {
+      expect(parseBridgeRequest(msg({ method: 'navigate', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: setActions — до четырёх кнопок, вид из обёрток канона, неизвестный вид и значок заменены', () => {
+    expect(
+      parseBridgeRequest(msg({ method: 'setActions', params: { actions: [{ id: 'create', label: ' Создать ', icon: 'add', variant: 'primary', onclick: 'x' }, { id: 'more', label: 'Ещё', icon: '<img>', variant: 'red' }] } })),
+    ).toEqual({
+      id: 1,
+      method: 'setActions',
+      params: {
+        actions: [
+          { id: 'create', label: 'Создать', icon: 'add', variant: BridgeActionVariant.PRIMARY, disabled: false },
+          { id: 'more', label: 'Ещё', icon: null, variant: BridgeActionVariant.SECONDARY, disabled: false },
+        ],
+      },
+    });
+    expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [] } }))).toMatchObject({ params: { actions: [] } });
+  });
+
+  it('break: setActions — пять кнопок, пустая подпись, повтор имени, не список — отказ', () => {
+    const button = (id: string) => ({ id, label: id });
+    for (const params of [
+      { actions: ['a', 'b', 'c', 'd', 'e'].map(button) },
+      { actions: [{ id: 'a', label: '  ' }] },
+      { actions: [button('a'), button('a')] },
+      { actions: 'create' },
+      { actions: [{ id: 'a', label: 'x'.repeat(41) }] },
+    ]) {
+      expect(parseBridgeRequest(msg({ method: 'setActions', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: watch — таблицы приложения без повторов; пустой список снимает подписку', () => {
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: ['greetings_templates', 'greetings_sends', 'greetings_templates'] } }))).toEqual({
+      id: 1,
+      method: 'watch',
+      params: { tables: ['greetings_templates', 'greetings_sends'] },
+    });
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [] } }))).toMatchObject({ params: { tables: [] } });
+  });
+
+  it('break: watch с таблицей ядра под чужим кодом, с пробелом в имени, больше 20 таблиц — отказ', () => {
+    for (const tables of [['soviet::decisions'], ['users; drop'], Array.from({ length: 21 }, (_v, i) => `t${i}`), 'greetings_templates']) {
+      expect(parseBridgeRequest(msg({ method: 'watch', params: { tables } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: событие стола рамке — признак моста, имя события и данные, без идентификатора запроса', () => {
+    expect(bridgeEvent(BridgeEvent.ACTION, { id: 'create' })).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
+    // Сообщение события мостом стола не исполняется: это ответ, а не команда.
+    expect(parseBridgeRequest(bridgeEvent(BridgeEvent.ROUTE, {}))).toEqual({ refusal: 'notBridge' });
   });
 });
 
@@ -91,8 +165,9 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     expect(parseFrameDescriptor(descriptor())).toEqual({
-      workspace: { name: 'exampleapp', title: 'Example', icon: 'extension' },
+      workspace: { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' },
       html: '<p>x</p>',
+      entry: null,
     });
   });
 
@@ -100,6 +175,56 @@ describe('описатель фронта', () => {
     expect(parseFrameDescriptor("'use strict';\nmodule.exports = { install() {} };")).toBeNull();
     expect(parseFrameDescriptor('{ "workspace": {} }')).toBeNull();
     expect(parseFrameDescriptor('{ not json')).toBeNull();
+  });
+
+  it('happy: страницы приложения — пункты меню, скрытая страница с подсветкой пункта меню', () => {
+    const workspace = {
+      name: 'greetings',
+      title: 'Рассылки',
+      pages: [
+        { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description' },
+        { name: 'template', path: 'templates/:id', title: 'Шаблон', hidden: true, menu: 'templates' },
+      ],
+    };
+    expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates' },
+    ]);
+  });
+
+  it.each([
+    ['путь страницы с выходом наверх', [{ name: 'a', path: '../admin', title: 'A' }]],
+    ['путь страницы с абсолютным адресом', [{ name: 'a', path: '/wallet', title: 'A' }]],
+    ['имена страниц повторяются', [{ name: 'a', path: 'a', title: 'A' }, { name: 'a', path: 'b', title: 'B' }]],
+    ['все страницы скрыты', [{ name: 'a', path: 'a', title: 'A', hidden: true }]],
+    ['пустой список страниц', []],
+    ['тринадцать страниц', Array.from({ length: 13 }, (_v, i) => ({ name: `p${i}`, path: `p${i}`, title: 'P' }))],
+  ])('break: %s — описатель отклонён', (_title, pages) => {
+    expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', pages } }))).toThrow(/описатель фронта/);
+  });
+
+  // 30.11.2026 (487-39): фронт — сборка по адресу версии.
+  it('happy: описатель сборки — входной файл, страницы строкой нет', () => {
+    const parsed = parseFrameDescriptor(descriptor({ html: undefined, root: 'frontend/dist', entry: 'index.html', files: { 'index.html': 'a'.repeat(64) } }));
+    expect(parsed?.entry).toBe('index.html');
+    expect(parsed?.html).toBeNull();
+  });
+
+  it.each([
+    ['входной файл с выходом наверх', '../../install.js'],
+    ['входной файл — абсолютный адрес', 'https://evil.example/x.html'],
+    ['входного файла нет', undefined],
+  ])('break: %s — описатель сборки отклонён', (_title, entry) => {
+    expect(() => parseFrameDescriptor(descriptor({ html: undefined, root: 'frontend/dist', entry, files: { 'index.html': 'a'.repeat(64) } }))).toThrow(/описатель фронта/);
+  });
+
+  it('happy: уровень доступа стола — из описателя; не задан — все принятые пайщики', () => {
+    expect(parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', access: 'chairman' } }))?.workspace.access).toBe('chairman');
+    expect(parseFrameDescriptor(descriptor())?.workspace.access).toBe('members');
+  });
+
+  it('break: уровень доступа вне перечня — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', access: 'admin' } }))).toThrow(/описатель фронта/);
   });
 
   it('side: значок вне формата заменяется значком по умолчанию', () => {

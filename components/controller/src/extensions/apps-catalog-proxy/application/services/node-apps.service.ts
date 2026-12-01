@@ -12,6 +12,7 @@
  * провайдера на витрину не попадает — председатель подписывается, видя сумму
  * и пробный срок. Оператор подписку кооператива только показывает.
  */
+import { CatalogAppAboutDTO } from '../dto/catalog-app-about.dto';
 import { Inject, Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { catalogAppTitle, platformSettings } from '@coopenomics/extension-kit';
 import {
@@ -62,6 +63,9 @@ function packageOfOffer(offer: { package_id: string }): AppsCatalogPackage {
     lastActiveVersion: null,
   };
 }
+
+/** Имя пакета каталога: `@scope/name`. */
+const ABOUT_PACKAGE_ID_RE = /^@[a-z0-9-]+\/[a-z0-9-]+$/;
 
 /** Согласие пакета, по которому председатель ещё не отвечал: прав нет, запроса нет. */
 const NO_CONSENT = {
@@ -142,8 +146,11 @@ export class NodeAppsService {
         publisher: p.publisher,
         compatibleSubnets: p.compatibleSubnets,
         lastActiveVersion: p.lastActiveVersion,
-        title: catalogAppTitle(p.packageId),
-        description: t('appsCatalogProxy.remotePackage.description'),
+        // Название и описание пишет издатель (487-42): coopenomics.title и
+        // поле description выпуска, их переносит провайдер. Без них — имя
+        // пакета и общая строка.
+        title: offer.title || catalogAppTitle(p.packageId),
+        description: offer.description || t('appsCatalogProxy.remotePackage.description'),
         rubPerMonth: Math.round((offer.price * 30) / offer.period_days),
         trialDays: offer.trial_days,
         subscription: subscription ? toSubscriptionDTO(subscription) : null,
@@ -279,6 +286,26 @@ export class NodeAppsService {
   async rights(packageId: string): Promise<CatalogAppRightsDTO> {
     const [requested, consent] = await Promise.all([this.requestedRights(packageId), this.consents.byPackage(packageId)]);
     return toRightsDTO(packageId, requested, consent);
+  }
+
+  /**
+   * О приложении (487-42): страница, шаги после установки и издатель из
+   * выпуска в каталоге. Каталог недоступен — страница без текста: название и
+   * описание карточки остаются из предложения провайдера.
+   */
+  async about(packageId: string): Promise<CatalogAppAboutDTO> {
+    // Имя пакета входит в адрес запроса к каталогу: вне формата @scope/name
+    // запрос не отправляется.
+    const about = ABOUT_PACKAGE_ID_RE.test(packageId) ? await this.catalog.fetchPackageAbout(packageId) : null;
+    return {
+      packageId,
+      version: about?.version ?? null,
+      title: about?.title ?? null,
+      description: about?.description ?? null,
+      catalogMd: about?.catalogMd ?? null,
+      installMd: about?.installMd ?? null,
+      publisher: about?.publisher ?? packageId.replace(/^@/, '').split('/')[0] ?? '',
+    };
   }
 
   /**

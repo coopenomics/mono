@@ -124,6 +124,8 @@ export interface ReleaseInstallSpec {
   containerEnv?: Record<string, string>;
   /** Заявка приложения на порты ядра из манифеста пакета. */
   corePorts?: { ports: string[]; chainActions: string[] };
+  /** Пакет запрашивает свою базу (`coopenomics.backend.database`). */
+  database?: boolean;
 }
 
 export const RELEASE_METADATA_PORT = Symbol('ReleaseMetadataPort');

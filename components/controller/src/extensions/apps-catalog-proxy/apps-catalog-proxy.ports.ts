@@ -9,6 +9,7 @@ import {
   LOGGER_PORT,
   NOTIFICATION_PORT,
   PROVIDER_APPS_PORT,
+  USER_DIRECTORY_PORT,
   VAULT_PORT,
 } from '@coopenomics/innercoop';
 
@@ -34,8 +35,11 @@ export const appsCatalogProxyPorts = {
     COOPERATIVE_VARS_PORT,
     ACCOUNT_PORT,
     ACCESS_TOKEN_PORT,
-    // Уведомление председателю о запросе новых прав ядра приложения (487-37).
+    // Уведомление председателю о запросе новых прав ядра приложения (487-37);
+    // письма пайщикам по запросу приложений каталога (487-42).
     NOTIFICATION_PORT,
+    // Справочник ролей для приложений каталога: кто председатель, кто в совете (487-42).
+    USER_DIRECTORY_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,

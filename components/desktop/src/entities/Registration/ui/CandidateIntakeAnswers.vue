@@ -12,7 +12,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { api } from '../api';
 import { registrationProgramTitle, type ICandidateIntake } from '../model';
 import IntakeAnswersView from './IntakeAnswersView.vue';

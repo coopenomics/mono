@@ -28,6 +28,12 @@ export type FrontendInstallFetchOutcome =
       declaredSha256: string | null;
       /** Версия активного релиза из `X-Package-Version` (или null). */
       version: string | null;
+      /**
+       * Файл архива пакета по пути (`package/frontend/dist/index.html`);
+       * `null` — файла нет. Источник без архива поле не задаёт — пакет со
+       * сборкой фронта из него не кэшируется.
+       */
+      archive?: (path: string) => Buffer | null;
     }
   /** Нет активного релиза или у пакета нет фронт-части (HTTP 404). */
   | { status: 'notFound'; reason: string }
@@ -67,4 +73,6 @@ export interface CachedFrontendMeta {
   sha256: string;
   /** ISO-время записи в кэш. */
   cachedAt: string;
+  /** Входной файл сборки фронта (`index.html`); нет — фронт одностраничный. */
+  entry?: string;
 }

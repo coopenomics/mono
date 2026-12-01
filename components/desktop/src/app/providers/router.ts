@@ -1,4 +1,5 @@
 // src/router/index.js
+import { startPageLoading } from '@coopenomics/ui-kit';
 import { route } from 'quasar/wrappers';
 import {
   createMemoryHistory,
@@ -46,6 +47,23 @@ export default route(function () {
       return savedPosition || { top: 0 };
     },
   });
+
+  // Переход на страницу, код которой ещё не загружен: полоса вдоль верхнего
+  // края и курсор «идёт загрузка» (ui-kit pageLoading, 487-42). Быстрый
+  // переход короче задержки индикатор не показывает.
+  if (typeof window !== 'undefined') {
+    let finishLoading: (() => void) | null = null;
+    const finish = () => {
+      finishLoading?.();
+      finishLoading = null;
+    };
+    Router.beforeEach(() => {
+      finish();
+      finishLoading = startPageLoading();
+    });
+    Router.afterEach(finish);
+    Router.onError(finish);
+  }
 
   // Провал загрузки ленивого куска кода страницы: обрыв связи, перезапуск стенда,
   // выкладка новой сборки (старые куски исчезли с сервера). Два разных случая:

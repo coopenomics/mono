@@ -14,7 +14,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./lib/*": "./src/lib/*.ts",
-    "./css/*": "./src/css/*"
+    "./css/*": "./src/css/*",
+    "./editor": "./src/editor/index.ts"
   },
   "typesVersions": {
     "*": {
@@ -33,6 +34,8 @@
     "vue-router": "^4.0.12"
   },
   "dependencies": {
-    "@coopenomics/i18n": "workspace:*"
+    "@coopenomics/i18n": "workspace:*",
+    "@milkdown/crepe": "^7.18.0",
+    "mermaid": "^11.13.0"
   }
 }
