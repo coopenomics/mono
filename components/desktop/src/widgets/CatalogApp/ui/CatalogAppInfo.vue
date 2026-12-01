@@ -84,8 +84,11 @@ const about = computed(() => store.aboutOf(props.app.packageId));
 async function loadAbout(): Promise<void> {
   try {
     await store.loadAbout(props.app.packageId);
-  } catch {
-    // короткое описание из карточки остаётся на странице
+  } catch (error) {
+    // Короткое описание из карточки остаётся на странице; причина — в консоли
+    // (журнал стола), иначе отказ не виден никому.
+    // i18n-ignore: диагностика страницы приложения, пишется в консоль
+    console.warn('[catalog-app] о приложении не загружено:', error);
   }
 }
 // Живое обновление по ленте узла: пакеты каталога изменились — новая версия

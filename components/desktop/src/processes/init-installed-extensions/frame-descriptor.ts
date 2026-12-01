@@ -41,9 +41,13 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
     }),
   );
   const firstPage = pages.find((page) => !page.hidden);
+  // Адрес стола приложения — под кооперативом, как у встроенных приложений
+  // (`/:coopname/<имя>`): без кооператива в адресе стол скрывает левое меню
+  // столов (487-42, слово владельца 01.12.2026).
+  const path = `/:coopname/${name}`;
   const route = firstPage
     ? {
-        path: name,
+        path,
         name,
         component: frame,
         redirect: { name: `${name}-${firstPage.name}` },
@@ -62,7 +66,7 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
           },
         })),
       }
-    : { path: name, name: `${name}-home`, component: frame, meta: { title, icon, requires, requiresAuth: true } };
+    : { path, name: `${name}-home`, component: frame, meta: { title, icon, requires, requiresAuth: true } };
   const config = {
     extension_name: name,
     workspace: name,
