@@ -113,9 +113,18 @@ export function containerRunning(packageId: string): boolean {
 }
 
 /** Подписка на пакет у провайдера: та, что не отменена. */
+/**
+ * Подписка провайдера на пакет каталога. Узнаётся по коду типа
+ * `catalog:<пакет>`: имя типа провайдер берёт из названия выпуска
+ * (`coopenomics.title`, 487-42), и с названием оно с пакетом не совпадает.
+ */
+export function isAppSubscription(s: { subscription_type_code?: string | null }, packageId: string): boolean {
+  return s.subscription_type_code === `catalog:${packageId}`
+}
+
 export async function appSubscription(packageId: string): Promise<any | null> {
   const subs = await subscriptionsOf(COOP)
-  return subs.find(s => s.subscription_type_name === packageId && s.status !== 'CANCELLED') ?? null
+  return subs.find(s => isAppSubscription(s, packageId) && s.status !== 'CANCELLED') ?? null
 }
 
 export function subscribeOnSlave(token: string, packageId: string) {

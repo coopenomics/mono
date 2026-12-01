@@ -5,12 +5,14 @@
  * Тест ведёт кооператив partner1 через всю цепочку живого стенда тем путём,
  * которым ходят хаб и провайдер:
  *
- *   • выбор тарифа Стандарт у провайдера → четыре строки подписки пробными,
- *     с одной датой окончания (пробный период тарифа 150 / 16 = 9 дней);
+ *   • выбор Плана Старт у провайдера → три строки подписки (сервер, поддержка,
+ *     документооборот) пробными, с одной датой окончания. Пробный период
+ *     бесплатен только на Старте (B2D-34, решение @ant 01.12.2026): Стандарт и
+ *     Масштаб оплачиваются вперёд. Строки «Приложение на выбор» в Планах нет;
  *   • пополнение биллинг-кошелька заявлением (billing::convert) — как в кабинете;
- *   • конец пробного периода: хаб платит сервер, поддержку и приложение
- *     (billing::pay), а документооборот — объёмом месяца через
- *     billing::converttoaxn: в баке +480 AXON, подписка продлена на месяц;
+ *   • конец пробного периода: хаб платит сервер и поддержку (billing::pay), а
+ *     документооборот — объёмом месяца через billing::converttoaxn: в баке
+ *     +150 AXON (1 500 ₽ — один объём на все Планы), подписка продлена на месяц;
  *   • бак опустошается арендой ресурсов (powerup) ниже кванта → хаб на такте
  *     бака докупает квант 5 AXON за 50 ₽;
  *   • каталог провайдера отдаёт D на текущий месяц без округления.
@@ -42,6 +44,24 @@ const DAY_MS = Number(process.env.BILLING_PERIOD_MINUTES || 30) * 60_000 / 30
 const AXON_PRICE_RUB = 10
 const QUANT_AXON = 5
 const QUANT_RUB = 50
+/**
+ * План Старт по ставкам Соглашения о подключении v4 (B2D-34): сервер 4 ядра /
+ * 8 ГБ / 120 ГБ по 350 + 250 + 15 ₽ = 5 200 ₽, поддержка 100 пайщиков × 5 ₽ =
+ * 500 ₽, документооборот 1 500 ₽ = 150 AXON, пробный период 30 дней.
+ */
+const PLAN = 'start'
+const PLAN_LINES = ['docflow', 'hosting', 'support']
+const PRICE = { hosting: 5200, support: 500, docflow: 1500 } as const
+const DOCFLOW_AXON = 150
+/** Ставка Технической поддержки за одного действующего пайщика, ₽ (п. 8.3 Приложения № 3). */
+const SUPPORT_PER_MEMBER = 5
+const PLAN_TRIAL_DAYS = 30
+/**
+ * Пробный период на стенде сокращается до 9 дней: 30 дней Старта — это 30
+ * минут сжатого времени, тест ограничен 25. Сокращение — подготовка
+ * состояния SQL стенда; проверяется то, что делают хаб и провайдер в конце.
+ */
+const STAND_TRIAL_DAYS = 9
 
 // ── Метрики хаба ────────────────────────────────────────────────────────────
 /** Адрес /metrics контроллера хаба: тот же узел, что и GraphQL. */
@@ -66,6 +86,21 @@ async function billingWallet(member: string): Promise<number> {
 }
 
 // ── Цепь ────────────────────────────────────────────────────────────────────
+/**
+ * Число действующих пайщиков кооператива — счётчик цепи
+ * (registrator.coops.active_participants_count). null — у контрактов стенда
+ * поля нет, и провайдер оставляет поддержку по расчётному числу Плана.
+ */
+async function activeParticipants(coop: string): Promise<number | null> {
+  const res = await fetch(`${CHAIN_URL}/v1/chain/get_table_rows`, {
+    method: 'POST',
+    body: JSON.stringify({ code: 'registrator', scope: 'registrator', table: 'coops', lower_bound: coop, upper_bound: coop, limit: 1, json: true }),
+  })
+  const { rows } = (await res.json()) as { rows: Array<{ username: string, active_participants_count?: number | string }> }
+  const raw = rows.find(r => r.username === coop)?.active_participants_count
+  return raw == null || raw === '' ? null : Number(raw)
+}
+
 async function axonBalance(account: string): Promise<number> {
   const res = await fetch(`${CHAIN_URL}/v1/chain/get_currency_balance`, {
     method: 'POST',
@@ -89,6 +124,20 @@ async function chain(): Promise<any> {
 async function rentResources(payer: string, axon: number): Promise<void> {
   const bc = await chain()
   await bc.powerup({ payer, receiver: payer, days: 1, payment: `${axon.toFixed(4)} AXON`, transfer: false })
+}
+
+/**
+ * Сокращает пробный период живых пробных строк до `days` дней от старта самой
+ * ранней строки. Дата окончания одна на все строки — так провайдер выравнивает
+ * пробный период Плана (alignTrialWithSiblings).
+ */
+function shortenTrial(coop: string, days: number): void {
+  const seconds = Math.round((days * DAY_MS) / 1000)
+  const end = `(select min(started_at) from subscriptions where instance_username='${coop}' and status='TRIAL') + interval '${seconds} seconds'`
+  execSync(
+    `docker exec postgres-provider psql -U provider -d provider -c "update subscriptions set expires_at = ${end}, next_payment_due = ${end} where instance_username='${coop}' and status='TRIAL'"`,
+    { stdio: 'ignore' },
+  )
 }
 
 /**
@@ -118,11 +167,11 @@ describe('бак AXON: пробный период → объём месяца �
     expect(typeByCode.docflow, 'тип docflow').toBeTruthy()
   })
 
-  it('выбор тарифа Стандарт → все строки пробные 9 дней, одна дата окончания, цены тарифа под замком', async () => {
-    await provider('PUT', `/instances/${COOP}/tariff`, { tariff_code: 'standard', billing_period: 'month' })
+  it('выбор Плана Старт → строки пробные, одна дата окончания, цены Плана под замком', async () => {
+    await provider('PUT', `/instances/${COOP}/tariff`, { tariff_code: PLAN, billing_period: 'month' })
     dropUntariffedSubscriptions(COOP)
 
-    for (const code of ['hosting', 'support', 'app', 'docflow']) {
+    for (const code of PLAN_LINES) {
       await provider('POST', '/subscriptions/setup', {
         coopname: COOP,
         subscription_type_id: typeByCode[code],
@@ -131,16 +180,22 @@ describe('бак AXON: пробный период → объём месяца �
     }
     subs = await subscriptionsOf(COOP)
     const byCode = Object.fromEntries(subs.map(s => [s.subscription_type_code, s]))
-    expect(Object.keys(byCode).sort()).toEqual(['app', 'docflow', 'hosting', 'support'])
+    expect(Object.keys(byCode).sort()).toEqual(PLAN_LINES)
     for (const s of subs) {
       expect(s.status, `${s.subscription_type_code} пробная`).toBe('TRIAL')
       expect(s.is_trial).toBe(true)
       expect(s.price_locked, `${s.subscription_type_code} цена под замком`).toBe(true)
     }
-    expect(Number(byCode.hosting.price)).toBe(6500)
-    expect(Number(byCode.support.price)).toBe(2000)
-    expect(Number(byCode.app.price)).toBe(4000)
-    expect(Number(byCode.docflow.price)).toBe(4800)
+    expect(Number(byCode.hosting.price)).toBe(PRICE.hosting)
+    expect(Number(byCode.support.price)).toBe(PRICE.support)
+    expect(Number(byCode.docflow.price)).toBe(PRICE.docflow)
+
+    // Пробный период Плана — 30 дней; на стенде сокращаем его до 9.
+    const planDays = (new Date(byCode.hosting.expires_at).getTime() - new Date(byCode.hosting.started_at).getTime()) / DAY_MS
+    expect(planDays).toBeGreaterThan(PLAN_TRIAL_DAYS - 0.2)
+    expect(planDays).toBeLessThan(PLAN_TRIAL_DAYS + 0.2)
+    shortenTrial(COOP, STAND_TRIAL_DAYS)
+    subs = await subscriptionsOf(COOP)
 
     const ends = subs.map(s => new Date(s.expires_at).getTime())
     expect(Math.max(...ends) - Math.min(...ends), 'одна дата окончания у всех строк').toBeLessThan(2_000)
@@ -149,16 +204,16 @@ describe('бак AXON: пробный период → объём месяца �
     // период меряем от старта самой ранней строки, а не от старта теста.
     const started = Math.min(...subs.map(s => new Date(s.started_at).getTime()))
     const trialDays = (trialEnd.getTime() - started) / DAY_MS
-    expect(trialDays).toBeGreaterThan(8.9)
-    expect(trialDays).toBeLessThan(9.2)
+    expect(trialDays).toBeGreaterThan(STAND_TRIAL_DAYS - 0.1)
+    expect(trialDays).toBeLessThan(STAND_TRIAL_DAYS + 0.2)
   })
 
   it('каталог провайдера: текущий тариф с объёмом, D на текущий месяц без округления и пробным периодом', async () => {
     const catalog = await provider<any>('GET', `/v1/subscription-types?coopname=${COOP}`)
     const now = new Date()
     const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-    expect(catalog.current_tariff).toMatchObject({ code: 'standard', docflow_axon: 480, trial_days: 9 })
-    expect(catalog.current_tariff.daily_axon).toBeCloseTo(480 / daysInMonth, 6)
+    expect(catalog.current_tariff).toMatchObject({ code: PLAN, docflow_axon: DOCFLOW_AXON, trial_days: PLAN_TRIAL_DAYS })
+    expect(catalog.current_tariff.daily_axon).toBeCloseTo(DOCFLOW_AXON / daysInMonth, 6)
   })
 
   it('кооператив пополняет биллинг-кошелёк заявлением — как в кабинете', async () => {
@@ -178,14 +233,28 @@ describe('бак AXON: пробный период → объём месяца �
     axonBefore = await axonBalance(COOP)
   })
 
-  it('конец пробного периода: календарные строки оплачены, документооборот — объёмом месяца в бак (+480 AXON), подписки продлены', async () => {
+  it('конец пробного периода: календарные строки оплачены, документооборот — объёмом месяца в бак (+150 AXON), подписки продлены', async () => {
+    // Поддержка в момент оплаты пересчитывается по числу действующих пайщиков
+    // из цепи (B2D-34): пайщики × 5 ₽. Строка в 0 ₽ — «тишина»: хаб её не
+    // списывает, провайдер не просрочивает, она остаётся без платежей.
+    const members = await activeParticipants(COOP)
+    const supportPrice = members == null ? PRICE.support : Math.floor(members) * SUPPORT_PER_MEMBER
+    const paidCodes = supportPrice > 0 ? ['docflow', 'hosting', 'support'] : ['docflow', 'hosting']
+
     const waitMs = Math.max(0, trialEnd.getTime() - Date.now()) + 4 * 60_000
-    const paid = await waitFor('первая оплата всех строк', waitMs, async () => {
+    const all = await waitFor('первая оплата строк', waitMs, async () => {
       const list = await subscriptionsOf(COOP)
-      const allActive = list.length === 4 && list.every(s => s.status === 'ACTIVE' && s.is_trial === false)
-      return allActive ? list : null
+      if (list.length !== PLAN_LINES.length) return null
+      const settled = list.every(s =>
+        paidCodes.includes(s.subscription_type_code)
+          ? s.status === 'ACTIVE' && s.is_trial === false
+          : Number(s.price) === 0,
+      )
+      return settled ? list : null
     })
-    const byCode = Object.fromEntries(paid.map(s => [s.subscription_type_code, s]))
+    const byCode = Object.fromEntries(all.map(s => [s.subscription_type_code, s]))
+    expect(Number(byCode.support.price), 'поддержка — по числу действующих пайщиков').toBe(supportPrice)
+    const paid = all.filter(s => paidCodes.includes(s.subscription_type_code))
 
     // Якорь — день первой оплаты: срок каждой строки ушёл на месяц от конца пробного периода.
     for (const s of paid) {
@@ -195,26 +264,29 @@ describe('бак AXON: пробный период → объём месяца �
       expect(new Date(s.next_payment_due).getTime()).toBe(new Date(s.expires_at).getTime())
     }
 
-    // Документооборот оплачен объёмом месяца: один платёж 4 800 ₽ на период 30 дней.
+    // Документооборот оплачен объёмом месяца: один платёж 1 500 ₽ на период 30 дней.
     // Подтверждение приходит дважды (хаб и парсер) — платёж при этом один.
     const docflowPayments = await paymentsOf(byCode.docflow.id)
-    const monthly = docflowPayments.filter(p => Number(p.amount) === 4800)
+    const monthly = docflowPayments.filter(p => Number(p.amount) === PRICE.docflow)
     expect(monthly, 'платёж объёма месяца один').toHaveLength(1)
     expect(monthly[0].extended_days).toBe(30)
 
     // Календарные строки оплачены одной транзакцией по одному платежу на строку,
     // без повторного счёта на какую-либо из них.
-    for (const code of ['hosting', 'support', 'app']) {
+    for (const code of paidCodes.filter(c => c !== 'docflow')) {
       const payments = await paymentsOf(byCode[code].id)
       expect(payments, `${code}: один платёж`).toHaveLength(1)
       expect(payments[0].extended_days).toBe(30)
     }
+    if (supportPrice === 0) {
+      expect(await paymentsOf(byCode.support.id), 'поддержка в 0 ₽ не списывается').toHaveLength(0)
+    }
 
-    const axonAfter = await waitFor('480 AXON в баке', 60_000, async () => {
+    const axonAfter = await waitFor(`${DOCFLOW_AXON} AXON в баке`, 60_000, async () => {
       const b = await axonBalance(COOP)
-      return b >= axonBefore + 480 - 0.5 ? b : null
+      return b >= axonBefore + DOCFLOW_AXON - 0.5 ? b : null
     })
-    expect(axonAfter - axonBefore).toBeGreaterThanOrEqual(480 - 0.5)
+    expect(axonAfter - axonBefore).toBeGreaterThanOrEqual(DOCFLOW_AXON - 0.5)
   })
 
   it('бак ниже кванта → хаб докупает квант 5 AXON за 50 ₽; полный бак квантов не вызывает', async () => {
@@ -244,7 +316,7 @@ describe('бак AXON: пробный период → объём месяца �
     // срок документооборота не изменился.
     const after = (await subscriptionsOf(COOP)).find(s => s.subscription_type_code === 'docflow')
     expect(Number(after.packages_current_period_amount)).toBeGreaterThanOrEqual(QUANT_RUB)
-    expect(Number(after.packages_current_period_amount)).toBeLessThan(4800)
+    expect(Number(after.packages_current_period_amount)).toBeLessThan(PRICE.docflow)
     expect(after.expires_at).toBe(docflow.expires_at)
 
     // Бак не ниже кванта — следующий такт квант не выписывает.
@@ -292,7 +364,7 @@ describe('бак AXON: пробный период → объём месяца �
       'mutation($d:SetCoopPriceInput!){ setCoopPrice(data:$d){ subscription_type_id code amount_per_month list_price_per_month } }',
       { d: { coopname: COOP, subscription_type_id: typeByCode.support, amount_per_month: 1000, reason: 'прогон бака' } },
     )
-    expect(set.setCoopPrice).toMatchObject({ code: 'support', amount_per_month: 1000, list_price_per_month: 2000 })
+    expect(set.setCoopPrice).toMatchObject({ code: 'support', amount_per_month: 1000, list_price_per_month: PRICE.support })
 
     const listed: any = await gqlAs(operator, 'query($c:String!){ getCoopPrices(coopname:$c){ code amount_per_month } }', { c: COOP })
     expect(listed.getCoopPrices).toEqual([{ code: 'support', amount_per_month: 1000 }])
@@ -303,8 +375,12 @@ describe('бак AXON: пробный период → объём месяца �
       'query($c:String){ getProviderConnectionCatalog(coopname:$c){ tariffs{ code support{ price } monthly_total docflow_axon } individual_prices{ code amount_per_month } } }',
       { c: COOP },
     )
-    const standard = catalog.getProviderConnectionCatalog.tariffs.find((t: any) => t.code === 'standard')
-    expect(standard).toMatchObject({ support: { price: 1000 }, monthly_total: 16300, docflow_axon: 480 })
+    const plan = catalog.getProviderConnectionCatalog.tariffs.find((t: any) => t.code === PLAN)
+    expect(plan).toMatchObject({
+      support: { price: 1000 },
+      monthly_total: PRICE.hosting + 1000 + PRICE.docflow,
+      docflow_axon: DOCFLOW_AXON,
+    })
     expect(catalog.getProviderConnectionCatalog.individual_prices).toEqual([{ code: 'support', amount_per_month: 1000 }])
 
     const support = (await subscriptionsOf(COOP)).find(s => s.subscription_type_code === 'support')
@@ -323,7 +399,7 @@ describe('бак AXON: пробный период → объём месяца �
     })
     expect(removed.removeCoopPrice).toBe(true)
     const restored = (await subscriptionsOf(COOP)).find(s => s.subscription_type_code === 'support')
-    expect(Number(restored.price), 'снятие возвращает строку тарифа').toBe(2000)
+    expect(Number(restored.price), 'снятие возвращает строку тарифа').toBe(PRICE.support)
     expect((await gqlAs(operator, 'query($c:String!){ getCoopPrices(coopname:$c){ code } }', { c: COOP })).getCoopPrices).toEqual([])
   })
 })
