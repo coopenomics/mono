@@ -32,6 +32,9 @@
           :is-empty='isEmpty'
         )
         CatalogAppActions(v-else-if='catalogApp', :app='catalogApp')
+        //- Факты и версии — под кнопками (слово владельца 01.12.2026); пока
+        //- идёт установка, их нет: стоимость председатель видел при подписке.
+        CatalogAppFacts(v-if='catalogApp && isMain && !installing', :app='catalogApp')
 
       .extension-page__main
         template(v-if='extension')
@@ -54,11 +57,10 @@
             :form-ref='myFormRef'
           )
         template(v-else-if='catalogApp')
-          //- Пока идёт установка, правая зона — название, описание и ход
-          //- установки во всю ширину; стоимость и права ядра скрыты (слово
-          //- владельца 01.12.2026). После установки — факты подписки и
-          //- свёрнутые права ядра.
-          CatalogAppInfo(v-if='isMain', :app='catalogApp', :brief='installing')
+          //- Пока идёт установка, правая зона — название и ход установки во
+          //- всю ширину; описание и права ядра скрыты (слово владельца
+          //- 01.12.2026). После установки — описание и свёрнутые права ядра.
+          CatalogAppInfo(v-if='isMain', :app='catalogApp', :installing='installing')
           CatalogAppInstallProgress.extension-page__progress(v-if='isMain && installing', :app='catalogApp')
           CatalogAppRights(v-if='isMain && !installing', :app='catalogApp')
           //- Настроек у пакетов каталога пока нет: страница есть, чтобы путь
@@ -84,6 +86,7 @@ import { ExtensionSettings } from 'src/widgets/ExtensionSettings';
 import { ExtensionInstall } from 'src/widgets/ExtensionInstall';
 import {
   CatalogAppActions,
+  CatalogAppFacts,
   CatalogAppInfo,
   CatalogAppInstallProgress,
   CatalogAppRights,

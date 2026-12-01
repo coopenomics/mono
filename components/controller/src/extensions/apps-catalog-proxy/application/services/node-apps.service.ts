@@ -136,7 +136,10 @@ export class NodeAppsService {
     const listed = this.catalog.hasOperatorAccess ? packages : offers.map(packageOfOffer);
     const offerOf = new Map(offers.map((o) => [o.package_id, o]));
     const subscriptionOf = new Map((subscriptions ?? []).map((s) => [s.package_id, s]));
-    const installedIds = new Set(installed.map((i) => i.packageId));
+    // Установленная версия — от оркестратора: он держит фронт ровно той
+    // версии, что работает на узле (487-42, слово владельца 01.12.2026 —
+    // председатель видит установленную версию и версию в каталоге).
+    const installedVersionOf = new Map(installed.map((i) => [i.packageId, i.version ?? null]));
     return listed.flatMap((p) => {
       const offer = offerOf.get(p.packageId);
       if (!offer || offer.period_days <= 0) return [];
@@ -154,7 +157,8 @@ export class NodeAppsService {
         rubPerMonth: Math.round((offer.price * 30) / offer.period_days),
         trialDays: offer.trial_days,
         subscription: subscription ? toSubscriptionDTO(subscription) : null,
-        installed: installedIds.has(p.packageId),
+        installed: installedVersionOf.has(p.packageId),
+        installedVersion: installedVersionOf.get(p.packageId) ?? null,
         enabled: !disabled.has(p.packageId),
         rightsPending: rightsPending.has(p.packageId),
       }];

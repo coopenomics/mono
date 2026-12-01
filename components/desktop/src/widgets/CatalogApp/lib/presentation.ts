@@ -65,3 +65,32 @@ export function catalogAppState(app: CatalogApp): { label: string; variant: Base
       return null;
   }
 }
+
+/** Версии приложения на странице: установленная на узле, действующая в каталоге и состояние обновления. */
+export interface CatalogAppVersions {
+  installed: string | null;
+  latest: string | null;
+  /** Подпись строки «Обновление»; пусто — сравнивать нечего (не установлено или каталог молчит). */
+  update: string | null;
+}
+
+/**
+ * Версии для председателя (слово владельца 01.12.2026): установленная версия
+ * может отставать от версии в каталоге — обновление с новыми правами ждёт
+ * согласия председателя. Версию в каталоге даёт «о пакете» (обычный узел
+ * перечня пакетов не видит), на узле оператора — ещё и строка витрины.
+ */
+export function catalogAppVersions(
+  app: Pick<CatalogApp, 'installedVersion' | 'lastActiveVersion' | 'rightsPending'>,
+  aboutVersion?: string | null,
+): CatalogAppVersions {
+  const installed = app.installedVersion ?? null;
+  const latest = aboutVersion || app.lastActiveVersion || null;
+  let update: string | null = null;
+  if (installed && latest) {
+    if (installed === latest) update = t('catalogApp.info.upToDate');
+    else if (app.rightsPending) update = t('catalogApp.info.updateAwaitsRights', { version: latest });
+    else update = t('catalogApp.info.updateAvailable', { version: latest });
+  }
+  return { installed, latest, update };
+}
