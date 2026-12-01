@@ -27,6 +27,7 @@ import {
   OciTokenClientPort,
 } from './ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
+import type { StoppedAppsPort } from './stopped-apps.store';
 
 class FakeDockerRunner implements DockerRunnerPort {
   pulls: Array<{ imageRef: string; username: string; password: string }> = [];
@@ -74,6 +75,14 @@ class FakeDockerRunner implements DockerRunnerPort {
   async removeContainer(name: string): Promise<void> {
     this.removed.push(name);
   }
+  stoppedContainers: string[] = [];
+  startedContainers: string[] = [];
+  async stopContainer(name: string): Promise<void> {
+    this.stoppedContainers.push(name);
+  }
+  async startContainer(name: string): Promise<void> {
+    this.startedContainers.push(name);
+  }
   async containerState(name: string): Promise<{ running: boolean; imageRef: string; networks?: string[] } | null> {
     return this.states.get(name) ?? null;
   }
@@ -116,6 +125,24 @@ class FakeRegistryService {
   deactivated: string[] = [];
   async deactivate(packageId: string): Promise<void> {
     this.deactivated.push(packageId);
+  }
+  activated: string[] = [];
+  async activate(packageId: string): Promise<void> {
+    this.activated.push(packageId);
+  }
+}
+
+/** Выключенные приложения в памяти (487-42). */
+class FakeStoppedApps implements StoppedAppsPort {
+  ids = new Set<string>();
+  async list(): Promise<string[]> {
+    return [...this.ids];
+  }
+  async add(packageId: string): Promise<void> {
+    this.ids.add(packageId);
+  }
+  async remove(packageId: string): Promise<void> {
+    this.ids.delete(packageId);
   }
 }
 
@@ -665,5 +692,72 @@ describe('InstallOrchestratorService — шина событий', () => {
     expect(h.appEvents.revoked).toEqual(['@coopenomics/chatcoop']);
     await h.service.refreshEventRoles();
     expect(h.appEvents.ensured).toHaveLength(1);
+  });
+});
+
+// «Выключить» на странице приложения (487-42, слово владельца 01.12.2026):
+// контейнер останавливается сразу, даже при действующей подписке; «Включить»
+// запускает его снова. Данные и база приложения не трогаются.
+describe('InstallOrchestratorService — выключение и включение', () => {
+  const PKG = '@voskhod/greetings';
+  const CONTAINER = 'ext-greetings';
+  const build = () => {
+    const docker = new FakeDockerRunner();
+    const registry = new FakeRegistryService();
+    const stopped = new FakeStoppedApps();
+    const databases = new FakeAppDatabase();
+    const service = new InstallOrchestratorService(
+      docker,
+      new FakeHealthProbe(),
+      new FakeOciTokenClient(),
+      registry as unknown as SubgraphRegistryService,
+      undefined,
+      databases,
+      undefined,
+      stopped,
+    );
+    return { service, docker, registry, stopped, databases };
+  };
+
+  it('happy: выключение — контейнер остановлен (не удалён), схема снята, отметка сохранена', async () => {
+    const h = build();
+    await h.service.stop(PKG);
+    expect(h.docker.stoppedContainers).toEqual([CONTAINER]);
+    expect(h.docker.removed).toEqual([]);
+    expect(h.registry.deactivated).toEqual([PKG]);
+    expect(await h.service.stoppedPackages()).toEqual([PKG]);
+  });
+
+  it('happy: включение — контейнер запущен, схема возвращена, отметка снята', async () => {
+    const h = build();
+    h.docker.states.set(CONTAINER, { running: false, imageRef: 'img' });
+    await h.service.stop(PKG);
+    expect(await h.service.start(PKG)).toBe(true);
+    expect(h.docker.startedContainers).toEqual([CONTAINER]);
+    expect(h.registry.activated).toEqual([PKG]);
+    expect(await h.service.stoppedPackages()).toEqual([]);
+  });
+
+  it('side: контейнер сняли, пока приложение было выключено — включение отвечает false, установку ведёт наблюдатель', async () => {
+    const h = build();
+    await h.service.stop(PKG);
+    expect(await h.service.start(PKG)).toBe(false);
+    expect(h.docker.startedContainers).toEqual([]);
+    expect(await h.service.stoppedPackages()).toEqual([]);
+  });
+
+  it('side: подписка истекла у выключенного приложения — снятие стирает отметку, новая подписка устанавливает включённым', async () => {
+    const h = build();
+    await h.service.stop(PKG);
+    await h.service.uninstall(PKG);
+    expect(await h.service.stoppedPackages()).toEqual([]);
+  });
+
+  it('side: двойное нажатие «Выключить» — отметка одна, повтор без ошибки', async () => {
+    const h = build();
+    await h.service.stop(PKG);
+    await h.service.stop(PKG);
+    expect(await h.service.stoppedPackages()).toEqual([PKG]);
+    expect(h.docker.removed).toEqual([]);
   });
 });

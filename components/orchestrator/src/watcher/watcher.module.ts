@@ -30,7 +30,7 @@ import { loadAppConfig } from '../config/app-config';
 import { CatalogDeliveryEventStream } from './catalog-delivery-event-stream.impl';
 import { CatalogDeliveryReleaseMetadata } from './catalog-delivery-release-metadata.impl';
 import { CatalogTenantToken } from './catalog-tenant-token';
-import { AppRightsController } from './app-rights.controller';
+import { AppRightsController, AppRunStateController } from './app-rights.controller';
 
 class NoopEventStream implements AppsContractEventStreamPort {
   async subscribe(_handler: (e: AppsContractEvent) => Promise<void>): Promise<{ unsubscribe(): void }> {
@@ -46,7 +46,7 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
 
 @Module({
   imports: [GatewayModule, OrchestratorModule, FrontendCacheModule],
-  controllers: [AppRightsController],
+  controllers: [AppRightsController, AppRunStateController],
   providers: [
     OnChainWatcherService,
     {
@@ -86,6 +86,7 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
             releasePollEvery: Number(process.env.WATCHER_RELEASE_POLL_EVERY ?? 20),
             installedPackages: () => orchestrator.installedPackages(),
             runningPackages: () => orchestrator.runningPackages(),
+            stoppedPackages: () => orchestrator.stoppedPackages(),
           },
           token,
           metadata,

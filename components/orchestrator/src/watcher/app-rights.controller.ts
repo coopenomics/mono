@@ -7,6 +7,7 @@
  * соглашается ровно с тем, что оркестратор заявит ядру.
  */
 import { Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
 import {
   APPS_CONTRACT_EVENT_STREAM,
   RELEASE_METADATA_PORT,
@@ -49,6 +50,42 @@ export class AppRightsController {
   recheck(@Param('scope') scope: string, @Param('name') name: string): { ok: true } {
     this.stream.recheck?.(packageIdOf(scope, name));
     return { ok: true };
+  }
+}
+
+/**
+ * Выключить и включить приложение (487-42, слово владельца 01.12.2026) — на
+ * том же контроллере, что и повторная установка: оба действия меняют то, что
+ * опрос каталога делает с пакетом.
+ */
+@Controller('v1/internal/extensions')
+export class AppRunStateController {
+  constructor(
+    @Inject(APPS_CONTRACT_EVENT_STREAM) private readonly stream: AppsContractEventStreamPort,
+    private readonly orchestrator: InstallOrchestratorService,
+  ) {}
+
+  /** Остановить контейнер сразу: подписка идёт, данные остаются. */
+  @Post('stop/:scope/:name')
+  @HttpCode(200)
+  async stop(@Param('scope') scope: string, @Param('name') name: string): Promise<{ ok: true; running: false }> {
+    await this.orchestrator.stop(packageIdOf(scope, name));
+    return { ok: true, running: false };
+  }
+
+  /**
+   * Запустить контейнер снова. Контейнера нет — опрос установит приложение
+   * заново; в обоих случаях опрос сразу сверяет версию: выпуск, вышедший за
+   * время выключения, устанавливается.
+   */
+  @Post('start/:scope/:name')
+  @HttpCode(200)
+  async start(@Param('scope') scope: string, @Param('name') name: string): Promise<{ ok: true; running: boolean }> {
+    const packageId = packageIdOf(scope, name);
+    const running = await this.orchestrator.start(packageId);
+    if (running) this.stream.recheck?.(packageId);
+    else this.stream.forget?.(packageId);
+    return { ok: true, running };
   }
 }
 

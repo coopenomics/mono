@@ -57,6 +57,10 @@ function harness(
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
     fetchCatalogRights: jest.fn(async (): Promise<any> => null),
+    // Выключить/включить (487-42): оркестратор останавливает или запускает контейнер.
+    setAppRunning: jest.fn(async (): Promise<void> => {
+      if (opts.orchestratorDown) throw new Error('connect ECONNREFUSED orchestrator:4000');
+    }),
     // О пакете (487-42): страница, шаги и издатель из выпуска в каталоге.
     fetchPackageAbout: jest.fn(async (): Promise<any> => null),
   };
@@ -258,11 +262,24 @@ describe('unsubscribePackage и переключатель', () => {
     expect((await harness({ port: null }).service.unsubscribe(PKG)).status).toBe(UnsubscribePackageStatus.UNAVAILABLE);
   });
 
-  it('happy: выключение и включение пишутся в состояние узла, подписка не трогается', async () => {
-    const { service, state, port } = harness();
+  it('happy: выключение останавливает контейнер и пишется в состояние узла, подписка не трогается', async () => {
+    const { service, state, port, catalog } = harness();
     expect(await service.setEnabled(PKG, false)).toBe(false);
+    expect(catalog.setAppRunning).toHaveBeenCalledWith(PKG, false);
     expect(state.setEnabled).toHaveBeenCalledWith(PKG, false);
     expect(port!.cancel).not.toHaveBeenCalled();
+  });
+
+  it('happy: включение запускает контейнер снова', async () => {
+    const { service, catalog } = harness();
+    expect(await service.setEnabled(PKG, true)).toBe(true);
+    expect(catalog.setAppRunning).toHaveBeenCalledWith(PKG, true);
+  });
+
+  it('break: оркестратор не ответил — отметка стола не меняется, председатель видит отказ', async () => {
+    const { service, state } = harness({ orchestratorDown: true });
+    await expect(service.setEnabled(PKG, false)).rejects.toThrow(/Оркестратор приложений не ответил/);
+    expect(state.setEnabled).not.toHaveBeenCalled();
   });
 });
 

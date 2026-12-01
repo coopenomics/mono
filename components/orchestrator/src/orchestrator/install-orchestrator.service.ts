@@ -38,6 +38,7 @@ import {
   OciTokenClientPort,
   eventTopicsOf,
 } from './ports';
+import { STOPPED_APPS, type StoppedAppsPort } from './stopped-apps.store';
 
 export interface InstallExtensionInput {
   /** `@scope/name` пакета в каталоге. */
@@ -217,6 +218,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     @Optional() @Inject(APP_GRANTS) private readonly grants?: AppGrantsPort,
     @Optional() @Inject(APP_DATABASE) private readonly databases?: AppDatabasePort,
     @Optional() @Inject(APP_EVENTS) private readonly appEvents?: AppEventsPort,
+    @Optional() @Inject(STOPPED_APPS) private readonly stopped?: StoppedAppsPort,
   ) {}
 
   onModuleInit(): void {
@@ -404,11 +406,49 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     await this.docker.removeContainer(container);
     // Заявка стирается после контейнера: токен приложения больше не действует.
     await this.grants?.revoke(packageId);
+    // Выключение действует, пока приложение установлено: новая подписка
+    // устанавливает его включённым, как и стол узла.
+    await this.stopped?.remove(packageId);
     this.eventTopics.delete(packageId);
     await this.appEvents?.revoke(packageId).catch((e: unknown) => {
       this.logger.warn(`роль шины событий ${packageId} не стёрта: ${e instanceof Error ? e.message : String(e)}`);
     });
     this.logger.log(`uninstall: ${packageId} — запись выключена, контейнер ${container} снят`);
+  }
+
+  /**
+   * Выключить приложение (487-42, слово владельца 01.12.2026): контейнер
+   * останавливается сразу, шлюз снимает схему, база и данные остаются.
+   * Подписка не меняется — оплаченный период идёт дальше.
+   */
+  async stop(packageId: string): Promise<void> {
+    await this.stopped?.add(packageId);
+    await this.registry.deactivate(packageId);
+    await this.docker.stopContainer(extensionContainerName(packageId));
+    this.logger.log(`stop: ${packageId} — контейнер остановлен, схема снята со шлюза`);
+  }
+
+  /**
+   * Включить приложение: контейнер запускается, схема возвращается в шлюз.
+   * `false` — контейнера на узле нет (снят, пока приложение было выключено):
+   * наблюдатель установит приложение заново ближайшим опросом.
+   */
+  async start(packageId: string): Promise<boolean> {
+    await this.stopped?.remove(packageId);
+    const container = extensionContainerName(packageId);
+    if ((await this.docker.containerState(container)) === null) {
+      this.logger.log(`start: ${packageId} — контейнера нет, установка заново`);
+      return false;
+    }
+    await this.docker.startContainer(container);
+    await this.registry.activate(packageId);
+    this.logger.log(`start: ${packageId} — контейнер запущен, схема в шлюзе`);
+    return true;
+  }
+
+  /** Выключенные председателем приложения: наблюдатель их не поднимает. */
+  stoppedPackages(): Promise<string[]> {
+    return this.stopped?.list() ?? Promise.resolve([]);
   }
 
   /** Пакеты, чьи контейнеры стоят на узле (по метке {@link EXTENSION_PACKAGE_LABEL}). */
