@@ -60,6 +60,15 @@ export class SubgraphRegistryService {
       .execute();
   }
 
+  /** Вернуть схему приложения в шлюз (включение после выключения). */
+  async activate(packageId: string): Promise<void> {
+    await this.db
+      .updateTable('subgraph_registry')
+      .set({ active: true, updated_at: new Date() })
+      .where('package_id', '=', packageId)
+      .execute();
+  }
+
   async setHealthStatus(packageId: string, healthStatus: string): Promise<void> {
     await this.db
       .updateTable('subgraph_registry')

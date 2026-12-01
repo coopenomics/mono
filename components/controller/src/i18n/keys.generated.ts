@@ -202,6 +202,7 @@ export type MessageKey =
   | 'appsCatalogProxy.catalog.insufficientFunds'
   | 'appsCatalogProxy.catalog.insufficientFundsWithDebt'
   | 'appsCatalogProxy.catalog.noCooperativeKey'
+  | 'appsCatalogProxy.catalog.orchestratorUnavailable'
   | 'appsCatalogProxy.catalog.priceNotSet'
   | 'appsCatalogProxy.catalog.pricesUnavailable'
   | 'appsCatalogProxy.catalog.providerUnavailable'

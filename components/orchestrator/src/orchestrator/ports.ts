@@ -52,6 +52,10 @@ export interface DockerRunnerPort {
   ): Promise<string[]>;
   /** Снять контейнер расширения (rollback/uninstall). Idempotent. */
   removeContainer(name: string): Promise<void>;
+  /** Остановить контейнер, не удаляя (выключение приложения). Контейнера нет — без ошибки. */
+  stopContainer(name: string): Promise<void>;
+  /** Запустить остановленный контейнер (включение приложения). */
+  startContainer(name: string): Promise<void>;
   /**
    * Состояние контейнера расширения: работает ли он и из какого образа
    * создан. `null` — контейнера с таким именем нет. По нему установка

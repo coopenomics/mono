@@ -118,6 +118,20 @@ export class ShellDockerRunner implements DockerRunnerPort {
     }
   }
 
+  async stopContainer(name: string): Promise<void> {
+    try {
+      // restart unless-stopped: остановленный руками контейнер docker не
+      // поднимает ни сам, ни после перезапуска демона.
+      await this.run('docker', ['stop', name]);
+    } catch {
+      // контейнера нет — выключать нечего
+    }
+  }
+
+  async startContainer(name: string): Promise<void> {
+    await this.run('docker', ['start', name]);
+  }
+
   async listLabelValues(
     label: string,
     options: { runningOnly?: boolean; having?: Record<string, string> } = {},

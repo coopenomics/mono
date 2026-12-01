@@ -28,6 +28,18 @@ export const ORCHESTRATOR_MIGRATIONS: readonly OrchestratorMigration[] = [
       )`,
     ],
   },
+  {
+    // Выключенные председателем приложения (487-42): контейнер остановлен
+    // до включения, наблюдатель его не поднимает.
+    name: '0002-stopped-apps',
+    up: [
+      `CREATE TABLE IF NOT EXISTS "stopped_apps" (
+        "package_id" character varying(128) NOT NULL,
+        "stopped_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+        CONSTRAINT "PK_stopped_apps" PRIMARY KEY ("package_id")
+      )`,
+    ],
+  },
 ];
 
 /**
