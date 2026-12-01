@@ -12,30 +12,18 @@
       q-icon(name='construction' size='14px')
       | {{ $t('extensionInfo.extensionInfo.inDevelopmentBadge') }}
 
-  ClientOnly
-    template(#default)
-      vue-markdown.extension-info__body(:source='readmeBody')
+  AppReadme(:source='String(extension.readme ?? "")', drop-title)
 </template>
 
 <script lang="ts" setup>
-import { computed, defineAsyncComponent } from 'vue';
 import type { IExtension } from 'src/entities/Extension/model/types';
-import { ClientOnly } from 'src/shared/ui/ClientOnly';
-
-// Клиентский компонент для markdown, загружаемый только на клиенте
-const VueMarkdown = defineAsyncComponent(() =>
-  import('vue-markdown-render').then((mod) => mod.default),
-);
+import { AppReadme } from 'src/shared/ui/AppReadme';
 
 interface Props {
   extension: IExtension;
 }
 
-const props = defineProps<Props>();
-
-// Описание приложения начинается с заголовка «# Название». Название уже стоит
-// в шапке страницы, поэтому первый заголовок описания здесь не показывается.
-const readmeBody = computed(() => String(props.extension.readme ?? '').replace(/^\s*#\s+[^\n]*\n+/, ''));
+defineProps<Props>();
 </script>
 
 <style scoped lang="scss">
@@ -57,44 +45,4 @@ const readmeBody = computed(() => String(props.extension.readme ?? '').replace(/
   color: var(--p-ink);
 }
 
-// Описание приложения — текст для чтения председателем и советом: чуть
-// крупнее основного шрифта стола, с воздухом между абзацами и пунктами и
-// шириной строки, удобной глазу (замечание владельца 24.11.2026: «всё сжато»)
-.extension-info__body {
-  max-width: 72ch;
-  color: var(--p-ink-1);
-  font-size: var(--p-fs-h3);
-  line-height: 1.7;
-
-  :deep(p) {
-    margin: 0 0 var(--p-4);
-  }
-  :deep(ul),
-  :deep(ol) {
-    margin: 0 0 var(--p-4);
-    padding-left: var(--p-5);
-  }
-  :deep(li) {
-    margin-bottom: var(--p-3);
-    padding-left: var(--p-1);
-  }
-  :deep(li::marker) {
-    color: var(--p-primary);
-  }
-  :deep(h2),
-  :deep(h3) {
-    margin: var(--p-5) 0 var(--p-3);
-    font-size: var(--p-fs-h2);
-    line-height: var(--p-lh-h2);
-    font-weight: 600;
-    color: var(--p-ink);
-  }
-  :deep(strong) {
-    font-weight: 600;
-    color: var(--p-ink);
-  }
-  :deep(> :last-child) {
-    margin-bottom: 0;
-  }
-}
 </style>

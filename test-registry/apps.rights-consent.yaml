@@ -368,3 +368,43 @@ cases:
     test: ~
     status: missing
     decision_needed: true
+
+  # 487-42 (01.12.2026, слово владельца): карточка и страница приложения
+  # каталога — как у встроенных приложений ядра. Название и описание пишет
+  # издатель (coopenomics.title, поле description), страницу — CATALOG.md,
+  # шаги после установки — INSTALL.md; провайдер переносит название и
+  # описание в предложение, страницу узел читает у каталога.
+  - id: apps.consent.happy.31
+    level: backend
+    kind: happy
+    scenario: >
+      Предложение провайдера несёт название и описание выпуска; председатель открывает страницу приложения.
+    expect: >
+      Карточка показывает название и описание издателя; запрос «о приложении» отдаёт CATALOG.md, INSTALL.md
+      и наименование издателя из каталога
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: passing
+
+  - id: apps.consent.break.21
+    level: backend
+    kind: break
+    scenario: >
+      Имя пакета в запросе «о приложении» вне формата @scope/name; каталог недоступен.
+    expect: >
+      Каталог не спрашивается; страница без текста, издатель — scope пакета, отказа нет
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: passing
+
+  # 487-42: greetings 0.1.0 вышел без файлов сборки фронта, первая загрузка
+  # фронта не удалась, а 0.1.1 фронт не получил — версия обновляла только
+  # закэшированные фронты, до перезапуска оркестратора.
+  - id: apps.consent.side.21
+    level: backend
+    kind: side
+    scenario: >
+      Новая версия приложения выпущена; фронт пакета в кэше узла отсутствует (первая загрузка не удалась).
+    expect: >
+      После установки бэкенда версии оркестратор грузит фронт и без кэша; пакет без спеки бэкенда обновляет
+      фронт только поверх кэша
+    test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
+    status: passing

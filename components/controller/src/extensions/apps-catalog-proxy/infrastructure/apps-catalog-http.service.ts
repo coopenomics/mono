@@ -272,6 +272,38 @@ export interface AppRequestedRights {
   chainActions: string[];
 }
 
+/** О пакете каталога: тексты действующей версии и издатель (487-42). */
+export interface CatalogPackageAbout {
+  version: string | null;
+  title: string | null;
+  description: string | null;
+  catalogMd: string | null;
+  installMd: string | null;
+  publisher: string;
+}
+
+/** Ответ каталога «о пакете» в именах полей каталога. */
+interface PackageAboutWire {
+  version?: string | null;
+  title?: string | null;
+  description?: string | null;
+  catalog_md?: string | null;
+  install_md?: string | null;
+  publisher?: string;
+}
+
+/** Ответ каталога «о пакете» → тексты узла; издателя нет — scope пакета. */
+function aboutOfWire(packageId: string, wire: PackageAboutWire): CatalogPackageAbout {
+  return {
+    version: wire.version ?? null,
+    title: wire.title ?? null,
+    description: wire.description ?? null,
+    catalogMd: wire.catalog_md ?? null,
+    installMd: wire.install_md ?? null,
+    publisher: wire.publisher || packageId.replace(/^@/, '').split('/')[0] || '',
+  };
+}
+
 /** `@voskhod/exampleapp` → `voskhod/exampleapp` для адреса маршрута оркестратора. */
 function orchestratorPackagePath(packageId: string): string {
   const [scope, name] = packageId.replace(/^@/, '').split('/');
@@ -601,6 +633,44 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.warn(`fetchCatalogRights ${packageId} failed: ${msg}`);
       return null;
+    }
+  }
+
+  /**
+   * О пакете (487-42): название, описание, страница приложения (CATALOG.md),
+   * шаги после установки (INSTALL.md) и издатель действующей версии. Токен
+   * кооператива, подписка не требуется. Каталог недоступен — null.
+   */
+  async fetchPackageAbout(packageId: string): Promise<CatalogPackageAbout | null> {
+    if (!this.authClient) return null;
+    try {
+      const res = await this.authClient.get<PackageAboutWire>(`/v1/package-about/${orchestratorPackagePath(packageId)}`);
+      return aboutOfWire(packageId, res.data);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`fetchPackageAbout ${packageId} failed: ${msg}`);
+      return null;
+    }
+  }
+
+  /**
+   * Передать каталогу сокращённое наименование кооператива-издателя
+   * (487-42): карточки его приложений показывают издателя этим
+   * наименованием. Каталог принимает его только у кооператива из списка
+   * издателей; отказ и недоступность каталога — false, без исключения.
+   */
+  async setPublisherDisplayName(displayName: string): Promise<boolean> {
+    if (!this.authClient) return false;
+    try {
+      await this.authClient.put('/v1/developer/publisher-profile', { display_name: displayName });
+      return true;
+    } catch (err) {
+      const status = (err as AxiosError).response?.status;
+      if (status !== 403) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`setPublisherDisplayName failed: ${msg}`);
+      }
+      return false;
     }
   }
 

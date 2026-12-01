@@ -5950,6 +5950,24 @@ export type ValueTypes = {
 	/** Системное имя кооператива-источника */
 	from_coopname: string | Variable<any, string>
 };
+	["CatalogAppAbout"]: AliasType<{
+	/** Страница приложения в Markdown. Пусто — издатель её не написал */
+	catalogMd?:boolean | `@${string}`,
+	/** Короткое описание приложения в одну строку */
+	description?:boolean | `@${string}`,
+	/** Шаги после установки в Markdown. Пусто — шагов нет */
+	installMd?:boolean | `@${string}`,
+	/** Пакет каталога, например @voskhod/greetings */
+	packageId?:boolean | `@${string}`,
+	/** Издатель: сокращённое наименование кооператива либо его учётное имя */
+	publisher?:boolean | `@${string}`,
+	/** Название приложения. Пусто — издатель не указал */
+	title?:boolean | `@${string}`,
+	/** Действующая версия пакета в каталоге */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CatalogAppAbout']?: Omit<ValueTypes["CatalogAppAbout"], "...on CatalogAppAbout">
+}>;
 	["CatalogAppRights"]: AliasType<{
 	/** Новые права принимаются без вопроса, после одобрения модератора каталога */
 	autoAccept?:boolean | `@${string}`,
@@ -18139,6 +18157,7 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 	["Query"]: AliasType<{
 agreementTemplates?: [{	coopname: string | Variable<any, string>},ValueTypes["AgreementTemplate"]],
 agreements?: [{	filter?: ValueTypes["AgreementFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedAgreementsPaginationResult"]],
+appsCatalogPackageAbout?: [{	packageId: string | Variable<any, string>},ValueTypes["CatalogAppAbout"]],
 appsCatalogPendingModerations?: [{	limit?: number | undefined | null | Variable<any, string>,	status?: ValueTypes["ModerationStatusEnum"] | undefined | null | Variable<any, string>},ValueTypes["ModerationRequestDTO"]],
 	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
 	appsCatalogPublicUrl?:boolean | `@${string}`,
@@ -26095,6 +26114,23 @@ export type ResolverInputTypes = {
 	/** Системное имя кооператива-источника */
 	from_coopname: string
 };
+	["CatalogAppAbout"]: AliasType<{
+	/** Страница приложения в Markdown. Пусто — издатель её не написал */
+	catalogMd?:boolean | `@${string}`,
+	/** Короткое описание приложения в одну строку */
+	description?:boolean | `@${string}`,
+	/** Шаги после установки в Markdown. Пусто — шагов нет */
+	installMd?:boolean | `@${string}`,
+	/** Пакет каталога, например @voskhod/greetings */
+	packageId?:boolean | `@${string}`,
+	/** Издатель: сокращённое наименование кооператива либо его учётное имя */
+	publisher?:boolean | `@${string}`,
+	/** Название приложения. Пусто — издатель не указал */
+	title?:boolean | `@${string}`,
+	/** Действующая версия пакета в каталоге */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	["CatalogAppRights"]: AliasType<{
 	/** Новые права принимаются без вопроса, после одобрения модератора каталога */
 	autoAccept?:boolean | `@${string}`,
@@ -37893,6 +37929,7 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	["Query"]: AliasType<{
 agreementTemplates?: [{	coopname: string},ResolverInputTypes["AgreementTemplate"]],
 agreements?: [{	filter?: ResolverInputTypes["AgreementFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedAgreementsPaginationResult"]],
+appsCatalogPackageAbout?: [{	packageId: string},ResolverInputTypes["CatalogAppAbout"]],
 appsCatalogPendingModerations?: [{	limit?: number | undefined | null,	status?: ResolverInputTypes["ModerationStatusEnum"] | undefined | null},ResolverInputTypes["ModerationRequestDTO"]],
 	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
 	appsCatalogPublicUrl?:boolean | `@${string}`,
@@ -45631,6 +45668,22 @@ export type ModelTypes = {
 	entry_id: string,
 	/** Системное имя кооператива-источника */
 	from_coopname: string
+};
+	["CatalogAppAbout"]: {
+		/** Страница приложения в Markdown. Пусто — издатель её не написал */
+	catalogMd?: string | undefined | null,
+	/** Короткое описание приложения в одну строку */
+	description?: string | undefined | null,
+	/** Шаги после установки в Markdown. Пусто — шагов нет */
+	installMd?: string | undefined | null,
+	/** Пакет каталога, например @voskhod/greetings */
+	packageId: string,
+	/** Издатель: сокращённое наименование кооператива либо его учётное имя */
+	publisher: string,
+	/** Название приложения. Пусто — издатель не указал */
+	title?: string | undefined | null,
+	/** Действующая версия пакета в каталоге */
+	version?: string | undefined | null
 };
 	["CatalogAppRights"]: {
 		/** Новые права принимаются без вопроса, после одобрения модератора каталога */
@@ -57337,6 +57390,8 @@ export type ModelTypes = {
 	agreementTemplates: Array<ModelTypes["AgreementTemplate"]>,
 	/** Получение списка соглашений с фильтрацией и пагинацией */
 	agreements: ModelTypes["PaginatedAgreementsPaginationResult"],
+	/** О приложении каталога: страница приложения, шаги после установки и издатель действующей версии. Подписка не требуется. */
+	appsCatalogPackageAbout: ModelTypes["CatalogAppAbout"],
 	/** Заявки на модерацию пакетов в каталоге восхода. По умолчанию SUBMITTED (ждут approve/reject). Только chairman. */
 	appsCatalogPendingModerations: Array<ModelTypes["ModerationRequestDTO"]>,
 	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */
@@ -65487,6 +65542,24 @@ export type GraphQLTypes = {
 	entry_id: string,
 	/** Системное имя кооператива-источника */
 	from_coopname: string
+};
+	["CatalogAppAbout"]: {
+	__typename: "CatalogAppAbout",
+	/** Страница приложения в Markdown. Пусто — издатель её не написал */
+	catalogMd?: string | undefined | null,
+	/** Короткое описание приложения в одну строку */
+	description?: string | undefined | null,
+	/** Шаги после установки в Markdown. Пусто — шагов нет */
+	installMd?: string | undefined | null,
+	/** Пакет каталога, например @voskhod/greetings */
+	packageId: string,
+	/** Издатель: сокращённое наименование кооператива либо его учётное имя */
+	publisher: string,
+	/** Название приложения. Пусто — издатель не указал */
+	title?: string | undefined | null,
+	/** Действующая версия пакета в каталоге */
+	version?: string | undefined | null,
+	['...on CatalogAppAbout']: Omit<GraphQLTypes["CatalogAppAbout"], "...on CatalogAppAbout">
 };
 	["CatalogAppRights"]: {
 	__typename: "CatalogAppRights",
@@ -78129,6 +78202,8 @@ export type GraphQLTypes = {
 	agreementTemplates: Array<GraphQLTypes["AgreementTemplate"]>,
 	/** Получение списка соглашений с фильтрацией и пагинацией */
 	agreements: GraphQLTypes["PaginatedAgreementsPaginationResult"],
+	/** О приложении каталога: страница приложения, шаги после установки и издатель действующей версии. Подписка не требуется. */
+	appsCatalogPackageAbout: GraphQLTypes["CatalogAppAbout"],
 	/** Заявки на модерацию пакетов в каталоге восхода. По умолчанию SUBMITTED (ждут approve/reject). Только chairman. */
 	appsCatalogPendingModerations: Array<GraphQLTypes["ModerationRequestDTO"]>,
 	/** Адрес каталога приложений для команд набора издателя на компьютере разработчика. Пусто — адрес узлу не задан. */

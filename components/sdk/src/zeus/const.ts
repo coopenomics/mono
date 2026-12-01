@@ -3359,6 +3359,9 @@ export const AllTypesProps: Record<string,any> = {
 			filter:"AgreementFilter",
 			options:"PaginationInput"
 		},
+		appsCatalogPackageAbout:{
+
+		},
 		appsCatalogPendingModerations:{
 			status:"ModerationStatusEnum"
 		},
@@ -6250,6 +6253,15 @@ export const ReturnTypes: Record<string,any> = {
 		issued:"Boolean",
 		memberSince:"String",
 		state:"CardcoopAttestationState"
+	},
+	CatalogAppAbout:{
+		catalogMd:"String",
+		description:"String",
+		installMd:"String",
+		packageId:"String",
+		publisher:"String",
+		title:"String",
+		version:"String"
 	},
 	CatalogAppRights:{
 		autoAccept:"Boolean",
@@ -10272,6 +10284,7 @@ export const ReturnTypes: Record<string,any> = {
 	Query:{
 		agreementTemplates:"AgreementTemplate",
 		agreements:"PaginatedAgreementsPaginationResult",
+		appsCatalogPackageAbout:"CatalogAppAbout",
 		appsCatalogPendingModerations:"ModerationRequestDTO",
 		appsCatalogPublicUrl:"String",
 		appsCatalogRemotePackages:"AppsCatalogRemotePackageDTO",
