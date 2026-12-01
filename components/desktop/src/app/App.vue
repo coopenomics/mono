@@ -1,5 +1,7 @@
 <template lang="pug">
 .breable-text(v-if='isLoaded')
+  //- Полоса загрузки страницы — одна на стол и приложения (ui-kit pageLoading).
+  PageLoadingBar
   router-view
 
   //- Глобальные оверлеи рендерятся ОБОБЩЁННО из универсального реестра-фабрики:
@@ -11,6 +13,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
+import { PageLoadingBar } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api/alerts';
 import { getGlobalOverlays } from 'src/shared/lib/overlays';
 import { startRealtimeChannel } from 'src/shared/lib/realtime';

@@ -18,4 +18,5 @@ export * from './FieldHelp';
 export * from './TableSkeleton';
 export * from './TablePager';
 export * from './CardListSkeleton';
+export * from './PageLoadingBar';
 export * from './Avatar';

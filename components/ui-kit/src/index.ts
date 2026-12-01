@@ -13,6 +13,14 @@ export * from './base';
 export * from './layout';
 export * from './domain';
 export { useFirstLoad } from './lib/useFirstLoad';
+export {
+  PAGE_LOADING_CLASS,
+  PAGE_LOADING_DELAY_MS,
+  pageLoadingVisible,
+  startPageLoading,
+  trackPageLoading,
+} from './lib/pageLoading';
+export { lazyPage } from './lib/lazyPage';
 export { useTabsScroll } from './lib/useTabsScroll';
 export { avatarInitials, generateInitials, type AvatarInitials } from './lib/initials';
 export { useConfirm, useConfirmState, type ConfirmOptions } from './lib/useConfirm';
