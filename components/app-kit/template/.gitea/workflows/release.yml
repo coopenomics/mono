@@ -1,0 +1,60 @@
+name: release
+
+# Выпуск приложения в каталог контура по ветке (487-42). Издатель руками не
+# выпускает: `npx @coopenomics/app-kit cut` поднимает версию на dev,
+# `… testnet` перематывает ветку testnet, `… production` — ветку main.
+# Пуш в ветку запускает этот конвейер:
+#   testnet → https://catalog-test.blago.coop, ключ CATALOG_PUBLISHER_TOKEN_TEST
+#   main    → https://catalog.blago.coop,      ключ CATALOG_PUBLISHER_TOKEN_PROD
+# Ключи издателя выпускает стол разработчика своего контура; издатель кладёт
+# их в секреты репозитория (Настройки → Actions → Секреты), на машине
+# издателя ключей нет. Ключ действует на один пакет.
+#
+# Конвейер собирает фронт (frontend/, если есть), затем `app-kit publish`
+# собирает образ бэкенда, публикует пакет и подаёт выпуск. Та же версия
+# повторно — без изменений, код 0. Первый выпуск пакета и обновление с новыми
+# правами ядра ждут модератора на столе администратора оператора сети.
+
+on:
+  push:
+    branches: [testnet, main]
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Каталог контура по ветке
+        id: contour
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            main)    echo "url=https://catalog.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=PROD" >> "$GITHUB_OUTPUT" ;;
+            testnet) echo "url=https://catalog-test.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=TEST" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только testnet и main"; exit 1 ;;
+          esac
+
+      - name: Сборка фронта
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: |
+          npm install -g pnpm@10
+          CI=true pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Образ, пакет и выпуск
+        env:
+          CATALOG_URL: ${{ steps.contour.outputs.url }}
+          CATALOG_PUBLISHER_TOKEN: ${{ steps.contour.outputs.key == 'PROD' && secrets.CATALOG_PUBLISHER_TOKEN_PROD || secrets.CATALOG_PUBLISHER_TOKEN_TEST }}
+        run: |
+          if [ -z "${CATALOG_PUBLISHER_TOKEN}" ]; then
+            echo "::error::нет секрета CATALOG_PUBLISHER_TOKEN_${{ steps.contour.outputs.key }}: выпустите ключ на столе разработчика контура и положите его в секреты репозитория"
+            exit 1
+          fi
+          npx -y @coopenomics/app-kit@latest publish .
