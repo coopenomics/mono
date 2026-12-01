@@ -121,10 +121,13 @@ export class NodeAppsService {
       this.catalog.listPublicPackages(page, pageSize),
       this.providerApps?.listOffers(this.coopname) ?? Promise.resolve(null),
       this.providerApps?.listAppSubscriptions(this.coopname) ?? Promise.resolve(null),
-      this.catalog.listInstalledFrontends(),
+      this.catalog.tryListInstalledFrontends(),
       this.state.disabledPackageIds(),
       this.consents.pendingPackageIds(),
     ]);
+    // Оркестратор не ответил: состояние установки неизвестно, стол пишет
+    // «Оркестратор приложений не отвечает» вместо хода установки (487-42).
+    const orchestratorOnline = installed !== null;
     // Без цены витрина не показывается вовсе — председатель подписывается, видя сумму.
     if (offers === null) {
       throw new ServiceUnavailableException(t('appsCatalogProxy.catalog.pricesUnavailable'));
@@ -139,7 +142,7 @@ export class NodeAppsService {
     // Установленная версия — от оркестратора: он держит фронт ровно той
     // версии, что работает на узле (487-42, слово владельца 01.12.2026 —
     // председатель видит установленную версию и версию в каталоге).
-    const installedVersionOf = new Map(installed.map((i) => [i.packageId, i.version ?? null]));
+    const installedVersionOf = new Map((installed ?? []).map((i) => [i.packageId, i.version ?? null]));
     return listed.flatMap((p) => {
       const offer = offerOf.get(p.packageId);
       if (!offer || offer.period_days <= 0) return [];
@@ -159,6 +162,7 @@ export class NodeAppsService {
         subscription: subscription ? toSubscriptionDTO(subscription) : null,
         installed: installedVersionOf.has(p.packageId),
         installedVersion: installedVersionOf.get(p.packageId) ?? null,
+        appsOrchestratorOnline: orchestratorOnline,
         enabled: !disabled.has(p.packageId),
         rightsPending: rightsPending.has(p.packageId),
       }];

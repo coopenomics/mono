@@ -41,6 +41,7 @@ function harness(
     disabled?: string[];
     rightsPending?: string[];
     operatorNode?: boolean;
+    orchestratorDown?: boolean;
   } = {},
 ) {
   const catalog = {
@@ -49,6 +50,10 @@ function harness(
     listPublicPackages: jest.fn(async () => (opts.operatorNode === false ? [] : [PUBLIC_PKG])),
     // Установленная версия — от оркестратора (487-42): у фронта в кэше она своя.
     listInstalledFrontends: jest.fn(async () => (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1' }))),
+    // Оркестратор не ответил — null (487-42): витрина пишет «не отвечает», а не «не установлено».
+    tryListInstalledFrontends: jest.fn(async () =>
+      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1' })),
+    ),
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
     fetchCatalogRights: jest.fn(async (): Promise<any> => null),
@@ -304,6 +309,19 @@ describe('витрина приложений: цена и состояние', 
   it('side: приложение не установлено — установленной версии нет', async () => {
     const [item] = await harness({ installed: [] }).service.listCatalogApps(1, 50);
     expect(item.installedVersion).toBeNull();
+  });
+
+  it('break: оркестратор не ответил — витрина отдаётся, состояние установки помечено неизвестным', async () => {
+    const [item] = await harness({ orchestratorDown: true }).service.listCatalogApps(1, 50);
+    expect(item.appsOrchestratorOnline).toBe(false);
+    expect(item.installed).toBe(false);
+    expect(item.installedVersion).toBeNull();
+    expect(item.subscription).not.toBeNull();
+  });
+
+  it('happy: оркестратор ответил — состояние установки известно', async () => {
+    const [item] = await harness().service.listCatalogApps(1, 50);
+    expect(item.appsOrchestratorOnline).toBe(true);
   });
 
   it('break: провайдер не ответил или не подключён — ошибка, витрина без цен не отдаётся', async () => {

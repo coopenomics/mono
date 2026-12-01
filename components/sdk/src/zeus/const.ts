@@ -4899,6 +4899,7 @@ export const ReturnTypes: Record<string,any> = {
 		username:"String"
 	},
 	AppsCatalogRemotePackageDTO:{
+		appsOrchestratorOnline:"Boolean",
 		compatibleSubnets:"String",
 		description:"String",
 		enabled:"Boolean",

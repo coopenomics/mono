@@ -1858,6 +1858,8 @@ export type ValueTypes = {
 	['...on AppsCatalogPublisherToken']?: Omit<ValueTypes["AppsCatalogPublisherToken"], "...on AppsCatalogPublisherToken">
 }>;
 	["AppsCatalogRemotePackageDTO"]: AliasType<{
+	/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline?:boolean | `@${string}`,
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets?:boolean | `@${string}`,
 	/** Краткое описание */
@@ -22127,6 +22129,8 @@ export type ResolverInputTypes = {
 		__typename?: boolean | `@${string}`
 }>;
 	["AppsCatalogRemotePackageDTO"]: AliasType<{
+	/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline?:boolean | `@${string}`,
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets?:boolean | `@${string}`,
 	/** Краткое описание */
@@ -41797,7 +41801,9 @@ export type ModelTypes = {
 	username: string
 };
 	["AppsCatalogRemotePackageDTO"]: {
-		/** Совместимые subnet (chain_id блокчейна ЦК) */
+		/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline: boolean,
+	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets: Array<string>,
 	/** Краткое описание */
 	description: string,
@@ -61458,6 +61464,8 @@ export type GraphQLTypes = {
 };
 	["AppsCatalogRemotePackageDTO"]: {
 	__typename: "AppsCatalogRemotePackageDTO",
+	/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline: boolean,
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets: Array<string>,
 	/** Краткое описание */

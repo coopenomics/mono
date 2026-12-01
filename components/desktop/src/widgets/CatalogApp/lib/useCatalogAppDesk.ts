@@ -10,6 +10,10 @@ import type { IDesktopConfig } from 'src/widgets/ExtensionDesktopsList';
  * - `deskReady` — стол пакета в меню: установка завершена;
  * - `installing` — подписка действует, приложение включено, стола в меню ещё
  *   нет: страница показывает ход установки вместо фактов подписки и прав;
+ * - `orchestratorSilent` — оркестратор приложений узла не ответил: состояние
+ *   установки неизвестно, хода установки нет — страница пишет «Оркестратор
+ *   приложений не отвечает» (487-42, 01.12.2026: иначе показывалась
+ *   установка, которой не было);
  * - `packageDesktops` — столы пакета для блока «Рабочие столы».
  */
 export function useCatalogAppDesk(app: Ref<CatalogApp | undefined>) {
@@ -20,13 +24,25 @@ export function useCatalogAppDesk(app: Ref<CatalogApp | undefined>) {
     ),
   );
   const deskReady = computed(() => !!app.value?.installed && workspaces.value.length > 0);
+  const orchestratorSilent = computed(
+    () =>
+      !!app.value &&
+      app.value.appsOrchestratorOnline === false &&
+      isLiveSubscription(app.value.subscription) &&
+      app.value.enabled,
+  );
   const installing = computed(
-    () => !!app.value && isLiveSubscription(app.value.subscription) && app.value.enabled && !deskReady.value,
+    () =>
+      !!app.value &&
+      isLiveSubscription(app.value.subscription) &&
+      app.value.enabled &&
+      !deskReady.value &&
+      !orchestratorSilent.value,
   );
   const packageDesktops = computed<IDesktopConfig[]>(() =>
     workspaces.value.map(
       (w) => ({ name: w.name, title: w.title, icon: (w as { icon?: string }).icon ?? 'extension' }) as IDesktopConfig,
     ),
   );
-  return { deskReady, installing, packageDesktops };
+  return { deskReady, installing, orchestratorSilent, packageDesktops };
 }

@@ -545,6 +545,16 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * расширения в этом режиме всё равно не устанавливаются.
    */
   async listInstalledFrontends(): Promise<InstalledFrontendMeta[]> {
+    return (await this.tryListInstalledFrontends()) ?? [];
+  }
+
+  /**
+   * Установленные фронты либо `null`, если оркестратор не ответил (487-42):
+   * витрина отличает «ничего не установлено» от «оркестратор молчит» — иначе
+   * стол показывал установку, которой нет. Оркестратора на узле нет вовсе —
+   * пустой список: приложения узлу не подключены.
+   */
+  async tryListInstalledFrontends(): Promise<InstalledFrontendMeta[] | null> {
     if (!this.orchestratorClient) return [];
     try {
       const res = await this.orchestratorClient.get<{ items: InstalledFrontendMeta[] }>(
@@ -554,7 +564,7 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.error(`listInstalledFrontends failed: ${msg}`);
-      return [];
+      return null;
     }
   }
 
