@@ -100,6 +100,14 @@ export SLAVE_SERVER_SECRET="$PROVIDER_SECRET"
 export SLAVE_PROVIDER_BEARER="$PROVIDER_BEARER"
 export MASTER_NETWORK="${MASTER_PROJECT}_default"
 export CATALOG_DELIVERY_BASE_URL="http://node:3001"
+# Сеть приложений ведомого — со своей подсетью (487-42). Подсеть закреплена в
+# docker-compose.yaml (по умолчанию 10.213.0.0/24) ради правила pg_hba; ведущий
+# и ведомый на одной машине с одной подсетью не поднимаются: «Pool overlaps
+# with other one» (Billing E2E, задание two-coop, 01.12.2026). Подсеть из .env
+# ведомого главнее: у стенда с уже созданной сетью она равна её подсети.
+if ! grep -qE '^APPS_SUBNET=' "$STACK_ROOT/.env" 2>/dev/null; then
+  export APPS_SUBNET="${SLAVE_APPS_SUBNET:-10.214.0.0/24}"
+fi
 # Ключ оператора каталога ведомому не передаётся (487-37): узел кооператива
 # берёт перечень приложений у провайдера, фронт — из реестра каталога по подписке.
 
