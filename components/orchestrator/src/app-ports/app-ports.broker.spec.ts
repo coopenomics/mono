@@ -94,6 +94,22 @@ describe('посредник портов приложений', () => {
 });
 
 describe('учётные данные приложения', () => {
+  it('happy: адресный вызов ядра — порт настроек названного пакета, даже если его дают несколько приложений', async () => {
+    const settings = (r: AppPortsRecord) => ({ ...r, provides: [...r.provides, 'app-settings'] });
+    const { broker, calls } = build({ rows: [settings(CHATCOOP), settings(DADATA)] });
+    await broker.call({ kind: 'core' }, 'app-settings', 'form', [], '@voskhod/dadata');
+    expect(calls[0].url).toBe('http://ext-dadata:3011/app-ports/app-settings/form');
+  });
+
+  it('break: адресный вызов пакету, который порт не объявил или выключен, — 503, другим не передаётся', async () => {
+    const { broker, calls } = build({ rows: [{ ...CHATCOOP, provides: ['app-settings'] }, DADATA] });
+    await expect(broker.call({ kind: 'core' }, 'app-settings', 'form', [], '@voskhod/dadata')).rejects.toMatchObject({ status: 503 });
+    const stoppedCase = build({ rows: [{ ...DADATA, provides: ['app-settings'] }], stopped: ['@voskhod/dadata'] });
+    await expect(stoppedCase.broker.call({ kind: 'core' }, 'app-settings', 'form', [], '@voskhod/dadata')).rejects.toMatchObject({ status: 503 });
+    expect(calls).toHaveLength(0);
+    expect(stoppedCase.calls).toHaveLength(0);
+  });
+
   it('happy: токены и ключ выводятся из секрета узла — у каждого приложения свои, повторяемые', () => {
     expect(outboundToken('s', '@a/x')).toBe(outboundToken('s', '@a/x'));
     expect(outboundToken('s', '@a/x')).not.toBe(outboundToken('s', '@a/y'));

@@ -57,10 +57,14 @@ export class AppPortsBroker {
   /**
    * Вызвать метод порта у поставщика.
    *
+   * `target` — адресный вызов ядра конкретному пакету: служебные порты, которые
+   * дают многие приложения (настройки приложения `app-settings`), иначе посредник
+   * передал бы первому попавшемуся поставщику.
+   *
    * @throws AppPortError — 403 порт не объявлен вызывающим, 503 поставщика нет
    *   или он выключен, 502 поставщик не ответил; отказ поставщика — его статус и код.
    */
-  async call(caller: AppPortCaller, port: string, method: string, args: unknown[]): Promise<unknown> {
+  async call(caller: AppPortCaller, port: string, method: string, args: unknown[], target?: string): Promise<unknown> {
     if (!APP_PORT_NAME_RE.test(port) || !METHOD_RE.test(method)) {
       throw new AppPortError(400, 'APP_PORT_BAD_NAME', `недопустимое имя порта или метода: ${port}.${method}`);
     }
@@ -70,11 +74,19 @@ export class AppPortsBroker {
         throw new AppPortError(403, 'APP_PORT_NOT_DECLARED', `приложение ${caller.packageId} не объявило порт ${port} в манифесте (coopenomics.uses)`, { port });
       }
     }
-    const provider = await this.provider(port, caller.kind === 'app' ? caller.packageId : undefined);
+    const provider = target ? await this.targeted(port, target) : await this.provider(port, caller.kind === 'app' ? caller.packageId : undefined);
     if (!provider) {
       throw new AppPortError(503, 'APP_PORT_NOT_CONNECTED', `порт ${port} не подключён: приложение-поставщик не установлено или выключено`, { port });
     }
     return this.forward(provider, caller, port, method, args);
+  }
+
+  /** Названный пакет как поставщик: объявил порт и не выключен. */
+  private async targeted(port: string, packageId: string): Promise<AppPortsRecord | null> {
+    const record = await this.store.get(packageId);
+    if (!record?.provides.includes(port)) return null;
+    const stopped = new Set((await this.stopped?.list()) ?? []);
+    return stopped.has(packageId) ? null : record;
   }
 
   /** Поставщик порта: первое установленное и не выключенное приложение, кроме самого вызывающего. */

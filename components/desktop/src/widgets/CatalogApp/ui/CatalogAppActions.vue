@@ -142,20 +142,7 @@ async function unsubscribe(): Promise<void> {
   }
 }
 
-/**
- * Настройки приложения каталога (487-48): страница `settings` рабочего стола
- * приложения, если приложение её объявило (ключи сервисов, часы отправки);
- * иначе — общая страница настроек пакета.
- */
-const appSettingsRoute = computed(() => {
-  const desk = packageDesktops.value.find((item) => router.hasRoute(`${item.name}-settings`));
-  return desk ? `${desk.name}-settings` : null;
-});
 const openSettings = () => {
-  if (appSettingsRoute.value) {
-    router.push({ name: appSettingsRoute.value });
-    return;
-  }
   router.push({ name: 'extension-settings', params: { name: props.app.packageId } });
 };
 </script>

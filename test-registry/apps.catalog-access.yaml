@@ -42,6 +42,10 @@ title: Вход узла кооператива в каталог приложе
 # Правка 01.12.2026 (487-48): ядро вызывает порт приложения (анкета по ИНН у
 # «Анкеты по ИНН») через посредника оркестратора — callAppPort с секретом узла;
 # поставщика нет — признак «не подключено», анкета заполняется вручную.
+# Настройки приложения (ключи сервисов) — на странице приложения в каталоге:
+# ядро спрашивает порт app-settings адресно у пакета; пока обязательное не
+# заполнено, установка не завершена (решение владельца 01.12.2026).
+# Приложение без своего стола установлено по реестру бэкендов оркестратора.
 
 sources:
   backend:
@@ -1199,6 +1203,90 @@ cases:
     expect: >
       ошибка с текстом поставщика, а не «не подключено»; реестр поиска пишет причину в журнал узла
     test: components/controller/tests/unit/apps-catalog-proxy/call-app-port.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.settings.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      председатель открывает страницу приложения с настройками
+    expect: >
+      форма спрашивается адресно у пакета через порт app-settings
+    test: components/controller/tests/unit/apps-catalog-proxy/catalog-app-settings.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.settings.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      председатель сохраняет настройки
+    expect: >
+      приложение получает значения и имя председателя, стол — обновлённую форму
+    test: components/controller/tests/unit/apps-catalog-proxy/catalog-app-settings.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.settings.side.01
+    level: backend
+    kind: side
+    scenario: >
+      у приложения нет настроек, оно не установлено или выключено
+    expect: >
+      настроек нет, страница приложения обычная, без ошибки
+    test: components/controller/tests/unit/apps-catalog-proxy/catalog-app-settings.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.settings.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение отказало (неверный ключ)
+    expect: >
+      отказ с текстом приложения показывается председателю
+    test: components/controller/tests/unit/apps-catalog-proxy/catalog-app-settings.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.installed.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение без своего стола установлено
+    expect: >
+      установлено по реестру бэкендов оркестратора, версия — номер из реестра
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.installed.side.01
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор прежней версии без списка бэкендов
+    expect: >
+      установленные считаются по фронтам
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.installed.break.01
+    level: backend
+    kind: break
+    scenario: >
+      оркестратор не ответил
+    expect: >
+      состояние неизвестно: стол пишет «оркестратор не отвечает», а не «не установлено»
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
