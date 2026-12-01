@@ -49,6 +49,7 @@ import {
   catalogRow as catalogRowOf,
   gqlOnSlave,
   installedOnSlave,
+  isAppSubscription,
   loginOnSlave,
   subscribeOnSlave,
   unsubscribeOnSlave,
@@ -138,7 +139,7 @@ describe('жизненный цикл подписки на приложение
     // кончается посреди сценария (месяц стенда — 30 минут), и его долг держал
     // бы списания за приложение. Остальные строки partner1 — 0 ₽.
     for (const s of await subscriptionsOf(COOP)) {
-      if (s.subscription_type_name !== PACKAGE && s.status !== 'CANCELLED')
+      if (!isAppSubscription(s, PACKAGE) && s.status !== 'CANCELLED')
         await provider('PATCH', `/subscriptions/${s.id}/price`, { amount_per_period: 0 })
     }
   })
@@ -223,7 +224,7 @@ describe('жизненный цикл подписки на приложение
   })
 
   it('конец оплаченного периода после отмены: каталог закрывает доступ, узел снимает приложение', async () => {
-    const sub = (await subscriptionsOf(COOP)).find(s => s.subscription_type_name === PACKAGE && s.status === 'CANCELLED')
+    const sub = (await subscriptionsOf(COOP)).find(s => isAppSubscription(s, PACKAGE) && s.status === 'CANCELLED')
     expect(sub, 'отменённая подписка').toBeTruthy()
     dueNow(sub.id)
     await waitFor('приложение снято после конца периода', 5 * 60_000, async () =>
