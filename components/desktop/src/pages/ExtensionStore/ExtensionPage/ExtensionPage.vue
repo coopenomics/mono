@@ -35,6 +35,9 @@
         //- Факты и версии — под кнопками (слово владельца 01.12.2026); пока
         //- идёт установка — только версии: стоимость председатель видел при подписке.
         CatalogAppFacts(v-if='catalogApp && isMain', :app='catalogApp', :brief='installing')
+        //- Права ядра — там же, в технической колонке, свёрнутыми (слово
+        //- владельца 01.12.2026): справа остаются название и описание.
+        CatalogAppRights(v-if='catalogApp && isMain && !installing', :app='catalogApp')
 
       .extension-page__main
         template(v-if='extension')
@@ -59,7 +62,7 @@
         template(v-else-if='catalogApp')
           //- Пока идёт установка, правая зона — название и ход установки во
           //- всю ширину; описание и права ядра скрыты (слово владельца
-          //- 01.12.2026). После установки — описание и свёрнутые права ядра.
+          //- 01.12.2026). После установки — описание; права ядра — слева.
           CatalogAppInfo(v-if='isMain', :app='catalogApp', :installing='installing')
           CatalogAppInstallProgress.extension-page__progress(v-if='isMain && installing', :app='catalogApp')
           //- Оркестратор приложений не ответил: состояние установки неизвестно,
@@ -67,7 +70,6 @@
           BaseBanner.extension-page__progress(v-if='isMain && orchestratorSilent', variant='warn')
             strong {{ $t('catalogApp.orchestrator.silentTitle') }}
             div {{ $t('catalogApp.orchestrator.silentHint') }}
-          CatalogAppRights(v-if='isMain && !installing', :app='catalogApp')
           //- Настроек у пакетов каталога пока нет: страница есть, чтобы путь
           //- был тем же, что у встроенных; схема появится вместе с манифестом.
           template(v-if='isSettings || isInstall')
