@@ -13,6 +13,7 @@ import { type IMonoAccount } from '@coopenomics/innercoop';
 import { NodeAppsService } from '../services/node-apps.service';
 import { AppsCatalogRemotePackageDTO } from '../dto/apps-catalog-remote-package.dto';
 import { AppsNodeBillingDTO } from '../dto/apps-node-billing.dto';
+import { CatalogAppAboutDTO } from '../dto/catalog-app-about.dto';
 import { SubscribePackageInputDTO } from '../dto/subscribe-package-input.dto';
 import { SubscribePackageResultDTO } from '../dto/subscribe-package-result.dto';
 import { SetCatalogAppEnabledInputDTO, UnsubscribePackageResultDTO } from '../dto/catalog-app-input.dto';
@@ -39,6 +40,18 @@ export class AppsResolver {
     @Args('pageSize', { type: () => Number, defaultValue: 50 }) pageSize: number,
   ): Promise<AppsCatalogRemotePackageDTO[]> {
     return this.apps.listCatalogApps(page, pageSize);
+  }
+
+  @Query(() => CatalogAppAboutDTO, {
+    name: 'appsCatalogPackageAbout',
+    description:
+      'О приложении каталога: страница приложения, шаги после установки и издатель действующей версии. ' +
+      'Подписка не требуется.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Apps', 'read')
+  async appsCatalogPackageAbout(@Args('packageId', { type: () => String }) packageId: string): Promise<CatalogAppAboutDTO> {
+    return this.apps.about(packageId);
   }
 
   @Query(() => AppsNodeBillingDTO, {

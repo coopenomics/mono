@@ -15,7 +15,7 @@ import { computed } from 'vue';
 import type { IAgenda } from 'src/entities/Agenda/model';
 import { useBranchStore } from 'src/entities/Branch/model';
 import { useSystemStore } from 'src/entities/System/model';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 

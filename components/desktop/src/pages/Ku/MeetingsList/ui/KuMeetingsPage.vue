@@ -107,7 +107,7 @@ import type { IKuDecision } from 'src/entities/Ku/model';
 import { useKuDecisionFlow } from 'src/features/Ku/DecisionFlow/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { useHeaderActions } from 'src/shared/hooks';
-import { useDismissibleBanner } from 'src/shared/hooks/useDismissibleBanner';
+import { useDismissibleBanner } from '@coopenomics/ui-kit/lib/useDismissibleBanner';
 import { generateUsername } from 'src/shared/lib/utils/generateUsername';
 import {
   convertLocalDateToUTC,

@@ -1,5 +1,7 @@
 import type { Router } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';
+import { useSessionStore } from 'src/entities/Session';
+import { frameGrantsFor } from './frame-descriptor';
 import { installRemoteExtensions } from './remote-loader';
 
 // Модуль без зависимости от реестра расширений: его импортируют виджеты
@@ -14,6 +16,10 @@ import { installRemoteExtensions } from './remote-loader';
  */
 export async function runRemotePass(router: Router): Promise<void> {
   const store = useDesktopStore();
+  const session = useSessionStore();
+  // Права на столы приложений по роли пайщика: совет и председатель видят
+  // столы своего уровня доступа (описатель фронта, workspace.access).
+  const grants = frameGrantsFor({ chairman: session.isChairman, council: session.isMember });
   try {
     const coopname = (store as any).currentCoopname ?? '';
     const packages = await installRemoteExtensions(coopname, router);
@@ -34,6 +40,7 @@ export async function runRemotePass(router: Router): Promise<void> {
           icon: (config as { icon?: string }).icon,
           defaultRoute: config.defaultRoute,
           routes: config.routes as any,
+          grants,
         });
         const baseRoute = router.getRoutes().find((r) => r.name === 'base');
         if (baseRoute) {

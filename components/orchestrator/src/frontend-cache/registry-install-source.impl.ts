@@ -37,12 +37,11 @@ function field(header: Buffer, start: number, length: number): string {
 }
 
 /**
- * Найти файл в tar-архиве: первый из `wanted` по порядку предпочтения.
- * Читаются обычные файлы с короткими именами — фронт приложения лежит в
- * корне пакета, расширенные заголовки длинных имён ему не требуются.
+ * Обычные файлы tar-архива по полному пути. Содержимое — участки исходного
+ * буфера, без копирования.
  */
-export function findInTar(tar: Buffer, wanted: readonly string[]): Buffer | null {
-  const found = new Map<string, Buffer>();
+export function indexTar(tar: Buffer): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
   let offset = 0;
   while (offset + TAR_BLOCK <= tar.length) {
     const header = tar.subarray(offset, offset + TAR_BLOCK);
@@ -51,17 +50,25 @@ export function findInTar(tar: Buffer, wanted: readonly string[]): Buffer | null
     const name = field(header, 0, 100);
     const size = Number.parseInt(field(header, 124, 12).trim() || '0', 8);
     if (!Number.isFinite(size) || size < 0) break;
-    const path = prefix ? `${prefix}/${name}` : name;
     const type = header[156];
-    const regular = type === 0 || type === 0x30;
     const start = offset + TAR_BLOCK;
-    if (regular && wanted.includes(path) && start + size <= tar.length) {
-      found.set(path, tar.subarray(start, start + size));
+    if ((type === 0 || type === 0x30) && start + size <= tar.length) {
+      files.set(prefix ? `${prefix}/${name}` : name, tar.subarray(start, start + size));
     }
     offset = start + Math.ceil(size / TAR_BLOCK) * TAR_BLOCK;
   }
+  return files;
+}
+
+/**
+ * Найти файл в tar-архиве: первый из `wanted` по порядку предпочтения.
+ * Читаются обычные файлы с короткими именами — фронт приложения лежит в
+ * корне пакета, расширенные заголовки длинных имён ему не требуются.
+ */
+export function findInTar(tar: Buffer, wanted: readonly string[]): Buffer | null {
+  const files = indexTar(tar);
   for (const path of wanted) {
-    const content = found.get(path);
+    const content = files.get(path);
     if (content) return content;
   }
   return null;
@@ -115,13 +122,16 @@ export class RegistryInstallSource implements FrontendInstallSourcePort {
       if (packed.length > TARBALL_MAX_BYTES) {
         return { status: 'unavailable', reason: `архив ${pkg}@${version} больше предела ${TARBALL_MAX_BYTES} байт` };
       }
-      const content = findInTar(gunzipSync(packed, { maxOutputLength: TARBALL_MAX_BYTES }), INSTALL_SCRIPT_CANDIDATES);
+      const files = indexTar(gunzipSync(packed, { maxOutputLength: TARBALL_MAX_BYTES }));
+      const content = INSTALL_SCRIPT_CANDIDATES.map((candidate) => files.get(candidate)).find(Boolean) ?? null;
       if (content === null) return { status: 'notFound', reason: `пакет ${pkg}@${version} не содержит install.js — фронт-части нет` };
       return {
         status: 'ok',
         content: Buffer.from(content),
         declaredSha256: manifest.coopenomics?.frontend?.installSha256 ?? null,
         version,
+        // Файлы сборки фронта берутся из того же проверенного архива.
+        archive: (path: string) => files.get(path) ?? null,
       };
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e);

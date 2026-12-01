@@ -52,7 +52,7 @@ import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { uiLocale } from 'src/shared/i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from 'src/entities/Session';
-import { useDismissibleBanner } from 'src/shared/hooks/useDismissibleBanner';
+import { useDismissibleBanner } from '@coopenomics/ui-kit/lib/useDismissibleBanner';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { BaseBadge, BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';

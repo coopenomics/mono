@@ -6,7 +6,7 @@ import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { marketplaceOrderSaleUnitLabel } from 'src/shared/lib/consts/marketplace-units';
 import { BaseDialog, BaseBadge, BaseCard, BaseTable } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { ActivityTimeline } from 'src/shared/ui/domain/ActivityTimeline';
 import type { ActivityEvent, ActivityEventType } from 'src/shared/ui/domain/ActivityTimeline';
 import type { MarketplaceWriteoffProposalView } from '../api';

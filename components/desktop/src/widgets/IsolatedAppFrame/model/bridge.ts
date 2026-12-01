@@ -13,6 +13,17 @@
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
  *
+ *  - `navigate`   — переход на страницу приложения: стол меняет свой адрес,
+ *                   работают «Назад» и ссылки, рамка не перезагружается;
+ *  - `setActions` — кнопки действий страницы в шапке стола (канон: главные
+ *                   действия — справа вверху). Нажатие стол передаёт рамке;
+ *  - `watch`      — таблицы приложения для живого обновления: стол слушает
+ *                   ленту изменений и передаёт рамке событие `changed`.
+ *
+ * Сам стол сообщает рамке события (сообщение без `id`, с полем `event`):
+ * `route` — открыта другая страница приложения, `action` — нажата кнопка
+ * действия, `changed` — изменилась таблица приложения.
+ *
  * Токен пайщика, токен приложения и ключ в рамку не передаются.
  */
 
@@ -20,7 +31,7 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign'] as const;
+export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch'] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -56,12 +67,121 @@ function signParams(params: Record<string, unknown>): Record<string, unknown> | 
   return typeof hash === 'string' && DOCUMENT_HASH_REGEX.test(hash) ? { hash: hash.toUpperCase() } : null;
 }
 
+/** Имя страницы и кнопки действия: латиница, цифры, дефис. */
+const BRIDGE_NAME_REGEX = /^[a-z][a-z0-9-]{0,31}$/;
+/** Значение параметра адреса страницы: идентификатор без разделителей пути. */
+const ROUTE_PARAM_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
+/** Имя параметра адреса страницы. */
+const ROUTE_PARAM_NAME_REGEX = /^[a-z][a-zA-Z0-9]{0,31}$/;
+/** Значок Material Icons. */
+const ACTION_ICON_REGEX = /^[a-z0-9_]{1,40}$/;
+/** Предел числа кнопок действий в шапке и длины подписи. */
+const ACTIONS_MAX = 4;
+const ACTION_LABEL_MAX = 40;
+
+/** Вид кнопки действия в шапке — из обёрток канона. */
+export enum BridgeActionVariant {
+  PRIMARY = 'primary',
+  SECONDARY = 'secondary',
+  DANGER = 'danger',
+}
+
+/** Кнопка действия страницы приложения в шапке стола. */
+export interface BridgeAction {
+  id: string;
+  label: string;
+  icon: string | null;
+  variant: BridgeActionVariant;
+  disabled: boolean;
+}
+
+/** Параметры адреса страницы: до четырёх строк-идентификаторов; `null` — составлены неверно. */
+function routeParams(value: unknown): Record<string, string> | null {
+  const given = value === undefined ? {} : value;
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) return null;
+  const entries = Object.entries(given as Record<string, unknown>);
+  if (entries.length > 4) return null;
+  const valid = entries.every(([key, item]) => ROUTE_PARAM_NAME_REGEX.test(key) && typeof item === 'string' && ROUTE_PARAM_REGEX.test(item));
+  return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
+}
+
+/** Параметры `navigate`: имя страницы и параметры её адреса; `null` — составлены неверно. */
+function navigateParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { page } = params;
+  if (typeof page !== 'string' || !BRIDGE_NAME_REGEX.test(page)) return null;
+  const clean = routeParams(params.params);
+  return clean === null ? null : { page, params: clean };
+}
+
+const ACTION_VARIANTS: ReadonlySet<string> = new Set(Object.values(BridgeActionVariant));
+
+/** Одна кнопка действия; `null` — имя или подпись вне формата. */
+function bridgeAction(item: unknown): BridgeAction | null {
+  const { id, label, icon, variant, disabled } = (item ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || !BRIDGE_NAME_REGEX.test(id)) return null;
+  if (typeof label !== 'string' || label.trim().length === 0 || label.length > ACTION_LABEL_MAX) return null;
+  return { id, label: label.trim(), icon: actionIcon(icon), variant: actionVariant(variant), disabled: disabled === true };
+}
+
+/** Значок кнопки; вне формата — без значка. */
+function actionIcon(icon: unknown): string | null {
+  return typeof icon === 'string' && ACTION_ICON_REGEX.test(icon) ? icon : null;
+}
+
+/** Вид кнопки из обёрток канона; неизвестный вид — второстепенная кнопка. */
+function actionVariant(variant: unknown): BridgeActionVariant {
+  return typeof variant === 'string' && ACTION_VARIANTS.has(variant) ? (variant as BridgeActionVariant) : BridgeActionVariant.SECONDARY;
+}
+
+/** Параметры `setActions`: до четырёх кнопок; пустой список снимает кнопки. */
+function actionsParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { actions } = params;
+  if (!Array.isArray(actions) || actions.length > ACTIONS_MAX) return null;
+  const clean = actions.map(bridgeAction);
+  if (clean.some((action) => action === null)) return null;
+  const ids = new Set(clean.map((action) => (action as BridgeAction).id));
+  return ids.size === clean.length ? { actions: clean } : null;
+}
+
+/** Имя таблицы базы приложения для ленты изменений. */
+const LIVE_TABLE_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
+/** Предел таблиц, которые рамка слушает. */
+const WATCH_MAX = 20;
+
+/** Параметры `watch`: список таблиц приложения; пустой список снимает подписку. */
+function watchParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { tables } = params;
+  if (!Array.isArray(tables) || tables.length > WATCH_MAX) return null;
+  if (!tables.every((table) => typeof table === 'string' && LIVE_TABLE_REGEX.test(table))) return null;
+  return { tables: [...new Set(tables as string[])] };
+}
+
 /** Проверка параметров по командам; команда без параметров получает пустой объект. */
 const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Record<string, unknown> | null> = {
   init: () => ({}),
   graphql: graphqlParams,
   sign: signParams,
+  navigate: navigateParams,
+  setActions: actionsParams,
+  watch: watchParams,
 };
+
+/** События стола для рамки. */
+export enum BridgeEvent {
+  /** Открыта другая страница приложения. */
+  ROUTE = 'route',
+  /** Нажата кнопка действия в шапке. */
+  ACTION = 'action',
+  /** Изменилась таблица приложения (лента изменений ядра). */
+  CHANGED = 'changed',
+  /** Пайщик переключил тему стола: рамка применяет новые токены оформления. */
+  THEME = 'theme',
+}
+
+/** Сообщение стола рамке о событии. */
+export function bridgeEvent(event: BridgeEvent, data: unknown): Record<string, unknown> {
+  return { coopBridge: BRIDGE_MARK, event, data };
+}
 
 /** Идентификатор запроса рамки; `null` — сообщение не от моста. */
 function bridgeId(data: unknown): { id: string | number; raw: Record<string, unknown> } | null {

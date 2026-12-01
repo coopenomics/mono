@@ -3150,3 +3150,10 @@ body {
 .auth-link:hover {
   border-bottom-color: var(--p-primary);
 }
+
+/* Загрузка страницы, которой ещё нет в кэше (487-42): курсор «идёт загрузка»
+   вместе с полосой PageLoadingBar. Класс ставит lib/pageLoading. */
+html.page-loading,
+html.page-loading body {
+  cursor: progress;
+}

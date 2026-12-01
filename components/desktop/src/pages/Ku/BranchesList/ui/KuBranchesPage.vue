@@ -68,7 +68,7 @@ import { KU_LIVE_TABLES } from 'src/entities/Ku/model';
 import { useRouter } from 'vue-router';
 import { useBranchStore } from 'src/entities/Branch/model';
 import { useSystemStore } from 'src/entities/System/model';
-import { useDismissibleBanner } from 'src/shared/hooks/useDismissibleBanner';
+import { useDismissibleBanner } from '@coopenomics/ui-kit/lib/useDismissibleBanner';
 import { FailAlert } from 'src/shared/api';
 import { BaseCard, BaseChip, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
 import type { TableSkeletonColumn } from '@coopenomics/ui-kit';

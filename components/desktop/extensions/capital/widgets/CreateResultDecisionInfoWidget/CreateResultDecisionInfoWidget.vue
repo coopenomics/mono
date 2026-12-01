@@ -79,7 +79,7 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { useRouter } from 'vue-router';
 import type { IAgenda } from 'src/entities/Agenda/model';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useSystemStore } from 'src/entities/System/model';

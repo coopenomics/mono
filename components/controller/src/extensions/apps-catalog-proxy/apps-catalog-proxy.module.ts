@@ -10,6 +10,7 @@ import { DeveloperRights } from './application/access/developer-rights';
 import { appsCatalogProxyStoreProviders } from './infrastructure/database/apps-catalog-proxy-stores';
 import { AppsCatalogHttpService } from './infrastructure/apps-catalog-http.service';
 import { AppsCatalogInstallScriptController } from './application/controllers/install-script.controller';
+import { AppFrontendFilesController } from './application/controllers/app-frontend-files.controller';
 import { AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
 import { AppPortGrantsService } from './application/services/app-port-grants.service';
 import { AppRightsConsentService } from './application/services/app-rights-consent.service';
@@ -28,7 +29,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
  */
 @Module({
   imports: [ConfigModule],
-  controllers: [AppsCatalogInstallScriptController, AppPortsController, AppPortGrantsController],
+  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController],
   providers: [
     AppsCatalogHttpService,
     AppsCatalogProxyResolver,

@@ -21,6 +21,7 @@
     "bs58": "^4.0.1",
     "elliptic": "^6.6.1",
     "graphql": "^16.9.0",
+    "ioredis": "^5.4.1",
     "kysely": "0.28.17",
     "pg": "^8.13.0",
     "reflect-metadata": "^0.2.2",

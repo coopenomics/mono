@@ -17,6 +17,8 @@ import { BILLING_TANK_BALANCE_EVENT, tankBalanceOf } from '~/domain/billing/even
 import { runInChainDispatch } from './chain-dispatch-context';
 import { ChainChangesService } from './chain-changes.service';
 import { config } from '~/config';
+import { AppsBusOutboxService } from '../apps-bus/apps-bus-outbox.service';
+import { APPS_BUS_FORK_EVENT, AppsBusTopic } from '../apps-bus/apps-bus.types';
 
 // Действия, в данных которых нет кооператива: они общие для сети и нужны каждому узлу.
 const ACTION_EXCEPTIONS = {
@@ -65,7 +67,9 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
     private readonly deltaWaiter: ChainDeltaWaiterService,
     private readonly actionGate: ActionReleaseGate,
     // Необязательна: тесты потребителя собирают его без ленты.
-    @Optional() @Inject(ChainChangesService) private readonly chainChanges: ChainChangesService | null = null
+    @Optional() @Inject(ChainChangesService) private readonly chainChanges: ChainChangesService | null = null,
+    // Шина событий приложений каталога (487-42). Необязательна: тесты потребителя собирают его без шины.
+    @Optional() @Inject(AppsBusOutboxService) private readonly appsBus: AppsBusOutboxService | null = null
   ) {
     this.logger.setContext(BlockchainConsumerService.name);
   }
@@ -267,6 +271,17 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
       throw error; // Перебрасываем ошибку чтобы событие не было подтверждено
     }
 
+    // Событие для приложений каталога сохраняется ДО отметки в consumer_dedup:
+    // упавшее здесь ядро получит действие повторно, и строка шины не потеряется.
+    await this.appsBus?.stage({
+      topic: AppsBusTopic.CHAIN,
+      eventId,
+      type: `action::${action.account}::${action.name}`,
+      subject: action.account,
+      blockNum: Number(action.block_num),
+      data: action,
+    });
+
     // Метка в consumer_dedup ПОСЛЕ save, ДО отложенного emit.
     // block_num пишем для последующего deleteAfterBlock на форке (Story 4.1).
     await this.parserInteractor.markEventApplied(eventId, action.block_num);
@@ -280,6 +295,8 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
     const queuedAt = Date.now();
     this.actionGate.enqueue(action.block_num, () => {
       this.eventsService.emit(eventName, action);
+      // Приложения получают действие в тот же момент, что слушатели ядра: блок разобран целиком.
+      void this.appsBus?.release(eventId);
       this.logger.debug(
         `Действие опубликовано в событийную шину: ${eventName} с sequence ${action.global_sequence} (через ${Date.now() - queuedAt} мс)`
       );
@@ -346,6 +363,17 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
       throw error; // Перебрасываем ошибку чтобы событие не было подтверждено
     }
 
+    // Событие для приложений каталога сохраняется ДО отметки в consumer_dedup
+    // (см. processActionDelayed); выпускается после слушателей ядра.
+    await this.appsBus?.stage({
+      topic: AppsBusTopic.CHAIN,
+      eventId,
+      type: `delta::${delta.code}::${delta.table}`,
+      subject: `${delta.code}::${delta.table}#${delta.primary_key}`,
+      blockNum: Number(delta.block_num),
+      data: delta,
+    });
+
     // Метка в consumer_dedup ПОСЛЕ save. Если markApplied упадёт — consume
     // пробросит ошибку, событие останется pending и переиграется (saveDelta
     // идемпотентен через block_num-guard, mark — через ON CONFLICT DO NOTHING).
@@ -369,6 +397,8 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
     this.deltaWaiter.wake(delta);
     // Сигнал столам — после слушателей: по нему читают уже записанное.
     await this.chainChanges?.publish(delta);
+    // Приложениям каталога — после слушателей ядра: проекции ядра уже записаны.
+    await this.appsBus?.release(eventId);
 
     this.logger.debug(`Дельта опубликована в событийную шину: ${eventName} с primary_key ${delta.primary_key}`);
   }
@@ -391,6 +421,8 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
     this.logger.log(`Обработка форка на блоке ${block_num} (eventId=${forkEventId ?? 'n/a'}): запуск ForkRegistry rollback`);
     // Отменённые блоки больше не разобраны — транзакции в них ждут заново.
     this.actionGate.onFork(block_num);
+    // Подготовленные события отрезанных блоков приложениям не издаются.
+    await this.appsBus?.dropStagedAfterBlock(block_num);
 
     // 1. Sequential rollback всех зарегистрированных syncer'ов.
     //    Story 4.4: forkEventId пробрасывается syncer'ам — они кладут его в архив
@@ -408,6 +440,16 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
       block_num: block_num,
     });
     this.logger.debug(`Форк сохранён в БД на блоке ${block_num}`);
+
+    // Форк — событием в той же теме цепи, после отката ядра: всё, что стоит в
+    // потоке после него, относится к новой ветке.
+    await this.appsBus?.emit({
+      topic: AppsBusTopic.CHAIN,
+      eventId: forkEventId ?? `fork:${config.blockchain.id}:${block_num}:${Date.now()}`,
+      type: APPS_BUS_FORK_EVENT,
+      blockNum: block_num,
+      data: { block_num },
+    });
 
     this.logger.log(`Форк обработан на блоке ${block_num}`);
   }

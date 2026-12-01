@@ -1,7 +1,8 @@
 <template lang="pug">
 //- Изолированная рамка приложения каталога (487-18). Код приложения стол не
 //- выполняет: он живёт в рамке с отдельным происхождением (sandbox без
-//- allow-same-origin) и общается со столом командами моста.
+//- allow-same-origin) и общается со столом командами моста. Фронт — сборка по
+//- адресу версии (src, 487-39) либо одна страница строкой (srcdoc).
 q-page.isolated-frame
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
   CardListSkeleton.isolated-frame__skeleton(v-if='!loaded')
@@ -10,7 +11,8 @@ q-page.isolated-frame
     :class="{ 'isolated-frame__view--pending': !loaded }",
     sandbox='allow-scripts',
     referrerpolicy='no-referrer',
-    :srcdoc='framedHtml',
+    :src='src || undefined',
+    :srcdoc='src ? undefined : framedHtml',
     :title="$t('isolatedApp.frameTitle', { app: title })",
     @load='loaded = true'
   )
@@ -35,6 +37,7 @@ q-page.isolated-frame
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
 import { env } from 'src/shared/config';
@@ -43,15 +46,35 @@ import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/m
 import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { t } from 'src/shared/i18n';
-import { BRIDGE_MARK, packageCoords, parseBridgeRequest, withFramePolicy, type BridgeRequest } from '../model/bridge';
+import { useHeaderActions } from 'src/shared/hooks';
+import { registerLiveReload } from 'src/shared/lib/realtime';
+import type { FramePage } from '../model/descriptor';
+import BridgeActionButton from './BridgeActionButton.vue';
+import { nextFrameInstance } from '../model/instance';
+import {
+  BRIDGE_MARK,
+  BridgeEvent,
+  bridgeEvent,
+  packageCoords,
+  parseBridgeRequest,
+  withFramePolicy,
+  type BridgeAction,
+  type BridgeRequest,
+} from '../model/bridge';
 
 const props = defineProps<{
   /** Пакет каталога, `@scope/name`. */
   packageId: string;
   /** Название приложения для заголовков. */
   title: string;
-  /** Страница приложения — HTML из проверенного по хэшу пакета. */
+  /** Страница приложения — HTML из проверенного по хэшу пакета (одностраничный фронт). */
   html: string;
+  /** Адрес входного файла сборки фронта по версии; задан — `html` не используется. */
+  src?: string | null;
+  /** Рабочий стол приложения: из его имени стол строит имена маршрутов страниц. */
+  workspace?: string;
+  /** Страницы приложения в меню стола; пусто — приложение одностраничное. */
+  pages?: FramePage[];
 }>();
 
 /** Запас до истечения токена приложения, мс: с почти истёкшим токеном стол запрос не отправляет. */
@@ -184,19 +207,125 @@ watch(signDialog, (open) => {
   if (!open) rejectSign();
 });
 
-async function execute(request: BridgeRequest): Promise<unknown> {
-  if (request.method === 'init') {
-    return { packageId: props.packageId, username: session.username, coopname: system.info.coopname, theme: themeForFrame() };
+// ── Страницы приложения ──────────────────────────────────────────────────
+const route = useRoute();
+const router = useRouter();
+
+/** Имя маршрута страницы приложения. */
+function routeName(page: string): string {
+  return `${props.workspace}-${page}`;
+}
+
+/** Открытая страница приложения и параметры её адреса; `null` — приложение одностраничное. */
+function currentPage(): { page: string; params: Record<string, string> } | null {
+  if (!props.workspace || !props.pages?.length) return null;
+  const page = props.pages.find((item) => routeName(item.name) === route.name);
+  if (!page) return null;
+  const params: Record<string, string> = {};
+  for (const [key, value] of Object.entries(route.params)) {
+    if (key !== 'coopname' && typeof value === 'string') params[key] = value;
   }
-  if (request.method === 'graphql') return runGraphql(request.params);
-  return requestSign(request.params);
+  return { page: page.name, params };
+}
+
+async function navigate(params: Record<string, unknown>): Promise<unknown> {
+  const page = props.pages?.find((item) => item.name === params.page);
+  if (!props.workspace || !page) throw new Error(t('isolatedApp.error.unknownPage', { page: String(params.page) }));
+  try {
+    await router.push({ name: routeName(page.name), params: { ...(params.params as Record<string, string>), coopname: route.params.coopname } });
+  } catch {
+    throw new Error(t('isolatedApp.error.unknownPage', { page: page.name }));
+  }
+  return currentPage();
+}
+
+// Рамка одна на все страницы приложения: смену страницы стол сообщает ей событием.
+watch(
+  () => [route.name, JSON.stringify(route.params)],
+  () => {
+    const page = currentPage();
+    if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
+  },
+);
+
+// ── Кнопки действий в шапке ──────────────────────────────────────────────
+const { registerAction, unregisterAction } = useHeaderActions();
+let shownActions: string[] = [];
+
+// Номер экземпляра рамки: стол пересоздаёт рамку при смене адреса, и
+// старый экземпляр снимает при размонтировании только свои кнопки, не
+// одноимённые кнопки нового (487-42).
+const instance = nextFrameInstance();
+
+function actionId(id: string): string {
+  return `app-frame-${props.packageId}-${instance}-${id}`;
+}
+
+function setActions(params: Record<string, unknown>): unknown {
+  for (const id of shownActions) unregisterAction(id);
+  const actions = params.actions as BridgeAction[];
+  shownActions = actions.map((action) => actionId(action.id));
+  actions.forEach((action, index) => {
+    registerAction({
+      id: actionId(action.id),
+      component: BridgeActionButton,
+      order: index + 1,
+      props: { action, onPress: (id: string) => post(bridgeEvent(BridgeEvent.ACTION, { id })) },
+    });
+  });
+  return { shown: actions.length };
+}
+
+// ── Живое обновление ─────────────────────────────────────────────────────
+// Таблицы приложения слушает стол: подписка на ленту изменений у него одна на
+// все экраны. Сигнал по таблице стол передаёт рамке, рамка перечитывает экран.
+let watching: Array<{ dispose: () => void }> = [];
+
+function stopWatching() {
+  for (const handle of watching) handle.dispose();
+  watching = [];
+}
+
+function watchTables(params: Record<string, unknown>): unknown {
+  stopWatching();
+  const tables = params.tables as string[];
+  watching = tables.map((table) =>
+    registerLiveReload([{ code: props.packageId, table }], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
+  );
+  return { watching: tables.length };
+}
+
+async function execute(request: BridgeRequest): Promise<unknown> {
+  switch (request.method) {
+    case 'init':
+      return {
+        packageId: props.packageId,
+        username: session.username,
+        coopname: system.info.coopname,
+        theme: themeForFrame(),
+        route: currentPage(),
+      };
+    case 'graphql':
+      return runGraphql(request.params);
+    case 'navigate':
+      return navigate(request.params);
+    case 'setActions':
+      return setActions(request.params);
+    case 'watch':
+      return watchTables(request.params);
+    default:
+      return requestSign(request.params);
+  }
 }
 
 /** Ответ рамке. Происхождение рамки непрозрачное, поэтому адресат — `*`; секретов в ответах нет. */
 function reply(id: string | number, payload: { result: unknown } | { error: { message: string } }) {
-  // Рамке передаются только данные: копия через JSON отбрасывает реактивные
-  // обёртки и объекты классов, которые сообщением окну не передаются.
-  const data = JSON.parse(JSON.stringify({ coopBridge: BRIDGE_MARK, id, ...payload })) as unknown;
+  post({ coopBridge: BRIDGE_MARK, id, ...payload });
+}
+
+/** Сообщение рамке. Копия через JSON отбрасывает реактивные обёртки и объекты классов. */
+function post(message: Record<string, unknown>) {
+  const data = JSON.parse(JSON.stringify(message)) as unknown;
   frameEl.value?.contentWindow?.postMessage(data, '*');
 }
 
@@ -220,10 +349,24 @@ async function onMessage(event: MessageEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('message', onMessage));
+// Тема стола сменилась — рамка получает новые токены: приложение в рамке
+// переключает тему вместе со столом (487-42). Признак темы — атрибут
+// data-theme на <html>, его меняет переключатель темы стола.
+let themeObserver: MutationObserver | null = null;
+onMounted(() => {
+  window.addEventListener('message', onMessage);
+  themeObserver = new MutationObserver(() => post(bridgeEvent(BridgeEvent.THEME, themeForFrame())));
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+});
 onBeforeUnmount(() => {
   window.removeEventListener('message', onMessage);
+  themeObserver?.disconnect();
+  themeObserver = null;
   rejectSign();
+  // Кнопки приложения не остаются в шапке другого рабочего стола.
+  for (const id of shownActions) unregisterAction(id);
+  shownActions = [];
+  stopWatching();
 });
 </script>
 

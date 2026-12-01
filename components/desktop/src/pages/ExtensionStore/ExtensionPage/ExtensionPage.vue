@@ -54,9 +54,13 @@
             :form-ref='myFormRef'
           )
         template(v-else-if='catalogApp')
-          CatalogAppInfo(v-if='isMain', :app='catalogApp')
-          //- Права ядра подключённого приложения: что разрешено и запрос новых прав.
-          CatalogAppRights(v-if='isMain', :app='catalogApp')
+          //- Пока идёт установка, правая зона — название, описание и ход
+          //- установки во всю ширину; стоимость и права ядра скрыты (слово
+          //- владельца 01.12.2026). После установки — факты подписки и
+          //- свёрнутые права ядра.
+          CatalogAppInfo(v-if='isMain', :app='catalogApp', :brief='installing')
+          CatalogAppInstallProgress.extension-page__progress(v-if='isMain && installing', :app='catalogApp')
+          CatalogAppRights(v-if='isMain && !installing', :app='catalogApp')
           //- Настроек у пакетов каталога пока нет: страница есть, чтобы путь
           //- был тем же, что у встроенных; схема появится вместе с манифестом.
           template(v-if='isSettings || isInstall')
@@ -78,7 +82,14 @@ import { ExtensionActions } from 'src/widgets/ExtensionActions';
 import { ExtensionInfo } from 'src/widgets/ExtensionInfo';
 import { ExtensionSettings } from 'src/widgets/ExtensionSettings';
 import { ExtensionInstall } from 'src/widgets/ExtensionInstall';
-import { CatalogAppActions, CatalogAppInfo, CatalogAppRights, CatalogAppSubscribeFlow } from 'src/widgets/CatalogApp';
+import {
+  CatalogAppActions,
+  CatalogAppInfo,
+  CatalogAppInstallProgress,
+  CatalogAppRights,
+  CatalogAppSubscribeFlow,
+  useCatalogAppDesk,
+} from 'src/widgets/CatalogApp';
 
 const route = useRoute();
 const router = useRouter();
@@ -113,6 +124,9 @@ const extension = computed(() =>
   isCatalog.value ? undefined : extStore.extensions.find((el) => el.name == routeName.value),
 );
 const catalogApp = computed(() => (isCatalog.value ? catalog.find(routeName.value) : undefined));
+
+/** Идёт установка приложения каталога: стола пакета в меню ещё нет. */
+const { installing } = useCatalogAppDesk(catalogApp);
 
 const seed = computed(() => extension.value?.name || catalogApp.value?.packageId || routeName.value);
 
@@ -201,6 +215,9 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
 
 .extension-page__main {
   min-width: 0;
+}
+.extension-page__progress {
+  margin-top: var(--p-6, 24px);
 }
 .extension-page__heading {
   margin-bottom: var(--p-5, 20px);

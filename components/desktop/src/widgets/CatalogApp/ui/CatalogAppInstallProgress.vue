@@ -23,7 +23,7 @@ BaseCard(:title="$t('catalogApp.progress.title')")
 </template>
 
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, toRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
@@ -32,6 +32,7 @@ import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, useCatalogAppS
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import { t } from 'src/shared/i18n';
 import { formatRub } from '../lib/presentation';
+import { useCatalogAppDesk } from '../lib/useCatalogAppDesk';
 
 const props = defineProps<{ app: CatalogApp }>();
 const emit = defineEmits<{ done: [] }>();
@@ -47,11 +48,7 @@ const DESK: StepperStep = { key: 'desk', label: t('catalogApp.progress.desk'), d
 const subscribed = computed(() => isLiveSubscription(props.app.subscription));
 const frontendReady = computed(() => subscribed.value && props.app.installed);
 /** Стол пакета зарегистрирован на рабочем столе — его видно в меню. */
-const deskReady = computed(() =>
-  frontendReady.value &&
-  props.app.enabled &&
-  (desktop.currentDesktop?.workspaces ?? []).some((w) => (w as { extension_name?: string }).extension_name === props.app.packageId),
-);
+const { deskReady } = useCatalogAppDesk(toRef(props, 'app'));
 
 // Оплата вперёд: подписка без пробного срока ставится после первого списания
 // с кошелька членских взносов у оператора (28.11.2026).

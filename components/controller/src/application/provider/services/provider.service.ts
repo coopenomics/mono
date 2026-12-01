@@ -69,6 +69,30 @@ export interface ProviderAppOffer {
   period_days: number;
   /** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня. */
   trial_days: number;
+  /** Название приложения из выпуска издателя (487-42); null — издатель не указал. */
+  title: string | null;
+  /** Короткое описание из выпуска издателя; null — издатель не указал. */
+  description: string | null;
+}
+
+/**
+ * Название и описание предложения провайдера (487-42). Провайдер переносит в
+ * тип подписки `coopenomics.title` и поле `description` выпуска; пакет без
+ * названия провайдер называет именем пакета — такое название узел не берёт.
+ */
+export function offerCardOf(type: { catalog_package_id?: unknown; name?: unknown; description?: unknown }): {
+  title: string | null;
+  description: string | null;
+} {
+  const packageId = String(type.catalog_package_id ?? '');
+  const name = typeof type.name === 'string' ? type.name.trim() : '';
+  const description = typeof type.description === 'string' ? type.description.trim() : '';
+  // i18n-ignore: общая строка провайдера для пакета без описания — сравнение, не текст интерфейса
+  const generic = `Приложение ${packageId} из каталога приложений`;
+  return {
+    title: name && name !== packageId ? name : null,
+    description: description && description !== generic ? description : null,
+  };
 }
 
 /** Строка карточки «Приложения»: предложение и действующая подписка, если есть. */
@@ -495,6 +519,7 @@ export class ProviderService {
         price: Number(type.price ?? 0),
         period_days: Number(type.period_days ?? 30),
         trial_days: Math.max(0, Number(type.trial_days ?? 0)),
+        ...offerCardOf(type),
       }));
   }
 

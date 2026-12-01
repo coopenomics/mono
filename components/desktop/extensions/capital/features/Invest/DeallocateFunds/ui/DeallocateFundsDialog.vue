@@ -43,7 +43,7 @@ import { computed, ref, watch } from 'vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
 import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { AmountInput } from 'src/shared/ui/domain/AmountInput';
 import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
 import { useDeallocateFunds } from '../model';

@@ -153,7 +153,7 @@ import { formatAsset2Digits } from 'src/shared/lib/utils';
 import { getContributorStatusLabel } from 'app/extensions/capital/shared/lib/contributorStatus';
 import { EmptyState, BaseBadge, BaseButton } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
-import { DataRow } from 'src/shared/ui/domain/DataRow';
+import { DataRow } from '@coopenomics/ui-kit';
 import { useSystemStore } from 'src/entities/System/model';
 import { Zeus } from '@coopenomics/sdk';
 import { t } from '../../i18n';

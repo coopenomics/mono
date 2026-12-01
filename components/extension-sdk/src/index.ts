@@ -49,9 +49,42 @@ export { ExtensionAccessGuard, type ExtensionIdentity } from './auth/extension-a
 export { CorePortsClient, CorePortError, type CorePortsClientOptions } from './ports/core-ports.client';
 export {
   ExtensionPortsModule,
+  LIVE_FEED_PORT,
   REMOTE_PORT_METHODS,
   REMOTE_PORT_TOKENS,
   remotePort,
+  type AppLiveChange,
   type ExtensionPortsOptions,
+  type IAppLiveFeed,
   type RemotePortName,
 } from './ports/extension-ports.module';
+
+export {
+  runAppMigrations,
+  applyAppMigrations,
+  readAppMigrations,
+  migrationChecksum,
+  AppMigrationError,
+  type AppMigrationsOptions,
+  type AppMigrationFile,
+  type MigrationConnection,
+} from './database/app-migrations';
+
+export {
+  BusReader,
+  MemoryCursorStore,
+  BUS_GAP_EVENT,
+  parseBusEntry,
+  type BusEvent,
+  type BusGap,
+  type BusCursorStore,
+  type BusRedis,
+  type BusReaderOptions,
+  type StreamEntry,
+} from './events/bus-reader';
+export {
+  ExtensionEventsModule,
+  ExtensionEventsService,
+  PostgresCursorStore,
+  type ExtensionEventsOptions,
+} from './events/extension-events.module';
