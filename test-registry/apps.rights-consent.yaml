@@ -384,6 +384,8 @@ cases:
       и наименование издателя из каталога
     test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
     status: passing
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и провайдера: страница приложения и загрузка фронта проверены на стендах разработки 4 и 5 01.12.2026"
 
   - id: apps.consent.break.21
     level: backend
@@ -394,6 +396,8 @@ cases:
       Каталог не спрашивается; страница без текста, издатель — scope пакета, отказа нет
     test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
     status: passing
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и провайдера: страница приложения и загрузка фронта проверены на стендах разработки 4 и 5 01.12.2026"
 
   # 487-42: greetings 0.1.0 вышел без файлов сборки фронта, первая загрузка
   # фронта не удалась, а 0.1.1 фронт не получил — версия обновляла только
@@ -408,3 +412,5 @@ cases:
       фронт только поверх кэша
     test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
     status: passing
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и провайдера: страница приложения и загрузка фронта проверены на стендах разработки 4 и 5 01.12.2026"
