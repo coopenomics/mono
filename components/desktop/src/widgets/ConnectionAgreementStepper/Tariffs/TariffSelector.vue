@@ -136,10 +136,15 @@ defineExpose({
             li(v-if="tariff.docflowAxon")
               q-icon(name="group" size="16px")
               span {{ $t('connectionAgreementStepper.tariffSelector.docflowLine', { members: tariffVolumeBreakdown(tariff.docflowAxon).members, operations: tariffVolumeBreakdown(tariff.docflowAxon).operations }) }}
-            li(v-if="tariff.supportResponse")
+            //- Поддержка считается от числа пайщиков (Соглашение о подключении,
+            //- B2D-34): карточка называет расчётное число пайщиков плана, срок
+            //- ответа из планов исключён.
+            li(v-if="tariff.membersLimit")
               q-icon(name="support_agent" size="16px")
-              span {{ $t('connectionAgreementStepper.tariffSelector.supportLine', { response: tariff.supportResponse }) }}
-            li
+              span {{ $t('connectionAgreementStepper.tariffSelector.supportLine', { members: tariff.membersLimit }) }}
+            //- Строка приложения — только у плана прежней сетки, где она оплачена
+            //- в цене; приложения поставляет каталог по своим подпискам.
+            li(v-if="tariff.appPrice")
               q-icon(name="apps" size="16px")
               span {{ $t('connectionAgreementStepper.tariffSelector.appLine') }}
             li(v-if="tariff.trialDays")
