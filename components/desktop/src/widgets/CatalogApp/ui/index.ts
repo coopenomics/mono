@@ -1,5 +1,6 @@
 export { default as CatalogAppInfo } from './CatalogAppInfo.vue'
 export { default as CatalogAppActions } from './CatalogAppActions.vue'
+export { default as CatalogAppFacts } from './CatalogAppFacts.vue'
 export { default as CatalogAppInstallProgress } from './CatalogAppInstallProgress.vue'
 export { default as CatalogAppRights } from './CatalogAppRights.vue'
 export { default as CoreRightsList } from './CoreRightsList.vue'

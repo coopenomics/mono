@@ -4903,6 +4903,7 @@ export const ReturnTypes: Record<string,any> = {
 		description:"String",
 		enabled:"Boolean",
 		installed:"Boolean",
+		installedVersion:"String",
 		lastActiveVersion:"String",
 		packageId:"String",
 		publisher:"String",

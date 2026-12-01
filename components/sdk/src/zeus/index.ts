@@ -1866,6 +1866,8 @@ export type ValueTypes = {
 	enabled?:boolean | `@${string}`,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed?:boolean | `@${string}`,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?:boolean | `@${string}`,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?:boolean | `@${string}`,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
@@ -22133,6 +22135,8 @@ export type ResolverInputTypes = {
 	enabled?:boolean | `@${string}`,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed?:boolean | `@${string}`,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?:boolean | `@${string}`,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?:boolean | `@${string}`,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
@@ -41801,6 +41805,8 @@ export type ModelTypes = {
 	enabled: boolean,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed: boolean,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?: string | undefined | null,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?: string | undefined | null,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
@@ -61460,6 +61466,8 @@ export type GraphQLTypes = {
 	enabled: boolean,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed: boolean,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?: string | undefined | null,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?: string | undefined | null,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */

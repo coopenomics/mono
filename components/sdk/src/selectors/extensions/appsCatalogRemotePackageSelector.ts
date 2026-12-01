@@ -20,6 +20,7 @@ const rawAppsCatalogRemotePackageSelector = {
   publisher: true,
   compatibleSubnets: true,
   lastActiveVersion: true,
+  installedVersion: true,
   title: true,
   description: true,
   rubPerMonth: true,

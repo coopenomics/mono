@@ -47,7 +47,8 @@ function harness(
     // Ключ оператора каталога держит только узел оператора (487-37).
     hasOperatorAccess: opts.operatorNode ?? true,
     listPublicPackages: jest.fn(async () => (opts.operatorNode === false ? [] : [PUBLIC_PKG])),
-    listInstalledFrontends: jest.fn(async () => (opts.installed ?? [PKG]).map((packageId) => ({ packageId }))),
+    // Установленная версия — от оркестратора (487-42): у фронта в кэше она своя.
+    listInstalledFrontends: jest.fn(async () => (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1' }))),
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
     fetchCatalogRights: jest.fn(async (): Promise<any> => null),
@@ -292,6 +293,17 @@ describe('витрина приложений: цена и состояние', 
     const [item] = await harness({ installed: [], disabled: [PKG] }).service.listCatalogApps(1, 50);
     expect(item.installed).toBe(false);
     expect(item.enabled).toBe(false);
+  });
+
+  it('happy: установленная версия — от оркестратора, версия в каталоге — своя; они расходятся до обновления', async () => {
+    const [item] = await harness().service.listCatalogApps(1, 50);
+    expect(item.installedVersion).toBe('0.1.1');
+    expect(item.lastActiveVersion).toBe('0.1.2');
+  });
+
+  it('side: приложение не установлено — установленной версии нет', async () => {
+    const [item] = await harness({ installed: [] }).service.listCatalogApps(1, 50);
+    expect(item.installedVersion).toBeNull();
   });
 
   it('break: провайдер не ответил или не подключён — ошибка, витрина без цен не отдаётся', async () => {

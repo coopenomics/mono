@@ -55,6 +55,12 @@ export class AppsCatalogRemotePackageDTO {
   })
   lastActiveVersion?: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'Версия, установленная на узле кооператива; пусто — приложение не установлено',
+  })
+  installedVersion?: string | null;
+
   @Field({ description: 'Название приложения' })
   title!: string;
 
