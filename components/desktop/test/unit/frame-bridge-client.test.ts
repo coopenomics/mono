@@ -1,0 +1,45 @@
+/**
+ * Клиент моста рамки из ui-kit (487-42). Кнопка «Создать шаблон» не доходила
+ * до шапки стола: приложение передавало в setActions реактивный массив Vue,
+ * а postMessage его не копирует (DataCloneError). Мост отправляет копию
+ * обычными данными. Смену темы стол сообщает событием `theme`.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
+
+type Listener = (event: { source: unknown; data: unknown }) => void;
+const listeners: Listener[] = [];
+vi.stubGlobal('window', { addEventListener: (_: string, fn: Listener) => listeners.push(fn) });
+
+const { FrameBridge } = await import('@coopenomics/ui-kit/lib/frameBridge');
+
+function harness() {
+  const sent: unknown[] = [];
+  // Стол-заглушка копирует сообщение так же строго, как браузер.
+  const target = { postMessage: (message: unknown) => sent.push(structuredClone(message)) };
+  const bridge = new FrameBridge(target as unknown as Window);
+  const deliver = (data: unknown) => listeners.forEach((fn) => fn({ source: target, data }));
+  return { bridge, sent, deliver };
+}
+
+describe('клиент моста рамки', () => {
+  it('break: реактивные параметры команды доходят до стола копией обычных данных', async () => {
+    const { bridge, sent, deliver } = harness();
+    const actions = reactive([{ id: 'create', label: 'Создать шаблон', icon: 'add', variant: 'primary' as const }]);
+    const done = bridge.setActions(actions);
+    expect(sent).toHaveLength(1);
+    const message = sent[0] as { id: number; method: string; params: { actions: unknown[] } };
+    expect(message.method).toBe('setActions');
+    expect(message.params.actions).toEqual([{ id: 'create', label: 'Создать шаблон', icon: 'add', variant: 'primary' }]);
+    deliver({ coopBridge: 1, id: message.id, result: { shown: 1 } });
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it('happy: стол сообщает о смене темы — обработчик рамки получает тему', () => {
+    const { bridge, deliver } = harness();
+    const themes: unknown[] = [];
+    bridge.on('theme', (theme) => themes.push(theme));
+    deliver({ coopBridge: 1, event: 'theme', data: { mode: 'light', tokens: { '--p-canvas': '#fff' } } });
+    expect(themes).toEqual([{ mode: 'light', tokens: { '--p-canvas': '#fff' } }]);
+  });
+});

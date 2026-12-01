@@ -349,9 +349,19 @@ async function onMessage(event: MessageEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('message', onMessage));
+// Тема стола сменилась — рамка получает новые токены: приложение в рамке
+// переключает тему вместе со столом (487-42). Признак темы — атрибут
+// data-theme на <html>, его меняет переключатель темы стола.
+let themeObserver: MutationObserver | null = null;
+onMounted(() => {
+  window.addEventListener('message', onMessage);
+  themeObserver = new MutationObserver(() => post(bridgeEvent(BridgeEvent.THEME, themeForFrame())));
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+});
 onBeforeUnmount(() => {
   window.removeEventListener('message', onMessage);
+  themeObserver?.disconnect();
+  themeObserver = null;
   rejectSign();
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
