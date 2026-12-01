@@ -110,6 +110,11 @@ watch(() => [props.app.packageId, props.app.installed, props.app.enabled], load,
   flex-direction: column;
   gap: var(--p-4);
 }
+/* Форма настроек центрируется через margin: auto; во flex-колонке это
+   сжимает её до ширины содержимого — поля складывались в столбик по слову. */
+.catalog-app-settings :deep(.extension-settings) {
+  width: 100%;
+}
 .catalog-app-settings__actions {
   display: flex;
   justify-content: flex-end;
