@@ -257,7 +257,11 @@ ${PKG_SCOPE}:registry=${REGISTRY_URL}
 //${REGISTRY_KEY}:_authToken=${CATALOG_PUBLISHER_TOKEN}
 RC
 set +e
-PUBLISH_OUT="$(NPM_CONFIG_USERCONFIG="$NPMRC" npm publish --access public --ignore-scripts 2>&1)"
+# Реестр и файл настроек — ключами командной строки: они важнее переменных
+# окружения. `npx @coopenomics/app-kit` передаёт дочерним процессам свою
+# npm_config_userconfig (~/.npmrc), и она перекрывала NPM_CONFIG_USERCONFIG —
+# пакет уходил на registry.npmjs.org с ENEEDAUTH (CI app-greetings, 01.12.2026).
+PUBLISH_OUT="$(npm publish --userconfig "$NPMRC" --registry "$REGISTRY_URL" --access public --ignore-scripts 2>&1)"
 PUBLISH_RC=$?
 set -e
 if [[ $PUBLISH_RC -ne 0 ]]; then
