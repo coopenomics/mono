@@ -33,8 +33,8 @@
         )
         CatalogAppActions(v-else-if='catalogApp', :app='catalogApp')
         //- Факты и версии — под кнопками (слово владельца 01.12.2026); пока
-        //- идёт установка, их нет: стоимость председатель видел при подписке.
-        CatalogAppFacts(v-if='catalogApp && isMain && !installing', :app='catalogApp')
+        //- идёт установка — только версии: стоимость председатель видел при подписке.
+        CatalogAppFacts(v-if='catalogApp && isMain', :app='catalogApp', :brief='installing')
 
       .extension-page__main
         template(v-if='extension')
