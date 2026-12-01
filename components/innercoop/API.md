@@ -2936,13 +2936,13 @@
 
 - `Symbol.for('Innercoop.CorePort.OnboardingStepRegistry')`
 
-## ORGANIZATION_LOOKUP_APP_PORT
+## ORGANIZATION_LOOKUP_APP_PORT_METHODS
 
 `const` · hooks
 
 - `Symbol.for('Innercoop.CorePort.OrganizationLookupRegistry')`
 
-## ORGANIZATION_LOOKUP_APP_PORT_METHODS
+## ORGANIZATION_LOOKUP_APP_PORT_NAME
 
 `const` · hooks
 
