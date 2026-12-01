@@ -9,8 +9,10 @@
 //- полоса хода не движется — узел ждёт председателя, а не работает.
 //- Шаг оплаты есть только у подписки без пробного срока. Пока шаг не закрыт,
 //- страница опрашивает узел.
-//- Версия на узле уже есть — это обновление, а не первая установка.
-BaseCard(:title="app.installedVersion ? $t('catalogApp.progress.titleUpdate') : $t('catalogApp.progress.title')")
+//- Обновление — только когда на узле стоит другая версия, чем в каталоге:
+//- при первой установке узел знает версию раньше, чем добавлен стол, и заголовок
+//- менялся на «Обновление» посреди установки (слово владельца 02.12.2026).
+BaseCard(:title="isUpdate ? $t('catalogApp.progress.titleUpdate') : $t('catalogApp.progress.title')")
   q-linear-progress.catalog-app-progress__bar(
     v-if='!done && !waitsConsent',
     indeterminate,
@@ -65,12 +67,18 @@ const PAYMENT = computed<StepperStep>(() => ({
 // ключ, и узел приложение не устанавливает. Шаг виден, только пока согласия нет.
 const CONSENT: StepperStep = { key: 'consent', label: t('catalogApp.progress.consent'), description: t('catalogApp.progress.consentHint') };
 const waitsConsent = computed(() => props.app.rightsPending && !frontendReady.value && (!paysUpfront.value || paid.value));
+const isUpdate = computed(
+  () => !!props.app.installedVersion && !!props.app.lastActiveVersion && props.app.installedVersion !== props.app.lastActiveVersion,
+);
+// Приложение без своего стола (только бэкенд и настройки в каталоге): шага
+// «стол добавлен в меню» у него нет — установка кончается получением узлом (487-48).
+const hasDeskStep = computed(() => !(props.app.installed && !props.app.hasDesk));
 const steps = computed<StepperStep[]>(() => [
   SUBSCRIBED,
   ...(paysUpfront.value ? [PAYMENT.value] : []),
   ...(props.app.rightsPending && !frontendReady.value ? [CONSENT] : []),
   FRONTEND,
-  DESK,
+  ...(hasDeskStep.value ? [DESK] : []),
 ]);
 
 const completedKeys = computed(() => {

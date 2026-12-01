@@ -574,10 +574,11 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * оркестратора. `null` — оркестратор не ответил. Старый оркестратор без
    * списка бэкендов — только фронты.
    */
-  async tryListInstalledApps(): Promise<Array<{ packageId: string; version: string | null }> | null> {
+  async tryListInstalledApps(): Promise<Array<{ packageId: string; version: string | null; desk: boolean }> | null> {
     const frontends = await this.tryListInstalledFrontends();
     if (frontends === null) return null;
     const versionOf = new Map<string, string | null>(frontends.map((f) => [f.packageId, f.version ?? null]));
+    const withDesk = new Set(frontends.map((f) => f.packageId));
     if (this.orchestratorClient) {
       try {
         const res = await this.orchestratorClient.get<{ items: Array<{ packageId: string; version: string }> }>(
@@ -593,7 +594,7 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
         this.logger.warn(`listInstalledApps: список бэкендов оркестратора недоступен (${msg}) — установленные считаются по фронтам`);
       }
     }
-    return [...versionOf].map(([packageId, version]) => ({ packageId, version }));
+    return [...versionOf].map(([packageId, version]) => ({ packageId, version, desk: withDesk.has(packageId) }));
   }
 
   /**

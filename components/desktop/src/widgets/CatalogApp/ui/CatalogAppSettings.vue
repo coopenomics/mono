@@ -60,8 +60,8 @@ const filled = computed(() =>
   }),
 );
 
-function apply(next: SettingsForm | null): void {
-  form.value = next;
+function apply(next: SettingsForm | null | undefined): void {
+  form.value = next ?? null;
   values.value = { ...((next?.values as Record<string, unknown>) ?? {}) };
 }
 
