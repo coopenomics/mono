@@ -9,7 +9,12 @@ import { isProxy, reactive } from 'vue';
 
 type Listener = (event: { source: unknown; data: unknown }) => void;
 const listeners: Listener[] = [];
-vi.stubGlobal('window', { addEventListener: (_: string, fn: Listener) => listeners.push(fn) });
+// Сообщения моста — только обработчики `message`; Quasar при загрузке вешает свои.
+vi.stubGlobal('window', {
+  addEventListener: (type: string, fn: Listener) => {
+    if (type === 'message') listeners.push(fn);
+  },
+});
 
 const { FrameBridge } = await import('@coopenomics/ui-kit/lib/frameBridge');
 

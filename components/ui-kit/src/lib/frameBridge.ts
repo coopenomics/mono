@@ -21,6 +21,8 @@
  * совпадать с ней.
  */
 
+import { Dark } from 'quasar';
+
 /** Признак сообщения моста и версия протокола. */
 const BRIDGE_MARK = 1;
 
@@ -182,10 +184,16 @@ export function applyFrameTheme(theme: FrameInit['theme']): void {
   const root = document.documentElement;
   const dark = theme.mode === 'dark';
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
-  // Тёмный режим Quasar — тот же признак, что у стола: компоненты Quasar
-  // красятся по классу body--dark.
-  document.body?.classList.toggle('body--dark', dark);
-  document.body?.classList.toggle('body--light', !dark);
+  // Тёмный режим Quasar — как у стола: плагин Dark переключает тёмные
+  // варианты компонентов (карточка таблицы, меню, диалоги) и классы body.
+  // Одного класса body--dark мало: карточка таблицы оставалась белой, и её
+  // фон проступал белой рамкой (487-42). Без Quasar в приложении — классы.
+  try {
+    Dark.set(dark);
+  } catch {
+    document.body?.classList.toggle('body--dark', dark);
+    document.body?.classList.toggle('body--light', !dark);
+  }
   for (const [name, value] of Object.entries(theme.tokens)) {
     if (/^--p-[a-z0-9-]+$/.test(name) && value) root.style.setProperty(name, value);
   }

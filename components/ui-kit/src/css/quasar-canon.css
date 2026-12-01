@@ -313,6 +313,14 @@
 }
 
 /* ===== Table ===== */
+/* Карточка таблицы — фон и текст поверхности канона в любой теме. Светлый
+   фон Quasar (#fff) у карточки проступал белой рамкой вокруг тёмной таблицы,
+   когда тёмный режим Quasar не был включён (рамка приложения, 487-42). */
+.q-table__card,
+.q-table__card--dark {
+  background-color: var(--p-surface);
+  color: var(--p-ink);
+}
 .q-table {
   background: var(--p-surface);
   color: var(--p-ink);
