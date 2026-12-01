@@ -8,6 +8,7 @@
  */
 import { Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
+import { CatalogDeliveryHttpError } from './catalog-delivery-release-metadata.impl';
 import {
   APPS_CONTRACT_EVENT_STREAM,
   RELEASE_METADATA_PORT,
@@ -33,10 +34,20 @@ export class AppRightsController {
   @Get('rights/:scope/:name')
   async rights(@Param('scope') scope: string, @Param('name') name: string): Promise<AppRightsResponse> {
     const packageId = packageIdOf(scope, name);
-    const [spec, version] = await Promise.all([
-      this.metadata.fetchInstallSpec({ packageId, version: '' }),
-      this.metadata.latestVersion?.(packageId) ?? Promise.resolve(null),
-    ]);
+    let spec: Awaited<ReturnType<ReleaseMetadataPort['fetchInstallSpec']>>;
+    let version: string | null;
+    try {
+      [spec, version] = await Promise.all([
+        this.metadata.fetchInstallSpec({ packageId, version: '' }),
+        this.metadata.latestVersion?.(packageId) ?? Promise.resolve(null),
+      ]);
+    } catch (err) {
+      // Каталог не дал доступа к пакету (подписка отменена или не оформлена) —
+      // это не сбой: версии для узла нет, права ядро берёт из каталога сам
+      // (01.12.2026: каждый запрос стола после отписки печатал 500 со стеком).
+      if (err instanceof CatalogDeliveryHttpError && err.noAccess) return { version: null, ports: [], chain_actions: [] };
+      throw err;
+    }
     return {
       version,
       ports: spec?.corePorts?.ports ?? [],
