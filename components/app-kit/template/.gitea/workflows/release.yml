@@ -57,4 +57,7 @@ jobs:
             echo "::error::нет секрета CATALOG_PUBLISHER_TOKEN_${{ steps.contour.outputs.key }}: выпустите ключ на столе разработчика контура и положите его в секреты репозитория"
             exit 1
           fi
-          npx -y @coopenomics/app-kit@latest publish .
+          # Набор устанавливается глобально и вызывается напрямую, без npx: npx передаёт
+          # дочерним процессам свои настройки npm и подменял ими реестр каталога.
+          npm install -g @coopenomics/app-kit@latest
+          app-kit publish .
