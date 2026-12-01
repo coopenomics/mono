@@ -21,6 +21,7 @@ const rawAppsCatalogRemotePackageSelector = {
   compatibleSubnets: true,
   lastActiveVersion: true,
   installedVersion: true,
+  appsOrchestratorOnline: true,
   title: true,
   description: true,
   rubPerMonth: true,

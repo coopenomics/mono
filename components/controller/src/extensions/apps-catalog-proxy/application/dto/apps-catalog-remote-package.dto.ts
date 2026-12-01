@@ -61,6 +61,11 @@ export class AppsCatalogRemotePackageDTO {
   })
   installedVersion?: string | null;
 
+  @Field(() => Boolean, {
+    description: 'Оркестратор приложений узла ответил; нет — состояние установки неизвестно',
+  })
+  appsOrchestratorOnline!: boolean;
+
   @Field({ description: 'Название приложения' })
   title!: string;
 
