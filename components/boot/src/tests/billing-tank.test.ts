@@ -126,11 +126,16 @@ async function rentResources(payer: string, axon: number): Promise<void> {
   await bc.powerup({ payer, receiver: payer, days: 1, payment: `${axon.toFixed(4)} AXON`, transfer: false })
 }
 
-/** Сокращает пробный период живых пробных строк до `days` дней от их старта. */
+/**
+ * Сокращает пробный период живых пробных строк до `days` дней от старта самой
+ * ранней строки. Дата окончания одна на все строки — так провайдер выравнивает
+ * пробный период Плана (alignTrialWithSiblings).
+ */
 function shortenTrial(coop: string, days: number): void {
   const seconds = Math.round((days * DAY_MS) / 1000)
+  const end = `(select min(started_at) from subscriptions where instance_username='${coop}' and status='TRIAL') + interval '${seconds} seconds'`
   execSync(
-    `docker exec postgres-provider psql -U provider -d provider -c "update subscriptions set expires_at = started_at + interval '${seconds} seconds', next_payment_due = started_at + interval '${seconds} seconds' where instance_username='${coop}' and status='TRIAL'"`,
+    `docker exec postgres-provider psql -U provider -d provider -c "update subscriptions set expires_at = ${end}, next_payment_due = ${end} where instance_username='${coop}' and status='TRIAL'"`,
     { stdio: 'ignore' },
   )
 }
