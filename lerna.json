@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/lerna/schemas/lerna-schema.json",
-  "version": "2026.11.30-1",
+  "version": "2026.12.1",
   "packages": [
     "components/*"
   ],
