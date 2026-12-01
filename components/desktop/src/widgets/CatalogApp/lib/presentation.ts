@@ -94,3 +94,14 @@ export function catalogAppVersions(
   }
   return { installed, latest, update };
 }
+
+/**
+ * Издатель приложения: сокращённое наименование кооператива из «о пакете»
+ * (ПК «ВОСХОД»); пока каталог не ответил — учётное имя из строки витрины.
+ */
+export function catalogAppPublisher(
+  app: Pick<CatalogApp, 'publisher'>,
+  about?: { publisher?: string | null } | null,
+): string {
+  return about?.publisher || app.publisher;
+}

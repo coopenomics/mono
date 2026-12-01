@@ -13,7 +13,7 @@ vi.mock('src/shared/lib/utils/dates/timezone', () => ({ formatDateToLocalTimezon
 vi.mock('src/entities/CatalogApp', () => ({ awaitsFirstPayment: () => false, runsAfterCancel: () => false }));
 vi.mock('@coopenomics/sdk', () => ({ Zeus: {} }));
 
-const { catalogAppVersions } = await import('src/widgets/CatalogApp/lib/presentation');
+const { catalogAppPublisher, catalogAppVersions } = await import('src/widgets/CatalogApp/lib/presentation');
 
 const app = (installedVersion: string | null, lastActiveVersion: string | null = null, rightsPending = false) => ({
   installedVersion,
@@ -49,5 +49,18 @@ describe('версии приложения каталога', () => {
   it('break: приложение не установлено или каталог молчит — сравнивать нечего, строки обновления нет', () => {
     expect(catalogAppVersions(app(null), '0.1.8')).toEqual({ installed: null, latest: '0.1.8', update: null });
     expect(catalogAppVersions(app('0.1.8'), null)).toEqual({ installed: '0.1.8', latest: null, update: null });
+  });
+});
+
+// Издатель — сокращённое наименование кооператива (слово владельца 01.12.2026:
+// на экране подписки стояло учётное имя voskhod).
+describe('издатель приложения каталога', () => {
+  it('happy: «о пакете» загружено — сокращённое наименование кооператива', () => {
+    expect(catalogAppPublisher({ publisher: 'voskhod' }, { publisher: 'ПК «ВОСХОД»' })).toBe('ПК «ВОСХОД»');
+  });
+
+  it('break: каталог не ответил — учётное имя из строки витрины, не пусто', () => {
+    expect(catalogAppPublisher({ publisher: 'voskhod' }, null)).toBe('voskhod');
+    expect(catalogAppPublisher({ publisher: 'voskhod' }, { publisher: '' })).toBe('voskhod');
   });
 });

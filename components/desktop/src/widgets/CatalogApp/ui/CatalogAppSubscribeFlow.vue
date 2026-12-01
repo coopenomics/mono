@@ -34,7 +34,7 @@
     p.subscribe-flow__lead {{ $t('catalogApp.subscribe.summaryLead') }}
     .subscribe-flow__facts
       DataRow(:label="$t('catalogApp.subscribe.app')", :value='app.title', align='spread')
-      DataRow(:label="$t('catalogApp.info.publisher')", :value='app.publisher', align='spread')
+      DataRow(:label="$t('catalogApp.info.publisher')", :value='catalogAppPublisher(app, about)', align='spread')
       DataRow(:label="$t('catalogApp.subscribe.rights')", :value='rightsSummary', align='spread')
       DataRow(:label="$t('catalogApp.info.price')", :value='price', align='spread')
       DataRow(
@@ -113,11 +113,16 @@ import { useDesktopStore } from 'src/entities/Desktop/model';
 import { api as extensionApi } from 'src/entities/Extension/api';
 import { type CatalogApp, type CatalogAppRightsSet, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
-import { formatDay, formatRub } from '../lib/presentation';
+import { catalogAppPublisher, formatDay, formatRub } from '../lib/presentation';
+import { useCatalogAppAbout } from '../lib/useCatalogAppAbout';
 import { operatorCabinetUrl, rubOfAsset } from '../lib/operatorWallet';
 import CoreRightsList from './CoreRightsList.vue';
 
 const props = defineProps<{ app: CatalogApp }>();
+
+// Издатель — сокращённое наименование кооператива из «о пакете», как на
+// странице приложения (слово владельца 01.12.2026: здесь было учётное имя).
+const { about } = useCatalogAppAbout(() => props.app);
 
 const router = useRouter();
 const store = useCatalogAppStore();
