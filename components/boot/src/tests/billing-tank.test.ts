@@ -53,6 +53,8 @@ const PLAN = 'start'
 const PLAN_LINES = ['docflow', 'hosting', 'support']
 const PRICE = { hosting: 5200, support: 500, docflow: 1500 } as const
 const DOCFLOW_AXON = 150
+/** Ставка Технической поддержки за одного действующего пайщика, ₽ (п. 8.3 Приложения № 3). */
+const SUPPORT_PER_MEMBER = 5
 const PLAN_TRIAL_DAYS = 30
 /**
  * Пробный период на стенде сокращается до 9 дней: 30 дней Старта — это 30
@@ -84,6 +86,21 @@ async function billingWallet(member: string): Promise<number> {
 }
 
 // ── Цепь ────────────────────────────────────────────────────────────────────
+/**
+ * Число действующих пайщиков кооператива — счётчик цепи
+ * (registrator.coops.active_participants_count). null — у контрактов стенда
+ * поля нет, и провайдер оставляет поддержку по расчётному числу Плана.
+ */
+async function activeParticipants(coop: string): Promise<number | null> {
+  const res = await fetch(`${CHAIN_URL}/v1/chain/get_table_rows`, {
+    method: 'POST',
+    body: JSON.stringify({ code: 'registrator', scope: 'registrator', table: 'coops', lower_bound: coop, upper_bound: coop, limit: 1, json: true }),
+  })
+  const { rows } = (await res.json()) as { rows: Array<{ username: string, active_participants_count?: number | string }> }
+  const raw = rows.find(r => r.username === coop)?.active_participants_count
+  return raw == null || raw === '' ? null : Number(raw)
+}
+
 async function axonBalance(account: string): Promise<number> {
   const res = await fetch(`${CHAIN_URL}/v1/chain/get_currency_balance`, {
     method: 'POST',
@@ -212,13 +229,27 @@ describe('бак AXON: пробный период → объём месяца �
   })
 
   it('конец пробного периода: календарные строки оплачены, документооборот — объёмом месяца в бак (+150 AXON), подписки продлены', async () => {
+    // Поддержка в момент оплаты пересчитывается по числу действующих пайщиков
+    // из цепи (B2D-34): пайщики × 5 ₽. Строка в 0 ₽ — «тишина»: хаб её не
+    // списывает, провайдер не просрочивает, она остаётся без платежей.
+    const members = await activeParticipants(COOP)
+    const supportPrice = members == null ? PRICE.support : Math.floor(members) * SUPPORT_PER_MEMBER
+    const paidCodes = supportPrice > 0 ? ['docflow', 'hosting', 'support'] : ['docflow', 'hosting']
+
     const waitMs = Math.max(0, trialEnd.getTime() - Date.now()) + 4 * 60_000
-    const paid = await waitFor('первая оплата всех строк', waitMs, async () => {
+    const all = await waitFor('первая оплата строк', waitMs, async () => {
       const list = await subscriptionsOf(COOP)
-      const allActive = list.length === PLAN_LINES.length && list.every(s => s.status === 'ACTIVE' && s.is_trial === false)
-      return allActive ? list : null
+      if (list.length !== PLAN_LINES.length) return null
+      const settled = list.every(s =>
+        paidCodes.includes(s.subscription_type_code)
+          ? s.status === 'ACTIVE' && s.is_trial === false
+          : Number(s.price) === 0,
+      )
+      return settled ? list : null
     })
-    const byCode = Object.fromEntries(paid.map(s => [s.subscription_type_code, s]))
+    const byCode = Object.fromEntries(all.map(s => [s.subscription_type_code, s]))
+    expect(Number(byCode.support.price), 'поддержка — по числу действующих пайщиков').toBe(supportPrice)
+    const paid = all.filter(s => paidCodes.includes(s.subscription_type_code))
 
     // Якорь — день первой оплаты: срок каждой строки ушёл на месяц от конца пробного периода.
     for (const s of paid) {
@@ -237,10 +268,13 @@ describe('бак AXON: пробный период → объём месяца �
 
     // Календарные строки оплачены одной транзакцией по одному платежу на строку,
     // без повторного счёта на какую-либо из них.
-    for (const code of ['hosting', 'support']) {
+    for (const code of paidCodes.filter(c => c !== 'docflow')) {
       const payments = await paymentsOf(byCode[code].id)
       expect(payments, `${code}: один платёж`).toHaveLength(1)
       expect(payments[0].extended_days).toBe(30)
+    }
+    if (supportPrice === 0) {
+      expect(await paymentsOf(byCode.support.id), 'поддержка в 0 ₽ не списывается').toHaveLength(0)
     }
 
     const axonAfter = await waitFor(`${DOCFLOW_AXON} AXON в баке`, 60_000, async () => {
