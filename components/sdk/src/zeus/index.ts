@@ -1858,6 +1858,8 @@ export type ValueTypes = {
 	['...on AppsCatalogPublisherToken']?: Omit<ValueTypes["AppsCatalogPublisherToken"], "...on AppsCatalogPublisherToken">
 }>;
 	["AppsCatalogRemotePackageDTO"]: AliasType<{
+	/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline?:boolean | `@${string}`,
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets?:boolean | `@${string}`,
 	/** Краткое описание */
@@ -1866,6 +1868,8 @@ export type ValueTypes = {
 	enabled?:boolean | `@${string}`,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed?:boolean | `@${string}`,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?:boolean | `@${string}`,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?:boolean | `@${string}`,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
@@ -22125,6 +22129,8 @@ export type ResolverInputTypes = {
 		__typename?: boolean | `@${string}`
 }>;
 	["AppsCatalogRemotePackageDTO"]: AliasType<{
+	/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline?:boolean | `@${string}`,
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets?:boolean | `@${string}`,
 	/** Краткое описание */
@@ -22133,6 +22139,8 @@ export type ResolverInputTypes = {
 	enabled?:boolean | `@${string}`,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed?:boolean | `@${string}`,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?:boolean | `@${string}`,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?:boolean | `@${string}`,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
@@ -41793,7 +41801,9 @@ export type ModelTypes = {
 	username: string
 };
 	["AppsCatalogRemotePackageDTO"]: {
-		/** Совместимые subnet (chain_id блокчейна ЦК) */
+		/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline: boolean,
+	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets: Array<string>,
 	/** Краткое описание */
 	description: string,
@@ -41801,6 +41811,8 @@ export type ModelTypes = {
 	enabled: boolean,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed: boolean,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?: string | undefined | null,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?: string | undefined | null,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */
@@ -61452,6 +61464,8 @@ export type GraphQLTypes = {
 };
 	["AppsCatalogRemotePackageDTO"]: {
 	__typename: "AppsCatalogRemotePackageDTO",
+	/** Оркестратор приложений узла ответил; нет — состояние установки неизвестно */
+	appsOrchestratorOnline: boolean,
 	/** Совместимые subnet (chain_id блокчейна ЦК) */
 	compatibleSubnets: Array<string>,
 	/** Краткое описание */
@@ -61460,6 +61474,8 @@ export type GraphQLTypes = {
 	enabled: boolean,
 	/** Фронт приложения получен оркестратором и готов к показу */
 	installed: boolean,
+	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
+	installedVersion?: string | undefined | null,
 	/** Последняя активная версия (semver). null = релизов ещё нет. */
 	lastActiveVersion?: string | undefined | null,
 	/** Идентификатор пакета (например, @voskhod/demoapp) */

@@ -180,6 +180,15 @@ services:
       dockerfile: components/orchestrator/Dockerfile
     image: orchestrator
     restart: unless-stopped
+    # Проверка здоровья и сторож перезапуска (487-42, 01.12.2026): упавший
+    # процесс поднимает restart, зависший — scripts/healthcheck.mjs после
+    # четырёх отказов подряд (около двух минут) завершает процесс оркестратора.
+    healthcheck:
+      test: ["CMD", "node", "/app/components/orchestrator/scripts/healthcheck.mjs"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
     environment:
       HOME: /tmp
       GATEWAY_PORT: 4000
@@ -372,6 +381,13 @@ services:
       apps:
         aliases:
           - core-ports
+    # Проверка здоровья (487-42): вход портов ядра отвечает на /health.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8090/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 # Сеть контейнеров приложений каталога (487-37): имя задано явно — его же
 # получает оркестратор в EXTENSIONS_DOCKER_NETWORK.
