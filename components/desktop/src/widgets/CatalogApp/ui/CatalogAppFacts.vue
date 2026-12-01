@@ -1,9 +1,10 @@
 <template lang="pug">
 //- Факты приложения — в левой колонке под кнопками (слово владельца
 //- 01.12.2026): стоимость, сроки подписки, издатель и версии. Справа остаются
-//- название, описание и права ядра.
+//- название, описание и права ядра. Пока идёт установка (brief), остаются
+//- только версии: стоимость председатель видел при подписке.
 .catalog-app-facts
-  .catalog-app-facts__rows
+  .catalog-app-facts__rows(v-if='!brief')
     DataRow(:label="$t('catalogApp.info.price')", :value='price', align='spread')
     DataRow(
       v-if='!live && app.trialDays > 0',
@@ -52,7 +53,7 @@
 
   //- Откуда списываются деньги — одним абзацем: на узле кооператива кошелька
   //- нет, он у оператора; без этой фразы председатель искал его здесь.
-  p.catalog-app-facts__note(v-if='app.rubPerMonth > 0') {{ $t('catalogApp.info.billingNote') }}
+  p.catalog-app-facts__note(v-if='!brief && app.rubPerMonth > 0') {{ $t('catalogApp.info.billingNote') }}
 </template>
 
 <script lang="ts" setup>
@@ -61,7 +62,7 @@ import { DataRow } from 'src/shared/ui/domain';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { catalogAppPrice, catalogAppVersions, formatDay } from '../lib/presentation';
 
-const props = defineProps<{ app: CatalogApp }>();
+const props = defineProps<{ app: CatalogApp; brief?: boolean }>();
 
 const sub = computed(() => props.app.subscription);
 /** Первый месяц ещё не списан: «Оплачено по» не показывается. */

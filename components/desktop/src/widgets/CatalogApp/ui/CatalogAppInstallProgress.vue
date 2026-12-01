@@ -9,7 +9,8 @@
 //- полоса хода не движется — узел ждёт председателя, а не работает.
 //- Шаг оплаты есть только у подписки без пробного срока. Пока шаг не закрыт,
 //- страница опрашивает узел.
-BaseCard(:title="$t('catalogApp.progress.title')")
+//- Версия на узле уже есть — это обновление, а не первая установка.
+BaseCard(:title="app.installedVersion ? $t('catalogApp.progress.titleUpdate') : $t('catalogApp.progress.title')")
   q-linear-progress.catalog-app-progress__bar(
     v-if='!done && !waitsConsent',
     indeterminate,

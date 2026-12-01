@@ -1898,6 +1898,7 @@ export type MessageKey =
   | 'catalogApp.progress.subscribed'
   | 'catalogApp.progress.subscribedHint'
   | 'catalogApp.progress.title'
+  | 'catalogApp.progress.titleUpdate'
   | 'catalogApp.rights.allowInstall'
   | 'catalogApp.rights.allowUpdate'
   | 'catalogApp.rights.allowed'
