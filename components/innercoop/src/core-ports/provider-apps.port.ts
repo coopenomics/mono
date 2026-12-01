@@ -49,6 +49,10 @@ export interface InnerAppOffer {
   period_days: number;
   /** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня. */
   trial_days: number;
+  /** Название приложения из выпуска издателя; null — издатель не указал. */
+  title?: string | null;
+  /** Короткое описание из выпуска издателя; null — издатель не указал. */
+  description?: string | null;
 }
 
 export type InnerAppSubscribeOutcome =

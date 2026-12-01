@@ -6,10 +6,14 @@
  * не трогают; сбой справочника запуск стола не роняет.
  */
 import { configurePlatformSettings } from '@coopenomics/extension-kit';
-import { DeveloperExtension } from '~/extensions/apps-catalog-proxy/developer-extension';
+import { DeveloperExtension, publisherDisplayName } from '~/extensions/apps-catalog-proxy/developer-extension';
 import { firstPartyPackagesOf } from '~/extensions/apps-catalog-proxy/application/services/first-party-publishers';
 
-function extensionFor(coopname: string, chairmen: string[] | Error) {
+function extensionFor(
+  coopname: string,
+  chairmen: string[] | Error,
+  vars: { coopname: string; name: string; shortAbbr: string } | null | Error = { coopname, name: 'ВОСХОД', shortAbbr: 'ПК' },
+) {
   configurePlatformSettings({ coopname, blockchain: {} } as any);
   const added: Array<{ username: string; packageId: string; addedBy: string }> = [];
   const warnings: string[] = [];
@@ -22,8 +26,16 @@ function extensionFor(coopname: string, chairmen: string[] | Error) {
       return chairmen.map((username) => ({ username, email: '', role: 'chairman' }));
     }),
   } as any;
-  const extension = new DeveloperExtension({} as any, logger, publishers, users);
-  return { extension, added, warnings, users };
+  const sentNames: string[] = [];
+  const varsPort = {
+    get: async () => {
+      if (vars instanceof Error) throw vars;
+      return vars;
+    },
+  } as any;
+  const catalog = { setPublisherDisplayName: async (name: string) => (sentNames.push(name), true) } as any;
+  const extension = new DeveloperExtension({} as any, logger, publishers, users, varsPort, catalog);
+  return { extension, added, warnings, users, sentNames };
 }
 
 describe('первые приложения платформы — издатель на узле владельца scope', () => {
@@ -50,5 +62,31 @@ describe('первые приложения платформы — издате�
     await expect(extension.initialize()).resolves.toBeUndefined();
     expect(added).toEqual([]);
     expect(warnings[0]).toMatch(/база недоступна/);
+  });
+});
+
+describe('наименование издателя в каталоге (487-42)', () => {
+  it('happy: стол разработчика передаёт каталогу сокращённое наименование кооператива', async () => {
+    const { extension, sentNames } = extensionFor('voskhod', ['ant']);
+    await extension.initialize();
+    expect(sentNames).toEqual(['ПК «ВОСХОД»']);
+  });
+
+  it('side: название уже в кавычках — кавычки не удваиваются; без краткой формы — только название', () => {
+    expect(publisherDisplayName('ПК', '«Восход»')).toBe('ПК «Восход»');
+    expect(publisherDisplayName('', 'Восход')).toBe('Восход');
+  });
+
+  it('break: реквизитов нет либо они не прочитаны — наименование не передаётся, назначение издателей идёт', async () => {
+    const empty = extensionFor('voskhod', ['ant'], null);
+    await empty.extension.initialize();
+    expect(empty.sentNames).toEqual([]);
+    expect(empty.added).toHaveLength(1);
+
+    const failing = extensionFor('voskhod', ['ant'], new Error('база недоступна'));
+    await expect(failing.extension.initialize()).resolves.toBeUndefined();
+    expect(failing.sentNames).toEqual([]);
+    expect(failing.warnings[0]).toMatch(/наименование издателя/);
+    expect(failing.added).toHaveLength(1);
   });
 });

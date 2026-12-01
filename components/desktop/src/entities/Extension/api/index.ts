@@ -130,6 +130,17 @@ async function loadCatalogAppRights(
   return output;
 }
 
+/** О приложении каталога: страница, шаги после установки и издатель (487-42). */
+async function loadCatalogAppAbout(
+  packageId: string,
+): Promise<Queries.Extensions.AppsCatalogPackageAbout.IOutput[typeof Queries.Extensions.AppsCatalogPackageAbout.name]> {
+  const { [Queries.Extensions.AppsCatalogPackageAbout.name]: output } = await client.Query(
+    Queries.Extensions.AppsCatalogPackageAbout.query,
+    { variables: { packageId } },
+  );
+  return output;
+}
+
 /** Согласие председателя на права ядра приложения. */
 async function grantCatalogAppRights(
   data: Mutations.Extensions.GrantCatalogAppRights.IInput['data'],
@@ -168,6 +179,7 @@ export const api ={
   unsubscribePackage,
   setCatalogAppEnabled,
   loadCatalogAppRights,
+  loadCatalogAppAbout,
   grantCatalogAppRights,
   setCatalogAppRightsAutoAccept,
   loadAppsNodeBilling,

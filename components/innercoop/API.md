@@ -804,6 +804,8 @@
 - `price: number`
 - `period_days: number`
 - `trial_days: number`
+- `title?: string | null`
+- `description?: string | null`
 
 ## InnerAppSubscribeOutcome
 

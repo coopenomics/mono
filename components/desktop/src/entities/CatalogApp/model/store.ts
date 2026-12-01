@@ -15,6 +15,11 @@ export type CatalogAppRights = Queries.Extensions.CatalogAppRights.IOutput[
   typeof Queries.Extensions.CatalogAppRights.name
 ];
 
+/** О приложении: страница (CATALOG.md), шаги после установки (INSTALL.md) и издатель (487-42). */
+export type CatalogAppAbout = Queries.Extensions.AppsCatalogPackageAbout.IOutput[
+  typeof Queries.Extensions.AppsCatalogPackageAbout.name
+];
+
 /** Набор прав ядра: порты и действия цепи. */
 export interface CatalogAppRightsSet {
   ports: string[];
@@ -104,6 +109,18 @@ function useRightsState(reloadApps: () => Promise<void>) {
   return { rightsOf, loadRights, grantRights, setRightsAutoAccept };
 }
 
+/** О приложении — тексты действующей версии по пакету; страница читает их при открытии. */
+function useAboutState() {
+  const abouts = ref<Record<string, CatalogAppAbout>>({});
+  function aboutOf(packageId: string): CatalogAppAbout | undefined {
+    return abouts.value[packageId];
+  }
+  async function loadAbout(packageId: string): Promise<void> {
+    abouts.value = { ...abouts.value, [packageId]: await api.loadCatalogAppAbout(packageId) };
+  }
+  return { aboutOf, loadAbout };
+}
+
 /**
  * Приложения каталога на этом узле: цена и пробный срок у провайдера,
  * подписка кооператива, получен ли фронт и включено ли приложение.
@@ -163,7 +180,6 @@ export const useCatalogAppStore = defineStore('catalogAppStore', () => {
     await load();
   }
 
-  const { rightsOf, loadRights, grantRights, setRightsAutoAccept } = useRightsState(load);
 
   return {
     apps,
@@ -175,9 +191,7 @@ export const useCatalogAppStore = defineStore('catalogAppStore', () => {
     subscribe,
     unsubscribe,
     setEnabled,
-    rightsOf,
-    loadRights,
-    grantRights,
-    setRightsAutoAccept,
+    ...useRightsState(load),
+    ...useAboutState(),
   };
 });
