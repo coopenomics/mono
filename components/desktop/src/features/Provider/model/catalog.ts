@@ -82,6 +82,8 @@ const connectionTariffs = computed<ITariff[]>(() =>
     annualTotal: tariff.annual_total != null ? Number(tariff.annual_total) : null,
     supportResponse: tariff.support.response,
     appPrice: Number(tariff.app_price ?? 0),
+    serverCpu: Number(tariff.server?.cpu ?? 0),
+    serverRamGb: Number(tariff.server?.ram_gb ?? 0),
     docflowAxon: Number(tariff.docflow_axon ?? 0),
     dailyAxon: Number(tariff.daily_axon ?? 0),
     trialDays: Number(tariff.trial_days ?? 0),

@@ -16,6 +16,10 @@ export interface ITariff {
   supportResponse?: string
   /** Цена строки «Приложение на выбор», ₽; 0 — строки в плане нет. */
   appPrice?: number
+  /** Сервер плана: ядер процессора. */
+  serverCpu?: number
+  /** Сервер плана: оперативная память, ГБ. */
+  serverRamGb?: number
   /** Объём документооборота на месяц, AXON. */
   docflowAxon?: number
   /** Суточный расход AXON при 30 днях: объём / 30. */
