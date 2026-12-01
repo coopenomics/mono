@@ -202,7 +202,7 @@ export class CatalogDeliveryReleaseMetadata
         signal: ctrl.signal,
       });
       if (!resp.ok) {
-        throw new Error(`catalog-delivery ${method} ${path} → HTTP ${resp.status}`);
+        throw new CatalogDeliveryHttpError(method, path, resp.status);
       }
       return await resp.json();
     } finally {
@@ -218,4 +218,25 @@ export function splitPackageId(
   const match = /^@([a-z0-9][a-z0-9-]{0,63})\/([a-z0-9][a-z0-9-]{0,63})$/.exec(packageId);
   if (!match) return null;
   return { scope: match[1], name: match[2] };
+}
+
+/**
+ * Отказ catalog-delivery с кодом ответа (487-42): 401/403/404 — у кооператива
+ * нет доступа к пакету (подписка отменена или не оформлена), это не сбой.
+ * Вызывающий различает такой отказ и падение каталога по `status`.
+ */
+export class CatalogDeliveryHttpError extends Error {
+  constructor(
+    readonly method: string,
+    readonly path: string,
+    readonly status: number,
+  ) {
+    super(`catalog-delivery ${method} ${path} → HTTP ${status}`);
+    this.name = 'CatalogDeliveryHttpError';
+  }
+
+  /** Нет доступа к пакету: подписки нет либо пакета нет в каталоге. */
+  get noAccess(): boolean {
+    return this.status === 401 || this.status === 403 || this.status === 404;
+  }
 }
