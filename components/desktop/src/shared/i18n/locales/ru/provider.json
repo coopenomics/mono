@@ -2,7 +2,7 @@
   "provider": {
     "catalog": {
       "ramGb": "{ram} ГБ RAM",
-      "unavailable": "Каталог тарифов временно недоступен"
+      "unavailable": "Каталог планов временно недоступен"
     },
     "providerModel": {
       "convertError": "Не удалось выполнить конвертацию",

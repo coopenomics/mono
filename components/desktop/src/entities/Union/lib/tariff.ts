@@ -50,7 +50,7 @@ export const tariffLines = (item: ICooperativeRegistryItem): ITariffLine[] => {
     {
       code: 'support',
       label: t('union.tariff.support'),
-      detail: t('union.tariff.supportDetail', { response: tariff.support.response }),
+      detail: t('union.tariff.supportDetail', { members: tariff.members_limit }),
       monthlyPrice: tariff.support.price,
     },
     { code: 'app', label: t('union.tariff.app'), detail: '', monthlyPrice: tariff.app_price },
@@ -64,7 +64,11 @@ export const tariffLines = (item: ICooperativeRegistryItem): ITariffLine[] => {
       monthlyPrice: tariff.docflow_price,
     },
   ]
-  return lines.map((line) => ({ ...line, subscription: byCode.get(line.code) }))
+  // Строки «Приложение на выбор» в планах по ставкам нет (B2D-34): нулевая
+  // строка без подписки состава не показывает; подписка прежней сетки видна.
+  return lines
+    .filter((line) => line.code !== 'app' || Number(line.monthlyPrice) > 0 || byCode.has('app'))
+    .map((line) => ({ ...line, subscription: byCode.get(line.code) }))
 }
 
 /** Подписки вне состава тарифа (подключены до тарифной сетки). */
