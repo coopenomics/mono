@@ -14,7 +14,8 @@
  *
  * Стол сообщает рамке события: `route` — открыта другая страница,
  * `action` — нажата кнопка действия в шапке, `changed` — изменилась таблица
- * приложения (бэкенд сообщил ядру портом `liveFeed`).
+ * приложения (бэкенд сообщил ядру портом `liveFeed`), `theme` — пайщик
+ * переключил тему стола (рамка применяет её через `applyFrameTheme`).
  *
  * Сторона стола — `widgets/IsolatedAppFrame` в mono; протокол обязан
  * совпадать с ней.
@@ -72,7 +73,7 @@ export class FrameRequestError extends Error {
 }
 
 type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
-type EventName = 'route' | 'action' | 'changed';
+type EventName = 'route' | 'action' | 'changed' | 'theme';
 
 export class FrameBridge {
   private nextId = 1;
@@ -126,6 +127,7 @@ export class FrameBridge {
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
   on(event: 'action', handler: (action: { id: string }) => void): () => void;
   on(event: 'changed', handler: (change: { table: string }) => void): () => void;
+  on(event: 'theme', handler: (theme: FrameInit['theme']) => void): () => void;
   on(event: EventName, handler: (data: never) => void): () => void {
     const set = this.listeners.get(event) ?? new Set();
     set.add(handler as (data: unknown) => void);
@@ -145,8 +147,12 @@ export class FrameBridge {
               reject(new Error(`стол не ответил на команду ${method}`));
             }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
+      // Параметры — копия обычными данными: реактивный объект Vue (Proxy)
+      // postMessage не копирует (DataCloneError), и команда до стола не
+      // доходила — так пропадала кнопка «Создать шаблон» (487-42).
+      const plain = JSON.parse(JSON.stringify(params)) as Record<string, unknown>;
       // Происхождение стола рамке неизвестно (sandbox без allow-same-origin): адресат — `*`.
-      this.target.postMessage({ coopBridge: BRIDGE_MARK, id, method, params }, '*');
+      this.target.postMessage({ coopBridge: BRIDGE_MARK, id, method, params: plain }, '*');
     });
   }
 
@@ -174,7 +180,12 @@ export class FrameBridge {
  */
 export function applyFrameTheme(theme: FrameInit['theme']): void {
   const root = document.documentElement;
-  root.setAttribute('data-theme', theme.mode === 'dark' ? 'dark' : 'light');
+  const dark = theme.mode === 'dark';
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  // Тёмный режим Quasar — тот же признак, что у стола: компоненты Quasar
+  // красятся по классу body--dark.
+  document.body?.classList.toggle('body--dark', dark);
+  document.body?.classList.toggle('body--light', !dark);
   for (const [name, value] of Object.entries(theme.tokens)) {
     if (/^--p-[a-z0-9-]+$/.test(name) && value) root.style.setProperty(name, value);
   }

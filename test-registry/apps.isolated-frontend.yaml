@@ -267,3 +267,27 @@ cases:
       страницей снимает все
     test: components/desktop/test/unit/header-actions.test.ts
     status: written
+
+  # 487-42 (01.12.2026): кнопки «Создать шаблон» не было — приложение
+  # передавало в setActions реактивный массив Vue, postMessage его не
+  # копировал (DataCloneError). Тема приложения не переключалась вместе со
+  # столом: стол передавал тему только при знакомстве.
+  - id: apps.frame.break.25
+    level: ui
+    kind: break
+    scenario: >
+      Приложение передаёт в команду моста реактивные данные Vue.
+    expect: >
+      Мост отправляет столу копию обычными данными; команда доходит, кнопка появляется в шапке
+    test: components/desktop/test/unit/frame-bridge-client.test.ts
+    status: written
+
+  - id: apps.frame.happy.26
+    level: ui
+    kind: happy
+    scenario: >
+      Пайщик переключает тему стола, пока открыто приложение в рамке.
+    expect: >
+      Стол сообщает рамке новую тему событием theme; приложение применяет токены и тёмный режим вместе со столом
+    test: components/desktop/test/unit/frame-bridge-client.test.ts
+    status: written
