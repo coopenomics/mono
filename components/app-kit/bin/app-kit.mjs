@@ -4,6 +4,9 @@
  *
  *   npx @coopenomics/app-kit create @<кооператив>/<имя> ["Заголовок"] [--catalog <адрес>]
  *   npx @coopenomics/app-kit publish [папка приложения] [--catalog <адрес>]
+ *   npx @coopenomics/app-kit cut [patch|minor|major|X.Y.Z]
+ *   npx @coopenomics/app-kit testnet
+ *   npx @coopenomics/app-kit production
  *
  * `create` копирует образец приложения из папки template набора и даёт копии
  * свои имена: приложения одного узла подключены к общей схеме GraphQL и к
@@ -15,6 +18,12 @@
  * scripts/catalog-release.sh набора. Ключ API берётся из переменной
  * CATALOG_PUBLISHER_TOKEN, из файла .catalog-key папки приложения либо
  * спрашивается в терминале при первом выпуске и сохраняется в .catalog-key.
+ *
+ * `cut`, `testnet`, `production` — выпуск по веткам, как у mono: версия
+ * поднимается один раз на dev, тот же коммит перематывается в testnet, затем
+ * в main. Каталог получает выпуск от CI репозитория (.gitea/workflows/release.yml):
+ * пуш в testnet — тестовый каталог, пуш в main — боевой. Ключ издателя живёт
+ * в секретах репозитория, на машине издателя его нет.
  *
  * Требуется: Node.js 18+, npm, bash, curl и запущенный Docker.
  *
@@ -54,6 +63,11 @@ function usage() {
     '',
     '  npx @coopenomics/app-kit create @<кооператив>/<имя> ["Заголовок"] [--catalog <адрес>]',
     '  npx @coopenomics/app-kit publish [папка приложения] [--catalog <адрес>]',
+    '',
+    'Выпуск по веткам (CI репозитория выпускает в каталог контура ветки):',
+    '  npx @coopenomics/app-kit cut [patch|minor|major|X.Y.Z]   версия и тег на dev',
+    '  npx @coopenomics/app-kit testnet                         dev → testnet: тестовый каталог',
+    '  npx @coopenomics/app-kit production                      testnet → main: боевой каталог',
     '',
     'Команды с подставленными именем и адресом каталога показывает стол разработчика,',
     'страница «Выпуск из терминала».',
@@ -273,10 +287,99 @@ async function publish(args) {
   process.exit(run.status ?? 1);
 }
 
+// ── cut / testnet / production ───────────────────────────────────────────
+//
+// Выпуск приложения по веткам (487-42, слово владельца 01.12.2026): издатель
+// не выпускает руками, выпуск делает CI репозитория по пушу в ветку контура.
+// Ветки testnet и main своих коммитов не несут — только перемотка вперёд,
+// поэтому слияний и конфликтов версий между ветками не бывает.
+
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
+const RELEASE_BRANCHES = { testnet: 'dev', production: 'testnet' };
+const TARGET_BRANCH = { testnet: 'testnet', production: 'main' };
+
+/** git в папке приложения; capture — вернуть вывод, иначе показать его издателю. */
+function git(argv, { capture = false, allowFail = false } = {}) {
+  const run = spawnSync('git', argv, { encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
+  if (run.error) fail(`git не запустился: ${run.error.message}`, 1);
+  if (run.status !== 0 && !allowFail) fail(`git ${argv.join(' ')}: ${(run.stderr ?? '').trim() || 'отказ'}`, 1);
+  return run.status === 0 ? (run.stdout ?? '').trim() : null;
+}
+
+/** Следующая версия: вид подъёма или явная X.Y.Z; явная обязана быть больше текущей. */
+function nextVersion(current, bump) {
+  const now = SEMVER_RE.exec(current);
+  if (!now) fail(`Версия ${current} в package.json не вида X.Y.Z.`);
+  const [major, minor, patch] = now.slice(1).map(Number);
+  if (bump === 'patch') return `${major}.${minor}.${patch + 1}`;
+  if (bump === 'minor') return `${major}.${minor + 1}.0`;
+  if (bump === 'major') return `${major + 1}.0.0`;
+  const wanted = SEMVER_RE.exec(bump);
+  if (!wanted) fail(`Неизвестный подъём версии «${bump}»: patch, minor, major или X.Y.Z.`);
+  const [a, b, c] = wanted.slice(1).map(Number);
+  const greater = a !== major ? a > major : b !== minor ? b > minor : c > patch;
+  if (!greater) fail(`Версия ${bump} не больше текущей ${current}: каталог принимает только новую версию.`);
+  return bump;
+}
+
+/** Версия и тег на dev: один коммит «release: vX.Y.Z», его потом перематывают вверх. */
+function cut(args) {
+  if (!existsSync('package.json')) fail('Нет package.json: запустите команду из папки приложения.');
+  const branch = git(['branch', '--show-current'], { capture: true });
+  if (branch !== 'dev') fail(`Версию поднимают на ветке dev, сейчас — ${branch || 'отсоединённый HEAD'}.`);
+  if (git(['status', '--porcelain'], { capture: true })) fail('В рабочей копии есть незафиксированные правки: зафиксируйте их до выпуска.');
+  git(['pull', '-q', '--ff-only', 'origin', 'dev']);
+  git(['fetch', '--tags', 'origin']);
+
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  const version = nextVersion(pkg.version, args.positional[0] ?? 'patch');
+  const tag = `v${version}`;
+  if (git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { capture: true, allowFail: true })) {
+    fail(`Тег ${tag} уже есть: выберите другую версию.`);
+  }
+  pkg.version = version;
+  writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+  git(['add', 'package.json']);
+  git(['commit', '-q', '-m', `release: ${tag}`]);
+  git(['tag', '-a', tag, '-m', `${pkg.name} ${version}`]);
+  git(['push', '-q', 'origin', 'dev', tag]);
+  process.stdout.write(`${pkg.name} ${version}: коммит и тег ${tag} на dev.\nДальше: npx @coopenomics/app-kit testnet\n`);
+}
+
+/**
+ * Перемотка ветки контура: testnet — к последнему тегу выпуска на dev (не к
+ * голове dev: невыпущенные коммиты в каталог не попадают), main — к testnet.
+ * Пуш без --force: разошедшуюся ветку сервер не перепишет.
+ */
+function promote(command) {
+  const source = RELEASE_BRANCHES[command];
+  const target = TARGET_BRANCH[command];
+  git(['fetch', '-q', '--tags', 'origin']);
+  const from = command === 'testnet'
+    ? git(['describe', '--tags', '--abbrev=0', '--match', 'v*', `origin/${source}`], { capture: true, allowFail: true })
+    : `origin/${source}`;
+  if (!from) fail('На dev нет тега выпуска: сначала npx @coopenomics/app-kit cut.');
+  const sha = git(['rev-parse', '--verify', `${from}^{commit}`], { capture: true });
+  const current = git(['rev-parse', '--verify', '--quiet', `origin/${target}`], { capture: true, allowFail: true });
+  if (current === sha) {
+    process.stdout.write(`${target} уже на ${from}: выпускать нечего.\n`);
+    return;
+  }
+  if (current && git(['merge-base', '--is-ancestor', current, sha], { capture: true, allowFail: true }) === null) {
+    fail(`Ветка ${target} разошлась с ${from}: в ней есть коммиты, которых нет в ${source}. Перемотка невозможна.`);
+  }
+  git(['push', '-q', 'origin', `${sha}:refs/heads/${target}`]);
+  const catalog = target === 'main' ? 'боевой каталог' : 'тестовый каталог';
+  process.stdout.write(`${target} → ${from} (${sha.slice(0, 9)}). CI репозитория выпускает приложение в ${catalog}.\n`);
+  if (command === 'testnet') process.stdout.write('После проверки на тестовом контуре: npx @coopenomics/app-kit production\n');
+}
+
 const args = parseArgs(process.argv.slice(2));
 const command = args.positional.shift();
 if (command === 'create') create(args);
 else if (command === 'publish') await publish(args);
+else if (command === 'cut') cut(args);
+else if (command === 'testnet' || command === 'production') promote(command);
 else {
   process.stdout.write(`${usage()}\n`);
   process.exit(command && command !== 'help' ? 2 : 0);
