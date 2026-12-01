@@ -50,6 +50,7 @@ import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
 import BridgeActionButton from './BridgeActionButton.vue';
+import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
   BridgeEvent,
@@ -251,8 +252,13 @@ watch(
 const { registerAction, unregisterAction } = useHeaderActions();
 let shownActions: string[] = [];
 
+// Номер экземпляра рамки: стол пересоздаёт рамку при смене адреса, и
+// старый экземпляр снимает при размонтировании только свои кнопки, не
+// одноимённые кнопки нового (487-42).
+const instance = nextFrameInstance();
+
 function actionId(id: string): string {
-  return `app-frame-${props.packageId}-${id}`;
+  return `app-frame-${props.packageId}-${instance}-${id}`;
 }
 
 function setActions(params: Record<string, unknown>): unknown {

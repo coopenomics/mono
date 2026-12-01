@@ -9,33 +9,24 @@ export interface HeaderAction {
 
 const headerActions = ref<HeaderAction[]>([]);
 
-export const useHeaderActions = () => {
+/**
+ * Область кнопок одного компонента в общей шапке: компонент регистрирует и
+ * снимает свои кнопки; `disposeOwn` снимает только их. Общий список шапки
+ * делят страница, рамка приложения и виджеты — «очистить всё» при
+ * размонтировании одного стирало кнопки соседнего (487-42).
+ */
+export function createHeaderActionsScope() {
   const registeredActions = ref<string[]>([]);
 
   const registerAction = (action: HeaderAction) => {
-    // Проверяем, не зарегистрирован ли уже такой ID
-    const existingIndex = headerActions.value.findIndex(
-      (a) => a.id === action.id,
-    );
-
-    // Создаем действие с markRaw для компонента
-    const actionWithMarkRaw = {
-      ...action,
-      component: markRaw(action.component),
-    };
-
+    const existingIndex = headerActions.value.findIndex((a) => a.id === action.id);
+    const actionWithMarkRaw = { ...action, component: markRaw(action.component) };
     if (existingIndex > -1) {
-      // Обновляем существующий
       headerActions.value[existingIndex] = actionWithMarkRaw;
     } else {
-      // Добавляем новый
       headerActions.value.push(actionWithMarkRaw);
     }
-
-    // Сортируем по порядку
     headerActions.value.sort((a, b) => (a.order || 0) - (b.order || 0));
-
-    // Запоминаем что мы зарегистрировали
     if (!registeredActions.value.includes(action.id)) {
       registeredActions.value.push(action.id);
     }
@@ -43,33 +34,33 @@ export const useHeaderActions = () => {
 
   const unregisterAction = (actionId: string) => {
     const index = headerActions.value.findIndex((a) => a.id === actionId);
-    if (index > -1) {
-      headerActions.value.splice(index, 1);
-    }
-
+    if (index > -1) headerActions.value.splice(index, 1);
     const registeredIndex = registeredActions.value.indexOf(actionId);
-    if (registeredIndex > -1) {
-      registeredActions.value.splice(registeredIndex, 1);
-    }
+    if (registeredIndex > -1) registeredActions.value.splice(registeredIndex, 1);
   };
 
+  /** Снять все кнопки шапки — явная команда страницы, а не размонтирование компонента. */
   const clearActions = () => {
-    // Очищаем ВСЕ действия в header
     headerActions.value.splice(0, headerActions.value.length);
-    // Очищаем список зарегистрированных действий
     registeredActions.value = [];
   };
 
-  // Автоматически очищаем при размонтировании компонента
-  onBeforeUnmount(() => {
-    clearActions();
-  });
+  /** Снять только кнопки этой области. */
+  const disposeOwn = () => {
+    for (const id of [...registeredActions.value]) unregisterAction(id);
+  };
 
+  return { registerAction, unregisterAction, clearActions, disposeOwn };
+}
+
+export const useHeaderActions = () => {
+  const scope = createHeaderActionsScope();
+  onBeforeUnmount(scope.disposeOwn);
   return {
     headerActions: headerActions.value,
-    registerAction,
-    unregisterAction,
-    clearActions,
+    registerAction: scope.registerAction,
+    unregisterAction: scope.unregisterAction,
+    clearActions: scope.clearActions,
   };
 };
 
