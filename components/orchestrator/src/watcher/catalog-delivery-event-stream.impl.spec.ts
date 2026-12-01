@@ -27,6 +27,7 @@ describe('CatalogDeliveryEventStream', () => {
     releasePollEvery = 1,
     installedPackages?: () => Promise<string[]>,
     runningPackages?: () => Promise<string[]>,
+    stoppedPackages?: () => Promise<string[]>,
   ) => {
     const token = new CatalogTenantToken();
     token.set('tenant-jwt');
@@ -39,6 +40,7 @@ describe('CatalogDeliveryEventStream', () => {
         releasePollEvery,
         installedPackages,
         runningPackages,
+        stoppedPackages,
       },
       token,
       versions,
@@ -311,6 +313,62 @@ describe('CatalogDeliveryEventStream', () => {
       await stream.poll(handler);
       expect(activations(events)).toBe(1);
       expect(events.filter((e) => e.kind === 'subscription-expired')).toHaveLength(1);
+    });
+  });
+  // «Выключить» (487-42, слово владельца 01.12.2026): контейнер остановлен
+  // председателем намеренно — опрос его не поднимает и не обновляет.
+  describe('выключенное приложение', () => {
+    const activations = (events: AppsContractEvent[]) =>
+      events.filter((e) => e.kind === 'subscription-activated').length;
+
+    it('happy: контейнер выключенного приложения остановлен — опрос его не переустанавливает', async () => {
+      let running: string[] = [];
+      let stopped: string[] = [];
+      const { stream, events, handler } = build(1000, undefined, async () => running, async () => stopped);
+      await stream.poll(handler); // установка
+      running = [PKG];
+      await stream.poll(handler); // контейнер замечен работающим
+      running = [];
+      stopped = [PKG];
+      await stream.poll(handler);
+      await stream.poll(handler);
+      expect(activations(events)).toBe(1);
+    });
+
+    it('side: новая версия у выключенного приложения не устанавливается до включения, после включения — устанавливается', async () => {
+      let stopped: string[] = [];
+      const { stream, events, handler } = build(1, undefined, undefined, async () => stopped);
+      await stream.poll(handler); // снимок
+      await stream.poll(handler); // первое наблюдение 1.0.0
+      stopped = [PKG];
+      latest = '1.1.0';
+      await stream.poll(handler);
+      expect(events.filter((e) => e.kind === 'release-published')).toHaveLength(0);
+      stopped = [];
+      stream.recheck(PKG);
+      await stream.poll(handler);
+      expect(events.filter((e) => e.kind === 'release-published')).toEqual([
+        expect.objectContaining({ packageId: PKG, version: '1.1.0' }),
+      ]);
+    });
+
+    it('side: подписка выключенного приложения истекла — снятие идёт обычным путём', async () => {
+      const { stream, events, handler } = build(1000, undefined, undefined, async () => [PKG]);
+      await stream.poll(handler); // снимок: пакет выключен, активации нет
+      active = [];
+      await stream.poll(handler);
+      expect(activations(events)).toBe(0);
+      expect(events.filter((e) => e.kind === 'subscription-expired')).toHaveLength(1);
+    });
+
+    it('happy: включение без контейнера (forget) — ближайший опрос устанавливает приложение заново', async () => {
+      const { stream, events, handler } = build(1000);
+      await stream.poll(handler); // установка
+      await stream.poll(handler);
+      expect(activations(events)).toBe(1);
+      stream.forget(PKG);
+      await stream.poll(handler);
+      expect(activations(events)).toBe(2);
     });
   });
 });

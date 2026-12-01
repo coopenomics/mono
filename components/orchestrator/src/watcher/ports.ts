@@ -74,6 +74,12 @@ export interface AppsContractEventStreamPort {
   subscribe(handler: (e: AppsContractEvent) => Promise<void>): Promise<{ unsubscribe(): void }>;
   /** Повторить установку пакета ближайшим опросом; поток без опроса сигнал пропускает. */
   recheck?(packageId: string): void;
+  /**
+   * Забыть установку пакета: ближайший опрос установит его заново как новую
+   * подписку. Нужен, когда председатель включает приложение, чей контейнер
+   * сняли, пока оно было выключено (487-42).
+   */
+  forget?(packageId: string): void;
 }
 
 export const APPS_CONTRACT_EVENT_STREAM = Symbol('AppsContractEventStreamPort');
