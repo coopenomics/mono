@@ -132,6 +132,8 @@ export interface ReleaseInstallSpec {
   corePorts?: { ports: string[]; chainActions: string[] };
   /** Пакет запрашивает свою базу (`coopenomics.backend.database`). */
   database?: boolean;
+  /** Порты приложений: даёт (`coopenomics.provides`) и пользуется (`coopenomics.uses`). */
+  appPorts?: { provides: string[]; uses: string[] };
 }
 
 export const RELEASE_METADATA_PORT = Symbol('ReleaseMetadataPort');

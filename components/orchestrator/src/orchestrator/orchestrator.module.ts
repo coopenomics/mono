@@ -9,6 +9,9 @@ import { Module } from '@nestjs/common';
 import { GatewayModule } from '../gateway/gateway.module';
 import { DatabaseModule } from '../database/database.module';
 import { STOPPED_APPS, StoppedAppsStore } from './stopped-apps.store';
+import { APP_PORTS_STORE, AppPortsStore } from '../app-ports/app-ports.store';
+import { AppPortsBroker } from '../app-ports/app-ports.broker';
+import { AppPortsController } from '../app-ports/app-ports.controller';
 import { CompositionController } from './composition.controller';
 import { InstallController } from './install.controller';
 import { InstallOrchestratorService } from './install-orchestrator.service';
@@ -23,10 +26,13 @@ import { CatalogDeliveryOciTokenClient } from './oci-token-client.impl';
 
 @Module({
   imports: [GatewayModule, DatabaseModule],
-  controllers: [CompositionController, InstallController],
+  controllers: [CompositionController, InstallController, AppPortsController],
   providers: [
     InstallOrchestratorService,
     { provide: STOPPED_APPS, useClass: StoppedAppsStore },
+    // Порты приложений (01.12.2026): учёт поставщиков и посредник вызовов.
+    { provide: APP_PORTS_STORE, useClass: AppPortsStore },
+    AppPortsBroker,
     { provide: DOCKER_RUNNER, useClass: ShellDockerRunner },
     { provide: HEALTH_PROBE, useClass: HttpHealthProbe },
     {

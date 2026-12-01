@@ -8,6 +8,7 @@ import {
   DESKTOP_GRANTS_REGISTRY_PORT,
   LOGGER_PORT,
   NOTIFICATION_PORT,
+  ORGANIZATION_LOOKUP_REGISTRY_PORT,
   PROVIDER_APPS_PORT,
   USER_DIRECTORY_PORT,
   VAULT_PORT,
@@ -45,5 +46,7 @@ export const appsCatalogProxyPorts = {
     PROVIDER_APPS_PORT,
     // Живое обновление столов каталога по ленте ядра (487-37).
     CHAIN_CHANGES_PORT,
+    // Анкета по ИНН у приложения каталога через посредника оркестратора (01.12.2026).
+    ORGANIZATION_LOOKUP_REGISTRY_PORT,
   ],
 };

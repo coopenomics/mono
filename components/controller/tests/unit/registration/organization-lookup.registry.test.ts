@@ -10,6 +10,7 @@
  */
 
 import type {
+  IOrganizationLookupAppPort,
   IOrganizationLookupHook,
   InnerEntrepreneurLookupRecord,
   InnerOrganizationLookupRecord,
@@ -40,7 +41,7 @@ describe('OrganizationLookupRegistry', () => {
 
     await expect(registry.findByInn('Russia', '7700000000')).resolves.toEqual(RECORD);
     expect(russia.findByInn).toHaveBeenCalledWith('7700000000');
-    expect(registry.countries()).toEqual(['Russia']);
+    expect(await registry.countries()).toEqual(['Russia']);
   });
 
   it('без поставщика страны ответ пустой — анкета заполняется вручную', async () => {
@@ -112,13 +113,63 @@ describe('OrganizationLookupRegistry', () => {
     await expect(registry.findEntrepreneurByInn('Russia', '770000000001')).resolves.toBeNull();
   });
 
-  it('остановка расширения снимает его поставщика и только его', () => {
+  it('остановка расширения снимает его поставщика и только его', async () => {
     const registry = new OrganizationLookupRegistry();
     registry.register(provider('Russia', async () => RECORD, 'dadata'));
     registry.register(provider('Kazakhstan', async () => RECORD, 'kz-registry'));
 
     registry.onExtensionTerminate({ appName: 'dadata' });
 
-    expect(registry.countries()).toEqual(['Kazakhstan']);
+    expect(await registry.countries()).toEqual(['Kazakhstan']);
+  });
+  // Приложение каталога — поставщик сведений по ИНН через посредника
+  // оркестратора (01.12.2026): ядро спрашивает его, когда своего расширения
+  // для страны нет; сбой приложения анкету не останавливает.
+  describe('приложение каталога — поставщик', () => {
+    function remote(overrides: Partial<IOrganizationLookupAppPort> = {}): IOrganizationLookupAppPort {
+      return {
+        countries: async () => ['Russia'],
+        findByInn: async () => RECORD,
+        findEntrepreneurByInn: async () => IP_RECORD,
+        ...overrides,
+      };
+    }
+
+    it('happy: своего расширения нет — страны и сведения от приложения каталога', async () => {
+      const registry = new OrganizationLookupRegistry();
+      const app = remote();
+      const findByInn = jest.spyOn(app, 'findByInn');
+      registry.registerRemote(app);
+      expect(await registry.countries()).toEqual(['Russia']);
+      expect(await registry.findByInn('Russia', '7700000000')).toEqual(RECORD);
+      expect(findByInn).toHaveBeenCalledWith('Russia', '7700000000');
+      expect(await registry.findEntrepreneurByInn('Russia', '770000000001')).toEqual(IP_RECORD);
+    });
+
+    it('side: расширение ядра для страны есть — спрашивается оно, приложение не вызывается', async () => {
+      const registry = new OrganizationLookupRegistry();
+      const app = remote();
+      const findByInn = jest.spyOn(app, 'findByInn');
+      registry.register(provider('Russia', async () => RECORD));
+      registry.registerRemote(app);
+      await registry.findByInn('Russia', '7700000000');
+      expect(findByInn).not.toHaveBeenCalled();
+    });
+
+    it('break: приложение упало или не подключено — страны только ядра, сведения пустые', async () => {
+      const registry = new OrganizationLookupRegistry();
+      registry.registerRemote(
+        remote({
+          countries: async () => {
+            throw new Error('порт не подключён');
+          },
+          findByInn: async () => {
+            throw new Error('ECONNREFUSED');
+          },
+        }),
+      );
+      expect(await registry.countries()).toEqual([]);
+      expect(await registry.findByInn('Russia', '7700000000')).toBeNull();
+    });
   });
 });

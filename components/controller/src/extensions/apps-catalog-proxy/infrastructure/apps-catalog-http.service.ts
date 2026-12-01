@@ -702,6 +702,26 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
     await this.orchestratorClient.post(`/v1/internal/extensions/${action}/${orchestratorPackagePath(packageId)}`);
   }
 
+  /**
+   * Вызвать порт приложения каталога через посредника оркестратора
+   * (01.12.2026): ядро — такой же вызывающий, как приложение, по секрету узла.
+   *
+   * @throws AppPortNotConnectedError — поставщика нет, он выключен, или на
+   *   узле нет оркестратора; это не сбой, а отсутствие связи.
+   * @throws Error — поставщик отказал или не ответил.
+   */
+  async callAppPort<T = unknown>(port: string, method: string, args: unknown[]): Promise<T> {
+    if (!this.orchestratorClient) throw new AppPortNotConnectedError(port);
+    try {
+      const res = await this.orchestratorClient.post<{ result?: T }>(`/v1/internal/app-ports/${port}/${method}`, { args });
+      return (res.data?.result ?? null) as T;
+    } catch (err) {
+      const data = (err as { response?: { data?: { code?: string; message?: string } } }).response?.data;
+      if (data?.code === 'APP_PORT_NOT_CONNECTED') throw new AppPortNotConnectedError(port);
+      throw new Error(data?.message ?? (err instanceof Error ? err.message : String(err)));
+    }
+  }
+
   async recheckApp(packageId: string): Promise<void> {
     if (!this.orchestratorClient) return;
     try {
@@ -1303,5 +1323,13 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       );
       return null;
     }
+  }
+}
+
+/** Порт приложения не подключён: поставщика на узле нет или он выключен. */
+export class AppPortNotConnectedError extends Error {
+  constructor(readonly port: string) {
+    super(`порт приложений ${port} не подключён`);
+    this.name = 'AppPortNotConnectedError';
   }
 }

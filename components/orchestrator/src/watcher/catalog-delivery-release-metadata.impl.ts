@@ -46,6 +46,10 @@ interface NpmVersionManifest {
     ports?: string[];
     /** Действия цепи, которые ядро подписывает по просьбе приложения: `контракт::действие`. */
     chainActions?: string[];
+    /** Порты приложений, которые приложение даёт ядру и другим приложениям. */
+    provides?: unknown;
+    /** Порты других приложений, которыми приложение пользуется. */
+    uses?: unknown;
     frontend?: {
       tarball?: string;
       installSha256?: string;
@@ -148,6 +152,12 @@ export class CatalogDeliveryReleaseMetadata
       },
       // Своя база: поле — объект (будущие параметры базы) или true.
       database: isDatabaseRequested(backend.database),
+      // Порты приложений (01.12.2026): имена вида `organization-lookup`;
+      // чужие значения отбрасываются — имя идёт в адрес вызова.
+      appPorts: {
+        provides: portNames(manifest.coopenomics?.provides),
+        uses: portNames(manifest.coopenomics?.uses),
+      },
     };
   }
 
@@ -239,4 +249,13 @@ export class CatalogDeliveryHttpError extends Error {
   get noAccess(): boolean {
     return this.status === 401 || this.status === 403 || this.status === 404;
   }
+}
+
+/** Имя порта приложения: латиница, цифры и дефис, с буквы. */
+export const APP_PORT_NAME_RE = /^[a-z][a-z0-9-]{1,63}$/;
+
+/** Имена портов приложений из манифеста; не строки и неверные имена отбрасываются. */
+function portNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((v): v is string => typeof v === 'string' && APP_PORT_NAME_RE.test(v)))];
 }
