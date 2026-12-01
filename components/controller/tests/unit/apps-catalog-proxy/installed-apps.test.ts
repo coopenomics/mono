@@ -50,10 +50,10 @@ describe('установленные приложения каталога на 
     });
     try {
       expect(await service(orch.base).tryListInstalledApps()).toEqual([
-        { packageId: '@voskhod/greetings', version: '0.1.9' },
-        { packageId: '@voskhod/dadata', version: '0.2.0' },
+        { packageId: '@voskhod/greetings', version: '0.1.9', desk: true },
+        { packageId: '@voskhod/dadata', version: '0.2.0', desk: false },
         // Прежняя запись реестра без номера версии: установлено, версия неизвестна.
-        { packageId: '@voskhod/legacy', version: null },
+        { packageId: '@voskhod/legacy', version: null, desk: false },
       ]);
     } finally {
       orch.close();
@@ -63,7 +63,7 @@ describe('установленные приложения каталога на 
   it('side: оркестратор прежней версии без списка бэкендов — установленные считаются по фронтам', async () => {
     const orch = await orchestrator({ '/v1/internal/extensions/frontend': FRONTENDS });
     try {
-      expect(await service(orch.base).tryListInstalledApps()).toEqual([{ packageId: '@voskhod/greetings', version: '0.1.9' }]);
+      expect(await service(orch.base).tryListInstalledApps()).toEqual([{ packageId: '@voskhod/greetings', version: '0.1.9', desk: true }]);
     } finally {
       orch.close();
     }

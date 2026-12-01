@@ -144,6 +144,7 @@ export class NodeAppsService {
     // председатель видит установленную версию и версию в каталоге). Приложение
     // без своего стола установлено, когда его бэкенд в реестре оркестратора (487-48).
     const installedVersionOf = new Map((installed ?? []).map((i) => [i.packageId, i.version ?? null]));
+    const withDesk = new Set((installed ?? []).filter((i) => i.desk).map((i) => i.packageId));
     return listed.flatMap((p) => {
       const offer = offerOf.get(p.packageId);
       if (!offer || offer.period_days <= 0) return [];
@@ -163,6 +164,7 @@ export class NodeAppsService {
         subscription: subscription ? toSubscriptionDTO(subscription) : null,
         installed: installedVersionOf.has(p.packageId),
         installedVersion: installedVersionOf.get(p.packageId) ?? null,
+        hasDesk: withDesk.has(p.packageId),
         appsOrchestratorOnline: orchestratorOnline,
         enabled: !disabled.has(p.packageId),
         rightsPending: rightsPending.has(p.packageId),

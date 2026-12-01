@@ -4912,6 +4912,7 @@ export const ReturnTypes: Record<string,any> = {
 		compatibleSubnets:"String",
 		description:"String",
 		enabled:"Boolean",
+		hasDesk:"Boolean",
 		installed:"Boolean",
 		installedVersion:"String",
 		lastActiveVersion:"String",

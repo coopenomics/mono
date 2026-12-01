@@ -53,7 +53,7 @@ function harness(
     // Оркестратор не ответил — null (487-42): витрина пишет «не отвечает», а не «не установлено».
     // Установленные — фронты вместе с бэкендами приложений без стола (487-48).
     tryListInstalledApps: jest.fn(async () =>
-      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1' })),
+      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1', desk: true })),
     ),
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
@@ -294,6 +294,8 @@ describe('витрина приложений: цена и состояние', 
       rubPerMonth: 360,
       trialDays: 14,
       installed: true,
+      // Фронт получен — у приложения свой стол (487-48).
+      hasDesk: true,
       enabled: true,
       rightsPending: false,
     }));
