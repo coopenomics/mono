@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloGatewayDriver, ApolloGatewayDriverConfig } from '@nestjs/apollo';
 import { RemoteGraphQLDataSource } from '@apollo/gateway';
@@ -24,6 +24,8 @@ import { loadAppConfig } from '../config/app-config';
  * прокидывает в каждый subgraph через willSendRequest. Subgraph'ы
  * валидируют JWT тем же секретом через @coopenomics/extension-sdk.
  */
+const gatewayLogger = new Logger('Gateway');
+
 /** Отказ связи шлюза с частью схемы: в тексте — адрес контейнера и причина сети. */
 const SUBGRAPH_TRANSPORT_FAILURE = /request to https?:\/\/\S+ failed|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up/i;
 
@@ -32,8 +34,14 @@ const SUBGRAPH_TRANSPORT_FAILURE = /request to https?:\/\/\S+ failed|ECONNREFUSE
  * адресов. Отказы самих сервисов (права, проверка данных) проходят как есть:
  * их текст и код предназначены пайщику.
  */
-export function maskSubgraphFailure<T extends { message: string; extensions?: Record<string, unknown> }>(formatted: T): T {
+export function maskSubgraphFailure<T extends { message: string; extensions?: Record<string, unknown>; path?: readonly unknown[] }>(
+  formatted: T,
+  report: (line: string) => void = (line) => gatewayLogger.warn(line),
+): T {
   if (!SUBGRAPH_TRANSPORT_FAILURE.test(formatted.message)) return formatted;
+  // Клиент получает общий текст, журнал узла — исходный: без него обрыв
+  // связи с ядром или приложением не найти (02.12.2026, слово владельца).
+  report(`отказ связи с частью схемы${formatted.path ? ` (поле ${formatted.path.join('.')})` : ''}: ${formatted.message}`);
   return {
     ...formatted,
     message: 'Часть сервиса временно недоступна. Повторите запрос позже.',
@@ -66,7 +74,7 @@ export function maskSubgraphFailure<T extends { message: string; extensions?: Re
             // упавшем приложении клиент получал «connect ECONNREFUSED
             // 172.18.0.15:3011» вместе со стеком шлюза (25.11.2026).
             includeStacktraceInErrorResponses: false,
-            formatError: maskSubgraphFailure,
+            formatError: (formatted) => maskSubgraphFailure(formatted),
           },
           gateway: {
             supergraphSdl: async ({ update }: { update: (sdl: string) => void }) => {

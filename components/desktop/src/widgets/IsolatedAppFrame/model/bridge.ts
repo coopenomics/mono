@@ -29,7 +29,11 @@
  *                     приложения тоже снимает клиент;
  *  - `openExternal` — ссылка https в новой вкладке браузера: у рамки нет
  *                     права открывать окна;
- *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу.
+ *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу;
+ *  - `notify`       — сообщение пайщику об успехе или ошибке. Показывает стол
+ *                     своими тостами: у всех приложений и у стола один вид
+ *                     сообщений и одно место на экране (слово владельца
+ *                     02.12.2026). Только текст, без разметки и ссылок.
  *
  * Сам стол сообщает рамке события (сообщение без `id`, с полем `event`):
  * `route` — открыта другая страница приложения, `action` — нажата кнопка
@@ -42,7 +46,7 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy'] as const;
+export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy', 'notify'] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -210,6 +214,24 @@ function copyParams(params: Record<string, unknown>): Record<string, unknown> | 
   return typeof text === 'string' && text.length > 0 && text.length <= COPY_TEXT_MAX ? { text } : null;
 }
 
+/** Вид сообщения пайщику от приложения. */
+export enum BridgeNotifyKind {
+  SUCCESS = 'success',
+  ERROR = 'error',
+}
+
+/** Предел длины сообщения пайщику: тост — одна-две фразы, а не текст. */
+const NOTIFY_TEXT_MAX = 300;
+
+/** Параметры `notify`: вид сообщения и непустой текст в пределе длины. */
+function notifyParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { kind, message } = params;
+  if (!Object.values(BridgeNotifyKind).includes(kind as BridgeNotifyKind)) return null;
+  if (typeof message !== 'string') return null;
+  const text = message.trim();
+  return text.length > 0 && text.length <= NOTIFY_TEXT_MAX ? { kind, message: text } : null;
+}
+
 /** Адрес клиента службы с маршрутом внутри клиента: прежняя часть после `#` заменяется. */
 export function embedSource(base: string, hash: string | null): string {
   if (!hash) return base;
@@ -227,6 +249,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   embed: embedParams,
   openExternal: externalParams,
   copy: copyParams,
+  notify: notifyParams,
 };
 
 /** События стола для рамки. */

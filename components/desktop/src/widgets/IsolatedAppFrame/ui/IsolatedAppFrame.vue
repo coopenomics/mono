@@ -57,7 +57,7 @@ import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { copyToClipboard } from 'quasar';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
-import { SuccessAlert } from 'src/shared/api/alerts';
+import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
@@ -72,6 +72,7 @@ import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
   BridgeEvent,
+  BridgeNotifyKind,
   bridgeEvent,
   embedSource,
   packageCoords,
@@ -407,6 +408,17 @@ async function copyText(params: Record<string, unknown>): Promise<unknown> {
   return { copied: true };
 }
 
+/**
+ * Сообщение приложения пайщику — системным тостом стола, как у самого стола.
+ * Ошибка приложения уже сформулирована для пайщика: стол её не дополняет.
+ */
+function notify(params: Record<string, unknown>): unknown {
+  const message = params.message as string;
+  if (params.kind === BridgeNotifyKind.SUCCESS) SuccessAlert(message);
+  else FailAlert(message);
+  return { shown: true };
+}
+
 async function execute(request: BridgeRequest): Promise<unknown> {
   switch (request.method) {
     case 'init':
@@ -431,6 +443,8 @@ async function execute(request: BridgeRequest): Promise<unknown> {
       return openExternal(request.params);
     case 'copy':
       return copyText(request.params);
+    case 'notify':
+      return notify(request.params);
     default:
       return requestSign(request.params);
   }
