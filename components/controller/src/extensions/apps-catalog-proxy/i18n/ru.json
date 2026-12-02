@@ -53,6 +53,7 @@
     "APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN": "У ядра нет данных расширения {extension} для передачи приложению",
     "APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR": "Приложение {package_id} не названо наследником данных расширения {extension}",
     "APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN": "Таблица {table} не принадлежит расширению {extension}",
-    "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы таблицы {table} расширения {extension} составлена неверно"
+    "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы таблицы {table} расширения {extension} составлена неверно",
+    "APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID": "Приложение {package_id} передало неверные данные комнаты проекта Благороста ({method})"
   }
 }

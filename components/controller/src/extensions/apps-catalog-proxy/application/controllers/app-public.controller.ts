@@ -48,23 +48,34 @@ export async function forwardPublic(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const [scope, name] = packageId.replace(/^@/, '').split('/');
-  if (!NAME_REGEX.test(scope ?? '') || !NAME_REGEX.test(name ?? '') || !PATH_REGEX.test(path ?? '')) {
-    res.status(404).type('text/plain').send('адрес не найден');
+  if (!isPublicAddress(packageId, path)) {
+    // Отказ внешней службе — статусом, без тела.
+    res.status(404).end();
     return;
-  }
-  const headers: Record<string, string> = {};
-  for (const header of REQUEST_HEADERS) {
-    const value = req.headers[header];
-    if (typeof value === 'string') headers[header] = value;
   }
   const queryAt = req.originalUrl.indexOf('?');
   const out = await catalog.forwardAppPublic(packageId, path, {
     method: req.method,
     search: queryAt >= 0 ? req.originalUrl.slice(queryAt) : '',
-    headers,
+    headers: pickHeaders(req),
     body: Buffer.isBuffer(req.body) ? req.body : undefined,
     forwardedFor: req.ip,
   });
   res.status(out.status).set(out.headers).send(out.body);
+}
+
+/** Имя пакета и путь допустимы: строчные сегменты, без выхода наверх. */
+function isPublicAddress(packageId: string, path: string): boolean {
+  const [scope, name] = packageId.replace(/^@/, '').split('/');
+  return NAME_REGEX.test(scope ?? '') && NAME_REGEX.test(name ?? '') && PATH_REGEX.test(path ?? '');
+}
+
+/** Заголовки запроса из разрешённого перечня. */
+function pickHeaders(req: Request): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const header of REQUEST_HEADERS) {
+    const value = req.headers[header];
+    if (typeof value === 'string') headers[header] = value;
+  }
+  return headers;
 }

@@ -19,6 +19,7 @@ import { AppSessionService } from './application/services/app-session.service';
 import { RemotePortsService } from './application/services/remote-ports.service';
 import { AppPublicController } from './application/controllers/app-public.controller';
 import { LegacyDataService } from './application/services/legacy-data.service';
+import { CapitalProjectRoomsRemote } from './application/services/capital-project-rooms.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
 /**
@@ -44,6 +45,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     AppSessionService,
     RemotePortsService,
     LegacyDataService,
+    CapitalProjectRoomsRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
     DeveloperRights,

@@ -1,5 +1,6 @@
 import { Workflows } from '@coopenomics/notifications';
 import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
+import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -70,6 +71,12 @@ export const REMOTE_PORTS = {
   'integration.matrix': ['get'],
   'integration.livekit': ['get'],
   'integration.openai': ['get'],
+  /**
+   * Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026,
+   * 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты
+   * проекта и привязка пайщика к Matrix — Благоросту.
+   */
+  capitalProjectRooms: CAPITAL_PROJECT_ROOMS_METHODS,
 } as const;
 
 /** Префикс имени порта ключей внешней службы. */

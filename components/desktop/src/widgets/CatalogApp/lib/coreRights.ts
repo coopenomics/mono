@@ -34,6 +34,8 @@ const PORTS = [
   'integration.matrix',
   'integration.livekit',
   'integration.openai',
+  // Комнаты проектов Благороста для «Стола связи».
+  'capitalProjectRooms',
 ] as const;
 type KnownPort = (typeof PORTS)[number];
 

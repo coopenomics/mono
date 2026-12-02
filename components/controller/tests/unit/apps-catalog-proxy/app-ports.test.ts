@@ -78,6 +78,7 @@ function portsHarness(wif: string | null = '5Kwif') {
   // Данные снятых расширений проверяет свой тест (legacy-data.test.ts).
   const legacyData = { call: jest.fn(async () => ({ rows: [], next: null })) };
   const integrations = { get: jest.fn((pkg: string, service: string) => (pkg === PKG && service === 'matrix' ? { homeserver_url: 'https://m' } : null)) };
+  const capitalRooms = { call: jest.fn(async () => ['ant']) };
   const ports = new RemotePortsService(
     document as any,
     cooperativeVars as any,
@@ -92,8 +93,9 @@ function portsHarness(wif: string | null = '5Kwif') {
     chainChanges as any,
     legacyData as any,
     integrations as any,
+    capitalRooms as any,
   );
-  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations };
+  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
 }
 
 const grant = (over: Partial<AppPortGrantRecord> = {}): AppPortGrantRecord => ({

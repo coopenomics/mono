@@ -11,6 +11,7 @@ function response() {
   res.type = jest.fn(() => res);
   res.set = jest.fn((h: Record<string, string>) => (Object.assign(res.headers, h), res));
   res.send = jest.fn((body: unknown) => ((res.sent = body), res));
+  res.end = jest.fn(() => res);
   return res;
 }
 
