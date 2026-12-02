@@ -63,7 +63,7 @@ sources:
     - components/boot/src/tests/soviet-robot-e2e.test.ts
 
 # Правка 02.12.2026 (487-49): робот вынесен из ядра в приложение каталога
-# @voskhod/soviet-robot (репозиторий C9S/app-soviet-robot). Случаи бэкенда
+# @voskhod/autoboard (репозиторий C9S/app-autoboard). Случаи бэкенда
 # робота и страниц стола проверяет приложение своими тестами; здесь остались
 # контракт, сквозной сценарий boot и общие механизмы ядра.
 cases:

@@ -10,7 +10,7 @@ import { DomainError } from '@coopenomics/extension-kit';
 import { LegacyDataService } from '~/extensions/apps-catalog-proxy/application/services/legacy-data.service';
 
 const HEIR = '@voskhod/chatcoop';
-const ROBOT = '@voskhod/soviet-robot';
+const ROBOT = '@voskhod/autoboard';
 
 /** Шифр ядра: перешифровка помечает строку пакетом; строка без метки ядра — нечитаемая. */
 const cipher = {

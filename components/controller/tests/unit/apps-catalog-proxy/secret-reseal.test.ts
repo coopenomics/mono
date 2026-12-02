@@ -11,7 +11,7 @@ import { AppSecrets, appSecretsKey } from '@coopenomics/extension-kit';
 import config from '~/config/config';
 import { SecretCipherInnercoopAdapter } from '~/infrastructure/innercoop/secret-cipher-innercoop.adapter';
 
-const PKG = '@voskhod/soviet-robot';
+const PKG = '@voskhod/autoboard';
 
 describe('перешифровка секрета ядра для приложения', () => {
   const cipher = new SecretCipherInnercoopAdapter();

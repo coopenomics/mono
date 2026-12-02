@@ -9,7 +9,7 @@ import { MemberTransactService } from '~/extensions/apps-catalog-proxy/applicati
 
 configurePlatformSettings({ coopname: 'voskhod', blockchain: {} } as any);
 
-const PKG = '@voskhod/soviet-robot';
+const PKG = '@voskhod/autoboard';
 const ME = 'ivanov';
 const auth = [{ actor: ME, permission: 'active' }];
 const updateauth = { account: 'eosio', name: 'updateauth', authorization: auth, data: { account: ME, permission: 'robot', parent: 'active', auth: { threshold: 1, keys: [{ key: 'PUB_K1_x', weight: 1 }], accounts: [], waits: [] } } };
