@@ -220,7 +220,22 @@ describe('события ядра в шине приложений', () => {
     const [registered, role] = h.outbox.emit.mock.calls.map((call) => (call as any[])[0]);
     expect(registered.data).toEqual({ username: 'ant', account_type: 'individual', braname: 'uchastok1' });
     expect(role.data).toEqual({ username: 'ant', extensionName: 'market', role: 'operator' });
-    expect(APPS_BUS_CORE_EVENTS).toEqual(['participant::registered', 'participant::profile-updated', 'innercoop.role-assignment.changed']);
+    expect(APPS_BUS_CORE_EVENTS).toEqual([
+      'participant::registered',
+      'participant::profile-updated',
+      'innercoop.role-assignment.changed',
+      'capital.project.created',
+      'chatcoop.capital_project_room.ensure_member',
+    ]);
+  });
+
+  it('happy: «проект Благороста создан» и «добавить пайщика в комнату проекта» идут в тему ядра для «Стола связи»', async () => {
+    const h = harness();
+    await h.service.onCapitalProjectCreated({ project_hash: 'a'.repeat(64), title: 'Сад' });
+    await h.service.onCapitalProjectRoomEnsureMember({ username: 'ant', matrix_room_id: '!r:matrix.example' });
+    const [created, ensure] = h.outbox.emit.mock.calls.map((call) => (call as any[])[0]);
+    expect(created).toMatchObject({ type: 'capital.project.created', subject: 'a'.repeat(64), data: { project_hash: 'a'.repeat(64), title: 'Сад' } });
+    expect(ensure).toMatchObject({ type: 'chatcoop.capital_project_room.ensure_member', subject: 'ant', data: { username: 'ant', matrix_room_id: '!r:matrix.example' } });
   });
 
   it('break: сбой шины не роняет операцию ядра, которая объявила событие', async () => {

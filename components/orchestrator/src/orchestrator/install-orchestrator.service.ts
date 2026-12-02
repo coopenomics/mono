@@ -112,7 +112,7 @@ export interface InstallExtensionInput {
    * Порты приложений из манифеста (`coopenomics.provides`, `coopenomics.uses`):
    * какие порты приложение даёт другим и какими пользуется само.
    */
-  appPorts?: { provides: string[]; uses: string[] };
+  appPorts?: { provides: string[]; uses: string[]; publicPaths?: string[] };
 }
 
 /**
@@ -491,11 +491,12 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     if (this.appPorts === undefined) return;
     const provides = input.appPorts?.provides ?? [];
     const uses = input.appPorts?.uses ?? [];
-    if (provides.length === 0 && uses.length === 0) {
+    const publicPaths = input.appPorts?.publicPaths ?? [];
+    if (provides.length === 0 && uses.length === 0 && publicPaths.length === 0) {
       await this.appPorts.remove(input.packageId);
       return;
     }
-    await this.appPorts.save({ packageId: input.packageId, provides, uses, baseUrl: new URL(input.url).origin });
+    await this.appPorts.save({ packageId: input.packageId, provides, uses, baseUrl: new URL(input.url).origin, publicPaths });
   }
 
   /** Выключенные председателем приложения: наблюдатель их не поднимает. */

@@ -47,6 +47,7 @@ export interface AppPortsTable {
   provides: string[];
   uses: string[];
   base_url: string;
+  public_paths: string[];
   updated_at: Timestamp;
 }
 

@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 380.
+Всего экспортов: 374.
 
 ## ACCESS_TOKEN_PORT
 
@@ -154,12 +154,6 @@
 
 - `Symbol.for('Innercoop.CrossPlugin.ChairmanApprovals')`
 
-## CHATCOOP_CALENDAR_PORT
-
-`const` · cross-plugin-ports
-
-- `Symbol.for('Innercoop.CrossPlugin.ChatCoopCalendar')`
-
 ## CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT
 
 `const` · cross-plugin-ports
@@ -169,12 +163,6 @@
 
 `const` · cross-plugin-ports
 
-
-## COOP_CALENDAR_EVENT_NOTIFICATION_PORT
-
-`const` · cross-plugin-ports
-
-- `Symbol.for('Innercoop.CrossPlugin.CoopCalendarEventNotification')`
 
 ## COOP_CREDENTIAL_PORT
 
@@ -459,15 +447,6 @@
 
 - `list(query: InnerChairmanApprovalsQuery): Promise<InnerChairmanApproval[]>`
 
-## IChatCoopCalendarPort
-
-`interface` · cross-plugin-ports
-
-- `listEventsByProjectHash(input: {`
-- `projectHash: string`
-- `window?: InnerCalendarEventWindow`
-- `}): Promise<InnerCoopCalendarEventRead[]>`
-
 ## IChatCoopCapitalProjectRoomEnsureMemberPayload
 
 `interface` · cross-plugin-ports
@@ -480,13 +459,6 @@
 `interface` · cross-plugin-ports
 
 - `username: string`
-
-## ICoopCalendarEventNotificationPort
-
-`interface` · cross-plugin-ports
-
-- `notifyEventCreated(input: InnerCoopCalendarEventNotificationInput): Promise<void>`
-- `notifyEventUpdated(input: InnerCoopCalendarEventNotificationInput): Promise<void>`
 
 ## ICoopCredentialPort
 
@@ -945,13 +917,6 @@
 - `created_at?: string`
 - `[key: string]: any`
 
-## InnerCalendarEventWindow
-
-`interface` · cross-plugin-ports
-
-- `fromInclusive: string`
-- `toExclusive: string`
-
 ## InnerCandidate
 
 `interface` · core-ports
@@ -1124,40 +1089,6 @@
 
 - `program_id: string | number`
 - `[key: string]: any`
-
-## InnerCoopCalendarEventNotificationInput
-
-`interface` · cross-plugin-ports
-
-- `title: string`
-- `description: string | null`
-- `startsAt: Date`
-- `endsAt: Date | null`
-- `roomDisplayLabel: string`
-- `eventUrl: string`
-- `actorUsername: string`
-- `roomKind: InnerCoopCalendarNotificationRoomKind`
-- `projectHash: string | null`
-
-## InnerCoopCalendarEventRead
-
-`interface` · cross-plugin-ports
-
-- `id: string`
-- `matrixRoomId: string`
-- `projectHash: string | null`
-- `title: string`
-- `description: string | null`
-- `startsAtIso: string`
-- `endsAtIso: string | null`
-- `createdByUsername: string`
-- `icsSequence: number`
-
-## InnerCoopCalendarNotificationRoomKind
-
-`type` · cross-plugin-ports
-
-- `'members' | 'council' | 'capital_project' | 'secretary'`
 
 ## InnerCooperativeVars
 
@@ -2929,6 +2860,11 @@
 
 - `Symbol.for('Innercoop.CorePort.Logger')`
 
+## MATRIX_ROOM_MESSAGING_APP_PORT_NAME
+
+`const` · cross-plugin-ports
+
+
 ## MATRIX_ROOM_MESSAGING_PORT
 
 `const` · cross-plugin-ports
@@ -3150,6 +3086,11 @@
 `const` · cross-plugin-ports
 
 - `Symbol.for('Innercoop.CrossPlugin.ProjectCapitalClearance')`
+
+## PROJECT_COMMUNICATION_ARTIFACTS_APP_PORT_NAME
+
+`const` · cross-plugin-ports
+
 
 ## PROJECT_COMMUNICATION_ARTIFACTS_PORT
 

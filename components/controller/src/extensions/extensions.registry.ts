@@ -1,7 +1,6 @@
 // ========== ./extensions.registry.ts ==========
 
 import { PowerupExtensionModule, PowerupExtension, Schema as PowerupSchema } from './powerup/powerup-extension.module';
-import { ChatCoopExtensionModule, ChatCoopExtension, Schema as ChatCoopSchema } from './chatcoop/chatcoop-extension.module';
 import fs from 'node:fs/promises';
 import { YookassaExtensionModule, YookassaExtension, buildSchema as buildYookassaSchema, IPN_PATH as YOOKASSA_IPN_PATH } from './yookassa/yookassa-extension.module';
 import { SberpollExtensionModule, SberpollExtension, Schema as SberpollSchema } from './sberpoll/sberpoll-extension.module';
@@ -23,7 +22,6 @@ import { SovietRobotExtensionModule, SovietRobotExtension, Schema as SovietRobot
 import { capitalDatabaseMigrations } from './capital/capital.database-migrations';
 import { cardcoopDatabaseMigrations } from './cardcoop/cardcoop.database-migrations';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
-import { chatcoopDatabaseMigrations } from './chatcoop/chatcoop.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { kuDatabaseMigrations } from './ku/ku.database-migrations';
 import { marketplaceDatabaseMigrations } from './marketplace/marketplace.database-migrations';
@@ -37,7 +35,6 @@ import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module'
 import { AppsExtension, Schema as AppsSchema, defaultConfig as appsDefaultConfig } from './apps-catalog-proxy/apps-extension';
 import { appsPorts } from './apps-catalog-proxy/apps.ports';
 
-import { chatcoopMigrations } from './chatcoop/chatcoop.migrations';
 import { marketplaceMigrations } from './marketplace/marketplace.migrations';
 import { powerupMigrations } from './powerup/powerup.migrations';
 
@@ -45,7 +42,6 @@ import { builtinPorts } from './builtin/builtin.ports';
 import { capitalPorts } from './capital/capital.ports';
 import { cardcoopPorts } from './cardcoop/cardcoop.ports';
 import { chairmanPorts } from './chairman/chairman.ports';
-import { chatcoopPorts } from './chatcoop/chatcoop.ports';
 import { kuPorts } from './ku/ku.ports';
 import { marketplacePorts } from './marketplace/marketplace.ports';
 import { EdubridgeExtensionModule, EdubridgeExtension } from './edubridge/edubridge-extension.module';
@@ -482,32 +478,6 @@ export const AppRegistry: INamedExtension = {
     tags: [t('app.extensionsRegistry.qrpay.tagPayments')],
     readme: getReadmeContent('./qrpay'),
     instructions: getInstructionsContent('./qrpay'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
-  chatcoop: {
-    is_internal: true,
-    availability: ExtensionAvailability.EVERYWHERE,
-    desktops: [
-      {
-        name: 'chatcoop',
-        title: t('app.extensionsRegistry.chatcoop.windowTitle'),
-        icon: 'fa-solid fa-comments',
-      },
-    ],
-    title: t('app.extensionsRegistry.chatcoop.title'),
-    description: t('app.extensionsRegistry.chatcoop.description'),
-    image: 'https://i.ibb.co/3yWV8Wdp/Chat-GPT-Image-8-2025-22-45-36.png',
-    class: ChatCoopExtensionModule,
-    extensionClass: ChatCoopExtension,
-    databaseMigrations: chatcoopDatabaseMigrations,
-    migrations: chatcoopMigrations,
-    ports: chatcoopPorts,
-    schema: ChatCoopSchema,
-    tags: [t('app.extensionsRegistry.chatcoop.tagDesk'), t('app.extensionsRegistry.chatcoop.tagCommunication')],
-    readme: getReadmeContent('./chatcoop'),
-    instructions: getInstructionsContent('./chatcoop'),
     get is_desktop() {
       return !!this.desktops && this.desktops.length > 0;
     },

@@ -13,17 +13,34 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { DomainError, HttpJwtAuthGuard } from '@coopenomics/extension-kit';
-import { DOCUMENT_PORT, type IDocumentPort, type InnerGeneratedDocument } from '@coopenomics/innercoop';
+import {
+  DOCUMENT_PORT,
+  INTEGRATION_SETTINGS_PORT,
+  type IDocumentPort,
+  type IIntegrationSettingsPort,
+  type InnerGeneratedDocument,
+} from '@coopenomics/innercoop';
 import {
   AppsCatalogHttpService,
   type InstalledFrontendMeta,
 } from '../../infrastructure/apps-catalog-http.service';
 import { AppSessionService } from '../services/app-session.service';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
+import { AppPortGrantsService } from '../services/app-port-grants.service';
 
 const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Хэш документа: sha256 в шестнадцатеричной записи. */
 const DOCUMENT_HASH_REGEX = /^[a-fA-F0-9]{64}$/;
+
+/**
+ * Службы, клиент которых стол показывает на месте страницы приложения по
+ * команде моста `embed` (решение владельца 02.12.2026, 487-42), и поле
+ * адреса клиента в настройке службы. Чужое веб-приложение в изолированной
+ * рамке не работает: у рамки нет хранилища, камеры и микрофона.
+ */
+const EMBEDDABLE_CLIENTS: Readonly<Record<string, string>> = { matrix: 'client_url' };
+/** Имя службы в адресе запроса. */
+const SERVICE_REGEX = /^[a-z][a-z0-9_]{0,31}$/;
 
 /**
  * Story 9.4.b → E12-3 — доставка install.js remote-расширений desktop'у.
@@ -53,7 +70,9 @@ export class AppsCatalogInstallScriptController {
     private readonly catalog: AppsCatalogHttpService,
     private readonly state: CatalogAppsStateService,
     private readonly sessions: AppSessionService,
+    private readonly grants: AppPortGrantsService,
     @Inject(DOCUMENT_PORT) private readonly documents: IDocumentPort,
+    @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
   ) {}
 
   /**
@@ -117,6 +136,47 @@ export class AppsCatalogInstallScriptController {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND', { hash });
     }
     return document;
+  }
+
+  /**
+   * Адрес клиента внешней службы для команды моста `embed` (487-42).
+   *
+   * Адрес называет ядро, а не приложение: приложение запрашивает только службу.
+   * Клиент получает пакет, которому председатель выдал порт
+   * `integration.<служба>` и который стоит в списке разрешённых служб узла.
+   * Отказ и ненастроенная служба неразличимы снаружи — как у самого порта.
+   *
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE` — клиента службы пакету не дать.
+   */
+  @Get('app-embed/:scope/:name/:service')
+  @Header('Cache-Control', 'no-store')
+  async appEmbed(
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+    @Param('service') service: string,
+  ): Promise<{ url: string }> {
+    if (!NAME_REGEX.test(scope) || !NAME_REGEX.test(name) || !SERVICE_REGEX.test(service)) {
+      throw new HttpException('Invalid package coordinates', HttpStatus.NOT_FOUND);
+    }
+    const url = await this.embedClientUrl(`@${scope}/${name}`, service);
+    if (url === null) {
+      throw DomainError.notFound('APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE', { service });
+    }
+    return { url };
+  }
+
+  /**
+   * Адрес клиента службы для пакета либо null: служба показывается столом,
+   * пакету выдан порт integration.<служба>, узел разрешил пакету службу и
+   * адрес — http(s) без пробелов.
+   */
+  private async embedClientUrl(packageId: string, service: string): Promise<string | null> {
+    if (!Object.prototype.hasOwnProperty.call(EMBEDDABLE_CLIENTS, service)) return null;
+    const grant = await this.grants.byPackage(packageId);
+    if (!grant?.ports.includes(`integration.${service}`)) return null;
+    const settings = this.integrations.get<Record<string, unknown>>(packageId, service);
+    const url = settings?.[EMBEDDABLE_CLIENTS[service]];
+    return typeof url === 'string' && /^https?:\/\/[^\s]+$/.test(url) ? url : null;
   }
 
   @Get('install/:scope/:name')

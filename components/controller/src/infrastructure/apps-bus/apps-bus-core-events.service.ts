@@ -2,9 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
+  CAPITAL_PROJECT_CREATED_EVENT,
+  CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT,
   PARTICIPANT_PROFILE_UPDATED_EVENT,
   PARTICIPANT_REGISTERED_EVENT,
   ROLE_ASSIGNMENT_CHANGED_EVENT,
+  type ICapitalProjectCreatedPayload,
+  type IChatCoopCapitalProjectRoomEnsureMemberPayload,
   type InnerParticipantProfileUpdatedEvent,
   type InnerParticipantRegisteredEvent,
   type RoleAssignmentChangedEvent,
@@ -20,6 +24,9 @@ export const APPS_BUS_CORE_EVENTS: readonly string[] = [
   PARTICIPANT_REGISTERED_EVENT,
   PARTICIPANT_PROFILE_UPDATED_EVENT,
   ROLE_ASSIGNMENT_CHANGED_EVENT,
+  // Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42).
+  CAPITAL_PROJECT_CREATED_EVENT,
+  CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT,
 ];
 
 /**
@@ -59,6 +66,24 @@ export class AppsBusCoreEventsService {
       username: event.username,
       extensionName: event.extensionName,
       role: event.role,
+    });
+  }
+
+  /** Проект Благороста создан: приложению «Стола связи» — завести комнату проекта. */
+  @OnEvent(CAPITAL_PROJECT_CREATED_EVENT)
+  async onCapitalProjectCreated(event: ICapitalProjectCreatedPayload): Promise<void> {
+    await this.publish(CAPITAL_PROJECT_CREATED_EVENT, event.project_hash, {
+      project_hash: event.project_hash,
+      title: event.title,
+    });
+  }
+
+  /** Пайщик допущен к проекту и комната есть: приложению — добавить его в комнату. */
+  @OnEvent(CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT)
+  async onCapitalProjectRoomEnsureMember(event: IChatCoopCapitalProjectRoomEnsureMemberPayload): Promise<void> {
+    await this.publish(CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT, event.username, {
+      username: event.username,
+      matrix_room_id: event.matrix_room_id,
     });
   }
 

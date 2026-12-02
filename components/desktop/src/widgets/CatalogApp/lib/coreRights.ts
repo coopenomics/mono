@@ -28,6 +28,16 @@ const PORTS = [
   // Темы шины событий узла: право читать поток событий, а не порт с методами.
   'events.chain',
   'events.core',
+  // Данные встроенного расширения, снятого из ядра: переносит приложение-наследник.
+  'legacyData.chatcoop',
+  // Ключи внешних служб контура: порт на каждую службу.
+  'integration.matrix',
+  'integration.livekit',
+  'integration.openai',
+  // Комнаты проектов Благороста для «Стола связи».
+  'capitalProjectRooms',
+  // Публичные адреса узла для ссылок приложения.
+  'node',
 ] as const;
 type KnownPort = (typeof PORTS)[number];
 

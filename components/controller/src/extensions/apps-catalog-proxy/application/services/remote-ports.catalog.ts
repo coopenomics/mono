@@ -1,4 +1,6 @@
 import { Workflows } from '@coopenomics/notifications';
+import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
+import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -53,7 +55,37 @@ export const REMOTE_PORTS = {
    * заявки: данные цепи открыты.
    */
   chain: ['transact', 'getSingleRow', 'queryRows'],
+  /**
+   * Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42):
+   * состав и строки таблиц постранично. Отдаются только наследнику из
+   * перечня `legacy-data.catalog.ts`; порт на каждое расширение свой, чтобы
+   * председатель видел в согласии, чьи данные получит приложение.
+   */
+  'legacyData.chatcoop': LEGACY_DATA_METHODS,
+  /**
+   * Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на
+   * службу свой: в согласии председатель видит каждую службу отдельно. Ядро
+   * дополнительно сверяет пакет со списком разрешённых служб
+   * (`integration-settings-innercoop.adapter.ts`).
+   */
+  'integration.matrix': ['get'],
+  'integration.livekit': ['get'],
+  'integration.openai': ['get'],
+  /**
+   * Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026,
+   * 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты
+   * проекта и привязка пайщика к Matrix — Благоросту.
+   */
+  capitalProjectRooms: CAPITAL_PROJECT_ROOMS_METHODS,
+  /**
+   * Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). Из них
+   * приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
+   */
+  node: ['urls'],
 } as const;
+
+/** Префикс имени порта ключей внешней службы. */
+export const INTEGRATION_PORT_PREFIX = 'integration.';
 
 /**
  * Сценарии уведомлений, которые приложение вправе отправить. Только письма,
@@ -64,6 +96,21 @@ export const REMOTE_NOTIFICATION_WORKFLOWS: ReadonlySet<string> = new Set([
   Workflows.BirthdayGreeting.id,
   Workflows.InformationalMailing.id,
 ]);
+
+/**
+ * Сценарии писем, которые сверх общего списка отправляет конкретный пакет:
+ * письмо о событии календаря — только «Стол связи», чей календарь его и
+ * порождает (02.12.2026, 487-42).
+ */
+export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet<string>>> = {
+  '@voskhod/chatcoop': new Set([Workflows.ChatCoopCalendarEventCreated.id, Workflows.ChatCoopCalendarEventUpdated.id]),
+};
+
+/** Вправе ли пакет отправить письмо по сценарию. */
+export function isWorkflowAllowed(packageId: string, workflow: string): boolean {
+  if (REMOTE_NOTIFICATION_WORKFLOWS.has(workflow)) return true;
+  return Object.prototype.hasOwnProperty.call(PACKAGE_NOTIFICATION_WORKFLOWS, packageId) && PACKAGE_NOTIFICATION_WORKFLOWS[packageId].has(workflow);
+}
 
 /** Имя удалённого порта. */
 export type RemotePortName = keyof typeof REMOTE_PORTS;

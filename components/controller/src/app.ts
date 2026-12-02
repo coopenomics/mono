@@ -7,6 +7,7 @@ import cors from 'cors';
 import config from './config/config';
 import morgan from './config/morgan';
 import { graphqlHttpBodyShouldSkipXss } from './config/graphql-xss-skip';
+import { APP_PUBLIC_PREFIX, LEGACY_PUBLIC_PREFIXES } from './extensions/apps-catalog-proxy/app-public.prefixes';
 
 const app: Express = express();
 
@@ -26,6 +27,15 @@ app.set('trust proxy', config.trust_proxy);
 // set security HTTP headers
 app.use(helmet({ hsts: false }));
 
+// Публичные адреса приложений каталога (487-42): вебхуки внешних служб и
+// ленты календаря. Тело передаётся приложению байт в байт — подпись вебхука
+// считается по нему, — поэтому на этом префиксе оно не разбирается.
+app.use(APP_PUBLIC_PREFIX, express.raw({ type: () => true, limit: '5mb' }));
+// Прежние адреса снятых расширений передаются приложениям-наследникам так же.
+for (const prefix of Object.keys(LEGACY_PUBLIC_PREFIXES)) {
+  app.use(prefix, express.raw({ type: () => true, limit: '5mb' }));
+}
+
 // parse json request body
 // Лимит покрывает base64-загрузку изображений в GraphQL-мутациях (карточки
 // Стола заказов до 8×10 МБ, фото гарантийного возврата до 10×10 МБ): base64
@@ -34,13 +44,6 @@ app.use(helmet({ hsts: false }));
 app.use(
   express.json({
     limit: '160mb',
-    // Подпись вебхука LiveKit покрывает хэш тела как оно пришло — сохраняем
-    // его только для этого адреса, остальным запросам копия не нужна.
-    verify: (req, _res, buf) => {
-      if (req.url?.includes('/extensions/chatcoop/livekit-webhook')) {
-        (req as typeof req & { rawBody?: string }).rawBody = buf.toString('utf8');
-      }
-    },
   })
 );
 

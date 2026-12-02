@@ -36,6 +36,7 @@
     "APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED": "Приложению {package_id} недоступен сценарий уведомления {workflow}: приложения направляют только письма кооператива",
     "APPS_CATALOG_PROXY_APP_COOP_KEY_NOT_FOUND": "Ключ кооператива {coopname} не найден в хранилище узла",
     "APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND": "Документ с хэшем {hash} на узле не найден",
+    "APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE": "Клиент службы {service} для приложения на узле не настроен",
     "APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY": "Заявки приложений заводит только оркестратор узла",
     "APPS_CATALOG_PROXY_APP_LIVE_FEED_INVALID": "Сигнал обновления приложения {package_id} составлен неверно: нужен список до 50 изменений с именем таблицы",
     "APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED": "Приложение {package_id} не заявляло порт {port}",
@@ -49,6 +50,11 @@
     "APPS_CATALOG_PROXY_PRICING_FOREIGN_PACKAGE": "Пакет {package_id} принадлежит другому кооперативу: цену назначает его издатель",
     "APPS_CATALOG_PROXY_PRICING_INVALID": "Цена пакета {package_id} не принята: укажите от 0 до 1 000 000 ₽ с точностью до копейки",
     "APPS_CATALOG_PROXY_PUBLISHER_FOREIGN_ASSIGNMENT": "Пайщик регистрирует пакет только на себя. Другого пайщика издателем пакета {package_id} назначает администратор каталога",
-    "APPS_CATALOG_PROXY_PRICING_PACKAGE_NOT_REGISTERED": "Пакет {package_id} не зарегистрирован в каталоге. Подайте первый выпуск, затем назначьте цену"
+    "APPS_CATALOG_PROXY_PRICING_PACKAGE_NOT_REGISTERED": "Пакет {package_id} не зарегистрирован в каталоге. Подайте первый выпуск, затем назначьте цену",
+    "APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN": "У ядра нет данных расширения {extension} для передачи приложению",
+    "APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR": "Приложение {package_id} не названо наследником данных расширения {extension}",
+    "APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN": "Таблица {table} не принадлежит расширению {extension}",
+    "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы таблицы {table} расширения {extension} составлена неверно",
+    "APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID": "Приложение {package_id} передало неверные данные комнаты проекта Благороста ({method})"
   }
 }

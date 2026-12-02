@@ -14,6 +14,11 @@ export interface AppPortsRecord {
   uses: string[];
   /** Адрес приложения в сети приложений узла, например `http://ext-dadata:3011`. */
   baseUrl: string;
+  /**
+   * Публичные пути приложения (`coopenomics.publicPaths`): запросы из
+   * интернета на них узел передаёт контейнеру на `/public/<путь>`.
+   */
+  publicPaths: string[];
 }
 
 /** Порт хранилища — для подмены в тестах. */
@@ -32,7 +37,7 @@ export class AppPortsStore implements AppPortsStorePort {
   constructor(@Inject(ORCHESTRATOR_DB) private readonly db: Kysely<OrchestratorDB>) {}
 
   async save(record: AppPortsRecord): Promise<void> {
-    const row = { package_id: record.packageId, provides: record.provides, uses: record.uses, base_url: record.baseUrl };
+    const row = { package_id: record.packageId, provides: record.provides, uses: record.uses, base_url: record.baseUrl, public_paths: record.publicPaths };
     await this.db
       .insertInto('app_ports')
       .values(row)
@@ -47,7 +52,7 @@ export class AppPortsStore implements AppPortsStorePort {
   async get(packageId: string): Promise<AppPortsRecord | null> {
     const row = await this.db
       .selectFrom('app_ports')
-      .select(['package_id', 'provides', 'uses', 'base_url'])
+      .select(['package_id', 'provides', 'uses', 'base_url', 'public_paths'])
       .where('package_id', '=', packageId)
       .executeTakeFirst();
     return row ? toRecord(row) : null;
@@ -56,7 +61,7 @@ export class AppPortsStore implements AppPortsStorePort {
   async providersOf(port: string): Promise<AppPortsRecord[]> {
     const rows = await this.db
       .selectFrom('app_ports')
-      .select(['package_id', 'provides', 'uses', 'base_url'])
+      .select(['package_id', 'provides', 'uses', 'base_url', 'public_paths'])
       .where(sql<boolean>`${port} = ANY(provides)`)
       .orderBy('updated_at', 'asc')
       .execute();
@@ -64,6 +69,6 @@ export class AppPortsStore implements AppPortsStorePort {
   }
 }
 
-function toRecord(row: { package_id: string; provides: string[]; uses: string[]; base_url: string }): AppPortsRecord {
-  return { packageId: row.package_id, provides: row.provides ?? [], uses: row.uses ?? [], baseUrl: row.base_url };
+function toRecord(row: { package_id: string; provides: string[]; uses: string[]; base_url: string; public_paths: string[] }): AppPortsRecord {
+  return { packageId: row.package_id, provides: row.provides ?? [], uses: row.uses ?? [], baseUrl: row.base_url, publicPaths: row.public_paths ?? [] };
 }

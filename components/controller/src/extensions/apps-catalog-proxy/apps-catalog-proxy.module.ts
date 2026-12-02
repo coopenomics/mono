@@ -17,6 +17,9 @@ import { AppRightsConsentService } from './application/services/app-rights-conse
 import { AppRightsNotifierService } from './application/services/app-rights-notifier.service';
 import { AppSessionService } from './application/services/app-session.service';
 import { RemotePortsService } from './application/services/remote-ports.service';
+import { AppPublicController } from './application/controllers/app-public.controller';
+import { LegacyDataService } from './application/services/legacy-data.service';
+import { CapitalProjectRoomsRemote } from './application/services/capital-project-rooms.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
 /**
@@ -29,7 +32,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
  */
 @Module({
   imports: [ConfigModule],
-  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController],
+  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppPublicController],
   providers: [
     AppsCatalogHttpService,
     AppsCatalogProxyResolver,
@@ -41,6 +44,8 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     AppRightsNotifierService,
     AppSessionService,
     RemotePortsService,
+    LegacyDataService,
+    CapitalProjectRoomsRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
     DeveloperRights,

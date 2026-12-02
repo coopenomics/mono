@@ -9,9 +9,9 @@ import type { AppPortsRecord, AppPortsStorePort } from './app-ports.store';
 import type { StoppedAppsPort } from '../orchestrator/stopped-apps.store';
 import { inboundToken, outboundToken, sameToken, secretsKey } from './app-port-credentials';
 
-const DADATA: AppPortsRecord = { packageId: '@voskhod/dadata', provides: ['organization-lookup'], uses: [], baseUrl: 'http://ext-dadata:3011' };
-const CAPITAL: AppPortsRecord = { packageId: '@voskhod/capital', provides: [], uses: ['matrix-room-messaging'], baseUrl: 'http://ext-capital:3011' };
-const CHATCOOP: AppPortsRecord = { packageId: '@voskhod/chatcoop', provides: ['matrix-room-messaging'], uses: [], baseUrl: 'http://ext-chatcoop:3011' };
+const DADATA: AppPortsRecord = { packageId: '@voskhod/dadata', provides: ['organization-lookup'], uses: [], baseUrl: 'http://ext-dadata:3011', publicPaths: [] };
+const CAPITAL: AppPortsRecord = { packageId: '@voskhod/capital', provides: [], uses: ['matrix-room-messaging'], baseUrl: 'http://ext-capital:3011', publicPaths: [] };
+const CHATCOOP: AppPortsRecord = { packageId: '@voskhod/chatcoop', provides: ['matrix-room-messaging'], uses: [], baseUrl: 'http://ext-chatcoop:3011', publicPaths: ['livekit-webhook', 'calendar/feed.ics'] };
 
 class MemoryStore implements AppPortsStorePort {
   constructor(private readonly rows: AppPortsRecord[]) {}

@@ -71,6 +71,23 @@ export {
 } from './database/app-migrations';
 
 export {
+  runLegacyImport,
+  applyLegacyImport,
+  LegacyImportError,
+  type LegacyImportOptions,
+  type LegacyTableMapping,
+  type LegacyTableInfo,
+  type LegacyDataDescription,
+  type LegacyImportedTable,
+  type LegacyPortCall,
+} from './database/legacy-import';
+
+export {
+  integrationSettings,
+  type IntegrationService,
+} from './ports/integration-settings';
+
+export {
   BusReader,
   MemoryCursorStore,
   BUS_GAP_EVENT,
