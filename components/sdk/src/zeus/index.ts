@@ -3364,29 +3364,6 @@ export type ValueTypes = {
 };
 	/** Статус ячейки календаря: empty, draft, submitted (реальный XML в архиве), submitted_externally (отметка «сдано сторонне»), overdue, not_required, before_registration (период приходился на даты до регистрации кооператива — сдавать не надо), no_data (за период нечего подавать — выплат не было; статус снимается сам, как только выплата появляется). Приоритет: submitted > submitted_externally > draft > not_required > no_data > before_registration > overdue > empty. */
 ["CalendarEntryStatus"]:CalendarEntryStatus;
-	["CallTranscription"]: AliasType<{
-	createdAt?:boolean | `@${string}`,
-	endedAt?:boolean | `@${string}`,
-	id?:boolean | `@${string}`,
-	/** Пользовательская заметка о содержании звонка */
-	memo?:boolean | `@${string}`,
-	/** Отображаемые имена участников (Synapse displayname); в БД хранятся канонические Matrix user id */
-	participants?:boolean | `@${string}`,
-	/** Внутреннее имя комнаты звонка (LiveKit room name), не Matrix room id */
-	roomId?:boolean | `@${string}`,
-	roomName?:boolean | `@${string}`,
-	startedAt?:boolean | `@${string}`,
-	status?:boolean | `@${string}`,
-	updatedAt?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on CallTranscription']?: Omit<ValueTypes["CallTranscription"], "...on CallTranscription">
-}>;
-	["CallTranscriptionWithSegments"]: AliasType<{
-	segments?:ValueTypes["TranscriptionSegment"],
-	transcription?:ValueTypes["CallTranscription"],
-		__typename?: boolean | `@${string}`,
-	['...on CallTranscriptionWithSegments']?: Omit<ValueTypes["CallTranscriptionWithSegments"], "...on CallTranscriptionWithSegments">
-}>;
 	/** Отмена собрания пайщиков участка */
 ["CancelKuDecisionInput"]: {
 	/** Имя аккаунта кооператива */
@@ -6112,87 +6089,11 @@ export type ValueTypes = {
 		__typename?: boolean | `@${string}`,
 	['...on ChartOfAccountsItem']?: Omit<ValueTypes["ChartOfAccountsItem"], "...on ChartOfAccountsItem">
 }>;
-	["ChatCoopCalendarEvent"]: AliasType<{
-	createdAt?:boolean | `@${string}`,
-	createdByUsername?:boolean | `@${string}`,
-	description?:boolean | `@${string}`,
-	endsAt?:boolean | `@${string}`,
-	icsSequence?:boolean | `@${string}`,
-	id?:boolean | `@${string}`,
-	matrixRoomId?:boolean | `@${string}`,
-	startsAt?:boolean | `@${string}`,
-	title?:boolean | `@${string}`,
-	updatedAt?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatCoopCalendarEvent']?: Omit<ValueTypes["ChatCoopCalendarEvent"], "...on ChatCoopCalendarEvent">
-}>;
-	["ChatCoopCalendarIcsUrlResponse"]: AliasType<{
-	/** Полный URL ленты ICS с секретом в query (без JWT) */
-	icsUrl?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatCoopCalendarIcsUrlResponse']?: Omit<ValueTypes["ChatCoopCalendarIcsUrlResponse"], "...on ChatCoopCalendarIcsUrlResponse">
-}>;
-	["ChatCoopCalendarRoomOption"]: AliasType<{
-	displayLabel?:boolean | `@${string}`,
-	matrixRoomId?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatCoopCalendarRoomOption']?: Omit<ValueTypes["ChatCoopCalendarRoomOption"], "...on ChatCoopCalendarRoomOption">
-}>;
-	["ChatcoopNonProjectCommunicationRoom"]: AliasType<{
-	/** Подпись для отображения комнаты */
-	displayLabel?:boolean | `@${string}`,
-	/** Тип комнаты (пайщики / совет / секретарь) */
-	kind?:boolean | `@${string}`,
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatcoopNonProjectCommunicationRoom']?: Omit<ValueTypes["ChatcoopNonProjectCommunicationRoom"], "...on ChatcoopNonProjectCommunicationRoom">
-}>;
-	["ChatcoopProjectCommunicationRoom"]: AliasType<{
-	/** Подпись для отображения (комната / проект Capital) */
-	displayLabel?:boolean | `@${string}`,
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatcoopProjectCommunicationRoom']?: Omit<ValueTypes["ChatcoopProjectCommunicationRoom"], "...on ChatcoopProjectCommunicationRoom">
-}>;
-	["ChatcoopRoomMessageLine"]: AliasType<{
-	/** Отображаемое имя автора */
-	authorLabel?:boolean | `@${string}`,
-	/** Текст или расшифровка */
-	bodyText?:boolean | `@${string}`,
-	/** Логин пайщика в кооперативе, если привязан */
-	coopUsername?:boolean | `@${string}`,
-	kind?:boolean | `@${string}`,
-	/** origin_server_ts из Matrix (мс) */
-	originServerTs?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatcoopRoomMessageLine']?: Omit<ValueTypes["ChatcoopRoomMessageLine"], "...on ChatcoopRoomMessageLine">
-}>;
-	["ChatcoopSecretaryRoom"]: AliasType<{
-	/** Название комнаты */
-	displayLabel?:boolean | `@${string}`,
-	/** Можно ли удалить комнату из интерфейса (только комнаты секретаря) */
-	editable?:boolean | `@${string}`,
-	/** Комната зашифрована (E2EE) — секретарь не транскрибирует такие комнаты */
-	encrypted?:boolean | `@${string}`,
-	/** Внутренний идентификатор комнаты в реестре (для операций; это НЕ Matrix room id) */
-	id?:boolean | `@${string}`,
-	/** Тип комнаты */
-	kind?:boolean | `@${string}`,
-	/** Секретарь присутствует в комнате */
-	secretaryInRoom?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on ChatcoopSecretaryRoom']?: Omit<ValueTypes["ChatcoopSecretaryRoom"], "...on ChatcoopSecretaryRoom">
-}>;
 	["CheckExpenseCounterpartyInput"]: {
 	/** Вид контрагента. */
 	kind: ValueTypes["ExpenseCounterpartyKind"] | Variable<any, string>,
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<ValueTypes["ExpenseCounterpartyRequisiteInput"]> | Variable<any, string>
-};
-	["CheckMatrixUsernameInput"]: {
-	username: string | Variable<any, string>
 };
 	/** Закрытие голосования и утверждение протокола собрания участка */
 ["CloseKuDecisionInput"]: {
@@ -6624,13 +6525,6 @@ export type ValueTypes = {
 	/** Имя аккаунта уполномоченного (председателя) кооперативного участка */
 	trustee: string | Variable<any, string>
 };
-	["CreateChatCoopCalendarEventInput"]: {
-	description?: string | undefined | null | Variable<any, string>,
-	endsAt?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
-	matrixRoomId: string | Variable<any, string>,
-	startsAt: ValueTypes["DateTime"] | Variable<any, string>,
-	title: string | Variable<any, string>
-};
 	["CreateCommitInput"]: {
 	/** Количество часов для коммита */
 	commit_hours: number | Variable<any, string>,
@@ -6876,10 +6770,6 @@ export type ValueTypes = {
 	/** Тип решения собрания */
 	type: ValueTypes["KuDecisionType"] | Variable<any, string>
 };
-	["CreateMatrixAccountInputDTO"]: {
-	password: string | Variable<any, string>,
-	username: string | Variable<any, string>
-};
 	["CreateMembershipExitInput"]: {
 	/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: ValueTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null | Variable<any, string>,
@@ -7003,12 +6893,6 @@ export type ValueTypes = {
 }>;
 	/** Статус мутации createPublisherToken */
 ["CreatePublisherTokenStatus"]:CreatePublisherTokenStatus;
-	["CreateSecretaryRoomInput"]: {
-	/** Название комнаты */
-	displayName: string | Variable<any, string>,
-	/** Публичная комната (любой может войти) либо приватная (вход по приглашению создателя) */
-	isPublic: boolean | Variable<any, string>
-};
 	["CreateSovietIndividualDataInput"]: {
 	/** Дата рождения */
 	birthdate: string | Variable<any, string>,
@@ -10498,9 +10382,6 @@ export type ValueTypes = {
 	/** Имя кооператива для получения состояния ledger */
 	coopname: string | Variable<any, string>
 };
-	["GetMaxOriginServerTsForRoomInput"]: {
-	matrixRoomId: string | Variable<any, string>
-};
 	["GetMeasuresInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string | Variable<any, string>,
@@ -10573,10 +10454,6 @@ export type ValueTypes = {
 	/** Имя пользователя для фильтрации методов оплаты */
 	username?: string | undefined | null | Variable<any, string>
 };
-	["GetProjectCommunicationRoomsInput"]: {
-	/** Хеш проекта Capital */
-	projectHash: string | Variable<any, string>
-};
 	["GetProjectInput"]: {
 	/** Хеш проекта */
 	hash: string | Variable<any, string>,
@@ -10594,19 +10471,6 @@ export type ValueTypes = {
 	["GetResultInput"]: {
 	/** ID результата */
 	_id: string | Variable<any, string>
-};
-	["GetRoomMessagesForUtcDateInput"]: {
-	matrixRoomId: string | Variable<any, string>,
-	/** Календарные сутки UTC, формат YYYY-MM-DD */
-	utcDate: string | Variable<any, string>
-};
-	["GetTranscriptionInput"]: {
-	id: string | Variable<any, string>
-};
-	["GetTranscriptionsInput"]: {
-	limit?: number | undefined | null | Variable<any, string>,
-	matrixRoomId?: string | undefined | null | Variable<any, string>,
-	offset?: number | undefined | null | Variable<any, string>
 };
 	["GetUserSubscriptionsInput"]: {
 	/** Username пользователя */
@@ -11325,11 +11189,6 @@ export type ValueTypes = {
 	reportType?: ValueTypes["ReportType"] | undefined | null | Variable<any, string>,
 	year?: number | undefined | null | Variable<any, string>
 };
-	["ListUtcDatesWithNewRoomMessagesInput"]: {
-	/** Нижняя граница origin_server_ts (мс), исключительно: сообщения строго новее */
-	afterOriginServerTsExclusive: number | Variable<any, string>,
-	matrixRoomId: string | Variable<any, string>
-};
 	/** Типы сущностей в логах */
 ["LogEntityType"]:LogEntityType;
 	/** Типы событий в системе логирования */
@@ -11387,8 +11246,6 @@ export type ValueTypes = {
 	/** Имя пользователя */
 	username: string | Variable<any, string>
 };
-	/** Тип комнаты: пайщики, совет, проект Capital, комната секретаря */
-["ManagedRoomKind"]:ManagedRoomKind;
 	["MarkReportPeriodInput"]: {
 	mark?: ValueTypes["ReportSubmissionMark"] | undefined | null | Variable<any, string>,
 	period?: number | undefined | null | Variable<any, string>,
@@ -15223,13 +15080,6 @@ export type ValueTypes = {
 	["MarketplaceWriteoffStatementSignablePayloadInput"]: {
 	draft_id: string | Variable<any, string>
 };
-	["MatrixAccountStatusResponseDTO"]: AliasType<{
-	hasAccount?:boolean | `@${string}`,
-	iframeUrl?:boolean | `@${string}`,
-	matrixUsername?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on MatrixAccountStatusResponseDTO']?: Omit<ValueTypes["MatrixAccountStatusResponseDTO"], "...on MatrixAccountStatusResponseDTO">
-}>;
 	/** Данные о собрании кооператива */
 ["Meet"]: AliasType<{
 	/** Документ с решением совета о проведении собрания */
@@ -15781,15 +15631,6 @@ chairmanConfirmApprove?: [{	data: ValueTypes["ConfirmApproveInput"] | Variable<a
 chairmanDeclineApprove?: [{	data: ValueTypes["DeclineApproveInput"] | Variable<any, string>},ValueTypes["Approval"]],
 changeProviderHostingPlan?: [{	instanceTypeId: number | Variable<any, string>},ValueTypes["ChangeHostingPlanResult"]],
 changeProviderTariff?: [{	tariffCode: string | Variable<any, string>},ValueTypes["ChangeProviderTariffResult"]],
-chatcoopCreateAccount?: [{	data: ValueTypes["CreateMatrixAccountInputDTO"] | Variable<any, string>},boolean | `@${string}`],
-chatcoopCreateCalendarEvent?: [{	data: ValueTypes["CreateChatCoopCalendarEventInput"] | Variable<any, string>},ValueTypes["ChatCoopCalendarEvent"]],
-	/** Выдать или обновить персональный URL подписки ICS (секрет в query) */
-	chatcoopCreateCalendarIcsSubscription?:ValueTypes["ChatCoopCalendarIcsUrlResponse"],
-chatcoopCreateSecretaryRoom?: [{	data: ValueTypes["CreateSecretaryRoomInput"] | Variable<any, string>},ValueTypes["ChatcoopSecretaryRoom"]],
-chatcoopDeleteCalendarEvent?: [{	id: string | Variable<any, string>},boolean | `@${string}`],
-chatcoopRemoveSecretaryRoom?: [{	data: ValueTypes["RemoveSecretaryRoomInput"] | Variable<any, string>},boolean | `@${string}`],
-chatcoopUpdateCalendarEvent?: [{	data: ValueTypes["UpdateChatCoopCalendarEventInput"] | Variable<any, string>},ValueTypes["ChatCoopCalendarEvent"]],
-chatcoopUpdateTranscriptionMemo?: [{	data: ValueTypes["UpdateCallTranscriptionMemoInput"] | Variable<any, string>},ValueTypes["CallTranscription"]],
 completeCapitalOnboardingStep?: [{	data: ValueTypes["CapitalOnboardingStepInput"] | Variable<any, string>},ValueTypes["CapitalOnboardingState"]],
 completeChairmanAgendaStep?: [{	data: ValueTypes["ChairmanOnboardingAgendaInput"] | Variable<any, string>},ValueTypes["ChairmanOnboardingState"]],
 completeChairmanGeneralMeetStep?: [{	data: ValueTypes["ChairmanOnboardingGeneralMeetInput"] | Variable<any, string>},ValueTypes["ChairmanOnboardingState"]],
@@ -16157,8 +15998,6 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 }>;
 	/** Состояние синхронизации узла кооператива с цепью */
 ["NodeSyncStatus"]:NodeSyncStatus;
-	/** Тип комнаты вне проекта: пайщики, совет, комната секретаря */
-["NonProjectRoomKind"]:NonProjectRoomKind;
 	["Notification"]: AliasType<{
 	/** Сделано попыток */
 	attempts?:boolean | `@${string}`,
@@ -18250,23 +18089,6 @@ catalogAppRights?: [{	packageId: string | Variable<any, string>},ValueTypes["Cat
 catalogAppSettings?: [{	packageId: string | Variable<any, string>},ValueTypes["CatalogAppSettings"]],
 chairmanApproval?: [{	id: string | Variable<any, string>},ValueTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ValueTypes["ApprovalFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedChairmanApprovalsPaginationResult"]],
-chatcoopCheckUsernameAvailability?: [{	data: ValueTypes["CheckMatrixUsernameInput"] | Variable<any, string>},boolean | `@${string}`],
-	/** Проверить статус Matrix аккаунта пользователя и получить iframe URL */
-	chatcoopGetAccountStatus?:ValueTypes["MatrixAccountStatusResponseDTO"],
-chatcoopGetMaxOriginServerTsForRoom?: [{	data: ValueTypes["GetMaxOriginServerTsForRoomInput"] | Variable<any, string>},boolean | `@${string}`],
-chatcoopGetRoomMessagesForUtcDate?: [{	data: ValueTypes["GetRoomMessagesForUtcDateInput"] | Variable<any, string>},ValueTypes["ChatcoopRoomMessageLine"]],
-chatcoopGetTranscription?: [{	data: ValueTypes["GetTranscriptionInput"] | Variable<any, string>},ValueTypes["CallTranscriptionWithSegments"]],
-chatcoopGetTranscriptions?: [{	data?: ValueTypes["GetTranscriptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["CallTranscription"]],
-	/** Список событий календаря кооператива */
-	chatcoopListCalendarEvents?:ValueTypes["ChatCoopCalendarEvent"],
-	/** Незашифрованные комнаты из реестра ChatCoop для привязки события календаря */
-	chatcoopListCalendarRooms?:ValueTypes["ChatCoopCalendarRoomOption"],
-	/** Комнаты Matrix вне проектов Capital (пайщики/совет/секретарь) — для синхронизации в blago */
-	chatcoopListNonProjectCommunicationRooms?:ValueTypes["ChatcoopNonProjectCommunicationRoom"],
-chatcoopListProjectCommunicationRooms?: [{	data: ValueTypes["GetProjectCommunicationRoomsInput"] | Variable<any, string>},ValueTypes["ChatcoopProjectCommunicationRoom"]],
-	/** Все комнаты реестра ChatCoop (системные/проектные — read-only, комнаты секретаря — удаляемые) */
-	chatcoopListSecretaryRooms?:ValueTypes["ChatcoopSecretaryRoom"],
-chatcoopListUtcDatesWithNewRoomMessages?: [{	data: ValueTypes["ListUtcDatesWithNewRoomMessagesInput"] | Variable<any, string>},boolean | `@${string}`],
 checkExpenseCounterpartyRequisites?: [{	data: ValueTypes["CheckExpenseCounterpartyInput"] | Variable<any, string>},ValueTypes["ExpenseCounterpartyRequisiteIssue"]],
 checkReportReadiness?: [{	reportType: ValueTypes["ReportType"] | Variable<any, string>},ValueTypes["ReportReadinessView"]],
 cooperativeAgreements?: [{	coopname: string | Variable<any, string>},ValueTypes["CoopAgreement"]],
@@ -18917,10 +18739,6 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	coopname: string | Variable<any, string>,
 	/** ID услуги (типа подписки) у провайдера */
 	subscription_type_id: number | Variable<any, string>
-};
-	["RemoveSecretaryRoomInput"]: {
-	/** Идентификатор комнаты в реестре, которую нужно удалить */
-	id: string | Variable<any, string>
 };
 	["ReplaceAvailableItemsInput"]: {
 	/** ID категорий (целые категории) */
@@ -19738,8 +19556,6 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 }>;
 	/** Вид полномочия роли: чтение или запись */
 ["RolePermissionAccess"]:RolePermissionAccess;
-	/** Тип сообщения в истории комнаты Matrix (текст или расшифрованное аудио) */
-["RoomMessageKind"]:RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 	doc_data_hash: string | Variable<any, string>
 };
@@ -20518,21 +20334,6 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 		__typename?: boolean | `@${string}`,
 	['...on Transaction']?: Omit<ValueTypes["Transaction"], "...on Transaction">
 }>;
-	["TranscriptionSegment"]: AliasType<{
-	createdAt?:boolean | `@${string}`,
-	endOffset?:boolean | `@${string}`,
-	id?:boolean | `@${string}`,
-	/** Канонический Matrix user id (@localpart:server) */
-	speakerIdentity?:boolean | `@${string}`,
-	/** Отображаемое имя из Synapse (displayname) */
-	speakerName?:boolean | `@${string}`,
-	startOffset?:boolean | `@${string}`,
-	text?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on TranscriptionSegment']?: Omit<ValueTypes["TranscriptionSegment"], "...on TranscriptionSegment">
-}>;
-	/** Статус транскрипции звонка */
-["TranscriptionStatus"]:TranscriptionStatus;
 	["TriggerNotificationWorkflowInput"]: {
 	/** Имя воркфлоу для запуска */
 	name: string | Variable<any, string>,
@@ -20609,19 +20410,6 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	method_id: string | Variable<any, string>,
 	/** Имя аккаунта пользователя */
 	username: string | Variable<any, string>
-};
-	["UpdateCallTranscriptionMemoInput"]: {
-	id: string | Variable<any, string>,
-	/** Текст заметки */
-	memo: string | Variable<any, string>
-};
-	["UpdateChatCoopCalendarEventInput"]: {
-	description?: string | undefined | null | Variable<any, string>,
-	endsAt?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
-	id: string | Variable<any, string>,
-	matrixRoomId: string | Variable<any, string>,
-	startsAt: ValueTypes["DateTime"] | Variable<any, string>,
-	title: string | Variable<any, string>
 };
 	["UpdateComponentMetricInput"]: {
 	/** Срок достижения цели */
@@ -23625,27 +23413,6 @@ export type ResolverInputTypes = {
 };
 	/** Статус ячейки календаря: empty, draft, submitted (реальный XML в архиве), submitted_externally (отметка «сдано сторонне»), overdue, not_required, before_registration (период приходился на даты до регистрации кооператива — сдавать не надо), no_data (за период нечего подавать — выплат не было; статус снимается сам, как только выплата появляется). Приоритет: submitted > submitted_externally > draft > not_required > no_data > before_registration > overdue > empty. */
 ["CalendarEntryStatus"]:CalendarEntryStatus;
-	["CallTranscription"]: AliasType<{
-	createdAt?:boolean | `@${string}`,
-	endedAt?:boolean | `@${string}`,
-	id?:boolean | `@${string}`,
-	/** Пользовательская заметка о содержании звонка */
-	memo?:boolean | `@${string}`,
-	/** Отображаемые имена участников (Synapse displayname); в БД хранятся канонические Matrix user id */
-	participants?:boolean | `@${string}`,
-	/** Внутреннее имя комнаты звонка (LiveKit room name), не Matrix room id */
-	roomId?:boolean | `@${string}`,
-	roomName?:boolean | `@${string}`,
-	startedAt?:boolean | `@${string}`,
-	status?:boolean | `@${string}`,
-	updatedAt?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["CallTranscriptionWithSegments"]: AliasType<{
-	segments?:ResolverInputTypes["TranscriptionSegment"],
-	transcription?:ResolverInputTypes["CallTranscription"],
-		__typename?: boolean | `@${string}`
-}>;
 	/** Отмена собрания пайщиков участка */
 ["CancelKuDecisionInput"]: {
 	/** Имя аккаунта кооператива */
@@ -26292,80 +26059,11 @@ export type ResolverInputTypes = {
 	writeoff?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	["ChatCoopCalendarEvent"]: AliasType<{
-	createdAt?:boolean | `@${string}`,
-	createdByUsername?:boolean | `@${string}`,
-	description?:boolean | `@${string}`,
-	endsAt?:boolean | `@${string}`,
-	icsSequence?:boolean | `@${string}`,
-	id?:boolean | `@${string}`,
-	matrixRoomId?:boolean | `@${string}`,
-	startsAt?:boolean | `@${string}`,
-	title?:boolean | `@${string}`,
-	updatedAt?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["ChatCoopCalendarIcsUrlResponse"]: AliasType<{
-	/** Полный URL ленты ICS с секретом в query (без JWT) */
-	icsUrl?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["ChatCoopCalendarRoomOption"]: AliasType<{
-	displayLabel?:boolean | `@${string}`,
-	matrixRoomId?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["ChatcoopNonProjectCommunicationRoom"]: AliasType<{
-	/** Подпись для отображения комнаты */
-	displayLabel?:boolean | `@${string}`,
-	/** Тип комнаты (пайщики / совет / секретарь) */
-	kind?:boolean | `@${string}`,
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["ChatcoopProjectCommunicationRoom"]: AliasType<{
-	/** Подпись для отображения (комната / проект Capital) */
-	displayLabel?:boolean | `@${string}`,
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["ChatcoopRoomMessageLine"]: AliasType<{
-	/** Отображаемое имя автора */
-	authorLabel?:boolean | `@${string}`,
-	/** Текст или расшифровка */
-	bodyText?:boolean | `@${string}`,
-	/** Логин пайщика в кооперативе, если привязан */
-	coopUsername?:boolean | `@${string}`,
-	kind?:boolean | `@${string}`,
-	/** origin_server_ts из Matrix (мс) */
-	originServerTs?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["ChatcoopSecretaryRoom"]: AliasType<{
-	/** Название комнаты */
-	displayLabel?:boolean | `@${string}`,
-	/** Можно ли удалить комнату из интерфейса (только комнаты секретаря) */
-	editable?:boolean | `@${string}`,
-	/** Комната зашифрована (E2EE) — секретарь не транскрибирует такие комнаты */
-	encrypted?:boolean | `@${string}`,
-	/** Внутренний идентификатор комнаты в реестре (для операций; это НЕ Matrix room id) */
-	id?:boolean | `@${string}`,
-	/** Тип комнаты */
-	kind?:boolean | `@${string}`,
-	/** Секретарь присутствует в комнате */
-	secretaryInRoom?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
 	["CheckExpenseCounterpartyInput"]: {
 	/** Вид контрагента. */
 	kind: ResolverInputTypes["ExpenseCounterpartyKind"],
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<ResolverInputTypes["ExpenseCounterpartyRequisiteInput"]>
-};
-	["CheckMatrixUsernameInput"]: {
-	username: string
 };
 	/** Закрытие голосования и утверждение протокола собрания участка */
 ["CloseKuDecisionInput"]: {
@@ -26788,13 +26486,6 @@ export type ResolverInputTypes = {
 	/** Имя аккаунта уполномоченного (председателя) кооперативного участка */
 	trustee: string
 };
-	["CreateChatCoopCalendarEventInput"]: {
-	description?: string | undefined | null,
-	endsAt?: ResolverInputTypes["DateTime"] | undefined | null,
-	matrixRoomId: string,
-	startsAt: ResolverInputTypes["DateTime"],
-	title: string
-};
 	["CreateCommitInput"]: {
 	/** Количество часов для коммита */
 	commit_hours: number,
@@ -27040,10 +26731,6 @@ export type ResolverInputTypes = {
 	/** Тип решения собрания */
 	type: ResolverInputTypes["KuDecisionType"]
 };
-	["CreateMatrixAccountInputDTO"]: {
-	password: string,
-	username: string
-};
 	["CreateMembershipExitInput"]: {
 	/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: ResolverInputTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null,
@@ -27166,12 +26853,6 @@ export type ResolverInputTypes = {
 }>;
 	/** Статус мутации createPublisherToken */
 ["CreatePublisherTokenStatus"]:CreatePublisherTokenStatus;
-	["CreateSecretaryRoomInput"]: {
-	/** Название комнаты */
-	displayName: string,
-	/** Публичная комната (любой может войти) либо приватная (вход по приглашению создателя) */
-	isPublic: boolean
-};
 	["CreateSovietIndividualDataInput"]: {
 	/** Дата рождения */
 	birthdate: string,
@@ -30560,9 +30241,6 @@ export type ResolverInputTypes = {
 	/** Имя кооператива для получения состояния ledger */
 	coopname: string
 };
-	["GetMaxOriginServerTsForRoomInput"]: {
-	matrixRoomId: string
-};
 	["GetMeasuresInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string,
@@ -30635,10 +30313,6 @@ export type ResolverInputTypes = {
 	/** Имя пользователя для фильтрации методов оплаты */
 	username?: string | undefined | null
 };
-	["GetProjectCommunicationRoomsInput"]: {
-	/** Хеш проекта Capital */
-	projectHash: string
-};
 	["GetProjectInput"]: {
 	/** Хеш проекта */
 	hash: string,
@@ -30656,19 +30330,6 @@ export type ResolverInputTypes = {
 	["GetResultInput"]: {
 	/** ID результата */
 	_id: string
-};
-	["GetRoomMessagesForUtcDateInput"]: {
-	matrixRoomId: string,
-	/** Календарные сутки UTC, формат YYYY-MM-DD */
-	utcDate: string
-};
-	["GetTranscriptionInput"]: {
-	id: string
-};
-	["GetTranscriptionsInput"]: {
-	limit?: number | undefined | null,
-	matrixRoomId?: string | undefined | null,
-	offset?: number | undefined | null
 };
 	["GetUserSubscriptionsInput"]: {
 	/** Username пользователя */
@@ -31361,11 +31022,6 @@ export type ResolverInputTypes = {
 	reportType?: ResolverInputTypes["ReportType"] | undefined | null,
 	year?: number | undefined | null
 };
-	["ListUtcDatesWithNewRoomMessagesInput"]: {
-	/** Нижняя граница origin_server_ts (мс), исключительно: сообщения строго новее */
-	afterOriginServerTsExclusive: number,
-	matrixRoomId: string
-};
 	/** Типы сущностей в логах */
 ["LogEntityType"]:LogEntityType;
 	/** Типы событий в системе логирования */
@@ -31422,8 +31078,6 @@ export type ResolverInputTypes = {
 	/** Имя пользователя */
 	username: string
 };
-	/** Тип комнаты: пайщики, совет, проект Capital, комната секретаря */
-["ManagedRoomKind"]:ManagedRoomKind;
 	["MarkReportPeriodInput"]: {
 	mark?: ResolverInputTypes["ReportSubmissionMark"] | undefined | null,
 	period?: number | undefined | null,
@@ -35136,12 +34790,6 @@ export type ResolverInputTypes = {
 	["MarketplaceWriteoffStatementSignablePayloadInput"]: {
 	draft_id: string
 };
-	["MatrixAccountStatusResponseDTO"]: AliasType<{
-	hasAccount?:boolean | `@${string}`,
-	iframeUrl?:boolean | `@${string}`,
-	matrixUsername?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
 	/** Данные о собрании кооператива */
 ["Meet"]: AliasType<{
 	/** Документ с решением совета о проведении собрания */
@@ -35678,15 +35326,6 @@ chairmanConfirmApprove?: [{	data: ResolverInputTypes["ConfirmApproveInput"]},Res
 chairmanDeclineApprove?: [{	data: ResolverInputTypes["DeclineApproveInput"]},ResolverInputTypes["Approval"]],
 changeProviderHostingPlan?: [{	instanceTypeId: number},ResolverInputTypes["ChangeHostingPlanResult"]],
 changeProviderTariff?: [{	tariffCode: string},ResolverInputTypes["ChangeProviderTariffResult"]],
-chatcoopCreateAccount?: [{	data: ResolverInputTypes["CreateMatrixAccountInputDTO"]},boolean | `@${string}`],
-chatcoopCreateCalendarEvent?: [{	data: ResolverInputTypes["CreateChatCoopCalendarEventInput"]},ResolverInputTypes["ChatCoopCalendarEvent"]],
-	/** Выдать или обновить персональный URL подписки ICS (секрет в query) */
-	chatcoopCreateCalendarIcsSubscription?:ResolverInputTypes["ChatCoopCalendarIcsUrlResponse"],
-chatcoopCreateSecretaryRoom?: [{	data: ResolverInputTypes["CreateSecretaryRoomInput"]},ResolverInputTypes["ChatcoopSecretaryRoom"]],
-chatcoopDeleteCalendarEvent?: [{	id: string},boolean | `@${string}`],
-chatcoopRemoveSecretaryRoom?: [{	data: ResolverInputTypes["RemoveSecretaryRoomInput"]},boolean | `@${string}`],
-chatcoopUpdateCalendarEvent?: [{	data: ResolverInputTypes["UpdateChatCoopCalendarEventInput"]},ResolverInputTypes["ChatCoopCalendarEvent"]],
-chatcoopUpdateTranscriptionMemo?: [{	data: ResolverInputTypes["UpdateCallTranscriptionMemoInput"]},ResolverInputTypes["CallTranscription"]],
 completeCapitalOnboardingStep?: [{	data: ResolverInputTypes["CapitalOnboardingStepInput"]},ResolverInputTypes["CapitalOnboardingState"]],
 completeChairmanAgendaStep?: [{	data: ResolverInputTypes["ChairmanOnboardingAgendaInput"]},ResolverInputTypes["ChairmanOnboardingState"]],
 completeChairmanGeneralMeetStep?: [{	data: ResolverInputTypes["ChairmanOnboardingGeneralMeetInput"]},ResolverInputTypes["ChairmanOnboardingState"]],
@@ -36052,8 +35691,6 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 }>;
 	/** Состояние синхронизации узла кооператива с цепью */
 ["NodeSyncStatus"]:NodeSyncStatus;
-	/** Тип комнаты вне проекта: пайщики, совет, комната секретаря */
-["NonProjectRoomKind"]:NonProjectRoomKind;
 	["Notification"]: AliasType<{
 	/** Сделано попыток */
 	attempts?:boolean | `@${string}`,
@@ -38046,23 +37683,6 @@ catalogAppRights?: [{	packageId: string},ResolverInputTypes["CatalogAppRights"]]
 catalogAppSettings?: [{	packageId: string},ResolverInputTypes["CatalogAppSettings"]],
 chairmanApproval?: [{	id: string},ResolverInputTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ResolverInputTypes["ApprovalFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedChairmanApprovalsPaginationResult"]],
-chatcoopCheckUsernameAvailability?: [{	data: ResolverInputTypes["CheckMatrixUsernameInput"]},boolean | `@${string}`],
-	/** Проверить статус Matrix аккаунта пользователя и получить iframe URL */
-	chatcoopGetAccountStatus?:ResolverInputTypes["MatrixAccountStatusResponseDTO"],
-chatcoopGetMaxOriginServerTsForRoom?: [{	data: ResolverInputTypes["GetMaxOriginServerTsForRoomInput"]},boolean | `@${string}`],
-chatcoopGetRoomMessagesForUtcDate?: [{	data: ResolverInputTypes["GetRoomMessagesForUtcDateInput"]},ResolverInputTypes["ChatcoopRoomMessageLine"]],
-chatcoopGetTranscription?: [{	data: ResolverInputTypes["GetTranscriptionInput"]},ResolverInputTypes["CallTranscriptionWithSegments"]],
-chatcoopGetTranscriptions?: [{	data?: ResolverInputTypes["GetTranscriptionsInput"] | undefined | null},ResolverInputTypes["CallTranscription"]],
-	/** Список событий календаря кооператива */
-	chatcoopListCalendarEvents?:ResolverInputTypes["ChatCoopCalendarEvent"],
-	/** Незашифрованные комнаты из реестра ChatCoop для привязки события календаря */
-	chatcoopListCalendarRooms?:ResolverInputTypes["ChatCoopCalendarRoomOption"],
-	/** Комнаты Matrix вне проектов Capital (пайщики/совет/секретарь) — для синхронизации в blago */
-	chatcoopListNonProjectCommunicationRooms?:ResolverInputTypes["ChatcoopNonProjectCommunicationRoom"],
-chatcoopListProjectCommunicationRooms?: [{	data: ResolverInputTypes["GetProjectCommunicationRoomsInput"]},ResolverInputTypes["ChatcoopProjectCommunicationRoom"]],
-	/** Все комнаты реестра ChatCoop (системные/проектные — read-only, комнаты секретаря — удаляемые) */
-	chatcoopListSecretaryRooms?:ResolverInputTypes["ChatcoopSecretaryRoom"],
-chatcoopListUtcDatesWithNewRoomMessages?: [{	data: ResolverInputTypes["ListUtcDatesWithNewRoomMessagesInput"]},boolean | `@${string}`],
 checkExpenseCounterpartyRequisites?: [{	data: ResolverInputTypes["CheckExpenseCounterpartyInput"]},ResolverInputTypes["ExpenseCounterpartyRequisiteIssue"]],
 checkReportReadiness?: [{	reportType: ResolverInputTypes["ReportType"]},ResolverInputTypes["ReportReadinessView"]],
 cooperativeAgreements?: [{	coopname: string},ResolverInputTypes["CoopAgreement"]],
@@ -38703,10 +38323,6 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	coopname: string,
 	/** ID услуги (типа подписки) у провайдера */
 	subscription_type_id: number
-};
-	["RemoveSecretaryRoomInput"]: {
-	/** Идентификатор комнаты в реестре, которую нужно удалить */
-	id: string
 };
 	["ReplaceAvailableItemsInput"]: {
 	/** ID категорий (целые категории) */
@@ -39489,8 +39105,6 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 }>;
 	/** Вид полномочия роли: чтение или запись */
 ["RolePermissionAccess"]:RolePermissionAccess;
-	/** Тип сообщения в истории комнаты Matrix (текст или расшифрованное аудио) */
-["RoomMessageKind"]:RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 	doc_data_hash: string
 };
@@ -40251,20 +39865,6 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	transaction?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	["TranscriptionSegment"]: AliasType<{
-	createdAt?:boolean | `@${string}`,
-	endOffset?:boolean | `@${string}`,
-	id?:boolean | `@${string}`,
-	/** Канонический Matrix user id (@localpart:server) */
-	speakerIdentity?:boolean | `@${string}`,
-	/** Отображаемое имя из Synapse (displayname) */
-	speakerName?:boolean | `@${string}`,
-	startOffset?:boolean | `@${string}`,
-	text?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Статус транскрипции звонка */
-["TranscriptionStatus"]:TranscriptionStatus;
 	["TriggerNotificationWorkflowInput"]: {
 	/** Имя воркфлоу для запуска */
 	name: string,
@@ -40338,19 +39938,6 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	method_id: string,
 	/** Имя аккаунта пользователя */
 	username: string
-};
-	["UpdateCallTranscriptionMemoInput"]: {
-	id: string,
-	/** Текст заметки */
-	memo: string
-};
-	["UpdateChatCoopCalendarEventInput"]: {
-	description?: string | undefined | null,
-	endsAt?: ResolverInputTypes["DateTime"] | undefined | null,
-	id: string,
-	matrixRoomId: string,
-	startsAt: ResolverInputTypes["DateTime"],
-	title: string
 };
 	["UpdateComponentMetricInput"]: {
 	/** Срок достижения цели */
@@ -43284,25 +42871,6 @@ export type ModelTypes = {
 	username: string
 };
 	["CalendarEntryStatus"]:CalendarEntryStatus;
-	["CallTranscription"]: {
-		createdAt: ModelTypes["DateTime"],
-	endedAt?: ModelTypes["DateTime"] | undefined | null,
-	id: string,
-	/** Пользовательская заметка о содержании звонка */
-	memo: string,
-	/** Отображаемые имена участников (Synapse displayname); в БД хранятся канонические Matrix user id */
-	participants: Array<string>,
-	/** Внутреннее имя комнаты звонка (LiveKit room name), не Matrix room id */
-	roomId: string,
-	roomName: string,
-	startedAt: ModelTypes["DateTime"],
-	status: ModelTypes["TranscriptionStatus"],
-	updatedAt: ModelTypes["DateTime"]
-};
-	["CallTranscriptionWithSegments"]: {
-		segments: Array<ModelTypes["TranscriptionSegment"]>,
-	transcription: ModelTypes["CallTranscription"]
-};
 	/** Отмена собрания пайщиков участка */
 ["CancelKuDecisionInput"]: {
 	/** Имя аккаунта кооператива */
@@ -45862,73 +45430,11 @@ export type ModelTypes = {
 	/** Списанные средства */
 	writeoff: string
 };
-	["ChatCoopCalendarEvent"]: {
-		createdAt: ModelTypes["DateTime"],
-	createdByUsername: string,
-	description?: string | undefined | null,
-	endsAt?: ModelTypes["DateTime"] | undefined | null,
-	icsSequence: number,
-	id: string,
-	matrixRoomId: string,
-	startsAt: ModelTypes["DateTime"],
-	title: string,
-	updatedAt: ModelTypes["DateTime"]
-};
-	["ChatCoopCalendarIcsUrlResponse"]: {
-		/** Полный URL ленты ICS с секретом в query (без JWT) */
-	icsUrl: string
-};
-	["ChatCoopCalendarRoomOption"]: {
-		displayLabel: string,
-	matrixRoomId: string
-};
-	["ChatcoopNonProjectCommunicationRoom"]: {
-		/** Подпись для отображения комнаты */
-	displayLabel: string,
-	/** Тип комнаты (пайщики / совет / секретарь) */
-	kind: ModelTypes["NonProjectRoomKind"],
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId: string
-};
-	["ChatcoopProjectCommunicationRoom"]: {
-		/** Подпись для отображения (комната / проект Capital) */
-	displayLabel: string,
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId: string
-};
-	["ChatcoopRoomMessageLine"]: {
-		/** Отображаемое имя автора */
-	authorLabel: string,
-	/** Текст или расшифровка */
-	bodyText: string,
-	/** Логин пайщика в кооперативе, если привязан */
-	coopUsername?: string | undefined | null,
-	kind: ModelTypes["RoomMessageKind"],
-	/** origin_server_ts из Matrix (мс) */
-	originServerTs: number
-};
-	["ChatcoopSecretaryRoom"]: {
-		/** Название комнаты */
-	displayLabel: string,
-	/** Можно ли удалить комнату из интерфейса (только комнаты секретаря) */
-	editable: boolean,
-	/** Комната зашифрована (E2EE) — секретарь не транскрибирует такие комнаты */
-	encrypted: boolean,
-	/** Внутренний идентификатор комнаты в реестре (для операций; это НЕ Matrix room id) */
-	id: string,
-	/** Тип комнаты */
-	kind: ModelTypes["ManagedRoomKind"],
-	/** Секретарь присутствует в комнате */
-	secretaryInRoom: boolean
-};
 	["CheckExpenseCounterpartyInput"]: {
 	/** Вид контрагента. */
 	kind: ModelTypes["ExpenseCounterpartyKind"],
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<ModelTypes["ExpenseCounterpartyRequisiteInput"]>
-};
-	["CheckMatrixUsernameInput"]: {
-	username: string
 };
 	/** Закрытие голосования и утверждение протокола собрания участка */
 ["CloseKuDecisionInput"]: {
@@ -46337,13 +45843,6 @@ export type ModelTypes = {
 	/** Имя аккаунта уполномоченного (председателя) кооперативного участка */
 	trustee: string
 };
-	["CreateChatCoopCalendarEventInput"]: {
-	description?: string | undefined | null,
-	endsAt?: ModelTypes["DateTime"] | undefined | null,
-	matrixRoomId: string,
-	startsAt: ModelTypes["DateTime"],
-	title: string
-};
 	["CreateCommitInput"]: {
 	/** Количество часов для коммита */
 	commit_hours: number,
@@ -46589,10 +46088,6 @@ export type ModelTypes = {
 	/** Тип решения собрания */
 	type: ModelTypes["KuDecisionType"]
 };
-	["CreateMatrixAccountInputDTO"]: {
-	password: string,
-	username: string
-};
 	["CreateMembershipExitInput"]: {
 	/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: ModelTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null,
@@ -46713,12 +46208,6 @@ export type ModelTypes = {
 	token?: string | undefined | null
 };
 	["CreatePublisherTokenStatus"]:CreatePublisherTokenStatus;
-	["CreateSecretaryRoomInput"]: {
-	/** Название комнаты */
-	displayName: string,
-	/** Публичная комната (любой может войти) либо приватная (вход по приглашению создателя) */
-	isPublic: boolean
-};
 	["CreateSovietIndividualDataInput"]: {
 	/** Дата рождения */
 	birthdate: string,
@@ -49960,9 +49449,6 @@ export type ModelTypes = {
 	/** Имя кооператива для получения состояния ledger */
 	coopname: string
 };
-	["GetMaxOriginServerTsForRoomInput"]: {
-	matrixRoomId: string
-};
 	["GetMeasuresInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string,
@@ -50035,10 +49521,6 @@ export type ModelTypes = {
 	/** Имя пользователя для фильтрации методов оплаты */
 	username?: string | undefined | null
 };
-	["GetProjectCommunicationRoomsInput"]: {
-	/** Хеш проекта Capital */
-	projectHash: string
-};
 	["GetProjectInput"]: {
 	/** Хеш проекта */
 	hash: string,
@@ -50056,19 +49538,6 @@ export type ModelTypes = {
 	["GetResultInput"]: {
 	/** ID результата */
 	_id: string
-};
-	["GetRoomMessagesForUtcDateInput"]: {
-	matrixRoomId: string,
-	/** Календарные сутки UTC, формат YYYY-MM-DD */
-	utcDate: string
-};
-	["GetTranscriptionInput"]: {
-	id: string
-};
-	["GetTranscriptionsInput"]: {
-	limit?: number | undefined | null,
-	matrixRoomId?: string | undefined | null,
-	offset?: number | undefined | null
 };
 	["GetUserSubscriptionsInput"]: {
 	/** Username пользователя */
@@ -50724,11 +50193,6 @@ export type ModelTypes = {
 	reportType?: ModelTypes["ReportType"] | undefined | null,
 	year?: number | undefined | null
 };
-	["ListUtcDatesWithNewRoomMessagesInput"]: {
-	/** Нижняя граница origin_server_ts (мс), исключительно: сообщения строго новее */
-	afterOriginServerTsExclusive: number,
-	matrixRoomId: string
-};
 	["LogEntityType"]:LogEntityType;
 	["LogEventType"]:LogEventType;
 	["LogMetricContributionInput"]: {
@@ -50782,7 +50246,6 @@ export type ModelTypes = {
 	/** Имя пользователя */
 	username: string
 };
-	["ManagedRoomKind"]:ManagedRoomKind;
 	["MarkReportPeriodInput"]: {
 	mark?: ModelTypes["ReportSubmissionMark"] | undefined | null,
 	period?: number | undefined | null,
@@ -54329,11 +53792,6 @@ export type ModelTypes = {
 	["MarketplaceWriteoffStatementSignablePayloadInput"]: {
 	draft_id: string
 };
-	["MatrixAccountStatusResponseDTO"]: {
-		hasAccount: boolean,
-	iframeUrl?: string | undefined | null,
-	matrixUsername?: string | undefined | null
-};
 	/** Данные о собрании кооператива */
 ["Meet"]: {
 		/** Документ с решением совета о проведении собрания */
@@ -54969,22 +54427,6 @@ export type ModelTypes = {
 	changeProviderHostingPlan: ModelTypes["ChangeHostingPlanResult"],
 	/** Кооператив переходит на тариф подключения дороже: цены тарифа с зачётом остатка, при другом сервере — перенос (~час технических работ) */
 	changeProviderTariff: ModelTypes["ChangeProviderTariffResult"],
-	/** Создать Matrix аккаунт с именем пользователя и паролем */
-	chatcoopCreateAccount: boolean,
-	/** Создать событие календаря */
-	chatcoopCreateCalendarEvent: ModelTypes["ChatCoopCalendarEvent"],
-	/** Выдать или обновить персональный URL подписки ICS (секрет в query) */
-	chatcoopCreateCalendarIcsSubscription: ModelTypes["ChatCoopCalendarIcsUrlResponse"],
-	/** Создать комнату с секретарём (публичную или приватную); секретарь подключается сразу */
-	chatcoopCreateSecretaryRoom: ModelTypes["ChatcoopSecretaryRoom"],
-	/** Удалить событие календаря */
-	chatcoopDeleteCalendarEvent: boolean,
-	/** Удалить комнату секретаря: вывести секретаря и снять комнату с синхронизации (возвращает идентификатор комнаты в реестре) */
-	chatcoopRemoveSecretaryRoom: string,
-	/** Обновить событие календаря */
-	chatcoopUpdateCalendarEvent: ModelTypes["ChatCoopCalendarEvent"],
-	/** Обновить заметку (memo) к транскрипции звонка */
-	chatcoopUpdateTranscriptionMemo: ModelTypes["CallTranscription"],
 	/** Выполнить шаг онбординга capital (создание предложения повестки) */
 	completeCapitalOnboardingStep: ModelTypes["CapitalOnboardingState"],
 	/** Выполнить один из шагов онбординга (создание предложения повестки) */
@@ -55667,7 +55109,6 @@ export type ModelTypes = {
 	status: ModelTypes["NodeSyncStatus"]
 };
 	["NodeSyncStatus"]:NodeSyncStatus;
-	["NonProjectRoomKind"]:NonProjectRoomKind;
 	["Notification"]: {
 		/** Сделано попыток */
 	attempts: number,
@@ -57594,30 +57035,6 @@ export type ModelTypes = {
 	chairmanApproval?: ModelTypes["Approval"] | undefined | null,
 	/** Получение списка одобрений председателя совета с фильтрацией */
 	chairmanApprovals: ModelTypes["PaginatedChairmanApprovalsPaginationResult"],
-	/** Проверяет доступность Matrix username */
-	chatcoopCheckUsernameAvailability: boolean,
-	/** Проверить статус Matrix аккаунта пользователя и получить iframe URL */
-	chatcoopGetAccountStatus: ModelTypes["MatrixAccountStatusResponseDTO"],
-	/** Максимальный origin_server_ts в истории комнаты (мс), если есть сообщения */
-	chatcoopGetMaxOriginServerTsForRoom?: number | undefined | null,
-	/** Строки истории сообщений Matrix за календарные сутки UTC */
-	chatcoopGetRoomMessagesForUtcDate: Array<ModelTypes["ChatcoopRoomMessageLine"]>,
-	/** Получить детальную транскрипцию с сегментами */
-	chatcoopGetTranscription?: ModelTypes["CallTranscriptionWithSegments"] | undefined | null,
-	/** Получить список транскрипций звонков */
-	chatcoopGetTranscriptions: Array<ModelTypes["CallTranscription"]>,
-	/** Список событий календаря кооператива */
-	chatcoopListCalendarEvents: Array<ModelTypes["ChatCoopCalendarEvent"]>,
-	/** Незашифрованные комнаты из реестра ChatCoop для привязки события календаря */
-	chatcoopListCalendarRooms: Array<ModelTypes["ChatCoopCalendarRoomOption"]>,
-	/** Комнаты Matrix вне проектов Capital (пайщики/совет/секретарь) — для синхронизации в blago */
-	chatcoopListNonProjectCommunicationRooms: Array<ModelTypes["ChatcoopNonProjectCommunicationRoom"]>,
-	/** Комнаты Matrix, привязанные к проекту Capital (реестр ChatCoop) */
-	chatcoopListProjectCommunicationRooms: Array<ModelTypes["ChatcoopProjectCommunicationRoom"]>,
-	/** Все комнаты реестра ChatCoop (системные/проектные — read-only, комнаты секретаря — удаляемые) */
-	chatcoopListSecretaryRooms: Array<ModelTypes["ChatcoopSecretaryRoom"]>,
-	/** UTC-даты (YYYY-MM-DD), в которых есть сообщения новее afterOriginServerTsExclusive, для комнаты Matrix */
-	chatcoopListUtcDatesWithNewRoomMessages: Array<string>,
 	/** Проверка реквизитов контрагента до сохранения: какие поля пусты, неверного вида или не проходят контрольную сумму. */
 	checkExpenseCounterpartyRequisites: Array<ModelTypes["ExpenseCounterpartyRequisiteIssue"]>,
 	/** Проверить готовность реквизитов для генерации конкретной формы */
@@ -58448,10 +57865,6 @@ export type ModelTypes = {
 	/** ID услуги (типа подписки) у провайдера */
 	subscription_type_id: number
 };
-	["RemoveSecretaryRoomInput"]: {
-	/** Идентификатор комнаты в реестре, которую нужно удалить */
-	id: string
-};
 	["ReplaceAvailableItemsInput"]: {
 	/** ID категорий (целые категории) */
 	categoryIds: Array<number>,
@@ -59191,7 +58604,6 @@ export type ModelTypes = {
 	title: string
 };
 	["RolePermissionAccess"]:RolePermissionAccess;
-	["RoomMessageKind"]:RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 	doc_data_hash: string
 };
@@ -59931,18 +59343,6 @@ export type ModelTypes = {
 	/** Итоговая транзакция */
 	transaction?: ModelTypes["JSON"] | undefined | null
 };
-	["TranscriptionSegment"]: {
-		createdAt: ModelTypes["DateTime"],
-	endOffset: number,
-	id: string,
-	/** Канонический Matrix user id (@localpart:server) */
-	speakerIdentity: string,
-	/** Отображаемое имя из Synapse (displayname) */
-	speakerName: string,
-	startOffset: number,
-	text: string
-};
-	["TranscriptionStatus"]:TranscriptionStatus;
 	["TriggerNotificationWorkflowInput"]: {
 	/** Имя воркфлоу для запуска */
 	name: string,
@@ -60012,19 +59412,6 @@ export type ModelTypes = {
 	method_id: string,
 	/** Имя аккаунта пользователя */
 	username: string
-};
-	["UpdateCallTranscriptionMemoInput"]: {
-	id: string,
-	/** Текст заметки */
-	memo: string
-};
-	["UpdateChatCoopCalendarEventInput"]: {
-	description?: string | undefined | null,
-	endsAt?: ModelTypes["DateTime"] | undefined | null,
-	id: string,
-	matrixRoomId: string,
-	startsAt: ModelTypes["DateTime"],
-	title: string
 };
 	["UpdateComponentMetricInput"]: {
 	/** Срок достижения цели */
@@ -63031,29 +62418,6 @@ export type GraphQLTypes = {
 };
 	/** Статус ячейки календаря: empty, draft, submitted (реальный XML в архиве), submitted_externally (отметка «сдано сторонне»), overdue, not_required, before_registration (период приходился на даты до регистрации кооператива — сдавать не надо), no_data (за период нечего подавать — выплат не было; статус снимается сам, как только выплата появляется). Приоритет: submitted > submitted_externally > draft > not_required > no_data > before_registration > overdue > empty. */
 ["CalendarEntryStatus"]: CalendarEntryStatus;
-	["CallTranscription"]: {
-	__typename: "CallTranscription",
-	createdAt: GraphQLTypes["DateTime"],
-	endedAt?: GraphQLTypes["DateTime"] | undefined | null,
-	id: string,
-	/** Пользовательская заметка о содержании звонка */
-	memo: string,
-	/** Отображаемые имена участников (Synapse displayname); в БД хранятся канонические Matrix user id */
-	participants: Array<string>,
-	/** Внутреннее имя комнаты звонка (LiveKit room name), не Matrix room id */
-	roomId: string,
-	roomName: string,
-	startedAt: GraphQLTypes["DateTime"],
-	status: GraphQLTypes["TranscriptionStatus"],
-	updatedAt: GraphQLTypes["DateTime"],
-	['...on CallTranscription']: Omit<GraphQLTypes["CallTranscription"], "...on CallTranscription">
-};
-	["CallTranscriptionWithSegments"]: {
-	__typename: "CallTranscriptionWithSegments",
-	segments: Array<GraphQLTypes["TranscriptionSegment"]>,
-	transcription: GraphQLTypes["CallTranscription"],
-	['...on CallTranscriptionWithSegments']: Omit<GraphQLTypes["CallTranscriptionWithSegments"], "...on CallTranscriptionWithSegments">
-};
 	/** Отмена собрания пайщиков участка */
 ["CancelKuDecisionInput"]: {
 		/** Имя аккаунта кооператива */
@@ -65779,87 +65143,11 @@ export type GraphQLTypes = {
 	writeoff: string,
 	['...on ChartOfAccountsItem']: Omit<GraphQLTypes["ChartOfAccountsItem"], "...on ChartOfAccountsItem">
 };
-	["ChatCoopCalendarEvent"]: {
-	__typename: "ChatCoopCalendarEvent",
-	createdAt: GraphQLTypes["DateTime"],
-	createdByUsername: string,
-	description?: string | undefined | null,
-	endsAt?: GraphQLTypes["DateTime"] | undefined | null,
-	icsSequence: number,
-	id: string,
-	matrixRoomId: string,
-	startsAt: GraphQLTypes["DateTime"],
-	title: string,
-	updatedAt: GraphQLTypes["DateTime"],
-	['...on ChatCoopCalendarEvent']: Omit<GraphQLTypes["ChatCoopCalendarEvent"], "...on ChatCoopCalendarEvent">
-};
-	["ChatCoopCalendarIcsUrlResponse"]: {
-	__typename: "ChatCoopCalendarIcsUrlResponse",
-	/** Полный URL ленты ICS с секретом в query (без JWT) */
-	icsUrl: string,
-	['...on ChatCoopCalendarIcsUrlResponse']: Omit<GraphQLTypes["ChatCoopCalendarIcsUrlResponse"], "...on ChatCoopCalendarIcsUrlResponse">
-};
-	["ChatCoopCalendarRoomOption"]: {
-	__typename: "ChatCoopCalendarRoomOption",
-	displayLabel: string,
-	matrixRoomId: string,
-	['...on ChatCoopCalendarRoomOption']: Omit<GraphQLTypes["ChatCoopCalendarRoomOption"], "...on ChatCoopCalendarRoomOption">
-};
-	["ChatcoopNonProjectCommunicationRoom"]: {
-	__typename: "ChatcoopNonProjectCommunicationRoom",
-	/** Подпись для отображения комнаты */
-	displayLabel: string,
-	/** Тип комнаты (пайщики / совет / секретарь) */
-	kind: GraphQLTypes["NonProjectRoomKind"],
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId: string,
-	['...on ChatcoopNonProjectCommunicationRoom']: Omit<GraphQLTypes["ChatcoopNonProjectCommunicationRoom"], "...on ChatcoopNonProjectCommunicationRoom">
-};
-	["ChatcoopProjectCommunicationRoom"]: {
-	__typename: "ChatcoopProjectCommunicationRoom",
-	/** Подпись для отображения (комната / проект Capital) */
-	displayLabel: string,
-	/** Идентификатор комнаты Matrix */
-	matrixRoomId: string,
-	['...on ChatcoopProjectCommunicationRoom']: Omit<GraphQLTypes["ChatcoopProjectCommunicationRoom"], "...on ChatcoopProjectCommunicationRoom">
-};
-	["ChatcoopRoomMessageLine"]: {
-	__typename: "ChatcoopRoomMessageLine",
-	/** Отображаемое имя автора */
-	authorLabel: string,
-	/** Текст или расшифровка */
-	bodyText: string,
-	/** Логин пайщика в кооперативе, если привязан */
-	coopUsername?: string | undefined | null,
-	kind: GraphQLTypes["RoomMessageKind"],
-	/** origin_server_ts из Matrix (мс) */
-	originServerTs: number,
-	['...on ChatcoopRoomMessageLine']: Omit<GraphQLTypes["ChatcoopRoomMessageLine"], "...on ChatcoopRoomMessageLine">
-};
-	["ChatcoopSecretaryRoom"]: {
-	__typename: "ChatcoopSecretaryRoom",
-	/** Название комнаты */
-	displayLabel: string,
-	/** Можно ли удалить комнату из интерфейса (только комнаты секретаря) */
-	editable: boolean,
-	/** Комната зашифрована (E2EE) — секретарь не транскрибирует такие комнаты */
-	encrypted: boolean,
-	/** Внутренний идентификатор комнаты в реестре (для операций; это НЕ Matrix room id) */
-	id: string,
-	/** Тип комнаты */
-	kind: GraphQLTypes["ManagedRoomKind"],
-	/** Секретарь присутствует в комнате */
-	secretaryInRoom: boolean,
-	['...on ChatcoopSecretaryRoom']: Omit<GraphQLTypes["ChatcoopSecretaryRoom"], "...on ChatcoopSecretaryRoom">
-};
 	["CheckExpenseCounterpartyInput"]: {
 		/** Вид контрагента. */
 	kind: GraphQLTypes["ExpenseCounterpartyKind"],
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<GraphQLTypes["ExpenseCounterpartyRequisiteInput"]>
-};
-	["CheckMatrixUsernameInput"]: {
-		username: string
 };
 	/** Закрытие голосования и утверждение протокола собрания участка */
 ["CloseKuDecisionInput"]: {
@@ -66291,13 +65579,6 @@ export type GraphQLTypes = {
 	/** Имя аккаунта уполномоченного (председателя) кооперативного участка */
 	trustee: string
 };
-	["CreateChatCoopCalendarEventInput"]: {
-		description?: string | undefined | null,
-	endsAt?: GraphQLTypes["DateTime"] | undefined | null,
-	matrixRoomId: string,
-	startsAt: GraphQLTypes["DateTime"],
-	title: string
-};
 	["CreateCommitInput"]: {
 		/** Количество часов для коммита */
 	commit_hours: number,
@@ -66543,10 +65824,6 @@ export type GraphQLTypes = {
 	/** Тип решения собрания */
 	type: GraphQLTypes["KuDecisionType"]
 };
-	["CreateMatrixAccountInputDTO"]: {
-		password: string,
-	username: string
-};
 	["CreateMembershipExitInput"]: {
 		/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: GraphQLTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null,
@@ -66670,12 +65947,6 @@ export type GraphQLTypes = {
 };
 	/** Статус мутации createPublisherToken */
 ["CreatePublisherTokenStatus"]: CreatePublisherTokenStatus;
-	["CreateSecretaryRoomInput"]: {
-		/** Название комнаты */
-	displayName: string,
-	/** Публичная комната (любой может войти) либо приватная (вход по приглашению создателя) */
-	isPublic: boolean
-};
 	["CreateSovietIndividualDataInput"]: {
 		/** Дата рождения */
 	birthdate: string,
@@ -70165,9 +69436,6 @@ export type GraphQLTypes = {
 		/** Имя кооператива для получения состояния ledger */
 	coopname: string
 };
-	["GetMaxOriginServerTsForRoomInput"]: {
-		matrixRoomId: string
-};
 	["GetMeasuresInput"]: {
 		/** Имя аккаунта кооператива */
 	coopname: string,
@@ -70240,10 +69508,6 @@ export type GraphQLTypes = {
 	/** Имя пользователя для фильтрации методов оплаты */
 	username?: string | undefined | null
 };
-	["GetProjectCommunicationRoomsInput"]: {
-		/** Хеш проекта Capital */
-	projectHash: string
-};
 	["GetProjectInput"]: {
 		/** Хеш проекта */
 	hash: string,
@@ -70261,19 +69525,6 @@ export type GraphQLTypes = {
 	["GetResultInput"]: {
 		/** ID результата */
 	_id: string
-};
-	["GetRoomMessagesForUtcDateInput"]: {
-		matrixRoomId: string,
-	/** Календарные сутки UTC, формат YYYY-MM-DD */
-	utcDate: string
-};
-	["GetTranscriptionInput"]: {
-		id: string
-};
-	["GetTranscriptionsInput"]: {
-		limit?: number | undefined | null,
-	matrixRoomId?: string | undefined | null,
-	offset?: number | undefined | null
 };
 	["GetUserSubscriptionsInput"]: {
 		/** Username пользователя */
@@ -70992,11 +70243,6 @@ export type GraphQLTypes = {
 	reportType?: GraphQLTypes["ReportType"] | undefined | null,
 	year?: number | undefined | null
 };
-	["ListUtcDatesWithNewRoomMessagesInput"]: {
-		/** Нижняя граница origin_server_ts (мс), исключительно: сообщения строго новее */
-	afterOriginServerTsExclusive: number,
-	matrixRoomId: string
-};
 	/** Типы сущностей в логах */
 ["LogEntityType"]: LogEntityType;
 	/** Типы событий в системе логирования */
@@ -71054,8 +70300,6 @@ export type GraphQLTypes = {
 	/** Имя пользователя */
 	username: string
 };
-	/** Тип комнаты: пайщики, совет, проект Capital, комната секретаря */
-["ManagedRoomKind"]: ManagedRoomKind;
 	["MarkReportPeriodInput"]: {
 		mark?: GraphQLTypes["ReportSubmissionMark"] | undefined | null,
 	period?: number | undefined | null,
@@ -74890,13 +74134,6 @@ export type GraphQLTypes = {
 	["MarketplaceWriteoffStatementSignablePayloadInput"]: {
 		draft_id: string
 };
-	["MatrixAccountStatusResponseDTO"]: {
-	__typename: "MatrixAccountStatusResponseDTO",
-	hasAccount: boolean,
-	iframeUrl?: string | undefined | null,
-	matrixUsername?: string | undefined | null,
-	['...on MatrixAccountStatusResponseDTO']: Omit<GraphQLTypes["MatrixAccountStatusResponseDTO"], "...on MatrixAccountStatusResponseDTO">
-};
 	/** Данные о собрании кооператива */
 ["Meet"]: {
 	__typename: "Meet",
@@ -75569,22 +74806,6 @@ export type GraphQLTypes = {
 	changeProviderHostingPlan: GraphQLTypes["ChangeHostingPlanResult"],
 	/** Кооператив переходит на тариф подключения дороже: цены тарифа с зачётом остатка, при другом сервере — перенос (~час технических работ) */
 	changeProviderTariff: GraphQLTypes["ChangeProviderTariffResult"],
-	/** Создать Matrix аккаунт с именем пользователя и паролем */
-	chatcoopCreateAccount: boolean,
-	/** Создать событие календаря */
-	chatcoopCreateCalendarEvent: GraphQLTypes["ChatCoopCalendarEvent"],
-	/** Выдать или обновить персональный URL подписки ICS (секрет в query) */
-	chatcoopCreateCalendarIcsSubscription: GraphQLTypes["ChatCoopCalendarIcsUrlResponse"],
-	/** Создать комнату с секретарём (публичную или приватную); секретарь подключается сразу */
-	chatcoopCreateSecretaryRoom: GraphQLTypes["ChatcoopSecretaryRoom"],
-	/** Удалить событие календаря */
-	chatcoopDeleteCalendarEvent: boolean,
-	/** Удалить комнату секретаря: вывести секретаря и снять комнату с синхронизации (возвращает идентификатор комнаты в реестре) */
-	chatcoopRemoveSecretaryRoom: string,
-	/** Обновить событие календаря */
-	chatcoopUpdateCalendarEvent: GraphQLTypes["ChatCoopCalendarEvent"],
-	/** Обновить заметку (memo) к транскрипции звонка */
-	chatcoopUpdateTranscriptionMemo: GraphQLTypes["CallTranscription"],
 	/** Выполнить шаг онбординга capital (создание предложения повестки) */
 	completeCapitalOnboardingStep: GraphQLTypes["CapitalOnboardingState"],
 	/** Выполнить один из шагов онбординга (создание предложения повестки) */
@@ -76272,8 +75493,6 @@ export type GraphQLTypes = {
 };
 	/** Состояние синхронизации узла кооператива с цепью */
 ["NodeSyncStatus"]: NodeSyncStatus;
-	/** Тип комнаты вне проекта: пайщики, совет, комната секретаря */
-["NonProjectRoomKind"]: NonProjectRoomKind;
 	["Notification"]: {
 	__typename: "Notification",
 	/** Сделано попыток */
@@ -78433,30 +77652,6 @@ export type GraphQLTypes = {
 	chairmanApproval?: GraphQLTypes["Approval"] | undefined | null,
 	/** Получение списка одобрений председателя совета с фильтрацией */
 	chairmanApprovals: GraphQLTypes["PaginatedChairmanApprovalsPaginationResult"],
-	/** Проверяет доступность Matrix username */
-	chatcoopCheckUsernameAvailability: boolean,
-	/** Проверить статус Matrix аккаунта пользователя и получить iframe URL */
-	chatcoopGetAccountStatus: GraphQLTypes["MatrixAccountStatusResponseDTO"],
-	/** Максимальный origin_server_ts в истории комнаты (мс), если есть сообщения */
-	chatcoopGetMaxOriginServerTsForRoom?: number | undefined | null,
-	/** Строки истории сообщений Matrix за календарные сутки UTC */
-	chatcoopGetRoomMessagesForUtcDate: Array<GraphQLTypes["ChatcoopRoomMessageLine"]>,
-	/** Получить детальную транскрипцию с сегментами */
-	chatcoopGetTranscription?: GraphQLTypes["CallTranscriptionWithSegments"] | undefined | null,
-	/** Получить список транскрипций звонков */
-	chatcoopGetTranscriptions: Array<GraphQLTypes["CallTranscription"]>,
-	/** Список событий календаря кооператива */
-	chatcoopListCalendarEvents: Array<GraphQLTypes["ChatCoopCalendarEvent"]>,
-	/** Незашифрованные комнаты из реестра ChatCoop для привязки события календаря */
-	chatcoopListCalendarRooms: Array<GraphQLTypes["ChatCoopCalendarRoomOption"]>,
-	/** Комнаты Matrix вне проектов Capital (пайщики/совет/секретарь) — для синхронизации в blago */
-	chatcoopListNonProjectCommunicationRooms: Array<GraphQLTypes["ChatcoopNonProjectCommunicationRoom"]>,
-	/** Комнаты Matrix, привязанные к проекту Capital (реестр ChatCoop) */
-	chatcoopListProjectCommunicationRooms: Array<GraphQLTypes["ChatcoopProjectCommunicationRoom"]>,
-	/** Все комнаты реестра ChatCoop (системные/проектные — read-only, комнаты секретаря — удаляемые) */
-	chatcoopListSecretaryRooms: Array<GraphQLTypes["ChatcoopSecretaryRoom"]>,
-	/** UTC-даты (YYYY-MM-DD), в которых есть сообщения новее afterOriginServerTsExclusive, для комнаты Matrix */
-	chatcoopListUtcDatesWithNewRoomMessages: Array<string>,
 	/** Проверка реквизитов контрагента до сохранения: какие поля пусты, неверного вида или не проходят контрольную сумму. */
 	checkExpenseCounterpartyRequisites: Array<GraphQLTypes["ExpenseCounterpartyRequisiteIssue"]>,
 	/** Проверить готовность реквизитов для генерации конкретной формы */
@@ -79310,10 +78505,6 @@ export type GraphQLTypes = {
 	/** ID услуги (типа подписки) у провайдера */
 	subscription_type_id: number
 };
-	["RemoveSecretaryRoomInput"]: {
-		/** Идентификатор комнаты в реестре, которую нужно удалить */
-	id: string
-};
 	["ReplaceAvailableItemsInput"]: {
 		/** ID категорий (целые категории) */
 	categoryIds: Array<number>,
@@ -80130,8 +79321,6 @@ export type GraphQLTypes = {
 };
 	/** Вид полномочия роли: чтение или запись */
 ["RolePermissionAccess"]: RolePermissionAccess;
-	/** Тип сообщения в истории комнаты Matrix (текст или расшифрованное аудио) */
-["RoomMessageKind"]: RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 		doc_data_hash: string
 };
@@ -80912,21 +80101,6 @@ export type GraphQLTypes = {
 	transaction?: GraphQLTypes["JSON"] | undefined | null,
 	['...on Transaction']: Omit<GraphQLTypes["Transaction"], "...on Transaction">
 };
-	["TranscriptionSegment"]: {
-	__typename: "TranscriptionSegment",
-	createdAt: GraphQLTypes["DateTime"],
-	endOffset: number,
-	id: string,
-	/** Канонический Matrix user id (@localpart:server) */
-	speakerIdentity: string,
-	/** Отображаемое имя из Synapse (displayname) */
-	speakerName: string,
-	startOffset: number,
-	text: string,
-	['...on TranscriptionSegment']: Omit<GraphQLTypes["TranscriptionSegment"], "...on TranscriptionSegment">
-};
-	/** Статус транскрипции звонка */
-["TranscriptionStatus"]: TranscriptionStatus;
 	["TriggerNotificationWorkflowInput"]: {
 		/** Имя воркфлоу для запуска */
 	name: string,
@@ -81003,19 +80177,6 @@ export type GraphQLTypes = {
 	method_id: string,
 	/** Имя аккаунта пользователя */
 	username: string
-};
-	["UpdateCallTranscriptionMemoInput"]: {
-		id: string,
-	/** Текст заметки */
-	memo: string
-};
-	["UpdateChatCoopCalendarEventInput"]: {
-		description?: string | undefined | null,
-	endsAt?: GraphQLTypes["DateTime"] | undefined | null,
-	id: string,
-	matrixRoomId: string,
-	startsAt: GraphQLTypes["DateTime"],
-	title: string
 };
 	["UpdateComponentMetricInput"]: {
 		/** Срок достижения цели */
@@ -82424,13 +81585,6 @@ export enum LogEventType {
 	VOTING_COMPLETED = "VOTING_COMPLETED",
 	VOTING_STARTED = "VOTING_STARTED"
 }
-/** Тип комнаты: пайщики, совет, проект Capital, комната секретаря */
-export enum ManagedRoomKind {
-	CAPITAL_PROJECT = "CAPITAL_PROJECT",
-	COUNCIL = "COUNCIL",
-	MEMBERS = "MEMBERS",
-	SECRETARY = "SECRETARY"
-}
 /** Стадия заявления на материальную помощь: рассмотрение советом, ожидание выплаты или выплачено. */
 export enum MarketplaceAidStage {
 	AWAITING_PAYOUT = "AWAITING_PAYOUT",
@@ -82774,12 +81928,6 @@ export enum NodeSyncStatus {
 	LAGGING = "LAGGING",
 	SYNCED = "SYNCED"
 }
-/** Тип комнаты вне проекта: пайщики, совет, комната секретаря */
-export enum NonProjectRoomKind {
-	COUNCIL = "COUNCIL",
-	MEMBERS = "MEMBERS",
-	SECRETARY = "SECRETARY"
-}
 /** Канал доставки уведомления */
 export enum NotificationChannel {
 	EMAIL = "EMAIL",
@@ -83039,11 +82187,6 @@ export enum RolePermissionAccess {
 	READ = "READ",
 	WRITE = "WRITE"
 }
-/** Тип сообщения в истории комнаты Matrix (текст или расшифрованное аудио) */
-export enum RoomMessageKind {
-	AUDIO = "AUDIO",
-	TEXT = "TEXT"
-}
 /** Статус сегмента участника в проекте CAPITAL */
 export enum SegmentStatus {
 	ACT1 = "ACT1",
@@ -83083,12 +82226,6 @@ export enum SystemStatus {
 	initialized = "initialized",
 	install = "install",
 	maintenance = "maintenance"
-}
-/** Статус транскрипции звонка */
-export enum TranscriptionStatus {
-	ACTIVE = "ACTIVE",
-	COMPLETED = "COMPLETED",
-	FAILED = "FAILED"
 }
 /** Исход отмены подписки на приложение */
 export enum UnsubscribePackageStatus {
@@ -83292,7 +82429,6 @@ type ZEUS_VARIABLES = {
 	["ChairmanOnboardingAgendaStep"]: ValueTypes["ChairmanOnboardingAgendaStep"];
 	["ChairmanOnboardingGeneralMeetInput"]: ValueTypes["ChairmanOnboardingGeneralMeetInput"];
 	["CheckExpenseCounterpartyInput"]: ValueTypes["CheckExpenseCounterpartyInput"];
-	["CheckMatrixUsernameInput"]: ValueTypes["CheckMatrixUsernameInput"];
 	["CloseKuDecisionInput"]: ValueTypes["CloseKuDecisionInput"];
 	["CloseProjectInput"]: ValueTypes["CloseProjectInput"];
 	["CommitApproveInput"]: ValueTypes["CommitApproveInput"];
@@ -83315,7 +82451,6 @@ type ZEUS_VARIABLES = {
 	["CreateAnnualGeneralMeetInput"]: ValueTypes["CreateAnnualGeneralMeetInput"];
 	["CreateBranchExpenseInput"]: ValueTypes["CreateBranchExpenseInput"];
 	["CreateBranchInput"]: ValueTypes["CreateBranchInput"];
-	["CreateChatCoopCalendarEventInput"]: ValueTypes["CreateChatCoopCalendarEventInput"];
 	["CreateCommitInput"]: ValueTypes["CreateCommitInput"];
 	["CreateComponentMetricInput"]: ValueTypes["CreateComponentMetricInput"];
 	["CreateCustomCategoryInput"]: ValueTypes["CreateCustomCategoryInput"];
@@ -83331,7 +82466,6 @@ type ZEUS_VARIABLES = {
 	["CreateInitialPaymentInput"]: ValueTypes["CreateInitialPaymentInput"];
 	["CreateIssueInput"]: ValueTypes["CreateIssueInput"];
 	["CreateKuDecisionInput"]: ValueTypes["CreateKuDecisionInput"];
-	["CreateMatrixAccountInputDTO"]: ValueTypes["CreateMatrixAccountInputDTO"];
 	["CreateMembershipExitInput"]: ValueTypes["CreateMembershipExitInput"];
 	["CreateOrganizationDataInput"]: ValueTypes["CreateOrganizationDataInput"];
 	["CreateProcessTemplateInput"]: ValueTypes["CreateProcessTemplateInput"];
@@ -83342,7 +82476,6 @@ type ZEUS_VARIABLES = {
 	["CreateProjectInvestInput"]: ValueTypes["CreateProjectInvestInput"];
 	["CreateProjectPropertyInput"]: ValueTypes["CreateProjectPropertyInput"];
 	["CreatePublisherTokenStatus"]: ValueTypes["CreatePublisherTokenStatus"];
-	["CreateSecretaryRoomInput"]: ValueTypes["CreateSecretaryRoomInput"];
 	["CreateSovietIndividualDataInput"]: ValueTypes["CreateSovietIndividualDataInput"];
 	["CreateStoryInput"]: ValueTypes["CreateStoryInput"];
 	["CreateSubscriptionInput"]: ValueTypes["CreateSubscriptionInput"];
@@ -83525,7 +82658,6 @@ type ZEUS_VARIABLES = {
 	["GetLedger2PostingsInput"]: ValueTypes["GetLedger2PostingsInput"];
 	["GetLedgerHistoryInput"]: ValueTypes["GetLedgerHistoryInput"];
 	["GetLedgerInput"]: ValueTypes["GetLedgerInput"];
-	["GetMaxOriginServerTsForRoomInput"]: ValueTypes["GetMaxOriginServerTsForRoomInput"];
 	["GetMeasuresInput"]: ValueTypes["GetMeasuresInput"];
 	["GetMeetInput"]: ValueTypes["GetMeetInput"];
 	["GetMeetsInput"]: ValueTypes["GetMeetsInput"];
@@ -83537,14 +82669,10 @@ type ZEUS_VARIABLES = {
 	["GetMyPendingPayoutsInput"]: ValueTypes["GetMyPendingPayoutsInput"];
 	["GetMyWalletMovementsInput"]: ValueTypes["GetMyWalletMovementsInput"];
 	["GetPaymentMethodsInput"]: ValueTypes["GetPaymentMethodsInput"];
-	["GetProjectCommunicationRoomsInput"]: ValueTypes["GetProjectCommunicationRoomsInput"];
 	["GetProjectInput"]: ValueTypes["GetProjectInput"];
 	["GetProjectWithRelationsInput"]: ValueTypes["GetProjectWithRelationsInput"];
 	["GetPublicProvisionInput"]: ValueTypes["GetPublicProvisionInput"];
 	["GetResultInput"]: ValueTypes["GetResultInput"];
-	["GetRoomMessagesForUtcDateInput"]: ValueTypes["GetRoomMessagesForUtcDateInput"];
-	["GetTranscriptionInput"]: ValueTypes["GetTranscriptionInput"];
-	["GetTranscriptionsInput"]: ValueTypes["GetTranscriptionsInput"];
 	["GetUserSubscriptionsInput"]: ValueTypes["GetUserSubscriptionsInput"];
 	["GetVoteInput"]: ValueTypes["GetVoteInput"];
 	["GlobalSearchGroupStatus"]: ValueTypes["GlobalSearchGroupStatus"];
@@ -83584,7 +82712,6 @@ type ZEUS_VARIABLES = {
 	["ListExpensePlansInput"]: ValueTypes["ListExpensePlansInput"];
 	["ListMarketplaceKUInput"]: ValueTypes["ListMarketplaceKUInput"];
 	["ListReportDraftsFilterInput"]: ValueTypes["ListReportDraftsFilterInput"];
-	["ListUtcDatesWithNewRoomMessagesInput"]: ValueTypes["ListUtcDatesWithNewRoomMessagesInput"];
 	["LogEntityType"]: ValueTypes["LogEntityType"];
 	["LogEventType"]: ValueTypes["LogEventType"];
 	["LogMetricContributionInput"]: ValueTypes["LogMetricContributionInput"];
@@ -83592,7 +82719,6 @@ type ZEUS_VARIABLES = {
 	["LogoutInput"]: ValueTypes["LogoutInput"];
 	["LookupOrganizationInput"]: ValueTypes["LookupOrganizationInput"];
 	["MakeClearanceInput"]: ValueTypes["MakeClearanceInput"];
-	["ManagedRoomKind"]: ValueTypes["ManagedRoomKind"];
 	["MarkReportPeriodInput"]: ValueTypes["MarkReportPeriodInput"];
 	["MarketplaceAcceptCppInput"]: ValueTypes["MarketplaceAcceptCppInput"];
 	["MarketplaceAcceptOrdersBatchInput"]: ValueTypes["MarketplaceAcceptOrdersBatchInput"];
@@ -83805,7 +82931,6 @@ type ZEUS_VARIABLES = {
 	["MoveCapitalIssueToComponentInput"]: ValueTypes["MoveCapitalIssueToComponentInput"];
 	["NodeSyncOutage"]: ValueTypes["NodeSyncOutage"];
 	["NodeSyncStatus"]: ValueTypes["NodeSyncStatus"];
-	["NonProjectRoomKind"]: ValueTypes["NonProjectRoomKind"];
 	["NotificationChannel"]: ValueTypes["NotificationChannel"];
 	["NotificationDeliveryStatus"]: ValueTypes["NotificationDeliveryStatus"];
 	["NotificationOutboxStatus"]: ValueTypes["NotificationOutboxStatus"];
@@ -83885,7 +83010,6 @@ type ZEUS_VARIABLES = {
 	["RemoveAvailableCategoriesInput"]: ValueTypes["RemoveAvailableCategoriesInput"];
 	["RemoveAvailableCategoryTypesInput"]: ValueTypes["RemoveAvailableCategoryTypesInput"];
 	["RemoveCoopPriceInput"]: ValueTypes["RemoveCoopPriceInput"];
-	["RemoveSecretaryRoomInput"]: ValueTypes["RemoveSecretaryRoomInput"];
 	["ReplaceAvailableItemsInput"]: ValueTypes["ReplaceAvailableItemsInput"];
 	["ReportExpenseItemInput"]: ValueTypes["ReportExpenseItemInput"];
 	["ReportHistoryFilterInput"]: ValueTypes["ReportHistoryFilterInput"];
@@ -83928,7 +83052,6 @@ type ZEUS_VARIABLES = {
 	["RobotVoteMode"]: ValueTypes["RobotVoteMode"];
 	["RoleAssignmentInput"]: ValueTypes["RoleAssignmentInput"];
 	["RolePermissionAccess"]: ValueTypes["RolePermissionAccess"];
-	["RoomMessageKind"]: ValueTypes["RoomMessageKind"];
 	["SaveCapitalProgramDocDataInput"]: ValueTypes["SaveCapitalProgramDocDataInput"];
 	["SaveCatalogAppSettingsInput"]: ValueTypes["SaveCatalogAppSettingsInput"];
 	["SaveExpenseCounterpartyInput"]: ValueTypes["SaveExpenseCounterpartyInput"];
@@ -83986,7 +83109,6 @@ type ZEUS_VARIABLES = {
 	["SubscribePackageStatus"]: ValueTypes["SubscribePackageStatus"];
 	["SubscriptionStateEnum"]: ValueTypes["SubscriptionStateEnum"];
 	["SystemStatus"]: ValueTypes["SystemStatus"];
-	["TranscriptionStatus"]: ValueTypes["TranscriptionStatus"];
 	["TriggerNotificationWorkflowInput"]: ValueTypes["TriggerNotificationWorkflowInput"];
 	["TwoFactorCodeInput"]: ValueTypes["TwoFactorCodeInput"];
 	["UninstallExtensionInput"]: ValueTypes["UninstallExtensionInput"];
@@ -83995,8 +83117,6 @@ type ZEUS_VARIABLES = {
 	["Update"]: ValueTypes["Update"];
 	["UpdateAccountInput"]: ValueTypes["UpdateAccountInput"];
 	["UpdateBankAccountInput"]: ValueTypes["UpdateBankAccountInput"];
-	["UpdateCallTranscriptionMemoInput"]: ValueTypes["UpdateCallTranscriptionMemoInput"];
-	["UpdateChatCoopCalendarEventInput"]: ValueTypes["UpdateChatCoopCalendarEventInput"];
 	["UpdateComponentMetricInput"]: ValueTypes["UpdateComponentMetricInput"];
 	["UpdateEntrepreneurDataInput"]: ValueTypes["UpdateEntrepreneurDataInput"];
 	["UpdateExpenseCounterpartyInput"]: ValueTypes["UpdateExpenseCounterpartyInput"];

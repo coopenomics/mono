@@ -84,7 +84,6 @@ sources:
     - components/controller/src/extensions/marketplace/infrastructure/realtime/marketplace-live-feed.subscriber.ts
     - components/controller/src/extensions/expenses/application/services/expenses-live-feed.service.ts
     - components/controller/src/extensions/reports/application/services/reports-live-feed.service.ts
-    - components/controller/src/extensions/chatcoop/infrastructure/realtime/chatcoop-live-feed.service.ts
   ui:
     - components/desktop/src/shared/lib/realtime/live-reload.ts
     - components/desktop/src/entities/System/model/chainChangesSubscription.ts
@@ -323,21 +322,6 @@ cases:
     api: components/api-tests/src/reports/withheld-tax.test.ts
     status: passing
 
-  - id: rt.cc.side.15
-    level: backend
-    kind: side
-    scenario: >
-      личная таблица расширения, переведённого на Kysely: учётная запись Matrix
-      пайщика; транскрипция звонка с участниками по идентификаторам чата
-    expect: >
-      владелец строки объявлен по имени колонки базы (`coop_username`), иначе
-      сигнал ушёл бы только совету; сигнал о транскрипции уходит участникам по
-      именам пайщиков; сбой ленты запись расшифровки не роняет
-    test: components/controller/tests/unit/chatcoop/chatcoop-live-feed.test.ts
-    external: unreachable
-    external_reason: "на стенде нет сервера чата с настоящими учётными записями Matrix: подставной узел отвечает за него, а строки matrix_users заводит только живой вход"
-    status: written
-
   - id: rt.cc.side.16
     level: backend
     kind: side
@@ -374,3 +358,6 @@ cases:
 
 # 2026-10-18 (B2D-32): в ленту объявлена registrator::platforms (ключ установки)
 # с owner_field username — карточка «Ключ установки» обновляется по ленте.
+# 02.12.2026 (487-42): rt.cc.side.15 (лента «Стола связи») переехал в приложение
+# @voskhod/chatcoop: сигналы шлёт плагин базы приложения через порт ядра liveFeed,
+# тест — backend/test/chatcoop-live-feed.test.ts репозитория C9S/app-chatcoop.

@@ -15,13 +15,12 @@
  *  - комнаты переписки и записи звонков — сидом в базу: на стенде нет
  *    Matrix и LiveKit, а реестр комнат и записи заводят только они.
  */
-import { spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
 import { tableRows, transact } from '../core/chain'
 import { gql, gqlRaw } from '../core/client'
-import { COOP, REPO_ROOT } from '../core/env'
+import { COOP } from '../core/env'
 import { CHAIRMAN } from '../core/roles'
 import { waitFor } from '../core/wait'
 import { COOP_SIGNER } from '../core/wallet'
@@ -295,99 +294,6 @@ export async function storyAs(who: Who, storyHash: string): Promise<any | null> 
     'query($d:GetCapitalStoryByHashInput!){ capitalStory(data:$d){ story_hash } }',
     { d: { story_hash: storyHash } })
   return d.capitalStory
-}
-
-// ── Переписка: реестр комнат и записи звонков (сид в базу) ─────────────────
-
-/**
- * SQL в базу стенда через контейнер postgres. Только для сида того, что на
- * стенде заводит внешний сервис (Matrix, LiveKit); проверка — через API.
- */
-export function seedSql(query: string): string {
-  const r = spawnSync('docker', [
-    'compose', 'exec', '-T', 'postgres',
-    'psql', '-U', 'postgres', '-d', process.env.POSTGRES_DATABASE || COOP,
-    '-v', 'ON_ERROR_STOP=1', '-tAq', '-c', query,
-  ], { cwd: REPO_ROOT, encoding: 'utf8' })
-  if (r.status !== 0)
-    throw new Error(`psql упал (${r.status}): ${(r.stderr || r.stdout || String(r.error ?? '')).slice(-1500)}`)
-  return (r.stdout || '').trim()
-}
-
-function lit(v: string | null): string {
-  return v === null ? 'NULL' : `'${v.replace(/'/g, '\'\'')}'`
-}
-
-export type RoomKind = 'capital_project' | 'members' | 'council' | 'secretary'
-
-/** Комната в реестре ChatCoop; возвращает её matrixRoomId. */
-export function seedRoom(kind: RoomKind, projectHash: string | null, label: string): string {
-  const roomId = `!${tag('capacc')}:blackbox.test`
-  seedSql(`INSERT INTO chatcoop_managed_matrix_rooms (matrix_room_id, encrypted, room_kind, display_label, project_hash)
-    VALUES (${lit(roomId)}, false, ${lit(kind)}, ${lit(label)}, ${lit(projectHash)})`)
-  return roomId
-}
-
-/**
- * Завершённая запись звонка с одной репликой. `livekitRoom` — имя комнаты
- * звонка, оно намеренно отличается от комнаты переписки.
- */
-export function seedTranscription(matrixRoomId: string, text: string): string {
-  const livekitRoom = tag('livekit')
-  const out = seedSql(`INSERT INTO chatcoop_call_transcriptions (room_id, matrix_room_id, room_name, started_at, ended_at)
-    VALUES (${lit(livekitRoom)}, ${lit(matrixRoomId)}, ${lit(`Звонок ${livekitRoom}`)}, now() - interval '1 hour', now())
-    RETURNING id`)
-  const id = out.split('\n').map(s => s.trim()).find(s => /^[0-9a-f-]{36}$/.test(s))
-  if (!id)
-    throw new Error(`сид записи звонка не вернул id: ${out}`)
-  seedSql(`INSERT INTO chatcoop_transcription_segments (transcription_id, speaker_identity, speaker_name, text, start_offset, end_offset)
-    VALUES (${lit(id)}, '@speaker:blackbox.test', 'Докладчик', ${lit(text)}, 0, 1.5)`)
-  return id
-}
-
-// ── Переписка: чтение через API ────────────────────────────────────────────
-
-export async function projectRoomsAs(who: Who, projectHash: string) {
-  return gqlRaw<any>(await tokenOf(who),
-    'query($d:GetProjectCommunicationRoomsInput!){ chatcoopListProjectCommunicationRooms(data:$d){ matrixRoomId displayLabel } }',
-    { d: { projectHash } })
-}
-
-export async function nonProjectRoomsAs(who: Who) {
-  return gqlRaw<any>(await tokenOf(who),
-    'query{ chatcoopListNonProjectCommunicationRooms{ matrixRoomId kind } }')
-}
-
-export async function roomMessagesAs(who: Who, matrixRoomId: string) {
-  return gqlRaw<any>(await tokenOf(who),
-    'query($d:GetRoomMessagesForUtcDateInput!){ chatcoopGetRoomMessagesForUtcDate(data:$d){ originServerTs bodyText } }',
-    { d: { matrixRoomId, utcDate: new Date().toISOString().slice(0, 10) } })
-}
-
-export async function roomDatesAs(who: Who, matrixRoomId: string) {
-  return gqlRaw<any>(await tokenOf(who),
-    'query($d:ListUtcDatesWithNewRoomMessagesInput!){ chatcoopListUtcDatesWithNewRoomMessages(data:$d) }',
-    { d: { matrixRoomId, afterOriginServerTsExclusive: 0 } })
-}
-
-const TRANSCRIPTION_FIELDS = 'id roomId roomName memo'
-
-export async function transcriptionsAs(who: Who, matrixRoomId?: string) {
-  return gqlRaw<any>(await tokenOf(who),
-    `query($d:GetTranscriptionsInput){ chatcoopGetTranscriptions(data:$d){ ${TRANSCRIPTION_FIELDS} } }`,
-    { d: { limit: 100, offset: 0, ...(matrixRoomId ? { matrixRoomId } : {}) } })
-}
-
-export async function transcriptionAs(who: Who, id: string) {
-  return gqlRaw<any>(await tokenOf(who),
-    `query($d:GetTranscriptionInput!){ chatcoopGetTranscription(data:$d){ transcription{ ${TRANSCRIPTION_FIELDS} } segments{ text speakerIdentity } } }`,
-    { d: { id } })
-}
-
-export async function updateMemoAs(who: Who, id: string, memo: string) {
-  return gqlRaw<any>(await tokenOf(who),
-    `mutation($d:UpdateCallTranscriptionMemoInput!){ chatcoopUpdateTranscriptionMemo(data:$d){ ${TRANSCRIPTION_FIELDS} } }`,
-    { d: { id, memo } })
 }
 
 // ── Избранное ──────────────────────────────────────────────────────────────

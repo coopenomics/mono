@@ -62,9 +62,6 @@ sources:
     - components/controller/src/extensions/capital/infrastructure/repositories/story.kysely-repository.ts
     - components/controller/src/extensions/capital/infrastructure/repositories/project.kysely-repository.ts
     - components/controller/src/extensions/capital/infrastructure/inter/capital-inter-project-capital-clearance.adapter.ts
-    - components/controller/src/extensions/chatcoop/application/services/chatcoop-communication-access.service.ts
-    - components/controller/src/extensions/chatcoop/application/resolvers/project-communication.resolver.ts
-    - components/controller/src/extensions/chatcoop/application/resolvers/transcription.resolver.ts
 
 cases:
   # ── Таблица ролей и действий ──────────────────────────────────────────────
@@ -93,7 +90,6 @@ cases:
     scenario: пайщик с допуском запрашивает переписку проекта
     expect: отказ — допуск к работам переписку не открывает
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.side.02
@@ -111,7 +107,6 @@ cases:
     scenario: член совета без допуска запрашивает переписку чужого проекта
     expect: доступно — совет видит всё
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.break.01
@@ -131,7 +126,6 @@ cases:
     scenario: ведущий проекта запрашивает переписку компонента этого проекта
     expect: доступно — роль на проекте распространяется на компоненты
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.side.05
@@ -149,7 +143,6 @@ cases:
     scenario: запрос переписки по несуществующему проекту от ведущего другого проекта
     expect: отказ, а не пустой ответ «как будто проект есть и пуст»
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   # ── Общие списки без указания проекта (синхронизация рабочей копии) ───────
@@ -178,7 +171,6 @@ cases:
     scenario: область доступа к переписке для пайщика с допуском
     expect: пустая — по этой роли переписка не открывается
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.break.03
@@ -213,84 +205,6 @@ cases:
       приходят рваными из-за отсева после выборки
     test: components/api-tests/src/capital/artifact-access.test.ts
     status: written
-
-  # ── Переписка: доступ проверяется по самой комнате ─────────────────────────
-
-  - id: cap.access.break.05
-    level: backend
-    kind: break
-    scenario: >
-      пайщик подставляет в запрос сообщений идентификатор комнаты чужого
-      проекта, полученный со стороны
-    expect: >
-      отказ — доступ проверяется по комнате и её проекту, а не по тому, что
-      комната названа в запросе
-    test: components/controller/tests/unit/chatcoop/chatcoop-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
-
-  - id: cap.access.break.06
-    level: backend
-    kind: break
-    scenario: пайщик запрашивает комнаты пайщиков, совета или секретаря
-    expect: пустой список — эти комнаты к проектам не привязаны и читаются только советом
-    test: components/controller/tests/unit/chatcoop/chatcoop-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
-
-  - id: cap.access.break.07
-    level: backend
-    kind: break
-    scenario: пайщик запрашивает список записей звонков без указания комнаты
-    expect: возвращаются только записи комнат, которые ему доступны
-    test: components/controller/tests/unit/chatcoop/transcription-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
-
-  - id: cap.access.side.09
-    level: backend
-    kind: side
-    scenario: ведущий проекта правит заметку к записи звонка своего проекта
-    expect: >
-      разрешено — заметку правит тот же круг, что и читает запись; раньше это
-      мог только совет
-    test: components/controller/tests/unit/chatcoop/transcription-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
-
-  - id: cap.access.happy.04
-    level: backend
-    kind: happy
-    scenario: >
-      совет и ведущий проекта открывают запись звонка проекта целиком — с
-      расшифровкой по репликам
-    expect: доступно обоим
-    test: components/controller/tests/unit/chatcoop/transcription-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
-
-  - id: cap.access.break.09
-    level: backend
-    kind: break
-    scenario: >
-      у записи звонка два разных идентификатора — комната переписки и комната
-      самого звонка; доступ считается по комнате переписки
-    expect: >
-      запись открывается тем, кто вправе читать переписку этой комнаты; по
-      идентификатору комнаты звонка комната не ищется — иначе отказ получает
-      даже председатель
-    test: components/controller/tests/unit/chatcoop/transcription-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
-
-  - id: cap.access.break.10
-    level: backend
-    kind: break
-    scenario: запись звонка комнаты, которой нет в реестре комнат кооператива
-    expect: отказ всем, включая совет — читать нечего и права считать не от чего
-    test: components/controller/tests/unit/chatcoop/transcription-room-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
-    status: passing
 
   # ── Кэш справочных чтений ─────────────────────────────────────────────────
 
@@ -364,3 +278,8 @@ cases:
     test: components/controller/tests/unit/rights/extension-rights-tables.test.ts
     api: components/api-tests/src/rights/matrix.test.ts
     status: written
+# 02.12.2026 (487-42): проверка доступа к переписке и записям звонков переехала вместе со
+# «Столом связи» в приложение каталога @voskhod/chatcoop (C9S/app-chatcoop). Случаи
+# cap.access.break.05–07, break.09–10, side.09, happy.04 и их модульные тесты живут там
+# (backend/test/chatcoop-room-access.test.ts, transcription-room-access.test.ts); допуск к
+# проекту приложение спрашивает у ядра портом capitalProjectRooms.

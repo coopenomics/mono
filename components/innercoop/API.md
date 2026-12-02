@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 382.
+Всего экспортов: 378.
 
 ## ACCESS_TOKEN_PORT
 
@@ -153,12 +153,6 @@
 `const` · cross-plugin-ports
 
 - `Symbol.for('Innercoop.CrossPlugin.ChairmanApprovals')`
-
-## CHATCOOP_CALENDAR_PORT
-
-`const` · cross-plugin-ports
-
-- `Symbol.for('Innercoop.CrossPlugin.ChatCoopCalendar')`
 
 ## CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT
 
@@ -458,15 +452,6 @@
 `interface` · cross-plugin-ports
 
 - `list(query: InnerChairmanApprovalsQuery): Promise<InnerChairmanApproval[]>`
-
-## IChatCoopCalendarPort
-
-`interface` · cross-plugin-ports
-
-- `listEventsByProjectHash(input: {`
-- `projectHash: string`
-- `window?: InnerCalendarEventWindow`
-- `}): Promise<InnerCoopCalendarEventRead[]>`
 
 ## IChatCoopCapitalProjectRoomEnsureMemberPayload
 
@@ -945,13 +930,6 @@
 - `created_at?: string`
 - `[key: string]: any`
 
-## InnerCalendarEventWindow
-
-`interface` · cross-plugin-ports
-
-- `fromInclusive: string`
-- `toExclusive: string`
-
 ## InnerCandidate
 
 `interface` · core-ports
@@ -1138,20 +1116,6 @@
 - `actorUsername: string`
 - `roomKind: InnerCoopCalendarNotificationRoomKind`
 - `projectHash: string | null`
-
-## InnerCoopCalendarEventRead
-
-`interface` · cross-plugin-ports
-
-- `id: string`
-- `matrixRoomId: string`
-- `projectHash: string | null`
-- `title: string`
-- `description: string | null`
-- `startsAtIso: string`
-- `endsAtIso: string | null`
-- `createdByUsername: string`
-- `icsSequence: number`
 
 ## InnerCoopCalendarNotificationRoomKind
 

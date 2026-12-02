@@ -9,7 +9,6 @@ import {
   POWERS_OF_ATTORNEY_PORT,
   CHAIN_DELTA_WAIT_PORT,
   CHAIN_CHANGES_PORT,
-  CHATCOOP_CALENDAR_PORT,
   ACCOUNT_PORT,
   AGREEMENT_CATALOG_PORT,
   BRANCH_PORT,
@@ -152,7 +151,12 @@ import { NotificationModule } from '~/application/notification/notification.modu
 import { DocumentDomainModule } from '~/domain/document/document.module';
 import { DocumentModule } from '~/application/document/document.module';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
-import { ChatCoopExtensionModule } from './chatcoop/chatcoop-extension.module';
+import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
+import { AppsCatalogHttpService } from './apps-catalog-proxy/infrastructure/apps-catalog-http.service';
+import {
+  AppPortMatrixRoomMessaging,
+  AppPortProjectCommunicationArtifacts,
+} from './apps-catalog-proxy/application/services/app-port-chatcoop';
 import { ChairmanExtensionModule } from './chairman/chairman-extension.module';
 import { KuExtensionModule } from './ku/ku-extension.module';
 import { KuPowersOfAttorneyService } from './ku/application/services/ku-powers-of-attorney.service';
@@ -164,9 +168,6 @@ import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
 import { SovietRobotExtensionModule } from '~/extensions/soviet-robot/soviet-robot-extension.module';
 import { SovietRobotInnercoopAdapter } from '~/extensions/soviet-robot/application/adapters/soviet-robot-innercoop.adapter';
 import { Ledger2Module } from '~/application/ledger2/ledger2.module';
-import { ChatcoopInnercoopProjectCommunicationArtifactsAdapter } from './chatcoop/infrastructure/innercoop/chatcoop-innercoop-project-communication-artifacts.adapter';
-import { ChatcoopInnercoopMatrixRoomMessagingAdapter } from './chatcoop/infrastructure/innercoop/chatcoop-innercoop-matrix-room-messaging.adapter';
-import { ChatcoopInnercoopChatCoopCalendarAdapter } from './chatcoop/infrastructure/innercoop/chatcoop-innercoop-chatcoop-calendar.adapter';
 import { CapitalInnercoopProjectCapitalClearanceAdapter } from './capital/infrastructure/innercoop/capital-innercoop-project-capital-clearance.adapter';
 import { ExpensesInnercoopExpenseChassisAdapter } from './expenses/infrastructure/innercoop/expenses-innercoop-expense-chassis.adapter';
 import { Ledger2InnercoopHistoryAdapter } from '~/application/ledger2/infrastructure/innercoop/ledger2-innercoop-history.adapter';
@@ -190,7 +191,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     // Каталог провайдера подключения — для порта тарифа (D расширению powerup).
     ProviderModule,
     CapitalExtensionModule,
-    ChatCoopExtensionModule,
+    AppsCatalogProxyModule,
     // Одобрения председателя другим столам — через порт одобрений.
     ChairmanExtensionModule,
     // Доверенности кооператива — учёт ведёт расширение участков.
@@ -266,17 +267,18 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     OrganizationInnercoopAdapter,
     CoopCredentialInnercoopAdapter,
     IndividualInnercoopAdapter,
+    // «Стол связи» — приложение каталога @voskhod/chatcoop (487-42): ядро
+    // зовёт его порты приложения через посредника узла. Приложения нет —
+    // чтения возвращают пустое, отправка в комнату отказывает.
     {
       provide: PROJECT_COMMUNICATION_ARTIFACTS_PORT,
-      useExisting: ChatcoopInnercoopProjectCommunicationArtifactsAdapter,
+      inject: [AppsCatalogHttpService],
+      useFactory: (catalog: AppsCatalogHttpService) => new AppPortProjectCommunicationArtifacts(catalog),
     },
     {
       provide: MATRIX_ROOM_MESSAGING_PORT,
-      useExisting: ChatcoopInnercoopMatrixRoomMessagingAdapter,
-    },
-    {
-      provide: CHATCOOP_CALENDAR_PORT,
-      useExisting: ChatcoopInnercoopChatCoopCalendarAdapter,
+      inject: [AppsCatalogHttpService],
+      useFactory: (catalog: AppsCatalogHttpService) => new AppPortMatrixRoomMessaging(catalog),
     },
     {
       // Ответ мутации после факта из цепи (ADR-009): ожидание живёт в ядре,
@@ -600,7 +602,6 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     POWERS_OF_ATTORNEY_PORT,
     CHAIN_DELTA_WAIT_PORT,
     CHAIN_CHANGES_PORT,
-    CHATCOOP_CALENDAR_PORT,
     PROJECT_CAPITAL_CLEARANCE_PORT,
     EXPENSE_CHASSIS_PORT,
       LEDGER2_HISTORY_PORT,

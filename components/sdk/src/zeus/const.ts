@@ -420,9 +420,6 @@ export const AllTypesProps: Record<string,any> = {
 		kind:"ExpenseCounterpartyKind",
 		requisites:"ExpenseCounterpartyRequisiteInput"
 	},
-	CheckMatrixUsernameInput:{
-
-	},
 	CloseKuDecisionInput:{
 		protocol:"BranchMeetingDecisionSignedDocumentInput"
 	},
@@ -486,10 +483,6 @@ export const AllTypesProps: Record<string,any> = {
 	CreateBranchInput:{
 
 	},
-	CreateChatCoopCalendarEventInput:{
-		endsAt:"DateTime",
-		startsAt:"DateTime"
-	},
 	CreateCommitInput:{
 		data:"JSON"
 	},
@@ -548,9 +541,6 @@ export const AllTypesProps: Record<string,any> = {
 		proposal:"BranchMeetingProposalSignedDocumentInput",
 		type:"KuDecisionType"
 	},
-	CreateMatrixAccountInputDTO:{
-
-	},
 	CreateMembershipExitInput:{
 		annulment:"ProgramAgreementsAnnulmentSignedDocumentInput",
 		statement:"MembershipExitApplicationSignedDocumentInput"
@@ -583,9 +573,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	CreatePublisherTokenStatus: "enum" as const,
-	CreateSecretaryRoomInput:{
-
-	},
 	CreateSovietIndividualDataInput:{
 		passport:"PassportInput"
 	},
@@ -1071,9 +1058,6 @@ export const AllTypesProps: Record<string,any> = {
 	GetLedgerInput:{
 
 	},
-	GetMaxOriginServerTsForRoomInput:{
-
-	},
 	GetMeasuresInput:{
 		status:"MetricStatus"
 	},
@@ -1108,9 +1092,6 @@ export const AllTypesProps: Record<string,any> = {
 	GetPaymentMethodsInput:{
 
 	},
-	GetProjectCommunicationRoomsInput:{
-
-	},
 	GetProjectInput:{
 
 	},
@@ -1121,15 +1102,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	GetResultInput:{
-
-	},
-	GetRoomMessagesForUtcDateInput:{
-
-	},
-	GetTranscriptionInput:{
-
-	},
-	GetTranscriptionsInput:{
 
 	},
 	GetUserSubscriptionsInput:{
@@ -1225,9 +1197,6 @@ export const AllTypesProps: Record<string,any> = {
 	ListReportDraftsFilterInput:{
 		reportType:"ReportType"
 	},
-	ListUtcDatesWithNewRoomMessagesInput:{
-
-	},
 	LogEntityType: "enum" as const,
 	LogEventType: "enum" as const,
 	LogMetricContributionInput:{
@@ -1245,7 +1214,6 @@ export const AllTypesProps: Record<string,any> = {
 	MakeClearanceInput:{
 		document:"SignedDigitalDocumentInput"
 	},
-	ManagedRoomKind: "enum" as const,
 	MarkReportPeriodInput:{
 		mark:"ReportSubmissionMark",
 		reportType:"ReportType"
@@ -2185,27 +2153,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		changeProviderTariff:{
 
-		},
-		chatcoopCreateAccount:{
-			data:"CreateMatrixAccountInputDTO"
-		},
-		chatcoopCreateCalendarEvent:{
-			data:"CreateChatCoopCalendarEventInput"
-		},
-		chatcoopCreateSecretaryRoom:{
-			data:"CreateSecretaryRoomInput"
-		},
-		chatcoopDeleteCalendarEvent:{
-
-		},
-		chatcoopRemoveSecretaryRoom:{
-			data:"RemoveSecretaryRoomInput"
-		},
-		chatcoopUpdateCalendarEvent:{
-			data:"UpdateChatCoopCalendarEventInput"
-		},
-		chatcoopUpdateTranscriptionMemo:{
-			data:"UpdateCallTranscriptionMemoInput"
 		},
 		completeCapitalOnboardingStep:{
 			data:"CapitalOnboardingStepInput"
@@ -3205,7 +3152,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	NodeSyncOutage: "enum" as const,
 	NodeSyncStatus: "enum" as const,
-	NonProjectRoomKind: "enum" as const,
 	NotificationChannel: "enum" as const,
 	NotificationDeliveryStatus: "enum" as const,
 	NotificationOutboxStatus: "enum" as const,
@@ -3572,27 +3518,6 @@ export const AllTypesProps: Record<string,any> = {
 		chairmanApprovals:{
 			filter:"ApprovalFilter",
 			options:"PaginationInput"
-		},
-		chatcoopCheckUsernameAvailability:{
-			data:"CheckMatrixUsernameInput"
-		},
-		chatcoopGetMaxOriginServerTsForRoom:{
-			data:"GetMaxOriginServerTsForRoomInput"
-		},
-		chatcoopGetRoomMessagesForUtcDate:{
-			data:"GetRoomMessagesForUtcDateInput"
-		},
-		chatcoopGetTranscription:{
-			data:"GetTranscriptionInput"
-		},
-		chatcoopGetTranscriptions:{
-			data:"GetTranscriptionsInput"
-		},
-		chatcoopListProjectCommunicationRooms:{
-			data:"GetProjectCommunicationRoomsInput"
-		},
-		chatcoopListUtcDatesWithNewRoomMessages:{
-			data:"ListUtcDatesWithNewRoomMessagesInput"
 		},
 		checkExpenseCounterpartyRequisites:{
 			data:"CheckExpenseCounterpartyInput"
@@ -4306,9 +4231,6 @@ export const AllTypesProps: Record<string,any> = {
 	RemoveCoopPriceInput:{
 
 	},
-	RemoveSecretaryRoomInput:{
-
-	},
 	ReplaceAvailableItemsInput:{
 		categoryTypes:"CategoryTypeInput"
 	},
@@ -4423,7 +4345,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	RolePermissionAccess: "enum" as const,
-	RoomMessageKind: "enum" as const,
 	SaveCapitalProgramDocDataInput:{
 
 	},
@@ -4602,7 +4523,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	SubscriptionStateEnum: "enum" as const,
 	SystemStatus: "enum" as const,
-	TranscriptionStatus: "enum" as const,
 	TriggerNotificationWorkflowInput:{
 		payload:"JSONObject",
 		to:"NotificationWorkflowRecipientInput"
@@ -4628,13 +4548,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	UpdateBankAccountInput:{
 		data:"BankAccountInput"
-	},
-	UpdateCallTranscriptionMemoInput:{
-
-	},
-	UpdateChatCoopCalendarEventInput:{
-		endsAt:"DateTime",
-		startsAt:"DateTime"
 	},
 	UpdateComponentMetricInput:{
 		deadline:"DateTime",
@@ -5242,22 +5155,6 @@ export const ReturnTypes: Record<string,any> = {
 		editedFields:"String",
 		editsJson:"String",
 		hasDraft:"Boolean"
-	},
-	CallTranscription:{
-		createdAt:"DateTime",
-		endedAt:"DateTime",
-		id:"String",
-		memo:"String",
-		participants:"String",
-		roomId:"String",
-		roomName:"String",
-		startedAt:"DateTime",
-		status:"TranscriptionStatus",
-		updatedAt:"DateTime"
-	},
-	CallTranscriptionWithSegments:{
-		segments:"TranscriptionSegment",
-		transcription:"CallTranscription"
 	},
 	Candidate:{
 		braname:"String",
@@ -6336,49 +6233,6 @@ export const ReturnTypes: Record<string,any> = {
 		id:"Int",
 		name:"String",
 		writeoff:"String"
-	},
-	ChatCoopCalendarEvent:{
-		createdAt:"DateTime",
-		createdByUsername:"String",
-		description:"String",
-		endsAt:"DateTime",
-		icsSequence:"Int",
-		id:"String",
-		matrixRoomId:"String",
-		startsAt:"DateTime",
-		title:"String",
-		updatedAt:"DateTime"
-	},
-	ChatCoopCalendarIcsUrlResponse:{
-		icsUrl:"String"
-	},
-	ChatCoopCalendarRoomOption:{
-		displayLabel:"String",
-		matrixRoomId:"String"
-	},
-	ChatcoopNonProjectCommunicationRoom:{
-		displayLabel:"String",
-		kind:"NonProjectRoomKind",
-		matrixRoomId:"String"
-	},
-	ChatcoopProjectCommunicationRoom:{
-		displayLabel:"String",
-		matrixRoomId:"String"
-	},
-	ChatcoopRoomMessageLine:{
-		authorLabel:"String",
-		bodyText:"String",
-		coopUsername:"String",
-		kind:"RoomMessageKind",
-		originServerTs:"Float"
-	},
-	ChatcoopSecretaryRoom:{
-		displayLabel:"String",
-		editable:"Boolean",
-		encrypted:"Boolean",
-		id:"String",
-		kind:"ManagedRoomKind",
-		secretaryInRoom:"Boolean"
 	},
 	ContactsDTO:{
 		chairman:"PublicChairman",
@@ -8913,11 +8767,6 @@ export const ReturnTypes: Record<string,any> = {
 		reason:"String",
 		unit_of_measure:"MarketplaceUnitOfMeasure"
 	},
-	MatrixAccountStatusResponseDTO:{
-		hasAccount:"Boolean",
-		iframeUrl:"String",
-		matrixUsername:"String"
-	},
 	Meet:{
 		authorization:"DocumentAggregate",
 		close_at:"DateTime",
@@ -9199,14 +9048,6 @@ export const ReturnTypes: Record<string,any> = {
 		chairmanDeclineApprove:"Approval",
 		changeProviderHostingPlan:"ChangeHostingPlanResult",
 		changeProviderTariff:"ChangeProviderTariffResult",
-		chatcoopCreateAccount:"Boolean",
-		chatcoopCreateCalendarEvent:"ChatCoopCalendarEvent",
-		chatcoopCreateCalendarIcsSubscription:"ChatCoopCalendarIcsUrlResponse",
-		chatcoopCreateSecretaryRoom:"ChatcoopSecretaryRoom",
-		chatcoopDeleteCalendarEvent:"Boolean",
-		chatcoopRemoveSecretaryRoom:"String",
-		chatcoopUpdateCalendarEvent:"ChatCoopCalendarEvent",
-		chatcoopUpdateTranscriptionMemo:"CallTranscription",
 		completeCapitalOnboardingStep:"CapitalOnboardingState",
 		completeChairmanAgendaStep:"ChairmanOnboardingState",
 		completeChairmanGeneralMeetStep:"ChairmanOnboardingState",
@@ -10371,18 +10212,6 @@ export const ReturnTypes: Record<string,any> = {
 		catalogAppSettings:"CatalogAppSettings",
 		chairmanApproval:"Approval",
 		chairmanApprovals:"PaginatedChairmanApprovalsPaginationResult",
-		chatcoopCheckUsernameAvailability:"Boolean",
-		chatcoopGetAccountStatus:"MatrixAccountStatusResponseDTO",
-		chatcoopGetMaxOriginServerTsForRoom:"Float",
-		chatcoopGetRoomMessagesForUtcDate:"ChatcoopRoomMessageLine",
-		chatcoopGetTranscription:"CallTranscriptionWithSegments",
-		chatcoopGetTranscriptions:"CallTranscription",
-		chatcoopListCalendarEvents:"ChatCoopCalendarEvent",
-		chatcoopListCalendarRooms:"ChatCoopCalendarRoomOption",
-		chatcoopListNonProjectCommunicationRooms:"ChatcoopNonProjectCommunicationRoom",
-		chatcoopListProjectCommunicationRooms:"ChatcoopProjectCommunicationRoom",
-		chatcoopListSecretaryRooms:"ChatcoopSecretaryRoom",
-		chatcoopListUtcDatesWithNewRoomMessages:"String",
 		checkExpenseCounterpartyRequisites:"ExpenseCounterpartyRequisiteIssue",
 		checkReportReadiness:"ReportReadinessView",
 		cooperativeAgreements:"CoopAgreement",
@@ -11143,15 +10972,6 @@ export const ReturnTypes: Record<string,any> = {
 		signatures:"JSON",
 		signer:"JSON",
 		transaction:"JSON"
-	},
-	TranscriptionSegment:{
-		createdAt:"DateTime",
-		endOffset:"Float",
-		id:"String",
-		speakerIdentity:"String",
-		speakerName:"String",
-		startOffset:"Float",
-		text:"String"
 	},
 	TwoFactorEnrollment:{
 		otpauth_uri:"String",

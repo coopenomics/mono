@@ -89,7 +89,7 @@ describe('токен приложения: выдача и опознание', 
 describe('порт accessToken.identify: токен приложения', () => {
   function ports(sessions: AppSessionService) {
     const accessToken = { identify: jest.fn(async () => ({ username: 'by-jwt', role: 'user', status: 'active' })) };
-    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions, {} as any);
+    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any);
     return { service, accessToken };
   }
   const grant = (packageId: string) => ({ packageId, ports: ['accessToken'], chainActions: [] }) as any;
@@ -119,7 +119,7 @@ describe('порт accessToken.identify: токен приложения', () =>
 
 describe('выдача токена приложения столу', () => {
   function controller(sessions: AppSessionService, document: unknown = null) {
-    return new AppsCatalogInstallScriptController({} as any, {} as any, sessions, { getByHash: jest.fn(async () => document) } as any);
+    return new AppsCatalogInstallScriptController({} as any, {} as any, sessions, {} as any, { getByHash: jest.fn(async () => document) } as any, {} as any);
   }
 
   it('happy: вошедший пайщик получает токен своего имени', async () => {
@@ -150,5 +150,57 @@ describe('выдача токена приложения столу', () => {
     const { sessions } = build();
     await expect(controller(sessions).appDocument('not-a-hash')).rejects.toMatchObject({ status: 404 });
     await expect(controller(sessions).appDocument('b'.repeat(64))).rejects.toMatchObject({ code: 'APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND' });
+  });
+});
+
+/**
+ * Адрес клиента внешней службы для команды моста `embed` (487-42). Адрес
+ * называет ядро: рамка выбирает только службу. Клиента получает пакет с
+ * выданным портом службы из списка разрешённых служб узла.
+ */
+describe('клиент службы на месте страницы приложения', () => {
+  const MATRIX = { client_url: 'https://chat.example.coop/#/home', server_url: 'https://matrix.example.coop' };
+
+  function embedController(opts: { ports?: string[] | null; settings?: Record<string, unknown> | null } = {}) {
+    const grants = {
+      byPackage: jest.fn(async () => (opts.ports === null ? null : { ports: opts.ports ?? ['integration.matrix'] })),
+    };
+    const integrations = { get: jest.fn(() => (opts.settings === undefined ? MATRIX : opts.settings)) };
+    const controller = new AppsCatalogInstallScriptController({} as any, {} as any, {} as any, grants as any, {} as any, integrations as any);
+    return { controller, grants, integrations };
+  }
+
+  it('happy: пакет с портом integration.matrix получает адрес клиента из настройки узла', async () => {
+    const { controller, integrations } = embedController();
+    await expect(controller.appEmbed('voskhod', 'chatcoop', 'matrix')).resolves.toEqual({ url: MATRIX.client_url });
+    expect(integrations.get).toHaveBeenCalledWith('@voskhod/chatcoop', 'matrix');
+  });
+
+  it('break: порт службы пакету не выдан — отказ, настройка узла не читается', async () => {
+    const { controller, integrations } = embedController({ ports: ['accessToken'] });
+    await expect(controller.appEmbed('voskhod', 'chatcoop', 'matrix')).rejects.toMatchObject({ code: 'APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE' });
+    expect(integrations.get).not.toHaveBeenCalled();
+  });
+
+  it('break: пакет не установлен или вне списка разрешённых служб — отказ', async () => {
+    await expect(embedController({ ports: null }).controller.appEmbed('voskhod', 'chatcoop', 'matrix')).rejects.toMatchObject({
+      code: 'APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE',
+    });
+    await expect(embedController({ settings: null }).controller.appEmbed('voskhod', 'chatcoop', 'matrix')).rejects.toMatchObject({
+      code: 'APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE',
+    });
+  });
+
+  it('break: служба без клиента (ключ openai) — отказ, даже с выданным портом', async () => {
+    const { controller, grants } = embedController({ ports: ['integration.openai'], settings: { api_key: 'sk-секрет' } });
+    await expect(controller.appEmbed('voskhod', 'chatcoop', 'openai')).rejects.toMatchObject({ code: 'APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE' });
+    expect(grants.byPackage).not.toHaveBeenCalled();
+  });
+
+  it('break: адрес клиента не http(s) — отказ; имя службы с разделителем пути — 404', async () => {
+    await expect(embedController({ settings: { client_url: 'javascript:alert(1)' } }).controller.appEmbed('voskhod', 'chatcoop', 'matrix')).rejects.toMatchObject({
+      code: 'APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE',
+    });
+    await expect(embedController().controller.appEmbed('voskhod', 'chatcoop', '../matrix')).rejects.toMatchObject({ status: 404 });
   });
 });
