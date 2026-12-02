@@ -1,0 +1,80 @@
+/**
+ * Публичные адреса приложений каталога в ядре (02.12.2026, 487-42): ядро
+ * передаёт запрос оркестратору с телом байт в байт и только разрешёнными
+ * заголовками; путь с выходом наверх оркестратору не передаётся.
+ */
+import { forwardPublic } from '~/extensions/apps-catalog-proxy/application/controllers/app-public.controller';
+
+function response() {
+  const res: any = { statusCode: 0, sent: undefined as unknown, headers: {} as Record<string, string> };
+  res.status = jest.fn((code: number) => ((res.statusCode = code), res));
+  res.type = jest.fn(() => res);
+  res.set = jest.fn((h: Record<string, string>) => (Object.assign(res.headers, h), res));
+  res.send = jest.fn((body: unknown) => ((res.sent = body), res));
+  return res;
+}
+
+function request(over: Record<string, unknown> = {}) {
+  return {
+    method: 'POST',
+    originalUrl: '/v1/app-public/voskhod/chatcoop/livekit-webhook',
+    headers: {
+      'content-type': 'application/webhook+json',
+      authorization: 'Bearer lk-jwt',
+      cookie: 'sid=secret',
+      'server-secret': 'SECRET',
+    },
+    body: Buffer.from('{"event":"room_finished"}'),
+    ip: '203.0.113.7',
+    ...over,
+  } as any;
+}
+
+describe('публичные адреса приложений в ядре', () => {
+  it('happy: вебхук передаётся оркестратору — тело байт в байт, подпись, адрес клиента; ответ приложения возвращается как есть', async () => {
+    const catalog = { forwardAppPublic: jest.fn(async () => ({ status: 200, headers: { 'content-type': 'application/json' }, body: Buffer.from('{}') })) };
+    const res = response();
+    await forwardPublic(catalog as any, '@voskhod/chatcoop', 'livekit-webhook', request(), res);
+    expect(catalog.forwardAppPublic).toHaveBeenCalledWith('@voskhod/chatcoop', 'livekit-webhook', {
+      method: 'POST',
+      search: '',
+      headers: { 'content-type': 'application/webhook+json', authorization: 'Bearer lk-jwt' },
+      body: Buffer.from('{"event":"room_finished"}'),
+      forwardedFor: '203.0.113.7',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers).toEqual({ 'content-type': 'application/json' });
+  });
+
+  it('happy: лента календаря — строка запроса с секретом ссылки передаётся приложению', async () => {
+    const catalog = { forwardAppPublic: jest.fn(async () => ({ status: 200, headers: { 'content-type': 'text/calendar' }, body: Buffer.from('BEGIN:VCALENDAR') })) };
+    const res = response();
+    await forwardPublic(catalog as any, '@voskhod/chatcoop', 'calendar/feed.ics', request({ method: 'GET', originalUrl: '/v1/app-public/voskhod/chatcoop/calendar/feed.ics?token=abc&u=ant', body: {} }), res);
+    const sent = (catalog.forwardAppPublic.mock.calls[0] as unknown as [string, string, { search: string; body?: Buffer }])[2];
+    expect(sent.search).toBe('?token=abc&u=ant');
+    expect(sent.body).toBeUndefined();
+  });
+
+  it('break: выход наверх, абсолютный путь, неверное имя пакета — 404 без обращения к оркестратору', async () => {
+    const catalog = { forwardAppPublic: jest.fn() };
+    for (const [pkg, path] of [
+      ['@voskhod/chatcoop', '../../v1/internal/app-ports/x/y'],
+      ['@voskhod/chatcoop', 'calendar/../../x'],
+      ['@voskhod/chatcoop', '/etc/passwd'],
+      ['@Voskhod/chatcoop', 'livekit-webhook'],
+      ['@voskhod/../chatcoop', 'livekit-webhook'],
+    ]) {
+      const res = response();
+      await forwardPublic(catalog as any, pkg, path, request(), res);
+      expect(res.statusCode).toBe(404);
+    }
+    expect(catalog.forwardAppPublic).not.toHaveBeenCalled();
+  });
+
+  it('side: оркестратор отказал (путь не объявлен, приложение выключено) — статус отказа возвращается внешней службе', async () => {
+    const catalog = { forwardAppPublic: jest.fn(async () => ({ status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: Buffer.from('приложение выключено') })) };
+    const res = response();
+    await forwardPublic(catalog as any, '@voskhod/chatcoop', 'livekit-webhook', request(), res);
+    expect(res.statusCode).toBe(503);
+  });
+});

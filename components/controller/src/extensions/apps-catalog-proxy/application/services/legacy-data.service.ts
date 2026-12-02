@@ -89,12 +89,7 @@ export class LegacyDataService {
   }
 
   private async page(extension: string, data: LegacyExtensionData, table: unknown, after: unknown, limit: unknown): Promise<LegacyDataPage> {
-    if (typeof table !== 'string' || !data.tables.includes(table)) {
-      throw DomainError.badRequest('APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN', { extension, table: String(table) });
-    }
-    if (after !== null && after !== undefined && (typeof after !== 'string' || after.length === 0 || after.length > KEY_MAX)) {
-      throw DomainError.badRequest('APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID', { extension, table });
-    }
+    assertPageArgs(extension, data, table, after);
     const size = pageSize(limit);
     // Условие по ключу — только со второй страницы: тип параметра PostgreSQL
     // выводит из колонки `id` (uuid либо текст), без приведения ключа к тексту
@@ -109,6 +104,17 @@ export class LegacyDataService {
       rows: rows.map((r) => r.row),
       next: rows.length === size ? rows[rows.length - 1].key : null,
     };
+  }
+}
+
+/** Таблица из перечня расширения и закладка страницы — строка разумной длины либо пусто. */
+function assertPageArgs(extension: string, data: LegacyExtensionData, table: unknown, after: unknown): asserts table is string {
+  if (typeof table !== 'string' || !data.tables.includes(table)) {
+    throw DomainError.badRequest('APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN', { extension, table: String(table) });
+  }
+  if (after === null || after === undefined) return;
+  if (typeof after !== 'string' || after.length === 0 || after.length > KEY_MAX) {
+    throw DomainError.badRequest('APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID', { extension, table });
   }
 }
 

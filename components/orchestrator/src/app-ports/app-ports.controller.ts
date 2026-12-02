@@ -7,7 +7,8 @@
  *  - `POST /v1/internal/app-ports/:port/:method` и `GET /v1/internal/app-ports/:port`
  *    — ядро узла; служебные маршруты закрыты секретом узла (InternalSecretMiddleware).
  */
-import { Body, Controller, Get, Headers, HttpCode, HttpException, Param, Post } from '@nestjs/common';
+import { All, Body, Controller, Get, Headers, HttpCode, HttpException, Param, Post, Req, Res } from '@nestjs/common';
+import { AppPublicForwarder } from './app-public.forwarder';
 import { AppPortError, AppPortsBroker, type AppPortCaller } from './app-ports.broker';
 import { outboundToken, sameToken } from './app-port-credentials';
 
@@ -68,4 +69,33 @@ function toHttp(e: unknown): HttpException {
   if (e instanceof AppPortError) return new HttpException({ code: e.code, message: e.message, params: e.params }, e.status);
   const message = e instanceof Error ? e.message : String(e);
   return new HttpException({ code: 'APP_PORT_FAILED', message, params: {} }, 500);
+}
+
+/**
+ * Публичный запрос к приложению от ядра (02.12.2026, 487-42):
+ * `ANY /v1/internal/app-public/:scope/:name/<путь>`. Вход закрыт секретом узла,
+ * как остальные служебные маршруты; тело принимается сырым (`main.ts`).
+ */
+@Controller()
+export class AppPublicController {
+  constructor(private readonly forwarder: AppPublicForwarder) {}
+
+  @All('v1/internal/app-public/:scope/:name/*')
+  async forward(
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+    @Req() req: { method: string; originalUrl: string; params: Record<string, string>; headers: Record<string, string | string[] | undefined>; body?: unknown },
+    @Res() res: { status(code: number): { set(h: Record<string, string>): { send(b: Buffer): void } } },
+  ): Promise<void> {
+    const queryAt = req.originalUrl.indexOf('?');
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const out = await this.forwarder.forward(`@${scope}/${name}`, req.params['0'] ?? '', {
+      method: req.method,
+      search: queryAt >= 0 ? req.originalUrl.slice(queryAt) : '',
+      headers: req.headers,
+      body: Buffer.isBuffer(req.body) ? req.body : undefined,
+      forwardedFor: typeof forwardedFor === 'string' ? forwardedFor : undefined,
+    });
+    res.status(out.status).set(out.headers).send(out.body);
+  }
 }

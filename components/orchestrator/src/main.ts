@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { loadAppConfig } from './config/app-config';
 import { createOrchestratorDb } from './database/database.module';
@@ -62,7 +63,14 @@ async function bootstrap() {
   await prepareDatabase(cfg);
   await waitForCore(cfg.coreSubgraphUrl);
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Публичные запросы к приложениям (вебхуки внешних служб) — сырым телом:
+  // подпись вебхука считается по байтам тела. Разбор подключён раньше
+  // разбора JSON и забирает только эти адреса.
+  app.useBodyParser('raw', {
+    type: (req: { url?: string }) => (req.url ?? '').startsWith('/v1/internal/app-public/'),
+    limit: '5mb',
+  });
   await app.listen(cfg.port);
   // eslint-disable-next-line no-console
   console.log(

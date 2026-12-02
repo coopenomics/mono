@@ -55,6 +55,13 @@ export const ORCHESTRATOR_MIGRATIONS: readonly OrchestratorMigration[] = [
       )`,
     ],
   },
+  {
+    // Публичные адреса приложений (02.12.2026, 487-42): пути из манифеста
+    // (`coopenomics.publicPaths`), по которым узел передаёт приложению запросы
+    // из интернета — вебхуки внешних служб, ленты календаря.
+    name: '0004-app-public-paths',
+    up: [`ALTER TABLE "app_ports" ADD COLUMN IF NOT EXISTS "public_paths" text[] NOT NULL DEFAULT '{}'`],
+  },
 ];
 
 /**

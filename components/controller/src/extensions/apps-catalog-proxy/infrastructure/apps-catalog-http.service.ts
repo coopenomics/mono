@@ -56,6 +56,26 @@ interface PublicPackageWireFormat {
   last_active_version: string | null;
 }
 
+/** Публичный запрос к приложению каталога: вебхук внешней службы, лента календаря. */
+export interface AppPublicRequest {
+  method: string;
+  /** Строка запроса вместе с `?`, либо пусто. */
+  search: string;
+  /** Заголовки, которые передаются приложению. */
+  headers: Record<string, string>;
+  body?: Buffer;
+  forwardedFor?: string;
+}
+
+export interface AppPublicResponse {
+  status: number;
+  headers: Record<string, string>;
+  body: Buffer;
+}
+
+/** Заголовки ответа приложения, которые получает внешняя служба. */
+const APP_PUBLIC_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified'];
+
 export interface AppsCatalogPackage {
   packageId: string;
   publisher: string;
@@ -756,6 +776,42 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       // enum-literal: код отказа посредника портов оркестратора — внешний протокол узла
       if (data?.code === 'APP_PORT_NOT_CONNECTED') throw new AppPortNotConnectedError(port);
       throw new Error(data?.message ?? (err instanceof Error ? err.message : String(err)));
+    }
+  }
+
+  /**
+   * Публичный запрос к приложению (02.12.2026, 487-42): вебхук внешней
+   * службы или лента календаря. Оркестратор сверяет путь с манифестом и
+   * передаёт запрос контейнеру; ответ приложения возвращается как есть.
+   * Оркестратора нет либо он не ответил — 502.
+   */
+  async forwardAppPublic(packageId: string, path: string, request: AppPublicRequest): Promise<AppPublicResponse> {
+    if (!this.orchestratorClient) return { status: 404, headers: {}, body: Buffer.from('') };
+    try {
+      const res = await this.orchestratorClient.request<ArrayBuffer>({
+        method: request.method,
+        url: `/v1/internal/app-public/${orchestratorPackagePath(packageId)}/${path}${request.search}`,
+        data: request.body,
+        headers: {
+          ...request.headers,
+          ...(request.forwardedFor ? { 'x-forwarded-for': request.forwardedFor } : {}),
+        },
+        responseType: 'arraybuffer',
+        // Оркестратор ждёт приложение до 30 с; ответ ядра — после него.
+        timeout: 35_000,
+        validateStatus: () => true,
+        // Тело передаётся байт в байт: подпись вебхука считается по нему.
+        transformRequest: [(data: unknown) => data],
+      });
+      const headers: Record<string, string> = {};
+      for (const name of APP_PUBLIC_RESPONSE_HEADERS) {
+        const value = res.headers[name];
+        if (typeof value === 'string') headers[name] = value;
+      }
+      return { status: res.status, headers, body: Buffer.from(res.data) };
+    } catch (err) {
+      this.logger.warn(`публичный запрос ${packageId}/${path} не передан: ${err instanceof Error ? err.message : String(err)}`);
+      return { status: 502, headers: {}, body: Buffer.from('') };
     }
   }
 
