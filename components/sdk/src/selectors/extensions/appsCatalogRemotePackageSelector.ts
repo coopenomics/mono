@@ -28,6 +28,7 @@ const rawAppsCatalogRemotePackageSelector = {
   trialDays: true,
   subscription: rawAppsCatalogSubscriptionSelector,
   installed: true,
+  hasDesk: true,
   enabled: true,
   rightsPending: true,
 }

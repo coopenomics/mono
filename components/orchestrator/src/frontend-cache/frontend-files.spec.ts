@@ -115,6 +115,30 @@ describe('FrontendCacheService — сборка фронта', () => {
     expect(await service.readAsset('voskhod', 'greetings', '0.2.0', '../meta.json')).toBeNull();
   });
 
+  it('happy: обновление — прежняя версия отдаётся до следующего обновления, список видит только действующую (02.12.2026)', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'frontend-cache-'));
+    const content = descriptor();
+    let version = '0.2.0';
+    const source: FrontendInstallSourcePort = {
+      fetchInstallScript: async () => ({ status: 'ok', content, declaredSha256: sha(content.toString()), version, archive: ARCHIVE }),
+    };
+    const service = new FrontendCacheService(dir, source, null);
+    await service.syncPackage('@voskhod/greetings');
+    version = '0.3.0';
+    await service.syncPackage('@voskhod/greetings');
+    // Открытая рамка 0.2.0 догружает свои файлы, новая рамка получает 0.3.0.
+    expect((await service.readAsset('voskhod', 'greetings', '0.2.0', 'assets/app.js'))?.content.toString()).toBe(APP);
+    expect((await service.readAsset('voskhod', 'greetings', '0.3.0', 'assets/app.js'))?.content.toString()).toBe(APP);
+    expect((await service.list()).map((m) => m.version)).toEqual(['0.3.0']);
+    version = '0.4.0';
+    await service.syncPackage('@voskhod/greetings');
+    expect(await service.readAsset('voskhod', 'greetings', '0.2.0', 'assets/app.js')).toBeNull();
+    expect(await service.readAsset('voskhod', 'greetings', '0.3.0', 'assets/app.js')).not.toBeNull();
+    // Снятие пакета стирает и прежнюю версию.
+    await service.evict('@voskhod/greetings');
+    expect(await service.readAsset('voskhod', 'greetings', '0.3.0', 'assets/app.js')).toBeNull();
+  });
+
   it('break: подменённый файл в архиве — пакет отклонён, в кэш ничего не записано', async () => {
     const { service, outcome } = await cached(archiveOf({ 'package/frontend/dist/index.html': INDEX, 'package/frontend/dist/assets/app.js': 'steal()' }));
     expect(outcome.status).toBe('rejected');

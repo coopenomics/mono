@@ -84,8 +84,15 @@ export class AppsCatalogRemotePackageDTO {
   })
   subscription!: AppsCatalogSubscriptionDTO | null;
 
-  @Field(() => Boolean, { description: 'Фронт приложения получен оркестратором и готов к показу' })
+  @Field(() => Boolean, { description: 'Приложение установлено на узле: его фронт или бэкенд получен оркестратором' })
   installed!: boolean;
+
+  @Field(() => Boolean, {
+    description:
+      'У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки ' +
+      'в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет',
+  })
+  hasDesk!: boolean;
 
   @Field(() => Boolean, { description: 'Приложение включено на рабочем столе узла' })
   enabled!: boolean;

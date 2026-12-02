@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 369.
+Всего экспортов: 380.
 
 ## ACCESS_TOKEN_PORT
 
@@ -34,6 +34,53 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.AgreementCatalog')`
+
+## APP_SETTINGS_APP_PORT_METHODS
+
+`const` · hooks
+
+
+## APP_SETTINGS_APP_PORT_NAME
+
+`const` · hooks
+
+
+## APP_SETTINGS_SECRET_SET
+
+`const` · hooks
+
+
+## AppSettingsField
+
+`interface` · hooks
+
+- `type: 'string' | 'number' | 'boolean'`
+- `description: AppSettingsFieldDescription`
+
+## AppSettingsFieldDescription
+
+`interface` · hooks
+
+- `label: string`
+- `note?: string`
+- `password?: boolean`
+- `placeholder?: string`
+
+## AppSettingsForm
+
+`interface` · hooks
+
+- `schema: AppSettingsSchema`
+- `values: Record<string, unknown>`
+- `configured: boolean`
+
+## AppSettingsSchema
+
+`interface` · hooks
+
+- `type: 'object'`
+- `properties: Record<string, AppSettingsField>`
+- `required: string[]`
 
 ## BRANCH_PORT
 
@@ -312,6 +359,13 @@
 `interface` · core-ports
 
 - `getAgreementById(id: string): InnerAgreementCatalogItem | null`
+
+## IAppSettingsAppPort
+
+`interface` · hooks
+
+- `form(): Promise<AppSettingsForm>`
+- `save(values: Record<string, unknown>, username: string): Promise<AppSettingsForm>`
 
 ## IBranchPort
 
@@ -2540,6 +2594,14 @@
 - `registerStep(step: InnerOnboardingStep): void`
 - `unregisterStepsByExtension(extensionName: string): void`
 
+## IOrganizationLookupAppPort
+
+`interface` · hooks
+
+- `countries(): Promise<string[]>`
+- `findByInn(country: string, inn: string): Promise<InnerOrganizationLookupRecord | null>`
+- `findEntrepreneurByInn(country: string, inn: string): Promise<InnerEntrepreneurLookupRecord | null>`
+
 ## IOrganizationLookupHook
 
 `interface` · hooks
@@ -2554,6 +2616,7 @@
 `interface` · hooks
 
 - `register(provider: IOrganizationLookupHook): void`
+- `registerRemote?(source: IOrganizationLookupAppPort): void`
 
 ## IOrganizationPort
 
@@ -2926,6 +2989,18 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.OnboardingStepRegistry')`
+
+## ORGANIZATION_LOOKUP_APP_PORT_METHODS
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.OrganizationLookupRegistry')`
+
+## ORGANIZATION_LOOKUP_APP_PORT_NAME
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.OrganizationLookupRegistry')`
 
 ## ORGANIZATION_LOOKUP_REGISTRY_PORT
 

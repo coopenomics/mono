@@ -29,7 +29,9 @@ export class CompositionController {
   @Post('refresh')
   @HttpCode(202)
   async refresh() {
-    const outcome = await this.refreshService.trigger();
+    // Ручной вызов пересобирает схему принудительно: его зовут, когда схема
+    // подграфа изменилась при прежнем составе реестра (02.12.2026).
+    const outcome = await this.refreshService.trigger(true);
     const list = await this.registry.listForCompose();
     return {
       accepted: true,

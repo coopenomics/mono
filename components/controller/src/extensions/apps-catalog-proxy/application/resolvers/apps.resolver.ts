@@ -11,6 +11,8 @@ import { UseGuards } from '@nestjs/common';
 import { CurrentUser, GqlJwtAuthGuard, RequireRight, RightsGuard } from '@coopenomics/extension-kit';
 import { type IMonoAccount } from '@coopenomics/innercoop';
 import { NodeAppsService } from '../services/node-apps.service';
+import { CatalogAppSettingsService } from '../services/catalog-app-settings.service';
+import { CatalogAppSettingsDTO, SaveCatalogAppSettingsInputDTO } from '../dto/catalog-app-settings.dto';
 import { AppsCatalogRemotePackageDTO } from '../dto/apps-catalog-remote-package.dto';
 import { AppsNodeBillingDTO } from '../dto/apps-node-billing.dto';
 import { CatalogAppAboutDTO } from '../dto/catalog-app-about.dto';
@@ -25,7 +27,40 @@ import {
 
 @Resolver()
 export class AppsResolver {
-  constructor(private readonly apps: NodeAppsService) {}
+  constructor(
+    private readonly apps: NodeAppsService,
+    private readonly settings: CatalogAppSettingsService,
+  ) {}
+
+  @Query(() => CatalogAppSettingsDTO, {
+    name: 'catalogAppSettings',
+    nullable: true,
+    description:
+      'Настройки приложения каталога для страницы приложения: форма, значения и завершена ли установка. ' +
+      'Пусто — у приложения нет настроек либо оно не установлено или выключено.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Apps', 'read')
+  async catalogAppSettings(
+    @Args('packageId', { type: () => String }) packageId: string,
+  ): Promise<CatalogAppSettingsDTO | null> {
+    return this.settings.form(packageId);
+  }
+
+  @Mutation(() => CatalogAppSettingsDTO, {
+    name: 'saveCatalogAppSettings',
+    description:
+      'Сохраняет настройки приложения каталога. Значения хранит приложение, секреты — шифротекстом; ' +
+      'обязательные настройки заполнены — установка завершена.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Apps', 'manage')
+  async saveCatalogAppSettings(
+    @Args('data', { type: () => SaveCatalogAppSettingsInputDTO }) data: SaveCatalogAppSettingsInputDTO,
+    @CurrentUser() currentUser: IMonoAccount,
+  ): Promise<CatalogAppSettingsDTO> {
+    return this.settings.save(data.packageId, data.values, currentUser.username);
+  }
 
   @Query(() => [AppsCatalogRemotePackageDTO], {
     name: 'appsCatalogRemotePackages',

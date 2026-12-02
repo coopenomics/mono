@@ -3073,6 +3073,9 @@ export const AllTypesProps: Record<string,any> = {
 		saveCapitalProgramDocDataHash:{
 			data:"SaveCapitalProgramDocDataInput"
 		},
+		saveCatalogAppSettings:{
+			data:"SaveCatalogAppSettingsInput"
+		},
 		saveMyPassport:{
 			passport:"PassportInput"
 		},
@@ -3558,6 +3561,9 @@ export const AllTypesProps: Record<string,any> = {
 			data:"CardcoopEntryInput"
 		},
 		catalogAppRights:{
+
+		},
+		catalogAppSettings:{
 
 		},
 		chairmanApproval:{
@@ -4421,6 +4427,9 @@ export const AllTypesProps: Record<string,any> = {
 	SaveCapitalProgramDocDataInput:{
 
 	},
+	SaveCatalogAppSettingsInput:{
+		values:"JSON"
+	},
 	SaveExpenseCounterpartyInput:{
 		kind:"ExpenseCounterpartyKind",
 		requisites:"ExpenseCounterpartyRequisiteInput"
@@ -4903,6 +4912,7 @@ export const ReturnTypes: Record<string,any> = {
 		compatibleSubnets:"String",
 		description:"String",
 		enabled:"Boolean",
+		hasDesk:"Boolean",
 		installed:"Boolean",
 		installedVersion:"String",
 		lastActiveVersion:"String",
@@ -6279,6 +6289,11 @@ export const ReturnTypes: Record<string,any> = {
 	CatalogAppRightsSet:{
 		chainActions:"String",
 		ports:"String"
+	},
+	CatalogAppSettings:{
+		configured:"Boolean",
+		schema:"JSON",
+		values:"JSON"
 	},
 	ChainChange:{
 		block_num:"Int",
@@ -9478,6 +9493,7 @@ export const ReturnTypes: Record<string,any> = {
 		revokeRole:"AssignableRole",
 		revokeSession:"Boolean",
 		saveCapitalProgramDocDataHash:"CapitalOnboardingState",
+		saveCatalogAppSettings:"CatalogAppSettings",
 		saveMyPassport:"Account",
 		saveReportDraft:"ReportDraft",
 		selectBranch:"Boolean",
@@ -10352,6 +10368,7 @@ export const ReturnTypes: Record<string,any> = {
 		cardcoopEntryAvailable:"Boolean",
 		cardcoopMyCard:"CardcoopMyCard",
 		catalogAppRights:"CatalogAppRights",
+		catalogAppSettings:"CatalogAppSettings",
 		chairmanApproval:"Approval",
 		chairmanApprovals:"PaginatedChairmanApprovalsPaginationResult",
 		chatcoopCheckUsernameAvailability:"Boolean",

@@ -105,6 +105,12 @@ export interface ReleaseMetadataPort {
 }
 
 export interface ReleaseInstallSpec {
+  /**
+   * Версия, которую описывает spec. Активация подписки спрашивает «действующую»
+   * (`active`), и только метаданные знают номер: без него реестр подграфов
+   * записывал слово `active`, и ядро не видело версию приложения без стола (487-48).
+   */
+  version?: string;
   /** Внутренний URL subgraph'а — для записи в registry. */
   url: string;
   /** OCI-ссылка образа в Nexus; если нет — frontend-only пакет, install не нужен. */
@@ -132,6 +138,8 @@ export interface ReleaseInstallSpec {
   corePorts?: { ports: string[]; chainActions: string[] };
   /** Пакет запрашивает свою базу (`coopenomics.backend.database`). */
   database?: boolean;
+  /** Порты приложений: даёт (`coopenomics.provides`) и пользуется (`coopenomics.uses`). */
+  appPorts?: { provides: string[]; uses: string[] };
 }
 
 export const RELEASE_METADATA_PORT = Symbol('ReleaseMetadataPort');

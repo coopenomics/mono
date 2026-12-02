@@ -88,3 +88,14 @@ export {
   PostgresCursorStore,
   type ExtensionEventsOptions,
 } from './events/extension-events.module';
+
+// Порты приложений и секретные настройки (01.12.2026).
+export { AppPortsClient, AppPortError, appPort, type AppPortsClientOptions } from './ports/app-ports.client';
+export {
+  AppPortsProviderModule,
+  AppPortsProviderController,
+  AppPortRefusal,
+  type AppPortProvision,
+  type AppPortsProviderOptions,
+} from './ports/app-ports.provider';
+export { AppSecrets, AppSecretsError } from './secrets/app-secrets';

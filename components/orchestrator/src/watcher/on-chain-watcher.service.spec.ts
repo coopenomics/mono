@@ -245,6 +245,19 @@ describe('OnChainWatcherService', () => {
       expect(h.orchestrator.calls[0]?.version).toBe('active');
     });
 
+    it('метаданные назвали номер версии — в реестр пишется номер, а не «active» (487-48)', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, '', { ...SPEC, version: '0.2.0' });
+      await h.watcher.handle({
+        kind: 'subscription-activated',
+        coopname: 'voskhod',
+        packageId: PACKAGE_ID,
+        expiresAtUnix: 1_800_000_000,
+        blockNum: 201,
+      });
+      expect(h.orchestrator.calls[0]?.version).toBe('0.2.0');
+    });
+
     it('для чужого coop → ignore', async () => {
       const h = buildHarness();
       await h.watcher.handle({

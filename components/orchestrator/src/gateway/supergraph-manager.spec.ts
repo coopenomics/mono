@@ -204,6 +204,57 @@ describe('createDynamicSupergraphManager', () => {
     await lifecycle.cleanup();
   });
 
+  describe('сверка схемы при прежнем составе реестра (02.12.2026)', () => {
+    /** Сборщик со схемой, которую тест меняет сам: как ядро, перезапущенное с новыми полями. */
+    class StableComposer implements SupergraphComposerPort {
+      calls = 0;
+      sdl = 'type Query { a: Int }';
+      async compose(): Promise<string> {
+        this.calls += 1;
+        return this.sdl;
+      }
+    }
+
+    it('side: схема подграфов прежняя — шлюз сверяет её раз в sdlCheckEvery тактов и ничего не меняет', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];
+      const composer = new StableComposer();
+      const updates: string[] = [];
+      const lifecycle = await createDynamicSupergraphManager(
+        { registry, composer, pollIntervalMs: POLL_MS, sdlCheckEvery: 3 },
+        (sdl) => updates.push(sdl),
+      );
+      for (let i = 0; i < 2; i += 1) {
+        jest.advanceTimersByTime(POLL_MS);
+        await flushMicrotasks();
+      }
+      expect(composer.calls).toBe(1);
+      jest.advanceTimersByTime(POLL_MS);
+      await flushMicrotasks();
+      expect(composer.calls).toBe(2);
+      expect(updates).toEqual([]);
+      await lifecycle.cleanup();
+    });
+
+    it('happy: ядро перезапустилось с новыми полями под тем же адресом — шлюз подхватывает новую схему', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];
+      const composer = new StableComposer();
+      const updates: string[] = [];
+      const lifecycle = await createDynamicSupergraphManager(
+        { registry, composer, pollIntervalMs: POLL_MS, sdlCheckEvery: 2 },
+        (sdl) => updates.push(sdl),
+      );
+      composer.sdl = 'type Query { a: Int hasDesk: Boolean }';
+      for (let i = 0; i < 2; i += 1) {
+        jest.advanceTimersByTime(POLL_MS);
+        await flushMicrotasks();
+      }
+      expect(updates).toEqual(['type Query { a: Int hasDesk: Boolean }']);
+      await lifecycle.cleanup();
+    });
+  });
+
   it('cleanup() останавливает таймер — composer перестаёт вызываться', async () => {
     const registry = new FakeRegistry();
     registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];

@@ -23,6 +23,7 @@ import { Logger } from '@nestjs/common';
 import type { AppsContractEvent, AppsContractEventStreamPort } from './ports';
 import { AppConsentRequiredError } from '../orchestrator/ports';
 import type { CatalogTenantToken } from './catalog-tenant-token';
+import { CatalogOutageLog, type OutageLogLine } from './catalog-outage-log';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -88,6 +89,8 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
   private readonly recheckQueue = new Set<string>();
   private initialised = false;
   private polls = 0;
+  /** Короткий перезапуск каталога — предупреждение, долгий перерыв — ошибка. */
+  private readonly outage = new CatalogOutageLog();
 
   constructor(
     private readonly cfg: CatalogDeliveryEventStreamConfig,
@@ -105,8 +108,9 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
       inFlight = true;
       try {
         await this.poll(handler);
+        this.report(this.outage.succeeded(Date.now()));
       } catch (e) {
-        this.logger.error(`poll failed: ${e instanceof Error ? e.message : String(e)}`);
+        this.report(this.outage.failed(Date.now(), e instanceof Error ? e.message : String(e)));
       } finally {
         inFlight = false;
       }
@@ -120,6 +124,13 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         clearInterval(timer);
       },
     };
+  }
+
+  private report(line: OutageLogLine | null): void {
+    if (!line) return;
+    if (line.level === 'error') this.logger.error(line.text);
+    else if (line.level === 'warn') this.logger.warn(line.text);
+    else this.logger.log(line.text);
   }
 
   /**

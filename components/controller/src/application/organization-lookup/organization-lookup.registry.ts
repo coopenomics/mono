@@ -2,6 +2,7 @@ import { Global, Injectable, Logger, Module } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { EXTENSION_APP_TERMINATE_EVENT, type ExtensionAppTerminatePayload } from '@coopenomics/extension-kit';
 import type {
+  IOrganizationLookupAppPort,
   IOrganizationLookupHook,
   IOrganizationLookupRegistryPort,
   InnerEntrepreneurLookupRecord,
@@ -16,7 +17,8 @@ class LookupTimeoutError extends Error {}
 /**
  * Реестр поставщиков сведений об организации по ИНН.
  *
- * Расширение-коннектор (для России — DaData) кладёт себя сюда при запуске,
+ * Расширение-коннектор регистрирует себя здесь при запуске; приложение каталога
+ * (для России — «Анкета по ИНН») подключается удалённым поставщиком (487-48),
  * анкета вступления спрашивает по стране. На страну — один поставщик:
  * последний зарегистрированный заменяет прежнего. Остановленное расширение
  * снимается по `EXTENSION_APP_TERMINATE_EVENT`, и анкета этой страны
@@ -26,14 +28,30 @@ class LookupTimeoutError extends Error {}
 export class OrganizationLookupRegistry implements IOrganizationLookupRegistryPort {
   private readonly logger = new Logger(OrganizationLookupRegistry.name);
   private readonly providers = new Map<string, IOrganizationLookupHook>();
+  /** Приложение каталога — поставщик сведений по ИНН через посредника оркестратора (01.12.2026). */
+  private remote: IOrganizationLookupAppPort | null = null;
 
   register(provider: IOrganizationLookupHook): void {
     this.providers.set(provider.country, provider);
   }
 
-  /** Страны, для которых анкета заполняется по ИНН. */
-  countries(): string[] {
-    return [...this.providers.keys()];
+  registerRemote(source: IOrganizationLookupAppPort): void {
+    this.remote = source;
+  }
+
+  /**
+   * Страны, для которых анкета заполняется по ИНН: расширения ядра и
+   * приложение каталога. Приложение не ответило — только расширения ядра.
+   */
+  async countries(): Promise<string[]> {
+    const local = [...this.providers.keys()];
+    if (!this.remote) return local;
+    const remote = await withTimeout(this.remote.countries(), ORGANIZATION_LOOKUP_TIMEOUT_MS).catch((error: unknown) => {
+      // i18n-ignore: запись в журнал узла, анкета остаётся с ручным вводом
+      this.logger.warn(`Приложение-поставщик сведений об организации не ответило: ${(error as Error)?.message ?? error}`);
+      return [] as string[];
+    });
+    return [...new Set([...local, ...(remote ?? [])])];
   }
 
   /**
@@ -42,24 +60,42 @@ export class OrganizationLookupRegistry implements IOrganizationLookupRegistryPo
    * поставщика.
    */
   async findByInn(country: string, inn: string): Promise<InnerOrganizationLookupRecord | null> {
-    return this.ask(country, (provider) => provider.findByInn(inn));
+    return this.ask(
+      country,
+      (provider) => provider.findByInn(inn),
+      (remote) => remote.findByInn(country, inn),
+    );
   }
 
   /** Сведения об ИП по ИНН; коннектор без реестра ИП отвечает пусто. */
   async findEntrepreneurByInn(country: string, inn: string): Promise<InnerEntrepreneurLookupRecord | null> {
-    return this.ask(country, (provider) => provider.findEntrepreneurByInn?.(inn) ?? Promise.resolve(null));
+    return this.ask(
+      country,
+      (provider) => provider.findEntrepreneurByInn?.(inn) ?? Promise.resolve(null),
+      (remote) => remote.findEntrepreneurByInn(country, inn),
+    );
   }
 
-  private async ask<T>(country: string, lookup: (provider: IOrganizationLookupHook) => Promise<T | null>): Promise<T | null> {
+  /**
+   * Спросить поставщика страны: расширение ядра, а если его нет — приложение
+   * каталога. Сбой или молчание поставщика анкету не останавливают.
+   */
+  private async ask<T>(
+    country: string,
+    lookup: (provider: IOrganizationLookupHook) => Promise<T | null>,
+    lookupRemote: (remote: IOrganizationLookupAppPort) => Promise<T | null>,
+  ): Promise<T | null> {
     const provider = this.providers.get(country);
-    if (!provider) return null;
-
+    const remote = this.remote;
+    if (!provider && !remote) return null;
+    // i18n-ignore: имя поставщика для записи в журнал узла
+    const name = provider ? provider.extensionName : 'приложение каталога';
     try {
-      return await withTimeout(lookup(provider), ORGANIZATION_LOOKUP_TIMEOUT_MS);
+      return await withTimeout(provider ? lookup(provider) : lookupRemote(remote as IOrganizationLookupAppPort), ORGANIZATION_LOOKUP_TIMEOUT_MS);
     } catch (error) {
       // i18n-ignore: запись в журнал узла о сбое поставщика, пайщику анкета отвечает «сведения не найдены»
       const reason = error instanceof LookupTimeoutError ? 'не ответил вовремя' : (error as Error)?.message ?? error;
-      this.logger.warn(`Поставщик сведений об организации «${provider.extensionName}»: ${reason}`);
+      this.logger.warn(`Поставщик сведений об организации «${name}»: ${reason}`);
       return null;
     }
   }

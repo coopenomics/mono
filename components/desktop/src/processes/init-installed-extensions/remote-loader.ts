@@ -21,6 +21,7 @@ import { resolveAccessToken } from 'src/shared/api/access-token';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame';
 import { frameWorkspace } from './frame-descriptor';
+import { useAppFrames } from 'src/entities/AppVersion';
 
 export interface RemoteExtensionDescriptor {
   packageId: string;
@@ -194,7 +195,12 @@ export async function loadRemoteExtension(
   const { code, declaredSha, version } = await fetchInstallScript(desc);
   await verifyInstallScript(code, declaredSha, desc);
   const descriptor = requireFrameDescriptor(code, desc.packageId);
-  return frameWorkspace(desc.packageId, descriptor, frameSource(desc, descriptor.entry, version ?? desc.version));
+  const frameVersion = version ?? desc.version;
+  const src = frameSource(desc, descriptor.entry, frameVersion);
+  // Версия фронта — хранилищу рамок (02.12.2026): открытая рамка прежней версии
+  // получает тост «Обновить», закрытая — новый адрес сразу.
+  useAppFrames().offer(desc.packageId, descriptor.workspace.title, { version: frameVersion, src, html: descriptor.html ?? '' });
+  return frameWorkspace(desc.packageId, descriptor, src);
 }
 
 /**

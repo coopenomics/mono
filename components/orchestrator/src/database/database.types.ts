@@ -37,8 +37,22 @@ export interface StoppedAppsTable {
   stopped_at: Timestamp;
 }
 
+/**
+ * Порты приложений (01.12.2026): какие порты приложение даёт (`provides`)
+ * и какими пользуется (`uses`) — из манифеста установленной версии; адрес,
+ * по которому посредник вызывает приложение-поставщика.
+ */
+export interface AppPortsTable {
+  package_id: string;
+  provides: string[];
+  uses: string[];
+  base_url: string;
+  updated_at: Timestamp;
+}
+
 export interface OrchestratorDB {
   subgraph_registry: SubgraphRegistryTable;
   orchestrator_schema_migrations: OrchestratorSchemaMigrationsTable;
   stopped_apps: StoppedAppsTable;
+  app_ports: AppPortsTable;
 }
