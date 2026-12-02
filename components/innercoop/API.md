@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 374.
+Всего экспортов: 375.
 
 ## ACCESS_TOKEN_PORT
 
@@ -2759,6 +2759,7 @@
 
 - `encrypt(plaintext: string): string`
 - `decrypt(ciphertext: string): string`
+- `resealForApp(ciphertext: string, packageId: string): string`
 
 ## ISignatureInfo
 
@@ -3159,6 +3160,11 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.SecretCipher')`
+
+## SOVIET_ROBOT_APP_PORT_NAME
+
+`const` · cross-plugin-ports
+
 
 ## SOVIET_ROBOT_PORT
 

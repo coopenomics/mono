@@ -66,3 +66,10 @@ export interface ISovietRobotPort {
  * регистрирует `null`. Потребители: marketplace*.
  */
 export const SOVIET_ROBOT_PORT = Symbol.for('Innercoop.CrossPlugin.SovietRobot');
+
+/**
+ * Имя порта приложения «Робот совета» (487-49): приложение объявляет его в
+ * `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро
+ * зовёт его через посредника портов оркестратора.
+ */
+export const SOVIET_ROBOT_APP_PORT_NAME = 'soviet-robot';
