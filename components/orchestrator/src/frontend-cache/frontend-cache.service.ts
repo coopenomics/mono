@@ -129,6 +129,7 @@ export class FrontendCacheService {
       cachedAt: new Date().toISOString(),
       ...(assets ? { entry: parseFrontendFiles(fetched.content)?.entry } : {}),
     };
+    await this.keepPrevious(coords.scope, coords.name, version);
     await this.writeAtomic(this.entryDir(coords.scope, coords.name), fetched.content, meta, assets);
     this.logger.log(`frontend cached: ${packageId}@${version} sha256=${sha256.slice(0, 12)}…`);
     return { status: 'cached', packageId, version, sha256 };
@@ -139,6 +140,7 @@ export class FrontendCacheService {
     const coords = splitPackageId(packageId);
     if (coords === null) return;
     await rm(this.entryDir(coords.scope, coords.name), { recursive: true, force: true });
+    await rm(this.previousDir(coords.scope, coords.name), { recursive: true, force: true });
     this.logger.log(`frontend evicted: ${packageId}`);
   }
 
@@ -183,8 +185,10 @@ export class FrontendCacheService {
   }
 
   /**
-   * Файл сборки фронта пакета для рамки стола. `null` — пакета, версии или
-   * файла нет: старую версию узел не хранит, рамка грузит действующую.
+   * Файл сборки фронта пакета для рамки стола. Отдаётся действующая версия и
+   * прежняя (до следующего обновления): открытая рамка прежней версии
+   * догружает свои файлы, пока пайщик не нажал «Обновить» (02.12.2026).
+   * `null` — пакета, версии или файла нет.
    */
   async readAsset(
     scope: string,
@@ -194,10 +198,41 @@ export class FrontendCacheService {
   ): Promise<{ content: Buffer; contentType: string } | null> {
     if (!isSafeAssetPath(file)) return null;
     const meta = await this.readMeta(scope, name);
-    if (meta === null || meta.version !== version || !meta.entry) return null;
+    let dir = this.entryDir(scope, name);
+    if (meta === null) return null;
+    if (meta.version !== version || !meta.entry) {
+      const previous = await this.readMetaAt(this.previousDir(scope, name));
+      if (!previous || previous.version !== version || !previous.entry) return null;
+      dir = this.previousDir(scope, name);
+    }
     try {
-      const content = await readFile(path.join(this.entryDir(scope, name), 'files', file));
+      const content = await readFile(path.join(dir, 'files', file));
       return { content, contentType: contentTypeOf(file) };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Каталог прежней версии пакета. Имя с точкой: список установленных его не
+   * видит (имя пакета точки не содержит), отдаются из него только файлы сборки.
+   */
+  private previousDir(scope: string, name: string): string {
+    return `${this.entryDir(scope, name)}.prev`;
+  }
+
+  /** Действующая версия другая — она становится прежней, прежняя прежняя стирается. */
+  private async keepPrevious(scope: string, name: string, nextVersion: string): Promise<void> {
+    const current = await this.readMeta(scope, name);
+    if (!current || current.version === nextVersion) return;
+    await rm(this.previousDir(scope, name), { recursive: true, force: true });
+    await rename(this.entryDir(scope, name), this.previousDir(scope, name));
+  }
+
+  private async readMetaAt(dir: string): Promise<CachedFrontendMeta | null> {
+    try {
+      const parsed: unknown = JSON.parse(await readFile(path.join(dir, 'meta.json'), 'utf8'));
+      return isCachedFrontendMeta(parsed) ? parsed : null;
     } catch {
       return null;
     }

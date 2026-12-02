@@ -26,6 +26,13 @@ export const DEVELOPER_LIVE_TABLES = {
   keys: 'apps_publisher_keys',
   /** Заявки на модерацию — только на узле оператора каталога. */
   moderation: 'apps_catalog_moderation',
+  /**
+   * Установленные на узле приложения и их версии (02.12.2026) — у
+   * оркестратора, в базе узла их нет. Сигнал получают все пайщики: стол
+   * подменяет адрес рамки приложения новой версией, у открытой рамки
+   * показывает тост «Обновить».
+   */
+  installed: 'apps_installed',
 } as const;
 
 /** Каталог узлу событий не присылает: узел сверяет его состояние с таким шагом. */
@@ -43,6 +50,8 @@ export class DeveloperLiveFeedService implements OnModuleInit {
   private packagesSnapshot: Map<string, string> | null = null;
   /** Последний снимок очереди модерации; `null` — ещё не читали. */
   private moderationSnapshot: string | null = null;
+  /** Последний снимок установленных приложений: пакет → версия и стол; `null` — ещё не читали. */
+  private installedSnapshot: Map<string, string> | null = null;
   private polling = false;
 
   constructor(
@@ -58,6 +67,8 @@ export class DeveloperLiveFeedService implements OnModuleInit {
       { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.packages },
       { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.keys, owner_field: 'username' },
       { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.moderation, staff_only: true },
+      // Без владельца — всем пайщикам: рамку приложения открывает любой.
+      { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.installed },
     ]);
   }
 
@@ -86,6 +97,7 @@ export class DeveloperLiveFeedService implements OnModuleInit {
     if (this.polling || !this.chainChanges) return;
     this.polling = true;
     try {
+      await this.pollInstalled();
       await this.pollPackages();
       await this.pollModeration();
     } catch (err) {
@@ -109,6 +121,23 @@ export class DeveloperLiveFeedService implements OnModuleInit {
     const ids = new Set([...previous.keys(), ...next.keys()]);
     for (const id of ids) {
       if (previous.get(id) !== next.get(id)) await this.packageChanged(id);
+    }
+  }
+
+  /**
+   * Оркестратор установил или обновил приложение — пайщики получают сигнал
+   * (02.12.2026). Оркестратор не ответил — снимок не трогаем: молчание не
+   * значит, что приложения сняты.
+   */
+  private async pollInstalled(): Promise<void> {
+    const apps = await this.catalog.tryListInstalledApps();
+    if (apps === null) return;
+    const next = new Map(apps.map((a) => [a.packageId, `${a.version ?? ''}|${a.desk ? 1 : 0}`]));
+    const previous = this.installedSnapshot;
+    this.installedSnapshot = next;
+    if (!previous) return;
+    for (const id of new Set([...previous.keys(), ...next.keys()])) {
+      if (previous.get(id) !== next.get(id)) await this.signal(DEVELOPER_LIVE_TABLES.installed, id);
     }
   }
 

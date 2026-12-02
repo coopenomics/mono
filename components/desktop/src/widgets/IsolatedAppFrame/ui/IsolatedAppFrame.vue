@@ -11,8 +11,8 @@ q-page.isolated-frame
     :class="{ 'isolated-frame__view--pending': !loaded }",
     sandbox='allow-scripts',
     referrerpolicy='no-referrer',
-    :src='src || undefined',
-    :srcdoc='src ? undefined : framedHtml',
+    :src='frameSrc || undefined',
+    :srcdoc='frameSrc ? undefined : framedHtml',
     :title="$t('isolatedApp.frameTitle', { app: title })",
     @load='loaded = true'
   )
@@ -37,6 +37,7 @@ q-page.isolated-frame
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
@@ -128,7 +129,20 @@ function themeForFrame(): { mode: string; tokens: Record<string, string> } {
  * Страница приложения с политикой рамки (сети у неё нет, только мост) и
  * токенами оформления стола: первый кадр страницы уже в теме стола.
  */
-const framedHtml = computed(() => withFramePolicy(props.html, themeForFrame().tokens));
+/**
+ * Что рисует рамка: версия из хранилища рамок, иначе из маршрута (02.12.2026).
+ * Оркестратор поставил новую версию — хранилище подменяет адрес, браузер
+ * перезагружает только рамку; у открытой рамки — после «Обновить» в тосте.
+ */
+const frames = useAppFrames();
+const frameSource = computed(() => frames.current[props.packageId]);
+const frameSrc = computed(() => (frameSource.value ? frameSource.value.src : props.src ?? null));
+const frameHtml = computed(() => frameSource.value?.html || props.html);
+// Новая версия грузится заново — каркас загрузки до её отрисовки.
+watch([frameSrc, frameHtml], () => {
+  loaded.value = false;
+});
+const framedHtml = computed(() => withFramePolicy(frameHtml.value, themeForFrame().tokens));
 
 async function runGraphql(params: Record<string, unknown>): Promise<unknown> {
   const token = await ensureAppToken();
@@ -354,11 +368,14 @@ async function onMessage(event: MessageEvent) {
 // data-theme на <html>, его меняет переключатель темы стола.
 let themeObserver: MutationObserver | null = null;
 onMounted(() => {
+  // Рамка открыта: новая версия приложения ждёт «Обновить», а не встаёт сама.
+  frames.opened(props.packageId);
   window.addEventListener('message', onMessage);
   themeObserver = new MutationObserver(() => post(bridgeEvent(BridgeEvent.THEME, themeForFrame())));
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
+  frames.closed(props.packageId);
   window.removeEventListener('message', onMessage);
   themeObserver?.disconnect();
   themeObserver = null;
