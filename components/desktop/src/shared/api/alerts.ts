@@ -178,17 +178,27 @@ export function ConnectionLostAlert(onRetry?: () => void): void {
   });
 }
 
-// Тост обновления приложения. Правый нижний угол (там же, где все тосты),
-// timeout 0 (не исчезает сам): пользователь сам решает «Обновить»/«Позже».
-export function UpdateAlert(onApply: () => void, onDismiss?: () => void): void {
-  Notify.create({
-    message: t('api.alerts.updateAvailableTitle'),
-    caption: t('api.alerts.updateAvailableCaption'),
+/** Текст тоста обновления: ядро — по умолчанию, приложение каталога — свой. */
+export interface UpdateAlertText {
+  title?: string;
+  caption?: string;
+  /** Один тост на источник: повторный сигнал о той же версии не множит тосты. */
+  group?: string;
+}
+
+// Тост обновления — один вид для ядра и приложений каталога (слово владельца
+// 02.12.2026): меняется только текст, вид правится здесь. Правый нижний угол
+// (там же, где все тосты), timeout 0 (тост закрывает только пользователь): он сам
+// решает «Обновить»/«Позже». Возвращает закрытие тоста.
+export function UpdateAlert(onApply: () => void, onDismiss?: () => void, text: UpdateAlertText = {}): () => void {
+  return Notify.create({
+    message: text.title ?? t('api.alerts.updateAvailableTitle'),
+    caption: text.caption ?? t('api.alerts.updateAvailableCaption'),
     type: 'info',
     icon: 'update',
     position: POSITION,
     timeout: 0,
-    group: false,
+    group: text.group ?? false,
     multiLine: true,
     classes: 'q-notification--app-update',
     actions: [
