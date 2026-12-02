@@ -7,6 +7,7 @@ import {
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
+  INTEGRATION_SETTINGS_PORT,
   NOTIFICATION_PORT,
   USER_DIRECTORY_PORT,
   VAULT_PORT,
@@ -16,6 +17,7 @@ import {
   type IChainPort,
   type ICooperativeVarsPort,
   type IDocumentPort,
+  type IIntegrationSettingsPort,
   type InnerAppLiveChange,
   type InnerChainAction,
   type INotificationPort,
@@ -24,7 +26,9 @@ import {
 } from '@coopenomics/innercoop';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
 import { AppSessionService } from './app-session.service';
-import { REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
+import { INTEGRATION_PORT_PREFIX, REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
+import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
+import { LegacyDataService } from './legacy-data.service';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -50,6 +54,8 @@ export class RemotePortsService {
     @Inject(VAULT_PORT) private readonly vault: IVaultPort,
     private readonly sessions: AppSessionService,
     @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort,
+    private readonly legacyData: LegacyDataService,
+    @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
   ) {
     this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory };
   }
@@ -75,6 +81,15 @@ export class RemotePortsService {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
     }
     if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
+    // Данные снятого расширения: наследника сверяет сервис данных по перечню ядра.
+    if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
+      return this.legacyData.call(grant.packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
+    }
+    // Ключи внешней службы: пакет из списка разрешённых служб получает
+    // настройку, остальные — `null`, как при ненастроенной службе.
+    if (port.startsWith(INTEGRATION_PORT_PREFIX)) {
+      return this.integrations.get(grant.packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
+    }
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
     if (port === 'accessToken' && method === 'identify' && AppSessionService.isAppSession(args[0])) {

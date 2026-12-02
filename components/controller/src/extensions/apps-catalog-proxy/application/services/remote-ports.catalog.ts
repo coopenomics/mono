@@ -1,4 +1,5 @@
 import { Workflows } from '@coopenomics/notifications';
+import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -53,7 +54,26 @@ export const REMOTE_PORTS = {
    * заявки: данные цепи открыты.
    */
   chain: ['transact', 'getSingleRow', 'queryRows'],
+  /**
+   * Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42):
+   * состав и строки таблиц постранично. Отдаются только наследнику из
+   * перечня `legacy-data.catalog.ts`; порт на каждое расширение свой, чтобы
+   * председатель видел в согласии, чьи данные получит приложение.
+   */
+  'legacyData.chatcoop': LEGACY_DATA_METHODS,
+  /**
+   * Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на
+   * службу свой: в согласии председатель видит каждую службу отдельно. Ядро
+   * дополнительно сверяет пакет со списком разрешённых служб
+   * (`integration-settings-innercoop.adapter.ts`).
+   */
+  'integration.matrix': ['get'],
+  'integration.livekit': ['get'],
+  'integration.openai': ['get'],
 } as const;
+
+/** Префикс имени порта ключей внешней службы. */
+export const INTEGRATION_PORT_PREFIX = 'integration.';
 
 /**
  * Сценарии уведомлений, которые приложение вправе отправить. Только письма,

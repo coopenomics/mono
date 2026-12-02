@@ -54,6 +54,13 @@ const RETRYABLE = new Set([
   'chain.queryRows',
 ]);
 
+/** Порты только для чтения целиком: данные снятого расширения и ключи служб (487-42). */
+const RETRYABLE_PORT_PREFIXES = ['legacyData.', 'integration.'];
+
+function retryable(port: string, method: string): boolean {
+  return RETRYABLE.has(`${port}.${method}`) || RETRYABLE_PORT_PREFIXES.some((prefix) => port.startsWith(prefix));
+}
+
 const RETRY_PAUSE_MS = 300;
 
 export class CorePortsClient {
@@ -74,7 +81,7 @@ export class CorePortsClient {
    *   не ответило (статус 0, код `CORE_UNREACHABLE`).
    */
   async call<T = unknown>(port: string, method: string, args: unknown[]): Promise<T> {
-    const attempts = RETRYABLE.has(`${port}.${method}`) ? 2 : 1;
+    const attempts = retryable(port, method) ? 2 : 1;
     let last: CorePortError | undefined;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
