@@ -22,7 +22,7 @@ export class OrganizationLookupResolver {
     name: 'getOrganizationLookupCountries',
     description: 'Страны, для которых анкета организации заполняется сведениями из реестра по ИНН',
   })
-  getOrganizationLookupCountries(): string[] {
+  getOrganizationLookupCountries(): Promise<string[]> {
     return this.registry.countries();
   }
 

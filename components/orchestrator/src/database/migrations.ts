@@ -40,6 +40,21 @@ export const ORCHESTRATOR_MIGRATIONS: readonly OrchestratorMigration[] = [
       )`,
     ],
   },
+  {
+    // Порты приложений: поставщики и потребители по манифесту установленной
+    // версии; посредник оркестратора проверяет вызов по этой таблице.
+    name: '0003-app-ports',
+    up: [
+      `CREATE TABLE IF NOT EXISTS "app_ports" (
+        "package_id" character varying(128) NOT NULL,
+        "provides" text[] NOT NULL DEFAULT '{}',
+        "uses" text[] NOT NULL DEFAULT '{}',
+        "base_url" character varying(512) NOT NULL,
+        "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+        CONSTRAINT "PK_app_ports" PRIMARY KEY ("package_id")
+      )`,
+    ],
+  },
 ];
 
 /**

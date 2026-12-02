@@ -569,6 +569,35 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
   }
 
   /**
+   * Установленные приложения: фронты вместе с бэкендами (487-48). У приложения
+   * без своего стола фронта нет — установленным его делает подграф в реестре
+   * оркестратора. `null` — оркестратор не ответил. Старый оркестратор без
+   * списка бэкендов — только фронты.
+   */
+  async tryListInstalledApps(): Promise<Array<{ packageId: string; version: string | null; desk: boolean }> | null> {
+    const frontends = await this.tryListInstalledFrontends();
+    if (frontends === null) return null;
+    const versionOf = new Map<string, string | null>(frontends.map((f) => [f.packageId, f.version ?? null]));
+    const withDesk = new Set(frontends.map((f) => f.packageId));
+    if (this.orchestratorClient) {
+      try {
+        const res = await this.orchestratorClient.get<{ items: Array<{ packageId: string; version: string }> }>(
+          '/v1/internal/extensions/installed',
+        );
+        for (const app of res.data.items ?? []) {
+          // Прежние записи реестра хранят слово `active` вместо номера — версии не знаем.
+          const version = /^\d+\.\d+\.\d+/.test(app.version ?? '') ? app.version : null;
+          if (!versionOf.has(app.packageId)) versionOf.set(app.packageId, version);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`listInstalledApps: список бэкендов оркестратора недоступен (${msg}) — установленные считаются по фронтам`);
+      }
+    }
+    return [...versionOf].map(([packageId, version]) => ({ packageId, version, desk: withDesk.has(packageId) }));
+  }
+
+  /**
    * Файл сборки фронта приложения из кэша оркестратора (487-39): рамка стола
    * грузит его по адресу версии. `null` — оркестратора нет, пакета, версии
    * или файла нет.
@@ -700,6 +729,34 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
     if (!this.orchestratorClient) return;
     const action = running ? 'start' : 'stop';
     await this.orchestratorClient.post(`/v1/internal/extensions/${action}/${orchestratorPackagePath(packageId)}`);
+  }
+
+  /**
+   * Вызвать порт приложения каталога через посредника оркестратора
+   * (01.12.2026): ядро — такой же вызывающий, как приложение, по секрету узла.
+   *
+   * `target` — адресный вызов у названного пакета: служебный порт настроек
+   * `app-settings` дают многие приложения (487-48).
+   *
+   * @throws AppPortNotConnectedError — поставщика нет, он выключен, или на
+   *   узле нет оркестратора; это не сбой, а отсутствие связи.
+   * @throws Error — поставщик отказал или не ответил.
+   */
+  async callAppPort<T = unknown>(port: string, method: string, args: unknown[], target?: string): Promise<T> {
+    if (!this.orchestratorClient) throw new AppPortNotConnectedError(port);
+    try {
+      const res = await this.orchestratorClient.post<{ result?: T }>(
+        `/v1/internal/app-ports/${port}/${method}`,
+        { args },
+        target ? { headers: { 'x-app-target': target } } : undefined,
+      );
+      return (res.data?.result ?? null) as T;
+    } catch (err) {
+      const data = (err as { response?: { data?: { code?: string; message?: string } } }).response?.data;
+      // enum-literal: код отказа посредника портов оркестратора — внешний протокол узла
+      if (data?.code === 'APP_PORT_NOT_CONNECTED') throw new AppPortNotConnectedError(port);
+      throw new Error(data?.message ?? (err instanceof Error ? err.message : String(err)));
+    }
   }
 
   async recheckApp(packageId: string): Promise<void> {
@@ -1303,5 +1360,14 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       );
       return null;
     }
+  }
+}
+
+/** Порт приложения не подключён: поставщика на узле нет или он выключен. */
+export class AppPortNotConnectedError extends Error {
+  constructor(readonly port: string) {
+    // i18n-ignore: служебная ошибка для журнала узла, пайщику анкета отвечает пустым ответом
+    super(`порт приложений ${port} не подключён`);
+    this.name = 'AppPortNotConnectedError';
   }
 }

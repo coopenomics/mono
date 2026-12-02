@@ -1866,7 +1866,9 @@ export type ValueTypes = {
 	description?:boolean | `@${string}`,
 	/** Приложение включено на рабочем столе узла */
 	enabled?:boolean | `@${string}`,
-	/** Фронт приложения получен оркестратором и готов к показу */
+	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
+	hasDesk?:boolean | `@${string}`,
+	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed?:boolean | `@${string}`,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
 	installedVersion?:boolean | `@${string}`,
@@ -6001,6 +6003,17 @@ export type ValueTypes = {
 	ports?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on CatalogAppRightsSet']?: Omit<ValueTypes["CatalogAppRightsSet"], "...on CatalogAppRightsSet">
+}>;
+	/** Настройки приложения каталога: форма, текущие значения и завершена ли установка */
+["CatalogAppSettings"]: AliasType<{
+	/** Обязательные настройки заполнены: приложение работает, установка завершена */
+	configured?:boolean | `@${string}`,
+	/** Описание формы — та же схема, что у настроек встроенных приложений: поля, подписи, обязательные поля */
+	schema?:boolean | `@${string}`,
+	/** Текущие значения; заданный секрет показывается признаком «задано», без значения */
+	values?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CatalogAppSettings']?: Omit<ValueTypes["CatalogAppSettings"], "...on CatalogAppSettings">
 }>;
 	["CategoryTypeInput"]: {
 	/** ID категории */
@@ -16071,6 +16084,7 @@ revokeParticipantKey?: [{	data: ValueTypes["RevokeParticipantKeyInput"] | Variab
 revokeRole?: [{	data: ValueTypes["RoleAssignmentInput"] | Variable<any, string>},ValueTypes["AssignableRole"]],
 revokeSession?: [{	data: ValueTypes["RevokeSessionInput"] | Variable<any, string>},boolean | `@${string}`],
 saveCapitalProgramDocDataHash?: [{	data: ValueTypes["SaveCapitalProgramDocDataInput"] | Variable<any, string>},ValueTypes["CapitalOnboardingState"]],
+saveCatalogAppSettings?: [{	data: ValueTypes["SaveCatalogAppSettingsInput"] | Variable<any, string>},ValueTypes["CatalogAppSettings"]],
 saveMyPassport?: [{	passport: ValueTypes["PassportInput"] | Variable<any, string>},ValueTypes["Account"]],
 saveReportDraft?: [{	input: ValueTypes["SaveReportDraftInput"] | Variable<any, string>},ValueTypes["ReportDraft"]],
 selectBranch?: [{	data: ValueTypes["SelectBranchInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -18233,6 +18247,7 @@ cardcoopEntry?: [{	data: ValueTypes["CardcoopEntryInput"] | Variable<any, string
 	/** Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством */
 	cardcoopMyCard?:ValueTypes["CardcoopMyCard"],
 catalogAppRights?: [{	packageId: string | Variable<any, string>},ValueTypes["CatalogAppRights"]],
+catalogAppSettings?: [{	packageId: string | Variable<any, string>},ValueTypes["CatalogAppSettings"]],
 chairmanApproval?: [{	id: string | Variable<any, string>},ValueTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ValueTypes["ApprovalFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedChairmanApprovalsPaginationResult"]],
 chatcoopCheckUsernameAvailability?: [{	data: ValueTypes["CheckMatrixUsernameInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -19727,6 +19742,12 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 ["RoomMessageKind"]:RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 	doc_data_hash: string | Variable<any, string>
+};
+	["SaveCatalogAppSettingsInput"]: {
+	/** Пакет каталога, например @voskhod/dadata */
+	packageId: string | Variable<any, string>,
+	/** Значения формы; пустое значение стирает поле, признак «задано» оставляет прежний секрет */
+	values: ValueTypes["JSON"] | Variable<any, string>
 };
 	["SaveExpenseCounterpartyInput"]: {
 	/** Кооперативный участок, который добавляет контрагента; пусто — контрагент кооператива (добавляет совет). */
@@ -22137,7 +22158,9 @@ export type ResolverInputTypes = {
 	description?:boolean | `@${string}`,
 	/** Приложение включено на рабочем столе узла */
 	enabled?:boolean | `@${string}`,
-	/** Фронт приложения получен оркестратором и готов к показу */
+	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
+	hasDesk?:boolean | `@${string}`,
+	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed?:boolean | `@${string}`,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
 	installedVersion?:boolean | `@${string}`,
@@ -26165,6 +26188,16 @@ export type ResolverInputTypes = {
 	chainActions?:boolean | `@${string}`,
 	/** Порты ядра: имена из манифеста приложения */
 	ports?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Настройки приложения каталога: форма, текущие значения и завершена ли установка */
+["CatalogAppSettings"]: AliasType<{
+	/** Обязательные настройки заполнены: приложение работает, установка завершена */
+	configured?:boolean | `@${string}`,
+	/** Описание формы — та же схема, что у настроек встроенных приложений: поля, подписи, обязательные поля */
+	schema?:boolean | `@${string}`,
+	/** Текущие значения; заданный секрет показывается признаком «задано», без значения */
+	values?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
 	["CategoryTypeInput"]: {
@@ -35948,6 +35981,7 @@ revokeParticipantKey?: [{	data: ResolverInputTypes["RevokeParticipantKeyInput"]}
 revokeRole?: [{	data: ResolverInputTypes["RoleAssignmentInput"]},ResolverInputTypes["AssignableRole"]],
 revokeSession?: [{	data: ResolverInputTypes["RevokeSessionInput"]},boolean | `@${string}`],
 saveCapitalProgramDocDataHash?: [{	data: ResolverInputTypes["SaveCapitalProgramDocDataInput"]},ResolverInputTypes["CapitalOnboardingState"]],
+saveCatalogAppSettings?: [{	data: ResolverInputTypes["SaveCatalogAppSettingsInput"]},ResolverInputTypes["CatalogAppSettings"]],
 saveMyPassport?: [{	passport: ResolverInputTypes["PassportInput"]},ResolverInputTypes["Account"]],
 saveReportDraft?: [{	input: ResolverInputTypes["SaveReportDraftInput"]},ResolverInputTypes["ReportDraft"]],
 selectBranch?: [{	data: ResolverInputTypes["SelectBranchInput"]},boolean | `@${string}`],
@@ -38009,6 +38043,7 @@ cardcoopEntry?: [{	data: ResolverInputTypes["CardcoopEntryInput"]},ResolverInput
 	/** Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством */
 	cardcoopMyCard?:ResolverInputTypes["CardcoopMyCard"],
 catalogAppRights?: [{	packageId: string},ResolverInputTypes["CatalogAppRights"]],
+catalogAppSettings?: [{	packageId: string},ResolverInputTypes["CatalogAppSettings"]],
 chairmanApproval?: [{	id: string},ResolverInputTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ResolverInputTypes["ApprovalFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedChairmanApprovalsPaginationResult"]],
 chatcoopCheckUsernameAvailability?: [{	data: ResolverInputTypes["CheckMatrixUsernameInput"]},boolean | `@${string}`],
@@ -39458,6 +39493,12 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 ["RoomMessageKind"]:RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 	doc_data_hash: string
+};
+	["SaveCatalogAppSettingsInput"]: {
+	/** Пакет каталога, например @voskhod/dadata */
+	packageId: string,
+	/** Значения формы; пустое значение стирает поле, признак «задано» оставляет прежний секрет */
+	values: ResolverInputTypes["JSON"]
 };
 	["SaveExpenseCounterpartyInput"]: {
 	/** Кооперативный участок, который добавляет контрагента; пусто — контрагент кооператива (добавляет совет). */
@@ -41809,7 +41850,9 @@ export type ModelTypes = {
 	description: string,
 	/** Приложение включено на рабочем столе узла */
 	enabled: boolean,
-	/** Фронт приложения получен оркестратором и готов к показу */
+	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
+	hasDesk: boolean,
+	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed: boolean,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
 	installedVersion?: string | undefined | null,
@@ -45722,6 +45765,15 @@ export type ModelTypes = {
 	chainActions: Array<string>,
 	/** Порты ядра: имена из манифеста приложения */
 	ports: Array<string>
+};
+	/** Настройки приложения каталога: форма, текущие значения и завершена ли установка */
+["CatalogAppSettings"]: {
+		/** Обязательные настройки заполнены: приложение работает, установка завершена */
+	configured: boolean,
+	/** Описание формы — та же схема, что у настроек встроенных приложений: поля, подписи, обязательные поля */
+	schema: ModelTypes["JSON"],
+	/** Текущие значения; заданный секрет показывается признаком «задано», без значения */
+	values: ModelTypes["JSON"]
 };
 	["CategoryTypeInput"]: {
 	/** ID категории */
@@ -55505,6 +55557,8 @@ export type ModelTypes = {
 	revokeSession: boolean,
 	/** Сохранить hash PrivateData параметров документов ЦПП */
 	saveCapitalProgramDocDataHash: ModelTypes["CapitalOnboardingState"],
+	/** Сохраняет настройки приложения каталога. Значения хранит приложение, секреты — шифротекстом; обязательные настройки заполнены — установка завершена. */
+	saveCatalogAppSettings: ModelTypes["CatalogAppSettings"],
 	/** Сохранить собственные паспортные данные в реестре пайщиков. Применяется, когда паспорт ранее не был указан (например, при подписании договора материальной ответственности председателем кооперативного участка или доверенным лицом). Если паспортные данные уже установлены — они не перезаписываются. */
 	saveMyPassport: ModelTypes["Account"],
 	/** Сохранить/обновить черновик формы отчёта (upsert по owner+type+year+period) */
@@ -57534,6 +57588,8 @@ export type ModelTypes = {
 	cardcoopMyCard: ModelTypes["CardcoopMyCard"],
 	/** Права ядра приложения каталога на этом узле: что просит действующая версия, с чем председатель согласился и какой запрос новых прав ждёт ответа. */
 	catalogAppRights: ModelTypes["CatalogAppRights"],
+	/** Настройки приложения каталога для страницы приложения: форма, значения и завершена ли установка. Пусто — у приложения нет настроек либо оно не установлено или выключено. */
+	catalogAppSettings?: ModelTypes["CatalogAppSettings"] | undefined | null,
 	/** Получение одобрения по внутреннему ID базы данных */
 	chairmanApproval?: ModelTypes["Approval"] | undefined | null,
 	/** Получение списка одобрений председателя совета с фильтрацией */
@@ -59138,6 +59194,12 @@ export type ModelTypes = {
 	["RoomMessageKind"]:RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 	doc_data_hash: string
+};
+	["SaveCatalogAppSettingsInput"]: {
+	/** Пакет каталога, например @voskhod/dadata */
+	packageId: string,
+	/** Значения формы; пустое значение стирает поле, признак «задано» оставляет прежний секрет */
+	values: ModelTypes["JSON"]
 };
 	["SaveExpenseCounterpartyInput"]: {
 	/** Кооперативный участок, который добавляет контрагента; пусто — контрагент кооператива (добавляет совет). */
@@ -61472,7 +61534,9 @@ export type GraphQLTypes = {
 	description: string,
 	/** Приложение включено на рабочем столе узла */
 	enabled: boolean,
-	/** Фронт приложения получен оркестратором и готов к показу */
+	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
+	hasDesk: boolean,
+	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed: boolean,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
 	installedVersion?: string | undefined | null,
@@ -65606,6 +65670,17 @@ export type GraphQLTypes = {
 	/** Порты ядра: имена из манифеста приложения */
 	ports: Array<string>,
 	['...on CatalogAppRightsSet']: Omit<GraphQLTypes["CatalogAppRightsSet"], "...on CatalogAppRightsSet">
+};
+	/** Настройки приложения каталога: форма, текущие значения и завершена ли установка */
+["CatalogAppSettings"]: {
+	__typename: "CatalogAppSettings",
+	/** Обязательные настройки заполнены: приложение работает, установка завершена */
+	configured: boolean,
+	/** Описание формы — та же схема, что у настроек встроенных приложений: поля, подписи, обязательные поля */
+	schema: GraphQLTypes["JSON"],
+	/** Текущие значения; заданный секрет показывается признаком «задано», без значения */
+	values: GraphQLTypes["JSON"],
+	['...on CatalogAppSettings']: Omit<GraphQLTypes["CatalogAppSettings"], "...on CatalogAppSettings">
 };
 	["CategoryTypeInput"]: {
 		/** ID категории */
@@ -76082,6 +76157,8 @@ export type GraphQLTypes = {
 	revokeSession: boolean,
 	/** Сохранить hash PrivateData параметров документов ЦПП */
 	saveCapitalProgramDocDataHash: GraphQLTypes["CapitalOnboardingState"],
+	/** Сохраняет настройки приложения каталога. Значения хранит приложение, секреты — шифротекстом; обязательные настройки заполнены — установка завершена. */
+	saveCatalogAppSettings: GraphQLTypes["CatalogAppSettings"],
 	/** Сохранить собственные паспортные данные в реестре пайщиков. Применяется, когда паспорт ранее не был указан (например, при подписании договора материальной ответственности председателем кооперативного участка или доверенным лицом). Если паспортные данные уже установлены — они не перезаписываются. */
 	saveMyPassport: GraphQLTypes["Account"],
 	/** Сохранить/обновить черновик формы отчёта (upsert по owner+type+year+period) */
@@ -78350,6 +78427,8 @@ export type GraphQLTypes = {
 	cardcoopMyCard: GraphQLTypes["CardcoopMyCard"],
 	/** Права ядра приложения каталога на этом узле: что просит действующая версия, с чем председатель согласился и какой запрос новых прав ждёт ответа. */
 	catalogAppRights: GraphQLTypes["CatalogAppRights"],
+	/** Настройки приложения каталога для страницы приложения: форма, значения и завершена ли установка. Пусто — у приложения нет настроек либо оно не установлено или выключено. */
+	catalogAppSettings?: GraphQLTypes["CatalogAppSettings"] | undefined | null,
 	/** Получение одобрения по внутреннему ID базы данных */
 	chairmanApproval?: GraphQLTypes["Approval"] | undefined | null,
 	/** Получение списка одобрений председателя совета с фильтрацией */
@@ -80055,6 +80134,12 @@ export type GraphQLTypes = {
 ["RoomMessageKind"]: RoomMessageKind;
 	["SaveCapitalProgramDocDataInput"]: {
 		doc_data_hash: string
+};
+	["SaveCatalogAppSettingsInput"]: {
+		/** Пакет каталога, например @voskhod/dadata */
+	packageId: string,
+	/** Значения формы; пустое значение стирает поле, признак «задано» оставляет прежний секрет */
+	values: GraphQLTypes["JSON"]
 };
 	["SaveExpenseCounterpartyInput"]: {
 		/** Кооперативный участок, который добавляет контрагента; пусто — контрагент кооператива (добавляет совет). */
@@ -83845,6 +83930,7 @@ type ZEUS_VARIABLES = {
 	["RolePermissionAccess"]: ValueTypes["RolePermissionAccess"];
 	["RoomMessageKind"]: ValueTypes["RoomMessageKind"];
 	["SaveCapitalProgramDocDataInput"]: ValueTypes["SaveCapitalProgramDocDataInput"];
+	["SaveCatalogAppSettingsInput"]: ValueTypes["SaveCatalogAppSettingsInput"];
 	["SaveExpenseCounterpartyInput"]: ValueTypes["SaveExpenseCounterpartyInput"];
 	["SaveReportDraftInput"]: ValueTypes["SaveReportDraftInput"];
 	["SbpDataInput"]: ValueTypes["SbpDataInput"];

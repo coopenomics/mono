@@ -12,14 +12,21 @@
  * Права — `application/access/apps-rights.ts`. Состояние — таблица
  * `apps_catalog_apps` (миграции — `apps-catalog-proxy.database-migrations.ts`).
  */
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   BaseExtensionModule,
   EXTENSION_REPOSITORY,
   type ExtensionDomainEntity,
   type ExtensionDomainRepository,
 } from '@coopenomics/extension-kit';
-import { LOGGER_PORT, type ILoggerPort } from '@coopenomics/innercoop';
+import {
+  LOGGER_PORT,
+  ORGANIZATION_LOOKUP_REGISTRY_PORT,
+  type ILoggerPort,
+  type IOrganizationLookupRegistryPort,
+} from '@coopenomics/innercoop';
+import { AppsCatalogHttpService } from './infrastructure/apps-catalog-http.service';
+import { AppPortOrganizationLookup } from './application/services/app-port-organization-lookup';
 import { z } from 'zod';
 
 export const Schema = z.object({});
@@ -31,6 +38,8 @@ export class AppsExtension extends BaseExtensionModule {
   constructor(
     @Inject(EXTENSION_REPOSITORY) private readonly extensionRepository: ExtensionDomainRepository,
     @Inject(LOGGER_PORT) private readonly logger: ILoggerPort,
+    @Inject(AppsCatalogHttpService) private readonly catalog: AppsCatalogHttpService,
+    @Optional() @Inject(ORGANIZATION_LOOKUP_REGISTRY_PORT) private readonly lookupRegistry?: IOrganizationLookupRegistryPort,
   ) {
     super();
     this.logger.setContext(AppsExtension.name);
@@ -42,6 +51,9 @@ export class AppsExtension extends BaseExtensionModule {
   public defaultConfig = defaultConfig;
 
   async initialize(): Promise<void> {
-    // таблицу состояния создаёт миграция расширения, настраивать при запуске нечего
+    // Таблицу состояния создаёт миграция расширения. Анкета вступления
+    // спрашивает сведения по ИНН и у приложения каталога — поставщика порта
+    // organization-lookup, через посредника оркестратора (01.12.2026).
+    this.lookupRegistry?.registerRemote?.(new AppPortOrganizationLookup(this.catalog));
   }
 }

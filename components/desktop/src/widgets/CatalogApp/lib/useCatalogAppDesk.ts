@@ -7,7 +7,9 @@ import type { IDesktopConfig } from 'src/widgets/ExtensionDesktopsList';
  * Стол приложения каталога на рабочем столе и ход его установки — одним
  * расчётом для страницы, действий и карточки хода установки.
  *
- * - `deskReady` — стол пакета в меню: установка завершена;
+ * - `deskReady` — установка завершена: стол пакета в меню, а у приложения
+ *   без своего стола (`hasDesk` нет) — как только узел получил приложение
+ *   (487-48): иначе ход установки ждал стол, которого не будет;
  * - `installing` — подписка действует, приложение включено, стола в меню ещё
  *   нет: страница показывает ход установки вместо фактов подписки и прав;
  * - `orchestratorSilent` — оркестратор приложений узла не ответил: состояние
@@ -23,7 +25,9 @@ export function useCatalogAppDesk(app: Ref<CatalogApp | undefined>) {
       (w) => !!app.value && (w as { extension_name?: string }).extension_name === app.value.packageId,
     ),
   );
-  const deskReady = computed(() => !!app.value?.installed && workspaces.value.length > 0);
+  const deskReady = computed(
+    () => !!app.value?.installed && (!app.value.hasDesk || workspaces.value.length > 0),
+  );
   const orchestratorSilent = computed(
     () =>
       !!app.value &&

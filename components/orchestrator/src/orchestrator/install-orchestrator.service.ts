@@ -39,6 +39,8 @@ import {
   eventTopicsOf,
 } from './ports';
 import { STOPPED_APPS, type StoppedAppsPort } from './stopped-apps.store';
+import { APP_PORTS_STORE, type AppPortsStorePort } from '../app-ports/app-ports.store';
+import { inboundToken, outboundToken, secretsKey } from '../app-ports/app-port-credentials';
 
 export interface InstallExtensionInput {
   /** `@scope/name` пакета в каталоге. */
@@ -106,6 +108,34 @@ export interface InstallExtensionInput {
    * контейнер получает `DATABASE_URL` своей базы на PostgreSQL узла.
    */
   database?: boolean;
+  /**
+   * Порты приложений из манифеста (`coopenomics.provides`, `coopenomics.uses`):
+   * какие порты приложение даёт другим и какими пользуется само.
+   */
+  appPorts?: { provides: string[]; uses: string[] };
+}
+
+/**
+ * Окружение контейнера для портов приложений и секретов (01.12.2026). Без
+ * секрета узла выводить нечего — приложение работает без портов приложений.
+ *
+ *  - `APP_PACKAGE_ID` — имя пакета, приложение называет себя посреднику;
+ *  - `APP_PORTS_URL` — вход посредника (тот же core-ports, путь `/v1/app-ports`);
+ *  - `APP_PORTS_TOKEN` — исходящий токен, `APP_PORTS_INBOUND_TOKEN` — входящий;
+ *  - `APP_SECRETS_KEY` — ключ шифрования секретных настроек приложения.
+ */
+export function appPortsEnv(packageId: string, portsUrl?: string): Record<string, string> {
+  const secret = process.env.SERVER_SECRET;
+  if (!secret) return {};
+  const env: Record<string, string> = {
+    APP_PACKAGE_ID: packageId,
+    APP_PORTS_TOKEN: outboundToken(secret, packageId),
+    APP_PORTS_INBOUND_TOKEN: inboundToken(secret, packageId),
+    APP_SECRETS_KEY: secretsKey(secret, packageId),
+  };
+  const url = portsUrl || process.env.APPS_CORE_PORTS_URL;
+  if (url) env.APP_PORTS_URL = url;
+  return env;
 }
 
 /**
@@ -219,6 +249,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     @Optional() @Inject(APP_DATABASE) private readonly databases?: AppDatabasePort,
     @Optional() @Inject(APP_EVENTS) private readonly appEvents?: AppEventsPort,
     @Optional() @Inject(STOPPED_APPS) private readonly stopped?: StoppedAppsPort,
+    @Optional() @Inject(APP_PORTS_STORE) private readonly appPorts?: AppPortsStorePort,
   ) {}
 
   onModuleInit(): void {
@@ -337,6 +368,10 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
               chainActions: input.corePorts?.chainActions ?? [],
             });
           }
+          // Порты приложений и секреты (01.12.2026): адрес посредника, свои
+          // токены и ключ шифрования — выводятся из секрета узла, сам секрет
+          // приложению не передаётся.
+          Object.assign(env, appPortsEnv(input.packageId, this.grants?.coreUrl));
           // Доступ к шине событий — после ключа портов: ядро уже проверило
           // согласие председателя на заявку, в которой стоят и темы шины.
           if (topics.length > 0) {
@@ -384,6 +419,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     try {
       await this.registry.upsert(input.packageId, input.version, input.url);
       await this.registry.setHealthStatus(input.packageId, 'ok');
+      await this.recordAppPorts(input);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       await this.rollbackComposeIfAny(input);
@@ -406,6 +442,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     await this.docker.removeContainer(container);
     // Заявка стирается после контейнера: токен приложения больше не действует.
     await this.grants?.revoke(packageId);
+    await this.appPorts?.remove(packageId);
     // Выключение действует, пока приложение установлено: новая подписка
     // устанавливает его включённым, как и стол узла.
     await this.stopped?.remove(packageId);
@@ -444,6 +481,21 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     await this.registry.activate(packageId);
     this.logger.log(`start: ${packageId} — контейнер запущен, схема в шлюзе`);
     return true;
+  }
+
+  /**
+   * Запомнить порты приложения из манифеста установленной версии. Приложение
+   * без портов запись не держит: прежняя версия могла их объявлять.
+   */
+  private async recordAppPorts(input: InstallExtensionInput): Promise<void> {
+    if (this.appPorts === undefined) return;
+    const provides = input.appPorts?.provides ?? [];
+    const uses = input.appPorts?.uses ?? [];
+    if (provides.length === 0 && uses.length === 0) {
+      await this.appPorts.remove(input.packageId);
+      return;
+    }
+    await this.appPorts.save({ packageId: input.packageId, provides, uses, baseUrl: new URL(input.url).origin });
   }
 
   /** Выключенные председателем приложения: наблюдатель их не поднимает. */

@@ -4,6 +4,7 @@ import { useCommandStore } from 'src/entities/Command';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { extensionsRegistry, getAvailableExtensions } from './extensions-registry';
 import { runRemotePass } from './remote-pass';
+import { APPS_CATALOG_LIVE, registerLiveReload } from 'src/shared/lib/realtime';
 
 // Виджеты приложений каталога импортируют проход напрямую из './remote-pass':
 // импорт этого модуля из страниц замыкал цикл extensions-registry → install
@@ -69,20 +70,18 @@ export async function useInitExtensionsProcess(router: Router) {
   // пакетов из apps-catalog (см. remote-loader.ts).
   await runRemotePass(router);
 
-  // Architecture v3, шаг 18: «workspace появляется без F5». WS-канала
-  // extensions.composed на MVP нет, поэтому новые пакеты подхватываются
-  // периодическим повтором pass'а (он идемпотентен — уже установленные
-  // пакеты пропускаются по packageId@version). Только в браузере:
-  // в SSR-процессе интервал не нужен и утёк бы.
-  if (typeof window !== 'undefined') {
-    // timing: schedule — фронты внешних пакетов ставит оркестратор кооператива, лента цепи кооператива об установке не сообщает
-    setInterval(() => {
-      void runRemotePass(router);
-    }, REMOTE_REFRESH_INTERVAL_MS);
+  // Оркестратор поставил, обновил или снял приложение — ядро шлёт сигнал всем
+  // пайщикам (опрос оркестратора ядром, 02.12.2026), проход подхватывает
+  // перемену сразу. Прежде стол сам повторял проход раз в минуту: лента об
+  // установке не сообщала. Открытой рамке хранилище рамок предлагает «Обновить».
+  // Процесс зовётся повторно, когда в меню пайщика добавлен новый стол, — подписка одна.
+  if (typeof window !== 'undefined' && !installedLiveRegistered) {
+    installedLiveRegistered = true;
+    registerLiveReload([APPS_CATALOG_LIVE.installed], () => runRemotePass(router));
   }
 }
 
-const REMOTE_REFRESH_INTERVAL_MS = 60_000;
+let installedLiveRegistered = false;
 
 
 // Функция для динамической загрузки маршрутов конкретного расширения.

@@ -20,8 +20,10 @@ function build(opts: { registered?: string[]; operator?: boolean } = {}) {
   const feed = { declareLocalTables: jest.fn(), publishLocal: jest.fn(async () => undefined) };
   let pricing: Row[] = [];
   let moderation: Array<{ id: string; status: string }> = [];
+  let installed: Array<{ packageId: string; version: string | null; desk: boolean }> | null = [];
   const catalog = {
     hasOperatorAccess: opts.operator ?? false,
+    tryListInstalledApps: jest.fn(async () => installed),
     listDeveloperPricing: jest.fn(async () => pricing),
     listSubmittedModerations: jest.fn(async () => moderation),
   };
@@ -35,6 +37,7 @@ function build(opts: { registered?: string[]; operator?: boolean } = {}) {
     catalog,
     setPricing: (rows: Row[]) => (pricing = rows),
     setModeration: (rows: Array<{ id: string; status: string }>) => (moderation = rows),
+    setInstalled: (rows: Array<{ packageId: string; version: string | null; desk: boolean }> | null) => (installed = rows),
   };
 }
 
@@ -59,7 +62,32 @@ describe('живое обновление столов каталога (487-37)
       { code: DEVELOPER_LIVE_CODE, table: 'apps_catalog_packages' },
       { code: DEVELOPER_LIVE_CODE, table: 'apps_publisher_keys', owner_field: 'username' },
       { code: DEVELOPER_LIVE_CODE, table: 'apps_catalog_moderation', staff_only: true },
+      { code: DEVELOPER_LIVE_CODE, table: 'apps_installed' },
     ]);
+  });
+
+  it('happy: оркестратор поставил новую версию приложения — сигнал всем пайщикам по пакету (02.12.2026)', async () => {
+    const { service, feed, setInstalled } = build({ registered: [] });
+    setInstalled([{ packageId: '@voskhod/greetings', version: '0.1.9', desk: true }]);
+    await service.pollCatalog();
+    expect(signals(feed)).toEqual([]);
+    setInstalled([{ packageId: '@voskhod/greetings', version: '0.2.0', desk: true }, { packageId: '@voskhod/dadata', version: '0.2.0', desk: false }]);
+    await service.pollCatalog();
+    expect(signals(feed)).toEqual([
+      ['apps_installed', '@voskhod/greetings'],
+      ['apps_installed', '@voskhod/dadata'],
+    ]);
+  });
+
+  it('side: оркестратор не ответил — снимок прежний, сигналов о снятии нет', async () => {
+    const { service, feed, setInstalled } = build({ registered: [] });
+    setInstalled([{ packageId: '@voskhod/greetings', version: '0.1.9', desk: true }]);
+    await service.pollCatalog();
+    setInstalled(null);
+    await service.pollCatalog();
+    setInstalled([{ packageId: '@voskhod/greetings', version: '0.1.9', desk: true }]);
+    await service.pollCatalog();
+    expect(signals(feed)).toEqual([]);
   });
 
   it('happy: выпуск из терминала и решение модератора — сигнал по пакету на следующем опросе', async () => {

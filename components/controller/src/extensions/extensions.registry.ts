@@ -6,7 +6,6 @@ import fs from 'node:fs/promises';
 import { YookassaExtensionModule, YookassaExtension, buildSchema as buildYookassaSchema, IPN_PATH as YOOKASSA_IPN_PATH } from './yookassa/yookassa-extension.module';
 import { SberpollExtensionModule, SberpollExtension, Schema as SberpollSchema } from './sberpoll/sberpoll-extension.module';
 import { QrPayExtensionModule, QrPayExtension, Schema as QRPaySchema } from './qrpay/qrpay-extension.module';
-import { DadataExtensionModule, DadataExtension, Schema as DadataSchema } from './dadata/dadata-extension.module';
 import path from 'path';
 import appConfig from '~/config/config';
 import { BuiltinExtensionModule, BuiltinExtension, Schema as BuiltinSchema } from './builtin/builtin-extension.module';
@@ -57,7 +56,6 @@ import { sovietRobotPorts } from './soviet-robot/soviet-robot.ports';
 import { participantPorts } from './participant/participant.ports';
 import { powerupPorts } from './powerup/powerup.ports';
 import { qrpayPorts } from './qrpay/qrpay.ports';
-import { dadataPorts } from './dadata/dadata.ports';
 import { reportsPorts } from './reports/reports.ports';
 import { sberpollPorts } from './sberpoll/sberpoll.ports';
 import { yookassaPorts } from './yookassa/yookassa.ports';
@@ -484,32 +482,6 @@ export const AppRegistry: INamedExtension = {
     tags: [t('app.extensionsRegistry.qrpay.tagPayments')],
     readme: getReadmeContent('./qrpay'),
     instructions: getInstructionsContent('./qrpay'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
-  dadata: {
-    is_internal: true,
-    availability: ExtensionAvailability.EVERYWHERE,
-    desktops: undefined, // Это не desktop расширение
-    title: t('app.extensionsRegistry.dadata.title'),
-    description: t('app.extensionsRegistry.dadata.description'),
-    image: 'https://dadata.ru/favicon.ico',
-    class: DadataExtensionModule,
-    extensionClass: DadataExtension,
-    // Без ключа расширению нечего делать, поэтому `defaults` нет: председатель
-    // ставит его из каталога, вписав ключ. С `defaults` оно приезжало в каждый
-    // кооператив установленным и выключенным (тестнет, 20.10.2026).
-    ports: dadataPorts,
-    schema: DadataSchema,
-    // Ключи DaData — платный доступ кооператива; наружу уходит только «задано».
-    configPolicy: {
-      api_key: { secret: true, suppliedBy: ExtensionConfigSuppliedBy.COOPERATIVE },
-      secret_key: { secret: true, suppliedBy: ExtensionConfigSuppliedBy.COOPERATIVE },
-    },
-    tags: [t('app.extensionsRegistry.dadata.tagRegistration')],
-    readme: getReadmeContent('./dadata'),
-    instructions: getInstructionsContent('./dadata'),
     get is_desktop() {
       return !!this.desktops && this.desktops.length > 0;
     },

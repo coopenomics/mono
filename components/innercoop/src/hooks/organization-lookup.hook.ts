@@ -77,8 +77,32 @@ export interface IOrganizationLookupHook {
  * Реестр поставщиков. Расширение кладёт себя сюда при запуске, ядро
  * спрашивает по стране. Остановленное расширение ядро снимает само.
  */
+/**
+ * Порт приложений «поиск организаций» (01.12.2026): приложение каталога
+ * (для России — «Анкета по ИНН») даёт его ядру через посредника
+ * оркестратора. Имя стоит в манифесте поставщика (`coopenomics.provides`).
+ */
+export const ORGANIZATION_LOOKUP_APP_PORT_NAME = 'organization-lookup';
+
+/** Методы порта, открытые посреднику. */
+export const ORGANIZATION_LOOKUP_APP_PORT_METHODS = ['countries', 'findByInn', 'findEntrepreneurByInn'] as const;
+
+/** Порт приложения-поставщика сведений по ИНН: страна передаётся в каждом вызове. */
+export interface IOrganizationLookupAppPort {
+  /** Страны, чей реестр читает поставщик; ключа сервиса нет — пусто. */
+  countries(): Promise<string[]>;
+  findByInn(country: string, inn: string): Promise<InnerOrganizationLookupRecord | null>;
+  findEntrepreneurByInn(country: string, inn: string): Promise<InnerEntrepreneurLookupRecord | null>;
+}
+
 export interface IOrganizationLookupRegistryPort {
   register(provider: IOrganizationLookupHook): void;
+  /**
+   * Подключить приложение каталога — поставщика сведений по ИНН (01.12.2026).
+   * Ядро спрашивает его через посредника оркестратора, когда своего
+   * расширения для страны нет.
+   */
+  registerRemote?(source: IOrganizationLookupAppPort): void;
 }
 
 export const ORGANIZATION_LOOKUP_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.OrganizationLookupRegistry');

@@ -48,6 +48,22 @@ export class SubgraphRegistryService {
     });
   }
 
+  /**
+   * Установленные приложения каталога с бэкендом — и включённые, и
+   * выключенные (487-48). Ядро считает приложение установленным по этому
+   * списку вместе со списком фронтов: у приложения без своего стола (только
+   * бэкенд и настройки в каталоге) фронта нет. Подграф ядра не входит.
+   */
+  async listInstalled(): Promise<Array<{ packageId: string; version: string; active: boolean }>> {
+    const rows = await this.db
+      .selectFrom('subgraph_registry')
+      .select(['package_id', 'version', 'active'])
+      .where('package_id', 'like', '@%')
+      .orderBy('created_at')
+      .execute();
+    return rows.map((r) => ({ packageId: r.package_id, version: r.version, active: r.active }));
+  }
+
   async upsert(packageId: string, version: string, url: string): Promise<void> {
     await upsertSubgraph(this.db, packageId, version, url);
   }
