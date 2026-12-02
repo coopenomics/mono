@@ -17,6 +17,7 @@ import { AppRightsConsentService } from './application/services/app-rights-conse
 import { AppRightsNotifierService } from './application/services/app-rights-notifier.service';
 import { AppSessionService } from './application/services/app-session.service';
 import { RemotePortsService } from './application/services/remote-ports.service';
+import { LegacyDataService } from './application/services/legacy-data.service';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
 /**
@@ -41,6 +42,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     AppRightsNotifierService,
     AppSessionService,
     RemotePortsService,
+    LegacyDataService,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
     DeveloperRights,

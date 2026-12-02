@@ -1,0 +1,166 @@
+/**
+ * Перенос данных снятого расширения в базу приложения (02.12.2026, 487-42):
+ * один раз, целиком или никак, со сверкой числа строк.
+ */
+import { applyLegacyImport, LegacyImportError, type LegacyPortCall } from './legacy-import';
+
+interface Row {
+  id: string;
+  [column: string]: unknown;
+}
+
+/**
+ * База приложения в памяти: журнал переноса, колонки таблиц, вставка через
+ * jsonb_populate_recordset с пропуском повторного ключа и транзакция.
+ */
+function fakeDb(columns: Record<string, string[]>, existing: Record<string, Row[]> = {}) {
+  const tables: Record<string, Row[]> = Object.fromEntries(Object.keys(columns).map((t) => [t, [...(existing[t] ?? [])]]));
+  let journal: Array<{ extension: string; tables: string }> = [];
+  let snapshot: { tables: typeof tables; journal: typeof journal } | null = null;
+  const sql: string[] = [];
+  const db = {
+    query: jest.fn(async (text: string, params: unknown[] = []) => {
+      sql.push(text);
+      if (text === 'BEGIN') {
+        snapshot = { tables: JSON.parse(JSON.stringify(tables)), journal: [...journal] };
+        return { rows: [] };
+      }
+      if (text === 'ROLLBACK') {
+        for (const k of Object.keys(tables)) tables[k] = snapshot!.tables[k];
+        journal = snapshot!.journal;
+        return { rows: [] };
+      }
+      if (text.startsWith('SELECT 1 FROM "app_legacy_imports"')) return { rows: journal.filter((j) => j.extension === params[0]) };
+      if (text.startsWith('INSERT INTO "app_legacy_imports"')) {
+        journal.push({ extension: String(params[0]), tables: String(params[1]) });
+        return { rows: [] };
+      }
+      if (text.startsWith('SELECT column_name')) return { rows: (columns[String(params[0])] ?? []).map((column_name) => ({ column_name })) };
+      if (text.startsWith('INSERT INTO "')) {
+        const target = /^INSERT INTO "([a-z_]+)" \(([^)]*)\)/.exec(text)!;
+        const cols = target[2].split(', ').map((c) => c.replace(/"/g, ''));
+        const inserted: number[] = [];
+        for (const row of JSON.parse(String(params[0])) as Row[]) {
+          if (tables[target[1]].some((r) => r.id === row.id)) continue;
+          tables[target[1]].push(Object.fromEntries(cols.map((c) => [c, row[c]])) as Row);
+          inserted.push(1);
+        }
+        return { rows: inserted };
+      }
+      return { rows: [] };
+    }),
+  };
+  return { db, tables, journal: () => journal, sql };
+}
+
+/** Порт ядра в памяти: состав и страницы по ключу. */
+function fakeCore(source: Record<string, Row[]>, config: unknown = { schema_version: 5 }) {
+  const call: LegacyPortCall = jest.fn(async (_port: string, method: string, args: unknown[]) => {
+    if (method === 'describe') {
+      return {
+        extension: 'chatcoop',
+        config,
+        tables: Object.entries(source).map(([name, rows]) => ({ name, exists: true, rows: rows.length })),
+      };
+    }
+    const [table, after, limit] = args as [string, string | null, number];
+    const sorted = [...source[table]].sort((a, b) => (a.id < b.id ? -1 : 1));
+    const page = sorted.filter((r) => after === null || r.id > after).slice(0, limit);
+    return { rows: page, next: page.length === limit ? page[page.length - 1].id : null };
+  });
+  return call;
+}
+
+const users = (n: number): Row[] => Array.from({ length: n }, (_, i) => ({ id: `u${String(i).padStart(4, '0')}`, coop_username: `ant${i}`, legacy_only: 'x' }));
+const silent = () => undefined;
+
+describe('перенос данных снятого расширения', () => {
+  it('happy: строки всех таблиц переносятся, журнал отмечает перенос, колонки только общие', async () => {
+    const { db, tables, journal } = fakeDb({ matrix_users: ['id', 'coop_username', 'created_at'], chatcoop_state: ['id', 'space_id'] });
+    const core = fakeCore({ matrix_users: users(1203), chatcoop_state: [{ id: 'default', space_id: '!s' }] });
+    const result = await applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }, { source: 'chatcoop_state' }], log: silent });
+    expect(result).toEqual([
+      { source: 'matrix_users', target: 'matrix_users', rows: 1203 },
+      { source: 'chatcoop_state', target: 'chatcoop_state', rows: 1 },
+    ]);
+    expect(tables.matrix_users).toHaveLength(1203);
+    // Колонки, которой нет у приложения, в вставке нет.
+    expect(tables.matrix_users[0]).toEqual({ id: 'u0000', coop_username: 'ant0' });
+    expect(journal()).toHaveLength(1);
+  });
+
+  it('happy: таблица ядра переименована у приложения — перенос вставляет строки в таблицу target', async () => {
+    const { db, tables } = fakeDb({ chat_matrix_users: ['id', 'coop_username'] });
+    const core = fakeCore({ matrix_users: users(3) });
+    await applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users', target: 'chat_matrix_users' }], log: silent });
+    expect(tables.chat_matrix_users).toHaveLength(3);
+  });
+
+  it('side: перенос уже отмечен в журнале — ядро не спрашивается, повторный запуск ничего не делает', async () => {
+    const { db } = fakeDb({ matrix_users: ['id', 'coop_username'] });
+    const core = fakeCore({ matrix_users: users(3) });
+    await applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent });
+    (core as jest.Mock).mockClear();
+    expect(await applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent })).toBeNull();
+    expect(core).not.toHaveBeenCalled();
+  });
+
+  it('side: у ядра нет таблиц расширения (новый кооператив) — перенос пустой и отмечен', async () => {
+    const { db, journal } = fakeDb({ matrix_users: ['id'] });
+    const core = jest.fn(async () => ({ extension: 'chatcoop', config: null, tables: [{ name: 'matrix_users', exists: false, rows: 0 }] }));
+    const result = await applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent });
+    expect(result).toEqual([{ source: 'matrix_users', target: 'matrix_users', rows: 0 }]);
+    expect(journal()).toHaveLength(1);
+    expect(core).toHaveBeenCalledTimes(1);
+  });
+
+  it('happy: afterImport получает состав данных с настройками и работает в той же транзакции', async () => {
+    const { db } = fakeDb({ matrix_users: ['id', 'coop_username'] });
+    const core = fakeCore({ matrix_users: users(2) }, { secretary: true });
+    const afterImport = jest.fn(async () => undefined);
+    await applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], afterImport, log: silent });
+    expect(afterImport).toHaveBeenCalledWith(db, expect.objectContaining({ config: { secretary: true } }));
+  });
+
+  it('break: в таблице приложения уже есть строка с тем же ключом — число не сходится, перенос откатан целиком, журнал пуст', async () => {
+    const { db, tables, journal } = fakeDb(
+      { chatcoop_state: ['id', 'space_id'], matrix_users: ['id', 'coop_username'] },
+      { matrix_users: [{ id: 'u0001', coop_username: 'local' }] },
+    );
+    const core = fakeCore({ chatcoop_state: [{ id: 'default', space_id: '!s' }], matrix_users: users(3) });
+    await expect(
+      applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'chatcoop_state' }, { source: 'matrix_users' }], log: silent }),
+    ).rejects.toThrow(/matrix_users: в ядре 3 строк, перенесено 2/);
+    expect(tables.chatcoop_state).toHaveLength(0);
+    expect(tables.matrix_users).toEqual([{ id: 'u0001', coop_username: 'local' }]);
+    expect(journal()).toHaveLength(0);
+  });
+
+  it('break: ядро отказало посреди переноса — откат, ошибка LegacyImportError, следующий запуск повторит', async () => {
+    const { db, tables, journal } = fakeDb({ matrix_users: ['id', 'coop_username'] });
+    let calls = 0;
+    const core: LegacyPortCall = async (port, method, args) => {
+      calls += 1;
+      if (calls === 3) throw new Error('CORE_UNREACHABLE');
+      return fakeCore({ matrix_users: users(1200) })(port, method, args);
+    };
+    await expect(applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent })).rejects.toBeInstanceOf(LegacyImportError);
+    expect(tables.matrix_users).toHaveLength(0);
+    expect(journal()).toHaveLength(0);
+  });
+
+  it('break: таблицы приложения нет (перенос до миграций) — отказ, а не тихий пропуск', async () => {
+    const { db } = fakeDb({});
+    const core = fakeCore({ matrix_users: users(1) });
+    await expect(applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent })).rejects.toThrow(/таблицы matrix_users в базе приложения нет/);
+  });
+
+  it('break: имя таблицы с кавычками и пробелами — отказ до обращения к базе и ядру', async () => {
+    const { db } = fakeDb({});
+    const core = fakeCore({});
+    await expect(
+      applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users"; DROP TABLE x; --' }], log: silent }),
+    ).rejects.toThrow(/имя таблицы переноса составлено неверно/);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});

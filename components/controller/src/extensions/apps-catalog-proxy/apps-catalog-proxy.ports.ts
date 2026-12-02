@@ -6,6 +6,7 @@ import {
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
   DESKTOP_GRANTS_REGISTRY_PORT,
+  INTEGRATION_SETTINGS_PORT,
   LOGGER_PORT,
   NOTIFICATION_PORT,
   ORGANIZATION_LOOKUP_REGISTRY_PORT,
@@ -41,6 +42,8 @@ export const appsCatalogProxyPorts = {
     NOTIFICATION_PORT,
     // Справочник ролей для приложений каталога: кто председатель, кто в совете (487-42).
     USER_DIRECTORY_PORT,
+    // Ключи внешних служб для приложений каталога из списка разрешённых служб (02.12.2026, 487-42).
+    INTEGRATION_SETTINGS_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,
