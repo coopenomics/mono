@@ -90,6 +90,23 @@ function isZeroAsset(value: unknown): boolean {
   return typeof value === 'string' && /^0(\.0+)? [A-Z]{1,7}$/.test(value);
 }
 
+/** Строки поручения роботу: голос «за», повтор за членом совета, подпись протоколов. */
+function automateLines(data: Record<string, unknown>, action: string): string[] {
+  const lines: string[] = [];
+  const vote = decisionTitles(data.vote_types, action);
+  if (vote.length) lines.push(t('appsCatalogProxy.memberTransact.automate.vote', { decisions: vote.join(', ') }));
+  if (!Array.isArray(data.follow_rules)) refuse(action);
+  for (const rule of data.follow_rules as Array<Record<string, unknown>>) {
+    const follow = str(rule?.follow);
+    if (!follow) refuse(action);
+    const [decision] = decisionTitles([rule.decision_type], action);
+    lines.push(t('appsCatalogProxy.memberTransact.automate.follow', { decision, member: follow }));
+  }
+  const authorize = decisionTitles(data.authorize_types, action);
+  if (authorize.length) lines.push(t('appsCatalogProxy.memberTransact.automate.authorize', { decisions: authorize.join(', ') }));
+  return lines;
+}
+
 /**
  * Перечень разрешённых действий и их тексты. Ключ — `контракт::действие`.
  * Каждое описание проверяет данные: пайщик подписывает только то, что прочёл.
@@ -134,18 +151,7 @@ const ACTIONS: Readonly<Record<string, Describe>> = {
     // Поручение без предела суммы и без срока — других робот не вносит;
     // предел и срок пайщику пришлось бы объяснять отдельно.
     if (!isZeroAsset(data.limit) || data.expires_at !== NO_EXPIRY) refuse(action);
-    const lines: string[] = [];
-    const vote = decisionTitles(data.vote_types, action);
-    if (vote.length) lines.push(t('appsCatalogProxy.memberTransact.automate.vote', { decisions: vote.join(', ') }));
-    if (!Array.isArray(data.follow_rules)) refuse(action);
-    for (const rule of data.follow_rules as Array<Record<string, unknown>>) {
-      const follow = str(rule?.follow);
-      if (!follow) refuse(action);
-      const [decision] = decisionTitles([rule.decision_type], action);
-      lines.push(t('appsCatalogProxy.memberTransact.automate.follow', { decision, member: follow }));
-    }
-    const authorize = decisionTitles(data.authorize_types, action);
-    if (authorize.length) lines.push(t('appsCatalogProxy.memberTransact.automate.authorize', { decisions: authorize.join(', ') }));
+    const lines = automateLines(data, action);
     if (lines.length === 0) refuse(action);
     return lines;
   },

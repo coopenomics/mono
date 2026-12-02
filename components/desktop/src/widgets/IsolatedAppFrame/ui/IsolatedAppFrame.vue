@@ -439,37 +439,29 @@ function notify(params: Record<string, unknown>): unknown {
   return { shown: true };
 }
 
+/** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
+const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
+  init: () => ({
+    packageId: props.packageId,
+    username: session.username,
+    coopname: system.info.coopname,
+    theme: themeForFrame(),
+    route: currentPage(),
+  }),
+  graphql: runGraphql,
+  navigate,
+  setActions,
+  watch: watchTables,
+  embed,
+  openExternal,
+  copy: copyText,
+  notify,
+  transact: (params) => transact.request(params),
+};
+
 async function execute(request: BridgeRequest): Promise<unknown> {
-  switch (request.method) {
-    case 'init':
-      return {
-        packageId: props.packageId,
-        username: session.username,
-        coopname: system.info.coopname,
-        theme: themeForFrame(),
-        route: currentPage(),
-      };
-    case 'graphql':
-      return runGraphql(request.params);
-    case 'navigate':
-      return navigate(request.params);
-    case 'setActions':
-      return setActions(request.params);
-    case 'watch':
-      return watchTables(request.params);
-    case 'embed':
-      return embed(request.params);
-    case 'openExternal':
-      return openExternal(request.params);
-    case 'copy':
-      return copyText(request.params);
-    case 'notify':
-      return notify(request.params);
-    case 'transact':
-      return transact.request(request.params);
-    default:
-      return requestSign(request.params);
-  }
+  const handler = HANDLERS[request.method];
+  return handler ? handler(request.params) : requestSign(request.params);
 }
 
 /** Ответ рамке. Происхождение рамки непрозрачное, поэтому адресат — `*`; секретов в ответах нет. */

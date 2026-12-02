@@ -6,6 +6,7 @@ import {
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
   DESKTOP_GRANTS_REGISTRY_PORT,
+  EXTENSION_CONFIG_PORT,
   INTEGRATION_SETTINGS_PORT,
   LOGGER_PORT,
   NOTIFICATION_PORT,
@@ -48,6 +49,8 @@ export const appsCatalogProxyPorts = {
     INTEGRATION_SETTINGS_PORT,
     // Перешифровка секретов снятого расширения ключом наследника (487-49).
     SECRET_CIPHER_PORT,
+    // Установлено ли расширение — для приложений каталога (487-49, «Робот совета»).
+    EXTENSION_CONFIG_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,

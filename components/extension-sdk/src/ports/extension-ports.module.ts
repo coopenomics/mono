@@ -16,6 +16,7 @@ export const REMOTE_PORT_TOKENS = {
   notification: Symbol.for('Innercoop.CorePort.Notification'),
   userDirectory: Symbol.for('Innercoop.CorePort.UserDirectory'),
   liveFeed: Symbol.for('Innercoop.CorePort.LiveFeed'),
+  extensionConfig: Symbol.for('Innercoop.CorePort.ExtensionConfig'),
 } as const;
 
 /** Изменение строки таблицы приложения для живого обновления экранов — без данных строки. */
@@ -67,6 +68,8 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   notification: ['notifyUser', 'getDeliveries'],
   userDirectory: ['findByRoles'],
   liveFeed: ['publish'],
+  // Только «установлено ли расширение»: конфиг расширения ядро по сети не отдаёт.
+  extensionConfig: ['isEnabled'],
 };
 
 export interface ExtensionPortsOptions {
