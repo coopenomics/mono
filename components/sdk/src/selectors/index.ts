@@ -26,6 +26,5 @@ export * from './reports'
 export * from './system'
 export * from './wallet'
 export * from './wallet'
-export * from './sovietRobot'
 export * from './documentApprovals'
 

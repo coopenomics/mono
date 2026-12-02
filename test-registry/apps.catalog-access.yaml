@@ -54,6 +54,9 @@ sources:
     - components/orchestrator/src/watcher/**
     - components/orchestrator/src/orchestrator/**
     - components/extension-sdk/src/database/**
+    - components/extension-sdk/src/secrets/**
+    - components/controller/src/infrastructure/innercoop/secret-cipher-innercoop.adapter.ts
+    - components/orchestrator/src/app-ports/app-port-credentials.ts
     - components/orchestrator/src/gateway/supergraph-manager.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
@@ -64,6 +67,8 @@ sources:
     - components/extension-sdk/src/ports/integration-settings.ts
     - components/orchestrator/src/app-ports/app-public.forwarder.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/member-transact.service.ts
     - components/controller/src/infrastructure/apps-bus/apps-bus-core-events.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/capital-project-rooms.remote.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-public.controller.ts
@@ -1684,6 +1689,30 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.extension-config.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение спрашивает, установлено ли расширение кооператива (Благорост, Стол заказов)
+    expect: >
+      ядро отвечает «да» или «нет» по своему реестру расширений
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.extension-config.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение запрашивает конфиг расширения (метод get) либо спрашивает без заявки порта
+    expect: >
+      отказы APPS_CATALOG_PROXY_APP_PORT_UNKNOWN и APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED; конфиг не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.node-urls.happy.01
     level: backend
     kind: happy
@@ -1767,3 +1796,108 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # 487-49 (02.12.2026): вынос «Робота совета». Ключи подписи членов совета
+  # ядро отдаёт наследнику перешифрованными его ключом (решение владельца).
+  - id: apps.access.legacy-data.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      «Робот совета» в приложении читает портом legacyData.robot таблицу ключей подписи членов совета
+    expect: >
+      ядро отдаёт ключи строкой шифра приложения (v1:…), приложение открывает их своим ключом из секрета узла;
+      открытого ключа в ответе нет; прочие столбцы и журнал решений — как в ядре
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.break.05
+    level: backend
+    kind: break
+    scenario: >
+      ключ в таблице не расшифровывается ключом узла (сменён секрет узла, строка повреждена); ключи робота
+      запрашивает другое приложение; перешифрованный ключ открывают ключом другого пакета
+    expect: >
+      отказ всей страницы APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE; другому приложению — отказ
+      APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR; ключ другого пакета строку не открывает
+    test: components/controller/tests/unit/apps-catalog-proxy/secret-reseal.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.credentials.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      оркестратор выпускает приложению токены и ключ секретов, ядро выводит тот же ключ для перешифровки
+    expect: >
+      формула одна (extension-sdk/secrets), значение ключа закреплено и не меняется между выпусками
+    test: components/extension-sdk/src/secrets/app-credentials.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "формула вывода ключа внутри узла; снаружи API её не видно"
+
+  - id: apps.access.robot-port.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Стол заказов запрашивает у «Робота совета» решение по номеру; робот — приложение каталога
+    expect: >
+      ядро зовёт порт приложения soviet-robot с пределом прохода 30 с и возвращает исход приложения как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-soviet-robot.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.robot-port.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение «Робот совета» не установлено или выключено
+    expect: >
+      робот выключен (isEnabled — false), решение ручное (manual): решение принимают люди в повестке
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-soviet-robot.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.robot-port.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение упало, не ответило за предел либо ответило без исхода решения
+    expect: >
+      отказ вызывающему; Стол заказов переходит к ожиданию решения людей
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-soviet-robot.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.member-transact.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      член совета из приложения «Робот совета» поручает роботу голосовать: дополнительный ключ, привязка голосов,
+      запись в реестр совета; затем отменяет поручение
+    expect: >
+      ядро пропускает действия и отвечает строкой на каждое следствие подписи — человеческим языком, без имён контрактов
+    test: components/controller/tests/unit/apps-catalog-proxy/member-transact.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.member-transact.break.01
+    level: backend
+    kind: break
+    scenario: >
+      председатель не выдал порт memberTransact; действие меняет ключ owner или active; действие за другого пайщика
+      или не разрешением active; действие вне перечня (перевод, ключ с чужими правами, голос чужого контракта,
+      поручение с пределом суммы или сроком, неизвестный тип решения); нет действий либо их больше 20
+    expect: >
+      отказы APPS_CATALOG_PROXY_MEMBER_TRANSACT_NOT_GRANTED, _ACTION_REFUSED, _EMPTY; окно подписи не открывается
+    test: components/controller/tests/unit/apps-catalog-proxy/member-transact.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+

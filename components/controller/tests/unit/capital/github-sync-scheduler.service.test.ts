@@ -13,7 +13,7 @@ jest.mock('@coopenomics/extension-kit', () => ({
 const CARDCOOP = 'https://github.com/coopenomics/cardcoop';
 
 function buildGithubService() {
-  const secretCipher = { decrypt: jest.fn(), encrypt: jest.fn() };
+  const secretCipher = { decrypt: jest.fn(), encrypt: jest.fn(), resealForApp: jest.fn() };
   const integrations = { get: jest.fn().mockReturnValue({ token: 'token' }) };
   return new GitHubService(secretCipher as never, integrations as never);
 }

@@ -35,6 +35,24 @@ describe('адрес стола приложения в рамке', () => {
     expect(route.children?.[0].path).toBe('templates');
   });
 
+  it('happy: страница со своим уровнем доступа требует его право, остальные — право стола', () => {
+    const [config] = frameWorkspace('@voskhod/chatcoop', {
+      ...base,
+      workspace: {
+        name: 'chatcoop',
+        title: 'Кооперативный мессенджер',
+        icon: 'forum',
+        access: 'members',
+        pages: [
+          { name: 'chat', path: 'chat', title: 'Быстрый клиент', icon: 'forum', hidden: false, menu: null, access: null },
+          { name: 'rooms', path: 'rooms', title: 'Комнаты секретаря', icon: 'lock', hidden: false, menu: null, access: 'council' },
+        ],
+      },
+    } as never);
+    const route = (config as { routes: Array<{ children?: Array<{ meta: { requires: string } }> }> }).routes[0];
+    expect(route.children?.map((child) => child.meta.requires)).toEqual(['App:use', 'App:council']);
+  });
+
   it('side: одностраничное приложение — относительный адрес: под кооператив его размещает хранилище стола', () => {
     const [config] = frameWorkspace('@voskhod/exampleapp', {
       ...base,

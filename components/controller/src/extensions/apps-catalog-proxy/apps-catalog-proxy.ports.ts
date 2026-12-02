@@ -6,12 +6,14 @@ import {
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
   DESKTOP_GRANTS_REGISTRY_PORT,
+  EXTENSION_CONFIG_PORT,
   INTEGRATION_SETTINGS_PORT,
   LOGGER_PORT,
   NOTIFICATION_PORT,
   ORGANIZATION_LOOKUP_REGISTRY_PORT,
   PROJECT_CAPITAL_CLEARANCE_PORT,
   PROVIDER_APPS_PORT,
+  SECRET_CIPHER_PORT,
   USER_DIRECTORY_PORT,
   VAULT_PORT,
 } from '@coopenomics/innercoop';
@@ -45,6 +47,10 @@ export const appsCatalogProxyPorts = {
     USER_DIRECTORY_PORT,
     // Ключи внешних служб для приложений каталога из списка разрешённых служб (02.12.2026, 487-42).
     INTEGRATION_SETTINGS_PORT,
+    // Перешифровка секретов снятого расширения ключом наследника (487-49).
+    SECRET_CIPHER_PORT,
+    // Установлено ли расширение — для приложений каталога (487-49, «Робот совета»).
+    EXTENSION_CONFIG_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,

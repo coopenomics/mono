@@ -141,7 +141,7 @@ async function withPg<T>(fn: (client: Client) => Promise<T>): Promise<T> {
   }
 }
 
-/** Таблица ключей робота: расширение ставится этой же предустановкой, схему создаём сами. */
+/** Таблица ключей робота: на новом узле её нет — ядро больше не создаёт таблицы робота, схему создаём сами. */
 async function ensureRobotKeysTable(client: Client) {
   await client.query(`
     CREATE TABLE IF NOT EXISTS public.soviet_robot_keys (
@@ -186,29 +186,6 @@ async function saveRobotKeys(rows: RobotKeyRow[]) {
   })
 }
 
-/**
- * Расширение «Робот совета» на стенде включается сразу: предустановка нужна
- * именно для того, чтобы посмотреть, как решения проходят без людей, а
- * выключенное расширение не сделает ни одного голоса. В обычной загрузке
- * расширения нет вовсе — председатель ставит его из каталога, как любое
- * приложение.
- *
- * Значения конфига повторяют дефолты расширения
- * (`soviet-robot-extension.module.ts`): boot не может импортировать код
- * контроллера, а схема расширения всё равно подставит их при чтении.
- */
-async function enableRobotExtension() {
-  await withPg(async (client) => {
-    await client.query(
-      `INSERT INTO "extensions" (name, enabled, config, schema_version, created_at, updated_at)
-       VALUES ('robot', true, $1, 1, now(), now())
-       ON CONFLICT (name) DO UPDATE SET enabled = true, updated_at = now()`,
-      [JSON.stringify({ max_attempts: 5, retry_backoff_sec: 5 })],
-    )
-    console.log('Расширение «Робот совета» установлено и включено')
-  })
-}
-
 /** Совет кооператива: идентификатор, председатель и остальные голосующие члены. */
 async function readSoviet(bc: Blockchain) {
   const boards: any[] = await bc.getTableRows(SovietContract.contractName.production, provider, 'boards', 100)
@@ -236,10 +213,11 @@ async function readSoviet(bc: Blockchain) {
  * Совет из пяти человек — это пять входов в кабинет на каждое решение. После
  * предустановки их нет вовсе: приём пайщика, выдача имущества пайщику и отмена
  * сделки по гарантийному возврату проходят целиком на роботе — весь совет
- * вместе с председателем голосует сразу, протоколы подписывает робот. Само
- * расширение при этом же включается: стенд для того и нужен, чтобы посмотреть,
- * как решения проходят без людей. В обычной загрузке расширения нет —
- * председатель ставит его из каталога, как любое приложение.
+ * вместе с председателем голосует сразу, протоколы подписывает робот.
+ *
+ * Робот — приложение каталога @voskhod/autoboard (487-49). Предустановка
+ * готовит разрешения и реестр автоматизаций в цепи и ключи стенда; решения
+ * считает приложение, когда председатель установит его из каталога.
  */
 export async function installRobotPreset(blockchain: Blockchain): Promise<void> {
   if (!process.env.SERVER_SECRET) {
@@ -266,14 +244,16 @@ export async function installRobotPreset(blockchain: Blockchain): Promise<void> 
   for (const member of voters)
     await automate(blockchain, boardId, member, types, [])
 
+  // Ключи стенда лежат в прежней таблице робота: приложение «Робот совета»
+  // (@voskhod/autoboard) при первом запуске забирает их портом
+  // legacyData.robot, ядро перешифровывает ключи ключом приложения.
   await saveRobotKeys(keys)
-  await enableRobotExtension()
 
   console.log(`
 Робот совета предустановлен — решения проходят без людей:
  - голосуют сразу председатель ${chairman} и остальные члены совета ${voters.join(', ')};
  - протоколы подписывает робот ключом председателя;
  - автоматизированы: ${decisions.map(info => `${info.title} (${info.type})`).join('; ')}.
-Расширение «Робот совета» установлено и включено — стенд считает решения сам.
+Решения стенд считает после установки приложения «Робот совета» (@voskhod/autoboard) из каталога.
 `)
 }

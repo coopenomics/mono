@@ -89,7 +89,7 @@ describe('токен приложения: выдача и опознание', 
 describe('порт accessToken.identify: токен приложения', () => {
   function ports(sessions: AppSessionService) {
     const accessToken = { identify: jest.fn(async () => ({ username: 'by-jwt', role: 'user', status: 'active' })) };
-    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any);
+    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any, {} as any);
     return { service, accessToken };
   }
   const grant = (packageId: string) => ({ packageId, ports: ['accessToken'], chainActions: [] }) as any;
@@ -119,7 +119,7 @@ describe('порт accessToken.identify: токен приложения', () =>
 
 describe('выдача токена приложения столу', () => {
   function controller(sessions: AppSessionService, document: unknown = null) {
-    return new AppsCatalogInstallScriptController({} as any, {} as any, sessions, {} as any, { getByHash: jest.fn(async () => document) } as any, {} as any);
+    return new AppsCatalogInstallScriptController({} as any, {} as any, sessions, {} as any, { getByHash: jest.fn(async () => document) } as any, {} as any, {} as any);
   }
 
   it('happy: вошедший пайщик получает токен своего имени', async () => {
@@ -166,7 +166,7 @@ describe('клиент службы на месте страницы прило�
       byPackage: jest.fn(async () => (opts.ports === null ? null : { ports: opts.ports ?? ['integration.matrix'] })),
     };
     const integrations = { get: jest.fn(() => (opts.settings === undefined ? MATRIX : opts.settings)) };
-    const controller = new AppsCatalogInstallScriptController({} as any, {} as any, {} as any, grants as any, {} as any, integrations as any);
+    const controller = new AppsCatalogInstallScriptController({} as any, {} as any, {} as any, grants as any, {} as any, integrations as any, {} as any);
     return { controller, grants, integrations };
   }
 

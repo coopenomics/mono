@@ -30,6 +30,7 @@ const PORTS = [
   'events.core',
   // Данные встроенного расширения, снятого из ядра: переносит приложение-наследник.
   'legacyData.chatcoop',
+  'legacyData.robot',
   // Ключи внешних служб контура: порт на каждую службу.
   'integration.matrix',
   'integration.livekit',
@@ -38,6 +39,10 @@ const PORTS = [
   'capitalProjectRooms',
   // Публичные адреса узла для ссылок приложения.
   'node',
+  // Установлено ли расширение кооператива (487-49).
+  'extensionConfig',
+  // Подпись транзакции с аккаунта пайщика командой моста transact (487-49).
+  'memberTransact',
 ] as const;
 type KnownPort = (typeof PORTS)[number];
 

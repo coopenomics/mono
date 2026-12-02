@@ -48,6 +48,19 @@ q-page.isolated-frame
     template(#footer)
       BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
       BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
+
+  //- Окно операции с аккаунта пайщика — команда моста `transact` (решение
+  //- владельца 02.12.2026). Строки «с чем вы соглашаетесь» составило ядро по
+  //- проверенным действиям; рамка их не задаёт.
+  BaseDialog(v-model='transactOpen', :title="$t('isolatedApp.transact.title')", size='md')
+    p.t-sm.q-mb-sm {{ $t('isolatedApp.transact.intro', { app: title }) }}
+    ul.isolated-frame__consent
+      li.q-mb-xs(v-for='(line, index) in transactLines', :key='index') {{ line }}
+    p.t-sm.t-muted.q-mt-sm {{ $t('isolatedApp.transact.note') }}
+    BaseBanner.q-mt-sm(v-if='transactError', variant='neg') {{ transactError }}
+    template(#footer)
+      BaseButton(variant='ghost', :disabled='transactBusy', @click='transactOpen = false') {{ $t('common.action.cancel') }}
+      BaseButton(variant='primary', :loading='transactBusy', @click='transact.confirm()') {{ $t('isolatedApp.transact.confirm') }}
 </template>
 
 <script setup lang="ts">
@@ -68,6 +81,7 @@ import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
 import BridgeActionButton from './BridgeActionButton.vue';
+import { useFrameTransact } from '../model/transact';
 import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
@@ -240,6 +254,12 @@ watch(signDialog, (open) => {
   if (!open) rejectSign();
 });
 
+const transact = useFrameTransact(() => props.packageId, () => props.title);
+const { open: transactOpen, lines: transactLines, busy: transactBusy, error: transactError } = transact;
+watch(transactOpen, (open) => {
+  if (!open) transact.reject();
+});
+
 // ── Страницы приложения ──────────────────────────────────────────────────
 const route = useRoute();
 const router = useRouter();
@@ -249,8 +269,26 @@ function routeName(page: string): string {
   return `${props.workspace}-${page}`;
 }
 
+/** Предел строки запроса для рамки: ключей и длины значения. */
+const QUERY_KEYS_MAX = 8;
+const QUERY_VALUE_MAX = 512;
+
+/**
+ * Параметры строки запроса адреса стола (`?matrix_room=…`): ссылки из писем,
+ * уведомлений и календаря открывают страницу приложения с нужным объектом,
+ * как у встроенных расширений. Только строки, с пределом числа и длины.
+ */
+function currentQuery(): Record<string, string> {
+  const query: Record<string, string> = {};
+  for (const [key, value] of Object.entries(route.query)) {
+    if (Object.keys(query).length >= QUERY_KEYS_MAX) break;
+    if (typeof value === 'string' && value.length <= QUERY_VALUE_MAX) query[key] = value;
+  }
+  return query;
+}
+
 /** Открытая страница приложения и параметры её адреса; `null` — приложение одностраничное. */
-function currentPage(): { page: string; params: Record<string, string> } | null {
+function currentPage(): { page: string; params: Record<string, string>; query: Record<string, string> } | null {
   if (!props.workspace || !props.pages?.length) return null;
   const page = props.pages.find((item) => routeName(item.name) === route.name);
   if (!page) return null;
@@ -258,7 +296,7 @@ function currentPage(): { page: string; params: Record<string, string> } | null 
   for (const [key, value] of Object.entries(route.params)) {
     if (key !== 'coopname' && typeof value === 'string') params[key] = value;
   }
-  return { page: page.name, params };
+  return { page: page.name, params, query: currentQuery() };
 }
 
 async function navigate(params: Record<string, unknown>): Promise<unknown> {
@@ -275,7 +313,7 @@ async function navigate(params: Record<string, unknown>): Promise<unknown> {
 // Рамка одна на все страницы приложения: смену страницы стол сообщает ей событием.
 // Клиент службы принадлежит странице: новая страница открывается без него.
 watch(
-  () => [route.name, JSON.stringify(route.params)],
+  () => [route.name, JSON.stringify(route.params), JSON.stringify(route.query)],
   () => {
     clearEmbed();
     const page = currentPage();
@@ -419,35 +457,29 @@ function notify(params: Record<string, unknown>): unknown {
   return { shown: true };
 }
 
+/** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
+const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
+  init: () => ({
+    packageId: props.packageId,
+    username: session.username,
+    coopname: system.info.coopname,
+    theme: themeForFrame(),
+    route: currentPage(),
+  }),
+  graphql: runGraphql,
+  navigate,
+  setActions,
+  watch: watchTables,
+  embed,
+  openExternal,
+  copy: copyText,
+  notify,
+  transact: (params) => transact.request(params),
+};
+
 async function execute(request: BridgeRequest): Promise<unknown> {
-  switch (request.method) {
-    case 'init':
-      return {
-        packageId: props.packageId,
-        username: session.username,
-        coopname: system.info.coopname,
-        theme: themeForFrame(),
-        route: currentPage(),
-      };
-    case 'graphql':
-      return runGraphql(request.params);
-    case 'navigate':
-      return navigate(request.params);
-    case 'setActions':
-      return setActions(request.params);
-    case 'watch':
-      return watchTables(request.params);
-    case 'embed':
-      return embed(request.params);
-    case 'openExternal':
-      return openExternal(request.params);
-    case 'copy':
-      return copyText(request.params);
-    case 'notify':
-      return notify(request.params);
-    default:
-      return requestSign(request.params);
-  }
+  const handler = HANDLERS[request.method];
+  return handler ? handler(request.params) : requestSign(request.params);
 }
 
 /** Ответ рамке. Происхождение рамки непрозрачное, поэтому адресат — `*`; секретов в ответах нет. */
@@ -534,6 +566,11 @@ onBeforeUnmount(() => {
 .isolated-frame__doc-title {
   font-size: var(--p-fs-h3);
   font-weight: 600;
+}
+
+.isolated-frame__consent {
+  margin: 0;
+  padding-left: var(--p-5);
 }
 
 .isolated-frame__doc {

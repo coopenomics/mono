@@ -79,6 +79,7 @@ function portsHarness(wif: string | null = '5Kwif') {
   const legacyData = { call: jest.fn(async () => ({ rows: [], next: null })) };
   const integrations = { get: jest.fn((pkg: string, service: string) => (pkg === PKG && service === 'matrix' ? { homeserver_url: 'https://m' } : null)) };
   const capitalRooms = { call: jest.fn(async () => ['ant']) };
+  const extensionConfig = { get: jest.fn(async () => ({ secret: 'k' })), isEnabled: jest.fn(async (name: string) => name === 'capital') };
   const ports = new RemotePortsService(
     document as any,
     cooperativeVars as any,
@@ -94,8 +95,9 @@ function portsHarness(wif: string | null = '5Kwif') {
     legacyData as any,
     integrations as any,
     capitalRooms as any,
+    extensionConfig as any,
   );
-  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
+  return { extensionConfig, ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
 }
 
 const grant = (over: Partial<AppPortGrantRecord> = {}): AppPortGrantRecord => ({
@@ -204,6 +206,22 @@ describe('вызов порта от имени приложения', () => {
     const h = portsHarness();
     expect(await code(() => h.ports.call(grant(), 'romashka', 'chain', 'initialize', ['romashka', '5Kwif']))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
     expect(h.chain.initialize).not.toHaveBeenCalled();
+  });
+});
+
+describe('установленные расширения кооператива для приложения', () => {
+  it('happy: extensionConfig.isEnabled отвечает, установлено ли расширение', async () => {
+    const h = portsHarness();
+    const g = grant({ ports: ['extensionConfig'] });
+    expect(await h.ports.call(g, 'romashka', 'extensionConfig', 'isEnabled', ['capital'])).toBe(true);
+    expect(await h.ports.call(g, 'romashka', 'extensionConfig', 'isEnabled', ['market'])).toBe(false);
+  });
+
+  it('break: конфиг расширения (get) по сети не отдаётся; без заявки порта — отказ', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant({ ports: ['extensionConfig'] }), 'romashka', 'extensionConfig', 'get', ['capital']))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(h.extensionConfig.get).not.toHaveBeenCalled();
+    expect(await code(() => h.ports.call(grant({ ports: [] }), 'romashka', 'extensionConfig', 'isEnabled', ['capital']))).toBe('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED');
   });
 });
 

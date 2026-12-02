@@ -17,7 +17,6 @@ import { MarketplaceExtensionModule, MarketplaceExtension } from './marketplace/
 import { Schema as MarketplaceSchema } from './marketplace/types';
 import { KuExtensionModule, KuExtension, Schema as KuSchema } from './ku/ku-extension.module';
 import { CardcoopExtensionModule, CardcoopExtension, Schema as CardcoopSchema } from './cardcoop/cardcoop-extension.module';
-import { SovietRobotExtensionModule, SovietRobotExtension, Schema as SovietRobotSchema } from './soviet-robot/soviet-robot-extension.module';
 
 import { capitalDatabaseMigrations } from './capital/capital.database-migrations';
 import { cardcoopDatabaseMigrations } from './cardcoop/cardcoop.database-migrations';
@@ -25,7 +24,6 @@ import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrati
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { kuDatabaseMigrations } from './ku/ku.database-migrations';
 import { marketplaceDatabaseMigrations } from './marketplace/marketplace.database-migrations';
-import { sovietRobotDatabaseMigrations } from './soviet-robot/soviet-robot.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { DeveloperExtension, Schema as DeveloperSchema } from './apps-catalog-proxy/developer-extension';
@@ -48,7 +46,6 @@ import { EdubridgeExtensionModule, EdubridgeExtension } from './edubridge/edubri
 import { Schema as EdubridgeSchema } from './edubridge/types';
 import { edubridgeDatabaseMigrations } from './edubridge/edubridge.database-migrations';
 import { edubridgePorts } from './edubridge/edubridge.ports';
-import { sovietRobotPorts } from './soviet-robot/soviet-robot.ports';
 import { participantPorts } from './participant/participant.ports';
 import { powerupPorts } from './powerup/powerup.ports';
 import { qrpayPorts } from './qrpay/qrpay.ports';
@@ -103,36 +100,6 @@ function getInstructionsContent(dirPath: string): Promise<string> {
  * Ключ — это name расширения, значение — объект IRegistryExtension.
  */
 export const AppRegistry: INamedExtension = {
-  robot: {
-    is_internal: true,
-    availability: ExtensionAvailability.EVERYWHERE,
-    desktops: [
-      {
-        name: 'robot',
-        title: t('app.extensionsRegistry.robot.windowTitle'),
-        icon: 'smart_toy',
-      },
-    ],
-    title: t('app.extensionsRegistry.robot.title'),
-    description:
-      t('app.extensionsRegistry.robot.description'),
-    image: 'https://i.ibb.co/Q3NmVvzN/Chat-GPT-Image-10-2025-20-40-44.png',
-    class: SovietRobotExtensionModule,
-    extensionClass: SovietRobotExtension,
-    databaseMigrations: sovietRobotDatabaseMigrations,
-    ports: sovietRobotPorts,
-    schema: SovietRobotSchema,
-    // `defaults` намеренно нет: расширение ставит председатель из каталога, как
-    // любое приложение. Запись `defaults` означала бы установку в каждом новом
-    // кооперативе — с `enabled: false` это выглядело как «установлен, но
-    // выключен» и требовало объяснений вместо честного «не установлен».
-    tags: [t('app.extensionsRegistry.robot.tagDesk'), t('app.extensionsRegistry.robot.tagCouncil'), t('app.extensionsRegistry.robot.tagAutomation')],
-    readme: getReadmeContent('./soviet-robot'),
-    instructions: getInstructionsContent('./soviet-robot'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
   soviet: {
     is_internal: true,
     availability: ExtensionAvailability.EVERYWHERE,
