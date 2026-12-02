@@ -52,7 +52,7 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
    * не вносят их заново).
    */
   robot: {
-    heirs: ['@voskhod/soviet-robot'],
+    heirs: ['@voskhod/autoboard'],
     tables: ['soviet_robot_decisions', 'soviet_robot_keys'],
     sealed: { soviet_robot_keys: ['encrypted_wif'] },
   },
