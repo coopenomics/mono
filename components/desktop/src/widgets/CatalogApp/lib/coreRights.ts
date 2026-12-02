@@ -30,6 +30,7 @@ const PORTS = [
   'events.core',
   // Данные встроенного расширения, снятого из ядра: переносит приложение-наследник.
   'legacyData.chatcoop',
+  'legacyData.robot',
   // Ключи внешних служб контура: порт на каждую службу.
   'integration.matrix',
   'integration.livekit',

@@ -54,6 +54,9 @@ sources:
     - components/orchestrator/src/watcher/**
     - components/orchestrator/src/orchestrator/**
     - components/extension-sdk/src/database/**
+    - components/extension-sdk/src/secrets/**
+    - components/controller/src/infrastructure/innercoop/secret-cipher-innercoop.adapter.ts
+    - components/orchestrator/src/app-ports/app-port-credentials.ts
     - components/orchestrator/src/gateway/supergraph-manager.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
@@ -1767,3 +1770,45 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # 487-49 (02.12.2026): вынос «Робота совета». Ключи подписи членов совета
+  # ядро отдаёт наследнику перешифрованными его ключом (решение владельца).
+  - id: apps.access.legacy-data.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      «Робот совета» в приложении читает портом legacyData.robot таблицу ключей подписи членов совета
+    expect: >
+      ядро отдаёт ключи строкой шифра приложения (v1:…), приложение открывает их своим ключом из секрета узла;
+      открытого ключа в ответе нет; прочие столбцы и журнал решений — как в ядре
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.break.05
+    level: backend
+    kind: break
+    scenario: >
+      ключ в таблице не расшифровывается ключом узла (сменён секрет узла, строка повреждена); ключи робота
+      запрашивает другое приложение; перешифрованный ключ открывают ключом другого пакета
+    expect: >
+      отказ всей страницы APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE; другому приложению — отказ
+      APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR; ключ другого пакета строку не открывает
+    test: components/controller/tests/unit/apps-catalog-proxy/secret-reseal.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.credentials.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      оркестратор выпускает приложению токены и ключ секретов, ядро выводит тот же ключ для перешифровки
+    expect: >
+      формула одна (extension-sdk/secrets), значение ключа закреплено и не меняется между выпусками
+    test: components/extension-sdk/src/secrets/app-credentials.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "формула вывода ключа внутри узла; снаружи API её не видно"
+

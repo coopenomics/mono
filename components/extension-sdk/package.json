@@ -16,12 +16,19 @@
       "types": "./dist/database/index.d.ts",
       "default": "./dist/database/index.js"
     },
+    "./secrets": {
+      "types": "./dist/secrets/index.d.ts",
+      "default": "./dist/secrets/index.js"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "database": [
         "./dist/database/index.d.ts"
+      ],
+      "secrets": [
+        "./dist/secrets/index.d.ts"
       ]
     }
   },

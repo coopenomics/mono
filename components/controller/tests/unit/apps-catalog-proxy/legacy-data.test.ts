@@ -10,6 +10,17 @@ import { DomainError } from '@coopenomics/extension-kit';
 import { LegacyDataService } from '~/extensions/apps-catalog-proxy/application/services/legacy-data.service';
 
 const HEIR = '@voskhod/chatcoop';
+const ROBOT = '@voskhod/soviet-robot';
+
+/** Шифр ядра: перешифровка помечает строку пакетом; строка без метки ядра — нечитаемая. */
+const cipher = {
+  encrypt: (s: string) => `core:${s}`,
+  decrypt: (s: string) => s.replace(/^core:/, ''),
+  resealForApp: jest.fn((s: string, pkg: string) => {
+    if (!s.startsWith('core:')) throw new Error('bad decrypt');
+    return `app:${pkg}:${s.slice(5)}`;
+  }),
+};
 
 /** База в памяти: отвечает на запросы сервиса по тексту SQL и запоминает их. */
 function fakeDb(tables: Record<string, Array<{ id: string }>>, config: unknown = { schema_version: 5 }) {
@@ -54,7 +65,7 @@ const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `id-${Str
 describe('данные снятого расширения для наследника', () => {
   it('happy: наследник получает состав данных — таблицы с числом строк и настройки расширения', async () => {
     const { db } = fakeDb({ matrix_users: rows(24), chatcoop_transcription_segments: rows(3) });
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     const description = (await service.call(HEIR, 'chatcoop', 'describe', [])) as any;
     expect(description.extension).toBe('chatcoop');
     expect(description.config).toEqual({ schema_version: 5 });
@@ -65,7 +76,7 @@ describe('данные снятого расширения для наследн
 
   it('happy: таблица читается страницами по ключу до конца, без пропусков и повторов', async () => {
     const { db, queries } = fakeDb({ chatcoop_room_message_history: rows(5) });
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     const seen: string[] = [];
     let after: string | null = null;
     do {
@@ -82,26 +93,26 @@ describe('данные снятого расширения для наследн
 
   it('side: настройки расширения на узле не заводились — config null', async () => {
     const { db } = fakeDb({}, null);
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     expect(((await service.call(HEIR, 'chatcoop', 'describe', [])) as any).config).toBeNull();
   });
 
   it('side: страница больше предела сжимается до 500 строк', async () => {
     const { db, queries } = fakeDb({ matrix_users: rows(3) });
-    await new LegacyDataService(db as any).call(HEIR, 'chatcoop', 'page', ['matrix_users', null, 100000]);
+    await new LegacyDataService(db as any, cipher).call(HEIR, 'chatcoop', 'page', ['matrix_users', null, 100000]);
     expect(queries[0].parameters[0]).toBe(500);
   });
 
   it('break: чужой пакет с заявленным портом — отказ NOT_HEIR, база не читается', async () => {
     const { db } = fakeDb({ matrix_users: rows(3) });
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     expect(await code(() => service.call('@other/chat', 'chatcoop', 'describe', []))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR');
     expect(db.executeQuery).not.toHaveBeenCalled();
   });
 
   it('break: таблица вне перечня расширения (ядро, чужое расширение, подстановка SQL) — отказ TABLE_UNKNOWN', async () => {
     const { db } = fakeDb({ matrix_users: rows(3) });
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     for (const table of ['vaults', 'capital_projects', 'matrix_users"; DROP TABLE vaults; --', 42]) {
       expect(await code(() => service.call(HEIR, 'chatcoop', 'page', [table, null, 10]))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN');
     }
@@ -110,15 +121,51 @@ describe('данные снятого расширения для наследн
 
   it('break: неизвестное расширение и свойство объекта вместо имени — отказ UNKNOWN', async () => {
     const { db } = fakeDb({});
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     expect(await code(() => service.call(HEIR, 'capital', 'describe', []))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN');
     expect(await code(() => service.call(HEIR, 'constructor', 'describe', []))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN');
   });
 
   it('break: закладка страницы не строка либо длиннее 128 знаков — отказ KEY_INVALID', async () => {
     const { db } = fakeDb({ matrix_users: rows(3) });
-    const service = new LegacyDataService(db as any);
+    const service = new LegacyDataService(db as any, cipher);
     expect(await code(() => service.call(HEIR, 'chatcoop', 'page', ['matrix_users', { $gt: '' }, 10]))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID');
     expect(await code(() => service.call(HEIR, 'chatcoop', 'page', ['matrix_users', 'x'.repeat(129), 10]))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID');
+  });
+
+  it('happy: ключи членов совета наследник получает перешифрованными своим ключом, прочие столбцы как есть', async () => {
+    const { db } = fakeDb({
+      soviet_robot_keys: [
+        { id: 'k1', member: 'ivanov', encrypted_wif: 'core:5Kaaa', public_key: 'PUB_K1_x' } as any,
+        { id: 'k2', member: 'petrov', encrypted_wif: 'core:5Kbbb', public_key: 'PUB_K1_y' } as any,
+      ],
+    });
+    const page = (await new LegacyDataService(db as any, cipher).call(ROBOT, 'robot', 'page', ['soviet_robot_keys', null, 10])) as any;
+    expect(page.rows.map((r: any) => r.encrypted_wif)).toEqual([`app:${ROBOT}:5Kaaa`, `app:${ROBOT}:5Kbbb`]);
+    expect(page.rows.map((r: any) => r.public_key)).toEqual(['PUB_K1_x', 'PUB_K1_y']);
+    // Открытого ключа в ответе нет.
+    expect(JSON.stringify(page)).not.toMatch(/"5K/);
+  });
+
+  it('side: журнал решений робота — таблица без секретов, строки без перешифровки', async () => {
+    cipher.resealForApp.mockClear();
+    const { db } = fakeDb({ soviet_robot_decisions: [{ id: 'd1', stage: 'done' } as any] });
+    const page = (await new LegacyDataService(db as any, cipher).call(ROBOT, 'robot', 'page', ['soviet_robot_decisions', null, 10])) as any;
+    expect(page.rows).toEqual([{ id: 'd1', stage: 'done' }]);
+    expect(cipher.resealForApp).not.toHaveBeenCalled();
+  });
+
+  it('break: секрет не расшифрован ключом узла — отказ всей страницы SECRET_UNREADABLE, строки не отдаются', async () => {
+    const { db } = fakeDb({ soviet_robot_keys: [{ id: 'k1', encrypted_wif: 'core:5Kaaa' } as any, { id: 'k2', encrypted_wif: 'чужой-шифр' } as any] });
+    expect(await code(() => new LegacyDataService(db as any, cipher).call(ROBOT, 'robot', 'page', ['soviet_robot_keys', null, 10]))).toBe(
+      'APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE',
+    );
+  });
+
+  it('break: «Стол связи» не наследник робота — ключи членов совета ему не отдаются', async () => {
+    const { db } = fakeDb({ soviet_robot_keys: [{ id: 'k1', encrypted_wif: 'core:5Kaaa' } as any] });
+    expect(await code(() => new LegacyDataService(db as any, cipher).call(HEIR, 'robot', 'page', ['soviet_robot_keys', null, 10]))).toBe(
+      'APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR',
+    );
   });
 });
