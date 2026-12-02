@@ -413,3 +413,28 @@ cases:
       Стол отклоняет команду и тост не показывает
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  # 487-49 (02.12.2026): команда моста transact — операция с аккаунта пайщика
+  # для «Робота совета» (решение владельца: окно подписи человеческим языком).
+  - id: apps.frame.happy.32
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка запрашивает операцию с аккаунта пайщика: дополнительный ключ для робота и поручение совету
+    expect: >
+      Стол передаёт действия ядру без изменений и показывает окно со строками «с чем вы соглашаетесь»;
+      подписывает ключом пайщика только после подтверждения, рамке возвращает номер транзакции
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.31
+    level: ui
+    kind: break
+    scenario: >
+      Рамка присылает операцию без действий, больше 20 действий, действие без подписей или с данными не объектом,
+      либо слишком большой объём
+    expect: >
+      Стол отклоняет команду, окно подписи не открывается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+

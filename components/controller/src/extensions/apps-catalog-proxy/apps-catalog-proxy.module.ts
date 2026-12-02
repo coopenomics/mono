@@ -13,6 +13,7 @@ import { AppsCatalogInstallScriptController } from './application/controllers/in
 import { AppFrontendFilesController } from './application/controllers/app-frontend-files.controller';
 import { AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
 import { AppPortGrantsService } from './application/services/app-port-grants.service';
+import { MemberTransactService } from './application/services/member-transact.service';
 import { AppRightsConsentService } from './application/services/app-rights-consent.service';
 import { AppRightsNotifierService } from './application/services/app-rights-notifier.service';
 import { AppSessionService } from './application/services/app-session.service';
@@ -45,6 +46,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     AppSessionService,
     RemotePortsService,
     LegacyDataService,
+    MemberTransactService,
     CapitalProjectRoomsRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,

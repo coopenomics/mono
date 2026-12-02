@@ -28,6 +28,22 @@
     "scope": {
       "cooperativesRequired": "Для охвата «кооперативы» укажите хотя бы один кооператив",
       "subnetsRequired": "Для охвата «подсети» укажите хотя бы одну подсеть"
+    },
+    "memberTransact": {
+      "updateauth": "Создать на вашем аккаунте дополнительный ключ «{permission}». Ключ хранит приложение «{app}»; ваш основной ключ остаётся только у вас.",
+      "linkauth": "Ключом «{permission}» приложение подписывает от вашего имени {vote}. Других действий этот ключ не подписывает.",
+      "unlinkauth": "Дополнительный ключ больше не подписывает {vote}.",
+      "deleteauth": "Удалить с вашего аккаунта дополнительный ключ «{permission}». Приложение «{app}» больше не подписывает от вашего имени.",
+      "automate": {
+        "vote": "Робот совета голосует от вашего имени «за» по решениям: {decisions}.",
+        "follow": "По решению {decision} робот голосует так же, как {member}.",
+        "authorize": "Робот подписывает от вашего имени протоколы решений: {decisions}."
+      },
+      "disautomate": "Отменить поручения роботу совета: дальше вы голосуете сами.",
+      "vote": {
+        "votefor": "голос «за» по решениям совета",
+        "voteagainst": "голос «против» по решениям совета"
+      }
     }
   },
   "errors": {
@@ -56,6 +72,9 @@
     "APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN": "Таблица {table} не принадлежит расширению {extension}",
     "APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE": "Секрет в столбце {column} таблицы {table} не расшифрован ключом узла: перенос данных расширения {extension} остановлен",
     "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы таблицы {table} расширения {extension} составлена неверно",
-    "APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID": "Приложение {package_id} передало неверные данные комнаты проекта Благороста ({method})"
+    "APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID": "Приложение {package_id} передало неверные данные комнаты проекта Благороста ({method})",
+    "APPS_CATALOG_PROXY_MEMBER_TRANSACT_NOT_GRANTED": "Председатель не разрешил приложению {packageId} запрашивать подпись пайщиков",
+    "APPS_CATALOG_PROXY_MEMBER_TRANSACT_EMPTY": "В подписи нет действий либо их больше {max}",
+    "APPS_CATALOG_PROXY_MEMBER_TRANSACT_ACTION_REFUSED": "Действие {action} нельзя подписать из приложения: оно выходит за разрешённые границы"
   }
 }

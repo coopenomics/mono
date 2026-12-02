@@ -12,6 +12,11 @@
  *                запросы ядра от имени пайщика им не выполнить;
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
+ *  - `transact` — операция с аккаунта пайщика (решение владельца 02.12.2026,
+ *                «Робот совета»). Стол присылает действия ядру: ядро сверяет
+ *                их с перечнем разрешённых и отвечает, с чем пайщик
+ *                соглашается, человеческим языком. Окно рисует стол,
+ *                подписывает его ключом пайщика только после подтверждения.
  *
  *  - `navigate`   — переход на страницу приложения: стол меняет свой адрес,
  *                   работают «Назад» и ссылки, рамка не перезагружается;
@@ -46,7 +51,7 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy', 'notify'] as const;
+export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'transact', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy', 'notify'] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -80,6 +85,36 @@ function graphqlParams(params: Record<string, unknown>): Record<string, unknown>
 function signParams(params: Record<string, unknown>): Record<string, unknown> | null {
   const { hash } = params;
   return typeof hash === 'string' && DOCUMENT_HASH_REGEX.test(hash) ? { hash: hash.toUpperCase() } : null;
+}
+
+/** Больше действий в одной подписи пайщик не прочтёт; столько же принимает ядро. */
+export const TRANSACT_ACTIONS_MAX = 20;
+/** Предел объёма действий одной подписи, символов JSON. */
+const TRANSACT_JSON_MAX = 16_000;
+
+/** Действие цепи из рамки: контракт, имя, подписи и данные-объект. */
+function isChainAction(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const { account, name, authorization, data } = value as Record<string, unknown>;
+  return (
+    typeof account === 'string' &&
+    typeof name === 'string' &&
+    Array.isArray(authorization) &&
+    typeof data === 'object' &&
+    data !== null &&
+    !Array.isArray(data)
+  );
+}
+
+/**
+ * Параметры `transact`: от 1 до 20 действий цепи. Смысл действий стол не
+ * проверяет — это делает ядро и отвечает текстом окна подписи.
+ */
+function transactParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { actions } = params;
+  if (!Array.isArray(actions) || actions.length === 0 || actions.length > TRANSACT_ACTIONS_MAX) return null;
+  if (!actions.every(isChainAction)) return null;
+  return JSON.stringify(actions).length <= TRANSACT_JSON_MAX ? { actions } : null;
 }
 
 /** Имя страницы и кнопки действия: латиница, цифры, дефис. */
@@ -250,6 +285,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   openExternal: externalParams,
   copy: copyParams,
   notify: notifyParams,
+  transact: transactParams,
 };
 
 /** События стола для рамки. */
