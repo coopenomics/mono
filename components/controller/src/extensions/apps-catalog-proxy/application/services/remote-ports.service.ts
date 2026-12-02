@@ -29,6 +29,7 @@ import { AppSessionService } from './app-session.service';
 import { INTEGRATION_PORT_PREFIX, REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
 import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
 import { LegacyDataService } from './legacy-data.service';
+import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -38,6 +39,9 @@ import { LegacyDataService } from './legacy-data.service';
  * заявка пакета: порт заявлен, метод открыт, а для `chain.transact` — каждое
  * действие перечислено в заявке.
  */
+/** Порт не входит в группу портов, ответ которых зависит от пакета. */
+const NOT_SCOPED = Symbol('not-scoped');
+
 @Injectable()
 export class RemotePortsService {
   /** Реализации портов с методами по сети; у тем шины событий (`events.*`) методов нет. */
@@ -56,6 +60,7 @@ export class RemotePortsService {
     @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort,
     private readonly legacyData: LegacyDataService,
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
+    private readonly capitalRooms: CapitalProjectRoomsRemote,
   ) {
     this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory };
   }
@@ -81,15 +86,8 @@ export class RemotePortsService {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
     }
     if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
-    // Данные снятого расширения: наследника сверяет сервис данных по перечню ядра.
-    if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
-      return this.legacyData.call(grant.packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
-    }
-    // Ключи внешней службы: пакет из списка разрешённых служб получает
-    // настройку, остальные — `null`, как при ненастроенной службе.
-    if (port.startsWith(INTEGRATION_PORT_PREFIX)) {
-      return this.integrations.get(grant.packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
-    }
+    const scoped = this.packageScoped(grant.packageId, port, method, args);
+    if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
     if (port === 'accessToken' && method === 'identify' && AppSessionService.isAppSession(args[0])) {
@@ -97,6 +95,24 @@ export class RemotePortsService {
     }
     const target = this.targets[port as RemotePortName] as Record<string, (...a: unknown[]) => unknown>;
     return target[method](...args);
+  }
+
+  /**
+   * Порты, ответ которых зависит от пакета: ядро само сверяет пакет со своим
+   * перечнем. Порт не из этой группы — {@link NOT_SCOPED}.
+   */
+  private packageScoped(packageId: string, port: string, method: string, args: unknown[]): unknown {
+    // Данные снятого расширения: наследника сверяет сервис данных по перечню ядра.
+    if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
+      return this.legacyData.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
+    }
+    if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
+    // Ключи внешней службы: пакет из списка разрешённых служб получает
+    // настройку, остальные — `null`, как при ненастроенной службе.
+    if (port.startsWith(INTEGRATION_PORT_PREFIX)) {
+      return this.integrations.get(packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
+    }
+    return NOT_SCOPED;
   }
 
   /**

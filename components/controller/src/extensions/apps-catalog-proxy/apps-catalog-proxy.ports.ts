@@ -10,6 +10,7 @@ import {
   LOGGER_PORT,
   NOTIFICATION_PORT,
   ORGANIZATION_LOOKUP_REGISTRY_PORT,
+  PROJECT_CAPITAL_CLEARANCE_PORT,
   PROVIDER_APPS_PORT,
   USER_DIRECTORY_PORT,
   VAULT_PORT,
@@ -51,5 +52,7 @@ export const appsCatalogProxyPorts = {
     CHAIN_CHANGES_PORT,
     // Анкета по ИНН у приложения каталога через посредника оркестратора (01.12.2026).
     ORGANIZATION_LOOKUP_REGISTRY_PORT,
+    // Допуск к проектам Благороста для «Стола связи» в приложении (487-42); без Благороста — никого.
+    PROJECT_CAPITAL_CLEARANCE_PORT,
   ],
 };

@@ -63,6 +63,8 @@ sources:
     - components/controller/src/infrastructure/innercoop/integration-settings-innercoop.adapter.ts
     - components/extension-sdk/src/ports/integration-settings.ts
     - components/orchestrator/src/app-ports/app-public.forwarder.ts
+    - components/controller/src/infrastructure/apps-bus/apps-bus-core-events.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/capital-project-rooms.remote.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-public.controller.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-ports.controller.ts
     - components/controller/src/infrastructure/innercoop/access-token-innercoop.adapter.ts
@@ -1605,6 +1607,78 @@ cases:
     expect: >
       выход наверх, абсолютный путь, прописные и пустые сегменты отброшены
     test: components/orchestrator/src/watcher/catalog-delivery-release-metadata.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол связи» спрашивает, кто допущен к проекту Благороста
+    expect: >
+      хэш проекта приводится к строчным, ответ Благороста возвращается как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол связи» спрашивает, вправе ли пайщик читать переписку проекта
+    expect: >
+      решает матрица доступа Благороста
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      приложение сообщает адрес комнаты проекта и привязку пайщика к Matrix
+    expect: >
+      Благорост получает те же события ядра, что слало встроенное расширение
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Благороста в кооперативе нет
+    expect: >
+      допущенных нет, читать переписку проекта нельзя никому
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.break.01
+    level: backend
+    kind: break
+    scenario: >
+      неверный хэш проекта, имя пайщика, роль или адрес комнаты
+    expect: >
+      отказ APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID без обращения к Благоросту и без событий
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      Благорост создал проект или допустил пайщика к проекту с комнатой
+    expect: >
+      события «проект создан» и «добавить в комнату» идут в тему ядра шины узла
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
