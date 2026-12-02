@@ -207,6 +207,19 @@ describe('вызов порта от имени приложения', () => {
   });
 });
 
+describe('адреса узла для ссылок приложения', () => {
+  it('happy: node.urls отдаёт публичные адреса стола и API из настроек узла', async () => {
+    const h = portsHarness();
+    const urls = (await h.ports.call(grant({ ports: ['node'] }), 'romashka', 'node', 'urls', [])) as Record<string, unknown>;
+    expect(Object.keys(urls).sort()).toEqual(['backendUrl', 'frontendUrl']);
+  });
+
+  it('break: адреса узла без заявки порта — отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant({ ports: [] }), 'romashka', 'node', 'urls', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED');
+  });
+});
+
 // 30.11.2026, слово владельца (487-42): для выноса «Рассылок» приложениям
 // открыты учётные записи пайщиков, письма и справочник ролей.
 describe('учётные записи, письма и справочник для приложений', () => {
@@ -240,6 +253,21 @@ describe('учётные записи, письма и справочник дл
       );
     }
     expect(h.notification.notifyUser).not.toHaveBeenCalled();
+  });
+
+  it('happy: письмо о событии календаря отправляет «Стол связи»; другому пакету этот сценарий закрыт', async () => {
+    const h = portsHarness();
+    const chat = grant({ packageId: '@voskhod/chatcoop', ports: ['notification'] });
+    await h.ports.call(chat, 'romashka', 'notification', 'notifyUser', ['ant', 'uvedomlenie-o-novom-sobytii-kalendarya-kooperativa', {}]);
+    await h.ports.call(chat, 'romashka', 'notification', 'notifyUser', ['ant', 'uvedomlenie-ob-izmenenii-sobytiya-kalendarya-kooperativa', {}]);
+    expect(h.notification.notifyUser).toHaveBeenCalledTimes(2);
+    expect(await code(() => h.ports.call(g, 'romashka', 'notification', 'notifyUser', ['ant', 'uvedomlenie-o-novom-sobytii-kalendarya-kooperativa', {}]))).toBe(
+      'APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED',
+    );
+    expect(await code(() => h.ports.call(chat, 'romashka', 'notification', 'notifyUser', ['ant', 'vkhod-v-kabinet', {}]))).toBe(
+      'APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED',
+    );
+    expect(h.notification.notifyUser).toHaveBeenCalledTimes(2);
   });
 
   it('break: общий notify (любой подписчик, любой сценарий) приложению не открыт', async () => {

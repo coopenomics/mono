@@ -36,6 +36,8 @@ const PORTS = [
   'integration.openai',
   // Комнаты проектов Благороста для «Стола связи».
   'capitalProjectRooms',
+  // Публичные адреса узла для ссылок приложения.
+  'node',
 ] as const;
 type KnownPort = (typeof PORTS)[number];
 

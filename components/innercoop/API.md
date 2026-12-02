@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 380.
+Всего экспортов: 382.
 
 ## ACCESS_TOKEN_PORT
 
@@ -2929,6 +2929,11 @@
 
 - `Symbol.for('Innercoop.CorePort.Logger')`
 
+## MATRIX_ROOM_MESSAGING_APP_PORT_NAME
+
+`const` · cross-plugin-ports
+
+
 ## MATRIX_ROOM_MESSAGING_PORT
 
 `const` · cross-plugin-ports
@@ -3150,6 +3155,11 @@
 `const` · cross-plugin-ports
 
 - `Symbol.for('Innercoop.CrossPlugin.ProjectCapitalClearance')`
+
+## PROJECT_COMMUNICATION_ARTIFACTS_APP_PORT_NAME
+
+`const` · cross-plugin-ports
+
 
 ## PROJECT_COMMUNICATION_ARTIFACTS_PORT
 
