@@ -6,7 +6,6 @@ import cashierInstall from '../../../extensions/cashier/install';
 import chairmanInstall from '../../../extensions/chairman/install';
 // Стол «Приложения» (26.10.2026): каталог, установленные, подписки и подключение.
 import appsInstall from '../../../extensions/apps/install';
-import chatcoopInstall from '../../../extensions/chatcoop/install';
 import expensesInstall from '../../../extensions/expenses/install';
 import participantInstall from '../../../extensions/participant/install';
 import powerupInstall from '../../../extensions/powerup/install';
@@ -31,7 +30,6 @@ export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]
   cashier: cashierInstall,
   chairman: chairmanInstall,
   apps: appsInstall,
-  chatcoop: chatcoopInstall,
   expenses: expensesInstall,
   participant: participantInstall,
   powerup: powerupInstall,

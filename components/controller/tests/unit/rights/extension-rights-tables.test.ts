@@ -11,7 +11,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { desktopGrantsOf, type AppRights } from '@coopenomics/extension-kit';
 import { ReportsRights } from '~/extensions/reports/application/access/reports-rights';
-import { ChatcoopRights } from '~/extensions/chatcoop/application/access/chatcoop-rights';
 import { ExpensesRights } from '~/extensions/expenses/application/access/expenses-rights';
 import { KuRights } from '~/extensions/ku/application/access/ku-rights';
 import { CardcoopRights } from '~/extensions/cardcoop/application/access/cardcoop-rights';
@@ -81,21 +80,6 @@ const SUITES: Suite[] = [
       reportsSubjects: COUNCIL,
     },
     rest: CHAIR,
-  },
-  {
-    title: 'Стол связи',
-    rights: new ChatcoopRights(registry),
-    dir: 'chatcoop/application/resolvers',
-    ops: {
-      chatcoopListCalendarRooms: COUNCIL,
-      chatcoopCreateCalendarEvent: COUNCIL,
-      chatcoopUpdateCalendarEvent: COUNCIL,
-      chatcoopDeleteCalendarEvent: COUNCIL,
-      chatcoopListSecretaryRooms: COUNCIL,
-      chatcoopCreateSecretaryRoom: COUNCIL,
-      chatcoopRemoveSecretaryRoom: COUNCIL,
-    },
-    rest: ALL,
   },
   {
     title: 'Расходы',

@@ -5,7 +5,6 @@
  */
 export * from './chairman-approvals.port';
 export * from './powers-of-attorney.port';
-export * from './chatcoop-calendar.port';
 export * from './coop-calendar-event-notification.port';
 export * from './expense-chassis.port';
 export * from './matrix-room-messaging.port';

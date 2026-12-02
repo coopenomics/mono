@@ -1,15 +1,13 @@
 import { All, Controller, Param, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
+import { LEGACY_PUBLIC_PREFIXES } from '../../app-public.prefixes';
 
 const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Публичный путь приложения: сегменты без `..`, как в манифесте (`coopenomics.publicPaths`). */
 const PATH_REGEX = /^(?!.*\.\.)[a-z0-9][a-z0-9._-]{0,63}(\/[a-z0-9][a-z0-9._-]{0,63}){0,3}$/;
 /** Заголовки запроса, которые получает приложение. */
 const REQUEST_HEADERS = ['content-type', 'authorization', 'user-agent', 'accept', 'if-none-match', 'if-modified-since'];
-
-/** Префикс публичных адресов: тело запроса на нём принимается сырым (`app.ts`). */
-export const APP_PUBLIC_PREFIX = '/v1/app-public/';
 
 /**
  * Публичные адреса приложений каталога (02.12.2026, 487-42).
@@ -34,6 +32,12 @@ export class AppPublicController {
     @Res() res: Response,
   ): Promise<void> {
     await forwardPublic(this.catalog, `@${scope}/${name}`, path, req, res);
+  }
+
+  /** Прежние адреса «Стола связи»: вебхук LiveKit и лента календаря пайщика. */
+  @All('v1/extensions/chatcoop/*')
+  async forwardChatcoop(@Param('0') path: string, @Req() req: Request, @Res() res: Response): Promise<void> {
+    await forwardPublic(this.catalog, LEGACY_PUBLIC_PREFIXES['/v1/extensions/chatcoop/'], path, req, res);
   }
 }
 

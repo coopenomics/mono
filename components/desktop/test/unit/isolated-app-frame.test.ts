@@ -4,7 +4,7 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 
 const HASH = 'a'.repeat(64);
@@ -126,6 +126,56 @@ describe('мост стола: переходы и действия в шапк�
     expect(bridgeEvent(BridgeEvent.ACTION, { id: 'create' })).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
     // Сообщение события мостом стола не исполняется: это ответ, а не команда.
     expect(parseBridgeRequest(bridgeEvent(BridgeEvent.ROUTE, {}))).toEqual({ refusal: 'notBridge' });
+  });
+});
+
+describe('мост стола: клиент службы, внешняя ссылка, буфер обмена (487-42)', () => {
+  it('happy: embed — служба и маршрут внутри клиента; адреса рамка не называет', () => {
+    expect(parseBridgeRequest(msg({ method: 'embed', params: { service: 'matrix', hash: '/room/!abc:matrix.coop', url: 'https://evil.example' } }))).toEqual({
+      id: 1,
+      method: 'embed',
+      params: { service: 'matrix', hash: '/room/!abc:matrix.coop' },
+    });
+    expect(parseBridgeRequest(msg({ method: 'embed', params: { service: 'matrix' } }))).toMatchObject({ params: { service: 'matrix', hash: null } });
+    expect(parseBridgeRequest(msg({ method: 'embed', params: { service: null } }))).toMatchObject({ params: { service: null, hash: null } });
+  });
+
+  it('break: embed с адресом вместо службы, маршрутом без «/» или с кавычкой и пробелом — отказ', () => {
+    for (const params of [
+      { service: 'https://evil.example' },
+      { service: 'matrix', hash: 'room/x' },
+      { service: 'matrix', hash: '/room/"><script>' },
+      { service: 'matrix', hash: '/room/a b' },
+      {},
+    ]) {
+      expect(parseBridgeRequest(msg({ method: 'embed', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: адрес клиента с маршрутом — прежняя часть после # заменяется', () => {
+    expect(embedSource('https://chat.coop/#/home', '/room/!a:coop')).toBe('https://chat.coop/#/room/!a:coop');
+    expect(embedSource('https://chat.coop/', null)).toBe('https://chat.coop/');
+  });
+
+  it('happy: openExternal — ссылка https', () => {
+    expect(parseBridgeRequest(msg({ method: 'openExternal', params: { url: 'https://apps.apple.com/app/element/id1083446067' } }))).toEqual({
+      id: 1,
+      method: 'openExternal',
+      params: { url: 'https://apps.apple.com/app/element/id1083446067' },
+    });
+  });
+
+  it('break: openExternal — http, javascript:, учётные данные в адресе, не адрес — отказ', () => {
+    for (const url of ['http://example.coop', 'javascript:alert(1)', 'https://user:pass@example.coop', 'не адрес', 42]) {
+      expect(parseBridgeRequest(msg({ method: 'openExternal', params: { url } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy и break: copy — непустой текст в пределе длины', () => {
+    expect(parseBridgeRequest(msg({ method: 'copy', params: { text: 'https://coop/feed.ics' } }))).toMatchObject({ params: { text: 'https://coop/feed.ics' } });
+    for (const text of ['', 'я'.repeat(4001), 5]) {
+      expect(parseBridgeRequest(msg({ method: 'copy', params: { text } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
   });
 });
 

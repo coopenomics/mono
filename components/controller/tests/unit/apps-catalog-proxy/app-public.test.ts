@@ -3,7 +3,8 @@
  * передаёт запрос оркестратору с телом байт в байт и только разрешёнными
  * заголовками; путь с выходом наверх оркестратору не передаётся.
  */
-import { forwardPublic } from '~/extensions/apps-catalog-proxy/application/controllers/app-public.controller';
+import { AppPublicController, forwardPublic } from '~/extensions/apps-catalog-proxy/application/controllers/app-public.controller';
+import { LEGACY_PUBLIC_PREFIXES } from '~/extensions/apps-catalog-proxy/app-public.prefixes';
 
 function response() {
   const res: any = { statusCode: 0, sent: undefined as unknown, headers: {} as Record<string, string> };
@@ -77,5 +78,15 @@ describe('публичные адреса приложений в ядре', () 
     const res = response();
     await forwardPublic(catalog as any, '@voskhod/chatcoop', 'livekit-webhook', request(), res);
     expect(res.statusCode).toBe(503);
+  });
+
+  it('side: прежний адрес расширения ядра передаётся приложению-наследнику тем же путём', async () => {
+    expect(LEGACY_PUBLIC_PREFIXES['/v1/extensions/chatcoop/']).toBe('@voskhod/chatcoop');
+    const catalog = { forwardAppPublic: jest.fn(async () => ({ status: 200, headers: { 'content-type': 'text/calendar' }, body: Buffer.from('BEGIN:VCALENDAR') })) };
+    const res = response();
+    const req = request({ method: 'GET', originalUrl: '/v1/extensions/chatcoop/calendar/feed.ics?id=s1&secret=x', body: {} });
+    await new AppPublicController(catalog as any).forwardChatcoop('calendar/feed.ics', req, res);
+    expect(catalog.forwardAppPublic).toHaveBeenCalledWith('@voskhod/chatcoop', 'calendar/feed.ics', expect.objectContaining({ method: 'GET', search: '?id=s1&secret=x' }));
+    expect(res.statusCode).toBe(200);
   });
 });

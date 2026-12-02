@@ -9,7 +9,6 @@ export * as Branches from './branches'
 export * as Capital from './capital'
 export * as Cardcoop from './cardcoop'
 export * as Chairman from './chairman'
-export * as ChatCoop from './chatcoop'
 export * as Decisions from './decisions'
 export * as Documents from './documents'
 /** Образовательный мост: каталог курсов, подписки, преподаватели */
