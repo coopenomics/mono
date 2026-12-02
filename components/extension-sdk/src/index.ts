@@ -115,4 +115,4 @@ export {
   type AppPortProvision,
   type AppPortsProviderOptions,
 } from './ports/app-ports.provider';
-export { AppSecrets, AppSecretsError } from './secrets/app-secrets';
+export { AppSecrets, AppSecretsError, appInboundToken, appOutboundToken, appSecretsKey } from './secrets';

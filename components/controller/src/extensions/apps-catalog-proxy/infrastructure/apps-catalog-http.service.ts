@@ -758,18 +758,21 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * `target` — адресный вызов у названного пакета: служебный порт настроек
    * `app-settings` дают многие приложения (487-48).
    *
+   * `timeoutMs` — предел ожидания ответа для долгого вызова (проход «Робота
+   * совета» подписывает две транзакции, 487-49); по умолчанию 5 с клиента.
+   * Посредник сам ждёт поставщика не дольше 30 с.
+   *
    * @throws AppPortNotConnectedError — поставщика нет, он выключен, или на
    *   узле нет оркестратора; это не сбой, а отсутствие связи.
    * @throws Error — поставщик отказал или не ответил.
    */
-  async callAppPort<T = unknown>(port: string, method: string, args: unknown[], target?: string): Promise<T> {
+  async callAppPort<T = unknown>(port: string, method: string, args: unknown[], target?: string, timeoutMs?: number): Promise<T> {
     if (!this.orchestratorClient) throw new AppPortNotConnectedError(port);
     try {
-      const res = await this.orchestratorClient.post<{ result?: T }>(
-        `/v1/internal/app-ports/${port}/${method}`,
-        { args },
-        target ? { headers: { 'x-app-target': target } } : undefined,
-      );
+      const res = await this.orchestratorClient.post<{ result?: T }>(`/v1/internal/app-ports/${port}/${method}`, { args }, {
+        ...(target ? { headers: { 'x-app-target': target } } : {}),
+        ...(timeoutMs ? { timeout: timeoutMs } : {}),
+      });
       return (res.data?.result ?? null) as T;
     } catch (err) {
       const data = (err as { response?: { data?: { code?: string; message?: string } } }).response?.data;

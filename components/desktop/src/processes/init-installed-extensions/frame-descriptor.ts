@@ -60,7 +60,8 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
           meta: {
             title: page.title,
             icon: page.icon,
-            requires,
+            // Страница со своим уровнем доступа скрыта от тех, кому он не дан.
+            requires: page.access ? FRAME_ACCESS_GRANT[page.access] : requires,
             requiresAuth: true,
             ...(page.hidden ? { hidden: true } : {}),
             ...(page.menu ? { menuKey: `${name}-${page.menu}` } : {}),

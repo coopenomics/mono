@@ -38,6 +38,9 @@ export * from './registry/installed-database-migrations';
 // 30.11.2026 (487-42): им пользуются и приложения каталога в контейнерах.
 // Расширения ядра импортируют его из extension-kit, как прежде.
 export * from '@coopenomics/extension-sdk/database';
+// Шифр секретов приложения и вывод его ключа из секрета узла: ядро
+// перешифровывает ими секреты снятого расширения для наследника (487-49).
+export * from '@coopenomics/extension-sdk/secrets';
 export * from './database/schema-migration';
 export * from './dto/pagination.dto';
 // Типы реестров бухгалтерии и процессов: одни и те же у операций ядра и у
