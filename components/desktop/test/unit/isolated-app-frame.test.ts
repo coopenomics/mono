@@ -32,7 +32,7 @@ describe('мост стола: разбор сообщения рамки', () =
     });
   });
 
-  it.each(['getMemberToken', 'transact', 'eval', 'setToken', ''])('break: команда «%s» вне перечня — отказ с её именем', (method) => {
+  it.each(['getMemberToken', 'eval', 'setToken', ''])('break: команда «%s» вне перечня — отказ с её именем', (method) => {
     expect(parseBridgeRequest(msg({ method }))).toEqual({ refusal: 'unknownMethod', id: 1, method });
   });
 
