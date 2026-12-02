@@ -48,6 +48,19 @@ q-page.isolated-frame
     template(#footer)
       BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
       BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
+
+  //- Окно операции с аккаунта пайщика — команда моста `transact` (решение
+  //- владельца 02.12.2026). Строки «с чем вы соглашаетесь» составило ядро по
+  //- проверенным действиям; рамка их не задаёт.
+  BaseDialog(v-model='transactOpen', :title="$t('isolatedApp.transact.title')", size='md')
+    p.t-sm.q-mb-sm {{ $t('isolatedApp.transact.intro', { app: title }) }}
+    ul.isolated-frame__consent
+      li.q-mb-xs(v-for='(line, index) in transactLines', :key='index') {{ line }}
+    p.t-sm.t-muted.q-mt-sm {{ $t('isolatedApp.transact.note') }}
+    BaseBanner.q-mt-sm(v-if='transactError', variant='neg') {{ transactError }}
+    template(#footer)
+      BaseButton(variant='ghost', :disabled='transactBusy', @click='transactOpen = false') {{ $t('common.action.cancel') }}
+      BaseButton(variant='primary', :loading='transactBusy', @click='transact.confirm()') {{ $t('isolatedApp.transact.confirm') }}
 </template>
 
 <script setup lang="ts">
@@ -68,6 +81,7 @@ import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
 import BridgeActionButton from './BridgeActionButton.vue';
+import { useFrameTransact } from '../model/transact';
 import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
@@ -238,6 +252,12 @@ function rejectSign() {
 // Окно закрыто любым способом без подписи (кнопка, фон, Escape) — это отказ.
 watch(signDialog, (open) => {
   if (!open) rejectSign();
+});
+
+const transact = useFrameTransact(() => props.packageId, () => props.title);
+const { open: transactOpen, lines: transactLines, busy: transactBusy, error: transactError } = transact;
+watch(transactOpen, (open) => {
+  if (!open) transact.reject();
 });
 
 // ── Страницы приложения ──────────────────────────────────────────────────
@@ -445,6 +465,8 @@ async function execute(request: BridgeRequest): Promise<unknown> {
       return copyText(request.params);
     case 'notify':
       return notify(request.params);
+    case 'transact':
+      return transact.request(request.params);
     default:
       return requestSign(request.params);
   }
@@ -534,6 +556,11 @@ onBeforeUnmount(() => {
 .isolated-frame__doc-title {
   font-size: var(--p-fs-h3);
   font-weight: 600;
+}
+
+.isolated-frame__consent {
+  margin: 0;
+  padding-left: var(--p-5);
 }
 
 .isolated-frame__doc {

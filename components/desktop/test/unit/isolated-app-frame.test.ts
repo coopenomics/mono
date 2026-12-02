@@ -205,6 +205,30 @@ describe('мост стола: клиент службы, внешняя ссы�
   });
 });
 
+describe('мост стола: операция с аккаунта пайщика (transact)', () => {
+  const vote = { account: 'eosio', name: 'linkauth', authorization: [{ actor: 'ivanov', permission: 'active' }], data: { account: 'ivanov', code: 'soviet', type: 'votefor', requirement: 'robot' } };
+
+  it('happy: transact — действия цепи передаются ядру без изменений', () => {
+    expect(parseBridgeRequest(msg({ method: 'transact', params: { actions: [vote], extra: 1 } }))).toEqual({ id: 1, method: 'transact', params: { actions: [vote] } });
+  });
+
+  it('break: transact — нет действий, больше 20, данные не объект, нет подписей, слишком большой объём — отказ', () => {
+    const bad: Record<string, unknown>[] = [
+      {},
+      { actions: [] },
+      { actions: Array.from({ length: 21 }, () => vote) },
+      { actions: [{ ...vote, data: 'строка' }] },
+      { actions: [{ ...vote, data: [1] }] },
+      { actions: [{ ...vote, authorization: undefined }] },
+      { actions: [{ ...vote, account: 1 }] },
+      { actions: [{ ...vote, data: { memo: 'я'.repeat(17000) } }] },
+    ];
+    for (const params of bad) {
+      expect(parseBridgeRequest(msg({ method: 'transact', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+});
+
 describe('политика рамки', () => {
   it('happy: политика стоит сразу после doctype — раньше любого содержимого страницы', () => {
     const out = withFramePolicy('<!doctype html><html><head><script>x()</script></head></html>');

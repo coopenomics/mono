@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Post,
+  Body,
   Req,
   Res,
   UseGuards,
@@ -27,6 +28,7 @@ import {
 import { AppSessionService } from '../services/app-session.service';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
+import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
 
 const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Хэш документа: sha256 в шестнадцатеричной записи. */
@@ -73,6 +75,7 @@ export class AppsCatalogInstallScriptController {
     private readonly grants: AppPortGrantsService,
     @Inject(DOCUMENT_PORT) private readonly documents: IDocumentPort,
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
+    private readonly memberTransact: MemberTransactService,
   ) {}
 
   /**
@@ -136,6 +139,32 @@ export class AppsCatalogInstallScriptController {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND', { hash });
     }
     return document;
+  }
+
+  /**
+   * Проверка транзакции с аккаунта пайщика для команды моста `transact`
+   * (487-49) и текст окна подписи. Действия присылает стол, а не рамка;
+   * подписывает стол ключом пайщика только после этой проверки.
+   *
+   * @throws DomainError `APPS_CATALOG_PROXY_MEMBER_TRANSACT_*` — см. {@link MemberTransactService.describe}.
+   */
+  @Post('app-transact/:scope/:name')
+  @Header('Cache-Control', 'no-store')
+  async appTransact(
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+    @Body() body: { actions?: unknown; app?: unknown },
+    @Req() req: { user?: { username?: unknown } },
+  ): Promise<MemberTransactSummary> {
+    if (!NAME_REGEX.test(scope) || !NAME_REGEX.test(name)) {
+      throw new HttpException('Invalid package coordinates', HttpStatus.NOT_FOUND);
+    }
+    const username = req.user?.username;
+    if (typeof username !== 'string' || username.length === 0) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_SESSION_NO_MEMBER');
+    }
+    const app = typeof body?.app === 'string' && body.app.length > 0 ? body.app.slice(0, 80) : `@${scope}/${name}`;
+    return this.memberTransact.describe(`@${scope}/${name}`, username, app, body?.actions);
   }
 
   /**
