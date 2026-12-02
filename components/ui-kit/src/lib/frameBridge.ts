@@ -42,6 +42,8 @@ const REPLY_TIMEOUT_MS = 60_000;
 export interface FrameRoute {
   page: string;
   params: Record<string, string>;
+  /** Параметры строки запроса адреса стола; стол без их передачи — поле отсутствует. */
+  query?: Record<string, string>;
 }
 
 /** Ответ `init`. */

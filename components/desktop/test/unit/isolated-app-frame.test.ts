@@ -287,9 +287,26 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
-      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null },
-      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates' },
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null },
     ]);
+  });
+
+  it('happy: страница совета внутри приложения для пайщиков — свой уровень доступа', () => {
+    const workspace = {
+      name: 'chatcoop',
+      title: 'Мессенджер',
+      pages: [
+        { name: 'chat', path: 'chat', title: 'Клиент' },
+        { name: 'rooms', path: 'rooms', title: 'Комнаты', access: 'council' },
+      ],
+    };
+    expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages.map((page) => page.access)).toEqual([null, 'council']);
+  });
+
+  it('negative: неизвестный уровень доступа страницы — фронт не подключается', () => {
+    const workspace = { name: 'chatcoop', title: 'Мессенджер', pages: [{ name: 'rooms', path: 'rooms', title: 'Комнаты', access: 'root' }] };
+    expect(() => parseFrameDescriptor(descriptor({ workspace }))).toThrow();
   });
 
   it.each([

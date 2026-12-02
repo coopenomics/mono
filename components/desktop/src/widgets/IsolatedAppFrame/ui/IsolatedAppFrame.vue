@@ -269,8 +269,26 @@ function routeName(page: string): string {
   return `${props.workspace}-${page}`;
 }
 
+/** Предел строки запроса для рамки: ключей и длины значения. */
+const QUERY_KEYS_MAX = 8;
+const QUERY_VALUE_MAX = 512;
+
+/**
+ * Параметры строки запроса адреса стола (`?matrix_room=…`): ссылки из писем,
+ * уведомлений и календаря открывают страницу приложения с нужным объектом,
+ * как у встроенных расширений. Только строки, с пределом числа и длины.
+ */
+function currentQuery(): Record<string, string> {
+  const query: Record<string, string> = {};
+  for (const [key, value] of Object.entries(route.query)) {
+    if (Object.keys(query).length >= QUERY_KEYS_MAX) break;
+    if (typeof value === 'string' && value.length <= QUERY_VALUE_MAX) query[key] = value;
+  }
+  return query;
+}
+
 /** Открытая страница приложения и параметры её адреса; `null` — приложение одностраничное. */
-function currentPage(): { page: string; params: Record<string, string> } | null {
+function currentPage(): { page: string; params: Record<string, string>; query: Record<string, string> } | null {
   if (!props.workspace || !props.pages?.length) return null;
   const page = props.pages.find((item) => routeName(item.name) === route.name);
   if (!page) return null;
@@ -278,7 +296,7 @@ function currentPage(): { page: string; params: Record<string, string> } | null 
   for (const [key, value] of Object.entries(route.params)) {
     if (key !== 'coopname' && typeof value === 'string') params[key] = value;
   }
-  return { page: page.name, params };
+  return { page: page.name, params, query: currentQuery() };
 }
 
 async function navigate(params: Record<string, unknown>): Promise<unknown> {
@@ -295,7 +313,7 @@ async function navigate(params: Record<string, unknown>): Promise<unknown> {
 // Рамка одна на все страницы приложения: смену страницы стол сообщает ей событием.
 // Клиент службы принадлежит странице: новая страница открывается без него.
 watch(
-  () => [route.name, JSON.stringify(route.params)],
+  () => [route.name, JSON.stringify(route.params), JSON.stringify(route.query)],
   () => {
     clearEmbed();
     const page = currentPage();

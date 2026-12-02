@@ -33,6 +33,13 @@ export interface FramePage {
   hidden: boolean;
   /** Пункт меню, который подсвечивается на скрытой странице. */
   menu: string | null;
+  /**
+   * Кому стол показывает страницу; `null` — как весь рабочий стол
+   * (`workspace.access`). Страница совета внутри приложения для пайщиков
+   * (комнаты секретаря, ключи совета) скрыта из меню и маршрута, как у
+   * встроенных расширений с правом страницы.
+   */
+  access: FrameAccess | null;
 }
 
 /**
@@ -78,7 +85,7 @@ function descriptorError(message: string): Error {
 
 /** Одна страница приложения; отказ — имя, путь или заголовок вне формата. */
 function framePage(item: unknown): FramePage {
-  const { name, path, title, icon, hidden, menu } = (item ?? {}) as Record<string, unknown>;
+  const { name, path, title, icon, hidden, menu, access } = (item ?? {}) as Record<string, unknown>;
   const pageName = matching(name, PAGE_NAME_REGEX);
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pageName === null) throw descriptorError('имя страницы вне формата');
@@ -94,6 +101,7 @@ function framePage(item: unknown): FramePage {
     icon: matching(icon, ICON_REGEX) ?? 'extension',
     hidden: hidden === true,
     menu: matching(menu, PAGE_NAME_REGEX),
+    access: access === undefined ? null : frameAccess(access),
   };
 }
 
