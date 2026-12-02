@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DomainError } from '@coopenomics/extension-kit';
+import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
@@ -26,7 +26,7 @@ import {
 } from '@coopenomics/innercoop';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
 import { AppSessionService } from './app-session.service';
-import { INTEGRATION_PORT_PREFIX, REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
+import { INTEGRATION_PORT_PREFIX, REMOTE_PORTS, isWorkflowAllowed, type RemotePortName } from './remote-ports.catalog';
 import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
 import { LegacyDataService } from './legacy-data.service';
 import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
@@ -39,6 +39,14 @@ import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital
  * заявка пакета: порт заявлен, метод открыт, а для `chain.transact` — каждое
  * действие перечислено в заявке.
  */
+/** Публичные адреса узла для ссылок приложения: стол пайщика и API. */
+const NODE_URLS = {
+  urls: async (): Promise<{ frontendUrl: string; backendUrl: string }> => {
+    const settings = platformSettings();
+    return { frontendUrl: settings.frontendUrl, backendUrl: settings.backendUrl };
+  },
+};
+
 /** Порт не входит в группу портов, ответ которых зависит от пакета. */
 const NOT_SCOPED = Symbol('not-scoped');
 
@@ -62,7 +70,7 @@ export class RemotePortsService {
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly capitalRooms: CapitalProjectRoomsRemote,
   ) {
-    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory };
+    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory, node: NODE_URLS };
   }
 
   /**
@@ -141,7 +149,7 @@ export class RemotePortsService {
     if (!grant.ports.includes(port)) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', { package_id: grant.packageId, port });
     }
-    if (port === 'notification' && method === 'notifyUser' && !REMOTE_NOTIFICATION_WORKFLOWS.has(String(args[1]))) {
+    if (port === 'notification' && method === 'notifyUser' && !isWorkflowAllowed(grant.packageId, String(args[1]))) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
         package_id: grant.packageId,
         workflow: String(args[1]),

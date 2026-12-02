@@ -77,6 +77,11 @@ export const REMOTE_PORTS = {
    * проекта и привязка пайщика к Matrix — Благоросту.
    */
   capitalProjectRooms: CAPITAL_PROJECT_ROOMS_METHODS,
+  /**
+   * Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). Из них
+   * приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
+   */
+  node: ['urls'],
 } as const;
 
 /** Префикс имени порта ключей внешней службы. */
@@ -91,6 +96,21 @@ export const REMOTE_NOTIFICATION_WORKFLOWS: ReadonlySet<string> = new Set([
   Workflows.BirthdayGreeting.id,
   Workflows.InformationalMailing.id,
 ]);
+
+/**
+ * Сценарии писем, которые сверх общего списка отправляет конкретный пакет:
+ * письмо о событии календаря — только «Стол связи», чей календарь его и
+ * порождает (02.12.2026, 487-42).
+ */
+export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet<string>>> = {
+  '@voskhod/chatcoop': new Set([Workflows.ChatCoopCalendarEventCreated.id, Workflows.ChatCoopCalendarEventUpdated.id]),
+};
+
+/** Вправе ли пакет отправить письмо по сценарию. */
+export function isWorkflowAllowed(packageId: string, workflow: string): boolean {
+  if (REMOTE_NOTIFICATION_WORKFLOWS.has(workflow)) return true;
+  return Object.prototype.hasOwnProperty.call(PACKAGE_NOTIFICATION_WORKFLOWS, packageId) && PACKAGE_NOTIFICATION_WORKFLOWS[packageId].has(workflow);
+}
 
 /** Имя удалённого порта. */
 export type RemotePortName = keyof typeof REMOTE_PORTS;

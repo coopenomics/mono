@@ -68,3 +68,10 @@ export interface IProjectCommunicationArtifactsPort {
  * Реализацию подставляет composition root (`InnercoopBridgeModule`).
  */
 export const PROJECT_COMMUNICATION_ARTIFACTS_PORT = Symbol.for('Innercoop.CrossPlugin.ProjectCommunicationArtifacts');
+
+/**
+ * Имя порта приложения «Стол связи» (02.12.2026, 487-42): приложение
+ * объявляет его в `coopenomics.provides`, ядро зовёт его через посредника
+ * портов оркестратора.
+ */
+export const PROJECT_COMMUNICATION_ARTIFACTS_APP_PORT_NAME = 'project-communication-artifacts';
