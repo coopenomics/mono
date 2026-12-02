@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { DomainError, KYSELY, rawQuery } from '@coopenomics/extension-kit';
+import { SECRET_CIPHER_PORT, type ISecretCipherPort } from '@coopenomics/innercoop';
 import { LEGACY_DATA_METHODS, LEGACY_EXTENSION_DATA, type LegacyExtensionData } from './legacy-data.catalog';
 
 /** Строк в странице по умолчанию и наибольшее число строк в странице. */
@@ -42,8 +43,11 @@ export interface LegacyDataPage {
  */
 @Injectable()
 export class LegacyDataService {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  constructor(@Inject(KYSELY) private readonly db: Kysely<any>) {}
+  constructor(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    @Inject(KYSELY) private readonly db: Kysely<any>,
+    @Inject(SECRET_CIPHER_PORT) private readonly cipher: ISecretCipherPort,
+  ) {}
 
   /**
    * Вызов порта `legacyData.<расширение>` от имени пакета.
@@ -51,12 +55,38 @@ export class LegacyDataService {
    * @throws DomainError `APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN` — у ядра нет данных такого расширения;
    *   `APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR` — пакет не назван наследником;
    *   `APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN` — таблица не принадлежит расширению;
-   *   `APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID` — закладка страницы составлена неверно.
+   *   `APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID` — закладка страницы составлена неверно;
+   *   `APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE` — секрет в таблице не расшифрован ключом узла.
    */
   async call(packageId: string, extension: string, method: string, args: unknown[]): Promise<unknown> {
     const data = this.dataOf(packageId, extension);
     if (method === LEGACY_DATA_METHODS[0]) return this.describe(extension, data);
-    return this.page(extension, data, args[0], args[1], args[2]);
+    const page = await this.page(extension, data, args[0], args[1], args[2]);
+    return this.reseal(packageId, extension, data, args[0] as string, page);
+  }
+
+  /**
+   * Секретные столбцы страницы — перешифрованными ключом наследника. Пустое
+   * значение остаётся пустым. Нечитаемый секрет — отказ всей страницы:
+   * наследник не должен записать строку с секретом, который не откроет.
+   */
+  private reseal(packageId: string, extension: string, data: LegacyExtensionData, table: string, page: LegacyDataPage): LegacyDataPage {
+    const columns = data.sealed?.[table] ?? [];
+    if (columns.length === 0) return page;
+    const rows = page.rows.map((row) => {
+      const out = { ...row };
+      for (const column of columns) {
+        const value = out[column];
+        if (typeof value !== 'string' || value.length === 0) continue;
+        try {
+          out[column] = this.cipher.resealForApp(value, packageId);
+        } catch {
+          throw DomainError.internal('APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE', { extension, table, column });
+        }
+      }
+      return out;
+    });
+    return { rows, next: page.next };
   }
 
   private dataOf(packageId: string, extension: string): LegacyExtensionData {

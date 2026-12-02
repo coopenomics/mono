@@ -20,6 +20,13 @@ export interface LegacyExtensionData {
    * выдача идёт страницами по нему.
    */
   tables: readonly string[];
+  /**
+   * Столбцы с секретами под шифром ядра (487-49). Ядро отдаёт их наследнику
+   * перешифрованными его ключом (`APP_SECRETS_KEY`); открытый текст не
+   * покидает ядро. Шифр ядра приложению не передаётся, и без перешифровки
+   * перенесённый секрет остался бы нечитаемым.
+   */
+  sealed?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Перечень по имени расширения; оно же стоит в имени порта `legacyData.<имя>`. */
@@ -38,6 +45,16 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
       'chatcoop_calendar_events',
       'chatcoop_calendar_ics_subscriptions',
     ],
+  },
+  /**
+   * «Робот совета»: журнал решений и ключи подписи членов совета (решение
+   * владельца 02.12.2026 — ключи переносятся перешифрованными, члены совета
+   * не вносят их заново).
+   */
+  robot: {
+    heirs: ['@voskhod/soviet-robot'],
+    tables: ['soviet_robot_decisions', 'soviet_robot_keys'],
+    sealed: { soviet_robot_keys: ['encrypted_wif'] },
   },
 };
 

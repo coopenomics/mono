@@ -1,35 +1,22 @@
 /**
  * Учётные данные приложения для портов приложений и секретов (01.12.2026).
  *
- * Оркестратор ничего не хранит: каждое значение выводится из секрета узла
- * (SERVER_SECRET) и имени пакета через HMAC-SHA256. Значение одно и то же
- * после переустановки и перезапуска, у каждого приложения своё, а сам секрет
- * узла приложению не передаётся.
- *
- *  - исходящий токен — приложение предъявляет посреднику, вызывая чужой порт;
- *  - входящий токен — посредник предъявляет приложению-поставщику;
- *  - ключ секретов — приложение шифрует им свои секретные настройки.
+ * Формулы вывода из секрета узла живут в `@coopenomics/extension-sdk/secrets`
+ * (487-49): тем же ключом ядро перешифровывает секреты снятого расширения для
+ * приложения-наследника. Здесь — имена, под которыми их знает оркестратор, и
+ * сравнение токенов.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
-
-function derive(secret: string, label: string): Buffer {
-  return createHmac('sha256', secret).update(label).digest();
-}
+import { timingSafeEqual } from 'node:crypto';
+import { appInboundToken, appOutboundToken, appSecretsKey } from '@coopenomics/extension-sdk/secrets';
 
 /** Токен, которым приложение вызывает порты других приложений и ядра-поставщика. */
-export function outboundToken(secret: string, packageId: string): string {
-  return `apo_${derive(secret, `app-ports:out:${packageId}`).toString('hex')}`;
-}
+export const outboundToken = appOutboundToken;
 
 /** Токен, которым посредник входит в приложение-поставщика. */
-export function inboundToken(secret: string, packageId: string): string {
-  return `api_${derive(secret, `app-ports:in:${packageId}`).toString('hex')}`;
-}
+export const inboundToken = appInboundToken;
 
 /** Ключ шифрования секретных настроек приложения: 32 байта в base64. */
-export function secretsKey(secret: string, packageId: string): string {
-  return derive(secret, `app-secrets:${packageId}`).toString('base64');
-}
+export const secretsKey = appSecretsKey;
 
 /** Сравнение токенов без утечки по времени. */
 export function sameToken(presented: string, expected: string): boolean {
