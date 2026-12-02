@@ -50,6 +50,8 @@ interface NpmVersionManifest {
     provides?: unknown;
     /** Порты других приложений, которыми приложение пользуется. */
     uses?: unknown;
+    /** Публичные пути приложения (вебхуки, ленты): `/public/<путь>` контейнера. */
+    publicPaths?: unknown;
     frontend?: {
       tarball?: string;
       installSha256?: string;
@@ -158,6 +160,9 @@ export class CatalogDeliveryReleaseMetadata
       appPorts: {
         provides: portNames(manifest.coopenomics?.provides),
         uses: portNames(manifest.coopenomics?.uses),
+        // Публичные адреса (02.12.2026, 487-42): вебхуки внешних служб и
+        // ленты, которые зовут из интернета без входа пайщика.
+        publicPaths: publicPaths(manifest.coopenomics?.publicPaths),
       },
     };
   }
@@ -254,6 +259,19 @@ export class CatalogDeliveryHttpError extends Error {
 
 /** Имя порта приложения: латиница, цифры и дефис, с буквы. */
 export const APP_PORT_NAME_RE = /^[a-z][a-z0-9-]{1,63}$/;
+
+/**
+ * Публичный путь приложения: сегменты из латиницы, цифр, точки, дефиса и
+ * подчёркивания через `/`, без `..` и пустых сегментов. Путь идёт в адрес
+ * запроса к контейнеру, поэтому выход за `/public/` исключён разбором.
+ */
+export const APP_PUBLIC_PATH_RE = /^(?!.*\.\.)[a-z0-9][a-z0-9._-]{0,63}(\/[a-z0-9][a-z0-9._-]{0,63}){0,3}$/;
+
+/** Публичные пути из манифеста; не строки и неверные пути отбрасываются. */
+function publicPaths(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((v): v is string => typeof v === 'string' && APP_PUBLIC_PATH_RE.test(v)))];
+}
 
 /** Имена портов приложений из манифеста; не строки и неверные имена отбрасываются. */
 function portNames(value: unknown): string[] {

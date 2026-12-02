@@ -25,8 +25,6 @@ export type CapitalProjectPriority = "high" | "low" | "medium" | "urgent";
 
 export type CapitalStoriesContentFormatEnum = "BPMN" | "DRAWIO" | "MARKDOWN" | "MERMAID";
 
-export type ChatcoopCallTranscriptionsStatusEnum = "active" | "completed" | "failed";
-
 export type EdubridgeAccessTasksCarrierEnum = "getcourse" | "onsite" | "skillspace" | "telegram" | "vk";
 
 export type EdubridgeAccessTasksKindEnum = "grant" | "revoke";
@@ -1071,93 +1069,6 @@ export interface ChairmanApprovals {
   present: Generated<boolean>;
   status: Generated<string>;
   username: string;
-}
-
-export interface ChatcoopCalendarEvents {
-  created_at: Generated<Timestamp>;
-  created_by_username: string;
-  description: string | null;
-  ends_at: Timestamp | null;
-  ics_sequence: Generated<number>;
-  id: Generated<string>;
-  matrix_room_id: string;
-  starts_at: Timestamp;
-  title: string;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface ChatcoopCalendarIcsSubscriptions {
-  coop_username: string;
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  secret_sha256_hex: string;
-}
-
-export interface ChatcoopCallTranscriptions {
-  created_at: Generated<Timestamp>;
-  ended_at: Timestamp | null;
-  id: Generated<string>;
-  matrix_room_id: string;
-  memo: Generated<string>;
-  participants: Generated<Json>;
-  room_id: string;
-  room_name: string;
-  started_at: Timestamp;
-  status: Generated<ChatcoopCallTranscriptionsStatusEnum>;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface ChatcoopManagedMatrixRooms {
-  created_at: Generated<Timestamp>;
-  display_label: string;
-  encrypted: boolean;
-  id: Generated<string>;
-  matrix_room_id: string;
-  message_history_backfill_complete: Generated<boolean>;
-  message_history_pagination_token: string | null;
-  project_hash: string | null;
-  room_kind: string;
-  secretary_in_room: Generated<boolean>;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface ChatcoopRoomMessageHistory {
-  body_text: string;
-  call_transcription_id: string | null;
-  coop_username: string | null;
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  livekit_room_name: string | null;
-  matrix_event_id: string;
-  matrix_room_id: string;
-  message_kind: string;
-  origin_server_ts: Int8;
-  sender_display_name: string | null;
-  sender_matrix_user_id: string;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface ChatcoopState {
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  is_initialized: Generated<boolean>;
-  secretary_initialized: Generated<boolean>;
-  secretary_matrix_user_id: string | null;
-  secretary_password_encrypted: string | null;
-  secretary_username: string | null;
-  space_id: string | null;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface ChatcoopTranscriptionSegments {
-  created_at: Generated<Timestamp>;
-  end_offset: number;
-  id: Generated<string>;
-  speaker_identity: string;
-  speaker_name: string;
-  start_offset: number;
-  text: string;
-  transcription_id: string;
 }
 
 export interface ConsumerDedup {
@@ -2543,15 +2454,6 @@ export interface MarketplaceWriteoffProposal {
   updated_at: Generated<Timestamp>;
 }
 
-export interface MatrixUsers {
-  coop_username: string;
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  matrix_user_id: string;
-  matrix_username: string;
-  updated_at: Generated<Timestamp>;
-}
-
 export interface MeetPre {
   agenda: Json;
   close_at: Timestamp;
@@ -2946,16 +2848,6 @@ export interface Types {
   updated_at: Generated<Timestamp>;
 }
 
-export interface UnionChats {
-  coop_username: string;
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  matrix_user_id: string;
-  room_id: string;
-  union_name: string;
-  union_person_id: string;
-}
-
 export interface UserAgreements {
   _created_at: Generated<Timestamp>;
   _id: Generated<string>;
@@ -3086,13 +2978,6 @@ export interface DB {
   categories: Categories;
   chain_texts: ChainTexts;
   chairman_approvals: ChairmanApprovals;
-  chatcoop_calendar_events: ChatcoopCalendarEvents;
-  chatcoop_calendar_ics_subscriptions: ChatcoopCalendarIcsSubscriptions;
-  chatcoop_call_transcriptions: ChatcoopCallTranscriptions;
-  chatcoop_managed_matrix_rooms: ChatcoopManagedMatrixRooms;
-  chatcoop_room_message_history: ChatcoopRoomMessageHistory;
-  chatcoop_state: ChatcoopState;
-  chatcoop_transcription_segments: ChatcoopTranscriptionSegments;
   consumer_dedup: ConsumerDedup;
   cooperative_charters: CooperativeCharters;
   decision_decline_reasons: DecisionDeclineReasons;
@@ -3167,7 +3052,6 @@ export interface DB {
   marketplace_ttn_document: MarketplaceTtnDocument;
   marketplace_vitrine: MarketplaceVitrine;
   marketplace_writeoff_proposal: MarketplaceWriteoffProposal;
-  matrix_users: MatrixUsers;
   meet_pre: MeetPre;
   meet_processed: MeetProcessed;
   membership_exit_requests: MembershipExitRequests;
@@ -3194,7 +3078,6 @@ export interface DB {
   tokens: Tokens;
   tracking_rules: TrackingRules;
   types: Types;
-  union_chats: UnionChats;
   user_agreements: UserAgreements;
   user_wallets: UserWallets;
   users: Users;

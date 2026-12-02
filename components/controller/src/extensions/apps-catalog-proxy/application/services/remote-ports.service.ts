@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DomainError } from '@coopenomics/extension-kit';
+import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
@@ -7,6 +7,7 @@ import {
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
+  INTEGRATION_SETTINGS_PORT,
   NOTIFICATION_PORT,
   USER_DIRECTORY_PORT,
   VAULT_PORT,
@@ -16,6 +17,7 @@ import {
   type IChainPort,
   type ICooperativeVarsPort,
   type IDocumentPort,
+  type IIntegrationSettingsPort,
   type InnerAppLiveChange,
   type InnerChainAction,
   type INotificationPort,
@@ -24,7 +26,10 @@ import {
 } from '@coopenomics/innercoop';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
 import { AppSessionService } from './app-session.service';
-import { REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from './remote-ports.catalog';
+import { INTEGRATION_PORT_PREFIX, REMOTE_PORTS, isWorkflowAllowed, type RemotePortName } from './remote-ports.catalog';
+import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
+import { LegacyDataService } from './legacy-data.service';
+import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -34,6 +39,17 @@ import { REMOTE_NOTIFICATION_WORKFLOWS, REMOTE_PORTS, type RemotePortName } from
  * заявка пакета: порт заявлен, метод открыт, а для `chain.transact` — каждое
  * действие перечислено в заявке.
  */
+/** Публичные адреса узла для ссылок приложения: стол пайщика и API. */
+const NODE_URLS = {
+  urls: async (): Promise<{ frontendUrl: string; backendUrl: string }> => {
+    const settings = platformSettings();
+    return { frontendUrl: settings.frontendUrl, backendUrl: settings.backendUrl };
+  },
+};
+
+/** Порт не входит в группу портов, ответ которых зависит от пакета. */
+const NOT_SCOPED = Symbol('not-scoped');
+
 @Injectable()
 export class RemotePortsService {
   /** Реализации портов с методами по сети; у тем шины событий (`events.*`) методов нет. */
@@ -50,8 +66,11 @@ export class RemotePortsService {
     @Inject(VAULT_PORT) private readonly vault: IVaultPort,
     private readonly sessions: AppSessionService,
     @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort,
+    private readonly legacyData: LegacyDataService,
+    @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
+    private readonly capitalRooms: CapitalProjectRoomsRemote,
   ) {
-    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory };
+    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory, node: NODE_URLS };
   }
 
   /**
@@ -75,6 +94,8 @@ export class RemotePortsService {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
     }
     if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
+    const scoped = this.packageScoped(grant.packageId, port, method, args);
+    if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
     if (port === 'accessToken' && method === 'identify' && AppSessionService.isAppSession(args[0])) {
@@ -82,6 +103,24 @@ export class RemotePortsService {
     }
     const target = this.targets[port as RemotePortName] as Record<string, (...a: unknown[]) => unknown>;
     return target[method](...args);
+  }
+
+  /**
+   * Порты, ответ которых зависит от пакета: ядро само сверяет пакет со своим
+   * перечнем. Порт не из этой группы — {@link NOT_SCOPED}.
+   */
+  private packageScoped(packageId: string, port: string, method: string, args: unknown[]): unknown {
+    // Данные снятого расширения: наследника сверяет сервис данных по перечню ядра.
+    if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
+      return this.legacyData.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
+    }
+    if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
+    // Ключи внешней службы: пакет из списка разрешённых служб получает
+    // настройку, остальные — `null`, как при ненастроенной службе.
+    if (port.startsWith(INTEGRATION_PORT_PREFIX)) {
+      return this.integrations.get(packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
+    }
+    return NOT_SCOPED;
   }
 
   /**
@@ -110,7 +149,7 @@ export class RemotePortsService {
     if (!grant.ports.includes(port)) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', { package_id: grant.packageId, port });
     }
-    if (port === 'notification' && method === 'notifyUser' && !REMOTE_NOTIFICATION_WORKFLOWS.has(String(args[1]))) {
+    if (port === 'notification' && method === 'notifyUser' && !isWorkflowAllowed(grant.packageId, String(args[1]))) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
         package_id: grant.packageId,
         workflow: String(args[1]),

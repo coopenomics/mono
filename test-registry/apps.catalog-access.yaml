@@ -58,6 +58,15 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
+    - components/controller/src/infrastructure/innercoop/integration-settings-innercoop.adapter.ts
+    - components/extension-sdk/src/ports/integration-settings.ts
+    - components/orchestrator/src/app-ports/app-public.forwarder.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts
+    - components/controller/src/infrastructure/apps-bus/apps-bus-core-events.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/capital-project-rooms.remote.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-public.controller.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-ports.controller.ts
     - components/controller/src/infrastructure/innercoop/access-token-innercoop.adapter.ts
     - components/controller/src/application/provider/dto/provider-app.dto.ts
@@ -1287,6 +1296,474 @@ cases:
     expect: >
       состояние неизвестно: стол пишет «оркестратор не отвечает», а не «не установлено»
     test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение-наследник спрашивает состав данных снятого «Стола связи»
+    expect: >
+      таблицы с числом строк и настройки расширения; отсутствующая таблица — признак exists=false
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      наследник читает таблицу страницами
+    expect: >
+      все строки по ключу, без пропусков и повторов; со второй страницы — условие по первичному индексу
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.side.01
+    level: backend
+    kind: side
+    scenario: >
+      настроек расширения на узле не было; страница больше предела
+    expect: >
+      config null; страница сжимается до 500 строк
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.break.01
+    level: backend
+    kind: break
+    scenario: >
+      чужой пакет с заявленным портом данных
+    expect: >
+      отказ APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR, база не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.break.02
+    level: backend
+    kind: break
+    scenario: >
+      таблица ядра или чужого расширения, подстановка SQL в имени таблицы
+    expect: >
+      отказ APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN, база не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.break.03
+    level: backend
+    kind: break
+    scenario: >
+      неизвестное расширение, свойство объекта вместо имени, закладка страницы не строка
+    expect: >
+      отказы APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN и APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      вызов порта legacyData.chatcoop от приложения
+    expect: >
+      сервис данных получает пакет из заявки, имя расширения и аргументы
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-data.break.04
+    level: backend
+    kind: break
+    scenario: >
+      порт данных не заявлен, метод вне перечня, расширение без данных у ядра
+    expect: >
+      отказ до сервиса данных: NOT_GRANTED либо PORT_UNKNOWN
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.integration.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение спрашивает ключи Matrix портом integration.matrix
+    expect: >
+      ядро отдаёт настройку службы по имени пакета заявки
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.integration.break.01
+    level: backend
+    kind: break
+    scenario: >
+      служба не заявлена; служба вне каталога портов (github)
+    expect: >
+      отказ NOT_GRANTED либо PORT_UNKNOWN, ключи не читаются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.integration.side.01
+    level: backend
+    kind: side
+    scenario: >
+      манифест заявляет порты данных и служб
+    expect: >
+      порты остаются в заявке и видны председателю в согласии; неизвестная служба отброшена
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      первый запуск приложения-наследника: перенос данных снятого расширения
+    expect: >
+      строки всех таблиц в базе приложения, общие колонки, отметка в журнале app_legacy_imports
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      таблица переименована у приложения; преобразование после переноса
+    expect: >
+      строки в таблице target; afterImport получает состав данных в той же транзакции
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.side.01
+    level: backend
+    kind: side
+    scenario: >
+      повторный запуск после переноса; новый кооператив без таблиц расширения
+    expect: >
+      ядро не спрашивается; пустой перенос отмечен в журнале
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.break.01
+    level: backend
+    kind: break
+    scenario: >
+      в таблице приложения уже есть строка с тем же ключом
+    expect: >
+      число строк не сходится — перенос откатан целиком, журнал пуст
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.break.02
+    level: backend
+    kind: break
+    scenario: >
+      ядро не ответило посреди переноса; таблицы приложения ещё нет; имя таблицы с подстановкой SQL
+    expect: >
+      откат и LegacyImportError — следующий запуск повторит; отказ до обращения к базе
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      LiveKit присылает вебхук на публичный адрес приложения
+    expect: >
+      ядро передаёт запрос оркестратору: тело байт в байт, подпись, адрес клиента; ответ приложения — как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      календарь пайщика забирает ленту по ссылке с секретом
+    expect: >
+      строка запроса доходит до приложения, тело GET не передаётся
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.break.01
+    level: backend
+    kind: break
+    scenario: >
+      путь с выходом наверх, абсолютный путь, неверное имя пакета
+    expect: >
+      404 в ядре, оркестратор не вызывается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.side.01
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор отказал: путь не объявлен или приложение выключено
+    expect: >
+      статус отказа возвращается внешней службе
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      оркестратор передаёт вебхук контейнеру
+    expect: >
+      /public/<путь> контейнера; тело байт в байт; служебные заголовки узла и cookie не передаются
+    test: components/orchestrator/src/app-ports/app-public.forwarder.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      ответ ленты календаря
+    expect: >
+      наружу — только разрешённые заголовки ответа (без set-cookie и служебных)
+    test: components/orchestrator/src/app-ports/app-public.forwarder.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.break.02
+    level: backend
+    kind: break
+    scenario: >
+      путь не объявлен в манифесте, выход наверх, чужой пакет
+    expect: >
+      404, контейнер не вызывается
+    test: components/orchestrator/src/app-ports/app-public.forwarder.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.side.02
+    level: backend
+    kind: side
+    scenario: >
+      приложение выключено председателем
+    expect: >
+      503, запрос в контейнер не передан
+    test: components/orchestrator/src/app-ports/app-public.forwarder.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.break.03
+    level: backend
+    kind: break
+    scenario: >
+      контейнер не ответил; ответ больше 5 МБ
+    expect: >
+      502 без тела приложения
+    test: components/orchestrator/src/app-ports/app-public.forwarder.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.side.03
+    level: backend
+    kind: side
+    scenario: >
+      манифест объявляет публичные пути с мусором
+    expect: >
+      выход наверх, абсолютный путь, прописные и пустые сегменты отброшены
+    test: components/orchestrator/src/watcher/catalog-delivery-release-metadata.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол связи» спрашивает, кто допущен к проекту Благороста
+    expect: >
+      хэш проекта приводится к строчным, ответ Благороста возвращается как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол связи» спрашивает, вправе ли пайщик читать переписку проекта
+    expect: >
+      решает матрица доступа Благороста
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      приложение сообщает адрес комнаты проекта и привязку пайщика к Matrix
+    expect: >
+      Благорост получает те же события ядра, что слало встроенное расширение
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Благороста в кооперативе нет
+    expect: >
+      допущенных нет, читать переписку проекта нельзя никому
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.break.01
+    level: backend
+    kind: break
+    scenario: >
+      неверный хэш проекта, имя пайщика, роль или адрес комнаты
+    expect: >
+      отказ APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID без обращения к Благоросту и без событий
+    test: components/controller/tests/unit/apps-catalog-proxy/capital-project-rooms.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.capital-rooms.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      Благорост создал проект или допустил пайщика к проекту с комнатой
+    expect: >
+      события «проект создан» и «добавить в комнату» идут в тему ядра шины узла
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.node-urls.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение спрашивает публичные адреса узла
+    expect: >
+      адреса стола и API из настроек узла
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.node-urls.break.01
+    level: backend
+    kind: break
+    scenario: >
+      адреса узла без заявки порта
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.workflow.package.01
+    level: backend
+    kind: side
+    scenario: >
+      «Стол связи» отправляет письмо о событии календаря
+    expect: >
+      письмо поставлено; другому пакету тот же сценарий закрыт, служебный сценарий закрыт и «Столу связи»
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.chatcoop-ports.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Благорост объявляет компонент в комнате проекта
+    expect: >
+      ядро зовёт порт приложения matrix-room-messaging с теми же данными
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-chatcoop.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.chatcoop-ports.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Благорост собирает расшифровки звонков проекта
+    expect: >
+      дата отсечки передаётся строкой ISO, даты ответа становятся Date
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-chatcoop.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.chatcoop-ports.side.01
+    level: backend
+    kind: side
+    scenario: >
+      «Стола связи» в кооперативе нет
+    expect: >
+      комнат, сообщений и расшифровок нет, Благорост ничего не объявляет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-chatcoop.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.chatcoop-ports.break.01
+    level: backend
+    kind: break
+    scenario: >
+      запись в комнату без приложения; сбой приложения при чтении
+    expect: >
+      отказ доходит до Благороста; сбой чтения не превращается в «пусто»
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-chatcoop.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

@@ -5,16 +5,31 @@
 //- адресу версии (src, 487-39) либо одна страница строкой (srcdoc).
 q-page.isolated-frame
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
-  CardListSkeleton.isolated-frame__skeleton(v-if='!loaded')
+  CardListSkeleton.isolated-frame__skeleton(v-if='!loaded || (embedSrc && !embedLoaded)')
+  //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
   iframe.isolated-frame__view(
     ref='frameEl',
-    :class="{ 'isolated-frame__view--pending': !loaded }",
+    :class="{ 'isolated-frame__view--pending': !loaded || embedSrc }",
     sandbox='allow-scripts',
     referrerpolicy='no-referrer',
     :src='frameSrc || undefined',
     :srcdoc='frameSrc ? undefined : framedHtml',
     :title="$t('isolatedApp.frameTitle', { app: title })",
     @load='loaded = true'
+  )
+
+  //- Клиент внешней службы (Matrix) на месте страницы приложения — команда
+  //- моста `embed` (решение владельца 02.12.2026). Адрес клиента назвало ядро,
+  //- рамка выбрала только службу и маршрут внутри клиента. Клиент работает на
+  //- своём происхождении: хранилище, камера и микрофон — как в прежнем столе.
+  iframe.isolated-frame__view(
+    v-if='embedSrc',
+    :class="{ 'isolated-frame__view--pending': !embedLoaded }",
+    :src='embedSrc',
+    allow='camera; microphone; display-capture; clipboard-write; fullscreen',
+    referrerpolicy='no-referrer',
+    :title="$t('isolatedApp.frameTitle', { app: title })",
+    @load='onEmbedLoaded'
   )
 
   //- Окно подписи рисует стол: текст документа получен от ядра, показан в
@@ -40,7 +55,9 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
+import { copyToClipboard } from 'quasar';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
+import { SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
@@ -56,6 +73,7 @@ import {
   BRIDGE_MARK,
   BridgeEvent,
   bridgeEvent,
+  embedSource,
   packageCoords,
   parseBridgeRequest,
   withFramePolicy,
@@ -254,9 +272,11 @@ async function navigate(params: Record<string, unknown>): Promise<unknown> {
 }
 
 // Рамка одна на все страницы приложения: смену страницы стол сообщает ей событием.
+// Клиент службы принадлежит странице: новая страница открывается без него.
 watch(
   () => [route.name, JSON.stringify(route.params)],
   () => {
+    clearEmbed();
     const page = currentPage();
     if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
   },
@@ -309,6 +329,84 @@ function watchTables(params: Record<string, unknown>): unknown {
   return { watching: tables.length };
 }
 
+// ── Клиент внешней службы ────────────────────────────────────────────────
+/** Запасной срок отрисовки клиента: клиент Matrix не всегда шлёт `load`, мс. */
+const EMBED_LOAD_FALLBACK_MS = 5_000;
+
+const embedSrc = ref<string | null>(null);
+const embedLoaded = ref(false);
+let embedTimer: number | null = null;
+/** Адреса клиентов служб от ядра: на время жизни рамки ядро не переспрашивается. */
+const embedBases = new Map<string, string>();
+
+/** Адрес клиента службы называет ядро: пакету выдан порт службы и служба настроена. */
+async function embedBase(service: string): Promise<string> {
+  const known = embedBases.get(service);
+  if (known) return known;
+  const coords = packageCoords(props.packageId);
+  const memberToken = await resolveAccessToken();
+  if (!coords || !memberToken) throw new Error(t('isolatedApp.error.noSession'));
+  try {
+    const res = await axios.get<{ url: string }>(
+      `${env.BACKEND_URL}/v1/apps-catalog/app-embed/${encodeURIComponent(coords.scope)}/${encodeURIComponent(coords.name)}/${encodeURIComponent(service)}`,
+      { headers: { Authorization: `Bearer ${memberToken}` } },
+    );
+    embedBases.set(service, res.data.url);
+    return res.data.url;
+  } catch {
+    throw new Error(t('isolatedApp.error.embedUnavailable', { service }));
+  }
+}
+
+function stopEmbedTimer() {
+  if (embedTimer !== null) window.clearTimeout(embedTimer);
+  embedTimer = null;
+}
+
+function onEmbedLoaded() {
+  stopEmbedTimer();
+  embedLoaded.value = true;
+}
+
+function clearEmbed() {
+  stopEmbedTimer();
+  embedSrc.value = null;
+  embedLoaded.value = false;
+}
+
+async function embed(params: Record<string, unknown>): Promise<unknown> {
+  if (params.service === null) {
+    clearEmbed();
+    return { shown: false };
+  }
+  const next = embedSource(await embedBase(params.service as string), params.hash as string | null);
+  if (next !== embedSrc.value) {
+    stopEmbedTimer();
+    embedLoaded.value = false;
+    embedSrc.value = next;
+    // timing: timeout — страховка: клиент службы без события load (запрет показа в рамке, сеть) показывается по сроку, а не остаётся под заставкой
+    embedTimer = window.setTimeout(onEmbedLoaded, EMBED_LOAD_FALLBACK_MS);
+  }
+  return { shown: true };
+}
+
+/** Ссылка в новой вкладке: у рамки нет права открывать окна. */
+function openExternal(params: Record<string, unknown>): unknown {
+  window.open(params.url as string, '_blank', 'noopener,noreferrer');
+  return { opened: true };
+}
+
+/** Текст в буфер обмена: у рамки нет доступа к буферу. */
+async function copyText(params: Record<string, unknown>): Promise<unknown> {
+  try {
+    await copyToClipboard(params.text as string);
+  } catch {
+    throw new Error(t('isolatedApp.error.copyFailed'));
+  }
+  SuccessAlert(t('isolatedApp.copied'));
+  return { copied: true };
+}
+
 async function execute(request: BridgeRequest): Promise<unknown> {
   switch (request.method) {
     case 'init':
@@ -327,6 +425,12 @@ async function execute(request: BridgeRequest): Promise<unknown> {
       return setActions(request.params);
     case 'watch':
       return watchTables(request.params);
+    case 'embed':
+      return embed(request.params);
+    case 'openExternal':
+      return openExternal(request.params);
+    case 'copy':
+      return copyText(request.params);
     default:
       return requestSign(request.params);
   }
@@ -384,6 +488,7 @@ onBeforeUnmount(() => {
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
   stopWatching();
+  stopEmbedTimer();
 });
 </script>
 

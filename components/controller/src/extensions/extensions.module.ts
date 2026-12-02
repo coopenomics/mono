@@ -8,7 +8,6 @@ import { SberpollExtensionModule } from './sberpoll/sberpoll-extension.module';
 import { QrPayExtensionModule } from './qrpay/qrpay-extension.module';
 import { BuiltinExtensionModule } from './builtin/builtin-extension.module';
 import { ParticipantExtensionModule } from './participant/participant-extension.module';
-import { ChatCoopExtensionModule } from './chatcoop/chatcoop-extension.module';
 import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module';
@@ -35,7 +34,6 @@ export class ExtensionsModule {
         SberpollExtensionModule,
         QrPayExtensionModule,
         ParticipantExtensionModule,
-        ChatCoopExtensionModule,
         InnercoopBridgeModule,
         ReportsExtensionModule,
         AppsCatalogProxyModule,
@@ -59,7 +57,6 @@ export class ExtensionsModule {
         SberpollExtensionModule,
         QrPayExtensionModule,
         ParticipantExtensionModule,
-        ChatCoopExtensionModule,
         InnercoopBridgeModule,
         ReportsExtensionModule,
         AppsCatalogProxyModule,

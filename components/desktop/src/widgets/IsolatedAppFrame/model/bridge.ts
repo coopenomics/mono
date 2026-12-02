@@ -20,6 +20,17 @@
  *  - `watch`      — таблицы приложения для живого обновления: стол слушает
  *                   ленту изменений и передаёт рамке событие `changed`.
  *
+ *  - `embed`        — клиент внешней службы (Matrix) на месте страницы
+ *                     приложения (решение владельца 02.12.2026). Чужое
+ *                     веб-приложение в рамке не работает: нет хранилища,
+ *                     камеры и микрофона. Адрес клиента стол берёт у ядра,
+ *                     рамка называет только службу и маршрут внутри клиента;
+ *                     `service: null` снимает клиент. Смена страницы
+ *                     приложения тоже снимает клиент;
+ *  - `openExternal` — ссылка https в новой вкладке браузера: у рамки нет
+ *                     права открывать окна;
+ *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу.
+ *
  * Сам стол сообщает рамке события (сообщение без `id`, с полем `event`):
  * `route` — открыта другая страница приложения, `action` — нажата кнопка
  * действия, `changed` — изменилась таблица приложения.
@@ -31,7 +42,7 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch'] as const;
+export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy'] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -156,6 +167,55 @@ function watchParams(params: Record<string, unknown>): Record<string, unknown> |
   return { tables: [...new Set(tables as string[])] };
 }
 
+/** Имя внешней службы для `embed`: перечень служб с клиентом ведёт ядро. */
+const EMBED_SERVICE_REGEX = /^[a-z][a-z0-9_]{0,31}$/;
+/**
+ * Маршрут внутри клиента службы — часть адреса после `#`: `/room/!id:server`.
+ * Без пробелов, кавычек и угловых скобок; стол приклеивает его к адресу от ядра.
+ */
+const EMBED_HASH_REGEX = /^\/[A-Za-z0-9._~:@!$&'()*+,;=%/?-]{0,300}$/;
+
+/** Параметры `embed`: служба и маршрут внутри клиента; `service: null` снимает клиент. */
+function embedParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { service, hash } = params;
+  if (service === null) return { service: null, hash: null };
+  if (typeof service !== 'string' || !EMBED_SERVICE_REGEX.test(service)) return null;
+  if (hash === undefined || hash === null) return { service, hash: null };
+  return typeof hash === 'string' && EMBED_HASH_REGEX.test(hash) ? { service, hash } : null;
+}
+
+/** Предел длины внешней ссылки. */
+const EXTERNAL_URL_MAX = 2_000;
+
+/** Параметры `openExternal`: только https, без учётных данных в адресе. */
+function externalParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { url } = params;
+  if (typeof url !== 'string' || url.length > EXTERNAL_URL_MAX) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+  return { url: parsed.toString() };
+}
+
+/** Предел длины текста для буфера обмена. */
+const COPY_TEXT_MAX = 4_000;
+
+/** Параметры `copy`: непустой текст в пределе длины. */
+function copyParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { text } = params;
+  return typeof text === 'string' && text.length > 0 && text.length <= COPY_TEXT_MAX ? { text } : null;
+}
+
+/** Адрес клиента службы с маршрутом внутри клиента: прежняя часть после `#` заменяется. */
+export function embedSource(base: string, hash: string | null): string {
+  if (!hash) return base;
+  return `${base.split('#')[0]}#${hash}`;
+}
+
 /** Проверка параметров по командам; команда без параметров получает пустой объект. */
 const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Record<string, unknown> | null> = {
   init: () => ({}),
@@ -164,6 +224,9 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   navigate: navigateParams,
   setActions: actionsParams,
   watch: watchParams,
+  embed: embedParams,
+  openExternal: externalParams,
+  copy: copyParams,
 };
 
 /** События стола для рамки. */

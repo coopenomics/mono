@@ -75,6 +75,10 @@ function portsHarness(wif: string | null = '5Kwif') {
     queryRows: jest.fn(async () => []),
   };
   const vault = { getWif: jest.fn(async () => wif) };
+  // Данные снятых расширений проверяет свой тест (legacy-data.test.ts).
+  const legacyData = { call: jest.fn(async () => ({ rows: [], next: null })) };
+  const integrations = { get: jest.fn((pkg: string, service: string) => (pkg === PKG && service === 'matrix' ? { homeserver_url: 'https://m' } : null)) };
+  const capitalRooms = { call: jest.fn(async () => ['ant']) };
   const ports = new RemotePortsService(
     document as any,
     cooperativeVars as any,
@@ -87,8 +91,11 @@ function portsHarness(wif: string | null = '5Kwif') {
     // Токены приложений проверяет свой тест (app-session.test.ts).
     { verify: jest.fn(() => null) } as any,
     chainChanges as any,
+    legacyData as any,
+    integrations as any,
+    capitalRooms as any,
   );
-  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges };
+  return { ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
 }
 
 const grant = (over: Partial<AppPortGrantRecord> = {}): AppPortGrantRecord => ({
@@ -200,6 +207,19 @@ describe('вызов порта от имени приложения', () => {
   });
 });
 
+describe('адреса узла для ссылок приложения', () => {
+  it('happy: node.urls отдаёт публичные адреса стола и API из настроек узла', async () => {
+    const h = portsHarness();
+    const urls = (await h.ports.call(grant({ ports: ['node'] }), 'romashka', 'node', 'urls', [])) as Record<string, unknown>;
+    expect(Object.keys(urls).sort()).toEqual(['backendUrl', 'frontendUrl']);
+  });
+
+  it('break: адреса узла без заявки порта — отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant({ ports: [] }), 'romashka', 'node', 'urls', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED');
+  });
+});
+
 // 30.11.2026, слово владельца (487-42): для выноса «Рассылок» приложениям
 // открыты учётные записи пайщиков, письма и справочник ролей.
 describe('учётные записи, письма и справочник для приложений', () => {
@@ -233,6 +253,21 @@ describe('учётные записи, письма и справочник дл
       );
     }
     expect(h.notification.notifyUser).not.toHaveBeenCalled();
+  });
+
+  it('happy: письмо о событии календаря отправляет «Стол связи»; другому пакету этот сценарий закрыт', async () => {
+    const h = portsHarness();
+    const chat = grant({ packageId: '@voskhod/chatcoop', ports: ['notification'] });
+    await h.ports.call(chat, 'romashka', 'notification', 'notifyUser', ['ant', 'uvedomlenie-o-novom-sobytii-kalendarya-kooperativa', {}]);
+    await h.ports.call(chat, 'romashka', 'notification', 'notifyUser', ['ant', 'uvedomlenie-ob-izmenenii-sobytiya-kalendarya-kooperativa', {}]);
+    expect(h.notification.notifyUser).toHaveBeenCalledTimes(2);
+    expect(await code(() => h.ports.call(g, 'romashka', 'notification', 'notifyUser', ['ant', 'uvedomlenie-o-novom-sobytii-kalendarya-kooperativa', {}]))).toBe(
+      'APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED',
+    );
+    expect(await code(() => h.ports.call(chat, 'romashka', 'notification', 'notifyUser', ['ant', 'vkhod-v-kabinet', {}]))).toBe(
+      'APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED',
+    );
+    expect(h.notification.notifyUser).toHaveBeenCalledTimes(2);
   });
 
   it('break: общий notify (любой подписчик, любой сценарий) приложению не открыт', async () => {
@@ -306,6 +341,42 @@ describe('темы шины событий в заявке приложения'
     const h = portsHarness();
     const g = grant({ ports: ['events.core'] });
     expect(await code(() => h.ports.call(g, 'romashka', 'events.core', 'read', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+  });
+});
+
+describe('данные снятого расширения и ключи внешних служб (02.12.2026, 487-42)', () => {
+  it('happy: порт legacyData.<расширение> передаёт сервису данных пакет из заявки, имя расширения и аргументы', async () => {
+    const h = portsHarness();
+    await h.ports.call(grant({ ports: ['legacyData.chatcoop'] }), 'romashka', 'legacyData.chatcoop', 'page', ['matrix_users', null, 100]);
+    expect(h.legacyData.call).toHaveBeenCalledWith(PKG, 'chatcoop', 'page', ['matrix_users', null, 100]);
+  });
+
+  it('break: порт данных не заявлен либо метод вне перечня — отказ до сервиса данных', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant(), 'romashka', 'legacyData.chatcoop', 'describe', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED');
+    expect(await code(() => h.ports.call(grant({ ports: ['legacyData.chatcoop'] }), 'romashka', 'legacyData.chatcoop', 'delete', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(await code(() => h.ports.call(grant({ ports: ['legacyData.capital'] }), 'romashka', 'legacyData.capital', 'describe', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(h.legacyData.call).not.toHaveBeenCalled();
+  });
+
+  it('happy: порт integration.matrix отдаёт настройку службы по имени пакета заявки', async () => {
+    const h = portsHarness();
+    const settings = await h.ports.call(grant({ ports: ['integration.matrix'] }), 'romashka', 'integration.matrix', 'get', []);
+    expect(settings).toEqual({ homeserver_url: 'https://m' });
+    expect(h.integrations.get).toHaveBeenCalledWith(PKG, 'matrix');
+  });
+
+  it('break: служба не заявлена — отказ NOT_GRANTED; служба вне каталога портов (github) — отказ UNKNOWN; ключи не читаются', async () => {
+    const h = portsHarness();
+    expect(await code(() => h.ports.call(grant(), 'romashka', 'integration.matrix', 'get', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED');
+    expect(await code(() => h.ports.call(grant({ ports: ['integration.github'] }), 'romashka', 'integration.github', 'get', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(h.integrations.get).not.toHaveBeenCalled();
+  });
+
+  it('happy: порты данных и служб проходят в заявку — председатель видит их в согласии', async () => {
+    const { grants, store } = grantsHarness();
+    await grants.issue(PKG, { ports: ['legacyData.chatcoop', 'integration.livekit', 'integration.github'], chainActions: [] });
+    expect(store.rows.get(PKG)!.ports).toEqual(['integration.livekit', 'legacyData.chatcoop']);
   });
 });
 
