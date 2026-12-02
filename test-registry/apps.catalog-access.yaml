@@ -67,6 +67,7 @@ sources:
     - components/extension-sdk/src/ports/integration-settings.ts
     - components/orchestrator/src/app-ports/app-public.forwarder.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts
     - components/controller/src/infrastructure/apps-bus/apps-bus-core-events.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/capital-project-rooms.remote.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-public.controller.ts
@@ -1811,4 +1812,40 @@ cases:
     status: written
     external: unreachable
     external_reason: "формула вывода ключа внутри узла; снаружи API её не видно"
+
+  - id: apps.access.robot-port.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Стол заказов запрашивает у «Робота совета» решение по номеру; робот — приложение каталога
+    expect: >
+      ядро зовёт порт приложения soviet-robot с пределом прохода 30 с и возвращает исход приложения как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-soviet-robot.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.robot-port.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение «Робот совета» не установлено или выключено
+    expect: >
+      робот выключен (isEnabled — false), решение ручное (manual): решение принимают люди в повестке
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-soviet-robot.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.robot-port.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение упало, не ответило за предел либо ответило без исхода решения
+    expect: >
+      отказ вызывающему; Стол заказов переходит к ожиданию решения людей
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-soviet-robot.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
