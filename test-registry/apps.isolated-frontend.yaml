@@ -391,3 +391,25 @@ cases:
     test: components/controller/tests/unit/apps-catalog-proxy/app-session.test.ts
     api: components/api-tests/src/platform/apps.app-embed.test.ts
     status: written
+
+  # 487-42 (02.12.2026): сообщения приложения пайщику показывает стол
+  # системными тостами — один вид и одно место на экране у всех приложений.
+  - id: apps.frame.happy.31
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение сообщает пайщику об успехе или об ошибке командой моста notify.
+    expect: >
+      Стол показывает текст своим системным тостом успеха либо ошибки; пробелы по краям сняты
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.30
+    level: ui
+    kind: break
+    scenario: >
+      Рамка запрашивает сообщение чужого вида, с пустым либо слишком длинным текстом или без текста.
+    expect: >
+      Стол отклоняет команду и тост не показывает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written

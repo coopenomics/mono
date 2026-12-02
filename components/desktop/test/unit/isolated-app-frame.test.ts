@@ -177,6 +177,32 @@ describe('мост стола: клиент службы, внешняя ссы�
       expect(parseBridgeRequest(msg({ method: 'copy', params: { text } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
+
+  it('happy: notify — успех и ошибка с текстом, пробелы по краям сняты', () => {
+    expect(parseBridgeRequest(msg({ method: 'notify', params: { kind: 'success', message: '  Событие сохранено ' } }))).toEqual({
+      id: 1,
+      method: 'notify',
+      params: { kind: 'success', message: 'Событие сохранено' },
+    });
+    expect(parseBridgeRequest(msg({ method: 'notify', params: { kind: 'error', message: 'Комната не создана' } }))).toMatchObject({
+      params: { kind: 'error', message: 'Комната не создана' },
+    });
+  });
+
+  it('break: notify — чужой вид, пустой или длинный текст, не строка — отказ', () => {
+    const bad: Record<string, unknown>[] = [
+      { kind: 'warning', message: 'текст' },
+      { kind: 'info', message: 'текст' },
+      { message: 'текст' },
+      { kind: 'error', message: '   ' },
+      { kind: 'error', message: 'я'.repeat(301) },
+      { kind: 'success', message: 42 },
+      { kind: 'success' },
+    ];
+    for (const params of bad) {
+      expect(parseBridgeRequest(msg({ method: 'notify', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
 });
 
 describe('политика рамки', () => {

@@ -30,4 +30,22 @@ describe('maskSubgraphFailure', () => {
     const masked = maskSubgraphFailure({ message: 'getaddrinfo EAI_AGAIN ext-exampleapp' });
     expect(masked.message).not.toContain('ext-exampleapp');
   });
+
+  it('side: исходный отказ связи записан в журнал узла с полем ответа, клиенту — общий текст', () => {
+    const lines: string[] = [];
+    const masked = maskSubgraphFailure(
+      { message: 'request to http://ext-partner1-chatcoop:3011/graphql failed, reason: socket hang up', path: ['chatcoopListSecretaryRooms'] },
+      (line) => lines.push(line),
+    );
+    expect(lines).toEqual([
+      'отказ связи с частью схемы (поле chatcoopListSecretaryRooms): request to http://ext-partner1-chatcoop:3011/graphql failed, reason: socket hang up',
+    ]);
+    expect(masked.message).not.toContain('ext-partner1-chatcoop');
+  });
+
+  it('happy: отказ сервиса по правам в журнал шлюза не пишется — это не обрыв связи', () => {
+    const lines: string[] = [];
+    maskSubgraphFailure({ message: 'Нет права на чтение комнат' }, (line) => lines.push(line));
+    expect(lines).toEqual([]);
+  });
 });
