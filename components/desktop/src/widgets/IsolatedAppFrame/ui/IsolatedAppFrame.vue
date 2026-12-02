@@ -384,6 +384,7 @@ async function embed(params: Record<string, unknown>): Promise<unknown> {
     stopEmbedTimer();
     embedLoaded.value = false;
     embedSrc.value = next;
+    // timing: timeout — страховка: клиент службы без события load (запрет показа в рамке, сеть) показывается по сроку, а не остаётся под заставкой
     embedTimer = window.setTimeout(onEmbedLoaded, EMBED_LOAD_FALLBACK_MS);
   }
   return { shown: true };

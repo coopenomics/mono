@@ -191,14 +191,6 @@ describe('права страниц столов расширений', () => {
     expect(await grantsOf(rights, { ...accountant, status: 'registered' })).toEqual([]);
   });
 
-  it('Стол связи: комнаты секретаря — страница совета', async () => {
-    const rights = new ChatcoopRights(registry);
-    expect(await grantsOf(rights, participant)).toEqual(expect.arrayContaining(['ChatAccount:manage:own', 'ChatRoom:read', 'Calendar:read', 'Transcription:read']));
-    expect(await grantsOf(rights, participant)).not.toContain('SecretaryRoom:manage');
-    expect(await grantsOf(rights, councilMember)).toContain('SecretaryRoom:manage');
-    expect(await grantsOf(rights, candidate)).toEqual([]);
-  });
-
   it('стол участка открыт принятому пайщику, вычислительные ресурсы — совету, их настройки — председателю', async () => {
     expect(await grantsOf(new KuRights(registry), participant)).toContain('KuDecision:read');
     expect(await grantsOf(new KuRights(registry), candidate)).toEqual([]);

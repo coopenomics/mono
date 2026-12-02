@@ -158,17 +158,25 @@ export class AppsCatalogInstallScriptController {
     if (!NAME_REGEX.test(scope) || !NAME_REGEX.test(name) || !SERVICE_REGEX.test(service)) {
       throw new HttpException('Invalid package coordinates', HttpStatus.NOT_FOUND);
     }
-    const packageId = `@${scope}/${name}`;
-    const field = Object.prototype.hasOwnProperty.call(EMBEDDABLE_CLIENTS, service) ? EMBEDDABLE_CLIENTS[service] : null;
-    const grant = field ? await this.grants.byPackage(packageId) : null;
-    const settings = grant?.ports.includes(`integration.${service}`)
-      ? this.integrations.get<Record<string, unknown>>(packageId, service)
-      : null;
-    const url = field && settings ? settings[field] : null;
-    if (typeof url !== 'string' || !/^https?:\/\/[^\s]+$/.test(url)) {
+    const url = await this.embedClientUrl(`@${scope}/${name}`, service);
+    if (url === null) {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE', { service });
     }
     return { url };
+  }
+
+  /**
+   * Адрес клиента службы для пакета либо null: служба показывается столом,
+   * пакету выдан порт integration.<служба>, узел разрешил пакету службу и
+   * адрес — http(s) без пробелов.
+   */
+  private async embedClientUrl(packageId: string, service: string): Promise<string | null> {
+    if (!Object.prototype.hasOwnProperty.call(EMBEDDABLE_CLIENTS, service)) return null;
+    const grant = await this.grants.byPackage(packageId);
+    if (!grant?.ports.includes(`integration.${service}`)) return null;
+    const settings = this.integrations.get<Record<string, unknown>>(packageId, service);
+    const url = settings?.[EMBEDDABLE_CLIENTS[service]];
+    return typeof url === 'string' && /^https?:\/\/[^\s]+$/.test(url) ? url : null;
   }
 
   @Get('install/:scope/:name')
