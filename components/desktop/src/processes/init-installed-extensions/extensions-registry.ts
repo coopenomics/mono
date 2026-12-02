@@ -19,7 +19,6 @@ import developerInstall from '../../../extensions/developer/install';
 import appsAdminInstall from '../../../extensions/developer/admin/install';
 import marketInstall from '../../../extensions/market/install';
 import edubridgeInstall from '../../../extensions/edubridge/install';
-import robotInstall from '../../../extensions/robot/install';
 
 /**
  * Единый регистр всех доступных расширений
@@ -40,7 +39,6 @@ export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]
   appsadmin: appsAdminInstall,
   market: marketInstall,
   edubridge: edubridgeInstall,
-  robot: robotInstall,
 };
 
 /**
