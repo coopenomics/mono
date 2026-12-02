@@ -39,6 +39,8 @@ const PORTS = [
   'capitalProjectRooms',
   // Публичные адреса узла для ссылок приложения.
   'node',
+  // Установлено ли расширение кооператива (487-49).
+  'extensionConfig',
   // Подпись транзакции с аккаунта пайщика командой моста transact (487-49).
   'memberTransact',
 ] as const;

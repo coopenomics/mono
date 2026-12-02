@@ -7,6 +7,7 @@ import {
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
+  EXTENSION_CONFIG_PORT,
   INTEGRATION_SETTINGS_PORT,
   NOTIFICATION_PORT,
   USER_DIRECTORY_PORT,
@@ -17,6 +18,7 @@ import {
   type IChainPort,
   type ICooperativeVarsPort,
   type IDocumentPort,
+  type IExtensionConfigPort,
   type IIntegrationSettingsPort,
   type InnerAppLiveChange,
   type InnerChainAction,
@@ -69,8 +71,12 @@ export class RemotePortsService {
     private readonly legacyData: LegacyDataService,
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly capitalRooms: CapitalProjectRoomsRemote,
+    @Inject(EXTENSION_CONFIG_PORT) extensionConfig: IExtensionConfigPort,
   ) {
-    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory, node: NODE_URLS };
+    // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
+    // портов не пропустит `get`, а объект-цель отдаёт один метод.
+    const installed = { isEnabled: (name: string) => extensionConfig.isEnabled(String(name)) };
+    this.targets = { document, cooperativeVars, accessToken, account, chain, notification, userDirectory, node: NODE_URLS, extensionConfig: installed };
   }
 
   /**

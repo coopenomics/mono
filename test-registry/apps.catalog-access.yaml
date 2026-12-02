@@ -1689,6 +1689,30 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.extension-config.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение спрашивает, установлено ли расширение кооператива (Благорост, Стол заказов)
+    expect: >
+      ядро отвечает «да» или «нет» по своему реестру расширений
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.extension-config.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение запрашивает конфиг расширения (метод get) либо спрашивает без заявки порта
+    expect: >
+      отказы APPS_CATALOG_PROXY_APP_PORT_UNKNOWN и APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED; конфиг не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.node-urls.happy.01
     level: backend
     kind: happy
