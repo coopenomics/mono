@@ -90,6 +90,8 @@ cases:
     scenario: пайщик с допуском запрашивает переписку проекта
     expect: отказ — допуск к работам переписку не открывает
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    external: unreachable
+    external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
     status: passing
 
   - id: cap.access.side.02
@@ -107,6 +109,8 @@ cases:
     scenario: член совета без допуска запрашивает переписку чужого проекта
     expect: доступно — совет видит всё
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    external: unreachable
+    external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
     status: passing
 
   - id: cap.access.break.01
@@ -126,6 +130,8 @@ cases:
     scenario: ведущий проекта запрашивает переписку компонента этого проекта
     expect: доступно — роль на проекте распространяется на компоненты
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    external: unreachable
+    external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
     status: passing
 
   - id: cap.access.side.05
@@ -143,6 +149,8 @@ cases:
     scenario: запрос переписки по несуществующему проекту от ведущего другого проекта
     expect: отказ, а не пустой ответ «как будто проект есть и пуст»
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    external: unreachable
+    external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
     status: passing
 
   # ── Общие списки без указания проекта (синхронизация рабочей копии) ───────
@@ -171,6 +179,8 @@ cases:
     scenario: область доступа к переписке для пайщика с допуском
     expect: пустая — по этой роли переписка не открывается
     test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    external: unreachable
+    external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
     status: passing
 
   - id: cap.access.break.03

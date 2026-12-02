@@ -322,3 +322,72 @@ cases:
       теме, белой рамки нет
     test: null
     status: missing
+
+  # 487-42 (02.12.2026, решение владельца): клиент внешней службы (Matrix)
+  # показывает стол на месте страницы приложения командой моста embed. В рамке
+  # клиент не работает: у рамки нет хранилища, камеры и микрофона. Адрес
+  # клиента называет ядро по настройке узла; рамка называет службу и маршрут.
+  - id: apps.frame.happy.28
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение запрашивает у стола показ клиента службы matrix с маршрутом комнаты.
+    expect: >
+      Стол принимает службу и маршрут внутри клиента, адрес берёт у ядра; часть адреса после # заменяется маршрутом
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.27
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт в embed адрес вместо имени службы или маршрут без «/», с кавычкой либо пробелом.
+    expect: >
+      Стол отклоняет команду; клиент не показывается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.29
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение запрашивает у стола ссылку https в новой вкладке и копию текста в буфер обмена.
+    expect: >
+      Стол открывает ссылку без доступа новой вкладки к окну стола и копирует текст с уведомлением
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.28
+    level: ui
+    kind: break
+    scenario: >
+      Рамка запрашивает ссылку http, javascript: или адрес с учётными данными; запрашивает копию пустого либо
+      слишком длинного текста.
+    expect: >
+      Стол отклоняет команду
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.30
+    level: backend
+    kind: happy
+    scenario: >
+      Стол спрашивает у ядра адрес клиента matrix для пакета с портом integration.matrix.
+    expect: >
+      Ядро отдаёт адрес клиента из настройки узла
+    test: components/controller/tests/unit/apps-catalog-proxy/app-session.test.ts
+    external: unreachable
+    external_reason: "адрес клиента выдаётся только пакету с выданным портом integration.matrix; на стенде CI такого приложения нет; проверено на стенде 4 с установленным «Столом связи» (02.12.2026): ядро вернуло адрес клиента тестового контура"
+    status: written
+
+  - id: apps.frame.break.29
+    level: backend
+    kind: break
+    scenario: >
+      Адрес клиента запрашивают для пакета без порта службы, не установленного, вне списка разрешённых служб, для службы
+      без клиента либо с адресом не http(s).
+    expect: >
+      Ядро отвечает отказом APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE и настройку узла не раскрывает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-session.test.ts
+    api: components/api-tests/src/platform/apps.app-embed.test.ts
+    status: written

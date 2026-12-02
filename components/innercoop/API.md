@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 378.
+Всего экспортов: 374.
 
 ## ACCESS_TOKEN_PORT
 
@@ -163,12 +163,6 @@
 
 `const` · cross-plugin-ports
 
-
-## COOP_CALENDAR_EVENT_NOTIFICATION_PORT
-
-`const` · cross-plugin-ports
-
-- `Symbol.for('Innercoop.CrossPlugin.CoopCalendarEventNotification')`
 
 ## COOP_CREDENTIAL_PORT
 
@@ -465,13 +459,6 @@
 `interface` · cross-plugin-ports
 
 - `username: string`
-
-## ICoopCalendarEventNotificationPort
-
-`interface` · cross-plugin-ports
-
-- `notifyEventCreated(input: InnerCoopCalendarEventNotificationInput): Promise<void>`
-- `notifyEventUpdated(input: InnerCoopCalendarEventNotificationInput): Promise<void>`
 
 ## ICoopCredentialPort
 
@@ -1102,26 +1089,6 @@
 
 - `program_id: string | number`
 - `[key: string]: any`
-
-## InnerCoopCalendarEventNotificationInput
-
-`interface` · cross-plugin-ports
-
-- `title: string`
-- `description: string | null`
-- `startsAt: Date`
-- `endsAt: Date | null`
-- `roomDisplayLabel: string`
-- `eventUrl: string`
-- `actorUsername: string`
-- `roomKind: InnerCoopCalendarNotificationRoomKind`
-- `projectHash: string | null`
-
-## InnerCoopCalendarNotificationRoomKind
-
-`type` · cross-plugin-ports
-
-- `'members' | 'council' | 'capital_project' | 'secretary'`
 
 ## InnerCooperativeVars
 
