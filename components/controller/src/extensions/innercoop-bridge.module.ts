@@ -157,6 +157,7 @@ import {
   AppPortMatrixRoomMessaging,
   AppPortProjectCommunicationArtifacts,
 } from './apps-catalog-proxy/application/services/app-port-chatcoop';
+import { AppPortSovietRobot } from './apps-catalog-proxy/application/services/app-port-soviet-robot';
 import { ChairmanExtensionModule } from './chairman/chairman-extension.module';
 import { KuExtensionModule } from './ku/ku-extension.module';
 import { KuPowersOfAttorneyService } from './ku/application/services/ku-powers-of-attorney.service';
@@ -165,8 +166,6 @@ import { ChainDeltaWaiterService } from '~/infrastructure/blockchain/chain-delta
 import { ChainChangesService } from '~/infrastructure/blockchain/chain-changes.service';
 import { CapitalExtensionModule } from './capital/capital-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
-import { SovietRobotExtensionModule } from '~/extensions/soviet-robot/soviet-robot-extension.module';
-import { SovietRobotInnercoopAdapter } from '~/extensions/soviet-robot/application/adapters/soviet-robot-innercoop.adapter';
 import { Ledger2Module } from '~/application/ledger2/ledger2.module';
 import { CapitalInnercoopProjectCapitalClearanceAdapter } from './capital/infrastructure/innercoop/capital-innercoop-project-capital-clearance.adapter';
 import { ExpensesInnercoopExpenseChassisAdapter } from './expenses/infrastructure/innercoop/expenses-innercoop-expense-chassis.adapter';
@@ -197,7 +196,6 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     // Доверенности кооператива — учёт ведёт расширение участков.
     KuExtensionModule,
     ExpensesExtensionModule,
-    SovietRobotExtensionModule,
     Ledger2Module,
     ProcessRegistryDomainModule,
     RedisModule,
@@ -312,11 +310,12 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
       useExisting: ExpensesInnercoopExpenseChassisAdapter,
     },
     {
-      // Робот решений совета: Стол заказов зовёт его напрямую по номеру
-      // решения и ждёт ответ у стойки; без установленного расширения адаптер
-      // отвечает «вручную», и сага уходит в спокойное ожидание решения людей.
+      // Робот решений совета — приложение каталога (487-49): Стол заказов
+      // зовёт его через посредника портов и ждёт ответ у стойки; без
+      // приложения порт отвечает «вручную», и сага ждёт решение людей.
       provide: SOVIET_ROBOT_PORT,
-      useExisting: SovietRobotInnercoopAdapter,
+      inject: [AppsCatalogHttpService],
+      useFactory: (catalog: AppsCatalogHttpService) => new AppPortSovietRobot(catalog),
     },
     {
       provide: LEDGER2_HISTORY_PORT,

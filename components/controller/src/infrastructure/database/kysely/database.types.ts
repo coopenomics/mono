@@ -2778,36 +2778,6 @@ export interface SignedDocuments {
   username: Generated<string>;
 }
 
-export interface SovietRobotDecisions {
-  attempts: Generated<number>;
-  coopname: string;
-  created_at: Generated<Timestamp>;
-  decision_hash: string;
-  decision_id: number;
-  decision_type: string;
-  id: Generated<string>;
-  last_error: string | null;
-  next_attempt_at: Timestamp | null;
-  protocol_hash: string | null;
-  stage: Generated<string>;
-  tx_hashes: Generated<Json>;
-  updated_at: Generated<Timestamp>;
-  username: string;
-  votes: Generated<Json>;
-  waiting_for: Generated<Json>;
-}
-
-export interface SovietRobotKeys {
-  coopname: string;
-  created_at: Generated<Timestamp>;
-  encrypted_wif: string;
-  id: Generated<string>;
-  member: string;
-  permission_name: string;
-  public_key: string;
-  updated_at: Generated<Timestamp>;
-}
-
 export interface SystemStatus {
   coopname: string;
   created_at: Generated<Timestamp>;
@@ -3072,8 +3042,6 @@ export interface DB {
   schema_migrations: SchemaMigrations;
   settings: Settings;
   signed_documents: SignedDocuments;
-  soviet_robot_decisions: SovietRobotDecisions;
-  soviet_robot_keys: SovietRobotKeys;
   system_status: SystemStatus;
   tokens: Tokens;
   tracking_rules: TrackingRules;

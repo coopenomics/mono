@@ -690,7 +690,7 @@ C9S/docs-factory (пакет `@coopenomics/docs-templates`, экспорт
 участкам отношения не имеет.
 
 Забыть не даёт гейт
-`components/controller/tests/unit/soviet-robot/decision-types-registry.test.ts` —
+`components/controller/tests/unit/soviet/decision-types-registry.test.ts` —
 он вычитывает вызовы повестки прямо из исходников контрактов и падает, когда
 появился тип, не описанный ни в реестре, ни в списке неавтоматизируемых.
 
