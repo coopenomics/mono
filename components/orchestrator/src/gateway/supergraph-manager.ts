@@ -49,6 +49,14 @@ export interface SupergraphManagerOptions {
   /** Интервал опроса registry. Должен совпадать с polling'ом IntrospectAndCompose. */
   pollIntervalMs: number;
   /**
+   * Раз во сколько тактов сверять саму схему, а не только состав реестра
+   * (02.12.2026). Ядро или приложение перезапускается с новыми полями без
+   * смены реестра — на стенде ядро пересобирается само, — и шлюз отдавал
+   * старую схему: стол получал «Cannot query field». По умолчанию 6 (минута
+   * при такте 10 с); 0 — не сверять.
+   */
+  sdlCheckEvery?: number;
+  /**
    * Какая часть схемы — ядро: без неё шлюз схему не строит. Остальные части —
    * приложения каталога, недоступное приложение из схемы исключается.
    * По умолчанию ядро — запись с именем `core` или `core-…`.
@@ -161,22 +169,37 @@ export async function createDynamicSupergraphManager(
   };
 
   const initialSdl = await composeOnce();
+  let lastSdl = initialSdl;
+  let ticks = 0;
+  const sdlCheckEvery = opts.sdlCheckEvery ?? 6;
 
   const refreshIfChanged = async (): Promise<boolean> => {
     const subgraphs = await opts.registry.listForCompose();
     // Отпечаток — того, что вошло в схему. Пока приложение исключено, он
     // расходится с реестром, и каждый такт пробует собрать схему с ним снова.
-    if (fingerprintOf(subgraphs) === lastFingerprint) return false;
+    ticks += 1;
+    const sameRegistry = fingerprintOf(subgraphs) === lastFingerprint;
+    // Состав прежний: схему сверяем раз в sdlCheckEvery тактов — подграф мог
+    // перезапуститься с новыми полями под тем же адресом.
+    if (sameRegistry && (sdlCheckEvery <= 0 || ticks % sdlCheckEvery !== 0)) return false;
     const { sdl, included } = await composeTolerant(subgraphs);
     const fp = fingerprintOf(included);
-    // Состав прежний (исключённое приложение так и не ответило) — схему не трогаем.
-    if (fp === lastFingerprint) return false;
+    if (fp === lastFingerprint) {
+      // Исключённое приложение так и не ответило — схему не трогаем. Состав
+      // реестра прежний — менять схему, только если изменилась сама схема.
+      if (!sameRegistry || sdl === lastSdl) return false;
+      logger.log('supergraph: схема подграфа изменилась при прежнем составе — recompose');
+      lastSdl = sdl;
+      update(sdl);
+      return true;
+    }
     logger.log(`supergraph registry changed (was ${lastFingerprint.split('|').length} subgraphs, now ${fp.split('|').length}) — recompose`);
     // ВАЖНО: fingerprint обновляем только ПОСЛЕ успешного compose.
     // Иначе при exception в composer'е следующий tick посчитает,
     // что состояние уже актуально (fp === lastFingerprint) и пропустит
     // retry — supergraph навсегда останется в устаревшем состоянии.
     lastFingerprint = fp;
+    lastSdl = sdl;
     update(sdl);
     return true;
   };
@@ -185,6 +208,7 @@ export async function createDynamicSupergraphManager(
     const subgraphs = await opts.registry.listForCompose();
     const { sdl, included } = await composeTolerant(subgraphs);
     lastFingerprint = fingerprintOf(included);
+    lastSdl = sdl;
     update(sdl);
     logger.log(`supergraph пересобран принудительно (${included.length} subgraphs)`);
   };
