@@ -2686,3 +2686,27 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.geocoder.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» в контейнере запрашивает настройку геокодера портом integration.geocoder.
+    expect: >
+      ядро отдаёт пакету @voskhod/marketplace ту же настройку, что расширению marketplace
+    test: components/controller/tests/unit/apps-catalog-proxy/integration-settings-geocoder.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.geocoder.break.01
+    level: backend
+    kind: break
+    scenario: >
+      чужой пакет запрашивает геокодер либо пакет «Стола заказов» запрашивает чужую службу.
+    expect: >
+      ядро настройку не отдаёт: null, как у ненастроенной службы
+    test: components/controller/tests/unit/apps-catalog-proxy/integration-settings-geocoder.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
