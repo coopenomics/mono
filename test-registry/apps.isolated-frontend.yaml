@@ -634,7 +634,7 @@ cases:
     level: ui
     kind: break
     scenario: >
-      Список chain с таблицей без контракта, с заглавной буквой, не списком либо длиннее 40; таблица цепи вне перечня chainTables пакета; перечень chainTables вне формата
+      Список chain с таблицей без контракта, с заглавной буквой, с «_» под кодом контракта, не списком либо длиннее 40; таблица цепи вне перечня chainTables пакета; перечень chainTables вне формата
     expect: >
       Запрос отклонён, подписка не меняется; неверный перечень — описатель отклонён
     test: components/desktop/test/unit/isolated-app-frame.test.ts
@@ -680,3 +680,13 @@ cases:
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
 
+
+  - id: apps.frame.happy.45
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт watch со списком chain, где таблица базы ядра «core::таблица» (core::payments, core::powers_of_attorney) из перечня chainTables описателя
+    expect: >
+      Стол слушает таблицу базы ядра в ленте изменений с кодом core; личные строки ядро сигналит только владельцу строки и совету
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
