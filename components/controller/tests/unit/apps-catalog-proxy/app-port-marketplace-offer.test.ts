@@ -14,19 +14,19 @@ import { LEGACY_EXTENSION_DATA } from '~/extensions/apps-catalog-proxy/applicati
 describe('хук оферты Стола заказов через приложение', () => {
   it('happy: ядро зовёт порт приложения marketplace-offer с кооперативом и пайщиком', async () => {
     const catalog = { callAppPort: jest.fn(async () => null) };
-    await new AppPortMarketplaceOffer(catalog).generateMarketplaceOfferParameters('voskhod', 'ivan');
+    await new AppPortMarketplaceOffer(catalog as any).generateMarketplaceOfferParameters('voskhod', 'ivan');
     expect(MARKETPLACE_OFFER_APP_PORT_NAME).toBe('marketplace-offer');
     expect(catalog.callAppPort).toHaveBeenCalledWith('marketplace-offer', 'generateMarketplaceOfferParameters', ['voskhod', 'ivan']);
   });
 
   it('side: приложения нет или оно выключено — параметры не готовятся, вступление продолжается без ошибки', async () => {
     const catalog = { callAppPort: jest.fn(async () => { throw new AppPortNotConnectedError('marketplace-offer'); }) };
-    await expect(new AppPortMarketplaceOffer(catalog).generateMarketplaceOfferParameters('voskhod', 'ivan')).resolves.toBeUndefined();
+    await expect(new AppPortMarketplaceOffer(catalog as any).generateMarketplaceOfferParameters('voskhod', 'ivan')).resolves.toBeUndefined();
   });
 
   it('break: приложение ответило ошибкой — отказ передаётся потоку вступления', async () => {
     const catalog = { callAppPort: jest.fn(async () => { throw new Error('поставщик упал'); }) };
-    await expect(new AppPortMarketplaceOffer(catalog).generateMarketplaceOfferParameters('voskhod', 'ivan')).rejects.toThrow('поставщик упал');
+    await expect(new AppPortMarketplaceOffer(catalog as any).generateMarketplaceOfferParameters('voskhod', 'ivan')).rejects.toThrow('поставщик упал');
   });
 
   it('side: сетевой хук лежит в слоте после запуска модуля; расширение в монолите заменяет его своим', () => {
@@ -44,7 +44,7 @@ describe('права стола «Стола заказов» через при�
 
   it('happy: ядро спрашивает приложение с контекстом стола и отдаёт его права под именем market', async () => {
     const catalog = { callAppPort: jest.fn(async () => ['Order:read:own', 'Offer:create']) };
-    const hook = new AppPortMarketplaceDesktopGrants(catalog);
+    const hook = new AppPortMarketplaceDesktopGrants(catalog as any);
     expect(hook.extensionName).toBe('market');
     await expect(hook.resolveGrants(ctx)).resolves.toEqual(['Order:read:own', 'Offer:create']);
     expect(catalog.callAppPort).toHaveBeenCalledWith('marketplace-desktop-grants', 'resolveGrants', [ctx], undefined, 3000);
@@ -52,16 +52,16 @@ describe('права стола «Стола заказов» через при�
 
   it('side: приложения нет — прав нет, стол собирается', async () => {
     const catalog = { callAppPort: jest.fn(async () => { throw new AppPortNotConnectedError('marketplace-desktop-grants'); }) };
-    await expect(new AppPortMarketplaceDesktopGrants(catalog).resolveGrants(ctx)).resolves.toEqual([]);
+    await expect(new AppPortMarketplaceDesktopGrants(catalog as any).resolveGrants(ctx)).resolves.toEqual([]);
   });
 
   it('break: приложение упало или ответило не списком строк — прав нет, сбой стол не роняет', async () => {
     const failing = { callAppPort: jest.fn(async () => { throw new Error('таймаут'); }) };
-    await expect(new AppPortMarketplaceDesktopGrants(failing).resolveGrants(ctx)).resolves.toEqual([]);
+    await expect(new AppPortMarketplaceDesktopGrants(failing as any).resolveGrants(ctx)).resolves.toEqual([]);
     const odd = { callAppPort: jest.fn(async () => ['Order:read:own', 7, null] as unknown) };
-    await expect(new AppPortMarketplaceDesktopGrants(odd).resolveGrants(ctx)).resolves.toEqual(['Order:read:own']);
+    await expect(new AppPortMarketplaceDesktopGrants(odd as any).resolveGrants(ctx)).resolves.toEqual(['Order:read:own']);
     const notList = { callAppPort: jest.fn(async () => ({ grants: [] }) as unknown) };
-    await expect(new AppPortMarketplaceDesktopGrants(notList).resolveGrants(ctx)).resolves.toEqual([]);
+    await expect(new AppPortMarketplaceDesktopGrants(notList as any).resolveGrants(ctx)).resolves.toEqual([]);
   });
 
   it('side: расширение ещё в монолите — сетевой поставщик прав не регистрируется; после выноса регистрируется', () => {
