@@ -31,6 +31,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-frontend-files.controller.ts
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
+    - components/desktop/src/processes/init-installed-extensions/remote-pass.ts
 
 cases:
   # ── Токен приложения ─────────────────────────────────────────────────────
@@ -540,5 +541,79 @@ cases:
       Рамка передаёт заголовок пустой, длиннее 80 знаков, с переводом строки либо не строкой
     expect: >
       Отказ «запрос составлен неверно»; шапка не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # 487-46 (03.12.2026): «Стол заказов» в рамке — четыре стола и права страниц
+  # из таблицы прав приложения (ядро прикладывает их к списку фронтов).
+  - id: apps.frame.happy.38
+    level: ui
+    kind: happy
+    scenario: >
+      Описатель несёт несколько рабочих столов (workspaces) со страницами и правом страницы requires, в том числе с охватом (Warehouse:read:own-KU)
+    expect: >
+      Каждый стол разобран со своими страницами; страница знает свой стол и право; первый стол — название приложения
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.36
+    level: ui
+    kind: break
+    scenario: >
+      Список столов пуст, длиннее шести, не массив; имена столов либо имена страниц разных столов повторяются
+    expect: >
+      Описатель отклонён, пакет не подключается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.37
+    level: ui
+    kind: break
+    scenario: >
+      Право страницы вне образца «Ресурс:действие[:охват]» либо не строка
+    expect: >
+      Описатель отклонён с названием страницы
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.39
+    level: ui
+    kind: happy
+    scenario: >
+      Пакет с несколькими столами подключается к столу
+    expect: >
+      Стол на каждый рабочий стол под /:coopname/<имя>; право страницы приложения важнее уровня доступа; рамка знает страницы всех столов пакета
+    test: components/desktop/test/unit/frame-workspace.test.ts
+    status: written
+
+  # 487-46 (03.12.2026): операции ядра из рамки — стол выполняет их токеном пайщика
+  # только по перечню coreOperations описателя пакета.
+  - id: apps.frame.happy.40
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт команду core с запросом Zeus к ядру (переменные, псевдоним, аргументы со строками); корневое поле — из перечня coreOperations пакета
+    expect: >
+      Стол выполняет запрос токеном пайщика; права проверяет ядро; токен рамка не получает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.38
+    level: ui
+    kind: break
+    scenario: >
+      Запрос core несёт поле вне перечня (рядом с разрешённым или под его псевдонимом), подписку, две операции, фрагмент на верхнем уровне, служебное поле либо составлен неверно
+    expect: >
+      Стол запрос не выполняет, рамка получает отказ «операция ядра вне перечня»
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.39
+    level: ui
+    kind: break
+    scenario: >
+      Перечень coreOperations пакета пуст либо в описателе составлен неверно (не список, имя вне формата, больше 200 имён)
+    expect: >
+      Пустой перечень — ни одна операция ядра не выполняется; неверный перечень — описатель отклонён
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written

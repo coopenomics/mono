@@ -55,6 +55,27 @@ describe('адрес стола приложения в рамке', () => {
     expect(route.children?.map((child) => child.meta.requires)).toEqual(['App:use', 'App:council']);
   });
 
+  // 03.12.2026 (487-46): «Стол заказов» в рамке — четыре стола и права страниц из таблицы прав приложения.
+  it('happy: несколько столов пакета — стол на каждый; право страницы приложения важнее уровня доступа', () => {
+    const page = (name: string, extra: Record<string, unknown> = {}) => ({
+      name, path: name, title: name, icon: 'store', hidden: false, menu: null, access: null, branch: null, requires: null, ...extra,
+    });
+    const market = { name: 'market', title: 'Стол заказов', icon: 'store', access: 'members', pages: [page('showcase', { workspace: 'market', requires: 'Order:create' })] };
+    const admin = {
+      name: 'market-admin', title: 'Администратор', icon: 'admin_panel_settings', access: 'members',
+      pages: [page('moderation', { workspace: 'market-admin', requires: 'Review:moderate' }), page('rules', { workspace: 'market-admin', access: 'council' })],
+    };
+    const configs = frameWorkspace('@voskhod/marketplace', { ...base, workspace: market, workspaces: [market, admin] } as never);
+    type Route = { path: string; name: string; children?: Array<{ name: string; meta: { requires: string } }> };
+    const routes = configs.map((config) => (config as unknown as { routes: Route[] }).routes[0]);
+    expect(configs.map((config) => (config as { workspace: string }).workspace)).toEqual(['market', 'market-admin']);
+    expect(routes.map((route) => route.path)).toEqual(['/:coopname/market', '/:coopname/market-admin']);
+    expect(routes[1].children?.map((child) => [child.name, child.meta.requires])).toEqual([
+      ['market-admin-moderation', 'Review:moderate'],
+      ['market-admin-rules', 'App:council'],
+    ]);
+  });
+
   it('side: одностраничное приложение — относительный адрес: под кооператив его размещает хранилище стола', () => {
     const [config] = frameWorkspace('@voskhod/exampleapp', {
       ...base,

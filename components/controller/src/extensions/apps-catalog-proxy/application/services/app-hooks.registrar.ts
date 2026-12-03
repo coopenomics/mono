@@ -8,6 +8,7 @@ import {
 import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
 import { AppPortMarketplaceDesktopGrants } from './app-port-marketplace-desktop-grants';
 import { AppPortMarketplaceOffer } from './app-port-marketplace-offer';
+import { AppPackageGrantsService } from './app-package-grants.service';
 import { LEGACY_EXTENSION_DATA } from './legacy-data.catalog';
 
 /**
@@ -27,10 +28,16 @@ export class AppHooksRegistrar implements OnModuleInit {
     @Inject(DESKTOP_GRANTS_REGISTRY_PORT)
     private readonly grants: IDesktopGrantsRegistryPort,
     private readonly catalog: AppsCatalogHttpService,
+    private readonly packageGrants: AppPackageGrantsService,
   ) {}
 
   onModuleInit(): void {
     this.parameters.registerMarketplaceHook(new AppPortMarketplaceOffer(this.catalog));
-    if (!LEGACY_EXTENSION_DATA.market?.embedded) this.grants.register(new AppPortMarketplaceDesktopGrants(this.catalog));
+    if (LEGACY_EXTENSION_DATA.market?.embedded) return;
+    const marketGrants = new AppPortMarketplaceDesktopGrants(this.catalog);
+    this.grants.register(marketGrants);
+    // Стол приложения строит рамка, сборка стола его не видит: права страниц
+    // ядро прикладывает к списку фронтов (installed-frontends).
+    this.packageGrants.register(marketGrants);
   }
 }

@@ -31,7 +31,7 @@ describe('хук оферты Стола заказов через прилож�
 
   it('side: сетевой хук лежит в слоте после запуска модуля; расширение в монолите заменяет его своим', () => {
     const registry = new RegistrationDocumentParametersRegistry();
-    new AppHooksRegistrar(registry, { register: jest.fn() }, { callAppPort: jest.fn() } as any).onModuleInit();
+    new AppHooksRegistrar(registry, { register: jest.fn() }, { callAppPort: jest.fn() } as any, { register: jest.fn() } as any).onModuleInit();
     expect(registry.marketplaceParameters()).toBeInstanceOf(AppPortMarketplaceOffer);
     const own = { generateMarketplaceOfferParameters: jest.fn(async () => undefined) };
     registry.registerMarketplaceHook(own);
@@ -70,11 +70,15 @@ describe('права стола «Стола заказов» через при�
     try {
       const registry = { register: jest.fn() };
       market.embedded = true;
-      new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any).onModuleInit();
+      const packageGrants = { register: jest.fn() };
+      new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any, packageGrants as any).onModuleInit();
       expect(registry.register).not.toHaveBeenCalled();
+      expect(packageGrants.register).not.toHaveBeenCalled();
       market.embedded = false;
-      new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any).onModuleInit();
+      new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any, packageGrants as any).onModuleInit();
       expect(registry.register).toHaveBeenCalledWith(expect.any(AppPortMarketplaceDesktopGrants));
+      // Тот же хук получает сервис прав пакета: стол рамки берёт права из installed-frontends.
+      expect(packageGrants.register).toHaveBeenCalledWith(expect.any(AppPortMarketplaceDesktopGrants));
     } finally {
       market.embedded = embedded;
     }

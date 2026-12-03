@@ -13,7 +13,13 @@
  */
 import { defineComponent, h, markRaw } from 'vue';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
-import { FRAME_ACCESS_GRANT, IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
+import {
+  FRAME_ACCESS_GRANT,
+  IsolatedAppFrame,
+  type FrameDescriptor,
+  type FramePage,
+  type FrameWorkspace,
+} from 'src/widgets/IsolatedAppFrame';
 import { BranchFrameHost } from 'src/widgets/BranchPage';
 
 
@@ -33,7 +39,28 @@ const FramePageSlot = markRaw(defineComponent({ name: 'IsolatedAppPageSlot', set
 export { frameGrantsFor } from 'src/widgets/IsolatedAppFrame';
 
 export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, src: string | null = null): IWorkspaceConfig[] {
-  const { name, title, icon, pages, access } = descriptor.workspace;
+  // Приложение с несколькими столами («Стол заказов», 487-46) получает стол
+  // на каждый; рамка знает страницы всех столов и запрашивает переход по имени.
+  // Описатель без списка столов (собран до 487-46) — один стол `workspace`.
+  const workspaces = descriptor.workspaces ?? [descriptor.workspace];
+  const allPages = workspaces.flatMap((workspace) => workspace.pages);
+  return workspaces.map((workspace) => workspaceConfig(packageId, descriptor, workspace, allPages, src));
+}
+
+/** Право страницы: своё право приложения, затем свой уровень доступа, затем уровень стола. */
+function pageRequires(page: FramePage, workspaceRequires: string): string {
+  if (page.requires) return page.requires;
+  return page.access ? FRAME_ACCESS_GRANT[page.access] : workspaceRequires;
+}
+
+function workspaceConfig(
+  packageId: string,
+  descriptor: FrameDescriptor,
+  workspace: FrameWorkspace,
+  allPages: FramePage[],
+  src: string | null,
+): IWorkspaceConfig {
+  const { name, title, icon, pages, access } = workspace;
   const requires = FRAME_ACCESS_GRANT[access];
   // Приложение со страницами участка (вариант А, 03.12.2026): стол рисует над
   // рамкой строку роли и вкладки приложений, вовлечённых в участок.
@@ -42,7 +69,15 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
     defineComponent({
       name: 'IsolatedAppPage',
       setup: () => () => {
-        const view = () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html ?? '', src, workspace: name, pages });
+        const view = () => h(IsolatedAppFrame, {
+          packageId,
+          title,
+          html: descriptor.html ?? '',
+          src,
+          workspace: name,
+          pages: allPages,
+          coreOperations: descriptor.coreOperations ?? [],
+        });
         return hasBranchPages ? h(BranchFrameHost, { workspace: name, pages }, { default: view }) : view();
       },
     }),
@@ -67,8 +102,8 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
           meta: {
             title: page.title,
             icon: page.icon,
-            // Страница со своим уровнем доступа скрыта от тех, кому он не дан.
-            requires: page.access ? FRAME_ACCESS_GRANT[page.access] : requires,
+            // Страница со своим правом или уровнем доступа скрыта от тех, кому он не дан.
+            requires: pageRequires(page, requires),
             requiresAuth: true,
             ...(page.hidden ? { hidden: true } : {}),
             ...(page.menu ? { menuKey: `${name}-${page.menu}` } : {}),
@@ -84,5 +119,5 @@ export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, s
     defaultRoute: firstPage ? `${name}-${firstPage.name}` : `${name}-home`,
     routes: [route],
   };
-  return [config as unknown as IWorkspaceConfig];
+  return config as unknown as IWorkspaceConfig;
 }
