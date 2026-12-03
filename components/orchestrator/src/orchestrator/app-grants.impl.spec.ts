@@ -24,6 +24,14 @@ describe('HttpAppGrants', () => {
     expect(JSON.parse(init.body)).toEqual({ ports: ['document'], chain_actions: ['eosio::refund'], version: '0.2.0' });
   });
 
+  it('happy: объявления наследника в реестрах ядра идут в ядро вместе с заявкой (487-46)', async () => {
+    const fetchFn = respond(200, { token: 'apt_1' });
+    const registries = { onboardingSteps: [{ step_key: 'marketplace_provision' }] };
+    await new HttpAppGrants('http://coopback:2998', 'node-secret', fetchFn).issue({ ...REQUEST, registries });
+    const [, init] = (fetchFn as unknown as jest.Mock).mock.calls[0];
+    expect(JSON.parse(init.body).registries).toEqual(registries);
+  });
+
   it('break: ядро ответило 409 — отдельная ошибка ожидания согласия председателя', async () => {
     const grants = new HttpAppGrants('http://coopback:2998', 'node-secret', respond(409));
     await expect(grants.issue(REQUEST)).rejects.toBeInstanceOf(AppConsentRequiredError);

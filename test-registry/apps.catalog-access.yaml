@@ -69,6 +69,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-heirs.service.ts
@@ -2356,6 +2357,126 @@ cases:
     expect: >
       наследник @voskhod/marketplace при старте узла сам не ставится
     test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      наследник «Стола заказов» объявил в манифесте шаги совета и документы.
+    expect: >
+      ядро ведёт их в реестрах под именем расширения market и хранит объявление в заявке
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      совет прошёл все шаги подключения «Стола заказов».
+    expect: >
+      оферта и программа предлагаются вступающим; при одном шаге из двух — не предлагаются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.01
+    level: backend
+    kind: side
+    scenario: >
+      событие завершения онбординга market либо чужого расширения.
+    expect: >
+      для market оферта и программа берутся из хранимого объявления; чужое событие реестры не трогает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.02
+    level: backend
+    kind: side
+    scenario: >
+      ядро перезапустилось.
+    expect: >
+      объявление установленного наследника снова раскладывается по реестрам
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.03
+    level: backend
+    kind: side
+    scenario: >
+      приложение снято либо объявление пустое.
+    expect: >
+      шаги, документы, оферта и программа market убираются из реестров
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.break.01
+    level: backend
+    kind: break
+    scenario: >
+      пакет не наследник снятого расширения объявил шаги и оферту.
+    expect: >
+      объявление не принимается и не хранится, реестры не трогаются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.break.02
+    level: backend
+    kind: break
+    scenario: >
+      в объявлении записи неверного вида: генератор вне перечня, ключ с подстановкой, тип счёта вне перечня, пустой текст.
+    expect: >
+      записи отбрасываются, остаются только верные
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.04
+    level: backend
+    kind: side
+    scenario: >
+      расширение ещё живёт в монолите.
+    expect: >
+      объявление хранится, реестры заполняет само расширение
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      манифест пакета несёт coopenomics.coreRegistries.
+    expect: >
+      оркестратор передаёт объявление ядру с заявкой; не объект — в заявке его нет
+    test: components/orchestrator/src/watcher/catalog-delivery-release-metadata.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      оркестратор заводит заявку приложения с объявлением.
+    expect: >
+      тело запроса к ядру несёт registries
+    test: components/orchestrator/src/orchestrator/app-grants.impl.spec.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

@@ -99,10 +99,11 @@ export interface InstallExtensionInput {
   containerEnv?: Record<string, string>;
   /**
    * Заявка приложения на порты ядра из манифеста пакета
-   * (`coopenomics.ports`, `coopenomics.chainActions`). По ней ядро выдаёт
+   * (`coopenomics.ports`, `coopenomics.chainActions`) и объявления наследника
+   * в реестрах ядра (`coopenomics.coreRegistries`, 487-46). По ней ядро выдаёт
    * токен приложения — он идёт в окружение контейнера.
    */
-  corePorts?: { ports: string[]; chainActions: string[] };
+  corePorts?: { ports: string[]; chainActions: string[]; registries?: unknown };
   /**
    * Пакет запрашивает свою базу (`coopenomics.backend.database` в манифесте):
    * контейнер получает `DATABASE_URL` своей базы на PostgreSQL узла.
@@ -366,6 +367,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
               version: input.version,
               ports: input.corePorts?.ports ?? [],
               chainActions: input.corePorts?.chainActions ?? [],
+              registries: input.corePorts?.registries,
             });
           }
           // Порты приложений и секреты (01.12.2026): адрес посредника, свои

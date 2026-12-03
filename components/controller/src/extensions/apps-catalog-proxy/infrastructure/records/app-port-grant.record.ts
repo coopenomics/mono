@@ -11,6 +11,8 @@ export class AppPortGrantRecord {
   ports!: string[];
   /** Действия цепи, которые ядро подпишет по просьбе приложения: `контракт::действие`. */
   chainActions!: string[];
+  /** Объявления наследника в реестрах ядра (`coopenomics.coreRegistries`); `null` — не объявлял. */
+  registries?: unknown;
   createdAt!: Date;
   updatedAt!: Date;
 }

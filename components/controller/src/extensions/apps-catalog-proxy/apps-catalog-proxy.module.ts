@@ -24,6 +24,7 @@ import { CapitalProjectRoomsRemote } from './application/services/capital-projec
 import { CoopCredentialRemote } from './application/services/coop-credential.remote';
 import { MarketplaceRemote } from './application/services/marketplace.remote';
 import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
+import { AppRegistriesService } from './application/services/app-registries.service';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
@@ -55,6 +56,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     CoopCredentialRemote,
     MarketplaceRemote,
     AppHooksRegistrar,
+    AppRegistriesService,
     MemberIdentityRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
