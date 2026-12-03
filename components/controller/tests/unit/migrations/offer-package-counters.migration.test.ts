@@ -4,7 +4,6 @@
  * уже после старта ядра. На новом узле их нет, и миграция ядра обязана
  * пропустить перевод, а не остановить запуск контроллера.
  */
-import migration from '../../../migrations/V2.5.7__offer_package_counters';
 
 function fakeDataSource(offersTable: string | null) {
   const query = jest.fn(async (sql: string) => {
@@ -18,6 +17,11 @@ function fakeDataSource(offersTable: string | null) {
 }
 
 const logger = { info: jest.fn(), error: jest.fn(), warn: jest.fn() };
+
+// Каталог migrations/ вне файлов проекта tsconfig контроллера (мигратор грузит
+// его сам), поэтому модуль загружается так же — без статического импорта.
+type Migration = { up(args: { dataSource: never; logger: typeof logger }): Promise<boolean> };
+const migration = (jest.requireActual('../../../migrations/V2.5.7__offer_package_counters') as { default: Migration }).default;
 
 describe('миграция 2.5.7: счётчики упаковок Стола заказов', () => {
   it('side: таблиц Стола заказов в базе ядра нет — миграция завершается успехом и ничего не меняет', async () => {
