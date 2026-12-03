@@ -141,6 +141,12 @@ describe('заявка приложения на порты ядра', () => {
     expect(issued.chainActions).toEqual(['soviet::createagenda']);
   });
 
+  it('happy: право команды моста memberTransact проходит разбор наравне с портами — без него ядро отклоняло поручения членов совета', async () => {
+    const { grants } = grantsHarness();
+    const issued = await grants.issue(PKG, { ports: ['memberTransact', 'document'], chainActions: [] });
+    expect(issued.ports).toEqual(['document', 'memberTransact']);
+  });
+
   it('happy: по токену находится заявка пакета', async () => {
     const { grants } = grantsHarness();
     const { token } = await grants.issue(PKG, { ports: ['document'], chainActions: [] });
