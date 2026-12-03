@@ -193,13 +193,34 @@ const rel = (file) => relative(REPO_ROOT, file);
 
 // ── Порты ядра для бэкенда приложения ─────────────────────────────────────
 
+/**
+ * Свойства объекта-литерала вместе с файлом, где они записаны. Развёртка
+ * `...ИМЯ` берёт свойства константы из того же файла либо из импорта (487-46:
+ * порты «Стола заказов» лежат в своём файле).
+ */
+function literalProps(node, file) {
+  return node.properties.flatMap((prop) => {
+    if (!ts.isSpreadAssignment(prop)) return [{ prop, file }];
+    const target = unwrap(prop.expression);
+    if (ts.isIdentifier(target)) {
+      const local = constInit(file, target.text);
+      if (local && ts.isObjectLiteralExpression(local.node)) return literalProps(local.node, file);
+      const imported = importedFile(file, target.text);
+      const found = imported ? constInit(imported, target.text) : null;
+      if (found && ts.isObjectLiteralExpression(found.node)) return literalProps(found.node, imported);
+    }
+    problems.push(`развёртка «${prop.getText()}» в ${rel(file)} не разобрана`);
+    return [];
+  });
+}
+
 function remotePorts() {
   const found = constInit(REMOTE_PORTS_FILE, 'REMOTE_PORTS');
-  return found.node.properties.map((prop) => {
+  return literalProps(found.node, REMOTE_PORTS_FILE).map(({ prop, file }) => {
     const name = propName(prop);
     const description = leadingComment(prop);
-    if (!description) problems.push(`порт ядра «${name}» без описания — комментарий над ключом в ${rel(REMOTE_PORTS_FILE)}`);
-    return { name, methods: stringsOf(prop.initializer, REMOTE_PORTS_FILE), description };
+    if (!description) problems.push(`порт ядра «${name}» без описания — комментарий над ключом в ${rel(file)}`);
+    return { name, methods: stringsOf(prop.initializer, file), description };
   });
 }
 

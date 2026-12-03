@@ -8,6 +8,10 @@ import {
   ONBOARDING_STEP_REGISTRY_PORT,
   REGISTRATION_REGISTRY_PORT,
   type IDocumentDeclarationPort,
+  type InnerDocumentApproval,
+  type InnerDocumentKind,
+  type InnerOnboardingDecisionKind,
+  type InnerOnboardingGenerator,
   type InnerAgreementRegistration,
   type InnerDocumentDeclaration,
   type InnerOnboardingCompletedPayload,
@@ -35,68 +39,80 @@ export interface AppRegistries {
 }
 
 const ACCOUNT_TYPES: ReadonlySet<string> = new Set(Object.values(InnerAccountType));
+const DECISION_KINDS: ReadonlySet<string> = new Set<InnerOnboardingDecisionKind>(['SOVIET_DECISION', 'MEET_DECISION']);
+const GENERATORS: ReadonlySet<string> = new Set<InnerOnboardingGenerator>(['free_decision', 'meet']);
+const DOCUMENT_KINDS: ReadonlySet<string> = new Set<InnerDocumentKind>(['agreement', 'provision', 'form', 'service']);
+const APPROVALS: ReadonlySet<string> = new Set<InnerDocumentApproval>(['required', 'none']);
 const KEY = /^[a-z][a-z0-9_]{0,63}$/i;
 
 const str = (v: unknown, max = 512): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
 const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+const id = (v: unknown): v is number => int(v) && v > 0;
+const key = (v: unknown): v is string => typeof v === 'string' && KEY.test(v);
+const oneOf = (v: unknown, allowed: ReadonlySet<string>): boolean => typeof v === 'string' && allowed.has(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const optStr = (v: unknown, max = 512): string | undefined => (str(v, max) ? v : undefined);
-const accountTypes = (v: unknown): InnerAccountType[] => list(v).filter((t): t is InnerAccountType => typeof t === 'string' && ACCOUNT_TYPES.has(t));
-const keys = (v: unknown): string[] => list(v).filter((k): k is string => typeof k === 'string' && KEY.test(k));
+const accountTypes = (v: unknown): InnerAccountType[] => list(v).filter((t): t is InnerAccountType => oneOf(t, ACCOUNT_TYPES));
+const keys = (v: unknown): string[] => list(v).filter(key);
+const fields = (item: unknown): Record<string, unknown> => (item ?? {}) as Record<string, unknown>;
+const texts = (...values: unknown[]): boolean => values.every((v) => str(v));
 
 function onboardingStep(item: unknown): Declared<InnerOnboardingStep> | null {
-  const v = (item ?? {}) as Record<string, unknown>;
-  if (!(str(v.step_key, 64) && KEY.test(v.step_key) && str(v.vars_field, 64) && KEY.test(v.vars_field) && int(v.order))) return null;
-  if (v.event_type !== 'SOVIET_DECISION' && v.event_type !== 'MEET_DECISION') return null;
-  if (v.generator !== 'free_decision' && v.generator !== 'meet') return null;
-  return { step_key: v.step_key, event_type: v.event_type, vars_field: v.vars_field, generator: v.generator, default_title: optStr(v.default_title), order: v.order };
+  const v = fields(item);
+  const valid = key(v.step_key) && key(v.vars_field) && int(v.order) && oneOf(v.event_type, DECISION_KINDS) && oneOf(v.generator, GENERATORS);
+  if (!valid) return null;
+  return {
+    step_key: v.step_key as string,
+    event_type: v.event_type as InnerOnboardingDecisionKind,
+    vars_field: v.vars_field as string,
+    generator: v.generator as InnerOnboardingGenerator,
+    default_title: optStr(v.default_title),
+    order: v.order as number,
+  };
 }
 
 function document(item: unknown): Declared<InnerDocumentDeclaration> | null {
-  const v = (item ?? {}) as Record<string, unknown>;
-  if (!(int(v.registry_id) && v.registry_id > 0 && int(v.order))) return null;
-  if (v.kind !== 'agreement' && v.kind !== 'provision' && v.kind !== 'form' && v.kind !== 'service') return null;
-  if (v.approval !== 'required' && v.approval !== 'none') return null;
+  const v = fields(item);
+  if (!(id(v.registry_id) && int(v.order) && oneOf(v.kind, DOCUMENT_KINDS) && oneOf(v.approval, APPROVALS))) return null;
   return {
-    registry_id: v.registry_id,
-    kind: v.kind,
-    approval: v.approval,
+    registry_id: v.registry_id as number,
+    kind: v.kind as InnerDocumentKind,
+    approval: v.approval as InnerDocumentApproval,
     bundle: optStr(v.bundle, 64),
     vars_field: optStr(v.vars_field, 64),
     title: optStr(v.title),
-    order: v.order,
+    order: v.order as number,
   };
 }
 
 function agreement(item: unknown): AppRegistries['agreements'][number] | null {
-  const v = (item ?? {}) as Record<string, unknown>;
-  if (!(str(v.id, 64) && KEY.test(v.id) && int(v.registry_id) && v.registry_id > 0 && str(v.agreement_type, 64) && int(v.order))) return null;
-  if (!(str(v.title) && str(v.checkbox_text) && str(v.link_text))) return null;
+  const v = fields(item);
+  if (!(key(v.id) && id(v.registry_id) && key(v.agreement_type) && int(v.order) && texts(v.title, v.checkbox_text, v.link_text))) return null;
   return {
-    id: v.id,
-    registry_id: v.registry_id,
-    agreement_type: v.agreement_type,
-    title: v.title,
-    checkbox_text: v.checkbox_text,
-    link_text: v.link_text,
+    id: v.id as string,
+    registry_id: v.registry_id as number,
+    agreement_type: v.agreement_type as string,
+    title: v.title as string,
+    checkbox_text: v.checkbox_text as string,
+    link_text: v.link_text as string,
     applicable_account_types: accountTypes(v.applicable_account_types),
-    order: v.order,
+    order: v.order as number,
   };
 }
 
 function program(item: unknown): Declared<InnerProgramRegistration> | null {
-  const v = (item ?? {}) as Record<string, unknown>;
-  if (!(str(v.key, 64) && KEY.test(v.key) && str(v.title) && str(v.description, 4096) && int(v.order))) return null;
+  const v = fields(item);
+  if (!(key(v.key) && texts(v.title) && str(v.description, 4096) && int(v.order))) return null;
   return {
-    key: v.key,
-    title: v.title,
-    description: v.description,
+    key: v.key as string,
+    title: v.title as string,
+    description: v.description as string,
     image_url: optStr(v.image_url, 1024),
     requirements: optStr(v.requirements, 4096),
     applicable_account_types: accountTypes(v.applicable_account_types),
     agreement_ids: keys(v.agreement_ids),
     intake_form_ids: v.intake_form_ids === undefined ? undefined : keys(v.intake_form_ids),
-    order: v.order,
+    order: v.order as number,
   };
 }
 

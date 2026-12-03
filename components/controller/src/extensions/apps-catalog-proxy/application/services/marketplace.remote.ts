@@ -186,6 +186,51 @@ function reviveDate(value: unknown): unknown {
   return typeof value === 'string' && value !== '' ? new Date(value) : value;
 }
 
+/** Данные документа — метод `saveData` порта документов. */
+function documentDataTarget(document: IDocumentPort) {
+  return { saveData: (payload: Record<string, unknown>, registryId: number) => document.saveData(payload, registryId) };
+}
+
+/** История ledger2: фильтр несёт даты, по сети они приходят строками ISO. */
+function ledger2HistoryTarget(ledger2History: ILedger2HistoryPort) {
+  return {
+    getAccounts: (coopname: string) => ledger2History.getAccounts(coopname),
+    getWallets: (coopname: string) => ledger2History.getWallets(coopname),
+    getHistory: (filter: InnerLedger2HistoryFilter) =>
+      ledger2History.getHistory({
+        ...filter,
+        ...(filter?.dateFrom !== undefined ? { dateFrom: reviveDate(filter.dateFrom) as Date } : {}),
+        ...(filter?.dateTo !== undefined ? { dateTo: reviveDate(filter.dateTo) as Date } : {}),
+      }),
+  };
+}
+
+/** Истёкшие полномочия — метод порта доверенностей ядра. */
+function coopAuthoritiesTarget(powersOfAttorney: IPowersOfAttorneyPort) {
+  return { listLapsedAuthorities: (coopname: string) => powersOfAttorney.listLapsedAuthorities(coopname) };
+}
+
+type PutOptions = Parameters<ReturnType<IFileStoragePort['getBucket']>['put']>[2];
+
+/** Хранилище по правилам ядра; тело файла приходит строкой base64. */
+function fileStorageTarget(fileStorage: IFileStoragePort) {
+  const bucket = (spec: unknown) => fileStorage.getBucket(bucketSpec(spec));
+  return {
+    put: (spec: unknown, key: string, body: string, opts: PutOptions) => bucket(spec).put(key, Buffer.from(String(body), 'base64'), opts),
+    getReadUrl: (spec: unknown, key: string, opts?: { ttlSeconds?: number }) => bucket(spec).getReadUrl(key, opts),
+    delete: (spec: unknown, key: string) => bucket(spec).delete(key),
+    head: (spec: unknown, key: string) => bucket(spec).head(key),
+  };
+}
+
+/** Строка `market` реестра расширений — только своя. */
+function extensionRowTarget(extensions: ExtensionDomainRepository) {
+  return {
+    findByName: (name: unknown) => extensions.findByName(ownRow(name)),
+    patchConfig: (name: unknown, patch: Record<string, unknown>) => extensions.patchConfig(ownRow(name), patch),
+  };
+}
+
 @Injectable()
 export class MarketplaceRemote {
   private readonly targets: Record<MarketplaceRemotePortName, object>;
@@ -198,7 +243,7 @@ export class MarketplaceRemote {
     @Inject(DOCUMENT_APPROVAL_PORT) documentApproval: IDocumentApprovalPort,
     @Inject(DOCUMENT_PORT) document: IDocumentPort,
     @Inject(EXPENSE_CHASSIS_PORT) expenseChassis: IExpenseChassisPort,
-    @Inject(LEDGER2_HISTORY_PORT) private readonly ledger2History: ILedger2HistoryPort,
+    @Inject(LEDGER2_HISTORY_PORT) ledger2History: ILedger2HistoryPort,
     @Inject(ORGANIZATION_PORT) organization: IOrganizationPort,
     @Inject(PAYMENT_DESK_PORT) paymentDesk: IPaymentDeskPort,
     @Inject(PAYMENT_METHOD_PORT) paymentMethod: IPaymentMethodPort,
@@ -219,23 +264,13 @@ export class MarketplaceRemote {
       cooperativeLogo,
       council,
       documentApproval,
-      documentData: { saveData: (payload: Record<string, unknown>, registryId: number) => document.saveData(payload, registryId) },
+      documentData: documentDataTarget(document),
       expenseChassis,
-      // Фильтр истории несёт даты; по сети они приходят строками ISO.
-      ledger2History: {
-        getAccounts: (coopname: string) => ledger2History.getAccounts(coopname),
-        getWallets: (coopname: string) => ledger2History.getWallets(coopname),
-        getHistory: (filter: InnerLedger2HistoryFilter) =>
-          ledger2History.getHistory({
-            ...filter,
-            ...(filter?.dateFrom !== undefined ? { dateFrom: reviveDate(filter.dateFrom) as Date } : {}),
-            ...(filter?.dateTo !== undefined ? { dateTo: reviveDate(filter.dateTo) as Date } : {}),
-          }),
-      },
+      ledger2History: ledger2HistoryTarget(ledger2History),
       organization,
       paymentDesk,
       paymentMethod,
-      coopAuthorities: { listLapsedAuthorities: (coopname: string) => powersOfAttorney.listLapsedAuthorities(coopname) },
+      coopAuthorities: coopAuthoritiesTarget(powersOfAttorney),
       programAgreement,
       sovietRobot,
       userAvatar,
@@ -243,17 +278,8 @@ export class MarketplaceRemote {
       userData,
       userWallet,
       verification,
-      fileStorage: {
-        put: (spec: unknown, key: string, body: string, opts: Parameters<ReturnType<IFileStoragePort['getBucket']>['put']>[2]) =>
-          fileStorage.getBucket(bucketSpec(spec)).put(key, Buffer.from(String(body), 'base64'), opts),
-        getReadUrl: (spec: unknown, key: string, opts?: { ttlSeconds?: number }) => fileStorage.getBucket(bucketSpec(spec)).getReadUrl(key, opts),
-        delete: (spec: unknown, key: string) => fileStorage.getBucket(bucketSpec(spec)).delete(key),
-        head: (spec: unknown, key: string) => fileStorage.getBucket(bucketSpec(spec)).head(key),
-      },
-      extensionRow: {
-        findByName: (name: unknown) => extensions.findByName(ownRow(name)),
-        patchConfig: (name: unknown, patch: Record<string, unknown>) => extensions.patchConfig(ownRow(name), patch),
-      },
+      fileStorage: fileStorageTarget(fileStorage),
+      extensionRow: extensionRowTarget(extensions),
     };
   }
 
