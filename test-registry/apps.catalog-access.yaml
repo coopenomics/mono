@@ -2194,6 +2194,21 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  # 487-46 (03.12.2026): расширение marketplace снято из ядра, признак
+  # embedded у market снят — наследник ставится тем же путём, что ku.
+  - id: apps.access.legacy-heirs.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      у кооператива установлен «Стол заказов», расширение снято из ядра
+    expect: >
+      у записи market в перечне данных нет признака embedded; наследник
+      @voskhod/marketplace устанавливается без председателя
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   # 487-46 (03.12.2026, слово владельца): «Стол заказов» выносится в приложение
   # один к одному — сервисы зовут те же порты, что в монолите, по сети.
   - id: apps.access.marketplace-ports.happy.01
