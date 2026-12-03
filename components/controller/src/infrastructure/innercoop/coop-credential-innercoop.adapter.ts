@@ -64,7 +64,9 @@ export class CoopCredentialInnercoopAdapter implements ICoopCredentialPort {
   }
 
   async getChainId(): Promise<string> {
-    return (await this.blockchain.getInfo()).chain_id;
+    // getInfo() отдаёт Checksum256, а не строку: сравнение `!==` с идентификатором
+    // из документа приложения всегда давало расхождение (487-41, стенд 4).
+    return String((await this.blockchain.getInfo()).chain_id);
   }
 
   async getPermissionKey(account: string, permission: string): Promise<string | null> {
