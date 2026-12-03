@@ -400,6 +400,7 @@ cmd_apps_test() {
   STUB_URL=http://stub:8090 \
   BLACKBOX_CARDCOOP_CLIENT_ID="$(sed -n 's/^CARDCOOP_CLIENT_ID=//p' "$SLAVE_DIR/$CTL_ENV" | tail -1)" \
   BLACKBOX_CARDCOOP_OIDC_ISSUER="$(sed -n 's/^CARDCOOP_OIDC_ISSUER=//p' "$SLAVE_DIR/$CTL_ENV" | tail -1)" \
+  RIGHTS_OUT="$OUT/apps-rights" \
   APPS_DIR="$APPS_DIR" \
     pnpm exec vitest run --config vitest.apps.config.ts \
       --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml"

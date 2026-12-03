@@ -38,7 +38,9 @@ export function classify(err: GqlError | null): Outcome {
     return 'deny-service'
   if (AUTH.has(code) || /^Unauthorized$/.test(msg))
     return 'deny-auth'
-  if (ROLE.has(code))
+  // Приложения каталога отвечают теми же отказами гварда со своей приставкой
+  // (CARDCOOP_INSUFFICIENT_RIGHTS, CHATCOOP_AUTHORIZED_USER_REQUIRED, …).
+  if (ROLE.has(code) || /_(INSUFFICIENT_RIGHTS|AUTHORIZED_USER_REQUIRED|MEMBERS_ONLY|ACTIVE_MEMBERS_ONLY)$/.test(code))
     return 'deny-role'
   // Собственный код сервиса с FORBIDDEN — проверка по данным («только для
   // себя»), даже если текст похож на отказ гварда.
