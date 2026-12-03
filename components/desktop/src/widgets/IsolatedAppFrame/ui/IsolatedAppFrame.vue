@@ -80,6 +80,10 @@ import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
 import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
 import { useSessionStore } from 'src/entities/Session';
+import { useDesktopStore } from 'src/entities/Desktop/model';
+import { prepareDocumentArchive } from 'src/shared/lib/document';
+import { saveBlob } from 'src/shared/lib/utils';
+import type { IDocumentAggregate } from 'src/entities/Document/model/types';
 import { useSystemStore } from 'src/entities/System/model';
 import { t } from 'src/shared/i18n';
 import { useHeaderActions } from 'src/shared/hooks';
@@ -128,6 +132,7 @@ const THEME_TOKENS = [
 
 const session = useSessionStore();
 const system = useSystemStore();
+const desktop = useDesktopStore();
 
 const frameEl = ref<HTMLIFrameElement | null>(null);
 /** Страница приложения отрисована — каркас загрузки снимается. */
@@ -370,11 +375,13 @@ async function navigate(params: Record<string, unknown>): Promise<unknown> {
 }
 
 // Рамка одна на все страницы приложения: смену страницы стол сообщает ей событием.
-// Клиент службы принадлежит странице: новая страница открывается без него.
+// Клиент службы и заголовок объекта принадлежат странице: новая страница
+// открывается без них, пока приложение не пришлёт свои.
 watch(
   () => [route.name, JSON.stringify(route.params), JSON.stringify(route.query)],
   () => {
     clearEmbed();
+    clearTitle();
     const page = currentPage();
     if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
   },
@@ -393,7 +400,24 @@ function actionId(id: string): string {
   return `app-frame-${props.packageId}-${instance}-${id}`;
 }
 
+/** Заголовок шапки задан этой рамкой: снимается только он, чужой заголовок не трогается. */
+let titleShown = false;
+
+function clearTitle() {
+  if (!titleShown) return;
+  desktop.clearPageTitleOverride();
+  titleShown = false;
+}
+
+/**
+ * Шапка страницы приложения: кнопки действий и заголовок открытого объекта.
+ * Без заголовка шапка показывает название страницы из манифеста.
+ */
 function setActions(params: Record<string, unknown>): unknown {
+  if (typeof params.title === 'string') {
+    desktop.setPageTitleOverride(params.title);
+    titleShown = true;
+  } else clearTitle();
   for (const id of shownActions) unregisterAction(id);
   const actions = params.actions as BridgeAction[];
   shownActions = actions.map((action) => actionId(action.id));
@@ -506,6 +530,20 @@ async function copyText(params: Record<string, unknown>): Promise<unknown> {
 }
 
 /**
+ * Архив документа на компьютер пайщика: стол собирает его той же функцией,
+ * что на своих страницах, — PDF и файл подписей `.coopsig` в zip.
+ */
+async function downloadDocument(params: Record<string, unknown>): Promise<unknown> {
+  try {
+    const { blob, archiveName } = await prepareDocumentArchive(params.document as IDocumentAggregate);
+    saveBlob(blob, `${archiveName}.zip`);
+    return { saved: true };
+  } catch {
+    throw new Error(t('isolatedApp.error.downloadFailed'));
+  }
+}
+
+/**
  * Сообщение приложения пайщику — системным тостом стола, как у самого стола.
  * Ошибка приложения уже сформулирована для пайщика: стол её не дополняет.
  */
@@ -532,6 +570,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   embed,
   openExternal,
   copy: copyText,
+  download: downloadDocument,
   notify,
   transact: (params) => transact.request(params),
   requirePassport: requestPassport,
@@ -593,6 +632,7 @@ onBeforeUnmount(() => {
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
+  clearTitle();
   stopWatching();
   stopEmbedTimer();
 });

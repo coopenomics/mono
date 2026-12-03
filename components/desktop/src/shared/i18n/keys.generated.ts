@@ -4473,6 +4473,7 @@ export type MessageKey =
   | 'isolatedApp.copied'
   | 'isolatedApp.error.badRequest'
   | 'isolatedApp.error.copyFailed'
+  | 'isolatedApp.error.downloadFailed'
   | 'isolatedApp.error.embedUnavailable'
   | 'isolatedApp.error.noSession'
   | 'isolatedApp.error.requestFailed'

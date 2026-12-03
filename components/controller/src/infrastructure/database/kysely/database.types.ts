@@ -1729,92 +1729,6 @@ export interface Ipn {
   updated_at: Generated<Timestamp>;
 }
 
-export interface KuDecisionQuestions {
-  _created_at: Generated<Timestamp>;
-  _id: Generated<string>;
-  _updated_at: Generated<Timestamp>;
-  block_num: Generated<number>;
-  context: Generated<string>;
-  coopname: string;
-  counter_votes_abstained: Generated<number>;
-  counter_votes_against: Generated<number>;
-  counter_votes_for: Generated<number>;
-  decision: string;
-  decision_id: number;
-  id: number | null;
-  number: number;
-  present: Generated<boolean>;
-  status: Generated<string>;
-  title: string;
-  voters_abstained: Generated<Json>;
-  voters_against: Generated<Json>;
-  voters_for: Generated<Json>;
-}
-
-export interface KuDecisions {
-  _created_at: Generated<Timestamp>;
-  _id: Generated<string>;
-  _updated_at: Generated<Timestamp>;
-  address: Generated<string>;
-  authority: Json | null;
-  authorization: Json | null;
-  block_num: Generated<number>;
-  braname: Generated<string>;
-  branch_email: string | null;
-  branch_name: string | null;
-  branch_phone: string | null;
-  cancelled: Generated<boolean>;
-  chairman: Generated<string>;
-  close_at: Timestamp | null;
-  coopname: string;
-  created_at: Timestamp | null;
-  hash: string;
-  id: number | null;
-  initiator: string;
-  liability: Json | null;
-  meet_at: Timestamp | null;
-  meet_place: string | null;
-  meet_reminder_sent: Generated<boolean>;
-  open_at: Timestamp | null;
-  participants: Generated<Json>;
-  petition: Json | null;
-  present: Generated<boolean>;
-  proposal: Json | null;
-  protocol: Json | null;
-  signed_ballots: Generated<number>;
-  status: Generated<string>;
-  type: string;
-}
-
-export interface KuTrusteeLiabilities {
-  braname: string;
-  coopname: string;
-  countersigned: Json | null;
-  document: Json;
-  document_hash: string;
-  holder: string;
-  id: Generated<number>;
-  resolved_at: Timestamp | null;
-  signed_at: Generated<Timestamp>;
-  status: Generated<string>;
-}
-
-export interface KuTrustRequests {
-  _created_at: Generated<Timestamp>;
-  _id: Generated<string>;
-  _updated_at: Generated<Timestamp>;
-  application: Json | null;
-  authority: Json | null;
-  block_num: Generated<number>;
-  braname: string;
-  coopname: string;
-  hash: string;
-  id: number | null;
-  present: Generated<boolean>;
-  status: Generated<string>;
-  username: string;
-}
-
 export interface LedgerOperations {
   account_id: Int8 | null;
   action: string;
@@ -2986,10 +2900,6 @@ export interface DB {
   invalidated_entities: InvalidatedEntities;
   invalidated_entity_versions: InvalidatedEntityVersions;
   ipn: Ipn;
-  ku_decision_questions: KuDecisionQuestions;
-  ku_decisions: KuDecisions;
-  ku_trust_requests: KuTrustRequests;
-  ku_trustee_liabilities: KuTrusteeLiabilities;
   ledger_operations: LedgerOperations;
   marketplace_apl_reception: MarketplaceAplReception;
   marketplace_branch_aid: MarketplaceBranchAid;
