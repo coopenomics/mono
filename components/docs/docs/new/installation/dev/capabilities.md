@@ -498,6 +498,7 @@
 |---|---|
 | [`init`](#bridge-init) | Познакомиться со столом. |
 | [`graphql`](#bridge-graphql) | Запрос к бэкенду приложения. |
+| [`core`](#bridge-core) | Запрос к ядру (487-46): стол выполняет его токеном пайщика, только операции из перечня `coreOperations` описателя пакета. |
 | [`sign`](#bridge-sign) | Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. |
 | [`transact`](#bridge-transact) | Операция с аккаунта пайщика (решение владельца 02.12.2026): действия цепи от имени пайщика с разрешением `active`. |
 | [`requirePassport`](#bridge-requirepassport) | Паспорт пайщика перед действием, для которого он обязателен (решение владельца 03.12.2026). |
@@ -525,6 +526,14 @@ bridge.graphql<T>(query: string, variables: Record<string, unknown> = {}): Promi
 ```
 
 Запрос к бэкенду приложения. Ошибка GraphQL — исключение с текстом и кодом отказа.
+
+### `core` { #bridge-core }
+
+```ts
+bridge.core<T>(query: string, variables: Record<string, unknown> = {}): Promise<T>
+```
+
+Запрос к ядру (487-46): стол выполняет его токеном пайщика, только операции из перечня `coreOperations` описателя пакета. Права пайщика проверяет ядро. Ошибка GraphQL — исключение с текстом и кодом отказа.
 
 ### `sign` { #bridge-sign }
 
@@ -569,10 +578,12 @@ bridge.setActions(actions: FrameAction[], title?: string | null): Promise<void>
 ### `watch` { #bridge-watch }
 
 ```ts
-bridge.watch(tables: string[]): Promise<void>
+bridge.watch(tables: string[], chain?: string[]): Promise<void>
 ```
 
 Слушать изменения таблиц приложения: стол передаёт событие `changed`. Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при публикации: пайщик получает только положенные ему сигналы.
+
+`chain` — таблицы цепи `контракт::таблица` из перечня `chainTables` описателя пакета (487-46); событие `changed` несёт то же имя.
 
 ### `embed` { #bridge-embed }
 

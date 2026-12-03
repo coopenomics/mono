@@ -17,50 +17,73 @@
 
 type Token = { kind: 'name' | 'punct' | 'value'; text: string };
 
+/** Шаг лексера: следующая позиция и лексема; `null` — текст вне грамматики. */
+type Step = { next: number; token?: Token } | null;
+/** Читатель одного вида лексем; `undefined` — вид не тот, пробует следующий. */
+type Scanner = (source: string, at: number) => Step | undefined;
+
 const PUNCT = new Set(['!', '$', '&', '(', ')', ':', '=', '@', '[', ']', '{', '|', '}']);
+
+/** Позиция за последним символом подряд по образцу. */
+function readWhile(source: string, at: number, pattern: RegExp): number {
+  let i = at;
+  while (i < source.length && pattern.test(source[i])) i += 1;
+  return i;
+}
+
+/** Строка в кавычках: без перевода строки, экранирование `\\` пропускает символ. */
+function readQuoted(source: string, at: number): Step {
+  let i = at + 1;
+  while (i < source.length && source[i] !== '"') {
+    if (source[i] === '\n' || source[i] === '\r') return null;
+    i += source[i] === '\\' ? 2 : 1;
+  }
+  return i < source.length ? { next: i + 1, token: { kind: 'value', text: '""' } } : null;
+}
+
+/** Блочная строка `"""…"""`. */
+function readBlock(source: string, at: number): Step {
+  const end = source.indexOf('"""', at + 3);
+  return end < 0 ? null : { next: end + 3, token: { kind: 'value', text: '""' } };
+}
+
+const SCANNERS: Scanner[] = [
+  (src, at) => (/[\s,\uFEFF]/.test(src[at]) ? { next: at + 1 } : undefined),
+  (src, at) => (src[at] === '#' ? { next: readWhile(src, at, /[^\n\r]/) } : undefined),
+  (src, at) => (src.startsWith('...', at) ? { next: at + 3, token: { kind: 'punct', text: '...' } } : undefined),
+  (src, at) => (PUNCT.has(src[at]) ? { next: at + 1, token: { kind: 'punct', text: src[at] } } : undefined),
+  (src, at) => {
+    if (!/[A-Za-z_]/.test(src[at])) return undefined;
+    const next = readWhile(src, at, /[A-Za-z0-9_]/);
+    return { next, token: { kind: 'name', text: src.slice(at, next) } };
+  },
+  (src, at) => {
+    if (!/[-0-9]/.test(src[at])) return undefined;
+    const next = readWhile(src, at + 1, /[0-9.eE+-]/);
+    return { next, token: { kind: 'value', text: src.slice(at, next) } };
+  },
+  (src, at) => (src.startsWith('"""', at) ? readBlock(src, at) : undefined),
+  (src, at) => (src[at] === '"' ? readQuoted(src, at) : undefined),
+];
+
+/** Одна лексема с позиции; `null` — символ вне грамматики. */
+function scanOne(source: string, at: number): Step {
+  for (const scan of SCANNERS) {
+    const step = scan(source, at);
+    if (step !== undefined) return step;
+  }
+  return null;
+}
 
 /** Лексемы запроса GraphQL; `null` — запрос не по грамматике. */
 function tokenize(source: string): Token[] | null {
   const tokens: Token[] = [];
   let i = 0;
   while (i < source.length) {
-    const ch = source[i];
-    if (/[\s,﻿]/.test(ch)) {
-      i += 1;
-    } else if (ch === '#') {
-      while (i < source.length && source[i] !== '\n' && source[i] !== '\r') i += 1;
-    } else if (source.startsWith('...', i)) {
-      tokens.push({ kind: 'punct', text: '...' });
-      i += 3;
-    } else if (PUNCT.has(ch)) {
-      tokens.push({ kind: 'punct', text: ch });
-      i += 1;
-    } else if (/[A-Za-z_]/.test(ch)) {
-      const start = i;
-      while (i < source.length && /[A-Za-z0-9_]/.test(source[i])) i += 1;
-      tokens.push({ kind: 'name', text: source.slice(start, i) });
-    } else if (/[-0-9]/.test(ch)) {
-      const start = i;
-      i += 1;
-      while (i < source.length && /[0-9.eE+-]/.test(source[i])) i += 1;
-      tokens.push({ kind: 'value', text: source.slice(start, i) });
-    } else if (source.startsWith('"""', i)) {
-      const end = source.indexOf('"""', i + 3);
-      if (end < 0) return null;
-      tokens.push({ kind: 'value', text: '""' });
-      i = end + 3;
-    } else if (ch === '"') {
-      i += 1;
-      while (i < source.length && source[i] !== '"') {
-        if (source[i] === '\n' || source[i] === '\r') return null;
-        i += source[i] === '\\' ? 2 : 1;
-      }
-      if (i >= source.length) return null;
-      tokens.push({ kind: 'value', text: '""' });
-      i += 1;
-    } else {
-      return null;
-    }
+    const step = scanOne(source, i);
+    if (!step) return null;
+    if (step.token) tokens.push(step.token);
+    i = step.next;
   }
   return tokens;
 }
@@ -79,17 +102,52 @@ function skipBalanced(tokens: Token[], start: number, open: string, close: strin
   return -1;
 }
 
+/** Скобки на позиции, если они есть; `-1` — скобки не сбалансированы. */
+function skipOptional(tokens: Token[], at: number, open: string, close: string): number {
+  return tokens[at]?.text === open ? skipBalanced(tokens, at, open, close) : at;
+}
+
 /** Директивы `@имя(…)` у поля или операции. */
 function skipDirectives(tokens: Token[], start: number): number {
   let i = start;
-  while (tokens[i]?.text === '@' && tokens[i + 1]?.kind === 'name') {
-    i += 2;
-    if (tokens[i]?.text === '(') {
-      i = skipBalanced(tokens, i, '(', ')');
-      if (i < 0) return -1;
-    }
+  while (i >= 0 && tokens[i]?.text === '@' && tokens[i + 1]?.kind === 'name') {
+    i = skipOptional(tokens, i + 2, '(', ')');
   }
   return i;
+}
+
+/**
+ * Позиция `{` выборки операции: за словом `query`/`mutation`, именем,
+ * переменными и директивами. `-1` — подписка либо операция вне грамматики.
+ */
+function operationStart(tokens: Token[]): number {
+  if (tokens[0].kind !== 'name') return 0;
+  if (tokens[0].text !== 'query' && tokens[0].text !== 'mutation') return -1;
+  const afterName = tokens[1]?.kind === 'name' ? 2 : 1;
+  const afterVars = skipOptional(tokens, afterName, '(', ')');
+  return afterVars < 0 ? -1 : skipDirectives(tokens, afterVars);
+}
+
+/** Имя корневого поля с учётом псевдонима `alias: field`. */
+function readFieldName(tokens: Token[], at: number): { field: string; next: number } | null {
+  const first = tokens[at];
+  if (first?.kind !== 'name') return null;
+  if (tokens[at + 1]?.text !== ':') return { field: first.text, next: at + 1 };
+  const real = tokens[at + 2];
+  return real?.kind === 'name' ? { field: real.text, next: at + 3 } : null;
+}
+
+/**
+ * Корневое поле: имя, аргументы, директивы и выборка. Фрагмент внутри
+ * выборки разбор не проверяет — вид поля задаёт ядро.
+ */
+function readField(tokens: Token[], at: number): { field: string; next: number } | null {
+  const name = readFieldName(tokens, at);
+  if (!name) return null;
+  let i = skipOptional(tokens, name.next, '(', ')');
+  if (i >= 0) i = skipDirectives(tokens, i);
+  if (i >= 0) i = skipOptional(tokens, i, '{', '}');
+  return i < 0 ? null : { field: name.field, next: i };
 }
 
 /**
@@ -99,46 +157,17 @@ function skipDirectives(tokens: Token[], start: number): number {
 export function coreOperationFields(query: string): string[] | null {
   const tokens = tokenize(query);
   if (!tokens || tokens.length === 0) return null;
-  let i = 0;
-  if (tokens[0].kind === 'name') {
-    if (tokens[0].text !== 'query' && tokens[0].text !== 'mutation') return null;
-    i = 1;
-    if (tokens[i]?.kind === 'name') i += 1;
-    if (tokens[i]?.text === '(') {
-      i = skipBalanced(tokens, i, '(', ')');
-      if (i < 0) return null;
-    }
-    i = skipDirectives(tokens, i);
-    if (i < 0) return null;
-  }
-  if (tokens[i]?.text !== '{') return null;
-  const end = skipBalanced(tokens, i, '{', '}');
+  const open = operationStart(tokens);
+  if (open < 0 || tokens[open]?.text !== '{') return null;
+  const end = skipBalanced(tokens, open, '{', '}');
   // После операции ничего: ни второй операции, ни определения фрагмента.
   if (end !== tokens.length) return null;
   const fields: string[] = [];
-  i += 1;
-  while (i < end - 1) {
-    if (tokens[i].kind !== 'name') return null;
-    let field = tokens[i].text;
-    i += 1;
-    if (tokens[i]?.text === ':') {
-      if (tokens[i + 1]?.kind !== 'name') return null;
-      field = tokens[i + 1].text;
-      i += 2;
-    }
-    if (tokens[i]?.text === '(') {
-      i = skipBalanced(tokens, i, '(', ')');
-      if (i < 0) return null;
-    }
-    i = skipDirectives(tokens, i);
-    if (i < 0) return null;
-    if (tokens[i]?.text === '{') {
-      const close = skipBalanced(tokens, i, '{', '}');
-      if (close < 0) return null;
-      // Фрагмент внутри выборки разбор не проверяет — вид поля задаёт ядро.
-      i = close;
-    }
-    fields.push(field);
+  for (let i = open + 1; i < end - 1; ) {
+    const read = readField(tokens, i);
+    if (!read) return null;
+    fields.push(read.field);
+    i = read.next;
   }
   return fields.length > 0 ? fields : null;
 }
