@@ -7,6 +7,7 @@ import cors from 'cors';
 import config from './config/config';
 import morgan from './config/morgan';
 import { graphqlHttpBodyShouldSkipXss } from './config/graphql-xss-skip';
+import { skipMongoSanitize } from './config/mongo-sanitize-skip';
 import { APP_PUBLIC_PREFIX, LEGACY_PUBLIC_PREFIXES } from './extensions/apps-catalog-proxy/app-public.prefixes';
 
 const app: Express = express();
@@ -58,7 +59,14 @@ app.use(express.urlencoded({ extended: true, limit: '160mb' }));
 //   }
 //   return xssMiddleware(req, res, next);
 // });
-app.use(mongoSanitize());
+// Вход портов приложений — без санитайзера: см. config/mongo-sanitize-skip.ts.
+const mongoSanitizeMiddleware = mongoSanitize();
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (skipMongoSanitize(req.path)) {
+    return next();
+  }
+  return mongoSanitizeMiddleware(req, res, next);
+});
 
 // gzip compression
 app.use(compression());
