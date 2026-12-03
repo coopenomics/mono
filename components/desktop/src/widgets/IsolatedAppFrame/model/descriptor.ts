@@ -18,8 +18,22 @@ const TITLE_MAX = 60;
 const PAGE_NAME_REGEX = /^[a-z][a-z0-9-]{0,31}$/;
 /** Путь страницы: части из латиницы и параметры `:id`, через «/». */
 const PAGE_PATH_REGEX = /^[a-z0-9-]+(\/(:[a-z][a-zA-Z0-9]{0,31}|[a-z0-9-]+)){0,3}$/;
-/** Предел числа страниц приложения в меню стола. */
-const PAGES_MAX = 12;
+/**
+ * Предел числа страниц одного рабочего стола приложения. 24 — стол
+ * администратора «Стола заказов» (18 страниц, 487-46) с запасом.
+ */
+const PAGES_MAX = 24;
+/**
+ * Предел числа рабочих столов одного приложения. «Стол заказов» несёт четыре
+ * стола (заказчик, поставщик, пункт выдачи, администратор), как в монолите.
+ */
+const WORKSPACES_MAX = 6;
+/**
+ * Право страницы вида «Ресурс:действие[:охват]» (`Order:create`,
+ * `Warehouse:read:own-KU`): тот же образец, что у прав столов встроенных
+ * расширений. Права пайщика ядро получает у приложения (487-46).
+ */
+const GRANT_REGEX = /^[A-Z][A-Za-z]{0,39}:[a-z][a-zA-Z-]{0,39}(:[a-zA-Z-]{1,40})?$/;
 
 /** Страница приложения: пункт меню стола и адрес. Рамка одна на все страницы. */
 export interface FramePage {
@@ -46,6 +60,14 @@ export interface FramePage {
    * участок; рамка приложения — вкладка «Участок». `null` — обычная страница.
    */
   branch: FrameBranchPage | null;
+  /**
+   * Право пайщика на страницу из таблицы прав приложения (`Order:create`);
+   * задано — стол показывает страницу по нему, а не по уровню доступа.
+   * Права пайщика ядро получает у приложения вместе со списком фронтов.
+   */
+  requires: string | null;
+  /** Рабочий стол, которому принадлежит страница: из его имени стол строит имя маршрута. */
+  workspace: string;
 }
 
 /**
@@ -80,10 +102,45 @@ export enum FrameAccess {
 
 const FRAME_ACCESS: ReadonlySet<string> = new Set(Object.values(FrameAccess));
 
+/** Рабочий стол приложения в меню стола. */
+export interface FrameWorkspace {
+  name: string;
+  title: string;
+  icon: string;
+  pages: FramePage[];
+  access: FrameAccess;
+}
+
 export interface FrameDescriptor {
-  workspace: { name: string; title: string; icon: string; pages: FramePage[]; access: FrameAccess };
+  /**
+   * Операции ядра, которые рамка выполняет через стол токеном пайщика
+   * (команда моста `core`, 487-46): имена корневых полей схемы ядра.
+   */
+  coreOperations: string[];
+  /** Первый рабочий стол приложения: его заголовок — название приложения в столе. */
+  workspace: FrameWorkspace;
+  /**
+   * Все рабочие столы приложения (`workspaces` описателя; один стол —
+   * `workspace`). Рамка одна на приложение и переходит между его столами.
+   */
+  workspaces: FrameWorkspace[];
   html: string | null;
   entry: string | null;
+}
+
+/** Имя операции ядра — корневое поле схемы. */
+const CORE_OPERATION_REGEX = /^[a-zA-Z][a-zA-Z0-9]{0,63}$/;
+/** Предел числа операций ядра в перечне пакета. */
+const CORE_OPERATIONS_MAX = 200;
+
+/** Перечень операций ядра; не задан — пусто, ошибка формата — отказ. */
+function descriptorCoreOperations(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > CORE_OPERATIONS_MAX || value.some((name) => typeof name !== 'string' || !CORE_OPERATION_REGEX.test(name))) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw descriptorError(`coreOperations — список имён операций ядра до ${CORE_OPERATIONS_MAX}`);
+  }
+  return [...new Set(value as string[])];
 }
 
 /** Входной файл сборки: путь без выхода наверх. */
@@ -105,7 +162,7 @@ function descriptorError(message: string): Error {
 
 /** Одна страница приложения; отказ — имя, путь или заголовок вне формата. */
 function framePage(item: unknown): FramePage {
-  const { name, path, title, icon, hidden, menu, access, branch } = (item ?? {}) as Record<string, unknown>;
+  const { name, path, title, icon, hidden, menu, access, branch, requires } = (item ?? {}) as Record<string, unknown>;
   const pageName = matching(name, PAGE_NAME_REGEX);
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pageName === null) throw descriptorError('имя страницы вне формата');
@@ -123,7 +180,16 @@ function framePage(item: unknown): FramePage {
     menu: matching(menu, PAGE_NAME_REGEX),
     access: access === undefined ? null : frameAccess(access),
     branch: branch === undefined ? null : frameBranchPage(branch, pageName, pagePath),
+    requires: requires === undefined ? null : pageGrant(requires, pageName),
+    workspace: '',
   };
+}
+
+/** Право страницы; не по образцу «Ресурс:действие» — отказ. */
+function pageGrant(value: unknown, pageName: string): string {
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (typeof value !== 'string' || !GRANT_REGEX.test(value)) throw descriptorError(`право страницы ${pageName} вне формата`);
+  return value;
 }
 
 /** Пометка страницы участка; страница участка из реестра обязана нести `:braname` в пути. */
@@ -154,7 +220,7 @@ function descriptorPages(value: unknown): FramePage[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length === 0 || value.length > PAGES_MAX) {
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
-    throw new Error('описатель фронта: workspace.pages — непустой список до 12 страниц');
+    throw new Error(`описатель фронта: workspace.pages — непустой список до ${PAGES_MAX} страниц`);
   }
   const pages = value.map(framePage);
   const names = new Set(pages.map((page) => page.name));
@@ -199,9 +265,29 @@ function descriptorWorkspace(value: unknown): FrameDescriptor['workspace'] {
     name,
     title,
     icon: typeof icon === 'string' && ICON_REGEX.test(icon) ? icon : 'extension',
-    pages: descriptorPages((value as Record<string, unknown>).pages),
+    pages: descriptorPages((value as Record<string, unknown>).pages).map((page) => ({ ...page, workspace: name })),
     access: frameAccess((value as Record<string, unknown>).access),
   };
+}
+
+/**
+ * Рабочие столы описателя: список `workspaces` либо один `workspace`. Имена
+ * столов и имена страниц всех столов не повторяются: рамка одна на
+ * приложение и запрашивает переход по имени страницы.
+ */
+function descriptorWorkspaces(data: Record<string, unknown>): FrameWorkspace[] {
+  if (data.workspaces === undefined) return [descriptorWorkspace(data.workspace)];
+  if (!Array.isArray(data.workspaces) || data.workspaces.length === 0 || data.workspaces.length > WORKSPACES_MAX) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw descriptorError(`workspaces — непустой список до ${WORKSPACES_MAX} рабочих столов`);
+  }
+  const workspaces = data.workspaces.map(descriptorWorkspace);
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (new Set(workspaces.map((ws) => ws.name)).size !== workspaces.length) throw descriptorError('имена рабочих столов повторяются');
+  const pages = workspaces.flatMap((ws) => ws.pages.map((page) => page.name));
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (new Set(pages).size !== pages.length) throw descriptorError('имена страниц разных рабочих столов повторяются');
+  return workspaces;
 }
 
 /**
@@ -212,17 +298,19 @@ function descriptorWorkspace(value: unknown): FrameDescriptor['workspace'] {
 export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   const data = descriptorData(code);
   if (data === null) return null;
-  const workspace = descriptorWorkspace(data.workspace);
+  const workspaces = descriptorWorkspaces(data);
+  const workspace = workspaces[0];
+  const coreOperations = descriptorCoreOperations(data.coreOperations);
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
   if (data.files !== undefined) {
     const entry = matching(data.entry, ENTRY_REGEX);
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     if (entry === null) throw descriptorError('входной файл сборки вне формата');
-    return { workspace, html: null, entry };
+    return { workspace, workspaces, coreOperations, html: null, entry };
   }
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (typeof data.html !== 'string' || data.html.length === 0) throw descriptorError('страница приложения пуста');
-  return { workspace, html: data.html, entry: null };
+  return { workspace, workspaces, coreOperations, html: data.html, entry: null };
 }
 
 /**

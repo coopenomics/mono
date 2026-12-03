@@ -27,6 +27,7 @@ import {
   type InstalledFrontendMeta,
 } from '../../infrastructure/apps-catalog-http.service';
 import { AppSessionService } from '../services/app-session.service';
+import { AppPackageGrantsService } from '../services/app-package-grants.service';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
@@ -77,6 +78,7 @@ export class AppsCatalogInstallScriptController {
     @Inject(DOCUMENT_PORT) private readonly documents: IDocumentPort,
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly memberTransact: MemberTransactService,
+    private readonly packageGrants: AppPackageGrantsService,
   ) {}
 
   /**
@@ -85,9 +87,22 @@ export class AppsCatalogInstallScriptController {
    * но на стол не попадает — как выключенное встроенное расширение.
    */
   @Get('installed-frontends')
-  async installedFrontends(): Promise<{ items: InstalledFrontendMeta[] }> {
+  async installedFrontends(
+    @Req() req?: { user?: { username?: unknown; role?: unknown; status?: unknown } },
+  ): Promise<{ items: InstalledFrontendMeta[] }> {
+    const user = req?.user;
     const [items, disabled] = await Promise.all([this.catalog.listInstalledFrontends(), this.state.disabledPackageIds()]);
-    return { items: items.filter((item) => !disabled.has(item.packageId)) };
+    // Права пайщика на страницы приложения-наследника (487-46): стол рамки
+    // открывает страницу по праву из таблицы прав приложения.
+    const requester = {
+      username: typeof user?.username === 'string' ? user.username : undefined,
+      userRole: user?.role === undefined ? undefined : String(user.role),
+      userStatus: user?.status === undefined ? undefined : String(user.status),
+    };
+    const enabled = items.filter((item) => !disabled.has(item.packageId));
+    return {
+      items: await Promise.all(enabled.map(async (item) => ({ ...item, grants: await this.packageGrants.grantsFor(item.packageId, requester) }))),
+    };
   }
 
   /**

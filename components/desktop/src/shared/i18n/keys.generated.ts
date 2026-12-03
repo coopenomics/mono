@@ -4535,6 +4535,7 @@ export type MessageKey =
   | 'isolatedApp.copied'
   | 'isolatedApp.error.badRequest'
   | 'isolatedApp.error.copyFailed'
+  | 'isolatedApp.error.coreOperationDenied'
   | 'isolatedApp.error.downloadFailed'
   | 'isolatedApp.error.embedUnavailable'
   | 'isolatedApp.error.noSession'

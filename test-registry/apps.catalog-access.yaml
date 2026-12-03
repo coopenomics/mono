@@ -71,6 +71,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-package-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
@@ -2707,6 +2708,44 @@ cases:
     expect: >
       ядро настройку не отдаёт: null, как у ненастроенной службы
     test: components/controller/tests/unit/apps-catalog-proxy/integration-settings-geocoder.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # 487-46 (03.12.2026): стол «Стола заказов» строит рамка — права страниц ядро
+  # прикладывает к списку фронтов, спрашивая приложение.
+  - id: apps.access.package-grants.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      пайщик открывает стол «Стола заказов» после выноса; ядро отдаёт список фронтов (installed-frontends).
+    expect: >
+      у пакета-наследника — права пайщика от приложения (тот же поставщик прав, контекст: имя, роль, статус, настройка строки market); у прочих пакетов список прав пуст
+    test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.package-grants.break.01
+    level: backend
+    kind: break
+    scenario: >
+      расширение ещё в ядре (embedded), пакет не наследник, гость без имени либо поставщик прав не зарегистрирован.
+    expect: >
+      прав у пакета нет, поставщик не вызван; стол встроенного расширения получает права сборкой стола
+    test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.package-grants.break.02
+    level: backend
+    kind: break
+    scenario: >
+      приложение не ответило на запрос прав (упало, недоступно).
+    expect: >
+      прав у пакета нет, страницы стола закрыты; список фронтов остальных пакетов собран
+    test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

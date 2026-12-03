@@ -10,6 +10,10 @@
  *  - `graphql` — запрос к бэкенду приложения. Стол сам подставляет токен
  *                приложения: ядро принимает его только для этого приложения,
  *                запросы ядра от имени пайщика им не выполнить;
+ *  - `core`    — запрос к ядру (03.12.2026, 487-46). Стол выполняет его
+ *                токеном пайщика, только операции из перечня
+ *                `coreOperations` описателя пакета (`core-operations.ts`);
+ *                права пайщика проверяет ядро. Токен рамка не получает.
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
  *                Встречная подпись: рамка прикладывает документ с подписями
@@ -69,6 +73,7 @@ export const BRIDGE_MARK = 1;
 export const BRIDGE_METHODS = [
   'init',
   'graphql',
+  'core',
   'sign',
   'transact',
   'requirePassport',
@@ -388,6 +393,7 @@ export function embedSource(base: string, hash: string | null): string {
 const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Record<string, unknown> | null> = {
   init: () => ({}),
   graphql: graphqlParams,
+  core: graphqlParams,
   sign: signParams,
   navigate: navigateParams,
   setActions: actionsParams,

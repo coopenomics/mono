@@ -40,7 +40,8 @@ export async function runRemotePass(router: Router): Promise<void> {
           icon: (config as { icon?: string }).icon,
           defaultRoute: config.defaultRoute,
           routes: config.routes as any,
-          grants,
+          // Права из таблицы прав приложения (487-46) — вместе с правами роли.
+          grants: [...grants, ...pkg.grants],
         });
         const baseRoute = router.getRoutes().find((r) => r.name === 'base');
         if (baseRoute) {

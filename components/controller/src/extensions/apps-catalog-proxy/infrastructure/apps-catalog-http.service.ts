@@ -338,6 +338,11 @@ export interface InstalledFrontendMeta {
   version: string;
   sha256: string;
   cachedAt: string;
+  /**
+   * Права пайщика на страницы стола приложения-наследника встроенного
+   * расширения (487-46): ядро получает их у приложения. Нет — пакет не наследник.
+   */
+  grants?: string[];
 }
 
 /** install.js из кэша orchestrator'а + заголовки целостности. */

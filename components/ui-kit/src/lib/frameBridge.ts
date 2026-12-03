@@ -118,6 +118,20 @@ export class FrameBridge {
   }
 
   /**
+   * Запрос к ядру (487-46): стол выполняет его токеном пайщика, только
+   * операции из перечня `coreOperations` описателя пакета. Права пайщика
+   * проверяет ядро. Ошибка GraphQL — исключение с текстом и кодом отказа.
+   */
+  async core<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    const reply = (await this.request('core', { query, variables })) as GraphqlReply<T>;
+    if (reply.errors?.length) {
+      const [first] = reply.errors;
+      throw new FrameRequestError(first.message, first.extensions?.code ?? null);
+    }
+    return reply.data as T;
+  }
+
+  /**
    * Подписать документ по хэшу: стол показывает текст из ядра и спрашивает
    * пайщика. `countersign` — документ с подписями прежних подписантов: стол
    * сверяет его в ядре и добавляет подпись пайщика следующей (встречная
