@@ -67,7 +67,10 @@ export async function addPlainParticipant(args: Args) {
     publicKey = existingKey
   } else {
     // === 2. генерируем новый keypair ===
-    wif = await ecc.randomKey()
+    // PARTICIPANT_WIF — общий ключ стенда: так заводятся члены совета узла
+    // partner1, чьи голоса стенд подписывает тем же ключом, что у совета
+    // voskhod (api-tests: standCouncil).
+    wif = process.env.PARTICIPANT_WIF || await ecc.randomKey()
     publicKey = ecc.privateToPublic(wif)
     log(`новый keypair для ${username}: pub=${publicKey}`)
 
@@ -173,24 +176,28 @@ export async function addPlainParticipant(args: Args) {
   })
   await pg.connect()
   const subscriber = subscriberIdentity(coopname)
+  // PARTICIPANT_ROLE=member — член совета узла (api-tests: standCouncil): роль
+  // в строке пользователя записывается вместе с вводом в совет в цепи.
+  const role = process.env.PARTICIPANT_ROLE === 'member' ? 'member' : 'user'
   await pg.query(`
     INSERT INTO "users" (username, email, type, role, status, is_registered,
                         has_account, is_email_verified, public_key,
                         subscriber_id, subscriber_hash,
                         created_at, updated_at)
-    VALUES ($1, $2, 'individual', 'user', 'active', true,
+    VALUES ($1, $2, 'individual', $6, 'active', true,
             true, true, $3,
             $4, $5,
             CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     ON CONFLICT (username) DO UPDATE SET
       email = EXCLUDED.email,
+      role = EXCLUDED.role,
       public_key = EXCLUDED.public_key,
       status = 'active',
       is_registered = true,
       subscriber_id = COALESCE(NULLIF("users".subscriber_id, ''), EXCLUDED.subscriber_id),
       subscriber_hash = COALESCE(NULLIF("users".subscriber_hash, ''), EXCLUDED.subscriber_hash),
       updated_at = CURRENT_TIMESTAMP
-  `, [username, email, publicKey, subscriber.subscriber_id, subscriber.subscriber_hash])
+  `, [username, email, publicKey, subscriber.subscriber_id, subscriber.subscriber_hash, role])
   log('postgres users upserted')
   await pg.end()
 
@@ -206,6 +213,8 @@ if (!username || !email || !firstName || !lastName) {
   process.exit(2)
 }
 
-addPlainParticipant({ username, email, firstName, lastName, middleName })
+// Кооператив — PARTICIPANT_COOPNAME (узел partner1 у сквозных тестов
+// приложений каталога), по умолчанию — кооператив провайдера.
+addPlainParticipant({ username, email, firstName, lastName, middleName, coopname: process.env.PARTICIPANT_COOPNAME || undefined })
   .then(() => process.exit(0))
   .catch((e) => { console.error(e); process.exit(1) })

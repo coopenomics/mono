@@ -29,10 +29,15 @@
 #             node_modules и сборки — жёсткими ссылками), свой .env с другими
 #             портами, components/boot/scripts/two_coop_slave.sh
 #   test      сценарий полного пути
+#   apps      приложения каталога из своих репозиториев (scripts/blackbox/two-coop/
+#             apps.list, клоны в _apps): сборка фронта, выпуск путём издателя,
+#             подписка и согласие на права partner1, установка
+#   apps-test сквозные тесты приложений — папка e2e/ репозитория приложения —
+#             против шлюза partner1 (components/api-tests/vitest.apps.config.ts)
 #   collect / summary — логи и сводка
 #
 # Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
-# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|collect|summary>
 
 set -euo pipefail
 
@@ -44,6 +49,7 @@ cd "$ROOT"
 # shellcheck source=lib-env.sh
 source "$ROOT/scripts/blackbox/lib-env.sh"
 CATALOG_DIR="${CATALOG_DIR:-$ROOT/_catalog}"
+APPS_DIR="${APPS_DIR:-$ROOT/_apps}"
 PROVIDER_DIR="${PROVIDER_DIR:-$ROOT/_provider}"
 SLAVE_DIR="${SLAVE_DIR:-$(dirname "$ROOT")/two-coop-slave}"
 CTL_ENV=components/controller/.env
@@ -331,6 +337,58 @@ cmd_test() {
       --reporter=default --reporter=junit --outputFile="$OUT/two-coop.junit.xml"
 }
 
+# ── приложения каталога из своих репозиториев ────────────────────────────────
+# Клоны кладёт шаг CI «Приложения каталога» (ключ чтения Gitea); локально —
+# любые клоны в APPS_DIR. Фронт собирается так же, как в конвейере выпуска
+# приложения (.gitea/workflows/release.yml): frontend/ → pnpm run build.
+cmd_apps() {
+  [ -d "$APPS_DIR" ] || { echo "✗ нет $APPS_DIR — клоны приложений" >&2; exit 1; }
+  local d
+  for d in "$APPS_DIR"/*/; do
+    [ -f "$d/frontend/package.json" ] || continue
+    echo "▸ фронт $(basename "$d")"
+    (cd "$d/frontend" && CI=true pnpm install --frozen-lockfile && pnpm run build)
+  done
+  cd components/boot
+  API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  CATALOG_URL="http://127.0.0.1:3001" \
+  CHAIN_ID="$(cd "$ROOT" && chain_id)" \
+  PROVIDER_URL="http://127.0.0.1:${PROVIDER_PORT}" \
+  PROVIDER_BEARER_TOKEN="$BEARER" \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
+  SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
+  APPS_DIR="$APPS_DIR" \
+    pnpm exec esno src/two-coop/install-apps.ts
+}
+
+# Сквозные тесты приложения живут в его репозитории (папка e2e/, решение
+# владельца 03.12.2026) и запускаются раннером внешнего слоя тестов против
+# узла partner1: помощники стенда (вход, свежий пайщик, ожидание) тесты берут
+# из `@coopenomics/stand` — это components/api-tests/src/core.
+cmd_apps_test() {
+  local target=components/api-tests/src/apps d name
+  rm -rf "$target"
+  mkdir -p "$target"
+  for d in "$APPS_DIR"/*/; do
+    name="$(basename "$d")"
+    [ -d "$d/e2e" ] || { echo "• $name: папки e2e/ нет" >&2; continue; }
+    cp -r "$d/e2e" "$target/${name#app-}"
+  done
+  cd components/api-tests
+  API_URL="http://127.0.0.1:8109/backend/v1/graphql" \
+  BACKEND_URL="http://127.0.0.1:8109/backend" \
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  COOPNAME=partner1 \
+  TEST_EMAIL=chairman.partner1@example.com \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5533 \
+  APPS_DIR="$APPS_DIR" \
+    pnpm exec vitest run --config vitest.apps.config.ts \
+      --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml"
+}
+
 cmd_collect() {
   mkdir -p "$OUT/logs"
   local c
@@ -339,6 +397,10 @@ cmd_collect() {
   done
   for c in coopback orchestrator node nginx parser2; do
     docker logs --timestamps "slave-$c-1" > "$OUT/logs/slave-$c.log" 2>&1 || true
+  done
+  # Контейнеры приложений каталога на partner1: ext-partner1-<имя пакета>.
+  for c in $(docker ps -a --format '{{.Names}}' | grep '^ext-partner1-' || true); do
+    docker logs --timestamps "$c" > "$OUT/logs/$c.log" 2>&1 || true
   done
   (cd "$PROVIDER_DIR" && docker compose -p provider -f docker-compose.dev-stack.yml --env-file .env.dev-stack logs --no-color --timestamps backend) \
     > "$OUT/logs/provider-backend.log" 2>&1 || true
@@ -362,6 +424,21 @@ PY
     else
       echo "_тест не запускался — связка не поднялась, смотри шаги выше_"
     fi
+    if [ -s "$OUT/apps.junit.xml" ]; then
+      echo
+      echo "### Приложения каталога на partner1 — сквозные тесты из репозиториев приложений"
+      echo
+      python3 - "$OUT/apps.junit.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+print('| Набор | Случай | Итог |')
+print('|---|---|---|')
+for case in root.iter('testcase'):
+    failed = case.find('failure') is not None or case.find('error') is not None
+    skipped = case.find('skipped') is not None
+    print(f"| {case.get('classname')} | {case.get('name')} | {'✗' if failed else ('—' if skipped else '✓')} |")
+PY
+    fi
   } >> "$summary"
 }
 
@@ -374,7 +451,9 @@ case "${1:-}" in
   permission) cmd_permission ;;
   slave) cmd_slave ;;
   test) cmd_test ;;
+  apps) cmd_apps ;;
+  apps-test) cmd_apps_test ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|collect|summary>" >&2; exit 2 ;;
 esac
