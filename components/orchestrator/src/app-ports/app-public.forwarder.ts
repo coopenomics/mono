@@ -21,9 +21,13 @@ import { STOPPED_APPS, type StoppedAppsPort } from '../orchestrator/stopped-apps
 import { APP_PORTS_STORE, type AppPortsStorePort } from './app-ports.store';
 
 /** Заголовки запроса, которые получает приложение. */
-const REQUEST_HEADERS = ['content-type', 'authorization', 'user-agent', 'accept', 'if-none-match', 'if-modified-since'];
+// x-cardcoop-signature — подпись уведомления сети card.coop (487-41): приложение
+// «Карта кооператора» сверяет её с ключом сети в цепи.
+const REQUEST_HEADERS = ['content-type', 'authorization', 'user-agent', 'accept', 'if-none-match', 'if-modified-since', 'x-cardcoop-signature'];
 /** Заголовки ответа приложения, которые получает внешняя служба. */
-const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified'];
+// location — переадресация браузера: вход с картой кооператора ведёт пайщика в
+// сеть карт и возвращает на стол (487-41).
+const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified', 'location'];
 
 /** Предел ожидания приложения, мс. */
 export const APP_PUBLIC_TIMEOUT_MS = 30_000;

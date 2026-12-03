@@ -66,7 +66,8 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   chain: ['transact', 'getSingleRow', 'queryRows'],
   // Письмо — только по сценариям писем кооператива; служебный сценарий ядро отклонит.
   notification: ['notifyUser', 'getDeliveries'],
-  userDirectory: ['findByRoles'],
+  // findBySubject — пайщик по учётке CoopID: «Карта кооператора» сопоставляет уведомление сети (487-41).
+  userDirectory: ['findByRoles', 'findBySubject'],
   liveFeed: ['publish'],
   // Только «установлено ли расширение»: конфиг расширения ядро по сети не отдаёт.
   extensionConfig: ['isEnabled'],

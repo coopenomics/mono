@@ -217,6 +217,8 @@ cmd_tests() {
   CHAIN_ID="$(chain_id)"
   export CHAIN_ID
   export API_URL="http://127.0.0.1:${API_PORT}/v1/graphql"
+  # Шлюз оркестратора voskhod: операции приложений каталога (two-coop-e2e.sh core-node).
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
   export CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}"
   export SERVER_SECRET="${SERVER_SECRET:-SECRET}"
   export TEST_EMAIL="${TEST_EMAIL:-ivanov@example.com}"
@@ -245,6 +247,8 @@ api_tests_env() {
   CHAIN_ID="$(chain_id)"
   export CHAIN_ID
   export API_URL="http://127.0.0.1:${API_PORT}/v1/graphql"
+  # Шлюз оркестратора voskhod: операции приложений каталога (two-coop-e2e.sh core-node).
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
   export CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}"
   export BLACKBOX_CARDCOOP_CLIENT_ID="$CARDCOOP_CLIENT_ID"
   export BLACKBOX_CARDCOOP_OIDC_ISSUER="$CARDCOOP_OIDC_ISSUER"
@@ -273,22 +277,13 @@ cmd_apitests() {
   pnpm exec vitest run \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit-api.xml" \
-    --exclude 'src/{rights,faults,cardcoop}/**' \
+    --exclude 'src/{rights,faults}/**' \
     ${BLACKBOX_API_TESTS:-}
 }
 
-# Карта кооператора — отдельный набор (решение владельца 02.10.2026): наборы
-# src/cardcoop идут против подставной сети карт и в общий прогон не входят.
-# Настоящей интеграции с сетью карт нужен свой стенд; до него набор гоняется
-# веткой-полигоном ci/blackbox-cardcoop.
-cmd_cardcoop() {
-  ( controller_autoreg_on )
-  api_tests_env
-  cd components/api-tests
-  pnpm exec vitest run src/cardcoop \
-    --reporter=default --reporter=junit \
-    --outputFile.junit="$OUT/junit-cardcoop.xml"
-}
+# Отдельный набор «Карты кооператора» (src/cardcoop, ветка ci/blackbox-cardcoop)
+# снят 03.12.2026 (487-41): операции карты обслуживает приложение каталога
+# @voskhod/cardcoop, его проверки — в репозитории C9S/app-cardcoop.
 
 # Коэффициент экономического участия — сквозной прогон первого числа (решение
 # владельца 05.11.2026). Набор marketplace/period-cycle ждёт первое число:
@@ -355,6 +350,8 @@ cmd_keu() {
     CHAIN_ID="$(chain_id)"
     export CHAIN_ID
     export API_URL="http://127.0.0.1:${API_PORT}/v1/graphql"
+  # Шлюз оркестратора voskhod: операции приложений каталога (two-coop-e2e.sh core-node).
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
     export CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}"
     export SERVER_SECRET="${SERVER_SECRET:-SECRET}"
     export TEST_EMAIL="${TEST_EMAIL:-ivanov@example.com}"
@@ -496,13 +493,13 @@ cmd_summary() {
     echo "## Black-box: тесты"
     echo
     local junit found=0
-    for junit in "$OUT/junit.xml" "$OUT/junit-api.xml" "$OUT/junit-rights.xml" "$OUT/junit-faults.xml" "$OUT/junit-faults-chain.xml" "$OUT/junit-cardcoop.xml" "$OUT/junit-keu.xml" "$OUT/junit-keu-boot.xml"; do
+    for junit in "$OUT/junit.xml" "$OUT/junit-api.xml" "$OUT/junit-rights.xml" "$OUT/junit-faults.xml" "$OUT/junit-faults-chain.xml" "$OUT/junit-keu.xml" "$OUT/junit-keu-boot.xml"; do
       # Пустой отчёт — набор не нашёл файлов или упал до старта.
       [ -s "$junit" ] || continue
       found=1
       python3 - "$junit" <<'PY'
 import os, sys, xml.etree.ElementTree as ET
-titles = {"junit.xml": "boot (components/boot/src/tests)", "junit-api.xml": "api-tests (components/api-tests)", "junit-rights.xml": "матрица прав", "junit-keu.xml": "коэффициент экономического участия: прогон первого числа на сжатом времени", "junit-keu-boot.xml": "коэффициент экономического участия: счётчики списания в цепи (boot) на сжатом времени","junit-faults.xml": "отказы стенда: пауза чтения цепи", "junit-faults-chain.xml": "отказы стенда: остановка цепи", "junit-cardcoop.xml": "карта кооператора (отдельный набор)"}
+titles = {"junit.xml": "boot (components/boot/src/tests)", "junit-api.xml": "api-tests (components/api-tests)", "junit-rights.xml": "матрица прав", "junit-keu.xml": "коэффициент экономического участия: прогон первого числа на сжатом времени", "junit-keu-boot.xml": "коэффициент экономического участия: счётчики списания в цепи (boot) на сжатом времени","junit-faults.xml": "отказы стенда: пауза чтения цепи", "junit-faults-chain.xml": "отказы стенда: остановка цепи"}
 root = ET.parse(sys.argv[1]).getroot()
 suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
 total = failed = skipped = 0
@@ -597,6 +594,31 @@ ui_env() {
   export ROUTER_MODE="${ROUTER_MODE:-hash}"
   export COOPNAME=voskhod
   export CI=true
+  # Шлюз оркестратора voskhod: засев приложений читает их операции через него.
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
+  # Базы приложений voskhod — в PostgreSQL стенда (в сети приложений apps-db).
+  export APP_DB_CONTAINER="${COMPOSE_PROJECT_NAME:-blackbox}-postgres-1"
+}
+
+# Сценарии интерфейса приложений каталога лежат в их репозиториях
+# (docs-harness/: scenarios/, suite.json, seed/index.ts). Клоны приложений —
+# $CORE_APPS_DIR (.github/actions/core-apps); сюита — scripts/blackbox/ui-apps.list.
+ui_copy_app() {
+  local app="$1" repo dir
+  repo="$(awk -v a="$app" '$1==a { print $2 }' "$ROOT/scripts/blackbox/ui-apps.list")"
+  [ -n "$repo" ] || return 1
+  dir="${CORE_APPS_DIR:-$ROOT/_core_apps}/$repo/docs-harness"
+  [ -f "$dir/suite.json" ] || { echo "✗ нет $dir/suite.json — у $repo нет сценариев интерфейса" >&2; exit 2; }
+  rm -rf "$ROOT/$HARNESS_DIR/scenarios/$app"
+  mkdir -p "$ROOT/$HARNESS_DIR/scenarios/$app"
+  cp -R "$dir/scenarios/." "$ROOT/$HARNESS_DIR/scenarios/$app/"
+  cp "$dir/suite.json" "$ROOT/$HARNESS_DIR/scenarios/$app/suite.json"
+  if [ -f "$dir/seed/index.ts" ]; then
+    rm -rf "$ROOT/components/api-tests/src/seed/$app"
+    mkdir -p "$ROOT/components/api-tests/src/seed/$app"
+    cp -R "$dir/seed/." "$ROOT/components/api-tests/src/seed/$app/"
+  fi
+  echo "▸ сценарии $repo → $HARNESS_DIR/scenarios/$app"
 }
 
 # Сюита приложения. Раннер сам заводит пайщиков-фикстуры и гоняет фазы
@@ -604,8 +626,13 @@ ui_env() {
 # стенду документации не нужна: группа L0 Стола заказов снимает подключение
 # ЦПП на девственном стенде, а засев сделал бы его «уже подключённым».
 cmd_ui() {
-  local app="${1:?приложение: marketplace | blagorost | edubridge | ku | robot | cashier}"
+  local app="${1:?приложение: marketplace | blagorost | edubridge | ku | cashier | сюита из ui-apps.list}"
   ui_env
+  if ui_copy_app "$app"; then
+    cd "$HARNESS_DIR"
+    node bin/run-app-all.mjs "$app"
+    return
+  fi
   cd "$HARNESS_DIR"
   case "$app" in
     marketplace) node bin/run-marketplace-all.mjs ;;
@@ -613,7 +640,6 @@ cmd_ui() {
     marketplace-keu) node bin/run-marketplace-keu-all.mjs ;;
     edubridge) node bin/run-edubridge-all.mjs ;;
     ku) node bin/run-ku-all.mjs ;;
-    robot) node bin/run-robot-all.mjs ;;
     soviet) node bin/run-soviet-all.mjs ;;
     chairman) node bin/run-chairman-all.mjs ;;
     expenses) node bin/run-expenses-all.mjs ;;
@@ -675,7 +701,6 @@ case "${1:-}" in
   apitests) cmd_apitests ;;
   rights) cmd_rights ;;
   faults) cmd_faults ;;
-  cardcoop) cmd_cardcoop ;;
   keu) cmd_keu ;;
   standtime) cmd_standtime "${2:-}" ;;
   dbcov) shift; cmd_dbcov "$@" ;;
@@ -686,5 +711,5 @@ case "${1:-}" in
   ui) shift; cmd_ui "$@" ;;
   uidiff) shift; cmd_uidiff "$@" ;;
   uisummary) shift; cmd_uisummary "$@" ;;
-  *) echo "использование: $0 <env|image|infra|boot|app|seed|tests|apitests|cardcoop|rights|faults|keu|standtime|dbcov|collect|summary|desktop|browser|ui|uidiff|uisummary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <env|image|infra|boot|app|seed|tests|apitests|rights|faults|keu|standtime|dbcov|collect|summary|desktop|browser|ui|uidiff|uisummary>" >&2; exit 2 ;;
 esac

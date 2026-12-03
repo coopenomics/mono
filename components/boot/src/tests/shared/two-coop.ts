@@ -13,7 +13,12 @@ import ecc from 'eosjs-ecc'
 import { CHAIN_URL } from '../marketplace/chainHelpers'
 import { subscriptionsOf } from './stand'
 
-export const COOP = 'partner1'
+/**
+ * Узел, на который устанавливаются приложения: partner1 сценария two-coop либо
+ * ведущий voskhod основного стенда (scripts/blackbox/stack.sh apps-install,
+ * APPS_NODE_COOPNAME=voskhod).
+ */
+export const COOP = process.env.APPS_NODE_COOPNAME || 'partner1'
 export const OPERATOR = 'voskhod'
 export const SLAVE_API_URL = process.env.SLAVE_API_URL || 'http://127.0.0.1:3998/v1/graphql'
 export const SLAVE_ORCHESTRATOR_URL = process.env.SLAVE_ORCHESTRATOR_URL || 'http://127.0.0.1:4000'
