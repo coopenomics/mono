@@ -59,12 +59,15 @@ import { MarketplaceRemote, isMarketplaceRemotePort } from './marketplace.remote
  * заявка пакета: порт заявлен, метод открыт, а для `chain.transact` — каждое
  * действие перечислено в заявке.
  */
-/** Публичные адреса узла для ссылок приложения: стол пайщика и API. */
+/** Публичные адреса и настройки узла: стол пайщика, API, токен, цепь, зона. */
 const NODE_URLS = {
   urls: async (): Promise<{ frontendUrl: string; backendUrl: string }> => {
     const settings = platformSettings();
     return { frontendUrl: settings.frontendUrl, backendUrl: settings.backendUrl };
   },
+  // Настройки узла целиком — для каркаса расширения в контейнере приложения
+  // (`configurePlatformSettings`, 487-46). Секретов в них нет по устройству каркаса.
+  settings: async () => platformSettings(),
 };
 
 /** Порт не входит в группу портов, ответ которых зависит от пакета. */

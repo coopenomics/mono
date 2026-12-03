@@ -115,7 +115,7 @@ export const MARKETPLACE_REMOTE_PORTS = {
    */
   fileStorage: ['put', 'getReadUrl', 'delete', 'head'],
   /** Настройки и отметки подключения советом — строка `market` реестра расширений узла. */
-  extensionRow: ['findByName', 'patchConfig'],
+  extensionRow: ['findByName', 'patchConfig', 'ensure', 'migrate'],
 } as const;
 
 export type MarketplaceRemotePortName = keyof typeof MARKETPLACE_REMOTE_PORTS;
@@ -228,6 +228,14 @@ function extensionRowTarget(extensions: ExtensionDomainRepository) {
   return {
     findByName: (name: unknown) => extensions.findByName(ownRow(name)),
     patchConfig: (name: unknown, patch: Record<string, unknown>) => extensions.patchConfig(ownRow(name), patch),
+    // Новый узел: строки расширения нет — приложение создаёт её с настройками
+    // по умолчанию; есть — возвращает как есть (установку ядро уже не ведёт).
+    ensure: async (name: unknown, config: Record<string, unknown>, schemaVersion: number) =>
+      (await extensions.findByName(ownRow(name))) ??
+      extensions.create({ name: ownRow(name), enabled: true, config, schema_version: Number(schemaVersion) || 1 } as never),
+    // Миграции настроек приложение применяет само; ядро хранит итог и номер версии.
+    migrate: (name: unknown, config: Record<string, unknown>, schemaVersion: number) =>
+      extensions.update({ name: ownRow(name), config, schema_version: Number(schemaVersion) } as never),
   };
 }
 

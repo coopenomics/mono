@@ -17,7 +17,7 @@ import {
 } from '~/extensions/apps-catalog-proxy/application/controllers/app-ports.controller';
 import { AppPortGrantRecord } from '~/extensions/apps-catalog-proxy/infrastructure/records/app-port-grant.record';
 import { AppRightsConsentService } from '~/extensions/apps-catalog-proxy/application/services/app-rights-consent.service';
-import { configurePlatformSettings } from '@coopenomics/extension-kit';
+import { configurePlatformSettings, platformSettings } from '@coopenomics/extension-kit';
 
 configurePlatformSettings({ coopname: 'romashka', blockchain: {} } as any);
 
@@ -244,6 +244,13 @@ describe('адреса узла для ссылок приложения', () =>
     const h = portsHarness();
     const urls = (await h.ports.call(grant({ ports: ['node'] }), 'romashka', 'node', 'urls', [])) as Record<string, unknown>;
     expect(Object.keys(urls).sort()).toEqual(['backendUrl', 'frontendUrl']);
+  });
+
+  it('happy: node.settings отдаёт настройки узла для каркаса расширения в контейнере приложения', async () => {
+    const h = portsHarness();
+    const settings = (await h.ports.call(grant({ ports: ['node'] }), 'romashka', 'node', 'settings', [])) as Record<string, unknown>;
+    expect(settings).toEqual(platformSettings());
+    expect(settings).toMatchObject({ coopname: 'romashka', blockchain: {} });
   });
 
   it('break: адреса узла без заявки порта — отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', async () => {
