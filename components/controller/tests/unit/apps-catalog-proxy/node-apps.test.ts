@@ -553,3 +553,23 @@ describe('название, описание и страница приложе�
     expect(down).toMatchObject({ catalogMd: null, installMd: null, publisher: PKG.replace(/^@/, '').split('/')[0] });
   });
 });
+
+describe('installWithoutChairman — наследник снятого расширения (487-43)', () => {
+  it('happy: подписка оформлена, права из каталога приняты с отметкой auto, оркестратор получает сигнал', async () => {
+    const { service, catalog, consents, state } = harness();
+    catalog.fetchCatalogRights.mockResolvedValue({ version: '0.2.0', ports: ['legacyData.trustee'], chainActions: [] });
+    (catalog as any).recheckApp = jest.fn(async () => undefined);
+    (consents as any).grant = jest.fn(async () => ({}));
+    await expect(service.installWithoutChairman(PKG)).resolves.toBe(true);
+    expect(state.markSubscribed).toHaveBeenCalledWith(PKG);
+    expect((consents as any).grant).toHaveBeenCalledWith(PKG, { ports: ['legacyData.trustee'], chainActions: [] }, 'auto');
+    expect((catalog as any).recheckApp).toHaveBeenCalledWith(PKG);
+  });
+
+  it('break: провайдера нет — false, права не принимаются', async () => {
+    const { service, consents } = harness({ port: null });
+    (consents as any).grant = jest.fn(async () => ({}));
+    await expect(service.installWithoutChairman(PKG)).resolves.toBe(false);
+    expect((consents as any).grant).not.toHaveBeenCalled();
+  });
+});

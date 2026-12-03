@@ -144,14 +144,7 @@ export class RemotePortsService {
     if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
     // Реестр доверенностей: кооператив — узла, типы доверенностей — пакета заявки.
     if (port === POWERS_OF_ATTORNEY_REMOTE_PORT) return this.callPowersOfAttorney(packageId, coopname, method, args);
-    // Карточка участка: ядро сверяет участок и председателя с цепью. Список —
-    // открытые карточки; первый аргумент — пайщик, для которого строится страница.
-    if (port === BRANCH_CARD_REMOTE_PORT && method === 'create') {
-      return this.branchCard.create(packageId, coopname, args[0] as InnerAppBranchCardInput);
-    }
-    if (port === BRANCH_CARD_REMOTE_PORT && method === 'list') {
-      return this.branchCard.list(packageId, coopname, typeof args[0] === 'string' ? args[0] : undefined);
-    }
+    if (port === BRANCH_CARD_REMOTE_PORT) return this.callBranchCard(packageId, coopname, method, args);
     // Ключ заверения и анкета пайщика: круг пакетов сверяют сами порты.
     if (port === COOP_CREDENTIAL_REMOTE_PORT) return this.coopCredential.call(packageId, method, args);
     if (port === MEMBER_IDENTITY_PORT) return this.memberIdentity.call(packageId, method, args);
@@ -161,6 +154,21 @@ export class RemotePortsService {
       return this.integrations.get(packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
     }
     return NOT_SCOPED;
+  }
+
+  /**
+   * Карточка участка: ядро сверяет участок и председателя с цепью. Список —
+   * открытые карточки; первый аргумент — пайщик, для которого строится страница.
+   */
+  private callBranchCard(packageId: string, coopname: string, method: string, args: unknown[]): Promise<unknown> {
+    switch (method) {
+      case 'create':
+        return this.branchCard.create(packageId, coopname, args[0] as InnerAppBranchCardInput);
+      case 'list':
+        return this.branchCard.list(packageId, coopname, typeof args[0] === 'string' ? args[0] : undefined);
+      default:
+        throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port: BRANCH_CARD_REMOTE_PORT, method });
+    }
   }
 
   /** Методы реестра доверенностей с пакетом и кооперативом из заявки. */
