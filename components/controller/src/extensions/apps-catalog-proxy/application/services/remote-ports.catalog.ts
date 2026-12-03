@@ -1,6 +1,8 @@
 import { Workflows } from '@coopenomics/notifications';
 import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
+import { COOP_CREDENTIAL_METHODS } from './coop-credential.remote';
+import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -33,8 +35,12 @@ export const REMOTE_PORTS = {
    * (вход, подписи, решения совета) приложению недоступны.
    */
   notification: ['notifyUser', 'getDeliveries'],
-  /** Справочник пользователей: кто председатель, кто в совете. */
-  userDirectory: ['findByRoles'],
+  /**
+   * Справочник пользователей: кто председатель, кто в совете; пайщик по
+   * идентификатору учётки CoopID — «Карта кооператора» сопоставляет
+   * уведомление сети с пайщиком (487-41).
+   */
+  userDirectory: ['findByRoles', 'findBySubject'],
   /**
    * Темы шины событий узла (487-42). У темы нет методов по сети: это право
    * читать поток Redis `bus:<кооператив>:<тема>`. Оно стоит в заявке рядом с
@@ -64,6 +70,8 @@ export const REMOTE_PORTS = {
   'legacyData.chatcoop': LEGACY_DATA_METHODS,
   /** «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. */
   'legacyData.robot': LEGACY_DATA_METHODS,
+  /** «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. */
+  'legacyData.cardcoop': LEGACY_DATA_METHODS,
   /**
    * Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на
    * службу свой: в согласии председатель видит каждую службу отдельно. Ядро
@@ -73,6 +81,8 @@ export const REMOTE_PORTS = {
   'integration.matrix': ['get'],
   'integration.livekit': ['get'],
   'integration.openai': ['get'],
+  /** Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). */
+  'integration.cardcoop_client': ['get'],
   /**
    * Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026,
    * 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты
@@ -87,6 +97,19 @@ export const REMOTE_PORTS = {
   // Установлено ли расширение кооператива: «Робот совета» показывает решения
   // только установленных расширений. Конфиг расширения не отдаётся — в нём бывают ключи.
   extensionConfig: ['isEnabled'],
+  /**
+   * Ключ заверения кооператива (03.12.2026, 487-41): сеть, цепочка признания,
+   * ключ разрешения из цепи, подпись документа сети карт и публикация ключа
+   * уведомлений сети. Подписывает ядро, ключ приложению не передаётся; круг
+   * пакетов ограничивает `coop-credential.remote.ts`.
+   */
+  coopCredential: COOP_CREDENTIAL_METHODS,
+  /**
+   * Анкета пайщика целиком: паспорт, адрес, реквизиты (487-41). Председатель
+   * видит право в согласии отдельно от `account`; круг пакетов ограничивает
+   * `member-identity.remote.ts`.
+   */
+  identity: MEMBER_IDENTITY_METHODS,
 } as const;
 
 /** Префикс имени порта ключей внешней службы. */

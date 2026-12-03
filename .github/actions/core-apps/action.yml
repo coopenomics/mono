@@ -1,0 +1,110 @@
+# Приложения каталога на узле voskhod основного стенда (scripts/blackbox/stack.sh):
+# код провайдера, каталога и приложений, затем путь кооператива — каталог,
+# подключение voskhod, оркестратор узла, выпуск, провайдер, подписка, согласие
+# на права, установка (scripts/blackbox/two-coop-e2e.sh core-*).
+#
+# Список приложений — scripts/blackbox/core-apps.list («Робот совета»: без него
+# приём пайщика и решения Стола заказов ждут совета). Поле `extra` добавляет
+# приложения сверх списка — сюита ui-docs устанавливает приложение, чьи сценарии она снимает.
+#
+# Вызывающее задание задаёт в env PROVIDER_DIR, CATALOG_DIR, CORE_APPS_DIR
+# (workspace/_provider, _catalog, _core_apps) и поднимает стенд stack.sh до app.
+name: Приложения ядра на voskhod
+description: Каталог, провайдер, оркестратор voskhod и установка приложений из core-apps.list
+inputs:
+  provider-key:
+    description: Ключ чтения coopenomics/provider (секрет PROVIDER_DEPLOY_KEY)
+    required: true
+  catalog-key:
+    description: Ключ чтения Gitea C9S (секрет CATALOG_DEPLOY_KEY)
+    required: true
+  provider-ref:
+    description: Ветка провайдера, когда companions.env её не задаёт
+    default: main
+  catalog-ref:
+    description: Ветка каталога, когда companions.env её не задаёт
+    default: dev
+  extra:
+    description: Репозитории C9S сверх core-apps.list, через пробел (repo или repo:ветка)
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Ветки провайдера и каталога
+      id: refs
+      shell: bash
+      run: |
+        f=scripts/blackbox/companions.env
+        prov="$(sed -n 's/^PROVIDER_REF=//p' "$f" 2>/dev/null | tail -1)"
+        cat_="$(sed -n 's/^CATALOG_REF=//p' "$f" 2>/dev/null | tail -1)"
+        echo "provider=${prov:-${{ inputs.provider-ref }}}" >> "$GITHUB_OUTPUT"
+        echo "catalog=${cat_:-${{ inputs.catalog-ref }}}" >> "$GITHUB_OUTPUT"
+
+    - name: Код провайдера
+      uses: actions/checkout@v4
+      with:
+        repository: coopenomics/provider
+        ref: ${{ steps.refs.outputs.provider }}
+        path: _provider
+        ssh-key: ${{ inputs.provider-key }}
+        persist-credentials: false
+
+    # Каталог и приложения — из Gitea ключом только для чтения; ключ хоста
+    # Gitea закреплён.
+    - name: Код каталога и приложений (Gitea, ключ только для чтения)
+      shell: bash
+      env:
+        CATALOG_DEPLOY_KEY: ${{ inputs.catalog-key }}
+        CATALOG_REF: ${{ steps.refs.outputs.catalog }}
+        EXTRA: ${{ inputs.extra }}
+      run: |
+        if [ -z "$CATALOG_DEPLOY_KEY" ]; then
+          echo "✗ нет секрета CATALOG_DEPLOY_KEY — ключа чтения C9S/apps-catalog" >&2
+          exit 1
+        fi
+        k="$RUNNER_TEMP/catalog-key"
+        printf '%s\n' "$CATALOG_DEPLOY_KEY" > "$k"
+        chmod 600 "$k"
+        echo '[git.coopenomics.world]:222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAZFWZWnExX5MzcfwAujX1V8UHlgJRfBQUhRngS2IALq' > "$RUNNER_TEMP/gitea-known-hosts"
+        export GIT_SSH_COMMAND="ssh -F /dev/null -i $k -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/gitea-known-hosts -o StrictHostKeyChecking=yes"
+        git clone --depth 1 --branch "$CATALOG_REF" ssh://git@git.coopenomics.world:222/C9S/apps-catalog.git _catalog
+        echo "каталог: $CATALOG_REF @ $(git -C _catalog rev-parse --short HEAD)"
+        mkdir -p "$CORE_APPS_DIR"
+        clone() {
+          local repo="$1" ref="${2:-dev}"
+          [ -d "$CORE_APPS_DIR/$repo" ] && return 0
+          git clone --depth 1 --branch "$ref" "ssh://git@git.coopenomics.world:222/C9S/${repo}.git" "$CORE_APPS_DIR/$repo"
+          echo "$repo: $ref @ $(git -C "$CORE_APPS_DIR/$repo" rev-parse --short HEAD)"
+        }
+        while read -r repo ref; do clone "$repo" "$ref"; done < <(grep -vE '^\s*(#|$)' scripts/blackbox/core-apps.list)
+        for e in $EXTRA; do clone "${e%%:*}" "$([ "$e" != "${e#*:}" ] && echo "${e#*:}")"; done
+        rm -f "$k"
+
+    - name: Каталог приложений — базы, Nexus, catalog-delivery, catalog-operator
+      shell: bash
+      run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh catalog
+
+    - name: Узел voskhod подключается к каталогу
+      shell: bash
+      run: timeout 15m bash scripts/blackbox/two-coop-e2e.sh master
+
+    - name: Разрешение voskhod@provider в цепи
+      shell: bash
+      run: timeout 5m bash scripts/blackbox/two-coop-e2e.sh permission
+
+    - name: Оркестратор узла voskhod
+      shell: bash
+      run: timeout 15m bash scripts/blackbox/two-coop-e2e.sh core-node
+
+    # Выпуск — до старта провайдера: провайдер забирает пакеты при старте.
+    - name: Приложения — выпуск в каталог стенда
+      shell: bash
+      run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh core-publish
+
+    - name: Провайдер подключения с каналом каталога
+      shell: bash
+      run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh provider
+
+    - name: Приложения — подписка, права, установка на voskhod
+      shell: bash
+      run: timeout 25m bash scripts/blackbox/two-coop-e2e.sh core-install

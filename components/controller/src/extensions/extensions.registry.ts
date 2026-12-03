@@ -16,10 +16,8 @@ import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { MarketplaceExtensionModule, MarketplaceExtension } from './marketplace/marketplace-extension.module';
 import { Schema as MarketplaceSchema } from './marketplace/types';
 import { KuExtensionModule, KuExtension, Schema as KuSchema } from './ku/ku-extension.module';
-import { CardcoopExtensionModule, CardcoopExtension, Schema as CardcoopSchema } from './cardcoop/cardcoop-extension.module';
 
 import { capitalDatabaseMigrations } from './capital/capital.database-migrations';
-import { cardcoopDatabaseMigrations } from './cardcoop/cardcoop.database-migrations';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { kuDatabaseMigrations } from './ku/ku.database-migrations';
@@ -38,7 +36,6 @@ import { powerupMigrations } from './powerup/powerup.migrations';
 
 import { builtinPorts } from './builtin/builtin.ports';
 import { capitalPorts } from './capital/capital.ports';
-import { cardcoopPorts } from './cardcoop/cardcoop.ports';
 import { chairmanPorts } from './chairman/chairman.ports';
 import { kuPorts } from './ku/ku.ports';
 import { marketplacePorts } from './marketplace/marketplace.ports';
@@ -54,7 +51,6 @@ import { sberpollPorts } from './sberpoll/sberpoll.ports';
 import { yookassaPorts } from './yookassa/yookassa.ports';
 
 import { defaultConfig as builtinDefaultConfig } from './builtin/builtin-extension.module';
-import { defaultConfig as cardcoopDefaultConfig } from './cardcoop/cardcoop-extension.module';
 import { defaultConfig as chairmanDefaultConfig } from './chairman/chairman-extension.module';
 import { defaultConfig as powerupDefaultConfig } from './powerup/powerup-extension.module';
 import { defaultConfig as qrpayDefaultConfig } from './qrpay/qrpay-extension.module';
@@ -385,32 +381,9 @@ export const AppRegistry: INamedExtension = {
       return !!this.desktops && this.desktops.length > 0;
     },
   },
-  cardcoop: {
-    is_internal: true,
-    availability: ExtensionAvailability.EVERYWHERE,
-    desktops: undefined, // Это не desktop расширение
-    title: t('app.extensionsRegistry.cardcoop.title'),
-    description:
-      t('app.extensionsRegistry.cardcoop.description'),
-    image: 'https://i.ibb.co/Y7pByhp/QR-Code-3.png',
-    class: CardcoopExtensionModule,
-    extensionClass: CardcoopExtension,
-    // Кооператив получает его сразу и включённым, как стол совета: карта кооператора — часть
-    // членства, а не дополнение к нему. Сеть карт открыта для основной сети 08.09.2026
-    // (решение владельца): боевой узел работает на id.card.coop, обкатка прошла на тестовом
-    // контуре. До этого доступность держала `NON_MAINNET_ONLY`, и кооперативы основной сети
-    // расширения не получали вовсе — раздел в кабинете был, а записи установки не было.
-    defaults: { enabled: true, config: cardcoopDefaultConfig },
-    databaseMigrations: cardcoopDatabaseMigrations,
-    ports: cardcoopPorts,
-    schema: CardcoopSchema,
-    tags: [t('app.extensionsRegistry.cardcoop.tagMembership')],
-    readme: getReadmeContent('./cardcoop'),
-    instructions: getInstructionsContent('./cardcoop'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
+  // «Карта кооператора» (cardcoop) вынесена из ядра в приложение каталога
+  // @voskhod/cardcoop (487-41, 03.12.2026). Ключ заверения остаётся в ядре:
+  // документы сети подписывает ядро портом coopCredential.
   sberpoll: {
     is_internal: true,
     availability: ExtensionAvailability.NOWHERE,

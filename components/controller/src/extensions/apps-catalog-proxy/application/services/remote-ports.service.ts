@@ -32,6 +32,8 @@ import { INTEGRATION_PORT_PREFIX, REMOTE_PORTS, isWorkflowAllowed, type RemotePo
 import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
 import { LegacyDataService } from './legacy-data.service';
 import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
+import { COOP_CREDENTIAL_REMOTE_PORT, CoopCredentialRemote } from './coop-credential.remote';
+import { MEMBER_IDENTITY_PORT, MemberIdentityRemote } from './member-identity.remote';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -71,6 +73,8 @@ export class RemotePortsService {
     private readonly legacyData: LegacyDataService,
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly capitalRooms: CapitalProjectRoomsRemote,
+    private readonly coopCredential: CoopCredentialRemote,
+    private readonly memberIdentity: MemberIdentityRemote,
     @Inject(EXTENSION_CONFIG_PORT) extensionConfig: IExtensionConfigPort,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
@@ -121,6 +125,9 @@ export class RemotePortsService {
       return this.legacyData.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
     }
     if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
+    // Ключ заверения и анкета пайщика: круг пакетов сверяют сами порты.
+    if (port === COOP_CREDENTIAL_REMOTE_PORT) return this.coopCredential.call(packageId, method, args);
+    if (port === MEMBER_IDENTITY_PORT) return this.memberIdentity.call(packageId, method, args);
     // Ключи внешней службы: пакет из списка разрешённых служб получает
     // настройку, остальные — `null`, как при ненастроенной службе.
     if (port.startsWith(INTEGRATION_PORT_PREFIX)) {

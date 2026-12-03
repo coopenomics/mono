@@ -75,6 +75,10 @@
     "APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID": "Приложение {package_id} передало неверные данные комнаты проекта Благороста ({method})",
     "APPS_CATALOG_PROXY_MEMBER_TRANSACT_NOT_GRANTED": "Председатель не разрешил приложению {packageId} запрашивать подпись пайщиков",
     "APPS_CATALOG_PROXY_MEMBER_TRANSACT_EMPTY": "В подписи нет действий либо их больше {max}",
-    "APPS_CATALOG_PROXY_MEMBER_TRANSACT_ACTION_REFUSED": "Действие {action} нельзя подписать из приложения: оно выходит за разрешённые границы"
+    "APPS_CATALOG_PROXY_MEMBER_TRANSACT_ACTION_REFUSED": "Действие {action} нельзя подписать из приложения: оно выходит за разрешённые границы",
+    "APPS_CATALOG_PROXY_COOP_CREDENTIAL_NOT_SIGNER": "Приложение {package_id} не входит в перечень приложений, которым кооператив подписывает документы сети карт",
+    "APPS_CATALOG_PROXY_COOP_CREDENTIAL_INVALID": "Приложение {package_id} передало неверный документ на подпись ключом заверения ({method})",
+    "APPS_CATALOG_PROXY_IDENTITY_NOT_READER": "Приложение {package_id} не входит в перечень приложений, которым кооператив передаёт анкету пайщика",
+    "APPS_CATALOG_PROXY_IDENTITY_INVALID": "Приложение {package_id} указало неверное имя пайщика"
   }
 }

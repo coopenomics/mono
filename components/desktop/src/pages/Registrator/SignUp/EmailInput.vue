@@ -80,8 +80,8 @@ import { useCreateUser } from 'src/features/User/CreateUser';
 import { debounce } from 'quasar';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { env } from 'src/shared/config';
-import { client } from 'src/shared/api/client';
-import { Queries, Zeus } from '@coopenomics/sdk';
+import { cardcoopEntryApi } from 'src/entities/CardcoopEntry';
+import { Zeus } from '@coopenomics/sdk';
 import { BaseInput, BaseButton } from '@coopenomics/ui-kit';
 import { EmailCodeForm } from 'src/features/User/VerifyEmail';
 import { t } from 'src/shared/i18n';
@@ -214,7 +214,7 @@ function syncFromField(): void {
 /**
  * Доступен ли вход по карте кооператора. Спрашивается один раз при открытии шага: запрос
  * публичный, а молчаливый отказ означает «кнопки нет» — регистрация не должна падать
- * из-за расширения (NFR-3).
+ * из-за приложения «Карта кооператора» (NFR-3).
  */
 const cardcoopEntryAvailable = ref(false);
 
@@ -224,19 +224,12 @@ onMounted(async () => {
   // сразу, даже если он когда-то был подтверждён: с тех пор его мог занять другой.
   syncFromField();
   void runEmailCheck();
-  try {
-    const { [Queries.Cardcoop.GetEntryAvailable.name]: available } = await client.Query(
-      Queries.Cardcoop.GetEntryAvailable.query,
-    );
-    cardcoopEntryAvailable.value = Boolean(available);
-  } catch {
-    cardcoopEntryAvailable.value = false;
-  }
+  cardcoopEntryAvailable.value = await cardcoopEntryApi.isAvailable();
 });
 
 /** Уводит на card.coop: дальше человека ведут карта и сервер, секретов в браузере нет. */
 function startCardcoopEntry(): void {
-  window.location.href = `${env.BACKEND_URL.replace(/\/+$/, '')}/v1/extensions/cardcoop/entry/start`;
+  window.location.href = cardcoopEntryApi.startUrl();
 }
 
 function goToSignIn(): void {

@@ -29,10 +29,15 @@
 #             node_modules и сборки — жёсткими ссылками), свой .env с другими
 #             портами, components/boot/scripts/two_coop_slave.sh
 #   test      сценарий полного пути
+#   apps      приложения каталога из своих репозиториев (scripts/blackbox/two-coop/
+#             apps.list, клоны в _apps): сборка фронта, выпуск путём издателя,
+#             подписка и согласие на права partner1, установка
+#   apps-test сквозные тесты приложений — папка e2e/ репозитория приложения —
+#             против шлюза partner1 (components/api-tests/vitest.apps.config.ts)
 #   collect / summary — логи и сводка
 #
 # Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
-# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>
 
 set -euo pipefail
 
@@ -44,6 +49,7 @@ cd "$ROOT"
 # shellcheck source=lib-env.sh
 source "$ROOT/scripts/blackbox/lib-env.sh"
 CATALOG_DIR="${CATALOG_DIR:-$ROOT/_catalog}"
+APPS_DIR="${APPS_DIR:-$ROOT/_apps}"
 PROVIDER_DIR="${PROVIDER_DIR:-$ROOT/_provider}"
 SLAVE_DIR="${SLAVE_DIR:-$(dirname "$ROOT")/two-coop-slave}"
 CTL_ENV=components/controller/.env
@@ -274,6 +280,11 @@ make_slave_dir() {
   done < <(find . -maxdepth 3 \( -name node_modules -o -name dist \) -type d -not -path './.git/*' -not -path './_*' -prune -printf '%P\n')
   cp -a infra/coopid/secrets "$SLAVE_DIR/infra/coopid/" 2>/dev/null || true
   cp "$CTL_ENV" "$SLAVE_DIR/$CTL_ENV"
+  # Свой публичный адрес /backend узла: по нему приложения строят ссылки
+  # наружу (обратные адреса сети карт, лента календаря). Копия окружения
+  # ведущего указывала бы на ядро ведущего.
+  sed -i '/^BACKEND_URL=/d' "$SLAVE_DIR/$CTL_ENV"
+  echo "BACKEND_URL=http://127.0.0.1:8109/backend" >> "$SLAVE_DIR/$CTL_ENV"
   cp components/boot/.env "$SLAVE_DIR/components/boot/.env"
   # Рабочий стол ведомому не нужен, но компоуз читает env_file всех сервисов.
   cp components/desktop/.env-example "$SLAVE_DIR/components/desktop/.env"
@@ -331,14 +342,166 @@ cmd_test() {
       --reporter=default --reporter=junit --outputFile="$OUT/two-coop.junit.xml"
 }
 
+# ── приложения каталога из своих репозиториев ────────────────────────────────
+# Клоны кладёт шаг CI «Приложения каталога» (ключ чтения Gitea); локально —
+# любые клоны в APPS_DIR. Фронт собирается так же, как в конвейере выпуска
+# приложения (.gitea/workflows/release.yml): frontend/ → pnpm run build.
+cmd_apps() {
+  [ -d "$APPS_DIR" ] || { echo "✗ нет $APPS_DIR — клоны приложений" >&2; exit 1; }
+  local d
+  for d in "$APPS_DIR"/*/; do
+    [ -f "$d/frontend/package.json" ] || continue
+    echo "▸ фронт $(basename "$d")"
+    (cd "$d/frontend" && CI=true pnpm install --frozen-lockfile && pnpm run build)
+  done
+  # Подставной узел внешних служб (Matrix, сеть карт; scripts/blackbox/
+  # http-stub.mjs) — в сеть приложений partner1 под именем stub: ядро узла
+  # отдаёт приложению адрес http://stub:8090 портами integration.*.
+  # Второе имя id.card.coop заменяет защиту ядра стенда (extra_hosts
+  # coopback в docker-compose.blackbox.yml): «Карта кооператора» устанавливается с
+  # адресом сети id.card.coop и на старте шла бы в боевую сеть карт с
+  # документами одноразовой цепи. Имя в сети приложений ведёт на подставной
+  # узел, порт 443 на нём закрыт — обращение отвергается на стенде; наборы
+  # переводят адрес сети на подставной узел сами.
+  local stub
+  stub="$(docker compose ps -q stub)"
+  [ -n "$stub" ] || { echo "✗ подставной узел stub не запущен" >&2; exit 1; }
+  docker network connect --alias stub --alias id.card.coop slave_apps "$stub" 2>/dev/null || true
+  cd components/boot
+  API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  CATALOG_URL="http://127.0.0.1:3001" \
+  CHAIN_ID="$(cd "$ROOT" && chain_id)" \
+  PROVIDER_URL="http://127.0.0.1:${PROVIDER_PORT}" \
+  PROVIDER_BEARER_TOKEN="$BEARER" \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
+  SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
+  APPS_DIR="$APPS_DIR" \
+    pnpm exec esno src/two-coop/install-apps.ts
+}
+
+# ── приложения ядра на ведущем узле основного стенда ────────────────────────
+# Основной стенд Blackbox (задание blackbox) ставит на voskhod приложения из
+# scripts/blackbox/core-apps.list: без «Робота совета» наборы ядра ждут
+# решений совета. Порядок фаз в CI: stack.sh app → catalog → master →
+# permission → core-node → core-publish → provider → core-install.
+# Выпуск — до старта провайдера: провайдер забирает пакеты каталога при старте
+# и затем раз в 10 минут, и выпуск до старта не ждёт этого забора.
+CORE_APPS_DIR="${CORE_APPS_DIR:-$ROOT/_core_apps}"
+ORCH_PORT=4000
+
+orchestrator_up() { curl -sf -m 5 "http://127.0.0.1:${ORCH_PORT}/health"; }
+
+# Оркестратор и вход портов ядра ведущего узла — как у стендов разработки
+# (components/boot/scripts/lib/stack.sh): ядро передаёт оркестратору токен
+# каталога, оркестратор ставит приложение и держит общий шлюз GraphQL.
+cmd_core_node() {
+  set_env .env CATALOG_DELIVERY_BASE_URL "http://apps-catalog-delivery:3001"
+  set_env "$CTL_ENV" ORCHESTRATOR_URL "http://orchestrator:${ORCH_PORT}"
+  # Подписка на приложение оформляется у провайдера подключения. Режим хаба
+  # биллинга (billing-e2e.sh hub) основной стенд не включает: он запускает
+  # счёт раз в минуту и меняет поведение, которое проверяют наборы ядра.
+  set_env "$CTL_ENV" PROVIDER_BASE_URL "http://provider-backend:3000"
+  set_env "$CTL_ENV" PROVIDER_BEARER_TOKEN "$BEARER"
+  docker compose up -d --no-deps orchestrator core-ports
+  # Подставной узел внешних служб — в сеть приложений voskhod под именами stub
+  # и id.card.coop, как у partner1 (cmd_apps): приложения ядра и сюит ui-docs
+  # не обращаются к боевой сети карт и к внешнему Matrix.
+  local stub
+  stub="$(docker compose ps -q stub)"
+  if [ -n "$stub" ]; then
+    docker network connect --alias stub --alias id.card.coop "${COMPOSE_PROJECT_NAME:-blackbox}_apps" "$stub" 2>/dev/null || true
+  fi
+  # env_file перечитывается только пересозданием контейнера.
+  docker compose up -d --force-recreate --no-deps coopback
+  # timing: timeout — контроллер и оркестратор стенда стартуют минуты
+  wait_for "контроллер voskhod с оркестратором" 600 5 master_graphql_up
+  wait_for "оркестратор voskhod" 600 5 orchestrator_up
+}
+
+core_apps_env() {
+  API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  CATALOG_URL="http://127.0.0.1:3001" \
+  CHAIN_ID="$(cd "$ROOT" && chain_id)" \
+  PROVIDER_URL="http://127.0.0.1:${PROVIDER_PORT}" \
+  PROVIDER_BEARER_TOKEN="$BEARER" \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${ORCH_PORT}" \
+  SLAVE_API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  APPS_NODE_COOPNAME=voskhod \
+  PARTNER1_EMAIL="${TEST_EMAIL:-ivanov@example.com}" \
+  APPS_NODE_WIF="${TEST_WIF:-5KQwrPbwdL6PhXujxW37FSSQZ1JiwsST4cqQzDeyXtP79zkvFD3}" \
+  APPS_DIR="$CORE_APPS_DIR" \
+    "$@"
+}
+
+cmd_core_publish() {
+  [ -d "$CORE_APPS_DIR" ] || { echo "✗ нет $CORE_APPS_DIR — клоны приложений ядра" >&2; exit 1; }
+  local d
+  for d in "$CORE_APPS_DIR"/*/; do
+    [ -f "$d/frontend/package.json" ] || continue
+    echo "▸ фронт $(basename "$d")"
+    (cd "$d/frontend" && CI=true pnpm install --frozen-lockfile && pnpm run build)
+  done
+  cd components/boot
+  APPS_STEP=publish core_apps_env pnpm exec esno src/two-coop/install-apps.ts
+}
+
+cmd_core_install() {
+  cd components/boot
+  APPS_STEP=install core_apps_env pnpm exec esno src/two-coop/install-apps.ts
+}
+
+# Сквозные тесты приложения живут в его репозитории (папка e2e/, решение
+# владельца 03.12.2026) и запускаются раннером внешнего слоя тестов против
+# узла partner1: помощники стенда (вход, свежий пайщик, ожидание) тесты берут
+# из `@coopenomics/stand` — это components/api-tests/src/core.
+cmd_apps_test() {
+  local target=components/api-tests/src/apps d name
+  rm -rf "$target"
+  mkdir -p "$target"
+  for d in "$APPS_DIR"/*/; do
+    name="$(basename "$d")"
+    [ -d "$d/e2e" ] || { echo "• $name: папки e2e/ нет" >&2; continue; }
+    cp -r "$d/e2e" "$target/${name#app-}"
+  done
+  # nginx узла переадресует 127.0.0.1 на localhost (302, infra/coopid/nginx/
+  # dev.conf — вход через authentik); fetch повторяет POST после 302 как GET без
+  # тела, и шлюз отвечает 400 CSRF. Поэтому адрес — сразу localhost.
+  cd components/api-tests
+  API_URL="http://localhost:8109/backend/v1/graphql" \
+  BACKEND_URL="http://localhost:8109/backend" \
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  COOPNAME=partner1 \
+  TEST_EMAIL=chairman.partner1@example.com \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5533 \
+  APP_DB_CONTAINER=slave-postgres-1 \
+  STUB_URL=http://stub:8090 \
+  BLACKBOX_CARDCOOP_CLIENT_ID="$(sed -n 's/^CARDCOOP_CLIENT_ID=//p' "$SLAVE_DIR/$CTL_ENV" | tail -1)" \
+  BLACKBOX_CARDCOOP_OIDC_ISSUER="$(sed -n 's/^CARDCOOP_OIDC_ISSUER=//p' "$SLAVE_DIR/$CTL_ENV" | tail -1)" \
+  RIGHTS_OUT="$OUT/apps-rights" \
+  APPS_DIR="$APPS_DIR" \
+    pnpm exec vitest run --config vitest.apps.config.ts \
+      --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml"
+}
+
 cmd_collect() {
   mkdir -p "$OUT/logs"
   local c
   for c in apps-catalog-delivery apps-catalog-operator apps-catalog-migrate apps-catalog-nexus; do
     docker logs --timestamps "$c" > "$OUT/logs/$c.log" 2>&1 || true
   done
+  docker compose logs --no-color --timestamps orchestrator > "$OUT/logs/orchestrator.log" 2>&1 || true
   for c in coopback orchestrator node nginx parser2; do
     docker logs --timestamps "slave-$c-1" > "$OUT/logs/slave-$c.log" 2>&1 || true
+  done
+  # Контейнеры приложений каталога: ext-<кооператив>-<имя пакета> — partner1
+  # сценария two-coop и voskhod основного стенда (core-apps.list).
+  for c in $(docker ps -a --format '{{.Names}}' | grep -E '^ext-(partner1|voskhod)-' || true); do
+    docker logs --timestamps "$c" > "$OUT/logs/$c.log" 2>&1 || true
   done
   (cd "$PROVIDER_DIR" && docker compose -p provider -f docker-compose.dev-stack.yml --env-file .env.dev-stack logs --no-color --timestamps backend) \
     > "$OUT/logs/provider-backend.log" 2>&1 || true
@@ -362,6 +525,21 @@ PY
     else
       echo "_тест не запускался — связка не поднялась, смотри шаги выше_"
     fi
+    if [ -s "$OUT/apps.junit.xml" ]; then
+      echo
+      echo "### Приложения каталога на partner1 — сквозные тесты из репозиториев приложений"
+      echo
+      python3 - "$OUT/apps.junit.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+print('| Набор | Случай | Итог |')
+print('|---|---|---|')
+for case in root.iter('testcase'):
+    failed = case.find('failure') is not None or case.find('error') is not None
+    skipped = case.find('skipped') is not None
+    print(f"| {case.get('classname')} | {case.get('name')} | {'✗' if failed else ('—' if skipped else '✓')} |")
+PY
+    fi
   } >> "$summary"
 }
 
@@ -374,7 +552,12 @@ case "${1:-}" in
   permission) cmd_permission ;;
   slave) cmd_slave ;;
   test) cmd_test ;;
+  apps) cmd_apps ;;
+  apps-test) cmd_apps_test ;;
+  core-node) cmd_core_node ;;
+  core-publish) cmd_core_publish ;;
+  core-install) cmd_core_install ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>" >&2; exit 2 ;;
 esac

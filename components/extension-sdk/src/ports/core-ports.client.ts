@@ -50,6 +50,13 @@ const RETRYABLE = new Set([
   'account.getAccounts',
   'notification.getDeliveries',
   'userDirectory.findByRoles',
+  'userDirectory.findBySubject',
+  // Ключ заверения и анкета пайщика — чтение (487-41); подпись и публикация
+  // ключа уведомлений не повторяются.
+  'coopCredential.getChainId',
+  'coopCredential.getTrustChain',
+  'coopCredential.getPermissionKey',
+  'identity.get',
   'chain.getSingleRow',
   'chain.queryRows',
 ]);

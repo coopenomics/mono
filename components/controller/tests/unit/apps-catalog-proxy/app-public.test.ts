@@ -89,4 +89,26 @@ describe('публичные адреса приложений в ядре', () 
     expect(catalog.forwardAppPublic).toHaveBeenCalledWith('@voskhod/chatcoop', 'calendar/feed.ics', expect.objectContaining({ method: 'GET', search: '?id=s1&secret=x' }));
     expect(res.statusCode).toBe(200);
   });
+
+  it('side: прежние адреса «Карты кооператора» — подпись сети доходит до приложения, переадресация входа — до браузера', async () => {
+    // 487-41: вебхук card.coop подписан x-cardcoop-signature, вход с картой
+    // отвечает 302 с адресом сети карт.
+    expect(LEGACY_PUBLIC_PREFIXES['/v1/extensions/cardcoop/']).toBe('@voskhod/cardcoop');
+    const catalog = {
+      forwardAppPublic: jest.fn(async () => ({ status: 302, headers: { location: 'https://id.card.coop/enter/voskhod' }, body: Buffer.from('') })),
+    };
+    const res = response();
+    const req = request({
+      originalUrl: '/v1/extensions/cardcoop/webhooks',
+      headers: { 'content-type': 'application/json', 'x-cardcoop-signature': 'SIG_K1_abc', cookie: 'sid=secret' },
+    });
+    await new AppPublicController(catalog as any).forwardCardcoop('webhooks', req, res);
+    expect(catalog.forwardAppPublic).toHaveBeenCalledWith(
+      '@voskhod/cardcoop',
+      'webhooks',
+      expect.objectContaining({ headers: { 'content-type': 'application/json', 'x-cardcoop-signature': 'SIG_K1_abc' } })
+    );
+    expect(res.statusCode).toBe(302);
+    expect(res.headers).toEqual({ location: 'https://id.card.coop/enter/voskhod' });
+  });
 });

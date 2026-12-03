@@ -16,10 +16,16 @@ export interface LegacyExtensionData {
   /** Пакеты каталога, которым ядро отдаёт данные. */
   heirs: readonly string[];
   /**
-   * Таблицы расширения в базе кооператива. У каждой первичный ключ `id`:
-   * выдача идёт страницами по нему.
+   * Таблицы расширения в базе кооператива. Выдача идёт страницами по
+   * первичному ключу: по умолчанию `id`, иначе столбец из {@link keys}.
    */
   tables: readonly string[];
+  /**
+   * Первичный ключ таблицы, если он не `id` (487-41: у таблиц «Карты
+   * кооператора» ключи `coopname`, `exit_hash`, `username`, `grant_jti`).
+   * Ключ из одного столбца: по нему ядро листает таблицу.
+   */
+  keys?: Readonly<Record<string, string>>;
   /**
    * Столбцы с секретами под шифром ядра (487-49). Ядро отдаёт их наследнику
    * перешифрованными его ключом (`APP_SECRETS_KEY`); открытый текст не
@@ -55,6 +61,30 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
     heirs: ['@voskhod/autoboard'],
     tables: ['soviet_robot_decisions', 'soviet_robot_keys'],
     sealed: { soviet_robot_keys: ['encrypted_wif'] },
+  },
+  /**
+   * «Карта кооператора» (487-41): подтверждения членства, состояние
+   * подключения к сети карт, сессии входа с картой, объявления оператора,
+   * ожидающие выходы и привязки, использованные гранты анкеты. Секретов под
+   * шифром ядра в таблицах нет.
+   */
+  cardcoop: {
+    heirs: ['@voskhod/cardcoop'],
+    tables: [
+      'cardcoop_attestations',
+      'cardcoop_connect_state',
+      'cardcoop_entry_sessions',
+      'cardcoop_operator_announcements',
+      'cardcoop_pending_exits',
+      'cardcoop_pending_links',
+      'cardcoop_used_grants',
+    ],
+    keys: {
+      cardcoop_operator_announcements: 'coopname',
+      cardcoop_pending_exits: 'exit_hash',
+      cardcoop_pending_links: 'username',
+      cardcoop_used_grants: 'grant_jti',
+    },
   },
 };
 

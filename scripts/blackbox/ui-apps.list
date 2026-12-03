@@ -1,0 +1,13 @@
+# Сюиты ui-docs приложений каталога: <сюита> <репозиторий C9S> [ветка].
+#
+# Сценарии интерфейса приложения лежат в его репозитории (docs-harness/:
+# scenarios/, suite.json, seed/index.ts — решение владельца 03.12.2026).
+# Сюита ui-docs <сюита> устанавливает приложение на voskhod основного стенда
+# (.github/actions/core-apps, поле extra), stack.sh ui копирует папку
+# docs-harness/ клона в харнесс и запускает bin/run-app-all.mjs <сюита>.
+#
+# Новое приложение со сценариями — строка здесь и вариант в поле app
+# workflow_dispatch файла .github/workflows/ui-docs.yaml.
+robot     app-autoboard
+chatcoop  app-chatcoop
+cardcoop  app-cardcoop

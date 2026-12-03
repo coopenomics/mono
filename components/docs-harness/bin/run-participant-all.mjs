@@ -13,7 +13,6 @@ const GROUPS = [
     scenarios: [
       'participant/wallet',
       'participant/profile',
-      'participant/cardcoop',
       'participant/requisites',
       'participant/documents',
       'participant/payments',
