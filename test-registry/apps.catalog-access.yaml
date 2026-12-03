@@ -2311,3 +2311,51 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» забирает итоги месяца участка — таблицу с составным первичным ключом.
+    expect: >
+      страницы идут по ключу кооператив–участок–месяц, закладка — массив значений ключа
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.break.01
+    level: backend
+    kind: break
+    scenario: >
+      закладка составного ключа не массив нужной длины либо содержит объект.
+    expect: >
+      отказ APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID, база не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.break.02
+    level: backend
+    kind: break
+    scenario: >
+      другой пакет просит данные «Стола заказов».
+    expect: >
+      отказ APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.side.01
+    level: backend
+    kind: side
+    scenario: >
+      «Стол заказов» включён у кооператива, а расширение ещё живёт в монолите.
+    expect: >
+      наследник @voskhod/marketplace при старте узла сам не ставится
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
