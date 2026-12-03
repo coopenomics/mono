@@ -38,4 +38,4 @@ export interface IPowersOfAttorneyPort {
 // ─── DI-токен ──────────────────────────────────────────────────────────────────
 
 /** Доверенности кооператива. Провайдер — реестр ядра. */
-export const POWERS_OF_ATTORNEY_PORT = Symbol.for('Innercoop.CrossPlugin.PowersOfAttorney');
+export const POWERS_OF_ATTORNEY_PORT = Symbol.for('Innercoop.CorePort.PowersOfAttorney');

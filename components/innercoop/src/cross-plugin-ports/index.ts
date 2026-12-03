@@ -4,7 +4,6 @@
  * Если владелец не установлен — bridge регистрирует `null`, потребитель обязан это пережить (INV-013).
  */
 export * from './chairman-approvals.port';
-export * from './powers-of-attorney.port';
 export * from './expense-chassis.port';
 export * from './matrix-room-messaging.port';
 export * from './project-capital-clearance.port';

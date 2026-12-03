@@ -11,7 +11,7 @@
  * Удалённый порт приложений — `powersOfAttorney` (методы `nextNumber`,
  * `register`, `resolve`, `list`).
  */
-import type { InnerPowerOfAttorneyType } from '../cross-plugin-ports/powers-of-attorney.port';
+import type { InnerPowerOfAttorneyType } from './powers-of-attorney.port';
 
 /** Подписанный документ в данных действия цепи: мета записана строкой JSON. */
 export interface InnerChainSignedDocument {
