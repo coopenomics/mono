@@ -8,6 +8,7 @@
 import { DomainError, configurePlatformSettings } from '@coopenomics/extension-kit';
 import { RemotePortsService } from '~/extensions/apps-catalog-proxy/application/services/remote-ports.service';
 import {
+  MARKETPLACE_BUCKETS,
   MARKETPLACE_REMOTE_PACKAGES,
   MARKETPLACE_REMOTE_PORTS,
   MarketplaceRemote,
@@ -34,6 +35,17 @@ function harness() {
   const powersOfAttorney = { listLapsedAuthorities: jest.fn(async () => []), register: jest.fn() };
   const userWallet = { findByUsername: jest.fn(async () => [{ username: 'ivan' }]) };
   const chain = { getAllRows: jest.fn(async () => [{ id: 1 }]), initialize: jest.fn() };
+  const bucket = {
+    put: jest.fn(async (key: string, body: Uint8Array) => ({ key, etag: 'e', size: body.length })),
+    getReadUrl: jest.fn(async (key: string) => `https://s3/${key}`),
+    delete: jest.fn(async () => undefined),
+    head: jest.fn(),
+  };
+  const fileStorage = { getBucket: jest.fn(() => bucket) };
+  const extensions = {
+    findByName: jest.fn(async (name: string) => ({ name, enabled: true, config: { coopAcceptance: { accepted: true } } })),
+    patchConfig: jest.fn(async (name: string, patch: Record<string, unknown>) => ({ name, config: patch })),
+  };
   const marketplace = new MarketplaceRemote(
     {} as any,
     {} as any,
@@ -54,6 +66,8 @@ function harness() {
     {} as any,
     userWallet as any,
     {} as any,
+    fileStorage as any,
+    extensions as any,
   );
   const ports = new RemotePortsService(
     {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
@@ -61,13 +75,13 @@ function harness() {
     {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
     marketplace,
   );
-  return { ports, marketplace, document, ledger2History, paymentDesk, powersOfAttorney, userWallet, chain };
+  return { ports, marketplace, document, ledger2History, paymentDesk, powersOfAttorney, userWallet, chain, fileStorage, bucket, extensions };
 }
 
 const grant = (over: Partial<AppPortGrantRecord> = {}): AppPortGrantRecord => ({
   packageId: MKT,
   tokenHash: 'h',
-  ports: ['paymentDesk', 'ledger2History', 'documentData', 'coopAuthorities', 'userWallet', 'chain'],
+  ports: ['paymentDesk', 'ledger2History', 'documentData', 'coopAuthorities', 'userWallet', 'chain', 'fileStorage', 'extensionRow'],
   chainActions: [],
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -164,5 +178,43 @@ describe('порты «Стола заказов» по сети', () => {
   it('side: письма «Стола заказов» отправляет только его пакет', () => {
     expect(isWorkflowAllowed(MKT, Workflows.MarketplaceAidCouncilDecided.id)).toBe(true);
     expect(isWorkflowAllowed('@voskhod/exampleapp', Workflows.MarketplaceAidCouncilDecided.id)).toBe(false);
+  });
+  it('happy: фото предложения — тело base64 доходит до хранилища ядра байтами, правила хранилища — из ядра', async () => {
+    const { ports, fileStorage, bucket } = harness();
+    const spec = JSON.parse(JSON.stringify(MARKETPLACE_BUCKETS[0]));
+    const opts = { contentType: 'image/png', metadata: { ownerAccount: 'ivan', coopname: 'voskhod' } };
+    await expect(ports.call(grant(), 'voskhod', 'fileStorage', 'put', [spec, 'offers/1.png', Buffer.from('PNG').toString('base64'), opts])).resolves.toEqual({
+      key: 'offers/1.png',
+      etag: 'e',
+      size: 3,
+    });
+    expect(fileStorage.getBucket).toHaveBeenCalledWith(MARKETPLACE_BUCKETS[0]);
+    expect(Buffer.from(bucket.put.mock.calls[0][1]).toString()).toBe('PNG');
+    await expect(ports.call(grant(), 'voskhod', 'fileStorage', 'getReadUrl', [JSON.parse(JSON.stringify(MARKETPLACE_BUCKETS[1])), 'returns/1/a.png'])).resolves.toBe('https://s3/returns/1/a.png');
+  });
+
+  it('break: правила хранилища шире правил ядра (предел, виды файлов, чужое имя) — отказ APPS_CATALOG_PROXY_APP_BUCKET_FORBIDDEN', async () => {
+    const { ports, fileStorage } = harness();
+    const base = MARKETPLACE_BUCKETS[0];
+    for (const spec of [{ ...base, maxBytes: 1e9 }, { ...base, allowedMime: ['application/x-sh'] }, { ...base, name: 'core:logos' }, null]) {
+      expect(await refusal(ports.call(grant(), 'voskhod', 'fileStorage', 'delete', [spec, 'x']))).toBe('APPS_CATALOG_PROXY_APP_BUCKET_FORBIDDEN');
+    }
+    expect(fileStorage.getBucket).not.toHaveBeenCalled();
+  });
+
+  it('happy: настройки строки market читаются и дополняются', async () => {
+    const { ports, extensions } = harness();
+    await ports.call(grant(), 'voskhod', 'extensionRow', 'findByName', ['market']);
+    await ports.call(grant(), 'voskhod', 'extensionRow', 'patchConfig', ['market', { coopAcceptance: { accepted: true } }]);
+    expect(extensions.findByName).toHaveBeenCalledWith('market');
+    expect(extensions.patchConfig).toHaveBeenCalledWith('market', { coopAcceptance: { accepted: true } });
+  });
+
+  it('break: настройки чужого расширения — отказ APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN', async () => {
+    const { ports, extensions } = harness();
+    expect(await refusal(ports.call(grant(), 'voskhod', 'extensionRow', 'findByName', ['capital']))).toBe('APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN');
+    expect(await refusal(ports.call(grant(), 'voskhod', 'extensionRow', 'patchConfig', ['robot', {}]))).toBe('APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN');
+    expect(extensions.findByName).not.toHaveBeenCalled();
+    expect(extensions.patchConfig).not.toHaveBeenCalled();
   });
 });

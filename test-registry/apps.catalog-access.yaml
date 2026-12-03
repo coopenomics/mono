@@ -2480,3 +2480,51 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» сохраняет фото предложения либо возврата через ядро.
+    expect: >
+      тело base64 доходит до хранилища байтами; хранилище берётся по правилам ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.04
+    level: backend
+    kind: break
+    scenario: >
+      приложение просит хранилище с правилами шире ядра: предел, виды файлов, чужое имя.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_BUCKET_FORBIDDEN, хранилище не открывается
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» читает и дополняет свои настройки (строка market).
+    expect: >
+      вызов доходит до реестра расширений узла
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.05
+    level: backend
+    kind: break
+    scenario: >
+      приложение просит настройки чужого расширения.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN, реестр не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
