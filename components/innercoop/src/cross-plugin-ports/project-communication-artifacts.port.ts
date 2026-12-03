@@ -70,8 +70,9 @@ export interface IProjectCommunicationArtifactsPort {
 export const PROJECT_COMMUNICATION_ARTIFACTS_PORT = Symbol.for('Innercoop.CrossPlugin.ProjectCommunicationArtifacts');
 
 /**
- * Имя порта приложения «Стол связи» (02.12.2026, 487-42): приложение
- * объявляет его в `coopenomics.provides`, ядро зовёт его через посредника
- * портов оркестратора.
+ * Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по
+ * суткам, завершённые расшифровки. Даёт приложение «Стол связи» (02.12.2026,
+ * 487-42) — порт объявлен в его `coopenomics.provides`; ядро зовёт его через
+ * посредника портов оркестратора. Без приложения чтения отвечают «пусто».
  */
 export const PROJECT_COMMUNICATION_ARTIFACTS_APP_PORT_NAME = 'project-communication-artifacts';

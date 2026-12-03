@@ -118,6 +118,12 @@ gate_ports_catalog() {
   node "$REPO_ROOT/scripts/generate-ports-catalog.mjs" --check
 }
 
+# Возможности платформы для приложений (порты, команды моста, письма) —
+# страница сайта документации собирается из кода и сверяется с ним.
+gate_capabilities() {
+  node "$REPO_ROOT/scripts/generate-capabilities.mjs" --check
+}
+
 gate_innercoop_api() {
   node "$REPO_ROOT/scripts/check-innercoop-api.mjs" --check
 }
@@ -200,6 +206,7 @@ case "$MODE" in
     run_gate "границы: расширения (динамика и относительные пути)" gate_extension_boundaries
     run_gate "границы: desktop" gate_boundaries_desktop
     run_gate "каталог портов" gate_ports_catalog
+    run_gate "возможности для приложений" gate_capabilities
     run_gate "публичный API контракта" gate_innercoop_api
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -236,6 +243,7 @@ case "$MODE" in
     run_gate "границы: расширения (динамика и относительные пути)" gate_extension_boundaries
     run_gate "границы: desktop" gate_boundaries_desktop
     run_gate "каталог портов" gate_ports_catalog
+    run_gate "возможности для приложений" gate_capabilities
     run_gate "публичный API контракта" gate_innercoop_api
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes

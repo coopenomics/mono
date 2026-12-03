@@ -1,0 +1,386 @@
+# Возможности платформы для приложений
+
+<!-- Страница собрана из кода командой `node scripts/generate-capabilities.mjs`. Руками не править: описание каждой возможности — комментарий над её объявлением, ссылки на файлы стоят в разделах. Гейт `pnpm check` сверяет страницу с кодом. -->
+
+Приложение каталога работает вне ядра кооператива: бэкенд — в своём контейнере, фронт — в изолированной рамке стола. Возможности платформы приложение получает тремя путями.
+
+- **Порты ядра** — вызовы бэкенда приложения к ядру узла по сети: документы, реквизиты, письма, цепь. Приложение перечисляет порты в манифесте (`coopenomics.ports`), председатель кооператива разрешает их при установке.
+- **Команды моста** — просьбы фронта в рамке к столу: подпись документа, переход по страницам, кнопки шапки, сохранение файла. Фронт зовёт их методами клиента `FrameBridge` из `@coopenomics/ui-kit`.
+- **Порты приложения** — обратное направление: приложение объявляет порт в манифесте (`coopenomics.provides`), ядро зовёт его через посредника портов оркестратора.
+
+Генератор собирает страницу из кода при каждом изменении: новую возможность страница показывает вместе с кодом. Описание возможности — комментарий над её объявлением в исходнике; ссылка на исходник стоит в каждом разделе.
+
+Порядок выноса расширения из ядра в приложение описывает [VYNOS.md](https://github.com/coopenomics/mono/blob/dev/components/app-kit/VYNOS.md). Порты внутри процесса ядра (для расширений, которые пока работают в ядре) — [PORTS.md](https://github.com/coopenomics/mono/blob/dev/components/innercoop/PORTS.md).
+
+## Порты ядра для бэкенда приложения
+
+Вызов — `POST /v1/internal/ports/<порт>/<метод>` через `@coopenomics/extension-sdk`. Ядро исполняет только методы из перечня ниже и только для приложения, которому председатель разрешил порт. Источник: [remote-ports.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts), ключ `REMOTE_PORTS`.
+
+| Порт | Методы | Назначение |
+|---|---|---|
+| [`document`](#port-document) | `generate`, `getByHash`, `validateSigned`, `buildAggregate` | Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат. |
+| [`cooperativeVars`](#port-cooperativevars) | `get` | Реквизиты кооператива узла. |
+| [`accessToken`](#port-accesstoken) | `identify` | Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. |
+| [`account`](#port-account) | `getDisplayName`, `getAccount`, `getAccounts` | Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с личными данными (ФИО, тип, статус членства, дата рождения). |
+| [`notification`](#port-notification) | `notifyUser`, `getDeliveries` | Уведомления: письмо пайщику и состояние доставки. |
+| [`userDirectory`](#port-userdirectory) | `findByRoles` | Справочник пользователей: кто председатель, кто в совете. |
+| [`liveFeed`](#port-livefeed) | `publish` | Сигнал живого обновления экранов приложения (487-39, слово владельца 30.11.2026): «таблица изменилась», без данных строки. |
+| [`events.chain`](#port-events-chain) | — (право читать поток) | Тема шины событий узла `chain` — действия и изменения таблиц цепи кооператива (487-42). |
+| [`events.core`](#port-events-core) | — (право читать поток) | Тема шины событий узла `core` — события ядра кооператива (487-42). |
+| [`chain`](#port-chain) | `transact`, `getSingleRow`, `queryRows` | Цепь кооператива: запись действий и чтение таблиц. |
+| [`legacyData.chatcoop`](#port-legacydata-chatcoop) | `describe`, `page` | Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42): состав и строки таблиц постранично. |
+| [`legacyData.robot`](#port-legacydata-robot) | `describe`, `page` | «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. |
+| [`legacyData.trustee`](#port-legacydata-trustee) | `describe`, `page` | «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. |
+| [`integration.matrix`](#port-integration-matrix) | `get` | Ключи и адреса внешней службы контура (02.12.2026, 487-42). |
+| [`integration.livekit`](#port-integration-livekit) | `get` | Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`. |
+| [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
+| [`capitalProjectRooms`](#port-capitalprojectrooms) | `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked` | Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту. |
+| [`node`](#port-node) | `urls` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
+| [`powersOfAttorney`](#port-powersofattorney) | `nextNumber`, `register`, `resolve`, `list` | Реестр доверенностей кооператива (03.12.2026, 487-43). |
+| [`branchCard`](#port-branchcard) | `create`, `list` | Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок и председателя с цепью и собирает карточку из реквизитов кооператива. |
+| [`extensionConfig`](#port-extensionconfig) | `isEnabled` | Установлено ли расширение кооператива: «Робот совета» показывает решения только установленных расширений. |
+| `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
+
+### `document` { #port-document }
+
+Методы: `generate`, `getByHash`, `validateSigned`, `buildAggregate`.
+
+Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат.
+
+### `cooperativeVars` { #port-cooperativevars }
+
+Методы: `get`.
+
+Реквизиты кооператива узла.
+
+### `accessToken` { #port-accesstoken }
+
+Методы: `identify`.
+
+Опознание пайщика по токену доступа — вместо секрета ядра в контейнере.
+
+### `account` { #port-account }
+
+Методы: `getDisplayName`, `getAccount`, `getAccounts`.
+
+Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с личными данными (ФИО, тип, статус членства, дата рождения). Перечень открыт 30.11.2026 словом владельца для выноса «Рассылок» (487-42); председатель видит право в согласии при установке.
+
+### `notification` { #port-notification }
+
+Методы: `notifyUser`, `getDeliveries`.
+
+Уведомления: письмо пайщику и состояние доставки. Сценарий письма — только из `REMOTE_NOTIFICATION_WORKFLOWS`: служебные сценарии ядра (вход, подписи, решения совета) приложению недоступны.
+
+### `userDirectory` { #port-userdirectory }
+
+Методы: `findByRoles`.
+
+Справочник пользователей: кто председатель, кто в совете.
+
+### `liveFeed` { #port-livefeed }
+
+Методы: `publish`.
+
+Сигнал живого обновления экранов приложения (487-39, слово владельца 30.11.2026): «таблица изменилась», без данных строки. Стол передаёт его рамке приложения, рамка перечитывает экран.
+
+### `events.chain` { #port-events-chain }
+
+Методы: нет — порт даёт право читать поток событий.
+
+Тема шины событий узла `chain` — действия и изменения таблиц цепи кооператива (487-42). У темы нет методов по сети: это право читать поток Redis `bus:<кооператив>:chain`. Оно стоит в заявке рядом с портами и проходит то же согласие председателя; роль Redis с этим правом заводит оркестратор.
+
+### `events.core` { #port-events-core }
+
+Методы: нет — порт даёт право читать поток событий.
+
+Тема шины событий узла `core` — события ядра кооператива (487-42). Право читать поток Redis `bus:<кооператив>:core`, без методов по сети; согласие и роль Redis — как у `events.chain`.
+
+### `chain` { #port-chain }
+
+Методы: `transact`, `getSingleRow`, `queryRows`.
+
+Цепь кооператива: запись действий и чтение таблиц. `transact` — действия из заявки пакета; подписывает ядро ключом узла, ключ приложению не передаётся. Чтение таблиц — без ограничений заявки: данные цепи открыты.
+
+### `legacyData.chatcoop` { #port-legacydata-chatcoop }
+
+Методы: `describe`, `page`.
+
+Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42): состав и строки таблиц постранично. Отдаются только наследнику из перечня `legacy-data.catalog.ts`; порт на каждое расширение свой, чтобы председатель видел в согласии, чьи данные получит приложение.
+
+Наследник: `@voskhod/chatcoop`. Таблицы: `matrix_users`, `union_chats`, `chatcoop_state`, `chatcoop_managed_matrix_rooms`, `chatcoop_room_message_history`, `chatcoop_call_transcriptions`, `chatcoop_transcription_segments`, `chatcoop_calendar_events`, `chatcoop_calendar_ics_subscriptions`.
+
+### `legacyData.robot` { #port-legacydata-robot }
+
+Методы: `describe`, `page`.
+
+«Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника.
+
+Наследник: `@voskhod/autoboard`. Таблицы: `soviet_robot_decisions`, `soviet_robot_keys`.
+
+### `legacyData.trustee` { #port-legacydata-trustee }
+
+Методы: `describe`, `page`.
+
+«Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей.
+
+Наследник: `@voskhod/ku`. Таблицы: `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities`.
+
+### `integration.matrix` { #port-integration-matrix }
+
+Методы: `get`.
+
+Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на службу свой: в согласии председатель видит каждую службу отдельно. Ядро дополнительно сверяет пакет со списком разрешённых служб (`integration-settings-innercoop.adapter.ts`).
+
+### `integration.livekit` { #port-integration-livekit }
+
+Методы: `get`.
+
+Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`.
+
+### `integration.openai` { #port-integration-openai }
+
+Методы: `get`.
+
+Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`.
+
+### `capitalProjectRooms` { #port-capitalprojectrooms }
+
+Методы: `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked`.
+
+Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту.
+
+### `node` { #port-node }
+
+Методы: `urls`.
+
+Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). Из них приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
+
+### `powersOfAttorney` { #port-powersofattorney }
+
+Методы: `nextNumber`, `register`, `resolve`, `list`.
+
+Реестр доверенностей кооператива (03.12.2026, 487-43). Реестр и сквозной номер ведёт ядро; приложение сообщает о доверенностях своего типа и читает только их. Типы пакета — `POWER_OF_ATTORNEY_TYPES` ядра.
+
+### `branchCard` { #port-branchcard }
+
+Методы: `create`, `list`.
+
+Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок и председателя с цепью и собирает карточку из реквизитов кооператива. Открыт только «Кооперативному участку».
+
+### `extensionConfig` { #port-extensionconfig }
+
+Методы: `isEnabled`.
+
+Установлено ли расширение кооператива: «Робот совета» показывает решения только установленных расширений. Конфиг расширения не отдаётся — в нём бывают ключи.
+
+## Письма приложений
+
+Письмо пайщику приложение отправляет портом `notification` по сценарию из этого перечня. Служебные сценарии ядра (вход, подписи, решения совета) приложению закрыты. Источник: [remote-ports.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts), ключи `REMOTE_NOTIFICATION_WORKFLOWS` и `PACKAGE_NOTIFICATION_WORKFLOWS`.
+
+| Сценарий | Название | Кому открыт |
+|---|---|---|
+| `pozdravlenie-s-dnem-rozhdeniya` | Поздравление с днём рождения | любому приложению с портом `notification` |
+| `informatsionnaya-rassylka` | Информационная рассылка кооператива | любому приложению с портом `notification` |
+| `uvedomlenie-o-novom-sobytii-kalendarya-kooperativa` | Уведомление о новом событии календаря кооператива | `@voskhod/chatcoop` |
+| `uvedomlenie-ob-izmenenii-sobytiya-kalendarya-kooperativa` | Уведомление об изменении события календаря кооператива | `@voskhod/chatcoop` |
+| `golosovanie-sobraniya-uchastka-nachalos` | Голосование собрания участка началось | `@voskhod/ku` |
+| `napominanie-o-sobranii-uchastka` | Напоминание о собрании участка | `@voskhod/ku` |
+| `novaya-zayavka-doverennogo-litsa-uchastka` | Новая заявка доверенного лица участка | `@voskhod/ku` |
+| `zayavka-doverennogo-litsa-rassmotrena` | Заявка доверенного лица рассмотрена | `@voskhod/ku` |
+
+## Данные снятых расширений
+
+Расширение, вынесенное из ядра, оставляет таблицы в базе кооператива. Приложение-наследник забирает их портом `legacyData.<расширение>` при первом запуске. Наследника называет ядро: пакет вне перечня получает отказ даже с согласием председателя. Источник: [legacy-data.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts).
+
+| Порт | Наследник | Таблицы | Что это |
+|---|---|---|---|
+| `legacyData.chatcoop` | `@voskhod/chatcoop` | `matrix_users`, `union_chats`, `chatcoop_state`, `chatcoop_managed_matrix_rooms`, `chatcoop_room_message_history`, `chatcoop_call_transcriptions`, `chatcoop_transcription_segments`, `chatcoop_calendar_events`, `chatcoop_calendar_ics_subscriptions` | «Стол связи»: привязки Matrix, комнаты, звонки и расшифровки, календарь. |
+| `legacyData.robot` | `@voskhod/autoboard` | `soviet_robot_decisions`, `soviet_robot_keys` | «Робот совета»: журнал решений и ключи подписи членов совета (решение владельца 02.12.2026 — ключи переносятся перешифрованными, члены совета не вносят их заново). |
+| `legacyData.trustee` | `@voskhod/ku` | `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities` | «Кооперативный участок» (03.12.2026, 487-43): собрания участков с вопросами, заявки доверенных лиц, обязательства председателей. |
+
+## Порты приложений для ядра
+
+Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop`.
+
+| Порт | Методы | Кто в ядре пользуется | Назначение |
+|---|---|---|---|
+| [`app-settings`](#provides-app-settings) | `form`, `save` | [catalog-app-settings.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/catalog-app-settings.service.ts) | Настройки приложения: форма по JSON-схеме и сохранение значений (01.12.2026, 487-48). |
+| [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
+| [`organization-lookup`](#provides-organization-lookup) | `countries`, `findByInn`, `findEntrepreneurByInn` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. |
+| [`project-communication-artifacts`](#provides-project-communication-artifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts) | Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. |
+| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [marketplace-investment.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-investment.service.ts), [marketplace-issuance.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-issuance.service.ts), [marketplace-return-claim.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-return-claim.service.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
+
+### `app-settings` { #provides-app-settings }
+
+Контракт: `IAppSettingsAppPort` в [app-settings.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/app-settings.hook.ts). Методы: `form`, `save`.
+
+Настройки приложения: форма по JSON-схеме и сохранение значений (01.12.2026, 487-48). Председатель заполняет форму на странице приложения в каталоге сразу после установки. Значения хранит приложение, секреты — шифротекстом; ядру приложение отдаёт только признак «задано». Ядро зовёт порт адресно, у названного пакета.
+
+Адаптер ядра: [catalog-app-settings.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/catalog-app-settings.service.ts). Пользуются в ядре: только адаптер.
+
+### `matrix-room-messaging` { #provides-matrix-room-messaging }
+
+Контракт: `IMatrixRoomMessagingPort` в [matrix-room-messaging.port.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/cross-plugin-ports/matrix-room-messaging.port.ts). Методы: `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement`.
+
+Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. Даёт приложение «Стол связи» (02.12.2026, 487-42) — порт объявлен в его `coopenomics.provides`; ядро зовёт его через посредника портов оркестратора. Без приложения запись в комнату отклоняется.
+
+Адаптер ядра: [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts). Пользуются в ядре: [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts).
+
+### `organization-lookup` { #provides-organization-lookup }
+
+Контракт: `IOrganizationLookupAppPort` в [organization-lookup.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/organization-lookup.hook.ts). Методы: `countries`, `findByInn`, `findEntrepreneurByInn`.
+
+Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. Имя стоит в манифесте поставщика (`coopenomics.provides`).
+
+Адаптер ядра: [app-port-organization-lookup.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-organization-lookup.ts). Пользуются в ядре: [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts).
+
+### `project-communication-artifacts` { #provides-project-communication-artifacts }
+
+Контракт: `IProjectCommunicationArtifactsPort` в [project-communication-artifacts.port.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/cross-plugin-ports/project-communication-artifacts.port.ts). Методы: `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown`.
+
+Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. Даёт приложение «Стол связи» (02.12.2026, 487-42) — порт объявлен в его `coopenomics.provides`; ядро зовёт его через посредника портов оркестратора. Без приложения чтения отвечают «пусто».
+
+Адаптер ядра: [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts). Пользуются в ядре: [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts).
+
+### `soviet-robot` { #provides-soviet-robot }
+
+Контракт: `ISovietRobotPort` в [soviet-robot.port.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/cross-plugin-ports/soviet-robot.port.ts). Методы: `isEnabled`, `requestDecision`.
+
+Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора.
+
+Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [marketplace-investment.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-investment.service.ts), [marketplace-issuance.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-issuance.service.ts), [marketplace-return-claim.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-return-claim.service.ts).
+
+## Команды моста рамки
+
+Фронт приложения работает в рамке без сети, токена и памяти стола. Со столом он говорит командами моста: `const bridge = new FrameBridge()` из `@coopenomics/ui-kit`. Стол исполняет только эти команды; параметры он проверяет сам. Источники: клиент [frameBridge.ts](https://github.com/coopenomics/mono/blob/dev/components/ui-kit/src/lib/frameBridge.ts), сторона стола [bridge.ts](https://github.com/coopenomics/mono/blob/dev/components/desktop/src/widgets/IsolatedAppFrame/model/bridge.ts).
+
+| Команда | Назначение |
+|---|---|
+| [`init`](#bridge-init) | Познакомиться со столом. |
+| [`graphql`](#bridge-graphql) | Запрос к бэкенду приложения. |
+| [`sign`](#bridge-sign) | Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. |
+| [`transact`](#bridge-transact) | Операция с аккаунта пайщика (решение владельца 02.12.2026): действия цепи от имени пайщика с разрешением `active`. |
+| [`requirePassport`](#bridge-requirepassport) | Паспорт пайщика перед действием, для которого он обязателен (решение владельца 03.12.2026). |
+| [`navigate`](#bridge-navigate) | Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`. |
+| [`setActions`](#bridge-setactions) | Шапка страницы: кнопки действий и заголовок открытого объекта («Собрание участка „Ромашка“», до 80 знаков, одна строка). |
+| [`watch`](#bridge-watch) | Слушать изменения таблиц приложения: стол передаёт событие `changed`. |
+| [`embed`](#bridge-embed) | Показать клиент внешней службы на месте страницы приложения. |
+| [`openExternal`](#bridge-openexternal) | Открыть ссылку https в новой вкладке браузера. |
+| [`copy`](#bridge-copy) | Скопировать текст в буфер обмена; стол сообщает пайщику об успехе. |
+| [`download`](#bridge-download) | Сохранить архив документа на компьютер пайщика (решение владельца 03.12.2026). |
+| [`notify`](#bridge-notify) | Сообщить пайщику об успехе или ошибке. |
+
+### `init` { #bridge-init }
+
+```ts
+bridge.init(): Promise<FrameInit>
+```
+
+Познакомиться со столом. Вызывается первым: до ответа стол рамку не знает.
+
+### `graphql` { #bridge-graphql }
+
+```ts
+bridge.graphql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T>
+```
+
+Запрос к бэкенду приложения. Ошибка GraphQL — исключение с текстом и кодом отказа.
+
+### `sign` { #bridge-sign }
+
+```ts
+bridge.sign(hash: string, countersign?: unknown): Promise<unknown>
+```
+
+Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. `countersign` — документ с подписями прежних подписантов: стол сверяет его в ядре и добавляет подпись пайщика следующей (встречная подпись, решение владельца 03.12.2026).
+
+### `transact` { #bridge-transact }
+
+```ts
+bridge.transact(actions: Array<{ account: string; name: string; authorization: Array<{ actor: string; permission: string }>; data: Record<string, unknown> }>): Promise<{ transaction_id: string }>
+```
+
+Операция с аккаунта пайщика (решение владельца 02.12.2026): действия цепи от имени пайщика с разрешением `active`. Ядро сверяет их с перечнем разрешённых, стол показывает пайщику, с чем он соглашается, и подписывает его ключом. Ожидание без предела: пайщик читает окно. Отказ пайщика или ядра — ошибка с текстом причины.
+
+### `requirePassport` { #bridge-requirepassport }
+
+```ts
+bridge.requirePassport(): Promise<void>
+```
+
+Паспорт пайщика перед действием, для которого он обязателен (решение владельца 03.12.2026). Паспорт есть — ответ сразу; нет — стол открывает свой диалог ввода. Отказ пайщика — ошибка. Сам паспорт рамке не передаётся.
+
+### `navigate` { #bridge-navigate }
+
+```ts
+bridge.navigate(page: string, params: Record<string, string> = {}): Promise<FrameRoute | null>
+```
+
+Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`.
+
+### `setActions` { #bridge-setactions }
+
+```ts
+bridge.setActions(actions: FrameAction[], title?: string | null): Promise<void>
+```
+
+Шапка страницы: кнопки действий и заголовок открытого объекта («Собрание участка „Ромашка“», до 80 знаков, одна строка). Пустой список снимает кнопки; без заголовка шапка показывает название страницы из манифеста. Смена страницы снимает заголовок сама.
+
+### `watch` { #bridge-watch }
+
+```ts
+bridge.watch(tables: string[]): Promise<void>
+```
+
+Слушать изменения таблиц приложения: стол передаёт событие `changed`. Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при публикации: пайщик получает только положенные ему сигналы.
+
+### `embed` { #bridge-embed }
+
+```ts
+bridge.embed(service: string | null, hash: string | null = null): Promise<void>
+```
+
+Показать клиент внешней службы на месте страницы приложения. `hash` — маршрут внутри клиента (`/room/!id:server`); `null` вместо службы снимает клиент. Смена страницы приложения снимает клиент сама.
+
+### `openExternal` { #bridge-openexternal }
+
+```ts
+bridge.openExternal(url: string): Promise<void>
+```
+
+Открыть ссылку https в новой вкладке браузера.
+
+### `copy` { #bridge-copy }
+
+```ts
+bridge.copy(text: string): Promise<void>
+```
+
+Скопировать текст в буфер обмена; стол сообщает пайщику об успехе.
+
+### `download` { #bridge-download }
+
+```ts
+bridge.download(document: unknown): Promise<void>
+```
+
+Сохранить архив документа на компьютер пайщика (решение владельца 03.12.2026). `document` — агрегат документа, который приложение получило от своего бэкенда: PDF строкой base64 (`rawDocument.binary`) и подписанный документ с подписями. Стол собирает тот же архив, что на своих страницах: PDF и подписи `.coopsig` в zip. Песочница рамки сама файлы не скачивает.
+
+### `notify` { #bridge-notify }
+
+```ts
+bridge.notify(kind: 'success' | 'error', message: string): Promise<void>
+```
+
+Сообщить пайщику об успехе или ошибке. Тост показывает стол — тем же видом и в том же месте, что свои сообщения. Только текст, до 300 знаков.
+
+## События стола для рамки
+
+Стол сообщает рамке о событиях; приложение подписывается методом `bridge.on(<событие>, обработчик)` и получает функцию отписки.
+
+| Событие | Данные | Когда |
+|---|---|---|
+| `route` | `(route: FrameRoute) => void` | Открыта другая страница приложения. |
+| `action` | `(action: { id: string }) => void` | Нажата кнопка действия в шапке. |
+| `changed` | `(change: { table: string }) => void` | Изменилась таблица приложения (лента изменений ядра). |
+| `theme` | `(theme: FrameInit['theme']) => void` | Пайщик переключил тему стола: рамка применяет новые токены оформления. |

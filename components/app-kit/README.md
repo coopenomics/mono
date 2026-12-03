@@ -86,6 +86,13 @@ npx @coopenomics/app-kit production     # ветка main → testnet: выпу�
 ядра, `coopenomics.chainActions` — действия цепи. Обновление с новыми правами
 ждёт согласия председателя кооператива-подписчика.
 
+Что платформа даёт приложению — порты ядра, команды моста рамки, события
+стола, письма, порты приложения для ядра — описывает страница «Возможности для
+приложений» сайта документации (раздел «Разработчикам»). Её исходник
+[`components/docs/docs/new/installation/dev/capabilities.md`](../docs/docs/new/installation/dev/capabilities.md)
+собирает из кода генератор `node scripts/generate-capabilities.mjs`. Порядок
+выноса расширения из ядра — [VYNOS.md](VYNOS.md).
+
 ## Запуск из чекаута mono
 
 До выпуска в npm набор работает прямо из чекаута mono. Команда `create` из
