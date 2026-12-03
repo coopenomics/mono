@@ -226,6 +226,7 @@ describe('события ядра в шине приложений', () => {
       'innercoop.role-assignment.changed',
       'capital.project.created',
       'chatcoop.capital_project_room.ensure_member',
+      'onboarding.completed',
     ]);
   });
 
@@ -236,6 +237,13 @@ describe('события ядра в шине приложений', () => {
     const [created, ensure] = h.outbox.emit.mock.calls.map((call) => (call as any[])[0]);
     expect(created).toMatchObject({ type: 'capital.project.created', subject: 'a'.repeat(64), data: { project_hash: 'a'.repeat(64), title: 'Сад' } });
     expect(ensure).toMatchObject({ type: 'chatcoop.capital_project_room.ensure_member', subject: 'ant', data: { username: 'ant', matrix_room_id: '!r:matrix.example' } });
+  });
+
+  it('happy: «совет прошёл шаги подключения» идёт в тему ядра — «Стол заказов» в приложении отмечает согласие кооператива', async () => {
+    const h = harness();
+    await h.service.onOnboardingCompleted({ extension_name: 'market' });
+    const sent = (h.outbox.emit.mock.calls[0] as any[])[0];
+    expect(sent).toMatchObject({ topic: AppsBusTopic.CORE, type: 'onboarding.completed', subject: 'market', data: { extension_name: 'market' } });
   });
 
   it('break: сбой шины не роняет операцию ядра, которая объявила событие', async () => {
