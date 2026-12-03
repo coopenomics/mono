@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { AppRightsConsentService } from '../services/app-rights-consent.service';
+import { AppRegistriesService } from '../services/app-registries.service';
 import { RemotePortsService } from '../services/remote-ports.service';
 
 /** Сравнение секретов за постоянное время: длина ответа не выдаёт совпавшую часть. */
@@ -63,6 +64,7 @@ export class AppPortGrantsController {
     private readonly grants: AppPortGrantsService,
     private readonly consents: AppRightsConsentService,
     private readonly config: ConfigService,
+    private readonly registries: AppRegistriesService,
   ) {}
 
   private assertService(secret: string | undefined): void {
@@ -86,7 +88,7 @@ export class AppPortGrantsController {
     @Headers('server-secret') secret: string | undefined,
     @Param('scope') scope: string,
     @Param('name') name: string,
-    @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown } | undefined,
+    @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown } | undefined,
   ): Promise<{ token: string; ports: string[]; chain_actions: string[] }> {
     this.assertService(secret);
     const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -97,6 +99,7 @@ export class AppPortGrantsController {
       throw DomainError.conflict('APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED', { package_id: packageId });
     }
     const issued = await this.grants.issue(packageId, declared);
+    await this.registries.declare(packageId, body?.registries);
     return { token: issued.token, ports: issued.ports, chain_actions: issued.chainActions };
   }
 
@@ -109,7 +112,9 @@ export class AppPortGrantsController {
     @Param('name') name: string,
   ): Promise<{ ok: true }> {
     this.assertService(secret);
-    await this.grants.revoke(packageIdOf(scope, name));
+    const packageId = packageIdOf(scope, name);
+    await this.registries.withdraw(packageId);
+    await this.grants.revoke(packageId);
     return { ok: true };
   }
 }

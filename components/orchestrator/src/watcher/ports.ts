@@ -135,7 +135,7 @@ export interface ReleaseInstallSpec {
   /** Env-переменные контейнера расширения (SUBGRAPH_PORT, COOPNAME). */
   containerEnv?: Record<string, string>;
   /** Заявка приложения на порты ядра из манифеста пакета. */
-  corePorts?: { ports: string[]; chainActions: string[] };
+  corePorts?: { ports: string[]; chainActions: string[]; registries?: unknown };
   /** Пакет запрашивает свою базу (`coopenomics.backend.database`). */
   database?: boolean;
   /** Порты приложений: даёт (`coopenomics.provides`) и пользуется (`coopenomics.uses`). */

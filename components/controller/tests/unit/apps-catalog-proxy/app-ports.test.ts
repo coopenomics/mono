@@ -495,7 +495,8 @@ describe('маршруты входа портов', () => {
       consents,
       h,
       ports: new AppPortsController(grants, h.ports),
-      admin: new AppPortGrantsController(grants, consents, config as any),
+      // Объявления в реестрах ядра проверяет свой тест (app-registries.test.ts).
+      admin: new AppPortGrantsController(grants, consents, config as any, { declare: jest.fn(async () => undefined), withdraw: jest.fn(async () => undefined) } as any),
     };
   }
 
