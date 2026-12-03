@@ -159,3 +159,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает приложения каталога"
+
+  - id: apps.bus.happy.10
+    level: backend
+    kind: happy
+    scenario: >
+      совет прошёл все шаги подключения расширения market.
+    expect: >
+      событие onboarding.completed с именем расширения идёт в тему ядра — «Стол заказов» в приложении отмечает согласие кооператива
+    test: components/controller/tests/unit/apps-bus/apps-bus.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя не запускает приложения каталога"
