@@ -13,7 +13,7 @@ npx @coopenomics/app-kit publish
 разработчика кооператива, страница «Выпуск из терминала».
 
 Порядок работы целиком — порты ядра, мост рамки, права и вынос расширения
-из ядра с данными пайщиков — описан в [VYNOS.md](VYNOS.md).
+из ядра с данными пайщиков — описан в [APP-GUIDE.md](APP-GUIDE.md).
 
 ## Что требуется
 
@@ -91,7 +91,7 @@ npx @coopenomics/app-kit production     # ветка main → testnet: выпу�
 приложений» сайта документации (раздел «Разработчикам»). Её исходник
 [`components/docs/docs/new/installation/dev/capabilities.md`](../docs/docs/new/installation/dev/capabilities.md)
 собирает из кода генератор `node scripts/generate-capabilities.mjs`. Порядок
-выноса расширения из ядра — [VYNOS.md](VYNOS.md).
+выноса расширения из ядра — [APP-GUIDE.md](APP-GUIDE.md).
 
 ## Запуск из чекаута mono
 
