@@ -11,7 +11,7 @@
  * подставной узел. Набор возвращает пункту исходное описание и статус.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, expectCode, gql, gqlError, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
 
 const KU = 'coopname coreBraname description status geocodeStatus geocodeErrorMessage geocodedAt lat lng workingHours{ mon{ open close breaks{ start end } } sat{ open close } sun{ open close } }'
 const DETAIL = `mutation($d:MarketplaceDetailKUInput!){ marketplaceDetailKU(data:$d){ ${KU} } }`

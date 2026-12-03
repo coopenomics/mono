@@ -14,7 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COOP_SIGNER, COUNCIL, ROLES, caseName, freshMember, gql, login, tableRows, tokenOf, transact } from '../core'
+import { CHAIRMAN, COOP, COOP_SIGNER, COUNCIL, ROLES, caseName, freshMember, gql, login, tableRows, tokenOf, transact, gqlGateway } from '../core'
 import type { WsConn } from './platform-a.helpers'
 import {
   WS_FORBIDDEN,
@@ -186,7 +186,7 @@ describe('realtime.chain-changes: лента изменений — сигнал
       const CART = { code: 'market', table: 'marketplace_cart' }
       const sub = chainChangesOf(await open(ordererToken), [CART])
       await settleSubscriptions()
-      await gql(ordererToken, 'mutation{ marketplaceClearCart{ __typename } }')
+      await gqlGateway(ordererToken, 'mutation{ marketplaceClearCart{ __typename } }')
       const sig = await waitSignal(sub, CART)
       expect(sig.primary_key).not.toBe('')
     })

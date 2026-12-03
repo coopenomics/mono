@@ -12,27 +12,7 @@
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { GqlResponse, Who } from '../core'
-import {
-  CHAIN_NODE,
-  CHAIRMAN,
-  COOP,
-  FAULTS_ENABLED,
-  ROLES,
-  amount,
-  awaitChainProducing,
-  awaitNodeSynced,
-  caseName,
-  ensureShareFunds,
-  freshMember,
-  gql,
-  gqlRaw,
-  login,
-  signDocument,
-  startService,
-  stopService,
-  tokenOf,
-  waitFor,
-} from '../core'
+import { CHAIN_NODE, CHAIRMAN, COOP, FAULTS_ENABLED, ROLES, amount, awaitChainProducing, awaitNodeSynced, caseName, ensureShareFunds, freshMember, gql, gqlRaw, login, signDocument, startService, stopService, tokenOf, waitFor, gqlGatewayRaw } from '../core'
 import { getOrder, pickOffer, sagaOf } from '../marketplace/flow'
 import { FINALIZE, bundlePayloads, createBundle, finalizeInput, money, prepareReceivedOrder, price2, signStatement } from '../marketplace/issuance.helpers'
 import type { PreparedOrder } from '../marketplace/issuance.helpers'
@@ -110,7 +90,7 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
     const chairmanToken = await tokenOf(CHAIRMAN)
     const market = ((await gql<any>(chairmanToken, EXTENSIONS, { d: { name: 'market' } })).getExtensions as any[]).find(e => e.name === 'market')
 
-    memberGateBefore = await gqlRaw(memberToken, ONBOARDING_STATE)
+    memberGateBefore = await gqlGatewayRaw(memberToken, ONBOARDING_STATE)
 
     await stopService(CHAIN_NODE)
     try {
@@ -120,18 +100,18 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
       }, { timeoutMs: 60_000, intervalMs: 500, label: 'состояния «связи нет» при остановленной цепи' })
 
       const started = Date.now()
-      refused = await gqlRaw(memberToken, FINALIZE, input)
+      refused = await gqlGatewayRaw(memberToken, FINALIZE, input)
       refusedAfterMs = Date.now() - started
       sagaWhileDown = await sagaOf(memberToken, order.orderId)
       orderWhileDown = await getOrder(memberToken, order.orderId)
 
-      offerRefused = await gqlRaw(newcomerToken, SIGN_OFFER, { i: { document: signedOffer } })
-      gateWhileDown = await gqlRaw(newcomerToken, ONBOARDING_STATE)
+      offerRefused = await gqlGatewayRaw(newcomerToken, SIGN_OFFER, { i: { document: signedOffer } })
+      gateWhileDown = await gqlGatewayRaw(newcomerToken, ONBOARDING_STATE)
 
       // Расширение перезапускается без цепи: старт не должен от неё зависеть.
       restartWhileDown = await gqlRaw(chairmanToken, UPDATE_EXTENSION, { d: { name: 'market', enabled: market.enabled, config: market.config ?? {} } })
       cppWhileDown = await waitFor(async () => {
-        const r = await gqlRaw<any>(memberToken, CPP_STATUS)
+        const r = await gqlGatewayRaw<any>(memberToken, CPP_STATUS)
         return r.errors.length === 0 ? r : null
       }, { timeoutMs: 60_000, intervalMs: 1_000, label: 'расширение Стола заказов поднялось без цепи' })
     }
@@ -142,14 +122,14 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
     await awaitNodeSynced()
     // Следующий старт расширения повторяет то, что не удалось без цепи.
     await gql(chairmanToken, UPDATE_EXTENSION, { d: { name: 'market', enabled: market.enabled, config: market.config ?? {} } })
-    await waitFor(async () => ((await gqlRaw<any>(memberToken, CPP_STATUS)).errors.length === 0 ? true : null),
+    await waitFor(async () => ((await gqlGatewayRaw<any>(memberToken, CPP_STATUS)).errors.length === 0 ? true : null),
       { timeoutMs: 60_000, intervalMs: 1_000, label: 'расширение Стола заказов поднялось после возврата цепи' })
 
-    retried = await gqlRaw(memberToken, FINALIZE, input)
-    offerRetried = await gqlRaw(newcomerToken, SIGN_OFFER, { i: { document: signedOffer } })
+    retried = await gqlGatewayRaw(memberToken, FINALIZE, input)
+    offerRetried = await gqlGatewayRaw(newcomerToken, SIGN_OFFER, { i: { document: signedOffer } })
     // Подпись новичка уже разобрана узлом, значит, форк от возврата цепи — тоже:
     // он стоит в потоке раньше.
-    memberGateAfter = await gqlRaw(memberToken, ONBOARDING_STATE)
+    memberGateAfter = await gqlGatewayRaw(memberToken, ONBOARDING_STATE)
   }, 900_000)
 
   afterAll(async () => {

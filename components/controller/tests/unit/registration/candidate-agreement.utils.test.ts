@@ -1,6 +1,5 @@
 import type { CandidateDomainInterface } from '~/domain/account/interfaces/candidate-domain.interface';
 import type { ISignedDocument } from '@coopenomics/innercoop';
-import { MARKETPLACE_OFFER_AGREEMENT_ID } from '~/extensions/marketplace/constants/marketplace-agreement-ids';
 import {
   getCandidateAgreementDocument,
   isGenericProgramAgreementId,
@@ -8,6 +7,9 @@ import {
 import { AgreementId } from '~/domain/registration/enum/agreement-id.enum';
 import { DocumentType } from '~/domain/registration/enum/document-type.enum';
 import { Registry } from '@coopenomics/docs-templates';
+
+/** Оферта «Стола заказов» — объявление agreements манифеста приложения @voskhod/marketplace (487-46). */
+const MARKETPLACE_OFFER_AGREEMENT_ID = 'marketplace_offer';
 
 function makeDoc(hash: string): ISignedDocument {
   return {

@@ -172,7 +172,7 @@ cases:
     kind: side
     scenario: Заявление или акт по заказу подписывает другой пайщик, а не его владелец
     expect: отказ — чужую выдачу двигать нельзя, на цепь ничего не уходит
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-ownership.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-ownership.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -181,7 +181,7 @@ cases:
     kind: side
     scenario: Оператор фиксирует к выдаче больше единиц, чем принято на складе
     expect: отказ — выдать больше принятого нельзя, сага не рождается
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -191,7 +191,7 @@ cases:
     scenario: Заказчик забирает не всё принятое по его заказу
     expect: >
       невыданное отделяется в обезличенный остаток кооператива по выданному количеству, к оплате идёт только выданное
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
     # Денежная сторона недовыдачи закрыта отдельно
@@ -206,7 +206,7 @@ cases:
     kind: side
     scenario: Повторная фиксация факта по заказу, выдача которого уже идёт
     expect: отказ — вторая сага не рождается; закрытие уже закрытой выдачи — no-op
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
     # До 25.09.2026 повтор закрытия получал «выдача не начата», а ход выдачи
@@ -217,7 +217,7 @@ cases:
     kind: side
     scenario: Заказчик подписывает акт, который ему не адресован
     expect: отказ доступа
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -251,7 +251,7 @@ cases:
     kind: break
     scenario: Цепь недоступна в момент подписи заявления или закрывающей подписи акта
     expect: сага не двигается, причина сохранена, повторная попытка возможна; имущество не передаётся
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/faults/chain-down.test.ts
     # 02.10.2026 (находка 52, C28-85): недостижимая цепь отвечала внутренней ошибкой
     # «fetch failed» без кода, причина в ходе выдачи бандла не сохранялась. Теперь отказ —
@@ -377,7 +377,7 @@ cases:
       заявление в цепи, номер решения дочитан, робот вызван напрямую по номеру
       решения; обратный вызов совета доводит сагу до акта в том же ответе —
       пайщик подписывает акт без второго нажатия
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -390,7 +390,7 @@ cases:
       сага остаётся в ожидании решения без блокировки ответа; пайщик в спокойном
       режиме — ничего подписывать не нужно; решение людей приходит обратным
       вызовом совета, акт формируется, уходит push «подпишите акт»
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance-council.test.ts
     status: passing
 
@@ -401,7 +401,7 @@ cases:
     expect: >
       сага закрыта отказом, заказ снова «готов к выдаче», паевой взнос остаётся
       на месте — движений по средствам нет
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance-council.test.ts
     status: passing
 
@@ -410,7 +410,7 @@ cases:
     kind: side
     scenario: Оператор снимает выдачу, пока совет рассматривает заявление
     expect: отказ — снять можно до заявления или после ответа совета
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance-council.test.ts
     status: passing
 
@@ -421,7 +421,7 @@ cases:
       Оператор закрывает выдачу актом, в котором подпись заказчика утеряна или
       подменена, либо без своей подписи
     expect: отказ — закрывающая подпись ставится поверх подписи заказчика
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -441,7 +441,7 @@ cases:
       факт дороже заказа отвергается кодом MARKETPLACE_ISSUANCE_FACT_EXCEEDS_ORDER до
       заявления, контракт держит тот же отказ на issuestmt и issueact2; факт не дороже
       заказа принимается; заявление о выдаче идёт в цепь без трансляции convert
-    test: components/controller/tests/unit/marketplace/marketplace-convert-statement.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-convert-statement.test.ts
     external: unreachable
     external_reason: приёмка и выдача не пропускают факт дороже заказа ещё до сервера выдачи — снаружи такой факт не создать, отказ проверяет юнит-тест
     # 02.10.2026 (находка 57, C28-85): бандл у стойки с доплатой тела не подписывался —
@@ -469,7 +469,7 @@ cases:
       из предложения поставщика выбывает принятое кооперативом (9): ушедшее в остаток уже оплачено
       и продаётся кооперативом; недопоставка (1) возвращается поставщику в свободное — этот товар
       остался у него. Полная поставка не возвращает ничего
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -482,7 +482,7 @@ cases:
     expect: >
       выданное становится выданным (7), освобождённый резерв возвращается в свободное того же
       предложения (3) — позиции остались опубликованными
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: passing
 
@@ -493,7 +493,7 @@ cases:
     expect: >
       движение идёт и по упаковке заказа целыми упаковками; сбой счётчика пишется в лог
       и выдачу не роняет — закрывающий акт уже принят цепью
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-remainder.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
 
@@ -520,7 +520,7 @@ cases:
     expect: >
       отказ «цену при выдаче можно только снизить» с потолком, заявление не формируется;
       без цены прибытия на складе потолок — цена заказа; снижение принимается
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-price-ceiling.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-price-ceiling.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -533,7 +533,7 @@ cases:
     expect: >
       разница стоимости прибытия ВЫДАННОГО и суммы выдачи уходит уценкой; по цене прибытия
       уценки нет; упаковки считаются по цене за упаковку; без цены прибытия уценка не шлётся
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-price-ceiling.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-price-ceiling.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -587,7 +587,7 @@ cases:
       сумма уценки записана в проекцию заказа; крон повторяет списание на ту же
       сумму, пока цепь не отзеркалит проведённую уценку; закрытие такого
       заказа по выходу гарантии откладывается
-    test: components/controller/tests/unit/marketplace/marketplace-chain-retry-cron.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-chain-retry-cron.test.ts
     external: unreachable
     external_reason: "повтор шага выплаты идёт по расписанию (cron); запустить его через API нельзя"
     status: written   # прогон не подтверждён локально — гоняет CI; ветка отложенного закрытия покрыта только кодом крона закрытия
@@ -611,7 +611,7 @@ cases:
       (issuance.parallel_statements, по умолчанию 4); сбой позиции не прерывает
       остальные; ошибка возвращается после всех, по нескольким сбоям — с числом
       и названиями позиций; бандл не принимается; порядок саг в ответе — как в бандле
-    test: components/controller/tests/unit/marketplace/marketplace-stock-finalize-parallel.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-finalize-parallel.test.ts
     api: components/api-tests/src/marketplace/issuance.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -682,7 +682,7 @@ cases:
       шаг берёт один стол; фоновый второй получает «шаг выполняется» и в цепь не
       отправляет; ручная кнопка перехватывает захват старше 20 секунд; отказ цепи
       после того, как шаг сделал другой стол, — ответ готовым ходом без ошибки
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     external: unreachable
     external_reason: "одновременность двух столов через API стенда не воспроизвести: запросы идут последовательно"
     status: written   # прогон — CI на полигоне ci/tests
@@ -692,7 +692,7 @@ cases:
     kind: side
     scenario: Выдачу закрывает другой оператор участка — фоновой подписью и кнопкой
     expect: фоновая подпись чужого оператора — отказ «закрывает оператор, начавший выдачу»; кнопкой — выдача закрыта
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     external: unreachable
     external_reason: "фоновая и ручная подпись различаются признаком стола; второй оператор участка на стенде не заведён"
     status: written   # прогон — CI на полигоне ci/tests
@@ -716,7 +716,7 @@ cases:
       режим задан — в уведомлении строка «Режим работы участка: Пн–Пт 09:00–18:00;
       Сб–Вс выходной»; режим не задан, деталей нет или хранилище отказало —
       строка пустая, уведомление отправляется
-    test: components/controller/tests/unit/marketplace/marketplace-order-ready-working-hours.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-order-ready-working-hours.test.ts
     external: unreachable
     external_reason: "текст уведомления снаружи не читается: стенд не отдаёт содержимое писем и пушей"
     status: written   # проверка — CI на полигоне ci/tests
@@ -738,7 +738,7 @@ cases:
       (предложение не прочиталось — «Имущество без названия»), ссылка ведёт на
       страницу заказа; выдача у стойки переводит заказ в готовность без
       уведомления
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-saga.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-saga.test.ts
     external: unreachable
     external_reason: "текст уведомления снаружи не читается: стенд не отдаёт содержимое писем и пушей"
     status: passing
@@ -771,7 +771,7 @@ cases:
       предложение готовится и пайщику не показывается, пока выдача по каждому
       заказу не начата, затем показывается; начало выдачи упало — предложение
       отозвано, пайщику не показывается, оператор получает отказ
-    test: components/controller/tests/unit/marketplace/marketplace-stock-proposal-prepare.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-proposal-prepare.test.ts
     external: unreachable
     external_reason: "гонку стола пайщика и создания предложения через API стенда не воспроизвести"
     status: passing

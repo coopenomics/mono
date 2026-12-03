@@ -9,7 +9,7 @@
  * нарушение инварианта снаружи не создать, оно проверяется юнит-тестами.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, ROLES, caseName, ensureShareFunds, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, ROLES, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { acceptToCoop, pickOffer, placeOrder } from './flow'
 
 const INVARIANTS = 'query{ marketplaceLedgerInvariants{ invariant ok expected actual violation details{ process_hash message } } }'

@@ -13,7 +13,7 @@ import { COOP } from '../core/env'
 import { type Who, tokenOf } from '../core/auth'
 import { authorizeDecisionOnChain, decisionByHash, voteOnDecision } from '../core/council'
 import { chainDoc, docMeta, signDocument } from '../core/documents'
-import { gql } from '../core/client'
+import { gqlGateway as gql } from '../core/client'
 import { tableRows } from '../core/chain'
 import { waitFor } from '../core/wait'
 

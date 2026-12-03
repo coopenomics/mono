@@ -67,7 +67,7 @@ cases:
       совпадает с выражением уникального индекса; отказ базы по индексу названия
       становится отказом «название занято», проигранная гонка за номер
       повторяется
-    test: components/controller/tests/unit/marketplace/marketplace-category-repository.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-category-repository.test.ts
     external: unreachable
     external_reason: "проверяются запросы к базе и разбор её отказа — снаружи они не видны; чтение справочника через API покрыто случаями mkt.ref.happy.*"
     status: written

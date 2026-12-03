@@ -7,7 +7,7 @@
  * виден каталогу и форме предложения следующих файлов прогона.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COUNCIL, ROLES, caseName, gql, gqlError, gqlRaw, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, ROLES, caseName, gqlGateway as gql, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, tokenOf } from '../core'
 
 const TAG = Date.now().toString(36)
 

@@ -134,7 +134,7 @@ cases:
       дельта таблицы участков и действия apprauth, declauth, apprtrusted,
       decltrusted сбрасывают кэш состава участков; без события состав держится
       в кэше; стол ПВЗ перечитывает «мои участки» по ленте изменений
-    test: components/controller/tests/unit/marketplace/marketplace-ku-chairman-cache.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-ku-chairman-cache.test.ts
     external: unreachable
     external_reason: "сброс кэша проверяется модульно; на стенде назначение председателя требует решения совета"
     status: written   # проверка — CI на полигоне ci/tests

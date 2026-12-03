@@ -27,8 +27,8 @@ export function registerDesktopLive(router: Router): void {
       liveTable(SovietContract, SovietContract.Tables.Agreements),
       liveTable(WalletContract, WalletContract.Tables.Users),
       liveTable(BranchContract, BranchContract.Tables.Branches),
-      { code: 'market', table: 'marketplace_cart' },
-      { code: 'market', table: 'marketplace_supplier' },
+      // Таблицы «Стола заказов» ведёт приложение каталога (487-46): права его
+      // страниц рамка перечитывает сама командой моста grants.
       // Образование: стол преподавателя открывает договор.
       { code: 'edubridge', table: 'edubridge_teacher_contracts' },
       // Роль, назначенная председателем, открывает страницы сразу.

@@ -89,3 +89,8 @@ export async function gqlGatewayError(token: string | null, query: string, varia
   const r = await gqlRaw(token, query, variables, {}, GATEWAY_URL)
   return r.errors[0] ?? null
 }
+
+/** Ответ целиком через шлюз узла (GATEWAY_URL) — для операций приложений каталога. */
+export async function gqlGatewayRaw<T = any>(token: string | null, query: string, variables?: unknown, extraHeaders: Record<string, string> = {}): Promise<GqlResponse<T>> {
+  return gqlRaw<T>(token, query, variables, extraHeaders, GATEWAY_URL)
+}

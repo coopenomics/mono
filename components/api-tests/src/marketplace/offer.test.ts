@@ -14,7 +14,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, ROLES, caseName, ensureShareFunds, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, ROLES, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import {
   APPROVE_OFFER,
   CREATE_OFFER,

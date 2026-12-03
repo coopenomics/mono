@@ -13,13 +13,10 @@ import { ParticipantExtensionModule } from './participant/participant-extension.
 import { Schema as ParticipantSchema } from './participant/types';
 import { CapitalExtensionModule, CapitalExtension, Schema as CapitalSchema } from './capital/capital-extension.module';
 import { ReportsExtensionModule } from './reports/reports-extension.module';
-import { MarketplaceExtensionModule, MarketplaceExtension } from './marketplace/marketplace-extension.module';
-import { Schema as MarketplaceSchema } from './marketplace/types';
 
 import { capitalDatabaseMigrations } from './capital/capital.database-migrations';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
-import { marketplaceDatabaseMigrations } from './marketplace/marketplace.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { DeveloperExtension, Schema as DeveloperSchema } from './apps-catalog-proxy/developer-extension';
@@ -29,13 +26,11 @@ import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module'
 import { AppsExtension, Schema as AppsSchema, defaultConfig as appsDefaultConfig } from './apps-catalog-proxy/apps-extension';
 import { appsPorts } from './apps-catalog-proxy/apps.ports';
 
-import { marketplaceMigrations } from './marketplace/marketplace.migrations';
 import { powerupMigrations } from './powerup/powerup.migrations';
 
 import { builtinPorts } from './builtin/builtin.ports';
 import { capitalPorts } from './capital/capital.ports';
 import { chairmanPorts } from './chairman/chairman.ports';
-import { marketplacePorts } from './marketplace/marketplace.ports';
 import { EdubridgeExtensionModule, EdubridgeExtension } from './edubridge/edubridge-extension.module';
 import { Schema as EdubridgeSchema } from './edubridge/types';
 import { edubridgeDatabaseMigrations } from './edubridge/edubridge.database-migrations';
@@ -416,59 +411,6 @@ export const AppRegistry: INamedExtension = {
     tags: [t('app.extensionsRegistry.reports.tagAccounting'), t('app.extensionsRegistry.reports.tagReporting'), t('app.extensionsRegistry.reports.tagFns')],
     readme: getReadmeContent('./reports'),
     instructions: getInstructionsContent('./reports'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
-  market: {
-    is_internal: true,
-    // Стол заказов открыт в основной сети (решение владельца 22.11.2026):
-    // ограничение тестовым контуром снято, приложение ставится и в проде.
-    availability: ExtensionAvailability.EVERYWHERE,
-    // Расширение «Стол заказов» предоставляет ЧЕТЫРЕ рабочих стола, разнесённых
-    // по ролям пайщика. Каждый `name` ОБЯЗАН совпадать с workspace из desktop
-    // `extensions/market/install.ts`: фронт привязывает маршруты только к тем
-    // workspace'ам, что объявлены здесь (desktop.interactor → DesktopStore.setRoutes).
-    // Если стол не объявлен в этом списке — его маршруты молча теряются.
-    // Видимость столов/страниц — канон авторизации (grants): backend
-    // (описание прав стола, `MarketplaceRightsService`) выдаёт права текущему пользователю,
-    // фронт сверяет с ними `meta.requires` маршрутов. До принятия ЦПП советом
-    // у председателя только Extension:configure (страница подключения), у
-    // остальных — пусто; после принятия — полный набор по ролям.
-    desktops: [
-      {
-        name: 'market',
-        title: t('app.extensionsRegistry.market.windowTitleCustomer'),
-        icon: 'fa-solid fa-cart-shopping',
-      },
-      {
-        name: 'market-supplier',
-        title: t('app.extensionsRegistry.market.windowTitleSupplier'),
-        icon: 'fa-solid fa-store',
-      },
-      {
-        name: 'market-pvz',
-        title: t('app.extensionsRegistry.market.windowTitlePvz'),
-        icon: 'fa-solid fa-map-location-dot',
-      },
-      {
-        name: 'market-admin',
-        title: t('app.extensionsRegistry.market.windowTitleAdmin'),
-        icon: 'fa-solid fa-shield-halved',
-      },
-    ],
-    title: t('app.extensionsRegistry.market.title'),
-    description: t('app.extensionsRegistry.market.description'),
-    image: 'https://i.ibb.co/84SRvtR3/Chat-GPT-Image-15-2025-11-33-17.png',
-    class: MarketplaceExtensionModule,
-    extensionClass: MarketplaceExtension,
-    databaseMigrations: marketplaceDatabaseMigrations,
-    migrations: marketplaceMigrations,
-    ports: marketplacePorts,
-    schema: MarketplaceSchema,
-    tags: [t('app.extensionsRegistry.market.tagDesk'), t('app.extensionsRegistry.market.tagManagement')],
-    readme: getReadmeContent('./marketplace'),
-    instructions: getInstructionsContent('./marketplace'),
     get is_desktop() {
       return !!this.desktops && this.desktops.length > 0;
     },

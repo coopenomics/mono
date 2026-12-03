@@ -120,7 +120,7 @@ cases:
     kind: side
     scenario: оператор участка читает протокол совета по проекту списания, в котором нет позиций его участка
     expect: отказ KIT_RIGHT_SCOPE_OWN_KU; оператор участка с позициями в проекте протокол читает
-    test: components/controller/tests/unit/marketplace/marketplace-right-scopes.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-right-scopes.test.ts
     status: written
     external: unreachable
     external_reason: проект списания с протоколом совета заводит только набор списания со своим просроченным остатком; случай добавляется в него отдельной правкой

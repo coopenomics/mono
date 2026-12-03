@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, type Who, amount, caseName, freshMember, gql, login, tokenOf } from '../core'
+import { CHAIRMAN, COOP, ROLES, type Who, amount, caseName, freshMember, gqlGateway as gql, login, tokenOf } from '../core'
 import { KRG, type OfferLike, getOrder, pickOffer, placeOrder } from './flow'
 import { PHOTO, type IssuedOrder, fundShare, issuedOrder, refusal } from './mkt-flows.helpers'
 import { freshSupplier } from './offer.helpers'

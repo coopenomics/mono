@@ -92,7 +92,7 @@ cases:
       одна выплата и один платёж кассиру на оба заказа, сумма — принятые
       стоимости (с удержанием долга); разворот показывает оба заказа и
       кассирский платёж, найденный по хэшу выплаты
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     api: components/api-tests/src/marketplace/payouts.test.ts
     status: written   # внешний набор идёт в фазе со сжатым временем — гоняет CI
 
@@ -104,7 +104,7 @@ cases:
     expect: >
       ответ null, заказ и кассирский порт не опрашиваются — чужой идентификатор
       не должен подтверждаться ни ответом, ни отказом по праву
-    test: components/controller/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
     external: unreachable
     external_reason: "на стенде один кооператив; выплату другого кооператива через API не завести"
     status: passing
@@ -115,7 +115,7 @@ cases:
     scenario: >
       Выплаты с таким идентификатором нет вовсе.
     expect: ответ null
-    test: components/controller/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
     api: components/api-tests/src/marketplace/payouts.test.ts
     status: passing
 
@@ -127,7 +127,7 @@ cases:
     expect: >
       разворот отдаётся с пустым списком заказов, число заказов выплаты
       видно — выплата и её реквизиты совету видны в любом случае
-    test: components/controller/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
     external: unreachable
     external_reason: "заказы выплаты в базе узла не удаляются; состояние «заказы не нашлись» через API не создать"
     status: passing
@@ -140,7 +140,7 @@ cases:
     expect: >
       разворот остаётся живым, core_payment пуст — marketplace-статус
       самодостаточен, отказ соседнего стола не должен гасить карточку
-    test: components/controller/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
     external: unreachable
     external_reason: "отказ кассирского порта через API стенда не вызвать"
     status: passing
@@ -151,7 +151,7 @@ cases:
     scenario: >
       Выплата заведена, но платёж кассиру ещё не создан (core_payment_id пуст).
     expect: core_payment = null, разворот отдаётся
-    test: components/controller/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-outgoing-payment-detail.test.ts
     external: unreachable
     external_reason: "выплата без платежа кассиру — промежуточное состояние внутри одного обхода, снаружи не наблюдается"
     status: passing
@@ -178,7 +178,7 @@ cases:
       заказам: …», до трёх наименований и «и ещё N»); текст уведомления
       называет сумму и основание «по N заказам»; если состав не прочитан,
       уведомление отправляется с суммой
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     status: passing
     external: unreachable
     external_reason: содержание уведомления передаётся в сервис рассылок, через API стенда текст письма не читается; статусы выплаты проверяет внешний набор payouts
@@ -191,7 +191,7 @@ cases:
       выплата оплачена, платёж реестра кассира проведён, заказы выплаты
       закрываются (Дт 76 / Кт 51 на заказ), поставщику уведомление; в
       следующих сутках новой выплаты с этими заказами нет
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     api: components/api-tests/src/marketplace/payouts.test.ts
     status: written   # внешний набор идёт в фазе со сжатым временем — гоняет CI
 
@@ -203,7 +203,7 @@ cases:
       выплата отклонена с причиной, платёж реестра отменён, заказы
       возвращаются в ожидание и попадают в новую выплату следующих суток с
       другим хэшем
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     api: components/api-tests/src/marketplace/payouts.test.ts
     status: written   # внешний набор идёт в фазе со сжатым временем — гоняет CI
 
@@ -217,7 +217,7 @@ cases:
       по пакету на поставщика; сотня заказов — частями в один пакет; при
       открытом пакете новый не заводится; заказы, принятые после начала
       суток, ждут следующего обхода; назначение — по договору поставщика
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     external: unreachable
     external_reason: "состав обхода зависит от всех заказов стенда; внешний набор проверяет пакет своего поставщика (happy.01)"
     status: passing
@@ -231,7 +231,7 @@ cases:
     expect: >
       покрытый заказ в пакет не входит и закрыт сразу; если покрыты все —
       пакета в цепи нет, запись удаляется, платежа кассиру нет
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     external: unreachable
     external_reason: "случай требует признанной претензии поставщику на стенде (реестр mkt.ret.side.52)"
     status: passing
@@ -246,7 +246,7 @@ cases:
       пакет отправляется с включёнными заказами, остальные ждут следующего
       обхода; следующий обход довозит недостающий шаг; второй одновременный
       обход ничего не делает; сбой одного пакета не останавливает остальные
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     external: unreachable
     external_reason: "сбой цепи посреди обхода через API стенда не вызвать"
     status: passing
@@ -258,7 +258,7 @@ cases:
     expect: >
       сумма, удержание и состояние пакета берутся из цепи (sent → ждёт
       кассира); удаление строки и неизвестное состояние проекцию не меняют
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     external: unreachable
     external_reason: "дельту цепи узел получает сам; внешний набор видит её результат (happy.01)"
     status: passing
@@ -315,7 +315,7 @@ cases:
       расхождении пакет не отправляется и запись не удаляется — отправит
       следующий обход; запись без пакета в цепи удаляется сразу, только когда
       зеркало подтверждает закрытие выплат без перевода, иначе её удаляет довоз
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     external: unreachable
     external_reason: "отставание разбора блоков через API стенда не вызвать"
     status: passing
@@ -330,7 +330,7 @@ cases:
       заказы отклонённой части отправляются по одному, отказ по одному заказу
       не держит остальные; при сбое связи заказы по одному не отправляются;
       если цепь не приняла ни одного заказа, запись пакета удаляется
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
     external: unreachable
     external_reason: "отказ контракта по одному заказу пакета через API стенда не вызвать"
     status: passing
@@ -346,7 +346,7 @@ cases:
       порядке; первое подтверждение и первый отказ узнаются по записанным
       данным, повтор запись не меняет; заказы довозятся, поставщик второй раз
       не уведомляется
-    test: components/controller/tests/unit/marketplace/marketplace-outgoing-payment-repository.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-outgoing-payment-repository.test.ts
     external: unreachable
     external_reason: "порядок событий одного блока и повтор события узел получает от разбора цепи; снаружи виден итог (side.07, happy.02)"
     status: passing
@@ -361,7 +361,7 @@ cases:
       следующая выплата, — выбранные либо реквизиты по умолчанию (в том числе
       вместо удалённых); подписи «используются по умолчанию» под полем нет;
       без реквизитов поле пустое
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-settings.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-settings.test.ts
     external: unreachable
     external_reason: "реквизиты поставщика стенда задаёт засев; выбор реквизитов проверяет сценарий документации стола поставщика"
     status: passing

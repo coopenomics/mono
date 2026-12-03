@@ -12,7 +12,7 @@
  * свежего пайщика.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, COOP_SIGNER, COUNCIL, ROLES, amount, caseName, ensureShareFunds, expectAuthDenied, freshMember, gqlRaw, login, randomAccount, tokenOf, transact, type Who } from '../core'
+import { CHAIRMAN, COOP, COOP_SIGNER, COUNCIL, ROLES, amount, caseName, ensureShareFunds, expectAuthDenied, freshMember, gqlRaw, login, randomAccount, tokenOf, transact, type Who, gqlGatewayRaw } from '../core'
 import { KRG, acceptToCoop, labelInventory, pickOffer, placeOrder } from '../marketplace/flow'
 import { BRANCH, certificateLevels, chainVerifications, identityFor, joinMarketplace, photo, unverify, verifyOk, verifyOnsite } from './coopid-a.helpers'
 
@@ -237,13 +237,13 @@ describe('coopid.verification: уровни верификации и данны
       await labelInventory(branchToken, orderId)
 
       const bundle = { d: { braname: KRG, member_account: who.account, order_items: [{ order_id: orderId, actual_quantity: 1, actual_unit_price: price.toFixed(4) }] } }
-      const refused = await gqlRaw(branchToken, CREATE_BUNDLE, bundle)
+      const refused = await gqlGatewayRaw(branchToken, CREATE_BUNDLE, bundle)
       expect(refused.data).toBeNull()
       expect(refused.errors[0]?.code).toBe('MARKETPLACE_ISSUANCE_IDENTITY_NOT_VERIFIED')
 
       // Единственное, чего не хватало, — сверка личности: после неё тот же факт принимается.
       await verifyOk(branchToken, who.account, { braname: BRANCH, photos: [photo()] })
-      const accepted = await gqlRaw<any>(branchToken, CREATE_BUNDLE, bundle)
+      const accepted = await gqlGatewayRaw<any>(branchToken, CREATE_BUNDLE, bundle)
       expect(accepted.errors).toEqual([])
       expect(accepted.data.marketplaceCreateStockProposal.member_account).toBe(who.account)
     })

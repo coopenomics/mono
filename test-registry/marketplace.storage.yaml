@@ -191,7 +191,7 @@ cases:
     expect: >
       отбор по перечню участков и пустой ячейке, порядок по коду; выдача и
       списание освобождают бокс и ячейку, возврат место не трогает
-    test: components/controller/tests/unit/marketplace/marketplace-kysely-queries.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-kysely-queries.test.ts
     external: unreachable
     external_reason: "проверяются условия запросов к базе — снаружи они не видны; раскладка и вывод боксов через API покрыты случаями mkt.store.*"
     status: written
@@ -219,7 +219,7 @@ cases:
     expect: >
       условие в запрос не попадает, отбор идёт по остальным полям; заданное
       значение остаётся условием
-    test: components/controller/tests/unit/marketplace/marketplace-optional-filter-null.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-optional-filter-null.test.ts
     external: unreachable
     external_reason: "проверяются условия запросов к базе — снаружи они не видны; сам отказ списка покрыт случаем mkt.store.side.10"
     status: written

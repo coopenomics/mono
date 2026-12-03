@@ -62,10 +62,24 @@ describe('LegacyHeirsService.installPending', () => {
     const { service } = build({ install: jest.fn(async (_packageId: string): Promise<boolean> => { throw new Error('сеть'); }) });
     await expect(service.installPending()).resolves.toEqual([KU]);
   });
-  it('side: расширение ещё живёт в монолите («Стол заказов», 487-46) — наследник сам не ставится, двух копий у кооператива нет', async () => {
+  it('side: расширение ещё живёт в монолите — наследник сам не ставится, двух копий у кооператива нет', async () => {
+    // «Стол заказов» снят из ядра (487-46); признак проверяется на нём же,
+    // выставленным на время случая.
+    const market = LEGACY_EXTENSION_DATA.market as { embedded?: boolean };
+    market.embedded = true;
+    try {
+      const { service, install } = build({ enabled: { market: true } });
+      await expect(service.installPending()).resolves.toEqual([]);
+      expect(install).not.toHaveBeenCalled();
+    } finally {
+      delete market.embedded;
+    }
+  });
+
+  it('happy: «Стол заказов» снят из ядра — у кооператива с расширением наследник @voskhod/marketplace ставится сам', async () => {
     const { service, install } = build({ enabled: { market: true } });
-    await expect(service.installPending()).resolves.toEqual([]);
-    expect(LEGACY_EXTENSION_DATA.market.embedded).toBe(true);
-    expect(install).not.toHaveBeenCalled();
+    await service.installPending();
+    expect(LEGACY_EXTENSION_DATA.market.embedded).toBeUndefined();
+    expect(install).toHaveBeenCalledWith('@voskhod/marketplace');
   });
 });

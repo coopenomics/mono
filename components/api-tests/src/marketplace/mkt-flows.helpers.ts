@@ -5,7 +5,7 @@
  */
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
-import { type GqlError, gql, gqlRaw } from '../core/client'
+import { type GqlError, gqlGateway as gql, gqlGatewayRaw as gqlRaw } from '../core/client'
 import { chainMessage, tableRows, transact } from '../core/chain'
 import { COOP } from '../core/env'
 import { COOP_SIGNER, amount, ensureShareFunds, rub } from '../core/wallet'

@@ -7,7 +7,7 @@
  * получасовой добор контроллера (C28-80).
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, caseName, gql, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, caseName, gqlGateway as gql, tokenOf, waitFor } from '../core'
 import type { Supplier } from './offer.helpers'
 import { quietWindow } from '../platform/platform-a.helpers'
 import { REJECT_OFFER, REPUBLISH_OFFER, WITHDRAW_OFFER, approve, availableCategoryId, createOffer, freshSupplier, offerInput } from './offer.helpers'

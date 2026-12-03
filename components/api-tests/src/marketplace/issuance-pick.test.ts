@@ -7,7 +7,7 @@
  * этикетка — подтверждение, что это оно. Запрос только читает склад.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, amount, caseName, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, COOP, ROLES, amount, caseName, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { KRG, issueOrder, pickOffer } from './flow'
 import { fundShare } from './mkt-flows.helpers'
 import { prepareReceivedOrder } from './issuance.helpers'
