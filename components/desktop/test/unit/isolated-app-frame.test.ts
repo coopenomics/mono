@@ -113,6 +113,7 @@ describe('мост стола: переходы и действия в шапк�
           { id: 'create', label: 'Создать', icon: 'add', variant: BridgeActionVariant.PRIMARY, disabled: false },
           { id: 'more', label: 'Ещё', icon: null, variant: BridgeActionVariant.SECONDARY, disabled: false },
         ],
+        title: null,
       },
     });
     expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [] } }))).toMatchObject({ params: { actions: [] } });
@@ -128,6 +129,21 @@ describe('мост стола: переходы и действия в шапк�
       { actions: [{ id: 'a', label: 'x'.repeat(41) }] },
     ]) {
       expect(parseBridgeRequest(msg({ method: 'setActions', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: setActions с заголовком страницы — имя объекта одной строкой, пробелы по краям сняты (487-43)', () => {
+    expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [], title: '  Собрание участка «Ромашка» ' } }))).toEqual({
+      id: 1,
+      method: 'setActions',
+      params: { actions: [], title: 'Собрание участка «Ромашка»' },
+    });
+    expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [], title: null } }))).toMatchObject({ params: { title: null } });
+  });
+
+  it('break: setActions с заголовком — пустой, длиннее 80 знаков, с переводом строки, не строка — отказ', () => {
+    for (const title of ['   ', 'я'.repeat(81), 'Собрание\nвторая строка', 42, { text: 'x' }]) {
+      expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [], title } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
 
@@ -199,6 +215,38 @@ describe('мост стола: клиент службы, внешняя ссы�
     expect(parseBridgeRequest(msg({ method: 'copy', params: { text: 'https://coop/feed.ics' } }))).toMatchObject({ params: { text: 'https://coop/feed.ics' } });
     for (const text of ['', 'я'.repeat(4001), 5]) {
       expect(parseBridgeRequest(msg({ method: 'copy', params: { text } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: download — агрегат документа передан столу целиком: архив стол собирает сам (487-43)', () => {
+    const document = {
+      hash: HASH,
+      rawDocument: { binary: 'JVBERi0xLjQK', full_title: 'Протокол собрания', meta: '{}' },
+      document: { hash: HASH, doc_hash: HASH, meta_hash: HASH, meta: {}, signatures: [{ public_key: 'PUB', signature: 'SIG' }] },
+    };
+    expect(parseBridgeRequest(msg({ method: 'download', params: { document, filename: '../../evil.exe' } }))).toEqual({
+      id: 1,
+      method: 'download',
+      params: { document },
+    });
+  });
+
+  it('break: download — нет PDF, PDF не base64, подписи не списком, документ не объект, сверх предела — отказ', () => {
+    const raw = (binary: unknown) => ({ rawDocument: { binary } });
+    const bad: unknown[] = [
+      undefined,
+      'документ',
+      { rawDocument: null },
+      raw(''),
+      raw('<script>alert(1)</script>'),
+      raw(42),
+      { rawDocument: { binary: 'QUJD' }, document: { signatures: 'все' } },
+      { rawDocument: { binary: 'QUJD' }, document: [] },
+      raw('A'.repeat(20_000_004)),
+      { rawDocument: { binary: 'QUJD', full_title: 'я'.repeat(200_001) } },
+    ];
+    for (const document of bad) {
+      expect(parseBridgeRequest(msg({ method: 'download', params: { document } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
 

@@ -496,3 +496,49 @@ cases:
       отклоняют описатель
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+
+  # 03.12.2026 (487-43, решение владельца): команда download — архив документа
+  # из рамки; заголовок открытого объекта в шапке через setActions.
+  - id: apps.frame.happy.36
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт агрегат документа командой download
+    expect: >
+      Стол собирает архив той же функцией, что на своих страницах (PDF и подписи .coopsig в zip), и сохраняет
+      его; имя файла строит стол из названия документа, имя и вид файла от рамки отброшены
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.34
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт download без PDF, с PDF не в base64, с подписями не списком, с документом не объектом
+      либо сверх предела объёма
+    expect: >
+      Отказ «запрос составлен неверно»; стол архив не собирает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.37
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт setActions с заголовком открытого объекта («Собрание участка „Ромашка“»)
+    expect: >
+      Шапка стола показывает заголовок рамки вместо названия страницы; без заголовка, при смене страницы и
+      при закрытии рамки шапка возвращает название страницы из манифеста
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.35
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт заголовок пустой, длиннее 80 знаков, с переводом строки либо не строкой
+    expect: >
+      Отказ «запрос составлен неверно»; шапка не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written

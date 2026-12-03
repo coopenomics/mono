@@ -40,7 +40,7 @@ import { useWindowSize } from 'src/shared/hooks';
 import type { IDocumentAggregate } from 'src/entities/Document/model';
 import { getNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { sameHash } from 'src/shared/lib/utils/sameHash';
-import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
+import { sanitizeDocumentHtml, saveBlob } from 'src/shared/lib/utils';
 import { ShadowHtml } from '../ShadowHtml';
 import { DocumentSignatures, type DocumentSignatureEntry } from 'src/shared/ui/domain/DocumentSignatures';
 import { t } from 'src/shared/i18n';
@@ -264,15 +264,7 @@ async function download() {
       props.documentAggregate,
     );
 
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.href = url;
-    link.download = `${archiveName}.zip`;
-
-    document.body.appendChild(link);
-    link.click();
-    URL.revokeObjectURL(url);
-    document.body.removeChild(link);
+    saveBlob(blob, `${archiveName}.zip`);
   } catch (error) {
     console.error('Ошибка при скачивании файла:', error);
     FailAlert(t('ui.baseDocument.archiveError'));
