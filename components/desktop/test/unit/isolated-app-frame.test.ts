@@ -91,6 +91,21 @@ describe('мост стола: переходы и действия в шапк�
     expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'journal' } }))).toMatchObject({ params: { page: 'journal', params: {} } });
   });
 
+  it('happy: navigate со строкой запроса — вкладка и отбор страницы в адресе стола', () => {
+    expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'my-orders', params: {}, query: { tab: 'archive', from: 'catalog' } } }))).toEqual({
+      id: 1,
+      method: 'navigate',
+      params: { page: 'my-orders', params: {}, query: { tab: 'archive', from: 'catalog' } },
+    });
+  });
+
+  it('break: строка запроса не объектом, с числом, длиннее 512 знаков или больше 8 ключей — отказ', () => {
+    const many = Object.fromEntries(Array.from({ length: 9 }, (_v, i) => [`k${i}`, 'v']));
+    for (const query of ['tab=1', { tab: 1 }, { tab: 'x'.repeat(513) }, many, { 'bad key': 'v' }]) {
+      expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'my-orders', query } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
   it('break: navigate с путём вместо имени, параметром с разделителем пути или не строкой — отказ', () => {
     for (const params of [
       { page: '../admin' },

@@ -207,12 +207,34 @@ function routeParams(value: unknown): Record<string, string> | null {
   return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
 }
 
-/** Параметры `navigate`: имя страницы и параметры её адреса; `null` — составлены неверно. */
+/** Предел ключей строки запроса страницы — тот же, что стол передаёт рамке. */
+export const ROUTE_QUERY_KEYS_MAX = 8;
+/** Предел длины значения строки запроса, знаков. */
+export const ROUTE_QUERY_VALUE_MAX = 512;
+/** Имя параметра строки запроса: `tab`, `from`, `item`. */
+const ROUTE_QUERY_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
+
+/** Строка запроса страницы (`?tab=archive`, 487-46); `null` — составлена неверно. */
+function routeQuery(value: unknown): Record<string, string> | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > ROUTE_QUERY_KEYS_MAX) return null;
+  const valid = entries.every(([key, item]) => ROUTE_QUERY_NAME_REGEX.test(key) && typeof item === 'string' && item.length <= ROUTE_QUERY_VALUE_MAX);
+  return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
+}
+
+/**
+ * Параметры `navigate`: имя страницы, параметры её адреса и, по желанию,
+ * строка запроса; `null` — составлены неверно.
+ */
 function navigateParams(params: Record<string, unknown>): Record<string, unknown> | null {
   const { page } = params;
   if (typeof page !== 'string' || !BRIDGE_NAME_REGEX.test(page)) return null;
   const clean = routeParams(params.params);
-  return clean === null ? null : { page, params: clean };
+  if (clean === null) return null;
+  if (params.query === undefined) return { page, params: clean };
+  const query = routeQuery(params.query);
+  return query === null ? null : { page, params: clean, query };
 }
 
 const ACTION_VARIANTS: ReadonlySet<string> = new Set(Object.values(BridgeActionVariant));
