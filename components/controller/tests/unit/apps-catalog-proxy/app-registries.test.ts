@@ -57,6 +57,8 @@ function harness(config: Record<string, unknown> = {}) {
   return { service, rows, grants, steps, documents, registration };
 }
 
+const harnessParts = () => harness();
+
 const allDone = { onboarding_marketplace_provision_done: true, onboarding_marketplace_offer_template_done: true };
 
 describe('объявления приложения в реестрах ядра', () => {
@@ -186,5 +188,24 @@ describe('объявления приложения в реестрах ядра
     expect(steps.registerStep).not.toHaveBeenCalled();
     expect(steps.unregisterStepsByExtension).not.toHaveBeenCalled();
     expect(documents.unregisterByExtension).not.toHaveBeenCalled();
+  });
+  it('happy: таблицы цепи «Стола заказов» объявляются в ленте ядра; имена вне правил цепи отбрасываются', async () => {
+    const { grants, steps, documents, registration } = harnessParts();
+    const chainChanges = { declareTables: jest.fn() };
+    const extensions = { findByName: jest.fn(async () => ({ name: 'market', config: {} })) };
+    const service = new AppRegistriesService(grants as any, steps as any, documents as any, registration as any, extensions as any, chainChanges as any);
+    await service.declare(MKT, {
+      ...MANIFEST,
+      chainTables: [
+        { code: 'marketplace', table: 'invbranches' },
+        { code: 'marketplace', table: 'investors', owner_field: 'username' },
+        { code: 'Market Place', table: 'x' },
+        { code: 'marketplace', table: 'drop;table' },
+      ],
+    });
+    expect(chainChanges.declareTables).toHaveBeenCalledWith([
+      { code: 'marketplace', table: 'invbranches' },
+      { code: 'marketplace', table: 'investors', owner_field: 'username' },
+    ]);
   });
 });

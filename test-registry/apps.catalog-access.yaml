@@ -2528,3 +2528,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.05
+    level: backend
+    kind: happy
+    scenario: >
+      наследник «Стола заказов» объявил таблицы цепи для живого обновления стола.
+    expect: >
+      таблицы объявляются в ленте ядра; имена вне правил цепи отбрасываются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

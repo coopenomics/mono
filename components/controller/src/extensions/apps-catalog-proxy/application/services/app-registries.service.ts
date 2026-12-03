@@ -1,13 +1,16 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { EXTENSION_REPOSITORY, TableStore, type ExtensionDomainRepository } from '@coopenomics/extension-kit';
 import {
+  CHAIN_CHANGES_PORT,
   DOCUMENT_DECLARATION_PORT,
   InnerAccountType,
   ONBOARDING_COMPLETED_EVENT,
   ONBOARDING_STEP_REGISTRY_PORT,
   REGISTRATION_REGISTRY_PORT,
+  type IChainChangesPort,
   type IDocumentDeclarationPort,
+  type InnerChainChangesTable,
   type InnerDocumentApproval,
   type InnerDocumentKind,
   type InnerOnboardingDecisionKind,
@@ -36,6 +39,8 @@ export interface AppRegistries {
   documents: Declared<InnerDocumentDeclaration>[];
   agreements: Declared<Omit<InnerAgreementRegistration, 'resolve_doc_data_hash'>>[];
   programs: Declared<InnerProgramRegistration>[];
+  /** Таблицы цепи, по которым стол приложения обновляется живьём. */
+  chainTables: InnerChainChangesTable[];
 }
 
 const ACCOUNT_TYPES: ReadonlySet<string> = new Set(Object.values(InnerAccountType));
@@ -44,6 +49,7 @@ const GENERATORS: ReadonlySet<string> = new Set<InnerOnboardingGenerator>(['free
 const DOCUMENT_KINDS: ReadonlySet<string> = new Set<InnerDocumentKind>(['agreement', 'provision', 'form', 'service']);
 const APPROVALS: ReadonlySet<string> = new Set<InnerDocumentApproval>(['required', 'none']);
 const KEY = /^[a-z][a-z0-9_]{0,63}$/i;
+const CHAIN_NAME = /^[a-z1-5.]{1,13}$/;
 
 const str = (v: unknown, max = 512): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
 const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
@@ -116,6 +122,18 @@ function program(item: unknown): Declared<InnerProgramRegistration> | null {
   };
 }
 
+function chainTable(item: unknown): InnerChainChangesTable | null {
+  const v = fields(item);
+  const name = (x: unknown): x is string => typeof x === 'string' && CHAIN_NAME.test(x);
+  if (!(name(v.code) && name(v.table))) return null;
+  return {
+    code: v.code,
+    table: v.table,
+    ...(key(v.owner_field) ? { owner_field: v.owner_field } : {}),
+    ...(v.staff_only === true ? { staff_only: true } : {}),
+  };
+}
+
 const present = <T>(v: T | null): v is T => v !== null;
 
 /**
@@ -131,6 +149,7 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
     documents: list(v.documents).map(document).filter(present),
     agreements: list(v.agreements).map(agreement).filter(present),
     programs: list(v.programs).map(program).filter(present),
+    chainTables: list(v.chainTables).map(chainTable).filter(present),
   };
   const empty = Object.values(parsed).every((items) => items.length === 0);
   return empty ? null : parsed;
@@ -176,6 +195,7 @@ export class AppRegistriesService implements OnModuleInit {
     @Inject(DOCUMENT_DECLARATION_PORT) private readonly documents: IDocumentDeclarationPort,
     @Inject(REGISTRATION_REGISTRY_PORT) private readonly registration: IRegistrationRegistryPort,
     @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository,
+    @Optional() @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort | null = null,
   ) {}
 
   /** Запуск ядра: объявления установленных наследников — снова в реестры. */
@@ -238,6 +258,8 @@ export class AppRegistriesService implements OnModuleInit {
     if (registries.documents.length > 0) {
       await this.documents.registerDocuments(registries.documents.map((d) => ({ ...d, extension_name: extension })));
     }
+    // Объявление таблицы в ленте не снимается: сигнал без подписчика ничего не меняет.
+    if (registries.chainTables.length > 0) this.chainChanges?.declareTables(registries.chainTables);
     await this.offer(extension, registries);
   }
 
