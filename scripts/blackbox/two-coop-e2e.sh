@@ -388,6 +388,11 @@ cmd_apps() {
   stub="$(docker compose ps -q stub)"
   [ -n "$stub" ] || { echo "✗ подставной узел stub не запущен" >&2; exit 1; }
   docker network connect --alias stub --alias id.card.coop slave_apps "$stub" 2>/dev/null || true
+  # Ядро узла partner1 работает в сети slave_default, а не в сети приложений:
+  # ключ уведомлений сети карт (порт coopCredential.publishNetworkWebhookKey)
+  # ядро запрашивает у подставного узла само. Имя id.card.coop здесь не
+  # нужно — у coopback оно ведёт на 127.0.0.1 (extra_hosts).
+  docker network connect --alias stub slave_default "$stub" 2>/dev/null || true
   cd components/boot
   API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
   CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
