@@ -184,4 +184,32 @@ describe('данные снятого расширения для наследн
       'APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR',
     );
   });
+  it('happy: итоги месяца участка «Стола заказов» листаются по составному ключу кооператив–участок–месяц (487-46)', async () => {
+    const { db, queries } = fakeDb({ marketplace_branch_period: [] });
+    const service = new LegacyDataService(db as any, cipher);
+    await service.call('@voskhod/marketplace', 'market', 'page', ['marketplace_branch_period', null, 10]);
+    await service.call('@voskhod/marketplace', 'market', 'page', ['marketplace_branch_period', '["voskhod","kru",202611]', 10]);
+    const [first, second] = queries.filter((q) => q.sql.startsWith('SELECT row_to_json'));
+    expect(first.sql).toContain('json_build_array(t."coopname", t."braname", t."period")::text AS key');
+    expect(first.sql).not.toContain('WHERE');
+    expect(second.sql).toContain('WHERE (t."coopname", t."braname", t."period") > ($2, $3, $4)');
+    expect(second.sql).toContain('ORDER BY t."coopname", t."braname", t."period"');
+    expect(second.parameters).toEqual([10, 'voskhod', 'kru', '202611']);
+  });
+
+  it('break: закладка составного ключа не массив нужной длины — отказ KEY_INVALID, база не читается (487-46)', async () => {
+    const { db, queries } = fakeDb({ marketplace_branch_period: [] });
+    const service = new LegacyDataService(db as any, cipher);
+    for (const bad of ['voskhod', '["voskhod","kru"]', '["voskhod",{"a":1},1]']) {
+      expect(await code(() => service.call('@voskhod/marketplace', 'market', 'page', ['marketplace_branch_period', bad, 10]))).toBe('APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID');
+    }
+    expect(queries.filter((q) => q.sql.startsWith('SELECT row_to_json'))).toHaveLength(0);
+  });
+
+  it('break: данные «Стола заказов» не отдаются чужому пакету (487-46)', async () => {
+    const { db } = fakeDb({ marketplace_order: [] });
+    expect(await code(() => new LegacyDataService(db as any, cipher).call(HEIR, 'market', 'page', ['marketplace_order', null, 10]))).toBe(
+      'APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR',
+    );
+  });
 });

@@ -54,7 +54,7 @@ export class LegacyHeirsService implements OnModuleDestroy {
     const failed: string[] = [];
     for (const [extension, data] of Object.entries(LEGACY_EXTENSION_DATA)) {
       const heir = data.heirs[0];
-      if (!heir) continue;
+      if (!heir || data.embedded) continue;
       const row = await this.extensions.findByName(extension);
       if (!row?.enabled) continue;
       if (await this.state.get(heir)) continue;
