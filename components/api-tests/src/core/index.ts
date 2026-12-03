@@ -15,6 +15,7 @@ export * from './stub'
 export * from './council'
 export * from './membership-exit'
 export * from './faults'
+export * from './apps'
 
 /**
  * Имя теста со ссылкой на случай реестра (test-registry/<фича>.yaml): по
