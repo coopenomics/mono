@@ -88,7 +88,7 @@ describe('данные снятого расширения для наследн
     // Первая страница — без условия по ключу, следующие — `id > $2` по первичному индексу.
     const pages = queries.filter((q) => q.sql.startsWith('SELECT row_to_json'));
     expect(pages[0].sql).not.toContain('WHERE');
-    expect(pages[1].sql).toContain('WHERE t.id > $2');
+    expect(pages[1].sql).toContain('WHERE t."id" > $2');
   });
 
   it('side: настройки расширения на узле не заводились — config null', async () => {
