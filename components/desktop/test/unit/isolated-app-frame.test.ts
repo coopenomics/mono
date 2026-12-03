@@ -4,7 +4,7 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, liveTableRef, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, liveTableRef, navigateTarget, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 import { coreOperationFields, isAllowedCoreRequest } from 'src/widgets/IsolatedAppFrame/model/core-operations';
 
@@ -103,6 +103,18 @@ describe('мост стола: переходы и действия в шапк�
     const many = Object.fromEntries(Array.from({ length: 9 }, (_v, i) => [`k${i}`, 'v']));
     for (const query of ['tab=1', { tab: 1 }, { tab: 'x'.repeat(513) }, many, { 'bad key': 'v' }]) {
       expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'my-orders', query } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: цель navigate — страница пакета по имени либо страница стола ядра из перечня (реквизиты)', () => {
+    const pages = [{ name: 'payments' }, { name: 'my-offers' }];
+    expect(navigateTarget(pages, 'my-offers')).toEqual({ page: { name: 'my-offers' } });
+    expect(navigateTarget(pages, 'payment-methods')).toEqual({ desktop: 'payment-methods' });
+  });
+
+  it('break: цель navigate — страница стола ядра вне перечня или чужое имя — страницы нет', () => {
+    for (const name of ['wallet', 'extensions', 'chairman-settings', '']) {
+      expect(navigateTarget([{ name: 'payments' }], name)).toBeNull();
     }
   });
 
