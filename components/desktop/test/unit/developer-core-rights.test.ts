@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { splitModerationBrief } from '../../extensions/developer/shared/lib/coreRights';
+import { coreRightLines } from 'src/widgets/CatalogApp/lib/coreRights';
 
 describe('права ядра в заявке на модерацию', () => {
   it('happy: перечень каталога разобран в порты и действия цепи, текст издателя отделён', () => {
@@ -45,5 +46,31 @@ describe('права ядра в заявке на модерацию', () => {
   it('break: слова о правах в середине текста издателя перечнем не считаются', () => {
     const out = splitModerationBrief('Исправление. Права ядра: порт chain. остальное');
     expect(out.rights).toBeNull();
+  });
+});
+
+describe('права ядра строками перечня (согласие председателя и модерация)', () => {
+  it('happy: действия цепи — одна строка с общим текстом и перечнем действий (03.12.2026)', () => {
+    const lines = coreRightLines(['document'], ['branch::createdec', 'branch::joindec', 'branch::exec']);
+    expect(lines).toHaveLength(2);
+    const actions = lines[1];
+    expect(actions.codes).toEqual(['branch::createdec', 'branch::joindec', 'branch::exec']);
+    expect(actions.title).toBe('Действия цепи');
+    expect(actions.unknown).toBe(false);
+    expect(lines[0]).toMatchObject({ code: 'document', codes: [], unknown: false });
+  });
+
+  it('side: без действий цепи строки действий нет', () => {
+    expect(coreRightLines(['chain'], []).map((line) => line.key)).toEqual(['port:chain']);
+  });
+
+  it('happy: порты «Кооперативного участка» знакомы столу и названы словами (487-43)', () => {
+    const lines = coreRightLines(['branchCard', 'powersOfAttorney', 'legacyData.trustee'], []);
+    expect(lines.every((line) => !line.unknown)).toBe(true);
+    expect(lines.map((line) => line.title)).toEqual(['Карточки участков', 'Реестр доверенностей', 'Данные «Кооперативного участка» из ядра']);
+  });
+
+  it('break: порт вне перечня ядра помечен незнакомым', () => {
+    expect(coreRightLines(['secretKeys'], [])[0]).toMatchObject({ title: 'secretKeys', unknown: true });
   });
 });
