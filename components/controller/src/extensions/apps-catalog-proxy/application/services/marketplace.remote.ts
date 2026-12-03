@@ -1,0 +1,195 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { DomainError } from '@coopenomics/extension-kit';
+import {
+  AGREEMENT_CATALOG_PORT,
+  BRANCH_PORT,
+  COOPERATIVE_LOGO_PORT,
+  COUNCIL_PORT,
+  DOCUMENT_APPROVAL_PORT,
+  DOCUMENT_PORT,
+  EXPENSE_CHASSIS_PORT,
+  LEDGER2_HISTORY_PORT,
+  ORGANIZATION_PORT,
+  PAYMENT_DESK_PORT,
+  PAYMENT_METHOD_PORT,
+  POWERS_OF_ATTORNEY_PORT,
+  PROGRAM_AGREEMENT_PORT,
+  SOVIET_ROBOT_PORT,
+  USER_AVATAR_PORT,
+  USER_CERTIFICATE_PORT,
+  USER_DATA_PORT,
+  USER_WALLET_PORT,
+  VERIFICATION_PORT,
+  type IAgreementCatalogPort,
+  type IBranchPort,
+  type ICooperativeLogoPort,
+  type ICouncilPort,
+  type IDocumentApprovalPort,
+  type IDocumentPort,
+  type IExpenseChassisPort,
+  type ILedger2HistoryPort,
+  type InnerLedger2HistoryFilter,
+  type IOrganizationPort,
+  type IPaymentDeskPort,
+  type IPaymentMethodPort,
+  type IPowersOfAttorneyPort,
+  type IProgramAgreementPort,
+  type IProgramWalletPort,
+  type ISovietRobotPort,
+  type IUserAvatarPort,
+  type IUserCertificatePort,
+  type IUserDataPort,
+  type IVerificationPort,
+} from '@coopenomics/innercoop';
+
+/**
+ * Порты ядра для «Стола заказов» в своём контейнере (03.12.2026, 487-46).
+ *
+ * Вынос идёт один к одному: код сервисов приложения зовёт те же порты
+ * `@coopenomics/innercoop`, что расширение в монолите, а сетевые адаптеры
+ * приложения пересылают вызов сюда. Имя порта — то, что пакет пишет в
+ * манифесте; методы совпадают с методами интерфейса, поэтому адаптер
+ * приложения не переводит имена.
+ *
+ * Порты дают доступ к деньгам и подписи: касса и выплаты, кошельки, история
+ * ledger2, подпись соглашения программы, данные пайщика. Поэтому они закреплены
+ * за пакетами {@link MARKETPLACE_REMOTE_PACKAGES}: приложение, просто заявившее
+ * порт, вызова не получит.
+ */
+export const MARKETPLACE_REMOTE_PORTS = {
+  /** Справочник соглашений кооператива. */
+  agreementCatalog: ['getAgreementById'],
+  /** Кооперативные участки из цепи. */
+  branch: ['getBranch', 'getBranches'],
+  /** Логотип кооператива для витрины и документов. */
+  cooperativeLogo: ['getLogoUrl', 'remove', 'upload'],
+  /** Программы ЦПП кооператива и соглашения о них. */
+  council: ['ensureProgram', 'getCoagreement', 'getPrograms'],
+  /** Утверждена ли советом редакция документа шага онбординга. */
+  documentApproval: ['isStepApproved'],
+  /** Данные документа для генератора по номеру шаблона (порт документов, метод `saveData`). */
+  documentData: ['saveData'],
+  /** Шасси расходов: планы участков, реквизиты, привязка к предложению совета. */
+  expenseChassis: ['attachPlanToProposal', 'listPlans', 'snapshotRequisites', 'validateRequisites'],
+  /** История ledger2: счета, кошельки, операции. */
+  ledger2History: ['getAccounts', 'getHistory', 'getWallets'],
+  /** Реквизиты организации-пайщика. */
+  organization: ['findByUsername'],
+  /** Касса кооператива: платежи и заявки на выплату. */
+  paymentDesk: [
+    'confirmers',
+    'createSystemOutgoingPayment',
+    'declinePayoutRequest',
+    'dropPayoutRequest',
+    'getPayments',
+    'getPayoutRequest',
+    'registerPayoutRequest',
+    'releasePayoutRequest',
+    'setPaymentStatus',
+  ],
+  /** Способы оплаты пайщика. */
+  paymentMethod: ['get', 'list'],
+  /** Полномочия кооператива с истёкшим сроком (порт доверенностей ядра). */
+  coopAuthorities: ['listLapsedAuthorities'],
+  /** Подпись соглашения о программе ЦПП. */
+  programAgreement: ['findProgramSignature', 'signProgramAgreement'],
+  /** «Робот совета»: решения совета по запросу; без приложения робота — ручной путь. */
+  sovietRobot: ['isEnabled', 'requestDecision'],
+  /** Аватар пайщика. */
+  userAvatar: ['getAvatarUrl'],
+  /** Сертификат пайщика: ФИО и реквизиты для документов. */
+  userCertificate: ['getCertificateByUsername'],
+  /** Данные пайщика по ключу (настройки поставщика, адреса). */
+  userData: ['get', 'save'],
+  /** Кошельки программ пайщика. */
+  userWallet: ['findByUsername', 'findByWallet', 'findByWalletAndUsername'],
+  /** Обязательная верификация личности перед действием. */
+  verification: ['checkRequired'],
+} as const;
+
+export type MarketplaceRemotePortName = keyof typeof MARKETPLACE_REMOTE_PORTS;
+
+/** Пакеты, которым ядро отвечает на порты «Стола заказов». */
+export const MARKETPLACE_REMOTE_PACKAGES: ReadonlySet<string> = new Set(['@voskhod/marketplace']);
+
+export function isMarketplaceRemotePort(port: string): port is MarketplaceRemotePortName {
+  return Object.prototype.hasOwnProperty.call(MARKETPLACE_REMOTE_PORTS, port);
+}
+
+/** Строка ISO-даты из JSON обратно в `Date`; прочее — как есть. */
+function reviveDate(value: unknown): unknown {
+  return typeof value === 'string' && value !== '' ? new Date(value) : value;
+}
+
+@Injectable()
+export class MarketplaceRemote {
+  private readonly targets: Record<MarketplaceRemotePortName, object>;
+
+  constructor(
+    @Inject(AGREEMENT_CATALOG_PORT) agreementCatalog: IAgreementCatalogPort,
+    @Inject(BRANCH_PORT) branch: IBranchPort,
+    @Inject(COOPERATIVE_LOGO_PORT) cooperativeLogo: ICooperativeLogoPort,
+    @Inject(COUNCIL_PORT) council: ICouncilPort,
+    @Inject(DOCUMENT_APPROVAL_PORT) documentApproval: IDocumentApprovalPort,
+    @Inject(DOCUMENT_PORT) document: IDocumentPort,
+    @Inject(EXPENSE_CHASSIS_PORT) expenseChassis: IExpenseChassisPort,
+    @Inject(LEDGER2_HISTORY_PORT) private readonly ledger2History: ILedger2HistoryPort,
+    @Inject(ORGANIZATION_PORT) organization: IOrganizationPort,
+    @Inject(PAYMENT_DESK_PORT) paymentDesk: IPaymentDeskPort,
+    @Inject(PAYMENT_METHOD_PORT) paymentMethod: IPaymentMethodPort,
+    @Inject(POWERS_OF_ATTORNEY_PORT) powersOfAttorney: IPowersOfAttorneyPort,
+    @Inject(PROGRAM_AGREEMENT_PORT) programAgreement: IProgramAgreementPort,
+    @Inject(SOVIET_ROBOT_PORT) sovietRobot: ISovietRobotPort,
+    @Inject(USER_AVATAR_PORT) userAvatar: IUserAvatarPort,
+    @Inject(USER_CERTIFICATE_PORT) userCertificate: IUserCertificatePort,
+    @Inject(USER_DATA_PORT) userData: IUserDataPort,
+    @Inject(USER_WALLET_PORT) userWallet: IProgramWalletPort,
+    @Inject(VERIFICATION_PORT) verification: IVerificationPort,
+  ) {
+    this.targets = {
+      agreementCatalog,
+      branch,
+      cooperativeLogo,
+      council,
+      documentApproval,
+      documentData: { saveData: (payload: Record<string, unknown>, registryId: number) => document.saveData(payload, registryId) },
+      expenseChassis,
+      // Фильтр истории несёт даты; по сети они приходят строками ISO.
+      ledger2History: {
+        getAccounts: (coopname: string) => ledger2History.getAccounts(coopname),
+        getWallets: (coopname: string) => ledger2History.getWallets(coopname),
+        getHistory: (filter: InnerLedger2HistoryFilter) =>
+          ledger2History.getHistory({
+            ...filter,
+            ...(filter?.dateFrom !== undefined ? { dateFrom: reviveDate(filter.dateFrom) as Date } : {}),
+            ...(filter?.dateTo !== undefined ? { dateTo: reviveDate(filter.dateTo) as Date } : {}),
+          }),
+      },
+      organization,
+      paymentDesk,
+      paymentMethod,
+      coopAuthorities: { listLapsedAuthorities: (coopname: string) => powersOfAttorney.listLapsedAuthorities(coopname) },
+      programAgreement,
+      sovietRobot,
+      userAvatar,
+      userCertificate,
+      userData,
+      userWallet,
+      verification,
+    };
+  }
+
+  /**
+   * Вызов порта «Стола заказов» от имени пакета. Метод уже сверен с
+   * {@link MARKETPLACE_REMOTE_PORTS} и заявкой пакета (`RemotePortsService`).
+   *
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_PORT_PACKAGE_ONLY` — пакет не из {@link MARKETPLACE_REMOTE_PACKAGES}.
+   */
+  async call(packageId: string, port: MarketplaceRemotePortName, method: string, args: unknown[]): Promise<unknown> {
+    if (!MARKETPLACE_REMOTE_PACKAGES.has(packageId)) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_PACKAGE_ONLY', { package_id: packageId, port });
+    }
+    const target = this.targets[port] as Record<string, (...a: unknown[]) => unknown>;
+    return target[method](...args);
+  }
+}

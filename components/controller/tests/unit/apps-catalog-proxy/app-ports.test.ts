@@ -102,6 +102,8 @@ function portsHarness(wif: string | null = '5Kwif') {
     // Реестр доверенностей и карточки участков проверяют свои тесты (power-of-attorney, branch).
     {} as any,
     {} as any,
+    // Порты «Стола заказов» проверяет свой тест (marketplace-remote.test.ts).
+    {} as any,
   );
   return { extensionConfig, ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
 }
