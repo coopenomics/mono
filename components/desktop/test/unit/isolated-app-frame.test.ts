@@ -4,7 +4,7 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, liveTableRef, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 import { coreOperationFields, isAllowedCoreRequest } from 'src/widgets/IsolatedAppFrame/model/core-operations';
 
@@ -172,8 +172,8 @@ describe('мост стола: переходы и действия в шапк�
     expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [] } }))).toMatchObject({ params: { tables: [] } });
   });
 
-  it('break: watch с таблицей ядра под чужим кодом, с пробелом в имени, больше 20 таблиц — отказ', () => {
-    for (const tables of [['soviet::decisions'], ['users; drop'], Array.from({ length: 21 }, (_v, i) => `t${i}`), 'greetings_templates']) {
+  it('break: watch с таблицей ядра под чужим кодом, с пробелом в имени, больше 40 таблиц — отказ', () => {
+    for (const tables of [['soviet::decisions'], ['users; drop'], Array.from({ length: 41 }, (_v, i) => `t${i}`), 'greetings_templates']) {
       expect(parseBridgeRequest(msg({ method: 'watch', params: { tables } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
@@ -561,14 +561,23 @@ describe('операции ядра из рамки (core)', () => {
     });
   });
 
-  it('break: chain с таблицей без контракта, с заглавной буквой, не списком либо больше 40 — отказ', () => {
-    for (const chain of [['config'], ['Market::config'], 'marketplace::config', Array.from({ length: 41 }, (_v, i) => `market::t${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`)]) {
+  it('happy: watch с таблицей базы ядра core::таблица в списке chain', () => {
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain: ['core::payments', 'core::powers_of_attorney'] } }))).toEqual({
+      id: 1,
+      method: 'watch',
+      params: { tables: [], chain: ['core::payments', 'core::powers_of_attorney'] },
+    });
+    expect(liveTableRef('core::payments', '@voskhod/marketplace')).toEqual({ code: 'core', table: 'payments' });
+  });
+
+  it('break: chain с таблицей без контракта, с заглавной буквой, с «_» под кодом контракта, не списком либо больше 40 — отказ', () => {
+    for (const chain of [['config'], ['Market::config'], ['soviet::powers_of_attorney'], ['core::Payments'], 'marketplace::config', Array.from({ length: 41 }, (_v, i) => `market::t${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`)]) {
       expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
 
   it('happy: перечень таблиц цепи в описателе; не задан — пусто', () => {
-    expect(parseFrameDescriptor(descriptor({ chainTables: ['marketplace::config', 'branch::aids'] }))?.chainTables).toEqual(['marketplace::config', 'branch::aids']);
+    expect(parseFrameDescriptor(descriptor({ chainTables: ['marketplace::config', 'branch::aids', 'core::payments'] }))?.chainTables).toEqual(['marketplace::config', 'branch::aids', 'core::payments']);
     expect(parseFrameDescriptor(descriptor())?.chainTables).toEqual([]);
   });
 

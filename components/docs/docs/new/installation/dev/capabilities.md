@@ -499,6 +499,7 @@
 | [`init`](#bridge-init) | Познакомиться со столом. |
 | [`graphql`](#bridge-graphql) | Запрос к бэкенду приложения. |
 | [`core`](#bridge-core) | Запрос к ядру (487-46): стол выполняет его токеном пайщика, только операции из перечня `coreOperations` описателя пакета. |
+| [`grants`](#bridge-grants) | Права пайщика на столы пакета заново (487-46): после подписи оферты права меняются, стол спрашивает их у ядра и обновляет своё меню. |
 | [`sign`](#bridge-sign) | Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. |
 | [`transact`](#bridge-transact) | Операция с аккаунта пайщика (решение владельца 02.12.2026): действия цепи от имени пайщика с разрешением `active`. |
 | [`requirePassport`](#bridge-requirepassport) | Паспорт пайщика перед действием, для которого он обязателен (решение владельца 03.12.2026). |
@@ -535,6 +536,14 @@ bridge.core<T>(query: string, variables: Record<string, unknown> = {}): Promise<
 
 Запрос к ядру (487-46): стол выполняет его токеном пайщика, только операции из перечня `coreOperations` описателя пакета. Права пайщика проверяет ядро. Ошибка GraphQL — исключение с текстом и кодом отказа.
 
+### `grants` { #bridge-grants }
+
+```ts
+bridge.grants(): Promise<string[]>
+```
+
+Права пайщика на столы пакета заново (487-46): после подписи оферты права меняются, стол спрашивает их у ядра и обновляет своё меню.
+
 ### `sign` { #bridge-sign }
 
 ```ts
@@ -562,7 +571,7 @@ bridge.requirePassport(): Promise<void>
 ### `navigate` { #bridge-navigate }
 
 ```ts
-bridge.navigate(page: string, params: Record<string, string> = {}): Promise<FrameRoute | null>
+bridge.navigate(page: string, params: Record<string, string> = {}, query?: Record<string, string>): Promise<FrameRoute | null>
 ```
 
 Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`.

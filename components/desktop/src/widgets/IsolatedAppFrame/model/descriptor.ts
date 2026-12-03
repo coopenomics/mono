@@ -3,6 +3,7 @@
  * Чистые функции без Vue: файл фронта составил издатель, каждое поле
  * проверяется до того, как стол покажет страницу приложения.
  */
+import { CHAIN_TABLE_REGEX } from './bridge';
 
 /** Значение признака `coopenomicsFrontend` у изолированного фронта. */
 export const FRAME_FRONTEND_KIND = 'frame';
@@ -148,8 +149,6 @@ function descriptorCoreOperations(value: unknown): string[] {
   return [...new Set(value as string[])];
 }
 
-/** Таблица цепи `контракт::таблица`. */
-const CHAIN_TABLE_REGEX = /^[a-z1-5.]{1,12}::[a-z1-5.]{1,12}$/;
 /** Предел таблиц цепи в перечне пакета. */
 const CHAIN_TABLES_MAX = 40;
 
@@ -158,7 +157,7 @@ function descriptorChainTables(value: unknown): string[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > CHAIN_TABLES_MAX || value.some((name) => typeof name !== 'string' || !CHAIN_TABLE_REGEX.test(name))) {
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
-    throw descriptorError(`chainTables — список таблиц цепи «контракт::таблица» до ${CHAIN_TABLES_MAX}`);
+    throw descriptorError(`chainTables — список таблиц «контракт::таблица» либо «core::таблица» до ${CHAIN_TABLES_MAX}`);
   }
   return [...new Set(value as string[])];
 }

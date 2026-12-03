@@ -53,19 +53,19 @@ function pageRequires(page: FramePage, workspaceRequires: string): string {
   return page.access ? FRAME_ACCESS_GRANT[page.access] : workspaceRequires;
 }
 
-function workspaceConfig(
+/** Компонент страницы приложения: рамка, а у страниц участка — рамка под строкой роли участка. */
+function frameComponent(
   packageId: string,
   descriptor: FrameDescriptor,
   workspace: FrameWorkspace,
   allPages: FramePage[],
   src: string | null,
-): IWorkspaceConfig {
-  const { name, title, icon, pages, access } = workspace;
-  const requires = FRAME_ACCESS_GRANT[access];
+) {
+  const { name, title, pages } = workspace;
   // Приложение со страницами участка (вариант А, 03.12.2026): стол рисует над
   // рамкой строку роли и вкладки приложений, вовлечённых в участок.
   const hasBranchPages = pages.some((page) => page.branch !== null);
-  const frame = markRaw(
+  return markRaw(
     defineComponent({
       name: 'IsolatedAppPage',
       setup: () => () => {
@@ -83,6 +83,18 @@ function workspaceConfig(
       },
     }),
   );
+}
+
+function workspaceConfig(
+  packageId: string,
+  descriptor: FrameDescriptor,
+  workspace: FrameWorkspace,
+  allPages: FramePage[],
+  src: string | null,
+): IWorkspaceConfig {
+  const { name, title, icon, pages, access } = workspace;
+  const requires = FRAME_ACCESS_GRANT[access];
+  const frame = frameComponent(packageId, descriptor, workspace, allPages, src);
   const firstPage = pages.find((page) => !page.hidden);
   // Многостраничное приложение стол берёт как есть, поэтому его адрес — под
   // кооперативом, как у встроенных (`/:coopname/<имя>`): без кооператива в
