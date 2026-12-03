@@ -42,21 +42,27 @@ export const REMOTE_PORTS = {
    */
   userDirectory: ['findByRoles', 'findBySubject'],
   /**
-   * Темы шины событий узла (487-42). У темы нет методов по сети: это право
-   * читать поток Redis `bus:<кооператив>:<тема>`. Оно стоит в заявке рядом с
-   * портами и проходит то же согласие председателя; роль Redis с этим правом
-   * заводит оркестратор.
-   */
-  /**
    * Сигнал живого обновления экранов приложения (487-39, слово владельца
    * 30.11.2026): «таблица изменилась», без данных строки. Стол передаёт его
    * рамке приложения, рамка перечитывает экран.
    */
   liveFeed: ['publish'],
+  /**
+   * Тема шины событий узла `chain` — действия и изменения таблиц цепи
+   * кооператива (487-42). У темы нет методов по сети: это право читать поток
+   * Redis `bus:<кооператив>:chain`. Оно стоит в заявке рядом с портами и
+   * проходит то же согласие председателя; роль Redis с этим правом заводит
+   * оркестратор.
+   */
   'events.chain': [],
+  /**
+   * Тема шины событий узла `core` — события ядра кооператива (487-42). Право
+   * читать поток Redis `bus:<кооператив>:core`, без методов по сети; согласие и
+   * роль Redis — как у `events.chain`.
+   */
   'events.core': [],
   /**
-   * Цепь. `transact` — действия из заявки пакета; подписывает ядро ключом
+   * Цепь кооператива: запись действий и чтение таблиц. `transact` — действия из заявки пакета; подписывает ядро ключом
    * узла, ключ приложению не передаётся. Чтение таблиц — без ограничений
    * заявки: данные цепи открыты.
    */
@@ -70,6 +76,8 @@ export const REMOTE_PORTS = {
   'legacyData.chatcoop': LEGACY_DATA_METHODS,
   /** «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. */
   'legacyData.robot': LEGACY_DATA_METHODS,
+  /** «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. */
+  'legacyData.trustee': LEGACY_DATA_METHODS,
   /** «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. */
   'legacyData.cardcoop': LEGACY_DATA_METHODS,
   /**
@@ -79,7 +87,9 @@ export const REMOTE_PORTS = {
    * (`integration-settings-innercoop.adapter.ts`).
    */
   'integration.matrix': ['get'],
+  /** Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`. */
   'integration.livekit': ['get'],
+  /** Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. */
   'integration.openai': ['get'],
   /** Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). */
   'integration.cardcoop_client': ['get'],
@@ -94,6 +104,18 @@ export const REMOTE_PORTS = {
    * приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
    */
   node: ['urls'],
+  /**
+   * Реестр доверенностей кооператива (03.12.2026, 487-43). Реестр и сквозной
+   * номер ведёт ядро; приложение сообщает о доверенностях своего типа и
+   * читает только их. Типы пакета — `POWER_OF_ATTORNEY_TYPES` ядра.
+   */
+  powersOfAttorney: ['nextNumber', 'register', 'resolve', 'list'],
+  /**
+   * Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок
+   * и председателя с цепью и собирает карточку из реквизитов кооператива.
+   * Открыт только «Кооперативному участку».
+   */
+  branchCard: ['create', 'list'],
   // Установлено ли расширение кооператива: «Робот совета» показывает решения
   // только установленных расширений. Конфиг расширения не отдаётся — в нём бывают ключи.
   extensionConfig: ['isEnabled'],
@@ -111,6 +133,12 @@ export const REMOTE_PORTS = {
    */
   identity: MEMBER_IDENTITY_METHODS,
 } as const;
+
+/** Порт реестра доверенностей. */
+export const POWERS_OF_ATTORNEY_REMOTE_PORT = 'powersOfAttorney';
+
+/** Порт карточки кооперативного участка. */
+export const BRANCH_CARD_REMOTE_PORT = 'branchCard';
 
 /** Префикс имени порта ключей внешней службы. */
 export const INTEGRATION_PORT_PREFIX = 'integration.';
@@ -132,6 +160,13 @@ export const REMOTE_NOTIFICATION_WORKFLOWS: ReadonlySet<string> = new Set([
  */
 export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet<string>>> = {
   '@voskhod/chatcoop': new Set([Workflows.ChatCoopCalendarEventCreated.id, Workflows.ChatCoopCalendarEventUpdated.id]),
+  // Письма собраний и доверенных лиц участка — «Кооперативный участок» (03.12.2026, 487-43).
+  '@voskhod/ku': new Set([
+    Workflows.BranchVotingStarted.id,
+    Workflows.BranchMeetingReminder.id,
+    Workflows.BranchTrustedRequested.id,
+    Workflows.BranchTrustedResolved.id,
+  ]),
 };
 
 /** Вправе ли пакет отправить письмо по сценарию. */

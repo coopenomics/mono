@@ -7,6 +7,8 @@ import {
   PROVIDER_APPS_PORT,
   CHAIRMAN_APPROVALS_PORT,
   POWERS_OF_ATTORNEY_PORT,
+  APP_POWERS_OF_ATTORNEY_PORT,
+  APP_BRANCH_CARD_PORT,
   CHAIN_DELTA_WAIT_PORT,
   CHAIN_CHANGES_PORT,
   ACCOUNT_PORT,
@@ -159,8 +161,10 @@ import {
 } from './apps-catalog-proxy/application/services/app-port-chatcoop';
 import { AppPortSovietRobot } from './apps-catalog-proxy/application/services/app-port-soviet-robot';
 import { ChairmanExtensionModule } from './chairman/chairman-extension.module';
-import { KuExtensionModule } from './ku/ku-extension.module';
-import { KuPowersOfAttorneyService } from './ku/application/services/ku-powers-of-attorney.service';
+import { PowerOfAttorneyModule } from '~/application/power-of-attorney/power-of-attorney.module';
+import { PowersOfAttorneyService } from '~/application/power-of-attorney/services/powers-of-attorney.service';
+import { BranchModule } from '~/application/branch/branch.module';
+import { AppBranchCardPortService } from '~/application/branch/services/app-branch-card-port.service';
 import { ChairmanInnercoopApprovalsAdapter } from './chairman/infrastructure/innercoop/chairman-innercoop-approvals.adapter';
 import { ChainDeltaWaiterService } from '~/infrastructure/blockchain/chain-delta-waiter.service';
 import { ChainChangesService } from '~/infrastructure/blockchain/chain-changes.service';
@@ -193,8 +197,10 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     AppsCatalogProxyModule,
     // Одобрения председателя другим столам — через порт одобрений.
     ChairmanExtensionModule,
-    // Доверенности кооператива — учёт ведёт расширение участков.
-    KuExtensionModule,
+    // Реестр доверенностей кооператива — учёт ядра; доверенности выдают приложения.
+    PowerOfAttorneyModule,
+    // Карточка кооперативного участка для приложения «Кооперативный участок».
+    BranchModule,
     ExpensesExtensionModule,
     Ledger2Module,
     ProcessRegistryDomainModule,
@@ -297,9 +303,20 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     },
     {
       // Доверенности кооператива: истёкшая доверенность закрывает пайщику
-      // работу по ней (Стол заказов — работу с пунктом выдачи).
+      // работу по ней (Стол заказов — работу с пунктом выдачи). Реестр ведёт ядро.
       provide: POWERS_OF_ATTORNEY_PORT,
-      useExisting: KuPowersOfAttorneyService,
+      useExisting: PowersOfAttorneyService,
+    },
+    {
+      // Реестр доверенностей для приложений каталога: запись и чтение своих доверенностей.
+      provide: APP_POWERS_OF_ATTORNEY_PORT,
+      useExisting: PowersOfAttorneyService,
+    },
+    {
+      // Карточки участков для приложения «Кооперативный участок»: создание по
+      // решению собрания и открытый список участков.
+      provide: APP_BRANCH_CARD_PORT,
+      useExisting: AppBranchCardPortService,
     },
     {
       provide: PROJECT_CAPITAL_CLEARANCE_PORT,
@@ -599,6 +616,8 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     MATRIX_ROOM_MESSAGING_PORT,
     CHAIRMAN_APPROVALS_PORT,
     POWERS_OF_ATTORNEY_PORT,
+    APP_POWERS_OF_ATTORNEY_PORT,
+    APP_BRANCH_CARD_PORT,
     CHAIN_DELTA_WAIT_PORT,
     CHAIN_CHANGES_PORT,
     PROJECT_CAPITAL_CLEARANCE_PORT,

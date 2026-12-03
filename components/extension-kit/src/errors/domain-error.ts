@@ -237,7 +237,4 @@ class DomainInternal extends InternalServerErrorException implements Branded {
  *
  * В параметры сообщения попадают `property` (имя поля) и `value`.
  */
-export function validationMessage(key: string, params: DomainErrorParams = {}) {
-  return (args: { property: string; value?: unknown; constraints?: unknown[] }): string =>
-    t(key, { property: args.property, value: String(args.value ?? ''), ...params });
-}
+export { validationMessage } from '@coopenomics/extension-sdk/graphql';

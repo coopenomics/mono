@@ -10,7 +10,6 @@ import expensesInstall from '../../../extensions/expenses/install';
 import participantInstall from '../../../extensions/participant/install';
 import powerupInstall from '../../../extensions/powerup/install';
 import sovietInstall from '../../../extensions/soviet/install';
-import kuInstall from '../../../extensions/ku/install';
 import reportsInstall from '../../../extensions/reports/install';
 // Расширение `developer` даёт два стола: «Стол разработчика» пайщика-издателя
 // и «Стол администратора» каталога. Видимость страниц регулируют права от
@@ -33,7 +32,6 @@ export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]
   participant: participantInstall,
   powerup: powerupInstall,
   soviet: sovietInstall,
-  trustee: kuInstall,
   reports: reportsInstall,
   developer: developerInstall,
   appsadmin: appsAdminInstall,

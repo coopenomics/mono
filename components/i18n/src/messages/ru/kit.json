@@ -48,9 +48,6 @@
     },
     "payments": {
       "insufficientFunds": "Недостаточно средств, поступило: {income}, ожидается: {expected}"
-    },
-    "syncAudit": {
-      "notSpecified": "не указано"
     }
   }
 }

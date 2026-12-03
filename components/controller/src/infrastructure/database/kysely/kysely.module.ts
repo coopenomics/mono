@@ -5,6 +5,8 @@ import { MAIN_DATABASE } from '@coopenomics/extension-kit';
 import { EXTENSION_UNINSTALLED_REPOSITORY } from '~/domain/extension/repositories/extension-uninstalled.repository';
 import { DECISION_DECLINE_REASON_REPOSITORY } from '~/domain/decision/repositories/decision-decline-reason.repository';
 import { DecisionDeclineReasonKyselyRepository } from './repositories/decision-decline-reason.kysely-repository';
+import { POWER_OF_ATTORNEY_REPOSITORY } from '~/domain/power-of-attorney/repositories/power-of-attorney.repository';
+import { PowerOfAttorneyKyselyRepository } from './repositories/power-of-attorney.kysely-repository';
 import { PG_POOL, kyselyProvider, mainDatabaseProvider, pgPoolProvider } from './kysely.provider';
 import { KYSELY } from './kysely.tokens';
 import { MEMBERSHIP_EXIT_REQUEST_REPOSITORY } from '~/domain/membership-exit/repositories/membership-exit-request.repository';
@@ -110,6 +112,8 @@ import { SignedDocumentKyselyRepository } from './repositories/signed-document.k
     // Пояснения председателя к отклонению решений совета (и адаптер порта расширений)
     DecisionDeclineReasonKyselyRepository,
     { provide: DECISION_DECLINE_REASON_REPOSITORY, useExisting: DecisionDeclineReasonKyselyRepository },
+    PowerOfAttorneyKyselyRepository,
+    { provide: POWER_OF_ATTORNEY_REPOSITORY, useExisting: PowerOfAttorneyKyselyRepository },
     {
       provide: LOG_EXTENSION_REPOSITORY,
       useClass: LogExtensionKyselyRepository,
@@ -265,6 +269,8 @@ import { SignedDocumentKyselyRepository } from './repositories/signed-document.k
     EXTENSION_UNINSTALLED_REPOSITORY,
     DecisionDeclineReasonKyselyRepository,
     DECISION_DECLINE_REASON_REPOSITORY,
+    PowerOfAttorneyKyselyRepository,
+    POWER_OF_ATTORNEY_REPOSITORY,
     LOG_EXTENSION_REPOSITORY,
     MEET_REPOSITORY,
     MEET_PROCESSED_REPOSITORY,

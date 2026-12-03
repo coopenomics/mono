@@ -12,6 +12,13 @@
  *                запросы ядра от имени пайщика им не выполнить;
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
+ *                Встречная подпись: рамка прикладывает документ с подписями
+ *                прежних подписантов, ядро их сверяет, стол добавляет следующую подпись.
+ *  - `requirePassport` — паспорт пайщика перед действием, которому он нужен
+ *                (решение владельца 03.12.2026, 487-43). Стол проверяет паспорт
+ *                в ядре и при его отсутствии открывает свой диалог ввода.
+ *                Рамка получает только «готово» либо отказ: паспорт её не
+ *                достигает.
  *  - `transact` — операция с аккаунта пайщика (решение владельца 02.12.2026,
  *                «Робот совета»). Стол присылает действия ядру: ядро сверяет
  *                их с перечнем разрешённых и отвечает, с чем пайщик
@@ -20,8 +27,11 @@
  *
  *  - `navigate`   — переход на страницу приложения: стол меняет свой адрес,
  *                   работают «Назад» и ссылки, рамка не перезагружается;
- *  - `setActions` — кнопки действий страницы в шапке стола (канон: главные
- *                   действия — справа вверху). Нажатие стол передаёт рамке;
+ *  - `setActions` — шапка страницы: кнопки действий (канон: главные
+ *                   действия — справа вверху) и, по желанию, заголовок
+ *                   страницы — имя открытого объекта («Собрание участка
+ *                   „Ромашка“»). Без заголовка стол показывает название
+ *                   страницы из манифеста. Нажатие кнопки стол передаёт рамке;
  *  - `watch`      — таблицы приложения для живого обновления: стол слушает
  *                   ленту изменений и передаёт рамке событие `changed`.
  *
@@ -35,6 +45,11 @@
  *  - `openExternal` — ссылка https в новой вкладке браузера: у рамки нет
  *                     права открывать окна;
  *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу;
+ *  - `download`     — архив документа на компьютер пайщика (решение владельца
+ *                     03.12.2026): рамка передаёт агрегат документа, стол
+ *                     собирает тот же архив, что на своих страницах (PDF и
+ *                     подписи `.coopsig`), и сохраняет его. Песочница рамки
+ *                     сама файлы не скачивает;
  *  - `notify`       — сообщение пайщику об успехе или ошибке. Показывает стол
  *                     своими тостами: у всех приложений и у стола один вид
  *                     сообщений и одно место на экране (слово владельца
@@ -51,7 +66,21 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'transact', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy', 'notify'] as const;
+export const BRIDGE_METHODS = [
+  'init',
+  'graphql',
+  'sign',
+  'transact',
+  'requirePassport',
+  'navigate',
+  'setActions',
+  'watch',
+  'embed',
+  'openExternal',
+  'copy',
+  'download',
+  'notify',
+] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -81,10 +110,24 @@ function graphqlParams(params: Record<string, unknown>): Record<string, unknown>
   return typeof variables === 'object' && variables !== null ? { query, variables } : null;
 }
 
-/** Параметры `sign`: один хэш документа; `null` — хэша нет или он вне формата. */
+/** Предел объёма документа с подписями для встречной подписи, символов JSON. */
+const COUNTERSIGN_JSON_MAX = 64_000;
+
+/**
+ * Параметры `sign`: хэш документа и, для встречной подписи, документ с
+ * подписями прежних подписантов (решение владельца 03.12.2026, 487-43).
+ * Подписанный документ стол не принимает на веру: подписи и совпадение с
+ * оригиналом сверяет ядро. `null` — хэша нет, он вне формата либо документ
+ * с подписями составлен неверно.
+ */
 function signParams(params: Record<string, unknown>): Record<string, unknown> | null {
-  const { hash } = params;
-  return typeof hash === 'string' && DOCUMENT_HASH_REGEX.test(hash) ? { hash: hash.toUpperCase() } : null;
+  const { hash, countersign } = params;
+  if (typeof hash !== 'string' || !DOCUMENT_HASH_REGEX.test(hash)) return null;
+  if (countersign === undefined || countersign === null) return { hash: hash.toUpperCase() };
+  if (typeof countersign !== 'object' || Array.isArray(countersign)) return null;
+  const signatures = (countersign as Record<string, unknown>).signatures;
+  if (!Array.isArray(signatures) || signatures.length === 0) return null;
+  return JSON.stringify(countersign).length <= COUNTERSIGN_JSON_MAX ? { hash: hash.toUpperCase(), countersign } : null;
 }
 
 /** Больше действий в одной подписи пайщик не прочтёт; столько же принимает ядро. */
@@ -183,14 +226,37 @@ function actionVariant(variant: unknown): BridgeActionVariant {
   return typeof variant === 'string' && ACTION_VARIANTS.has(variant) ? (variant as BridgeActionVariant) : BridgeActionVariant.SECONDARY;
 }
 
-/** Параметры `setActions`: до четырёх кнопок; пустой список снимает кнопки. */
+/** Предел длины заголовка страницы в шапке. */
+const PAGE_TITLE_MAX = 80;
+/** Управляющие символы и переводы строки: заголовок — одна строка текста. */
+const CONTROL_CHARS_REGEX = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Заголовок страницы: `null` — нет поля (стол показывает название страницы из
+ * манифеста), `false` — составлен неверно. Только текст: шапка выводит его
+ * интерполяцией, разметка не исполняется.
+ */
+function pageTitle(value: unknown): string | null | false {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return false;
+  const title = value.trim();
+  if (title.length === 0 || title.length > PAGE_TITLE_MAX || CONTROL_CHARS_REGEX.test(title)) return false;
+  return title;
+}
+
+/**
+ * Параметры `setActions`: до четырёх кнопок и заголовок страницы. Пустой
+ * список снимает кнопки, отсутствие заголовка возвращает название страницы.
+ */
 function actionsParams(params: Record<string, unknown>): Record<string, unknown> | null {
   const { actions } = params;
   if (!Array.isArray(actions) || actions.length > ACTIONS_MAX) return null;
   const clean = actions.map(bridgeAction);
   if (clean.some((action) => action === null)) return null;
   const ids = new Set(clean.map((action) => (action as BridgeAction).id));
-  return ids.size === clean.length ? { actions: clean } : null;
+  const title = pageTitle(params.title);
+  if (title === false) return null;
+  return ids.size === clean.length ? { actions: clean, title } : null;
 }
 
 /** Имя таблицы базы приложения для ленты изменений. */
@@ -249,6 +315,51 @@ function copyParams(params: Record<string, unknown>): Record<string, unknown> | 
   return typeof text === 'string' && text.length > 0 && text.length <= COPY_TEXT_MAX ? { text } : null;
 }
 
+/**
+ * Предел PDF документа в агрегате для `download`, символов base64 (около 15 МБ
+ * файла): больше документ кооператива не бывает, а сообщение рамки держит
+ * память стола.
+ */
+const DOWNLOAD_BINARY_MAX = 20_000_000;
+/** Предел остальной части агрегата (мета, подписи, сертификаты), символов JSON. */
+const DOWNLOAD_META_MAX = 200_000;
+/** Строка base64 без переводов строк. */
+const BASE64_REGEX = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/** Поле-объект: не массив и не `null`. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Параметры `download`: агрегат документа — PDF строкой base64 и подписанный
+ * документ с подписями. Архив стол собирает сам; имя файла он строит из
+ * названия документа и очищает, поэтому рамка не задаёт ни имя, ни вид файла.
+ * Подписи стол не проверяет: архив повторяет то, что пайщик видит на
+ * странице, а проверку подписи выполняет тот, кто получил архив.
+ */
+/** PDF документа строкой base64 в пределе объёма. */
+function isPdfBase64(value: unknown): boolean {
+  return typeof value === 'string' && value.length > 0 && value.length <= DOWNLOAD_BINARY_MAX && BASE64_REGEX.test(value);
+}
+
+/** Подписанный документ: нет поля либо объект, подписи — нет либо список. */
+function isSignedPart(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (!isRecord(value)) return false;
+  const { signatures } = value;
+  return signatures === undefined || signatures === null || Array.isArray(signatures);
+}
+
+function downloadParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { document } = params;
+  if (!isRecord(document) || !isRecord(document.rawDocument)) return null;
+  const { binary, ...rawRest } = document.rawDocument;
+  if (!isPdfBase64(binary) || !isSignedPart(document.document)) return null;
+  const rest = { ...document, rawDocument: rawRest };
+  return JSON.stringify(rest).length <= DOWNLOAD_META_MAX ? { document } : null;
+}
+
 /** Вид сообщения пайщику от приложения. */
 export enum BridgeNotifyKind {
   SUCCESS = 'success',
@@ -284,8 +395,10 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   embed: embedParams,
   openExternal: externalParams,
   copy: copyParams,
+  download: downloadParams,
   notify: notifyParams,
   transact: transactParams,
+  requirePassport: () => ({}),
 };
 
 /** События стола для рамки. */

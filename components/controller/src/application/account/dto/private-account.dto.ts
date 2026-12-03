@@ -1,7 +1,7 @@
 import { ObjectType, Field } from '@nestjs/graphql';
 import { IsOptional, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { AccountType } from '../enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '../enum/account-type.enum';
 import { IndividualDTO } from '~/application/common/dto/individual.dto';
 import { OrganizationDTO } from '~/application/common/dto/organization.dto';
 import { EntrepreneurDTO } from '~/application/common/dto/entrepreneur.dto';
@@ -9,7 +9,7 @@ import type { PrivateAccountDomainInterface } from '~/domain/account/interfaces/
 
 @ObjectType('PrivateAccount')
 export class PrivateAccountDTO {
-  @Field(() => AccountType, { description: 'Тип аккаунта' })
+  @Field(() => SchemaAccountType, { description: 'Тип аккаунта' })
   public readonly type: AccountType;
 
   @Field(() => IndividualDTO, { nullable: true })

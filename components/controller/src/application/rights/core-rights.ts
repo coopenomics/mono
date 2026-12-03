@@ -90,6 +90,8 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         ExtensionOnboarding: ['read'],
         // Страница карты кооператора на столе пайщика; операцию карты ведёт её расширение.
         Card: ['read:own'],
+        // Свои доверенности в реестре кооператива: председатель и доверенные лица участков.
+        PowerOfAttorney: ['read:own'],
       },
     },
   ],
@@ -137,6 +139,8 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         Union: ['read'],
         // Индивидуальные цены услуг кооперативов у оператора: совет видит.
         CoopPrice: ['read'],
+        // Реестр доверенностей кооператива — вкладка реестра документов стола совета.
+        PowerOfAttorney: ['read:own', 'read:all'],
       },
     },
   ],

@@ -27,7 +27,7 @@ import { GatewayPaymentDTO } from '~/application/gateway/dto/gateway-payment.dto
 import { CreateInitialPaymentInputDTO } from '~/application/gateway/dto/create-initial-payment-input.dto';
 import { IMonoAccount } from '@coopenomics/innercoop';
 import { RegistrationAgreementDTO } from '../dto/registration-agreement.dto';
-import { AccountType } from '~/application/account/enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '~/application/account/enum/account-type.enum';
 
 // Пагинированные результаты
 const paginatedCandidatesResult = createPaginationResult(CandidateOutputDTO, 'PaginatedCandidates');
@@ -84,7 +84,7 @@ export class RegistrationResolver {
   })
   async getRegistrationAgreements(
     @Args('coopname', { type: () => String }) coopname: string,
-    @Args('account_type', { type: () => AccountType }) accountType: AccountType,
+    @Args('account_type', { type: () => SchemaAccountType }) accountType: AccountType,
     @Args('program_key', { type: () => String, nullable: true }) programKey?: string
   ): Promise<RegistrationAgreementDTO[]> {
     return this.registrationService.getRegistrationAgreements(coopname, accountType, programKey);

@@ -122,7 +122,17 @@ importers:
         specifier: ^1.6.0
         version: 1.6.1(@types/node@20.19.37)(lightningcss@1.32.0)(sass-embedded@1.98.0)(sass@1.98.0)(terser@5.46.1)
 
-  components/app-kit: {}
+  components/app-kit:
+    dependencies:
+      '@apollo/composition':
+        specifier: ^2.14.1
+        version: 2.14.4(graphql@16.13.2)
+      '@coopenomics/extension-sdk':
+        specifier: workspace:*
+        version: link:../extension-sdk
+      graphql:
+        specifier: ^16.13.2
+        version: 16.13.2
 
   components/auth:
     dependencies:
@@ -1396,6 +1406,12 @@ importers:
 
   components/extension-sdk:
     dependencies:
+      '@coopenomics/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@graphql-tools/utils':
+        specifier: ^10.5.5
+        version: 10.11.0(graphql@16.13.2)
       ioredis:
         specifier: ^5.4.1
         version: 5.10.1
@@ -1433,9 +1449,18 @@ importers:
       '@types/pg':
         specifier: ^8.15.6
         version: 8.20.0
+      class-transformer:
+        specifier: ^0.5.1
+        version: 0.5.1
+      class-validator:
+        specifier: ^0.14.1
+        version: 0.14.4
       graphql:
         specifier: ^16.9.0
         version: 16.13.2
+      graphql-type-json:
+        specifier: ^0.3.2
+        version: 0.3.2(graphql@16.13.2)
       passport-jwt:
         specifier: ^4.0.1
         version: 4.0.1

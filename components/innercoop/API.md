@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 375.
+Всего экспортов: 387.
 
 ## ACCESS_TOKEN_PORT
 
@@ -34,6 +34,18 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.AgreementCatalog')`
+
+## APP_BRANCH_CARD_PORT
+
+`const` · core-ports
+
+- `Symbol.for('Innercoop.CorePort.AppBranchCard')`
+
+## APP_POWERS_OF_ATTORNEY_PORT
+
+`const` · core-ports
+
+- `Symbol.for('Innercoop.CorePort.AppPowersOfAttorney')`
 
 ## APP_SETTINGS_APP_PORT_METHODS
 
@@ -347,6 +359,29 @@
 `interface` · core-ports
 
 - `getAgreementById(id: string): InnerAgreementCatalogItem | null`
+
+## IAppBranchCardPort
+
+`interface` · core-ports
+
+- `create(packageId: string, coopname: string, input: InnerAppBranchCardInput): Promise<boolean>`
+- `list(packageId: string, coopname: string, username?: string): Promise<InnerAppBranchCard[]>`
+
+## IAppPowersOfAttorneyPort
+
+`interface` · core-ports
+
+- `nextNumber(packageId: string, coopname: string): Promise<number>`
+- `register(packageId: string, coopname: string, input: InnerAppPowerOfAttorneyRegistration): Promise<number>`
+- `resolve(packageId: string, input: InnerAppPowerOfAttorneyResolution): Promise<number>`
+- `list(`
+- `packageId: string,`
+- `coopname: string,`
+- `filter?: InnerAppPowerOfAttorneyFilter,`
+- `limit?: number,`
+- `offset?: number`
+- `): Promise<{ rows: InnerAppPowerOfAttorneyRow[]`
+- `total: number }>`
 
 ## IAppSettingsAppPort
 
@@ -807,6 +842,44 @@
 - `extension_name: string`
 - `resolve_doc_data_hash?: () => Promise<string | undefined>`
 
+## InnerAppBranchCard
+
+`interface` · core-ports
+
+- `coopname: string`
+- `braname: string`
+- `short_name: string`
+- `full_name: string`
+- `fact_address: string`
+- `trustee_certificate: InnerAppBranchCertificate | null`
+- `trusted_certificates: InnerAppBranchCertificate[]`
+- `participants_count: number`
+- `is_private: boolean`
+- `is_available: boolean`
+- `[field: string]: unknown`
+
+## InnerAppBranchCardInput
+
+`interface` · core-ports
+
+- `braname: string`
+- `chairman: string`
+- `branch_name: string`
+- `address: string`
+- `email?: string`
+- `phone?: string`
+- `based_on_date?: string`
+
+## InnerAppBranchCertificate
+
+`interface` · core-ports
+
+- `username: string`
+- `first_name?: string`
+- `last_name?: string`
+- `middle_name?: string`
+- `[field: string]: unknown`
+
 ## InnerAppCancelOutcome
 
 `type` · core-ports
@@ -832,6 +905,61 @@
 - `trial_days: number`
 - `title?: string | null`
 - `description?: string | null`
+
+## InnerAppPowerOfAttorneyFilter
+
+`interface` · core-ports
+
+- `braname?: string`
+- `holder?: string`
+- `type?: InnerPowerOfAttorneyType`
+
+## InnerAppPowerOfAttorneyRegistration
+
+`interface` · core-ports
+
+- `type: InnerPowerOfAttorneyType`
+- `braname: string`
+- `holder: string`
+- `document: InnerChainSignedDocument`
+- `source_hash?: string | null`
+- `subject_title?: string`
+- `signed_at: string`
+
+## InnerAppPowerOfAttorneyResolution
+
+`interface` · core-ports
+
+- `by: 'document' | 'source'`
+- `hash: string`
+- `status: 'active' | 'declined'`
+- `countersigned?: object | null`
+- `at: string`
+
+## InnerAppPowerOfAttorneyRow
+
+`interface` · core-ports
+
+- `id: number`
+- `coopname: string`
+- `number: number`
+- `type: InnerPowerOfAttorneyType`
+- `registry_id: number`
+- `source: string`
+- `braname: string`
+- `subject_title: string`
+- `holder: string`
+- `document_hash: string`
+- `source_hash: string | null`
+- `document: Record<string, unknown>`
+- `countersigned: Record<string, unknown> | null`
+- `protocol_number: string`
+- `protocol_date: string`
+- `issued_at: string`
+- `valid_until: string`
+- `status: 'pending' | 'active' | 'declined'`
+- `signed_at: string`
+- `resolved_at: string | null`
 
 ## InnerAppSubscribeOutcome
 
@@ -1040,6 +1168,14 @@
 - `minBlockNum: number`
 - `match?: (delta: InnerChainDelta) => boolean`
 - `timeoutMs?: number`
+
+## InnerChainSignedDocument
+
+`interface` · core-ports
+
+- `hash?: string`
+- `meta?: string | Record<string, unknown>`
+- `signatures?: unknown[]`
 
 ## InnerChainTxWait
 
@@ -1644,7 +1780,7 @@
 
 ## InnerLapsedAuthority
 
-`interface` · cross-plugin-ports
+`interface` · core-ports
 
 - `braname: string`
 - `username: string`
@@ -2195,13 +2331,13 @@
 
 ## InnerPowerOfAttorneyStatus
 
-`type` · cross-plugin-ports
+`type` · core-ports
 
 - `'pending' | 'active' | 'expired' | 'declined'`
 
 ## InnerPowerOfAttorneyType
 
-`type` · cross-plugin-ports
+`type` · core-ports
 
 - `'branch_trustee' | 'branch_trusted'`
 
@@ -2618,7 +2754,7 @@
 
 ## IPowersOfAttorneyPort
 
-`interface` · cross-plugin-ports
+`interface` · core-ports
 
 - `listLapsedAuthorities(coopname: string): Promise<InnerLapsedAuthority[]>`
 
@@ -3036,9 +3172,9 @@
 
 ## POWERS_OF_ATTORNEY_PORT
 
-`const` · cross-plugin-ports
+`const` · core-ports
 
-- `Symbol.for('Innercoop.CrossPlugin.PowersOfAttorney')`
+- `Symbol.for('Innercoop.CorePort.PowersOfAttorney')`
 
 ## PROGRAM_AGREEMENT_PORT
 

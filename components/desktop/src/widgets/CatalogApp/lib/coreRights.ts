@@ -9,13 +9,20 @@ export interface CoreRightLine {
   key: string;
   title: string;
   text: string;
-  /** Имя порта либо действие цепи `contract::action` — как в манифесте приложения. */
+  /** Имя порта — как в манифесте приложения; у строки действий цепи пусто. */
   code: string;
+  /** Действия цепи `contract::action` одной строкой перечня: текст у них общий. */
+  codes: string[];
   /** Порт вне перечня ядра: такой вызов ядро отклоняет. */
   unknown: boolean;
 }
 
-/** Порты ядра, открытые приложениям каталога. */
+/**
+ * Порты ядра, открытые приложениям каталога, — тот же перечень, что
+ * `REMOTE_PORTS` контроллера, и право `memberTransact`. Расхождение ловит гейт
+ * `pnpm check` (scripts/generate-capabilities.mjs): незнакомый столу порт
+ * председатель увидел бы с пометкой «Незнакомый порт».
+ */
 const PORTS = [
   'document',
   'cooperativeVars',
@@ -31,6 +38,7 @@ const PORTS = [
   // Данные встроенного расширения, снятого из ядра: переносит приложение-наследник.
   'legacyData.chatcoop',
   'legacyData.robot',
+  'legacyData.trustee',
   'legacyData.cardcoop',
   // Ключи внешних служб контура: порт на каждую службу.
   'integration.matrix',
@@ -41,6 +49,9 @@ const PORTS = [
   'capitalProjectRooms',
   // Публичные адреса узла для ссылок приложения.
   'node',
+  // Реестр доверенностей и карточки участков ядра (487-43).
+  'powersOfAttorney',
+  'branchCard',
   // Установлено ли расширение кооператива (487-49).
   'extensionConfig',
   // Подпись транзакции с аккаунта пайщика командой моста transact (487-49).
@@ -53,7 +64,10 @@ type KnownPort = (typeof PORTS)[number];
 
 const isKnownPort = (port: string): port is KnownPort => (PORTS as readonly string[]).includes(port);
 
-/** Перечень прав: сначала порты, затем действия цепи. */
+/**
+ * Перечень прав: сначала порты, затем одна строка со всеми действиями цепи —
+ * текст у действий общий, и строка на каждое действие повторяла бы его.
+ */
 export function coreRightLines(ports: string[], chainActions: string[]): CoreRightLine[] {
   const portLines = ports.map((port) => {
     const known = isKnownPort(port);
@@ -62,15 +76,18 @@ export function coreRightLines(ports: string[], chainActions: string[]): CoreRig
       title: known ? t(`catalogApp.rights.port.${port}`) : port,
       text: known ? t(`catalogApp.rights.portText.${port}`) : t('catalogApp.rights.unknownText'),
       code: port,
+      codes: [],
       unknown: !known,
     };
   });
-  const actionLines = chainActions.map((action) => ({
-    key: `action:${action}`,
+  if (!chainActions.length) return portLines;
+  const actionsLine = {
+    key: 'actions',
     title: t('catalogApp.rights.chainAction'),
     text: t('catalogApp.rights.chainActionText'),
-    code: action,
+    code: '',
+    codes: chainActions,
     unknown: false,
-  }));
-  return [...portLines, ...actionLines];
+  };
+  return [...portLines, actionsLine];
 }

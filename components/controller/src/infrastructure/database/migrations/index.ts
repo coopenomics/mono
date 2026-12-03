@@ -18,6 +18,7 @@ import { CoreMeetPreReplacedBy1795536951950 } from './1795536951950-meet-pre-rep
 import { CoreDecisionDeclineReasons1795596709426 } from './1795596709426-decision-decline-reasons';
 import { CoreBillingPaymentLogCreatedAt1795893595065 } from './1795893595065-billing-payment-log-created-at';
 import { CoreAppsBusOutbox1796053525145 } from './1796053525145-apps-bus-outbox';
+import { CorePowersOfAttorneyRegistry1796281216691 } from './1796281216691-powers-of-attorney-registry';
 
 /**
  * Миграции таблиц ядра — в порядке появления (метка времени в имени класса).
@@ -41,4 +42,5 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CoreBankSafePaymentPurpose1793946153183, CoreSignedDocumentParticipants1794926742339,
   CoreSignedDocumentJournal1794992888820, CoreSettingsCoopLogo1795200000000, CoreExtensionsSoftUninstall1795501306341,
   CoreMeetPreReplacedBy1795536951950, CoreDecisionDeclineReasons1795596709426,
-  CoreBillingPaymentLogCreatedAt1795893595065, CoreAppsBusOutbox1796053525145];
+  CoreBillingPaymentLogCreatedAt1795893595065, CoreAppsBusOutbox1796053525145,
+  CorePowersOfAttorneyRegistry1796281216691];

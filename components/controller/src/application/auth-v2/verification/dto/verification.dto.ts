@@ -1,6 +1,7 @@
 import { Field, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { InnerAccountType } from '@coopenomics/innercoop';
+import { SchemaAccountType } from '~/application/account/enum/account-type.enum';
 import {
   VerificationSource,
   VerificationStatus,
@@ -116,7 +117,7 @@ export class ParticipantIdentityForVerificationDTO {
   @Field(() => String, { description: 'Имя аккаунта пайщика' })
   username!: string;
 
-  @Field(() => InnerAccountType, { description: 'Тип пайщика' })
+  @Field(() => SchemaAccountType, { description: 'Тип пайщика' })
   type!: InnerAccountType;
 
   @Field(() => String, { description: 'ФИО или наименование' })

@@ -50,10 +50,10 @@ describe('установленные приложения каталога на 
     });
     try {
       expect(await service(orch.base).tryListInstalledApps()).toEqual([
-        { packageId: '@voskhod/greetings', version: '0.1.9', desk: true },
-        { packageId: '@voskhod/dadata', version: '0.2.0', desk: false },
+        { packageId: '@voskhod/greetings', version: '0.1.9', desk: true, schemaExcluded: null },
+        { packageId: '@voskhod/dadata', version: '0.2.0', desk: false, schemaExcluded: null },
         // Прежняя запись реестра без номера версии: установлено, версия неизвестна.
-        { packageId: '@voskhod/legacy', version: null, desk: false },
+        { packageId: '@voskhod/legacy', version: null, desk: false, schemaExcluded: null },
       ]);
     } finally {
       orch.close();
@@ -63,7 +63,9 @@ describe('установленные приложения каталога на 
   it('side: оркестратор прежней версии без списка бэкендов — установленные считаются по фронтам', async () => {
     const orch = await orchestrator({ '/v1/internal/extensions/frontend': FRONTENDS });
     try {
-      expect(await service(orch.base).tryListInstalledApps()).toEqual([{ packageId: '@voskhod/greetings', version: '0.1.9', desk: true }]);
+      expect(await service(orch.base).tryListInstalledApps()).toEqual([
+        { packageId: '@voskhod/greetings', version: '0.1.9', desk: true, schemaExcluded: null },
+      ]);
     } finally {
       orch.close();
     }
@@ -73,6 +75,26 @@ describe('установленные приложения каталога на 
     const orch = await orchestrator({ '/v1/internal/extensions/frontend': { status: 502, body: {} } });
     try {
       expect(await service(orch.base).tryListInstalledApps()).toBeNull();
+    } finally {
+      orch.close();
+    }
+  });
+
+  // 03.12.2026: шлюз исключил приложение из схемы — страница приложения
+  // показывает причину, а не общую ошибку запроса.
+  it('side: шлюз не подключил приложение к схеме — причина из реестра оркестратора', async () => {
+    const reason = 'схема @voskhod/greetings нарушает правило схемы платформы: Decision — тип без приставки приложения';
+    const orch = await orchestrator({
+      '/v1/internal/extensions/frontend': FRONTENDS,
+      '/v1/internal/extensions/installed': {
+        status: 200,
+        body: { items: [{ packageId: '@voskhod/greetings', version: '0.1.9', active: true, schemaExcluded: reason }] },
+      },
+    });
+    try {
+      expect(await service(orch.base).tryListInstalledApps()).toEqual([
+        { packageId: '@voskhod/greetings', version: '0.1.9', desk: true, schemaExcluded: reason },
+      ]);
     } finally {
       orch.close();
     }

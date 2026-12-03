@@ -10,7 +10,7 @@ import { Directive, Field, ID, ObjectType } from '@nestjs/graphql';
  * account name). В рабочем пакете на этом месте стоит отношение `@requires`
  * либо ResolveReference на SharedCooperator.
  */
-@ObjectType('Note')
+@ObjectType('ExampleappNote')
 @Directive('@key(fields: "id")')
 export class Note {
   @Field(() => ID)

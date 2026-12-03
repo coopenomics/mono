@@ -13,6 +13,7 @@ import type { DeleteBranchWhitelistGraphQLInput } from '../dto/delete-branch-whi
 import type { SelectBranchInputDTO } from '../dto/select-branch-input.dto';
 import type { GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO } from '@coopenomics/extension-kit';
 import type { SelectBranchGenerateDocumentInputDTO } from '../../document/documents-dto/select-branch-document.dto';
+import type { BranchEstablishmentDecisionGenerateDocumentInputDTO } from '../../document/documents-dto/branch-establishment-decision-document.dto';
 @Injectable()
 export class BranchService {
   constructor(private readonly branchInteractor: BranchInteractor) {}
@@ -83,6 +84,14 @@ export class BranchService {
   ): Promise<GeneratedDocumentDTO> {
     const document = await this.branchInteractor.generateSelectBranchDocument(data, options);
     //TODO чтобы избавиться от unknown необходимо строго типизировать ответ фабрики документов
+    return document as unknown as GeneratedDocumentDTO;
+  }
+
+  public async generateBranchEstablishmentDecision(
+    data: BranchEstablishmentDecisionGenerateDocumentInputDTO,
+    options?: GenerateDocumentOptionsInputDTO
+  ): Promise<GeneratedDocumentDTO> {
+    const document = await this.branchInteractor.generateBranchEstablishmentDecision(data, options);
     return document as unknown as GeneratedDocumentDTO;
   }
 }

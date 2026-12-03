@@ -99,4 +99,13 @@ export class AppsCatalogRemotePackageDTO {
 
   @Field(() => Boolean, { description: 'Новая версия просит права ядра сверх согласия и ждёт ответа председателя' })
   rightsPending!: boolean;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Причина, по которой шлюз узла не подключил установленное приложение к общей схеме: приложение недоступно, ' +
+      'нарушает правило имён схемы или конфликтует с ядром или с установленным раньше приложением. ' +
+      'Пусто — приложение в схеме',
+  })
+  schemaExcludedReason!: string | null;
 }

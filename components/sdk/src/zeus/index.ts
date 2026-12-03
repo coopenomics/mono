@@ -1791,17 +1791,6 @@ export type ValueTypes = {
 };
 	/** Статус одобрения в системе CHAIRMAN */
 ["ApprovalStatus"]:ApprovalStatus;
-	/** Одобрение заявки доверенного встречной подписью председателя участка */
-["ApproveKuTrustedInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Договор материальной ответственности со встречной подписью председателя участка */
-	countersigned: ValueTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"] | Variable<any, string>,
-	/** Доверенность доверенному лицу со встречной подписью председателя участка */
-	countersigned_authority: ValueTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"] | Variable<any, string>,
-	/** Хэш заявки */
-	hash: string | Variable<any, string>
-};
 	["ApproveModerationInputDTO"]: {
 	/** UUID заявки на модерацию */
 	moderationId: string | Variable<any, string>,
@@ -1882,6 +1871,8 @@ export type ValueTypes = {
 	rightsPending?:boolean | `@${string}`,
 	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth?:boolean | `@${string}`,
+	/** Причина, по которой шлюз узла не подключил установленное приложение к общей схеме: приложение недоступно, нарушает правило имён схемы или конфликтует с ядром или с установленным раньше приложением. Пусто — приложение в схеме */
+	schemaExcludedReason?:boolean | `@${string}`,
 	/** Действующая подписка кооператива; пусто — приложение не подключено */
 	subscription?:ValueTypes["AppsCatalogSubscription"],
 	/** Название приложения */
@@ -2576,84 +2567,6 @@ export type ValueTypes = {
 	/** Версия генератора, использованного для создания документа */
 	version?: string | undefined | null | Variable<any, string>
 };
-	["BranchEstablishmentPetitionGenerateDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address: string | Variable<any, string>,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchEstablishmentPetitionSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация заявления в совет об учреждении участка */
-	meta: ValueTypes["BranchEstablishmentPetitionSignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchEstablishmentPetitionSignedMetaDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address: string | Variable<any, string>,
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
-};
 	/** Позиция расхода кооперативного участка: кому, сколько и каким способом платим. */
 ["BranchExpenseItemInput"]: {
 	/** Контрагент-получатель из реестра контрагентов: наименование и реквизиты организации подставляются из его карточки. */
@@ -2678,626 +2591,6 @@ export type ValueTypes = {
 	recipient_type: ValueTypes["ExpenseRecipientType"] | Variable<any, string>,
 	/** Реквизиты организации-получателя (вводятся вручную). */
 	requisites?: string | undefined | null | Variable<any, string>
-};
-	["BranchMeetingBallotGenerateDocumentInput"]: {
-	/** Волеизъявления по вопросам повестки */
-	answers: Array<ValueTypes["KuBallotAnswerInput"]> | Variable<any, string>,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Вопросы повестки собрания */
-	questions: Array<ValueTypes["KuBallotQuestionInput"]> | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchMeetingBallotSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация бюллетеня голосования */
-	meta: ValueTypes["BranchMeetingBallotSignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchMeetingBallotSignedMetaDocumentInput"]: {
-	/** Волеизъявления по вопросам повестки */
-	answers: Array<ValueTypes["KuBallotAnswerInput"]> | Variable<any, string>,
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** Вопросы повестки собрания */
-	questions: Array<ValueTypes["KuBallotQuestionInput"]> | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
-};
-	["BranchMeetingDecisionGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string | Variable<any, string>,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Кворум собрания, % */
-	current_quorum_percent: number | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string | Variable<any, string>,
-	/** Номер протокола */
-	protocol_number: string | Variable<any, string>,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<ValueTypes["KuProtocolQuestionInput"]> | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null | Variable<any, string>
-};
-	["BranchMeetingDecisionSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация протокола решения собрания */
-	meta: ValueTypes["BranchMeetingDecisionSignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchMeetingDecisionSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string | Variable<any, string>,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Кворум собрания, % */
-	current_quorum_percent: number | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string | Variable<any, string>,
-	/** Номер протокола */
-	protocol_number: string | Variable<any, string>,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<ValueTypes["KuProtocolQuestionInput"]> | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null | Variable<any, string>
-};
-	["BranchMeetingProposalGenerateDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null | Variable<any, string>,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Вопросы повестки */
-	questions: Array<ValueTypes["KuAgendaQuestionInput"]> | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Тип решения собрания (createbranch | free) */
-	type: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchMeetingProposalSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация предложения повестки собрания */
-	meta: ValueTypes["BranchMeetingProposalSignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchMeetingProposalSignedMetaDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null | Variable<any, string>,
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** Вопросы повестки */
-	questions: Array<ValueTypes["KuAgendaQuestionInput"]> | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Тип решения собрания (createbranch | free) */
-	type: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrustedLiabilityAgreementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш заявки доверенного */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchTrustedLiabilityAgreementSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация договора материальной ответственности доверенного лица */
-	meta: ValueTypes["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Хэш заявки доверенного */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrustedPowerOfAttorneyGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш заявки доверенного */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null | Variable<any, string>,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null | Variable<any, string>,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string | Variable<any, string>,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null | Variable<any, string>,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchTrustedPowerOfAttorneySignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация доверенности доверенному лицу участка */
-	meta: ValueTypes["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Хэш заявки доверенного */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null | Variable<any, string>,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null | Variable<any, string>,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string | Variable<any, string>,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null | Variable<any, string>,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrustedStatementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	braname: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Хэш заявки доверенного */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchTrusteeLiabilityAgreementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Якорь процесса учреждения участка */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchTrusteeLiabilityAgreementSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация договора материальной ответственности председателя участка */
-	meta: ValueTypes["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Наименование кооперативного участка */
-	branch_name: string | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Якорь процесса учреждения участка */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrusteePowerOfAttorneyGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null | Variable<any, string>,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null | Variable<any, string>,
-	/** Якорь процесса учреждения участка */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang?: string | undefined | null | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null | Variable<any, string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null | Variable<any, string>,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null | Variable<any, string>,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null | Variable<any, string>,
-	/** Название документа */
-	title?: string | undefined | null | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null | Variable<any, string>
-};
-	["BranchTrusteePowerOfAttorneySignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string | Variable<any, string>,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string | Variable<any, string>,
-	/** Метаинформация доверенности председателю участка */
-	meta: ValueTypes["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"] | Variable<any, string>,
-	/** Хэш мета-данных */
-	meta_hash: string | Variable<any, string>,
-	/** Вектор подписей */
-	signatures: Array<ValueTypes["SignatureInfoInput"]> | Variable<any, string>,
-	/** Версия стандарта документа */
-	version: string | Variable<any, string>
-};
-	["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number | Variable<any, string>,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null | Variable<any, string>,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null | Variable<any, string>,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null | Variable<any, string>,
-	/** Название кооператива, связанное с документом */
-	coopname: string | Variable<any, string>,
-	/** Дата и время создания документа */
-	created_at: string | Variable<any, string>,
-	/** Имя генератора, использованного для создания документа */
-	generator: string | Variable<any, string>,
-	/** Якорь процесса учреждения участка */
-	hash: string | Variable<any, string>,
-	/** Язык документа */
-	lang: string | Variable<any, string>,
-	/** Ссылки, связанные с документом */
-	links: Array<string> | Variable<any, string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null | Variable<any, string>,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null | Variable<any, string>,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null | Variable<any, string>,
-	/** ID документа в реестре */
-	registry_id: number | Variable<any, string>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string | Variable<any, string>,
-	/** Название документа */
-	title: string | Variable<any, string>,
-	/** Имя пользователя, создавшего документ */
-	username: string | Variable<any, string>,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null | Variable<any, string>,
-	/** Версия генератора, использованного для создания документа */
-	version: string | Variable<any, string>
 };
 	["BuhotchBalanceEdits"]: AliasType<{
 	assetsTotal?:ValueTypes["BalanceRowEdits"],
@@ -3364,15 +2657,6 @@ export type ValueTypes = {
 };
 	/** Статус ячейки календаря: empty, draft, submitted (реальный XML в архиве), submitted_externally (отметка «сдано сторонне»), overdue, not_required, before_registration (период приходился на даты до регистрации кооператива — сдавать не надо), no_data (за период нечего подавать — выплат не было; статус снимается сам, как только выплата появляется). Приоритет: submitted > submitted_externally > draft > not_required > no_data > before_registration > overdue > empty. */
 ["CalendarEntryStatus"]:CalendarEntryStatus;
-	/** Отмена собрания пайщиков участка */
-["CancelKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Причина отмены */
-	reason: string | Variable<any, string>
-};
 	["Candidate"]: AliasType<{
 	braname?:boolean | `@${string}`,
 	coopname?:boolean | `@${string}`,
@@ -6029,15 +5313,6 @@ export type ValueTypes = {
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<ValueTypes["ExpenseCounterpartyRequisiteInput"]> | Variable<any, string>
 };
-	/** Закрытие голосования и утверждение протокола собрания участка */
-["CloseKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Протокол собрания, утверждённый подписью председателя */
-	protocol: ValueTypes["BranchMeetingDecisionSignedDocumentInput"] | Variable<any, string>
-};
 	["CloseProjectInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string | Variable<any, string>,
@@ -6683,27 +5958,6 @@ export type ValueTypes = {
 	/** Название задачи */
 	title: string | Variable<any, string>
 };
-	/** Объявление собрания пайщиков кооперативного участка */
-["CreateKuDecisionInput"]: {
-	/** Повестка собрания */
-	agenda: Array<ValueTypes["KuAgendaPointInput"]> | Variable<any, string>,
-	/** Имя аккаунта будущего кооперативного участка (для учреждения) */
-	braname: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания (якорь процесса) */
-	hash: string | Variable<any, string>,
-	/** Инициатор собрания */
-	initiator: string | Variable<any, string>,
-	/** Дата и время проведения собрания (ISO) */
-	meet_at: string | Variable<any, string>,
-	/** Место проведения собрания (видно только пайщикам кооператива) */
-	meet_place: string | Variable<any, string>,
-	/** Подписанное предложение повестки */
-	proposal: ValueTypes["BranchMeetingProposalSignedDocumentInput"] | Variable<any, string>,
-	/** Тип решения собрания */
-	type: ValueTypes["KuDecisionType"] | Variable<any, string>
-};
 	["CreateMembershipExitInput"]: {
 	/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: ValueTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null | Variable<any, string>,
@@ -7030,15 +6284,6 @@ export type ValueTypes = {
 	decision_id: number | Variable<any, string>,
 	/** Пояснение председателя к отклонению. Необязательно; хранится на узле кооператива и показывается тем, кого касается решение */
 	reason?: string | undefined | null | Variable<any, string>
-};
-	/** Отклонение заявки доверенного лица */
-["DeclineKuTrustedInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш заявки */
-	hash: string | Variable<any, string>,
-	/** Причина отклонения */
-	reason: string | Variable<any, string>
 };
 	["DeleteAccountInput"]: {
 	/** Имя аккаунта пользователя */
@@ -8997,15 +8242,6 @@ export type ValueTypes = {
 		__typename?: boolean | `@${string}`,
 	['...on EntrepreneurLookupResult']?: Omit<ValueTypes["EntrepreneurLookupResult"], "...on EntrepreneurLookupResult">
 }>;
-	/** Направление заявления председателя собрания в совет */
-["ExecKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Подписанное заявление председателя в совет */
-	petition: ValueTypes["BranchEstablishmentPetitionSignedDocumentInput"] | Variable<any, string>
-};
 	/** Выданный аванс под отчёт. */
 ["ExpenseAdvance"]: AliasType<{
 	/** Сумма аванса. */
@@ -10626,15 +9862,6 @@ export type ValueTypes = {
 ["JSON"]:unknown;
 	/** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
 ["JSONObject"]:unknown;
-	/** Присоединение пайщика к собранию участка */
-["JoinKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Пайщик, присоединяющийся к собранию */
-	username: string | Variable<any, string>
-};
 	/** Исход отзыва ключа пайщика */
 ["KeyRevocationStatus"]:KeyRevocationStatus;
 	["KeyWeight"]: AliasType<{
@@ -10645,320 +9872,6 @@ export type ValueTypes = {
 		__typename?: boolean | `@${string}`,
 	['...on KeyWeight']?: Omit<ValueTypes["KeyWeight"], "...on KeyWeight">
 }>;
-	/** Пункт повестки собрания пайщиков участка */
-["KuAgendaPointInput"]: {
-	/** Дополнительная информация по вопросу */
-	context: string | Variable<any, string>,
-	/** Проект решения по вопросу */
-	decision: string | Variable<any, string>,
-	/** Заголовок вопроса */
-	title: string | Variable<any, string>
-};
-	/** Вопрос повестки собрания пайщиков участка */
-["KuAgendaQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null | Variable<any, string>,
-	/** Проект решения по вопросу */
-	decision: string | Variable<any, string>,
-	/** Номер вопроса */
-	number: string | Variable<any, string>,
-	/** Заголовок вопроса */
-	title: string | Variable<any, string>
-};
-	/** Волеизъявление по вопросу повестки */
-["KuBallotAnswerInput"]: {
-	/** ID вопроса */
-	id: string | Variable<any, string>,
-	/** Номер вопроса */
-	number: string | Variable<any, string>,
-	/** Голос (за/против/воздержался) */
-	vote: string | Variable<any, string>
-};
-	/** Вопрос собрания участка для бюллетеня */
-["KuBallotQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null | Variable<any, string>,
-	/** Проект решения по вопросу */
-	decision: string | Variable<any, string>,
-	/** ID вопроса */
-	id: string | Variable<any, string>,
-	/** Номер вопроса */
-	number: string | Variable<any, string>,
-	/** Заголовок вопроса */
-	title: string | Variable<any, string>
-};
-	/** Решение собрания пайщиков кооперативного участка */
-["KuDecision"]: AliasType<{
-	/** Адрес привязки кооперативного участка */
-	address?:boolean | `@${string}`,
-	/** Решение совета */
-	authorization?:boolean | `@${string}`,
-	/** Решение совета об организации кооперативного участка — для отображения на странице собрания */
-	authorization_document?:ValueTypes["DocumentAggregate"],
-	/** Номер блока последнего обновления */
-	block_num?:boolean | `@${string}`,
-	/** Имя аккаунта кооперативного участка (служебное) */
-	braname?:boolean | `@${string}`,
-	/** Email кооперативного участка (видно только пайщикам) */
-	branch_email?:boolean | `@${string}`,
-	/** Наименование кооперативного участка (видно только пайщикам) */
-	branch_name?:boolean | `@${string}`,
-	/** Телефон кооперативного участка (видно только пайщикам) */
-	branch_phone?:boolean | `@${string}`,
-	/** Председатель собрания */
-	chairman?:boolean | `@${string}`,
-	/** Дата и время закрытия голосования */
-	close_at?:boolean | `@${string}`,
-	/** Имя аккаунта кооператива */
-	coopname?:boolean | `@${string}`,
-	/** Дата и время объявления собрания */
-	created_at?:boolean | `@${string}`,
-	/** Хэш решения (якорь процесса) */
-	hash?:boolean | `@${string}`,
-	/** Идентификатор решения в блокчейне */
-	id?:boolean | `@${string}`,
-	/** Инициатор собрания */
-	initiator?:boolean | `@${string}`,
-	/** Дата и время проведения собрания (видно только пайщикам) */
-	meet_at?:boolean | `@${string}`,
-	/** Место проведения собрания (видно только пайщикам) */
-	meet_place?:boolean | `@${string}`,
-	/** Дата и время открытия голосования */
-	open_at?:boolean | `@${string}`,
-	/** Участники собрания */
-	participants?:boolean | `@${string}`,
-	/** Участники собрания с отображаемыми именами */
-	participants_info?:ValueTypes["KuMeetingParticipant"],
-	/** Заявление председателя в совет */
-	petition?:boolean | `@${string}`,
-	/** Существует ли запись в блокчейне (false — завершено и стёрто) */
-	present?:boolean | `@${string}`,
-	/** Подписанное предложение повестки */
-	proposal?:boolean | `@${string}`,
-	/** Утверждённый протокол собрания */
-	protocol?:boolean | `@${string}`,
-	/** Протокол собрания пайщиков с подписью и бюллетенями — для отображения на странице собрания */
-	protocol_document?:ValueTypes["DocumentAggregate"],
-	/** Вопросы повестки собрания */
-	questions?:ValueTypes["KuDecisionQuestion"],
-	/** Количество поданных бюллетеней */
-	signed_ballots?:boolean | `@${string}`,
-	/** Статус решения */
-	status?:boolean | `@${string}`,
-	/** Тип решения */
-	type?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on KuDecision']?: Omit<ValueTypes["KuDecision"], "...on KuDecision">
-}>;
-	/** Фильтр решений собраний кооперативных участков */
-["KuDecisionFilterInput"]: {
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null | Variable<any, string>,
-	/** Инициатор собрания */
-	initiator?: string | undefined | null | Variable<any, string>,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null | Variable<any, string>,
-	/** Статус решения */
-	status?: ValueTypes["KuDecisionStatus"] | undefined | null | Variable<any, string>,
-	/** Тип решения */
-	type?: ValueTypes["KuDecisionType"] | undefined | null | Variable<any, string>
-};
-	/** Вопрос повестки собрания пайщиков кооперативного участка */
-["KuDecisionQuestion"]: AliasType<{
-	/** Дополнительная информация по вопросу */
-	context?:boolean | `@${string}`,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained?:boolean | `@${string}`,
-	/** Количество голосов «против» */
-	counter_votes_against?:boolean | `@${string}`,
-	/** Количество голосов «за» */
-	counter_votes_for?:boolean | `@${string}`,
-	/** Проект решения по вопросу */
-	decision?:boolean | `@${string}`,
-	/** Идентификатор решения собрания */
-	decision_id?:boolean | `@${string}`,
-	/** Идентификатор вопроса в блокчейне */
-	id?:boolean | `@${string}`,
-	/** Порядковый номер вопроса в повестке */
-	number?:boolean | `@${string}`,
-	/** Заголовок вопроса */
-	title?:boolean | `@${string}`,
-	/** Проголосовавшие «воздержался» */
-	voters_abstained?:boolean | `@${string}`,
-	/** Проголосовавшие «против» */
-	voters_against?:boolean | `@${string}`,
-	/** Проголосовавшие «за» */
-	voters_for?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on KuDecisionQuestion']?: Omit<ValueTypes["KuDecisionQuestion"], "...on KuDecisionQuestion">
-}>;
-	/** Статус решения собрания пайщиков кооперативного участка */
-["KuDecisionStatus"]:KuDecisionStatus;
-	/** Тип решения собрания пайщиков кооперативного участка */
-["KuDecisionType"]:KuDecisionType;
-	/** Участник собрания пайщиков кооперативного участка */
-["KuMeetingParticipant"]: AliasType<{
-	/** Тип аккаунта участника */
-	account_type?:boolean | `@${string}`,
-	/** Отображаемое имя участника (ФИО) */
-	display_name?:boolean | `@${string}`,
-	/** Имя аккаунта участника */
-	username?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on KuMeetingParticipant']?: Omit<ValueTypes["KuMeetingParticipant"], "...on KuMeetingParticipant">
-}>;
-	/** Доверенность кооператива */
-["KuPowerOfAttorney"]: AliasType<{
-	/** Кооперативный участок */
-	braname?:boolean | `@${string}`,
-	/** Документ доверенности с подписями */
-	document?:ValueTypes["DocumentAggregate"],
-	/** Доверенное лицо — имя аккаунта */
-	holder?:boolean | `@${string}`,
-	/** Доверенное лицо — ФИО */
-	holder_name?:boolean | `@${string}`,
-	/** Дата выдачи, ГГГГ-ММ-ДД */
-	issued_at?:boolean | `@${string}`,
-	/** Номер доверенности — сквозной в кооперативе */
-	number?:boolean | `@${string}`,
-	/** Дата протокола совета, ДД.ММ.ГГГГ */
-	protocol_date?:boolean | `@${string}`,
-	/** Номер протокола совета — основание доверенности */
-	protocol_number?:boolean | `@${string}`,
-	/** До конца срока тридцать дней или меньше — пора подписать новую */
-	renewal_due?:boolean | `@${string}`,
-	/** Когда поставлена встречная подпись или получен отказ */
-	resolved_at?:boolean | `@${string}`,
-	/** Когда доверенное лицо подписало доверенность */
-	signed_at?:boolean | `@${string}`,
-	/** Состояние на сегодня */
-	status?:boolean | `@${string}`,
-	/** Тип доверенности */
-	type?:boolean | `@${string}`,
-	/** Последний день срока, ГГГГ-ММ-ДД */
-	valid_until?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on KuPowerOfAttorney']?: Omit<ValueTypes["KuPowerOfAttorney"], "...on KuPowerOfAttorney">
-}>;
-	/** Отбор реестра доверенностей */
-["KuPowerOfAttorneyFilterInput"]: {
-	/** Кооперативный участок */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Доверенное лицо — имя аккаунта */
-	holder?: string | undefined | null | Variable<any, string>,
-	/** Тип доверенности */
-	type?: ValueTypes["KuPowerOfAttorneyType"] | undefined | null | Variable<any, string>
-};
-	/** Состояние доверенности */
-["KuPowerOfAttorneyStatus"]:KuPowerOfAttorneyStatus;
-	/** Тип доверенности кооператива */
-["KuPowerOfAttorneyType"]:KuPowerOfAttorneyType;
-	/** Вопрос протокола с результатами голосования */
-["KuProtocolQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null | Variable<any, string>,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained: string | Variable<any, string>,
-	/** Количество голосов «против» */
-	counter_votes_against: string | Variable<any, string>,
-	/** Количество голосов «за» */
-	counter_votes_for: string | Variable<any, string>,
-	/** Текст решения по вопросу */
-	decision: string | Variable<any, string>,
-	/** Принято ли решение по вопросу */
-	is_accepted: boolean | Variable<any, string>,
-	/** Номер вопроса */
-	number: string | Variable<any, string>,
-	/** Заголовок вопроса */
-	title: string | Variable<any, string>,
-	/** Процент голосов «воздержался» */
-	votes_abstained_percent: number | Variable<any, string>,
-	/** Процент голосов «против» */
-	votes_against_percent: number | Variable<any, string>,
-	/** Процент голосов «за» */
-	votes_for_percent: number | Variable<any, string>
-};
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["KuTrustRequest"]: AliasType<{
-	/** Заявление и договор о полной материальной ответственности */
-	application?:boolean | `@${string}`,
-	/** Доверенность доверенному лицу/оператору участка с подписью заявителя */
-	authority?:boolean | `@${string}`,
-	/** Доверенность доверенному лицу с подписью заявителя — для просмотра и встречной подписи председателя */
-	authority_document?:ValueTypes["DocumentAggregate"],
-	/** Номер блока последнего обновления */
-	block_num?:boolean | `@${string}`,
-	/** Наименование кооперативного участка */
-	braname?:boolean | `@${string}`,
-	/** Имя аккаунта кооператива */
-	coopname?:boolean | `@${string}`,
-	/** ФИО пайщика-заявителя */
-	display_name?:boolean | `@${string}`,
-	/** Договор о полной материальной ответственности с подписью заявителя — для просмотра и встречной подписи председателя */
-	document?:ValueTypes["DocumentAggregate"],
-	/** Хэш заявки */
-	hash?:boolean | `@${string}`,
-	/** Идентификатор заявки в блокчейне */
-	id?:boolean | `@${string}`,
-	/** Существует ли запись в блокчейне (false — рассмотрена и стёрта) */
-	present?:boolean | `@${string}`,
-	/** Пайщик-заявитель */
-	username?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on KuTrustRequest']?: Omit<ValueTypes["KuTrustRequest"], "...on KuTrustRequest">
-}>;
-	/** Фильтр заявок доверенных лиц кооперативных участков */
-["KuTrustRequestFilterInput"]: {
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null | Variable<any, string>,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null | Variable<any, string>,
-	/** Пайщик-заявитель */
-	username?: string | undefined | null | Variable<any, string>
-};
-	/** Доверенность и договор о полной материальной ответственности председателя кооперативного участка */
-["KuTrusteeDocuments"]: AliasType<{
-	/** Действующая доверенность, пока новая ждёт встречной подписи */
-	active_authority?:ValueTypes["KuPowerOfAttorney"],
-	/** Последняя доверенность председателя участка */
-	authority?:ValueTypes["KuPowerOfAttorney"],
-	/** Кооперативный участок */
-	braname?:boolean | `@${string}`,
-	/** Председатель участка может подписать доверенность: её нет, срок истекает или истёк, прежняя отклонена */
-	can_sign_authority?:boolean | `@${string}`,
-	/** Решение совета об учреждении участка найдено — доверенность можно выдать */
-	has_protocol?:boolean | `@${string}`,
-	/** Документ договора о полной материальной ответственности с подписями */
-	liability?:ValueTypes["DocumentAggregate"],
-	/** Договор о полной материальной ответственности */
-	liability_status?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on KuTrusteeDocuments']?: Omit<ValueTypes["KuTrusteeDocuments"], "...on KuTrusteeDocuments">
-}>;
-	/** Документы председателя кооперативного участка */
-["KuTrusteeDocumentsInput"]: {
-	/** Кооперативный участок */
-	braname: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Председатель участка */
-	username: string | Variable<any, string>
-};
-	/** Состояние договора о полной материальной ответственности председателя участка */
-["KuTrusteeLiabilityStatus"]:KuTrusteeLiabilityStatus;
-	/** Волеизъявление по вопросу повестки собрания участка */
-["KuVoteItemInput"]: {
-	/** Идентификатор вопроса повестки */
-	question_id: number | Variable<any, string>,
-	/** Голос по вопросу (for | against | abstained) */
-	vote: string | Variable<any, string>
-};
 	["Ledger2Account"]: AliasType<{
 	/** 0 = active (дебетовый), 1 = passive (кредитовый) */
 	accountType?:boolean | `@${string}`,
@@ -15656,6 +14569,7 @@ generateAnnualGeneralMeetDecisionDocument?: [{	data: ValueTypes["AnnualGeneralMe
 generateAnnualGeneralMeetNotificationDocument?: [{	data: ValueTypes["AnnualGeneralMeetingNotificationGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateBallotForAnnualGeneralMeetDocument?: [{	data: ValueTypes["AnnualGeneralMeetingVotingBallotGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateBillingConversionStatement?: [{	data: ValueTypes["BillingConversionStatementGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
+generateBranchEstablishmentDecision?: [{	data: ValueTypes["BranchEstablishmentDecisionGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateDocument?: [{	input: ValueTypes["GenerateAnyDocumentInput"] | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateExpenseProposalDecisionDocument?: [{	data: ValueTypes["ExpenseProposalDecisionGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
 generateExpenseProposalStatementDocument?: [{	data: ValueTypes["ExpenseProposalStatementGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
@@ -15681,28 +14595,6 @@ initSystem?: [{	data: ValueTypes["Init"] | Variable<any, string>},ValueTypes["Sy
 installExtension?: [{	data: ValueTypes["ExtensionInput"] | Variable<any, string>},ValueTypes["Extension"]],
 installSystem?: [{	data: ValueTypes["Install"] | Variable<any, string>},ValueTypes["SystemInfo"]],
 issueMyPublisherToken?: [{	data: ValueTypes["IssueMyPublisherTokenInputDTO"] | Variable<any, string>},ValueTypes["CreatePublisherTokenResultDTO"]],
-kuApproveTrusted?: [{	data: ValueTypes["ApproveKuTrustedInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuCancelDecision?: [{	data: ValueTypes["CancelKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuCloseDecision?: [{	data: ValueTypes["CloseKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuCreateDecision?: [{	data: ValueTypes["CreateKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuDeclineTrusted?: [{	data: ValueTypes["DeclineKuTrustedInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuExecDecision?: [{	data: ValueTypes["ExecKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuGenerateEstablishmentDecision?: [{	data: ValueTypes["BranchEstablishmentDecisionGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateEstablishmentPetition?: [{	data: ValueTypes["BranchEstablishmentPetitionGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateMeetingBallot?: [{	data: ValueTypes["BranchMeetingBallotGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateMeetingDecision?: [{	data: ValueTypes["BranchMeetingDecisionGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateMeetingProposal?: [{	data: ValueTypes["BranchMeetingProposalGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateTrustedLiabilityAgreement?: [{	data: ValueTypes["BranchTrustedLiabilityAgreementGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateTrustedPowerOfAttorney?: [{	data: ValueTypes["BranchTrustedPowerOfAttorneyGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateTrustedStatement?: [{	data: ValueTypes["BranchTrustedStatementGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateTrusteeLiabilityAgreement?: [{	data: ValueTypes["BranchTrusteeLiabilityAgreementGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuGenerateTrusteePowerOfAttorney?: [{	data: ValueTypes["BranchTrusteePowerOfAttorneyGenerateDocumentInput"] | Variable<any, string>,	options?: ValueTypes["GenerateDocumentOptionsInput"] | undefined | null | Variable<any, string>},ValueTypes["GeneratedDocument"]],
-kuJoinDecision?: [{	data: ValueTypes["JoinKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuRequestTrusted?: [{	data: ValueTypes["RequestKuTrustedInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuSignTrusteeAuthority?: [{	data: ValueTypes["SignKuTrusteeAuthorityInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuSignTrusteeLiability?: [{	data: ValueTypes["SignKuTrusteeLiabilityInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuStartDecision?: [{	data: ValueTypes["StartKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
-kuVoteOnDecision?: [{	data: ValueTypes["VoteOnKuDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 login?: [{	data: ValueTypes["LoginInput"] | Variable<any, string>},ValueTypes["RegisteredAccount"]],
 logout?: [{	data: ValueTypes["LogoutInput"] | Variable<any, string>},boolean | `@${string}`],
 markAllNotificationsRead?: [{	coopname: string | Variable<any, string>},ValueTypes["UnreadNotificationsCount"]],
@@ -16586,42 +15478,6 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 		__typename?: boolean | `@${string}`,
 	['...on PaginatedGatewayPaymentsPaginationResult']?: Omit<ValueTypes["PaginatedGatewayPaymentsPaginationResult"], "...on PaginatedGatewayPaymentsPaginationResult">
 }>;
-	["PaginatedKuDecisionsPaginationResult"]: AliasType<{
-	/** Текущая страница */
-	currentPage?:boolean | `@${string}`,
-	/** Элементы текущей страницы */
-	items?:ValueTypes["KuDecision"],
-	/** Общее количество элементов */
-	totalCount?:boolean | `@${string}`,
-	/** Общее количество страниц */
-	totalPages?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on PaginatedKuDecisionsPaginationResult']?: Omit<ValueTypes["PaginatedKuDecisionsPaginationResult"], "...on PaginatedKuDecisionsPaginationResult">
-}>;
-	["PaginatedKuPowersOfAttorneyPaginationResult"]: AliasType<{
-	/** Текущая страница */
-	currentPage?:boolean | `@${string}`,
-	/** Элементы текущей страницы */
-	items?:ValueTypes["KuPowerOfAttorney"],
-	/** Общее количество элементов */
-	totalCount?:boolean | `@${string}`,
-	/** Общее количество страниц */
-	totalPages?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on PaginatedKuPowersOfAttorneyPaginationResult']?: Omit<ValueTypes["PaginatedKuPowersOfAttorneyPaginationResult"], "...on PaginatedKuPowersOfAttorneyPaginationResult">
-}>;
-	["PaginatedKuTrustRequestsPaginationResult"]: AliasType<{
-	/** Текущая страница */
-	currentPage?:boolean | `@${string}`,
-	/** Элементы текущей страницы */
-	items?:ValueTypes["KuTrustRequest"],
-	/** Общее количество элементов */
-	totalCount?:boolean | `@${string}`,
-	/** Общее количество страниц */
-	totalPages?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`,
-	['...on PaginatedKuTrustRequestsPaginationResult']?: Omit<ValueTypes["PaginatedKuTrustRequestsPaginationResult"], "...on PaginatedKuTrustRequestsPaginationResult">
-}>;
 	["PaginatedMarketplaceWriteoffProposals"]: AliasType<{
 	/** Текущая страница */
 	currentPage?:boolean | `@${string}`,
@@ -16633,6 +15489,18 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 	totalPages?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on PaginatedMarketplaceWriteoffProposals']?: Omit<ValueTypes["PaginatedMarketplaceWriteoffProposals"], "...on PaginatedMarketplaceWriteoffProposals">
+}>;
+	["PaginatedPowersOfAttorneyPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["PowerOfAttorney"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedPowersOfAttorneyPaginationResult']?: Omit<ValueTypes["PaginatedPowersOfAttorneyPaginationResult"], "...on PaginatedPowersOfAttorneyPaginationResult">
 }>;
 	["PaginatedWalletMovementsPaginationResult"]: AliasType<{
 	/** Текущая страница */
@@ -17037,6 +15905,54 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 		__typename?: boolean | `@${string}`,
 	['...on PermissionLevelWeight']?: Omit<ValueTypes["PermissionLevelWeight"], "...on PermissionLevelWeight">
 }>;
+	/** Доверенность кооператива */
+["PowerOfAttorney"]: AliasType<{
+	/** Кооперативный участок */
+	braname?:boolean | `@${string}`,
+	/** Документ доверенности с подписями */
+	document?:ValueTypes["DocumentAggregate"],
+	/** Доверенное лицо — имя аккаунта */
+	holder?:boolean | `@${string}`,
+	/** Доверенное лицо — ФИО */
+	holder_name?:boolean | `@${string}`,
+	/** Дата выдачи, ГГГГ-ММ-ДД */
+	issued_at?:boolean | `@${string}`,
+	/** Номер доверенности — сквозной в кооперативе */
+	number?:boolean | `@${string}`,
+	/** Дата протокола совета, ДД.ММ.ГГГГ */
+	protocol_date?:boolean | `@${string}`,
+	/** Номер протокола совета — основание доверенности */
+	protocol_number?:boolean | `@${string}`,
+	/** До конца срока тридцать дней или меньше — пора подписать новую */
+	renewal_due?:boolean | `@${string}`,
+	/** Когда поставлена встречная подпись или получен отказ */
+	resolved_at?:boolean | `@${string}`,
+	/** Когда доверенное лицо подписало доверенность */
+	signed_at?:boolean | `@${string}`,
+	/** Состояние на сегодня */
+	status?:boolean | `@${string}`,
+	/** Тип доверенности */
+	type?:boolean | `@${string}`,
+	/** Последний день срока, ГГГГ-ММ-ДД */
+	valid_until?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PowerOfAttorney']?: Omit<ValueTypes["PowerOfAttorney"], "...on PowerOfAttorney">
+}>;
+	/** Отбор реестра доверенностей */
+["PowerOfAttorneyFilterInput"]: {
+	/** Кооперативный участок */
+	braname?: string | undefined | null | Variable<any, string>,
+	/** Имя аккаунта кооператива */
+	coopname: string | Variable<any, string>,
+	/** Доверенное лицо — имя аккаунта */
+	holder?: string | undefined | null | Variable<any, string>,
+	/** Тип доверенности */
+	type?: ValueTypes["PowerOfAttorneyType"] | undefined | null | Variable<any, string>
+};
+	/** Состояние доверенности */
+["PowerOfAttorneyStatus"]:PowerOfAttorneyStatus;
+	/** Тип доверенности кооператива */
+["PowerOfAttorneyType"]:PowerOfAttorneyType;
 	["PrivateAccount"]: AliasType<{
 	entrepreneur_data?:ValueTypes["Entrepreneur"],
 	individual_data?:ValueTypes["Individual"],
@@ -18153,6 +17069,7 @@ getParticipantCapabilitySets?: [{	username: string | Variable<any, string>},Valu
 getParticipantLoginSecurity?: [{	data: ValueTypes["ResetParticipantTwoFactorInput"] | Variable<any, string>},ValueTypes["ParticipantLoginSecurity"]],
 getPaymentMethods?: [{	data?: ValueTypes["GetPaymentMethodsInput"] | undefined | null | Variable<any, string>},ValueTypes["PaymentMethodPaginationResult"]],
 getPayments?: [{	data?: ValueTypes["PaymentFiltersInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedGatewayPaymentsPaginationResult"]],
+getPowersOfAttorney?: [{	filter: ValueTypes["PowerOfAttorneyFilterInput"] | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedPowersOfAttorneyPaginationResult"]],
 getProgramWallet?: [{	filter: ValueTypes["ProgramWalletFilterInput"] | Variable<any, string>},ValueTypes["ProgramWallet"]],
 getProgramWallets?: [{	filter?: ValueTypes["ProgramWalletFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["ProgramWalletsPaginationResult"]],
 	/** Приложения каталога, которые кооператив может подключить, и его подписки на них */
@@ -18188,11 +17105,6 @@ getWithheldTaxPayments?: [{	limit?: number | undefined | null | Variable<any, st
 globalSearch?: [{	data: ValueTypes["GlobalSearchInput"] | Variable<any, string>},ValueTypes["GlobalSearchGroup"]],
 inviteRecipient?: [{	data: ValueTypes["InviteRecipientInput"] | Variable<any, string>},ValueTypes["InviteRecipient"]],
 isEmailRegistered?: [{	data: ValueTypes["EmailRegistrationCheckInputDTO"] | Variable<any, string>},boolean | `@${string}`],
-kuDecision?: [{	hash: string | Variable<any, string>},ValueTypes["KuDecision"]],
-kuDecisions?: [{	filter?: ValueTypes["KuDecisionFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedKuDecisionsPaginationResult"]],
-kuPowersOfAttorney?: [{	filter: ValueTypes["KuPowerOfAttorneyFilterInput"] | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedKuPowersOfAttorneyPaginationResult"]],
-kuTrustRequests?: [{	filter?: ValueTypes["KuTrustRequestFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedKuTrustRequestsPaginationResult"]],
-kuTrusteeDocuments?: [{	data: ValueTypes["KuTrusteeDocumentsInput"] | Variable<any, string>},ValueTypes["KuTrusteeDocuments"]],
 listExpensePlans?: [{	data?: ValueTypes["ListExpensePlansInput"] | undefined | null | Variable<any, string>},ValueTypes["ExpensePlan"]],
 listReportDrafts?: [{	filter?: ValueTypes["ListReportDraftsFilterInput"] | undefined | null | Variable<any, string>},ValueTypes["ReportDraft"]],
 lookupEntrepreneur?: [{	data: ValueTypes["LookupOrganizationInput"] | Variable<any, string>},ValueTypes["EntrepreneurLookupResult"]],
@@ -18967,21 +17879,6 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	/** Пайщик, для которого запрашивается согласие */
 	target_id: string | Variable<any, string>
 };
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["RequestKuTrustedInput"]: {
-	/** Подписанный договор о полной материальной ответственности доверенного лица */
-	application: ValueTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"] | Variable<any, string>,
-	/** Подписанная доверенным лицом доверенность доверенному лицу/оператору участка */
-	authority: ValueTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"] | Variable<any, string>,
-	/** Имя аккаунта кооперативного участка */
-	braname: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш заявки */
-	hash: string | Variable<any, string>,
-	/** Пайщик-заявитель */
-	username: string | Variable<any, string>
-};
 	["RequestTankTopupInput"]: {
 	/** Имя аккаунта кооператива, чей бак AXON опустел */
 	coopname: string | Variable<any, string>
@@ -19702,28 +18599,6 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	/** Имя аккаунта пользователя */
 	username: string | Variable<any, string>
 };
-	/** Подпись доверенности председателем кооперативного участка после решения совета */
-["SignKuTrusteeAuthorityInput"]: {
-	/** Доверенность председателю кооперативного участка с подписью председателя участка */
-	authority: ValueTypes["BranchTrusteePowerOfAttorneySignedDocumentInput"] | Variable<any, string>,
-	/** Кооперативный участок */
-	braname: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Председатель участка */
-	username: string | Variable<any, string>
-};
-	/** Подпись договора о полной материальной ответственности председателем кооперативного участка после решения совета */
-["SignKuTrusteeLiabilityInput"]: {
-	/** Кооперативный участок */
-	braname: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Договор о полной материальной ответственности с подписью председателя участка */
-	liability: ValueTypes["BranchTrusteeLiabilityAgreementSignedDocumentInput"] | Variable<any, string>,
-	/** Председатель участка */
-	username: string | Variable<any, string>
-};
 	["SignProgramPropertyActInput"]: {
 	/** Акт приёма-передачи, подписанный пайщиком */
 	act: ValueTypes["SignedDigitalDocumentInput"] | Variable<any, string>,
@@ -19820,25 +18695,6 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 		__typename?: boolean | `@${string}`,
 	['...on StartInstallResult']?: Omit<ValueTypes["StartInstallResult"], "...on StartInstallResult">
 }>;
-	/** Открытие голосования на собрании участка */
-["StartKuDecisionInput"]: {
-	/** Адрес привязки кооперативного участка (для учреждения) */
-	address: string | Variable<any, string>,
-	/** Дополнительные вопросы повестки, внесённые на собрании */
-	agenda: Array<ValueTypes["KuAgendaPointInput"]> | Variable<any, string>,
-	/** Email кооперативного участка (видно только пайщикам кооператива) */
-	branch_email: string | Variable<any, string>,
-	/** Наименование кооперативного участка (видно только пайщикам кооператива) */
-	branch_name: string | Variable<any, string>,
-	/** Телефон кооперативного участка (видно только пайщикам кооператива) */
-	branch_phone: string | Variable<any, string>,
-	/** Избираемый председатель кооперативного участка из числа присоединившихся участников */
-	chairman: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>
-};
 	["StartProcessInput"]: {
 	project_hash: string | Variable<any, string>,
 	template_id: string | Variable<any, string>
@@ -20610,19 +19466,6 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	username: string | Variable<any, string>,
 	/** Бюллетень с решениями по вопросам повестки */
 	votes: Array<ValueTypes["VoteItemInput"]> | Variable<any, string>
-};
-	/** Подача бюллетеня на собрании участка */
-["VoteOnKuDecisionInput"]: {
-	/** Подписанный бюллетень */
-	ballot: ValueTypes["BranchMeetingBallotSignedDocumentInput"] | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Хэш решения собрания */
-	hash: string | Variable<any, string>,
-	/** Голосующий участник собрания */
-	username: string | Variable<any, string>,
-	/** Волеизъявления по вопросам повестки */
-	votes: Array<ValueTypes["KuVoteItemInput"]> | Variable<any, string>
 };
 	["WaitWeight"]: AliasType<{
 	/** Время ожидания в секундах */
@@ -21577,17 +20420,6 @@ export type ResolverInputTypes = {
 };
 	/** Статус одобрения в системе CHAIRMAN */
 ["ApprovalStatus"]:ApprovalStatus;
-	/** Одобрение заявки доверенного встречной подписью председателя участка */
-["ApproveKuTrustedInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Договор материальной ответственности со встречной подписью председателя участка */
-	countersigned: ResolverInputTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"],
-	/** Доверенность доверенному лицу со встречной подписью председателя участка */
-	countersigned_authority: ResolverInputTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"],
-	/** Хэш заявки */
-	hash: string
-};
 	["ApproveModerationInputDTO"]: {
 	/** UUID заявки на модерацию */
 	moderationId: string,
@@ -21666,6 +20498,8 @@ export type ResolverInputTypes = {
 	rightsPending?:boolean | `@${string}`,
 	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth?:boolean | `@${string}`,
+	/** Причина, по которой шлюз узла не подключил установленное приложение к общей схеме: приложение недоступно, нарушает правило имён схемы или конфликтует с ядром или с установленным раньше приложением. Пусто — приложение в схеме */
+	schemaExcludedReason?:boolean | `@${string}`,
 	/** Действующая подписка кооператива; пусто — приложение не подключено */
 	subscription?:ResolverInputTypes["AppsCatalogSubscription"],
 	/** Название приложения */
@@ -22335,84 +21169,6 @@ export type ResolverInputTypes = {
 	/** Версия генератора, использованного для создания документа */
 	version?: string | undefined | null
 };
-	["BranchEstablishmentPetitionGenerateDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address: string,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchEstablishmentPetitionSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация заявления в совет об учреждении участка */
-	meta: ResolverInputTypes["BranchEstablishmentPetitionSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchEstablishmentPetitionSignedMetaDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address: string,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
 	/** Позиция расхода кооперативного участка: кому, сколько и каким способом платим. */
 ["BranchExpenseItemInput"]: {
 	/** Контрагент-получатель из реестра контрагентов: наименование и реквизиты организации подставляются из его карточки. */
@@ -22437,626 +21193,6 @@ export type ResolverInputTypes = {
 	recipient_type: ResolverInputTypes["ExpenseRecipientType"],
 	/** Реквизиты организации-получателя (вводятся вручную). */
 	requisites?: string | undefined | null
-};
-	["BranchMeetingBallotGenerateDocumentInput"]: {
-	/** Волеизъявления по вопросам повестки */
-	answers: Array<ResolverInputTypes["KuBallotAnswerInput"]>,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Вопросы повестки собрания */
-	questions: Array<ResolverInputTypes["KuBallotQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchMeetingBallotSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация бюллетеня голосования */
-	meta: ResolverInputTypes["BranchMeetingBallotSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingBallotSignedMetaDocumentInput"]: {
-	/** Волеизъявления по вопросам повестки */
-	answers: Array<ResolverInputTypes["KuBallotAnswerInput"]>,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Вопросы повестки собрания */
-	questions: Array<ResolverInputTypes["KuBallotQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchMeetingDecisionGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Кворум собрания, % */
-	current_quorum_percent: number,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string,
-	/** Номер протокола */
-	protocol_number: string,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<ResolverInputTypes["KuProtocolQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null
-};
-	["BranchMeetingDecisionSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация протокола решения собрания */
-	meta: ResolverInputTypes["BranchMeetingDecisionSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingDecisionSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Кворум собрания, % */
-	current_quorum_percent: number,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string,
-	/** Номер протокола */
-	protocol_number: string,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<ResolverInputTypes["KuProtocolQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null
-};
-	["BranchMeetingProposalGenerateDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Вопросы повестки */
-	questions: Array<ResolverInputTypes["KuAgendaQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Тип решения собрания (createbranch | free) */
-	type: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchMeetingProposalSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация предложения повестки собрания */
-	meta: ResolverInputTypes["BranchMeetingProposalSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingProposalSignedMetaDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Вопросы повестки */
-	questions: Array<ResolverInputTypes["KuAgendaQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Тип решения собрания (createbranch | free) */
-	type: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedLiabilityAgreementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrustedLiabilityAgreementSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация договора материальной ответственности доверенного лица */
-	meta: ResolverInputTypes["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedPowerOfAttorneyGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrustedPowerOfAttorneySignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация доверенности доверенному лицу участка */
-	meta: ResolverInputTypes["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedStatementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteeLiabilityAgreementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteeLiabilityAgreementSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация договора материальной ответственности председателя участка */
-	meta: ResolverInputTypes["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrusteePowerOfAttorneyGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteePowerOfAttorneySignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация доверенности председателю участка */
-	meta: ResolverInputTypes["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ResolverInputTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version: string
 };
 	["BuhotchBalanceEdits"]: AliasType<{
 	assetsTotal?:ResolverInputTypes["BalanceRowEdits"],
@@ -23117,15 +21253,6 @@ export type ResolverInputTypes = {
 };
 	/** Статус ячейки календаря: empty, draft, submitted (реальный XML в архиве), submitted_externally (отметка «сдано сторонне»), overdue, not_required, before_registration (период приходился на даты до регистрации кооператива — сдавать не надо), no_data (за период нечего подавать — выплат не было; статус снимается сам, как только выплата появляется). Приоритет: submitted > submitted_externally > draft > not_required > no_data > before_registration > overdue > empty. */
 ["CalendarEntryStatus"]:CalendarEntryStatus;
-	/** Отмена собрания пайщиков участка */
-["CancelKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Причина отмены */
-	reason: string
-};
 	["Candidate"]: AliasType<{
 	braname?:boolean | `@${string}`,
 	coopname?:boolean | `@${string}`,
@@ -25707,15 +23834,6 @@ export type ResolverInputTypes = {
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<ResolverInputTypes["ExpenseCounterpartyRequisiteInput"]>
 };
-	/** Закрытие голосования и утверждение протокола собрания участка */
-["CloseKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Протокол собрания, утверждённый подписью председателя */
-	protocol: ResolverInputTypes["BranchMeetingDecisionSignedDocumentInput"]
-};
 	["CloseProjectInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string,
@@ -26352,27 +24470,6 @@ export type ResolverInputTypes = {
 	/** Название задачи */
 	title: string
 };
-	/** Объявление собрания пайщиков кооперативного участка */
-["CreateKuDecisionInput"]: {
-	/** Повестка собрания */
-	agenda: Array<ResolverInputTypes["KuAgendaPointInput"]>,
-	/** Имя аккаунта будущего кооперативного участка (для учреждения) */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания (якорь процесса) */
-	hash: string,
-	/** Инициатор собрания */
-	initiator: string,
-	/** Дата и время проведения собрания (ISO) */
-	meet_at: string,
-	/** Место проведения собрания (видно только пайщикам кооператива) */
-	meet_place: string,
-	/** Подписанное предложение повестки */
-	proposal: ResolverInputTypes["BranchMeetingProposalSignedDocumentInput"],
-	/** Тип решения собрания */
-	type: ResolverInputTypes["KuDecisionType"]
-};
 	["CreateMembershipExitInput"]: {
 	/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: ResolverInputTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null,
@@ -26692,15 +24789,6 @@ export type ResolverInputTypes = {
 	decision_id: number,
 	/** Пояснение председателя к отклонению. Необязательно; хранится на узле кооператива и показывается тем, кого касается решение */
 	reason?: string | undefined | null
-};
-	/** Отклонение заявки доверенного лица */
-["DeclineKuTrustedInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш заявки */
-	hash: string,
-	/** Причина отклонения */
-	reason: string
 };
 	["DeleteAccountInput"]: {
 	/** Имя аккаунта пользователя */
@@ -28593,15 +26681,6 @@ export type ResolverInputTypes = {
 	middle_name?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	/** Направление заявления председателя собрания в совет */
-["ExecKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Подписанное заявление председателя в совет */
-	petition: ResolverInputTypes["BranchEstablishmentPetitionSignedDocumentInput"]
-};
 	/** Выданный аванс под отчёт. */
 ["ExpenseAdvance"]: AliasType<{
 	/** Сумма аванса. */
@@ -30184,15 +28263,6 @@ export type ResolverInputTypes = {
 ["JSON"]:unknown;
 	/** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
 ["JSONObject"]:unknown;
-	/** Присоединение пайщика к собранию участка */
-["JoinKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Пайщик, присоединяющийся к собранию */
-	username: string
-};
 	/** Исход отзыва ключа пайщика */
 ["KeyRevocationStatus"]:KeyRevocationStatus;
 	["KeyWeight"]: AliasType<{
@@ -30202,314 +28272,6 @@ export type ResolverInputTypes = {
 	weight?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	/** Пункт повестки собрания пайщиков участка */
-["KuAgendaPointInput"]: {
-	/** Дополнительная информация по вопросу */
-	context: string,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Вопрос повестки собрания пайщиков участка */
-["KuAgendaQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Волеизъявление по вопросу повестки */
-["KuBallotAnswerInput"]: {
-	/** ID вопроса */
-	id: string,
-	/** Номер вопроса */
-	number: string,
-	/** Голос (за/против/воздержался) */
-	vote: string
-};
-	/** Вопрос собрания участка для бюллетеня */
-["KuBallotQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** ID вопроса */
-	id: string,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Решение собрания пайщиков кооперативного участка */
-["KuDecision"]: AliasType<{
-	/** Адрес привязки кооперативного участка */
-	address?:boolean | `@${string}`,
-	/** Решение совета */
-	authorization?:boolean | `@${string}`,
-	/** Решение совета об организации кооперативного участка — для отображения на странице собрания */
-	authorization_document?:ResolverInputTypes["DocumentAggregate"],
-	/** Номер блока последнего обновления */
-	block_num?:boolean | `@${string}`,
-	/** Имя аккаунта кооперативного участка (служебное) */
-	braname?:boolean | `@${string}`,
-	/** Email кооперативного участка (видно только пайщикам) */
-	branch_email?:boolean | `@${string}`,
-	/** Наименование кооперативного участка (видно только пайщикам) */
-	branch_name?:boolean | `@${string}`,
-	/** Телефон кооперативного участка (видно только пайщикам) */
-	branch_phone?:boolean | `@${string}`,
-	/** Председатель собрания */
-	chairman?:boolean | `@${string}`,
-	/** Дата и время закрытия голосования */
-	close_at?:boolean | `@${string}`,
-	/** Имя аккаунта кооператива */
-	coopname?:boolean | `@${string}`,
-	/** Дата и время объявления собрания */
-	created_at?:boolean | `@${string}`,
-	/** Хэш решения (якорь процесса) */
-	hash?:boolean | `@${string}`,
-	/** Идентификатор решения в блокчейне */
-	id?:boolean | `@${string}`,
-	/** Инициатор собрания */
-	initiator?:boolean | `@${string}`,
-	/** Дата и время проведения собрания (видно только пайщикам) */
-	meet_at?:boolean | `@${string}`,
-	/** Место проведения собрания (видно только пайщикам) */
-	meet_place?:boolean | `@${string}`,
-	/** Дата и время открытия голосования */
-	open_at?:boolean | `@${string}`,
-	/** Участники собрания */
-	participants?:boolean | `@${string}`,
-	/** Участники собрания с отображаемыми именами */
-	participants_info?:ResolverInputTypes["KuMeetingParticipant"],
-	/** Заявление председателя в совет */
-	petition?:boolean | `@${string}`,
-	/** Существует ли запись в блокчейне (false — завершено и стёрто) */
-	present?:boolean | `@${string}`,
-	/** Подписанное предложение повестки */
-	proposal?:boolean | `@${string}`,
-	/** Утверждённый протокол собрания */
-	protocol?:boolean | `@${string}`,
-	/** Протокол собрания пайщиков с подписью и бюллетенями — для отображения на странице собрания */
-	protocol_document?:ResolverInputTypes["DocumentAggregate"],
-	/** Вопросы повестки собрания */
-	questions?:ResolverInputTypes["KuDecisionQuestion"],
-	/** Количество поданных бюллетеней */
-	signed_ballots?:boolean | `@${string}`,
-	/** Статус решения */
-	status?:boolean | `@${string}`,
-	/** Тип решения */
-	type?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Фильтр решений собраний кооперативных участков */
-["KuDecisionFilterInput"]: {
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Инициатор собрания */
-	initiator?: string | undefined | null,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null,
-	/** Статус решения */
-	status?: ResolverInputTypes["KuDecisionStatus"] | undefined | null,
-	/** Тип решения */
-	type?: ResolverInputTypes["KuDecisionType"] | undefined | null
-};
-	/** Вопрос повестки собрания пайщиков кооперативного участка */
-["KuDecisionQuestion"]: AliasType<{
-	/** Дополнительная информация по вопросу */
-	context?:boolean | `@${string}`,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained?:boolean | `@${string}`,
-	/** Количество голосов «против» */
-	counter_votes_against?:boolean | `@${string}`,
-	/** Количество голосов «за» */
-	counter_votes_for?:boolean | `@${string}`,
-	/** Проект решения по вопросу */
-	decision?:boolean | `@${string}`,
-	/** Идентификатор решения собрания */
-	decision_id?:boolean | `@${string}`,
-	/** Идентификатор вопроса в блокчейне */
-	id?:boolean | `@${string}`,
-	/** Порядковый номер вопроса в повестке */
-	number?:boolean | `@${string}`,
-	/** Заголовок вопроса */
-	title?:boolean | `@${string}`,
-	/** Проголосовавшие «воздержался» */
-	voters_abstained?:boolean | `@${string}`,
-	/** Проголосовавшие «против» */
-	voters_against?:boolean | `@${string}`,
-	/** Проголосовавшие «за» */
-	voters_for?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Статус решения собрания пайщиков кооперативного участка */
-["KuDecisionStatus"]:KuDecisionStatus;
-	/** Тип решения собрания пайщиков кооперативного участка */
-["KuDecisionType"]:KuDecisionType;
-	/** Участник собрания пайщиков кооперативного участка */
-["KuMeetingParticipant"]: AliasType<{
-	/** Тип аккаунта участника */
-	account_type?:boolean | `@${string}`,
-	/** Отображаемое имя участника (ФИО) */
-	display_name?:boolean | `@${string}`,
-	/** Имя аккаунта участника */
-	username?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Доверенность кооператива */
-["KuPowerOfAttorney"]: AliasType<{
-	/** Кооперативный участок */
-	braname?:boolean | `@${string}`,
-	/** Документ доверенности с подписями */
-	document?:ResolverInputTypes["DocumentAggregate"],
-	/** Доверенное лицо — имя аккаунта */
-	holder?:boolean | `@${string}`,
-	/** Доверенное лицо — ФИО */
-	holder_name?:boolean | `@${string}`,
-	/** Дата выдачи, ГГГГ-ММ-ДД */
-	issued_at?:boolean | `@${string}`,
-	/** Номер доверенности — сквозной в кооперативе */
-	number?:boolean | `@${string}`,
-	/** Дата протокола совета, ДД.ММ.ГГГГ */
-	protocol_date?:boolean | `@${string}`,
-	/** Номер протокола совета — основание доверенности */
-	protocol_number?:boolean | `@${string}`,
-	/** До конца срока тридцать дней или меньше — пора подписать новую */
-	renewal_due?:boolean | `@${string}`,
-	/** Когда поставлена встречная подпись или получен отказ */
-	resolved_at?:boolean | `@${string}`,
-	/** Когда доверенное лицо подписало доверенность */
-	signed_at?:boolean | `@${string}`,
-	/** Состояние на сегодня */
-	status?:boolean | `@${string}`,
-	/** Тип доверенности */
-	type?:boolean | `@${string}`,
-	/** Последний день срока, ГГГГ-ММ-ДД */
-	valid_until?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Отбор реестра доверенностей */
-["KuPowerOfAttorneyFilterInput"]: {
-	/** Кооперативный участок */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Доверенное лицо — имя аккаунта */
-	holder?: string | undefined | null,
-	/** Тип доверенности */
-	type?: ResolverInputTypes["KuPowerOfAttorneyType"] | undefined | null
-};
-	/** Состояние доверенности */
-["KuPowerOfAttorneyStatus"]:KuPowerOfAttorneyStatus;
-	/** Тип доверенности кооператива */
-["KuPowerOfAttorneyType"]:KuPowerOfAttorneyType;
-	/** Вопрос протокола с результатами голосования */
-["KuProtocolQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained: string,
-	/** Количество голосов «против» */
-	counter_votes_against: string,
-	/** Количество голосов «за» */
-	counter_votes_for: string,
-	/** Текст решения по вопросу */
-	decision: string,
-	/** Принято ли решение по вопросу */
-	is_accepted: boolean,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string,
-	/** Процент голосов «воздержался» */
-	votes_abstained_percent: number,
-	/** Процент голосов «против» */
-	votes_against_percent: number,
-	/** Процент голосов «за» */
-	votes_for_percent: number
-};
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["KuTrustRequest"]: AliasType<{
-	/** Заявление и договор о полной материальной ответственности */
-	application?:boolean | `@${string}`,
-	/** Доверенность доверенному лицу/оператору участка с подписью заявителя */
-	authority?:boolean | `@${string}`,
-	/** Доверенность доверенному лицу с подписью заявителя — для просмотра и встречной подписи председателя */
-	authority_document?:ResolverInputTypes["DocumentAggregate"],
-	/** Номер блока последнего обновления */
-	block_num?:boolean | `@${string}`,
-	/** Наименование кооперативного участка */
-	braname?:boolean | `@${string}`,
-	/** Имя аккаунта кооператива */
-	coopname?:boolean | `@${string}`,
-	/** ФИО пайщика-заявителя */
-	display_name?:boolean | `@${string}`,
-	/** Договор о полной материальной ответственности с подписью заявителя — для просмотра и встречной подписи председателя */
-	document?:ResolverInputTypes["DocumentAggregate"],
-	/** Хэш заявки */
-	hash?:boolean | `@${string}`,
-	/** Идентификатор заявки в блокчейне */
-	id?:boolean | `@${string}`,
-	/** Существует ли запись в блокчейне (false — рассмотрена и стёрта) */
-	present?:boolean | `@${string}`,
-	/** Пайщик-заявитель */
-	username?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Фильтр заявок доверенных лиц кооперативных участков */
-["KuTrustRequestFilterInput"]: {
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null,
-	/** Пайщик-заявитель */
-	username?: string | undefined | null
-};
-	/** Доверенность и договор о полной материальной ответственности председателя кооперативного участка */
-["KuTrusteeDocuments"]: AliasType<{
-	/** Действующая доверенность, пока новая ждёт встречной подписи */
-	active_authority?:ResolverInputTypes["KuPowerOfAttorney"],
-	/** Последняя доверенность председателя участка */
-	authority?:ResolverInputTypes["KuPowerOfAttorney"],
-	/** Кооперативный участок */
-	braname?:boolean | `@${string}`,
-	/** Председатель участка может подписать доверенность: её нет, срок истекает или истёк, прежняя отклонена */
-	can_sign_authority?:boolean | `@${string}`,
-	/** Решение совета об учреждении участка найдено — доверенность можно выдать */
-	has_protocol?:boolean | `@${string}`,
-	/** Документ договора о полной материальной ответственности с подписями */
-	liability?:ResolverInputTypes["DocumentAggregate"],
-	/** Договор о полной материальной ответственности */
-	liability_status?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	/** Документы председателя кооперативного участка */
-["KuTrusteeDocumentsInput"]: {
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Председатель участка */
-	username: string
-};
-	/** Состояние договора о полной материальной ответственности председателя участка */
-["KuTrusteeLiabilityStatus"]:KuTrusteeLiabilityStatus;
-	/** Волеизъявление по вопросу повестки собрания участка */
-["KuVoteItemInput"]: {
-	/** Идентификатор вопроса повестки */
-	question_id: number,
-	/** Голос по вопросу (for | against | abstained) */
-	vote: string
-};
 	["Ledger2Account"]: AliasType<{
 	/** 0 = active (дебетовый), 1 = passive (кредитовый) */
 	accountType?:boolean | `@${string}`,
@@ -35059,6 +32821,7 @@ generateAnnualGeneralMeetDecisionDocument?: [{	data: ResolverInputTypes["AnnualG
 generateAnnualGeneralMeetNotificationDocument?: [{	data: ResolverInputTypes["AnnualGeneralMeetingNotificationGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
 generateBallotForAnnualGeneralMeetDocument?: [{	data: ResolverInputTypes["AnnualGeneralMeetingVotingBallotGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
 generateBillingConversionStatement?: [{	data: ResolverInputTypes["BillingConversionStatementGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
+generateBranchEstablishmentDecision?: [{	data: ResolverInputTypes["BranchEstablishmentDecisionGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
 generateDocument?: [{	input: ResolverInputTypes["GenerateAnyDocumentInput"]},ResolverInputTypes["GeneratedDocument"]],
 generateExpenseProposalDecisionDocument?: [{	data: ResolverInputTypes["ExpenseProposalDecisionGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
 generateExpenseProposalStatementDocument?: [{	data: ResolverInputTypes["ExpenseProposalStatementGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
@@ -35084,28 +32847,6 @@ initSystem?: [{	data: ResolverInputTypes["Init"]},ResolverInputTypes["SystemInfo
 installExtension?: [{	data: ResolverInputTypes["ExtensionInput"]},ResolverInputTypes["Extension"]],
 installSystem?: [{	data: ResolverInputTypes["Install"]},ResolverInputTypes["SystemInfo"]],
 issueMyPublisherToken?: [{	data: ResolverInputTypes["IssueMyPublisherTokenInputDTO"]},ResolverInputTypes["CreatePublisherTokenResultDTO"]],
-kuApproveTrusted?: [{	data: ResolverInputTypes["ApproveKuTrustedInput"]},ResolverInputTypes["Transaction"]],
-kuCancelDecision?: [{	data: ResolverInputTypes["CancelKuDecisionInput"]},ResolverInputTypes["Transaction"]],
-kuCloseDecision?: [{	data: ResolverInputTypes["CloseKuDecisionInput"]},ResolverInputTypes["Transaction"]],
-kuCreateDecision?: [{	data: ResolverInputTypes["CreateKuDecisionInput"]},ResolverInputTypes["Transaction"]],
-kuDeclineTrusted?: [{	data: ResolverInputTypes["DeclineKuTrustedInput"]},ResolverInputTypes["Transaction"]],
-kuExecDecision?: [{	data: ResolverInputTypes["ExecKuDecisionInput"]},ResolverInputTypes["Transaction"]],
-kuGenerateEstablishmentDecision?: [{	data: ResolverInputTypes["BranchEstablishmentDecisionGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateEstablishmentPetition?: [{	data: ResolverInputTypes["BranchEstablishmentPetitionGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateMeetingBallot?: [{	data: ResolverInputTypes["BranchMeetingBallotGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateMeetingDecision?: [{	data: ResolverInputTypes["BranchMeetingDecisionGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateMeetingProposal?: [{	data: ResolverInputTypes["BranchMeetingProposalGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateTrustedLiabilityAgreement?: [{	data: ResolverInputTypes["BranchTrustedLiabilityAgreementGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateTrustedPowerOfAttorney?: [{	data: ResolverInputTypes["BranchTrustedPowerOfAttorneyGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateTrustedStatement?: [{	data: ResolverInputTypes["BranchTrustedStatementGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateTrusteeLiabilityAgreement?: [{	data: ResolverInputTypes["BranchTrusteeLiabilityAgreementGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuGenerateTrusteePowerOfAttorney?: [{	data: ResolverInputTypes["BranchTrusteePowerOfAttorneyGenerateDocumentInput"],	options?: ResolverInputTypes["GenerateDocumentOptionsInput"] | undefined | null},ResolverInputTypes["GeneratedDocument"]],
-kuJoinDecision?: [{	data: ResolverInputTypes["JoinKuDecisionInput"]},ResolverInputTypes["Transaction"]],
-kuRequestTrusted?: [{	data: ResolverInputTypes["RequestKuTrustedInput"]},ResolverInputTypes["Transaction"]],
-kuSignTrusteeAuthority?: [{	data: ResolverInputTypes["SignKuTrusteeAuthorityInput"]},ResolverInputTypes["Transaction"]],
-kuSignTrusteeLiability?: [{	data: ResolverInputTypes["SignKuTrusteeLiabilityInput"]},ResolverInputTypes["Transaction"]],
-kuStartDecision?: [{	data: ResolverInputTypes["StartKuDecisionInput"]},ResolverInputTypes["Transaction"]],
-kuVoteOnDecision?: [{	data: ResolverInputTypes["VoteOnKuDecisionInput"]},ResolverInputTypes["Transaction"]],
 login?: [{	data: ResolverInputTypes["LoginInput"]},ResolverInputTypes["RegisteredAccount"]],
 logout?: [{	data: ResolverInputTypes["LogoutInput"]},boolean | `@${string}`],
 markAllNotificationsRead?: [{	coopname: string},ResolverInputTypes["UnreadNotificationsCount"]],
@@ -35943,44 +33684,22 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	totalPages?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	["PaginatedKuDecisionsPaginationResult"]: AliasType<{
-	/** Текущая страница */
-	currentPage?:boolean | `@${string}`,
-	/** Элементы текущей страницы */
-	items?:ResolverInputTypes["KuDecision"],
-	/** Общее количество элементов */
-	totalCount?:boolean | `@${string}`,
-	/** Общее количество страниц */
-	totalPages?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["PaginatedKuPowersOfAttorneyPaginationResult"]: AliasType<{
-	/** Текущая страница */
-	currentPage?:boolean | `@${string}`,
-	/** Элементы текущей страницы */
-	items?:ResolverInputTypes["KuPowerOfAttorney"],
-	/** Общее количество элементов */
-	totalCount?:boolean | `@${string}`,
-	/** Общее количество страниц */
-	totalPages?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
-	["PaginatedKuTrustRequestsPaginationResult"]: AliasType<{
-	/** Текущая страница */
-	currentPage?:boolean | `@${string}`,
-	/** Элементы текущей страницы */
-	items?:ResolverInputTypes["KuTrustRequest"],
-	/** Общее количество элементов */
-	totalCount?:boolean | `@${string}`,
-	/** Общее количество страниц */
-	totalPages?:boolean | `@${string}`,
-		__typename?: boolean | `@${string}`
-}>;
 	["PaginatedMarketplaceWriteoffProposals"]: AliasType<{
 	/** Текущая страница */
 	currentPage?:boolean | `@${string}`,
 	/** Элементы текущей страницы */
 	items?:ResolverInputTypes["MarketplaceWriteoffProposal"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["PaginatedPowersOfAttorneyPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["PowerOfAttorney"],
 	/** Общее количество элементов */
 	totalCount?:boolean | `@${string}`,
 	/** Общее количество страниц */
@@ -36376,6 +34095,53 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	weight?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	/** Доверенность кооператива */
+["PowerOfAttorney"]: AliasType<{
+	/** Кооперативный участок */
+	braname?:boolean | `@${string}`,
+	/** Документ доверенности с подписями */
+	document?:ResolverInputTypes["DocumentAggregate"],
+	/** Доверенное лицо — имя аккаунта */
+	holder?:boolean | `@${string}`,
+	/** Доверенное лицо — ФИО */
+	holder_name?:boolean | `@${string}`,
+	/** Дата выдачи, ГГГГ-ММ-ДД */
+	issued_at?:boolean | `@${string}`,
+	/** Номер доверенности — сквозной в кооперативе */
+	number?:boolean | `@${string}`,
+	/** Дата протокола совета, ДД.ММ.ГГГГ */
+	protocol_date?:boolean | `@${string}`,
+	/** Номер протокола совета — основание доверенности */
+	protocol_number?:boolean | `@${string}`,
+	/** До конца срока тридцать дней или меньше — пора подписать новую */
+	renewal_due?:boolean | `@${string}`,
+	/** Когда поставлена встречная подпись или получен отказ */
+	resolved_at?:boolean | `@${string}`,
+	/** Когда доверенное лицо подписало доверенность */
+	signed_at?:boolean | `@${string}`,
+	/** Состояние на сегодня */
+	status?:boolean | `@${string}`,
+	/** Тип доверенности */
+	type?:boolean | `@${string}`,
+	/** Последний день срока, ГГГГ-ММ-ДД */
+	valid_until?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Отбор реестра доверенностей */
+["PowerOfAttorneyFilterInput"]: {
+	/** Кооперативный участок */
+	braname?: string | undefined | null,
+	/** Имя аккаунта кооператива */
+	coopname: string,
+	/** Доверенное лицо — имя аккаунта */
+	holder?: string | undefined | null,
+	/** Тип доверенности */
+	type?: ResolverInputTypes["PowerOfAttorneyType"] | undefined | null
+};
+	/** Состояние доверенности */
+["PowerOfAttorneyStatus"]:PowerOfAttorneyStatus;
+	/** Тип доверенности кооператива */
+["PowerOfAttorneyType"]:PowerOfAttorneyType;
 	["PrivateAccount"]: AliasType<{
 	entrepreneur_data?:ResolverInputTypes["Entrepreneur"],
 	individual_data?:ResolverInputTypes["Individual"],
@@ -37456,6 +35222,7 @@ getParticipantCapabilitySets?: [{	username: string},ResolverInputTypes["Capabili
 getParticipantLoginSecurity?: [{	data: ResolverInputTypes["ResetParticipantTwoFactorInput"]},ResolverInputTypes["ParticipantLoginSecurity"]],
 getPaymentMethods?: [{	data?: ResolverInputTypes["GetPaymentMethodsInput"] | undefined | null},ResolverInputTypes["PaymentMethodPaginationResult"]],
 getPayments?: [{	data?: ResolverInputTypes["PaymentFiltersInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedGatewayPaymentsPaginationResult"]],
+getPowersOfAttorney?: [{	filter: ResolverInputTypes["PowerOfAttorneyFilterInput"],	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedPowersOfAttorneyPaginationResult"]],
 getProgramWallet?: [{	filter: ResolverInputTypes["ProgramWalletFilterInput"]},ResolverInputTypes["ProgramWallet"]],
 getProgramWallets?: [{	filter?: ResolverInputTypes["ProgramWalletFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["ProgramWalletsPaginationResult"]],
 	/** Приложения каталога, которые кооператив может подключить, и его подписки на них */
@@ -37491,11 +35258,6 @@ getWithheldTaxPayments?: [{	limit?: number | undefined | null,	page?: number | u
 globalSearch?: [{	data: ResolverInputTypes["GlobalSearchInput"]},ResolverInputTypes["GlobalSearchGroup"]],
 inviteRecipient?: [{	data: ResolverInputTypes["InviteRecipientInput"]},ResolverInputTypes["InviteRecipient"]],
 isEmailRegistered?: [{	data: ResolverInputTypes["EmailRegistrationCheckInputDTO"]},boolean | `@${string}`],
-kuDecision?: [{	hash: string},ResolverInputTypes["KuDecision"]],
-kuDecisions?: [{	filter?: ResolverInputTypes["KuDecisionFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedKuDecisionsPaginationResult"]],
-kuPowersOfAttorney?: [{	filter: ResolverInputTypes["KuPowerOfAttorneyFilterInput"],	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedKuPowersOfAttorneyPaginationResult"]],
-kuTrustRequests?: [{	filter?: ResolverInputTypes["KuTrustRequestFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedKuTrustRequestsPaginationResult"]],
-kuTrusteeDocuments?: [{	data: ResolverInputTypes["KuTrusteeDocumentsInput"]},ResolverInputTypes["KuTrusteeDocuments"]],
 listExpensePlans?: [{	data?: ResolverInputTypes["ListExpensePlansInput"] | undefined | null},ResolverInputTypes["ExpensePlan"]],
 listReportDrafts?: [{	filter?: ResolverInputTypes["ListReportDraftsFilterInput"] | undefined | null},ResolverInputTypes["ReportDraft"]],
 lookupEntrepreneur?: [{	data: ResolverInputTypes["LookupOrganizationInput"]},ResolverInputTypes["EntrepreneurLookupResult"]],
@@ -38242,21 +36004,6 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	/** Пайщик, для которого запрашивается согласие */
 	target_id: string
 };
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["RequestKuTrustedInput"]: {
-	/** Подписанный договор о полной материальной ответственности доверенного лица */
-	application: ResolverInputTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"],
-	/** Подписанная доверенным лицом доверенность доверенному лицу/оператору участка */
-	authority: ResolverInputTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"],
-	/** Имя аккаунта кооперативного участка */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш заявки */
-	hash: string,
-	/** Пайщик-заявитель */
-	username: string
-};
 	["RequestTankTopupInput"]: {
 	/** Имя аккаунта кооператива, чей бак AXON опустел */
 	coopname: string
@@ -38966,28 +36713,6 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	/** Имя аккаунта пользователя */
 	username: string
 };
-	/** Подпись доверенности председателем кооперативного участка после решения совета */
-["SignKuTrusteeAuthorityInput"]: {
-	/** Доверенность председателю кооперативного участка с подписью председателя участка */
-	authority: ResolverInputTypes["BranchTrusteePowerOfAttorneySignedDocumentInput"],
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Председатель участка */
-	username: string
-};
-	/** Подпись договора о полной материальной ответственности председателем кооперативного участка после решения совета */
-["SignKuTrusteeLiabilityInput"]: {
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Договор о полной материальной ответственности с подписью председателя участка */
-	liability: ResolverInputTypes["BranchTrusteeLiabilityAgreementSignedDocumentInput"],
-	/** Председатель участка */
-	username: string
-};
 	["SignProgramPropertyActInput"]: {
 	/** Акт приёма-передачи, подписанный пайщиком */
 	act: ResolverInputTypes["SignedDigitalDocumentInput"],
@@ -39080,25 +36805,6 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 	install_code?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	/** Открытие голосования на собрании участка */
-["StartKuDecisionInput"]: {
-	/** Адрес привязки кооперативного участка (для учреждения) */
-	address: string,
-	/** Дополнительные вопросы повестки, внесённые на собрании */
-	agenda: Array<ResolverInputTypes["KuAgendaPointInput"]>,
-	/** Email кооперативного участка (видно только пайщикам кооператива) */
-	branch_email: string,
-	/** Наименование кооперативного участка (видно только пайщикам кооператива) */
-	branch_name: string,
-	/** Телефон кооперативного участка (видно только пайщикам кооператива) */
-	branch_phone: string,
-	/** Избираемый председатель кооперативного участка из числа присоединившихся участников */
-	chairman: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string
-};
 	["StartProcessInput"]: {
 	project_hash: string,
 	template_id: string
@@ -39852,19 +37558,6 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	username: string,
 	/** Бюллетень с решениями по вопросам повестки */
 	votes: Array<ResolverInputTypes["VoteItemInput"]>
-};
-	/** Подача бюллетеня на собрании участка */
-["VoteOnKuDecisionInput"]: {
-	/** Подписанный бюллетень */
-	ballot: ResolverInputTypes["BranchMeetingBallotSignedDocumentInput"],
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Голосующий участник собрания */
-	username: string,
-	/** Волеизъявления по вопросам повестки */
-	votes: Array<ResolverInputTypes["KuVoteItemInput"]>
 };
 	["WaitWeight"]: AliasType<{
 	/** Время ожидания в секундах */
@@ -40790,17 +38483,6 @@ export type ModelTypes = {
 	username?: string | undefined | null
 };
 	["ApprovalStatus"]:ApprovalStatus;
-	/** Одобрение заявки доверенного встречной подписью председателя участка */
-["ApproveKuTrustedInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Договор материальной ответственности со встречной подписью председателя участка */
-	countersigned: ModelTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"],
-	/** Доверенность доверенному лицу со встречной подписью председателя участка */
-	countersigned_authority: ModelTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"],
-	/** Хэш заявки */
-	hash: string
-};
 	["ApproveModerationInputDTO"]: {
 	/** UUID заявки на модерацию */
 	moderationId: string,
@@ -40876,6 +38558,8 @@ export type ModelTypes = {
 	rightsPending: boolean,
 	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth: number,
+	/** Причина, по которой шлюз узла не подключил установленное приложение к общей схеме: приложение недоступно, нарушает правило имён схемы или конфликтует с ядром или с установленным раньше приложением. Пусто — приложение в схеме */
+	schemaExcludedReason?: string | undefined | null,
 	/** Действующая подписка кооператива; пусто — приложение не подключено */
 	subscription?: ModelTypes["AppsCatalogSubscription"] | undefined | null,
 	/** Название приложения */
@@ -41520,84 +39204,6 @@ export type ModelTypes = {
 	/** Версия генератора, использованного для создания документа */
 	version?: string | undefined | null
 };
-	["BranchEstablishmentPetitionGenerateDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address: string,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchEstablishmentPetitionSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация заявления в совет об учреждении участка */
-	meta: ModelTypes["BranchEstablishmentPetitionSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchEstablishmentPetitionSignedMetaDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address: string,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
 	/** Позиция расхода кооперативного участка: кому, сколько и каким способом платим. */
 ["BranchExpenseItemInput"]: {
 	/** Контрагент-получатель из реестра контрагентов: наименование и реквизиты организации подставляются из его карточки. */
@@ -41622,626 +39228,6 @@ export type ModelTypes = {
 	recipient_type: ModelTypes["ExpenseRecipientType"],
 	/** Реквизиты организации-получателя (вводятся вручную). */
 	requisites?: string | undefined | null
-};
-	["BranchMeetingBallotGenerateDocumentInput"]: {
-	/** Волеизъявления по вопросам повестки */
-	answers: Array<ModelTypes["KuBallotAnswerInput"]>,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Вопросы повестки собрания */
-	questions: Array<ModelTypes["KuBallotQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchMeetingBallotSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация бюллетеня голосования */
-	meta: ModelTypes["BranchMeetingBallotSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingBallotSignedMetaDocumentInput"]: {
-	/** Волеизъявления по вопросам повестки */
-	answers: Array<ModelTypes["KuBallotAnswerInput"]>,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Вопросы повестки собрания */
-	questions: Array<ModelTypes["KuBallotQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchMeetingDecisionGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Кворум собрания, % */
-	current_quorum_percent: number,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string,
-	/** Номер протокола */
-	protocol_number: string,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<ModelTypes["KuProtocolQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null
-};
-	["BranchMeetingDecisionSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация протокола решения собрания */
-	meta: ModelTypes["BranchMeetingDecisionSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingDecisionSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Кворум собрания, % */
-	current_quorum_percent: number,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string,
-	/** Номер протокола */
-	protocol_number: string,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<ModelTypes["KuProtocolQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null
-};
-	["BranchMeetingProposalGenerateDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Вопросы повестки */
-	questions: Array<ModelTypes["KuAgendaQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Тип решения собрания (createbranch | free) */
-	type: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchMeetingProposalSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация предложения повестки собрания */
-	meta: ModelTypes["BranchMeetingProposalSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingProposalSignedMetaDocumentInput"]: {
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Вопросы повестки */
-	questions: Array<ModelTypes["KuAgendaQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Тип решения собрания (createbranch | free) */
-	type: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedLiabilityAgreementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrustedLiabilityAgreementSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация договора материальной ответственности доверенного лица */
-	meta: ModelTypes["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedPowerOfAttorneyGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrustedPowerOfAttorneySignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация доверенности доверенному лицу участка */
-	meta: ModelTypes["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedStatementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteeLiabilityAgreementGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteeLiabilityAgreementSignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация договора материальной ответственности председателя участка */
-	meta: ModelTypes["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrusteePowerOfAttorneyGenerateDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteePowerOfAttorneySignedDocumentInput"]: {
-	/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация доверенности председателю участка */
-	meta: ModelTypes["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<ModelTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"]: {
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version: string
 };
 	["BuhotchBalanceEdits"]: {
 		assetsTotal: ModelTypes["BalanceRowEdits"],
@@ -42294,15 +39280,6 @@ export type ModelTypes = {
 	username: string
 };
 	["CalendarEntryStatus"]:CalendarEntryStatus;
-	/** Отмена собрания пайщиков участка */
-["CancelKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Причина отмены */
-	reason: string
-};
 	["Candidate"]: {
 		braname?: string | undefined | null,
 	coopname: string,
@@ -44804,15 +41781,6 @@ export type ModelTypes = {
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<ModelTypes["ExpenseCounterpartyRequisiteInput"]>
 };
-	/** Закрытие голосования и утверждение протокола собрания участка */
-["CloseKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Протокол собрания, утверждённый подписью председателя */
-	protocol: ModelTypes["BranchMeetingDecisionSignedDocumentInput"]
-};
 	["CloseProjectInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string,
@@ -45435,27 +42403,6 @@ export type ModelTypes = {
 	/** Название задачи */
 	title: string
 };
-	/** Объявление собрания пайщиков кооперативного участка */
-["CreateKuDecisionInput"]: {
-	/** Повестка собрания */
-	agenda: Array<ModelTypes["KuAgendaPointInput"]>,
-	/** Имя аккаунта будущего кооперативного участка (для учреждения) */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания (якорь процесса) */
-	hash: string,
-	/** Инициатор собрания */
-	initiator: string,
-	/** Дата и время проведения собрания (ISO) */
-	meet_at: string,
-	/** Место проведения собрания (видно только пайщикам кооператива) */
-	meet_place: string,
-	/** Подписанное предложение повестки */
-	proposal: ModelTypes["BranchMeetingProposalSignedDocumentInput"],
-	/** Тип решения собрания */
-	type: ModelTypes["KuDecisionType"]
-};
 	["CreateMembershipExitInput"]: {
 	/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: ModelTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null,
@@ -45765,15 +42712,6 @@ export type ModelTypes = {
 	decision_id: number,
 	/** Пояснение председателя к отклонению. Необязательно; хранится на узле кооператива и показывается тем, кого касается решение */
 	reason?: string | undefined | null
-};
-	/** Отклонение заявки доверенного лица */
-["DeclineKuTrustedInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш заявки */
-	hash: string,
-	/** Причина отклонения */
-	reason: string
 };
 	["DeleteAccountInput"]: {
 	/** Имя аккаунта пользователя */
@@ -47568,15 +44506,6 @@ export type ModelTypes = {
 	/** Отчество */
 	middle_name?: string | undefined | null
 };
-	/** Направление заявления председателя собрания в совет */
-["ExecKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Подписанное заявление председателя в совет */
-	petition: ModelTypes["BranchEstablishmentPetitionSignedDocumentInput"]
-};
 	/** Выданный аванс под отчёт. */
 ["ExpenseAdvance"]: {
 		/** Сумма аванса. */
@@ -49104,318 +46033,12 @@ export type ModelTypes = {
 ["JSON"]:any;
 	/** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
 ["JSONObject"]:any;
-	/** Присоединение пайщика к собранию участка */
-["JoinKuDecisionInput"]: {
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Пайщик, присоединяющийся к собранию */
-	username: string
-};
 	["KeyRevocationStatus"]:KeyRevocationStatus;
 	["KeyWeight"]: {
 		/** Ключ */
 	key: string,
 	/** Вес */
 	weight: number
-};
-	/** Пункт повестки собрания пайщиков участка */
-["KuAgendaPointInput"]: {
-	/** Дополнительная информация по вопросу */
-	context: string,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Вопрос повестки собрания пайщиков участка */
-["KuAgendaQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Волеизъявление по вопросу повестки */
-["KuBallotAnswerInput"]: {
-	/** ID вопроса */
-	id: string,
-	/** Номер вопроса */
-	number: string,
-	/** Голос (за/против/воздержался) */
-	vote: string
-};
-	/** Вопрос собрания участка для бюллетеня */
-["KuBallotQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** ID вопроса */
-	id: string,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Решение собрания пайщиков кооперативного участка */
-["KuDecision"]: {
-		/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Решение совета */
-	authorization?: ModelTypes["JSON"] | undefined | null,
-	/** Решение совета об организации кооперативного участка — для отображения на странице собрания */
-	authorization_document?: ModelTypes["DocumentAggregate"] | undefined | null,
-	/** Номер блока последнего обновления */
-	block_num?: number | undefined | null,
-	/** Имя аккаунта кооперативного участка (служебное) */
-	braname?: string | undefined | null,
-	/** Email кооперативного участка (видно только пайщикам) */
-	branch_email?: string | undefined | null,
-	/** Наименование кооперативного участка (видно только пайщикам) */
-	branch_name?: string | undefined | null,
-	/** Телефон кооперативного участка (видно только пайщикам) */
-	branch_phone?: string | undefined | null,
-	/** Председатель собрания */
-	chairman?: string | undefined | null,
-	/** Дата и время закрытия голосования */
-	close_at?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Дата и время объявления собрания */
-	created_at?: string | undefined | null,
-	/** Хэш решения (якорь процесса) */
-	hash: string,
-	/** Идентификатор решения в блокчейне */
-	id?: number | undefined | null,
-	/** Инициатор собрания */
-	initiator?: string | undefined | null,
-	/** Дата и время проведения собрания (видно только пайщикам) */
-	meet_at?: string | undefined | null,
-	/** Место проведения собрания (видно только пайщикам) */
-	meet_place?: string | undefined | null,
-	/** Дата и время открытия голосования */
-	open_at?: string | undefined | null,
-	/** Участники собрания */
-	participants?: Array<string> | undefined | null,
-	/** Участники собрания с отображаемыми именами */
-	participants_info?: Array<ModelTypes["KuMeetingParticipant"]> | undefined | null,
-	/** Заявление председателя в совет */
-	petition?: ModelTypes["JSON"] | undefined | null,
-	/** Существует ли запись в блокчейне (false — завершено и стёрто) */
-	present: boolean,
-	/** Подписанное предложение повестки */
-	proposal?: ModelTypes["JSON"] | undefined | null,
-	/** Утверждённый протокол собрания */
-	protocol?: ModelTypes["JSON"] | undefined | null,
-	/** Протокол собрания пайщиков с подписью и бюллетенями — для отображения на странице собрания */
-	protocol_document?: ModelTypes["DocumentAggregate"] | undefined | null,
-	/** Вопросы повестки собрания */
-	questions?: Array<ModelTypes["KuDecisionQuestion"]> | undefined | null,
-	/** Количество поданных бюллетеней */
-	signed_ballots?: number | undefined | null,
-	/** Статус решения */
-	status?: ModelTypes["KuDecisionStatus"] | undefined | null,
-	/** Тип решения */
-	type?: ModelTypes["KuDecisionType"] | undefined | null
-};
-	/** Фильтр решений собраний кооперативных участков */
-["KuDecisionFilterInput"]: {
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Инициатор собрания */
-	initiator?: string | undefined | null,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null,
-	/** Статус решения */
-	status?: ModelTypes["KuDecisionStatus"] | undefined | null,
-	/** Тип решения */
-	type?: ModelTypes["KuDecisionType"] | undefined | null
-};
-	/** Вопрос повестки собрания пайщиков кооперативного участка */
-["KuDecisionQuestion"]: {
-		/** Дополнительная информация по вопросу */
-	context?: string | undefined | null,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained?: number | undefined | null,
-	/** Количество голосов «против» */
-	counter_votes_against?: number | undefined | null,
-	/** Количество голосов «за» */
-	counter_votes_for?: number | undefined | null,
-	/** Проект решения по вопросу */
-	decision?: string | undefined | null,
-	/** Идентификатор решения собрания */
-	decision_id?: number | undefined | null,
-	/** Идентификатор вопроса в блокчейне */
-	id?: number | undefined | null,
-	/** Порядковый номер вопроса в повестке */
-	number?: number | undefined | null,
-	/** Заголовок вопроса */
-	title?: string | undefined | null,
-	/** Проголосовавшие «воздержался» */
-	voters_abstained?: Array<string> | undefined | null,
-	/** Проголосовавшие «против» */
-	voters_against?: Array<string> | undefined | null,
-	/** Проголосовавшие «за» */
-	voters_for?: Array<string> | undefined | null
-};
-	["KuDecisionStatus"]:KuDecisionStatus;
-	["KuDecisionType"]:KuDecisionType;
-	/** Участник собрания пайщиков кооперативного участка */
-["KuMeetingParticipant"]: {
-		/** Тип аккаунта участника */
-	account_type: ModelTypes["AccountType"],
-	/** Отображаемое имя участника (ФИО) */
-	display_name: string,
-	/** Имя аккаунта участника */
-	username: string
-};
-	/** Доверенность кооператива */
-["KuPowerOfAttorney"]: {
-		/** Кооперативный участок */
-	braname: string,
-	/** Документ доверенности с подписями */
-	document?: ModelTypes["DocumentAggregate"] | undefined | null,
-	/** Доверенное лицо — имя аккаунта */
-	holder: string,
-	/** Доверенное лицо — ФИО */
-	holder_name: string,
-	/** Дата выдачи, ГГГГ-ММ-ДД */
-	issued_at: string,
-	/** Номер доверенности — сквозной в кооперативе */
-	number: number,
-	/** Дата протокола совета, ДД.ММ.ГГГГ */
-	protocol_date: string,
-	/** Номер протокола совета — основание доверенности */
-	protocol_number: string,
-	/** До конца срока тридцать дней или меньше — пора подписать новую */
-	renewal_due: boolean,
-	/** Когда поставлена встречная подпись или получен отказ */
-	resolved_at?: ModelTypes["DateTime"] | undefined | null,
-	/** Когда доверенное лицо подписало доверенность */
-	signed_at: ModelTypes["DateTime"],
-	/** Состояние на сегодня */
-	status: ModelTypes["KuPowerOfAttorneyStatus"],
-	/** Тип доверенности */
-	type: ModelTypes["KuPowerOfAttorneyType"],
-	/** Последний день срока, ГГГГ-ММ-ДД */
-	valid_until: string
-};
-	/** Отбор реестра доверенностей */
-["KuPowerOfAttorneyFilterInput"]: {
-	/** Кооперативный участок */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Доверенное лицо — имя аккаунта */
-	holder?: string | undefined | null,
-	/** Тип доверенности */
-	type?: ModelTypes["KuPowerOfAttorneyType"] | undefined | null
-};
-	["KuPowerOfAttorneyStatus"]:KuPowerOfAttorneyStatus;
-	["KuPowerOfAttorneyType"]:KuPowerOfAttorneyType;
-	/** Вопрос протокола с результатами голосования */
-["KuProtocolQuestionInput"]: {
-	/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained: string,
-	/** Количество голосов «против» */
-	counter_votes_against: string,
-	/** Количество голосов «за» */
-	counter_votes_for: string,
-	/** Текст решения по вопросу */
-	decision: string,
-	/** Принято ли решение по вопросу */
-	is_accepted: boolean,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string,
-	/** Процент голосов «воздержался» */
-	votes_abstained_percent: number,
-	/** Процент голосов «против» */
-	votes_against_percent: number,
-	/** Процент голосов «за» */
-	votes_for_percent: number
-};
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["KuTrustRequest"]: {
-		/** Заявление и договор о полной материальной ответственности */
-	application?: ModelTypes["JSON"] | undefined | null,
-	/** Доверенность доверенному лицу/оператору участка с подписью заявителя */
-	authority?: ModelTypes["JSON"] | undefined | null,
-	/** Доверенность доверенному лицу с подписью заявителя — для просмотра и встречной подписи председателя */
-	authority_document?: ModelTypes["DocumentAggregate"] | undefined | null,
-	/** Номер блока последнего обновления */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** ФИО пайщика-заявителя */
-	display_name?: string | undefined | null,
-	/** Договор о полной материальной ответственности с подписью заявителя — для просмотра и встречной подписи председателя */
-	document?: ModelTypes["DocumentAggregate"] | undefined | null,
-	/** Хэш заявки */
-	hash: string,
-	/** Идентификатор заявки в блокчейне */
-	id?: number | undefined | null,
-	/** Существует ли запись в блокчейне (false — рассмотрена и стёрта) */
-	present: boolean,
-	/** Пайщик-заявитель */
-	username?: string | undefined | null
-};
-	/** Фильтр заявок доверенных лиц кооперативных участков */
-["KuTrustRequestFilterInput"]: {
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null,
-	/** Пайщик-заявитель */
-	username?: string | undefined | null
-};
-	/** Доверенность и договор о полной материальной ответственности председателя кооперативного участка */
-["KuTrusteeDocuments"]: {
-		/** Действующая доверенность, пока новая ждёт встречной подписи */
-	active_authority?: ModelTypes["KuPowerOfAttorney"] | undefined | null,
-	/** Последняя доверенность председателя участка */
-	authority?: ModelTypes["KuPowerOfAttorney"] | undefined | null,
-	/** Кооперативный участок */
-	braname: string,
-	/** Председатель участка может подписать доверенность: её нет, срок истекает или истёк, прежняя отклонена */
-	can_sign_authority: boolean,
-	/** Решение совета об учреждении участка найдено — доверенность можно выдать */
-	has_protocol: boolean,
-	/** Документ договора о полной материальной ответственности с подписями */
-	liability?: ModelTypes["DocumentAggregate"] | undefined | null,
-	/** Договор о полной материальной ответственности */
-	liability_status: ModelTypes["KuTrusteeLiabilityStatus"]
-};
-	/** Документы председателя кооперативного участка */
-["KuTrusteeDocumentsInput"]: {
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Председатель участка */
-	username: string
-};
-	["KuTrusteeLiabilityStatus"]:KuTrusteeLiabilityStatus;
-	/** Волеизъявление по вопросу повестки собрания участка */
-["KuVoteItemInput"]: {
-	/** Идентификатор вопроса повестки */
-	question_id: number,
-	/** Голос по вопросу (for | against | abstained) */
-	vote: string
 };
 	["Ledger2Account"]: {
 		/** 0 = active (дебетовый), 1 = passive (кредитовый) */
@@ -53973,6 +50596,8 @@ export type ModelTypes = {
 	generateBallotForAnnualGeneralMeetDocument: ModelTypes["GeneratedDocument"],
 	/** Генерирует заявление 1095.BillingConversionStatement (перед подписью пайщиком) — аналог generateConvertToAxonStatement, канон documents-dto. */
 	generateBillingConversionStatement: ModelTypes["GeneratedDocument"],
+	/** Сгенерировать решение совета об учреждении кооперативного участка */
+	generateBranchEstablishmentDecision: ModelTypes["GeneratedDocument"],
 	/** Собрать документ на себя. Протокол решения совета председатель и члены совета собирают на имя заявителя. */
 	generateDocument: ModelTypes["GeneratedDocument"],
 	/** Сгенерировать документ-решение по СЗ (registry 2011) для последующей подписи. */
@@ -54023,50 +50648,6 @@ export type ModelTypes = {
 	installSystem: ModelTypes["SystemInfo"],
 	/** Выпустить ключ каталога на свои пакеты либо на все свои пакеты. Ключ принимает команда выпуска; текст ключа возвращается один раз. */
 	issueMyPublisherToken: ModelTypes["CreatePublisherTokenResultDTO"],
-	/** Одобрить заявку доверенного встречной подписью председателя участка */
-	kuApproveTrusted: ModelTypes["Transaction"],
-	/** Отменить собрание пайщиков участка */
-	kuCancelDecision: ModelTypes["Transaction"],
-	/** Закрыть голосование и утвердить протокол собрания */
-	kuCloseDecision: ModelTypes["Transaction"],
-	/** Объявить собрание пайщиков кооперативного участка */
-	kuCreateDecision: ModelTypes["Transaction"],
-	/** Отклонить заявку доверенного лица */
-	kuDeclineTrusted: ModelTypes["Transaction"],
-	/** Направить заявление председателя собрания в совет об учреждении участка */
-	kuExecDecision: ModelTypes["Transaction"],
-	/** Сгенерировать решение совета об учреждении кооперативного участка */
-	kuGenerateEstablishmentDecision: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать заявление председателя собрания в совет об учреждении участка */
-	kuGenerateEstablishmentPetition: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать бюллетень голосования на собрании участка */
-	kuGenerateMeetingBallot: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать протокол решения собрания пайщиков участка */
-	kuGenerateMeetingDecision: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать предложение повестки собрания пайщиков участка */
-	kuGenerateMeetingProposal: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать договор о полной индивидуальной материальной ответственности доверенного лица кооперативного участка */
-	kuGenerateTrustedLiabilityAgreement: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать доверенность доверенному лицу кооперативного участка */
-	kuGenerateTrustedPowerOfAttorney: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать заявление о приёме доверенным лицом участка */
-	kuGenerateTrustedStatement: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать договор о полной индивидуальной материальной ответственности председателя кооперативного участка */
-	kuGenerateTrusteeLiabilityAgreement: ModelTypes["GeneratedDocument"],
-	/** Сгенерировать доверенность председателю кооперативного участка */
-	kuGenerateTrusteePowerOfAttorney: ModelTypes["GeneratedDocument"],
-	/** Присоединиться к собранию пайщиков кооперативного участка */
-	kuJoinDecision: ModelTypes["Transaction"],
-	/** Подать заявку на приём доверенным лицом кооперативного участка */
-	kuRequestTrusted: ModelTypes["Transaction"],
-	/** Подписать доверенность председателя кооперативного участка — на встречную подпись председателю совета */
-	kuSignTrusteeAuthority: ModelTypes["Transaction"],
-	/** Подписать договор о полной материальной ответственности председателя участка — на встречную подпись председателю совета */
-	kuSignTrusteeLiability: ModelTypes["Transaction"],
-	/** Открыть голосование на собрании пайщиков участка */
-	kuStartDecision: ModelTypes["Transaction"],
-	/** Подать бюллетень на собрании пайщиков участка */
-	kuVoteOnDecision: ModelTypes["Transaction"],
 	/** Войти в систему с помощью цифровой подписи и получить JWT-токены доступа */
 	login: ModelTypes["RegisteredAccount"],
 	/** Выйти из системы и заблокировать JWT-токены */
@@ -55035,41 +51616,21 @@ export type ModelTypes = {
 	/** Общее количество страниц */
 	totalPages: number
 };
-	["PaginatedKuDecisionsPaginationResult"]: {
-		/** Текущая страница */
-	currentPage: number,
-	/** Элементы текущей страницы */
-	items: Array<ModelTypes["KuDecision"]>,
-	/** Общее количество элементов */
-	totalCount: number,
-	/** Общее количество страниц */
-	totalPages: number
-};
-	["PaginatedKuPowersOfAttorneyPaginationResult"]: {
-		/** Текущая страница */
-	currentPage: number,
-	/** Элементы текущей страницы */
-	items: Array<ModelTypes["KuPowerOfAttorney"]>,
-	/** Общее количество элементов */
-	totalCount: number,
-	/** Общее количество страниц */
-	totalPages: number
-};
-	["PaginatedKuTrustRequestsPaginationResult"]: {
-		/** Текущая страница */
-	currentPage: number,
-	/** Элементы текущей страницы */
-	items: Array<ModelTypes["KuTrustRequest"]>,
-	/** Общее количество элементов */
-	totalCount: number,
-	/** Общее количество страниц */
-	totalPages: number
-};
 	["PaginatedMarketplaceWriteoffProposals"]: {
 		/** Текущая страница */
 	currentPage: number,
 	/** Элементы текущей страницы */
 	items: Array<ModelTypes["MarketplaceWriteoffProposal"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+	["PaginatedPowersOfAttorneyPaginationResult"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["PowerOfAttorney"]>,
 	/** Общее количество элементов */
 	totalCount: number,
 	/** Общее количество страниц */
@@ -55438,6 +51999,50 @@ export type ModelTypes = {
 	/** Вес */
 	weight: number
 };
+	/** Доверенность кооператива */
+["PowerOfAttorney"]: {
+		/** Кооперативный участок */
+	braname: string,
+	/** Документ доверенности с подписями */
+	document?: ModelTypes["DocumentAggregate"] | undefined | null,
+	/** Доверенное лицо — имя аккаунта */
+	holder: string,
+	/** Доверенное лицо — ФИО */
+	holder_name: string,
+	/** Дата выдачи, ГГГГ-ММ-ДД */
+	issued_at: string,
+	/** Номер доверенности — сквозной в кооперативе */
+	number: number,
+	/** Дата протокола совета, ДД.ММ.ГГГГ */
+	protocol_date: string,
+	/** Номер протокола совета — основание доверенности */
+	protocol_number: string,
+	/** До конца срока тридцать дней или меньше — пора подписать новую */
+	renewal_due: boolean,
+	/** Когда поставлена встречная подпись или получен отказ */
+	resolved_at?: ModelTypes["DateTime"] | undefined | null,
+	/** Когда доверенное лицо подписало доверенность */
+	signed_at: ModelTypes["DateTime"],
+	/** Состояние на сегодня */
+	status: ModelTypes["PowerOfAttorneyStatus"],
+	/** Тип доверенности */
+	type: ModelTypes["PowerOfAttorneyType"],
+	/** Последний день срока, ГГГГ-ММ-ДД */
+	valid_until: string
+};
+	/** Отбор реестра доверенностей */
+["PowerOfAttorneyFilterInput"]: {
+	/** Кооперативный участок */
+	braname?: string | undefined | null,
+	/** Имя аккаунта кооператива */
+	coopname: string,
+	/** Доверенное лицо — имя аккаунта */
+	holder?: string | undefined | null,
+	/** Тип доверенности */
+	type?: ModelTypes["PowerOfAttorneyType"] | undefined | null
+};
+	["PowerOfAttorneyStatus"]:PowerOfAttorneyStatus;
+	["PowerOfAttorneyType"]:PowerOfAttorneyType;
 	["PrivateAccount"]: {
 		entrepreneur_data?: ModelTypes["Entrepreneur"] | undefined | null,
 	individual_data?: ModelTypes["Individual"] | undefined | null,
@@ -56606,6 +53211,8 @@ export type ModelTypes = {
 	getPaymentMethods: ModelTypes["PaymentMethodPaginationResult"],
 	/** Получить список платежей с возможностью фильтрации по типу, статусу и направлению. */
 	getPayments: ModelTypes["PaginatedGatewayPaymentsPaginationResult"],
+	/** Реестр доверенностей кооператива */
+	getPowersOfAttorney: ModelTypes["PaginatedPowersOfAttorneyPaginationResult"],
 	/** Получить один программный кошелек по фильтру */
 	getProgramWallet?: ModelTypes["ProgramWallet"] | undefined | null,
 	/** Получить список программных кошельков с фильтрацией и пагинацией */
@@ -56660,16 +53267,6 @@ export type ModelTypes = {
 	inviteRecipient: ModelTypes["InviteRecipient"],
 	/** Зарегистрирован ли в кооперативе пайщик с этой электронной почтой */
 	isEmailRegistered: boolean,
-	/** Получить решение собрания участка по хэшу (с вопросами повестки) */
-	kuDecision: ModelTypes["KuDecision"],
-	/** Получить список решений собраний кооперативных участков */
-	kuDecisions: ModelTypes["PaginatedKuDecisionsPaginationResult"],
-	/** Реестр доверенностей кооператива */
-	kuPowersOfAttorney: ModelTypes["PaginatedKuPowersOfAttorneyPaginationResult"],
-	/** Получить список заявок доверенных лиц кооперативных участков */
-	kuTrustRequests: ModelTypes["PaginatedKuTrustRequestsPaginationResult"],
-	/** Доверенность и договор председателя кооперативного участка */
-	kuTrusteeDocuments: ModelTypes["KuTrusteeDocuments"],
 	/** Плановые расходы кооператива: предстоящие траты с суммой, сроком и реквизитами. Совет видит весь реестр, операторы участка — планы своего участка. Неоплаченные расходы со сроком в ближайшие 30 дней образуют резерв средств, недоступный другим использованиям. */
 	listExpensePlans: Array<ModelTypes["ExpensePlan"]>,
 	/** Список черновиков форм отчётов текущего пользователя (с опциональной фильтрацией) */
@@ -57483,21 +54080,6 @@ export type ModelTypes = {
 	/** Пайщик, для которого запрашивается согласие */
 	target_id: string
 };
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["RequestKuTrustedInput"]: {
-	/** Подписанный договор о полной материальной ответственности доверенного лица */
-	application: ModelTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"],
-	/** Подписанная доверенным лицом доверенность доверенному лицу/оператору участка */
-	authority: ModelTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"],
-	/** Имя аккаунта кооперативного участка */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш заявки */
-	hash: string,
-	/** Пайщик-заявитель */
-	username: string
-};
 	["RequestTankTopupInput"]: {
 	/** Имя аккаунта кооператива, чей бак AXON опустел */
 	coopname: string
@@ -58193,28 +54775,6 @@ export type ModelTypes = {
 	/** Имя аккаунта пользователя */
 	username: string
 };
-	/** Подпись доверенности председателем кооперативного участка после решения совета */
-["SignKuTrusteeAuthorityInput"]: {
-	/** Доверенность председателю кооперативного участка с подписью председателя участка */
-	authority: ModelTypes["BranchTrusteePowerOfAttorneySignedDocumentInput"],
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Председатель участка */
-	username: string
-};
-	/** Подпись договора о полной материальной ответственности председателем кооперативного участка после решения совета */
-["SignKuTrusteeLiabilityInput"]: {
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Договор о полной материальной ответственности с подписью председателя участка */
-	liability: ModelTypes["BranchTrusteeLiabilityAgreementSignedDocumentInput"],
-	/** Председатель участка */
-	username: string
-};
 	["SignProgramPropertyActInput"]: {
 	/** Акт приёма-передачи, подписанный пайщиком */
 	act: ModelTypes["SignedDigitalDocumentInput"],
@@ -58302,25 +54862,6 @@ export type ModelTypes = {
 	coopname: string,
 	/** Код установки для дальнейших операций */
 	install_code: string
-};
-	/** Открытие голосования на собрании участка */
-["StartKuDecisionInput"]: {
-	/** Адрес привязки кооперативного участка (для учреждения) */
-	address: string,
-	/** Дополнительные вопросы повестки, внесённые на собрании */
-	agenda: Array<ModelTypes["KuAgendaPointInput"]>,
-	/** Email кооперативного участка (видно только пайщикам кооператива) */
-	branch_email: string,
-	/** Наименование кооперативного участка (видно только пайщикам кооператива) */
-	branch_name: string,
-	/** Телефон кооперативного участка (видно только пайщикам кооператива) */
-	branch_phone: string,
-	/** Избираемый председатель кооперативного участка из числа присоединившихся участников */
-	chairman: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string
 };
 	["StartProcessInput"]: {
 	project_hash: string,
@@ -59046,19 +55587,6 @@ export type ModelTypes = {
 	username: string,
 	/** Бюллетень с решениями по вопросам повестки */
 	votes: Array<ModelTypes["VoteItemInput"]>
-};
-	/** Подача бюллетеня на собрании участка */
-["VoteOnKuDecisionInput"]: {
-	/** Подписанный бюллетень */
-	ballot: ModelTypes["BranchMeetingBallotSignedDocumentInput"],
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Голосующий участник собрания */
-	username: string,
-	/** Волеизъявления по вопросам повестки */
-	votes: Array<ModelTypes["KuVoteItemInput"]>
 };
 	["WaitWeight"]: {
 		/** Время ожидания в секундах */
@@ -60001,17 +56529,6 @@ export type GraphQLTypes = {
 };
 	/** Статус одобрения в системе CHAIRMAN */
 ["ApprovalStatus"]: ApprovalStatus;
-	/** Одобрение заявки доверенного встречной подписью председателя участка */
-["ApproveKuTrustedInput"]: {
-		/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Договор материальной ответственности со встречной подписью председателя участка */
-	countersigned: GraphQLTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"],
-	/** Доверенность доверенному лицу со встречной подписью председателя участка */
-	countersigned_authority: GraphQLTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"],
-	/** Хэш заявки */
-	hash: string
-};
 	["ApproveModerationInputDTO"]: {
 		/** UUID заявки на модерацию */
 	moderationId: string,
@@ -60093,6 +56610,8 @@ export type GraphQLTypes = {
 	rightsPending: boolean,
 	/** Стоимость подписки у провайдера подключения, ₽ в месяц */
 	rubPerMonth: number,
+	/** Причина, по которой шлюз узла не подключил установленное приложение к общей схеме: приложение недоступно, нарушает правило имён схемы или конфликтует с ядром или с установленным раньше приложением. Пусто — приложение в схеме */
+	schemaExcludedReason?: string | undefined | null,
 	/** Действующая подписка кооператива; пусто — приложение не подключено */
 	subscription?: GraphQLTypes["AppsCatalogSubscription"] | undefined | null,
 	/** Название приложения */
@@ -60786,84 +57305,6 @@ export type GraphQLTypes = {
 	/** Версия генератора, использованного для создания документа */
 	version?: string | undefined | null
 };
-	["BranchEstablishmentPetitionGenerateDocumentInput"]: {
-		/** Адрес привязки кооперативного участка */
-	address: string,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchEstablishmentPetitionSignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация заявления в совет об учреждении участка */
-	meta: GraphQLTypes["BranchEstablishmentPetitionSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchEstablishmentPetitionSignedMetaDocumentInput"]: {
-		/** Адрес привязки кооперативного участка */
-	address: string,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Имя аккаунта (username) избранного председателя кооперативного участка */
-	chairman: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
 	/** Позиция расхода кооперативного участка: кому, сколько и каким способом платим. */
 ["BranchExpenseItemInput"]: {
 		/** Контрагент-получатель из реестра контрагентов: наименование и реквизиты организации подставляются из его карточки. */
@@ -60888,626 +57329,6 @@ export type GraphQLTypes = {
 	recipient_type: GraphQLTypes["ExpenseRecipientType"],
 	/** Реквизиты организации-получателя (вводятся вручную). */
 	requisites?: string | undefined | null
-};
-	["BranchMeetingBallotGenerateDocumentInput"]: {
-		/** Волеизъявления по вопросам повестки */
-	answers: Array<GraphQLTypes["KuBallotAnswerInput"]>,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Вопросы повестки собрания */
-	questions: Array<GraphQLTypes["KuBallotQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchMeetingBallotSignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация бюллетеня голосования */
-	meta: GraphQLTypes["BranchMeetingBallotSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingBallotSignedMetaDocumentInput"]: {
-		/** Волеизъявления по вопросам повестки */
-	answers: Array<GraphQLTypes["KuBallotAnswerInput"]>,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Вопросы повестки собрания */
-	questions: Array<GraphQLTypes["KuBallotQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchMeetingDecisionGenerateDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Кворум собрания, % */
-	current_quorum_percent: number,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string,
-	/** Номер протокола */
-	protocol_number: string,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<GraphQLTypes["KuProtocolQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null
-};
-	["BranchMeetingDecisionSignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация протокола решения собрания */
-	meta: GraphQLTypes["BranchMeetingDecisionSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingDecisionSignedMetaDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Имя аккаунта (username) председателя собрания */
-	chairman: string,
-	/** Дата и время закрытия собрания */
-	close_at_datetime: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Кворум собрания, % */
-	current_quorum_percent: number,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Дата и время открытия собрания */
-	open_at_datetime: string,
-	/** Номер протокола */
-	protocol_number: string,
-	/** Вопросы повестки с результатами голосования */
-	questions: Array<GraphQLTypes["KuProtocolQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string,
-	/** Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе */
-	voters?: Array<string> | undefined | null
-};
-	["BranchMeetingProposalGenerateDocumentInput"]: {
-		/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Вопросы повестки */
-	questions: Array<GraphQLTypes["KuAgendaQuestionInput"]>,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Тип решения собрания (createbranch | free) */
-	type: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchMeetingProposalSignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация предложения повестки собрания */
-	meta: GraphQLTypes["BranchMeetingProposalSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchMeetingProposalSignedMetaDocumentInput"]: {
-		/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Кандидат в председатели кооперативного участка */
-	chairman_candidate?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Вопросы повестки */
-	questions: Array<GraphQLTypes["KuAgendaQuestionInput"]>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Тип решения собрания (createbranch | free) */
-	type: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedLiabilityAgreementGenerateDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrustedLiabilityAgreementSignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация договора материальной ответственности доверенного лица */
-	meta: GraphQLTypes["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedPowerOfAttorneyGenerateDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrustedPowerOfAttorneySignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация доверенности доверенному лицу участка */
-	meta: GraphQLTypes["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Кооперативный участок — узел находит по нему протокол и доверенность председателя */
-	braname?: string | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя аккаунта (username) председателя кооперативного участка */
-	trustee: string,
-	/** Дата доверенности председателя участка (вписывает узел) */
-	trustee_poa_date?: string | undefined | null,
-	/** Номер доверенности председателя участка (вписывает узел) */
-	trustee_poa_number?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrustedStatementGenerateDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Хэш заявки доверенного */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteeLiabilityAgreementGenerateDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteeLiabilityAgreementSignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация договора материальной ответственности председателя участка */
-	meta: GraphQLTypes["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Наименование кооперативного участка */
-	branch_name: string,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Версия генератора, использованного для создания документа */
-	version: string
-};
-	["BranchTrusteePowerOfAttorneyGenerateDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num?: number | undefined | null,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at?: string | undefined | null,
-	/** Имя генератора, использованного для создания документа */
-	generator?: string | undefined | null,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang?: string | undefined | null,
-	/** Ссылки, связанные с документом */
-	links?: Array<string> | undefined | null,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** Часовой пояс, в котором был создан документ */
-	timezone?: string | undefined | null,
-	/** Название документа */
-	title?: string | undefined | null,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version?: string | undefined | null
-};
-	["BranchTrusteePowerOfAttorneySignedDocumentInput"]: {
-		/** Хэш содержимого документа */
-	doc_hash: string,
-	/** Общий хэш (doc_hash + meta_hash) */
-	hash: string,
-	/** Метаинформация доверенности председателю участка */
-	meta: GraphQLTypes["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"],
-	/** Хэш мета-данных */
-	meta_hash: string,
-	/** Вектор подписей */
-	signatures: Array<GraphQLTypes["SignatureInfoInput"]>,
-	/** Версия стандарта документа */
-	version: string
-};
-	["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"]: {
-		/** Номер блока, на котором был создан документ */
-	block_num: number,
-	/** Кооперативный участок — узел находит по нему решение совета */
-	braname?: string | undefined | null,
-	/** Адрес привязки кооперативного участка (вписывает узел) */
-	branch_address?: string | undefined | null,
-	/** Наименование кооперативного участка (вписывает узел) */
-	branch_name?: string | undefined | null,
-	/** Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана */
-	builder?: string | undefined | null,
-	/** Название кооператива, связанное с документом */
-	coopname: string,
-	/** Дата и время создания документа */
-	created_at: string,
-	/** Имя генератора, использованного для создания документа */
-	generator: string,
-	/** Якорь процесса учреждения участка */
-	hash: string,
-	/** Язык документа */
-	lang: string,
-	/** Ссылки, связанные с документом */
-	links: Array<string>,
-	/** Номер доверенности (вписывает узел) */
-	poa_number?: string | undefined | null,
-	/** Дата протокола совета (вписывает узел) */
-	protocol_date?: string | undefined | null,
-	/** Номер протокола совета об учреждении участка (вписывает узел) */
-	protocol_number?: string | undefined | null,
-	/** ID документа в реестре */
-	registry_id: number,
-	/** Часовой пояс, в котором был создан документ */
-	timezone: string,
-	/** Название документа */
-	title: string,
-	/** Имя пользователя, создавшего документ */
-	username: string,
-	/** Последний день срока доверенности (вписывает узел) */
-	valid_until?: string | undefined | null,
-	/** Версия генератора, использованного для создания документа */
-	version: string
 };
 	["BuhotchBalanceEdits"]: {
 	__typename: "BuhotchBalanceEdits",
@@ -61574,15 +57395,6 @@ export type GraphQLTypes = {
 };
 	/** Статус ячейки календаря: empty, draft, submitted (реальный XML в архиве), submitted_externally (отметка «сдано сторонне»), overdue, not_required, before_registration (период приходился на даты до регистрации кооператива — сдавать не надо), no_data (за период нечего подавать — выплат не было; статус снимается сам, как только выплата появляется). Приоритет: submitted > submitted_externally > draft > not_required > no_data > before_registration > overdue > empty. */
 ["CalendarEntryStatus"]: CalendarEntryStatus;
-	/** Отмена собрания пайщиков участка */
-["CancelKuDecisionInput"]: {
-		/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Причина отмены */
-	reason: string
-};
 	["Candidate"]: {
 	__typename: "Candidate",
 	braname?: string | undefined | null,
@@ -64239,15 +60051,6 @@ export type GraphQLTypes = {
 	/** Реквизиты по полям формы контрагента. */
 	requisites: Array<GraphQLTypes["ExpenseCounterpartyRequisiteInput"]>
 };
-	/** Закрытие голосования и утверждение протокола собрания участка */
-["CloseKuDecisionInput"]: {
-		/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Протокол собрания, утверждённый подписью председателя */
-	protocol: GraphQLTypes["BranchMeetingDecisionSignedDocumentInput"]
-};
 	["CloseProjectInput"]: {
 		/** Имя аккаунта кооператива */
 	coopname: string,
@@ -64893,27 +60696,6 @@ export type GraphQLTypes = {
 	/** Название задачи */
 	title: string
 };
-	/** Объявление собрания пайщиков кооперативного участка */
-["CreateKuDecisionInput"]: {
-		/** Повестка собрания */
-	agenda: Array<GraphQLTypes["KuAgendaPointInput"]>,
-	/** Имя аккаунта будущего кооперативного участка (для учреждения) */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания (якорь процесса) */
-	hash: string,
-	/** Инициатор собрания */
-	initiator: string,
-	/** Дата и время проведения собрания (ISO) */
-	meet_at: string,
-	/** Место проведения собрания (видно только пайщикам кооператива) */
-	meet_place: string,
-	/** Подписанное предложение повестки */
-	proposal: GraphQLTypes["BranchMeetingProposalSignedDocumentInput"],
-	/** Тип решения собрания */
-	type: GraphQLTypes["KuDecisionType"]
-};
 	["CreateMembershipExitInput"]: {
 		/** Подписанное заявление об аннулировании соглашений ЦПП; обязательно, когда у пайщика есть программные соглашения */
 	annulment?: GraphQLTypes["ProgramAgreementsAnnulmentSignedDocumentInput"] | undefined | null,
@@ -65240,15 +61022,6 @@ export type GraphQLTypes = {
 	decision_id: number,
 	/** Пояснение председателя к отклонению. Необязательно; хранится на узле кооператива и показывается тем, кого касается решение */
 	reason?: string | undefined | null
-};
-	/** Отклонение заявки доверенного лица */
-["DeclineKuTrustedInput"]: {
-		/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш заявки */
-	hash: string,
-	/** Причина отклонения */
-	reason: string
 };
 	["DeleteAccountInput"]: {
 		/** Имя аккаунта пользователя */
@@ -67207,15 +62980,6 @@ export type GraphQLTypes = {
 	middle_name?: string | undefined | null,
 	['...on EntrepreneurLookupResult']: Omit<GraphQLTypes["EntrepreneurLookupResult"], "...on EntrepreneurLookupResult">
 };
-	/** Направление заявления председателя собрания в совет */
-["ExecKuDecisionInput"]: {
-		/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Подписанное заявление председателя в совет */
-	petition: GraphQLTypes["BranchEstablishmentPetitionSignedDocumentInput"]
-};
 	/** Выданный аванс под отчёт. */
 ["ExpenseAdvance"]: {
 	__typename: "ExpenseAdvance",
@@ -68836,15 +64600,6 @@ export type GraphQLTypes = {
 ["JSON"]: "scalar" & { name: "JSON" };
 	/** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
 ["JSONObject"]: "scalar" & { name: "JSONObject" };
-	/** Присоединение пайщика к собранию участка */
-["JoinKuDecisionInput"]: {
-		/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Пайщик, присоединяющийся к собранию */
-	username: string
-};
 	/** Исход отзыва ключа пайщика */
 ["KeyRevocationStatus"]: KeyRevocationStatus;
 	["KeyWeight"]: {
@@ -68854,320 +64609,6 @@ export type GraphQLTypes = {
 	/** Вес */
 	weight: number,
 	['...on KeyWeight']: Omit<GraphQLTypes["KeyWeight"], "...on KeyWeight">
-};
-	/** Пункт повестки собрания пайщиков участка */
-["KuAgendaPointInput"]: {
-		/** Дополнительная информация по вопросу */
-	context: string,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Вопрос повестки собрания пайщиков участка */
-["KuAgendaQuestionInput"]: {
-		/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Волеизъявление по вопросу повестки */
-["KuBallotAnswerInput"]: {
-		/** ID вопроса */
-	id: string,
-	/** Номер вопроса */
-	number: string,
-	/** Голос (за/против/воздержался) */
-	vote: string
-};
-	/** Вопрос собрания участка для бюллетеня */
-["KuBallotQuestionInput"]: {
-		/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Проект решения по вопросу */
-	decision: string,
-	/** ID вопроса */
-	id: string,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string
-};
-	/** Решение собрания пайщиков кооперативного участка */
-["KuDecision"]: {
-	__typename: "KuDecision",
-	/** Адрес привязки кооперативного участка */
-	address?: string | undefined | null,
-	/** Решение совета */
-	authorization?: GraphQLTypes["JSON"] | undefined | null,
-	/** Решение совета об организации кооперативного участка — для отображения на странице собрания */
-	authorization_document?: GraphQLTypes["DocumentAggregate"] | undefined | null,
-	/** Номер блока последнего обновления */
-	block_num?: number | undefined | null,
-	/** Имя аккаунта кооперативного участка (служебное) */
-	braname?: string | undefined | null,
-	/** Email кооперативного участка (видно только пайщикам) */
-	branch_email?: string | undefined | null,
-	/** Наименование кооперативного участка (видно только пайщикам) */
-	branch_name?: string | undefined | null,
-	/** Телефон кооперативного участка (видно только пайщикам) */
-	branch_phone?: string | undefined | null,
-	/** Председатель собрания */
-	chairman?: string | undefined | null,
-	/** Дата и время закрытия голосования */
-	close_at?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Дата и время объявления собрания */
-	created_at?: string | undefined | null,
-	/** Хэш решения (якорь процесса) */
-	hash: string,
-	/** Идентификатор решения в блокчейне */
-	id?: number | undefined | null,
-	/** Инициатор собрания */
-	initiator?: string | undefined | null,
-	/** Дата и время проведения собрания (видно только пайщикам) */
-	meet_at?: string | undefined | null,
-	/** Место проведения собрания (видно только пайщикам) */
-	meet_place?: string | undefined | null,
-	/** Дата и время открытия голосования */
-	open_at?: string | undefined | null,
-	/** Участники собрания */
-	participants?: Array<string> | undefined | null,
-	/** Участники собрания с отображаемыми именами */
-	participants_info?: Array<GraphQLTypes["KuMeetingParticipant"]> | undefined | null,
-	/** Заявление председателя в совет */
-	petition?: GraphQLTypes["JSON"] | undefined | null,
-	/** Существует ли запись в блокчейне (false — завершено и стёрто) */
-	present: boolean,
-	/** Подписанное предложение повестки */
-	proposal?: GraphQLTypes["JSON"] | undefined | null,
-	/** Утверждённый протокол собрания */
-	protocol?: GraphQLTypes["JSON"] | undefined | null,
-	/** Протокол собрания пайщиков с подписью и бюллетенями — для отображения на странице собрания */
-	protocol_document?: GraphQLTypes["DocumentAggregate"] | undefined | null,
-	/** Вопросы повестки собрания */
-	questions?: Array<GraphQLTypes["KuDecisionQuestion"]> | undefined | null,
-	/** Количество поданных бюллетеней */
-	signed_ballots?: number | undefined | null,
-	/** Статус решения */
-	status?: GraphQLTypes["KuDecisionStatus"] | undefined | null,
-	/** Тип решения */
-	type?: GraphQLTypes["KuDecisionType"] | undefined | null,
-	['...on KuDecision']: Omit<GraphQLTypes["KuDecision"], "...on KuDecision">
-};
-	/** Фильтр решений собраний кооперативных участков */
-["KuDecisionFilterInput"]: {
-		/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Инициатор собрания */
-	initiator?: string | undefined | null,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null,
-	/** Статус решения */
-	status?: GraphQLTypes["KuDecisionStatus"] | undefined | null,
-	/** Тип решения */
-	type?: GraphQLTypes["KuDecisionType"] | undefined | null
-};
-	/** Вопрос повестки собрания пайщиков кооперативного участка */
-["KuDecisionQuestion"]: {
-	__typename: "KuDecisionQuestion",
-	/** Дополнительная информация по вопросу */
-	context?: string | undefined | null,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained?: number | undefined | null,
-	/** Количество голосов «против» */
-	counter_votes_against?: number | undefined | null,
-	/** Количество голосов «за» */
-	counter_votes_for?: number | undefined | null,
-	/** Проект решения по вопросу */
-	decision?: string | undefined | null,
-	/** Идентификатор решения собрания */
-	decision_id?: number | undefined | null,
-	/** Идентификатор вопроса в блокчейне */
-	id?: number | undefined | null,
-	/** Порядковый номер вопроса в повестке */
-	number?: number | undefined | null,
-	/** Заголовок вопроса */
-	title?: string | undefined | null,
-	/** Проголосовавшие «воздержался» */
-	voters_abstained?: Array<string> | undefined | null,
-	/** Проголосовавшие «против» */
-	voters_against?: Array<string> | undefined | null,
-	/** Проголосовавшие «за» */
-	voters_for?: Array<string> | undefined | null,
-	['...on KuDecisionQuestion']: Omit<GraphQLTypes["KuDecisionQuestion"], "...on KuDecisionQuestion">
-};
-	/** Статус решения собрания пайщиков кооперативного участка */
-["KuDecisionStatus"]: KuDecisionStatus;
-	/** Тип решения собрания пайщиков кооперативного участка */
-["KuDecisionType"]: KuDecisionType;
-	/** Участник собрания пайщиков кооперативного участка */
-["KuMeetingParticipant"]: {
-	__typename: "KuMeetingParticipant",
-	/** Тип аккаунта участника */
-	account_type: GraphQLTypes["AccountType"],
-	/** Отображаемое имя участника (ФИО) */
-	display_name: string,
-	/** Имя аккаунта участника */
-	username: string,
-	['...on KuMeetingParticipant']: Omit<GraphQLTypes["KuMeetingParticipant"], "...on KuMeetingParticipant">
-};
-	/** Доверенность кооператива */
-["KuPowerOfAttorney"]: {
-	__typename: "KuPowerOfAttorney",
-	/** Кооперативный участок */
-	braname: string,
-	/** Документ доверенности с подписями */
-	document?: GraphQLTypes["DocumentAggregate"] | undefined | null,
-	/** Доверенное лицо — имя аккаунта */
-	holder: string,
-	/** Доверенное лицо — ФИО */
-	holder_name: string,
-	/** Дата выдачи, ГГГГ-ММ-ДД */
-	issued_at: string,
-	/** Номер доверенности — сквозной в кооперативе */
-	number: number,
-	/** Дата протокола совета, ДД.ММ.ГГГГ */
-	protocol_date: string,
-	/** Номер протокола совета — основание доверенности */
-	protocol_number: string,
-	/** До конца срока тридцать дней или меньше — пора подписать новую */
-	renewal_due: boolean,
-	/** Когда поставлена встречная подпись или получен отказ */
-	resolved_at?: GraphQLTypes["DateTime"] | undefined | null,
-	/** Когда доверенное лицо подписало доверенность */
-	signed_at: GraphQLTypes["DateTime"],
-	/** Состояние на сегодня */
-	status: GraphQLTypes["KuPowerOfAttorneyStatus"],
-	/** Тип доверенности */
-	type: GraphQLTypes["KuPowerOfAttorneyType"],
-	/** Последний день срока, ГГГГ-ММ-ДД */
-	valid_until: string,
-	['...on KuPowerOfAttorney']: Omit<GraphQLTypes["KuPowerOfAttorney"], "...on KuPowerOfAttorney">
-};
-	/** Отбор реестра доверенностей */
-["KuPowerOfAttorneyFilterInput"]: {
-		/** Кооперативный участок */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Доверенное лицо — имя аккаунта */
-	holder?: string | undefined | null,
-	/** Тип доверенности */
-	type?: GraphQLTypes["KuPowerOfAttorneyType"] | undefined | null
-};
-	/** Состояние доверенности */
-["KuPowerOfAttorneyStatus"]: KuPowerOfAttorneyStatus;
-	/** Тип доверенности кооператива */
-["KuPowerOfAttorneyType"]: KuPowerOfAttorneyType;
-	/** Вопрос протокола с результатами голосования */
-["KuProtocolQuestionInput"]: {
-		/** Дополнительная информация */
-	context?: string | undefined | null,
-	/** Количество голосов «воздержался» */
-	counter_votes_abstained: string,
-	/** Количество голосов «против» */
-	counter_votes_against: string,
-	/** Количество голосов «за» */
-	counter_votes_for: string,
-	/** Текст решения по вопросу */
-	decision: string,
-	/** Принято ли решение по вопросу */
-	is_accepted: boolean,
-	/** Номер вопроса */
-	number: string,
-	/** Заголовок вопроса */
-	title: string,
-	/** Процент голосов «воздержался» */
-	votes_abstained_percent: number,
-	/** Процент голосов «против» */
-	votes_against_percent: number,
-	/** Процент голосов «за» */
-	votes_for_percent: number
-};
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["KuTrustRequest"]: {
-	__typename: "KuTrustRequest",
-	/** Заявление и договор о полной материальной ответственности */
-	application?: GraphQLTypes["JSON"] | undefined | null,
-	/** Доверенность доверенному лицу/оператору участка с подписью заявителя */
-	authority?: GraphQLTypes["JSON"] | undefined | null,
-	/** Доверенность доверенному лицу с подписью заявителя — для просмотра и встречной подписи председателя */
-	authority_document?: GraphQLTypes["DocumentAggregate"] | undefined | null,
-	/** Номер блока последнего обновления */
-	block_num?: number | undefined | null,
-	/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** ФИО пайщика-заявителя */
-	display_name?: string | undefined | null,
-	/** Договор о полной материальной ответственности с подписью заявителя — для просмотра и встречной подписи председателя */
-	document?: GraphQLTypes["DocumentAggregate"] | undefined | null,
-	/** Хэш заявки */
-	hash: string,
-	/** Идентификатор заявки в блокчейне */
-	id?: number | undefined | null,
-	/** Существует ли запись в блокчейне (false — рассмотрена и стёрта) */
-	present: boolean,
-	/** Пайщик-заявитель */
-	username?: string | undefined | null,
-	['...on KuTrustRequest']: Omit<GraphQLTypes["KuTrustRequest"], "...on KuTrustRequest">
-};
-	/** Фильтр заявок доверенных лиц кооперативных участков */
-["KuTrustRequestFilterInput"]: {
-		/** Наименование кооперативного участка */
-	braname?: string | undefined | null,
-	/** Имя аккаунта кооператива */
-	coopname?: string | undefined | null,
-	/** Только записи, существующие в блокчейне */
-	present?: boolean | undefined | null,
-	/** Пайщик-заявитель */
-	username?: string | undefined | null
-};
-	/** Доверенность и договор о полной материальной ответственности председателя кооперативного участка */
-["KuTrusteeDocuments"]: {
-	__typename: "KuTrusteeDocuments",
-	/** Действующая доверенность, пока новая ждёт встречной подписи */
-	active_authority?: GraphQLTypes["KuPowerOfAttorney"] | undefined | null,
-	/** Последняя доверенность председателя участка */
-	authority?: GraphQLTypes["KuPowerOfAttorney"] | undefined | null,
-	/** Кооперативный участок */
-	braname: string,
-	/** Председатель участка может подписать доверенность: её нет, срок истекает или истёк, прежняя отклонена */
-	can_sign_authority: boolean,
-	/** Решение совета об учреждении участка найдено — доверенность можно выдать */
-	has_protocol: boolean,
-	/** Документ договора о полной материальной ответственности с подписями */
-	liability?: GraphQLTypes["DocumentAggregate"] | undefined | null,
-	/** Договор о полной материальной ответственности */
-	liability_status: GraphQLTypes["KuTrusteeLiabilityStatus"],
-	['...on KuTrusteeDocuments']: Omit<GraphQLTypes["KuTrusteeDocuments"], "...on KuTrusteeDocuments">
-};
-	/** Документы председателя кооперативного участка */
-["KuTrusteeDocumentsInput"]: {
-		/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Председатель участка */
-	username: string
-};
-	/** Состояние договора о полной материальной ответственности председателя участка */
-["KuTrusteeLiabilityStatus"]: KuTrusteeLiabilityStatus;
-	/** Волеизъявление по вопросу повестки собрания участка */
-["KuVoteItemInput"]: {
-		/** Идентификатор вопроса повестки */
-	question_id: number,
-	/** Голос по вопросу (for | against | abstained) */
-	vote: string
 };
 	["Ledger2Account"]: {
 	__typename: "Ledger2Account",
@@ -74074,6 +69515,8 @@ export type GraphQLTypes = {
 	generateBallotForAnnualGeneralMeetDocument: GraphQLTypes["GeneratedDocument"],
 	/** Генерирует заявление 1095.BillingConversionStatement (перед подписью пайщиком) — аналог generateConvertToAxonStatement, канон documents-dto. */
 	generateBillingConversionStatement: GraphQLTypes["GeneratedDocument"],
+	/** Сгенерировать решение совета об учреждении кооперативного участка */
+	generateBranchEstablishmentDecision: GraphQLTypes["GeneratedDocument"],
 	/** Собрать документ на себя. Протокол решения совета председатель и члены совета собирают на имя заявителя. */
 	generateDocument: GraphQLTypes["GeneratedDocument"],
 	/** Сгенерировать документ-решение по СЗ (registry 2011) для последующей подписи. */
@@ -74124,50 +69567,6 @@ export type GraphQLTypes = {
 	installSystem: GraphQLTypes["SystemInfo"],
 	/** Выпустить ключ каталога на свои пакеты либо на все свои пакеты. Ключ принимает команда выпуска; текст ключа возвращается один раз. */
 	issueMyPublisherToken: GraphQLTypes["CreatePublisherTokenResultDTO"],
-	/** Одобрить заявку доверенного встречной подписью председателя участка */
-	kuApproveTrusted: GraphQLTypes["Transaction"],
-	/** Отменить собрание пайщиков участка */
-	kuCancelDecision: GraphQLTypes["Transaction"],
-	/** Закрыть голосование и утвердить протокол собрания */
-	kuCloseDecision: GraphQLTypes["Transaction"],
-	/** Объявить собрание пайщиков кооперативного участка */
-	kuCreateDecision: GraphQLTypes["Transaction"],
-	/** Отклонить заявку доверенного лица */
-	kuDeclineTrusted: GraphQLTypes["Transaction"],
-	/** Направить заявление председателя собрания в совет об учреждении участка */
-	kuExecDecision: GraphQLTypes["Transaction"],
-	/** Сгенерировать решение совета об учреждении кооперативного участка */
-	kuGenerateEstablishmentDecision: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать заявление председателя собрания в совет об учреждении участка */
-	kuGenerateEstablishmentPetition: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать бюллетень голосования на собрании участка */
-	kuGenerateMeetingBallot: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать протокол решения собрания пайщиков участка */
-	kuGenerateMeetingDecision: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать предложение повестки собрания пайщиков участка */
-	kuGenerateMeetingProposal: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать договор о полной индивидуальной материальной ответственности доверенного лица кооперативного участка */
-	kuGenerateTrustedLiabilityAgreement: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать доверенность доверенному лицу кооперативного участка */
-	kuGenerateTrustedPowerOfAttorney: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать заявление о приёме доверенным лицом участка */
-	kuGenerateTrustedStatement: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать договор о полной индивидуальной материальной ответственности председателя кооперативного участка */
-	kuGenerateTrusteeLiabilityAgreement: GraphQLTypes["GeneratedDocument"],
-	/** Сгенерировать доверенность председателю кооперативного участка */
-	kuGenerateTrusteePowerOfAttorney: GraphQLTypes["GeneratedDocument"],
-	/** Присоединиться к собранию пайщиков кооперативного участка */
-	kuJoinDecision: GraphQLTypes["Transaction"],
-	/** Подать заявку на приём доверенным лицом кооперативного участка */
-	kuRequestTrusted: GraphQLTypes["Transaction"],
-	/** Подписать доверенность председателя кооперативного участка — на встречную подпись председателю совета */
-	kuSignTrusteeAuthority: GraphQLTypes["Transaction"],
-	/** Подписать договор о полной материальной ответственности председателя участка — на встречную подпись председателю совета */
-	kuSignTrusteeLiability: GraphQLTypes["Transaction"],
-	/** Открыть голосование на собрании пайщиков участка */
-	kuStartDecision: GraphQLTypes["Transaction"],
-	/** Подать бюллетень на собрании пайщиков участка */
-	kuVoteOnDecision: GraphQLTypes["Transaction"],
 	/** Войти в систему с помощью цифровой подписи и получить JWT-токены доступа */
 	login: GraphQLTypes["RegisteredAccount"],
 	/** Выйти из системы и заблокировать JWT-токены */
@@ -75233,42 +70632,6 @@ export type GraphQLTypes = {
 	totalPages: number,
 	['...on PaginatedGatewayPaymentsPaginationResult']: Omit<GraphQLTypes["PaginatedGatewayPaymentsPaginationResult"], "...on PaginatedGatewayPaymentsPaginationResult">
 };
-	["PaginatedKuDecisionsPaginationResult"]: {
-	__typename: "PaginatedKuDecisionsPaginationResult",
-	/** Текущая страница */
-	currentPage: number,
-	/** Элементы текущей страницы */
-	items: Array<GraphQLTypes["KuDecision"]>,
-	/** Общее количество элементов */
-	totalCount: number,
-	/** Общее количество страниц */
-	totalPages: number,
-	['...on PaginatedKuDecisionsPaginationResult']: Omit<GraphQLTypes["PaginatedKuDecisionsPaginationResult"], "...on PaginatedKuDecisionsPaginationResult">
-};
-	["PaginatedKuPowersOfAttorneyPaginationResult"]: {
-	__typename: "PaginatedKuPowersOfAttorneyPaginationResult",
-	/** Текущая страница */
-	currentPage: number,
-	/** Элементы текущей страницы */
-	items: Array<GraphQLTypes["KuPowerOfAttorney"]>,
-	/** Общее количество элементов */
-	totalCount: number,
-	/** Общее количество страниц */
-	totalPages: number,
-	['...on PaginatedKuPowersOfAttorneyPaginationResult']: Omit<GraphQLTypes["PaginatedKuPowersOfAttorneyPaginationResult"], "...on PaginatedKuPowersOfAttorneyPaginationResult">
-};
-	["PaginatedKuTrustRequestsPaginationResult"]: {
-	__typename: "PaginatedKuTrustRequestsPaginationResult",
-	/** Текущая страница */
-	currentPage: number,
-	/** Элементы текущей страницы */
-	items: Array<GraphQLTypes["KuTrustRequest"]>,
-	/** Общее количество элементов */
-	totalCount: number,
-	/** Общее количество страниц */
-	totalPages: number,
-	['...on PaginatedKuTrustRequestsPaginationResult']: Omit<GraphQLTypes["PaginatedKuTrustRequestsPaginationResult"], "...on PaginatedKuTrustRequestsPaginationResult">
-};
 	["PaginatedMarketplaceWriteoffProposals"]: {
 	__typename: "PaginatedMarketplaceWriteoffProposals",
 	/** Текущая страница */
@@ -75280,6 +70643,18 @@ export type GraphQLTypes = {
 	/** Общее количество страниц */
 	totalPages: number,
 	['...on PaginatedMarketplaceWriteoffProposals']: Omit<GraphQLTypes["PaginatedMarketplaceWriteoffProposals"], "...on PaginatedMarketplaceWriteoffProposals">
+};
+	["PaginatedPowersOfAttorneyPaginationResult"]: {
+	__typename: "PaginatedPowersOfAttorneyPaginationResult",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["PowerOfAttorney"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedPowersOfAttorneyPaginationResult']: Omit<GraphQLTypes["PaginatedPowersOfAttorneyPaginationResult"], "...on PaginatedPowersOfAttorneyPaginationResult">
 };
 	["PaginatedWalletMovementsPaginationResult"]: {
 	__typename: "PaginatedWalletMovementsPaginationResult",
@@ -75685,6 +71060,54 @@ export type GraphQLTypes = {
 	weight: number,
 	['...on PermissionLevelWeight']: Omit<GraphQLTypes["PermissionLevelWeight"], "...on PermissionLevelWeight">
 };
+	/** Доверенность кооператива */
+["PowerOfAttorney"]: {
+	__typename: "PowerOfAttorney",
+	/** Кооперативный участок */
+	braname: string,
+	/** Документ доверенности с подписями */
+	document?: GraphQLTypes["DocumentAggregate"] | undefined | null,
+	/** Доверенное лицо — имя аккаунта */
+	holder: string,
+	/** Доверенное лицо — ФИО */
+	holder_name: string,
+	/** Дата выдачи, ГГГГ-ММ-ДД */
+	issued_at: string,
+	/** Номер доверенности — сквозной в кооперативе */
+	number: number,
+	/** Дата протокола совета, ДД.ММ.ГГГГ */
+	protocol_date: string,
+	/** Номер протокола совета — основание доверенности */
+	protocol_number: string,
+	/** До конца срока тридцать дней или меньше — пора подписать новую */
+	renewal_due: boolean,
+	/** Когда поставлена встречная подпись или получен отказ */
+	resolved_at?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Когда доверенное лицо подписало доверенность */
+	signed_at: GraphQLTypes["DateTime"],
+	/** Состояние на сегодня */
+	status: GraphQLTypes["PowerOfAttorneyStatus"],
+	/** Тип доверенности */
+	type: GraphQLTypes["PowerOfAttorneyType"],
+	/** Последний день срока, ГГГГ-ММ-ДД */
+	valid_until: string,
+	['...on PowerOfAttorney']: Omit<GraphQLTypes["PowerOfAttorney"], "...on PowerOfAttorney">
+};
+	/** Отбор реестра доверенностей */
+["PowerOfAttorneyFilterInput"]: {
+		/** Кооперативный участок */
+	braname?: string | undefined | null,
+	/** Имя аккаунта кооператива */
+	coopname: string,
+	/** Доверенное лицо — имя аккаунта */
+	holder?: string | undefined | null,
+	/** Тип доверенности */
+	type?: GraphQLTypes["PowerOfAttorneyType"] | undefined | null
+};
+	/** Состояние доверенности */
+["PowerOfAttorneyStatus"]: PowerOfAttorneyStatus;
+	/** Тип доверенности кооператива */
+["PowerOfAttorneyType"]: PowerOfAttorneyType;
 	["PrivateAccount"]: {
 	__typename: "PrivateAccount",
 	entrepreneur_data?: GraphQLTypes["Entrepreneur"] | undefined | null,
@@ -76943,6 +72366,8 @@ export type GraphQLTypes = {
 	getPaymentMethods: GraphQLTypes["PaymentMethodPaginationResult"],
 	/** Получить список платежей с возможностью фильтрации по типу, статусу и направлению. */
 	getPayments: GraphQLTypes["PaginatedGatewayPaymentsPaginationResult"],
+	/** Реестр доверенностей кооператива */
+	getPowersOfAttorney: GraphQLTypes["PaginatedPowersOfAttorneyPaginationResult"],
 	/** Получить один программный кошелек по фильтру */
 	getProgramWallet?: GraphQLTypes["ProgramWallet"] | undefined | null,
 	/** Получить список программных кошельков с фильтрацией и пагинацией */
@@ -76997,16 +72422,6 @@ export type GraphQLTypes = {
 	inviteRecipient: GraphQLTypes["InviteRecipient"],
 	/** Зарегистрирован ли в кооперативе пайщик с этой электронной почтой */
 	isEmailRegistered: boolean,
-	/** Получить решение собрания участка по хэшу (с вопросами повестки) */
-	kuDecision: GraphQLTypes["KuDecision"],
-	/** Получить список решений собраний кооперативных участков */
-	kuDecisions: GraphQLTypes["PaginatedKuDecisionsPaginationResult"],
-	/** Реестр доверенностей кооператива */
-	kuPowersOfAttorney: GraphQLTypes["PaginatedKuPowersOfAttorneyPaginationResult"],
-	/** Получить список заявок доверенных лиц кооперативных участков */
-	kuTrustRequests: GraphQLTypes["PaginatedKuTrustRequestsPaginationResult"],
-	/** Доверенность и договор председателя кооперативного участка */
-	kuTrusteeDocuments: GraphQLTypes["KuTrusteeDocuments"],
 	/** Плановые расходы кооператива: предстоящие траты с суммой, сроком и реквизитами. Совет видит весь реестр, операторы участка — планы своего участка. Неоплаченные расходы со сроком в ближайшие 30 дней образуют резерв средств, недоступный другим использованиям. */
 	listExpensePlans: Array<GraphQLTypes["ExpensePlan"]>,
 	/** Список черновиков форм отчётов текущего пользователя (с опциональной фильтрацией) */
@@ -77882,21 +73297,6 @@ export type GraphQLTypes = {
 		/** Пайщик, для которого запрашивается согласие */
 	target_id: string
 };
-	/** Заявка на приём доверенным лицом кооперативного участка */
-["RequestKuTrustedInput"]: {
-		/** Подписанный договор о полной материальной ответственности доверенного лица */
-	application: GraphQLTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"],
-	/** Подписанная доверенным лицом доверенность доверенному лицу/оператору участка */
-	authority: GraphQLTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"],
-	/** Имя аккаунта кооперативного участка */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш заявки */
-	hash: string,
-	/** Пайщик-заявитель */
-	username: string
-};
 	["RequestTankTopupInput"]: {
 		/** Имя аккаунта кооператива, чей бак AXON опустел */
 	coopname: string
@@ -78617,28 +74017,6 @@ export type GraphQLTypes = {
 	/** Имя аккаунта пользователя */
 	username: string
 };
-	/** Подпись доверенности председателем кооперативного участка после решения совета */
-["SignKuTrusteeAuthorityInput"]: {
-		/** Доверенность председателю кооперативного участка с подписью председателя участка */
-	authority: GraphQLTypes["BranchTrusteePowerOfAttorneySignedDocumentInput"],
-	/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Председатель участка */
-	username: string
-};
-	/** Подпись договора о полной материальной ответственности председателем кооперативного участка после решения совета */
-["SignKuTrusteeLiabilityInput"]: {
-		/** Кооперативный участок */
-	braname: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Договор о полной материальной ответственности с подписью председателя участка */
-	liability: GraphQLTypes["BranchTrusteeLiabilityAgreementSignedDocumentInput"],
-	/** Председатель участка */
-	username: string
-};
 	["SignProgramPropertyActInput"]: {
 		/** Акт приёма-передачи, подписанный пайщиком */
 	act: GraphQLTypes["SignedDigitalDocumentInput"],
@@ -78734,25 +74112,6 @@ export type GraphQLTypes = {
 	/** Код установки для дальнейших операций */
 	install_code: string,
 	['...on StartInstallResult']: Omit<GraphQLTypes["StartInstallResult"], "...on StartInstallResult">
-};
-	/** Открытие голосования на собрании участка */
-["StartKuDecisionInput"]: {
-		/** Адрес привязки кооперативного участка (для учреждения) */
-	address: string,
-	/** Дополнительные вопросы повестки, внесённые на собрании */
-	agenda: Array<GraphQLTypes["KuAgendaPointInput"]>,
-	/** Email кооперативного участка (видно только пайщикам кооператива) */
-	branch_email: string,
-	/** Наименование кооперативного участка (видно только пайщикам кооператива) */
-	branch_name: string,
-	/** Телефон кооперативного участка (видно только пайщикам кооператива) */
-	branch_phone: string,
-	/** Избираемый председатель кооперативного участка из числа присоединившихся участников */
-	chairman: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string
 };
 	["StartProcessInput"]: {
 		project_hash: string,
@@ -79528,19 +74887,6 @@ export type GraphQLTypes = {
 	username: string,
 	/** Бюллетень с решениями по вопросам повестки */
 	votes: Array<GraphQLTypes["VoteItemInput"]>
-};
-	/** Подача бюллетеня на собрании участка */
-["VoteOnKuDecisionInput"]: {
-		/** Подписанный бюллетень */
-	ballot: GraphQLTypes["BranchMeetingBallotSignedDocumentInput"],
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Хэш решения собрания */
-	hash: string,
-	/** Голосующий участник собрания */
-	username: string,
-	/** Волеизъявления по вопросам повестки */
-	votes: Array<GraphQLTypes["KuVoteItemInput"]>
 };
 	["WaitWeight"]: {
 	__typename: "WaitWeight",
@@ -80326,39 +75672,6 @@ export enum IssueStatus {
 export enum KeyRevocationStatus {
 	Revoked = "Revoked"
 }
-/** Статус решения собрания пайщиков кооперативного участка */
-export enum KuDecisionStatus {
-	APPROVED = "APPROVED",
-	CANCELLED = "CANCELLED",
-	COMPLETED = "COMPLETED",
-	ONAPPROVAL = "ONAPPROVAL",
-	OPENED = "OPENED",
-	VOTING = "VOTING"
-}
-/** Тип решения собрания пайщиков кооперативного участка */
-export enum KuDecisionType {
-	CREATEBRANCH = "CREATEBRANCH",
-	FREE = "FREE"
-}
-/** Состояние доверенности */
-export enum KuPowerOfAttorneyStatus {
-	ACTIVE = "ACTIVE",
-	DECLINED = "DECLINED",
-	EXPIRED = "EXPIRED",
-	PENDING = "PENDING"
-}
-/** Тип доверенности кооператива */
-export enum KuPowerOfAttorneyType {
-	BRANCH_TRUSTED = "BRANCH_TRUSTED",
-	BRANCH_TRUSTEE = "BRANCH_TRUSTEE"
-}
-/** Состояние договора о полной материальной ответственности председателя участка */
-export enum KuTrusteeLiabilityStatus {
-	APPROVED = "APPROVED",
-	DECLINED = "DECLINED",
-	NONE = "NONE",
-	PENDING = "PENDING"
-}
 /** Типы сущностей в логах */
 export enum LogEntityType {
 	CONTRIBUTOR = "CONTRIBUTOR",
@@ -80840,6 +76153,18 @@ export enum PaymentType {
 	TAX = "TAX",
 	WITHDRAWAL = "WITHDRAWAL"
 }
+/** Состояние доверенности */
+export enum PowerOfAttorneyStatus {
+	ACTIVE = "ACTIVE",
+	DECLINED = "DECLINED",
+	EXPIRED = "EXPIRED",
+	PENDING = "PENDING"
+}
+/** Тип доверенности кооператива */
+export enum PowerOfAttorneyType {
+	BRANCH_TRUSTED = "BRANCH_TRUSTED",
+	BRANCH_TRUSTEE = "BRANCH_TRUSTEE"
+}
 export enum ProcessInstanceStatus {
 	CANCELLED = "CANCELLED",
 	COMPLETED = "COMPLETED",
@@ -81139,7 +76464,6 @@ type ZEUS_VARIABLES = {
 	["AnswerInput"]: ValueTypes["AnswerInput"];
 	["ApprovalFilter"]: ValueTypes["ApprovalFilter"];
 	["ApprovalStatus"]: ValueTypes["ApprovalStatus"];
-	["ApproveKuTrustedInput"]: ValueTypes["ApproveKuTrustedInput"];
 	["ApproveModerationInputDTO"]: ValueTypes["ApproveModerationInputDTO"];
 	["ApproveModerationStatus"]: ValueTypes["ApproveModerationStatus"];
 	["ApproveVerificationInput"]: ValueTypes["ApproveVerificationInput"];
@@ -81157,36 +76481,10 @@ type ZEUS_VARIABLES = {
 	["BillingConvertInput"]: ValueTypes["BillingConvertInput"];
 	["BillingPayInput"]: ValueTypes["BillingPayInput"];
 	["BranchEstablishmentDecisionGenerateDocumentInput"]: ValueTypes["BranchEstablishmentDecisionGenerateDocumentInput"];
-	["BranchEstablishmentPetitionGenerateDocumentInput"]: ValueTypes["BranchEstablishmentPetitionGenerateDocumentInput"];
-	["BranchEstablishmentPetitionSignedDocumentInput"]: ValueTypes["BranchEstablishmentPetitionSignedDocumentInput"];
-	["BranchEstablishmentPetitionSignedMetaDocumentInput"]: ValueTypes["BranchEstablishmentPetitionSignedMetaDocumentInput"];
 	["BranchExpenseItemInput"]: ValueTypes["BranchExpenseItemInput"];
-	["BranchMeetingBallotGenerateDocumentInput"]: ValueTypes["BranchMeetingBallotGenerateDocumentInput"];
-	["BranchMeetingBallotSignedDocumentInput"]: ValueTypes["BranchMeetingBallotSignedDocumentInput"];
-	["BranchMeetingBallotSignedMetaDocumentInput"]: ValueTypes["BranchMeetingBallotSignedMetaDocumentInput"];
-	["BranchMeetingDecisionGenerateDocumentInput"]: ValueTypes["BranchMeetingDecisionGenerateDocumentInput"];
-	["BranchMeetingDecisionSignedDocumentInput"]: ValueTypes["BranchMeetingDecisionSignedDocumentInput"];
-	["BranchMeetingDecisionSignedMetaDocumentInput"]: ValueTypes["BranchMeetingDecisionSignedMetaDocumentInput"];
-	["BranchMeetingProposalGenerateDocumentInput"]: ValueTypes["BranchMeetingProposalGenerateDocumentInput"];
-	["BranchMeetingProposalSignedDocumentInput"]: ValueTypes["BranchMeetingProposalSignedDocumentInput"];
-	["BranchMeetingProposalSignedMetaDocumentInput"]: ValueTypes["BranchMeetingProposalSignedMetaDocumentInput"];
-	["BranchTrustedLiabilityAgreementGenerateDocumentInput"]: ValueTypes["BranchTrustedLiabilityAgreementGenerateDocumentInput"];
-	["BranchTrustedLiabilityAgreementSignedDocumentInput"]: ValueTypes["BranchTrustedLiabilityAgreementSignedDocumentInput"];
-	["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"]: ValueTypes["BranchTrustedLiabilityAgreementSignedMetaDocumentInput"];
-	["BranchTrustedPowerOfAttorneyGenerateDocumentInput"]: ValueTypes["BranchTrustedPowerOfAttorneyGenerateDocumentInput"];
-	["BranchTrustedPowerOfAttorneySignedDocumentInput"]: ValueTypes["BranchTrustedPowerOfAttorneySignedDocumentInput"];
-	["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"]: ValueTypes["BranchTrustedPowerOfAttorneySignedMetaDocumentInput"];
-	["BranchTrustedStatementGenerateDocumentInput"]: ValueTypes["BranchTrustedStatementGenerateDocumentInput"];
-	["BranchTrusteeLiabilityAgreementGenerateDocumentInput"]: ValueTypes["BranchTrusteeLiabilityAgreementGenerateDocumentInput"];
-	["BranchTrusteeLiabilityAgreementSignedDocumentInput"]: ValueTypes["BranchTrusteeLiabilityAgreementSignedDocumentInput"];
-	["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"]: ValueTypes["BranchTrusteeLiabilityAgreementSignedMetaDocumentInput"];
-	["BranchTrusteePowerOfAttorneyGenerateDocumentInput"]: ValueTypes["BranchTrusteePowerOfAttorneyGenerateDocumentInput"];
-	["BranchTrusteePowerOfAttorneySignedDocumentInput"]: ValueTypes["BranchTrusteePowerOfAttorneySignedDocumentInput"];
-	["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"]: ValueTypes["BranchTrusteePowerOfAttorneySignedMetaDocumentInput"];
 	["BuhotchSignerType"]: ValueTypes["BuhotchSignerType"];
 	["CalculateVotesInput"]: ValueTypes["CalculateVotesInput"];
 	["CalendarEntryStatus"]: ValueTypes["CalendarEntryStatus"];
-	["CancelKuDecisionInput"]: ValueTypes["CancelKuDecisionInput"];
 	["CandidateFilterInput"]: ValueTypes["CandidateFilterInput"];
 	["CandidateStatus"]: ValueTypes["CandidateStatus"];
 	["CapitalAddWorklogInput"]: ValueTypes["CapitalAddWorklogInput"];
@@ -81240,7 +76538,6 @@ type ZEUS_VARIABLES = {
 	["ChairmanOnboardingAgendaStep"]: ValueTypes["ChairmanOnboardingAgendaStep"];
 	["ChairmanOnboardingGeneralMeetInput"]: ValueTypes["ChairmanOnboardingGeneralMeetInput"];
 	["CheckExpenseCounterpartyInput"]: ValueTypes["CheckExpenseCounterpartyInput"];
-	["CloseKuDecisionInput"]: ValueTypes["CloseKuDecisionInput"];
 	["CloseProjectInput"]: ValueTypes["CloseProjectInput"];
 	["CommitApproveInput"]: ValueTypes["CommitApproveInput"];
 	["CommitDeclineInput"]: ValueTypes["CommitDeclineInput"];
@@ -81276,7 +76573,6 @@ type ZEUS_VARIABLES = {
 	["CreateInitOrganizationDataInput"]: ValueTypes["CreateInitOrganizationDataInput"];
 	["CreateInitialPaymentInput"]: ValueTypes["CreateInitialPaymentInput"];
 	["CreateIssueInput"]: ValueTypes["CreateIssueInput"];
-	["CreateKuDecisionInput"]: ValueTypes["CreateKuDecisionInput"];
 	["CreateMembershipExitInput"]: ValueTypes["CreateMembershipExitInput"];
 	["CreateOrganizationDataInput"]: ValueTypes["CreateOrganizationDataInput"];
 	["CreateProcessTemplateInput"]: ValueTypes["CreateProcessTemplateInput"];
@@ -81300,7 +76596,6 @@ type ZEUS_VARIABLES = {
 	["DeclineAgreementInput"]: ValueTypes["DeclineAgreementInput"];
 	["DeclineApproveInput"]: ValueTypes["DeclineApproveInput"];
 	["DeclineDecisionInput"]: ValueTypes["DeclineDecisionInput"];
-	["DeclineKuTrustedInput"]: ValueTypes["DeclineKuTrustedInput"];
 	["DeleteAccountInput"]: ValueTypes["DeleteAccountInput"];
 	["DeleteBranchInput"]: ValueTypes["DeleteBranchInput"];
 	["DeleteBranchWhitelistInput"]: ValueTypes["DeleteBranchWhitelistInput"];
@@ -81399,7 +76694,6 @@ type ZEUS_VARIABLES = {
 	["EmailRegistrationCheckInputDTO"]: ValueTypes["EmailRegistrationCheckInputDTO"];
 	["EmailVerificationPurpose"]: ValueTypes["EmailVerificationPurpose"];
 	["EntrepreneurDetailsInput"]: ValueTypes["EntrepreneurDetailsInput"];
-	["ExecKuDecisionInput"]: ValueTypes["ExecKuDecisionInput"];
 	["ExpenseAdvanceState"]: ValueTypes["ExpenseAdvanceState"];
 	["ExpenseAdvancesFilterInput"]: ValueTypes["ExpenseAdvancesFilterInput"];
 	["ExpenseCallbackInput"]: ValueTypes["ExpenseCallbackInput"];
@@ -81502,23 +76796,7 @@ type ZEUS_VARIABLES = {
 	["IssueStatus"]: ValueTypes["IssueStatus"];
 	["JSON"]: ValueTypes["JSON"];
 	["JSONObject"]: ValueTypes["JSONObject"];
-	["JoinKuDecisionInput"]: ValueTypes["JoinKuDecisionInput"];
 	["KeyRevocationStatus"]: ValueTypes["KeyRevocationStatus"];
-	["KuAgendaPointInput"]: ValueTypes["KuAgendaPointInput"];
-	["KuAgendaQuestionInput"]: ValueTypes["KuAgendaQuestionInput"];
-	["KuBallotAnswerInput"]: ValueTypes["KuBallotAnswerInput"];
-	["KuBallotQuestionInput"]: ValueTypes["KuBallotQuestionInput"];
-	["KuDecisionFilterInput"]: ValueTypes["KuDecisionFilterInput"];
-	["KuDecisionStatus"]: ValueTypes["KuDecisionStatus"];
-	["KuDecisionType"]: ValueTypes["KuDecisionType"];
-	["KuPowerOfAttorneyFilterInput"]: ValueTypes["KuPowerOfAttorneyFilterInput"];
-	["KuPowerOfAttorneyStatus"]: ValueTypes["KuPowerOfAttorneyStatus"];
-	["KuPowerOfAttorneyType"]: ValueTypes["KuPowerOfAttorneyType"];
-	["KuProtocolQuestionInput"]: ValueTypes["KuProtocolQuestionInput"];
-	["KuTrustRequestFilterInput"]: ValueTypes["KuTrustRequestFilterInput"];
-	["KuTrusteeDocumentsInput"]: ValueTypes["KuTrusteeDocumentsInput"];
-	["KuTrusteeLiabilityStatus"]: ValueTypes["KuTrusteeLiabilityStatus"];
-	["KuVoteItemInput"]: ValueTypes["KuVoteItemInput"];
 	["ListExpenseCounterpartiesInput"]: ValueTypes["ListExpenseCounterpartiesInput"];
 	["ListExpensePlansInput"]: ValueTypes["ListExpensePlansInput"];
 	["ListMarketplaceKUInput"]: ValueTypes["ListMarketplaceKUInput"];
@@ -81769,6 +77047,9 @@ type ZEUS_VARIABLES = {
 	["PaymentFiltersInput"]: ValueTypes["PaymentFiltersInput"];
 	["PaymentStatus"]: ValueTypes["PaymentStatus"];
 	["PaymentType"]: ValueTypes["PaymentType"];
+	["PowerOfAttorneyFilterInput"]: ValueTypes["PowerOfAttorneyFilterInput"];
+	["PowerOfAttorneyStatus"]: ValueTypes["PowerOfAttorneyStatus"];
+	["PowerOfAttorneyType"]: ValueTypes["PowerOfAttorneyType"];
 	["ProcessEdgeInput"]: ValueTypes["ProcessEdgeInput"];
 	["ProcessInstanceStatus"]: ValueTypes["ProcessInstanceStatus"];
 	["ProcessStepPositionInput"]: ValueTypes["ProcessStepPositionInput"];
@@ -81837,7 +77118,6 @@ type ZEUS_VARIABLES = {
 	["RequestCooperativeEndorsementInput"]: ValueTypes["RequestCooperativeEndorsementInput"];
 	["RequestEmailVerificationInputDTO"]: ValueTypes["RequestEmailVerificationInputDTO"];
 	["RequestForceRecoveryConsentInput"]: ValueTypes["RequestForceRecoveryConsentInput"];
-	["RequestKuTrustedInput"]: ValueTypes["RequestKuTrustedInput"];
 	["RequestTankTopupInput"]: ValueTypes["RequestTankTopupInput"];
 	["RequisiteSource"]: ValueTypes["RequisiteSource"];
 	["ResetKeyInput"]: ValueTypes["ResetKeyInput"];
@@ -81896,14 +77176,11 @@ type ZEUS_VARIABLES = {
 	["SignActAsContributorInput"]: ValueTypes["SignActAsContributorInput"];
 	["SignByPresiderOnAnnualGeneralMeetInput"]: ValueTypes["SignByPresiderOnAnnualGeneralMeetInput"];
 	["SignBySecretaryOnAnnualGeneralMeetInput"]: ValueTypes["SignBySecretaryOnAnnualGeneralMeetInput"];
-	["SignKuTrusteeAuthorityInput"]: ValueTypes["SignKuTrusteeAuthorityInput"];
-	["SignKuTrusteeLiabilityInput"]: ValueTypes["SignKuTrusteeLiabilityInput"];
 	["SignProgramPropertyActInput"]: ValueTypes["SignProgramPropertyActInput"];
 	["SignatureInfoInput"]: ValueTypes["SignatureInfoInput"];
 	["SignedDigitalDocumentInput"]: ValueTypes["SignedDigitalDocumentInput"];
 	["SovietMemberInput"]: ValueTypes["SovietMemberInput"];
 	["StartInstallInput"]: ValueTypes["StartInstallInput"];
-	["StartKuDecisionInput"]: ValueTypes["StartKuDecisionInput"];
 	["StartProcessInput"]: ValueTypes["StartProcessInput"];
 	["StartProjectInput"]: ValueTypes["StartProjectInput"];
 	["StartResetKeyInput"]: ValueTypes["StartResetKeyInput"];
@@ -81951,7 +77228,6 @@ type ZEUS_VARIABLES = {
 	["VoteFilter"]: ValueTypes["VoteFilter"];
 	["VoteItemInput"]: ValueTypes["VoteItemInput"];
 	["VoteOnAnnualGeneralMeetInput"]: ValueTypes["VoteOnAnnualGeneralMeetInput"];
-	["VoteOnKuDecisionInput"]: ValueTypes["VoteOnKuDecisionInput"];
 	["WalletEventsInput"]: ValueTypes["WalletEventsInput"];
 	["WalletMovementDirection"]: ValueTypes["WalletMovementDirection"];
 	["WalletPendingState"]: ValueTypes["WalletPendingState"];

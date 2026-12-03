@@ -42,6 +42,7 @@ function harness(
     rightsPending?: string[];
     operatorNode?: boolean;
     orchestratorDown?: boolean;
+    schemaExcluded?: Record<string, string>;
   } = {},
 ) {
   const catalog = {
@@ -53,7 +54,12 @@ function harness(
     // Оркестратор не ответил — null (487-42): витрина пишет «не отвечает», а не «не установлено».
     // Установленные — фронты вместе с бэкендами приложений без стола (487-48).
     tryListInstalledApps: jest.fn(async () =>
-      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1', desk: true })),
+      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({
+            packageId,
+            version: '0.1.1',
+            desk: true,
+            schemaExcluded: opts.schemaExcluded?.[packageId] ?? null,
+          })),
     ),
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
@@ -444,6 +450,26 @@ describe('витрина узла без ключа оператора ката�
   });
 });
 
+// 03.12.2026: шлюз узла исключил приложение из схемы — страница приложения
+// показывает причину вместо общей ошибки запроса.
+describe('приложение вне схемы шлюза', () => {
+  it('side: шлюз исключил приложение — витрина отдаёт причину', async () => {
+    const reason = 'схема нарушает правило схемы платформы: Decision — тип без приставки приложения';
+    const [item] = await harness({ schemaExcluded: { [PKG]: reason } }).service.listCatalogApps(1, 50);
+    expect(item.schemaExcludedReason).toBe(reason);
+  });
+
+  it('happy: приложение в схеме — причины нет', async () => {
+    const [item] = await harness().service.listCatalogApps(1, 50);
+    expect(item.schemaExcludedReason).toBeNull();
+  });
+
+  it('side: оркестратор не ответил — причина неизвестна, поле пустое', async () => {
+    const [item] = await harness({ orchestratorDown: true }).service.listCatalogApps(1, 50);
+    expect(item.schemaExcludedReason).toBeNull();
+  });
+});
+
 // 487-37: согласие председателя на права ядра приложения.
 describe('права ядра приложения на узле', () => {
   it('side: запрос новых прав ждёт ответа — витрина помечает приложение', async () => {
@@ -525,5 +551,25 @@ describe('название, описание и страница приложе�
 
     const down = await h.service.about(PKG);
     expect(down).toMatchObject({ catalogMd: null, installMd: null, publisher: PKG.replace(/^@/, '').split('/')[0] });
+  });
+});
+
+describe('installWithoutChairman — наследник снятого расширения (487-43)', () => {
+  it('happy: подписка оформлена, права из каталога приняты с отметкой auto, оркестратор получает сигнал', async () => {
+    const { service, catalog, consents, state } = harness();
+    catalog.fetchCatalogRights.mockResolvedValue({ version: '0.2.0', ports: ['legacyData.trustee'], chainActions: [] });
+    (catalog as any).recheckApp = jest.fn(async () => undefined);
+    (consents as any).grant = jest.fn(async () => ({}));
+    await expect(service.installWithoutChairman(PKG)).resolves.toBe(true);
+    expect(state.markSubscribed).toHaveBeenCalledWith(PKG);
+    expect((consents as any).grant).toHaveBeenCalledWith(PKG, { ports: ['legacyData.trustee'], chainActions: [] }, 'auto');
+    expect((catalog as any).recheckApp).toHaveBeenCalledWith(PKG);
+  });
+
+  it('break: провайдера нет — false, права не принимаются', async () => {
+    const { service, consents } = harness({ port: null });
+    (consents as any).grant = jest.fn(async () => ({}));
+    await expect(service.installWithoutChairman(PKG)).resolves.toBe(false);
+    expect((consents as any).grant).not.toHaveBeenCalled();
   });
 });

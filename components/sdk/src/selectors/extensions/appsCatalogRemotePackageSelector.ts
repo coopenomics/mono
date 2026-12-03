@@ -31,6 +31,7 @@ const rawAppsCatalogRemotePackageSelector = {
   hasDesk: true,
   enabled: true,
   rightsPending: true,
+  schemaExcludedReason: true,
 }
 
 const _validate: MakeAllFieldsRequired<ValueTypes['AppsCatalogRemotePackageDTO']> = rawAppsCatalogRemotePackageSelector

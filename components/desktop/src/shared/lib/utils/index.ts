@@ -29,3 +29,4 @@ export * from './chainValue';
 export * from './fileToBase64';
 export * from './readFileForUpload';
 export * from './marketplaceOfferImages';
+export * from './saveBlob';

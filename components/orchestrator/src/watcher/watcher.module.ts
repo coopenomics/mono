@@ -87,6 +87,7 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
             installedPackages: () => orchestrator.installedPackages(),
             runningPackages: () => orchestrator.runningPackages(),
             stoppedPackages: () => orchestrator.stoppedPackages(),
+            installedVersions: () => orchestrator.installedVersions(),
           },
           token,
           metadata,

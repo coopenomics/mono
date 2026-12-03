@@ -25,6 +25,9 @@
 #   IMAGE_CONTEXT            — папка с Dockerfile бэкенда (default: backend)
 #   IMAGE_SOURCE             — готовый локальный образ вместо сборки (тег или id)
 #   DOCKER_BUILD_ARGS        — доп. аргументы `docker build`
+#   APP_MODULE               — файл корневого модуля в образе (default: dist/app.module.js,
+#                              экспорт AppModule) — по нему SDK печатает схему приложения
+#   SKIP_SCHEMA_CHECK=1      — не сводить схему приложения со схемой ядра (только для разбора)
 #   IMAGE_PLATFORM           — платформа образа (default: linux/amd64 — узлы
 #                              кооперативов; на Mac с процессором Apple образ
 #                              по умолчанию собрался бы под arm64)
@@ -50,6 +53,8 @@ set -euo pipefail
 
 : "${CATALOG_URL:?CATALOG_URL is required}"
 : "${CATALOG_PUBLISHER_TOKEN:?CATALOG_PUBLISHER_TOKEN is required}"
+# Папка набора издателя: в ней схема подграфа ядра (core/) и сводка схем.
+KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PACKAGE_DIR="${PACKAGE_DIR:-$(pwd)}"
 cd "$PACKAGE_DIR"
 if [[ ! -f package.json ]]; then
@@ -208,6 +213,59 @@ NODE
 [[ -n "$SHA" ]] && log "manifest: ${PKG_NAME}@${PKG_VERSION} installSha256=${SHA:0:12}…"
 [[ -n "$IMAGE_REF" ]] && log "manifest: backend image ${IMAGE_REF}"
 
+# --- Сведение схемы приложения со схемой ядра ---------------------------------
+# Оркестратор узла сводит подграф приложения с подграфом ядра; приложение,
+# чья схема не сводится, он исключает, и каждый запрос рамки получает ошибку
+# (03.12.2026, «Кооперативный участок» 0.1.0). Здесь та же сводка до выпуска:
+# схему приложения печатает SDK внутри собранного образа (те же зависимости,
+# что на узле), схему ядра кладёт в набор релиз mono. Отказ останавливает
+# выпуск. SKIP_SCHEMA_CHECK=1 — только для разбора: узел такой выпуск не сведёт.
+check_subgraph() {
+  [[ "${SKIP_SCHEMA_CHECK:-0}" == "1" ]] && { log "schema: SKIP_SCHEMA_CHECK=1 — сведение со схемой ядра не проверено"; return 0; }
+  local core="${KIT_DIR}/core/core.subgraph.graphql"
+  if [[ ! -f "$core" ]]; then
+    log "schema FAILED: в наборе нет схемы ядра ${core}. В чекауте mono: pnpm -F @coopenomics/controller run generate-schema"
+    exit 1
+  fi
+  local app_module="${APP_MODULE:-dist/app.module.js}"
+  # Печать схемы берётся из SDK набора и монтируется в образ: так проверяются
+  # и образы на SDK без печати схемы (до 2026.12.3). Печать пользуется
+  # пакетами Nest самого приложения; `@graphql-tools/utils` в образе может
+  # лежать только вложенной зависимостью — путь к нему задаёт NODE_PATH.
+  local sdk_dir
+  if ! sdk_dir="$(cd "$KIT_DIR" && node -p "require('path').dirname(require.resolve('@coopenomics/extension-sdk/package.json'))" 2>/dev/null)" \
+    || [[ ! -f "${sdk_dir}/dist/graphql/print-subgraph.js" ]]; then
+    log "schema FAILED: в наборе нет @coopenomics/extension-sdk с печатью схемы — переустановите @coopenomics/app-kit"
+    exit 1
+  fi
+  local workdir out
+  workdir="$(docker image inspect --format '{{.Config.WorkingDir}}' "$IMAGE_REF")"
+  workdir="${workdir:-/}"
+  if ! out="$(docker run --rm \
+      -v "${sdk_dir}/dist/graphql/print-subgraph.js:${workdir%/}/.subgraph-printer/print-subgraph.js:ro" \
+      -v "${sdk_dir}/dist/graphql/subgraph-sdl.js:${workdir%/}/.subgraph-printer/subgraph-sdl.js:ro" \
+      --entrypoint sh "$IMAGE_REF" -c '
+        utils="$(find node_modules -path "*@graphql-tools/utils/package.json" 2>/dev/null | grep -v "@9\.\|utils@9" | head -1)"
+        [ -n "$utils" ] && export NODE_PATH="$(cd "$(dirname "$utils")/../.." && pwd)"
+        exec node .subgraph-printer/print-subgraph.js "$0"' "$app_module" 2>&1)"; then
+    log "schema FAILED: схема приложения не построена (${app_module}, переменная APP_MODULE):"
+    printf '%s\n' "$out" | tail -8 >&2
+    exit 1
+  fi
+  local app_sdl; app_sdl="$(mktemp)"
+  sed -n '/-----SUBGRAPH_SDL_BEGIN-----/,/-----SUBGRAPH_SDL_END-----/p' <<<"$out" | sed '1d;$d' > "$app_sdl"
+  if [[ ! -s "$app_sdl" ]]; then
+    log "schema FAILED: печать схемы не вернула схему"; rm -f "$app_sdl"; exit 1
+  fi
+  if ! node "${KIT_DIR}/scripts/check-subgraph.mjs" "$core" "$app_sdl" "$PKG_NAME" >&2; then
+    rm -f "$app_sdl"
+    log "schema FAILED: схема приложения не сводится со схемой ядра — выпуск остановлен"
+    exit 1
+  fi
+  rm -f "$app_sdl"
+  log "schema: ${PKG_NAME}@${PKG_VERSION} сводится со схемой ядра"
+}
+
 # --- 2. docker-образ бэкенда -----------------------------------------------
 if [[ -n "$IMAGE_REF" && "${SKIP_IMAGE:-0}" != "1" ]]; then
   if ! docker info >/dev/null 2>&1; then
@@ -225,6 +283,7 @@ if [[ -n "$IMAGE_REF" && "${SKIP_IMAGE:-0}" != "1" ]]; then
   else
     log "image FAILED: нет ${IMAGE_CONTEXT}/Dockerfile и не задан IMAGE_SOURCE"; exit 1
   fi
+  check_subgraph
   # Учётные данные docker — во временной папке: ключ издателя не остаётся
   # в ~/.docker/config.json раннера.
   DOCKER_CONFIG_DIR="$(mktemp -d)"

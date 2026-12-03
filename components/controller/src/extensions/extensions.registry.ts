@@ -15,12 +15,10 @@ import { CapitalExtensionModule, CapitalExtension, Schema as CapitalSchema } fro
 import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { MarketplaceExtensionModule, MarketplaceExtension } from './marketplace/marketplace-extension.module';
 import { Schema as MarketplaceSchema } from './marketplace/types';
-import { KuExtensionModule, KuExtension, Schema as KuSchema } from './ku/ku-extension.module';
 
 import { capitalDatabaseMigrations } from './capital/capital.database-migrations';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
-import { kuDatabaseMigrations } from './ku/ku.database-migrations';
 import { marketplaceDatabaseMigrations } from './marketplace/marketplace.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
@@ -37,7 +35,6 @@ import { powerupMigrations } from './powerup/powerup.migrations';
 import { builtinPorts } from './builtin/builtin.ports';
 import { capitalPorts } from './capital/capital.ports';
 import { chairmanPorts } from './chairman/chairman.ports';
-import { kuPorts } from './ku/ku.ports';
 import { marketplacePorts } from './marketplace/marketplace.ports';
 import { EdubridgeExtensionModule, EdubridgeExtension } from './edubridge/edubridge-extension.module';
 import { Schema as EdubridgeSchema } from './edubridge/types';
@@ -263,31 +260,6 @@ export const AppRegistry: INamedExtension = {
     tags: [t('app.extensionsRegistry.chairman.tagDesk'), t('app.extensionsRegistry.chairman.tagManagement')],
     readme: getReadmeContent('./chairman'),
     instructions: getInstructionsContent('./chairman'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
-  trustee: {
-    is_internal: true,
-    availability: ExtensionAvailability.EVERYWHERE,
-    desktops: [
-      {
-        name: 'trustee',
-        title: t('app.extensionsRegistry.trustee.windowTitle'),
-        icon: 'fa-solid fa-users-cog',
-      },
-    ],
-    title: t('app.extensionsRegistry.trustee.title'),
-    description: t('app.extensionsRegistry.trustee.description'),
-    image: 'https://i.ibb.co/MxbHCqqf/Chat-GPT-Image-11-2025-18-26-44.png',
-    class: KuExtensionModule,
-    extensionClass: KuExtension,
-    databaseMigrations: kuDatabaseMigrations,
-    ports: kuPorts,
-    schema: KuSchema,
-    tags: [t('app.extensionsRegistry.trustee.tagDesk'), t('app.extensionsRegistry.trustee.tagManagement')],
-    readme: getReadmeContent('./ku'),
-    instructions: getInstructionsContent('./ku'),
     get is_desktop() {
       return !!this.desktops && this.desktops.length > 0;
     },

@@ -58,7 +58,8 @@ function makeInteractor() {
     {} as any, // individualRepository
     documentRepository,
     branchBlockchainPort,
-    {} as any // documentInteractor
+    {} as any, // documentInteractor
+    {} as any // branchCard
   );
 
   return { interactor, documentRepository, branchBlockchainPort };

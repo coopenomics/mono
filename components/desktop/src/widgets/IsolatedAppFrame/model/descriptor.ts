@@ -40,7 +40,27 @@ export interface FramePage {
    * встроенных расширений с правом страницы.
    */
   access: FrameAccess | null;
+  /**
+   * Страница кооперативного участка (вариант А, решение владельца 03.12.2026):
+   * стол рисует над рамкой строку роли и вкладки приложений, вовлечённых в
+   * участок; рамка приложения — вкладка «Участок». `null` — обычная страница.
+   */
+  branch: FrameBranchPage | null;
 }
+
+/**
+ * Откуда стол берёт участок страницы участка: из параметра `:braname` адреса
+ * (страница участка из реестра) либо участок самого пайщика («Мой участок»).
+ */
+export enum FrameBranchPage {
+  ROUTE = 'route',
+  OWN = 'own',
+}
+
+const FRAME_BRANCH_PAGE: ReadonlySet<string> = new Set(Object.values(FrameBranchPage));
+
+/** Параметр адреса страницы участка из реестра. */
+export const FRAME_BRANCH_PARAM = 'braname';
 
 /**
  * Изолированный фронт: рабочий стол, его страницы и сам фронт — либо страница
@@ -85,7 +105,7 @@ function descriptorError(message: string): Error {
 
 /** Одна страница приложения; отказ — имя, путь или заголовок вне формата. */
 function framePage(item: unknown): FramePage {
-  const { name, path, title, icon, hidden, menu, access } = (item ?? {}) as Record<string, unknown>;
+  const { name, path, title, icon, hidden, menu, access, branch } = (item ?? {}) as Record<string, unknown>;
   const pageName = matching(name, PAGE_NAME_REGEX);
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pageName === null) throw descriptorError('имя страницы вне формата');
@@ -102,7 +122,21 @@ function framePage(item: unknown): FramePage {
     hidden: hidden === true,
     menu: matching(menu, PAGE_NAME_REGEX),
     access: access === undefined ? null : frameAccess(access),
+    branch: branch === undefined ? null : frameBranchPage(branch, pageName, pagePath),
   };
+}
+
+/** Пометка страницы участка; страница участка из реестра обязана нести `:braname` в пути. */
+function frameBranchPage(value: unknown, pageName: string, pagePath: string): FrameBranchPage {
+  if (typeof value !== 'string' || !FRAME_BRANCH_PAGE.has(value)) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw descriptorError(`пометка участка страницы ${pageName} вне перечня`);
+  }
+  if (value === FrameBranchPage.ROUTE && !pagePath.split('/').includes(`:${FRAME_BRANCH_PARAM}`)) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw descriptorError(`страница участка ${pageName} без параметра :${FRAME_BRANCH_PARAM} в пути`);
+  }
+  return value as FrameBranchPage;
 }
 
 /** Строка, подходящая под образец; иначе `null`. */

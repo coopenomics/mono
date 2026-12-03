@@ -15,9 +15,9 @@ import {
 } from '@coopenomics/innercoop';
 import { CurrentIdentity } from './current-identity.decorator';
 import {
-  ExampleAppCooperative,
-  ExampleAppDraftDocument,
-  ExampleAppSignProbe,
+  ExampleappCooperative,
+  ExampleappDraftDocument,
+  ExampleappSignProbe,
 } from './core-demo.types';
 
 /**
@@ -44,18 +44,18 @@ export class CoreDemoResolver {
     @Inject(CHAIN_PORT) private readonly chain: IChainPort,
   ) {}
 
-  @Query(() => ExampleAppCooperative, {
-    name: 'exampleAppCooperative',
+  @Query(() => ExampleappCooperative, {
+    name: 'exampleappCooperative',
     nullable: true,
     description:
       'Реквизиты кооператива узла — чтение у ядра портом cooperativeVars',
   })
-  async cooperative(): Promise<ExampleAppCooperative | null> {
+  async cooperative(): Promise<ExampleappCooperative | null> {
     return this.vars.get();
   }
 
-  @Mutation(() => ExampleAppDraftDocument, {
-    name: 'exampleAppDraftDocument',
+  @Mutation(() => ExampleappDraftDocument, {
+    name: 'exampleappDraftDocument',
     description: 'Документ на подпись пайщику: формирует ядро портом document',
   })
   @UseGuards(ExtensionAccessGuard)
@@ -67,7 +67,7 @@ export class CoreDemoResolver {
       description: 'Номер шаблона в реестре документов',
     })
     registryId: number,
-  ): Promise<ExampleAppDraftDocument> {
+  ): Promise<ExampleappDraftDocument> {
     const doc = await this.documents.generate({
       data: {
         registry_id: registryId,
@@ -86,15 +86,15 @@ export class CoreDemoResolver {
     };
   }
 
-  @Mutation(() => ExampleAppSignProbe, {
-    name: 'exampleAppSignProbe',
+  @Mutation(() => ExampleappSignProbe, {
+    name: 'exampleappSignProbe',
     description:
       'Проба подписи: ядро подписывает заявленное действие цепи своим ключом, в цепь транзакция не отправляется',
   })
   @UseGuards(ExtensionAccessGuard)
   async signProbe(
     @CurrentIdentity() identity: ExtensionIdentity,
-  ): Promise<ExampleAppSignProbe> {
+  ): Promise<ExampleappSignProbe> {
     if (identity.role !== 'chairman')
       throw new ForbiddenException('Пробу подписи запускает председатель');
     // broadcast=false: транзакция подписана и возвращена, состояние цепи не меняется.

@@ -95,6 +95,7 @@ import {
   prepareDocumentPackageArchive,
   getSignersListFromDocumentPackage,
 } from 'src/shared/lib/document';
+import { saveBlob } from 'src/shared/lib/utils';
 import type { IDocumentPackageAggregate } from 'src/entities/Document/model';
 import { t } from 'src/shared/i18n';
 import { formatDocumentCreatedAt } from 'src/shared/lib/utils/dates';
@@ -235,14 +236,7 @@ const downloadPackage = async (
     const { blob, archiveName } = await prepareDocumentPackageArchive(
       packageAggregate,
     );
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.href = url;
-    link.download = `${archiveName}.zip`;
-    document.body.appendChild(link);
-    link.click();
-    URL.revokeObjectURL(url);
-    document.body.removeChild(link);
+    saveBlob(blob, `${archiveName}.zip`);
   } catch (error) {
     console.error('Ошибка при скачивании пакета документов:', error);
     FailAlert(t('cooperative.documentsTable.downloadArchiveError'));

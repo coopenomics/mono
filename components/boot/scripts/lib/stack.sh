@@ -147,6 +147,7 @@ stack_up_infra() {
   # генератор перед каждым подъёмом: он идемпотентен и существующие файлы не трогает.
   bash "$STACK_ROOT/scripts/coopid-gen-secrets.sh" || true
 
+  stack_ensure_catalog_net
   echo "▸ Поднимаем базы и файловое хранилище..."
   docker compose up -d $STACK_INFRA_SERVICES
   stack_wait_infra
@@ -232,6 +233,19 @@ stack_up_authentik() {
   # здесь только держало человека у экрана — ровно то, ради чего убраны
   # ожидания контроллера и рабочего стола.
   echo "  authentik прогревается в фоне"
+}
+
+# Стенд с dev-каталогом подключает контроллер, оркестратор и цепь к сети
+# mono-shared в compose (docker-compose.catalog.yaml, строка COMPOSE_FILE в
+# .env стенда). Сеть внешняя: без неё compose не поднимет эти сервисы, поэтому
+# стенд создаёт её сам до подъёма. Команда идемпотентна.
+stack_ensure_catalog_net() {
+  case ":${COMPOSE_FILE:-}:" in
+    *docker-compose.catalog.yaml*) ;;
+    *) return 0 ;;
+  esac
+  docker network inspect mono-shared >/dev/null 2>&1 && return 0
+  docker network create mono-shared >/dev/null && echo "  + сеть mono-shared создана (каталог приложений)"
 }
 
 # Каталог приложений dev-стенда (~/apps-catalog, scripts/dev-stack/up.sh) живёт

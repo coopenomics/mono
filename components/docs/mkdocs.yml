@@ -108,6 +108,7 @@ nav:
     - Язык API: new/installation/dev/graphql.md
     - SDK: new/installation/dev/sdk.md
     - Аутентификация: new/installation/dev/auth.md
+    - Возможности для приложений: new/installation/dev/capabilities.md
     - Подробный старт: new/installation/dev/init.md
     
   - Регистрация пайщика: 

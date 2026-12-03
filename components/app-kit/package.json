@@ -10,10 +10,16 @@
     "bin",
     "scripts",
     "template",
+    "core",
     "README.md"
   ],
   "engines": {
     "node": ">=18.17"
+  },
+  "dependencies": {
+    "@apollo/composition": "^2.14.1",
+    "@coopenomics/extension-sdk": "workspace:*",
+    "graphql": "^16.13.2"
   },
   "publishConfig": {
     "access": "public"

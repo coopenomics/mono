@@ -118,11 +118,13 @@ function vendorLocalSdk(dest, dirs) {
 
 /** Замены имён образца: порядок важен — сначала точные формы. */
 function renameSources(dir, scope, name, pascal) {
+  // Имена схемы образца — с приставкой по имени пакета (`Exampleapp…`,
+  // `exampleapp…`): оркестратор узла не подключает приложение, чьи типы и
+  // поля запросов начинаются не с неё (@coopenomics/extension-sdk/subgraph-rules).
+  // Имя пакета из a–z и 1–5 — ключ приставки целиком.
   const replacements = [
-    [/@ObjectType\('Note'\)/g, `@ObjectType('${pascal}Note')`],
-    [/ExampleApp/g, pascal],
-    [/exampleApp/g, name],
     [/@voskhod\/exampleapp/g, `@${scope}/${name}`],
+    [/Exampleapp/g, pascal],
     [/exampleapp/g, name],
   ];
   const wanted = /\.(ts|js|json|html)$|^Dockerfile$/;

@@ -639,7 +639,6 @@ cmd_ui() {
     # Экономика участка по итогу месяца: стенд с засевом и сжатым временем.
     marketplace-keu) node bin/run-marketplace-keu-all.mjs ;;
     edubridge) node bin/run-edubridge-all.mjs ;;
-    ku) node bin/run-ku-all.mjs ;;
     soviet) node bin/run-soviet-all.mjs ;;
     chairman) node bin/run-chairman-all.mjs ;;
     expenses) node bin/run-expenses-all.mjs ;;
