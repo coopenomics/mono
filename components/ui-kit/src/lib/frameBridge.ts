@@ -172,8 +172,8 @@ export class FrameBridge {
   }
 
   /** Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`. */
-  navigate(page: string, params: Record<string, string> = {}): Promise<FrameRoute | null> {
-    return this.request('navigate', { page, params }) as Promise<FrameRoute | null>;
+  navigate(page: string, params: Record<string, string> = {}, query?: Record<string, string>): Promise<FrameRoute | null> {
+    return this.request('navigate', query ? { page, params, query } : { page, params }) as Promise<FrameRoute | null>;
   }
 
   /**

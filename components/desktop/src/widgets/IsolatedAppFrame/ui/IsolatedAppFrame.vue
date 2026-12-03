@@ -102,6 +102,8 @@ import {
   bridgeEvent,
   embedSource,
   liveTableRef,
+  ROUTE_QUERY_KEYS_MAX,
+  ROUTE_QUERY_VALUE_MAX,
   packageCoords,
   parseBridgeRequest,
   withFramePolicy,
@@ -366,8 +368,8 @@ function routeName(page: FramePage): string {
 }
 
 /** Предел строки запроса для рамки: ключей и длины значения. */
-const QUERY_KEYS_MAX = 8;
-const QUERY_VALUE_MAX = 512;
+const QUERY_KEYS_MAX = ROUTE_QUERY_KEYS_MAX;
+const QUERY_VALUE_MAX = ROUTE_QUERY_VALUE_MAX;
 
 /**
  * Параметры строки запроса адреса стола (`?matrix_room=…`): ссылки из писем,
@@ -399,7 +401,12 @@ async function navigate(params: Record<string, unknown>): Promise<unknown> {
   const page = props.pages?.find((item) => item.name === params.page);
   if (!props.workspace || !page) throw new Error(t('isolatedApp.error.unknownPage', { page: String(params.page) }));
   try {
-    await router.push({ name: routeName(page), params: { ...(params.params as Record<string, string>), coopname: route.params.coopname } });
+    await router.push({
+      name: routeName(page),
+      params: { ...(params.params as Record<string, string>), coopname: route.params.coopname },
+      // Строка запроса страницы (вкладка, отбор) — в адресе стола, как прежде на столе.
+      query: (params.query as Record<string, string> | undefined) ?? {},
+    });
   } catch {
     throw new Error(t('isolatedApp.error.unknownPage', { page: page.name }));
   }

@@ -659,3 +659,24 @@ cases:
       Стол перечитывает список фронтов с правами пакета, обновляет меню и отдаёт рамке новый набор прав; параметры команды стол не принимает
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  - id: apps.frame.happy.44
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт navigate со строкой запроса (вкладка «Архив» на странице заказов)
+    expect: >
+      Стол открывает страницу пакета с той же строкой запроса в своём адресе и передаёт её рамке в событии route
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.41
+    level: ui
+    kind: break
+    scenario: >
+      Строка запроса navigate не объектом, со значением не строкой, длиннее 512 знаков, больше 8 ключей или с неверным именем
+    expect: >
+      Запрос отклонён, страница стола не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
