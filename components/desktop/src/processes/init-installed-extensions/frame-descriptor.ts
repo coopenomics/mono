@@ -77,6 +77,7 @@ function workspaceConfig(
           workspace: name,
           pages: allPages,
           coreOperations: descriptor.coreOperations ?? [],
+          chainTables: descriptor.chainTables ?? [],
         });
         return hasBranchPages ? h(BranchFrameHost, { workspace: name, pages }, { default: view }) : view();
       },

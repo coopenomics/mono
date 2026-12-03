@@ -338,7 +338,7 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     const workspace = { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' };
-    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], html: '<p>x</p>', entry: null });
+    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], html: '<p>x</p>', entry: null });
   });
 
   it('side: прежний сценарий install.js и JSON без признака — не описатель (null)', () => {
@@ -531,6 +531,36 @@ describe('операции ядра из рамки (core)', () => {
     ['пустой запрос', ''],
   ])('break: %s — стол запрос не выполняет', (_title, query) => {
     expect(isAllowedCoreRequest(query, ALLOWED)).toBe(false);
+  });
+
+  it('happy: watch с таблицами цепи отдельным списком chain — контракт::таблица, без повторов', () => {
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: ['orders'], chain: ['marketplace::config', 'branch::branches', 'branch::branches'] } }))).toEqual({
+      id: 1,
+      method: 'watch',
+      params: { tables: ['orders'], chain: ['marketplace::config', 'branch::branches'] },
+    });
+  });
+
+  it('break: chain с таблицей без контракта, с заглавной буквой, не списком либо больше 40 — отказ', () => {
+    for (const chain of [['config'], ['Market::config'], 'marketplace::config', Array.from({ length: 41 }, (_v, i) => `market::t${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`)]) {
+      expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: перечень таблиц цепи в описателе; не задан — пусто', () => {
+    expect(parseFrameDescriptor(descriptor({ chainTables: ['marketplace::config', 'branch::aids'] }))?.chainTables).toEqual(['marketplace::config', 'branch::aids']);
+    expect(parseFrameDescriptor(descriptor())?.chainTables).toEqual([]);
+  });
+
+  it('break: перечень таблиц цепи вне формата — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(descriptor({ chainTables: ['config'] }))).toThrow(/chainTables/);
+    expect(() => parseFrameDescriptor(descriptor({ chainTables: 'marketplace::config' }))).toThrow(/chainTables/);
+  });
+
+  it('happy: последний параметр пути страницы бывает необязательным; в середине пути — нет', () => {
+    const page = (path: string) => ({ name: 'warehouse', path, title: 'Склад' });
+    expect(parseFrameDescriptor(descriptor({ workspace: { name: 'market-pvz', title: 'ПВЗ', pages: [page('warehouse/:section?')] } }))?.workspace.pages[0].path).toBe('warehouse/:section?');
+    expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'market-pvz', title: 'ПВЗ', pages: [page('warehouse/:section?/cells')] } }))).toThrow(/описатель фронта/);
   });
 
   it('break: перечень пакета пуст — ни одна операция ядра не выполняется', () => {

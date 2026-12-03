@@ -59,6 +59,12 @@ export interface FrameInit {
   theme: { mode: string; tokens: Record<string, string> };
   /** Открытая страница; `null` — приложение одностраничное. */
   route: FrameRoute | null;
+  /** Права пайщика на стол пакета (487-46); стол прежней версии их не передаёт. */
+  grants?: string[];
+  /** Пайщик — председатель. */
+  chairman?: boolean;
+  /** Пайщик — член совета. */
+  council?: boolean;
 }
 
 /** Вид кнопки действия — из обёрток канона. */
@@ -193,9 +199,12 @@ export class FrameBridge {
    * Слушать изменения таблиц приложения: стол передаёт событие `changed`.
    * Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при
    * публикации: пайщик получает только положенные ему сигналы.
+   *
+   * `chain` — таблицы цепи `контракт::таблица` из перечня `chainTables`
+   * описателя пакета (487-46); событие `changed` несёт то же имя.
    */
-  async watch(tables: string[]): Promise<void> {
-    await this.request('watch', { tables });
+  async watch(tables: string[], chain?: string[]): Promise<void> {
+    await this.request('watch', chain?.length ? { tables, chain } : { tables });
   }
 
   /**

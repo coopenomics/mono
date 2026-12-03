@@ -266,15 +266,39 @@ function actionsParams(params: Record<string, unknown>): Record<string, unknown>
 
 /** Имя таблицы базы приложения для ленты изменений. */
 const LIVE_TABLE_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
-/** Предел таблиц, которые рамка слушает. */
-const WATCH_MAX = 20;
+/**
+ * Таблица цепи `контракт::таблица` (`marketplace::config`, 487-46). Рамка
+ * слушает только таблицы из перечня `chainTables` описателя пакета; лента
+ * передаёт лишь сигнал «таблица изменилась», личные таблицы ядро сигналит
+ * только владельцу строки и совету.
+ */
+export const CHAIN_TABLE_REGEX = /^[a-z1-5.]{1,12}::[a-z1-5.]{1,12}$/;
+/** Предел таблиц каждого вида, которые рамка слушает: экраны «Стола заказов» слушают до трёх десятков. */
+const WATCH_MAX = 40;
 
-/** Параметры `watch`: список таблиц приложения; пустой список снимает подписку. */
+/** Таблица ленты: таблица цепи `контракт::таблица` либо таблица базы пакета. */
+export function liveTableRef(table: string, packageId: string): { code: string; table: string } {
+  const [code, name] = CHAIN_TABLE_REGEX.test(table) ? table.split('::') : [packageId, table];
+  return { code, table: name };
+}
+
+/** Список имён по образцу и в пределе; `null` — не список либо имя вне образца. */
+function liveList(value: unknown, pattern: RegExp): string[] | null {
+  if (!Array.isArray(value) || value.length > WATCH_MAX) return null;
+  if (!value.every((item) => typeof item === 'string' && pattern.test(item))) return null;
+  return [...new Set(value as string[])];
+}
+
+/**
+ * Параметры `watch`: таблицы приложения и, по желанию, таблицы цепи `chain`;
+ * пустые списки снимают подписку.
+ */
 function watchParams(params: Record<string, unknown>): Record<string, unknown> | null {
-  const { tables } = params;
-  if (!Array.isArray(tables) || tables.length > WATCH_MAX) return null;
-  if (!tables.every((table) => typeof table === 'string' && LIVE_TABLE_REGEX.test(table))) return null;
-  return { tables: [...new Set(tables as string[])] };
+  const tables = liveList(params.tables, LIVE_TABLE_REGEX);
+  if (tables === null) return null;
+  if (params.chain === undefined) return { tables };
+  const chain = liveList(params.chain, CHAIN_TABLE_REGEX);
+  return chain === null ? null : { tables, chain };
 }
 
 /** Имя внешней службы для `embed`: перечень служб с клиентом ведёт ядро. */
