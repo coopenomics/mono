@@ -79,6 +79,16 @@
           BaseBanner.extension-page__progress(v-if='isMain && orchestratorSilent', variant='warn')
             strong {{ $t('catalogApp.orchestrator.silentTitle') }}
             div {{ $t('catalogApp.orchestrator.silentHint') }}
+          //- Шлюз узла не подключил приложение к общей схеме (03.12.2026):
+          //- запросы его стола получают ошибку — причина на странице, а не
+          //- только в журнале оркестратора.
+          BaseBanner.extension-page__progress(
+            v-if='isMain && catalogApp.installed && catalogApp.schemaExcludedReason',
+            variant='neg'
+          )
+            strong {{ $t('catalogApp.schema.excludedTitle') }}
+            div {{ $t('catalogApp.schema.excludedHint') }}
+            .extension-page__reason {{ catalogApp.schemaExcludedReason }}
           //- Настройки приложения каталога: форму отдаёт само приложение
           //- (порт app-settings); у приложения без настроек — пояснение.
           template(v-if='isSettings || isInstall')
@@ -239,6 +249,13 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
 }
 .extension-page__progress {
   margin-top: var(--p-6, 24px);
+}
+// Причина исключения из схемы — текст оркестратора с именами типов.
+.extension-page__reason {
+  margin-top: var(--p-2);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono);
+  overflow-wrap: anywhere;
 }
 .extension-page__heading {
   margin-bottom: var(--p-5, 20px);

@@ -124,6 +124,10 @@ gate_capabilities() {
   node "$REPO_ROOT/scripts/generate-capabilities.mjs" --check
 }
 
+gate_shared_graphql_types() {
+  node "$REPO_ROOT/scripts/check-shared-graphql-types.mjs"
+}
+
 gate_innercoop_api() {
   node "$REPO_ROOT/scripts/check-innercoop-api.mjs" --check
 }
@@ -207,6 +211,7 @@ case "$MODE" in
     run_gate "границы: desktop" gate_boundaries_desktop
     run_gate "каталог портов" gate_ports_catalog
     run_gate "возможности для приложений" gate_capabilities
+    run_gate "общие типы схемы платформы" gate_shared_graphql_types
     run_gate "публичный API контракта" gate_innercoop_api
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -244,6 +249,7 @@ case "$MODE" in
     run_gate "границы: desktop" gate_boundaries_desktop
     run_gate "каталог портов" gate_ports_catalog
     run_gate "возможности для приложений" gate_capabilities
+    run_gate "общие типы схемы платформы" gate_shared_graphql_types
     run_gate "публичный API контракта" gate_innercoop_api
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes

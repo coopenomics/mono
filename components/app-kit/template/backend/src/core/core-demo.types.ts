@@ -1,8 +1,8 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 /** Реквизиты кооператива узла — прочитаны у ядра портом `cooperativeVars`. */
-@ObjectType('ExampleAppCooperative')
-export class ExampleAppCooperative {
+@ObjectType('ExampleappCooperative')
+export class ExampleappCooperative {
   @Field(() => String, { description: 'Учётное имя кооператива в цепи' })
   coopname!: string;
 
@@ -14,8 +14,8 @@ export class ExampleAppCooperative {
 }
 
 /** Документ, сформированный ядром для пайщика, — до подписи. */
-@ObjectType('ExampleAppDraftDocument')
-export class ExampleAppDraftDocument {
+@ObjectType('ExampleappDraftDocument')
+export class ExampleappDraftDocument {
   @Field(() => String, { description: 'Заголовок документа' })
   fullTitle!: string;
 
@@ -32,8 +32,8 @@ export class ExampleAppDraftDocument {
 }
 
 /** Итог пробы подписи действия цепи ядром. */
-@ObjectType('ExampleAppSignProbe')
-export class ExampleAppSignProbe {
+@ObjectType('ExampleappSignProbe')
+export class ExampleappSignProbe {
   @Field(() => String, { description: 'Действие цепи, которое подписало ядро' })
   action!: string;
 

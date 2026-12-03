@@ -4573,6 +4573,7 @@ export const ReturnTypes: Record<string,any> = {
 		publisher:"String",
 		rightsPending:"Boolean",
 		rubPerMonth:"Float",
+		schemaExcludedReason:"String",
 		subscription:"AppsCatalogSubscription",
 		title:"String",
 		trialDays:"Int"

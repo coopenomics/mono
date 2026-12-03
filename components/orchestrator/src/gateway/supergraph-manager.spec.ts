@@ -34,11 +34,16 @@ class FakeComposer implements SupergraphComposerPort {
   error?: Error;
   /** Недоступные части схемы: сборка с любой из них падает. */
   down = new Set<string>();
+  /** Пары приложений, чьи схемы не сводятся друг с другом. */
+  clashes: Array<[string, string]> = [];
   async compose(subgraphs: ReadonlyArray<SubgraphDescriptor>): Promise<string> {
     this.calls.push(subgraphs.slice());
     if (this.error) throw this.error;
     const dead = subgraphs.find((s) => this.down.has(s.name));
     if (dead) throw new Error(`getaddrinfo EAI_AGAIN ${dead.name}`);
+    const names = new Set(subgraphs.map((s) => s.name));
+    const clash = this.clashes.find(([a, b]) => names.has(a) && names.has(b));
+    if (clash) throw new Error(`supergraph compose failed: тип Decision объявлен в ${clash[0]} и ${clash[1]}`);
     const sdl = `# supergraph v${this.calls.length}\n${subgraphs.map((s) => s.name).join(',')}`;
     this.results.push(sdl);
     return sdl;
@@ -342,6 +347,54 @@ describe('createDynamicSupergraphManager', () => {
       composer.down.add('chatcoop');
       const lifecycle = await createDynamicSupergraphManager({ registry, composer, pollIntervalMs: POLL_MS }, () => undefined);
       expect(lifecycle.initialSdl.split('\n')[1]).toBe('core-coopback');
+      await lifecycle.cleanup();
+    });
+  });
+
+  // 03.12.2026: два приложения порознь сводились с ядром, а вместе — нет;
+  // проверка пар «ядро + приложение» этого не видела, и сборка падала целиком.
+  describe('конфликт двух приложений', () => {
+    const core = { name: 'core', url: 'http://core:3000/graphql' };
+    const first = { name: 'voskhod-board', url: 'http://board:3000/graphql', packageId: '@voskhod/board' };
+    const second = { name: 'other-board', url: 'http://other:3000/graphql', packageId: '@other/board' };
+    const shop = { name: 'shop', url: 'http://shop:3000/graphql', packageId: '@voskhod/shop' };
+
+    it('break: позже установленное приложение исключается, раньше установленное и остальные остаются в схеме', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [core, first, second, shop];
+      const composer = new FakeComposer();
+      composer.clashes.push(['voskhod-board', 'other-board']);
+      const lifecycle = await createDynamicSupergraphManager({ registry, composer, pollIntervalMs: POLL_MS }, () => undefined);
+      expect(lifecycle.initialSdl.split('\n')[1]).toBe('core,voskhod-board,shop');
+      await lifecycle.cleanup();
+    });
+
+    it('side: исключённое приложение видно с причиной и пакетом — для страницы приложения', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [core, first, second];
+      const composer = new FakeComposer();
+      composer.clashes.push(['voskhod-board', 'other-board']);
+      const lifecycle = await createDynamicSupergraphManager({ registry, composer, pollIntervalMs: POLL_MS }, () => undefined);
+      expect(lifecycle.excluded()).toEqual([
+        {
+          name: 'other-board',
+          packageId: '@other/board',
+          reason: 'supergraph compose failed: тип Decision объявлен в voskhod-board и other-board',
+        },
+      ]);
+      await lifecycle.cleanup();
+    });
+
+    it('happy: конфликт снят (приложение удалено) — список исключённых пуст', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [core, first, second];
+      const composer = new FakeComposer();
+      composer.clashes.push(['voskhod-board', 'other-board']);
+      const lifecycle = await createDynamicSupergraphManager({ registry, composer, pollIntervalMs: POLL_MS }, () => undefined);
+      expect(lifecycle.excluded()).toHaveLength(1);
+      registry.current = [core, first];
+      await lifecycle.forceRecompose();
+      expect(lifecycle.excluded()).toEqual([]);
       await lifecycle.cleanup();
     });
   });

@@ -24,6 +24,14 @@
       "types": "./dist/sync/index.d.ts",
       "default": "./dist/sync/index.js"
     },
+    "./graphql": {
+      "types": "./dist/graphql/index.d.ts",
+      "default": "./dist/graphql/index.js"
+    },
+    "./subgraph-rules": {
+      "types": "./dist/subgraph-rules/index.d.ts",
+      "default": "./dist/subgraph-rules/index.js"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
@@ -36,6 +44,12 @@
       ],
       "sync": [
         "./dist/sync/index.d.ts"
+      ],
+      "graphql": [
+        "./dist/graphql/index.d.ts"
+      ],
+      "subgraph-rules": [
+        "./dist/subgraph-rules/index.d.ts"
       ]
     }
   },
@@ -49,6 +63,8 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@coopenomics/i18n": "workspace:*",
+    "@graphql-tools/utils": "^10.5.5",
     "ioredis": "^5.4.1",
     "kysely": "0.28.17",
     "pg": "^8.13.0"
@@ -61,7 +77,10 @@
     "@nestjs/event-emitter": "^3.0.0",
     "@nestjs/graphql": "^12.0.0",
     "@nestjs/passport": "^10.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
     "graphql": "^16.0.0",
+    "graphql-type-json": "^0.3.2",
     "passport-jwt": "^4.0.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.0.0"
@@ -76,11 +95,25 @@
     "@nestjs/passport": "^10.0.3",
     "@types/passport-jwt": "^4",
     "@types/pg": "^8.15.6",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
     "graphql": "^16.9.0",
+    "graphql-type-json": "^0.3.2",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typescript": "^5.4.0",
     "unbuild": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "class-transformer": {
+      "optional": true
+    },
+    "class-validator": {
+      "optional": true
+    },
+    "graphql-type-json": {
+      "optional": true
+    }
   }
 }

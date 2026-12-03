@@ -81,6 +81,31 @@ export class ChatResolver {
 }
 ```
 
+## Общие типы схемы и правило имён
+
+Подпуть `@coopenomics/extension-sdk/graphql` — общие типы платформы: документ
+(`GeneratedDocumentDTO`, `DocumentAggregateDTO`), подпись
+(`SignatureInfoDTO`, `SignedDigitalDocumentDTO`, входы
+`SignedDigitalDocumentInputDTO`, `SignatureInfoInputDTO`), сертификаты
+подписанта и `SignerCertificateResolver`, генерация документа
+(`GenerateDocumentInputDTO`, `GenerateMetaDocumentInputDTO`,
+`GenerateDocumentOptionsInputDTO`, `MetaDocumentInputDTO`), транзакция
+(`TransactionDTO`), пагинация (`PaginationInputDTO`, `createPaginationResult`),
+`AccountType`, `LangType`. Выходные типы помечены `@shareable`. Ядро объявляет
+те же типы из этого кода, поэтому подграфы сводятся без конфликта.
+
+Подпуть требует `class-validator`, `class-transformer` и `graphql-type-json`
+одним экземпляром с приложением (peer-зависимости).
+
+Подпуть `@coopenomics/extension-sdk/subgraph-rules` — правило имён схемы
+приложения (`checkAppSubgraph`, `appSchemaPrefix`): собственные типы и поля
+запросов начинаются с приставки по имени пакета (`@voskhod/ku` → `KuDecision`,
+`kuDecisions`). Правило применяют `app-kit publish` и оркестратор узла.
+
+Схема подграфа без запуска служб: `buildSubgraphSdl(resolvers)`,
+`collectResolvers(AppModule)`; в собранном образе —
+`node node_modules/@coopenomics/extension-sdk/dist/graphql/print-subgraph.js dist/app.module.js AppModule`.
+
 ## Порты ядра
 
 Приложение работает в своём контейнере и обращается к ядру по сети. Порт

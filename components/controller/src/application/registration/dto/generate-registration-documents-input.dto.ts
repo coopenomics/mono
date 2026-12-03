@@ -1,6 +1,6 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsEnum, IsOptional } from 'class-validator';
-import { AccountType } from '~/application/account/enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '~/application/account/enum/account-type.enum';
 import { ProgramKey } from '~/domain/registration/enum';
 
 @InputType('GenerateRegistrationDocumentsInput')
@@ -13,7 +13,7 @@ export class GenerateRegistrationDocumentsInputDTO {
   @IsString()
   username!: string;
 
-  @Field(() => AccountType, { description: 'Тип аккаунта пайщика' })
+  @Field(() => SchemaAccountType, { description: 'Тип аккаунта пайщика' })
   @IsEnum(AccountType)
   account_type!: AccountType;
 

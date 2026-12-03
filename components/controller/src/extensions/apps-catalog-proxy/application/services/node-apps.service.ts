@@ -145,6 +145,7 @@ export class NodeAppsService {
     // без своего стола установлено, когда его бэкенд в реестре оркестратора (487-48).
     const installedVersionOf = new Map((installed ?? []).map((i) => [i.packageId, i.version ?? null]));
     const withDesk = new Set((installed ?? []).filter((i) => i.desk).map((i) => i.packageId));
+    const excludedOf = new Map((installed ?? []).map((i) => [i.packageId, i.schemaExcluded ?? null]));
     return listed.flatMap((p) => {
       const offer = offerOf.get(p.packageId);
       if (!offer || offer.period_days <= 0) return [];
@@ -168,6 +169,7 @@ export class NodeAppsService {
         appsOrchestratorOnline: orchestratorOnline,
         enabled: !disabled.has(p.packageId),
         rightsPending: rightsPending.has(p.packageId),
+        schemaExcludedReason: excludedOf.get(p.packageId) ?? null,
       }];
     });
   }
