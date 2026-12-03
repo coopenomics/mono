@@ -51,6 +51,7 @@ import {
   installedOnSlave,
   isAppSubscription,
   loginOnSlave,
+  loginOnSlaveWithAccount,
   subscribeOnSlave,
   unsubscribeOnSlave,
 } from './shared/two-coop'
@@ -142,6 +143,15 @@ describe('жизненный цикл подписки на приложение
       if (!isAppSubscription(s, PACKAGE) && s.status !== 'CANCELLED')
         await provider('PATCH', `/subscriptions/${s.id}/price`, { amount_per_period: 0 })
     }
+  })
+
+  // mem.status.happy.01: установка узла создавала запись члена совета позже,
+  // чем узел разбирал решение о его приёме, — председатель оставался
+  // «зарегистрированным», и гарды «только действующим пайщикам» ему отказывали.
+  it('председатель узла после установки — действующий пайщик', async () => {
+    const { account } = await loginOnSlaveWithAccount(PARTNER1_WIF)
+    expect(account.provider_account?.role).toBe('chairman')
+    expect(account.provider_account?.status).toBe('active')
   })
 
   it('витрина: цена провайдера и пробный срок, приложение не подключено; оператору оно видно среди предложений', async () => {
