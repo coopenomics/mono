@@ -16,4 +16,9 @@ export interface VerticalStepperProps {
   errored?: string[];
   /** Разрешить клик по completed-шагу, чтобы вернуться назад */
   clickableCompleted?: boolean;
+  /**
+   * Активный шаг сейчас выполняется (установка, загрузка): в кружке шага
+   * крутится бегунок вместо номера — видно, какой именно шаг идёт.
+   */
+  busy?: boolean;
 }

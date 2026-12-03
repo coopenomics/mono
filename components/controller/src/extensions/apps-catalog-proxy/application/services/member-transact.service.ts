@@ -22,9 +22,9 @@ import { decisionTypesRegistry } from '@coopenomics/docs-templates';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import { t } from '../../i18n';
 import { AppPortGrantsService } from './app-port-grants.service';
+import { MEMBER_TRANSACT_PORT } from './remote-ports.catalog';
 
-/** Порт, которым председатель разрешает приложению запрашивать подпись пайщика. */
-export const MEMBER_TRANSACT_PORT = 'memberTransact';
+export { MEMBER_TRANSACT_PORT };
 
 /** Больше действий в одной подписи пайщик не прочтёт. */
 const MAX_ACTIONS = 20;

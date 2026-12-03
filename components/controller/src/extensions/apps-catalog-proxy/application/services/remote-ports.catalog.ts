@@ -122,3 +122,15 @@ export type RemotePortName = keyof typeof REMOTE_PORTS;
 
 /** Имена удалённых портов — для проверки заявки. */
 export const REMOTE_PORT_NAMES: ReadonlySet<string> = new Set(Object.keys(REMOTE_PORTS));
+
+/** Право, которым председатель разрешает приложению запрашивать подпись пайщика. */
+export const MEMBER_TRANSACT_PORT = 'memberTransact';
+
+/**
+ * Имена, которые согласие председателя выдаёт приложению: порты ядра и право
+ * команды моста `transact`. Команду исполняет стол от имени пайщика, бэкенд
+ * приложения её не вызывает, поэтому в REMOTE_PORTS её нет. До 03.12.2026
+ * разбор согласия сверялся только с портами, право выпадало, и ядро отклоняло
+ * поручения членов совета «Роботу совета» (487-49, testnet).
+ */
+export const GRANTABLE_PORT_NAMES: ReadonlySet<string> = new Set([...REMOTE_PORT_NAMES, MEMBER_TRANSACT_PORT]);
