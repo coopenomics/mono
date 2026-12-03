@@ -65,7 +65,12 @@ const shortName = (packageId: string) => packageId.slice(packageId.indexOf('/') 
 /** Подписка, согласие на права и ожидание установки на partner1. */
 export async function installOnSlave(nodeToken: string, app: AppPackage): Promise<void> {
   const { packageId } = app
-  const row = await waitFor(`${packageId} на витрине partner1`, 3 * 60_000, async () => catalogRow(nodeToken, packageId))
+  // Витрина узла показывает пакет только с ценой провайдера подключения, а
+  // провайдер забирает новые пакеты каталога раз в 10 минут (CatalogAppsService
+  // .syncPackagesCron, '0 */10 * * * *'). Выпуск, одобренный сразу после забора,
+  // ждёт следующего — предел ожидания больше периода (запуск CI 47119753914:
+  // chatcoop одобрен в 14:20:22, забор шёл в 14:20:00, витрина ждала 180 с).
+  const row = await waitFor(`${packageId} на витрине partner1`, 12 * 60_000, async () => catalogRow(nodeToken, packageId))
   if (!row.subscription) {
     const res: any = await subscribeOnSlave(nodeToken, packageId)
     if (!['ACTIVATED', 'ALREADY_ACTIVE'].includes(res.subscribePackage.status))
