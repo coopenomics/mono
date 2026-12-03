@@ -56,7 +56,7 @@ describe('порт ядра «Ключ заверения кооператива
     const out = (await h.remote.call(CARD, 'signDocument', [membership()])) as any;
     expect(out.signature).toBe('SIG_K1_test');
     expect(out.chain).toEqual([{ issuer: 'ano' }]);
-    const signed = Buffer.from(h.credential.signWithCertKey.mock.calls[0][0] as Uint8Array).toString('utf8');
+    const signed = Buffer.from((h.credential.signWithCertKey.mock.calls[0] as unknown as [Uint8Array])[0]).toString('utf8');
     // RFC 8785: ключи по алфавиту, без пробелов.
     expect(signed.startsWith('{"card_id":"card-1","chain_id":')).toBe(true);
   });
