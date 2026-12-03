@@ -608,6 +608,8 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     grants: frameGrants(),
     chairman: session.isChairman,
     council: session.isMember,
+    // Символы и точность токенов кооператива: суммы в рамке — в тех же единицах.
+    symbols: { ...(system.info.symbols ?? {}) },
   }),
   graphql: runGraphql,
   core: runCore,

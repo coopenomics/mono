@@ -65,6 +65,8 @@ export interface FrameInit {
   chairman?: boolean;
   /** Пайщик — член совета. */
   council?: boolean;
+  /** Символы и точность токенов кооператива (`root_govern_symbol`, `root_govern_precision`…). */
+  symbols?: Record<string, string | number>;
 }
 
 /** Вид кнопки действия — из обёрток канона. */
