@@ -39,6 +39,29 @@ export async function openPage(page, url, waitText, { timeout = 60000 } = {}) {
   await cleanViteOverlays(page);
 }
 
+/**
+ * Страница приложения каталога: стол рисует её в изолированной рамке
+ * (widgets/IsolatedAppFrame, iframe.isolated-frame__view или __doc), поэтому
+ * текст ожидания ищется внутри рамки. Возвращает frameLocator рамки — по нему
+ * сценарий находит строки и кнопки приложения.
+ */
+export async function openAppPage(page, url, waitText, { timeout = 90000 } = {}) {
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await dismissOnboardingDialogs(page);
+  const frame = page.frameLocator('iframe.isolated-frame__view, iframe.isolated-frame__doc').first();
+  await frame.locator('body *').first().waitFor({ timeout });
+  if (waitText) await frame.locator(`text=${waitText}`).first().waitFor({ timeout });
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(900);
+  await cleanViteOverlays(page);
+  return frame;
+}
+
+/** Адрес страницы приложения каталога в разделе «Приложения»: описание, установка, настройки. */
+export function appCatalogUrl(env, packageId, tail = '') {
+  return `${env.APP_PREFIX}/${env.COOPNAME}/apps/app/${encodeURIComponent(packageId)}${tail ? `/${tail}` : ''}`;
+}
+
 /** После входа: диалог выбора участка и каскад соглашений платформы — не наши экраны. */
 export async function settleAfterLogin(page) {
   await pickBranchIfAsked(page);

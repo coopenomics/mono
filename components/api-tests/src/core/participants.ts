@@ -39,6 +39,13 @@ export interface FreshMemberOptions {
    * что контроллер, а без секрета узла — не заводит. Для случаев «адреса нет».
    */
   withoutNotificationAddress?: boolean
+  /**
+   * Общий ключ стенда вместо своего: члены совета стенда голосуют одной
+   * транзакцией этим ключом (council.ts, standCouncil).
+   */
+  standKey?: boolean
+  /** Роль узла в строке пользователя: член совета (`member`) вместо пайщика. */
+  role?: 'member'
 }
 
 /** Новый пайщик кооператива (role=user) с собственным ключом. */
@@ -53,7 +60,8 @@ export function freshMember(opts: FreshMemberOptions = {}): Who {
     ],
     {
       cwd: REPO_ROOT,
-      env: { ...process.env, CHAIN_URL, ...(opts.withoutNotificationAddress ? { SERVER_SECRET: '' } : {}) },
+      // Кооператив пайщика — кооператив стенда (partner1 у тестов приложений).
+      env: { ...process.env, CHAIN_URL, PARTICIPANT_COOPNAME: COOP, ...(opts.standKey ? { PARTICIPANT_WIF: DEFAULT_WIF } : {}), ...(opts.role ? { PARTICIPANT_ROLE: opts.role } : {}), ...(opts.withoutNotificationAddress ? { SERVER_SECRET: '' } : {}) },
       encoding: 'utf8',
     },
   )

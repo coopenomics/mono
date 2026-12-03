@@ -26,7 +26,7 @@ on:
         type: choice
         required: true
         default: marketplace
-        options: [marketplace, marketplace-keu, edubridge, blagorost]
+        options: [marketplace, marketplace-keu, edubridge, blagorost, robot, chatcoop, cardcoop]
 
 # Прогоны не отменяют друг друга — как у blackbox: полигон общий для
 # нескольких агентов, каждый пуш доводится до исхода.
@@ -49,6 +49,10 @@ jobs:
       # путь взноса преподавателя от отчёта до выплаты укладывается в прогон.
       GUARANTEE_DAY_SECONDS: 30
       EDUBRIDGE_WORKER_PACE_SECONDS: 60
+      # Приложения каталога на voskhod (.github/actions/core-apps).
+      PROVIDER_DIR: ${{ github.workspace }}/_provider
+      CATALOG_DIR: ${{ github.workspace }}/_catalog
+      CORE_APPS_DIR: ${{ github.workspace }}/_core_apps
 
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +64,11 @@ jobs:
           if [ -z "$app" ]; then app="${GITHUB_REF_NAME#ci/ui-docs-}"; fi
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "▸ приложение: $app"
+          # Сюита приложения каталога: его репозиторий (scripts/blackbox/ui-apps.list).
+          repo="$(awk -v a="$app" '$1==a { print $2 ($3 ? ":" $3 : "") }' scripts/blackbox/ui-apps.list)"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          [ -n "$repo" ] && echo "▸ репозиторий приложения: $repo"
+          true
 
       - uses: pnpm/action-setup@v4
         with:
@@ -134,6 +143,18 @@ jobs:
         timeout-minutes: 20
         run: bash scripts/blackbox/stack.sh app
 
+      # «Робот совета» и прочие приложения ядра (scripts/blackbox/core-apps.list)
+      # и приложение сюиты — путём кооператива: каталог, провайдер, установка.
+      - name: Приложения каталога на voskhod
+        timeout-minutes: 90
+        uses: ./.github/actions/core-apps
+        with:
+          provider-key: ${{ secrets.PROVIDER_DEPLOY_KEY }}
+          catalog-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+          provider-ref: ${{ vars.BILLING_E2E_PROVIDER_REF || 'main' }}
+          catalog-ref: ${{ vars.TWO_COOP_CATALOG_REF || 'dev' }}
+          extra: ${{ steps.app.outputs.repo }}
+
       # Сюита «экономика участка по итогу месяца»: итог месяца считает обход
       # узла, поэтому стенд получает засев Стола заказов из внешних тестов
       # (участки, поставщик с предложениями, пайщики) и сжатое время.
@@ -168,7 +189,9 @@ jobs:
 
       - name: Логи стенда
         if: always()
-        run: bash scripts/blackbox/stack.sh collect
+        run: |
+          bash scripts/blackbox/stack.sh collect || true
+          bash scripts/blackbox/two-coop-e2e.sh collect || true
 
       - name: Артефакт — кадры и вердикты
         if: always()

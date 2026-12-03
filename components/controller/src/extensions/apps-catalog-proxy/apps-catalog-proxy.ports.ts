@@ -5,14 +5,17 @@ import {
   APP_POWERS_OF_ATTORNEY_PORT,
   CHAIN_CHANGES_PORT,
   CHAIN_PORT,
+  COOP_CREDENTIAL_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
   DESKTOP_GRANTS_REGISTRY_PORT,
   EXTENSION_CONFIG_PORT,
+  INDIVIDUAL_PORT,
   INTEGRATION_SETTINGS_PORT,
   LOGGER_PORT,
   NOTIFICATION_PORT,
   ORGANIZATION_LOOKUP_REGISTRY_PORT,
+  ORGANIZATION_PORT,
   PROJECT_CAPITAL_CLEARANCE_PORT,
   PROVIDER_APPS_PORT,
   SECRET_CIPHER_PORT,
@@ -57,6 +60,11 @@ export const appsCatalogProxyPorts = {
     APP_POWERS_OF_ATTORNEY_PORT,
     // Карточка кооперативного участка для «Кооперативного участка» (03.12.2026, 487-43).
     APP_BRANCH_CARD_PORT,
+    // «Карта кооператора» (487-41): подпись документов сети ключом заверения
+    // кооператива и анкета пайщика — ключ и карточки остаются в ядре.
+    COOP_CREDENTIAL_PORT,
+    INDIVIDUAL_PORT,
+    ORGANIZATION_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,

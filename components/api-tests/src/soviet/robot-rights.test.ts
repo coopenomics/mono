@@ -1,30 +1,32 @@
 /**
- * Права стола «Робот совета» снаружи (случаи robot.rights.* в test-registry/soviet.robot.yaml).
+ * Права «Робота совета» снаружи (случаи robot.rights.* в test-registry/soviet.robot.yaml).
  *
- * Операции стола и права его страниц считаются из одной таблицы прав: член
- * совета читает реестр и журнал и ведёт свой ключ, председатель дополнительно
- * видит ключи совета, повторяет решения и делегирует подпись протоколов.
- * Рядовой пайщик стола не видит и на операции получает отказ.
+ * Робот — приложение каталога @voskhod/autoboard на узле стенда
+ * (scripts/blackbox/core-apps.list). Таблицу прав держит приложение
+ * (backend/src/platform/kit.ts: член совета читает реестр и журнал и ведёт свой
+ * ключ, председатель дополнительно видит ключи совета, повторяет решения и
+ * делегирует подпись протоколов); рабочий стол ядра права приложения больше не
+ * отдаёт. Поэтому права проверяются операциями приложения через шлюз узла: то,
+ * что таблица даёт, проходит, остальное получает отказ приложения.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COUNCIL, ROLES, caseName, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, ROLES, caseName, gqlGatewayError, tokenOf } from '../core'
 
-const DESKTOP = 'query{ getDesktop{ workspaces{ name extension_name grants } } }'
-const REGISTRY = 'query{ sovietRobotRegistry{ type } }'
-const KEY_STATUS = 'query{ sovietRobotKeyStatus{ member } }'
-const KEYS = 'query{ sovietRobotKeys{ member } }'
+const REGISTRY = 'query{ autoboardRegistry{ type } }'
+const JOURNAL = 'query{ autoboardJournal{ totalCount } }'
+const KEY_STATUS = 'query{ autoboardKeyStatus{ member } }'
+const KEYS = 'query{ autoboardKeys{ member } }'
 
-const NO_RIGHT = 'KIT_INSUFFICIENT_RIGHTS'
+const NO_RIGHT = 'SOVIET_ROBOT_INSUFFICIENT_RIGHTS'
 
 let chairman = ''
 let council = ''
 let member = ''
 
-/** Права стола робота у пайщика; пусто — стола у него нет. */
-async function robotGrants(token: string): Promise<string[]> {
-  const desk = (await gql<any>(token, DESKTOP)).getDesktop
-  const workspace = (desk.workspaces as any[]).find(w => w.extension_name === 'robot')
-  return (workspace?.grants as string[] | undefined) ?? []
+/** Код отказа операции; null — операция прошла. */
+async function denied(token: string, query: string): Promise<string | null> {
+  const err = await gqlGatewayError(token, query)
+  return err ? String(err.code) : null
 }
 
 beforeAll(async () => {
@@ -35,32 +37,31 @@ beforeAll(async () => {
 
 describe('Робот совета: права по таблице', () => {
   it(caseName('robot.rights.happy.02', 'член совета получает права стола: реестр и журнал, свой голос и свой ключ'), async () => {
-    const grants = await robotGrants(council)
-    for (const grant of ['Robot:read', 'Robot:delegate', 'RobotKey:read:own', 'RobotKey:manage:own'])
-      expect(grants, grant).toContain(grant)
-    for (const grant of ['Robot:authorize', 'RobotKey:read:all', 'RobotDecision:retry'])
-      expect(grants, grant).not.toContain(grant)
+    for (const query of [REGISTRY, JOURNAL, KEY_STATUS])
+      expect(await denied(council, query), query).toBeNull()
+    // Ключи всего совета — право председателя.
+    expect(await denied(council, KEYS)).toBe(NO_RIGHT)
   })
 
   it(caseName('robot.rights.happy.03', 'председатель дополнительно получает подпись протоколов, ключи совета и повтор решений'), async () => {
-    const grants = await robotGrants(chairman)
-    for (const grant of ['Robot:read', 'Robot:delegate', 'Robot:authorize', 'RobotKey:read:all', 'RobotDecision:retry'])
-      expect(grants, grant).toContain(grant)
+    for (const query of [REGISTRY, JOURNAL, KEY_STATUS, KEYS])
+      expect(await denied(chairman, query), query).toBeNull()
   })
 
   it(caseName('robot.rights.side.05', 'рядовой пайщик прав стола не получает'), async () => {
-    expect(await robotGrants(member)).toEqual([])
+    for (const query of [REGISTRY, JOURNAL])
+      expect(await denied(member, query), query).toBe(NO_RIGHT)
   })
 
   it(caseName('robot.rights.side.01', 'рядовой пайщик получает отказ на операции стола'), async () => {
     for (const query of [REGISTRY, KEY_STATUS, KEYS])
-      expect(String((await gqlError(member, query))?.code), query).toBe(NO_RIGHT)
+      expect(await denied(member, query), query).toBe(NO_RIGHT)
   })
 
   it(caseName('robot.rights.side.02', 'ключи всех членов совета видит председатель; члену совета отказ, свой ключ он читает'), async () => {
-    expect(String((await gqlError(council, KEYS))?.code)).toBe(NO_RIGHT)
-    expect(await gqlError(council, KEY_STATUS)).toBeNull()
-    expect(await gqlError(chairman, KEYS)).toBeNull()
-    expect(await gqlError(council, REGISTRY)).toBeNull()
+    expect(await denied(council, KEYS)).toBe(NO_RIGHT)
+    expect(await denied(council, KEY_STATUS)).toBeNull()
+    expect(await denied(chairman, KEYS)).toBeNull()
+    expect(await denied(council, REGISTRY)).toBeNull()
   })
 })

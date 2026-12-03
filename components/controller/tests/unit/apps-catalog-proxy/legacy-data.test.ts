@@ -168,4 +168,20 @@ describe('данные снятого расширения для наследн
       'APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR',
     );
   });
+
+  it('happy: таблица «Карты кооператора» с ключом не `id` листается по своему первичному ключу (487-41)', async () => {
+    const { db, queries } = fakeDb({ cardcoop_used_grants: [{ id: 'g1' }] });
+    await new LegacyDataService(db as any, cipher).call('@voskhod/cardcoop', 'cardcoop', 'page', ['cardcoop_used_grants', 'g0', 10]);
+    const sql = queries.find((q) => q.sql.startsWith('SELECT row_to_json'))!.sql;
+    expect(sql).toContain('t."grant_jti"::text AS key');
+    expect(sql).toContain('WHERE t."grant_jti" > $2');
+    expect(sql).toContain('ORDER BY t."grant_jti"');
+  });
+
+  it('break: данные «Карты кооператора» не отдаются чужому пакету (487-41)', async () => {
+    const { db } = fakeDb({ cardcoop_used_grants: [] });
+    expect(await code(() => new LegacyDataService(db as any, cipher).call(HEIR, 'cardcoop', 'page', ['cardcoop_used_grants', null, 10]))).toBe(
+      'APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR',
+    );
+  });
 });

@@ -95,6 +95,9 @@ function portsHarness(wif: string | null = '5Kwif') {
     legacyData as any,
     integrations as any,
     capitalRooms as any,
+    // Порты «Карты кооператора» проверяет свой тест (coop-credential-remote.test.ts).
+    {} as any,
+    {} as any,
     extensionConfig as any,
     // Реестр доверенностей и карточки участков проверяют свои тесты (power-of-attorney, branch).
     {} as any,

@@ -23,7 +23,7 @@
 | [`accessToken`](#port-accesstoken) | `identify` | Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. |
 | [`account`](#port-account) | `getDisplayName`, `getAccount`, `getAccounts` | Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с личными данными (ФИО, тип, статус членства, дата рождения). |
 | [`notification`](#port-notification) | `notifyUser`, `getDeliveries` | Уведомления: письмо пайщику и состояние доставки. |
-| [`userDirectory`](#port-userdirectory) | `findByRoles` | Справочник пользователей: кто председатель, кто в совете. |
+| [`userDirectory`](#port-userdirectory) | `findByRoles`, `findBySubject` | Справочник пользователей: кто председатель, кто в совете; пайщик по идентификатору учётки CoopID — «Карта кооператора» сопоставляет уведомление сети с пайщиком (487-41). |
 | [`liveFeed`](#port-livefeed) | `publish` | Сигнал живого обновления экранов приложения (487-39, слово владельца 30.11.2026): «таблица изменилась», без данных строки. |
 | [`events.chain`](#port-events-chain) | — (право читать поток) | Тема шины событий узла `chain` — действия и изменения таблиц цепи кооператива (487-42). |
 | [`events.core`](#port-events-core) | — (право читать поток) | Тема шины событий узла `core` — события ядра кооператива (487-42). |
@@ -31,14 +31,18 @@
 | [`legacyData.chatcoop`](#port-legacydata-chatcoop) | `describe`, `page` | Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42): состав и строки таблиц постранично. |
 | [`legacyData.robot`](#port-legacydata-robot) | `describe`, `page` | «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. |
 | [`legacyData.trustee`](#port-legacydata-trustee) | `describe`, `page` | «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. |
+| [`legacyData.cardcoop`](#port-legacydata-cardcoop) | `describe`, `page` | «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. |
 | [`integration.matrix`](#port-integration-matrix) | `get` | Ключи и адреса внешней службы контура (02.12.2026, 487-42). |
 | [`integration.livekit`](#port-integration-livekit) | `get` | Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`. |
 | [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
+| [`integration.cardcoop_client`](#port-integration-cardcoop-client) | `get` | Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). |
 | [`capitalProjectRooms`](#port-capitalprojectrooms) | `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked` | Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту. |
 | [`node`](#port-node) | `urls` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
 | [`powersOfAttorney`](#port-powersofattorney) | `nextNumber`, `register`, `resolve`, `list` | Реестр доверенностей кооператива (03.12.2026, 487-43). |
 | [`branchCard`](#port-branchcard) | `create`, `list` | Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок и председателя с цепью и собирает карточку из реквизитов кооператива. |
 | [`extensionConfig`](#port-extensionconfig) | `isEnabled` | Установлено ли расширение кооператива: «Робот совета» показывает решения только установленных расширений. |
+| [`coopCredential`](#port-coopcredential) | `getChainId`, `getTrustChain`, `getPermissionKey`, `signDocument`, `publishNetworkWebhookKey` | Ключ заверения кооператива (03.12.2026, 487-41): сеть, цепочка признания, ключ разрешения из цепи, подпись документа сети карт и публикация ключа уведомлений сети. |
+| [`identity`](#port-identity) | `get` | Анкета пайщика целиком: паспорт, адрес, реквизиты (487-41). |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
 
 ### `document` { #port-document }
@@ -73,9 +77,9 @@
 
 ### `userDirectory` { #port-userdirectory }
 
-Методы: `findByRoles`.
+Методы: `findByRoles`, `findBySubject`.
 
-Справочник пользователей: кто председатель, кто в совете.
+Справочник пользователей: кто председатель, кто в совете; пайщик по идентификатору учётки CoopID — «Карта кооператора» сопоставляет уведомление сети с пайщиком (487-41).
 
 ### `liveFeed` { #port-livefeed }
 
@@ -125,6 +129,14 @@
 
 Наследник: `@voskhod/ku`. Таблицы: `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities`.
 
+### `legacyData.cardcoop` { #port-legacydata-cardcoop }
+
+Методы: `describe`, `page`.
+
+«Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты.
+
+Наследник: `@voskhod/cardcoop`. Таблицы: `cardcoop_attestations`, `cardcoop_connect_state`, `cardcoop_entry_sessions`, `cardcoop_operator_announcements`, `cardcoop_pending_exits`, `cardcoop_pending_links`, `cardcoop_used_grants`.
+
 ### `integration.matrix` { #port-integration-matrix }
 
 Методы: `get`.
@@ -142,6 +154,12 @@
 Методы: `get`.
 
 Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`.
+
+### `integration.cardcoop_client` { #port-integration-cardcoop-client }
+
+Методы: `get`.
+
+Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41).
 
 ### `capitalProjectRooms` { #port-capitalprojectrooms }
 
@@ -173,6 +191,18 @@
 
 Установлено ли расширение кооператива: «Робот совета» показывает решения только установленных расширений. Конфиг расширения не отдаётся — в нём бывают ключи.
 
+### `coopCredential` { #port-coopcredential }
+
+Методы: `getChainId`, `getTrustChain`, `getPermissionKey`, `signDocument`, `publishNetworkWebhookKey`.
+
+Ключ заверения кооператива (03.12.2026, 487-41): сеть, цепочка признания, ключ разрешения из цепи, подпись документа сети карт и публикация ключа уведомлений сети. Подписывает ядро, ключ приложению не передаётся; круг пакетов ограничивает `coop-credential.remote.ts`.
+
+### `identity` { #port-identity }
+
+Методы: `get`.
+
+Анкета пайщика целиком: паспорт, адрес, реквизиты (487-41). Председатель видит право в согласии отдельно от `account`; круг пакетов ограничивает `member-identity.remote.ts`.
+
 ## Письма приложений
 
 Письмо пайщику приложение отправляет портом `notification` по сценарию из этого перечня. Служебные сценарии ядра (вход, подписи, решения совета) приложению закрыты. Источник: [remote-ports.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts), ключи `REMOTE_NOTIFICATION_WORKFLOWS` и `PACKAGE_NOTIFICATION_WORKFLOWS`.
@@ -197,6 +227,7 @@
 | `legacyData.chatcoop` | `@voskhod/chatcoop` | `matrix_users`, `union_chats`, `chatcoop_state`, `chatcoop_managed_matrix_rooms`, `chatcoop_room_message_history`, `chatcoop_call_transcriptions`, `chatcoop_transcription_segments`, `chatcoop_calendar_events`, `chatcoop_calendar_ics_subscriptions` | «Стол связи»: привязки Matrix, комнаты, звонки и расшифровки, календарь. |
 | `legacyData.robot` | `@voskhod/autoboard` | `soviet_robot_decisions`, `soviet_robot_keys` | «Робот совета»: журнал решений и ключи подписи членов совета (решение владельца 02.12.2026 — ключи переносятся перешифрованными, члены совета не вносят их заново). |
 | `legacyData.trustee` | `@voskhod/ku` | `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities` | «Кооперативный участок» (03.12.2026, 487-43): собрания участков с вопросами, заявки доверенных лиц, обязательства председателей. |
+| `legacyData.cardcoop` | `@voskhod/cardcoop` | `cardcoop_attestations`, `cardcoop_connect_state`, `cardcoop_entry_sessions`, `cardcoop_operator_announcements`, `cardcoop_pending_exits`, `cardcoop_pending_links`, `cardcoop_used_grants` | «Карта кооператора» (487-41): подтверждения членства, состояние подключения к сети карт, сессии входа с картой, объявления оператора, ожидающие выходы и привязки, использованные гранты анкеты. |
 
 ## Порты приложений для ядра
 

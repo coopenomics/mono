@@ -74,7 +74,8 @@ export interface AppPublicResponse {
 }
 
 /** Заголовки ответа приложения, которые получает внешняя служба. */
-const APP_PUBLIC_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified'];
+// location — переадресация входа с картой кооператора в сеть карт и обратно на стол (487-41).
+const APP_PUBLIC_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified', 'location'];
 
 export interface AppsCatalogPackage {
   packageId: string;
@@ -825,6 +826,9 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
         // Оркестратор ждёт приложение до 30 с; ответ ядра — после него.
         timeout: 35_000,
         validateStatus: () => true,
+        // Переадресацию приложения получает браузер: вход с картой кооператора
+        // отвечает 302 (487-41). Клиент ядра сам по ней не переходит.
+        maxRedirects: 0,
         // Тело передаётся байт в байт: подпись вебхука считается по нему.
         transformRequest: [(data: unknown) => data],
       });

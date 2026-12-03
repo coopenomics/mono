@@ -75,6 +75,30 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
     tables: ['ku_decisions', 'ku_decision_questions', 'ku_trust_requests', 'ku_trustee_liabilities'],
     keys: { ku_decisions: '_id', ku_decision_questions: '_id', ku_trust_requests: '_id' },
   },
+  /**
+   * «Карта кооператора» (487-41): подтверждения членства, состояние
+   * подключения к сети карт, сессии входа с картой, объявления оператора,
+   * ожидающие выходы и привязки, использованные гранты анкеты. Секретов под
+   * шифром ядра в таблицах нет.
+   */
+  cardcoop: {
+    heirs: ['@voskhod/cardcoop'],
+    tables: [
+      'cardcoop_attestations',
+      'cardcoop_connect_state',
+      'cardcoop_entry_sessions',
+      'cardcoop_operator_announcements',
+      'cardcoop_pending_exits',
+      'cardcoop_pending_links',
+      'cardcoop_used_grants',
+    ],
+    keys: {
+      cardcoop_operator_announcements: 'coopname',
+      cardcoop_pending_exits: 'exit_hash',
+      cardcoop_pending_links: 'username',
+      cardcoop_used_grants: 'grant_jti',
+    },
+  },
 };
 
 /** Префикс имени порта данных снятого расширения. */
