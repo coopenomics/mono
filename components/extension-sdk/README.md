@@ -1,5 +1,9 @@
 # @coopenomics/extension-sdk
 
+> Устарело (03.12.2026): фронт приложения работает только в изолированной
+> рамке стола, сценарий `install.js` и подключение к шлюзу ядра стол
+> отвергает. Действующий порядок — `components/app-kit/VYNOS.md`.
+
 SDK для разработки backend-расширений Apollo Federation v2 subgraph'ов экосистемы цифрового кооператива.
 
 См. подробнее: `apps-catalog/docs/epics/E10-federation-runtime.md`.
