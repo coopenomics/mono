@@ -84,6 +84,13 @@ runs:
       shell: bash
       run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh catalog
 
+    # Склад Nexus настраивается отдельно от фикстуры демо-приложения: без
+    # docker-hosted и входа по токену Docker склад отвечал 401 на загрузку
+    # образа, и выпуск «Робота совета» падал (запуск CI 47151401626, 03.12.2026).
+    - name: Склад образов Nexus — репозитории и вход по токену Docker
+      shell: bash
+      run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh nexus
+
     - name: Узел voskhod подключается к каталогу
       shell: bash
       run: timeout 15m bash scripts/blackbox/two-coop-e2e.sh master
