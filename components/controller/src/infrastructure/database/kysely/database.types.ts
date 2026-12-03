@@ -152,6 +152,7 @@ export interface AppsPortGrants {
   created_at: Generated<Timestamp>;
   package_id: string;
   ports: Generated<Json>;
+  registries: Json | null;
   token_hash: string;
   updated_at: Generated<Timestamp>;
 }

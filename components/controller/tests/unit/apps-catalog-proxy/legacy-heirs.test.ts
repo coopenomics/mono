@@ -34,7 +34,7 @@ describe('LegacyHeirsService.installPending', () => {
     const { service, install } = build({ enabled });
     await service.installPending();
     expect(install.mock.calls.map(([p]) => p).sort()).toEqual(
-      Object.values(LEGACY_EXTENSION_DATA).map((d) => d.heirs[0]).sort(),
+      Object.values(LEGACY_EXTENSION_DATA).filter((d) => !d.embedded).map((d) => d.heirs[0]).sort(),
     );
   });
 
@@ -61,5 +61,11 @@ describe('LegacyHeirsService.installPending', () => {
   it('break: установка бросила исключение — обход не падает, наследник в списке на повтор', async () => {
     const { service } = build({ install: jest.fn(async (_packageId: string): Promise<boolean> => { throw new Error('сеть'); }) });
     await expect(service.installPending()).resolves.toEqual([KU]);
+  });
+  it('side: расширение ещё живёт в монолите («Стол заказов», 487-46) — наследник сам не ставится, двух копий у кооператива нет', async () => {
+    const { service, install } = build({ enabled: { market: true } });
+    await expect(service.installPending()).resolves.toEqual([]);
+    expect(LEGACY_EXTENSION_DATA.market.embedded).toBe(true);
+    expect(install).not.toHaveBeenCalled();
   });
 });

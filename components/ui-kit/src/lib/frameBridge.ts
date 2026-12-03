@@ -59,6 +59,14 @@ export interface FrameInit {
   theme: { mode: string; tokens: Record<string, string> };
   /** Открытая страница; `null` — приложение одностраничное. */
   route: FrameRoute | null;
+  /** Права пайщика на стол пакета (487-46); стол прежней версии их не передаёт. */
+  grants?: string[];
+  /** Пайщик — председатель. */
+  chairman?: boolean;
+  /** Пайщик — член совета. */
+  council?: boolean;
+  /** Символы и точность токенов кооператива (`root_govern_symbol`, `root_govern_precision`…). */
+  symbols?: Record<string, string | number>;
 }
 
 /** Вид кнопки действия — из обёрток канона. */
@@ -118,6 +126,20 @@ export class FrameBridge {
   }
 
   /**
+   * Запрос к ядру (487-46): стол выполняет его токеном пайщика, только
+   * операции из перечня `coreOperations` описателя пакета. Права пайщика
+   * проверяет ядро. Ошибка GraphQL — исключение с текстом и кодом отказа.
+   */
+  async core<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    const reply = (await this.request('core', { query, variables })) as GraphqlReply<T>;
+    if (reply.errors?.length) {
+      const [first] = reply.errors;
+      throw new FrameRequestError(first.message, first.extensions?.code ?? null);
+    }
+    return reply.data as T;
+  }
+
+  /**
    * Подписать документ по хэшу: стол показывает текст из ядра и спрашивает
    * пайщика. `countersign` — документ с подписями прежних подписантов: стол
    * сверяет его в ядре и добавляет подпись пайщика следующей (встречная
@@ -150,8 +172,8 @@ export class FrameBridge {
   }
 
   /** Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`. */
-  navigate(page: string, params: Record<string, string> = {}): Promise<FrameRoute | null> {
-    return this.request('navigate', { page, params }) as Promise<FrameRoute | null>;
+  navigate(page: string, params: Record<string, string> = {}, query?: Record<string, string>): Promise<FrameRoute | null> {
+    return this.request('navigate', query ? { page, params, query } : { page, params }) as Promise<FrameRoute | null>;
   }
 
   /**
@@ -176,12 +198,24 @@ export class FrameBridge {
   }
 
   /**
+   * Права пайщика на столы пакета заново (487-46): после подписи оферты права
+   * меняются, стол спрашивает их у ядра и обновляет своё меню.
+   */
+  async grants(): Promise<string[]> {
+    const result = (await this.request('grants', {})) as { grants?: unknown } | null;
+    return Array.isArray(result?.grants) ? result.grants.filter((grant): grant is string => typeof grant === 'string') : [];
+  }
+
+  /**
    * Слушать изменения таблиц приложения: стол передаёт событие `changed`.
    * Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при
    * публикации: пайщик получает только положенные ему сигналы.
+   *
+   * `chain` — таблицы цепи `контракт::таблица` из перечня `chainTables`
+   * описателя пакета (487-46); событие `changed` несёт то же имя.
    */
-  async watch(tables: string[]): Promise<void> {
-    await this.request('watch', { tables });
+  async watch(tables: string[], chain?: string[]): Promise<void> {
+    await this.request('watch', chain?.length ? { tables, chain } : { tables });
   }
 
   /**

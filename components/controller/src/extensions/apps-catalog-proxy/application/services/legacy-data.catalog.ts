@@ -23,9 +23,10 @@ export interface LegacyExtensionData {
   /**
    * Первичный ключ таблицы, если он не `id` (487-41: у таблиц «Карты
    * кооператора» ключи `coopname`, `exit_hash`, `username`, `grant_jti`).
-   * Ключ из одного столбца: по нему ядро листает таблицу.
+   * По ключу ядро листает таблицу; составной ключ — массив столбцов
+   * (487-46: итоги месяца участка «Стола заказов»).
    */
-  keys?: Readonly<Record<string, string>>;
+  keys?: Readonly<Record<string, string | readonly string[]>>;
   /**
    * Столбцы с секретами под шифром ядра (487-49). Ядро отдаёт их наследнику
    * перешифрованными его ключом (`APP_SECRETS_KEY`); открытый текст не
@@ -33,6 +34,13 @@ export interface LegacyExtensionData {
    * перенесённый секрет остался бы нечитаемым.
    */
   sealed?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * Расширение ещё живёт в монолите (487-46: вынос идёт по шагам). Наследник
+   * сам при старте узла не ставится — иначе у кооператива работали бы две
+   * копии приложения над одними данными. Признак снимается в выпуске, который
+   * убирает расширение из ядра.
+   */
+  embedded?: boolean;
 }
 
 /** Перечень по имени расширения; оно же стоит в имени порта `legacyData.<имя>`. */
@@ -97,6 +105,60 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
       cardcoop_pending_exits: 'exit_hash',
       cardcoop_pending_links: 'username',
       cardcoop_used_grants: 'grant_jti',
+    },
+  },
+  /**
+   * «Стол заказов» (03.12.2026, 487-46): заказы, предложения, склад и
+   * движения по нему, приёмка, выдача, возвраты, выплаты, итоги участков,
+   * справочник категорий. Настройки расширения (строка `market` реестра
+   * расширений) приложение получает в составе данных.
+   */
+  market: {
+    heirs: ['@voskhod/marketplace'],
+    embedded: true,
+    tables: [
+      'available_categories',
+      'categories',
+      'marketplace_apl_reception',
+      'marketplace_branch_aid',
+      'marketplace_branch_period',
+      'marketplace_cart',
+      'marketplace_cart_item',
+      'marketplace_category',
+      'marketplace_consolidated_request',
+      'marketplace_container',
+      'marketplace_container_type',
+      'marketplace_handoff_code',
+      'marketplace_inventory',
+      'marketplace_inventory_movement',
+      'marketplace_issuance_saga',
+      'marketplace_ku_details',
+      'marketplace_moderation_log',
+      'marketplace_offer',
+      'marketplace_order',
+      'marketplace_outgoing_payment_request',
+      'marketplace_return_claim',
+      'marketplace_secure_due',
+      'marketplace_review',
+      'marketplace_shipment',
+      'marketplace_stock_proposal',
+      'marketplace_storage_cell',
+      'marketplace_supplier',
+      'marketplace_supplier_claim',
+      'marketplace_supplier_profile',
+      'marketplace_supplier_settings',
+      'marketplace_supply_validation_log',
+      'marketplace_ttn_document',
+      'marketplace_vitrine',
+      'marketplace_writeoff_proposal',
+      'types',
+    ],
+    keys: {
+      categories: 'descriptionCategoryId',
+      types: 'typeId',
+      marketplace_branch_aid: 'aid_hash',
+      marketplace_secure_due: 'order_hash',
+      marketplace_branch_period: ['coopname', 'braname', 'period'],
     },
   },
 };

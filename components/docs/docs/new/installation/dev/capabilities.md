@@ -27,22 +27,45 @@
 | [`liveFeed`](#port-livefeed) | `publish` | Сигнал живого обновления экранов приложения (487-39, слово владельца 30.11.2026): «таблица изменилась», без данных строки. |
 | [`events.chain`](#port-events-chain) | — (право читать поток) | Тема шины событий узла `chain` — действия и изменения таблиц цепи кооператива (487-42). |
 | [`events.core`](#port-events-core) | — (право читать поток) | Тема шины событий узла `core` — события ядра кооператива (487-42). |
-| [`chain`](#port-chain) | `transact`, `getSingleRow`, `queryRows` | Цепь кооператива: запись действий и чтение таблиц. |
+| [`chain`](#port-chain) | `transact`, `getSingleRow`, `queryRows`, `getAllRows` | `getAllRows` — малые таблицы настроек (участки, периоды, экономика); растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46). |
 | [`legacyData.chatcoop`](#port-legacydata-chatcoop) | `describe`, `page` | Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42): состав и строки таблиц постранично. |
 | [`legacyData.robot`](#port-legacydata-robot) | `describe`, `page` | «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. |
 | [`legacyData.trustee`](#port-legacydata-trustee) | `describe`, `page` | «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. |
 | [`legacyData.cardcoop`](#port-legacydata-cardcoop) | `describe`, `page` | «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. |
+| [`legacyData.market`](#port-legacydata-market) | `describe`, `page` | «Стол заказов» (487-46): заказы, склад, приёмка, выдача, возвраты, выплаты, итоги участков, настройки. |
 | [`integration.matrix`](#port-integration-matrix) | `get` | Ключи и адреса внешней службы контура (02.12.2026, 487-42). |
 | [`integration.livekit`](#port-integration-livekit) | `get` | Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`. |
 | [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
 | [`integration.cardcoop_client`](#port-integration-cardcoop-client) | `get` | Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). |
+| [`integration.geocoder`](#port-integration-geocoder) | `get` | Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46). |
 | [`capitalProjectRooms`](#port-capitalprojectrooms) | `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked` | Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту. |
-| [`node`](#port-node) | `urls` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
+| [`node`](#port-node) | `urls`, `settings` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
 | [`powersOfAttorney`](#port-powersofattorney) | `nextNumber`, `register`, `resolve`, `list` | Реестр доверенностей кооператива (03.12.2026, 487-43). |
 | [`branchCard`](#port-branchcard) | `create`, `list` | Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок и председателя с цепью и собирает карточку из реквизитов кооператива. |
 | [`extensionConfig`](#port-extensionconfig) | `isEnabled` | Установлено ли расширение кооператива: «Робот совета» показывает решения только установленных расширений. |
 | [`coopCredential`](#port-coopcredential) | `getChainId`, `getTrustChain`, `getPermissionKey`, `signDocument`, `publishNetworkWebhookKey` | Ключ заверения кооператива (03.12.2026, 487-41): сеть, цепочка признания, ключ разрешения из цепи, подпись документа сети карт и публикация ключа уведомлений сети. |
 | [`identity`](#port-identity) | `get` | Анкета пайщика целиком: паспорт, адрес, реквизиты (487-41). |
+| [`agreementCatalog`](#port-agreementcatalog) | `getAgreementById` | Справочник соглашений кооператива. |
+| [`branch`](#port-branch) | `getBranch`, `getBranches` | Кооперативные участки из цепи. |
+| [`cooperativeLogo`](#port-cooperativelogo) | `getLogoUrl`, `remove`, `upload` | Логотип кооператива для витрины и документов. |
+| [`council`](#port-council) | `ensureProgram`, `getCoagreement`, `getPrograms` | Программы ЦПП кооператива и соглашения о них. |
+| [`documentApproval`](#port-documentapproval) | `isStepApproved` | Утверждена ли советом редакция документа шага онбординга. |
+| [`documentData`](#port-documentdata) | `saveData` | Данные документа для генератора по номеру шаблона (порт документов, метод `saveData`). |
+| [`expenseChassis`](#port-expensechassis) | `attachPlanToProposal`, `listPlans`, `snapshotRequisites`, `validateRequisites` | Шасси расходов: планы участков, реквизиты, привязка к предложению совета. |
+| [`ledger2History`](#port-ledger2history) | `getAccounts`, `getHistory`, `getWallets` | История ledger2: счета, кошельки, операции. |
+| [`organization`](#port-organization) | `findByUsername` | Реквизиты организации-пайщика. |
+| [`paymentDesk`](#port-paymentdesk) | `confirmers`, `createSystemOutgoingPayment`, `declinePayoutRequest`, `dropPayoutRequest`, `getPayments`, `getPayoutRequest`, `registerPayoutRequest`, `releasePayoutRequest`, `setPaymentStatus` | Касса кооператива: платежи и заявки на выплату. |
+| [`paymentMethod`](#port-paymentmethod) | `get`, `list` | Способы оплаты пайщика. |
+| [`coopAuthorities`](#port-coopauthorities) | `listLapsedAuthorities` | Полномочия кооператива с истёкшим сроком (порт доверенностей ядра). |
+| [`programAgreement`](#port-programagreement) | `findProgramSignature`, `signProgramAgreement` | Подпись соглашения о программе ЦПП. |
+| [`sovietRobot`](#port-sovietrobot) | `isEnabled`, `requestDecision` | «Робот совета»: решения совета по запросу; без приложения робота — ручной путь. |
+| [`userAvatar`](#port-useravatar) | `getAvatarUrl` | Аватар пайщика. |
+| [`userCertificate`](#port-usercertificate) | `getCertificateByUsername` | Сертификат пайщика: ФИО и реквизиты для документов. |
+| [`userData`](#port-userdata) | `get`, `save` | Данные пайщика по ключу (настройки поставщика, адреса). |
+| [`userWallet`](#port-userwallet) | `findByUsername`, `findByWallet`, `findByWalletAndUsername` | Кошельки программ пайщика. |
+| [`verification`](#port-verification) | `checkRequired` | Обязательная верификация личности перед действием. |
+| [`fileStorage`](#port-filestorage) | `put`, `getReadUrl`, `delete`, `head` | Фотографии предложений и гарантийных возвратов. |
+| [`extensionRow`](#port-extensionrow) | `findByName`, `patchConfig`, `ensure`, `migrate` | Настройки и отметки подключения советом — строка `market` реестра расширений узла. |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
 
 ### `document` { #port-document }
@@ -101,9 +124,9 @@
 
 ### `chain` { #port-chain }
 
-Методы: `transact`, `getSingleRow`, `queryRows`.
+Методы: `transact`, `getSingleRow`, `queryRows`, `getAllRows`.
 
-Цепь кооператива: запись действий и чтение таблиц. `transact` — действия из заявки пакета; подписывает ядро ключом узла, ключ приложению не передаётся. Чтение таблиц — без ограничений заявки: данные цепи открыты.
+`getAllRows` — малые таблицы настроек (участки, периоды, экономика); растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46).
 
 ### `legacyData.chatcoop` { #port-legacydata-chatcoop }
 
@@ -137,6 +160,14 @@
 
 Наследник: `@voskhod/cardcoop`. Таблицы: `cardcoop_attestations`, `cardcoop_connect_state`, `cardcoop_entry_sessions`, `cardcoop_operator_announcements`, `cardcoop_pending_exits`, `cardcoop_pending_links`, `cardcoop_used_grants`.
 
+### `legacyData.market` { #port-legacydata-market }
+
+Методы: `describe`, `page`.
+
+«Стол заказов» (487-46): заказы, склад, приёмка, выдача, возвраты, выплаты, итоги участков, настройки.
+
+Наследник: `@voskhod/marketplace`. Таблицы: `available_categories`, `categories`, `marketplace_apl_reception`, `marketplace_branch_aid`, `marketplace_branch_period`, `marketplace_cart`, `marketplace_cart_item`, `marketplace_category`, `marketplace_consolidated_request`, `marketplace_container`, `marketplace_container_type`, `marketplace_handoff_code`, `marketplace_inventory`, `marketplace_inventory_movement`, `marketplace_issuance_saga`, `marketplace_ku_details`, `marketplace_moderation_log`, `marketplace_offer`, `marketplace_order`, `marketplace_outgoing_payment_request`, `marketplace_return_claim`, `marketplace_secure_due`, `marketplace_review`, `marketplace_shipment`, `marketplace_stock_proposal`, `marketplace_storage_cell`, `marketplace_supplier`, `marketplace_supplier_claim`, `marketplace_supplier_profile`, `marketplace_supplier_settings`, `marketplace_supply_validation_log`, `marketplace_ttn_document`, `marketplace_vitrine`, `marketplace_writeoff_proposal`, `types`.
+
 ### `integration.matrix` { #port-integration-matrix }
 
 Методы: `get`.
@@ -161,6 +192,12 @@
 
 Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41).
 
+### `integration.geocoder` { #port-integration-geocoder }
+
+Методы: `get`.
+
+Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46).
+
 ### `capitalProjectRooms` { #port-capitalprojectrooms }
 
 Методы: `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked`.
@@ -169,7 +206,7 @@
 
 ### `node` { #port-node }
 
-Методы: `urls`.
+Методы: `urls`, `settings`.
 
 Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). Из них приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
 
@@ -203,6 +240,132 @@
 
 Анкета пайщика целиком: паспорт, адрес, реквизиты (487-41). Председатель видит право в согласии отдельно от `account`; круг пакетов ограничивает `member-identity.remote.ts`.
 
+### `agreementCatalog` { #port-agreementcatalog }
+
+Методы: `getAgreementById`.
+
+Справочник соглашений кооператива.
+
+### `branch` { #port-branch }
+
+Методы: `getBranch`, `getBranches`.
+
+Кооперативные участки из цепи.
+
+### `cooperativeLogo` { #port-cooperativelogo }
+
+Методы: `getLogoUrl`, `remove`, `upload`.
+
+Логотип кооператива для витрины и документов.
+
+### `council` { #port-council }
+
+Методы: `ensureProgram`, `getCoagreement`, `getPrograms`.
+
+Программы ЦПП кооператива и соглашения о них.
+
+### `documentApproval` { #port-documentapproval }
+
+Методы: `isStepApproved`.
+
+Утверждена ли советом редакция документа шага онбординга.
+
+### `documentData` { #port-documentdata }
+
+Методы: `saveData`.
+
+Данные документа для генератора по номеру шаблона (порт документов, метод `saveData`).
+
+### `expenseChassis` { #port-expensechassis }
+
+Методы: `attachPlanToProposal`, `listPlans`, `snapshotRequisites`, `validateRequisites`.
+
+Шасси расходов: планы участков, реквизиты, привязка к предложению совета.
+
+### `ledger2History` { #port-ledger2history }
+
+Методы: `getAccounts`, `getHistory`, `getWallets`.
+
+История ledger2: счета, кошельки, операции.
+
+### `organization` { #port-organization }
+
+Методы: `findByUsername`.
+
+Реквизиты организации-пайщика.
+
+### `paymentDesk` { #port-paymentdesk }
+
+Методы: `confirmers`, `createSystemOutgoingPayment`, `declinePayoutRequest`, `dropPayoutRequest`, `getPayments`, `getPayoutRequest`, `registerPayoutRequest`, `releasePayoutRequest`, `setPaymentStatus`.
+
+Касса кооператива: платежи и заявки на выплату.
+
+### `paymentMethod` { #port-paymentmethod }
+
+Методы: `get`, `list`.
+
+Способы оплаты пайщика.
+
+### `coopAuthorities` { #port-coopauthorities }
+
+Методы: `listLapsedAuthorities`.
+
+Полномочия кооператива с истёкшим сроком (порт доверенностей ядра).
+
+### `programAgreement` { #port-programagreement }
+
+Методы: `findProgramSignature`, `signProgramAgreement`.
+
+Подпись соглашения о программе ЦПП.
+
+### `sovietRobot` { #port-sovietrobot }
+
+Методы: `isEnabled`, `requestDecision`.
+
+«Робот совета»: решения совета по запросу; без приложения робота — ручной путь.
+
+### `userAvatar` { #port-useravatar }
+
+Методы: `getAvatarUrl`.
+
+Аватар пайщика.
+
+### `userCertificate` { #port-usercertificate }
+
+Методы: `getCertificateByUsername`.
+
+Сертификат пайщика: ФИО и реквизиты для документов.
+
+### `userData` { #port-userdata }
+
+Методы: `get`, `save`.
+
+Данные пайщика по ключу (настройки поставщика, адреса).
+
+### `userWallet` { #port-userwallet }
+
+Методы: `findByUsername`, `findByWallet`, `findByWalletAndUsername`.
+
+Кошельки программ пайщика.
+
+### `verification` { #port-verification }
+
+Методы: `checkRequired`.
+
+Обязательная верификация личности перед действием.
+
+### `fileStorage` { #port-filestorage }
+
+Методы: `put`, `getReadUrl`, `delete`, `head`.
+
+Фотографии предложений и гарантийных возвратов. Первый аргумент — правила хранилища; ядро принимает только свои (`MARKETPLACE_BUCKETS`), тело файла приходит строкой base64.
+
+### `extensionRow` { #port-extensionrow }
+
+Методы: `findByName`, `patchConfig`, `ensure`, `migrate`.
+
+Настройки и отметки подключения советом — строка `market` реестра расширений узла.
+
 ## Письма приложений
 
 Письмо пайщику приложение отправляет портом `notification` по сценарию из этого перечня. Служебные сценарии ядра (вход, подписи, решения совета) приложению закрыты. Источник: [remote-ports.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts), ключи `REMOTE_NOTIFICATION_WORKFLOWS` и `PACKAGE_NOTIFICATION_WORKFLOWS`.
@@ -217,6 +380,33 @@
 | `napominanie-o-sobranii-uchastka` | Напоминание о собрании участка | `@voskhod/ku` |
 | `novaya-zayavka-doverennogo-litsa-uchastka` | Новая заявка доверенного лица участка | `@voskhod/ku` |
 | `zayavka-doverennogo-litsa-rassmotrena` | Заявка доверенного лица рассмотрена | `@voskhod/ku` |
+| `reshenie-soveta-po-materialnoy-pomoschi` | Решение совета по материальной помощи | `@voskhod/marketplace` |
+| `materialnaya-pomosch-vyplachena` | Материальная помощь выплачена | `@voskhod/marketplace` |
+| `postavschik-otmenil-priyomku-na-pvz` | Поставщик отменил приёмку на ПВЗ | `@voskhod/marketplace` |
+| `akt-priyomki-ekspeditorom-ozhidaet-podpisi-postavschika` | Акт приёмки экспедитором ожидает подписи поставщика | `@voskhod/marketplace` |
+| `novaya-zadacha-kassiru-vyplata-postavschiku` | Задача кассы — выплата поставщику | `@voskhod/marketplace` |
+| `vlozhenie-imushchestvom-reshenie` | Решение совета по паевому взносу имуществом в участок | `@voskhod/marketplace` |
+| `vlozhenie-imushchestvom-podano` | Заявление о паевом взносе имуществом в участок | `@voskhod/marketplace` |
+| `vlozhenie-vozmeshcheno` | Возмещение паевого взноса инициатора участка | `@voskhod/marketplace` |
+| `vydacha-zhdyot-zakryvayuschey-podpisi` | Выдача ждёт закрывающей подписи | `@voskhod/marketplace` |
+| `sovet-reshil-po-vydache-imuschestva` | Совет решил по выдаче имущества | `@voskhod/marketplace` |
+| `noviy-zakaz-postavschiku` | Новый заказ поставщику | `@voskhod/marketplace` |
+| `novaya-zayavka-postavschika-na-dopusk` | Новая заявка поставщика на допуск | `@voskhod/marketplace` |
+| `predlozhenie-proshlo-moderatsiyu` | Предложение прошло модерацию | `@voskhod/marketplace` |
+| `novoe-predlozhenie-na-moderatsii` | Новое предложение на модерации | `@voskhod/marketplace` |
+| `predlozhenie-otkloneno-moderatsiey` | Предложение отклонено модерацией | `@voskhod/marketplace` |
+| `zakaz-otklonyon-postavschikom` | Заказ отклонён поставщиком | `@voskhod/marketplace` |
+| `zakaz-gotov-k-polucheniyu` | Имущество готово к получению | `@voskhod/marketplace` |
+| `reshenie-po-zayavleniyu-na-garantiyniy-vozvrat` | Решение по заявлению на гарантийный возврат | `@voskhod/marketplace` |
+| `garantiyniy-vozvrat-zavershyon` | Гарантийный возврат завершён | `@voskhod/marketplace` |
+| `novoe-zayavlenie-na-garantiyniy-vozvrat` | Новое заявление на гарантийный возврат | `@voskhod/marketplace` |
+| `sovet-reshil-po-garantiynomu-vozvratu` | Совет решил по гарантийному возврату | `@voskhod/marketplace` |
+| `priglashenie-ostavit-otzyv` | Приглашение оставить отзыв | `@voskhod/marketplace` |
+| `obespechitelnaya-chast-spisana` | Списание обеспечительной части паевого взноса | `@voskhod/marketplace` |
+| `zayavka-postavschika-na-dopusk-odobrena` | Заявка поставщика на допуск одобрена | `@voskhod/marketplace` |
+| `garantiynaya-pretenziya-postavschiku` | Гарантийная претензия поставщику | `@voskhod/marketplace` |
+| `vyplata-postavschiku-podtverzhdena-kassirom` | Выплата поставщику подтверждена кассиром | `@voskhod/marketplace` |
+| `kassir-otkazal-v-vyplate-postavschiku` | Кассир отказал в выплате поставщику | `@voskhod/marketplace` |
 
 ## Данные снятых расширений
 
@@ -228,6 +418,7 @@
 | `legacyData.robot` | `@voskhod/autoboard` | `soviet_robot_decisions`, `soviet_robot_keys` | «Робот совета»: журнал решений и ключи подписи членов совета (решение владельца 02.12.2026 — ключи переносятся перешифрованными, члены совета не вносят их заново). |
 | `legacyData.trustee` | `@voskhod/ku` | `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities` | «Кооперативный участок» (03.12.2026, 487-43): собрания участков с вопросами, заявки доверенных лиц, обязательства председателей. |
 | `legacyData.cardcoop` | `@voskhod/cardcoop` | `cardcoop_attestations`, `cardcoop_connect_state`, `cardcoop_entry_sessions`, `cardcoop_operator_announcements`, `cardcoop_pending_exits`, `cardcoop_pending_links`, `cardcoop_used_grants` | «Карта кооператора» (487-41): подтверждения членства, состояние подключения к сети карт, сессии входа с картой, объявления оператора, ожидающие выходы и привязки, использованные гранты анкеты. |
+| `legacyData.market` | `@voskhod/marketplace` | `available_categories`, `categories`, `marketplace_apl_reception`, `marketplace_branch_aid`, `marketplace_branch_period`, `marketplace_cart`, `marketplace_cart_item`, `marketplace_category`, `marketplace_consolidated_request`, `marketplace_container`, `marketplace_container_type`, `marketplace_handoff_code`, `marketplace_inventory`, `marketplace_inventory_movement`, `marketplace_issuance_saga`, `marketplace_ku_details`, `marketplace_moderation_log`, `marketplace_offer`, `marketplace_order`, `marketplace_outgoing_payment_request`, `marketplace_return_claim`, `marketplace_secure_due`, `marketplace_review`, `marketplace_shipment`, `marketplace_stock_proposal`, `marketplace_storage_cell`, `marketplace_supplier`, `marketplace_supplier_claim`, `marketplace_supplier_profile`, `marketplace_supplier_settings`, `marketplace_supply_validation_log`, `marketplace_ttn_document`, `marketplace_vitrine`, `marketplace_writeoff_proposal`, `types` | «Стол заказов» (03.12.2026, 487-46): заказы, предложения, склад и движения по нему, приёмка, выдача, возвраты, выплаты, итоги участков, справочник категорий. |
 
 ## Порты приложений для ядра
 
@@ -236,10 +427,12 @@
 | Порт | Методы | Кто в ядре пользуется | Назначение |
 |---|---|---|---|
 | [`app-settings`](#provides-app-settings) | `form`, `save` | [catalog-app-settings.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/catalog-app-settings.service.ts) | Настройки приложения: форма по JSON-схеме и сохранение значений (01.12.2026, 487-48). |
+| [`marketplace-desktop-grants`](#provides-marketplace-desktop-grants) | `extensionName`, `resolveGrants` | [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [edubridge-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/access/edubridge-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [marketplace-rights.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/access/marketplace-rights.service.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts) | Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). |
+| [`marketplace-offer`](#provides-marketplace-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts), [edubridge-udata-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/registration/edubridge-udata-parameters.adapter.ts), [marketplace-udata-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/registration/marketplace-udata-parameters.adapter.ts) | Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). |
 | [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
 | [`organization-lookup`](#provides-organization-lookup) | `countries`, `findByInn`, `findEntrepreneurByInn` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. |
 | [`project-communication-artifacts`](#provides-project-communication-artifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts) | Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. |
-| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [marketplace-investment.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-investment.service.ts), [marketplace-issuance.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-issuance.service.ts), [marketplace-return-claim.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-return-claim.service.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
+| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts), [marketplace-investment.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-investment.service.ts), [marketplace-issuance.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-issuance.service.ts), [marketplace-return-claim.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-return-claim.service.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
 
 ### `app-settings` { #provides-app-settings }
 
@@ -248,6 +441,22 @@
 Настройки приложения: форма по JSON-схеме и сохранение значений (01.12.2026, 487-48). Председатель заполняет форму на странице приложения в каталоге сразу после установки. Значения хранит приложение, секреты — шифротекстом; ядру приложение отдаёт только признак «задано». Ядро зовёт порт адресно, у названного пакета.
 
 Адаптер ядра: [catalog-app-settings.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/catalog-app-settings.service.ts). Пользуются в ядре: только адаптер.
+
+### `marketplace-desktop-grants` { #provides-marketplace-desktop-grants }
+
+Контракт: `IDesktopGrantsHook` в [desktop-grants.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/desktop-grants.hook.ts). Методы: `extensionName`, `resolveGrants`.
+
+Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). Права зависят от пайщика (поставщик, председатель участка, подписал ли оферту), поэтому манифест их не перечисляет: ядро спрашивает приложение.
+
+Адаптер ядра: [app-port-marketplace-desktop-grants.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts). Пользуются в ядре: [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [edubridge-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/access/edubridge-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [marketplace-rights.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/access/marketplace-rights.service.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts).
+
+### `marketplace-offer` { #provides-marketplace-offer }
+
+Контракт: `IProgramDocumentParametersHook` в [registration-document-parameters.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/registration-document-parameters.hook.ts). Методы: `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist`.
+
+Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). Приложение объявляет его в `coopenomics.provides` с методом `generateMarketplaceOfferParameters`.
+
+Адаптер ядра: [app-port-marketplace-offer.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts). Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts), [edubridge-udata-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/registration/edubridge-udata-parameters.adapter.ts), [marketplace-udata-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/registration/marketplace-udata-parameters.adapter.ts).
 
 ### `matrix-room-messaging` { #provides-matrix-room-messaging }
 
@@ -279,7 +488,7 @@
 
 Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора.
 
-Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [marketplace-investment.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-investment.service.ts), [marketplace-issuance.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-issuance.service.ts), [marketplace-return-claim.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-return-claim.service.ts).
+Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts), [marketplace-investment.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-investment.service.ts), [marketplace-issuance.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-issuance.service.ts), [marketplace-return-claim.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/marketplace/application/services/marketplace-return-claim.service.ts).
 
 ## Команды моста рамки
 
@@ -289,6 +498,8 @@
 |---|---|
 | [`init`](#bridge-init) | Познакомиться со столом. |
 | [`graphql`](#bridge-graphql) | Запрос к бэкенду приложения. |
+| [`core`](#bridge-core) | Запрос к ядру (487-46): стол выполняет его токеном пайщика, только операции из перечня `coreOperations` описателя пакета. |
+| [`grants`](#bridge-grants) | Права пайщика на столы пакета заново (487-46): после подписи оферты права меняются, стол спрашивает их у ядра и обновляет своё меню. |
 | [`sign`](#bridge-sign) | Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. |
 | [`transact`](#bridge-transact) | Операция с аккаунта пайщика (решение владельца 02.12.2026): действия цепи от имени пайщика с разрешением `active`. |
 | [`requirePassport`](#bridge-requirepassport) | Паспорт пайщика перед действием, для которого он обязателен (решение владельца 03.12.2026). |
@@ -317,6 +528,22 @@ bridge.graphql<T>(query: string, variables: Record<string, unknown> = {}): Promi
 
 Запрос к бэкенду приложения. Ошибка GraphQL — исключение с текстом и кодом отказа.
 
+### `core` { #bridge-core }
+
+```ts
+bridge.core<T>(query: string, variables: Record<string, unknown> = {}): Promise<T>
+```
+
+Запрос к ядру (487-46): стол выполняет его токеном пайщика, только операции из перечня `coreOperations` описателя пакета. Права пайщика проверяет ядро. Ошибка GraphQL — исключение с текстом и кодом отказа.
+
+### `grants` { #bridge-grants }
+
+```ts
+bridge.grants(): Promise<string[]>
+```
+
+Права пайщика на столы пакета заново (487-46): после подписи оферты права меняются, стол спрашивает их у ядра и обновляет своё меню.
+
 ### `sign` { #bridge-sign }
 
 ```ts
@@ -344,7 +571,7 @@ bridge.requirePassport(): Promise<void>
 ### `navigate` { #bridge-navigate }
 
 ```ts
-bridge.navigate(page: string, params: Record<string, string> = {}): Promise<FrameRoute | null>
+bridge.navigate(page: string, params: Record<string, string> = {}, query?: Record<string, string>): Promise<FrameRoute | null>
 ```
 
 Открыть страницу приложения: стол меняет адрес, рамка получает событие `route`.
@@ -360,10 +587,12 @@ bridge.setActions(actions: FrameAction[], title?: string | null): Promise<void>
 ### `watch` { #bridge-watch }
 
 ```ts
-bridge.watch(tables: string[]): Promise<void>
+bridge.watch(tables: string[], chain?: string[]): Promise<void>
 ```
 
 Слушать изменения таблиц приложения: стол передаёт событие `changed`. Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при публикации: пайщик получает только положенные ему сигналы.
+
+`chain` — таблицы цепи `контракт::таблица` из перечня `chainTables` описателя пакета (487-46); событие `changed` несёт то же имя.
 
 ### `embed` { #bridge-embed }
 

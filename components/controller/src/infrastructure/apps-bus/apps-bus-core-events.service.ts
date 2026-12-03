@@ -4,11 +4,13 @@ import { OnEvent } from '@nestjs/event-emitter';
 import {
   CAPITAL_PROJECT_CREATED_EVENT,
   CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT,
+  ONBOARDING_COMPLETED_EVENT,
   PARTICIPANT_PROFILE_UPDATED_EVENT,
   PARTICIPANT_REGISTERED_EVENT,
   ROLE_ASSIGNMENT_CHANGED_EVENT,
   type ICapitalProjectCreatedPayload,
   type IChatCoopCapitalProjectRoomEnsureMemberPayload,
+  type InnerOnboardingCompletedPayload,
   type InnerParticipantProfileUpdatedEvent,
   type InnerParticipantRegisteredEvent,
   type RoleAssignmentChangedEvent,
@@ -27,6 +29,9 @@ export const APPS_BUS_CORE_EVENTS: readonly string[] = [
   // Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42).
   CAPITAL_PROJECT_CREATED_EVENT,
   CHATCOOP_CAPITAL_PROJECT_ROOM_ENSURE_MEMBER_EVENT,
+  // Совет прошёл все шаги подключения расширения — «Стол заказов» в приложении
+  // отмечает согласие кооператива, как расширение после перезапуска (03.12.2026, 487-46).
+  ONBOARDING_COMPLETED_EVENT,
 ];
 
 /**
@@ -85,6 +90,12 @@ export class AppsBusCoreEventsService {
       username: event.username,
       matrix_room_id: event.matrix_room_id,
     });
+  }
+
+  /** Совет прошёл все шаги подключения: приложению-наследнику — отметить согласие кооператива. */
+  @OnEvent(ONBOARDING_COMPLETED_EVENT)
+  async onOnboardingCompleted(event: InnerOnboardingCompletedPayload): Promise<void> {
+    await this.publish(ONBOARDING_COMPLETED_EVENT, event.extension_name, { extension_name: event.extension_name });
   }
 
   private async publish(type: string, subject: string, data: Record<string, unknown>): Promise<void> {

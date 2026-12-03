@@ -49,6 +49,7 @@ import { LegacyDataService } from './legacy-data.service';
 import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
 import { COOP_CREDENTIAL_REMOTE_PORT, CoopCredentialRemote } from './coop-credential.remote';
 import { MEMBER_IDENTITY_PORT, MemberIdentityRemote } from './member-identity.remote';
+import { MarketplaceRemote, isMarketplaceRemotePort } from './marketplace.remote';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -58,12 +59,15 @@ import { MEMBER_IDENTITY_PORT, MemberIdentityRemote } from './member-identity.re
  * заявка пакета: порт заявлен, метод открыт, а для `chain.transact` — каждое
  * действие перечислено в заявке.
  */
-/** Публичные адреса узла для ссылок приложения: стол пайщика и API. */
+/** Публичные адреса и настройки узла: стол пайщика, API, токен, цепь, зона. */
 const NODE_URLS = {
   urls: async (): Promise<{ frontendUrl: string; backendUrl: string }> => {
     const settings = platformSettings();
     return { frontendUrl: settings.frontendUrl, backendUrl: settings.backendUrl };
   },
+  // Настройки узла целиком — для каркаса расширения в контейнере приложения
+  // (`configurePlatformSettings`, 487-46). Секретов в них нет по устройству каркаса.
+  settings: async () => platformSettings(),
 };
 
 /** Порт не входит в группу портов, ответ которых зависит от пакета. */
@@ -93,6 +97,7 @@ export class RemotePortsService {
     @Inject(EXTENSION_CONFIG_PORT) extensionConfig: IExtensionConfigPort,
     @Inject(APP_POWERS_OF_ATTORNEY_PORT) private readonly powersOfAttorney: IAppPowersOfAttorneyPort,
     @Inject(APP_BRANCH_CARD_PORT) private readonly branchCard: IAppBranchCardPort,
+    private readonly marketplace: MarketplaceRemote,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
     // портов не пропустит `get`, а объект-цель отдаёт один метод.
@@ -148,6 +153,8 @@ export class RemotePortsService {
     // Ключ заверения и анкета пайщика: круг пакетов сверяют сами порты.
     if (port === COOP_CREDENTIAL_REMOTE_PORT) return this.coopCredential.call(packageId, method, args);
     if (port === MEMBER_IDENTITY_PORT) return this.memberIdentity.call(packageId, method, args);
+    // Порты «Стола заказов»: круг пакетов сверяет `marketplace.remote.ts`.
+    if (isMarketplaceRemotePort(port)) return this.marketplace.call(packageId, port, method, args);
     // Ключи внешней службы: пакет из списка разрешённых служб получает
     // настройку, остальные — `null`, как при ненастроенной службе.
     if (port.startsWith(INTEGRATION_PORT_PREFIX)) {

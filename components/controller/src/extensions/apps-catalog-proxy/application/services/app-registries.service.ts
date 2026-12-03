@@ -1,0 +1,291 @@
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { EXTENSION_REPOSITORY, TableStore, type ExtensionDomainRepository } from '@coopenomics/extension-kit';
+import {
+  CHAIN_CHANGES_PORT,
+  DOCUMENT_DECLARATION_PORT,
+  InnerAccountType,
+  ONBOARDING_COMPLETED_EVENT,
+  ONBOARDING_STEP_REGISTRY_PORT,
+  REGISTRATION_REGISTRY_PORT,
+  type IChainChangesPort,
+  type IDocumentDeclarationPort,
+  type InnerChainChangesTable,
+  type InnerDocumentApproval,
+  type InnerDocumentKind,
+  type InnerOnboardingDecisionKind,
+  type InnerOnboardingGenerator,
+  type InnerAgreementRegistration,
+  type InnerDocumentDeclaration,
+  type InnerOnboardingCompletedPayload,
+  type InnerOnboardingStep,
+  type InnerProgramRegistration,
+  type IOnboardingStepRegistryPort,
+  type IRegistrationRegistryPort,
+} from '@coopenomics/innercoop';
+import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
+import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
+import { LEGACY_EXTENSION_DATA } from './legacy-data.catalog';
+
+type Declared<T> = Omit<T, 'extension_name'>;
+
+/**
+ * Что приложение объявляет в реестрах ядра (`coopenomics.coreRegistries`
+ * манифеста): шаги подключения советом, документы кооператива, оферту и
+ * программу во вступлении. Имя расширения ядро ставит само.
+ */
+export interface AppRegistries {
+  onboardingSteps: Declared<InnerOnboardingStep>[];
+  documents: Declared<InnerDocumentDeclaration>[];
+  agreements: Declared<Omit<InnerAgreementRegistration, 'resolve_doc_data_hash'>>[];
+  programs: Declared<InnerProgramRegistration>[];
+  /** Таблицы цепи, по которым стол приложения обновляется живьём. */
+  chainTables: InnerChainChangesTable[];
+}
+
+const ACCOUNT_TYPES: ReadonlySet<string> = new Set(Object.values(InnerAccountType));
+const DECISION_KINDS: ReadonlySet<string> = new Set<InnerOnboardingDecisionKind>(['SOVIET_DECISION', 'MEET_DECISION']);
+const GENERATORS: ReadonlySet<string> = new Set<InnerOnboardingGenerator>(['free_decision', 'meet']);
+const DOCUMENT_KINDS: ReadonlySet<string> = new Set<InnerDocumentKind>(['agreement', 'provision', 'form', 'service']);
+const APPROVALS: ReadonlySet<string> = new Set<InnerDocumentApproval>(['required', 'none']);
+const KEY = /^[a-z][a-z0-9_]{0,63}$/i;
+const CHAIN_NAME = /^[a-z1-5.]{1,13}$/;
+
+const str = (v: unknown, max = 512): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
+const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+const id = (v: unknown): v is number => int(v) && v > 0;
+const key = (v: unknown): v is string => typeof v === 'string' && KEY.test(v);
+const oneOf = (v: unknown, allowed: ReadonlySet<string>): boolean => typeof v === 'string' && allowed.has(v);
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const optStr = (v: unknown, max = 512): string | undefined => (str(v, max) ? v : undefined);
+const accountTypes = (v: unknown): InnerAccountType[] => list(v).filter((t): t is InnerAccountType => oneOf(t, ACCOUNT_TYPES));
+const keys = (v: unknown): string[] => list(v).filter(key);
+const fields = (item: unknown): Record<string, unknown> => (item ?? {}) as Record<string, unknown>;
+const texts = (...values: unknown[]): boolean => values.every((v) => str(v));
+
+function onboardingStep(item: unknown): Declared<InnerOnboardingStep> | null {
+  const v = fields(item);
+  const valid = key(v.step_key) && key(v.vars_field) && int(v.order) && oneOf(v.event_type, DECISION_KINDS) && oneOf(v.generator, GENERATORS);
+  if (!valid) return null;
+  return {
+    step_key: v.step_key as string,
+    event_type: v.event_type as InnerOnboardingDecisionKind,
+    vars_field: v.vars_field as string,
+    generator: v.generator as InnerOnboardingGenerator,
+    default_title: optStr(v.default_title),
+    order: v.order as number,
+  };
+}
+
+function document(item: unknown): Declared<InnerDocumentDeclaration> | null {
+  const v = fields(item);
+  if (!(id(v.registry_id) && int(v.order) && oneOf(v.kind, DOCUMENT_KINDS) && oneOf(v.approval, APPROVALS))) return null;
+  return {
+    registry_id: v.registry_id as number,
+    kind: v.kind as InnerDocumentKind,
+    approval: v.approval as InnerDocumentApproval,
+    bundle: optStr(v.bundle, 64),
+    vars_field: optStr(v.vars_field, 64),
+    title: optStr(v.title),
+    order: v.order as number,
+  };
+}
+
+function agreement(item: unknown): AppRegistries['agreements'][number] | null {
+  const v = fields(item);
+  if (!(key(v.id) && id(v.registry_id) && key(v.agreement_type) && int(v.order) && texts(v.title, v.checkbox_text, v.link_text))) return null;
+  return {
+    id: v.id as string,
+    registry_id: v.registry_id as number,
+    agreement_type: v.agreement_type as string,
+    title: v.title as string,
+    checkbox_text: v.checkbox_text as string,
+    link_text: v.link_text as string,
+    applicable_account_types: accountTypes(v.applicable_account_types),
+    order: v.order as number,
+  };
+}
+
+function program(item: unknown): Declared<InnerProgramRegistration> | null {
+  const v = fields(item);
+  if (!(key(v.key) && texts(v.title) && str(v.description, 4096) && int(v.order))) return null;
+  return {
+    key: v.key as string,
+    title: v.title as string,
+    description: v.description as string,
+    image_url: optStr(v.image_url, 1024),
+    requirements: optStr(v.requirements, 4096),
+    applicable_account_types: accountTypes(v.applicable_account_types),
+    agreement_ids: keys(v.agreement_ids),
+    intake_form_ids: v.intake_form_ids === undefined ? undefined : keys(v.intake_form_ids),
+    order: v.order as number,
+  };
+}
+
+function chainTable(item: unknown): InnerChainChangesTable | null {
+  const v = fields(item);
+  const name = (x: unknown): x is string => typeof x === 'string' && CHAIN_NAME.test(x);
+  if (!(name(v.code) && name(v.table))) return null;
+  return {
+    code: v.code,
+    table: v.table,
+    ...(key(v.owner_field) ? { owner_field: v.owner_field } : {}),
+    ...(v.staff_only === true ? { staff_only: true } : {}),
+  };
+}
+
+const present = <T>(v: T | null): v is T => v !== null;
+
+/**
+ * Разбор объявления из манифеста. Записи неверного вида отбрасываются:
+ * опечатка в манифесте не должна стать шагом совета или офертой во
+ * вступлении, которые никто не проверял. Пустое объявление — `null`.
+ */
+export function parseAppRegistries(raw: unknown): AppRegistries | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const v = raw as Record<string, unknown>;
+  const parsed: AppRegistries = {
+    onboardingSteps: list(v.onboardingSteps).map(onboardingStep).filter(present),
+    documents: list(v.documents).map(document).filter(present),
+    agreements: list(v.agreements).map(agreement).filter(present),
+    programs: list(v.programs).map(program).filter(present),
+    chainTables: list(v.chainTables).map(chainTable).filter(present),
+  };
+  const empty = Object.values(parsed).every((items) => items.length === 0);
+  return empty ? null : parsed;
+}
+
+/**
+ * Имя снятого расширения, наследником которого назван пакет. Объявлять в
+ * реестрах ядра вправе только наследник: шаги совета и отметки их выполнения
+ * живут в строке расширения в реестре расширений узла, оферта во вступлении
+ * касается каждого вступающего пайщика.
+ */
+export function heirExtensionOf(packageId: string): string | null {
+  for (const [extension, data] of Object.entries(LEGACY_EXTENSION_DATA)) {
+    if (data.heirs.includes(packageId)) return extension;
+  }
+  return null;
+}
+
+const doneKey = (stepKey: string): string => `onboarding_${stepKey}_done`;
+
+/**
+ * Объявления приложения в реестрах ядра (03.12.2026, 487-46, решение
+ * владельца: реестры — объявлением в манифесте).
+ *
+ * Расширение в монолите кладёт шаги подключения советом, документы, оферту и
+ * программу в реестры ядра в `initialize()`. Приложение в своём контейнере
+ * объявляет то же в манифесте; установка передаёт объявление ядру вместе с
+ * заявкой на порты. Ядро хранит его в заявке и раскладывает по реестрам при
+ * выдаче заявки и при каждом своём запуске: реестры живут в памяти ядра.
+ * Снятие приложения убирает объявления.
+ *
+ * Оферта и программа предлагаются вступающим только после того, как совет
+ * прошёл все шаги подключения, — как у расширения в монолите: иначе
+ * пайщик подписал бы оферту программы, которую кооператив ещё не принял.
+ */
+@Injectable()
+export class AppRegistriesService implements OnModuleInit {
+  private readonly logger = new Logger(AppRegistriesService.name);
+
+  constructor(
+    @Inject(APP_PORT_GRANT_STORE) private readonly grants: TableStore<AppPortGrantRecord>,
+    @Inject(ONBOARDING_STEP_REGISTRY_PORT) private readonly steps: IOnboardingStepRegistryPort,
+    @Inject(DOCUMENT_DECLARATION_PORT) private readonly documents: IDocumentDeclarationPort,
+    @Inject(REGISTRATION_REGISTRY_PORT) private readonly registration: IRegistrationRegistryPort,
+    @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository,
+    @Optional() @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort | null = null,
+  ) {}
+
+  /** Запуск ядра: объявления установленных наследников — снова в реестры. */
+  async onModuleInit(): Promise<void> {
+    for (const [extension, data] of Object.entries(LEGACY_EXTENSION_DATA)) {
+      // Расширение ещё в монолите: реестры заполняет оно само.
+      if (data.embedded) continue;
+      for (const packageId of data.heirs) {
+        const grant = await this.grants.findOne({ packageId });
+        const registries = parseAppRegistries(grant?.registries);
+        if (!registries) continue;
+        await this.apply(extension, registries).catch((e: unknown) =>
+          this.logger.warn(`объявления ${packageId}: ${e instanceof Error ? e.message : String(e)}`),
+        );
+      }
+    }
+  }
+
+  /**
+   * Объявление при выдаче заявки: хранится в заявке и раскладывается по
+   * реестрам. Пакет не наследник — объявление не принимается.
+   */
+  async declare(packageId: string, raw: unknown): Promise<void> {
+    const extension = heirExtensionOf(packageId);
+    const registries = extension ? parseAppRegistries(raw) : null;
+    await this.grants.update({ packageId }, { registries });
+    if (!extension) {
+      if (raw) this.logger.warn(`пакет ${packageId} не наследник снятого расширения — объявления в реестрах ядра не принимаются`);
+      return;
+    }
+    if (LEGACY_EXTENSION_DATA[extension].embedded) return;
+    if (registries) await this.apply(extension, registries);
+    else await this.withdrawExtension(extension, null);
+  }
+
+  /** Снятие приложения: его объявления убираются из реестров. Вызывается до стирания заявки. */
+  async withdraw(packageId: string): Promise<void> {
+    const extension = heirExtensionOf(packageId);
+    if (!extension || LEGACY_EXTENSION_DATA[extension].embedded) return;
+    const grant = await this.grants.findOne({ packageId });
+    await this.withdrawExtension(extension, parseAppRegistries(grant?.registries));
+  }
+
+  /** Совет прошёл все шаги подключения: оферта и программа — во вступление. */
+  @OnEvent(ONBOARDING_COMPLETED_EVENT)
+  async onOnboardingCompleted(payload: InnerOnboardingCompletedPayload): Promise<void> {
+    const data = LEGACY_EXTENSION_DATA[payload.extension_name];
+    if (!Object.prototype.hasOwnProperty.call(LEGACY_EXTENSION_DATA, payload.extension_name) || data.embedded) return;
+    for (const packageId of data.heirs) {
+      const grant = await this.grants.findOne({ packageId });
+      const registries = parseAppRegistries(grant?.registries);
+      if (registries) await this.offer(payload.extension_name, registries);
+    }
+  }
+
+  private async apply(extension: string, registries: AppRegistries): Promise<void> {
+    this.steps.unregisterStepsByExtension(extension);
+    for (const step of registries.onboardingSteps) this.steps.registerStep({ ...step, extension_name: extension });
+    await this.documents.unregisterByExtension(extension);
+    if (registries.documents.length > 0) {
+      await this.documents.registerDocuments(registries.documents.map((d) => ({ ...d, extension_name: extension })));
+    }
+    // Объявление таблицы в ленте не снимается: сигнал без подписчика ничего не меняет.
+    if (registries.chainTables.length > 0) this.chainChanges?.declareTables(registries.chainTables);
+    await this.offer(extension, registries);
+  }
+
+  /** Оферта и программа во вступлении — только после всех шагов подключения советом. */
+  private async offer(extension: string, registries: AppRegistries): Promise<void> {
+    this.unregisterOffer(extension, registries);
+    if (!(await this.onboardingDone(extension, registries))) return;
+    for (const a of registries.agreements) this.registration.registerAgreement({ ...a, extension_name: extension });
+    for (const p of registries.programs) this.registration.registerProgram({ ...p, extension_name: extension });
+  }
+
+  private unregisterOffer(extension: string, registries: AppRegistries | null): void {
+    for (const a of registries?.agreements ?? []) this.registration.unregisterAgreement(a.id, extension);
+    for (const p of registries?.programs ?? []) this.registration.unregisterProgram(p.key, extension);
+  }
+
+  private async withdrawExtension(extension: string, registries: AppRegistries | null): Promise<void> {
+    this.steps.unregisterStepsByExtension(extension);
+    await this.documents.unregisterByExtension(extension);
+    this.unregisterOffer(extension, registries);
+  }
+
+  private async onboardingDone(extension: string, registries: AppRegistries): Promise<boolean> {
+    if (registries.onboardingSteps.length === 0) return true;
+    const row = await this.extensions.findByName(extension);
+    const config = (row?.config ?? {}) as Record<string, unknown>;
+    return registries.onboardingSteps.every((s) => Boolean(config[doneKey(s.step_key)]));
+  }
+}

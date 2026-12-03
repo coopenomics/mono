@@ -17,7 +17,7 @@ import {
 } from '~/extensions/apps-catalog-proxy/application/controllers/app-ports.controller';
 import { AppPortGrantRecord } from '~/extensions/apps-catalog-proxy/infrastructure/records/app-port-grant.record';
 import { AppRightsConsentService } from '~/extensions/apps-catalog-proxy/application/services/app-rights-consent.service';
-import { configurePlatformSettings } from '@coopenomics/extension-kit';
+import { configurePlatformSettings, platformSettings } from '@coopenomics/extension-kit';
 
 configurePlatformSettings({ coopname: 'romashka', blockchain: {} } as any);
 
@@ -101,6 +101,8 @@ function portsHarness(wif: string | null = '5Kwif') {
     extensionConfig as any,
     // Реестр доверенностей и карточки участков проверяют свои тесты (power-of-attorney, branch).
     {} as any,
+    {} as any,
+    // Порты «Стола заказов» проверяет свой тест (marketplace-remote.test.ts).
     {} as any,
   );
   return { extensionConfig, ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
@@ -242,6 +244,13 @@ describe('адреса узла для ссылок приложения', () =>
     const h = portsHarness();
     const urls = (await h.ports.call(grant({ ports: ['node'] }), 'romashka', 'node', 'urls', [])) as Record<string, unknown>;
     expect(Object.keys(urls).sort()).toEqual(['backendUrl', 'frontendUrl']);
+  });
+
+  it('happy: node.settings отдаёт настройки узла для каркаса расширения в контейнере приложения', async () => {
+    const h = portsHarness();
+    const settings = (await h.ports.call(grant({ ports: ['node'] }), 'romashka', 'node', 'settings', [])) as Record<string, unknown>;
+    expect(settings).toEqual(platformSettings());
+    expect(settings).toMatchObject({ coopname: 'romashka', blockchain: {} });
   });
 
   it('break: адреса узла без заявки порта — отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', async () => {
@@ -493,7 +502,8 @@ describe('маршруты входа портов', () => {
       consents,
       h,
       ports: new AppPortsController(grants, h.ports),
-      admin: new AppPortGrantsController(grants, consents, config as any),
+      // Объявления в реестрах ядра проверяет свой тест (app-registries.test.ts).
+      admin: new AppPortGrantsController(grants, consents, config as any, { declare: jest.fn(async () => undefined), withdraw: jest.fn(async () => undefined) } as any),
     };
   }
 
