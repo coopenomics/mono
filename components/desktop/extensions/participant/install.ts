@@ -1,6 +1,5 @@
 import './i18n';
 import { ProfilePage } from 'src/pages/User/ProfilePage';
-import { CardcoopPage } from 'src/pages/User/CardcoopPage';
 import { WalletPage } from 'src/pages/User/WalletPage';
 import { MembershipExitConfirmPage } from 'src/pages/User/MembershipExitConfirmPage';
 import { ConnectionAgreementPage, ConnectionOverviewPage, ConnectionPaymentsPage, ConnectionSettingsPage, ConnectionSubscriptionsPage, InstallationCompletedPage } from 'src/pages/Union/ConnectionAgreement';
@@ -79,21 +78,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ProfilePage),
             children: [],
           },
-          {
-            // Карта кооператора сети (story 7.4). Страница есть с эпика 7, но в сборщик стола
-            // попала только 02.09.2026: прежние манифесты столов никто не читал, маршруты
-            // стола пайщика собирает этот install — и карта в нём отсутствовала.
-            meta: {
-              title: t('participant.install.cardTitle'),
-              icon: 'badge',
-              requires: 'Card:read:own',
-              requiresAuth: true,
-            },
-            path: 'cardcoop',
-            name: 'user-cardcoop',
-            component: markRaw(CardcoopPage),
-            children: [],
-          },
+          // «Карта кооператора» (487-41, 03.12.2026) — приложение каталога
+          // @voskhod/cardcoop: страница «Моя карта» в рамке стола.
           // Подключение к платформе у оператора — только учётной записи
           // кооператива: до установки мастер, после — вкладки «Подключение»,
           // «Подписки», «Ключ установки» внутри одного пункта (26.10.2026).

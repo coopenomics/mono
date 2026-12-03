@@ -38,10 +38,10 @@ describe('Доступность расширений по сети', () => {
       }
     });
 
-    it('Карта кооператора открыта везде, включая основную сеть (решение владельца 08.09.2026)', () => {
-      expect(AppRegistry.cardcoop.availability).toBe(ExtensionAvailability.EVERYWHERE);
-      expect(isExtensionAvailable(AppRegistry.cardcoop.availability, true)).toBe(true);
-      expect(isExtensionAvailable(AppRegistry.cardcoop.availability, false)).toBe(true);
+    // «Карта кооператора» снята из ядра 03.12.2026 (487-41): приложение каталога
+    // @voskhod/cardcoop, его устанавливает председатель из каталога.
+    it('Карты кооператора во встроенных расширениях больше нет', () => {
+      expect((AppRegistry as Record<string, unknown>).cardcoop).toBeUndefined();
     });
 
     it('Образовательный мост открыт везде, включая основную сеть (решение владельца 15.10.2026)', () => {

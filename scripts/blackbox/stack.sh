@@ -273,22 +273,13 @@ cmd_apitests() {
   pnpm exec vitest run \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit-api.xml" \
-    --exclude 'src/{rights,faults,cardcoop}/**' \
+    --exclude 'src/{rights,faults}/**' \
     ${BLACKBOX_API_TESTS:-}
 }
 
-# Карта кооператора — отдельный набор (решение владельца 02.10.2026): наборы
-# src/cardcoop идут против подставной сети карт и в общий прогон не входят.
-# Настоящей интеграции с сетью карт нужен свой стенд; до него набор гоняется
-# веткой-полигоном ci/blackbox-cardcoop.
-cmd_cardcoop() {
-  ( controller_autoreg_on )
-  api_tests_env
-  cd components/api-tests
-  pnpm exec vitest run src/cardcoop \
-    --reporter=default --reporter=junit \
-    --outputFile.junit="$OUT/junit-cardcoop.xml"
-}
+# Отдельный набор «Карты кооператора» (src/cardcoop, ветка ci/blackbox-cardcoop)
+# снят 03.12.2026 (487-41): операции карты обслуживает приложение каталога
+# @voskhod/cardcoop, его проверки — в репозитории C9S/app-cardcoop.
 
 # Коэффициент экономического участия — сквозной прогон первого числа (решение
 # владельца 05.11.2026). Набор marketplace/period-cycle ждёт первое число:
@@ -496,13 +487,13 @@ cmd_summary() {
     echo "## Black-box: тесты"
     echo
     local junit found=0
-    for junit in "$OUT/junit.xml" "$OUT/junit-api.xml" "$OUT/junit-rights.xml" "$OUT/junit-faults.xml" "$OUT/junit-faults-chain.xml" "$OUT/junit-cardcoop.xml" "$OUT/junit-keu.xml" "$OUT/junit-keu-boot.xml"; do
+    for junit in "$OUT/junit.xml" "$OUT/junit-api.xml" "$OUT/junit-rights.xml" "$OUT/junit-faults.xml" "$OUT/junit-faults-chain.xml" "$OUT/junit-keu.xml" "$OUT/junit-keu-boot.xml"; do
       # Пустой отчёт — набор не нашёл файлов или упал до старта.
       [ -s "$junit" ] || continue
       found=1
       python3 - "$junit" <<'PY'
 import os, sys, xml.etree.ElementTree as ET
-titles = {"junit.xml": "boot (components/boot/src/tests)", "junit-api.xml": "api-tests (components/api-tests)", "junit-rights.xml": "матрица прав", "junit-keu.xml": "коэффициент экономического участия: прогон первого числа на сжатом времени", "junit-keu-boot.xml": "коэффициент экономического участия: счётчики списания в цепи (boot) на сжатом времени","junit-faults.xml": "отказы стенда: пауза чтения цепи", "junit-faults-chain.xml": "отказы стенда: остановка цепи", "junit-cardcoop.xml": "карта кооператора (отдельный набор)"}
+titles = {"junit.xml": "boot (components/boot/src/tests)", "junit-api.xml": "api-tests (components/api-tests)", "junit-rights.xml": "матрица прав", "junit-keu.xml": "коэффициент экономического участия: прогон первого числа на сжатом времени", "junit-keu-boot.xml": "коэффициент экономического участия: счётчики списания в цепи (boot) на сжатом времени","junit-faults.xml": "отказы стенда: пауза чтения цепи", "junit-faults-chain.xml": "отказы стенда: остановка цепи"}
 root = ET.parse(sys.argv[1]).getroot()
 suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
 total = failed = skipped = 0
@@ -675,7 +666,6 @@ case "${1:-}" in
   apitests) cmd_apitests ;;
   rights) cmd_rights ;;
   faults) cmd_faults ;;
-  cardcoop) cmd_cardcoop ;;
   keu) cmd_keu ;;
   standtime) cmd_standtime "${2:-}" ;;
   dbcov) shift; cmd_dbcov "$@" ;;
@@ -686,5 +676,5 @@ case "${1:-}" in
   ui) shift; cmd_ui "$@" ;;
   uidiff) shift; cmd_uidiff "$@" ;;
   uisummary) shift; cmd_uisummary "$@" ;;
-  *) echo "использование: $0 <env|image|infra|boot|app|seed|tests|apitests|cardcoop|rights|faults|keu|standtime|dbcov|collect|summary|desktop|browser|ui|uidiff|uisummary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <env|image|infra|boot|app|seed|tests|apitests|rights|faults|keu|standtime|dbcov|collect|summary|desktop|browser|ui|uidiff|uisummary>" >&2; exit 2 ;;
 esac

@@ -9,4 +9,7 @@ export const APP_PUBLIC_PREFIX = '/v1/app-public/';
  */
 export const LEGACY_PUBLIC_PREFIXES: Readonly<Record<string, string>> = {
   '/v1/extensions/chatcoop/': '@voskhod/chatcoop',
+  // «Карта кооператора» (487-41): вебхук и выдача анкеты стоят в реестре сети
+  // card.coop, адрес возврата входа с картой — у клиента CoopID.
+  '/v1/extensions/cardcoop/': '@voskhod/cardcoop',
 };

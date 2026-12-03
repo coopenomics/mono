@@ -26,7 +26,8 @@ const USERNAME = /^[a-z1-5.]{1,12}$/;
 /** Анкета пайщика: вид субъекта и карточка, которую ведёт кооператив. */
 export interface MemberIdentity {
   kind: InnerAccountType;
-  card: Record<string, unknown>;
+  /** Карточка субъекта; `null` — учётная запись есть, карточки нет. */
+  card: Record<string, unknown> | null;
 }
 
 /**
@@ -38,7 +39,8 @@ export interface MemberIdentity {
  * процессе ядра; приложению ядро отдаёт её этим портом. Для ИП отдельного
  * порта карточки нет — блок берётся из учётной записи, как в расширении.
  *
- * Пайщик без анкеты — `null`: приложение само решает, что подтверждать нечего.
+ * Пайщик без анкеты — `null`; учётная запись без карточки субъекта —
+ * `card: null`. Приложение различает эти случаи, как различало расширение.
  */
 @Injectable()
 export class MemberIdentityRemote {
@@ -64,8 +66,7 @@ export class MemberIdentityRemote {
     const privateAccount = account.private_account;
     if (!privateAccount) return null;
     const kind = privateAccount.type;
-    const card = await this.readCard(kind, username, privateAccount);
-    return card ? { kind, card } : null;
+    return { kind, card: await this.readCard(kind, username, privateAccount) };
   }
 
   private async readCard(

@@ -7,7 +7,8 @@ const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Публичный путь приложения: сегменты без `..`, как в манифесте (`coopenomics.publicPaths`). */
 const PATH_REGEX = /^(?!.*\.\.)[a-z0-9][a-z0-9._-]{0,63}(\/[a-z0-9][a-z0-9._-]{0,63}){0,3}$/;
 /** Заголовки запроса, которые получает приложение. */
-const REQUEST_HEADERS = ['content-type', 'authorization', 'user-agent', 'accept', 'if-none-match', 'if-modified-since'];
+// x-cardcoop-signature — подпись уведомления сети card.coop для «Карты кооператора» (487-41).
+const REQUEST_HEADERS = ['content-type', 'authorization', 'user-agent', 'accept', 'if-none-match', 'if-modified-since', 'x-cardcoop-signature'];
 
 /**
  * Публичные адреса приложений каталога (02.12.2026, 487-42).
@@ -38,6 +39,12 @@ export class AppPublicController {
   @All('v1/extensions/chatcoop/*')
   async forwardChatcoop(@Param('0') path: string, @Req() req: Request, @Res() res: Response): Promise<void> {
     await forwardPublic(this.catalog, LEGACY_PUBLIC_PREFIXES['/v1/extensions/chatcoop/'], path, req, res);
+  }
+
+  /** Прежние адреса «Карты кооператора»: вход с картой, вебхук сети и выдача анкеты по гранту. */
+  @All('v1/extensions/cardcoop/*')
+  async forwardCardcoop(@Param('0') path: string, @Req() req: Request, @Res() res: Response): Promise<void> {
+    await forwardPublic(this.catalog, LEGACY_PUBLIC_PREFIXES['/v1/extensions/cardcoop/'], path, req, res);
   }
 }
 

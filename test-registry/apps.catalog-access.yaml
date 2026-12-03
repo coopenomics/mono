@@ -1545,6 +1545,21 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.public.side.04
+    level: backend
+    kind: side
+    scenario: >
+      сеть card.coop шлёт подписанное уведомление на прежний адрес
+      /v1/extensions/cardcoop/webhooks; пайщик начинает вход с картой
+    expect: >
+      ядро и оркестратор передают приложению @voskhod/cardcoop подпись
+      x-cardcoop-signature, а браузеру — переадресацию 302 с location; клиент
+      ядра сам по переадресации не переходит
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.public.happy.03
     level: backend
     kind: happy
