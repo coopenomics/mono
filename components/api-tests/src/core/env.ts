@@ -19,3 +19,10 @@ export const COOP = process.env.COOPNAME || 'voskhod'
 export const DEFAULT_WIF = process.env.TEST_WIF || process.env.EOSIO_PRV_KEY || '5KQwrPbwdL6PhXujxW37FSSQZ1JiwsST4cqQzDeyXtP79zkvFD3'
 
 export const REPO_ROOT = process.env.REPO_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
+
+/**
+ * Шлюз GraphQL узла — схема ядра вместе с установленными приложениями каталога
+ * (оркестратор, порт 4000). Операции приложений (autoboardJournal и др.) ядро
+ * не отвечает, их читают через шлюз. Без GATEWAY_URL — API_URL.
+ */
+export const GATEWAY_URL = process.env.GATEWAY_URL || API_URL

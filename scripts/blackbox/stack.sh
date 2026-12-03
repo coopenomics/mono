@@ -217,6 +217,8 @@ cmd_tests() {
   CHAIN_ID="$(chain_id)"
   export CHAIN_ID
   export API_URL="http://127.0.0.1:${API_PORT}/v1/graphql"
+  # Шлюз оркестратора voskhod: операции приложений каталога (two-coop-e2e.sh core-node).
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
   export CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}"
   export SERVER_SECRET="${SERVER_SECRET:-SECRET}"
   export TEST_EMAIL="${TEST_EMAIL:-ivanov@example.com}"
@@ -245,6 +247,8 @@ api_tests_env() {
   CHAIN_ID="$(chain_id)"
   export CHAIN_ID
   export API_URL="http://127.0.0.1:${API_PORT}/v1/graphql"
+  # Шлюз оркестратора voskhod: операции приложений каталога (two-coop-e2e.sh core-node).
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
   export CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}"
   export BLACKBOX_CARDCOOP_CLIENT_ID="$CARDCOOP_CLIENT_ID"
   export BLACKBOX_CARDCOOP_OIDC_ISSUER="$CARDCOOP_OIDC_ISSUER"
@@ -346,6 +350,8 @@ cmd_keu() {
     CHAIN_ID="$(chain_id)"
     export CHAIN_ID
     export API_URL="http://127.0.0.1:${API_PORT}/v1/graphql"
+  # Шлюз оркестратора voskhod: операции приложений каталога (two-coop-e2e.sh core-node).
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
     export CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}"
     export SERVER_SECRET="${SERVER_SECRET:-SECRET}"
     export TEST_EMAIL="${TEST_EMAIL:-ivanov@example.com}"

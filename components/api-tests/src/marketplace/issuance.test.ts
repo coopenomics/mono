@@ -17,7 +17,7 @@
  * поэтому акт к подписи приходит в ответе на подпись заявления.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, amount, caseName, ensureShareFunds, gql, gqlError, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, ROLES, amount, caseName, ensureShareFunds, gql, gqlError, gqlGateway, signDocument, tokenOf, waitFor } from '../core'
 import type { Who } from '../core'
 import { KRG, SAGA_FIELDS, getOrder, historyOfProcess, pickOffer, sagaOf } from './flow'
 import {
@@ -199,9 +199,11 @@ describe('выдача одного заказа по этапам: заказа
     // sov.rob.happy.91: робота позвал Стол заказов по номеру решения сразу
     // после повестки, а событие повестки пришло следом — запись журнала по
     // решению одна, решение доведено до протокола.
-    const j = await gql<any>(chairmanToken, `query($o:PaginationInput){ sovietRobotJournal(options:$o){ items{ decision_id decision_type stage } } }`,
+    // Журнал — у приложения «Робот совета» (@voskhod/autoboard): операцию
+    // отвечает его подграф, поэтому запрос идёт через шлюз узла.
+    const j = await gqlGateway<any>(chairmanToken, `query($o:PaginationInput){ autoboardJournal(options:$o){ items{ decision_id decision_type stage } } }`,
       { o: { page: 1, limit: 100, sortOrder: 'DESC' } })
-    const entries = (j.sovietRobotJournal.items as any[]).filter(e => Number(e.decision_id) === Number(saga.decision_id))
+    const entries = (j.autoboardJournal.items as any[]).filter(e => Number(e.decision_id) === Number(saga.decision_id))
     expect(entries.map(e => e.decision_type), 'по решению одна запись журнала робота').toEqual(['mktissue'])
     expect(['EXECUTED', 'CLOSED', 'AWAITING_PROTOCOL']).toContain(entries[0].stage)
   })
