@@ -8,13 +8,18 @@
  * как порт в монолите.
  */
 import { REMOTE_PORTS } from '~/extensions/apps-catalog-proxy/application/services/remote-ports.catalog';
-import {
-  REMOTE_PORT_DATES,
-  REMOTE_PORT_METHODS,
-  REMOTE_PORT_TOKENS,
-  remotePort,
-  reviveDates,
-} from '../../../../extension-sdk/src/ports/extension-ports.module';
+import { createRequire } from 'node:module';
+
+// SDK берётся собранным пакетом, как его получает приложение. Контроллер
+// зависит от SDK через каркас расширений, поэтому путь идёт от каркаса.
+const sdk = createRequire(require.resolve('@coopenomics/extension-kit'))('@coopenomics/extension-sdk') as {
+  REMOTE_PORT_DATES: Record<string, Record<string, readonly string[]>>;
+  REMOTE_PORT_METHODS: Record<string, readonly string[]>;
+  REMOTE_PORT_TOKENS: Record<string, symbol>;
+  remotePort: (client: unknown, port: string) => object;
+  reviveDates: <T>(value: T, paths: readonly string[]) => T;
+};
+const { REMOTE_PORT_DATES, REMOTE_PORT_METHODS, REMOTE_PORT_TOKENS, remotePort, reviveDates } = sdk;
 
 describe('зеркало портов ядра в SDK приложений', () => {
   it('happy: каждый порт SDK есть в каталоге ядра с тем же набором методов', () => {
@@ -31,10 +36,10 @@ describe('зеркало портов ядра в SDK приложений', () 
   });
 
   it('happy: даты в ответе — Date по путям: поле, элементы страницы, элементы массива', () => {
-    const page = reviveDates({ items: [{ created_at: '2026-12-03T10:00:00.000Z', decided_at: null }], totalCount: 1 }, ['items[].created_at', 'items[].decided_at']);
+    const page: any = reviveDates({ items: [{ created_at: '2026-12-03T10:00:00.000Z', decided_at: null }], totalCount: 1 }, ['items[].created_at', 'items[].decided_at']);
     expect(page.items[0].created_at).toEqual(new Date('2026-12-03T10:00:00.000Z'));
     expect(page.items[0].decided_at).toBeNull();
-    const plans = reviveDates([{ dueDate: '2026-12-10T00:00:00.000Z', paidAt: null }], ['[].dueDate', '[].paidAt']);
+    const plans: any = reviveDates([{ dueDate: '2026-12-10T00:00:00.000Z', paidAt: null }], ['[].dueDate', '[].paidAt']);
     expect(plans[0].dueDate).toBeInstanceOf(Date);
     expect(plans[0].paidAt).toBeNull();
   });
@@ -47,7 +52,7 @@ describe('зеркало портов ядра в SDK приложений', () 
 
   it('happy: объект порта восстанавливает даты ответа ядра; порт без дат отдаёт ответ как есть', async () => {
     const client = { call: jest.fn(async (_port: string, method: string) => (method === 'getPayoutRequest' ? { hash: 'h', created_at: '2026-12-03T10:00:00.000Z' } : ['a'])) };
-    const desk = remotePort(client as any, 'paymentDesk') as any;
+    const desk = remotePort(client, 'paymentDesk') as any;
     const payout = await desk.getPayoutRequest('h');
     expect(payout.created_at).toBeInstanceOf(Date);
     expect(client.call).toHaveBeenCalledWith('paymentDesk', 'getPayoutRequest', ['h']);
