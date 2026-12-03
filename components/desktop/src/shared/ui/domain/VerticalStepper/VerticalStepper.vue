@@ -15,6 +15,7 @@ ol.vertical-stepper
       )
         q-icon(v-if='isCompleted(step)', name='check', size='16px')
         q-icon(v-else-if='isErrored(step)', name='priority_high', size='16px')
+        q-spinner(v-else-if='busy && isActive(step)', size='14px')
         span(v-else) {{ idx + 1 }}
       .vertical-stepper__line(v-if='idx < steps.length - 1', :class='{ "vertical-stepper__line--past": isCompleted(step) }')
     .vertical-stepper__body
@@ -39,6 +40,7 @@ const props = withDefaults(defineProps<VerticalStepperProps>(), {
   completed: () => [],
   errored: () => [],
   clickableCompleted: true,
+  busy: false,
 });
 
 const emit = defineEmits<{

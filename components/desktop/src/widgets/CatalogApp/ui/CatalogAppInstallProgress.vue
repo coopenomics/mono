@@ -12,14 +12,15 @@
 //- Обновление — только когда на узле стоит другая версия, чем в каталоге:
 //- при первой установке узел знает версию раньше, чем добавлен стол, и заголовок
 //- менялся на «Обновление» посреди установки (слово владельца 02.12.2026).
+//- Шаг называется процессом, пока он не закрыт («Приложение устанавливается на
+//- узел»), и итогом после («Приложение получено узлом»); бегунок крутится в
+//- кружке и под текстом текущего шага. Прежде подписи были в прошедшем времени, а полоса
+//- шла над списком — шаг, который ещё шёл, читался выполненным (слово владельца
+//- 03.12.2026).
 BaseCard(:title="isUpdate ? $t('catalogApp.progress.titleUpdate') : $t('catalogApp.progress.title')")
-  q-linear-progress.catalog-app-progress__bar(
-    v-if='!done && !waitsConsent',
-    indeterminate,
-    color='primary',
-    size='3px'
-  )
-  VerticalStepper(:steps='steps', :active-key='activeKey', :completed='completedKeys')
+  VerticalStepper(:steps='steps', :active-key='activeKey', :completed='completedKeys', :busy='working')
+    template(#active)
+      q-linear-progress.catalog-app-progress__bar(v-if='working', indeterminate, color='primary', size='3px')
   p.catalog-app-progress__note(v-if='!done') {{ waitsConsent ? $t('catalogApp.progress.noteConsent') : $t('catalogApp.progress.note') }}
   template(v-if='done', #footer)
     BaseButton(variant='primary', type='button', @click='openDesk') {{ $t('catalogApp.progress.openDesk') }}
@@ -44,25 +45,55 @@ const router = useRouter();
 const desktop = useDesktopStore();
 const catalog = useCatalogAppStore();
 
-const SUBSCRIBED: StepperStep = { key: 'subscribed', label: t('catalogApp.progress.subscribed'), description: t('catalogApp.progress.subscribedHint') };
-const FRONTEND: StepperStep = { key: 'frontend', label: t('catalogApp.progress.frontend'), description: t('catalogApp.progress.frontendHint') };
-const DESK: StepperStep = { key: 'desk', label: t('catalogApp.progress.desk'), description: t('catalogApp.progress.deskHint') };
+/** Шаг с двумя подписями: процесс, пока шаг не закрыт, и итог после. */
+function phasedStep(key: string, isDone: boolean, process: [string, string], result: [string, string]): StepperStep {
+  const [label, description] = isDone ? result : process;
+  return { key, label, description };
+}
 
 const subscribed = computed(() => isLiveSubscription(props.app.subscription));
 const frontendReady = computed(() => subscribed.value && props.app.installed);
 /** Стол пакета зарегистрирован на рабочем столе — его видно в меню. */
 const { deskReady } = useCatalogAppDesk(toRef(props, 'app'));
+const DESK = computed(() =>
+  phasedStep(
+    'desk',
+    deskReady.value,
+    [t('catalogApp.progress.deskAdding'), t('catalogApp.progress.deskAddingHint')],
+    [t('catalogApp.progress.desk'), t('catalogApp.progress.deskHint')],
+  ),
+);
 
 // Оплата вперёд: подписка без пробного срока ставится после первого списания
 // с кошелька членских взносов у оператора (28.11.2026).
 const sub = computed(() => props.app.subscription);
 const paysUpfront = computed(() => !!sub.value && !sub.value.isTrial);
 const paid = computed(() => subscribed.value && !awaitsFirstPayment(sub.value));
-const PAYMENT = computed<StepperStep>(() => ({
-  key: 'payment',
-  label: t('catalogApp.progress.payment'),
-  description: t('catalogApp.progress.paymentHint', { amount: formatRub(sub.value?.amountPerPeriod ?? props.app.rubPerMonth) }),
-}));
+const amount = computed(() => formatRub(sub.value?.amountPerPeriod ?? props.app.rubPerMonth));
+const SUBSCRIBED = computed(() =>
+  phasedStep(
+    'subscribed',
+    subscribed.value,
+    [t('catalogApp.progress.subscribing'), t('catalogApp.progress.subscribingHint')],
+    [t('catalogApp.progress.subscribed'), t('catalogApp.progress.subscribedHint')],
+  ),
+);
+const PAYMENT = computed(() =>
+  phasedStep(
+    'payment',
+    paid.value,
+    [t('catalogApp.progress.paying'), t('catalogApp.progress.paymentHint', { amount: amount.value })],
+    [t('catalogApp.progress.payment'), t('catalogApp.progress.paymentDoneHint', { amount: amount.value })],
+  ),
+);
+const FRONTEND = computed(() =>
+  phasedStep(
+    'frontend',
+    frontendReady.value,
+    [t('catalogApp.progress.installing'), t('catalogApp.progress.installingHint')],
+    [t('catalogApp.progress.frontend'), t('catalogApp.progress.frontendHint')],
+  ),
+);
 // Согласие председателя на права ядра: без него ядро не выпускает приложению
 // ключ, и узел приложение не устанавливает. Шаг виден, только пока согласия нет.
 const CONSENT: StepperStep = { key: 'consent', label: t('catalogApp.progress.consent'), description: t('catalogApp.progress.consentHint') };
@@ -74,11 +105,11 @@ const isUpdate = computed(
 // «стол добавлен в меню» у него нет — установка кончается получением узлом (487-48).
 const hasDeskStep = computed(() => !(props.app.installed && !props.app.hasDesk));
 const steps = computed<StepperStep[]>(() => [
-  SUBSCRIBED,
+  SUBSCRIBED.value,
   ...(paysUpfront.value ? [PAYMENT.value] : []),
   ...(props.app.rightsPending && !frontendReady.value ? [CONSENT] : []),
-  FRONTEND,
-  ...(hasDeskStep.value ? [DESK] : []),
+  FRONTEND.value,
+  ...(hasDeskStep.value ? [DESK.value] : []),
 ]);
 
 const completedKeys = computed(() => {
@@ -96,6 +127,8 @@ const activeKey = computed(() => {
   return frontendReady.value ? 'desk' : 'frontend';
 });
 const done = computed(() => deskReady.value);
+/** Узел работает над текущим шагом; согласие председателя — ожидание, не работа. */
+const working = computed(() => !done.value && !waitsConsent.value);
 
 // Узел ставит приложение сам, лента цепи кооператива об этом не сообщает:
 // пока установка идёт, витрина перечитывается и стол подхватывается опросом.
@@ -141,7 +174,7 @@ const openDesk = () => {
 
 <style scoped lang="scss">
 .catalog-app-progress__bar {
-  margin-bottom: var(--p-4, 16px);
+  max-width: 240px;
   border-radius: var(--p-r-pill, 999px);
 }
 .catalog-app-progress__note {
