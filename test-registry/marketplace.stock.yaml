@@ -153,7 +153,7 @@ cases:
       Партия возвращаемого имущества по заказу из остатка определяется через резерв, а не через прямую принадлежность заказу
     expect: >
       возврат находит исходную позицию по `reserved_order_id` (у заказов из остатка `order_id` на позицию не переносится) и зачисляет имущество в ту же партию поставки
-    test: components/controller/tests/unit/marketplace/marketplace-return-restock.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-restock.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
     # Второй путь разбора (`reserved_order_id`) существует именно ради заказов
@@ -167,7 +167,7 @@ cases:
       Выдача заказа из остатка по цене ниже цены прибытия
     expect: >
       разница выбывает прочим расходом (o.mkt.loss) вместе со списанием себестоимости — на складе не зависает непокрытая стоимость; сбой отправки расхода не роняет выдачу, но виден в логе с суммой
-    test: components/controller/tests/unit/marketplace/marketplace-stock-markdown.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-markdown.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
 
@@ -178,7 +178,7 @@ cases:
       Заказ остатка на количество больше, чем свободно на складе участка
     expect: >
       отказ — зарезервировать больше свободного остатка нельзя; оптимистический счётчик предложения при отказе не двигается
-    test: components/controller/tests/unit/marketplace/marketplace-stock-order-guards.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-order-guards.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
 
@@ -189,7 +189,7 @@ cases:
       Председатель публикует остаток дороже цены прибытия
     expect: >
       отказ — допускается только уценка: продажа дороже потребовала бы доходной проводки, которой в модели нет
-    test: components/controller/tests/unit/marketplace/marketplace-stock-publish.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-publish.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
 
@@ -199,7 +199,7 @@ cases:
     scenario: >
       К публикации выбрана позиция, которую публиковать нельзя: адресная под заказ пайщика, уже зарезервированная, чужого кооператива, ушедшая со склада либо уже опубликованная
     expect: отказ по каждой из причин; предложение кооператива не создаётся
-    test: components/controller/tests/unit/marketplace/marketplace-stock-publish.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-publish.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     # Снаружи проверены все причины, достижимые на стенде: адресная, несуществующая,
     # уже опубликованная, зарезервированная. Позиция чужого кооператива — только
@@ -212,7 +212,7 @@ cases:
     scenario: >
       Предложение поставщика заказывают путём заказа из остатка, либо предложение остатка неактивно
     expect: отказ — у предложения поставщика есть цикл поставки, резервировать нечего
-    test: components/controller/tests/unit/marketplace/marketplace-stock-order-guards.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-stock-order-guards.test.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
 
@@ -282,7 +282,7 @@ cases:
       у упаковки предложения остатка две коробки свободно, заблокировано и выдано — ноль, счётчики
       поставщика на витрину кооператива не переезжают; повторная публикация прибавляет коробки к уже
       выставленным, не сбрасывая заблокированное
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-stock.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-stock.service.spec.ts
     api: components/api-tests/src/marketplace/stock.test.ts
     status: passing
 
@@ -334,7 +334,7 @@ cases:
       шаги журнала в порядке времени; исполнитель и участок — именами; место —
       кодами бокса и ячейки; у выдачи выдавший и получатель — из акта выдачи по
       заказу, акт читается один раз на заказ; пустой журнал — без чтения актов
-    test: components/controller/tests/unit/marketplace/marketplace-inventory-movements.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-inventory-movements.test.ts
     api: components/api-tests/src/marketplace/inventory-journal.test.ts
     status: passing
 
@@ -356,7 +356,7 @@ cases:
     expect: >
       выданное и списанное, свежее сверху, постранично (не больше 100 строк);
       только участки от гарда; без участков — пустая страница без чтения базы
-    test: components/controller/tests/unit/marketplace/marketplace-inventory-movements.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-inventory-movements.test.ts
     api: components/api-tests/src/marketplace/inventory-journal.test.ts
     status: passing
 

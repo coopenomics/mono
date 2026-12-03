@@ -26,8 +26,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 /** Фикстуры участников сюиты docs-harness — единственный источник WIF'ов стенда. */
 export const STATE_DIR = path.resolve(__dirname, '../../../../docs-harness/state/participants')
 
+/**
+ * Операции Стола заказов отдаёт приложение каталога (487-46): при поднятом
+ * шлюзе узла (GATEWAY_URL основного стенда) запросы идут через него, как стол
+ * в работе; шлюз отдаёт и операции ядра.
+ */
 export const API_URL
-  = process.env.CONTROLLER_GRAPHQL_URL || process.env.API_URL || 'http://127.0.0.1:2998/v1/graphql'
+  = process.env.GATEWAY_URL || process.env.CONTROLLER_GRAPHQL_URL || process.env.API_URL || 'http://127.0.0.1:2998/v1/graphql'
 export const CHAIN_URL = process.env.CHAIN_URL || 'http://127.0.0.1:8888'
 export const SERVER_SECRET = process.env.SERVER_SECRET || 'SECRET'
 export const COOP = 'voskhod'

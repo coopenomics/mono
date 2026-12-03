@@ -11,7 +11,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, gql, tokenOf } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, gql, tokenOf, gqlGateway } from '../core'
 import type { SortableList } from './platform-b.helpers'
 import { SQL_LEAK, callList, codeOf, sortableLists } from './platform-b.helpers'
 
@@ -93,7 +93,7 @@ describe('platform.list-sort-order-by: поле сортировки списк�
   it(caseName('platform.sort.happy.01', 'сортировка по колонке сущности применяется в обе стороны'), async () => {
     // Витрина Стола заказов: цена — колонка предложения.
     const prices = async (sortOrder: 'ASC' | 'DESC') => {
-      const d = await gql<any>(await tokenOf(CHAIRMAN), `query($i:MarketplaceListAllOffersInput){
+      const d = await gqlGateway<any>(await tokenOf(CHAIRMAN), `query($i:MarketplaceListAllOffersInput){
         marketplaceListAllOffers(input:$i){ items{ price_per_unit } }
       }`, { i: { page: 1, limit: 50, sortBy: 'price_per_unit', sortOrder } })
       return (d.marketplaceListAllOffers.items as any[]).map(o => Number.parseFloat(String(o.price_per_unit)))

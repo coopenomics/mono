@@ -10,24 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import {
-  CHAIRMAN,
-  ROLES,
-  amount,
-  authorizeDecisionOnChain,
-  automateCouncil,
-  availableShare,
-  caseName,
-  declineDecisionOnChain,
-  ensureShareFunds,
-  gql,
-  gqlError,
-  presetDecisionTypes,
-  restoreRobotPreset,
-  tokenOf,
-  voteOnDecision,
-  waitFor,
-} from '../core'
+import { CHAIRMAN, ROLES, amount, authorizeDecisionOnChain, automateCouncil, availableShare, caseName, declineDecisionOnChain, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, presetDecisionTypes, restoreRobotPreset, tokenOf, voteOnDecision, waitFor } from '../core'
 import { SAGA_FIELDS, getOrder, pickOffer, sagaOf } from './flow'
 import {
   FINALIZE,

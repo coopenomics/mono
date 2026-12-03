@@ -50,10 +50,13 @@ describe('Доступность расширений по сети', () => {
       expect(isExtensionAvailable(AppRegistry.edubridge.availability, false)).toBe(true);
     });
 
-    it('Стол заказов открыт везде, включая основную сеть (решение владельца 22.11.2026)', () => {
-      expect(AppRegistry.market.availability).toBe(ExtensionAvailability.EVERYWHERE);
-      expect(isExtensionAvailable(AppRegistry.market.availability, true)).toBe(true);
-      expect(isExtensionAvailable(AppRegistry.market.availability, false)).toBe(true);
+    // Стол заказов открыт везде (решение владельца 22.11.2026). С 03.12.2026
+    // (487-46) это приложение каталога @voskhod/marketplace: его выпуск в
+    // основную сеть ведёт каталог, а во встроенных расширениях ядра записи нет.
+    it('Стола заказов во встроенных расширениях больше нет — сеть выпуска решает каталог', () => {
+      expect((AppRegistry as Record<string, unknown>).market).toBeUndefined();
+      expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, true)).toBe(true);
+      expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, false)).toBe(true);
     });
 
     // 29.11.2026, решение владельца: допуск к столу разработчика даёт белый

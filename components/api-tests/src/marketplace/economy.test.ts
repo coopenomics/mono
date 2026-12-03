@@ -10,20 +10,7 @@
  * — стенд общий, на нём работают и другие наборы.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import {
-  CHAIRMAN,
-  COOP,
-  COOP_SIGNER,
-  ROLES,
-  amount,
-  caseName,
-  gql,
-  signDocument,
-  tableRows,
-  tokenOf,
-  transact,
-  waitFor,
-} from '../core'
+import { CHAIRMAN, COOP, COOP_SIGNER, ROLES, amount, caseName, gqlGateway as gql, signDocument, tableRows, tokenOf, transact, waitFor } from '../core'
 import { KRG, pickOffer } from './flow'
 import { type BranchEconomy, branchEconomy, chargeIntoCommon, ensureAidFunds, issuedOrder, personalOf, refusal } from './mkt-flows.helpers'
 import { applyOps } from '../documents/docs-reports.helpers'

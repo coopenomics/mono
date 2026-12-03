@@ -22,7 +22,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Client, Mutations, Queries, Zeus } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
@@ -38,6 +39,14 @@ const CHAIRMAN_EMAIL = 'ivanov@example.com'
 const SUPPLIER = 'sidorov'
 const BRANAME = 'krg'
 
+/** Единица отпуска — перечень MarketplaceUnitOfMeasure схемы приложения. */
+type UnitOfMeasure = 'KG' | 'LITER' | 'PIECE'
+
+// Операции «Стола заказов» — приложения каталога: идут через шлюз узла.
+const ADD_SUPPLIER = 'mutation($input: MarketplaceAddSupplierInput!) { marketplaceAddSupplier(input: $input) { member_account } }'
+const LIST_ALL_OFFERS = 'query($input: MarketplaceListAllOffersInput) { marketplaceListAllOffers(input: $input) { items { supplier_account product_name } } }'
+const CREATE_OFFER = 'mutation($input: MarketplaceCreateOfferInput!) { marketplaceCreateOffer(input: $input) { id } }'
+
 interface SeedOffer {
   /** Имя файла фотографии в assets (без расширения). */
   slug: string
@@ -45,22 +54,22 @@ interface SeedOffer {
   description: string
   category_id: number
   price_per_unit: string
-  unit_of_measure: Zeus.MarketplaceUnitOfMeasure
+  unit_of_measure: UnitOfMeasure
   shelf_life_days: number
   min_supply_volume: number
 }
 
 const OFFERS: SeedOffer[] = [
-  { slug: 'kartofel', product_name: 'Картофель деревенский', description: 'Картофель разных сортов нового урожая, выращен без химических удобрений. Хранится в прохладном месте.', category_id: 1, price_per_unit: '45.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 30, min_supply_volume: 25 },
-  { slug: 'morkov', product_name: 'Морковь с ботвой', description: 'Свежая морковь пучками, с грядки. Ботва пригодна для салатов и заготовок.', category_id: 1, price_per_unit: '60.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 21, min_supply_volume: 10 },
-  { slug: 'yabloki', product_name: 'Яблоки сезонные', description: 'Сладкие хрустящие яблоки из собственного сада. Сорт сезона, без парафина.', category_id: 1, price_per_unit: '120.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 21, min_supply_volume: 15 },
-  { slug: 'ogurtsy', product_name: 'Огурцы грунтовые', description: 'Хрустящие огурцы открытого грунта, собраны накануне поставки.', category_id: 1, price_per_unit: '150.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 7, min_supply_volume: 10 },
-  { slug: 'tomaty', product_name: 'Томаты сливовидные', description: 'Мясистые томаты для салатов и заготовок. Дозревают при комнатной температуре.', category_id: 1, price_per_unit: '180.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 7, min_supply_volume: 10 },
-  { slug: 'moloko', product_name: 'Молоко цельное', description: 'Цельное коровье молоко утренней дойки. Не сепарировано, жирность естественная.', category_id: 2, price_per_unit: '90.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.LITER, shelf_life_days: 5, min_supply_volume: 20 },
-  { slug: 'tvorog', product_name: 'Творог фермерский', description: 'Творог из цельного молока, традиционная закваска. Жирность 9%.', category_id: 2, price_per_unit: '350.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 7, min_supply_volume: 5 },
-  { slug: 'khleb', product_name: 'Хлеб подовый ржано-пшеничный', description: 'Подовый хлеб на закваске, выпечка в день поставки. Вес буханки около 700 г.', category_id: 5, price_per_unit: '140.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.PIECE, shelf_life_days: 3, min_supply_volume: 20 },
-  { slug: 'yaytsa', product_name: 'Яйца куриные домашние', description: 'Яйца кур свободного выгула. Цена за штуку, заказ любым количеством.', category_id: 9, price_per_unit: '12.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.PIECE, shelf_life_days: 30, min_supply_volume: 60 },
-  { slug: 'med', product_name: 'Мёд цветочный', description: 'Мёд разнотравья с собственной пасеки, урожай этого года. Без подкормки сахаром.', category_id: 9, price_per_unit: '600.00', unit_of_measure: Zeus.MarketplaceUnitOfMeasure.KG, shelf_life_days: 0, min_supply_volume: 3 },
+  { slug: 'kartofel', product_name: 'Картофель деревенский', description: 'Картофель разных сортов нового урожая, выращен без химических удобрений. Хранится в прохладном месте.', category_id: 1, price_per_unit: '45.00', unit_of_measure: 'KG', shelf_life_days: 30, min_supply_volume: 25 },
+  { slug: 'morkov', product_name: 'Морковь с ботвой', description: 'Свежая морковь пучками, с грядки. Ботва пригодна для салатов и заготовок.', category_id: 1, price_per_unit: '60.00', unit_of_measure: 'KG', shelf_life_days: 21, min_supply_volume: 10 },
+  { slug: 'yabloki', product_name: 'Яблоки сезонные', description: 'Сладкие хрустящие яблоки из собственного сада. Сорт сезона, без парафина.', category_id: 1, price_per_unit: '120.00', unit_of_measure: 'KG', shelf_life_days: 21, min_supply_volume: 15 },
+  { slug: 'ogurtsy', product_name: 'Огурцы грунтовые', description: 'Хрустящие огурцы открытого грунта, собраны накануне поставки.', category_id: 1, price_per_unit: '150.00', unit_of_measure: 'KG', shelf_life_days: 7, min_supply_volume: 10 },
+  { slug: 'tomaty', product_name: 'Томаты сливовидные', description: 'Мясистые томаты для салатов и заготовок. Дозревают при комнатной температуре.', category_id: 1, price_per_unit: '180.00', unit_of_measure: 'KG', shelf_life_days: 7, min_supply_volume: 10 },
+  { slug: 'moloko', product_name: 'Молоко цельное', description: 'Цельное коровье молоко утренней дойки. Не сепарировано, жирность естественная.', category_id: 2, price_per_unit: '90.00', unit_of_measure: 'LITER', shelf_life_days: 5, min_supply_volume: 20 },
+  { slug: 'tvorog', product_name: 'Творог фермерский', description: 'Творог из цельного молока, традиционная закваска. Жирность 9%.', category_id: 2, price_per_unit: '350.00', unit_of_measure: 'KG', shelf_life_days: 7, min_supply_volume: 5 },
+  { slug: 'khleb', product_name: 'Хлеб подовый ржано-пшеничный', description: 'Подовый хлеб на закваске, выпечка в день поставки. Вес буханки около 700 г.', category_id: 5, price_per_unit: '140.00', unit_of_measure: 'PIECE', shelf_life_days: 3, min_supply_volume: 20 },
+  { slug: 'yaytsa', product_name: 'Яйца куриные домашние', description: 'Яйца кур свободного выгула. Цена за штуку, заказ любым количеством.', category_id: 9, price_per_unit: '12.00', unit_of_measure: 'PIECE', shelf_life_days: 30, min_supply_volume: 60 },
+  { slug: 'med', product_name: 'Мёд цветочный', description: 'Мёд разнотравья с собственной пасеки, урожай этого года. Без подкормки сахаром.', category_id: 9, price_per_unit: '600.00', unit_of_measure: 'KG', shelf_life_days: 0, min_supply_volume: 3 },
 ]
 
 interface ParticipantState {
@@ -69,7 +78,7 @@ interface ParticipantState {
   wif: string
 }
 
-async function makeClient(username: string, email: string, wif: string) {
+async function loginToken(username: string, email: string, wif: string) {
   const blockchain = new Blockchain(config.network, config.private_keys)
   await blockchain.update_pass_instance()
   const info = await blockchain.getInfo()
@@ -81,8 +90,7 @@ async function makeClient(username: string, email: string, wif: string) {
     username,
   })
   // Председатель после пароля подписью не входит — токен из файла харнесса.
-  await loginChairman(client, email, wif, username)
-  return client
+  return loginChairman(client, email, wif, username)
 }
 
 export async function phase06(): Promise<void> {
@@ -95,12 +103,10 @@ export async function phase06(): Promise<void> {
   }
   const supplier = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as ParticipantState
 
-  const chairman = await makeClient(CHAIRMAN, CHAIRMAN_EMAIL, chairmanWif)
+  const chairman = await loginToken(CHAIRMAN, CHAIRMAN_EMAIL, chairmanWif)
 
   try {
-    await chairman.Mutation(Mutations.Marketplace.AddSupplier.mutation, {
-      variables: { input: { member_account: SUPPLIER } },
-    } as never)
+    await appGraphql(chairman, ADD_SUPPLIER, { input: { member_account: SUPPLIER } })
     log(`${SUPPLIER} добавлен в реестр поставщиков`)
   }
   catch (e) {
@@ -108,16 +114,15 @@ export async function phase06(): Promise<void> {
   }
 
   // Существующие предложения sidorov — идемпотентность по product_name.
-  const listed = await chairman.Query(Queries.Marketplace.ListAllOffers.query, {
-    variables: { input: {} },
-  } as never) as never as Record<string, { items?: Array<{ supplier_account: string, product_name: string }> }>
+  const listed = await appGraphql<{ marketplaceListAllOffers: { items?: Array<{ supplier_account: string, product_name: string }> } }>(
+    chairman, LIST_ALL_OFFERS, { input: {} })
   const existing = new Set(
-    (listed[Queries.Marketplace.ListAllOffers.name]?.items ?? [])
+    (listed.marketplaceListAllOffers?.items ?? [])
       .filter(o => o.supplier_account === SUPPLIER)
       .map(o => o.product_name),
   )
 
-  const sidorov = await makeClient(supplier.username, supplier.email, supplier.wif)
+  const sidorov = await loginToken(supplier.username, supplier.email, supplier.wif)
 
   for (const offer of OFFERS) {
     if (existing.has(offer.product_name)) {
@@ -128,8 +133,7 @@ export async function phase06(): Promise<void> {
     if (!fs.existsSync(imagePath)) throw new Error(`нет фотографии ${imagePath}`)
     const base64 = fs.readFileSync(imagePath).toString('base64')
 
-    const created = await sidorov.Mutation(Mutations.Marketplace.CreateOffer.mutation, {
-      variables: {
+    const created = await appGraphql<{ marketplaceCreateOffer: { id: string } }>(sidorov, CREATE_OFFER, {
         input: {
           product_name: offer.product_name,
           description: offer.description,
@@ -142,9 +146,8 @@ export async function phase06(): Promise<void> {
           shelf_life_days: offer.shelf_life_days,
           images: [{ base64, mime_type: 'image/jpeg' }],
         },
-      },
-    } as never) as never as Record<string, { id: string }>
-    const offerId = created[Mutations.Marketplace.CreateOffer.name]?.id
+    })
+    const offerId = created.marketplaceCreateOffer?.id
     if (!offerId) throw new Error(`createOffer не вернул id для «${offer.product_name}»`)
     log(`создано «${offer.product_name}» (${offerId})`)
   }

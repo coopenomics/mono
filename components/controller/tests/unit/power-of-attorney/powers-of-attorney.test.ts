@@ -8,8 +8,9 @@
  *   напоминает о продлении; после конца срока доверенность истекла;
  * - подпись держателя — «на подписи», встречная подпись — «действует»,
  *   отказ — «отклонена»;
- * - истёкшая доверенность закрывает пайщику работу по участку на узле —
- *   Стол заказов не считает его работником пункта выдачи.
+ * - истёкшая доверенность закрывает пайщику работу по участку на узле:
+ *   ядро называет такие доверенности, Стол заказов (приложение каталога
+ *   @voskhod/marketplace) не считает держателя работником пункта выдачи.
  */
 import { DomainError } from '@coopenomics/extension-kit';
 import {
@@ -22,7 +23,6 @@ import {
   validUntilIso,
 } from '~/domain/power-of-attorney/power-of-attorney';
 import { PowersOfAttorneyService } from '~/application/power-of-attorney/services/powers-of-attorney.service';
-import { MarketplaceKuChairmanService } from '~/extensions/marketplace/application/services/marketplace-ku-chairman.service';
 
 jest.mock('@coopenomics/extension-kit', () => {
   const actual = jest.requireActual('@coopenomics/extension-kit');
@@ -144,10 +144,9 @@ describe('порт powersOfAttorney: доверенности приложени
   });
 });
 
-describe('Стол заказов: истёкшая доверенность закрывает пункт выдачи', () => {
-  const branches = [{ braname: 'romashka', trustee: 'ivanov', trusted: ['sidorov'] }];
-  const branchPort = { getBranches: jest.fn(async () => branches) } as any;
-
+describe('истёкшие доверенности для приложений: учёт ядра', () => {
+  // Как Стол заказов закрывает пункт выдачи по этому учёту — тест
+  // marketplace-ku-lapsed-authority.test.ts репозитория C9S/app-marketplace (487-46).
   // ku.trustee.side.05
   it('реестр ядра называет истёкшие доверенности по последней действующей', async () => {
     const { service } = makeService([
@@ -157,23 +156,5 @@ describe('Стол заказов: истёкшая доверенность з�
     expect(await service.listLapsedAuthorities('voskhod')).toEqual([
       { braname: 'romashka', username: 'ivanov', type: 'branch_trustee', valid_until: '2026-01-01' },
     ]);
-  });
-
-  it('председатель участка с истёкшей доверенностью — не работник участка', async () => {
-    const port = { listLapsedAuthorities: jest.fn(async () => [{ braname: 'romashka', username: 'ivanov', type: 'branch_trustee', valid_until: '2026-01-01' }]) };
-    const service = new MarketplaceKuChairmanService(branchPort, port as any);
-    expect(await service.isKuChairman('voskhod', 'ivanov')).toBe(false);
-    expect(await service.listChairedBranames('voskhod', 'ivanov')).toEqual([]);
-    expect(await service.listOperatorsOfBranch('voskhod', 'romashka')).toEqual(['sidorov']);
-    // формальный председатель участка остаётся прежним
-    expect(await service.getTrusteeOfBranch('voskhod', 'romashka')).toBe('ivanov');
-  });
-
-  it('без реестра доверенностей и при его сбое — полномочия по составу участка', async () => {
-    const service = new MarketplaceKuChairmanService(branchPort);
-    expect(await service.isKuChairman('voskhod', 'ivanov')).toBe(true);
-    const failing = { listLapsedAuthorities: jest.fn(async () => Promise.reject(new Error('база недоступна'))) };
-    const tolerant = new MarketplaceKuChairmanService(branchPort, failing as any);
-    expect(await tolerant.isMemberOfBranch('voskhod', 'romashka', 'sidorov')).toBe(true);
   });
 });

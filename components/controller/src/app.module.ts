@@ -102,7 +102,6 @@ import { OrganizationLookupRegistryModule } from './application/organization-loo
 import { OrganizationLookupModule } from './application/organization-lookup/organization-lookup.module';
 import { SignedDocumentsModule } from './application/signed-documents/signed-documents.module';
 import { MutationLoggingInterceptor } from './application/common/interceptors/mutation-logging.interceptor';
-import { MarketplaceExtensionModule } from './extensions/marketplace/marketplace-extension.module';
 
 @Module({
   imports: [
@@ -227,8 +226,6 @@ import { MarketplaceExtensionModule } from './extensions/marketplace/marketplace
     SearchModule,
     OrganizationLookupModule,
     SignedDocumentsModule,
-    // Marketplace extensions
-    MarketplaceExtensionModule,
   ],
   providers: [
     {

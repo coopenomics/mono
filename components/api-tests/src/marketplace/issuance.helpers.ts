@@ -6,7 +6,7 @@
  */
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
-import { gql } from '../core/client'
+import { gqlGateway as gql } from '../core/client'
 import { docMeta, signDocument } from '../core/documents'
 import { amount } from '../core/wallet'
 import { KRG, SAGA_FIELDS, acceptToCoop, ensureIdentityVerified, labelInventory, placeOrder } from './flow'

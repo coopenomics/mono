@@ -46,16 +46,6 @@
         "windowTitleMember": "Стол ученика",
         "windowTitleTeacher": "Стол преподавателя"
       },
-      "market": {
-        "description": "Приложение для заказа и поставки имущества в кооперативе.",
-        "tagDesk": "стол",
-        "tagManagement": "управление",
-        "title": "Стол заказов",
-        "windowTitleAdmin": "Стол администратора",
-        "windowTitleCustomer": "Стол заказчика",
-        "windowTitlePvz": "Стол ПВЗ",
-        "windowTitleSupplier": "Стол поставщика"
-      },
       "participant": {
         "description": "Приложение для управления персональным членством пайщика в кооперативе и отслеживания общих собраний.",
         "tagDesk": "стол",

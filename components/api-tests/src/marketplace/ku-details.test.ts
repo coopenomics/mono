@@ -11,13 +11,13 @@
  * подставной узел. Набор возвращает пункту исходное описание и статус.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, expectCode, gql, gqlError, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
 
 const KU = 'coopname coreBraname description status geocodeStatus geocodeErrorMessage geocodedAt lat lng workingHours{ mon{ open close breaks{ start end } } sat{ open close } sun{ open close } }'
 const DETAIL = `mutation($d:MarketplaceDetailKUInput!){ marketplaceDetailKU(data:$d){ ${KU} } }`
 const SET_STATUS = `mutation($d:MarketplaceSetKUStatusInput!){ marketplaceSetKUStatus(data:$d){ ${KU} } }`
 const RETRY = `mutation($c:String!,$b:String!){ marketplaceRetryKUGeocode(coopname:$c, coreBraname:$b){ ${KU} } }`
-const LIST = `query($d:ListMarketplaceKUInput!){ marketplaceListKUDetails(data:$d){ ${KU} } }`
+const LIST = `query($d:MarketplaceListKUInput!){ marketplaceListKUDetails(data:$d){ ${KU} } }`
 
 const BRANCHES = 'query($d:GetBranchesInput!){ getBranches(data:$d){ braname email fact_address full_name short_name phone trustee{ username } represented_by{ based_on } } }'
 const EDIT_BRANCH = 'mutation($d:EditBranchInput!){ editBranch(data:$d){ braname fact_address } }'

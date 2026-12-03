@@ -303,7 +303,7 @@ cases:
       Два инициатора внесли имущество 600 000 и 400 000 ₽, участок возместил 100 000 ₽; инициатор открывает «Доступно для трансляции».
     expect: >
       предпросмотр 60 000 и 40 000 ₽ — ровно эталон контракта PeriodModel.crpsReturned на тех же строках
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest-cycle.test.ts
     status: passing
 
@@ -313,7 +313,7 @@ cases:
     scenario: >
       На кошельке договора участия лежат прежние начисления доли инициатора сверх строк паевых взносов.
     expect: остаток сверх строк прибавляется к доступному (60 000 + 5 000 ₽)
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     external: unreachable
     external_reason: "прежние начисления доли инициатора на кошелёк договора участия сверх строк паевых взносов остались от модели до 99D-27; новый стенд их не создаёт, а через API их не завести"
     status: passing
@@ -324,7 +324,7 @@ cases:
     scenario: >
       Фаза участка: строки участка нет; паевые взносы есть без возмещения; возмещение идёт; база погашена после возмещения.
     expect: NONE, FUNDING, RETURNING с остатком 900 000 ₽, RETURNED
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -334,7 +334,7 @@ cases:
     scenario: >
       Пайщик, который не председатель и не доверенное лицо участка, вносит деньги в участок.
     expect: MARKETPLACE_INVEST_NOT_OPERATOR до обращения в цепь, действие контракта не вызывается
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -344,7 +344,7 @@ cases:
     scenario: >
       Пайщик без договора участия просит заявление о паевом взносе деньгами.
     expect: MARKETPLACE_INVAGR_REQUIRED, документ не формируется
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -354,7 +354,7 @@ cases:
     scenario: >
       Пайщик с договором участия просит заявление о паевом взносе 300 000 ₽ в участок.
     expect: документ 1119 с номером договора пайщика, названием участка и суммой 300000.0000 RUB
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -365,7 +365,7 @@ cases:
       Итог месяца участка зеркалится впервые: паевых взносов нет; месяц с недостачей; паевые взносы не погашены; паевые взносы погашены. Затем списываются строки прогона и итог зеркалится повторно.
     expect: >
       фаза NONE, DEFICIT, REPAYING, BRANCH; возмещение за прогон растёт суммой по строкам (1 500 + 500 ₽); повторное зеркало фазу и возмещение не переписывает
-    test: components/controller/tests/unit/marketplace/marketplace-period.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-period.service.test.ts
     api: components/api-tests/src/marketplace/invest-cycle.test.ts
     status: passing
 
@@ -376,7 +376,7 @@ cases:
       Проход списания возместил паевые взносы участка; у одного инициатора есть доступная сумма, у другого нет.
     expect: >
       уведомление vlozhenie-vozmeshcheno одному инициатору с названием участка и ссылкой на страницу «Инициаторы участка»; второму — нет
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest-cycle.test.ts
     status: passing
 
@@ -387,7 +387,7 @@ cases:
       Пайщик открывает историю паевых взносов: в журнале учёта его паевой взнос деньгами, принятое имущество и чужая операция возмещения участка.
     expect: >
       две записи — «паевой взнос деньгами» и «имущество принято» — с суммой и хэшем процесса в нижнем регистре; операции вне паевых взносов отброшены
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -398,7 +398,7 @@ cases:
       Вносящий подписывает акт приёма-передачи после решения совета.
     expect: >
       в цепь направляется подпись вносящего (act1iprop); второй подписи на сервере нет — её ставит председатель совета, подтверждая одобрение
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -409,7 +409,7 @@ cases:
       Совет принял решение о приёме имущества, робот исполнил его и строка решения в таблице совета стёрта; вносящий открывает акт. Затем — акт по заявлению без решения.
     expect: >
       акт формируется с номером решения из протокола 1121 в заявлении; без протокола и без строки совета — MARKETPLACE_IPROP_DECISION_MISSING
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -420,7 +420,7 @@ cases:
       Инициатор забрал всё: использованное возмещено, неиспользованные деньги переведены на главный паевой кошелёк. Рядом — инициатор в том же состоянии с деньгами к переводу и строка прежней сборки без поля «внесено деньгами всего».
     expect: >
       инициатор остаётся в списке участка с состоянием «возмещено полностью» и нулевым остатком; внесено деньгами всего — без вычета переведённого; у строки прежней сборки внесённым считается остаток; итог участка складывает внесённое всего по строкам; фаза — RETURNED
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -431,7 +431,7 @@ cases:
       Договор об участии в хозяйственной деятельности заключается на каждый участок (решение владельца 12.11.2026). У пайщика договор с участком «msk», он формирует заявление о паевом взносе в участок «krg», затем в «msk».
     expect: >
       для «krg» — MARKETPLACE_INVAGR_REQUIRED до формирования документа, договор ищется по паре «пайщик + участок»; для «msk» заявление формируется
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -442,7 +442,7 @@ cases:
       Пайщик открывает договор участка «krg» и подписывает его.
     expect: >
       номер договора «УХД-» и восемь знаков, у другого участка номер другой; в данных документа 1118 участок и его название; узел передаёт подпись в цепь с участком
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -453,7 +453,7 @@ cases:
       Пайщик заполняет заявление о паевом взносе имуществом по бланку владельца: категория, ссылки, гарантийные условия, прочее, срок гарантии; три единицы за 1000 рублей. Затем то же с количеством словами.
     expect: >
       поля бланка в данных документа 1120; стоимость единицы 333,33 — деление вниз до копейки; при нечисловом количестве стоимость единицы пустая
-    test: components/controller/tests/unit/marketplace/marketplace-investment.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-investment.test.ts
     api: components/api-tests/src/marketplace/invest.test.ts
     status: passing
 
@@ -502,7 +502,7 @@ cases:
       В нитке списания по итогу периода проведены погашение 26 членскими взносами и сторно на денежную долю переплаты
     expect: >
       инвариант I2 принимает дебет 86 от o.mkt.icover и кредит 86 от o.mkt.iuncov; прочий дебет 86 в нитке Стола заказов — нарушение
-    test: components/controller/src/extensions/marketplace/application/invariants/marketplace-ledger2-invariants.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/invariants/marketplace-ledger2-invariants.spec.ts
     external: unreachable
     external_reason: "инвариант сверяет журнал учёта узла; проводки появляются только при списании по итогу периода — его проверяют контрактные тесты фазы КЭУ"
     status: passing
@@ -514,7 +514,7 @@ cases:
       Год прогонов участка с имуществом инициаторов 60 000 ₽ при расходах 30 000 ₽ в месяц и растущем обороте; в первом месяце — записка из средств инициаторов и выделение под помощь.
     expect: >
       фаза каждого месяца по формуле (недостача → возмещение → доля участку, назад не возвращается); возмещение за прогон в зеркале равно росту счётчика участка в цепи, не больше доли инициаторов и остатка; записка из средств инициаторов — в служебных записках, выделение под помощь — нет; собранное разошлось без остатка
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     api: components/api-tests/src/marketplace/invest-cycle.test.ts
     status: passing
 
@@ -585,7 +585,7 @@ cases:
       У председателя участка есть поданное заявление на имущество и акт, подписанный вносящим; у вносящего — акт после решения совета.
     expect: >
       пункт меню «Инициаторы участка» показывает число заявлений, ждущих действия этого пайщика; вопрос в совете и чужие заявления не считаются; без дел бейджа нет
-    test: components/desktop/test/unit/invest-property-actions.test.ts
+    test: C9S/app-marketplace:frontend/test/unit/invest-property-actions.test.ts
     status: passing
 
   # ── Прямой путь ──────────────────────────────────────────────────────────
@@ -612,7 +612,7 @@ cases:
     kind: side
     scenario: Заказ по несуществующему предложению
     expect: «Предложение не найдено», заказ не создаётся
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -621,7 +621,7 @@ cases:
     kind: side
     scenario: Заказ по предложению другого кооператива
     expect: отказ доступа «Предложение принадлежит другому кооперативу»
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     external: unreachable
     external_reason: "на стенде один кооператив; предложение другого кооператива через API не завести"
     status: passing
@@ -632,7 +632,7 @@ cases:
     scenario: >
       Заказ по предложению, снятому с публикации либо отклонённому модерацией
     expect: отказ с указанием статуса предложения, заказ не создаётся
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -641,7 +641,7 @@ cases:
     kind: side
     scenario: Количество больше доступного остатка (предложение с ограничением)
     expect: отказ с указанием доступного количества
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -650,7 +650,7 @@ cases:
     kind: side
     scenario: Количество нулевое или отрицательное
     expect: «Количество должно быть больше нуля»
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -659,7 +659,7 @@ cases:
     kind: side
     scenario: Не указан ПВЗ получения
     expect: «Не указан ПВЗ получения», заказ не создаётся
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -668,7 +668,7 @@ cases:
     kind: side
     scenario: Итоговая сумма заказа получается нулевой
     expect: отказ с требованием проверить количество и цену
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -680,7 +680,7 @@ cases:
     expect: >
       на цепь и в счётчики предложения уходит базовое количество, в счётчик упаковки — число упаковок;
       в заказе сохраняется упаковка; цена берётся за упаковку
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
     # До 25.09.2026 упаковка терялась при записи строки заказа (persistAfterBlock).
@@ -691,7 +691,7 @@ cases:
     scenario: >
       Заказ по предложению без ограничения количества («без ограничения»)
     expect: проверка остатка не применяется, заказ создаётся
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -701,7 +701,7 @@ cases:
     kind: side
     scenario: Приём заказа, уже присоединённого к партии либо не активного
     expect: отказ, что заказ нельзя принять в текущем состоянии
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -710,7 +710,7 @@ cases:
     kind: side
     scenario: Отказ по заказу без указания причины
     expect: «Укажите причину отказа»
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -719,7 +719,7 @@ cases:
     kind: side
     scenario: Массовое действие поставщика с пустым списком заказов
     expect: отказ «Не выбрано ни одного заказа»
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -728,7 +728,7 @@ cases:
     kind: side
     scenario: Действие по заказу, оформленному по чужому предложению
     expect: отказ «Действие доступно только поставщику-владельцу предложения»
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -738,7 +738,7 @@ cases:
     scenario: >
       Массовый приём, где ни один заказ не удалось принять
     expect: отказ «Не удалось принять ни одного заказа», частичного эффекта нет
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     external: unreachable
     external_reason: "отказ цепи по каждому заказу партии при проходных проверках узла через API не вызвать; пустой выбор отклоняется раньше своим отказом"
     status: passing
@@ -751,7 +751,7 @@ cases:
       Массовый приём, где один из заказов непроходной (чужой, не найден или уже не активен)
     expect: >
       отказ до первого обращения к цепи; ни один заказ не принят, партия не создаётся
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -760,7 +760,7 @@ cases:
     kind: side
     scenario: Массовый отказ, где один из заказов непроходной
     expect: отказ до первого обращения к цепи; ни один отказ не отправлен
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-supplier-action.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
     # ── Отмена заказчиком ───────────────────────────────────────────────────
@@ -769,7 +769,7 @@ cases:
     kind: side
     scenario: Отмену заказа запрашивает не его заказчик
     expect: «Отменить заказ может только его заказчик»
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -778,7 +778,7 @@ cases:
     kind: side
     scenario: Отмена заказа после открытия акта выдачи
     expect: отказ с указанием, что отмена закрыта после открытия акта выдачи
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -787,7 +787,7 @@ cases:
     kind: side
     scenario: Отмена несуществующего заказа либо заказа чужого кооператива
     expect: «Заказ не найден» либо отказ доступа
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -820,7 +820,7 @@ cases:
     scenario: Цепь не вернула хэш транзакции при создании заказа
     expect: >
       явный отказ с предложением повторить; заказ не остаётся в полусозданном состоянии
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     external: unreachable
     external_reason: "ответ цепи без хэша транзакции через API стенда не вызвать"
     status: passing
@@ -877,7 +877,7 @@ cases:
       со свободного паевого в порядке строк сначала обеспечительная часть, затем тело;
       недостающее транслируется заявлением; сумма заявления — недостающие части тела и
       обеспечительной части
-    test: components/controller/tests/unit/marketplace/marketplace-convert-statement.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-convert-statement.test.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: written
 
@@ -890,7 +890,7 @@ cases:
     expect: >
       в мете — якорь, сумма трансляции и обеспечительная часть в ней, ничего лишнего;
       незаведённый кошелёк считается пустым
-    test: components/controller/tests/unit/marketplace/marketplace-convert-statement.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-convert-statement.test.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: written
 
@@ -904,7 +904,7 @@ cases:
     expect: >
       отказ «обновите оформление» до отправки в цепь, с обеими суммами при расхождении;
       сошедшееся заявление превращается в document2 для действия convert
-    test: components/controller/tests/unit/marketplace/marketplace-convert-statement.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-convert-statement.test.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: written
 
@@ -956,7 +956,7 @@ cases:
     expect: >
       отказ «Доступно только 3 упак.» до счётчиков и до цепи; заказ по мере по-прежнему
       сверяется с остатком в базовых единицах
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-create.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -969,7 +969,7 @@ cases:
     expect: >
       9,5 л из 3 × 0,5 и 8 × 1; нехватка считается по упаковке; заказ без упаковки до счётчика
       упаковки не доходит; снятие уменьшает упаковку по содержимому не ниже нуля
-    test: components/controller/src/extensions/marketplace/application/shared/packaging.util.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/shared/packaging.util.spec.ts
     external: unreachable
     external_reason: "чистые помощники счёта остатка по упаковкам; их итог снаружи виден в случаях остатка упаковками, отдельные ветви — юнит-тестом"
     status: passing
@@ -985,7 +985,7 @@ cases:
       кооперативом; в свободное возвращается только непоставленное; принятое имущество переходит в
       обезличенный остаток КУ — ждать его больше некому. До склада заказ не дошёл или склад
       недоступен — возвращается весь объём и склад не трогается, как при обычной отмене
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -1015,7 +1015,7 @@ cases:
     expect: >
       в цепь уходит одна транзакция: перевод первым действием с суммами по каждому заказу, затем
       заказы в порядке корзины; после блока оба заказа записаны, строки убраны из корзины
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -1026,7 +1026,7 @@ cases:
     expect: >
       отказ всего оформления: брони остатка сняты по каждой строке, ни один заказ не записан,
       корзина не тронута, трансляция по заявлению не проведена (откатилась вместе с заказами)
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -1037,7 +1037,7 @@ cases:
     expect: >
       оформление не запущено целиком — перевод адресован заказу, которого не будет; брони
       остальных строк сняты, заказчику названа позиция и причина
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -1048,7 +1048,7 @@ cases:
     expect: >
       остальные строки оформляются одной транзакцией без перевода, непрошедшая остаётся в
       корзине с причиной; если не прошла ни одна — транзакция не отправляется
-    test: components/controller/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-checkout.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
 
@@ -1079,7 +1079,7 @@ cases:
     expect: >
       заказ сразу после оформления несёт обеспечительную часть и привязку к строке
       цепи; ошибки «заказ создан мимо контроллера» нет
-    test: components/controller/src/extensions/marketplace/sync/marketplace-order-sync.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/sync/marketplace-order-sync.service.spec.ts
     api: components/boot/src/tests/marketplace-money.test.ts
     status: written
 
@@ -1092,7 +1092,7 @@ cases:
     expect: >
       зеркало заказа хранит принятую стоимость, состояние выплаты и уценку;
       крон довоза не повторяет выплату, уже ушедшую в цепь
-    test: components/controller/src/extensions/marketplace/sync/marketplace-order-sync.service.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/sync/marketplace-order-sync.service.spec.ts
     api: components/boot/src/tests/marketplace-money.test.ts
     status: written
 
@@ -1106,7 +1106,7 @@ cases:
       в партию попадают только заказы без партии — условие стоит в самой правке,
       пустой перечень в базу не ходит; сумма считается одним запросом и отдаётся
       числом; свой кооператив и выплаченные заказы в расчёты не попадают
-    test: components/controller/tests/unit/marketplace/marketplace-kysely-queries.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-kysely-queries.test.ts
     external: unreachable
     external_reason: "проверяются условия запросов к базе — снаружи они не видны; сами партии, расчёты и выдача через API покрыты случаями mkt.order.* во внешнем слое"
     status: written
@@ -1253,7 +1253,7 @@ cases:
       кооператива уже в следующем месяце, остаётся в месяце счётчика цепи;
       декабрь переходит в январь; номер месяца момента совпадает с ключом строк
       учёта; пояса с переходом на летнее время и без него дают разные границы
-    test: components/controller/tests/unit/marketplace/period-bounds.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/period-bounds.test.ts
     external: unreachable
     external_reason: "чистая функция узла, через API не выведена"
     status: written
@@ -1271,7 +1271,7 @@ cases:
       предупреждение без падения; paidWithin — только выплаченное по участку внутри
       отрезка, конец не входит; submittedWithin — поданные, одобренные и выплаченные,
       отклонённые нет
-    test: components/controller/tests/unit/marketplace/marketplace-branch-aid-mirror.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-aid-mirror.test.ts
     external: unreachable
     external_reason: "зеркало строится по событиям цепи, через API не выведено"
     status: written
@@ -1292,7 +1292,7 @@ cases:
       период предела — тот же, что у контракта (aidPeriodKey): при длине в настройках
       участков — отрезок этой длины, иначе календарный месяц UTC; при запуске узел
       пишет длину месяца стенда только при расхождении с цепью, отказ цепи запуск не роняет
-    test: components/controller/tests/unit/marketplace/marketplace-branch-reserve.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-reserve.service.test.ts
     external: unreachable
     external_reason: "API стенда проверяется сценарием КЭУ-5 после экранов"
     status: written
@@ -1325,7 +1325,7 @@ cases:
       наверх; нет строки после расчёта — MARKETPLACE_PERIOD_NOT_IN_CHAIN; pruneOld
       стирает строки старше прошлого месяца, кроме периодов с несписанными строками
       счётчиков в цепи; listForBranch — новые месяцы первыми
-    test: components/controller/tests/unit/marketplace/marketplace-period.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-period.service.test.ts
     external: unreachable
     external_reason: "прогон крона, через API не выведен"
     status: written
@@ -1341,7 +1341,7 @@ cases:
       по участку в границах месяца; получено — сумма зачислений распределения
       (o.brn.person) по пайщику в тех же границах; нет операций — ноль; история
       читается до последней страницы
-    test: components/controller/tests/unit/marketplace/marketplace-period.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-period.service.test.ts
     api: components/api-tests/src/marketplace/economy.test.ts
     status: written
 
@@ -1361,7 +1361,7 @@ cases:
       собранное прошлым итогом; F_пр — последний итог раньше периода, итог до 99D-34 —
       его резерв помощи; строка прошлого месяца стирается после расчёта, не до
       него; счётчик без стоимости — как месяц без заказов
-    test: components/controller/tests/unit/marketplace/marketplace-period.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-period.service.test.ts
     api: components/api-tests/src/marketplace/period-cycle.test.ts
     status: written
 
@@ -1394,7 +1394,7 @@ cases:
       строки, и участок собрал бы цель резерва второй раз; другие участки
       считаются; следующий проход считает месяцы по порядку; участок, который
       догоняет два месяца, стирает старые итоги один раз — после расчётов
-    test: components/controller/tests/unit/marketplace/marketplace-secure-due.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-secure-due.test.ts
     external: unreachable
     external_reason: "сбой расчёта итога в цепи снаружи не вызвать; полигон проверяет обычный порядок итогов случаями period-cycle"
     status: written
@@ -1424,7 +1424,7 @@ cases:
       в цепь не подаётся — участок не выделяет деньги дважды и совет не получает
       второй вопрос об одном расходе; после завершения первой подачи запись
       снова проверяется по реестру
-    test: components/controller/tests/unit/marketplace/marketplace-branch-economy.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-economy.test.ts
     external: unreachable
     external_reason: "вторая подача требует второй подписанной записки председателя по той же записи плана; условие проверяется на уровне сервиса до цепи"
     status: written
@@ -1441,7 +1441,7 @@ cases:
       с месяцами по счётчику; глубина — не больше двенадцати месяцев; участок
       без итогов в цепи начинает с прошлого месяца; сбой чтения реестра планов
       проход не роняет
-    test: components/controller/tests/unit/marketplace/marketplace-secure-due.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-secure-due.test.ts
     external: unreachable
     external_reason: "простой узла дольше месяца стенда на полигоне не воспроизводится; обычный месяц без заказов проверяет period-cycle"
     status: written
@@ -1456,7 +1456,7 @@ cases:
       распределения участка идут по очереди; второе читает остаток после первого
       и отклоняется; резерв плановых расходов не тронут; очередь после отказа
       не застревает
-    test: components/controller/tests/unit/marketplace/marketplace-branch-economy.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-economy.test.ts
     external: unreachable
     external_reason: "гонку двух запросов в пределах одного блока снаружи надёжно не воспроизвести"
     status: written
@@ -1470,7 +1470,7 @@ cases:
     expect: >
       итоги трёх месяцев перед сроком откладывают по трети суммы; к сроку в резерве
       вся сумма; разовый и ежемесячный платёж итог собирает целиком за месяц до срока
-    test: components/controller/tests/unit/marketplace/planned-target.util.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/planned-target.util.test.ts
     external: unreachable
     external_reason: "доля копится три месяца; полигон сжатого времени проверяет итог месяца по разовым планам (period-cycle), квартальная серия на нём заняла бы три месяца стенда"
     status: written
@@ -1480,7 +1480,7 @@ cases:
     kind: happy
     scenario: Годовой плановый расход
     expect: каждый итог месяца откладывает двенадцатую часть, к сроку в резерве вся сумма
-    test: components/controller/tests/unit/marketplace/planned-target.util.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/planned-target.util.test.ts
     external: unreachable
     external_reason: "двенадцать месяцев стенда на полигоне не проходятся"
     status: written
@@ -1492,7 +1492,7 @@ cases:
     expect: >
       просроченный платёж держится в цели целиком, доля следующего прибавляется
       к нему; оплаченная, запущенная в оплату и чужая запись в цель не входят
-    test: components/controller/tests/unit/marketplace/planned-target.util.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/planned-target.util.test.ts
     external: unreachable
     external_reason: "долг серии требует пропущенного срока оплаты; на полигоне проверяется разовой записью (period-cycle)"
     status: written
@@ -1502,7 +1502,7 @@ cases:
     kind: side
     scenario: Сжатое время стенда
     expect: доля копится по месяцам стенда — номерам месяца узла, а не по календарю
-    test: components/controller/tests/unit/marketplace/planned-target.util.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/planned-target.util.test.ts
     external: unreachable
     external_reason: "свойство функции месяца узла; на полигоне календарные сроки серии лежат за тысячи месяцев стенда"
     status: written
@@ -1514,7 +1514,7 @@ cases:
     expect: >
       к сроку каждого платежа резерв держит всю сумму; прирост цели за итог не больше
       доли платежа; цель не больше одного платежа серии
-    test: components/controller/tests/unit/marketplace/planned-target.util.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/planned-target.util.test.ts
     external: unreachable
     external_reason: "два года серии на полигоне не проходятся"
     status: written
@@ -1529,7 +1529,7 @@ cases:
       EXPENSES_PLAN_PROPOSAL_MISMATCH до цепи, участок деньги не выделяет;
       совпадающая записка подаётся; запись до способов оплаты сверку пунктов не
       проходит, как прежде
-    test: components/controller/tests/unit/marketplace/marketplace-branch-economy.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-economy.test.ts
     external: unreachable
     external_reason: "подача записки требует подписи председателя ключом; сверка проверяется на уровне сервиса до цепи"
     status: written
@@ -1544,7 +1544,7 @@ cases:
       и периода, сумма раскладывается по заказам пропорционально обеспечительной
       части, остаток — последнему; операция без заказов в зеркале — тревога в журнал;
       удержание при отказе стоимости не имеет
-    test: components/controller/tests/unit/marketplace/marketplace-secure-due.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-secure-due.test.ts
     external: unreachable
     external_reason: "зеркало — внутренняя таблица узла"
     status: written
@@ -1561,7 +1561,7 @@ cases:
       итога не ждёт; итог не рассчитан — строка со стоимостью ждёт; отказ контракта
       по строке не останавливает остальные, MARKETPLACE_DUE_EXCEEDS — тревога; не
       больше двухсот списаний за проход; два участка — два итога
-    test: components/controller/tests/unit/marketplace/marketplace-secure-due.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-secure-due.test.ts
     external: unreachable
     external_reason: "прогон крона, через API не выведен"
     status: written
@@ -1573,7 +1573,7 @@ cases:
     expect: >
       одно письмо за прогон со списанной суммой, возвращённой суммой и ставкой
       месяца в процентах; без списания письма нет
-    test: components/controller/tests/unit/marketplace/marketplace-secure-due.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-secure-due.test.ts
     external: unreachable
     external_reason: "почта стенда проверяется вручную"
     status: written
@@ -1586,7 +1586,7 @@ cases:
       участку + фонды = членский взнос; членский взнос + инициатору + возврат =
       собрано; расходы − участку = дефицит; расхождение — нарушение с именем участка
       и периода; I2 признаёт o.fnd.accrue операцией фондов
-    test: components/controller/src/extensions/marketplace/application/invariants/marketplace-ledger2-invariants.spec.ts
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/invariants/marketplace-ledger2-invariants.spec.ts
     external: unreachable
     external_reason: "инвариант проверяется по базе узла"
     status: written
@@ -1822,7 +1822,7 @@ cases:
       без значения в цепи доля пайщиков — 38,2 % при любой доле инициатора;
       запись идёт действием setretshare в шкале контракта и долю инициатора
       не меняет; вне 0–100 % — отказ до цепи
-    test: components/controller/tests/unit/marketplace/marketplace-branch-reserve.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-reserve.service.test.ts
     api: components/api-tests/src/marketplace/period-cycle.test.ts
     status: written   # запуск — CI на полигонах ci/tests и ci/blackbox
 
@@ -1866,7 +1866,7 @@ cases:
       ставка списания не растёт; каждая строка учёта закрыта, списано и возвращено
       по эталону; кошельки к списанию пусты; собранное за год разошлось без остатка;
       в цепи не больше двух строк участка; письмо — одно на пайщика за прогон
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     api: components/api-tests/src/marketplace/period-cycle.test.ts
     status: passing
 
@@ -1881,7 +1881,7 @@ cases:
       строка получает обе суммы, остаток после списания ноль. До правки 05.11.2026
       вторая операция терялась (журнал полигона 04.11.2026 — 32 отказа по ключу
       строки учёта): строка оставалась без суммы к списанию и не списывалась никогда
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "порядок доставки операций слушателю снаружи не задать; следствие — закрытые строки учёта — проверяет набор period-cycle на стенде со сжатым временем"
     status: passing
@@ -1896,7 +1896,7 @@ cases:
       без рассчитанного итога ни одна строка не списывается, кошельки целы; следующий
       проход считает итог один раз и списывает всё; строка цепи не пересчитывается;
       повторный проход ничего не шлёт в цепь
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "отказ цепи, реестра плановых расходов и базы посреди прогона через API стенда не вызвать"
     status: passing
@@ -1909,7 +1909,7 @@ cases:
     expect: >
       остальные строки списаны, упавшая остаётся в цепи и списывается следующим
       проходом по тем же ставкам без нового расчёта
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "сбой отправки одной транзакции списания через API стенда не вызвать"
     status: passing
@@ -1928,7 +1928,7 @@ cases:
       MARKETPLACE_DUE_RETURN_PENDING, это не сбой) и списывается по ставкам своего
       периода; удержание в итог не входит, списывается участку целиком и итога не
       ждёт; период из одних удержаний итога не имеет
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "прогон запускает крон узла по календарю; состав строк на общем стенде снаружи не задать, один период с двумя заказами проходит набор period-cycle"
     status: passing
@@ -1941,7 +1941,7 @@ cases:
     expect: >
       итог считается контрактом по счётчику участка; первый проход отправляет двести
       списаний, следующий — остальные по тем же ставкам; расчёт итога один
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "двести пятьдесят пайщиков за один прогон стенда — часы работы полигона"
     status: passing
@@ -1957,7 +1957,7 @@ cases:
       один раз, письмо и итог идут по операциям цепи; зеркало заказа отстаёт и
       источником истины не является; второй заказ списывается в свой период, первое
       списание его не трогает
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "потерю операций зеркала через API стенда не вызвать"
     status: passing
@@ -1971,7 +1971,7 @@ cases:
       итог её периода не стирается, пока строка в цепи; первого числа следующего
       периода она списана по ставкам своего периода вместе с новым итогом; после
       списания итог стирается как позапрошлый, в цепи не больше двух итогов участка
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "три отказа контракта подряд через API стенда не вызвать"
     status: passing
@@ -1989,7 +1989,7 @@ cases:
       участка и списывается по его ставкам; перенос сверх кошелька пайщика контракт
       отклоняет, остальные строки переносятся; повторный старт при счётчиках в цепи
       ничего не переносит
-    test: components/controller/tests/unit/marketplace/marketplace-keu-cycle.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-keu-cycle.test.ts
     external: unreachable
     external_reason: "первый старт узла после обновления через API стенда не вызвать"
     status: passing

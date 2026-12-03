@@ -7,16 +7,16 @@
  * виден каталогу и форме предложения следующих файлов прогона.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COUNCIL, ROLES, caseName, gql, gqlError, gqlRaw, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, ROLES, caseName, gqlGateway as gql, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, tokenOf } from '../core'
 
 const TAG = Date.now().toString(36)
 
 const LIST = 'query{ marketplaceListCoopCategories{ id display_name mvp_baseline } }'
-const CREATE = 'mutation($i:CreateCustomCategoryInput!){ marketplaceCreateCustomCategory(input:$i){ id display_name mvp_baseline } }'
+const CREATE = 'mutation($i:MarketplaceCreateCustomCategoryInput!){ marketplaceCreateCustomCategory(input:$i){ id display_name mvp_baseline } }'
 const DELETE = 'mutation($id:Int!){ marketplaceDeleteCustomCategory(categoryId:$id) }'
-const REMOVE_AVAILABLE = 'mutation($i:RemoveAvailableCategoriesInput!){ marketplaceRemoveAvailableCategories(input:$i) }'
+const REMOVE_AVAILABLE = 'mutation($i:MarketplaceRemoveAvailableCategoriesInput!){ marketplaceRemoveAvailableCategories(input:$i) }'
 const STATS = 'query{ marketplaceGetAvailabilityStats{ totalAvailable categoriesCount typesCount hasRestrictions } }'
-const REPLACE_AVAILABLE = 'mutation($i:ReplaceAvailableItemsInput!){ marketplaceReplaceAvailableItems(input:$i){ categoryId typeId } }'
+const REPLACE_AVAILABLE = 'mutation($i:MarketplaceReplaceAvailableItemsInput!){ marketplaceReplaceAvailableItems(input:$i){ categoryId typeId } }'
 const CLEAR_AVAILABLE = 'mutation{ marketplaceClearAvailableCategories }'
 const AVAILABLE = 'query{ marketplaceGetAvailableCategories{ categoryId typeId } }'
 

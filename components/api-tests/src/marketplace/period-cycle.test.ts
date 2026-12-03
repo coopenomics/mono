@@ -15,7 +15,7 @@
  * ставкам, предел материальной помощи по резерву и возвраты пайщикам.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, amount, caseName, gql, tableRows, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, ROLES, amount, caseName, gqlGateway as gql, tableRows, tokenOf, waitFor } from '../core'
 import { KRG, pickOffer } from './flow'
 import { type IssuedOrder, issuedOrder, refusal } from './mkt-flows.helpers'
 

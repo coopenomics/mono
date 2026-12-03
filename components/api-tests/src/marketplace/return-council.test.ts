@@ -10,19 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import {
-  ROLES,
-  automateCouncil,
-  availableShare,
-  caseName,
-  declineDecisionOnChain,
-  gql,
-  presetDecisionTypes,
-  restoreRobotPreset,
-  tokenOf,
-  voteOnDecision,
-  waitFor,
-} from '../core'
+import { ROLES, automateCouncil, availableShare, caseName, declineDecisionOnChain, gqlGateway as gql, presetDecisionTypes, restoreRobotPreset, tokenOf, voteOnDecision, waitFor } from '../core'
 import { KRG, pickOffer } from './flow'
 import { fundShare, issuedOrder, refusal } from './mkt-flows.helpers'
 import { warrantyReturn } from './writeoff.helpers'

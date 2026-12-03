@@ -4,7 +4,7 @@
  */
 import crypto from 'node:crypto'
 import type { Who } from '../core'
-import { COOP, gql, signDocument, tokenOf } from '../core'
+import { COOP, gqlGateway as gql, signDocument, tokenOf } from '../core'
 
 /** Шаблон инстанса оферты ЦПП «Стол заказов» (cooptypes 1102.MarketplaceOffer). */
 export const OFFER_REGISTRY_ID = 1102

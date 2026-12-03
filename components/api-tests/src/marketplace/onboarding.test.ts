@@ -12,19 +12,7 @@
 import crypto from 'node:crypto'
 import ecc from 'eosjs-ecc'
 import { beforeAll, describe, expect, it } from 'vitest'
-import {
-  CHAIRMAN,
-  COOP,
-  ROLES,
-  caseName,
-  freshMember,
-  gql,
-  gqlError,
-  login,
-  randomAccount,
-  signDocument,
-  tokenOf,
-} from '../core'
+import { CHAIRMAN, COOP, ROLES, caseName, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, randomAccount, signDocument, tokenOf } from '../core'
 import { OFFER_REGISTRY_ID, generateOffer } from './onboarding.helpers'
 
 /** Положение ЦПП (cooptypes 1100.MarketplaceProgramTemplate) — документ принятия. */

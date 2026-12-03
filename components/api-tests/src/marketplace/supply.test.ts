@@ -8,16 +8,7 @@
  * оператором участка krg со скидкой, выдача по цене приёмки.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import {
-  CHAIRMAN,
-  ROLES,
-  amount,
-  caseName,
-  gql,
-  signDocument,
-  tokenOf,
-  waitFor,
-} from '../core'
+import { CHAIRMAN, ROLES, amount, caseName, gqlGateway as gql, signDocument, tokenOf, waitFor } from '../core'
 import { KRG, applyOpsOfProcess, getOrder, issueOrder, pickOffer, placeOrder } from './flow'
 import { fundShare, refusal } from './mkt-flows.helpers'
 

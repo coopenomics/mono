@@ -12,7 +12,7 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, ROLES, amount, caseName, ensureShareFunds, gqlError, gqlRaw, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, ROLES, amount, caseName, ensureShareFunds, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, tokenOf, waitFor } from '../core'
 import { ACC, KRG, acceptToCoop, historyOfProcess, issueOrder, pickOffer, placeOrder } from './flow'
 import {
   PUBLISH_STOCK,

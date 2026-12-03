@@ -21,10 +21,25 @@ const SIBLING_REPOS = {
   'C9S/docs-factory': () => process.env.DOCS_FACTORY_DIR || join(process.env.HOME || '', 'docs-factory'),
 };
 
+/**
+ * Приложение каталога, вынесенное из ядра, уносит свои тесты в свой
+ * репозиторий: ссылка `C9S/app-<имя>:<путь>` (Стол заказов — 487-46).
+ * Соседний чекаут — `~/app-<имя>` либо APP_<ИМЯ>_DIR; без чекаута ссылка
+ * принимается без проверки, тесты идут в CI Gitea того репозитория.
+ */
+function appRepoDir(repo) {
+  const m = /^C9S\/(app-[\w.-]+)$/.exec(repo);
+  if (!m) return null;
+  const env = `${m[1].toUpperCase().replace(/[^A-Z0-9]/g, '_')}_DIR`;
+  return process.env[env] || join(process.env.HOME || '', m[1]);
+}
+
 export function siblingRef(ref) {
   const m = /^([\w.-]+\/[\w.-]+):(.+)$/.exec(ref ?? '');
-  if (!m || !SIBLING_REPOS[m[1]]) return null;
-  return { repo: m[1], path: m[2], dir: SIBLING_REPOS[m[1]]() };
+  if (!m) return null;
+  const dir = SIBLING_REPOS[m[1]] ? SIBLING_REPOS[m[1]]() : appRepoDir(m[1]);
+  if (!dir) return null;
+  return { repo: m[1], path: m[2], dir };
 }
 
 function testExists(repoRoot, ref) {

@@ -25,7 +25,7 @@ cases:
     kind: happy
     scenario: Пайщик читает сводку участка, который подключён как пункт выдачи
     expect: в сводке режим работы пункта и признак «работает»; остаток общего кошелька тот же, что видит председатель участка в экономике участка
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     api: components/api-tests/src/marketplace/branch-summary.test.ts
     status: written
 
@@ -42,7 +42,7 @@ cases:
     kind: happy
     scenario: Пайщик читает движения общего кошелька участка
     expect: операции, суммы и число движений те же, что у председателя участка; в записи только номер, операция, сумма и дата
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     api: components/api-tests/src/marketplace/branch-summary.test.ts
     status: written
 
@@ -51,7 +51,7 @@ cases:
     kind: side
     scenario: Участок не подключён как пункт выдачи и не имеет взносов инициаторов
     expect: разделы «пункт выдачи» и «инициаторы» пусты — страница участка вкладку не показывает
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     api: components/api-tests/src/marketplace/branch-summary.test.ts
     status: written
 
@@ -60,7 +60,7 @@ cases:
     kind: side
     scenario: Пункт выдачи участка выключен председателем кооператива
     expect: раздел пункта выдачи остаётся в сводке с признаком «не работает»
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     external: unreachable
     external_reason: "выключение пункта выдачи общего участка стенда ломает соседние наборы Стола заказов, которые идут параллельно"
     status: written
@@ -70,7 +70,7 @@ cases:
     kind: side
     scenario: Итоги взносов инициаторов — строка участка есть, взносов и возмещений нет; взнос только деньгами
     expect: при нулевых взносах и возмещении инициаторов нет; взнос деньгами делает участок участком с инициаторами; инициаторы поимённо не читаются
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     external: unreachable
     external_reason: "взнос инициатора меняет экономику общего участка стенда и возмещается только итогом месяца; набор сводки состояние стенда не меняет"
     status: written
@@ -88,7 +88,7 @@ cases:
     kind: break
     scenario: Пайщик с правом сводки запрашивает экономику участка председателя
     expect: отказ по праву; право сводки экономику участка не открывает
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     api: components/api-tests/src/marketplace/branch-summary.test.ts
     status: written
 
@@ -105,7 +105,7 @@ cases:
     kind: break
     scenario: Совет не подключил Стол заказов, пайщик читает сводку участка
     expect: права сводки у пайщика нет
-    test: components/controller/tests/unit/marketplace/marketplace-branch-summary.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-summary.test.ts
     external: unreachable
     external_reason: "на стенде Стол заказов подключён советом; отключение программы снимает допуск у всех наборов стенда"
     status: written

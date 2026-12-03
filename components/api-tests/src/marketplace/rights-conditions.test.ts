@@ -10,7 +10,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { COOP, caseName, freshMember, gqlRaw, login } from '../core'
+import { COOP, caseName, freshMember, gqlGatewayRaw as gqlRaw, login } from '../core'
 import { KRG } from './flow'
 import { chooseDeliveryPoint, signOffer } from './onboarding.helpers'
 
@@ -26,7 +26,7 @@ const WHO_AM_I = 'query{ marketplaceWhoAmI{ username marketplace_roles } }'
 const CPP_STATUS = 'query{ marketplaceCppStatus{ status } }'
 const ONBOARDING_STATE = 'query{ marketplaceOnboardingState{ requires_gate source } }'
 const MY_SUPPLIER_STATE = 'query{ marketplaceMySupplierState{ status } }'
-const KU_LIST = 'query($d:ListMarketplaceKUInput!){ marketplaceListKUDetails(data:$d){ __typename } }'
+const KU_LIST = 'query($d:MarketplaceListKUInput!){ marketplaceListKUDetails(data:$d){ __typename } }'
 
 let newcomer: Who
 let token = ''

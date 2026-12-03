@@ -9,18 +9,7 @@
  */
 import { createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import {
-  CHAIRMAN,
-  COOP,
-  ROLES,
-  type Who,
-  amount,
-  caseName,
-  gql,
-  signDocument,
-  tokenOf,
-  waitFor,
-} from '../core'
+import { CHAIRMAN, COOP, ROLES, type Who, amount, caseName, gqlGateway as gql, signDocument, tokenOf, waitFor } from '../core'
 import { KRG, getOrder, pickOffer, placeOrder, acceptToCoop, issueOrder } from './flow'
 import { PHOTO, type IssuedOrder, fundShare, issuedOrder, refusal } from './mkt-flows.helpers'
 

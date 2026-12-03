@@ -215,7 +215,7 @@ cases:
     expect: >
       строки читаются из реестра funds (вид accum), в ответе — название,
       процент и кошелёк фонда
-    test: components/controller/tests/unit/marketplace/marketplace-branch-reserve.service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-branch-reserve.service.test.ts
     status: written   # прогон — CI на полигоне ci/tests
     external: unreachable
     external_reason: строка процентов фондов в настройках экономики проверяется набором period-cycle внешнего слоя на стенде со сжатым временем (реестр marketplace.order, keu.*), отдельной API-пробы нет

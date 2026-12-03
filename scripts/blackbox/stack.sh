@@ -209,6 +209,8 @@ cmd_app() {
 # без него наборы маркетплейса не находят своих пайщиков и не запускаются.
 cmd_seed() {
   load_stack
+  # Шлюз оркестратора voskhod: операции Стола заказов отдаёт приложение каталога.
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
   node scripts/blackbox/seed.mjs
 }
 
