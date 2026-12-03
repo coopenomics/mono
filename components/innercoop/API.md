@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 388.
+Всего экспортов: 389.
 
 ## ACCESS_TOKEN_PORT
 
@@ -2996,6 +2996,11 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.Logger')`
+
+## MARKETPLACE_DESKTOP_GRANTS_APP_PORT_NAME
+
+`const` · hooks
+
 
 ## MARKETPLACE_OFFER_APP_PORT_NAME
 
