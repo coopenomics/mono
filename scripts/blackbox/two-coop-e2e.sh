@@ -358,7 +358,7 @@ cmd_apps() {
   # http-stub.mjs) — в сеть приложений partner1 под именем stub: ядро узла
   # отдаёт приложению адрес http://stub:8090 портами integration.*.
   # Второе имя id.card.coop заменяет защиту ядра стенда (extra_hosts
-  # coopback в docker-compose.blackbox.yml): «Карта кооператора» ставится с
+  # coopback в docker-compose.blackbox.yml): «Карта кооператора» устанавливается с
   # адресом сети id.card.coop и на старте шла бы в боевую сеть карт с
   # документами одноразовой цепи. Имя в сети приложений ведёт на подставной
   # узел, порт 443 на нём закрыт — обращение отвергается на стенде; наборы
@@ -405,6 +405,14 @@ cmd_core_node() {
   set_env "$CTL_ENV" PROVIDER_BASE_URL "http://provider-backend:3000"
   set_env "$CTL_ENV" PROVIDER_BEARER_TOKEN "$BEARER"
   docker compose up -d --no-deps orchestrator core-ports
+  # Подставной узел внешних служб — в сеть приложений voskhod под именами stub
+  # и id.card.coop, как у partner1 (cmd_apps): приложения ядра и сюит ui-docs
+  # не обращаются к боевой сети карт и к внешнему Matrix.
+  local stub
+  stub="$(docker compose ps -q stub)"
+  if [ -n "$stub" ]; then
+    docker network connect --alias stub --alias id.card.coop "${COMPOSE_PROJECT_NAME:-blackbox}_apps" "$stub" 2>/dev/null || true
+  fi
   # env_file перечитывается только пересозданием контейнера.
   docker compose up -d --force-recreate --no-deps coopback
   # timing: timeout — контроллер и оркестратор стенда стартуют минуты

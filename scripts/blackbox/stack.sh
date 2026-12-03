@@ -594,6 +594,31 @@ ui_env() {
   export ROUTER_MODE="${ROUTER_MODE:-hash}"
   export COOPNAME=voskhod
   export CI=true
+  # Шлюз оркестратора voskhod: засев приложений читает их операции через него.
+  export GATEWAY_URL="http://127.0.0.1:4000/v1/graphql"
+  # Базы приложений voskhod — в PostgreSQL стенда (в сети приложений apps-db).
+  export APP_DB_CONTAINER="${COMPOSE_PROJECT_NAME:-blackbox}-postgres-1"
+}
+
+# Сценарии интерфейса приложений каталога лежат в их репозиториях
+# (docs-harness/: scenarios/, suite.json, seed/index.ts). Клоны приложений —
+# $CORE_APPS_DIR (.github/actions/core-apps); сюита — scripts/blackbox/ui-apps.list.
+ui_copy_app() {
+  local app="$1" repo dir
+  repo="$(awk -v a="$app" '$1==a { print $2 }' "$ROOT/scripts/blackbox/ui-apps.list")"
+  [ -n "$repo" ] || return 1
+  dir="${CORE_APPS_DIR:-$ROOT/_core_apps}/$repo/docs-harness"
+  [ -f "$dir/suite.json" ] || { echo "✗ нет $dir/suite.json — у $repo нет сценариев интерфейса" >&2; exit 2; }
+  rm -rf "$ROOT/$HARNESS_DIR/scenarios/$app"
+  mkdir -p "$ROOT/$HARNESS_DIR/scenarios/$app"
+  cp -R "$dir/scenarios/." "$ROOT/$HARNESS_DIR/scenarios/$app/"
+  cp "$dir/suite.json" "$ROOT/$HARNESS_DIR/scenarios/$app/suite.json"
+  if [ -f "$dir/seed/index.ts" ]; then
+    rm -rf "$ROOT/components/api-tests/src/seed/$app"
+    mkdir -p "$ROOT/components/api-tests/src/seed/$app"
+    cp -R "$dir/seed/." "$ROOT/components/api-tests/src/seed/$app/"
+  fi
+  echo "▸ сценарии $repo → $HARNESS_DIR/scenarios/$app"
 }
 
 # Сюита приложения. Раннер сам заводит пайщиков-фикстуры и гоняет фазы
@@ -601,8 +626,13 @@ ui_env() {
 # стенду документации не нужна: группа L0 Стола заказов снимает подключение
 # ЦПП на девственном стенде, а засев сделал бы его «уже подключённым».
 cmd_ui() {
-  local app="${1:?приложение: marketplace | blagorost | edubridge | ku | robot | cashier}"
+  local app="${1:?приложение: marketplace | blagorost | edubridge | ku | cashier | сюита из ui-apps.list}"
   ui_env
+  if ui_copy_app "$app"; then
+    cd "$HARNESS_DIR"
+    node bin/run-app-all.mjs "$app"
+    return
+  fi
   cd "$HARNESS_DIR"
   case "$app" in
     marketplace) node bin/run-marketplace-all.mjs ;;
@@ -610,7 +640,6 @@ cmd_ui() {
     marketplace-keu) node bin/run-marketplace-keu-all.mjs ;;
     edubridge) node bin/run-edubridge-all.mjs ;;
     ku) node bin/run-ku-all.mjs ;;
-    robot) node bin/run-robot-all.mjs ;;
     soviet) node bin/run-soviet-all.mjs ;;
     chairman) node bin/run-chairman-all.mjs ;;
     expenses) node bin/run-expenses-all.mjs ;;
