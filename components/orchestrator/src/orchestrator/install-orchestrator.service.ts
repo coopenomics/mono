@@ -505,6 +505,15 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
   }
 
   /** Пакеты, чьи контейнеры стоят на узле (по метке {@link EXTENSION_PACKAGE_LABEL}). */
+  /**
+   * Установленные версии приложений из реестра: пакет → версия. Записи со
+   * словом вместо номера версии (прежний реестр) пропускаются.
+   */
+  async installedVersions(): Promise<Map<string, string>> {
+    const rows = await this.registry.listInstalled();
+    return new Map(rows.filter((r) => /^\d+\.\d+\.\d+/.test(r.version)).map((r) => [r.packageId, r.version]));
+  }
+
   installedPackages(): Promise<string[]> {
     return this.docker.listLabelValues(EXTENSION_PACKAGE_LABEL, { having: ownContainers() });
   }

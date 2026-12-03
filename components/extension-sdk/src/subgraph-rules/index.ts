@@ -190,11 +190,13 @@ export function checkAppSubgraph(input: { coreSdl: string; appSdl: string; packa
       continue;
     }
     if (hasPrefix(name, prefix.typePrefix)) continue;
+    // Приставка внутри имени (`CreateKuDecisionInput`) переносится в начало, а не повторяется.
+    const suggested = prefix.typePrefix + name.replace(new RegExp(`${prefix.typePrefix}(?=[A-Z])`), '');
     out.push({
       subject: name,
       reason: coreDefs
-        ? `тип совпадает с типом ядра и не входит в общие типы платформы: возьмите общий тип из @coopenomics/extension-sdk/graphql или назовите свой ${prefix.typePrefix}${name}`
-        : `тип без приставки приложения: назовите его ${prefix.typePrefix}${name}`,
+        ? `тип совпадает с типом ядра и не входит в общие типы платформы: возьмите общий тип из @coopenomics/extension-sdk/graphql или назовите свой ${suggested}`
+        : `тип без приставки приложения: назовите его ${suggested}`,
     });
   }
   return out;
