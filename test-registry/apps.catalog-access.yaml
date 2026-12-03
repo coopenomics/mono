@@ -69,6 +69,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
@@ -2598,6 +2599,54 @@ cases:
     expect: >
       проверка падает
     test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      стол пайщика собирается после выноса «Стола заказов».
+    expect: >
+      ядро спрашивает приложение с контекстом стола, права идут под именем market
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение «Стол заказов» не подключено.
+    expect: >
+      прав нет, стол собирается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение упало или ответило не списком строк.
+    expect: >
+      прав нет, сбой стол не роняет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.side.02
+    level: backend
+    kind: side
+    scenario: >
+      расширение ещё в монолите.
+    expect: >
+      сетевой поставщик прав не регистрируется
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

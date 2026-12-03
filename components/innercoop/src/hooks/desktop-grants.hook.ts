@@ -48,3 +48,10 @@ export interface IDesktopGrantsRegistryPort {
 }
 
 export const DESKTOP_GRANTS_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.DesktopGrantsRegistry');
+
+/**
+ * Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026,
+ * 487-46). Права зависят от пайщика (поставщик, председатель участка, подписал
+ * ли оферту), поэтому манифест их не перечисляет: ядро спрашивает приложение.
+ */
+export const MARKETPLACE_DESKTOP_GRANTS_APP_PORT_NAME = 'marketplace-desktop-grants';
