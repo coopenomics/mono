@@ -1917,3 +1917,8 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+# 03.12.2026 (487-43): посредник портов приложений открывает пакету @voskhod/ku порты ядра
+# powersOfAttorney (nextNumber, register, resolve, list — только типы доверенностей пакета)
+# и branchCard.create; данные снятого расширения — legacyData.trustee, зеркала цепи листаются
+# по ключу _id. Письма собраний участка — в перечне уведомлений пакета.

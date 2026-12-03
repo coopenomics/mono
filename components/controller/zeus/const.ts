@@ -107,10 +107,6 @@ export const AllTypesProps: Record<string,any> = {
 		statuses:"ApprovalStatus"
 	},
 	ApprovalStatus: "enum" as const,
-	ApproveKuTrustedInput:{
-		countersigned:"BranchTrustedLiabilityAgreementSignedDocumentInput",
-		countersigned_authority:"BranchTrustedPowerOfAttorneySignedDocumentInput"
-	},
 	ApproveModerationInputDTO:{
 		scope:"ReleaseScopeInputDTO"
 	},
@@ -161,103 +157,15 @@ export const AllTypesProps: Record<string,any> = {
 	BranchEstablishmentDecisionGenerateDocumentInput:{
 
 	},
-	BranchEstablishmentPetitionGenerateDocumentInput:{
-
-	},
-	BranchEstablishmentPetitionSignedDocumentInput:{
-		meta:"BranchEstablishmentPetitionSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchEstablishmentPetitionSignedMetaDocumentInput:{
-
-	},
 	BranchExpenseItemInput:{
 		mechanics:"ExpenseMechanics",
 		recipient_type:"ExpenseRecipientType"
-	},
-	BranchMeetingBallotGenerateDocumentInput:{
-		answers:"KuBallotAnswerInput",
-		questions:"KuBallotQuestionInput"
-	},
-	BranchMeetingBallotSignedDocumentInput:{
-		meta:"BranchMeetingBallotSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchMeetingBallotSignedMetaDocumentInput:{
-		answers:"KuBallotAnswerInput",
-		questions:"KuBallotQuestionInput"
-	},
-	BranchMeetingDecisionGenerateDocumentInput:{
-		questions:"KuProtocolQuestionInput"
-	},
-	BranchMeetingDecisionSignedDocumentInput:{
-		meta:"BranchMeetingDecisionSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchMeetingDecisionSignedMetaDocumentInput:{
-		questions:"KuProtocolQuestionInput"
-	},
-	BranchMeetingProposalGenerateDocumentInput:{
-		questions:"KuAgendaQuestionInput"
-	},
-	BranchMeetingProposalSignedDocumentInput:{
-		meta:"BranchMeetingProposalSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchMeetingProposalSignedMetaDocumentInput:{
-		questions:"KuAgendaQuestionInput"
-	},
-	BranchTrustedLiabilityAgreementGenerateDocumentInput:{
-
-	},
-	BranchTrustedLiabilityAgreementSignedDocumentInput:{
-		meta:"BranchTrustedLiabilityAgreementSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchTrustedLiabilityAgreementSignedMetaDocumentInput:{
-
-	},
-	BranchTrustedPowerOfAttorneyGenerateDocumentInput:{
-
-	},
-	BranchTrustedPowerOfAttorneySignedDocumentInput:{
-		meta:"BranchTrustedPowerOfAttorneySignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchTrustedPowerOfAttorneySignedMetaDocumentInput:{
-
-	},
-	BranchTrustedStatementGenerateDocumentInput:{
-
-	},
-	BranchTrusteeLiabilityAgreementGenerateDocumentInput:{
-
-	},
-	BranchTrusteeLiabilityAgreementSignedDocumentInput:{
-		meta:"BranchTrusteeLiabilityAgreementSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchTrusteeLiabilityAgreementSignedMetaDocumentInput:{
-
-	},
-	BranchTrusteePowerOfAttorneyGenerateDocumentInput:{
-
-	},
-	BranchTrusteePowerOfAttorneySignedDocumentInput:{
-		meta:"BranchTrusteePowerOfAttorneySignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	BranchTrusteePowerOfAttorneySignedMetaDocumentInput:{
-
 	},
 	BuhotchSignerType: "enum" as const,
 	CalculateVotesInput:{
 
 	},
 	CalendarEntryStatus: "enum" as const,
-	CancelKuDecisionInput:{
-
-	},
 	CandidateFilterInput:{
 
 	},
@@ -420,9 +328,6 @@ export const AllTypesProps: Record<string,any> = {
 		kind:"ExpenseCounterpartyKind",
 		requisites:"ExpenseCounterpartyRequisiteInput"
 	},
-	CloseKuDecisionInput:{
-		protocol:"BranchMeetingDecisionSignedDocumentInput"
-	},
 	CloseProjectInput:{
 
 	},
@@ -536,11 +441,6 @@ export const AllTypesProps: Record<string,any> = {
 		priority:"IssuePriority",
 		status:"IssueStatus"
 	},
-	CreateKuDecisionInput:{
-		agenda:"KuAgendaPointInput",
-		proposal:"BranchMeetingProposalSignedDocumentInput",
-		type:"KuDecisionType"
-	},
 	CreateMembershipExitInput:{
 		annulment:"ProgramAgreementsAnnulmentSignedDocumentInput",
 		statement:"MembershipExitApplicationSignedDocumentInput"
@@ -605,9 +505,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	DeclineDecisionInput:{
-
-	},
-	DeclineKuTrustedInput:{
 
 	},
 	DeleteAccountInput:{
@@ -851,9 +748,6 @@ export const AllTypesProps: Record<string,any> = {
 	EmailVerificationPurpose: "enum" as const,
 	EntrepreneurDetailsInput:{
 
-	},
-	ExecKuDecisionInput:{
-		petition:"BranchEstablishmentPetitionSignedDocumentInput"
 	},
 	ExpenseAdvanceState: "enum" as const,
 	ExpenseAdvancesFilterInput:{
@@ -1145,46 +1039,7 @@ export const AllTypesProps: Record<string,any> = {
 	IssueStatus: "enum" as const,
 	JSON: `scalar.JSON` as const,
 	JSONObject: `scalar.JSONObject` as const,
-	JoinKuDecisionInput:{
-
-	},
 	KeyRevocationStatus: "enum" as const,
-	KuAgendaPointInput:{
-
-	},
-	KuAgendaQuestionInput:{
-
-	},
-	KuBallotAnswerInput:{
-
-	},
-	KuBallotQuestionInput:{
-
-	},
-	KuDecisionFilterInput:{
-		status:"KuDecisionStatus",
-		type:"KuDecisionType"
-	},
-	KuDecisionStatus: "enum" as const,
-	KuDecisionType: "enum" as const,
-	KuPowerOfAttorneyFilterInput:{
-		type:"KuPowerOfAttorneyType"
-	},
-	KuPowerOfAttorneyStatus: "enum" as const,
-	KuPowerOfAttorneyType: "enum" as const,
-	KuProtocolQuestionInput:{
-
-	},
-	KuTrustRequestFilterInput:{
-
-	},
-	KuTrusteeDocumentsInput:{
-
-	},
-	KuTrusteeLiabilityStatus: "enum" as const,
-	KuVoteItemInput:{
-
-	},
 	ListExpenseCounterpartiesInput:{
 
 	},
@@ -2426,6 +2281,10 @@ export const AllTypesProps: Record<string,any> = {
 			data:"BillingConversionStatementGenerateDocumentInput",
 			options:"GenerateDocumentOptionsInput"
 		},
+		generateBranchEstablishmentDecision:{
+			data:"BranchEstablishmentDecisionGenerateDocumentInput",
+			options:"GenerateDocumentOptionsInput"
+		},
 		generateDocument:{
 			input:"GenerateAnyDocumentInput"
 		},
@@ -2517,82 +2376,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		issueMyPublisherToken:{
 			data:"IssueMyPublisherTokenInputDTO"
-		},
-		kuApproveTrusted:{
-			data:"ApproveKuTrustedInput"
-		},
-		kuCancelDecision:{
-			data:"CancelKuDecisionInput"
-		},
-		kuCloseDecision:{
-			data:"CloseKuDecisionInput"
-		},
-		kuCreateDecision:{
-			data:"CreateKuDecisionInput"
-		},
-		kuDeclineTrusted:{
-			data:"DeclineKuTrustedInput"
-		},
-		kuExecDecision:{
-			data:"ExecKuDecisionInput"
-		},
-		kuGenerateEstablishmentDecision:{
-			data:"BranchEstablishmentDecisionGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateEstablishmentPetition:{
-			data:"BranchEstablishmentPetitionGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateMeetingBallot:{
-			data:"BranchMeetingBallotGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateMeetingDecision:{
-			data:"BranchMeetingDecisionGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateMeetingProposal:{
-			data:"BranchMeetingProposalGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateTrustedLiabilityAgreement:{
-			data:"BranchTrustedLiabilityAgreementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateTrustedPowerOfAttorney:{
-			data:"BranchTrustedPowerOfAttorneyGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateTrustedStatement:{
-			data:"BranchTrustedStatementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateTrusteeLiabilityAgreement:{
-			data:"BranchTrusteeLiabilityAgreementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuGenerateTrusteePowerOfAttorney:{
-			data:"BranchTrusteePowerOfAttorneyGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		kuJoinDecision:{
-			data:"JoinKuDecisionInput"
-		},
-		kuRequestTrusted:{
-			data:"RequestKuTrustedInput"
-		},
-		kuSignTrusteeAuthority:{
-			data:"SignKuTrusteeAuthorityInput"
-		},
-		kuSignTrusteeLiability:{
-			data:"SignKuTrusteeLiabilityInput"
-		},
-		kuStartDecision:{
-			data:"StartKuDecisionInput"
-		},
-		kuVoteOnDecision:{
-			data:"VoteOnKuDecisionInput"
 		},
 		login:{
 			data:"LoginInput"
@@ -3209,6 +2992,11 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	PaymentStatus: "enum" as const,
 	PaymentType: "enum" as const,
+	PowerOfAttorneyFilterInput:{
+		type:"PowerOfAttorneyType"
+	},
+	PowerOfAttorneyStatus: "enum" as const,
+	PowerOfAttorneyType: "enum" as const,
 	ProcessEdgeInput:{
 
 	},
@@ -3758,6 +3546,10 @@ export const AllTypesProps: Record<string,any> = {
 			data:"PaymentFiltersInput",
 			options:"PaginationInput"
 		},
+		getPowersOfAttorney:{
+			filter:"PowerOfAttorneyFilterInput",
+			options:"PaginationInput"
+		},
 		getProgramWallet:{
 			filter:"ProgramWalletFilterInput"
 		},
@@ -3815,24 +3607,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		isEmailRegistered:{
 			data:"EmailRegistrationCheckInputDTO"
-		},
-		kuDecision:{
-
-		},
-		kuDecisions:{
-			filter:"KuDecisionFilterInput",
-			options:"PaginationInput"
-		},
-		kuPowersOfAttorney:{
-			filter:"KuPowerOfAttorneyFilterInput",
-			options:"PaginationInput"
-		},
-		kuTrustRequests:{
-			filter:"KuTrustRequestFilterInput",
-			options:"PaginationInput"
-		},
-		kuTrusteeDocuments:{
-			data:"KuTrusteeDocumentsInput"
 		},
 		listExpensePlans:{
 			data:"ListExpensePlansInput"
@@ -4264,10 +4038,6 @@ export const AllTypesProps: Record<string,any> = {
 	RequestForceRecoveryConsentInput:{
 
 	},
-	RequestKuTrustedInput:{
-		application:"BranchTrustedLiabilityAgreementSignedDocumentInput",
-		authority:"BranchTrustedPowerOfAttorneySignedDocumentInput"
-	},
 	RequestTankTopupInput:{
 
 	},
@@ -4445,12 +4215,6 @@ export const AllTypesProps: Record<string,any> = {
 	SignBySecretaryOnAnnualGeneralMeetInput:{
 		secretary_decision:"AnnualGeneralMeetingDecisionSignedDocumentInput"
 	},
-	SignKuTrusteeAuthorityInput:{
-		authority:"BranchTrusteePowerOfAttorneySignedDocumentInput"
-	},
-	SignKuTrusteeLiabilityInput:{
-		liability:"BranchTrusteeLiabilityAgreementSignedDocumentInput"
-	},
 	SignProgramPropertyActInput:{
 		act:"SignedDigitalDocumentInput"
 	},
@@ -4466,9 +4230,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	StartInstallInput:{
 
-	},
-	StartKuDecisionInput:{
-		agenda:"KuAgendaPointInput"
 	},
 	StartProcessInput:{
 
@@ -4625,10 +4386,6 @@ export const AllTypesProps: Record<string,any> = {
 	VoteOnAnnualGeneralMeetInput:{
 		ballot:"AnnualGeneralMeetingVotingBallotSignedDocumentInput",
 		votes:"VoteItemInput"
-	},
-	VoteOnKuDecisionInput:{
-		ballot:"BranchMeetingBallotSignedDocumentInput",
-		votes:"KuVoteItemInput"
 	},
 	WalletEventsInput:{
 
@@ -7397,95 +7154,6 @@ export const ReturnTypes: Record<string,any> = {
 		key:"String",
 		weight:"Int"
 	},
-	KuDecision:{
-		address:"String",
-		authorization:"JSON",
-		authorization_document:"DocumentAggregate",
-		block_num:"Int",
-		braname:"String",
-		branch_email:"String",
-		branch_name:"String",
-		branch_phone:"String",
-		chairman:"String",
-		close_at:"String",
-		coopname:"String",
-		created_at:"String",
-		hash:"String",
-		id:"Int",
-		initiator:"String",
-		meet_at:"String",
-		meet_place:"String",
-		open_at:"String",
-		participants:"String",
-		participants_info:"KuMeetingParticipant",
-		petition:"JSON",
-		present:"Boolean",
-		proposal:"JSON",
-		protocol:"JSON",
-		protocol_document:"DocumentAggregate",
-		questions:"KuDecisionQuestion",
-		signed_ballots:"Int",
-		status:"KuDecisionStatus",
-		type:"KuDecisionType"
-	},
-	KuDecisionQuestion:{
-		context:"String",
-		counter_votes_abstained:"Int",
-		counter_votes_against:"Int",
-		counter_votes_for:"Int",
-		decision:"String",
-		decision_id:"Int",
-		id:"Int",
-		number:"Int",
-		title:"String",
-		voters_abstained:"String",
-		voters_against:"String",
-		voters_for:"String"
-	},
-	KuMeetingParticipant:{
-		account_type:"AccountType",
-		display_name:"String",
-		username:"String"
-	},
-	KuPowerOfAttorney:{
-		braname:"String",
-		document:"DocumentAggregate",
-		holder:"String",
-		holder_name:"String",
-		issued_at:"String",
-		number:"Int",
-		protocol_date:"String",
-		protocol_number:"String",
-		renewal_due:"Boolean",
-		resolved_at:"DateTime",
-		signed_at:"DateTime",
-		status:"KuPowerOfAttorneyStatus",
-		type:"KuPowerOfAttorneyType",
-		valid_until:"String"
-	},
-	KuTrustRequest:{
-		application:"JSON",
-		authority:"JSON",
-		authority_document:"DocumentAggregate",
-		block_num:"Int",
-		braname:"String",
-		coopname:"String",
-		display_name:"String",
-		document:"DocumentAggregate",
-		hash:"String",
-		id:"Int",
-		present:"Boolean",
-		username:"String"
-	},
-	KuTrusteeDocuments:{
-		active_authority:"KuPowerOfAttorney",
-		authority:"KuPowerOfAttorney",
-		braname:"String",
-		can_sign_authority:"Boolean",
-		has_protocol:"Boolean",
-		liability:"DocumentAggregate",
-		liability_status:"KuTrusteeLiabilityStatus"
-	},
 	Ledger2Account:{
 		accountType:"Int",
 		balance:"String",
@@ -9122,6 +8790,7 @@ export const ReturnTypes: Record<string,any> = {
 		generateAnnualGeneralMeetNotificationDocument:"GeneratedDocument",
 		generateBallotForAnnualGeneralMeetDocument:"GeneratedDocument",
 		generateBillingConversionStatement:"GeneratedDocument",
+		generateBranchEstablishmentDecision:"GeneratedDocument",
 		generateDocument:"GeneratedDocument",
 		generateExpenseProposalDecisionDocument:"GeneratedDocument",
 		generateExpenseProposalStatementDocument:"GeneratedDocument",
@@ -9147,28 +8816,6 @@ export const ReturnTypes: Record<string,any> = {
 		installExtension:"Extension",
 		installSystem:"SystemInfo",
 		issueMyPublisherToken:"CreatePublisherTokenResultDTO",
-		kuApproveTrusted:"Transaction",
-		kuCancelDecision:"Transaction",
-		kuCloseDecision:"Transaction",
-		kuCreateDecision:"Transaction",
-		kuDeclineTrusted:"Transaction",
-		kuExecDecision:"Transaction",
-		kuGenerateEstablishmentDecision:"GeneratedDocument",
-		kuGenerateEstablishmentPetition:"GeneratedDocument",
-		kuGenerateMeetingBallot:"GeneratedDocument",
-		kuGenerateMeetingDecision:"GeneratedDocument",
-		kuGenerateMeetingProposal:"GeneratedDocument",
-		kuGenerateTrustedLiabilityAgreement:"GeneratedDocument",
-		kuGenerateTrustedPowerOfAttorney:"GeneratedDocument",
-		kuGenerateTrustedStatement:"GeneratedDocument",
-		kuGenerateTrusteeLiabilityAgreement:"GeneratedDocument",
-		kuGenerateTrusteePowerOfAttorney:"GeneratedDocument",
-		kuJoinDecision:"Transaction",
-		kuRequestTrusted:"Transaction",
-		kuSignTrusteeAuthority:"Transaction",
-		kuSignTrusteeLiability:"Transaction",
-		kuStartDecision:"Transaction",
-		kuVoteOnDecision:"Transaction",
 		login:"RegisteredAccount",
 		logout:"Boolean",
 		markAllNotificationsRead:"UnreadNotificationsCount",
@@ -9672,27 +9319,15 @@ export const ReturnTypes: Record<string,any> = {
 		totalCount:"Int",
 		totalPages:"Int"
 	},
-	PaginatedKuDecisionsPaginationResult:{
-		currentPage:"Int",
-		items:"KuDecision",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedKuPowersOfAttorneyPaginationResult:{
-		currentPage:"Int",
-		items:"KuPowerOfAttorney",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedKuTrustRequestsPaginationResult:{
-		currentPage:"Int",
-		items:"KuTrustRequest",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
 	PaginatedMarketplaceWriteoffProposals:{
 		currentPage:"Int",
 		items:"MarketplaceWriteoffProposal",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
+	PaginatedPowersOfAttorneyPaginationResult:{
+		currentPage:"Int",
+		items:"PowerOfAttorney",
 		totalCount:"Int",
 		totalPages:"Int"
 	},
@@ -9813,6 +9448,22 @@ export const ReturnTypes: Record<string,any> = {
 	PermissionLevelWeight:{
 		permission:"PermissionLevel",
 		weight:"Int"
+	},
+	PowerOfAttorney:{
+		braname:"String",
+		document:"DocumentAggregate",
+		holder:"String",
+		holder_name:"String",
+		issued_at:"String",
+		number:"Int",
+		protocol_date:"String",
+		protocol_number:"String",
+		renewal_due:"Boolean",
+		resolved_at:"DateTime",
+		signed_at:"DateTime",
+		status:"PowerOfAttorneyStatus",
+		type:"PowerOfAttorneyType",
+		valid_until:"String"
 	},
 	PrivateAccount:{
 		entrepreneur_data:"Entrepreneur",
@@ -10301,6 +9952,7 @@ export const ReturnTypes: Record<string,any> = {
 		getParticipantLoginSecurity:"ParticipantLoginSecurity",
 		getPaymentMethods:"PaymentMethodPaginationResult",
 		getPayments:"PaginatedGatewayPaymentsPaginationResult",
+		getPowersOfAttorney:"PaginatedPowersOfAttorneyPaginationResult",
 		getProgramWallet:"ProgramWallet",
 		getProgramWallets:"ProgramWalletsPaginationResult",
 		getProviderApps:"ProviderApp",
@@ -10328,11 +9980,6 @@ export const ReturnTypes: Record<string,any> = {
 		globalSearch:"GlobalSearchGroup",
 		inviteRecipient:"InviteRecipient",
 		isEmailRegistered:"Boolean",
-		kuDecision:"KuDecision",
-		kuDecisions:"PaginatedKuDecisionsPaginationResult",
-		kuPowersOfAttorney:"PaginatedKuPowersOfAttorneyPaginationResult",
-		kuTrustRequests:"PaginatedKuTrustRequestsPaginationResult",
-		kuTrusteeDocuments:"KuTrusteeDocuments",
 		listExpensePlans:"ExpensePlan",
 		listReportDrafts:"ReportDraft",
 		lookupEntrepreneur:"EntrepreneurLookupResult",

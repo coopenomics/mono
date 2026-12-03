@@ -49,13 +49,17 @@ export { ExtensionAccessGuard, type ExtensionIdentity } from './auth/extension-a
 export { CorePortsClient, CorePortError, type CorePortsClientOptions } from './ports/core-ports.client';
 export {
   ExtensionPortsModule,
+  BRANCH_CARD_REMOTE_PORT,
   LIVE_FEED_PORT,
+  POWERS_OF_ATTORNEY_REMOTE_PORT,
   REMOTE_PORT_METHODS,
   REMOTE_PORT_TOKENS,
   remotePort,
   type AppLiveChange,
   type ExtensionPortsOptions,
+  type IAppBranchCardRemote,
   type IAppLiveFeed,
+  type IAppPowersOfAttorneyRemote,
   type RemotePortName,
 } from './ports/extension-ports.module';
 

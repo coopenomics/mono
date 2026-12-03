@@ -44,8 +44,19 @@ title: Кооперативный участок — собрания пайщи
 # участка не менялся, набор случаев прежний; случаи страницы — в ku.branch-page.
 sources:
   backend:
-    - components/controller/src/extensions/ku/**
+    - components/controller/src/application/branch/resolvers/branch.resolver.ts
+    - components/controller/src/application/document/documents-dto/branch-establishment-decision-document.dto.ts
+    - components/controller/src/application/branch/services/branch-card.service.ts
+    - components/innercoop/src/core-ports/app-branch-card.port.ts
 
+# Правка 03.12.2026 (487-43): кооперативный участок вынесен из ядра в
+# приложение каталога @voskhod/ku (репозиторий C9S/app-ku). Операции собраний
+# и заявок отдаёт подграф приложения под прежними именами: внешние тесты
+# api-tests/src/ku проверяют их через шлюз узла. Модульные случаи сервиса
+# участка (чтение заявок посторонним, список подавших бюллетень в протоколе)
+# проверяет приложение своими тестами. В ядре остались решение совета об
+# учреждении участка (повестка branchdec) и карточка участка (порт
+# branchCard.create).
 cases:
   - id: ku.dec.happy.01
     level: backend
@@ -259,17 +270,6 @@ cases:
     api: components/api-tests/src/ku/decisions.test.ts
     status: passing
 
-  - id: ku.trust.side.04
-    level: backend
-    kind: side
-    scenario: Посторонний пайщик читает список заявок доверенных лиц
-    expect: договор о материальной ответственности и доверенность заявителя (паспорт, адрес, телефон) видят только заявитель, председатель участка и совет
-    # До 25.09.2026 kuTrustRequests отдавал список любому пайщику целиком;
-    # владелец подтвердил починку, выборка сужается по роли и участку.
-    test: components/controller/tests/unit/ku/ku.service.test.ts
-    api: components/api-tests/src/ku/decisions.test.ts
-    status: passing
-
   - id: ku.trust.side.05
     level: backend
     kind: side
@@ -312,12 +312,3 @@ cases:
   # «Присутствовали пайщики». Стол передаёт подавших бюллетень полем voters,
   # сборщик 1.1 кладёт список в мету, а входы протокола поля не объявляли —
   # подписанный протокол отклонялся схемой, собрание нельзя было завершить.
-  - id: ku.dec.side.13
-    level: backend
-    kind: side
-    scenario: председатель подписывает протокол собрания участка 323 со списком подавших бюллетень; протокол версии 1.0 без списка; список с не строками
-    expect: входы генерации и подписанной меты протокола принимают список имён аккаунтов и протокол без списка, не строки отклоняются
-    test: components/controller/tests/unit/ku/ku-protocol-voters-input.test.ts
-    external: unreachable
-    external_reason: "закрытие собрания участка через API требует полного цикла собрания участка; вход протокола проверен модульным тестом, полный цикл — ручной проверкой на стенде"
-    status: passing

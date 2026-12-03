@@ -64,6 +64,8 @@ export const REMOTE_PORTS = {
   'legacyData.chatcoop': LEGACY_DATA_METHODS,
   /** «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. */
   'legacyData.robot': LEGACY_DATA_METHODS,
+  /** «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. */
+  'legacyData.trustee': LEGACY_DATA_METHODS,
   /**
    * Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на
    * службу свой: в согласии председатель видит каждую службу отдельно. Ядро
@@ -84,10 +86,28 @@ export const REMOTE_PORTS = {
    * приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
    */
   node: ['urls'],
+  /**
+   * Реестр доверенностей кооператива (03.12.2026, 487-43). Реестр и сквозной
+   * номер ведёт ядро; приложение сообщает о доверенностях своего типа и
+   * читает только их. Типы пакета — `POWER_OF_ATTORNEY_TYPES` ядра.
+   */
+  powersOfAttorney: ['nextNumber', 'register', 'resolve', 'list'],
+  /**
+   * Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок
+   * и председателя с цепью и собирает карточку из реквизитов кооператива.
+   * Открыт только «Кооперативному участку».
+   */
+  branchCard: ['create', 'list'],
   // Установлено ли расширение кооператива: «Робот совета» показывает решения
   // только установленных расширений. Конфиг расширения не отдаётся — в нём бывают ключи.
   extensionConfig: ['isEnabled'],
 } as const;
+
+/** Порт реестра доверенностей. */
+export const POWERS_OF_ATTORNEY_REMOTE_PORT = 'powersOfAttorney';
+
+/** Порт карточки кооперативного участка. */
+export const BRANCH_CARD_REMOTE_PORT = 'branchCard';
 
 /** Префикс имени порта ключей внешней службы. */
 export const INTEGRATION_PORT_PREFIX = 'integration.';
@@ -109,6 +129,13 @@ export const REMOTE_NOTIFICATION_WORKFLOWS: ReadonlySet<string> = new Set([
  */
 export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet<string>>> = {
   '@voskhod/chatcoop': new Set([Workflows.ChatCoopCalendarEventCreated.id, Workflows.ChatCoopCalendarEventUpdated.id]),
+  // Письма собраний и доверенных лиц участка — «Кооперативный участок» (03.12.2026, 487-43).
+  '@voskhod/ku': new Set([
+    Workflows.BranchVotingStarted.id,
+    Workflows.BranchMeetingReminder.id,
+    Workflows.BranchTrustedRequested.id,
+    Workflows.BranchTrustedResolved.id,
+  ]),
 };
 
 /** Вправе ли пакет отправить письмо по сценарию. */

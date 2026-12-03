@@ -16,8 +16,6 @@ import { INDIVIDUAL_REPOSITORY, IndividualRepository } from '~/domain/common/rep
 import { IndividualDomainEntity } from '~/domain/branch/entities/individual-domain.entity';
 import { OrganizationDomainEntity } from '~/domain/branch/entities/organization-domain.entity';
 import { PAYMENT_METHOD_REPOSITORY, PaymentMethodRepository } from '~/domain/common/repositories/payment-method.repository';
-import { PaymentMethodDomainEntity } from '~/domain/payment-method/entities/method-domain.entity';
-import { randomUUID } from 'crypto';
 import { BankPaymentMethodDTO } from '~/application/payment-method/dto/bank-payment-method.dto';
 import type { SelectBranchInputDomainInterface } from '~/domain/branch/interfaces/select-branch-domain-input.interface';
 import config from '~/config/config';
@@ -26,6 +24,8 @@ import { DOCUMENT_REPOSITORY, DocumentRepository } from '~/domain/document/repos
 import { DocumentInteractor } from '~/application/document/interactors/document.interactor';
 import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
 import { DomainError } from '@coopenomics/extension-kit';
+import { BranchCardService } from '../services/branch-card.service';
+import { t } from '~/i18n';
 
 @Injectable()
 export class BranchInteractor {
@@ -37,7 +37,8 @@ export class BranchInteractor {
     @Inject(INDIVIDUAL_REPOSITORY) private readonly individualRepository: IndividualRepository,
     @Inject(DOCUMENT_REPOSITORY) private readonly documentRepository: DocumentRepository,
     @Inject(BRANCH_BLOCKCHAIN_PORT) private readonly branchBlockchainPort: BranchBlockchainPort,
-    private readonly documentInteractor: DocumentInteractor
+    private readonly documentInteractor: DocumentInteractor,
+    private readonly branchCard: BranchCardService
   ) {}
 
   // Количество пайщиков на каждом участке: участники совета (status accepted),
@@ -153,47 +154,8 @@ export class BranchInteractor {
       throw DomainError.badRequest('BRANCH_ALREADY_CREATED');
     }
 
-    // извлекаем информацию о кооперативе
-    const cooperative = await this.organizationRepository.findByUsername(data.coopname);
-
-    //извлекаем информацию о председателе
-    const trustee = new IndividualDomainEntity(await this.individualRepository.findByUsername(data.trustee));
-
-    if (!cooperative) throw DomainError.badRequest('BRANCH_NOT_FOUND');
-
-    // комбинируем с входящими данными о КУ
-    const combinedData = new OrganizationDomainEntity({
-      ...cooperative,
-      ...data,
-      represented_by: {
-        first_name: trustee.first_name,
-        last_name: trustee.last_name,
-        middle_name: trustee.middle_name,
-        based_on: data.based_on,
-        // i18n-ignore: должность в реквизитах документа участка — данные заявления, не текст интерфейса
-        position: 'председатель кооперативного участка',
-      },
-      username: data.braname,
-    });
-
-    // Сохраняем в базе данных
-    await this.organizationRepository.create(combinedData);
-
-    const cooperativeBank = await this.paymentMethodRepository.get({
-      username: data.coopname,
-      method_type: 'bank_transfer',
-      is_default: true,
-    });
-
-    const paymentMethod = new PaymentMethodDomainEntity({
-      username: data.braname,
-      method_id: randomUUID().toString(),
-      method_type: 'bank_transfer',
-      data: cooperativeBank.data,
-      is_default: true,
-    });
-
-    await this.paymentMethodRepository.save(paymentMethod);
+    // Карточка участка — общая сборка с участком, учреждённым собранием.
+    await this.branchCard.createCard(data.coopname, data.braname, data.trustee, { ...data }, data.based_on);
 
     // Уведомляем блокчейн через порт
     await this.branchBlockchainPort.createBranch({
@@ -237,8 +199,7 @@ export class BranchInteractor {
         last_name: trustee.last_name,
         middle_name: trustee.middle_name,
         based_on: data.based_on,
-        // i18n-ignore: должность в реквизитах документа участка — данные заявления, не текст интерфейса
-        position: 'председатель кооперативного участка',
+        position: t('branch.card.chairmanPosition'),
       },
       username: data.braname,
     });
@@ -398,5 +359,14 @@ export class BranchInteractor {
   ): Promise<DocumentDomainEntity> {
     data.registry_id = Registry.SelectBranchStatement.registry_id;
     return await this.documentInteractor.generateDocument({ data, options });
+  }
+
+  /** Решение совета об учреждении участка — повестка `branchdec` (шаблон 325). */
+  async generateBranchEstablishmentDecision(
+    data: Registry.BranchEstablishmentSovietDecision.Action,
+    options?: IGenerationOptions
+  ): Promise<DocumentDomainEntity> {
+    data.registry_id = Registry.BranchEstablishmentSovietDecision.registry_id;
+    return await this.documentInteractor.generateDocument({ data, options: options ?? {} });
   }
 }

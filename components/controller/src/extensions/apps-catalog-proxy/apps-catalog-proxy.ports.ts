@@ -1,6 +1,8 @@
 import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
+  APP_BRANCH_CARD_PORT,
+  APP_POWERS_OF_ATTORNEY_PORT,
   CHAIN_CHANGES_PORT,
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
@@ -51,6 +53,10 @@ export const appsCatalogProxyPorts = {
     SECRET_CIPHER_PORT,
     // Установлено ли расширение — для приложений каталога (487-49, «Робот совета»).
     EXTENSION_CONFIG_PORT,
+    // Реестр доверенностей кооператива для приложений каталога (03.12.2026, 487-43).
+    APP_POWERS_OF_ATTORNEY_PORT,
+    // Карточка кооперативного участка для «Кооперативного участка» (03.12.2026, 487-43).
+    APP_BRANCH_CARD_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,

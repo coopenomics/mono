@@ -14,7 +14,6 @@ import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module'
 import { MarketplaceExtensionModule } from './marketplace/marketplace-extension.module';
 import { EdubridgeExtensionModule } from './edubridge/edubridge-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
-import { KuExtensionModule } from './ku/ku-extension.module';
 import { CardcoopExtensionModule } from './cardcoop/cardcoop-extension.module';
 
 @Module({})
@@ -40,7 +39,6 @@ export class ExtensionsModule {
         MarketplaceExtensionModule,
         EdubridgeExtensionModule,
         ExpensesExtensionModule,
-        KuExtensionModule,
         CardcoopExtensionModule,
       ],
       providers: [],
@@ -62,7 +60,6 @@ export class ExtensionsModule {
         MarketplaceExtensionModule,
         EdubridgeExtensionModule,
         ExpensesExtensionModule,
-        KuExtensionModule,
         CardcoopExtensionModule,
       ],
     };

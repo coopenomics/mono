@@ -17,6 +17,8 @@ export const REMOTE_PORT_TOKENS = {
   userDirectory: Symbol.for('Innercoop.CorePort.UserDirectory'),
   liveFeed: Symbol.for('Innercoop.CorePort.LiveFeed'),
   extensionConfig: Symbol.for('Innercoop.CorePort.ExtensionConfig'),
+  powersOfAttorney: Symbol.for('Innercoop.CorePort.AppPowersOfAttorney'),
+  branchCard: Symbol.for('Innercoop.CorePort.AppBranchCard'),
 } as const;
 
 /** Изменение строки таблицы приложения для живого обновления экранов — без данных строки. */
@@ -48,6 +50,41 @@ export interface IAppLiveFeed {
 /** DI-токен порта живого обновления. */
 export const LIVE_FEED_PORT = REMOTE_PORT_TOKENS.liveFeed;
 
+/**
+ * Реестр доверенностей ядра со стороны приложения (порт `powersOfAttorney`,
+ * 487-43). Пакет и кооператив ядро берёт из заявки приложения, поэтому в
+ * аргументах их нет; меняются только доверенности типов своего пакета.
+ * Формы записи — в `@coopenomics/innercoop` (`InnerAppPowerOfAttorney*`).
+ */
+export interface IAppPowersOfAttorneyRemote<Registration = unknown, Resolution = unknown, Filter = unknown, Row = unknown> {
+  /** Следующий номер доверенности кооператива. */
+  nextNumber(): Promise<number>;
+  /** Доверенность подписана держателем — «на встречной подписи»; ответ — номер. */
+  register(input: Registration): Promise<number>;
+  /** Встречная подпись либо отказ; ответ — число изменённых доверенностей. */
+  resolve(input: Resolution): Promise<number>;
+  /** Доверенности типов пакета, новые первыми; не больше 200 за вызов. */
+  list(filter?: Filter, limit?: number, offset?: number): Promise<{ rows: Row[]; total: number }>;
+}
+
+/** DI-токен реестра доверенностей ядра. */
+export const POWERS_OF_ATTORNEY_REMOTE_PORT = REMOTE_PORT_TOKENS.powersOfAttorney;
+
+/**
+ * Карточки кооперативных участков (порт `branchCard`, 487-43): карточка
+ * участка, учреждённого собранием, и открытые карточки всех участков.
+ * Формы — `InnerAppBranchCardInput` и `InnerAppBranchCard` из innercoop.
+ */
+export interface IAppBranchCardRemote<Input = unknown, Card = unknown> {
+  /** Создать карточку; `false` — карточка уже есть. */
+  create(input: Input): Promise<boolean>;
+  /** Открытые карточки участков; доступность приватного участка — для пайщика `username`. */
+  list(username?: string): Promise<Card[]>;
+}
+
+/** DI-токен карточек участков. */
+export const BRANCH_CARD_REMOTE_PORT = REMOTE_PORT_TOKENS.branchCard;
+
 /** Имя порта ядра, доступного по сети. */
 export type RemotePortName = keyof typeof REMOTE_PORT_TOKENS;
 
@@ -70,6 +107,10 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   liveFeed: ['publish'],
   // Только «установлено ли расширение»: конфиг расширения ядро по сети не отдаёт.
   extensionConfig: ['isEnabled'],
+  // Только доверенности типов пакета; номер и срок ведёт ядро (487-43).
+  powersOfAttorney: ['nextNumber', 'register', 'resolve', 'list'],
+  // Карточку участка ядро сверяет с цепью; список — открытая часть карточек.
+  branchCard: ['create', 'list'],
 };
 
 export interface ExtensionPortsOptions {

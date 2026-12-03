@@ -150,7 +150,7 @@ export const useOperatorBranchStore = defineStore(namespace, () => {
   registerLiveReload(
     [
       liveTable(BranchContract, BranchContract.Tables.Branches),
-      { code: 'trustee', table: 'ku_powers_of_attorney' },
+      { code: 'core', table: 'powers_of_attorney' },
     ],
     () => (loaded.value && liveCoopname ? load(liveCoopname) : undefined),
   )

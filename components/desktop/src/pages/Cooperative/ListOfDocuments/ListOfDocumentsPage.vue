@@ -44,10 +44,10 @@ const isPowersOfAttorney = computed(() => route.name === 'document-powers-of-att
 const showTabs = computed(() => isDocumentsRoot.value || isTemplates.value || isPowersOfAttorney.value);
 const activeTab = computed(() => (isTemplates.value ? 'templates' : isPowersOfAttorney.value ? 'powers' : 'documents'));
 
-// Вкладка доверенностей — при праве на реестр доверенностей (расширение участков).
+// Вкладка доверенностей — при праве на реестр доверенностей кооператива (ядро).
 const desktop = useDesktopStore();
 const canSeePowersOfAttorney = computed(() =>
-  (desktop.currentDesktop?.workspaces ?? []).some((ws) => desktop.hasGrant(ws.name, 'KuAuthority:read:all')),
+  (desktop.currentDesktop?.workspaces ?? []).some((ws) => desktop.hasGrant(ws.name, 'PowerOfAttorney:read:all')),
 );
 
 // Счётчик на вкладке шаблонов: документы, ждущие решения совета. Считает

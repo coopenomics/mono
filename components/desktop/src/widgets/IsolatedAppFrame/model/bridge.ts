@@ -12,6 +12,13 @@
  *                запросы ядра от имени пайщика им не выполнить;
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
+ *                Встречная подпись: рамка прикладывает документ с подписями
+ *                прежних подписантов, ядро их сверяет, стол добавляет следующую подпись.
+ *  - `requirePassport` — паспорт пайщика перед действием, которому он нужен
+ *                (решение владельца 03.12.2026, 487-43). Стол проверяет паспорт
+ *                в ядре и при его отсутствии открывает свой диалог ввода.
+ *                Рамка получает только «готово» либо отказ: паспорт её не
+ *                достигает.
  *  - `transact` — операция с аккаунта пайщика (решение владельца 02.12.2026,
  *                «Робот совета»). Стол присылает действия ядру: ядро сверяет
  *                их с перечнем разрешённых и отвечает, с чем пайщик
@@ -51,7 +58,20 @@
 export const BRIDGE_MARK = 1;
 
 /** Команды, которые стол исполняет для рамки. */
-export const BRIDGE_METHODS = ['init', 'graphql', 'sign', 'transact', 'navigate', 'setActions', 'watch', 'embed', 'openExternal', 'copy', 'notify'] as const;
+export const BRIDGE_METHODS = [
+  'init',
+  'graphql',
+  'sign',
+  'transact',
+  'requirePassport',
+  'navigate',
+  'setActions',
+  'watch',
+  'embed',
+  'openExternal',
+  'copy',
+  'notify',
+] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** Предел длины запроса GraphQL от приложения, символов. */
@@ -81,10 +101,24 @@ function graphqlParams(params: Record<string, unknown>): Record<string, unknown>
   return typeof variables === 'object' && variables !== null ? { query, variables } : null;
 }
 
-/** Параметры `sign`: один хэш документа; `null` — хэша нет или он вне формата. */
+/** Предел объёма документа с подписями для встречной подписи, символов JSON. */
+const COUNTERSIGN_JSON_MAX = 64_000;
+
+/**
+ * Параметры `sign`: хэш документа и, для встречной подписи, документ с
+ * подписями прежних подписантов (решение владельца 03.12.2026, 487-43).
+ * Подписанный документ стол не принимает на веру: подписи и совпадение с
+ * оригиналом сверяет ядро. `null` — хэша нет, он вне формата либо документ
+ * с подписями составлен неверно.
+ */
 function signParams(params: Record<string, unknown>): Record<string, unknown> | null {
-  const { hash } = params;
-  return typeof hash === 'string' && DOCUMENT_HASH_REGEX.test(hash) ? { hash: hash.toUpperCase() } : null;
+  const { hash, countersign } = params;
+  if (typeof hash !== 'string' || !DOCUMENT_HASH_REGEX.test(hash)) return null;
+  if (countersign === undefined || countersign === null) return { hash: hash.toUpperCase() };
+  if (typeof countersign !== 'object' || Array.isArray(countersign)) return null;
+  const signatures = (countersign as Record<string, unknown>).signatures;
+  if (!Array.isArray(signatures) || signatures.length === 0) return null;
+  return JSON.stringify(countersign).length <= COUNTERSIGN_JSON_MAX ? { hash: hash.toUpperCase(), countersign } : null;
 }
 
 /** Больше действий в одной подписи пайщик не прочтёт; столько же принимает ядро. */
@@ -286,6 +320,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   copy: copyParams,
   notify: notifyParams,
   transact: transactParams,
+  requirePassport: () => ({}),
 };
 
 /** События стола для рамки. */

@@ -49,6 +49,10 @@ q-page.isolated-frame
       BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
       BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
 
+  //- Паспорт пайщика по команде моста `requirePassport`: диалог стола,
+  //- паспорт рамке не передаётся (решение владельца 03.12.2026).
+  CollectPassportDialog(v-model='passportDialogOpen', @saved='onPassportSaved')
+
   //- Окно операции с аккаунта пайщика — команда моста `transact` (решение
   //- владельца 02.12.2026). Строки «с чем вы соглашаетесь» составило ядро по
   //- проверенным действиям; рамка их не задаёт.
@@ -74,12 +78,14 @@ import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
+import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
 import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { t } from 'src/shared/i18n';
 import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
+import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
 import { useFrameTransact } from '../model/transact';
 import { nextFrameInstance } from '../model/instance';
@@ -197,25 +203,41 @@ const signing = ref(false);
 const signError = ref('');
 // Документ хранится без глубокой реактивности: подписи нужен исходный объект ядра.
 const pendingDocument = shallowRef<ZGeneratedDocument | null>(null);
+/** Документ с подписями прежних подписантов для встречной подписи, сверенный ядром. */
+const pendingCountersign = shallowRef<ISignedDocument2 | null>(null);
 let pendingSign: { resolve: (value: unknown) => void; reject: (reason: Error) => void } | null = null;
 
-/** Документ для показа и подписи стол берёт у ядра по хэшу, не у приложения. */
+/**
+ * Документ для показа и подписи стол берёт у ядра по хэшу, не у приложения.
+ * Встречная подпись: подписи прежних подписантов присылает приложение, ядро
+ * сверяет их с оригиналом и возвращает вместе с документом.
+ */
 async function requestSign(params: Record<string, unknown>): Promise<unknown> {
   const memberToken = await resolveAccessToken();
   if (!memberToken) throw new Error(t('isolatedApp.error.noSession'));
+  const url = `${env.BACKEND_URL}/v1/apps-catalog/app-document/${encodeURIComponent(String(params.hash))}`;
+  const headers = { Authorization: `Bearer ${memberToken}` };
   let document: ZGeneratedDocument;
+  let countersign: ISignedDocument2 | null = null;
   try {
-    const res = await axios.get<ZGeneratedDocument>(
-      `${env.BACKEND_URL}/v1/apps-catalog/app-document/${encodeURIComponent(String(params.hash))}`,
-      { headers: { Authorization: `Bearer ${memberToken}` } },
-    );
-    document = res.data;
+    if (params.countersign) {
+      const res = await axios.post<{ document: ZGeneratedDocument; signed: ISignedDocument2 }>(
+        `${url}/countersign`,
+        { signed: params.countersign },
+        { headers },
+      );
+      document = res.data.document;
+      countersign = res.data.signed;
+    } else {
+      document = (await axios.get<ZGeneratedDocument>(url, { headers })).data;
+    }
   } catch {
     throw new Error(t('isolatedApp.sign.loadFailed'));
   }
   // Одно окно подписи за раз: новый запрос отклоняет прежний.
   rejectSign();
   pendingDocument.value = document;
+  pendingCountersign.value = countersign;
   signError.value = '';
   signDialog.value = true;
   return new Promise((resolve, reject) => {
@@ -228,7 +250,11 @@ async function confirmSign() {
   signing.value = true;
   signError.value = '';
   try {
-    const signed = await signDocument(pendingDocument.value, session.username);
+    // Встречная подпись — следующей за подписями прежних подписантов.
+    const previous = pendingCountersign.value;
+    const signed = previous
+      ? await signDocument(pendingDocument.value, session.username, previous.signatures.length + 1, [previous])
+      : await signDocument(pendingDocument.value, session.username);
     const done = pendingSign;
     pendingSign = null;
     signDialog.value = false;
@@ -246,8 +272,41 @@ function rejectSign() {
   const refused = pendingSign;
   pendingSign = null;
   pendingDocument.value = null;
+  pendingCountersign.value = null;
   refused.reject(new Error(t('isolatedApp.sign.rejected')));
 }
+
+// ─── Паспорт пайщика: команда `requirePassport` ───────────────────────────
+const { passportDialogOpen, requirePassport: runWithPassport, onPassportSaved } = useRequirePassport();
+let pendingPassport: { resolve: (value: unknown) => void; reject: (reason: Error) => void } | null = null;
+
+/**
+ * Паспорт есть в профиле — ответ сразу; нет — диалог стола. Диалог сначала
+ * сообщает о сохранении и только потом закрывается, поэтому закрытие без
+ * сохранения — отказ пайщика.
+ */
+function requestPassport(): Promise<unknown> {
+  rejectPassport();
+  return new Promise((resolve, reject) => {
+    pendingPassport = { resolve, reject };
+    void runWithPassport(() => {
+      const done = pendingPassport;
+      pendingPassport = null;
+      done?.resolve({ ready: true });
+    });
+  });
+}
+
+function rejectPassport() {
+  if (!pendingPassport) return;
+  const refused = pendingPassport;
+  pendingPassport = null;
+  refused.reject(new Error(t('isolatedApp.passport.rejected')));
+}
+
+watch(passportDialogOpen, (open) => {
+  if (!open) rejectPassport();
+});
 
 // Окно закрыто любым способом без подписи (кнопка, фон, Escape) — это отказ.
 watch(signDialog, (open) => {
@@ -475,6 +534,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   copy: copyText,
   notify,
   transact: (params) => transact.request(params),
+  requirePassport: requestPassport,
 };
 
 async function execute(request: BridgeRequest): Promise<unknown> {

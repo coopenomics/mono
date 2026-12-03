@@ -42,6 +42,30 @@ describe('мост стола: разбор сообщения рамки', () =
     }
   });
 
+  // 03.12.2026 (487-43): встречная подпись — документ с подписями прежних подписантов.
+  it('happy: sign со встречной подписью — хэш и документ с подписями переданы ядру на сверку', () => {
+    const countersign = { doc_hash: HASH, signatures: [{ id: 1, signer: 'ivanov' }] };
+    expect(parseBridgeRequest(msg({ method: 'sign', params: { hash: HASH, countersign } }))).toEqual({
+      id: 1,
+      method: 'sign',
+      params: { hash: HASH.toUpperCase(), countersign },
+    });
+  });
+
+  it('break: sign со встречной подписью без подписей, списком или сверх предела объёма — отказ', () => {
+    for (const countersign of [{ signatures: [] }, [{ signatures: [1] }], 'документ', { signatures: [{ meta: 'x'.repeat(70_000) }] }]) {
+      expect(parseBridgeRequest(msg({ method: 'sign', params: { hash: HASH, countersign } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: requirePassport — команда без параметров, лишние поля отброшены', () => {
+    expect(parseBridgeRequest(msg({ method: 'requirePassport', params: { passport: { series: '0000' } } }))).toEqual({
+      id: 1,
+      method: 'requirePassport',
+      params: {},
+    });
+  });
+
   it('break: graphql без запроса, с запросом длиннее предела и с переменными-строкой — отказ', () => {
     for (const params of [{}, { query: '' }, { query: 'x'.repeat(20_001) }, { query: '{ a }', variables: 'x' }]) {
       expect(parseBridgeRequest(msg({ method: 'graphql', params }))).toEqual({ refusal: 'badRequest', id: 1 });
@@ -287,8 +311,8 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
-      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null },
-      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null },
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null },
     ]);
   });
 
@@ -302,6 +326,27 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages.map((page) => page.access)).toEqual([null, 'council']);
+  });
+
+  // 03.12.2026 (487-43, вариант А): страница участка — стол рисует над рамкой строку роли и вкладки.
+  it('happy: страница участка — участок из адреса либо свой', () => {
+    const workspace = {
+      name: 'trustee',
+      title: 'Кооперативный участок',
+      pages: [
+        { name: 'my-branch', path: 'my-branch', title: 'Мой участок', branch: 'own' },
+        { name: 'branch', path: 'branches/:braname', title: 'Участок', hidden: true, menu: 'branches', branch: 'route' },
+        { name: 'branches', path: 'branches', title: 'Участки' },
+      ],
+    };
+    expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages.map((page) => page.branch)).toEqual(['own', 'route', null]);
+  });
+
+  it.each([
+    ['пометка вне перечня', { name: 'a', path: 'a', title: 'A', branch: 'any' }],
+    ['участок из адреса без параметра :braname', { name: 'a', path: 'branches/:id', title: 'A', branch: 'route' }],
+  ])('break: %s — описатель отклонён', (_title, page) => {
+    expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'trustee', title: 'КУ', pages: [page] } }))).toThrow(/описатель фронта/);
   });
 
   it('negative: неизвестный уровень доступа страницы — фронт не подключается', () => {
