@@ -1901,3 +1901,19 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+
+  # Правка 03.12.2026 (487-49, testnet): разбор согласия сверялся только с
+  # портами REMOTE_PORTS, право memberTransact из заявки «Робота совета»
+  # выпадало, и ядро отклоняло поручения членов совета. Согласие сверяется с
+  # GRANTABLE_PORT_NAMES — порты плюс право команды моста transact.
+  - id: apps.access.member-transact.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      приложение заявляет право memberTransact рядом с портами; председатель даёт согласие
+    expect: >
+      ключ приложения выпущен с правом memberTransact наравне с портами
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
