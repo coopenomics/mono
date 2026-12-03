@@ -203,9 +203,14 @@ export class InstallInteractor {
         };
 
         const user = await this.createUser(createUser);
-        // Обновляем статус пользователя на "зарегистрирован"
+        // Член совета уже пайщик: adduser выше дождался своего блока, и
+        // soviet::addpartcpnt из него разобран раньше, чем установка создала эту запись,
+        // — ParticipantStatusSyncService пропустил его («моно-аккаунт не найден»).
+        // Статус «действующий» установка записывает здесь же, иначе председатель нового
+        // кооператива навсегда оставался «зарегистрированным», и гарды «только
+        // действующим пайщикам» (ядро и приложения) ему отказывали.
         await this.userDomainService.updateUserByUsername(username, {
-          status: userStatus['4_Registered'],
+          status: userStatus['5_Active'],
           is_registered: true,
         });
 

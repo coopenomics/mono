@@ -18,7 +18,7 @@ function makeLogger() {
 function makeService(options: {
   users?: Record<string, { status: string }>;
   withoutJoinedAt?: string[];
-  participants?: Record<string, { created_at: string } | null>;
+  participants?: Record<string, { created_at: string; status?: string } | null>;
   chainFails?: boolean;
 } = {}) {
   const repo = {
@@ -159,5 +159,36 @@ describe('выход из кооператива снимает статус «�
     const { service, repo } = makeService({ users: { leaver: { status: userStatus['200_Blocked'] } } });
     await service.handleAddParticipant(acceptEvent('leaver', '2026-10-03T10:00:00'));
     expect(repo.updateByUsername).toHaveBeenCalledWith('leaver', { status: userStatus['5_Active'] });
+  });
+});
+
+describe('ParticipantStatusSyncService: дочитка поднимает статус принятого в цепи', () => {
+  it('[account.status.happy.01] член совета после установки узла: принят в цепи, в базе «зарегистрирован» — становится действующим', async () => {
+    const { service, repo } = makeService({
+      users: { chief: { status: userStatus['4_Registered'] } },
+      withoutJoinedAt: ['chief'],
+      participants: { chief: { created_at: '2026-12-03T18:07:06', status: 'accepted' } },
+    });
+
+    await service.backfillJoinedAt();
+
+    expect(repo.setJoinedAt).toHaveBeenCalledWith('chief', new Date('2026-12-03T18:07:06Z'));
+    expect(repo.updateByUsername).toHaveBeenCalledWith('chief', { status: userStatus['5_Active'] });
+  });
+
+  it('[account.status.side.01] участник цепи не в статусе accepted и уже действующий пайщик статуса не меняют', async () => {
+    const { service, repo } = makeService({
+      users: { blocked: { status: userStatus['4_Registered'] }, active: { status: userStatus['5_Active'] } },
+      withoutJoinedAt: ['blocked', 'active'],
+      participants: {
+        blocked: { created_at: '2026-12-03T18:07:06', status: 'blocked' },
+        active: { created_at: '2026-12-03T18:07:06', status: 'accepted' },
+      },
+    });
+
+    await service.backfillJoinedAt();
+
+    expect(repo.setJoinedAt).toHaveBeenCalledTimes(2);
+    expect(repo.updateByUsername).not.toHaveBeenCalled();
   });
 });

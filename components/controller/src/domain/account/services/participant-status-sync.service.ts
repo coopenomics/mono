@@ -63,6 +63,7 @@ export class ParticipantStatusSyncService implements OnApplicationBootstrap {
             const joinedAt = chainTimeToDate(participant?.created_at);
             if (!joinedAt) return false;
             await this.userRepository.setJoinedAt(username, joinedAt);
+            await this.activateAccepted(username, participant?.status);
             return true;
           })
         );
@@ -74,6 +75,20 @@ export class ParticipantStatusSyncService implements OnApplicationBootstrap {
       this.logger.warn(`Дочитка дат вступления из цепи не удалась, повторится на следующем старте: ${message}`);
     }
     return filled;
+  }
+
+  /**
+   * Пайщик принят в цепи, а в базе узла «зарегистрирован»: решение совета
+   * разобрано раньше, чем узел создал запись пайщика (члены совета при установке
+   * узла до 03.12.2026). Дочитка с пустой датой вступления заодно поднимает
+   * статус до «действующего».
+   */
+  private async activateAccepted(username: string, chainStatus: unknown): Promise<void> {
+    if (chainStatus !== 'accepted') return;
+    const user = await this.userRepository.findByUsername(username);
+    if (!user || user.status !== userStatus['4_Registered']) return;
+    await this.userRepository.updateByUsername(username, { status: userStatus['5_Active'] });
+    this.logger.info(`${username}: принят в цепи — users.status → ${userStatus['5_Active']}`);
   }
 
   @OnEvent(`action::${SovietContract.contractName.production}::addpartcpnt`)

@@ -432,6 +432,12 @@ jobs:
             # оркестратора доустанавливаются по lock-файлу; проверка сборки —
             # загрузка модуля приложения целиком.
             echo 'RUN CI=true pnpm install --prod --frozen-lockfile --ignore-scripts --filter @coopenomics/orchestrator'
+            # Правило схемы приложений из SDK (`@coopenomics/extension-sdk/subgraph-rules`,
+            # 487-43) требует `graphql`, а у SDK он peer-зависимость: prod-установка
+            # оркестратора кладёт его только в node_modules оркестратора, и
+            # сборка v2026.12.3-2 упала «Cannot find module 'graphql'». NODE_PATH
+            # отдаёт SDK тот же экземпляр graphql, что у оркестратора, — без второй копии.
+            echo 'ENV NODE_PATH=/app/components/orchestrator/node_modules'
             echo "RUN cd components/orchestrator && node -e \"require('reflect-metadata'); require('./dist/app.module')\""
             echo 'CMD ["pnpm", "-F", "@coopenomics/orchestrator", "run", "start"]'
           } > Dockerfile.orchestrator
