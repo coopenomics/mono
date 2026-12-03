@@ -15,6 +15,20 @@
  */
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { BaseSequencer, type WorkspaceSpec } from 'vitest/node'
+
+/**
+ * Матрица прав приложения (e2e/rights.test.ts, src/rights/app-matrix.ts) зовёт
+ * мутации с чужими аргументами — она идёт после остальных наборов, чтобы они
+ * видели стенд, не тронутый матрицей.
+ */
+class AppsSequencer extends BaseSequencer {
+  async sort(files: WorkspaceSpec[]): Promise<WorkspaceSpec[]> {
+    const sorted = await super.sort(files)
+    const isRights = (f: WorkspaceSpec) => /[\\/]rights\.test\.ts$/.test(f[1])
+    return [...sorted.filter(f => !isRights(f)), ...sorted.filter(isRights)]
+  }
+}
 
 export default defineConfig({
   resolve: {
@@ -33,6 +47,6 @@ export default defineConfig({
     // Одна цепь и одна база узла на все файлы — строго по очереди, как
     // основной набор.
     fileParallelism: false,
-    sequence: { concurrent: false },
+    sequence: { concurrent: false, sequencer: AppsSequencer },
   },
 })
