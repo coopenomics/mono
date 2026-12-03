@@ -594,27 +594,49 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * оркестратора. `null` — оркестратор не ответил. Старый оркестратор без
    * списка бэкендов — только фронты.
    */
-  async tryListInstalledApps(): Promise<Array<{ packageId: string; version: string | null; desk: boolean }> | null> {
+  async tryListInstalledApps(): Promise<Array<{
+    packageId: string;
+    version: string | null;
+    desk: boolean;
+    schemaExcluded: string | null;
+  }> | null> {
     const frontends = await this.tryListInstalledFrontends();
     if (frontends === null) return null;
     const versionOf = new Map<string, string | null>(frontends.map((f) => [f.packageId, f.version ?? null]));
     const withDesk = new Set(frontends.map((f) => f.packageId));
-    if (this.orchestratorClient) {
-      try {
-        const res = await this.orchestratorClient.get<{ items: Array<{ packageId: string; version: string }> }>(
-          '/v1/internal/extensions/installed',
-        );
-        for (const app of res.data.items ?? []) {
-          // Прежние записи реестра хранят слово `active` вместо номера — версии не знаем.
-          const version = /^\d+\.\d+\.\d+/.test(app.version ?? '') ? app.version : null;
-          if (!versionOf.has(app.packageId)) versionOf.set(app.packageId, version);
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        this.logger.warn(`listInstalledApps: список бэкендов оркестратора недоступен (${msg}) — установленные считаются по фронтам`);
-      }
+    const backends = await this.tryListInstalledBackends();
+    // Причина исключения из схемы шлюза (03.12.2026): старый оркестратор её не отдаёт.
+    const excludedOf = new Map<string, string>();
+    for (const app of backends) {
+      if (app.schemaExcluded) excludedOf.set(app.packageId, app.schemaExcluded);
+      // Прежние записи реестра хранят слово `active` вместо номера — версии не знаем.
+      const version = /^\d+\.\d+\.\d+/.test(app.version ?? '') ? app.version : null;
+      if (!versionOf.has(app.packageId)) versionOf.set(app.packageId, version);
     }
-    return [...versionOf].map(([packageId, version]) => ({ packageId, version, desk: withDesk.has(packageId) }));
+    return [...versionOf].map(([packageId, version]) => ({
+      packageId,
+      version,
+      desk: withDesk.has(packageId),
+      schemaExcluded: excludedOf.get(packageId) ?? null,
+    }));
+  }
+
+  /**
+   * Бэкенды из реестра оркестратора. Пустой список — оркестратора нет или он
+   * не ответил: установленные тогда считаются по фронтам.
+   */
+  private async tryListInstalledBackends(): Promise<Array<{ packageId: string; version: string; schemaExcluded?: string }>> {
+    if (!this.orchestratorClient) return [];
+    try {
+      const res = await this.orchestratorClient.get<{
+        items: Array<{ packageId: string; version: string; schemaExcluded?: string }>;
+      }>('/v1/internal/extensions/installed');
+      return res.data.items ?? [];
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`listInstalledApps: список бэкендов оркестратора недоступен (${msg}) — установленные считаются по фронтам`);
+      return [];
+    }
   }
 
   /**

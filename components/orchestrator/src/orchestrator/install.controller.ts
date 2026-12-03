@@ -31,10 +31,24 @@ export class InstallController {
     private readonly registry: SubgraphRegistryService,
   ) {}
 
-  /** Установленные приложения с бэкендом: ядро считает по ним «установлено» у приложений без стола (487-48). */
+  /**
+   * Установленные приложения с бэкендом: ядро считает по ним «установлено» у
+   * приложений без стола (487-48). `schemaExcluded` — причина, по которой
+   * шлюз не подключил приложение к схеме (03.12.2026): стол показывает её на
+   * странице приложения вместо общей ошибки запроса.
+   */
   @Get('installed')
-  async installed(): Promise<{ items: Array<{ packageId: string; version: string; active: boolean }> }> {
-    return { items: await this.registry.listInstalled() };
+  async installed(): Promise<{
+    items: Array<{ packageId: string; version: string; active: boolean; schemaExcluded?: string }>;
+  }> {
+    const excluded = this.refresh.excludedReasons();
+    const items = await this.registry.listInstalled();
+    return {
+      items: items.map((i) => {
+        const reason = excluded.get(i.packageId);
+        return reason ? { ...i, schemaExcluded: reason } : i;
+      }),
+    };
   }
 
   @Post('install')

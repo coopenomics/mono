@@ -42,6 +42,7 @@ function harness(
     rightsPending?: string[];
     operatorNode?: boolean;
     orchestratorDown?: boolean;
+    schemaExcluded?: Record<string, string>;
   } = {},
 ) {
   const catalog = {
@@ -53,7 +54,12 @@ function harness(
     // Оркестратор не ответил — null (487-42): витрина пишет «не отвечает», а не «не установлено».
     // Установленные — фронты вместе с бэкендами приложений без стола (487-48).
     tryListInstalledApps: jest.fn(async () =>
-      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({ packageId, version: '0.1.1', desk: true })),
+      opts.orchestratorDown ? null : (opts.installed ?? [PKG]).map((packageId) => ({
+            packageId,
+            version: '0.1.1',
+            desk: true,
+            schemaExcluded: opts.schemaExcluded?.[packageId] ?? null,
+          })),
     ),
     // Права версии: оркестратор знает их после подписки, каталог — до неё.
     fetchAppRights: jest.fn(async (): Promise<any> => null),
@@ -441,6 +447,26 @@ describe('витрина узла без ключа оператора ката�
   it('side: провайдер приложение не предлагает — витрина узла без ключа пуста', async () => {
     const { service } = harness({ operatorNode: false, port: { listOffers: jest.fn(async () => []) } });
     expect(await service.listCatalogApps(1, 50)).toEqual([]);
+  });
+});
+
+// 03.12.2026: шлюз узла исключил приложение из схемы — страница приложения
+// показывает причину вместо общей ошибки запроса.
+describe('приложение вне схемы шлюза', () => {
+  it('side: шлюз исключил приложение — витрина отдаёт причину', async () => {
+    const reason = 'схема нарушает правило схемы платформы: Decision — тип без приставки приложения';
+    const [item] = await harness({ schemaExcluded: { [PKG]: reason } }).service.listCatalogApps(1, 50);
+    expect(item.schemaExcludedReason).toBe(reason);
+  });
+
+  it('happy: приложение в схеме — причины нет', async () => {
+    const [item] = await harness().service.listCatalogApps(1, 50);
+    expect(item.schemaExcludedReason).toBeNull();
+  });
+
+  it('side: оркестратор не ответил — причина неизвестна, поле пустое', async () => {
+    const [item] = await harness({ orchestratorDown: true }).service.listCatalogApps(1, 50);
+    expect(item.schemaExcludedReason).toBeNull();
   });
 });
 

@@ -12,7 +12,7 @@ import { StartInstallResultDTO } from '../dto/start-install-result.dto';
 import { GetInstallationStatusInputDTO, InstallationStatusDTO } from '../dto/installation-status.dto';
 import { RegistrationConfigDTO } from '../dto/registration-config.dto';
 import { GqlJwtAuthGuard, hasServerSecret, RequireRight, RightsGuard } from '@coopenomics/extension-kit';
-import { AccountType } from '~/application/account/enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '~/application/account/enum/account-type.enum';
 
 @Resolver(() => SystemInfoDTO)
 export class SystemResolver {
@@ -126,7 +126,7 @@ export class SystemResolver {
   })
   async getRegistrationConfig(
     @Args('coopname', { type: () => String }) coopname: string,
-    @Args('account_type', { type: () => AccountType }) accountType: AccountType
+    @Args('account_type', { type: () => SchemaAccountType }) accountType: AccountType
   ): Promise<RegistrationConfigDTO> {
     return this.systemService.getRegistrationConfig(coopname, accountType);
   }

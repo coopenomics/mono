@@ -62,6 +62,7 @@ export * from './config/platform-settings';
 export * from './config/stand-time';
 export * from './config/local-day';
 export * from './document';
+export * from './graphql-subgraph';
 export * from './blockchain/domain-to-blockchain.utils';
 export * from './blockchain/chain-text-digest';
 export * from './utils';

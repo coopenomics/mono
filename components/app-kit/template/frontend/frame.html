@@ -132,9 +132,9 @@ call('init').then(function (ctx) {
   applyTheme(ctx.theme);
   text(el('who'), ctx.username);
   text(el('coop'), ctx.coopname);
-  return gql('{ exampleAppCooperative { coopname name shortAbbr } }');
+  return gql('{ exampleappCooperative { coopname name shortAbbr } }');
 }).then(function (data) {
-  var c = data.exampleAppCooperative;
+  var c = data.exampleappCooperative;
   text(el('coop-name'), c ? c.shortAbbr + ' «' + c.name + '»' : '—');
 }).catch(function (e) { text(el('coop-name'), e.message); });
 
@@ -164,7 +164,7 @@ function renderNotes(notes) {
 }
 
 function loadNotes() {
-  return gql('{ exampleAppNotes(limit: 10) { id authorUsername body } }').then(function (d) { renderNotes(d.exampleAppNotes); });
+  return gql('{ exampleappNotes(limit: 10) { id authorUsername body } }').then(function (d) { renderNotes(d.exampleappNotes); });
 }
 loadNotes().catch(function (e) { text(el('note-error'), e.message); });
 
@@ -173,7 +173,7 @@ el('note-add').addEventListener('click', function () {
   text(el('note-error'), '');
   if (!body) return;
   el('note-add').disabled = true;
-  gql('mutation($b: String!) { exampleAppAddNote(body: $b) { id } }', { b: body })
+  gql('mutation($b: String!) { exampleappAddNote(body: $b) { id } }', { b: body })
     .then(function () { el('note-body').value = ''; return loadNotes(); })
     .catch(function (e) { text(el('note-error'), e.message); })
     .then(function () { el('note-add').disabled = false; });
@@ -184,8 +184,8 @@ el('sign').addEventListener('click', function () {
   text(el('sign-error'), '');
   el('sign-result').innerHTML = '';
   el('sign').disabled = true;
-  gql('mutation { exampleAppDraftDocument { fullTitle hash } }')
-    .then(function (d) { return call('sign', { hash: d.exampleAppDraftDocument.hash }); })
+  gql('mutation { exampleappDraftDocument { fullTitle hash } }')
+    .then(function (d) { return call('sign', { hash: d.exampleappDraftDocument.hash }); })
     .then(function (signed) {
       var first = signed && signed.signatures && signed.signatures[0];
       var box = el('sign-result');

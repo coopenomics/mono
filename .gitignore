@@ -29,6 +29,8 @@ components/contracts/cpp/ledger2/scripts/out/
 .env.testnet
 .pnpm-store
 schema.gql
+# Подграф ядра для проверки выпуска app-kit: печатает generate-schema контроллера.
+components/app-kit/core/core.subgraph.graphql
 .claude
 
 # CoopID: file-based Docker Secrets (генерируются scripts/coopid-gen-secrets.sh)
