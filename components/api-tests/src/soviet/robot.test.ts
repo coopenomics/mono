@@ -7,6 +7,9 @@
  * остальные наборы от этого набора не зависят. Делегирования пишутся
  * действием цепи soviet::automate (как из рабочего стола), исход читается из
  * журнала и реестра робота и из таблицы решений цепи.
+ *
+ * Робот — приложение каталога @voskhod/autoboard на узле стенда
+ * (scripts/blackbox/core-apps.list): журнал и реестр читаются через шлюз узла.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
@@ -18,7 +21,7 @@ import {
   caseName,
   declineDecisionOnChain,
   freshMember,
-  gql,
+  gqlGateway,
   payOutExit,
   presetDecisionTypes,
   requestExit,
@@ -32,9 +35,9 @@ import {
 
 const TYPE = 'leavecoop'
 
-const JOURNAL = `query($o:PaginationInput){ sovietRobotJournal(options:$o){ items{
+const JOURNAL = `query($o:PaginationInput){ autoboardJournal(options:$o){ items{
   decision_id decision_type stage waiting_for attempts last_error votes{ member tx_id at } } } }`
-const REGISTRY = `query{ sovietRobotRegistry{ type warnings my_mode
+const REGISTRY = `query{ autoboardRegistry{ type warnings my_mode
   chairman{ delegated has_key username }
   voters{ member mode follow has_key }
   vote_quorum{ delegated_count required_count total_members reachable reached follow_groups{ follow count } } } }`
@@ -62,13 +65,13 @@ async function delegations(map: Record<string, Delegation>): Promise<void> {
 }
 
 async function registry(): Promise<any> {
-  const d = await gql<any>(chairman, REGISTRY)
-  return (d.sovietRobotRegistry as any[]).find(t => t.type === TYPE)
+  const d = await gqlGateway<any>(chairman, REGISTRY)
+  return (d.autoboardRegistry as any[]).find(t => t.type === TYPE)
 }
 
 async function journal(decisionId: number): Promise<any | undefined> {
-  const d = await gql<any>(chairman, JOURNAL, { o: { page: 1, limit: 50, sortOrder: 'DESC' } })
-  return (d.sovietRobotJournal.items as any[]).find(e => Number(e.decision_id) === decisionId)
+  const d = await gqlGateway<any>(chairman, JOURNAL, { o: { page: 1, limit: 50, sortOrder: 'DESC' } })
+  return (d.autoboardJournal.items as any[]).find(e => Number(e.decision_id) === decisionId)
 }
 
 async function journalAt(decisionId: number, stages: string[], label: string): Promise<any> {

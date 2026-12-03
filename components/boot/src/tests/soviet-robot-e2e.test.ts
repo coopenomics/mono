@@ -1,20 +1,22 @@
 /**
  * Сквозной сценарий робота решений совета на стенде (реестр soviet.robot,
- * уровень backend): расширение установлено, три члена совета (включая
+ * уровень backend): приложение каталога @voskhod/autoboard установлено на узле
+ * (scripts/blackbox/core-apps.list), его операции идут через шлюз узла
+ * (GATEWAY_URL); три члена совета (включая
  * председателя) выпустили разрешения робота и передали ключи, свободное решение
  * опубликовано штатным путём — робот голосует за делегировавших первой
  * транзакцией, собирает протокол, подписывает его ключом председателя и второй
  * транзакцией утверждает и исполняет решение. Второй сценарий — режим «как
  * председатель»: робот молчит, пока председатель не проголосует, затем повторяет.
  *
- * Требует стенда после `reboot:extra` и работающего coopback с расширением
- * робота: API_URL указывает на его GraphQL (у mono-ai-3 — :3018).
+ * Требует стенда после `reboot:extra` с установленным приложением робота:
+ * API_URL — GraphQL ядра, GATEWAY_URL — шлюз оркестратора узла.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { SovietContract } from 'cooptypes'
 import Blockchain from '../blockchain'
 import config, { private_key } from '../configs'
-import { gqlAs, loginAs, signAs, type Who } from './marketplace/chainHelpers'
+import { gqlAs, gqlGatewayAs, loginAs, signAs, type Who } from './marketplace/chainHelpers'
 import { signVote } from './shared/signVote'
 
 const COOP = 'voskhod'
@@ -116,10 +118,10 @@ async function waitJournal(decisionId: number, until: (stage: string) => boolean
   const started = Date.now()
   let entry: any = null
   while (Date.now() - started < ms) {
-    const journal: any = await gqlAs(tokens.petr, 'query($o:PaginationInput){ sovietRobotJournal(options:$o){ items { decision_id decision_type stage waiting_for votes { member permission } tx_hashes last_error attempts } } }', {
+    const journal: any = await gqlGatewayAs(tokens.petr, 'query($o:PaginationInput){ autoboardJournal(options:$o){ items { decision_id decision_type stage waiting_for votes { member permission } tx_hashes last_error attempts } } }', {
       o: { page: 1, limit: 50, sortBy: 'decision_id', sortOrder: 'DESC' },
     })
-    entry = journal.sovietRobotJournal.items.find((i: any) => Number(i.decision_id) === decisionId) ?? null
+    entry = journal.autoboardJournal.items.find((i: any) => Number(i.decision_id) === decisionId) ?? null
     if (entry && until(String(entry.stage).toLowerCase())) break
     await new Promise(r => setTimeout(r, 3000))
   }
@@ -144,34 +146,25 @@ describe('робот решений совета: сквозной сценар�
     for (const who of MEMBERS) tokens[who.account] = await loginAs(who)
   })
 
-  it('расширение «Робот совета» установлено и включено', async () => {
-    const installed = await gqlAs(tokens.ant, 'mutation($d:ExtensionInput!){ installExtension(data:$d){ name enabled } }', {
-      d: { name: 'robot', enabled: true, config: {} },
-    }).catch(() => null)
-    if (!installed) {
-      const updated: any = await gqlAs(tokens.ant, 'mutation($d:ExtensionInput!){ updateExtension(data:$d){ name enabled } }', {
-        d: { name: 'robot', enabled: true, config: {} },
-      })
-      expect(updated.updateExtension.enabled).toBe(true)
-    } else {
-      expect(installed.installExtension.enabled).toBe(true)
-    }
+  it('приложение «Робот совета» установлено: шлюз узла отвечает его реестр', async () => {
+    const reg: any = await gqlGatewayAs(tokens.ant, 'query{ autoboardRegistry{ type } }')
+    expect(Array.isArray(reg.autoboardRegistry), 'реестр решений робота').toBe(true)
   })
 
   it('члены совета делегируют голос, председатель — протокол, ключи приняты роботом', async () => {
     for (const who of MEMBERS) {
       const wif = await issueRobotPermission(who.account)
       await automate(who.account, [FREE], who.account === 'ant' ? [FREE] : [])
-      const res: any = await gqlAs(tokens[who.account], 'mutation($d:RobotDelegateKeyInput!){ sovietRobotDelegateKey(data:$d){ member has_key chain_has_permission chain_key_matches permission_name } }', {
+      const res: any = await gqlGatewayAs(tokens[who.account], 'mutation($d:AutoboardDelegateKeyInput!){ autoboardDelegateKey(data:$d){ member has_key chain_has_permission chain_key_matches permission_name } }', {
         d: { wif },
       })
-      expect(res.sovietRobotDelegateKey, `ключ ${who.account}`).toMatchObject({ member: who.account, has_key: true, chain_has_permission: true, chain_key_matches: true })
+      expect(res.autoboardDelegateKey, `ключ ${who.account}`).toMatchObject({ member: who.account, has_key: true, chain_has_permission: true, chain_key_matches: true })
     }
 
     // В реестре робота только решения с шаблоном протокола (AC9-5, 84ec5d6):
     // признак «обслуживается» стал лишним и снят, его заменяет номер шаблона.
-    const reg: any = await gqlAs(tokens.petr, 'query{ sovietRobotRegistry{ type protocol_registry_id vote_quorum{ delegated_count required_count reached } chairman{ username delegated has_key } my_vote } }')
-    const free = reg.sovietRobotRegistry.find((r: any) => r.type === FREE)
+    const reg: any = await gqlGatewayAs(tokens.petr, 'query{ autoboardRegistry{ type protocol_registry_id vote_quorum{ delegated_count required_count reached } chairman{ username delegated has_key } my_vote } }')
+    const free = reg.autoboardRegistry.find((r: any) => r.type === FREE)
     expect(free, `свободное решение ${FREE} есть в реестре робота`).toBeDefined()
     expect(free.protocol_registry_id, 'у свободного решения есть шаблон протокола').toBeGreaterThan(0)
     expect(free.vote_quorum).toMatchObject({ delegated_count: 3, required_count: 3, reached: true })
@@ -198,8 +191,8 @@ describe('робот решений совета: сквозной сценар�
     await automate('anna', [], [], [{ decision_type: FREE, follow: 'ant' }])
     await automate('ant', [], [FREE])
 
-    const reg: any = await gqlAs(tokens.petr, 'query{ sovietRobotRegistry{ type vote_quorum{ delegated_count follow_groups{ follow count } reached reachable } warnings my_mode my_follow } }')
-    const free = reg.sovietRobotRegistry.find((r: any) => r.type === FREE)
+    const reg: any = await gqlGatewayAs(tokens.petr, 'query{ autoboardRegistry{ type vote_quorum{ delegated_count follow_groups{ follow count } reached reachable } warnings my_mode my_follow } }')
+    const free = reg.autoboardRegistry.find((r: any) => r.type === FREE)
     expect(free.vote_quorum).toMatchObject({ delegated_count: 0, follow_groups: [{ follow: 'ant', count: 2 }], reached: false, reachable: true })
     expect(String(free.my_mode).toLowerCase()).toBe('follow')
     expect(free.my_follow).toBe('ant')
