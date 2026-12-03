@@ -649,3 +649,13 @@ cases:
       Описатель принят; необязательный параметр в середине пути — отказ
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  - id: apps.frame.happy.43
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт grants после подписи оферты «Стола заказов»
+    expect: >
+      Стол перечитывает список фронтов с правами пакета, обновляет меню и отдаёт рамке новый набор прав; параметры команды стол не принимает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written

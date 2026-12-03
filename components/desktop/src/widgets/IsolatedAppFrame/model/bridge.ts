@@ -14,6 +14,9 @@
  *                токеном пайщика, только операции из перечня
  *                `coreOperations` описателя пакета (`core-operations.ts`);
  *                права пайщика проверяет ядро. Токен рамка не получает.
+ *  - `grants`  — перечитать права пайщика на столы пакета (487-46): после
+ *                подписи оферты права меняются, стол спрашивает их у ядра
+ *                заново, обновляет меню и отдаёт рамке новый набор.
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
  *                Встречная подпись: рамка прикладывает документ с подписями
@@ -74,6 +77,7 @@ export const BRIDGE_METHODS = [
   'init',
   'graphql',
   'core',
+  'grants',
   'sign',
   'transact',
   'requirePassport',
@@ -418,6 +422,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   init: () => ({}),
   graphql: graphqlParams,
   core: graphqlParams,
+  grants: () => ({}),
   sign: signParams,
   navigate: navigateParams,
   setActions: actionsParams,
