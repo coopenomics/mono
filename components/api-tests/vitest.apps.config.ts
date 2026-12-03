@@ -18,9 +18,12 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@coopenomics/stand': fileURLToPath(new URL('./src/core/index.ts', import.meta.url)),
-    },
+    // `@coopenomics/stand` — помощники стенда (src/core); прочие модули
+    // внешнего слоя — `@coopenomics/stand/<путь в src>`.
+    alias: [
+      { find: /^@coopenomics\/stand$/, replacement: fileURLToPath(new URL('./src/core/index.ts', import.meta.url)) },
+      { find: /^@coopenomics\/stand\/(.*)$/, replacement: `${fileURLToPath(new URL('./src/', import.meta.url))}$1` },
+    ],
   },
   test: {
     include: ['src/apps/**/*.test.ts'],

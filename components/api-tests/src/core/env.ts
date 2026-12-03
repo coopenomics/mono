@@ -7,6 +7,11 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 export const API_URL = process.env.API_URL || 'http://127.0.0.1:2998/v1/graphql'
+/**
+ * Адрес /backend узла: публичные адреса ядра и приложений (лента ICS, вебхуки).
+ * По умолчанию — сервер GraphQL без пути /v1/graphql.
+ */
+export const BACKEND_URL = (process.env.BACKEND_URL || API_URL.replace(/\/v1\/graphql$/, '')).replace(/\/$/, '')
 export const CHAIN_URL = process.env.CHAIN_URL || 'http://127.0.0.1:8888'
 export const COOP = process.env.COOPNAME || 'voskhod'
 

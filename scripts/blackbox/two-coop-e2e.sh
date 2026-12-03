@@ -349,6 +349,13 @@ cmd_apps() {
     echo "▸ фронт $(basename "$d")"
     (cd "$d/frontend" && CI=true pnpm install --frozen-lockfile && pnpm run build)
   done
+  # Подставной узел внешних служб (Matrix, сеть карт; scripts/blackbox/
+  # http-stub.mjs) — в сеть приложений partner1 под именем stub: ядро узла
+  # отдаёт приложению адрес http://stub:8090 портами integration.*.
+  local stub
+  stub="$(docker compose ps -q stub)"
+  [ -n "$stub" ] || { echo "✗ подставной узел stub не запущен" >&2; exit 1; }
+  docker network connect --alias stub slave_apps "$stub" 2>/dev/null || true
   cd components/boot
   API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
   CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
@@ -384,6 +391,8 @@ cmd_apps_test() {
   TEST_EMAIL=chairman.partner1@example.com \
   SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
   POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5533 \
+  APP_DB_CONTAINER=slave-postgres-1 \
+  STUB_URL=http://stub:8090 \
   APPS_DIR="$APPS_DIR" \
     pnpm exec vitest run --config vitest.apps.config.ts \
       --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml"
