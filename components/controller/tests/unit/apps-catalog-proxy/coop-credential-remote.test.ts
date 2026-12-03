@@ -85,6 +85,7 @@ describe('порт ядра «Ключ заверения кооператива
   it('break: публикация ключа уведомлений — адрес сети только https, иначе ни запроса, ни транзакции', async () => {
     const h = credentialHarness();
     expect(await code(() => h.remote.call(CARD, 'publishNetworkWebhookKey', ['http://evil.example']))).toBe('APPS_CATALOG_PROXY_COOP_CREDENTIAL_INVALID');
+    expect(await code(() => h.remote.call(CARD, 'publishNetworkWebhookKey', ['http://10.0.0.1']))).toBe('APPS_CATALOG_PROXY_COOP_CREDENTIAL_INVALID');
     expect(h.chain.transact).not.toHaveBeenCalled();
   });
 });
@@ -118,6 +119,13 @@ describe('порт ядра «Ключ заверения»: публикаци�
     expect(action.data.auth.keys).toEqual([{ key: NETWORK_KEY, weight: 1 }]);
     expect(h.chain.initialize).toHaveBeenCalledWith('voskhod', '5Kwif');
     expect(fetchMock.mock.calls[0][0]).toBe('https://card.coop/v1/webhooks/public-key');
+  });
+
+  it('side: http допустим по однословному имени службы стенда (подставная сеть Blackbox stub:8090)', async () => {
+    network();
+    const h = publishHarness({ onChain: OTHER_KEY });
+    await expect(h.remote.call(CARD, 'publishNetworkWebhookKey', ['http://stub:8090'])).resolves.toEqual({ published: true });
+    expect(fetchMock.mock.calls[0][0]).toBe('http://stub:8090/v1/webhooks/public-key');
   });
 
   it('side: тот же ключ в другом написании — ничего не переписывается', async () => {

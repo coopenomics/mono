@@ -289,12 +289,23 @@ make_slave_dir() {
     cp -al "$ROOT/$d" "$SLAVE_DIR/$d"
   done < <(find . -maxdepth 3 \( -name node_modules -o -name dist \) -type d -not -path './.git/*' -not -path './_*' -prune -printf '%P\n')
   cp -a infra/coopid/secrets "$SLAVE_DIR/infra/coopid/" 2>/dev/null || true
+  # Ключ заверения у каждого кооператива свой. С копией ключа ведущего узел
+  # partner1 подписывал документы сети карт ключом voskhod, а в цепи у
+  # partner1@cert стоял другой ключ: сеть отвергла бы такую подпись, набор
+  # cardcoop (cc.att.happy.02) это и показал. Узел сам публикует свой ключ на старте.
+  if [ -d "$SLAVE_DIR/infra/coopid/secrets" ]; then
+    rm -f "$SLAVE_DIR/infra/coopid/secrets/coop_cert_key"
+    openssl ecparam -genkey -name secp256k1 -noout > "$SLAVE_DIR/infra/coopid/secrets/coop_cert_key"
+    chmod a+r "$SLAVE_DIR/infra/coopid/secrets/coop_cert_key"
+  fi
   cp "$CTL_ENV" "$SLAVE_DIR/$CTL_ENV"
   # Свой публичный адрес /backend узла: по нему приложения строят ссылки
   # наружу (обратные адреса сети карт, лента календаря). Копия окружения
-  # ведущего указывала бы на ядро ведущего.
+  # ведущего указывала бы на ядро ведущего. Хост — localhost: nginx узла
+  # переадресует 127.0.0.1 на localhost (см. cmd_apps_test), и адрес возврата
+  # входа по карте обязан совпасть с тем, по которому наборы ходят на узел.
   sed -i '/^BACKEND_URL=/d' "$SLAVE_DIR/$CTL_ENV"
-  echo "BACKEND_URL=http://127.0.0.1:8109/backend" >> "$SLAVE_DIR/$CTL_ENV"
+  echo "BACKEND_URL=http://localhost:8109/backend" >> "$SLAVE_DIR/$CTL_ENV"
   cp components/boot/.env "$SLAVE_DIR/components/boot/.env"
   # Рабочий стол ведомому не нужен, но компоуз читает env_file всех сервисов.
   cp components/desktop/.env-example "$SLAVE_DIR/components/desktop/.env"
