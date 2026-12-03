@@ -12,7 +12,8 @@ import {
   MARKETPLACE_REMOTE_PORTS,
   MarketplaceRemote,
 } from '~/extensions/apps-catalog-proxy/application/services/marketplace.remote';
-import { REMOTE_PORTS } from '~/extensions/apps-catalog-proxy/application/services/remote-ports.catalog';
+import { REMOTE_PORTS, isWorkflowAllowed } from '~/extensions/apps-catalog-proxy/application/services/remote-ports.catalog';
+import { Workflows } from '@coopenomics/notifications';
 import { AppPortGrantRecord } from '~/extensions/apps-catalog-proxy/infrastructure/records/app-port-grant.record';
 
 configurePlatformSettings({ coopname: 'voskhod', blockchain: {} } as any);
@@ -158,5 +159,10 @@ describe('порты «Стола заказов» по сети', () => {
 
   it('break: ключ кооператива по сети не отдаётся — порта vault в каталоге нет', () => {
     expect(Object.keys(REMOTE_PORTS)).not.toContain('vault');
+  });
+
+  it('side: письма «Стола заказов» отправляет только его пакет', () => {
+    expect(isWorkflowAllowed(MKT, Workflows.MarketplaceAidCouncilDecided.id)).toBe(true);
+    expect(isWorkflowAllowed('@voskhod/exampleapp', Workflows.MarketplaceAidCouncilDecided.id)).toBe(false);
   });
 });

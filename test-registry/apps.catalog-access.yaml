@@ -2300,3 +2300,14 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.marketplace-ports.side.02
+    level: backend
+    kind: side
+    scenario: >
+      приложение зовёт отправку письма сценарием «Стола заказов» (Marketplace*).
+    expect: >
+      письмо уходит только от пакета @voskhod/marketplace; другому пакету сценарий закрыт
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
