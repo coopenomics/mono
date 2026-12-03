@@ -21,6 +21,8 @@ import { RemotePortsService } from './application/services/remote-ports.service'
 import { AppPublicController } from './application/controllers/app-public.controller';
 import { LegacyDataService } from './application/services/legacy-data.service';
 import { CapitalProjectRoomsRemote } from './application/services/capital-project-rooms.remote';
+import { CoopCredentialRemote } from './application/services/coop-credential.remote';
+import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
 /**
@@ -48,6 +50,8 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     LegacyDataService,
     MemberTransactService,
     CapitalProjectRoomsRemote,
+    CoopCredentialRemote,
+    MemberIdentityRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
     DeveloperRights,
