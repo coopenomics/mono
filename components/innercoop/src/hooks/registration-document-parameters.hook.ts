@@ -71,3 +71,11 @@ export interface IRegistrationDocumentParametersRegistryPort {
 }
 
 export const REGISTRATION_DOCUMENT_PARAMETERS_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.RegistrationDocumentParametersRegistry');
+
+
+/**
+ * Порт приложения «Стол заказов», через который ядро зовёт хук оферты после
+ * выноса Стола заказов из монолита (03.12.2026, 487-46). Приложение объявляет
+ * его в `coopenomics.provides` с методом `generateMarketplaceOfferParameters`.
+ */
+export const MARKETPLACE_OFFER_APP_PORT_NAME = 'marketplace-offer';

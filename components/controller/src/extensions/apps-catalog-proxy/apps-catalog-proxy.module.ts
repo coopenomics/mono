@@ -23,6 +23,7 @@ import { LegacyDataService } from './application/services/legacy-data.service';
 import { CapitalProjectRoomsRemote } from './application/services/capital-project-rooms.remote';
 import { CoopCredentialRemote } from './application/services/coop-credential.remote';
 import { MarketplaceRemote } from './application/services/marketplace.remote';
+import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
@@ -53,6 +54,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     CapitalProjectRoomsRemote,
     CoopCredentialRemote,
     MarketplaceRemote,
+    AppHooksRegistrar,
     MemberIdentityRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
