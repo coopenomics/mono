@@ -7,7 +7,8 @@
  *
  * Идемпотентна: одобряет только PENDING-предложения sidorov.
  */
-import { Client, Mutations, Queries } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
@@ -18,6 +19,10 @@ const CHAIRMAN = 'ant'
 const CHAIRMAN_EMAIL = 'ivanov@example.com'
 const SUPPLIER = 'sidorov'
 const WARRANTY_DAYS = 3
+
+// Операции «Стола заказов» — приложения каталога: идут через шлюз узла.
+const LIST_ALL_OFFERS = 'query($input: MarketplaceListAllOffersInput) { marketplaceListAllOffers(input: $input) { items { id supplier_account product_name status } } }'
+const APPROVE_OFFER = 'mutation($input: MarketplaceApproveOfferInput!) { marketplaceApproveOffer(input: $input) { id } }'
 
 export async function phase06b(): Promise<void> {
   const wif = config.private_keys[0]
@@ -34,12 +39,11 @@ export async function phase06b(): Promise<void> {
     wif,
     username: CHAIRMAN,
   })
-  await loginChairman(chairman, CHAIRMAN_EMAIL, wif)
+  const token = await loginChairman(chairman, CHAIRMAN_EMAIL, wif)
 
-  const listed = await chairman.Query(Queries.Marketplace.ListAllOffers.query, {
-    variables: { input: {} },
-  } as never) as never as Record<string, { items?: Array<{ id: string, supplier_account: string, product_name: string, status: string }> }>
-  const pending = (listed[Queries.Marketplace.ListAllOffers.name]?.items ?? [])
+  const listed = await appGraphql<{ marketplaceListAllOffers: { items?: Array<{ id: string, supplier_account: string, product_name: string, status: string }> } }>(
+    token, LIST_ALL_OFFERS, { input: {} })
+  const pending = (listed.marketplaceListAllOffers?.items ?? [])
     .filter(o => o.supplier_account === SUPPLIER && o.status === 'PENDING_MODERATION')
 
   if (!pending.length) {
@@ -47,9 +51,7 @@ export async function phase06b(): Promise<void> {
     return
   }
   for (const offer of pending) {
-    await chairman.Mutation(Mutations.Marketplace.ApproveOffer.mutation, {
-      variables: { input: { offer_id: offer.id, warranty_days: WARRANTY_DAYS } },
-    } as never)
+    await appGraphql(token, APPROVE_OFFER, { input: { offer_id: offer.id, warranty_days: WARRANTY_DAYS } })
     log(`одобрено «${offer.product_name}»`)
   }
   log(`витрина одобрена: ${pending.length} предложений`)

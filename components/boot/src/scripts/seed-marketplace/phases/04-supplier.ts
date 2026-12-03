@@ -15,11 +15,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { Client, Mutations } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import { connectGenerator } from '../../../init/factory-storage'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
+
+// Операции «Стола заказов» — приложения каталога: идут через шлюз узла.
+const ADD_SUPPLIER = 'mutation($input: MarketplaceAddSupplierInput!) { marketplaceAddSupplier(input: $input) { member_account } }'
+const SET_PAYOUT_METHOD = 'mutation($input: MarketplaceSetSupplierPayoutMethodInput!) { marketplaceSetSupplierPayoutMethod(input: $input) { __typename } }'
 
 const STATE_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -48,13 +53,11 @@ export async function phase04(): Promise<void> {
     wif,
     username: CHAIRMAN,
   })
-  await loginChairman(client, CHAIRMAN_EMAIL, wif)
+  const chairmanToken = await loginChairman(client, CHAIRMAN_EMAIL, wif)
 
   for (const member of SUPPLIERS) {
     try {
-      await client.Mutation(Mutations.Marketplace.AddSupplier.mutation, {
-        variables: { input: { member_account: member } },
-      } as never)
+      await appGraphql(chairmanToken, ADD_SUPPLIER, { input: { member_account: member } })
       log(`${member} добавлен в реестр поставщиков`)
     }
     catch (e) {
@@ -96,10 +99,8 @@ export async function phase04(): Promise<void> {
       wif: fixture.wif,
       username: member,
     })
-    await supplierClient.login(fixture.email, fixture.wif)
-    await supplierClient.Mutation(Mutations.Marketplace.SetSupplierPayoutMethod.mutation, {
-      variables: { input: { method_id: methodId } },
-    } as never)
+    const supplierLogin = await supplierClient.login(fixture.email, fixture.wif)
+    await appGraphql(supplierLogin.tokens.access.token, SET_PAYOUT_METHOD, { input: { method_id: methodId } })
     log(`${member}: реквизиты для выплат настроены`)
   }
 }
