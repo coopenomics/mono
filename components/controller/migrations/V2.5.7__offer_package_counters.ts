@@ -49,6 +49,18 @@ export default {
     const qr = dataSource.createQueryRunner();
     await qr.connect();
     try {
+      // С 03.12.2026 (487-46) таблицы Стола заказов создаёт приложение каталога
+      // @voskhod/marketplace своими миграциями, уже после старта ядра; его
+      // базовая миграция заводит и package_id. На узле без этих таблиц
+      // переводить нечего: старых предложений там нет.
+      const [{ offers_table: offersTable }] = (await qr.query(
+        `SELECT to_regclass('marketplace_offer') AS offers_table`
+      )) as Array<{ offers_table: string | null }>;
+      if (!offersTable) {
+        logger.info('Таблиц Стола заказов в базе ядра нет — счётчики упаковок переводить нечего');
+        return true;
+      }
+
       await qr.query(`ALTER TABLE marketplace_order ADD COLUMN IF NOT EXISTS package_id varchar(64) NULL`);
 
       const offers = (await qr.query(
