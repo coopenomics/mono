@@ -110,8 +110,6 @@
 
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { Queries } from '@coopenomics/sdk';
-import { client } from 'src/shared/api/client';
 import { useEnterDesktop, useLoginUser } from 'src/features/User/LoginUser';
 import { useNotificationPermissionDialog } from 'src/features/NotificationPermissionDialog';
 import { FailAlert } from 'src/shared/api';
@@ -119,6 +117,7 @@ import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { MigrationExplainer } from 'src/features/Security/SetPassword';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { env } from 'src/shared/config';
+import { cardcoopEntryApi } from 'src/entities/CardcoopEntry';
 import { looksLikeWif } from 'src/shared/lib/utils/looksLikeWif';
 import { OtpInput } from 'src/shared/ui/domain/OtpInput';
 import {
@@ -148,23 +147,16 @@ const secret = ref('');
 
 // Вход по карте кооператора (story 9.2). Доступность спрашивается один раз при открытии формы:
 // запрос публичный, а молчаливый отказ означает «кнопки нет» — экран входа не должен падать
-// из-за расширения.
+// из-за приложения «Карта кооператора».
 const cardcoopEntryAvailable = ref(false);
 // realtime: нет источника — форма входа открыта гостю, лента доступна только вошедшему пайщику; доступность входа по карте читается один раз.
 onMounted(async () => {
-  try {
-    const { [Queries.Cardcoop.GetEntryAvailable.name]: available } = await client.Query(
-      Queries.Cardcoop.GetEntryAvailable.query,
-    );
-    cardcoopEntryAvailable.value = Boolean(available);
-  } catch {
-    cardcoopEntryAvailable.value = false;
-  }
+  cardcoopEntryAvailable.value = await cardcoopEntryApi.isAvailable();
 });
 
 /** Уводит на card.coop: дальше человека ведут карта и сервер, секретов в браузере нет. */
 function startCardcoopEntry(): void {
-  window.location.href = `${env.BACKEND_URL.replace(/\/+$/, '')}/v1/extensions/cardcoop/entry/start`;
+  window.location.href = cardcoopEntryApi.startUrl();
 }
 const mode = ref<'login' | 'migrate' | 'twofactor'>('login');
 const newPassword = ref('');

@@ -2069,3 +2069,59 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.side.04
+    level: backend
+    kind: side
+    scenario: >
+      сеть card.coop шлёт подписанное уведомление на прежний адрес
+      /v1/extensions/cardcoop/webhooks; пайщик начинает вход с картой
+    expect: >
+      ядро и оркестратор передают приложению @voskhod/cardcoop подпись
+      x-cardcoop-signature, а браузеру — переадресацию 302 с location; клиент
+      ядра сам по переадресации не переходит
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # Правка 03.12.2026 (487-41): порты ядра для приложения «Карта кооператора».
+  # Ключ заверения не покидает ядро — ядро подписывает документ сети карт само;
+  # анкету пайщика и подпись получает только пакет @voskhod/cardcoop; таблицы
+  # расширения с ключом не `id` листаются по своему первичному ключу.
+  - id: apps.access.coop-credential.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение «Карта кооператора» присылает подтверждение членства на подпись
+    expect: >
+      ядро подписывает канонический образ документа ключом заверения и отдаёт подпись с цепочкой признания
+    test: components/controller/tests/unit/apps-catalog-proxy/coop-credential-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.coop-credential.break.01
+    level: backend
+    kind: break
+    scenario: >
+      подпись запрашивает пакет вне перечня; документ чужого вида, чужого кооператива или другой сети;
+      адрес сети карт не https; неверное имя аккаунта разрешения
+    expect: >
+      отказы APPS_CATALOG_PROXY_COOP_CREDENTIAL_NOT_SIGNER и _INVALID; ключ заверения не вызывается, транзакции нет
+    test: components/controller/tests/unit/apps-catalog-proxy/coop-credential-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.member-identity.break.01
+    level: backend
+    kind: break
+    scenario: >
+      анкету пайщика запрашивает чужой пакет; имя пайщика составлено неверно; у пайщика нет анкеты
+    expect: >
+      отказы APPS_CATALOG_PROXY_IDENTITY_NOT_READER и _INVALID; без анкеты — null
+    test: components/controller/tests/unit/apps-catalog-proxy/coop-credential-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

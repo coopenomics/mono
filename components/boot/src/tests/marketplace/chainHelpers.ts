@@ -55,10 +55,10 @@ export function fromState(name: string): Who {
  * резолвер Стола заказов падает с «currentMember отсутствует в context».
  * Тест ходит тем же путём, что и desktop: только Bearer-токен.
  */
-export async function gqlAs<T = any>(token: string | null, query: string, variables?: unknown): Promise<T> {
+export async function gqlAs<T = any>(token: string | null, query: string, variables?: unknown, url: string = API_URL): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(API_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
   const text = await res.text()
   let payload: any
   try {
@@ -69,6 +69,17 @@ export async function gqlAs<T = any>(token: string | null, query: string, variab
   }
   if (payload.errors) throw new Error(`gql: ${payload.errors[0]?.message ?? JSON.stringify(payload.errors).slice(0, 300)}`)
   return payload.data as T
+}
+
+/**
+ * Шлюз GraphQL узла (оркестратор, порт 4000): схема ядра вместе с приложениями
+ * каталога. Операции приложений (autoboard… «Робота совета») ядро не отвечает.
+ */
+export const GATEWAY_URL = process.env.GATEWAY_URL || API_URL
+
+/** Вызов через шлюз узла — для операций приложений каталога. */
+export function gqlGatewayAs<T = any>(token: string | null, query: string, variables?: unknown): Promise<T> {
+  return gqlAs<T>(token, query, variables, GATEWAY_URL)
 }
 
 /** Логин по WIF фикстуры — подпись head_block_time, как это делает SDK Client.login. */

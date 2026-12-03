@@ -20,6 +20,7 @@ const ALLOWED_INTEGRATIONS: Readonly<Record<string, readonly string[]>> = {
   // получает настройку портом `integration.<служба>`: оно должно заявить порт,
   // председатель — согласиться, и пакет должен стоять в этом списке.
   '@voskhod/chatcoop': ['matrix', 'openai', 'livekit'],
+  '@voskhod/cardcoop': ['cardcoop_client'],
 };
 
 /** Настройки служб контура. Ключи и адреса задаются при развёртывании. */

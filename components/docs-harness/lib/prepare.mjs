@@ -49,7 +49,7 @@ function readRootEnv() {
  * подписки и занятия. Запускается тем же esno из boot — у api-tests своего нет.
  */
 export function seedCommand(group, phase) {
-  if (API_TESTS_GROUPS.includes(group)) {
+  if (isApiTestsGroup(group)) {
     return ['--filter', '@coopenomics/boot', 'exec', 'esno', seedEntry(group), phase];
   }
   return ['--filter', '@coopenomics/boot', 'exec', 'esno', `src/scripts/seed-${group}/index.ts`, phase];
@@ -59,11 +59,21 @@ export function seedCommand(group, phase) {
  * Группы, чьи фазы живут во внешнем слое тестов (components/api-tests/src/seed/<группа>):
  * они собраны из его помощников — подписи документов, голоса совета, вход пайщика.
  */
-const API_TESTS_GROUPS = ['edubridge', 'ku', 'robot', 'soviet', 'chairman', 'expenses', 'chatcoop', 'mktkeu'];
+const CORE_API_TESTS_GROUPS = ['edubridge', 'ku', 'soviet', 'chairman', 'expenses', 'mktkeu'];
+
+/**
+ * Засев приложения каталога лежит в его репозитории (docs-harness/seed/index.ts)
+ * и копируется в components/api-tests/src/seed/<приложение> перед сюитой
+ * (scripts/blackbox/stack.sh ui) — группа узнаётся по наличию файла.
+ */
+function isApiTestsGroup(group) {
+  return CORE_API_TESTS_GROUPS.includes(group)
+    || fs.existsSync(path.join(REPO_ROOT, 'components/api-tests/src/seed', group, 'index.ts'));
+}
 
 /** Файл засева группы — есть ли у группы сценарий подготовки. */
 export function seedEntry(group) {
-  return API_TESTS_GROUPS.includes(group)
+  return isApiTestsGroup(group)
     ? path.join(REPO_ROOT, `components/api-tests/src/seed/${group}/index.ts`)
     : path.join(REPO_ROOT, 'components/boot', `src/scripts/seed-${group}/index.ts`);
 }

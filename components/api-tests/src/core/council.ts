@@ -6,10 +6,12 @@
  * транзакцией. Так решения проводят наборы, которым важен исход решения, а
  * не путь голосования через рабочий стол.
  */
+import type { Who } from './auth'
 import { tableRows, transact } from './chain'
 import { chainDoc } from './documents'
 import { COOP, DEFAULT_WIF } from './env'
-import { CHAIRMAN } from './roles'
+import { freshMember } from './participants'
+import { CHAIRMAN, COUNCIL, COUNCIL_2 } from './roles'
 import { waitFor } from './wait'
 import { COOP_SIGNER } from './wallet'
 
@@ -69,4 +71,46 @@ export async function authorizeDecisionOnChain(decisionId: number, protocol: unk
 /** Отклонение решения, против которого высказалось большинство совета. */
 export async function declineDecisionOnChain(decisionId: number): Promise<void> {
   await transact(COOP_SIGNER, [{ account: 'soviet', name: 'declinedec', data: { coopname: COOP, decision_id: decisionId } }])
+}
+
+/**
+ * Голосующие члены совета стенда с общим ключом стенда, `count` человек.
+ *
+ * У voskhod их заводит boot:extra (petr, anna). У узла без них — partner1, где
+ * сквозные тесты приложений каталога проверяют установленное приложение, —
+ * совет состоит из одного председателя: свежие пайщики с общим ключом и ролью
+ * члена совета вводятся в совет действием soviet::updateboard от имени
+ * кооператива (его ключ — тоже общий ключ стенда). Это подготовка стенда, а
+ * не проверяемое поведение.
+ */
+export async function standCouncil(count = 2): Promise<Who[]> {
+  if (COOP === 'voskhod')
+    return [COUNCIL, COUNCIL_2].slice(0, count)
+  const boards = await tableRows<any>('soviet', COOP, 'boards')
+  const board = boards.find(b => b.type === 'soviet')
+  if (!board)
+    throw new Error(`совет кооператива ${COOP} не найден`)
+  const members = Array.from({ length: count }, () => freshMember({ prefix: 'cncl', standKey: true, role: 'member' }))
+  const chairmanRow = (board.members as any[]).find(m => String(m.position) === 'chairman')
+  await transact({ account: COOP, email: '', wif: DEFAULT_WIF }, [{
+    account: 'soviet',
+    name: 'updateboard',
+    authorization: [{ actor: COOP, permission: 'active' }],
+    data: {
+      coopname: COOP,
+      username: COOP,
+      board_id: Number(board.id),
+      members: [
+        chairmanRow,
+        ...members.map(m => ({ username: m.account, is_voting: true, position_title: 'Член совета', position: 'member' })),
+      ],
+      name: board.name,
+      description: board.description,
+    },
+  }])
+  await waitFor(async () => {
+    const voters = await votingBoardMembers()
+    return members.every(m => voters.includes(m.account)) ? voters : null
+  }, { timeoutMs: 60_000, intervalMs: 1_000, label: `члены совета ${COOP} в цепи` })
+  return members
 }

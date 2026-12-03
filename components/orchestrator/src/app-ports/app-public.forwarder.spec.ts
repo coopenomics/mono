@@ -88,6 +88,20 @@ describe('публичные адреса приложений', () => {
     expect(out.status).toBe(502);
   });
 
+  it('happy: подпись уведомления сети карт доходит до приложения, переадресация входа с картой — до браузера', async () => {
+    // 487-41: вебхук card.coop подписан заголовком x-cardcoop-signature; вход с
+    // картой отвечает 302 с адресом сети или стола в location.
+    const h = harness({ reply: new Response(null, { status: 302, headers: { location: 'https://id.card.coop/enter/voskhod', 'x-internal': '1' } }) });
+    const out = await h.forwarder.forward('@voskhod/chatcoop', 'livekit-webhook', {
+      ...POST('{}'),
+      headers: { 'content-type': 'application/json', 'x-cardcoop-signature': 'SIG_K1_abc' },
+    });
+    const init = (h.fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((init.headers as Record<string, string>)['x-cardcoop-signature']).toBe('SIG_K1_abc');
+    expect(out.status).toBe(302);
+    expect(out.headers).toEqual({ location: 'https://id.card.coop/enter/voskhod' });
+  });
+
   it('side: GET без тела — тело не передаётся, отказ приложения передаётся своим статусом', async () => {
     const h = harness({ reply: new Response('forbidden', { status: 403 }) });
     const out = await h.forwarder.forward('@voskhod/chatcoop', 'calendar/feed.ics', { method: 'GET', search: '', headers: {}, body: Buffer.from('x') });

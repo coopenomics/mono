@@ -1,7 +1,6 @@
 {
   "participant": {
     "install": {
-      "cardTitle": "Карта кооператора",
       "connectionTitle": "Подключение",
       "contactsTitle": "Контакты",
       "documentTitle": "Документ",

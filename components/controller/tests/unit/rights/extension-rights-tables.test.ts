@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import { desktopGrantsOf, type AppRights } from '@coopenomics/extension-kit';
 import { ReportsRights } from '~/extensions/reports/application/access/reports-rights';
 import { ExpensesRights } from '~/extensions/expenses/application/access/expenses-rights';
-import { CardcoopRights } from '~/extensions/cardcoop/application/access/cardcoop-rights';
 import { PowerupRights } from '~/extensions/powerup/powerup-rights';
 import { NO_RIGHT, candidate, chairman, councilMember, guardOver, participant, requirementAt, type Caller } from './core-rights.harness';
 
@@ -97,7 +96,6 @@ const SUITES: Suite[] = [
     },
     rest: ALL,
   },
-  { title: 'Карта кооператора', rights: new CardcoopRights(), dir: 'cardcoop/application', ops: {}, rest: ALL },
 ];
 
 /** Операции под общим гардом в резолверах каталога: файл и имя GraphQL. */

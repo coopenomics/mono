@@ -41,3 +41,7 @@ infra/coopid/secrets/
 # Код провайдера, который кладёт прогон Billing E2E (scripts/blackbox/billing-e2e.sh)
 _provider/
 /.two-coop/
+
+# Сквозные тесты приложений каталога — копия папок e2e/ их репозиториев (scripts/blackbox/two-coop-e2e.sh apps-test).
+components/api-tests/src/apps/
+_apps/
