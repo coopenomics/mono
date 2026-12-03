@@ -18,7 +18,7 @@
 #   → billing-e2e.sh hub (хаб биллинга в .env контроллера)
 #   → stack.sh app → billing-e2e.sh provider → tariff → test → collect → summary
 #
-# Использование: scripts/blackbox/billing-e2e.sh <hub|provider|tariff|test|collect|summary>
+# Использование: scripts/blackbox/billing-e2e.sh <hub|provider|provider-restart|tariff|test|collect|summary>
 # Код провайдера — в $PROVIDER_DIR (workflow кладёт его в _provider).
 
 set -euo pipefail
@@ -190,12 +190,24 @@ PY
   } >> "$summary"
 }
 
+# Перезапуск провайдера: при старте он забирает пакеты каталога сразу, без
+# своего такта раз в 10 минут (CatalogAppsService.syncPackagesCron). Нужен
+# основному стенду после выпуска приложений ядра (two-coop-e2e.sh core-publish).
+cmd_provider_restart() {
+  provider_compose restart backend
+  if ! wait_for "провайдер отвечает" 600 10 provider_ready; then
+    provider_compose logs --tail 200 backend || true
+    exit 1
+  fi
+}
+
 case "${1:-}" in
   hub) cmd_hub ;;
   provider) cmd_provider ;;
+  provider-restart) cmd_provider_restart ;;
   tariff) cmd_tariff ;;
   test) cmd_test ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <hub|provider|tariff|test|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <hub|provider|provider-restart|tariff|test|collect|summary>" >&2; exit 2 ;;
 esac

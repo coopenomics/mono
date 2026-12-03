@@ -96,14 +96,22 @@ runs:
       shell: bash
       run: timeout 15m bash scripts/blackbox/two-coop-e2e.sh core-node
 
-    # Выпуск — до старта провайдера: провайдер забирает пакеты при старте.
+    # Провайдер — до выпуска: каталог узнаёт кооператив от провайдера и только
+    # тогда открывает узлу стол издателя (addAppsPublisher). Выпуск до старта
+    # провайдера ждал допуска 3 минуты и падал «Недостаточно прав доступа»
+    # (запуск CI 47141916552, 03.12.2026).
+    - name: Провайдер подключения с каналом каталога
+      shell: bash
+      run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh provider
+
     - name: Приложения — выпуск в каталог стенда
       shell: bash
       run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh core-publish
 
-    - name: Провайдер подключения с каналом каталога
+    # Провайдер забирает выпущенные пакеты при старте — без такта раз в 10 минут.
+    - name: Провайдер забирает выпущенные пакеты
       shell: bash
-      run: timeout 20m bash scripts/blackbox/two-coop-e2e.sh provider
+      run: timeout 15m bash scripts/blackbox/billing-e2e.sh provider-restart
 
     - name: Приложения — подписка, права, установка на voskhod
       shell: bash
