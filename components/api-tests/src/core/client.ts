@@ -83,3 +83,9 @@ export async function gqlError(token: string | null, query: string, variables?: 
   const r = await gqlRaw(token, query, variables)
   return r.errors[0] ?? null
 }
+
+/** Ошибка вызова через шлюз узла (GATEWAY_URL); null — если прошёл. */
+export async function gqlGatewayError(token: string | null, query: string, variables?: unknown): Promise<GqlError | null> {
+  const r = await gqlRaw(token, query, variables, {}, GATEWAY_URL)
+  return r.errors[0] ?? null
+}
