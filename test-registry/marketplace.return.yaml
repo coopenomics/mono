@@ -92,7 +92,7 @@ cases:
     scenario: >
       Заявление на возврат по заказу, у предложения которого гарантийный срок нулевой.
     expect: отказ — по такому заказу гарантия не предусмотрена, заявление не заводится
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -145,7 +145,7 @@ cases:
     kind: side
     scenario: Заявление подано после истечения гарантийного срока
     expect: отказ с указанием, что срок истёк
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     external: unreachable
     external_reason: "гарантийный срок считается сутками по времени цепи; перемотать время стенда через API нельзя"
     status: passing
@@ -155,7 +155,7 @@ cases:
     kind: side
     scenario: Заявление на возврат по чужому заказу
     expect: отказ доступа
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -164,7 +164,7 @@ cases:
     kind: side
     scenario: Возвращается больше единиц, чем было получено
     expect: отказ — вернуть больше полученного нельзя
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -179,7 +179,7 @@ cases:
     scenario: Новое заявление по заказу, у которого прежнее уже закрыто
     expect: >
       после отказа по прежнему заявлению новое не принимается; одновременно открытым может быть только одно заявление
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -192,7 +192,7 @@ cases:
       отказ — суммарно нельзя вернуть больше выданного; остаток к возврату считается за вычетом уже принятых возвратов
     # До 03.10.2026 количество сверялось со всем выданным, принятые возвраты не
     # вычитались (C28-85, решение владельца от 03.10.2026).
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: written
 
@@ -219,7 +219,7 @@ cases:
     scenario: Заявление на возврат без причины либо с причиной длиннее предела
     expect: >
       отказ с конкретным сообщением; заказ не читается, состояние не меняется
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -230,7 +230,7 @@ cases:
       Заявление без фотографий либо с числом фотографий сверх предела
     expect: >
       отказ с конкретным сообщением; допустимая граница (ровно предел) проходит
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -372,7 +372,7 @@ cases:
     kind: side
     scenario: С претензией пытается согласиться не тот поставщик, либо согласие даётся повторно
     expect: отказ до обращения к цепи; по заказу из остатка кооператива претензия не заводится
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-claim.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-claim.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -384,7 +384,7 @@ cases:
       непризнанное — с кошелька непризнанных претензий, признанный долг — с
       кошелька долга; пустой кошелёк даёт ноль; несогласие в цепь не пишется,
       автоматических решений нет
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-claim.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-claim.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: passing
 
@@ -411,7 +411,7 @@ cases:
     expect: >
       позиция остатка создаётся по цене выдачи из снапшота заказа; без снапшота
       — по цене прибытия исходной партии
-    test: components/controller/tests/unit/marketplace/marketplace-return-restock.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-restock.test.ts
     api: components/api-tests/src/marketplace/return.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -425,7 +425,7 @@ cases:
     expect: >
       миграция v22 переводит их в ACCEPTED_BY_COUNCIL, список заявлений отдаётся
       целиком; повторный запуск миграции ничего не меняет
-    test: components/controller/tests/unit/marketplace/marketplace-bootstrap-v22.migration.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-bootstrap-v22.migration.test.ts
     external: unreachable
     external_reason: "заявления в снятом статусе — наследие прежней версии; через API такую строку не завести, миграция проверяется юнит-тестом"
     status: written   # прогон не подтверждён локально — гоняет CI
@@ -479,7 +479,7 @@ cases:
     kind: happy
     scenario: запрос одного заявления на гарантийный возврат
     expect: вместе с заявлением отдаётся его текст с подписями, собранный из подписанного документа пайщика
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     external: unreachable
     external_reason: "проверяется сборка текста из подписанного документа на подставном хранилище документов; сам запрос заявления покрыт случаями mkt.return.*"
     status: written
@@ -489,7 +489,7 @@ cases:
     kind: break
     scenario: у заявления нет подписанного документа; хранилище документов не отвечает
     expect: текст пуст, заявление отдаётся без него, запрос не падает
-    test: components/controller/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-return-claim-validation.test.ts
     external: unreachable
     external_reason: "отказ хранилища документов снаружи не вызвать"
     status: written

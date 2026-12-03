@@ -19,13 +19,12 @@
  */
 import type { InnerDocumentDeclaration } from '@coopenomics/innercoop';
 import { registerCapitalDocuments } from '~/extensions/capital/application/onboarding/register-capital-documents';
-import { registerMarketplaceDocuments } from '~/extensions/marketplace/application/onboarding/register-marketplace-documents';
 import { CORE_DOCUMENT_DECLARATIONS } from '~/domain/document-approval/constants/core-document-declarations';
 import { CapitalOnboardingEventsService } from '~/extensions/capital/application/services/onboarding-events.service';
 import { ChairmanOnboardingEventsService } from '~/extensions/chairman/application/services/onboarding-events.service';
 import { ExtensionOnboardingEventsService } from '~/domain/onboarding/services/extension-onboarding-events.service';
 import { OnboardingStepsRegistryService } from '~/domain/onboarding/services/onboarding-steps-registry.service';
-import { registerMarketplaceOnboardingSteps } from '~/extensions/marketplace/application/onboarding/register-marketplace-onboarding-steps';
+import { parseAppRegistries } from '~/extensions/apps-catalog-proxy/application/services/app-registries.service';
 
 function makeLoggerStub() {
   return { setContext: jest.fn(), debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn(), log: jest.fn() } as any;
@@ -105,13 +104,28 @@ describe('ключи подключения: пакет документов у�
     }
   });
 
-  it('Стол заказов: у каждого пакета есть шаг с тем же ключом, общий приёмник ставит его флаг', async () => {
-    const bundles = stepBundles(await declarationsOf(registerMarketplaceDocuments));
-    // Положение, оферта и договор об участии с бланками (99D-35).
-    expect(bundles.length).toBe(3);
+  it('приложение каталога: шаг из манифеста закрывается общим приёмником под именем снятого расширения', async () => {
+    // «Стол заказов» снят из ядра (487-46): шаги и документы объявляет манифест
+    // пакета @voskhod/marketplace, ядро раскладывает их под именем market
+    // (AppRegistriesService). Совпадение пакета документов и ключа шага внутри
+    // манифеста держит тест marketplace-onboarding-keys.test.ts репозитория
+    // C9S/app-marketplace; здесь — что общий приёмник узнаёт такой шаг.
+    const registries = parseAppRegistries({
+      onboardingSteps: [
+        { step_key: 'marketplace_provision', event_type: 'SOVIET_DECISION', vars_field: 'marketplace_provision', generator: 'free_decision', order: 10 },
+        { step_key: 'marketplace_offer_template', event_type: 'SOVIET_DECISION', vars_field: 'marketplace_offer_template', generator: 'free_decision', order: 20 },
+      ],
+      documents: [
+        { registry_id: 1110, kind: 'provision', approval: 'required', bundle: 'marketplace_provision', vars_field: 'marketplace_provision', order: 10 },
+        { registry_id: 1111, kind: 'agreement', approval: 'required', bundle: 'marketplace_offer_template', vars_field: 'marketplace_offer_template', order: 20 },
+      ],
+    });
+    expect(registries).not.toBeNull();
 
     const steps = new OnboardingStepsRegistryService();
-    registerMarketplaceOnboardingSteps(steps as any);
+    for (const step of registries!.onboardingSteps) steps.registerStep({ ...step, extension_name: 'market' } as any);
+    const bundles = stepBundles(registries!.documents as unknown as InnerDocumentDeclaration[]);
+    expect(bundles).toEqual(['marketplace_provision', 'marketplace_offer_template']);
 
     for (const bundle of bundles) {
       expect(steps.getStep('market', bundle)).toBeTruthy();

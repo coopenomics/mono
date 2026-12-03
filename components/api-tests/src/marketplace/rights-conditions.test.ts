@@ -10,7 +10,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { COOP, caseName, freshMember, gqlRaw, login } from '../core'
+import { COOP, caseName, freshMember, gqlGatewayRaw as gqlRaw, login } from '../core'
 import { KRG } from './flow'
 import { chooseDeliveryPoint, signOffer } from './onboarding.helpers'
 

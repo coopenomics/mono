@@ -2,7 +2,15 @@
   "initInstalledExtensions": {
     "walletCardsRegistry": {
       "shareWalletDescription": "Цифровой кошелёк",
-      "shareWalletLabel": "Главный паевой кошелёк"
+      "shareWalletLabel": "Главный паевой кошелёк",
+      "market": {
+        "walletDescription": "Стол заказов",
+        "walletShareLabel": "Свободный паевой",
+        "walletOrderLabel": "В заказах",
+        "walletSecureLabel": "Обеспечительная часть в заказах",
+        "walletDueLabel": "Обеспечительная часть к списанию",
+        "walletInvestLabel": "Паевой взнос в участки"
+      }
     }
   }
 }

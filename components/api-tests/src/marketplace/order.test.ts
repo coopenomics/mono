@@ -13,7 +13,7 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, caseName, ensureShareFunds, fixture, gql, gqlError, gqlRaw, signDocument, tokenOf } from '../core'
+import { CHAIRMAN, COOP, ROLES, caseName, ensureShareFunds, fixture, gqlGateway as gql, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, signDocument, tokenOf } from '../core'
 import type { Who } from '../core'
 import { docMeta } from '../core/documents'
 import { amount } from '../core/wallet'

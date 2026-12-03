@@ -35,10 +35,10 @@ export interface LegacyExtensionData {
    */
   sealed?: Readonly<Record<string, readonly string[]>>;
   /**
-   * Расширение ещё живёт в монолите (487-46: вынос идёт по шагам). Наследник
-   * сам при старте узла не ставится — иначе у кооператива работали бы две
-   * копии приложения над одними данными. Признак снимается в выпуске, который
-   * убирает расширение из ядра.
+   * Расширение ещё живёт в монолите (вынос идёт по шагам: так шёл «Стол
+   * заказов», 487-46). Наследник сам при старте узла не ставится — иначе у
+   * кооператива работали бы две копии приложения над одними данными. Признак
+   * снимается в выпуске, который убирает расширение из ядра.
    */
   embedded?: boolean;
 }
@@ -115,7 +115,6 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
    */
   market: {
     heirs: ['@voskhod/marketplace'],
-    embedded: true,
     tables: [
       'available_categories',
       'categories',

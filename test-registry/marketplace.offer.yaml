@@ -109,7 +109,7 @@ cases:
     kind: side
     scenario: Пустое название товара
     expect: отказ «Укажите название товара», предложение не создаётся
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -118,7 +118,7 @@ cases:
     kind: side
     scenario: Отрицательный срок годности
     expect: отказ «Срок годности не может быть отрицательным»
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -127,7 +127,7 @@ cases:
     kind: side
     scenario: Цена с более чем четырьмя знаками после запятой
     expect: отказ с указанием допустимой точности
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -137,7 +137,7 @@ cases:
     scenario: >
       Не указано ни количество товара, ни признак «без ограничения»
     expect: отказ с требованием указать количество либо снять ограничение
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -146,7 +146,7 @@ cases:
     kind: side
     scenario: Указан размер упаковки без стратегии маркировки «по упаковке»
     expect: отказ, объясняющий несовместимость размера упаковки и стратегии
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -155,7 +155,7 @@ cases:
     kind: side
     scenario: Стратегия «по упаковке» без размера упаковки
     expect: отказ с требованием указать размер упаковки (целое от 1)
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -164,7 +164,7 @@ cases:
     kind: side
     scenario: Размер упаковки равен нулю или отрицателен
     expect: отказ «Размер упаковки должен быть больше нуля»
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -173,7 +173,7 @@ cases:
     kind: side
     scenario: Отпуск упаковкой выбран, но не добавлено ни одной упаковки
     expect: отказ с требованием добавить упаковку
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -182,7 +182,7 @@ cases:
     kind: side
     scenario: Число упаковок превышает предел
     expect: отказ с указанием максимума
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -191,7 +191,7 @@ cases:
     kind: side
     scenario: Недопустимая единица измерения
     expect: отказ «Выбрана недопустимая единица измерения»
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -200,7 +200,7 @@ cases:
     kind: side
     scenario: Не указано ни одной точки поставки
     expect: отказ с требованием указать хотя бы один кооперативный участок
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -209,7 +209,7 @@ cases:
     kind: side
     scenario: Один и тот же кооперативный участок указан в поставке дважды
     expect: отказ с именем повторённого участка
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -218,7 +218,7 @@ cases:
     kind: side
     scenario: Загружено пустое изображение товара (нет содержимого файла)
     expect: отказ, предложение не создаётся и не правится
-    test: components/controller/tests/unit/marketplace/marketplace-offer-images-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-images-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -228,7 +228,7 @@ cases:
     kind: side
     scenario: Попытка вернуть на публикацию чужое предложение
     expect: отказ «Можно изменять только свои предложения»
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -237,7 +237,7 @@ cases:
     kind: side
     scenario: Возврат на публикацию предложения, которое не было снято
     expect: отказ «Вернуть на публикацию можно только снятое предложение»
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -246,7 +246,7 @@ cases:
     kind: side
     scenario: Повторное снятие уже снятого либо отклонённого предложения
     expect: отказ «Нельзя снять предложение, которое уже снято/отклонено»
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -255,7 +255,7 @@ cases:
     kind: side
     scenario: Модерация предложения, которое уже одобрено или отклонено
     expect: конфликт «Это предложение уже одобрено/отклонено — модерация недоступна»
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -264,7 +264,7 @@ cases:
     kind: side
     scenario: Отклонение предложения без указания причины
     expect: отказ «Укажите причину отклонения предложения»
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -273,7 +273,7 @@ cases:
     kind: side
     scenario: Причина отклонения длиннее допустимого предела
     expect: отказ с указанием максимальной длины
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -282,7 +282,7 @@ cases:
     kind: side
     scenario: Модерация несуществующего предложения
     expect: «Предложение не найдено»
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -291,7 +291,7 @@ cases:
     kind: side
     scenario: Одобрение с отрицательным либо дробным гарантийным сроком возврата
     expect: отказ «Гарантийный срок возврата должен быть целым неотрицательным числом дней»
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -300,7 +300,7 @@ cases:
     kind: side
     scenario: Модерация выполняется пайщиком без прав председателя
     expect: отказ доступа, статус предложения не меняется
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-access.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-access.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -314,7 +314,7 @@ cases:
     scenario: >
       Повторное одобрение уже одобренного предложения (двойная отправка)
     expect: одобрение применяется один раз, второе обращение отбивается конфликтом
-    test: components/controller/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -337,7 +337,7 @@ cases:
     scenario: Поставщик отправил предложение на модерацию
     expect: >
       администратору уходит уведомление с названием имущества, именем поставщика и ссылкой на очередь модерации
-    test: components/controller/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
     api: components/api-tests/src/marketplace/offer-notifications.test.ts
     status: passing
 
@@ -346,7 +346,7 @@ cases:
     kind: side
     scenario: Администратор одобрил предложение
     expect: поставщику уходит уведомление, что предложение опубликовано в каталоге
-    test: components/controller/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
     api: components/api-tests/src/marketplace/offer-notifications.test.ts
     status: passing
 
@@ -356,7 +356,7 @@ cases:
     scenario: Администратор отклонил предложение с причиной
     expect: >
       поставщику уходит уведомление с причиной отказа — по ней он правит карточку и отправляет её на повторную проверку
-    test: components/controller/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
     api: components/api-tests/src/marketplace/offer-notifications.test.ts
     status: passing
 
@@ -367,7 +367,7 @@ cases:
       Ранее одобренное предложение возвращают на публикацию (модерация не нужна)
     expect: >
       уведомление о модерации НЕ отправляется, поставщик получает только сигнал о публикации — иначе администратора дёргали бы на каждый возврат в каталог
-    test: components/controller/tests/unit/marketplace/marketplace-offer-republish.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-republish.test.ts
     api: components/api-tests/src/marketplace/offer-notifications.test.ts
     status: passing
 
@@ -377,7 +377,7 @@ cases:
     scenario: В кооперативе не найден аккаунт администратора
     expect: >
       уведомление о модерации пропускается с записью в журнал, публикация предложения не срывается
-    test: components/controller/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-moderation-notifications.test.ts
     external: unreachable
     external_reason: "в кооперативе стенда администратор есть всегда; состояние без него через API не создать"
     status: passing
@@ -389,7 +389,7 @@ cases:
       Предложение заведено до появления вида упаковки — у сохранённой упаковки тары нет
     expect: >
       предложение читается, вид упаковки пуст и не выдумывается; каталог и стол поставщика не пустеют целиком из-за одной старой упаковки, а назвать тару поставщик обязан при первой же правке
-    test: components/controller/tests/unit/marketplace/marketplace-offer-legacy-package-type.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-legacy-package-type.test.ts
     external: unreachable
     external_reason: "предложения прежней версии (без вида упаковки и счётчиков упаковок) через API не завести — новые всегда создаются полными"
     status: passing
@@ -440,7 +440,7 @@ cases:
     expect: >
       у упаковок остаток 3 и 8 упаковок, заблокировано и выдано — ноль; остаток предложения
       равен сумме в базовых единицах — 9,5 л
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -449,7 +449,7 @@ cases:
     kind: side
     scenario: Отпуск упаковкой с ограниченным остатком, но без остатка на упаковке
     expect: отказ с просьбой указать, сколько упаковок каждого вида свободно; предложение не создаётся
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -458,7 +458,7 @@ cases:
     kind: side
     scenario: Отпуск упаковкой без ограничения остатка
     expect: остаток упаковок и остаток предложения — нули, ограничение не считается
-    test: components/controller/tests/unit/marketplace/marketplace-offer-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
 
@@ -472,7 +472,7 @@ cases:
     expect: >
       репозиторий вызван с упаковкой и числом упаковок, событие изменения остатка несёт
       счётчики каждой упаковки; дробные упаковки — отказ до репозитория
-    test: components/controller/tests/unit/marketplace/marketplace-offer-counters-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-counters-service.test.ts
     api: components/api-tests/src/marketplace/offer.test.ts
     status: passing
     # До 25.09.2026 дробная мера по весу (1,5 кг) падала 500 на превью и
@@ -483,7 +483,7 @@ cases:
     kind: side
     scenario: Предложение, заведённое до учёта по упаковкам, читается из хранилища без счётчиков упаковок
     expect: в ответе счётчики упаковки — нули, а не пустые значения, каталог не падает
-    test: components/controller/tests/unit/marketplace/marketplace-offer-legacy-package-type.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-offer-legacy-package-type.test.ts
     external: unreachable
     external_reason: "предложения прежней версии (без вида упаковки и счётчиков упаковок) через API не завести — новые всегда создаются полными"
     status: passing
@@ -516,7 +516,7 @@ cases:
       счёт идёт по тем же условиям; чужое имя колонки даёт порядок по дате
       создания и в запрос не попадает; сигнал ленты уходит только после
       состоявшегося резерва
-    test: components/controller/tests/unit/marketplace/marketplace-kysely-queries.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-kysely-queries.test.ts
     external: unreachable
     external_reason: "проверяются условия запросов к базе — снаружи они не видны; витрина, резерв и публикация через API покрыты случаями mkt.offer.*"
     status: written

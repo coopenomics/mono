@@ -11,7 +11,7 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, amount, caseName, ensureShareFunds, gql, signDocument, tokenOf } from '../core'
+import { ROLES, amount, caseName, ensureShareFunds, gqlGateway as gql, signDocument, tokenOf } from '../core'
 import { KRG, acceptToCoop, ensureIdentityVerified, getOrder, pickOffer, placeOrder } from './flow'
 import { refusal } from './mkt-flows.helpers'
 import { inventoryOfOrder } from './stock.helpers'

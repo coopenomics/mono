@@ -9,7 +9,7 @@
  * сверяются приращениями.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, type Who, amount, caseName, docMeta, ensureShareFunds, freshMember, gql, tokenOf, waitFor } from '../core'
+import { ROLES, type Who, amount, caseName, docMeta, ensureShareFunds, freshMember, gqlGateway as gql, tokenOf, waitFor } from '../core'
 import { KRG } from './flow'
 import { refusal } from './mkt-flows.helpers'
 import { onboardOrderer } from './onboarding.helpers'

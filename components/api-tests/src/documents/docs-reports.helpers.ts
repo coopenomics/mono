@@ -13,7 +13,7 @@
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
 import { tableRows, transact } from '../core/chain'
-import { gql, gqlRaw } from '../core/client'
+import { gql, gqlRaw, gqlGateway, gqlGatewayRaw } from '../core/client'
 import { voteOnDecision } from '../core/council'
 import { docMeta, signDocument } from '../core/documents'
 import { COOP, DEFAULT_WIF } from '../core/env'
@@ -325,13 +325,13 @@ export async function payAid(gross: number, recipient: Who = ROLES.branchChairma
   await ensureAidFunds(gross, recipient)
   const methodId = await paymentMethodOf(recipient)
 
-  const pl = await gql<any>(token, `query($d:MarketplaceAidStatementSignablePayloadInput!){
+  const pl = await gqlGateway<any>(token, `query($d:MarketplaceAidStatementSignablePayloadInput!){
     marketplaceAidStatementSignablePayload(data:$d){ full_title html hash meta binary }
   }`, { d: { braname: KRG, amount: gross } })
   const doc = pl.marketplaceAidStatementSignablePayload
   const aidHash = String(docMeta(doc.meta).aid_hash).toLowerCase()
   const signed = await signDocument(chair.wif, doc, chair.account, 1)
-  await gql(token, 'mutation($d:MarketplaceCreateAidInput!){ marketplaceCreateAid(data:$d) }', {
+  await gqlGateway(token, 'mutation($d:MarketplaceCreateAidInput!){ marketplaceCreateAid(data:$d) }', {
     d: { braname: KRG, amount: gross, aid_hash: aidHash, statement: signed, payment_method_id: methodId },
   })
 
@@ -443,7 +443,7 @@ export async function makeBranchTrusted(who: Who): Promise<void> {
   // доверенный получит права участка.
   const token = await tokenOf(who)
   await waitFor(async () => {
-    const r = await gqlRaw(token, `query($d:MarketplaceAidStatementSignablePayloadInput!){
+    const r = await gqlGatewayRaw(token, `query($d:MarketplaceAidStatementSignablePayloadInput!){
       marketplaceAidStatementSignablePayload(data:$d){ hash }
     }`, { d: { braname: KRG, amount: 1 } })
     // Пока роли оператора нет, гард прав отвечает отказом доступа.

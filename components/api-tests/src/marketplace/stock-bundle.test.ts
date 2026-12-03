@@ -18,7 +18,7 @@
  * заказом; до этого его обнуляет собственный заказ получателя на мёд.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, amount, availableShare, caseName, docMeta, ensureShareFunds, gql, gqlError, signDocument, tokenOf } from '../core'
+import { ROLES, amount, availableShare, caseName, docMeta, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, signDocument, tokenOf } from '../core'
 import { KRG, acceptToCoop, ensureIdentityVerified, getOrder, issueOrder, labelInventory, pickOffer, placeOrder } from './flow'
 import { CREATE_BUNDLE, FINALIZE, money, price2 } from './issuance.helpers'
 import { cancelOrder, settledWallets } from './order.helpers'

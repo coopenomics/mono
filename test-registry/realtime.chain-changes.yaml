@@ -289,7 +289,7 @@ cases:
       подписчик базы расширения объявляет таблицы (корзина — личная по заказчику)
       и шлёт сигнал через порт после фиксации; таблица вне списка и узел без порта —
       тишина без ошибки; сырой UPDATE даёт сигнал по предложению, только если строка изменилась
-    test: components/controller/tests/unit/marketplace/marketplace-live-feed.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-live-feed.test.ts
     api: components/api-tests/src/platform/realtime.chain-changes.test.ts
     status: passing
     # До 25.09.2026 корзина менялась частичным update: сигнал терял владельца
@@ -347,7 +347,7 @@ cases:
       каждая объявленная таблица — таблица расширения (слой базы знает её ключ),
       корзина личная; без порта объявление молчит; после состоявшегося резерва
       сигнал публикует хранилище, после несостоявшегося сигнала нет
-    test: components/controller/tests/unit/marketplace/marketplace-live-feed.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-live-feed.test.ts
     external: unreachable
     external_reason: "состав объявления и момент сигнала снаружи не видны; живое обновление стола заказов покрыто случаями rt.cc.happy.*"
     status: written

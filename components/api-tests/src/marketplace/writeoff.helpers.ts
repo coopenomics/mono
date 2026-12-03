@@ -7,7 +7,7 @@
  */
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
-import { gql } from '../core/client'
+import { gqlGateway as gql } from '../core/client'
 import { signDocument } from '../core/documents'
 import { KRG } from './flow'
 

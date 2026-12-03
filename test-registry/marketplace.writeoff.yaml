@@ -91,7 +91,7 @@ cases:
     kind: side
     scenario: Проект списания без указания причины
     expect: отказ — причина обязательна
-    test: components/controller/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
     api: components/api-tests/src/marketplace/writeoff.test.ts
     status: passing
 
@@ -100,7 +100,7 @@ cases:
     kind: side
     scenario: К списанию выбрано имущество чужого кооперативного участка
     expect: отказ доступа
-    test: components/controller/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
     api: components/api-tests/src/marketplace/writeoff.test.ts
     status: passing
 
@@ -113,7 +113,7 @@ cases:
       сверяется при составлении проекта и ещё раз перед проведением складом и советом
     # До 03.10.2026 состав проекта сервер со складом не сверял (C28-85, решение
     # владельца от 03.10.2026: проверять дважды — в проекте и при проведении).
-    test: components/controller/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
     api: components/api-tests/src/marketplace/writeoff.test.ts
     status: written
 
@@ -122,7 +122,7 @@ cases:
     kind: side
     scenario: Проведение списания до утверждения советом
     expect: отказ — без протокола совета списание не проводится
-    test: components/controller/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-writeoff-validation.test.ts
     api: components/api-tests/src/marketplace/writeoff.test.ts
     status: passing
 
@@ -231,7 +231,7 @@ cases:
       кандидаты не сливаются в одну строку — гарантийный возврат отдельной
       строкой со своим происхождением; партии одного происхождения по-прежнему
       складываются в одну строку с суммарным количеством
-    test: components/controller/tests/unit/marketplace/marketplace-writeoff-candidates.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-writeoff-candidates.test.ts
     api: components/api-tests/src/marketplace/writeoff.test.ts
     status: passing
 
@@ -263,7 +263,7 @@ cases:
     expect: >
       отбор идёт по кооперативу и статусам, свежие предложения первыми; общее
       число считается по тем же условиям, что и страница
-    test: components/controller/tests/unit/marketplace/marketplace-kysely-queries.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-kysely-queries.test.ts
     external: unreachable
     external_reason: "проверяются условия запросов к базе — снаружи они не видны; список и ход списания через API покрыты случаями mkt.wof.*"
     status: written
