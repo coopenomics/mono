@@ -16,8 +16,15 @@ import { DEFAULT_WIF, REPO_ROOT } from './env'
 
 export const FIXTURES_DIR = path.join(REPO_ROOT, 'components/docs-harness/state/participants')
 
-/** Председатель кооператива voskhod. */
-export const CHAIRMAN: Who = { account: 'ant', email: process.env.TEST_EMAIL || 'ivanov@example.com', wif: DEFAULT_WIF }
+/**
+ * Председатель кооператива стенда: voskhod по умолчанию; у узла partner1
+ * (сквозные тесты приложений каталога) аккаунт задаёт src/stand/apps-setup.ts.
+ */
+export const CHAIRMAN: Who = {
+  account: process.env.TEST_CHAIRMAN_ACCOUNT || 'ant',
+  email: process.env.TEST_EMAIL || 'ivanov@example.com',
+  wif: DEFAULT_WIF,
+}
 
 /** Член совета с правом голоса (расширенный совет boot:extra). */
 export const COUNCIL: Who = { account: 'petr', email: 'sidorov@example.com', wif: DEFAULT_WIF }

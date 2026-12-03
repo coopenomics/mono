@@ -1,6 +1,8 @@
 /**
- * Выпуск приложения @voskhod/exampleapp в каталог стенда путём издателя
- * (задание каталога Blackbox, 29.11.2026).
+ * Выпуск приложения в каталог стенда путём издателя (задание каталога
+ * Blackbox, 29.11.2026). Пакет — любая папка с манифестом каталога:
+ * exampleapp из кода каталога или приложение из своего репозитория
+ * (`publishApp`, фаза apps сценария two-coop, 03.12.2026).
  *
  * Демо-приложение кладётся фикстурой прямо в базу каталога, а exampleapp идёт
  * тем же путём, каким его выпускает издатель:
@@ -32,6 +34,7 @@ import { CHAIRMAN, gqlAs, loginAs } from '../tests/marketplace/chainHelpers'
 
 export const EXAMPLE_APP = '@voskhod/exampleapp'
 const CATALOG_URL = process.env.CATALOG_URL || 'http://127.0.0.1:3001'
+/** Папка exampleapp в коде каталога. */
 const PACKAGE_DIR = process.env.PACKAGE_DIR || ''
 const CHAIN_ID = process.env.CHAIN_ID || ''
 // Модуль ES: каталог файла — из import.meta.url.
@@ -70,13 +73,26 @@ export interface PublishExampleAppOptions {
  * @returns версия выпуска
  */
 export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Promise<string> {
-  if (!PACKAGE_DIR || !CHAIN_ID)
-    throw new Error('укажите PACKAGE_DIR и CHAIN_ID')
+  if (!PACKAGE_DIR)
+    throw new Error('укажите PACKAGE_DIR')
+  return publishApp(PACKAGE_DIR, opts)
+}
+
+/**
+ * Выпустить версию пакета из папки `packageDir` путём издателя. Имя пакета —
+ * из его манифеста.
+ *
+ * @returns версия выпуска
+ */
+export async function publishApp(packageDir: string, opts: PublishExampleAppOptions = {}): Promise<string> {
+  if (!CHAIN_ID)
+    throw new Error('укажите CHAIN_ID')
 
   // Подсеть стенда — в манифест: каталог показывает пакет только совместимым
   // подсетям. Версия и новые права — для выпусков обновлений.
-  const manifestPath = join(PACKAGE_DIR, 'package.json')
+  const manifestPath = join(packageDir, 'package.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const packageId: string = manifest.name
   manifest.catalog = { ...(manifest.catalog ?? {}), compatibleSubnets: [CHAIN_ID] }
   if (opts.version)
     manifest.version = opts.version
@@ -97,9 +113,9 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
   for (;;) {
     try {
       await gqlNode(token, 'mutation($d:AppsPublisherAssignmentInputDTO!){ addAppsPublisher(data:$d){ username packageId } }', {
-        d: { username: CHAIRMAN.account, packageId: EXAMPLE_APP },
+        d: { username: CHAIRMAN.account, packageId },
       })
-      console.log(`✓ издатель ${EXAMPLE_APP}: ${CHAIRMAN.account}`)
+      console.log(`✓ издатель ${packageId}: ${CHAIRMAN.account}`)
       break
     }
     catch (e) {
@@ -117,7 +133,7 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
   let lastError = ''
   while (!publisherToken) {
     const issued: any = await gqlNode(token, 'mutation($d:IssueMyPublisherTokenInputDTO!){ issueMyPublisherToken(data:$d){ status token error } }', {
-      d: { packageIds: [EXAMPLE_APP], allPackages: false, label: `blackbox ${version}` },
+      d: { packageIds: [packageId], allPackages: false, label: `blackbox ${version}` },
     })
     if (issued.issueMyPublisherToken.status === 'CREATED' && issued.issueMyPublisherToken.token) {
       publisherToken = issued.issueMyPublisherToken.token
@@ -137,28 +153,28 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
       CATALOG_URL,
       // Цикл выше выходит только с выпущенным ключом; null тип не исключает.
       CATALOG_PUBLISHER_TOKEN: publisherToken ?? undefined,
-      PACKAGE_DIR,
-      RELEASE_BRIEF: `Blackbox: ${EXAMPLE_APP}@${version}`,
+      PACKAGE_DIR: packageDir,
+      RELEASE_BRIEF: `Blackbox: ${packageId}@${version}`,
     },
   })
 
   // Бесплатное приложение без пробного срока: путь прав не зависит от оплаты.
   await gqlNode(token, 'mutation($d:SetAppsPackagePricingInput!){ setAppsPackagePricing(data:$d){ packageId rubPerMonth } }', {
-    d: { packageId: EXAMPLE_APP, rubPerMonth: 0, trialDays: 0 },
+    d: { packageId, rubPerMonth: 0, trialDays: 0 },
   })
 
   const pending: any = await gqlNode(token, '{ appsCatalogPendingModerations { id packageId version status } }')
-  const request = pending.appsCatalogPendingModerations.find((m: any) => m.packageId === EXAMPLE_APP && m.version === version)
+  const request = pending.appsCatalogPendingModerations.find((m: any) => m.packageId === packageId && m.version === version)
   if (request) {
     const approved: any = await gqlNode(token, 'mutation($d:ApproveModerationInputDTO!){ approveModeration(data:$d){ status error } }', {
       d: { moderationId: request.id, scope: { type: 'ALL' } },
     })
     if (!['APPLIED', 'PENDING_CHAIN'].includes(approved.approveModeration.status))
-      throw new Error(`выпуск ${EXAMPLE_APP}@${version} не одобрен: ${approved.approveModeration.error ?? approved.approveModeration.status}`)
-    console.log(`✓ ${EXAMPLE_APP}@${version} одобрен модератором: ${approved.approveModeration.status}`)
+      throw new Error(`выпуск ${packageId}@${version} не одобрен: ${approved.approveModeration.error ?? approved.approveModeration.status}`)
+    console.log(`✓ ${packageId}@${version} одобрен модератором: ${approved.approveModeration.status}`)
   }
   else {
-    console.log(`✓ ${EXAMPLE_APP}@${version} активирован без модерации`)
+    console.log(`✓ ${packageId}@${version} активирован без модерации`)
   }
   return version
 }
