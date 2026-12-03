@@ -30,14 +30,17 @@ describe('ExtensionDomainListingService.assertInstallable', () => {
     service = new ExtensionDomainListingService({} as any);
   });
 
-  it('Стол заказов открыт в основной сети — поставить его можно (решение владельца 22.11.2026)', () => {
+  // Стол заказов открыт везде (решение владельца 22.11.2026). С 03.12.2026
+  // (487-46) это приложение каталога @voskhod/marketplace: его ставит каталог,
+  // а встроенной записи market у ядра нет — гейт ядра не ставит его ни в одной сети.
+  it('Стол заказов снят из ядра — в основной сети гейт ядра называет имя market неизвестным', () => {
     chainConfig.is_mainnet = true;
-    expect(() => service.assertInstallable('market')).not.toThrow();
+    expect(() => service.assertInstallable('market')).toThrow('не найдено в реестре');
   });
 
-  it('вне основной сети Стол заказов ставить разрешено', () => {
+  it('вне основной сети Стол заказов тоже ставит каталог, а не гейт ядра', () => {
     chainConfig.is_mainnet = false;
-    expect(() => service.assertInstallable('market')).not.toThrow();
+    expect(() => service.assertInstallable('market')).toThrow('не найдено в реестре');
   });
 
   it('расширение, открытое везде, ставится и в основной сети', () => {
@@ -76,9 +79,11 @@ describe('ext.avail.side.04: закрытие расширения в реест
     expect(typeof (service as any).assertInstallable).toBe('function');
   });
 
+  // До 03.12.2026 случай проверялся на Столе заказов; он вынесен в каталог
+  // (487-46), открытое везде встроенное расширение — capital.
   it('на открытом контуре то же расширение ставится', () => {
     chainConfig.is_mainnet = false;
 
-    expect(() => service.assertInstallable('market')).not.toThrow();
+    expect(() => service.assertInstallable('capital')).not.toThrow();
   });
 });
