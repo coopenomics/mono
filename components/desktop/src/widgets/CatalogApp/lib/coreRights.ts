@@ -46,6 +46,7 @@ const PORTS = [
   'integration.livekit',
   'integration.openai',
   'integration.cardcoop_client',
+  'integration.geocoder',
   // Комнаты проектов Благороста для «Стола связи».
   'capitalProjectRooms',
   // Публичные адреса узла для ссылок приложения.

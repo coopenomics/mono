@@ -14,7 +14,7 @@ import type { CorePortsClient } from './core-ports.client';
  * const matrix = await integrationSettings<MatrixSettings>(client, 'matrix');
  * ```
  */
-export type IntegrationService = 'matrix' | 'livekit' | 'openai' | 'cardcoop_client';
+export type IntegrationService = 'matrix' | 'livekit' | 'openai' | 'cardcoop_client' | 'geocoder';
 
 export async function integrationSettings<T = Record<string, unknown>>(client: CorePortsClient, service: IntegrationService): Promise<T | null> {
   return (await client.call<T | null>(`integration.${service}`, 'get', [])) ?? null;

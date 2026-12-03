@@ -37,6 +37,7 @@
 | [`integration.livekit`](#port-integration-livekit) | `get` | Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`. |
 | [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
 | [`integration.cardcoop_client`](#port-integration-cardcoop-client) | `get` | Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). |
+| [`integration.geocoder`](#port-integration-geocoder) | `get` | Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46). |
 | [`capitalProjectRooms`](#port-capitalprojectrooms) | `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked` | Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту. |
 | [`node`](#port-node) | `urls`, `settings` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
 | [`powersOfAttorney`](#port-powersofattorney) | `nextNumber`, `register`, `resolve`, `list` | Реестр доверенностей кооператива (03.12.2026, 487-43). |
@@ -190,6 +191,12 @@
 Методы: `get`.
 
 Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41).
+
+### `integration.geocoder` { #port-integration-geocoder }
+
+Методы: `get`.
+
+Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46).
 
 ### `capitalProjectRooms` { #port-capitalprojectrooms }
 
