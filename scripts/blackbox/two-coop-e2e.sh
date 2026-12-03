@@ -357,10 +357,16 @@ cmd_apps() {
   # Подставной узел внешних служб (Matrix, сеть карт; scripts/blackbox/
   # http-stub.mjs) — в сеть приложений partner1 под именем stub: ядро узла
   # отдаёт приложению адрес http://stub:8090 портами integration.*.
+  # Второе имя id.card.coop заменяет защиту ядра стенда (extra_hosts
+  # coopback в docker-compose.blackbox.yml): «Карта кооператора» ставится с
+  # адресом сети id.card.coop и на старте шла бы в боевую сеть карт с
+  # документами одноразовой цепи. Имя в сети приложений ведёт на подставной
+  # узел, порт 443 на нём закрыт — обращение отвергается на стенде; наборы
+  # переводят адрес сети на подставной узел сами.
   local stub
   stub="$(docker compose ps -q stub)"
   [ -n "$stub" ] || { echo "✗ подставной узел stub не запущен" >&2; exit 1; }
-  docker network connect --alias stub slave_apps "$stub" 2>/dev/null || true
+  docker network connect --alias stub --alias id.card.coop slave_apps "$stub" 2>/dev/null || true
   cd components/boot
   API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
   CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
