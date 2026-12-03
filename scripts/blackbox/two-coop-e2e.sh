@@ -280,6 +280,11 @@ make_slave_dir() {
   done < <(find . -maxdepth 3 \( -name node_modules -o -name dist \) -type d -not -path './.git/*' -not -path './_*' -prune -printf '%P\n')
   cp -a infra/coopid/secrets "$SLAVE_DIR/infra/coopid/" 2>/dev/null || true
   cp "$CTL_ENV" "$SLAVE_DIR/$CTL_ENV"
+  # Свой публичный адрес /backend узла: по нему приложения строят ссылки
+  # наружу (обратные адреса сети карт, лента календаря). Копия окружения
+  # ведущего указывала бы на ядро ведущего.
+  sed -i '/^BACKEND_URL=/d' "$SLAVE_DIR/$CTL_ENV"
+  echo "BACKEND_URL=http://127.0.0.1:8109/backend" >> "$SLAVE_DIR/$CTL_ENV"
   cp components/boot/.env "$SLAVE_DIR/components/boot/.env"
   # Рабочий стол ведомому не нужен, но компоуз читает env_file всех сервисов.
   cp components/desktop/.env-example "$SLAVE_DIR/components/desktop/.env"
@@ -393,6 +398,8 @@ cmd_apps_test() {
   POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5533 \
   APP_DB_CONTAINER=slave-postgres-1 \
   STUB_URL=http://stub:8090 \
+  BLACKBOX_CARDCOOP_CLIENT_ID="$(sed -n 's/^CARDCOOP_CLIENT_ID=//p' "$SLAVE_DIR/$CTL_ENV" | tail -1)" \
+  BLACKBOX_CARDCOOP_OIDC_ISSUER="$(sed -n 's/^CARDCOOP_OIDC_ISSUER=//p' "$SLAVE_DIR/$CTL_ENV" | tail -1)" \
   APPS_DIR="$APPS_DIR" \
     pnpm exec vitest run --config vitest.apps.config.ts \
       --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml"
