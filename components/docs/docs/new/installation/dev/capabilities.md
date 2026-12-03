@@ -10,7 +10,7 @@
 
 Генератор собирает страницу из кода при каждом изменении: новую возможность страница показывает вместе с кодом. Описание возможности — комментарий над её объявлением в исходнике; ссылка на исходник стоит в каждом разделе.
 
-Порядок выноса расширения из ядра в приложение описывает [VYNOS.md](https://github.com/coopenomics/mono/blob/dev/components/app-kit/VYNOS.md). Порты внутри процесса ядра (для расширений, которые пока работают в ядре) — [PORTS.md](https://github.com/coopenomics/mono/blob/dev/components/innercoop/PORTS.md).
+Порядок выноса расширения из ядра в приложение описывает [APP-GUIDE.md](https://github.com/coopenomics/mono/blob/dev/components/app-kit/APP-GUIDE.md). Порты внутри процесса ядра (для расширений, которые пока работают в ядре) — [PORTS.md](https://github.com/coopenomics/mono/blob/dev/components/innercoop/PORTS.md).
 
 ## Порты ядра для бэкенда приложения
 

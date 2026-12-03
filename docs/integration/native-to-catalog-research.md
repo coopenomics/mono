@@ -2,7 +2,7 @@
 
 > Отменено (03.12.2026): вывод «не мигрируем» заменён решением владельца
 > 29.11.2026 выносить расширения в приложения каталога. Действующий порядок —
-> `components/app-kit/VYNOS.md`.
+> `components/app-kit/APP-GUIDE.md`.
 
 Документ выполнен на ветке `apps-catalog` от `dev` в mono. Цель — спроектировать **гармоничную** интеграцию каталога приложений (apps-catalog: catalog-delivery/catalog-operator/Nexus + on-chain контракт `apps`) в существующий монолит, **не ломая** сегодняшнюю модель native-extensions (capital/chairman/chatcoop/participant/powerup/reports/soviet).
 
