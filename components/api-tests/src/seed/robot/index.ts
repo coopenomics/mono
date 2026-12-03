@@ -1,7 +1,8 @@
 /* eslint-disable node/prefer-global/process */
 /**
  * Засев стенда для документации приложения «Робот совета» (docs-harness,
- * сюита run-robot-all). Робот на стенде установлен предустановкой boot: весь
+ * сюита run-robot-all). Робот — приложение каталога @voskhod/autoboard на узле
+ * стенда; разрешения и ключи совета готовит предустановка boot: весь
  * совет голосует «сразу» по приёму пайщика и решениям Стола заказов, протоколы
  * подписывает робот. На свежем стенде журнал робота пуст — фаза 01 даёт ему
  * работу: совет доверяет роботу ещё и решения о выходе пайщика, пайщик подаёт
@@ -9,7 +10,7 @@
  *
  *   esno src/seed/robot/index.ts 01-activity
  */
-import { gql } from '../../core/client'
+import { gqlGateway } from '../../core/client'
 import { tokenOf } from '../../core/auth'
 import { CHAIRMAN } from '../../core/roles'
 import { freshMember } from '../../core/participants'
@@ -20,11 +21,13 @@ import { waitFor } from '../../core/wait'
 const log = (...a: unknown[]) => console.error('[seed-robot]', ...a)
 
 const TYPE = 'leavecoop'
-const JOURNAL = `query($o:PaginationInput){ sovietRobotJournal(options:$o){ items{ decision_id decision_type stage } } }`
+// Журнал — у приложения «Робот совета» (@voskhod/autoboard), запрос идёт через
+// шлюз узла (GATEWAY_URL): ядро операцию приложения не отвечает.
+const JOURNAL = `query($o:PaginationInput){ autoboardJournal(options:$o){ items{ decision_id decision_type stage } } }`
 
 async function journal(): Promise<any[]> {
   const chairman = await tokenOf(CHAIRMAN)
-  return (await gql<any>(chairman, JOURNAL, { o: { page: 1, limit: 50, sortOrder: 'DESC' } })).sovietRobotJournal.items as any[]
+  return (await gqlGateway<any>(chairman, JOURNAL, { o: { page: 1, limit: 50, sortOrder: 'DESC' } })).autoboardJournal.items as any[]
 }
 
 /** 01 — робот провёл решение о выходе пайщика от голосов до исполнения. */
