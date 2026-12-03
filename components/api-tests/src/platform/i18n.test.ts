@@ -9,6 +9,7 @@
 import crypto from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { CHAIRMAN, ROLES, caseName, tokenOf } from '../core'
+import { GATEWAY_URL } from '../core/env'
 import { apiOrigin, gqlFull } from './platform-b.helpers'
 
 const MARK_READ = `mutation($id:String!){ markNotificationRead(id:$id){ id } }`
@@ -72,7 +73,7 @@ describe('platform.i18n: отказы доходят до клиента код�
   it(caseName('plt.i18n.side.08', 'идентификатор не в формате колонки — отказ 400 с кодом, текст базы наружу не уходит'), async () => {
     // До 25.09.2026 не-UUID вместо идентификатора давал 500 с текстом
     // «invalid input syntax for type uuid» — 80 операций матрицы прав (C28-80).
-    const r = await gqlFull(await tokenOf(ROLES.member()), 'query($i:MarketplaceGetOrderInput!){ marketplaceGetOrder(input:$i){ id } }', { i: { order_id: 'not-a-uuid' } })
+    const r = await gqlFull(await tokenOf(ROLES.member()), 'query($i:MarketplaceGetOrderInput!){ marketplaceGetOrder(input:$i){ id } }', { i: { order_id: 'not-a-uuid' } }, {}, GATEWAY_URL)
     expect(r.errors).toHaveLength(1)
     const e = r.errors[0]
     expect(e.extensions.code).toBe('COMMON_INVALID_VALUE_FORMAT')

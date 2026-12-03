@@ -11,10 +11,11 @@
 import fs from 'node:fs'
 import type { Client } from '@coopenomics/sdk'
 
-export async function loginChairman(client: Client, email: string, wif: string, account = 'ant'): Promise<void> {
+/** @returns токен доступа — им фазы зовут операции приложений каталога (`app-graphql.ts`). */
+export async function loginChairman(client: Client, email: string, wif: string, account = 'ant'): Promise<string> {
   try {
-    await client.login(email, wif)
-    return
+    const result = await client.login(email, wif)
+    return result.tokens.access.token
   }
   catch (e) {
     const file = process.env.API_TOKENS_FILE
@@ -24,5 +25,6 @@ export async function loginChairman(client: Client, email: string, wif: string, 
     if (!stored?.access) throw e
     console.error(`[chairman-login] вход подписью закрыт (${(e as Error).message.slice(0, 80)}) — токен из ${file}`)
     client.setToken(stored.access)
+    return stored.access
   }
 }

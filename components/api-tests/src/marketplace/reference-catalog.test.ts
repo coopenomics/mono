@@ -11,7 +11,7 @@
  * убраны 03.10.2026 (C28-87): ими никто не пользовался.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, caseName, gql, tokenOf } from '../core'
+import { CHAIRMAN, COOP, ROLES, caseName, gqlGateway as gql, tokenOf } from '../core'
 
 const AVAILABLE_TREE = 'query{ marketplaceGetAvailableCategoryTree{ descriptionCategoryId categoryName childrenCount } }'
 const VITRINE = 'query{ marketplaceDefaultVitrine{ id coopname display_name is_default } }'

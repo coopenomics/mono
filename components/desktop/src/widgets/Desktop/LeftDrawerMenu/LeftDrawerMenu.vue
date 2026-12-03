@@ -58,7 +58,6 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
-import { marketLiveTables } from 'src/shared/lib/marketplace';
 import { useRouter } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
@@ -80,7 +79,6 @@ import { useMenuSubItemsReader } from 'src/shared/hooks/useMenuSubItems';
 import { RailUserCard } from 'src/shared/ui/domain/RailUserCard';
 import { WorkspaceSwitcher } from 'src/widgets/Desktop/WorkspaceSwitcher';
 import { useUpdateWatch } from 'src/entities/AppVersion/model';
-import { useMarketplaceCartStore } from 'src/entities/MarketplaceCart';
 import { hasMenuBadge, menuBadgeOf, refreshMenuBadges } from 'src/shared/lib/menuBadges';
 import { t } from 'src/shared/i18n';
 
@@ -95,7 +93,6 @@ const systemStore = useSystemStore();
 const walletStore = useWalletStore();
 const actionsStore = useActionsStore();
 const { subItemsFor } = useMenuSubItemsReader();
-const cartStore = useMarketplaceCartStore();
 
 // --- Адаптер: activeSecondLevelRoutes → RailItem[] -------------------------
 
@@ -131,15 +128,11 @@ const filteredRoutes = computed<RouteRecordRaw[]>(() => {
 });
 
 /**
- * Счётчики на пунктах меню. Корзина заказчика раньше висела отдельной кнопкой
- * в шапке каталога и занимала место рядом с кошельком; число позиций живёт
- * теперь прямо на пункте меню, куда заказчик и идёт за корзиной.
+ * Счётчики на пунктах меню — числа, которые зарегистрировали расширения.
+ * Число позиций корзины «Стола заказов» меню больше не показывает: стол
+ * заказов вынесен в приложение каталога (487-46), его корзину читает рамка.
  */
-const CART_ROUTE = 'marketplace-cart';
-
 function badgeFor(routeName: string): string | number | undefined {
-  if (routeName === CART_ROUTE) return cartStore.positionsCount || undefined;
-  // Остальные пункты — по числам, которые зарегистрировали расширения.
   return menuBadgeOf(routeName);
 }
 
@@ -156,23 +149,6 @@ const railItems = computed<RailItem[]>(() =>
       ...(children.length ? { children } : {}),
     };
   }),
-);
-
-/**
- * Корзину подтягиваем, как только в меню появился её пункт: раньше это делала
- * кнопка в шапке каталога, и до захода в каталог число было неизвестно.
- * На столах без корзины запрос не уходит.
- */
-const cartInMenu = computed(() =>
-  filteredRoutes.value.some((r) => String(r.name) === CART_ROUTE),
-);
-
-watch(
-  cartInMenu,
-  (present) => {
-    if (present) void cartStore.load().catch(() => undefined);
-  },
-  { immediate: true },
 );
 
 /**
@@ -195,11 +171,10 @@ onBeforeUnmount(() => {
   if (badgeTimer) clearInterval(badgeTimer);
 });
 
-// Счётчик корзины живёт по ленте: добавление с другой вкладки или устройства,
-// оформление заказа и смена остатков видны в меню сразу.
-useLiveReload(marketLiveTables('cart'), () =>
-  cartInMenu.value ? cartStore.load().catch(() => undefined) : undefined,
-);
+// Числа пунктов живут по лентам расширений: каждое регистрирует
+// registerLiveReload рядом с registerMenuBadge. Меню перечитывает их после
+// переподключения ленты — сигналы, пропущенные без связи, не придут.
+useLiveReload([], refreshBadges);
 
 // --- Активный пункт через router -------------------------------------------
 

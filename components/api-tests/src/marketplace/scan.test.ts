@@ -9,7 +9,7 @@
  * осмотреть возврат. Код партии и код бокса ведут к предмету.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, type Who, amount, caseName, expectCode, gql, gqlError, signDocument, tokenOf } from '../core'
+import { CHAIRMAN, COOP, ROLES, type Who, amount, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, signDocument, tokenOf } from '../core'
 import { KRG, pickOffer, placeOrder } from './flow'
 import { PHOTO, fundShare, issuedOrder } from './mkt-flows.helpers'
 import { prepareReceivedOrder } from './issuance.helpers'

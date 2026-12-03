@@ -1,1 +1,0 @@
-export { EcosystemRegistryPage } from './ui';

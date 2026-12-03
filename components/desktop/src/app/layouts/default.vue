@@ -84,11 +84,6 @@ q-layout(view='lHh LpR fff')
   //- Диалоги команд столов («Добавить задачу» и другие) — из окна и по сочетанию.
   CommandHost(v-if='loggedIn', ref='commandHost')
 
-  //- Универсальный сканер стола ПВЗ: невидимый держатель всплывающего сканера,
-  //- регистрирует действие `marketplaceUniversalScan` (пункт меню «Сканировать
-  //- QR»). Смонтирован один раз; камера стартует только при открытии диалога.
-  UniversalScannerHost(v-if='loggedIn')
-  IssuanceCloserHost(v-if='loggedIn')
 </template>
 
 <script setup lang="ts">
@@ -106,8 +101,6 @@ import { useCommandStore, type IRegisteredCommand } from 'src/entities/Command';
 import { CommandHost } from 'src/widgets/Desktop/CommandHost';
 import { useCommandShortcuts } from 'src/shared/lib/shortcuts';
 import { ContactsFooter } from 'src/shared/ui/Footer';
-import { UniversalScannerHost } from 'src/widgets/Marketplace/UniversalScanner';
-import { IssuanceCloserHost } from 'src/widgets/Marketplace/IssuanceCloserHost';
 
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';

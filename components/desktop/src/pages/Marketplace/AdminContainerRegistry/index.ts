@@ -1,1 +1,0 @@
-export { AdminContainerRegistryPage } from './ui'

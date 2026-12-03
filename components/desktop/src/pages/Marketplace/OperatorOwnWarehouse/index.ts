@@ -1,1 +1,0 @@
-export { OperatorOwnWarehouseSection } from './ui';

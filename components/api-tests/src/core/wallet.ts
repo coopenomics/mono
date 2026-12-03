@@ -6,7 +6,7 @@
 import crypto from 'node:crypto'
 import type { Who } from './auth'
 import { tableRows, transact } from './chain'
-import { gql } from './client'
+import { gql, gqlGateway } from './client'
 import { COOP, DEFAULT_WIF } from './env'
 import { waitFor } from './wait'
 
@@ -58,7 +58,7 @@ export async function ensureShareFunds(username: string, minimumRub: number, mem
     await deposit(username, Math.ceil(minimumRub - have) + 10_000)
   if (memberToken) {
     await waitFor(async () => {
-      const d = await gql<any>(memberToken, 'query{ marketplaceMemberWallet{ wallets{ name available } } }')
+      const d = await gqlGateway<any>(memberToken, 'query{ marketplaceMemberWallet{ wallets{ name available } } }')
       const row = d.marketplaceMemberWallet.wallets.find((w: any) => w.name === 'w.wal.share')
       return row && amount(row.available) >= minimumRub ? true : null
     }, { timeoutMs: 120_000, intervalMs: 2_000, label: `зеркало кошелька ${username} ≥ ${minimumRub} RUB` })

@@ -157,7 +157,7 @@ cases:
     scenario: Кооператив принимает ЦПП «Стол заказов» решением совета (L1)
     expect: >
       статус ЦПП становится «принята», в конфигурации расширения сохраняются решение совета и дата принятия
-    test: components/controller/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
     api: components/api-tests/src/marketplace/onboarding.test.ts
     status: passing
 
@@ -209,7 +209,7 @@ cases:
     kind: side
     scenario: Запрос статуса ЦПП, когда расширение не установлено в кооперативе
     expect: NotFound с указанием, что расширение не установлено
-    test: components/controller/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
     external: unreachable
     external_reason: "расширение Стола заказов на стенде установлено и нужно остальным наборам; состояние «не установлено» не воспроизводится"
     status: passing
@@ -219,7 +219,7 @@ cases:
     kind: side
     scenario: Приём ЦПП с датой принятия в будущем (более чем на минуту вперёд)
     expect: BadRequest, приём не выполняется
-    test: components/controller/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
     external: unreachable
     external_reason: "дата принятия ЦПП во вход API не входит — её ставит сервер; неверную дату через API не передать"
     status: passing
@@ -229,7 +229,7 @@ cases:
     kind: side
     scenario: Приём ЦПП с неразбираемой датой принятия
     expect: BadRequest, приём не выполняется
-    test: components/controller/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
     external: unreachable
     external_reason: "дата принятия ЦПП во вход API не входит — её ставит сервер; неверную дату через API не передать"
     status: passing
@@ -240,7 +240,7 @@ cases:
     scenario: Повторный приём уже принятой ЦПП тем же кооперативом
     expect: >
       не отказ: ЦПП остаётся принятой, реквизиты нового решения совета перезаписывают прежние, дубликата записи не появляется
-    test: components/controller/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-coop-acceptance-service.test.ts
     api: components/api-tests/src/marketplace/onboarding.test.ts
     status: passing
     # Решение заказчика (2026-08-08): текущее поведение (перезапись) устраивает.
@@ -264,7 +264,7 @@ cases:
     kind: side
     scenario: Пайщик уже подписал программную оферту ЦПП
     expect: гейт не требуется, источник «подписано», проставлена дата подписи
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     api: components/api-tests/src/marketplace/onboarding.test.ts
     status: passing
 
@@ -274,7 +274,7 @@ cases:
     scenario: В кооперативе не настроено соглашение типа «Стол заказов»
     expect: >
       чтение состояния — гейт не требуется, источник «не настроено»; попытка подписать — BadRequest
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -284,7 +284,7 @@ cases:
     kind: side
     scenario: Соглашение ЦПП настроено, но у него нет программного кошелька
     expect: подписание отклоняется с BadRequest, on-chain действие не отправляется
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -295,7 +295,7 @@ cases:
     scenario: Шаблон оферты ЦПП не заведён в реестре документов
     expect: >
       чтение состояния — гейт не требуется, источник «не настроено»; попытка подписать — BadRequest
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -306,7 +306,7 @@ cases:
     scenario: >
       Запись пайщика в кошельке помечена как отсутствующая (удалена в цепи), хотя программа в ней когда-то была.
     expect: гейт снова требуется — подпись не засчитывается
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "запись пайщика в кошельке помечается отсутствующей только удалением строки в цепи контрактом; действия для этого у стенда нет"
     status: passing
@@ -316,7 +316,7 @@ cases:
     kind: side
     scenario: Подпись оферты запрашивается не пайщиком этого кооператива
     expect: отказ доступа, on-chain действие не отправляется
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-offer-access.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-offer-access.test.ts
     api: components/api-tests/src/marketplace/onboarding.test.ts
     status: passing
 
@@ -326,7 +326,7 @@ cases:
     scenario: Цепь недоступна в момент подписания оферты
     expect: >
       пайщику показывается ошибка, состояние не считается подписанным, повторная попытка возможна
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     api: components/api-tests/src/faults/chain-down.test.ts
     status: passing
 
@@ -341,7 +341,7 @@ cases:
       Кооператив не завершил подключение ЦПП (программа не открыта), пайщик выбрал пункт выдачи
     expect: >
       права заказчика НЕ выдаются — остаётся страница подключения; выбор пункта выдачи сам по себе стол не открывает
-    test: components/controller/tests/unit/marketplace/marketplace-desktop-grants-provider.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-desktop-grants-provider.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -353,7 +353,7 @@ cases:
       Пайщик подписывает оферту Стола заказов, когда кооператив не завершил подключение ЦПП
     expect: >
       отказ с указанием, чего не хватает; подпись на цепь не отправляется и оферта не объявляется подписанной
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -372,7 +372,7 @@ cases:
       Шаблон оферты у программы отличается от шаблона, записанного в соглашении (программу правили после создания)
     expect: >
       подписывается шаблон программы — иначе цепь отклоняет подпись как несовпадающую с программой
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -382,7 +382,7 @@ cases:
     kind: side
     scenario: Соглашение ЦПП есть, но самой программы в кооперативе не существует
     expect: подписание отклоняется с BadRequest, on-chain действие не отправляется
-    test: components/controller/tests/unit/marketplace/marketplace-onboarding-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-onboarding-service.test.ts
     external: unreachable
     external_reason: "стенд загружается с настроенным соглашением, программой, кошельком и шаблоном оферты; сломанную настройку ЦПП через API не создать"
     status: passing
@@ -396,7 +396,7 @@ cases:
       что в ядре: совет проходит по роли в любом статусе (C28-87, решение
       владельца от 17.09.2026 для RolesGuard). Пайщик без статуса «принят»
       по-прежнему получает отказ и пустой набор прав
-    test: components/controller/tests/unit/marketplace/marketplace-membership-guard.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-membership-guard.test.ts
     external: unreachable
     external_reason: "совет стенда заводится сразу со статусом «принят»; учётную запись совета в статусе «зарегистрирован» через API не создать"
     status: written
@@ -452,7 +452,7 @@ cases:
       возобновление возвращает «одобрен»; приостановить можно только действующего,
       возобновить — только приостановленного; новая заявка и смена модели
       приостановку не обходят
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-registry-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-registry-service.test.ts
     external: unreachable
     external_reason: "приостановка проверяется модульно; поставщик стенда нужен другим сценариям в рабочем состоянии"
     status: written   # проверка — CI на полигоне ci/tests
@@ -462,7 +462,7 @@ cases:
     kind: break
     scenario: Администратор добавляет поставщиком аккаунт кооперативного участка
     expect: отказ MARKETPLACE_SUPPLIER_REGISTRY_BRANCH_ACCOUNT, запись в реестре не создаётся; поиск на столе участки не показывает
-    test: components/controller/tests/unit/marketplace/marketplace-supplier-registry-service.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-registry-service.test.ts
     external: unreachable
     external_reason: "отказ проверяется модульно; на стенде участки уже скрыты из поиска стола"
     status: written   # проверка — CI на полигоне ci/tests

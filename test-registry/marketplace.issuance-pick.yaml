@@ -32,7 +32,7 @@ cases:
     kind: happy
     scenario: оператор сканирует этикетку имущества, которое входит в выдачу
     expect: ответ «совпало» с заказом выдачи, позицией склада и количеством под этикеткой
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     api: components/api-tests/src/marketplace/issuance-pick.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -41,7 +41,7 @@ cases:
     kind: happy
     scenario: оператор сканирует этикетку остатка кооператива, зарезервированного под заказ из остатка в этой выдаче
     expect: ответ «совпало» с заказом из остатка, а не с исходным заказом партии
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     external: unreachable
     external_reason: "заказ из остатка с наклеенной этикеткой требует публикации остатка, докладки и маркировки резерва; сверка заказа резерва — одна ветка того же сервиса, путь этикетки проверен снаружи случаем happy.01"
     status: written   # прогон не подтверждён локально — гоняет CI
@@ -51,7 +51,7 @@ cases:
     kind: happy
     scenario: оператор сканирует QR бокса либо набирает код с этикетки бокса
     expect: ответ называет заказы выдачи, имущество которых лежит в этом боксе
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     api: components/api-tests/src/marketplace/issuance-pick.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -60,7 +60,7 @@ cases:
     kind: break
     scenario: оператор сканирует этикетку имущества, которое не входит в эту выдачу
     expect: ответ «не то имущество» с названием имущества, без заказа выдачи
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     api: components/api-tests/src/marketplace/issuance-pick.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -69,7 +69,7 @@ cases:
     kind: break
     scenario: оператор сканирует этикетку имущества, которое уже выдано
     expect: ответ «числится вне склада»
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     api: components/api-tests/src/marketplace/issuance-pick.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -78,7 +78,7 @@ cases:
     kind: break
     scenario: на выдаче одного участка сканируют этикетку или бокс другого участка
     expect: ответ «другой участок»
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     api: components/api-tests/src/marketplace/issuance-pick.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
@@ -87,7 +87,7 @@ cases:
     kind: side
     scenario: оператор сканирует бокс без имущества выдачи, неизвестный бокс либо постороннюю строку
     expect: свой ответ — «в боксе нет имущества пайщика» или «код не узнан», не ошибка
-    test: components/controller/tests/unit/marketplace/marketplace-issuance-pick.test.ts
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-issuance-pick.test.ts
     api: components/api-tests/src/marketplace/issuance-pick.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 

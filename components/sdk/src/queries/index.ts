@@ -21,7 +21,6 @@ export * as Gateway from './gateway'
 export * as Ledger from './ledger'
 export * as PowersOfAttorney from './powersOfAttorney'
 export * as Ledger2 from './ledger2'
-export * as Marketplace from './marketplace'
 /** Образовательный мост: каталог курсов, подписки, преподаватели */
 export * as Edubridge from './edubridge'
 export * as Meet from './meet'

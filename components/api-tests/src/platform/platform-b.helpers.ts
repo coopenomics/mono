@@ -289,11 +289,11 @@ export interface RawGqlError { message: string, extensions: Record<string, any> 
  * общему клиенту ядра нужны только код и текст, здесь проверяются ещё статус
  * и параметры отказа.
  */
-export async function gqlFull(token: string | null, query: string, variables?: unknown, headers: Record<string, string> = {}): Promise<{ status: number, data: any, errors: RawGqlError[] }> {
+export async function gqlFull(token: string | null, query: string, variables?: unknown, headers: Record<string, string> = {}, url: string = API_URL): Promise<{ status: number, data: any, errors: RawGqlError[] }> {
   const h: Record<string, string> = { 'Content-Type': 'application/json', ...headers }
   if (token)
     h.Authorization = `Bearer ${token}`
-  const res = await fetch(API_URL, { method: 'POST', headers: h, body: JSON.stringify({ query, variables }) })
+  const res = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ query, variables }) })
   const payload: any = await res.json()
   return {
     status: res.status,

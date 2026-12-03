@@ -11,7 +11,7 @@
  * участок, для пайщика ekaterina чужой. Набор только читает.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, caseName, gql, gqlError, tokenOf } from '../core'
+import { ROLES, caseName, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { KRG } from './flow'
 import { BRANCH_ECONOMY, branchEconomy, refusal } from './mkt-flows.helpers'
 

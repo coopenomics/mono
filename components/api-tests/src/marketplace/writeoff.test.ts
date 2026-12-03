@@ -8,7 +8,7 @@
  * черновик тест снимает за собой.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, ROLES, amount, caseName, ensureShareFunds, gql, gqlError, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, ROLES, amount, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, signDocument, tokenOf, waitFor } from '../core'
 import type { Who } from '../core'
 import { KRG, issueOrder, pickOffer } from './flow'
 import { inventoryOfOrder, prepareReceivedOrder } from './issuance.helpers'

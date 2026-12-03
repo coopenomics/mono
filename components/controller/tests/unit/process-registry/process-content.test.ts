@@ -3,6 +3,9 @@
  * процессу видно имущество, стороны, суммы и состояние, а не только учёт.
  * Каждое приложение описывает свои процессы в реестре processContent; процесс
  * без описания либо со стёртой записью получает общее содержание из сводки.
+ *
+ * Содержание поставки «Стола заказов» проверяет тест
+ * marketplace-process-content.test.ts репозитория C9S/app-marketplace (487-46).
  */
 import {
   contentAsset,
@@ -12,7 +15,6 @@ import {
   processContentRegistry,
   type ProcessContentDTO,
 } from '@coopenomics/extension-kit';
-import { MarketplaceProcessContentService } from '~/extensions/marketplace/application/services/marketplace-process-content.service';
 
 const HASH = 'ab'.repeat(32);
 
@@ -61,52 +63,5 @@ describe('помощники карточки содержания', () => {
     expect(contentDay('2026-11-17T21:30:00Z')).toBe('18.11.2026');
     expect(contentDay(null)).toBe('');
     expect(contentDay('не дата')).toBe('');
-  });
-});
-
-describe('содержание поставки Стола заказов', () => {
-  function make() {
-    const order = {
-      id: 'O1', order_hash: HASH, coopname: 'voskhod', quantity: 100, unit_of_measure: 'L', package_size: 1,
-      total_cost: '10000.0000', price_per_unit: '100.0000', status: 'RECEIVED', supplier_account: 'petrov',
-      orderer_account: 'ivanov', delivery_braname: 'pobswpilmjob', blocked_at: null, accepted_at: null,
-      received_at: null, warranty_until: null,
-    };
-    const orderRepo = { findByOrderHash: jest.fn(async () => order), findById: jest.fn(async () => order) } as any;
-    const display = {
-      enrichOne: jest.fn(async () => ({
-        product_name: 'Молоко', image_url: '/img.jpg', delivery_point_name: 'РОМАШКА',
-        supplier_name: 'Петров Пётр Петрович', orderer_name: 'Иванов Иван Иванович',
-      })),
-    } as any;
-    const service = new MarketplaceProcessContentService(
-      orderRepo, {} as any, {} as any, {} as any, {} as any, { getDisplayName: jest.fn() } as any, {} as any,
-      display, { symbol: 'RUB', decimals: 4 } as any,
-    );
-    return { service, orderRepo };
-  }
-
-  it('называет имущество, количество, стоимость, стороны по ФИО и участок по названию', async () => {
-    const { service, orderRepo } = make();
-    const content = await service.content(HASH.toUpperCase(), 'voskhod', 'p.mkt.supply');
-    expect(orderRepo.findByOrderHash).toHaveBeenCalledWith('voskhod', HASH);
-    expect(content?.title).toBe('Молоко');
-    expect(content?.amount).toBe('10000.0000 RUB');
-    const facts = Object.fromEntries((content?.facts ?? []).map((f) => [f.label, f.value]));
-    expect(facts['Поставщик']).toBe('Петров Пётр Петрович');
-    expect(facts['Заказчик']).toBe('Иванов Иван Иванович');
-    expect(facts['Участок']).toBe('«РОМАШКА» (pobswpilmjob)');
-    expect(content?.links[0]?.path).toBe('/market-admin/orders/O1');
-  });
-
-  it('заказа нет на узле — содержания нет, стол берёт общее', async () => {
-    const { service, orderRepo } = make();
-    orderRepo.findByOrderHash.mockResolvedValueOnce(null);
-    expect(await service.content(HASH, 'voskhod', 'p.mkt.supply')).toBeNull();
-  });
-
-  it('чужой тип процесса поставщик не описывает', async () => {
-    const { service } = make();
-    expect(await service.content(HASH, 'voskhod', 'p.wal.depo')).toBeNull();
   });
 });

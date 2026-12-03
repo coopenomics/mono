@@ -25,7 +25,7 @@ import { KRG } from '../marketplace/flow'
 import { chooseDeliveryPoint, signOffer } from '../marketplace/onboarding.helpers'
 import { approveAsChairman, ensureCapitalChainReady } from '../capital/cap-access.helpers'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, completeExit, freshMember, gql, gqlRaw, login, registerCandidate, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, completeExit, freshMember, gql, gqlRaw, login, registerCandidate, tokenOf, waitFor, gqlGateway, gqlGatewayRaw } from '../core'
 
 export interface StateActor {
   name: string
@@ -46,7 +46,7 @@ const MAKERS: { name: string, make: () => Promise<Who> }[] = [
     name: 'supplierRejected',
     make: async () => {
       const who = await supplierApplicant('mxsr')
-      await gql(await tokenOf(CHAIRMAN), `mutation($i:MarketplaceSupplierMemberInput!){
+      await gqlGateway(await tokenOf(CHAIRMAN), `mutation($i:MarketplaceSupplierMemberInput!){
         marketplaceRejectSupplier(input:$i){ member_account status }
       }`, { i: { member_account: who.account } })
       return who
@@ -94,7 +94,7 @@ const MAKERS: { name: string, make: () => Promise<Who> }[] = [
 
 async function supplierApplicant(prefix: string): Promise<Who> {
   const who = freshMember({ prefix, lastName: 'Поставщиков' })
-  await gql(await tokenOf(who), `mutation($i:MarketplaceRequestSupplierInput!){
+  await gqlGateway(await tokenOf(who), `mutation($i:MarketplaceRequestSupplierInput!){
     marketplaceRequestSupplier(input:$i){ member_account status }
   }`, { i: { contract_number: `МП-${who.account}`, contract_date: '2026-09-01' } })
   return who
@@ -120,7 +120,7 @@ async function makeTrusted(who: Who): Promise<void> {
   // доверенный получит права участка.
   const token = await tokenOf(who)
   await waitFor(async () => {
-    const r = await gqlRaw(token, `query($d:MarketplaceAidStatementSignablePayloadInput!){
+    const r = await gqlGatewayRaw(token, `query($d:MarketplaceAidStatementSignablePayloadInput!){
       marketplaceAidStatementSignablePayload(data:$d){ hash }
     }`, { d: { braname: branch.braname, amount: 1 } })
     // Пока роли оператора нет, гард прав отвечает отказом доступа.
@@ -137,12 +137,12 @@ async function makeTrusted(who: Who): Promise<void> {
 export async function ensureOrdererOnboarded(who: Who): Promise<string[]> {
   const token = await tokenOf(who)
   const fixed: string[] = []
-  const state = (await gql<any>(token, 'query{ marketplaceOnboardingState{ requires_gate source } }')).marketplaceOnboardingState
+  const state = (await gqlGateway<any>(token, 'query{ marketplaceOnboardingState{ requires_gate source } }')).marketplaceOnboardingState
   if (state.source !== 'AGREEMENT_SIGNED' || state.requires_gate) {
     await signOffer(who)
     fixed.push(`оферта: было ${state.source}, требуется подпись ${state.requires_gate} — подписана заново`)
   }
-  const probe = await gqlRaw(token, 'query{ marketplaceGetCart{ __typename } }')
+  const probe = await gqlGatewayRaw(token, 'query{ marketplaceGetCart{ __typename } }')
   if (probe.errors[0]?.code === 'MARKETPLACE_ORDERER_ONBOARDING_REQUIRED') {
     await chooseDeliveryPoint(who, KRG)
     fixed.push('пункт выдачи не был выбран — выбран krg')

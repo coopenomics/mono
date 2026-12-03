@@ -10,7 +10,7 @@
  * Мир теста: два заказа пайщика у поставщика, оба акцептованы.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, amount, caseName, gql, tokenOf } from '../core'
+import { ROLES, amount, caseName, gqlGateway as gql, tokenOf } from '../core'
 import { KRG, pickOffer, placeOrder } from './flow'
 import { fundShare, refusal } from './mkt-flows.helpers'
 

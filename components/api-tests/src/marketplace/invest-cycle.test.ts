@@ -11,7 +11,7 @@
  * и доля инициаторов идёт на возмещение паевых взносов.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, amount, availableShare, caseName, docMeta, gql, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, ROLES, amount, availableShare, caseName, docMeta, gqlGateway as gql, signDocument, tokenOf, waitFor } from '../core'
 import { KRG, pickOffer } from './flow'
 import { type IssuedOrder, issuedOrder, refusal } from './mkt-flows.helpers'
 import { BRANCH_INVESTMENT, MY_INVESTMENTS, chainInvestment, contractClaimable, ensureAgreement, investPropertyAccepted, unitsOf } from './invest.helpers'

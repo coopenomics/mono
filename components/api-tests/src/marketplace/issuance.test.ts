@@ -17,7 +17,7 @@
  * поэтому акт к подписи приходит в ответе на подпись заявления.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, amount, caseName, ensureShareFunds, gql, gqlError, gqlGateway, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, ROLES, amount, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, gqlGateway, signDocument, tokenOf, waitFor } from '../core'
 import type { Who } from '../core'
 import { KRG, SAGA_FIELDS, getOrder, historyOfProcess, pickOffer, sagaOf } from './flow'
 import {

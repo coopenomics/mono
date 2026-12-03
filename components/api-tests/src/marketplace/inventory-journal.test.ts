@@ -11,7 +11,7 @@
  *     не видит (реестр marketplace.branch-scope).
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, caseName, gql, tokenOf } from '../core'
+import { ROLES, caseName, gqlGateway as gql, tokenOf } from '../core'
 import { KRG, pickOffer } from './flow'
 import { issuedOrder, refusal } from './mkt-flows.helpers'
 import { inventoryOfOrder } from './stock.helpers'

@@ -16,7 +16,6 @@ import reportsInstall from '../../../extensions/reports/install';
 // ядра (meta.requires в install.ts).
 import developerInstall from '../../../extensions/developer/install';
 import appsAdminInstall from '../../../extensions/developer/admin/install';
-import marketInstall from '../../../extensions/market/install';
 import edubridgeInstall from '../../../extensions/edubridge/install';
 
 /**
@@ -35,7 +34,6 @@ export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]
   reports: reportsInstall,
   developer: developerInstall,
   appsadmin: appsAdminInstall,
-  market: marketInstall,
   edubridge: edubridgeInstall,
 };
 

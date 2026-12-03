@@ -12,7 +12,7 @@ import { sealedVault } from './coopid-b.helpers'
 import ecc from 'eosjs-ecc'
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
-import { type GqlResponse, gql, gqlRaw } from '../core/client'
+import { type GqlResponse, gql, gqlRaw, gqlGateway } from '../core/client'
 import { API_URL, CHAIN_URL, COOP } from '../core/env'
 import { CHAIRMAN } from '../core/roles'
 import { waitFor } from '../core/wait'
@@ -198,7 +198,7 @@ export const RESET_TWO_FACTOR = 'mutation($d:ResetParticipantTwoFactorInput!){ r
 export async function joinMarketplace(who: Who, token: string): Promise<void> {
   await onboardOrderer(who, KRG)
   await waitFor(async () => {
-    const s = (await gql<any>(token, 'query{ marketplaceOnboardingState{ requires_gate } }')).marketplaceOnboardingState
+    const s = (await gqlGateway<any>(token, 'query{ marketplaceOnboardingState{ requires_gate } }')).marketplaceOnboardingState
     return s.requires_gate === false ? true : null
   }, { timeoutMs: 60_000, intervalMs: 1_000, label: `подпись оферты ${who.account}` })
 }

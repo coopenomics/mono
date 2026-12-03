@@ -12,7 +12,7 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, ROLES, caseName, chainMessage, ensureShareFunds, gql, gqlRaw, randomHash, tableRows, tokenOf, transact, waitFor } from '../core'
+import { CHAIRMAN, ROLES, caseName, chainMessage, ensureShareFunds, gqlGateway as gql, gqlGatewayRaw as gqlRaw, randomHash, tableRows, tokenOf, transact, waitFor } from '../core'
 import type { Who } from '../core'
 import { COOP } from '../core/env'
 import { COOP_SIGNER, amount } from '../core/wallet'

@@ -1,1 +1,0 @@
-export { OffererWarrantyClaimDetailPage } from './ui';

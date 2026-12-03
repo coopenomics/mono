@@ -12,7 +12,7 @@
  * где это не мешает проверке.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, ROLES, caseName, expectCode, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, ROLES, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { KRG } from './flow'
 
 const TYPE = 'id name length_cm width_cm height_cm volume_m3 max_weight_kg is_active'

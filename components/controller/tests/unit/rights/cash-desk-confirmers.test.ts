@@ -4,11 +4,12 @@
  *
  * Председатель и пайщики с ролью «Кассир» получают «подтвердите платёж»;
  * ссылка ведёт в реестр платежей стола кассира. Уведомления заявок на
- * взносы шлёт ядро, выплаты Стола заказов — расширение через кассирский порт.
+ * взносы шлёт ядро, выплаты Стола заказов — приложение каталога через
+ * кассирский порт (случаи cashier.notify.happy.04 и side.03 — тест
+ * marketplace-cashier-notify.test.ts репозитория C9S/app-marketplace, 487-46).
  */
 import { cashDeskConfirmers, cashierPaymentsUrl, notifyCashDesk } from '~/application/rights/cash-desk-confirmers';
 import { PaymentDeskInnercoopAdapter } from '~/infrastructure/innercoop/payment-desk-innercoop.adapter';
-import { MarketplaceNotificationService } from '~/extensions/marketplace/application/services/marketplace-notification.service';
 
 const accounts = (chairmen: string[], profiles: Record<string, { email?: string; subscriber_id?: string } | null> = {}) => ({
   getAccounts: jest.fn(async () => ({ items: chairmen.map((username) => ({ username })) })),
@@ -81,50 +82,5 @@ describe('рассылка задачи кассы (заявки на взнос
     expect(await notifyCashDesk({ accounts: accounts([]), roles: holders([]), notifications, logger: log }, { coopname: 'v', workflowId: 'wf', payloadFor: () => ({}) })).toBe(0);
     expect(notifications.notify).not.toHaveBeenCalled();
     expect(log.warn).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('выплата поставщику Стола заказов', () => {
-  function service(confirmers: string[], failFor: string[] = []) {
-    const notifyUser = jest.fn(async (username: string) => {
-      if (failFor.includes(username)) throw new Error('недоставлено');
-    });
-    const accountPort = { getDisplayName: jest.fn(async (u: string) => `ФИО ${u}`) };
-    const log = { setContext: jest.fn(), log: jest.fn(), warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() };
-    const desk = { confirmers: jest.fn(async () => confirmers) };
-    const svc = new MarketplaceNotificationService(
-      { notifyUser } as any,
-      accountPort as any,
-      {} as any,
-      {} as any,
-      log as any,
-      desk as any,
-      // Режим работы пункта выдачи читается для уведомления о готовности заказа.
-      { findByCoreBraname: jest.fn(async () => null) } as any
-    );
-    return { svc, notifyUser, log };
-  }
-  const event = { coopname: 'voskhod', supplier_account: 'supplier1', amount: '500.0000 RUB', apl_reception_id: 7, payment_request_id: 'p1' } as any;
-
-  // cashier.notify.happy.04
-  it('задача уходит председателю и каждому кассиру, ссылка — реестр стола кассира по поставщику', async () => {
-    const { svc, notifyUser } = service(['ant', 'kassa']);
-    await svc.handleCashierNewPayment(event);
-    expect(notifyUser.mock.calls.map(([username]) => username)).toEqual(['ant', 'kassa']);
-    for (const [username, , payload] of notifyUser.mock.calls as any[]) {
-      expect(payload.cashierName).toBe(`ФИО ${username}`);
-      expect(payload.deepLinkUrl).toMatch(/\/voskhod\/cashier\/payments\/supplier1$/);
-    }
-  });
-
-  // cashier.notify.side.03
-  it('сбой доставки одному не мешает остальным; некому слать — пропуск с предупреждением', async () => {
-    const failing = service(['ant', 'kassa'], ['ant']);
-    await failing.svc.handleCashierNewPayment(event);
-    expect(failing.notifyUser).toHaveBeenCalledTimes(2);
-    const empty = service([]);
-    await empty.svc.handleCashierNewPayment(event);
-    expect(empty.notifyUser).not.toHaveBeenCalled();
-    expect(empty.log.warn).toHaveBeenCalled();
   });
 });

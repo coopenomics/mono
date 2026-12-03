@@ -37,7 +37,10 @@ const SECTIONS = ['core-ports', 'cross-plugin-ports', 'hooks'];
  * не раньше, чем каталог приложений определится с транспортом (487-17).
  * Добавили расширение сюда — гейт сразу покажет, что у него не переживёт вынос.
  */
-const PORTABLE = ['marketplace'];
+// «Стол заказов» вынесен в приложение каталога @voskhod/marketplace (487-46):
+// ядро зовёт его сетевыми адаптерами, его порты в процессе ядра больше не
+// живут. Следующее выносимое расширение вписывается сюда.
+const PORTABLE = [];
 
 /**
  * Порты, которые пересекать границу не будут даже у выносимого расширения.
@@ -48,36 +51,10 @@ const STAYS_LOCAL = {
 };
 
 /** Синхронные методы портов, которые границу пересекут. Долг 487-19. */
-const KNOWN_SYNC = {
-  'IAgreementCatalogPort.getAgreementById': 'чтение справочника соглашений',
-  'IExtensionDatabasePort.getConnection': 'соединение с БД; после выноса БД у расширения своя, порт скорее исчезнет',
-  'IOnboardingStepRegistryPort.registerStep': 'реестр шагов онбординга, передаются данные',
-  'IOnboardingStepRegistryPort.unregisterStepsByExtension': 'реестр шагов онбординга',
-  'IRegistrationRegistryPort.registerAgreement': 'реестр оферт вступления, передаются данные',
-  'IRegistrationRegistryPort.unregisterAgreement': 'реестр оферт вступления',
-  'IRegistrationRegistryPort.registerProgram': 'реестр программ вступления, передаются данные',
-  'IRegistrationRegistryPort.unregisterProgram': 'реестр программ вступления',
-  'IRegistrationRegistryPort.registerIntakeForm': 'реестр анкет вступления, передаются данные (JSON Schema)',
-  'IRegistrationRegistryPort.unregisterIntakeForm': 'реестр анкет вступления',
-  'IChainPort.initialize': 'передача ключа подписи; по сети ключ не отдаём — приём меняется целиком',
-  'IChainChangesPort.declareTables': 'реестр таблиц ленты изменений, передаются данные',
-  'IChainChangesPort.declareLocalTables': 'реестр таблиц ленты изменений, передаются данные',
-  'IChainChangesPort.setStaff': 'реестр персонала расширения в ленте изменений, передаётся список',
-  'IDesktopGrantsRegistryPort.register': 'см. долг по объектам с методами',
-  'IRegistrationDocumentParametersRegistryPort.registerProgramHook': 'см. долг по объектам с методами',
-  'IRegistrationDocumentParametersRegistryPort.registerMarketplaceHook': 'см. долг по объектам с методами',
-  'IRegistrationDocumentParametersRegistryPort.registerProgramOfferHook': 'см. долг по объектам с методами',
-  'IFileStoragePort.getBucket': 'см. долг по объектам с методами',
-};
+const KNOWN_SYNC = {};
 
 /** Сигнатуры, передающие объект с методами. Настоящий предмет 487-19. */
-const KNOWN_HANDLE_OBJECTS = {
-  'IDesktopGrantsRegistryPort.register': 'кладёт в реестр ядра объект прав расширения',
-  'IRegistrationDocumentParametersRegistryPort.registerProgramHook': 'кладёт в реестр ядра хук параметров оферт',
-  'IRegistrationDocumentParametersRegistryPort.registerMarketplaceHook': 'кладёт в реестр ядра хук параметров оферт',
-  'IRegistrationDocumentParametersRegistryPort.registerProgramOfferHook': 'кладёт в реестр ядра хук параметров оферт программы по её ключу',
-  'IFileStoragePort.getBucket': 'отдаёт расширению объект бакета с методами',
-};
+const KNOWN_HANDLE_OBJECTS = {};
 
 function readSources() {
   const files = [];

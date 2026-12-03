@@ -1,1 +1,0 @@
-export { loadYandexMaps } from './loadYandexMaps'

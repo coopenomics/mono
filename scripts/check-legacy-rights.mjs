@@ -46,12 +46,6 @@ const KINDS = {
     file: (rel) => rel.endsWith('.ts') && !rel.endsWith('.spec.ts'),
     pattern: /@AuthRoles\s*\(/g,
   },
-  'market-guards': {
-    title: 'собственные гарды Стола заказов',
-    roots: ['components/controller/src/extensions/marketplace'],
-    file: (rel) => rel.endsWith('.ts') && !rel.endsWith('.spec.ts'),
-    pattern: /@RequireMarketplace(?:Access|Role)\s*\(/g,
-  },
   'route-roles': {
     title: 'roles в маршрутах desktop',
     roots: [
@@ -140,10 +134,8 @@ const NARROW_SCOPE = /:(own|own-KU|chaired-KU|to-self)$/;
 // Ядро и расширения: общий гард один на всех.
 const EXTENSIONS_ROOT = 'components/controller/src';
 // Чтение состава участка, которое сверкой охвата не является.
-const BRANCH_READ_ALLOWED = {
-  'components/controller/src/extensions/marketplace/application/resolvers/marketplace-membership.resolver.ts':
-    'marketplaceWhoAmI отдаёт пайщику список его участков как данные',
-};
+// marketplaceWhoAmI «Стола заказов» вынесен вместе с приложением (487-46).
+const BRANCH_READ_ALLOWED = {};
 const BRANCH_CHECK = /\b(?:isMemberOfBranch|assertIsMemberOfBranch|listBranamesForMember|canActAsBraname|assertCanActAsBraname)\s*\(/g;
 
 /** Права, у которых охват в имени не записан: `Ресурс:действие` из перечня приложения. */
