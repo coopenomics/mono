@@ -1,0 +1,50 @@
+# Стенд с dev-каталогом приложений (решение владельца 03.12.2026, 487-43).
+#
+# Dev-каталог (`~/apps-catalog/scripts/dev-stack/up.sh`) живёт отдельным
+# проектом compose и ходит к стенду по общей сети `mono-shared`: контроллер
+# (`coopback`), нода (`node`) и оркестратор (`orchestrator`) видны ему по этим
+# именам, а контроллер видит `catalog-delivery` и `catalog-operator`.
+#
+# Раньше контейнеры подключались к сети командой `docker network connect`
+# после подъёма. Любое пересоздание контейнера мимо сценариев стенда
+# (`docker compose up -d coopback`, смена образа) снимало подключение:
+# контроллер переставал находить каталог (EAI_AGAIN), и со стола председателя
+# пропадал стол разработчика. Здесь подключение описано в compose — оно
+# переживает любое пересоздание.
+#
+# Включается только на одном стенде — на том, к которому подключён dev-каталог
+# (`MONO_PROJECT` в up.sh, по умолчанию mono-ai-5): два контроллера в одной
+# сети дали бы каталогу неоднозначное имя `coopback`. Строка в `.env` стенда:
+#
+#   COMPOSE_FILE=docker-compose.yaml:docker-compose.catalog.yaml
+#
+# Сеть внешняя: её создаёт up.sh каталога либо `stack_up` стенда
+# (`stack_ensure_catalog_net`), без неё compose не поднимет сервисы.
+#
+# У сервиса со своим списком сетей сеть по умолчанию не подключается сама,
+# поэтому `default` перечислен явно; сеть `apps` оркестратора объявлена в
+# основном файле, compose сливает оба списка сетей.
+
+services:
+  coopback:
+    networks:
+      default: {}
+      mono-shared:
+        aliases: [coopback]
+
+  orchestrator:
+    networks:
+      default: {}
+      mono-shared:
+        aliases: [orchestrator]
+
+  node:
+    networks:
+      default: {}
+      mono-shared:
+        aliases: [node]
+
+networks:
+  mono-shared:
+    name: mono-shared
+    external: true
