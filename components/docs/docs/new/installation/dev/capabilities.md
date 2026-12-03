@@ -38,7 +38,7 @@
 | [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
 | [`integration.cardcoop_client`](#port-integration-cardcoop-client) | `get` | Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). |
 | [`capitalProjectRooms`](#port-capitalprojectrooms) | `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked` | Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту. |
-| [`node`](#port-node) | `urls` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
+| [`node`](#port-node) | `urls`, `settings` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
 | [`powersOfAttorney`](#port-powersofattorney) | `nextNumber`, `register`, `resolve`, `list` | Реестр доверенностей кооператива (03.12.2026, 487-43). |
 | [`branchCard`](#port-branchcard) | `create`, `list` | Карточка кооперативного участка (03.12.2026, 487-43): ядро сверяет участок и председателя с цепью и собирает карточку из реквизитов кооператива. |
 | [`extensionConfig`](#port-extensionconfig) | `isEnabled` | Установлено ли расширение кооператива: «Робот совета» показывает решения только установленных расширений. |
@@ -64,7 +64,7 @@
 | [`userWallet`](#port-userwallet) | `findByUsername`, `findByWallet`, `findByWalletAndUsername` | Кошельки программ пайщика. |
 | [`verification`](#port-verification) | `checkRequired` | Обязательная верификация личности перед действием. |
 | [`fileStorage`](#port-filestorage) | `put`, `getReadUrl`, `delete`, `head` | Фотографии предложений и гарантийных возвратов. |
-| [`extensionRow`](#port-extensionrow) | `findByName`, `patchConfig` | Настройки и отметки подключения советом — строка `market` реестра расширений узла. |
+| [`extensionRow`](#port-extensionrow) | `findByName`, `patchConfig`, `ensure`, `migrate` | Настройки и отметки подключения советом — строка `market` реестра расширений узла. |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
 
 ### `document` { #port-document }
@@ -199,7 +199,7 @@
 
 ### `node` { #port-node }
 
-Методы: `urls`.
+Методы: `urls`, `settings`.
 
 Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). Из них приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
 
@@ -355,7 +355,7 @@
 
 ### `extensionRow` { #port-extensionrow }
 
-Методы: `findByName`, `patchConfig`.
+Методы: `findByName`, `patchConfig`, `ensure`, `migrate`.
 
 Настройки и отметки подключения советом — строка `market` реестра расширений узла.
 

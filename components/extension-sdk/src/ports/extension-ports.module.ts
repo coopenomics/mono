@@ -169,7 +169,7 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   // Хранилище файлов: корзина — точная копия описания из ядра, тело — base64.
   fileStorage: ['put', 'getReadUrl', 'delete', 'head'],
   // Строка своего расширения в таблице extensions (состояние подключения советом).
-  extensionRow: ['findByName', 'patchConfig'],
+  extensionRow: ['findByName', 'patchConfig', 'ensure', 'migrate'],
 };
 
 const PAYMENT_DATES = ['expired_at', 'completed_at', 'failed_at', 'created_at', 'updated_at'] as const;
@@ -194,7 +194,12 @@ export const REMOTE_PORT_DATES: Partial<Record<RemotePortName, Readonly<Record<s
   },
   expenseChassis: { listPlans: ['[].dueDate', '[].paidAt'] },
   fileStorage: { head: ['lastModified'] },
-  extensionRow: { findByName: ['created_at', 'updated_at'] },
+  extensionRow: {
+    findByName: ['created_at', 'updated_at'],
+    patchConfig: ['created_at', 'updated_at'],
+    ensure: ['created_at', 'updated_at'],
+    migrate: ['created_at', 'updated_at'],
+  },
 };
 
 /** Строка ISO по пути — в `Date`; `null`, пусто и уже `Date` остаются как есть. */

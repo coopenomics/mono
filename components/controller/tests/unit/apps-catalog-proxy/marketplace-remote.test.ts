@@ -45,6 +45,8 @@ function harness() {
   const extensions = {
     findByName: jest.fn(async (name: string) => ({ name, enabled: true, config: { coopAcceptance: { accepted: true } } })),
     patchConfig: jest.fn(async (name: string, patch: Record<string, unknown>) => ({ name, config: patch })),
+    create: jest.fn(async (data: Record<string, unknown>) => data),
+    update: jest.fn(async (data: Record<string, unknown>) => data),
   };
   const marketplace = new MarketplaceRemote(
     {} as any,
@@ -208,6 +210,24 @@ describe('порты «Стола заказов» по сети', () => {
     await ports.call(grant(), 'voskhod', 'extensionRow', 'patchConfig', ['market', { coopAcceptance: { accepted: true } }]);
     expect(extensions.findByName).toHaveBeenCalledWith('market');
     expect(extensions.patchConfig).toHaveBeenCalledWith('market', { coopAcceptance: { accepted: true } });
+  });
+
+  it('happy: новый узел — строки market нет, приложение создаёт её с настройками и версией; есть — строка не меняется', async () => {
+    const { ports, extensions } = harness();
+    extensions.findByName.mockResolvedValueOnce(null as any);
+    await ports.call(grant(), 'voskhod', 'extensionRow', 'ensure', ['market', { a: 1 }, 24]);
+    expect(extensions.create).toHaveBeenCalledWith({ name: 'market', enabled: true, config: { a: 1 }, schema_version: 24 });
+    extensions.create.mockClear();
+    await ports.call(grant(), 'voskhod', 'extensionRow', 'ensure', ['market', { a: 1 }, 24]);
+    expect(extensions.create).not.toHaveBeenCalled();
+  });
+
+  it('happy: итог миграций настроек — настройки и номер версии записываются в строку market', async () => {
+    const { ports, extensions } = harness();
+    await ports.call(grant(), 'voskhod', 'extensionRow', 'migrate', ['market', { b: 2 }, '25']);
+    expect(extensions.update).toHaveBeenCalledWith({ name: 'market', config: { b: 2 }, schema_version: 25 });
+    expect(await refusal(ports.call(grant(), 'voskhod', 'extensionRow', 'migrate', ['capital', {}, 1]))).toBe('APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN');
+    expect(await refusal(ports.call(grant(), 'voskhod', 'extensionRow', 'ensure', ['capital', {}, 1]))).toBe('APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN');
   });
 
   it('break: настройки чужого расширения — отказ APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN', async () => {

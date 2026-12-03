@@ -2650,3 +2650,39 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.20
+    level: backend
+    kind: happy
+    scenario: >
+      новый узел без строки market; приложение «Стол заказов» запускается.
+    expect: >
+      строка market создаётся с настройками и версией; существующая не меняется
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.21
+    level: backend
+    kind: happy
+    scenario: >
+      приложение применило миграции настроек.
+    expect: >
+      настройки и номер версии записываются в строку market; чужая строка — отказ
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.node-settings.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение с портом node спрашивает настройки узла.
+    expect: >
+      ядро отдаёт настройки узла: кооператив, адреса, зона, токен и цепь
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
