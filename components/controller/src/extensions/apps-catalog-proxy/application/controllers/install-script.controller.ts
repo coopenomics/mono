@@ -20,6 +20,7 @@ import {
   type IDocumentPort,
   type IIntegrationSettingsPort,
   type InnerGeneratedDocument,
+  type ISignedDocument,
 } from '@coopenomics/innercoop';
 import {
   AppsCatalogHttpService,
@@ -139,6 +140,38 @@ export class AppsCatalogInstallScriptController {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND', { hash });
     }
     return document;
+  }
+
+  /**
+   * Документ для встречной подписи — команда моста `sign` с подписями прежних
+   * подписантов (решение владельца 03.12.2026, 487-43). Подписанный документ
+   * присылает стол со слов приложения, поэтому ядро его сверяет: тот же
+   * документ, оригинал есть в реестре, подписи верны. Стол показывает текст
+   * ядра и добавляет подпись пайщика следующей.
+   *
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_COUNTERSIGN_MISMATCH` — подписи относятся к другому документу.
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID` — подписи или оригинал не сошлись.
+   */
+  @Post('app-document/:hash/countersign')
+  @Header('Cache-Control', 'no-store')
+  async appDocumentCountersign(
+    @Param('hash') hash: string,
+    @Body() body: { signed?: unknown }
+  ): Promise<{ document: InnerGeneratedDocument; signed: ISignedDocument }> {
+    if (!DOCUMENT_HASH_REGEX.test(hash)) {
+      throw new HttpException('Invalid document hash', HttpStatus.NOT_FOUND);
+    }
+    const value = hash.toUpperCase();
+    const signed = body?.signed as ISignedDocument | undefined;
+    if (!signed || typeof signed !== 'object' || String(signed.doc_hash ?? '').toUpperCase() !== value) {
+      throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_COUNTERSIGN_MISMATCH', { hash });
+    }
+    const validation = await this.documents.validateSigned(value, signed);
+    const document = validation.is_valid ? await this.documents.getByHash(value) : null;
+    if (document === null) {
+      throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID', { hash });
+    }
+    return { document, signed };
   }
 
   /**

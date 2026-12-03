@@ -6,6 +6,7 @@ import { AppsCatalogProxyModule } from './apps-catalog-proxy.module';
 import { AppsExtension } from './apps-extension';
 import { AppsRights } from './application/access/apps-rights';
 import { NodeAppsService } from './application/services/node-apps.service';
+import { LegacyHeirsService } from './application/services/legacy-heirs.service';
 import { CatalogAppSettingsService } from './application/services/catalog-app-settings.service';
 import { AppsResolver } from './application/resolvers/apps.resolver';
 
@@ -19,6 +20,7 @@ import { AppsResolver } from './application/resolvers/apps.resolver';
   providers: [
     AppsExtension,
     NodeAppsService,
+    LegacyHeirsService,
     CatalogAppSettingsService,
     AppsResolver,
     AppsRights,
@@ -28,10 +30,15 @@ import { AppsResolver } from './application/resolvers/apps.resolver';
   exports: [AppsExtension],
 })
 export class AppsExtensionModule {
-  constructor(private readonly appsExtension: AppsExtension) {}
+  constructor(
+    private readonly appsExtension: AppsExtension,
+    private readonly legacyHeirs: LegacyHeirsService,
+  ) {}
 
   /** Ядро вызывает initialize у экземпляра модуля при установке и включении расширения. */
   async initialize(): Promise<void> {
     await this.appsExtension.initialize();
+    // Наследники снятых расширений ядра устанавливаются сами (487-43).
+    this.legacyHeirs.start();
   }
 }

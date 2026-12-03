@@ -22,6 +22,7 @@ import { DeleteBranchWhitelistGraphQLInput } from '../dto/delete-branch-whitelis
 import { SelectBranchInputDTO } from '../dto/select-branch-input.dto';
 import type { IMonoAccount } from '@coopenomics/innercoop';
 import { SelectBranchGenerateDocumentInputDTO } from '../../document/documents-dto/select-branch-document.dto';
+import { BranchEstablishmentDecisionGenerateDocumentInputDTO } from '../../document/documents-dto/branch-establishment-decision-document.dto';
 @Resolver(() => BranchDTO)
 export class BranchResolver {
   constructor(private readonly branchService: BranchService) {}
@@ -148,5 +149,20 @@ export class BranchResolver {
     options: GenerateDocumentOptionsInputDTO
   ): Promise<GeneratedDocumentDTO> {
     return this.branchService.generateSelectBranchDocument(data, options);
+  }
+
+  @Mutation(() => GeneratedDocumentDTO, {
+    name: 'generateBranchEstablishmentDecision',
+    description: 'Сгенерировать решение совета об учреждении кооперативного участка',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('DecisionDocument', 'generate')
+  async generateBranchEstablishmentDecision(
+    @Args('data', { type: () => BranchEstablishmentDecisionGenerateDocumentInputDTO })
+    data: BranchEstablishmentDecisionGenerateDocumentInputDTO,
+    @Args('options', { type: () => GenerateDocumentOptionsInputDTO, nullable: true })
+    options?: GenerateDocumentOptionsInputDTO
+  ): Promise<GeneratedDocumentDTO> {
+    return this.branchService.generateBranchEstablishmentDecision(data, options);
   }
 }

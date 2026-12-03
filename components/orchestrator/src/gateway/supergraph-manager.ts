@@ -79,8 +79,20 @@ export interface SupergraphManagerLifecycle {
    * реестра этого не видит, и шлюз отдавал схему прежней версии (25.11.2026).
    */
   forceRecompose(): Promise<void>;
+  /**
+   * Приложения, исключённые из схемы при последней сборке, с причиной:
+   * недоступно, нарушает правило схемы, не сводится с ядром или с
+   * установленными раньше приложениями.
+   */
+  excluded(): ReadonlyArray<ExcludedSubgraph>;
   /** Освободить таймер — gateway вызовет при shutdown'е. */
   cleanup(): Promise<void>;
+}
+
+export interface ExcludedSubgraph {
+  name: string;
+  packageId?: string;
+  reason: string;
 }
 
 /**
@@ -104,6 +116,8 @@ export async function createDynamicSupergraphManager(
   let lastFingerprint = '';
   /** Исключённые при последней сборке приложения — чтобы не повторять предупреждение каждый такт. */
   let lastExcluded = '';
+  /** Исключённые при последней сборке приложения с причиной — для страницы приложения. */
+  let excluded: ExcludedSubgraph[] = [];
 
   const fingerprintOf = (subgraphs: ReadonlyArray<SubgraphDescriptor>): string =>
     subgraphs
@@ -133,31 +147,39 @@ export async function createDynamicSupergraphManager(
         logger.log('все приложения реестра снова в схеме');
         lastExcluded = '';
       }
+      excluded = [];
       return { sdl, included: subgraphs.slice() };
     } catch (first) {
       const core = subgraphs.filter(isCore);
       const apps = subgraphs.filter((s) => !isCore(s));
       if (apps.length === 0) throw first;
-      const kept: SubgraphDescriptor[] = [];
-      const excluded: string[] = [];
+      // Приложения сводятся по одному в порядке установки: каждое — с ядром и
+      // уже вошедшими. Конфликт двух приложений исключает то, что установлено
+      // позже, а не всю схему (03.12.2026: прежняя проверка пар «ядро +
+      // приложение» пропускала конфликт двух приложений, и итоговая сборка
+      // падала целиком).
+      const included: SubgraphDescriptor[] = [...core];
+      const out: ExcludedSubgraph[] = [];
+      let sdl: string | undefined;
       for (const app of apps) {
         try {
-          await opts.composer.compose([...core, app]);
-          kept.push(app);
+          sdl = await opts.composer.compose([...included, app]);
+          included.push(app);
         } catch (e) {
-          excluded.push(`${app.name} (${e instanceof Error ? e.message : String(e)})`);
+          out.push({ name: app.name, packageId: app.packageId, reason: e instanceof Error ? e.message : String(e) });
         }
       }
+      excluded = out;
       // Одно сообщение на смену состава: приложение может лежать сутками, а
       // сборка повторяется каждый такт.
-      const names = excluded.join('; ');
+      const names = out.map((x) => `${x.name} (${x.reason})`).join('; ');
       if (names !== lastExcluded) {
         lastExcluded = names;
         if (names) logger.warn(`приложения исключены из схемы: ${names}`);
       }
-      const included = [...core, ...kept];
-      // Сборщик не строит схему и без приложений — виновато ядро, отказ прежний.
-      return { sdl: await opts.composer.compose(included), included };
+      // Ни одно приложение не вошло: сборка одного ядра. Падает она — виновато
+      // ядро, отказ прежний.
+      return { sdl: sdl ?? (await opts.composer.compose(included)), included };
     }
   };
 
@@ -223,6 +245,7 @@ export async function createDynamicSupergraphManager(
     initialSdl,
     forceRefresh: refreshIfChanged,
     forceRecompose,
+    excluded: () => excluded.slice(),
     cleanup: async () => {
       clearInterval(timer);
     },

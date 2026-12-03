@@ -17,7 +17,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { performance } from 'node:perf_hooks';
 import { glob } from 'glob';
-import { lexicographicSortSchema, printSchema } from 'graphql';
+import { GraphQLSchema, lexicographicSortSchema, printSchema, specifiedDirectives } from 'graphql';
 import { NestFactory } from '@nestjs/core';
 import {
   GRAPHQL_SDL_FILE_END,
@@ -33,8 +33,20 @@ import dotenv from 'dotenv';
 // расширения падает на незаданных настройках.
 import '~/config/platform-bootstrap';
 import { docDirectiveTransformer } from '~/infrastructure/graphql/directives/doc.directive';
+import { authDirective } from '~/infrastructure/graphql/directives/auth.directive-definition';
+import { printSubgraphSdl } from '@coopenomics/extension-kit';
 
 const SCHEMA_FILENAME = 'schema.gql';
+
+/**
+ * Схема подграфа ядра — в той форме, в какой ядро отдаёт её оркестратору
+ * (`_service { sdl }`: директивы федерации, `@shareable` у общих типов).
+ * Файл кладётся в набор издателя: `app-kit publish` сводит с ним схему
+ * приложения и останавливает выпуск при конфликте, пока приложение не дошло
+ * до узла. Релизный конвейер печатает его перед публикацией пакетов; в git
+ * файл не хранится — как и `schema.gql`.
+ */
+const CORE_SUBGRAPH_PATH = path.join(__dirname, '..', '..', 'app-kit', 'core', 'core.subgraph.graphql');
 
 /** Ссылка на класс резолвера (Nest GraphQLSchemaFactory ожидает `Function[]`). */
 type ResolverCtor = abstract new (...args: never[]) => unknown;
@@ -110,12 +122,22 @@ async function main(): Promise<void> {
   });
   try {
     const factory = ctx.get(GraphQLSchemaFactory);
-    let schema = await factory.create(
+    // Одна схема на оба файла: повторный `factory.create` в том же контексте
+    // дублирует типы. Директива @auth объявлена, как в модуле GraphQL.
+    const schema = await factory.create(
       resolverClasses as unknown as Parameters<GraphQLSchemaFactory['create']>[0],
-      { skipCheck: true },
+      { skipCheck: true, directives: [...specifiedDirectives, authDirective] },
     );
-    schema = docDirectiveTransformer(schema, 'auth');
-    const body = printSchema(lexicographicSortSchema(schema));
+    // Подграф ядра — то, что ядро отдаёт оркестратору.
+    await fs.promises.mkdir(path.dirname(CORE_SUBGRAPH_PATH), { recursive: true });
+    await fs.promises.writeFile(CORE_SUBGRAPH_PATH, printSubgraphSdl(schema), 'utf8');
+    // schema.gql — для клиентов: описания с условиями доступа, без объявления @auth.
+    const documented = docDirectiveTransformer(schema, 'auth');
+    const forClients = new GraphQLSchema({
+      ...documented.toConfig(),
+      directives: documented.getDirectives().filter((d) => d.name !== 'auth'),
+    });
+    const body = printSchema(lexicographicSortSchema(forClients));
     await fs.promises.writeFile(outPath, `${GRAPHQL_SDL_FILE_HEADER}${body}${GRAPHQL_SDL_FILE_END}`, 'utf8');
   } finally {
     await ctx.close();
@@ -123,7 +145,7 @@ async function main(): Promise<void> {
 
   const seconds = (performance.now() - started) / 1000;
   console.log(
-    `Схема GraphQL записана: ${outPath} (классов резолверов: ${resolverClasses.length}, время: ${seconds.toFixed(2)} с)`,
+    `Схема GraphQL записана: ${outPath}, подграф ядра: ${CORE_SUBGRAPH_PATH} (классов резолверов: ${resolverClasses.length}, время: ${seconds.toFixed(2)} с)`,
   );
 }
 

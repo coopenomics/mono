@@ -13,6 +13,8 @@ vi.mock('src/widgets/IsolatedAppFrame', () => ({
   FRAME_ACCESS_GRANT: { members: 'App:use', council: 'App:council', chairman: 'App:chairman' },
   frameGrantsFor: () => [],
 }));
+// Оболочка страницы участка (вариант А, 487-43) — компонент .vue: адрес стола от неё не зависит.
+vi.mock('src/widgets/BranchPage', () => ({ BranchFrameHost: {} }));
 
 const { frameWorkspace } = await import('src/processes/init-installed-extensions/frame-descriptor');
 

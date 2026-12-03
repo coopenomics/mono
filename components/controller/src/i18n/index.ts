@@ -31,6 +31,7 @@ import notificationDictionary from './locales/ru/notification.json';
 import notificationCenterDictionary from './locales/ru/notificationCenter.json';
 import participationDictionary from './locales/ru/participation.json';
 import paymentMethodDictionary from './locales/ru/paymentMethod.json';
+import powerOfAttorneyDictionary from './locales/ru/powerOfAttorney.json';
 import appDictionary from './locales/ru/app.json';
 import blockchainDictionary from './locales/ru/blockchain.json';
 import databaseDictionary from './locales/ru/database.json';
@@ -84,6 +85,7 @@ const CORE_DICTIONARIES: Array<[string, Record<string, any>]> = [
   ['database', databaseDictionary],
   ['blockchain', blockchainDictionary],
   ['app', appDictionary],
+  ['powerOfAttorney', powerOfAttorneyDictionary],
   ['paymentMethod', paymentMethodDictionary],
   ['participation', participationDictionary],
   ['notificationCenter', notificationCenterDictionary],

@@ -18,10 +18,10 @@ import { NotesService } from './notes.service';
 /**
  * Локальные Query / Mutation расширения.
  *
- *  - `exampleAppNotes` — публичная выдача последних заметок;
+ *  - `exampleappNotes` — публичная выдача последних заметок;
  *    в реальном пакете её можно тоже закрыть guard'ом — здесь оставлено
  *    открытой, чтобы показать оба варианта (open и protected).
- *  - `exampleAppAddNote` — защищена `ExtensionJwtAuthGuard`. Username
+ *  - `exampleappAddNote` — защищена `ExtensionJwtAuthGuard`. Username
  *    автора берётся из JWT в реальном пакете; в этом примере он передаётся
  *    аргументом — чтобы пример был запускаемым без сценария на gateway.
  *
@@ -32,14 +32,14 @@ import { NotesService } from './notes.service';
 export class NotesResolver {
   constructor(private readonly notes: NotesService) {}
 
-  @Query(() => [Note], { name: 'exampleAppNotes' })
+  @Query(() => [Note], { name: 'exampleappNotes' })
   list(
     @Args('limit', { type: () => Int, nullable: true }) limit?: number,
   ): Note[] {
     return this.notes.list(limit);
   }
 
-  @Mutation(() => Note, { name: 'exampleAppAddNote' })
+  @Mutation(() => Note, { name: 'exampleappAddNote' })
   @UseGuards(ExtensionAccessGuard)
   add(
     // Автор — пайщик, которого опознало ядро, а не аргумент запроса: иначе

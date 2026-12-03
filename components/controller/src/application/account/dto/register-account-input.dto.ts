@@ -1,6 +1,6 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { validationMessage } from '@coopenomics/extension-kit';
-import { AccountType } from '../enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '../enum/account-type.enum';
 import { CreateEntrepreneurDataInputDTO } from './create-entrepreneur-data-input.dto';
 import { CreateIndividualDataInputDTO } from './create-individual-data-input.dto';
 import { CreateOrganizationDataInputDTO } from './create-organization-data-input.dto';
@@ -18,7 +18,7 @@ export class RegisterAccountInputDTO implements RegisterAccountDomainInterface {
   @IsOptional()
   referer?: string;
 
-  @Field(() => AccountType, { description: 'Тип аккаунта' })
+  @Field(() => SchemaAccountType, { description: 'Тип аккаунта' })
   @IsNotEmpty({ message: validationMessage('account.registerAccountInput.fieldTypeRequired') })
   type!: AccountType;
 

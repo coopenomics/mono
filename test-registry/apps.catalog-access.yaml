@@ -58,11 +58,17 @@ sources:
     - components/controller/src/infrastructure/innercoop/secret-cipher-innercoop.adapter.ts
     - components/orchestrator/src/app-ports/app-port-credentials.ts
     - components/orchestrator/src/gateway/supergraph-manager.ts
+    - components/orchestrator/src/gateway/supergraph-composer.impl.ts
+    - components/orchestrator/src/gateway/supergraph-refresh.service.ts
+    - components/extension-sdk/src/subgraph-rules/**
+    - components/extension-sdk/src/graphql/**
+    - components/app-kit/scripts/check-subgraph.mjs
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-heirs.service.ts
     - components/controller/src/infrastructure/innercoop/integration-settings-innercoop.adapter.ts
     - components/extension-sdk/src/ports/integration-settings.ts
     - components/orchestrator/src/app-ports/app-public.forwarder.ts
@@ -1545,21 +1551,6 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
-  - id: apps.access.public.side.04
-    level: backend
-    kind: side
-    scenario: >
-      сеть card.coop шлёт подписанное уведомление на прежний адрес
-      /v1/extensions/cardcoop/webhooks; пайщик начинает вход с картой
-    expect: >
-      ядро и оркестратор передают приложению @voskhod/cardcoop подпись
-      x-cardcoop-signature, а браузеру — переадресацию 302 с location; клиент
-      ядра сам по переадресации не переходит
-    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
   - id: apps.access.public.happy.03
     level: backend
     kind: happy
@@ -1933,6 +1924,168 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+# 03.12.2026 (487-43): посредник портов приложений открывает пакету @voskhod/ku порты ядра
+# powersOfAttorney (nextNumber, register, resolve, list — только типы доверенностей пакета)
+# и branchCard.create; данные снятого расширения — legacyData.trustee, зеркала цепи листаются
+# по ключу _id. Письма собраний участка — в перечне уведомлений пакета.
+
+  # 03.12.2026 (487-43): перечень прав в согласии председателя и в модерации.
+  - id: apps.access.happy.51
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение запрашивает несколько действий цепи (у «Кооперативного участка» — двенадцать действий контракта branch).
+    expect: >
+      Стол показывает действия цепи одной строкой: общий текст и перечень действий под ним, без повтора текста
+      на каждое действие
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written
+
+  - id: apps.access.happy.52
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение запрашивает порты branchCard, powersOfAttorney и legacyData.trustee.
+    expect: >
+      Стол называет их словами без пометки «Незнакомый порт»; перечень стола сверяет с перечнем ядра гейт
+      pnpm check «возможности для приложений»
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written
+
+  - id: apps.access.break.51
+    level: ui
+    kind: break
+    scenario: >
+      Приложение запрашивает порт, которого нет в перечне ядра.
+    expect: >
+      Стол показывает имя порта с пометкой «Незнакомый порт»: такой вызов ядро отклоняет
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written
+
+
+  - id: apps.access.schema.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение называет собственные типы и поля запросов с приставкой по имени пакета, общие типы берёт из SDK
+    expect: >
+      нарушений правила схемы нет, приложение сводится с ядром
+    test: components/orchestrator/src/gateway/subgraph-rules.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.break.01
+    level: backend
+    kind: break
+    scenario: >
+      тип или поле запроса приложения без приставки по имени пакета
+    expect: >
+      оркестратор узла отказывает приложению в подключении к схеме с причиной «назовите его Ku…», даже если схема свелась бы
+    test: components/orchestrator/src/gateway/subgraph-rules.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.break.02
+    level: backend
+    kind: break
+    scenario: >
+      приставка без границы: приложение ku объявляет KubFoo или поле kuber
+    expect: >
+      нарушение: после приставки обязана стоять заглавная буква, ku и kub не пересекаются
+    test: components/orchestrator/src/gateway/subgraph-rules.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.break.03
+    level: backend
+    kind: break
+    scenario: >
+      приложение копирует тип ядра, не входящий в общие, или меняет общий тип (лишнее поле, другой тип поля, неполный вход, другое перечисление)
+    expect: >
+      нарушение с подсказкой: общий тип — из @coopenomics/extension-sdk/graphql в форме ядра
+    test: components/orchestrator/src/gateway/subgraph-rules.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.side.01
+    level: backend
+    kind: side
+    scenario: >
+      объектный общий тип приложения с частью полей ядра (старый SDK)
+    expect: >
+      допустим: федерация сводит объектный тип объединением полей
+    test: components/orchestrator/src/gateway/subgraph-rules.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.break.04
+    level: backend
+    kind: break
+    scenario: >
+      два приложения порознь сводятся с ядром, а вместе — нет
+    expect: >
+      исключается установленное позже, раньше установленное и остальные остаются в схеме
+    test: components/orchestrator/src/gateway/supergraph-manager.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.side.02
+    level: backend
+    kind: side
+    scenario: >
+      шлюз исключил приложение из схемы
+    expect: >
+      оркестратор отдаёт причину в списке установленных, витрина узла — в поле schemaExcludedReason, страница приложения показывает её
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.side.03
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор отдаёт причину исключения в списке установленных
+    expect: >
+      ядро передаёт её с записью приложения; без причины — null
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema.side.04
+    level: backend
+    kind: side
+    scenario: >
+      сервис пересборки без собранной схемы или без исключённых
+    expect: >
+      причин нет, запись ядра без пакета в карту не попадает
+    test: components/orchestrator/src/gateway/supergraph-refresh.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.public.side.04
+    level: backend
+    kind: side
+    scenario: >
+      сеть card.coop шлёт подписанное уведомление на прежний адрес
+      /v1/extensions/cardcoop/webhooks; пайщик начинает вход с картой
+    expect: >
+      ядро и оркестратор передают приложению @voskhod/cardcoop подпись
+      x-cardcoop-signature, а браузеру — переадресацию 302 с location; клиент
+      ядра сам по переадресации не переходит
+    test: components/controller/tests/unit/apps-catalog-proxy/app-public.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   # Правка 03.12.2026 (487-41): порты ядра для приложения «Карта кооператора».
   # Ключ заверения не покидает ядро — ядро подписывает документ сети карт само;
   # анкету пайщика и подпись получает только пакет @voskhod/cardcoop; таблицы
@@ -1970,6 +2123,66 @@ cases:
     expect: >
       отказы APPS_CATALOG_PROXY_IDENTITY_NOT_READER и _INVALID; без анкеты — null
     test: components/controller/tests/unit/apps-catalog-proxy/coop-credential-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-heirs.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      расширение ядра снято, у кооператива оно было установлено и включено; узел стартует
+    expect: >
+      наследник из перечня данных снятых расширений устанавливается без председателя
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-heirs.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      установка наследника без председателя
+    expect: >
+      подписка у провайдера оформлена, права из каталога приняты с отметкой auto, оркестратор получает сигнал повторить установку
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-heirs.side.01
+    level: backend
+    kind: side
+    scenario: >
+      расширение выключено, снято или не устанавливалось
+    expect: >
+      наследник не устанавливается
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-heirs.side.02
+    level: backend
+    kind: side
+    scenario: >
+      наследник уже был на узле, председатель снял его
+    expect: >
+      наследник повторно не устанавливается
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-heirs.break.01
+    level: backend
+    kind: break
+    scenario: >
+      провайдер недоступен, отказал или установка бросила исключение
+    expect: >
+      старт узла не падает, права не принимаются, наследник ждёт повтора через 10 минут
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

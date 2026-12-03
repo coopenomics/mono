@@ -496,6 +496,15 @@ jobs:
         working-directory: components/controller
         run: pnpm run generate-schema
 
+      # Подграф ядра (печатает тот же generate-schema) включается в набор издателя
+      # app-kit: по нему `app-kit publish` проверяет схему приложения. Пробное
+      # приложение на общих типах SDK обязано сводиться с ядром — иначе SDK и
+      # ядро разошлись, и любое приложение с документами выпало бы из схемы узла.
+      - name: Схема приложения на общих типах SDK сводится с ядром
+        run: |
+          node components/extension-sdk/scripts/print-sample-subgraph.cjs "$RUNNER_TEMP/sample.graphql"
+          node components/app-kit/scripts/check-subgraph.mjs components/app-kit/core/core.subgraph.graphql "$RUNNER_TEMP/sample.graphql" @coopenomics/sample
+
       - run: pnpm lerna publish from-package --yes
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

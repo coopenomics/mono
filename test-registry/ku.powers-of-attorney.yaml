@@ -30,18 +30,24 @@ sources:
     - components/contracts/cpp/branch/src/declliab.cpp
     - components/contracts/cpp/branch/p.brn.trustee.standard.yaml
   backend:
-    - components/controller/src/extensions/ku/application/services/ku-powers-of-attorney.service.ts
-    - components/controller/src/extensions/ku/domain/powers-of-attorney/power-of-attorney.ts
-    - components/controller/src/extensions/ku/infrastructure/repositories/ku-power-of-attorney.kysely-repository.ts
-    - components/controller/src/extensions/ku/migrations/database/1795000000000-powers-of-attorney.ts
-    - components/controller/src/extensions/ku/migrations/database/1795000000001-trustee-liabilities.ts
+    - components/controller/src/domain/power-of-attorney/**
+    - components/controller/src/application/power-of-attorney/**
+    - components/controller/src/infrastructure/database/kysely/repositories/power-of-attorney.kysely-repository.ts
+    - components/controller/src/infrastructure/database/migrations/1796281216691-powers-of-attorney-registry.ts
     - components/controller/src/extensions/marketplace/application/services/marketplace-ku-chairman.service.ts
     - components/innercoop/src/cross-plugin-ports/powers-of-attorney.port.ts
+    - components/innercoop/src/core-ports/app-powers-of-attorney.port.ts
   ui:
-    - components/desktop/src/features/Ku/TrusteeDocuments/**
     - components/desktop/src/pages/Cooperative/PowersOfAttorney/**
-    - components/desktop/src/pages/Ku/MyBranch/ui/KuMyBranchPage.vue
 
+# Правка 03.12.2026 (487-43, решение владельца): реестр доверенностей ведёт
+# ядро — одна таблица powers_of_attorney со столбцом source (пакет, выдавший
+# доверенность). Номер, срок, состояние, напоминание о продлении, вкладка
+# совета и проверка Стола заказов — ядро; приложение «Кооперативный участок»
+# (C9S/app-ku) собирает доверенность и договор председателя и сообщает ядру
+# о подписи портом powersOfAttorney. Реквизиты доверенности председателя и
+# учёт договора о материальной ответственности проверяет приложение своими
+# тестами.
 cases:
   - id: ku.trustee.happy.01
     level: backend
@@ -75,19 +81,9 @@ cases:
     kind: side
     scenario: Срок доверенности, последний день, истечение и напоминание о продлении
     expect: срок — год со дня выдачи; в последний день действует, на следующий — истекла; напоминание — за тридцать дней и позже, только для действующей
-    test: components/controller/tests/unit/ku/ku-powers-of-attorney.test.ts
+    test: components/controller/tests/unit/power-of-attorney/powers-of-attorney.test.ts
     external: unreachable
     external_reason: "граница срока и окно напоминания зависят от текущей даты; сдвинуть дату узла снаружи нельзя"
-    status: written
-
-  - id: ku.trustee.side.03
-    level: backend
-    kind: break
-    scenario: Доверенность председателя участка без решения совета об учреждении; доверенность доверенному лицу без действующей доверенности председателя
-    expect: отказ KU_ESTABLISHMENT_PROTOCOL_NOT_FOUND; отказ KU_TRUSTEE_AUTHORITY_NOT_ACTIVE
-    test: components/controller/tests/unit/ku/ku-powers-of-attorney.test.ts
-    external: unreachable
-    external_reason: "на стенде нет участка без решения совета, у которого председатель — пайщик теста; случай проверяется на правилах узла"
     status: written
 
   - id: ku.trustee.side.04
@@ -95,7 +91,7 @@ cases:
     kind: side
     scenario: Учёт по событиям цепи — подпись, встречная подпись, отказ, событие чужого кооператива
     expect: на подписи с реквизитами из документа; действует; отклонена; чужое событие учёт не меняет
-    test: components/controller/tests/unit/ku/ku-powers-of-attorney.test.ts
+    test: components/controller/tests/unit/power-of-attorney/powers-of-attorney.test.ts
     external: unreachable
     external_reason: "события чужого кооператива и отказ председателя совета снаружи не воспроизводятся без второй цепи"
     status: written
@@ -105,19 +101,9 @@ cases:
     kind: side
     scenario: У председателя или доверенного лица участка истекла доверенность
     expect: Стол заказов не считает его работником участка (пункт выдачи закрыт); формальный председатель участка прежний; без учёта доверенностей и при его сбое — полномочия по составу участка
-    test: components/controller/tests/unit/ku/ku-powers-of-attorney.test.ts
+    test: components/controller/tests/unit/power-of-attorney/powers-of-attorney.test.ts
     external: unreachable
     external_reason: "истечение доверенности требует сдвига даты; снаружи срок в год не проходит"
-    status: written
-
-  - id: ku.trustee.side.07
-    level: backend
-    kind: side
-    scenario: Договор председателя участка — подпись, встречная подпись председателя совета, отказ; новый договор на подписи при подписанном прежнем
-    expect: учёт узла по событиям цепи меняет состояние, «Мой участок» обновляется сигналом ленты; подписанный договор действует, пока новый ждёт подписи
-    test: components/controller/tests/unit/ku/ku-powers-of-attorney.test.ts
-    external: unreachable
-    external_reason: "отказ председателя совета и повторный договор снаружи проходят только через стол председателя; состояние учёта проверяется на событиях"
     status: written
 
   - id: ku.trustee.side.06

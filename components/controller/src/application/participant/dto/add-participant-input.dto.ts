@@ -5,7 +5,7 @@ import { IsNotEmpty, IsOptional, ValidateIf, ValidateNested } from 'class-valida
 import { CreateEntrepreneurDataInputDTO } from '~/application/account/dto/create-entrepreneur-data-input.dto';
 import { CreateIndividualDataInputDTO } from '~/application/account/dto/create-individual-data-input.dto';
 import { CreateOrganizationDataInputDTO } from '~/application/account/dto/create-organization-data-input.dto';
-import { AccountType } from '~/application/account/enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '~/application/account/enum/account-type.enum';
 
 @InputType('AddParticipantInput')
 export class AddParticipantInputDTO {
@@ -21,7 +21,7 @@ export class AddParticipantInputDTO {
   @IsOptional()
   referer?: string;
 
-  @Field(() => AccountType, { description: 'Тип аккаунта' })
+  @Field(() => SchemaAccountType, { description: 'Тип аккаунта' })
   @IsNotEmpty({ message: validationMessage('participation.addParticipantInput.fieldTypeRequired') })
   type!: AccountType;
 

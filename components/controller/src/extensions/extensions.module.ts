@@ -14,7 +14,6 @@ import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module'
 import { MarketplaceExtensionModule } from './marketplace/marketplace-extension.module';
 import { EdubridgeExtensionModule } from './edubridge/edubridge-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
-import { KuExtensionModule } from './ku/ku-extension.module';
 
 @Module({})
 export class ExtensionsModule {
@@ -39,7 +38,6 @@ export class ExtensionsModule {
         MarketplaceExtensionModule,
         EdubridgeExtensionModule,
         ExpensesExtensionModule,
-        KuExtensionModule,
       ],
       providers: [],
       // Экспортируем все модули расширений, чтобы их провайдеры были доступны
@@ -60,7 +58,6 @@ export class ExtensionsModule {
         MarketplaceExtensionModule,
         EdubridgeExtensionModule,
         ExpensesExtensionModule,
-        KuExtensionModule,
       ],
     };
   }

@@ -99,6 +99,9 @@ function portsHarness(wif: string | null = '5Kwif') {
     {} as any,
     {} as any,
     extensionConfig as any,
+    // Реестр доверенностей и карточки участков проверяют свои тесты (power-of-attorney, branch).
+    {} as any,
+    {} as any,
   );
   return { extensionConfig, ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, legacyData, integrations, capitalRooms };
 }

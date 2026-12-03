@@ -6,6 +6,12 @@ import type { OrchestratorDB } from '../database/database.types';
 export interface SubgraphDescriptor {
   name: string;
   url: string;
+  /**
+   * Пакет каталога (`@voskhod/ku`) или ядро (`core@coopback`). По имени
+   * пакета сборщик выводит приставку схемы приложения и проверяет правило
+   * (`@coopenomics/extension-sdk/subgraph-rules`).
+   */
+  packageId?: string;
 }
 
 /**
@@ -44,7 +50,7 @@ export class SubgraphRegistryService {
       const dup = seen.get(name) ?? 0;
       seen.set(name, dup + 1);
       if (dup > 0) name = `${name}-${dup + 1}`;
-      return { name, url: r.url };
+      return { name, url: r.url, packageId: r.package_id };
     });
   }
 

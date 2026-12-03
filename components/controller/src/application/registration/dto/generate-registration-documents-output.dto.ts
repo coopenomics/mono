@@ -1,6 +1,6 @@
 import { ObjectType, Field } from '@nestjs/graphql';
 import { GeneratedRegistrationDocumentDTO } from './generated-registration-document.dto';
-import { AccountType } from '~/application/account/enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '~/application/account/enum/account-type.enum';
 import type { IGenerateRegistrationDocumentsOutput } from '~/domain/registration/interfaces/registration-documents.interface';
 
 @ObjectType('GenerateRegistrationDocumentsOutput')
@@ -8,7 +8,7 @@ export class GenerateRegistrationDocumentsOutputDTO {
   @Field(() => [GeneratedRegistrationDocumentDTO], { description: 'Массив сгенерированных документов' })
   documents!: GeneratedRegistrationDocumentDTO[];
 
-  @Field(() => AccountType, { description: 'Тип аккаунта' })
+  @Field(() => SchemaAccountType, { description: 'Тип аккаунта' })
   account_type!: AccountType;
 
   @Field({ description: 'Имя пользователя' })

@@ -1,6 +1,6 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { IsArray, IsBoolean, IsNumber, IsString } from 'class-validator';
-import { AccountType } from '~/application/account/enum/account-type.enum';
+import { AccountType, SchemaAccountType } from '~/application/account/enum/account-type.enum';
 import type { IAgreementConfigItem } from '~/domain/registration/config/agreement-config.interface';
 
 /**
@@ -50,7 +50,7 @@ export class RegistrationAgreementDTO {
   @IsBoolean()
   link_to_statement!: boolean;
 
-  @Field(() => [AccountType], {
+  @Field(() => [SchemaAccountType], {
     description: 'Типы аккаунтов, для которых оферта применима',
   })
   @IsArray()

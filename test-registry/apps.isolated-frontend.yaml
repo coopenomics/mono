@@ -438,3 +438,107 @@ cases:
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
 
+
+  # 03.12.2026 (487-43, решение владельца): встречная подпись в команде sign,
+  # команда requirePassport и страница участка (вариант А) для приложения
+  # «Кооперативный участок».
+  - id: apps.frame.happy.33
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка запрашивает встречную подпись: хэш документа и документ с подписями прежних подписантов
+    expect: >
+      Стол передаёт документ с подписями ядру на сверку (тот же документ, оригинал в реестре, подписи
+      верны), показывает текст ядра и добавляет подпись пайщика следующей
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.32
+    level: ui
+    kind: break
+    scenario: >
+      Рамка присылает встречную подпись без подписей, списком вместо документа, строкой или сверх предела объёма
+    expect: >
+      Стол отклоняет команду, окно подписи не открывается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.33
+    level: backend
+    kind: break
+    scenario: >
+      Документ для встречной подписи относится к другому хэшу, подписи неверны либо оригинала нет в реестре узла
+    expect: >
+      Ядро отказывает (APPS_CATALOG_PROXY_APP_COUNTERSIGN_MISMATCH, APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID),
+      стол окно подписи не открывает
+    test: ~
+    status: missing
+    decision_needed: false
+
+  - id: apps.frame.happy.34
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка запрашивает паспорт пайщика перед действием (requirePassport)
+    expect: >
+      Паспорт есть — ответ сразу; нет — стол открывает свой диалог ввода паспорта; закрытие без сохранения —
+      отказ пайщика; паспорт рамке не передаётся, лишние параметры команды отброшены
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.35
+    level: ui
+    kind: happy
+    scenario: >
+      Страница приложения помечена как страница участка: участок из адреса (branch: route) либо свой (branch: own)
+    expect: >
+      Описатель принимает пометку; страница участка из адреса без параметра :braname и пометка вне перечня
+      отклоняют описатель
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+
+  # 03.12.2026 (487-43, решение владельца): команда download — архив документа
+  # из рамки; заголовок открытого объекта в шапке через setActions.
+  - id: apps.frame.happy.36
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт агрегат документа командой download
+    expect: >
+      Стол собирает архив той же функцией, что на своих страницах (PDF и подписи .coopsig в zip), и сохраняет
+      его; имя файла строит стол из названия документа, имя и вид файла от рамки отброшены
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.34
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт download без PDF, с PDF не в base64, с подписями не списком, с документом не объектом
+      либо сверх предела объёма
+    expect: >
+      Отказ «запрос составлен неверно»; стол архив не собирает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.37
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт setActions с заголовком открытого объекта («Собрание участка „Ромашка“»)
+    expect: >
+      Шапка стола показывает заголовок рамки вместо названия страницы; без заголовка, при смене страницы и
+      при закрытии рамки шапка возвращает название страницы из манифеста
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.35
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт заголовок пустой, длиннее 80 знаков, с переводом строки либо не строкой
+    expect: >
+      Отказ «запрос составлен неверно»; шапка не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written

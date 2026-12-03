@@ -33,7 +33,7 @@ import {
 } from '../../infrastructure/apps-catalog-http.service';
 import type { AppRightsConsentRecord } from '../../infrastructure/records/app-rights-consent.record';
 import { CatalogAppsStateService } from './catalog-apps-state.service';
-import { AppRightsConsentService, AUTO_ACCEPT_DEFAULT } from './app-rights-consent.service';
+import { AppRightsConsentService, AUTO_ACCEPT_DEFAULT, AUTO_CONSENT } from './app-rights-consent.service';
 import type { AppPortDeclaration } from './app-port-grants.service';
 import type { CatalogAppRightsDTO } from '../dto/catalog-app-rights.dto';
 import { AppsCatalogRemotePackageDTO, AppsCatalogSubscriptionDTO } from '../dto/apps-catalog-remote-package.dto';
@@ -145,6 +145,7 @@ export class NodeAppsService {
     // без своего стола установлено, когда его бэкенд в реестре оркестратора (487-48).
     const installedVersionOf = new Map((installed ?? []).map((i) => [i.packageId, i.version ?? null]));
     const withDesk = new Set((installed ?? []).filter((i) => i.desk).map((i) => i.packageId));
+    const excludedOf = new Map((installed ?? []).map((i) => [i.packageId, i.schemaExcluded ?? null]));
     return listed.flatMap((p) => {
       const offer = offerOf.get(p.packageId);
       if (!offer || offer.period_days <= 0) return [];
@@ -168,6 +169,7 @@ export class NodeAppsService {
         appsOrchestratorOnline: orchestratorOnline,
         enabled: !disabled.has(p.packageId),
         rightsPending: rightsPending.has(p.packageId),
+        schemaExcludedReason: excludedOf.get(p.packageId) ?? null,
       }];
     });
   }
@@ -340,6 +342,30 @@ export class NodeAppsService {
     const requested = await this.catalog.fetchAppRights(packageId);
     await this.catalog.recheckApp(packageId);
     return toRightsDTO(packageId, requested, consent);
+  }
+
+  /**
+   * Установка приложения без председателя: наследник снятого расширения ядра
+   * (`LegacyHeirsService`). Подписка у провайдера и согласие на права, которые
+   * пакет заявил в каталоге, с отметкой {@link AUTO_CONSENT}. Оркестратор
+   * устанавливает пакет ближайшим опросом.
+   *
+   * @returns `true` — подписка оформлена либо уже была; `false` — провайдер
+   *   отказал или недоступен, попытка повторяется позже.
+   */
+  async installWithoutChairman(packageId: string): Promise<boolean> {
+    const outcome = await this.subscribe(packageId);
+    if (outcome.status !== SubscribePackageStatus.ACTIVATED && outcome.status !== SubscribePackageStatus.ALREADY_ACTIVE) {
+      this.logger.warn(`установка ${packageId} без председателя: подписка не оформлена — ${outcome.error ?? outcome.status}`);
+      return false;
+    }
+    const requested = await this.requestedRights(packageId);
+    if (requested) {
+      await this.consents.grant(packageId, { ports: requested.ports ?? [], chainActions: requested.chainActions ?? [] }, AUTO_CONSENT);
+      await this.catalog.recheckApp(packageId);
+    }
+    this.logger.log(`установка ${packageId} без председателя: подписка оформлена, права ${requested ? 'приняты' : 'не заявлены'}`);
+    return true;
   }
 
   /** Переключатель «Принимать новые права после одобрения модератора каталога». */

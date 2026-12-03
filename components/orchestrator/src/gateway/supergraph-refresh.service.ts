@@ -21,10 +21,25 @@ export interface RefreshOutcome {
 
 @Injectable()
 export class SupergraphRefreshService {
-  private manager?: Pick<SupergraphManagerLifecycle, 'forceRefresh' | 'forceRecompose'>;
+  private manager?: Pick<SupergraphManagerLifecycle, 'forceRefresh' | 'forceRecompose'> &
+    Partial<Pick<SupergraphManagerLifecycle, 'excluded'>>;
 
-  attach(manager: Pick<SupergraphManagerLifecycle, 'forceRefresh' | 'forceRecompose'>): void {
+  attach(
+    manager: Pick<SupergraphManagerLifecycle, 'forceRefresh' | 'forceRecompose'> &
+      Partial<Pick<SupergraphManagerLifecycle, 'excluded'>>,
+  ): void {
     this.manager = manager;
+  }
+
+  /**
+   * Причина исключения из схемы по пакету — для страницы приложения на столе
+   * (03.12.2026): недоступно, нарушает правило схемы, не сводится с ядром или
+   * с установленными раньше приложениями. Пустая карта — все приложения в
+   * схеме или шлюз ещё не собрал схему.
+   */
+  excludedReasons(): Map<string, string> {
+    const list = this.manager?.excluded?.() ?? [];
+    return new Map(list.filter((x) => x.packageId).map((x) => [x.packageId as string, x.reason]));
   }
 
   /**

@@ -56,8 +56,10 @@ export interface IMatrixRoomMessagingPort {
 export const MATRIX_ROOM_MESSAGING_PORT = Symbol.for('Innercoop.CrossPlugin.MatrixRoomMessaging');
 
 /**
- * Имя порта приложения «Стол связи» (02.12.2026, 487-42): приложение
- * объявляет его в `coopenomics.provides`, ядро зовёт его через посредника
- * портов оркестратора.
+ * Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить,
+ * заменить текст, снять и удалить объявление. Даёт приложение «Стол связи»
+ * (02.12.2026, 487-42) — порт объявлен в его `coopenomics.provides`; ядро
+ * зовёт его через посредника портов оркестратора. Без приложения запись в
+ * комнату отклоняется.
  */
 export const MATRIX_ROOM_MESSAGING_APP_PORT_NAME = 'matrix-room-messaging';

@@ -17,16 +17,12 @@ import {
   type GraphQLWsSubscriptionsConfig,
 } from '@nestjs/graphql';
 import config from '~/config/config';
+import { authDirective } from './directives/auth.directive-definition';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { docDirectiveTransformer } from './directives/doc.directive';
 import {
-  DirectiveLocation,
-  GraphQLDirective,
   GraphQLError,
   GraphQLFormattedError,
-  GraphQLList,
-  GraphQLNonNull,
-  GraphQLString,
 } from 'graphql';
 import { fieldAuthDirectiveTransformer } from './directives/fieldAuth.directive';
 import logger from '~/config/logger';
@@ -34,24 +30,6 @@ import { authenticateWsConnection, buildWsContext } from './ws-auth.registry';
 
 const GRAPHQL_PATH = '/v1/graphql';
 
-/**
- * Объявление директивы `@auth`, которую ставит на поле объекта декоратор `CouncilField`.
- *
- * Объявление обязательно: без него graphql-tools отбрасывает аргументы, о
- * которых не знает, — директива продолжает работать, но «молча» теряет часть
- * условий доступа. Именно так потерялся `self`, пока директива держалась на
- * одном лишь `roles`.
- */
-const authDirective = new GraphQLDirective({
-  name: 'auth',
-  // i18n-ignore: текст автогенерируемой GraphQL-документации директивы для разработчиков API, не интерфейс пайщика
-  description: 'Роли кооператива и пути принадлежности, открывающие поле его владельцу',
-  locations: [DirectiveLocation.FIELD_DEFINITION, DirectiveLocation.OBJECT],
-  args: {
-    roles: { type: new GraphQLList(new GraphQLNonNull(GraphQLString)) },
-    self: { type: new GraphQLList(new GraphQLNonNull(GraphQLString)) },
-  },
-});
 
 /**
  * Что за операция дала ошибку разбора. Раньше это пытались достать из запроса

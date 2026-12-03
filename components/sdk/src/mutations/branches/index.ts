@@ -14,6 +14,8 @@ export * as DeleteBranch from './deleteBranch'
 export * as DeleteTrustedAccount from './deleteTrustedAccount'
 /** Изменить кооперативный участок */
 export * as EditBranch from './editBranch'
+/** Сгенерировать решение совета об учреждении кооперативного участка */
+export * as GenerateBranchEstablishmentDecision from './generateBranchEstablishmentDecision'
 /** Сгенерировать документ, подтверждающий выбор кооперативного участка */
 export * as GenerateSelectBranchDocument from './generateSelectBranchDocument'
 /** Выбрать кооперативный участок */

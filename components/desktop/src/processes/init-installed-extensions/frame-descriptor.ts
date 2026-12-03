@@ -14,6 +14,7 @@
 import { defineComponent, h, markRaw } from 'vue';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { FRAME_ACCESS_GRANT, IsolatedAppFrame, type FrameDescriptor } from 'src/widgets/IsolatedAppFrame';
+import { BranchFrameHost } from 'src/widgets/BranchPage';
 
 
 /** Пустой компонент дочернего маршрута: страницу рисует рамка родительского маршрута. */
@@ -34,10 +35,16 @@ export { frameGrantsFor } from 'src/widgets/IsolatedAppFrame';
 export function frameWorkspace(packageId: string, descriptor: FrameDescriptor, src: string | null = null): IWorkspaceConfig[] {
   const { name, title, icon, pages, access } = descriptor.workspace;
   const requires = FRAME_ACCESS_GRANT[access];
+  // Приложение со страницами участка (вариант А, 03.12.2026): стол рисует над
+  // рамкой строку роли и вкладки приложений, вовлечённых в участок.
+  const hasBranchPages = pages.some((page) => page.branch !== null);
   const frame = markRaw(
     defineComponent({
       name: 'IsolatedAppPage',
-      setup: () => () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html ?? '', src, workspace: name, pages }),
+      setup: () => () => {
+        const view = () => h(IsolatedAppFrame, { packageId, title, html: descriptor.html ?? '', src, workspace: name, pages });
+        return hasBranchPages ? h(BranchFrameHost, { workspace: name, pages }, { default: view }) : view();
+      },
     }),
   );
   const firstPage = pages.find((page) => !page.hidden);

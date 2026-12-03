@@ -63,6 +63,19 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
     sealed: { soviet_robot_keys: ['encrypted_wif'] },
   },
   /**
+   * «Кооперативный участок» (03.12.2026, 487-43): собрания участков с
+   * вопросами, заявки доверенных лиц, обязательства председателей. Доверенности
+   * не переносятся: их реестр ведёт ядро (`powers_of_attorney`). Зеркала
+   * цепи держат первичный ключ в `_id` (uuid): `id` у них — номер записи в
+   * цепи. Имя — `trustee`, как у расширения в реестре: по нему ядро находит
+   * его настройки.
+   */
+  trustee: {
+    heirs: ['@voskhod/ku'],
+    tables: ['ku_decisions', 'ku_decision_questions', 'ku_trust_requests', 'ku_trustee_liabilities'],
+    keys: { ku_decisions: '_id', ku_decision_questions: '_id', ku_trust_requests: '_id' },
+  },
+  /**
    * «Карта кооператора» (487-41): подтверждения членства, состояние
    * подключения к сети карт, сессии входа с картой, объявления оператора,
    * ожидающие выходы и привязки, использованные гранты анкеты. Секретов под
