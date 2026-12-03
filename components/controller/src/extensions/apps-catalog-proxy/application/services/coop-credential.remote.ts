@@ -156,12 +156,18 @@ export class CoopCredentialRemote {
   }
 }
 
-/** Адрес сети карт: только https (http — для адресов петли на стендах). */
+/**
+ * Адрес сети карт: только https. http — для внутренних адресов стендов: петля,
+ * зона `.int` и однословное имя службы в сети docker (`stub` подставной сети
+ * Blackbox). Однословного имени нет в публичном DNS, поэтому открытый http по
+ * нему не выходит в интернет.
+ */
 function networkBase(apiUrl: unknown): string | null {
   if (typeof apiUrl !== 'string' || apiUrl.length > 512) return null;
   try {
     const url = new URL(apiUrl);
-    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname.endsWith('.int');
+    const host = url.hostname;
+    const local = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.int') || /^[a-z0-9-]+$/i.test(host);
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return null;
     return url.toString().replace(/\/+$/, '');
   } catch {

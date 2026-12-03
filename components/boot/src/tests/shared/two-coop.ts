@@ -62,15 +62,23 @@ export async function gqlOnSlave<T = any>(token: string | null, query: string, v
 
 /** Вход председателя на узле partner1 — подпись head_block_time, как в SDK. */
 export async function loginOnSlave(wif: string): Promise<string> {
+  return (await loginOnSlaveWithAccount(wif)).token
+}
+
+/** Вход председателя partner1 на узле: токен и его запись пайщика в базе узла (роль, статус). */
+export async function loginOnSlaveWithAccount(wif: string): Promise<{
+  token: string
+  account: { username: string, provider_account: { role: string, status: string } | null }
+}> {
   const info: any = await (await fetch(`${CHAIN_URL}/v1/chain/get_info`)).json()
   const now = info.head_block_time
   const signature = ecc.signHash(ecc.sha256(Buffer.from(now, 'utf8'), 'hex'), wif)
   const d: any = await gqlOnSlave(
     null,
-    'mutation($d:LoginInput!){ login(data:$d){ tokens{ access{ token } } account{ username } } }',
+    'mutation($d:LoginInput!){ login(data:$d){ tokens{ access{ token } } account{ username provider_account{ role status } } } }',
     { d: { email: PARTNER1_EMAIL, now, signature } },
   )
-  return d.login.tokens.access.token
+  return { token: d.login.tokens.access.token, account: d.login.account }
 }
 
 /** Строка витрины узла partner1 по пакету. */
