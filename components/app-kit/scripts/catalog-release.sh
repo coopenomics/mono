@@ -131,17 +131,26 @@ const crypto = require('crypto');
 const [frameFile, distDir, mainFile] = process.argv.slice(2);
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const frontend = pkg.coopenomics.frontend;
-const workspace = frontend.workspace ?? {};
 const short = pkg.name.includes('/') ? pkg.name.split('/')[1] : pkg.name;
+// Стол рамки: страницы передаются как есть, вместе с правом страницы `requires`.
+const frameWorkspace = (workspace) => ({
+  name: workspace.name ?? short,
+  title: workspace.title ?? short,
+  icon: workspace.icon ?? 'extension',
+  ...(Array.isArray(workspace.pages) ? { pages: workspace.pages } : {}),
+  ...(typeof workspace.access === 'string' ? { access: workspace.access } : {}),
+});
+// Несколько столов (`frontend.workspaces`, 487-46): первый повторяется в
+// `workspace` — стол прежней версии подключит хотя бы его.
+const workspaces = Array.isArray(frontend.workspaces) ? frontend.workspaces.map(frameWorkspace) : null;
 const descriptor = {
   coopenomicsFrontend: 'frame',
-  workspace: {
-    name: workspace.name ?? short,
-    title: workspace.title ?? short,
-    icon: workspace.icon ?? 'extension',
-    ...(Array.isArray(workspace.pages) ? { pages: workspace.pages } : {}),
-    ...(typeof workspace.access === 'string' ? { access: workspace.access } : {}),
-  },
+  workspace: workspaces ? workspaces[0] : frameWorkspace(frontend.workspace ?? {}),
+  ...(workspaces ? { workspaces } : {}),
+  // Операции ядра, которые рамка выполняет через стол токеном пайщика (487-46).
+  ...(Array.isArray(frontend.coreOperations) ? { coreOperations: frontend.coreOperations } : {}),
+  // Таблицы цепи, которые рамка слушает командой `watch` (487-46).
+  ...(Array.isArray(frontend.chainTables) ? { chainTables: frontend.chainTables } : {}),
 };
 if (distDir) {
   const files = {};

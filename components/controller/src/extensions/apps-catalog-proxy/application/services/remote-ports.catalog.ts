@@ -3,6 +3,7 @@ import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
 import { COOP_CREDENTIAL_METHODS } from './coop-credential.remote';
 import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
+import { MARKETPLACE_REMOTE_PORTS } from './marketplace.remote';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -66,7 +67,9 @@ export const REMOTE_PORTS = {
    * узла, ключ приложению не передаётся. Чтение таблиц — без ограничений
    * заявки: данные цепи открыты.
    */
-  chain: ['transact', 'getSingleRow', 'queryRows'],
+  // `getAllRows` — малые таблицы настроек (участки, периоды, экономика);
+  // растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46).
+  chain: ['transact', 'getSingleRow', 'queryRows', 'getAllRows'],
   /**
    * Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42):
    * состав и строки таблиц постранично. Отдаются только наследнику из
@@ -80,6 +83,8 @@ export const REMOTE_PORTS = {
   'legacyData.trustee': LEGACY_DATA_METHODS,
   /** «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. */
   'legacyData.cardcoop': LEGACY_DATA_METHODS,
+  /** «Стол заказов» (487-46): заказы, склад, приёмка, выдача, возвраты, выплаты, итоги участков, настройки. */
+  'legacyData.market': LEGACY_DATA_METHODS,
   /**
    * Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на
    * службу свой: в согласии председатель видит каждую службу отдельно. Ядро
@@ -93,6 +98,8 @@ export const REMOTE_PORTS = {
   'integration.openai': ['get'],
   /** Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). */
   'integration.cardcoop_client': ['get'],
+  /** Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46). */
+  'integration.geocoder': ['get'],
   /**
    * Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026,
    * 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты
@@ -103,7 +110,7 @@ export const REMOTE_PORTS = {
    * Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). Из них
    * приложение собирает ссылки в письмах и ленте календаря. Адреса несекретны.
    */
-  node: ['urls'],
+  node: ['urls', 'settings'],
   /**
    * Реестр доверенностей кооператива (03.12.2026, 487-43). Реестр и сквозной
    * номер ведёт ядро; приложение сообщает о доверенностях своего типа и
@@ -132,6 +139,12 @@ export const REMOTE_PORTS = {
    * `member-identity.remote.ts`.
    */
   identity: MEMBER_IDENTITY_METHODS,
+  /**
+   * Порты «Стола заказов» (03.12.2026, 487-46): касса, кошельки, программы,
+   * участки, расходы, данные пайщика. Закреплены за пакетом «Стола заказов» —
+   * `marketplace.remote.ts`.
+   */
+  ...MARKETPLACE_REMOTE_PORTS,
 } as const;
 
 /** Порт реестра доверенностей. */
@@ -166,6 +179,36 @@ export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet
     Workflows.BranchMeetingReminder.id,
     Workflows.BranchTrustedRequested.id,
     Workflows.BranchTrustedResolved.id,
+  ]),
+  // Письма «Стола заказов» — заказы, приёмка, выдача, возвраты, выплаты (03.12.2026, 487-46).
+  '@voskhod/marketplace': new Set([
+    Workflows.MarketplaceAidCouncilDecided.id,
+    Workflows.MarketplaceAidPayoutConfirmed.id,
+    Workflows.MarketplaceAplReceptionCancelledBySupplier.id,
+    Workflows.MarketplaceAplSupplierSignRequest.id,
+    Workflows.MarketplaceCashierNewPayment.id,
+    Workflows.MarketplaceInvestPropertyDecided.id,
+    Workflows.MarketplaceInvestPropertySubmitted.id,
+    Workflows.MarketplaceInvestReturned.id,
+    Workflows.MarketplaceIssuanceCloseReminder.id,
+    Workflows.MarketplaceIssuanceDecided.id,
+    Workflows.MarketplaceNewOrderForSupplier.id,
+    Workflows.MarketplaceNewSupplierRequest.id,
+    Workflows.MarketplaceOfferApproved.id,
+    Workflows.MarketplaceOfferOnModeration.id,
+    Workflows.MarketplaceOfferRejected.id,
+    Workflows.MarketplaceOrderDeclinedBySupplier.id,
+    Workflows.MarketplaceOrderReady.id,
+    Workflows.MarketplaceReturnClaimDecided.id,
+    Workflows.MarketplaceReturnClaimFinalized.id,
+    Workflows.MarketplaceReturnClaimSubmitted.id,
+    Workflows.MarketplaceReturnCouncilDecided.id,
+    Workflows.MarketplaceReviewInvite.id,
+    Workflows.MarketplaceSecurePartCharged.id,
+    Workflows.MarketplaceSupplierApproved.id,
+    Workflows.MarketplaceSupplierClaimIssued.id,
+    Workflows.MarketplaceSupplierPaymentConfirmed.id,
+    Workflows.MarketplaceSupplierPaymentDeclined.id,
   ]),
 };
 

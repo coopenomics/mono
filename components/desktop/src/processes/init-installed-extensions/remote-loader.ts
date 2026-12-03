@@ -31,6 +31,11 @@ export interface RemoteExtensionDescriptor {
   version: string | null;
   title: string;
   description: string;
+  /**
+   * Права пайщика из таблицы прав приложения (487-46): ядро получает их у
+   * приложения-наследника встроенного расширения и прикладывает к списку.
+   */
+  grants: string[];
 }
 
 /**
@@ -54,6 +59,7 @@ interface InstalledFrontendMeta {
   version: string;
   sha256: string;
   cachedAt: string;
+  grants?: string[];
 }
 
 /**
@@ -94,6 +100,7 @@ export async function fetchInstalledRemotePackages(
         version: item.version ?? null,
         title: item.packageId,
         description: '',
+        grants: Array.isArray(item.grants) ? item.grants.filter((grant) => typeof grant === 'string') : [],
       });
     }
     return result;
@@ -220,6 +227,8 @@ function remoteKeyOf(desc: RemoteExtensionDescriptor): string {
 export interface RemotePackageWorkspaces {
   packageId: string;
   configs: IWorkspaceConfig[];
+  /** Права пайщика из таблицы прав приложения; свежие на каждом проходе. */
+  grants: string[];
 }
 
 /**
@@ -247,13 +256,13 @@ export async function installRemoteExtensions(
     const key = remoteKeyOf(desc);
     const cached = installedRemoteConfigs.get(key);
     if (cached) {
-      all.push({ packageId: desc.packageId, configs: cached });
+      all.push({ packageId: desc.packageId, configs: cached, grants: desc.grants });
       continue;
     }
     try {
       const cfgs = await loadRemoteExtension(desc);
       installedRemoteConfigs.set(key, cfgs);
-      all.push({ packageId: desc.packageId, configs: cfgs });
+      all.push({ packageId: desc.packageId, configs: cfgs, grants: desc.grants });
       console.log(
         `[remote-loader] установлен ${desc.packageId}${desc.version ? '@' + desc.version : ''} (${cfgs.length} workspace[ов])`,
       );

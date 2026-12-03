@@ -46,6 +46,8 @@ interface NpmVersionManifest {
     ports?: string[];
     /** Действия цепи, которые ядро подписывает по просьбе приложения: `контракт::действие`. */
     chainActions?: string[];
+    /** Шаги совета, документы, оферта и программа наследника в реестрах ядра (487-46). */
+    coreRegistries?: unknown;
     /** Порты приложений, которые приложение даёт ядру и другим приложениям. */
     provides?: unknown;
     /** Порты других приложений, которыми приложение пользуется. */
@@ -152,6 +154,8 @@ export class CatalogDeliveryReleaseMetadata
       corePorts: {
         ports: strings(manifest.coopenomics?.ports),
         chainActions: strings(manifest.coopenomics?.chainActions),
+        // Объявления наследника в реестрах ядра (487-46): разбирает и проверяет ядро.
+        registries: registriesOf(manifest.coopenomics?.coreRegistries),
       },
       // Своя база: поле — объект (будущие параметры базы) или true.
       database: isDatabaseRequested(backend.database),
@@ -277,4 +281,9 @@ function publicPaths(value: unknown): string[] {
 function portNames(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((v): v is string => typeof v === 'string' && APP_PORT_NAME_RE.test(v)))];
+}
+
+/** Объявления в реестрах ядра — объект манифеста как есть; прочее отбрасывается. */
+function registriesOf(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }

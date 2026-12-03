@@ -89,6 +89,8 @@ import { t } from 'src/shared/i18n';
 import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
+import { isAllowedCoreRequest } from '../model/core-operations';
+import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
 import { useFrameTransact } from '../model/transact';
@@ -99,6 +101,10 @@ import {
   BridgeNotifyKind,
   bridgeEvent,
   embedSource,
+  liveTableRef,
+  navigateTarget,
+  ROUTE_QUERY_KEYS_MAX,
+  ROUTE_QUERY_VALUE_MAX,
   packageCoords,
   parseBridgeRequest,
   withFramePolicy,
@@ -117,8 +123,15 @@ const props = defineProps<{
   src?: string | null;
   /** Рабочий стол приложения: из его имени стол строит имена маршрутов страниц. */
   workspace?: string;
-  /** Страницы приложения в меню стола; пусто — приложение одностраничное. */
+  /**
+   * Страницы приложения в меню стола — всех его рабочих столов (487-46);
+   * пусто — приложение одностраничное.
+   */
   pages?: FramePage[];
+  /** Операции ядра из описателя пакета: их рамка выполняет командой `core` (487-46). */
+  coreOperations?: string[];
+  /** Таблицы цепи из описателя пакета: их рамка слушает командой `watch` (487-46). */
+  chainTables?: string[];
 }>();
 
 /** Запас до истечения токена приложения, мс: с почти истёкшим токеном стол запрос не отправляет. */
@@ -195,6 +208,28 @@ async function runGraphql(params: Record<string, unknown>): Promise<unknown> {
       `${env.BACKEND_URL}/v1/graphql`,
       { query: params.query, variables: params.variables },
       { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return res.data;
+  } catch {
+    throw new Error(t('isolatedApp.error.requestFailed'));
+  }
+}
+
+/**
+ * Запрос рамки к ядру (487-46): стол выполняет его токеном пайщика, только
+ * операции из перечня пакета. Права пайщика проверяет ядро.
+ */
+async function runCore(params: Record<string, unknown>): Promise<unknown> {
+  if (!isAllowedCoreRequest(String(params.query), props.coreOperations ?? [])) {
+    throw new Error(t('isolatedApp.error.coreOperationDenied'));
+  }
+  const memberToken = await resolveAccessToken();
+  if (!memberToken) throw new Error(t('isolatedApp.error.noSession'));
+  try {
+    const res = await axios.post(
+      `${env.BACKEND_URL}/v1/graphql`,
+      { query: params.query, variables: params.variables },
+      { headers: { Authorization: `Bearer ${memberToken}` } },
     );
     return res.data;
   } catch {
@@ -328,14 +363,14 @@ watch(transactOpen, (open) => {
 const route = useRoute();
 const router = useRouter();
 
-/** Имя маршрута страницы приложения. */
-function routeName(page: string): string {
-  return `${props.workspace}-${page}`;
+/** Имя маршрута страницы приложения: от рабочего стола, которому страница принадлежит. */
+function routeName(page: FramePage): string {
+  return `${page.workspace || props.workspace}-${page.name}`;
 }
 
 /** Предел строки запроса для рамки: ключей и длины значения. */
-const QUERY_KEYS_MAX = 8;
-const QUERY_VALUE_MAX = 512;
+const QUERY_KEYS_MAX = ROUTE_QUERY_KEYS_MAX;
+const QUERY_VALUE_MAX = ROUTE_QUERY_VALUE_MAX;
 
 /**
  * Параметры строки запроса адреса стола (`?matrix_room=…`): ссылки из писем,
@@ -354,7 +389,7 @@ function currentQuery(): Record<string, string> {
 /** Открытая страница приложения и параметры её адреса; `null` — приложение одностраничное. */
 function currentPage(): { page: string; params: Record<string, string>; query: Record<string, string> } | null {
   if (!props.workspace || !props.pages?.length) return null;
-  const page = props.pages.find((item) => routeName(item.name) === route.name);
+  const page = props.pages.find((item) => routeName(item) === route.name);
   if (!page) return null;
   const params: Record<string, string> = {};
   for (const [key, value] of Object.entries(route.params)) {
@@ -363,11 +398,28 @@ function currentPage(): { page: string; params: Record<string, string>; query: R
   return { page: page.name, params, query: currentQuery() };
 }
 
+/** Переход на страницу стола ядра из перечня: рамка покидает экран, ответ — `null`. */
+async function navigateDesktop(name: string): Promise<null> {
+  try {
+    await router.push({ name, params: { coopname: route.params.coopname } });
+  } catch {
+    throw new Error(t('isolatedApp.error.unknownPage', { page: name }));
+  }
+  return null;
+}
+
 async function navigate(params: Record<string, unknown>): Promise<unknown> {
-  const page = props.pages?.find((item) => item.name === params.page);
+  const target = navigateTarget(props.pages ?? [], String(params.page));
+  if (target && 'desktop' in target) return navigateDesktop(target.desktop);
+  const page = target?.page;
   if (!props.workspace || !page) throw new Error(t('isolatedApp.error.unknownPage', { page: String(params.page) }));
   try {
-    await router.push({ name: routeName(page.name), params: { ...(params.params as Record<string, string>), coopname: route.params.coopname } });
+    await router.push({
+      name: routeName(page),
+      params: { ...(params.params as Record<string, string>), coopname: route.params.coopname },
+      // Строка запроса страницы (вкладка, отбор) — в адресе стола, как прежде на столе.
+      query: (params.query as Record<string, string> | undefined) ?? {},
+    });
   } catch {
     throw new Error(t('isolatedApp.error.unknownPage', { page: page.name }));
   }
@@ -443,10 +495,14 @@ function stopWatching() {
 }
 
 function watchTables(params: Record<string, unknown>): unknown {
+  // Таблицы цепи — только из перечня пакета (487-46): чужие таблицы ядра рамке не сигналятся.
+  const chain = (params.chain as string[] | undefined) ?? [];
+  const allowed = props.chainTables ?? [];
+  if (chain.some((table) => !allowed.includes(table))) throw new Error(t('isolatedApp.error.chainTableDenied'));
   stopWatching();
-  const tables = params.tables as string[];
+  const tables = [...(params.tables as string[]), ...chain];
   watching = tables.map((table) =>
-    registerLiveReload([{ code: props.packageId, table }], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
+    registerLiveReload([liveTableRef(table, props.packageId)], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
   );
   return { watching: tables.length };
 }
@@ -554,6 +610,21 @@ function notify(params: Record<string, unknown>): unknown {
   return { shown: true };
 }
 
+/** Права пайщика на стол пакета: роль и права из таблицы прав приложения. */
+function frameGrants(): string[] {
+  const workspace = (desktop.currentDesktop?.workspaces ?? []).find((ws) => ws.name === props.workspace);
+  return [...(((workspace as { grants?: string[] | null } | undefined)?.grants) ?? [])];
+}
+
+/**
+ * Права заново: стол перечитывает список фронтов вместе с правами пакета
+ * (тот же проход, что после подписки), меню стола обновляется.
+ */
+async function refreshGrants(): Promise<{ grants: string[] }> {
+  await runRemotePass(router);
+  return { grants: frameGrants() };
+}
+
 /** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
 const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
   init: () => ({
@@ -562,8 +633,17 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     coopname: system.info.coopname,
     theme: themeForFrame(),
     route: currentPage(),
+    // Права пайщика на стол пакета и роль (487-46): «Стол заказов» показывает
+    // кнопки и запросы по правам из таблицы прав приложения, как на столе.
+    grants: frameGrants(),
+    chairman: session.isChairman,
+    council: session.isMember,
+    // Символы и точность токенов кооператива: суммы в рамке — в тех же единицах.
+    symbols: { ...(system.info.symbols ?? {}) },
   }),
   graphql: runGraphql,
+  core: runCore,
+  grants: refreshGrants,
   navigate,
   setActions,
   watch: watchTables,

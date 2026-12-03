@@ -40,11 +40,13 @@ const PORTS = [
   'legacyData.robot',
   'legacyData.trustee',
   'legacyData.cardcoop',
+  'legacyData.market',
   // Ключи внешних служб контура: порт на каждую службу.
   'integration.matrix',
   'integration.livekit',
   'integration.openai',
   'integration.cardcoop_client',
+  'integration.geocoder',
   // Комнаты проектов Благороста для «Стола связи».
   'capitalProjectRooms',
   // Публичные адреса узла для ссылок приложения.
@@ -59,6 +61,29 @@ const PORTS = [
   // Ключ заверения кооператива и анкета пайщика — «Карта кооператора» (487-41).
   'coopCredential',
   'identity',
+  // «Стол заказов» в своём контейнере (487-46): касса, кошельки, программы,
+  // документы, участки, фото и свои настройки.
+  'agreementCatalog',
+  'branch',
+  'cooperativeLogo',
+  'council',
+  'documentApproval',
+  'documentData',
+  'expenseChassis',
+  'ledger2History',
+  'organization',
+  'paymentDesk',
+  'paymentMethod',
+  'coopAuthorities',
+  'programAgreement',
+  'sovietRobot',
+  'userAvatar',
+  'userCertificate',
+  'userData',
+  'userWallet',
+  'verification',
+  'fileStorage',
+  'extensionRow',
 ] as const;
 type KnownPort = (typeof PORTS)[number];
 

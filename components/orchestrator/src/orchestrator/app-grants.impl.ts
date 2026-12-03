@@ -36,11 +36,11 @@ export class HttpAppGrants implements AppGrantsPort {
     this.coreUrl = appsCoreUrl && appsCoreUrl.length > 0 ? appsCoreUrl : grantsUrl;
   }
 
-  async issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[] }): Promise<string> {
+  async issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[]; registries?: unknown }): Promise<string> {
     const res = await this.fetchFn(`${this.grantsUrl}/v1/internal/app-grants/${grantPath(opts.packageId)}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json', 'server-secret': this.serverSecret },
-      body: JSON.stringify({ ports: opts.ports, chain_actions: opts.chainActions, version: opts.version }),
+      body: JSON.stringify({ ports: opts.ports, chain_actions: opts.chainActions, version: opts.version, registries: opts.registries }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     // 409 — версия просит права сверх согласия председателя: ядро записало запрос и ждёт ответа.

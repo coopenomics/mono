@@ -79,7 +79,7 @@ export interface AppGrantsPort {
    *
    * @throws AppConsentRequiredError — версия просит права сверх согласия председателя.
    */
-  issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[] }): Promise<string>;
+  issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[]; registries?: unknown }): Promise<string>;
   /** Стереть заявку пакета. Idempotent. */
   revoke(packageId: string): Promise<void>;
   /**

@@ -19,6 +19,29 @@ export const REMOTE_PORT_TOKENS = {
   extensionConfig: Symbol.for('Innercoop.CorePort.ExtensionConfig'),
   powersOfAttorney: Symbol.for('Innercoop.CorePort.AppPowersOfAttorney'),
   branchCard: Symbol.for('Innercoop.CorePort.AppBranchCard'),
+  // Порты «Стола заказов» (03.12.2026, 487-46): ядро открывает их только его пакету.
+  agreementCatalog: Symbol.for('Innercoop.CorePort.AgreementCatalog'),
+  branch: Symbol.for('Innercoop.CorePort.Branch'),
+  cooperativeLogo: Symbol.for('Innercoop.CorePort.CooperativeLogo'),
+  council: Symbol.for('Innercoop.CorePort.Council'),
+  documentApproval: Symbol.for('Innercoop.CorePort.DocumentApproval'),
+  expenseChassis: Symbol.for('Innercoop.CrossPlugin.ExpenseChassis'),
+  ledger2History: Symbol.for('Innercoop.CorePort.Ledger2History'),
+  organization: Symbol.for('Innercoop.CorePort.Organization'),
+  paymentDesk: Symbol.for('Innercoop.CorePort.PaymentDesk'),
+  paymentMethod: Symbol.for('Innercoop.CorePort.PaymentMethod'),
+  coopAuthorities: Symbol.for('Innercoop.CorePort.PowersOfAttorney'),
+  programAgreement: Symbol.for('Innercoop.CorePort.ProgramAgreement'),
+  sovietRobot: Symbol.for('Innercoop.CrossPlugin.SovietRobot'),
+  userAvatar: Symbol.for('Innercoop.CorePort.UserAvatar'),
+  userCertificate: Symbol.for('Innercoop.CorePort.UserCertificate'),
+  userData: Symbol.for('Innercoop.CorePort.UserData'),
+  userWallet: Symbol.for('Innercoop.CorePort.UserWallet'),
+  verification: Symbol.for('Innercoop.CorePort.Verification'),
+  // Обёртки ядра без порта innercoop того же вида: приложение строит из них свой адаптер.
+  documentData: Symbol.for('Innercoop.AppRemote.DocumentData'),
+  fileStorage: Symbol.for('Innercoop.AppRemote.FileStorage'),
+  extensionRow: Symbol.for('Innercoop.AppRemote.ExtensionRow'),
 } as const;
 
 /** Изменение строки таблицы приложения для живого обновления экранов — без данных строки. */
@@ -100,7 +123,8 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   cooperativeVars: ['get'],
   accessToken: ['identify'],
   account: ['getDisplayName', 'getAccount', 'getAccounts'],
-  chain: ['transact', 'getSingleRow', 'queryRows'],
+  // getAllRows — малые таблицы настроек (487-46: настройки контракта «Стола заказов»).
+  chain: ['transact', 'getSingleRow', 'queryRows', 'getAllRows'],
   // Письмо — только по сценариям писем кооператива; служебный сценарий ядро отклонит.
   notification: ['notifyUser', 'getDeliveries'],
   // findBySubject — пайщик по учётке CoopID: «Карта кооператора» сопоставляет уведомление сети (487-41).
@@ -112,7 +136,92 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   powersOfAttorney: ['nextNumber', 'register', 'resolve', 'list'],
   // Карточку участка ядро сверяет с цепью; список — открытая часть карточек.
   branchCard: ['create', 'list'],
+  agreementCatalog: ['getAgreementById'],
+  branch: ['getBranch', 'getBranches'],
+  cooperativeLogo: ['getLogoUrl', 'remove', 'upload'],
+  council: ['ensureProgram', 'getCoagreement', 'getPrograms'],
+  documentApproval: ['isStepApproved'],
+  expenseChassis: ['attachPlanToProposal', 'listPlans', 'snapshotRequisites', 'validateRequisites'],
+  ledger2History: ['getAccounts', 'getHistory', 'getWallets'],
+  organization: ['findByUsername'],
+  paymentDesk: [
+    'confirmers',
+    'createSystemOutgoingPayment',
+    'declinePayoutRequest',
+    'dropPayoutRequest',
+    'getPayments',
+    'getPayoutRequest',
+    'registerPayoutRequest',
+    'releasePayoutRequest',
+    'setPaymentStatus',
+  ],
+  paymentMethod: ['get', 'list'],
+  coopAuthorities: ['listLapsedAuthorities'],
+  programAgreement: ['findProgramSignature', 'signProgramAgreement'],
+  sovietRobot: ['isEnabled', 'requestDecision'],
+  userAvatar: ['getAvatarUrl'],
+  userCertificate: ['getCertificateByUsername'],
+  userData: ['get', 'save'],
+  userWallet: ['findByUsername', 'findByWallet', 'findByWalletAndUsername'],
+  verification: ['checkRequired'],
+  // Данные документа по номеру реестра — для генерации ядром.
+  documentData: ['saveData'],
+  // Хранилище файлов: корзина — точная копия описания из ядра, тело — base64.
+  fileStorage: ['put', 'getReadUrl', 'delete', 'head'],
+  // Строка своего расширения в таблице extensions (состояние подключения советом).
+  extensionRow: ['findByName', 'patchConfig', 'ensure', 'migrate'],
 };
+
+const PAYMENT_DATES = ['expired_at', 'completed_at', 'failed_at', 'created_at', 'updated_at'] as const;
+const PAYOUT_DATES = ['created_at', 'decided_at'] as const;
+
+/**
+ * Поля `Date` в ответах портов. По сети дата приходит строкой ISO; объект
+ * порта возвращает её `Date`, как порт в монолите, — перенесённый код
+ * сравнивает и форматирует даты без правок. Путь: `поле`, `items[].поле`,
+ * `[].поле` (ответ — массив).
+ */
+export const REMOTE_PORT_DATES: Partial<Record<RemotePortName, Readonly<Record<string, readonly string[]>>>> = {
+  ledger2History: { getHistory: ['items[].createdAt'] },
+  paymentMethod: { get: ['created_at', 'updated_at'], list: ['items[].created_at', 'items[].updated_at'] },
+  paymentDesk: {
+    getPayments: PAYMENT_DATES.map((f) => `items[].${f}`),
+    setPaymentStatus: PAYMENT_DATES,
+    createSystemOutgoingPayment: PAYMENT_DATES,
+    releasePayoutRequest: PAYMENT_DATES,
+    registerPayoutRequest: PAYOUT_DATES,
+    getPayoutRequest: PAYOUT_DATES,
+  },
+  expenseChassis: { listPlans: ['[].dueDate', '[].paidAt'] },
+  fileStorage: { head: ['lastModified'] },
+  extensionRow: {
+    findByName: ['created_at', 'updated_at'],
+    patchConfig: ['created_at', 'updated_at'],
+    ensure: ['created_at', 'updated_at'],
+    migrate: ['created_at', 'updated_at'],
+  },
+};
+
+/** Строка ISO по пути — в `Date`; `null`, пусто и уже `Date` остаются как есть. */
+export function reviveDates<T>(value: T, paths: readonly string[]): T {
+  for (const path of paths) reviveAt(value, path.split('.'));
+  return value;
+}
+
+function reviveAt(node: unknown, steps: string[]): void {
+  if (node === null || typeof node !== 'object' || steps.length === 0) return;
+  const [step, ...rest] = steps;
+  const many = step.endsWith('[]');
+  const field = many ? step.slice(0, -2) : step;
+  const target = field === '' ? node : (node as Record<string, unknown>)[field];
+  if (many) {
+    if (Array.isArray(target)) for (const item of target) reviveAt(item, rest);
+    return;
+  }
+  if (rest.length > 0) return reviveAt(target, rest);
+  const record = node as Record<string, unknown>;
+  if (typeof record[field] === 'string' && record[field] !== '') record[field] = new Date(record[field] as string);
+}
 
 export interface ExtensionPortsOptions {
   /** Адрес ядра (`CORE_PORTS_URL`). */
@@ -139,7 +248,10 @@ export interface ExtensionPortsOptions {
 export function remotePort(client: CorePortsClient, port: RemotePortName): object {
   const target: Record<string, (...args: unknown[]) => unknown> = {};
   for (const method of REMOTE_PORT_METHODS[port]) {
-    target[method] = (...args: unknown[]) => client.call(port, method, args);
+    const dates = REMOTE_PORT_DATES[port]?.[method];
+    target[method] = dates
+      ? async (...args: unknown[]) => reviveDates(await client.call(port, method, args), dates)
+      : (...args: unknown[]) => client.call(port, method, args);
   }
   if (port === 'chain') target.initialize = () => undefined;
   return Object.freeze(target);

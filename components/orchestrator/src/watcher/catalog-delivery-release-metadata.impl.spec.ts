@@ -143,6 +143,26 @@ describe('CatalogDeliveryReleaseMetadata', () => {
     });
   });
 
+  it('happy: манифест объявляет шаги совета и документы в реестрах ядра — spec несёт объявление для ядра (487-46)', async () => {
+    const withRegistries = structuredClone(PACKUMENT) as typeof PACKUMENT;
+    const manifest = withRegistries.versions['1.2.0'].coopenomics as Record<string, unknown>;
+    const coreRegistries = { onboardingSteps: [{ step_key: 'marketplace_provision', order: 10 }], documents: [] };
+    manifest.coreRegistries = coreRegistries;
+    global.fetch = buildFetch(withRegistries) as typeof fetch;
+    const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
+    expect(spec?.corePorts?.registries).toEqual(coreRegistries);
+  });
+
+  it('side: объявление в реестрах ядра не объект (строка, массив) — в spec его нет (487-46)', async () => {
+    for (const bad of ['x', [{ step_key: 'a' }]]) {
+      const pkg = structuredClone(PACKUMENT) as typeof PACKUMENT;
+      (pkg.versions['1.2.0'].coopenomics as Record<string, unknown>).coreRegistries = bad;
+      global.fetch = buildFetch(pkg) as typeof fetch;
+      const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
+      expect(spec?.corePorts?.registries).toBeUndefined();
+    }
+  });
+
   it('break: tenant JWT от ядра ещё не получен — в каталог не ходим', async () => {
     await expect(
       build(tenantToken(null)).fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '' }),

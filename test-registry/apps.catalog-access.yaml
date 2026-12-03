@@ -49,6 +49,7 @@ title: Вход узла кооператива в каталог приложе
 
 sources:
   backend:
+    - components/extension-sdk/src/ports/extension-ports.module.ts
     - components/controller/src/application/auth-v2/certificate/catalog-key.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service.ts
     - components/orchestrator/src/watcher/**
@@ -66,6 +67,12 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-package-grants.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-heirs.service.ts
@@ -2183,6 +2190,562 @@ cases:
     expect: >
       старт узла не падает, права не принимаются, наследник ждёт повтора через 10 минут
     test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # 487-46 (03.12.2026, слово владельца): «Стол заказов» выносится в приложение
+  # один к одному — сервисы зовут те же порты, что в монолите, по сети.
+  - id: apps.access.marketplace-ports.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» в своём контейнере зовёт заявленный порт ядра (касса, кошельки, история ledger2, программы).
+    expect: >
+      вызов доходит до реализации порта ядра с теми же аргументами, ответ возвращается приложению
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.01
+    level: backend
+    kind: break
+    scenario: >
+      другое приложение заявило порт «Стола заказов» (касса, кошельки, подпись программы) и зовёт его.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_PORT_PACKAGE_ONLY, реализация не вызвана
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.02
+    level: backend
+    kind: break
+    scenario: >
+      «Стол заказов» зовёт порт, не заявленный в манифесте, либо метод вне перечня порта.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED либо APPS_CATALOG_PROXY_APP_PORT_UNKNOWN, реализация не вызвана
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.side.01
+    level: backend
+    kind: side
+    scenario: >
+      фильтр истории ledger2 с датами приходит по сети строками ISO.
+    expect: >
+      ядро передаёт порту даты как Date; фильтр без дат проходит без полей дат
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.03
+    level: backend
+    kind: break
+    scenario: >
+      приложение зовёт chain.initialize либо ищет порт хранилища ключей.
+    expect: >
+      метода и порта по сети нет — ключ кооператива приложение не получает; chain.getAllRows открыт для малых таблиц
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-offer.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      пайщик вступает и выбрал программу Стола заказов; Стол заказов — приложение каталога.
+    expect: >
+      ядро зовёт порт приложения marketplace-offer методом generateMarketplaceOfferParameters с кооперативом и пайщиком
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-offer.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложения Стола заказов на узле нет или оно выключено.
+    expect: >
+      параметры оферты не готовятся, вступление продолжается без ошибки — оферту пайщик подпишет позже на столе
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-offer.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение Стола заказов ответило ошибкой.
+    expect: >
+      отказ передаётся потоку вступления
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-offer.side.02
+    level: backend
+    kind: side
+    scenario: >
+      расширение Стола заказов ещё живёт в монолите.
+    expect: >
+      после запуска модуля в слоте лежит сетевой хук; расширение при запуске заменяет его своим
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.side.02
+    level: backend
+    kind: side
+    scenario: >
+      приложение зовёт отправку письма сценарием «Стола заказов» (Marketplace*).
+    expect: >
+      письмо уходит только от пакета @voskhod/marketplace; другому пакету сценарий закрыт
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» забирает итоги месяца участка — таблицу с составным первичным ключом.
+    expect: >
+      страницы идут по ключу кооператив–участок–месяц, закладка — массив значений ключа
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.break.01
+    level: backend
+    kind: break
+    scenario: >
+      закладка составного ключа не массив нужной длины либо содержит объект.
+    expect: >
+      отказ APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID, база не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.break.02
+    level: backend
+    kind: break
+    scenario: >
+      другой пакет просит данные «Стола заказов».
+    expect: >
+      отказ APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-legacy.side.01
+    level: backend
+    kind: side
+    scenario: >
+      «Стол заказов» включён у кооператива, а расширение ещё живёт в монолите.
+    expect: >
+      наследник @voskhod/marketplace при старте узла сам не ставится
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      наследник «Стола заказов» объявил в манифесте шаги совета и документы.
+    expect: >
+      ядро ведёт их в реестрах под именем расширения market и хранит объявление в заявке
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      совет прошёл все шаги подключения «Стола заказов».
+    expect: >
+      оферта и программа предлагаются вступающим; при одном шаге из двух — не предлагаются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.01
+    level: backend
+    kind: side
+    scenario: >
+      событие завершения онбординга market либо чужого расширения.
+    expect: >
+      для market оферта и программа берутся из хранимого объявления; чужое событие реестры не трогает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.02
+    level: backend
+    kind: side
+    scenario: >
+      ядро перезапустилось.
+    expect: >
+      объявление установленного наследника снова раскладывается по реестрам
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.03
+    level: backend
+    kind: side
+    scenario: >
+      приложение снято либо объявление пустое.
+    expect: >
+      шаги, документы, оферта и программа market убираются из реестров
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.break.01
+    level: backend
+    kind: break
+    scenario: >
+      пакет не наследник снятого расширения объявил шаги и оферту.
+    expect: >
+      объявление не принимается и не хранится, реестры не трогаются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.break.02
+    level: backend
+    kind: break
+    scenario: >
+      в объявлении записи неверного вида: генератор вне перечня, ключ с подстановкой, тип счёта вне перечня, пустой текст.
+    expect: >
+      записи отбрасываются, остаются только верные
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.side.04
+    level: backend
+    kind: side
+    scenario: >
+      расширение ещё живёт в монолите.
+    expect: >
+      объявление хранится, реестры заполняет само расширение
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      манифест пакета несёт coopenomics.coreRegistries.
+    expect: >
+      оркестратор передаёт объявление ядру с заявкой; не объект — в заявке его нет
+    test: components/orchestrator/src/watcher/catalog-delivery-release-metadata.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.04
+    level: backend
+    kind: happy
+    scenario: >
+      оркестратор заводит заявку приложения с объявлением.
+    expect: >
+      тело запроса к ядру несёт registries
+    test: components/orchestrator/src/orchestrator/app-grants.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» сохраняет фото предложения либо возврата через ядро.
+    expect: >
+      тело base64 доходит до хранилища байтами; хранилище берётся по правилам ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.04
+    level: backend
+    kind: break
+    scenario: >
+      приложение просит хранилище с правилами шире ядра: предел, виды файлов, чужое имя.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_BUCKET_FORBIDDEN, хранилище не открывается
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» читает и дополняет свои настройки (строка market).
+    expect: >
+      вызов доходит до реестра расширений узла
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.05
+    level: backend
+    kind: break
+    scenario: >
+      приложение просит настройки чужого расширения.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN, реестр не читается
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.app-registries.happy.05
+    level: backend
+    kind: happy
+    scenario: >
+      наследник «Стола заказов» объявил таблицы цепи для живого обновления стола.
+    expect: >
+      таблицы объявляются в ленте ядра; имена вне правил цепи отбрасываются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      SDK приложения открывает порт ядра.
+    expect: >
+      набор методов совпадает с каталогом ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      SDK приложения связывает порт с токеном innercoop.
+    expect: >
+      токены портов «Стола заказов» совпадают с токенами innercoop
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      ядро вернуло по сети ответ с датами.
+    expect: >
+      объект порта отдаёт Date по объявленным путям
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.side.01
+    level: backend
+    kind: side
+    scenario: >
+      в ответе пусто, пустая строка или нет поля.
+    expect: >
+      ответ остаётся как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.break.01
+    level: backend
+    kind: break
+    scenario: >
+      таблица дат называет метод, которого SDK не открывает.
+    expect: >
+      проверка падает
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      стол пайщика собирается после выноса «Стола заказов».
+    expect: >
+      ядро спрашивает приложение с контекстом стола, права идут под именем market
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение «Стол заказов» не подключено.
+    expect: >
+      прав нет, стол собирается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение упало или ответило не списком строк.
+    expect: >
+      прав нет, сбой стол не роняет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-grants.side.02
+    level: backend
+    kind: side
+    scenario: >
+      расширение ещё в монолите.
+    expect: >
+      сетевой поставщик прав не регистрируется
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.20
+    level: backend
+    kind: happy
+    scenario: >
+      новый узел без строки market; приложение «Стол заказов» запускается.
+    expect: >
+      строка market создаётся с настройками и версией; существующая не меняется
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.happy.21
+    level: backend
+    kind: happy
+    scenario: >
+      приложение применило миграции настроек.
+    expect: >
+      настройки и номер версии записываются в строку market; чужая строка — отказ
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.node-settings.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение с портом node спрашивает настройки узла.
+    expect: >
+      ядро отдаёт настройки узла: кооператив, адреса, зона, токен и цепь
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.geocoder.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» в контейнере запрашивает настройку геокодера портом integration.geocoder.
+    expect: >
+      ядро отдаёт пакету @voskhod/marketplace ту же настройку, что расширению marketplace
+    test: components/controller/tests/unit/apps-catalog-proxy/integration-settings-geocoder.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.geocoder.break.01
+    level: backend
+    kind: break
+    scenario: >
+      чужой пакет запрашивает геокодер либо пакет «Стола заказов» запрашивает чужую службу.
+    expect: >
+      ядро настройку не отдаёт: null, как у ненастроенной службы
+    test: components/controller/tests/unit/apps-catalog-proxy/integration-settings-geocoder.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # 487-46 (03.12.2026): стол «Стола заказов» строит рамка — права страниц ядро
+  # прикладывает к списку фронтов, спрашивая приложение.
+  - id: apps.access.package-grants.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      пайщик открывает стол «Стола заказов» после выноса; ядро отдаёт список фронтов (installed-frontends).
+    expect: >
+      у пакета-наследника — права пайщика от приложения (тот же поставщик прав, контекст: имя, роль, статус, настройка строки market); у прочих пакетов список прав пуст
+    test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.package-grants.break.01
+    level: backend
+    kind: break
+    scenario: >
+      расширение ещё в ядре (embedded), пакет не наследник, гость без имени либо поставщик прав не зарегистрирован.
+    expect: >
+      прав у пакета нет, поставщик не вызван; стол встроенного расширения получает права сборкой стола
+    test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.package-grants.break.02
+    level: backend
+    kind: break
+    scenario: >
+      приложение не ответило на запрос прав (упало, недоступно).
+    expect: >
+      прав у пакета нет, страницы стола закрыты; список фронтов остальных пакетов собран
+    test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

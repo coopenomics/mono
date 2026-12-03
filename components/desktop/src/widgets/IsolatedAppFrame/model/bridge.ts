@@ -10,6 +10,13 @@
  *  - `graphql` — запрос к бэкенду приложения. Стол сам подставляет токен
  *                приложения: ядро принимает его только для этого приложения,
  *                запросы ядра от имени пайщика им не выполнить;
+ *  - `core`    — запрос к ядру (03.12.2026, 487-46). Стол выполняет его
+ *                токеном пайщика, только операции из перечня
+ *                `coreOperations` описателя пакета (`core-operations.ts`);
+ *                права пайщика проверяет ядро. Токен рамка не получает.
+ *  - `grants`  — перечитать права пайщика на столы пакета (487-46): после
+ *                подписи оферты права меняются, стол спрашивает их у ядра
+ *                заново, обновляет меню и отдаёт рамке новый набор.
  *  - `sign`    — подпись документа по хэшу. Текст для показа стол берёт у
  *                ядра, окно подписи рисует стол, ключ рамку не покидает.
  *                Встречная подпись: рамка прикладывает документ с подписями
@@ -69,6 +76,8 @@ export const BRIDGE_MARK = 1;
 export const BRIDGE_METHODS = [
   'init',
   'graphql',
+  'core',
+  'grants',
   'sign',
   'transact',
   'requirePassport',
@@ -198,12 +207,54 @@ function routeParams(value: unknown): Record<string, string> | null {
   return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
 }
 
-/** Параметры `navigate`: имя страницы и параметры её адреса; `null` — составлены неверно. */
+/**
+ * Страницы стола ядра, на которые рамка переходит по имени маршрута (487-46):
+ * «Стол заказов» ведёт поставщика к его реквизитам. Параметр адреса один —
+ * кооператив, его подставляет стол.
+ */
+export const DESKTOP_PAGES: ReadonlySet<string> = new Set(['payment-methods']);
+
+/**
+ * Цель перехода `navigate`: страница пакета по имени, иначе страница стола
+ * ядра из перечня `DESKTOP_PAGES`; `null` — страницы нет.
+ */
+export function navigateTarget<P extends { name: string }>(
+  pages: readonly P[],
+  name: string,
+): { page: P } | { desktop: string } | null {
+  const page = pages.find((item) => item.name === name);
+  if (page) return { page };
+  return DESKTOP_PAGES.has(name) ? { desktop: name } : null;
+}
+
+/** Предел ключей строки запроса страницы — тот же, что стол передаёт рамке. */
+export const ROUTE_QUERY_KEYS_MAX = 8;
+/** Предел длины значения строки запроса, знаков. */
+export const ROUTE_QUERY_VALUE_MAX = 512;
+/** Имя параметра строки запроса: `tab`, `from`, `item`. */
+const ROUTE_QUERY_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
+
+/** Строка запроса страницы (`?tab=archive`, 487-46); `null` — составлена неверно. */
+function routeQuery(value: unknown): Record<string, string> | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > ROUTE_QUERY_KEYS_MAX) return null;
+  const valid = entries.every(([key, item]) => ROUTE_QUERY_NAME_REGEX.test(key) && typeof item === 'string' && item.length <= ROUTE_QUERY_VALUE_MAX);
+  return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
+}
+
+/**
+ * Параметры `navigate`: имя страницы, параметры её адреса и, по желанию,
+ * строка запроса; `null` — составлены неверно.
+ */
 function navigateParams(params: Record<string, unknown>): Record<string, unknown> | null {
   const { page } = params;
   if (typeof page !== 'string' || !BRIDGE_NAME_REGEX.test(page)) return null;
   const clean = routeParams(params.params);
-  return clean === null ? null : { page, params: clean };
+  if (clean === null) return null;
+  if (params.query === undefined) return { page, params: clean };
+  const query = routeQuery(params.query);
+  return query === null ? null : { page, params: clean, query };
 }
 
 const ACTION_VARIANTS: ReadonlySet<string> = new Set(Object.values(BridgeActionVariant));
@@ -261,15 +312,40 @@ function actionsParams(params: Record<string, unknown>): Record<string, unknown>
 
 /** Имя таблицы базы приложения для ленты изменений. */
 const LIVE_TABLE_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
-/** Предел таблиц, которые рамка слушает. */
-const WATCH_MAX = 20;
+/**
+ * Таблица ядра для ленты (487-46): таблица цепи `контракт::таблица`
+ * (`marketplace::config`) либо таблица базы ядра `core::таблица`
+ * (`core::payments`). Рамка слушает только таблицы из перечня `chainTables`
+ * описателя пакета; лента передаёт лишь сигнал «таблица изменилась», личные
+ * таблицы ядро сигналит только владельцу строки и совету.
+ */
+export const CHAIN_TABLE_REGEX = /^(?:[a-z1-5.]{1,12}::[a-z1-5.]{1,12}|core::[a-z][a-z0-9_]{0,62})$/;
+/** Предел таблиц каждого вида, которые рамка слушает: экраны «Стола заказов» слушают до трёх десятков. */
+const WATCH_MAX = 40;
 
-/** Параметры `watch`: список таблиц приложения; пустой список снимает подписку. */
+/** Таблица ленты: таблица цепи `контракт::таблица` либо таблица базы пакета. */
+export function liveTableRef(table: string, packageId: string): { code: string; table: string } {
+  const [code, name] = CHAIN_TABLE_REGEX.test(table) ? table.split('::') : [packageId, table];
+  return { code, table: name };
+}
+
+/** Список имён по образцу и в пределе; `null` — не список либо имя вне образца. */
+function liveList(value: unknown, pattern: RegExp): string[] | null {
+  if (!Array.isArray(value) || value.length > WATCH_MAX) return null;
+  if (!value.every((item) => typeof item === 'string' && pattern.test(item))) return null;
+  return [...new Set(value as string[])];
+}
+
+/**
+ * Параметры `watch`: таблицы приложения и, по желанию, таблицы цепи `chain`;
+ * пустые списки снимают подписку.
+ */
 function watchParams(params: Record<string, unknown>): Record<string, unknown> | null {
-  const { tables } = params;
-  if (!Array.isArray(tables) || tables.length > WATCH_MAX) return null;
-  if (!tables.every((table) => typeof table === 'string' && LIVE_TABLE_REGEX.test(table))) return null;
-  return { tables: [...new Set(tables as string[])] };
+  const tables = liveList(params.tables, LIVE_TABLE_REGEX);
+  if (tables === null) return null;
+  if (params.chain === undefined) return { tables };
+  const chain = liveList(params.chain, CHAIN_TABLE_REGEX);
+  return chain === null ? null : { tables, chain };
 }
 
 /** Имя внешней службы для `embed`: перечень служб с клиентом ведёт ядро. */
@@ -388,6 +464,8 @@ export function embedSource(base: string, hash: string | null): string {
 const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Record<string, unknown> | null> = {
   init: () => ({}),
   graphql: graphqlParams,
+  core: graphqlParams,
+  grants: () => ({}),
   sign: signParams,
   navigate: navigateParams,
   setActions: actionsParams,

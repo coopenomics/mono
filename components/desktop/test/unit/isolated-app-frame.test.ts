@@ -4,8 +4,9 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, liveTableRef, navigateTarget, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
+import { coreOperationFields, isAllowedCoreRequest } from 'src/widgets/IsolatedAppFrame/model/core-operations';
 
 const HASH = 'a'.repeat(64);
 const msg = (over: Record<string, unknown>) => ({ coopBridge: BRIDGE_MARK, id: 1, method: 'init', params: {}, ...over });
@@ -90,6 +91,33 @@ describe('мост стола: переходы и действия в шапк�
     expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'journal' } }))).toMatchObject({ params: { page: 'journal', params: {} } });
   });
 
+  it('happy: navigate со строкой запроса — вкладка и отбор страницы в адресе стола', () => {
+    expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'my-orders', params: {}, query: { tab: 'archive', from: 'catalog' } } }))).toEqual({
+      id: 1,
+      method: 'navigate',
+      params: { page: 'my-orders', params: {}, query: { tab: 'archive', from: 'catalog' } },
+    });
+  });
+
+  it('break: строка запроса не объектом, с числом, длиннее 512 знаков или больше 8 ключей — отказ', () => {
+    const many = Object.fromEntries(Array.from({ length: 9 }, (_v, i) => [`k${i}`, 'v']));
+    for (const query of ['tab=1', { tab: 1 }, { tab: 'x'.repeat(513) }, many, { 'bad key': 'v' }]) {
+      expect(parseBridgeRequest(msg({ method: 'navigate', params: { page: 'my-orders', query } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: цель navigate — страница пакета по имени либо страница стола ядра из перечня (реквизиты)', () => {
+    const pages = [{ name: 'payments' }, { name: 'my-offers' }];
+    expect(navigateTarget(pages, 'my-offers')).toEqual({ page: { name: 'my-offers' } });
+    expect(navigateTarget(pages, 'payment-methods')).toEqual({ desktop: 'payment-methods' });
+  });
+
+  it('break: цель navigate — страница стола ядра вне перечня или чужое имя — страницы нет', () => {
+    for (const name of ['wallet', 'extensions', 'chairman-settings', '']) {
+      expect(navigateTarget([{ name: 'payments' }], name)).toBeNull();
+    }
+  });
+
   it('break: navigate с путём вместо имени, параметром с разделителем пути или не строкой — отказ', () => {
     for (const params of [
       { page: '../admin' },
@@ -156,8 +184,8 @@ describe('мост стола: переходы и действия в шапк�
     expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [] } }))).toMatchObject({ params: { tables: [] } });
   });
 
-  it('break: watch с таблицей ядра под чужим кодом, с пробелом в имени, больше 20 таблиц — отказ', () => {
-    for (const tables of [['soviet::decisions'], ['users; drop'], Array.from({ length: 21 }, (_v, i) => `t${i}`), 'greetings_templates']) {
+  it('break: watch с таблицей ядра под чужим кодом, с пробелом в имени, больше 40 таблиц — отказ', () => {
+    for (const tables of [['soviet::decisions'], ['users; drop'], Array.from({ length: 41 }, (_v, i) => `t${i}`), 'greetings_templates']) {
       expect(parseBridgeRequest(msg({ method: 'watch', params: { tables } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
@@ -336,11 +364,8 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
-    expect(parseFrameDescriptor(descriptor())).toEqual({
-      workspace: { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' },
-      html: '<p>x</p>',
-      entry: null,
-    });
+    const workspace = { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' };
+    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], html: '<p>x</p>', entry: null });
   });
 
   it('side: прежний сценарий install.js и JSON без признака — не описатель (null)', () => {
@@ -359,8 +384,8 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
-      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null },
-      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null },
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, workspace: 'greetings' },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, workspace: 'greetings' },
     ]);
   });
 
@@ -408,9 +433,54 @@ describe('описатель фронта', () => {
     ['имена страниц повторяются', [{ name: 'a', path: 'a', title: 'A' }, { name: 'a', path: 'b', title: 'B' }]],
     ['все страницы скрыты', [{ name: 'a', path: 'a', title: 'A', hidden: true }]],
     ['пустой список страниц', []],
-    ['тринадцать страниц', Array.from({ length: 13 }, (_v, i) => ({ name: `p${i}`, path: `p${i}`, title: 'P' }))],
+    // Предел 24 страницы стола (487-46: стол администратора «Стола заказов» — 18).
+    ['двадцать пять страниц', Array.from({ length: 25 }, (_v, i) => ({ name: `p${i}`, path: `p${i}`, title: 'P' }))],
   ])('break: %s — описатель отклонён', (_title, pages) => {
     expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', pages } }))).toThrow(/описатель фронта/);
+  });
+
+  // 03.12.2026 (487-46): «Стол заказов» в рамке — четыре стола и права страниц из таблицы прав приложения.
+  const market = (name: string, pages: Array<Record<string, unknown>>) => ({ name, title: name, pages });
+
+  it('happy: несколько столов — каждый со своими страницами, первый стол — название приложения', () => {
+    const parsed = parseFrameDescriptor(descriptor({
+      workspace: undefined,
+      workspaces: [
+        market('market', [{ name: 'showcase', path: 'showcase', title: 'Витрина', requires: 'Order:create' }]),
+        market('market-admin', [{ name: 'moderation', path: 'moderation', title: 'Модерация', requires: 'Review:moderate' }]),
+      ],
+    }));
+    expect(parsed?.workspace.name).toBe('market');
+    expect(parsed?.workspaces.map((ws) => ws.name)).toEqual(['market', 'market-admin']);
+    expect(parsed?.workspaces.flatMap((ws) => ws.pages.map((page) => [page.workspace, page.requires]))).toEqual([
+      ['market', 'Order:create'],
+      ['market-admin', 'Review:moderate'],
+    ]);
+  });
+
+  it('happy: страница с охватом права — `Warehouse:read:own-KU`', () => {
+    const workspace = market('market-pvz', [{ name: 'warehouse', path: 'warehouse', title: 'Склад', requires: 'Warehouse:read:own-KU' }]);
+    expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages[0].requires).toBe('Warehouse:read:own-KU');
+  });
+
+  it.each([
+    ['пустой список столов', { workspaces: [] }],
+    ['семь столов', { workspaces: Array.from({ length: 7 }, (_v, i) => market(`ws${i}`, [{ name: `p${i}`, path: 'p', title: 'P' }])) }],
+    ['имена столов повторяются', { workspaces: [market('market', [{ name: 'a', path: 'a', title: 'A' }]), market('market', [{ name: 'b', path: 'b', title: 'B' }])] }],
+    ['имена страниц разных столов повторяются', { workspaces: [market('market', [{ name: 'a', path: 'a', title: 'A' }]), market('market-pvz', [{ name: 'a', path: 'a', title: 'A' }])] }],
+    ['список столов не массив', { workspaces: { market: {} } }],
+  ])('break: %s — описатель отклонён', (_title, over) => {
+    expect(() => parseFrameDescriptor(descriptor(over))).toThrow(/описатель фронта/);
+  });
+
+  it.each([
+    ['строчная буква ресурса', 'order:create'],
+    ['без действия', 'Order'],
+    ['пробел внутри', 'Order: create'],
+    ['не строка', 1],
+  ])('break: право страницы вне формата (%s) — описатель отклонён', (_title, requires) => {
+    const workspace = market('market', [{ name: 'a', path: 'a', title: 'A', requires }]);
+    expect(() => parseFrameDescriptor(descriptor({ workspace }))).toThrow(/право страницы a/);
   });
 
   // 30.11.2026 (487-39): фронт — сборка по адресу версии.
@@ -450,6 +520,109 @@ describe('описатель фронта', () => {
     ['страница не строка', { html: { a: 1 } }],
   ])('break: %s — описатель отклонён, как сценарий он не выполняется', (_title, over) => {
     expect(() => parseFrameDescriptor(descriptor(over))).toThrow(/описатель фронта/);
+  });
+});
+
+// 03.12.2026 (487-46): «Стол заказов» в рамке встраивал части ядра (кошелёк, проверка личности,
+// доверенные лица). Запрос к ядру стол выполняет токеном пайщика — только операции из перечня пакета.
+describe('операции ядра из рамки (core)', () => {
+  const ALLOWED = ['getUserWallets', 'addTrustedAccount'];
+
+  it('happy: команда core принимается с теми же проверками, что graphql', () => {
+    expect(parseBridgeRequest(msg({ method: 'core', params: { query: '{ getUserWallets { x } }', variables: { a: 1 } } }))).toEqual({
+      id: 1,
+      method: 'core',
+      params: { query: '{ getUserWallets { x } }', variables: { a: 1 } },
+    });
+    expect(parseBridgeRequest(msg({ method: 'core', params: { query: '' } }))).toEqual({ refusal: 'badRequest', id: 1 });
+  });
+
+  it('happy: корневые поля запроса и мутации Zeus — с переменными, псевдонимом, аргументами и строками', () => {
+    const query = 'query ($data: GetWalletsInput!) {wallets: getUserWallets(data: $data, note: "a } b"){ id balance }}';
+    expect(coreOperationFields(query)).toEqual(['getUserWallets']);
+    expect(coreOperationFields('mutation Add($d: AddTrustedAccountInput!) @x { addTrustedAccount(data: $d) { braname } }')).toEqual(['addTrustedAccount']);
+    expect(isAllowedCoreRequest(query, ALLOWED)).toBe(true);
+  });
+
+  it.each([
+    ['поле вне перечня рядом с разрешённым', '{ getUserWallets { id } deleteAccount(data: {}) }'],
+    ['поле вне перечня под псевдонимом разрешённого', '{ getUserWallets: deleteAccount { ok } }'],
+    ['подписка', 'subscription { getUserWallets { id } }'],
+    ['две операции', 'query A { getUserWallets { id } } mutation B { deleteAccount }'],
+    ['фрагмент на верхнем уровне', '{ ...F } fragment F on Query { deleteAccount }'],
+    ['вложенный фрагмент на верхнем уровне', '{ ... on Query { deleteAccount } }'],
+    ['определение фрагмента после операции', '{ getUserWallets { ...F } } fragment F on Wallet { id }'],
+    ['служебное поле', '{ __typename }'],
+    ['незакрытая строка', '{ getUserWallets(note: "a) { id } }'],
+    ['несбалансированные скобки', '{ getUserWallets { id }'],
+    ['пустой запрос', ''],
+  ])('break: %s — стол запрос не выполняет', (_title, query) => {
+    expect(isAllowedCoreRequest(query, ALLOWED)).toBe(false);
+  });
+
+  it('happy: grants без параметров — стол перечитывает права пакета; лишние параметры отбрасываются', () => {
+    expect(parseBridgeRequest(msg({ method: 'grants', params: {} }))).toEqual({ id: 1, method: 'grants', params: {} });
+    expect(parseBridgeRequest(msg({ method: 'grants', params: { username: 'chairman' } }))).toEqual({ id: 1, method: 'grants', params: {} });
+  });
+
+  it('happy: watch с таблицами цепи отдельным списком chain — контракт::таблица, без повторов', () => {
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: ['orders'], chain: ['marketplace::config', 'branch::branches', 'branch::branches'] } }))).toEqual({
+      id: 1,
+      method: 'watch',
+      params: { tables: ['orders'], chain: ['marketplace::config', 'branch::branches'] },
+    });
+  });
+
+  it('happy: watch с таблицей базы ядра core::таблица в списке chain', () => {
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain: ['core::payments', 'core::powers_of_attorney'] } }))).toEqual({
+      id: 1,
+      method: 'watch',
+      params: { tables: [], chain: ['core::payments', 'core::powers_of_attorney'] },
+    });
+    expect(liveTableRef('core::payments', '@voskhod/marketplace')).toEqual({ code: 'core', table: 'payments' });
+  });
+
+  it('break: chain с таблицей без контракта, с заглавной буквой, с «_» под кодом контракта, не списком либо больше 40 — отказ', () => {
+    for (const chain of [['config'], ['Market::config'], ['soviet::powers_of_attorney'], ['core::Payments'], 'marketplace::config', Array.from({ length: 41 }, (_v, i) => `market::t${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`)]) {
+      expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain } }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: перечень таблиц цепи в описателе; не задан — пусто', () => {
+    expect(parseFrameDescriptor(descriptor({ chainTables: ['marketplace::config', 'branch::aids', 'core::payments'] }))?.chainTables).toEqual(['marketplace::config', 'branch::aids', 'core::payments']);
+    expect(parseFrameDescriptor(descriptor())?.chainTables).toEqual([]);
+  });
+
+  it('break: перечень таблиц цепи вне формата — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(descriptor({ chainTables: ['config'] }))).toThrow(/chainTables/);
+    expect(() => parseFrameDescriptor(descriptor({ chainTables: 'marketplace::config' }))).toThrow(/chainTables/);
+  });
+
+  it('happy: последний параметр пути страницы бывает необязательным; в середине пути — нет', () => {
+    const page = (path: string) => ({ name: 'warehouse', path, title: 'Склад' });
+    expect(parseFrameDescriptor(descriptor({ workspace: { name: 'market-pvz', title: 'ПВЗ', pages: [page('warehouse/:section?')] } }))?.workspace.pages[0].path).toBe('warehouse/:section?');
+    expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'market-pvz', title: 'ПВЗ', pages: [page('warehouse/:section?/cells')] } }))).toThrow(/описатель фронта/);
+  });
+
+  it('break: перечень пакета пуст — ни одна операция ядра не выполняется', () => {
+    expect(isAllowedCoreRequest('{ getUserWallets { id } }', [])).toBe(false);
+  });
+
+  it('happy: перечень операций ядра в описателе — без повторов; не задан — пусто', () => {
+    expect(parseFrameDescriptor(descriptor({ coreOperations: ['getUserWallets', 'getUserWallets', 'addTrustedAccount'] }))?.coreOperations).toEqual([
+      'getUserWallets',
+      'addTrustedAccount',
+    ]);
+    expect(parseFrameDescriptor(descriptor())?.coreOperations).toEqual([]);
+  });
+
+  it.each([
+    ['не список', { coreOperations: 'getUserWallets' }],
+    ['имя с точкой', { coreOperations: ['Wallet.get'] }],
+    ['имя не строка', { coreOperations: [1] }],
+    ['двести одна операция', { coreOperations: Array.from({ length: 201 }, (_v, i) => `op${i}`) }],
+  ])('break: перечень операций ядра %s — описатель отклонён', (_title, over) => {
+    expect(() => parseFrameDescriptor(descriptor(over))).toThrow(/coreOperations/);
   });
 });
 

@@ -31,6 +31,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-frontend-files.controller.ts
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
+    - components/desktop/src/processes/init-installed-extensions/remote-pass.ts
 
 cases:
   # ── Токен приложения ─────────────────────────────────────────────────────
@@ -540,5 +541,172 @@ cases:
       Рамка передаёт заголовок пустой, длиннее 80 знаков, с переводом строки либо не строкой
     expect: >
       Отказ «запрос составлен неверно»; шапка не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # 487-46 (03.12.2026): «Стол заказов» в рамке — четыре стола и права страниц
+  # из таблицы прав приложения (ядро прикладывает их к списку фронтов).
+  - id: apps.frame.happy.38
+    level: ui
+    kind: happy
+    scenario: >
+      Описатель несёт несколько рабочих столов (workspaces) со страницами и правом страницы requires, в том числе с охватом (Warehouse:read:own-KU)
+    expect: >
+      Каждый стол разобран со своими страницами; страница знает свой стол и право; первый стол — название приложения
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.36
+    level: ui
+    kind: break
+    scenario: >
+      Список столов пуст, длиннее шести, не массив; имена столов либо имена страниц разных столов повторяются
+    expect: >
+      Описатель отклонён, пакет не подключается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.37
+    level: ui
+    kind: break
+    scenario: >
+      Право страницы вне образца «Ресурс:действие[:охват]» либо не строка
+    expect: >
+      Описатель отклонён с названием страницы
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.39
+    level: ui
+    kind: happy
+    scenario: >
+      Пакет с несколькими столами подключается к столу
+    expect: >
+      Стол на каждый рабочий стол под /:coopname/<имя>; право страницы приложения важнее уровня доступа; рамка знает страницы всех столов пакета
+    test: components/desktop/test/unit/frame-workspace.test.ts
+    status: written
+
+  # 487-46 (03.12.2026): операции ядра из рамки — стол выполняет их токеном пайщика
+  # только по перечню coreOperations описателя пакета.
+  - id: apps.frame.happy.40
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт команду core с запросом Zeus к ядру (переменные, псевдоним, аргументы со строками); корневое поле — из перечня coreOperations пакета
+    expect: >
+      Стол выполняет запрос токеном пайщика; права проверяет ядро; токен рамка не получает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.38
+    level: ui
+    kind: break
+    scenario: >
+      Запрос core несёт поле вне перечня (рядом с разрешённым или под его псевдонимом), подписку, две операции, фрагмент на верхнем уровне, служебное поле либо составлен неверно
+    expect: >
+      Стол запрос не выполняет, рамка получает отказ «операция ядра вне перечня»
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.39
+    level: ui
+    kind: break
+    scenario: >
+      Перечень coreOperations пакета пуст либо в описателе составлен неверно (не список, имя вне формата, больше 200 имён)
+    expect: >
+      Пустой перечень — ни одна операция ядра не выполняется; неверный перечень — описатель отклонён
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # 487-46 (03.12.2026): таблицы цепи «Стола заказов» в ленте рамки и путь
+  # с необязательным параметром.
+  - id: apps.frame.happy.41
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт watch со списком chain — таблицы цепи «контракт::таблица» из перечня chainTables описателя
+    expect: >
+      Стол слушает таблицы цепи в ленте изменений ядра и передаёт рамке событие changed с тем же именем
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.40
+    level: ui
+    kind: break
+    scenario: >
+      Список chain с таблицей без контракта, с заглавной буквой, с «_» под кодом контракта, не списком либо длиннее 40; таблица цепи вне перечня chainTables пакета; перечень chainTables вне формата
+    expect: >
+      Запрос отклонён, подписка не меняется; неверный перечень — описатель отклонён
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.42
+    level: ui
+    kind: happy
+    scenario: >
+      Последний параметр пути страницы необязательный (warehouse/:section?)
+    expect: >
+      Описатель принят; необязательный параметр в середине пути — отказ
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.43
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт grants после подписи оферты «Стола заказов»
+    expect: >
+      Стол перечитывает список фронтов с правами пакета, обновляет меню и отдаёт рамке новый набор прав; параметры команды стол не принимает
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.44
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт navigate со строкой запроса (вкладка «Архив» на странице заказов)
+    expect: >
+      Стол открывает страницу пакета с той же строкой запроса в своём адресе и передаёт её рамке в событии route
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.41
+    level: ui
+    kind: break
+    scenario: >
+      Строка запроса navigate не объектом, со значением не строкой, длиннее 512 знаков, больше 8 ключей или с неверным именем
+    expect: >
+      Запрос отклонён, страница стола не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+
+  - id: apps.frame.happy.45
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт watch со списком chain, где таблица базы ядра «core::таблица» (core::payments, core::powers_of_attorney) из перечня chainTables описателя
+    expect: >
+      Стол слушает таблицу базы ядра в ленте изменений с кодом core; личные строки ядро сигналит только владельцу строки и совету
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.46
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт navigate с именем страницы стола ядра из перечня DESKTOP_PAGES (payment-methods — реквизиты поставщика)
+    expect: >
+      Стол открывает свою страницу под кооперативом из адреса; рамка получает ответ null и покидает экран
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.42
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт navigate с именем страницы стола ядра вне перечня DESKTOP_PAGES (wallet, extensions, chairman-settings) или пустым именем
+    expect: >
+      Запрос отклонён ошибкой «страница не найдена», адрес стола не меняется
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
