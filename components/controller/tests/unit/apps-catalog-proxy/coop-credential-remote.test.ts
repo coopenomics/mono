@@ -22,11 +22,11 @@ function credentialHarness() {
   const credential = {
     getChainId: jest.fn(async () => CHAIN_ID),
     getTrustChain: jest.fn(async () => [{ issuer: 'ano' }]),
-    getPermissionKey: jest.fn(async () => null),
+    getPermissionKey: jest.fn(async (): Promise<string | null> => null),
     signWithCertKey: jest.fn(async () => 'SIG_K1_test'),
   };
   const chain = { initialize: jest.fn(), transact: jest.fn(async () => ({})) };
-  const vault = { getWif: jest.fn(async () => '5Kwif') };
+  const vault = { getWif: jest.fn(async (): Promise<string | null> => '5Kwif') };
   const remote = new CoopCredentialRemote(credential as any, chain as any, vault as any);
   return { remote, credential, chain, vault };
 }
@@ -86,6 +86,56 @@ describe('порт ядра «Ключ заверения кооператива
     const h = credentialHarness();
     expect(await code(() => h.remote.call(CARD, 'publishNetworkWebhookKey', ['http://evil.example']))).toBe('APPS_CATALOG_PROXY_COOP_CREDENTIAL_INVALID');
     expect(h.chain.transact).not.toHaveBeenCalled();
+  });
+});
+
+describe('порт ядра «Ключ заверения»: публикация ключа уведомлений сети (перенесено из расширения cardcoop)', () => {
+  // Один и тот же ключ в двух написаниях: цепь отдаёт EOS…, сеть — PUB_K1_….
+  const NETWORK_KEY = 'PUB_K1_8AmBWMxDSrMfdqJTZRwXujKJca3DMUxGaNrrj5LFTZF6pHnSNo';
+  const NETWORK_KEY_LEGACY = 'EOS8AmBWMxDSrMfdqJTZRwXujKJca3DMUxGaNrrj5LFTZF6sYVJRj';
+  const OTHER_KEY = 'PUB_K1_7ND3npXaNAcQ4RuxVjWoFAEZnjCKj8fYkjybMuZgkJVqMgWszg';
+  let fetchMock: jest.Mock;
+
+  function publishHarness(opts: { onChain?: string | null; wif?: string | null } = {}) {
+    const h = credentialHarness();
+    h.credential.getPermissionKey.mockImplementation(async () => opts.onChain ?? null);
+    h.vault.getWif.mockImplementation(async () => (opts.wif === undefined ? '5Kwif' : opts.wif));
+    return h;
+  }
+  const network = (status = 200, body: unknown = { publicKey: NETWORK_KEY }) => {
+    fetchMock = jest.fn(async () => ({ ok: status < 400, status, json: async () => body }));
+    (globalThis as any).fetch = fetchMock;
+  };
+
+  it('happy: ключ сети расходится с цепью — ядро публикует его разрешением cardcoop у ano', async () => {
+    network();
+    const h = publishHarness({ onChain: OTHER_KEY });
+    await expect(h.remote.call(CARD, 'publishNetworkWebhookKey', ['https://card.coop'])).resolves.toEqual({ published: true });
+    const action = (h.chain.transact.mock.calls[0] as any[])[0];
+    expect(action.name).toBe('updateauth');
+    expect(action.authorization).toEqual([{ actor: 'ano', permission: 'active' }]);
+    expect(action.data).toMatchObject({ account: 'ano', permission: 'cardcoop', parent: 'active' });
+    expect(action.data.auth.keys).toEqual([{ key: NETWORK_KEY, weight: 1 }]);
+    expect(h.chain.initialize).toHaveBeenCalledWith('voskhod', '5Kwif');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://card.coop/v1/webhooks/public-key');
+  });
+
+  it('side: тот же ключ в другом написании — ничего не переписывается', async () => {
+    network();
+    const h = publishHarness({ onChain: NETWORK_KEY_LEGACY });
+    await expect(h.remote.call(CARD, 'publishNetworkWebhookKey', ['https://card.coop'])).resolves.toEqual({ published: false });
+    expect(h.chain.transact).not.toHaveBeenCalled();
+  });
+
+  it('side: сеть не ответила или у ядра нет ключа оператора — публикации нет, отказа тоже', async () => {
+    network(503, {});
+    const silent = publishHarness();
+    await expect(silent.remote.call(CARD, 'publishNetworkWebhookKey', ['https://card.coop'])).resolves.toEqual({ published: false });
+    network();
+    const noWif = publishHarness({ wif: null });
+    await expect(noWif.remote.call(CARD, 'publishNetworkWebhookKey', ['https://card.coop'])).resolves.toEqual({ published: false });
+    expect(silent.chain.transact).not.toHaveBeenCalled();
+    expect(noWif.chain.transact).not.toHaveBeenCalled();
   });
 });
 

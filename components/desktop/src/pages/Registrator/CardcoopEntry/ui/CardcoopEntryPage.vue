@@ -67,7 +67,7 @@
         </template>
 
         <!-- Членств нет: переносить неоткуда -->
-        <template v-else-if="entry.status === Zeus.CardcoopEntryStatus.Started">
+        <template v-else-if="entry.status === CardcoopEntryStatus.Started">
           <BaseBanner variant="info"> {{ $t('registrator.cardcoopEntryPage.noMembershipsHint') }} </BaseBanner>
           <div class="cardcoop-entry-page__actions">
             <BaseButton variant="primary" block @click="goSignUp">{{ $t('registrator.cardcoopEntryPage.continueSignUpAction') }}</BaseButton>
@@ -76,7 +76,7 @@
         </template>
 
         <!-- Ждём решения держателя на стороне сети -->
-        <template v-else-if="entry.status === Zeus.CardcoopEntryStatus.AwaitingConsent">
+        <template v-else-if="entry.status === CardcoopEntryStatus.AwaitingConsent">
           <BaseBanner variant="warn"> {{ $t('registrator.cardcoopEntryPage.awaitingConsentHint') }} </BaseBanner>
           <div class="cardcoop-entry-page__actions">
             <BaseButton variant="primary" block @click="openCardcoop">{{ $t('registrator.cardcoopEntryPage.openCardcoopAction') }}</BaseButton>
@@ -85,7 +85,7 @@
         </template>
 
         <!-- Анкета пришла и проверена -->
-        <template v-else-if="entry.status === Zeus.CardcoopEntryStatus.ProfileReady">
+        <template v-else-if="entry.status === CardcoopEntryStatus.ProfileReady">
           <BaseBanner variant="pos"> {{ $t('registrator.cardcoopEntryPage.profileReadyHint') }} </BaseBanner>
           <div class="cardcoop-entry-page__actions">
             <BaseButton variant="primary" block :loading="taking" @click="continueWithProfile"> {{ $t('registrator.cardcoopEntryPage.continueWithProfileAction') }} </BaseButton>
@@ -113,8 +113,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Queries, Mutations, Zeus } from '@coopenomics/sdk';
-import { client } from 'src/shared/api/client';
+import { CardcoopEntryStatus, cardcoopEntryApi, type ICardcoopEntry } from 'src/entities/CardcoopEntry';
 import { FailAlert } from 'src/shared/api';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { AuthSplit } from 'src/shared/ui/layout/AuthSplit';
@@ -131,7 +130,7 @@ import { t } from 'src/shared/i18n';
  * публичная: человек ещё не вошёл — он за этим и пришёл; право доступа к сессии — её
  * случайный идентификатор из адреса возврата card.coop.
  */
-type EntrySession = Queries.Cardcoop.GetEntry.IOutput[typeof Queries.Cardcoop.GetEntry.name];
+type EntrySession = ICardcoopEntry;
 
 const route = useRoute();
 const router = useRouter();
@@ -171,14 +170,14 @@ const title = computed(() => {
 
 /** Показывать ли выбор кооператива-источника: в начале либо по просьбе повторить. */
 const pickingSource = computed(
-  () => entry.value?.status === Zeus.CardcoopEntryStatus.Started || retrying.value,
+  () => entry.value?.status === CardcoopEntryStatus.Started || retrying.value,
 );
 
 /** Чем закончилась ветка переноса — тремя разными исходами, а не одним «отклонено». */
 const outcomeText = computed(() => {
-  if (entry.value?.status === Zeus.CardcoopEntryStatus.Denied)
+  if (entry.value?.status === CardcoopEntryStatus.Denied)
     return t('registrator.cardcoopEntryPage.outcomeDenied');
-  if (entry.value?.status === Zeus.CardcoopEntryStatus.Expired)
+  if (entry.value?.status === CardcoopEntryStatus.Expired)
     return t('registrator.cardcoopEntryPage.outcomeExpired');
   return t('registrator.cardcoopEntryPage.outcomeFailed');
 });
@@ -198,13 +197,11 @@ const subtitle = computed(() => {
 async function load(): Promise<void> {
   if (!entryId.value) return;
   try {
-    const { [Queries.Cardcoop.GetEntry.name]: session } = await client.Query(Queries.Cardcoop.GetEntry.query, {
-      variables: { data: { entry_id: entryId.value } },
-    });
+    const session = await cardcoopEntryApi.getEntry(entryId.value);
     entry.value = session;
     // Ожидание решения держателя: страница опрашивает сессию сама — грант приезжает
     // серверу, браузеру ничего не приходит.
-    if (session.status === Zeus.CardcoopEntryStatus.AwaitingConsent) {
+    if (session.status === CardcoopEntryStatus.AwaitingConsent) {
       retrying.value = false;
       startPolling();
     } else {
@@ -257,10 +254,7 @@ async function requestDisclosure(): Promise<void> {
   if (!selectedSource.value) return;
   requesting.value = true;
   try {
-    const { [Mutations.Cardcoop.RequestEntryDisclosure.name]: session } = await client.Mutation(
-      Mutations.Cardcoop.RequestEntryDisclosure.mutation,
-      { variables: { data: { entry_id: entryId.value, from_coopname: selectedSource.value } } },
-    );
+    const session = await cardcoopEntryApi.requestDisclosure(entryId.value, selectedSource.value);
     entry.value = session;
     retrying.value = false;
     startPolling();
@@ -274,11 +268,8 @@ async function requestDisclosure(): Promise<void> {
 async function continueWithProfile(): Promise<void> {
   taking.value = true;
   try {
-    const { [Mutations.Cardcoop.TakeEntryProfile.name]: taken } = await client.Mutation(
-      Mutations.Cardcoop.TakeEntryProfile.mutation,
-      { variables: { data: { entry_id: entryId.value } } },
-    );
-    registrator.applyCardcoopProfile(taken.subjectType, taken.profile as Record<string, unknown>);
+    const taken = await cardcoopEntryApi.takeProfile(entryId.value);
+    registrator.applyCardcoopProfile(taken.subjectType, taken.profile);
     void router.push({ name: 'signup' });
   } catch (error) {
     FailAlert(error);

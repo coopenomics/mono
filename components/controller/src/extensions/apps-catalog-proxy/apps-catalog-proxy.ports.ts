@@ -3,14 +3,17 @@ import {
   ACCOUNT_PORT,
   CHAIN_CHANGES_PORT,
   CHAIN_PORT,
+  COOP_CREDENTIAL_PORT,
   COOPERATIVE_VARS_PORT,
   DOCUMENT_PORT,
   DESKTOP_GRANTS_REGISTRY_PORT,
   EXTENSION_CONFIG_PORT,
+  INDIVIDUAL_PORT,
   INTEGRATION_SETTINGS_PORT,
   LOGGER_PORT,
   NOTIFICATION_PORT,
   ORGANIZATION_LOOKUP_REGISTRY_PORT,
+  ORGANIZATION_PORT,
   PROJECT_CAPITAL_CLEARANCE_PORT,
   PROVIDER_APPS_PORT,
   SECRET_CIPHER_PORT,
@@ -51,6 +54,11 @@ export const appsCatalogProxyPorts = {
     SECRET_CIPHER_PORT,
     // Установлено ли расширение — для приложений каталога (487-49, «Робот совета»).
     EXTENSION_CONFIG_PORT,
+    // «Карта кооператора» (487-41): подпись документов сети ключом заверения
+    // кооператива и анкета пайщика — ключ и карточки остаются в ядре.
+    COOP_CREDENTIAL_PORT,
+    INDIVIDUAL_PORT,
+    ORGANIZATION_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,
