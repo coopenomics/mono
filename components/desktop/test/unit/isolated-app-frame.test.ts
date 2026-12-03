@@ -533,6 +533,11 @@ describe('операции ядра из рамки (core)', () => {
     expect(isAllowedCoreRequest(query, ALLOWED)).toBe(false);
   });
 
+  it('happy: grants без параметров — стол перечитывает права пакета; лишние параметры отбрасываются', () => {
+    expect(parseBridgeRequest(msg({ method: 'grants', params: {} }))).toEqual({ id: 1, method: 'grants', params: {} });
+    expect(parseBridgeRequest(msg({ method: 'grants', params: { username: 'chairman' } }))).toEqual({ id: 1, method: 'grants', params: {} });
+  });
+
   it('happy: watch с таблицами цепи отдельным списком chain — контракт::таблица, без повторов', () => {
     expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: ['orders'], chain: ['marketplace::config', 'branch::branches', 'branch::branches'] } }))).toEqual({
       id: 1,

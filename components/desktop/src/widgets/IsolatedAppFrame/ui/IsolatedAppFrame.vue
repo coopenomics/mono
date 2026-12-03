@@ -90,6 +90,7 @@ import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
 import { isAllowedCoreRequest } from '../model/core-operations';
+import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
 import { useFrameTransact } from '../model/transact';
@@ -595,6 +596,15 @@ function frameGrants(): string[] {
   return [...(((workspace as { grants?: string[] | null } | undefined)?.grants) ?? [])];
 }
 
+/**
+ * Права заново: стол перечитывает список фронтов вместе с правами пакета
+ * (тот же проход, что после подписки), меню стола обновляется.
+ */
+async function refreshGrants(): Promise<{ grants: string[] }> {
+  await runRemotePass(router);
+  return { grants: frameGrants() };
+}
+
 /** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
 const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
   init: () => ({
@@ -613,6 +623,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   }),
   graphql: runGraphql,
   core: runCore,
+  grants: refreshGrants,
   navigate,
   setActions,
   watch: watchTables,

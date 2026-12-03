@@ -198,6 +198,15 @@ export class FrameBridge {
   }
 
   /**
+   * Права пайщика на столы пакета заново (487-46): после подписи оферты права
+   * меняются, стол спрашивает их у ядра и обновляет своё меню.
+   */
+  async grants(): Promise<string[]> {
+    const result = (await this.request('grants', {})) as { grants?: unknown } | null;
+    return Array.isArray(result?.grants) ? result.grants.filter((grant): grant is string => typeof grant === 'string') : [];
+  }
+
+  /**
    * Слушать изменения таблиц приложения: стол передаёт событие `changed`.
    * Пустой список снимает подписку. Видимость сигнала задаёт бэкенд при
    * публикации: пайщик получает только положенные ему сигналы.
