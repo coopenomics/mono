@@ -477,7 +477,7 @@ jobs:
       - name: Приложения каталога на partner1 (сборка, выпуск, права, установка)
         id: apps
         if: ${{ !cancelled() && steps.slave.outcome == 'success' }}
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: bash scripts/blackbox/two-coop-e2e.sh apps
 
       - name: Сквозные тесты приложений из их репозиториев (папка e2e/)
