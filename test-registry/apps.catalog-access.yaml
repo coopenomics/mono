@@ -49,6 +49,7 @@ title: Вход узла кооператива в каталог приложе
 
 sources:
   backend:
+    - components/extension-sdk/src/ports/extension-ports.module.ts
     - components/controller/src/application/auth-v2/certificate/catalog-key.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service.ts
     - components/orchestrator/src/watcher/**
@@ -2537,6 +2538,66 @@ cases:
     expect: >
       таблицы объявляются в ленте ядра; имена вне правил цепи отбрасываются
     test: components/controller/tests/unit/apps-catalog-proxy/app-registries.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      SDK приложения открывает порт ядра.
+    expect: >
+      набор методов совпадает с каталогом ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      SDK приложения связывает порт с токеном innercoop.
+    expect: >
+      токены портов «Стола заказов» совпадают с токенами innercoop
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      ядро вернуло по сети ответ с датами.
+    expect: >
+      объект порта отдаёт Date по объявленным путям
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.side.01
+    level: backend
+    kind: side
+    scenario: >
+      в ответе пусто, пустая строка или нет поля.
+    expect: >
+      ответ остаётся как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.sdk-mirror.break.01
+    level: backend
+    kind: break
+    scenario: >
+      таблица дат называет метод, которого SDK не открывает.
+    expect: >
+      проверка падает
+    test: components/controller/tests/unit/apps-catalog-proxy/sdk-remote-ports-mirror.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
