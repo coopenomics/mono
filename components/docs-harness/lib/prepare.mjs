@@ -59,7 +59,7 @@ export function seedCommand(group, phase) {
  * Группы, чьи фазы живут во внешнем слое тестов (components/api-tests/src/seed/<группа>):
  * они собраны из его помощников — подписи документов, голоса совета, вход пайщика.
  */
-const CORE_API_TESTS_GROUPS = ['edubridge', 'ku', 'soviet', 'chairman', 'expenses', 'mktkeu'];
+const CORE_API_TESTS_GROUPS = ['edubridge', 'soviet', 'chairman', 'expenses', 'mktkeu'];
 
 /**
  * Засев приложения каталога лежит в его репозитории (docs-harness/seed/index.ts)
