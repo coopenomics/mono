@@ -66,4 +66,5 @@ export * from './role-assignments.port';
 export * from './accounting-registry.port';
 export * from './decision-decline-reason.port';
 export * from './app-powers-of-attorney.port';
+export * from './powers-of-attorney.port';
 export * from './app-branch-card.port';
