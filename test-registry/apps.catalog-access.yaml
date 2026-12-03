@@ -66,6 +66,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-heirs.service.ts
@@ -2186,3 +2187,66 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # 487-46 (03.12.2026, слово владельца): «Стол заказов» выносится в приложение
+  # один к одному — сервисы зовут те же порты, что в монолите, по сети.
+  - id: apps.access.marketplace-ports.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      «Стол заказов» в своём контейнере зовёт заявленный порт ядра (касса, кошельки, история ledger2, программы).
+    expect: >
+      вызов доходит до реализации порта ядра с теми же аргументами, ответ возвращается приложению
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.01
+    level: backend
+    kind: break
+    scenario: >
+      другое приложение заявило порт «Стола заказов» (касса, кошельки, подпись программы) и зовёт его.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_PORT_PACKAGE_ONLY, реализация не вызвана
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.02
+    level: backend
+    kind: break
+    scenario: >
+      «Стол заказов» зовёт порт, не заявленный в манифесте, либо метод вне перечня порта.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED либо APPS_CATALOG_PROXY_APP_PORT_UNKNOWN, реализация не вызвана
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.side.01
+    level: backend
+    kind: side
+    scenario: >
+      фильтр истории ledger2 с датами приходит по сети строками ISO.
+    expect: >
+      ядро передаёт порту даты как Date; фильтр без дат проходит без полей дат
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.marketplace-ports.break.03
+    level: backend
+    kind: break
+    scenario: >
+      приложение зовёт chain.initialize либо ищет порт хранилища ключей.
+    expect: >
+      метода и порта по сети нет — ключ кооператива приложение не получает; chain.getAllRows открыт для малых таблиц
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+

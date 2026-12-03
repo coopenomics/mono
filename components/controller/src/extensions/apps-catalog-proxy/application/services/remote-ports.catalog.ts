@@ -3,6 +3,7 @@ import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
 import { COOP_CREDENTIAL_METHODS } from './coop-credential.remote';
 import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
+import { MARKETPLACE_REMOTE_PORTS } from './marketplace.remote';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -66,7 +67,9 @@ export const REMOTE_PORTS = {
    * узла, ключ приложению не передаётся. Чтение таблиц — без ограничений
    * заявки: данные цепи открыты.
    */
-  chain: ['transact', 'getSingleRow', 'queryRows'],
+  // `getAllRows` — малые таблицы настроек (участки, периоды, экономика);
+  // растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46).
+  chain: ['transact', 'getSingleRow', 'queryRows', 'getAllRows'],
   /**
    * Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42):
    * состав и строки таблиц постранично. Отдаются только наследнику из
@@ -132,6 +135,12 @@ export const REMOTE_PORTS = {
    * `member-identity.remote.ts`.
    */
   identity: MEMBER_IDENTITY_METHODS,
+  /**
+   * Порты «Стола заказов» (03.12.2026, 487-46): касса, кошельки, программы,
+   * участки, расходы, данные пайщика. Закреплены за пакетом «Стола заказов» —
+   * `marketplace.remote.ts`.
+   */
+  ...MARKETPLACE_REMOTE_PORTS,
 } as const;
 
 /** Порт реестра доверенностей. */
