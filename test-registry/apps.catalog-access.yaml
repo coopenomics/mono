@@ -1922,3 +1922,36 @@ cases:
 # powersOfAttorney (nextNumber, register, resolve, list — только типы доверенностей пакета)
 # и branchCard.create; данные снятого расширения — legacyData.trustee, зеркала цепи листаются
 # по ключу _id. Письма собраний участка — в перечне уведомлений пакета.
+
+  # 03.12.2026 (487-43): перечень прав в согласии председателя и в модерации.
+  - id: apps.access.happy.51
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение запрашивает несколько действий цепи (у «Кооперативного участка» — двенадцать действий контракта branch).
+    expect: >
+      Стол показывает действия цепи одной строкой: общий текст и перечень действий под ним, без повтора текста
+      на каждое действие
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written
+
+  - id: apps.access.happy.52
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение запрашивает порты branchCard, powersOfAttorney и legacyData.trustee.
+    expect: >
+      Стол называет их словами без пометки «Незнакомый порт»; перечень стола сверяет с перечнем ядра гейт
+      pnpm check «возможности для приложений»
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written
+
+  - id: apps.access.break.51
+    level: ui
+    kind: break
+    scenario: >
+      Приложение запрашивает порт, которого нет в перечне ядра.
+    expect: >
+      Стол показывает имя порта с пометкой «Незнакомый порт»: такой вызов ядро отклоняет
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written

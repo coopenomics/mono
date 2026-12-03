@@ -21,7 +21,8 @@
  *
  * Гейт (`--check`) падает, если документ устарел, если у порта, команды или
  * события нет описания, если команду стол исполняет, а клиента в ui-kit у неё
- * нет (и наоборот).
+ * нет (и наоборот), если перечень прав в согласии председателя на столе
+ * (`coreRights.ts` и словарь `catalogApp.rights`) расходится с перечнем ядра.
  *
  * Запуск:
  *   node scripts/generate-capabilities.mjs           записать документ
@@ -44,6 +45,8 @@ const WORKFLOWS_INDEX = at('components/notifications/src/workflows/index.ts');
 const NOTIFICATIONS_RU = at('components/notifications/src/i18n/ru.json');
 const DESK_BRIDGE = at('components/desktop/src/widgets/IsolatedAppFrame/model/bridge.ts');
 const CLIENT_BRIDGE = at('components/ui-kit/src/lib/frameBridge.ts');
+const DESK_RIGHTS = at('components/desktop/src/widgets/CatalogApp/lib/coreRights.ts');
+const DESK_RIGHTS_RU = at('components/desktop/src/shared/i18n/locales/ru/catalogApp.json');
 const OUTPUT = at('components/docs/docs/new/installation/dev/capabilities.md');
 const REPO_URL = 'https://github.com/coopenomics/mono/blob/dev';
 
@@ -208,6 +211,30 @@ function memberTransact() {
   return { name: found.node.text, description };
 }
 
+/**
+ * Согласие председателя на столе: каждый порт перечня ядра стол знает и
+ * называет словами. Незнакомый столу порт председатель видит с пометкой
+ * «Незнакомый порт» — так 03.12.2026 выглядел `branchCard` при установке
+ * «Кооперативного участка».
+ */
+function checkDeskRights(portNames, rightName) {
+  const desk = stringsOf(constInit(DESK_RIGHTS, 'PORTS').node, DESK_RIGHTS);
+  const expected = [...portNames, rightName];
+  for (const name of expected) {
+    if (!desk.includes(name)) problems.push(`порт «${name}» не внесён в перечень согласия председателя (PORTS в ${rel(DESK_RIGHTS)})`);
+  }
+  for (const name of desk) {
+    if (!expected.includes(name)) problems.push(`в перечне согласия председателя порт «${name}», которого нет в перечне ядра (${rel(DESK_RIGHTS)})`);
+  }
+  const rights = JSON.parse(readFileSync(DESK_RIGHTS_RU, 'utf8')).catalogApp.rights;
+  const lookup = (tree, key) => key.split('.').reduce((node, part) => node?.[part], tree);
+  for (const name of desk) {
+    for (const group of ['port', 'portText']) {
+      if (typeof lookup(rights[group], name) !== 'string') problems.push(`нет текста catalogApp.rights.${group}.${name} в ${rel(DESK_RIGHTS_RU)}`);
+    }
+  }
+}
+
 // ── Письма ───────────────────────────────────────────────────────────────
 
 const notificationsRu = JSON.parse(readFileSync(NOTIFICATIONS_RU, 'utf8'));
@@ -368,6 +395,7 @@ const anchor = (prefix, name) => `${prefix}-${name.replace(/[^A-Za-z0-9]+/g, '-'
 function render() {
   const ports = remotePorts();
   const transactRight = memberTransact();
+  checkDeskRights(ports.map((p) => p.name), transactRight.name);
   const mail = notificationWorkflows();
   const legacy = legacyData();
   const provided = appPorts();
