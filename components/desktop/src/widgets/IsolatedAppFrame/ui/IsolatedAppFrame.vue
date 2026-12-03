@@ -102,6 +102,7 @@ import {
   bridgeEvent,
   embedSource,
   liveTableRef,
+  navigateTarget,
   ROUTE_QUERY_KEYS_MAX,
   ROUTE_QUERY_VALUE_MAX,
   packageCoords,
@@ -397,8 +398,20 @@ function currentPage(): { page: string; params: Record<string, string>; query: R
   return { page: page.name, params, query: currentQuery() };
 }
 
+/** Переход на страницу стола ядра из перечня: рамка покидает экран, ответ — `null`. */
+async function navigateDesktop(name: string): Promise<null> {
+  try {
+    await router.push({ name, params: { coopname: route.params.coopname } });
+  } catch {
+    throw new Error(t('isolatedApp.error.unknownPage', { page: name }));
+  }
+  return null;
+}
+
 async function navigate(params: Record<string, unknown>): Promise<unknown> {
-  const page = props.pages?.find((item) => item.name === params.page);
+  const target = navigateTarget(props.pages ?? [], String(params.page));
+  if (target && 'desktop' in target) return navigateDesktop(target.desktop);
+  const page = target?.page;
   if (!props.workspace || !page) throw new Error(t('isolatedApp.error.unknownPage', { page: String(params.page) }));
   try {
     await router.push({

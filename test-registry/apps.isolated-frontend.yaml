@@ -690,3 +690,23 @@ cases:
       Стол слушает таблицу базы ядра в ленте изменений с кодом core; личные строки ядро сигналит только владельцу строки и совету
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  - id: apps.frame.happy.46
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт navigate с именем страницы стола ядра из перечня DESKTOP_PAGES (payment-methods — реквизиты поставщика)
+    expect: >
+      Стол открывает свою страницу под кооперативом из адреса; рамка получает ответ null и покидает экран
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.42
+    level: ui
+    kind: break
+    scenario: >
+      Рамка передаёт navigate с именем страницы стола ядра вне перечня DESKTOP_PAGES (wallet, extensions, chairman-settings) или пустым именем
+    expect: >
+      Запрос отклонён ошибкой «страница не найдена», адрес стола не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written

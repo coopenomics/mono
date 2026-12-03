@@ -207,6 +207,26 @@ function routeParams(value: unknown): Record<string, string> | null {
   return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
 }
 
+/**
+ * Страницы стола ядра, на которые рамка переходит по имени маршрута (487-46):
+ * «Стол заказов» ведёт поставщика к его реквизитам. Параметр адреса один —
+ * кооператив, его подставляет стол.
+ */
+export const DESKTOP_PAGES: ReadonlySet<string> = new Set(['payment-methods']);
+
+/**
+ * Цель перехода `navigate`: страница пакета по имени, иначе страница стола
+ * ядра из перечня `DESKTOP_PAGES`; `null` — страницы нет.
+ */
+export function navigateTarget<P extends { name: string }>(
+  pages: readonly P[],
+  name: string,
+): { page: P } | { desktop: string } | null {
+  const page = pages.find((item) => item.name === name);
+  if (page) return { page };
+  return DESKTOP_PAGES.has(name) ? { desktop: name } : null;
+}
+
 /** Предел ключей строки запроса страницы — тот же, что стол передаёт рамке. */
 export const ROUTE_QUERY_KEYS_MAX = 8;
 /** Предел длины значения строки запроса, знаков. */
