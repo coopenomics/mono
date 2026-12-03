@@ -37,7 +37,7 @@
 #   collect / summary — логи и сводка
 #
 # Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
-# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|nexus|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>
 
 set -euo pipefail
 
@@ -147,7 +147,13 @@ cmd_master() {
 nexus_up() { curl -sf "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/status/writable"; }
 
 # ── фикстура демо-приложения ────────────────────────────────────────────────
-cmd_fixture() {
+# Склад Nexus: пароль администратора, npm-hosted, docker-hosted с входом по
+# токену Docker, соглашение Community Edition. Без него каталог принимает
+# docker push по ключу издателя, а склад отвечает 401 на каждую загрузку слоя:
+# основной стенд Blackbox (действие core-apps) поднимал каталог без фикстуры,
+# и выпуск «Робота совета» падал «image FAILED: unauthorized» (03.12.2026,
+# запуск CI 47151401626). Шаг идемпотентен: fixture зовёт его же.
+cmd_nexus() {
   # Nexus стартует минуты: пароль администратора при первом старте лежит в файле.
   wait_for "Nexus принимает запись" 900 10 nexus_up
   if ! curl -sf -o /dev/null -u "admin:${NEXUS_PASSWORD}" "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/repositories"; then
@@ -183,6 +189,10 @@ cmd_fixture() {
         "http://127.0.0.1:${NEXUS_PORT}/service/rest/v1/system/eula"
     echo "✓ Nexus: соглашение Community Edition принято"
   fi
+}
+
+cmd_fixture() {
+  cmd_nexus
 
   local app="$CATALOG_DIR/examples/demo-app" version tgz
   version="$(node -p "require('$app/package.json').version")"
@@ -546,6 +556,7 @@ PY
 case "${1:-}" in
   catalog) cmd_catalog ;;
   master) cmd_master ;;
+  nexus) cmd_nexus ;;
   fixture) cmd_fixture ;;
   exampleapp) cmd_exampleapp ;;
   provider) cmd_provider ;;
@@ -559,5 +570,5 @@ case "${1:-}" in
   core-install) cmd_core_install ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <catalog|master|nexus|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>" >&2; exit 2 ;;
 esac
