@@ -467,9 +467,12 @@ cmd_apps_test() {
     [ -d "$d/e2e" ] || { echo "• $name: папки e2e/ нет" >&2; continue; }
     cp -r "$d/e2e" "$target/${name#app-}"
   done
+  # nginx узла переадресует 127.0.0.1 на localhost (302, infra/coopid/nginx/
+  # dev.conf — вход через authentik); fetch повторяет POST после 302 как GET без
+  # тела, и шлюз отвечает 400 CSRF. Поэтому адрес — сразу localhost.
   cd components/api-tests
-  API_URL="http://127.0.0.1:8109/backend/v1/graphql" \
-  BACKEND_URL="http://127.0.0.1:8109/backend" \
+  API_URL="http://localhost:8109/backend/v1/graphql" \
+  BACKEND_URL="http://localhost:8109/backend" \
   CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
   COOPNAME=partner1 \
   TEST_EMAIL=chairman.partner1@example.com \
