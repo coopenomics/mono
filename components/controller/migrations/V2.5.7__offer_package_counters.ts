@@ -49,6 +49,17 @@ export default {
     const qr = dataSource.createQueryRunner();
     await qr.connect();
     try {
+      // С 487-46 «Стол заказов» — приложение каталога: ядро таблиц marketplace_*
+      // не создаёт, на новом узле их нет. На действующих узлах миграция
+      // выполнена в сентябре 2026, данные в приложение переносит наследник.
+      const present = (await qr.query(
+        `SELECT to_regclass('public.marketplace_order') AS ord, to_regclass('public.marketplace_offer') AS offer`
+      )) as Array<{ ord: string | null; offer: string | null }>;
+      if (!present[0]?.ord || !present[0]?.offer) {
+        logger.info('offer package counters: таблиц Стола заказов в ядре нет — переносить нечего');
+        return true;
+      }
+
       await qr.query(`ALTER TABLE marketplace_order ADD COLUMN IF NOT EXISTS package_id varchar(64) NULL`);
 
       const offers = (await qr.query(
