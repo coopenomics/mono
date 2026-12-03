@@ -28,6 +28,7 @@ describe('CatalogDeliveryEventStream', () => {
     installedPackages?: () => Promise<string[]>,
     runningPackages?: () => Promise<string[]>,
     stoppedPackages?: () => Promise<string[]>,
+    installedVersions?: () => Promise<Map<string, string>>,
   ) => {
     const token = new CatalogTenantToken();
     token.set('tenant-jwt');
@@ -41,6 +42,7 @@ describe('CatalogDeliveryEventStream', () => {
         installedPackages,
         runningPackages,
         stoppedPackages,
+        installedVersions,
       },
       token,
       versions,
@@ -177,6 +179,50 @@ describe('CatalogDeliveryEventStream', () => {
     await stream.poll(handler);
     const published = events.filter((e) => e.kind === 'release-published');
     expect(published).toEqual([expect.objectContaining({ packageId: PKG, version: '1.1.0', scopeType: 'all' })]);
+  });
+
+  // 03.12.2026: выпуск вышел между стартом оркестратора и первой проверкой выпусков.
+  it('break: первое наблюдение версии новее установленной — release-published', async () => {
+    const installed = new Map([[PKG, '1.0.0']]);
+    const { stream, events, handler } = build(1, undefined, undefined, undefined, async () => installed);
+    await stream.poll(handler); // снимок: установлена 1.0.0
+    latest = '1.1.0';
+    await stream.poll(handler); // первое наблюдение — уже 1.1.0
+    expect(events.filter((e) => e.kind === 'release-published')).toEqual([
+      expect.objectContaining({ packageId: PKG, version: '1.1.0' }),
+    ]);
+    installed.set(PKG, '1.1.0');
+    await stream.poll(handler);
+    expect(events.filter((e) => e.kind === 'release-published')).toHaveLength(1);
+  });
+
+  it('side: первое наблюдение совпало с установленной версией — события нет', async () => {
+    const { stream, events, handler } = build(1, undefined, undefined, undefined, async () => new Map([[PKG, '1.0.0']]));
+    await stream.poll(handler);
+    await stream.poll(handler);
+    expect(events.filter((e) => e.kind === 'release-published')).toHaveLength(0);
+  });
+
+  it('break: обновление после первого наблюдения упало — следующий опрос выпусков повторяет его', async () => {
+    const { stream, events, handler } = build(1, undefined, undefined, undefined, async () => new Map([[PKG, '1.0.0']]));
+    await stream.poll(handler);
+    latest = '1.1.0';
+    await stream.poll(async (e) => {
+      events.push(e);
+      if (e.kind === 'release-published') throw new Error('сбой установки');
+    });
+    await stream.poll(handler);
+    expect(events.filter((e) => e.kind === 'release-published')).toHaveLength(2);
+  });
+
+  it('side: реестр версий не ответил — первое наблюдение только запоминается, опрос не падает', async () => {
+    const { stream, events, handler } = build(1, undefined, undefined, undefined, async () => {
+      throw new Error('база недоступна');
+    });
+    await stream.poll(handler);
+    latest = '1.1.0';
+    await stream.poll(handler);
+    expect(events.filter((e) => e.kind === 'release-published')).toHaveLength(0);
   });
 
   // 487-37: обновление, которое ждёт согласия председателя, повторяется.

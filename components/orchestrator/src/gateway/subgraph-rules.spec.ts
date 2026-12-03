@@ -56,6 +56,11 @@ describe('приставка схемы по имени пакета', () => {
     ]);
   });
 
+  it('side: приставка внутри имени — подсказка переносит её в начало, не повторяя', () => {
+    const v = checkAppSubgraph({ coreSdl: CORE, appSdl: `${LINK}\ninput CreateKuDecisionInput { id: ID }`, packageId: '@voskhod/ku' });
+    expect(v[0].reason).toMatch(/назовите его KuCreateDecisionInput$/);
+  });
+
   it('break: приставка без границы — KubFoo не принадлежит приложению ku, kuber не поле ku', () => {
     expect(subjects('type KubFoo { id: ID } type Query { kuber: Int }')).toEqual(['KubFoo', 'Query.kuber']);
   });

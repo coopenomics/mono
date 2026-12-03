@@ -59,6 +59,14 @@ export interface CatalogDeliveryEventStreamConfig {
    * установится после включения.
    */
   stoppedPackages?: () => Promise<string[]>;
+  /**
+   * Версии, установленные на узле: пакет → версия из реестра оркестратора.
+   * Первое наблюдение версии пакета сверяется с установленной: выпуск,
+   * вышедший между стартом оркестратора и первой проверкой выпусков, иначе
+   * запоминался бы как известный, и обновление не наступало никогда
+   * (03.12.2026, «Кооперативный участок» 0.2.0 на стенде 5 остался на 0.1.1).
+   */
+  installedVersions?: () => Promise<Map<string, string>>;
 }
 
 interface ActiveSubscriptionWire {
@@ -271,6 +279,7 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
     previousVersion: Map<AppsContractEvent, { packageId: string; version: string | undefined }>,
   ): Promise<AppsContractEvent[]> {
     const events: AppsContractEvent[] = [];
+    let installed: Map<string, string> | undefined;
     for (const packageId of live.keys()) {
       let version: string | null;
       try {
@@ -287,7 +296,12 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         }
         continue;
       }
-      if (prev !== undefined && prev !== version) {
+      // Первое наблюдение сравнивается с установленной версией.
+      if (prev === undefined && this.cfg.installedVersions !== undefined) {
+        installed ??= await this.cfg.installedVersions().catch(() => new Map<string, string>());
+      }
+      const base = prev ?? installed?.get(packageId);
+      if (base !== undefined && base !== version) {
         const e: AppsContractEvent = { kind: 'release-published', packageId, version, scopeType: 'all', blockNum: 0 };
         events.push(e);
         previousVersion.set(e, { packageId, version: prev });
