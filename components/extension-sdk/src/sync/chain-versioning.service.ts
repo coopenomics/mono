@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
-import { KYSELY, affectedCount } from '@coopenomics/extension-sdk/database';
-import type { TableStore, Where } from '@coopenomics/extension-sdk/database';
-import { moreThan } from '@coopenomics/extension-sdk/database';
-import { inTransaction } from '@coopenomics/extension-sdk/database';
+import { KYSELY, affectedCount } from '../database';
+import type { TableStore, Where } from '../database';
+import { moreThan } from '../database';
+import { inTransaction } from '../database';
 import type { IBaseDatabaseData } from './base-database.interface';
 
 interface VersionRow {

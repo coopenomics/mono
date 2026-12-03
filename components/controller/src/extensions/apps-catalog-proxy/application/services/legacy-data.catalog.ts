@@ -16,10 +16,16 @@ export interface LegacyExtensionData {
   /** Пакеты каталога, которым ядро отдаёт данные. */
   heirs: readonly string[];
   /**
-   * Таблицы расширения в базе кооператива. У каждой первичный ключ `id`:
-   * выдача идёт страницами по нему.
+   * Таблицы расширения в базе кооператива. Выдача идёт страницами по
+   * первичному ключу: по умолчанию `id`, иначе столбец из {@link keys}.
    */
   tables: readonly string[];
+  /**
+   * Первичный ключ таблицы, если он не `id` (487-41: у таблиц «Карты
+   * кооператора» ключи `coopname`, `exit_hash`, `username`, `grant_jti`).
+   * Ключ из одного столбца: по нему ядро листает таблицу.
+   */
+  keys?: Readonly<Record<string, string>>;
   /**
    * Столбцы с секретами под шифром ядра (487-49). Ядро отдаёт их наследнику
    * перешифрованными его ключом (`APP_SECRETS_KEY`); открытый текст не
@@ -55,6 +61,19 @@ export const LEGACY_EXTENSION_DATA: Readonly<Record<string, LegacyExtensionData>
     heirs: ['@voskhod/autoboard'],
     tables: ['soviet_robot_decisions', 'soviet_robot_keys'],
     sealed: { soviet_robot_keys: ['encrypted_wif'] },
+  },
+  /**
+   * «Кооперативный участок» (03.12.2026, 487-43): собрания участков с
+   * вопросами, заявки доверенных лиц, обязательства председателей. Доверенности
+   * не переносятся: их реестр ведёт ядро (`powers_of_attorney`). Зеркала
+   * цепи держат первичный ключ в `_id` (uuid): `id` у них — номер записи в
+   * цепи. Имя — `trustee`, как у расширения в реестре: по нему ядро находит
+   * его настройки.
+   */
+  trustee: {
+    heirs: ['@voskhod/ku'],
+    tables: ['ku_decisions', 'ku_decision_questions', 'ku_trust_requests', 'ku_trustee_liabilities'],
+    keys: { ku_decisions: '_id', ku_decision_questions: '_id', ku_trust_requests: '_id' },
   },
 };
 

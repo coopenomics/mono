@@ -136,7 +136,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(PowersOfAttorneyPage),
                 meta: {
                   title: t('soviet.install.powersOfAttorneyTitle'),
-                  requires: 'KuAuthority:read:all',
+                  requires: 'PowerOfAttorney:read:all',
                   hidden: true,
                 },
               },

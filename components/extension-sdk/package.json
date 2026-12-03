@@ -20,6 +20,10 @@
       "types": "./dist/secrets/index.d.ts",
       "default": "./dist/secrets/index.js"
     },
+    "./sync": {
+      "types": "./dist/sync/index.d.ts",
+      "default": "./dist/sync/index.js"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
@@ -29,6 +33,9 @@
       ],
       "secrets": [
         "./dist/secrets/index.d.ts"
+      ],
+      "sync": [
+        "./dist/sync/index.d.ts"
       ]
     }
   },

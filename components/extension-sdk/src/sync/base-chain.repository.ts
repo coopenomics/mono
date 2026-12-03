@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { TableStore, Where } from '@coopenomics/extension-sdk/database';
-import { moreThan } from '@coopenomics/extension-sdk/database';
+import type { TableStore, Where } from '../database';
+import { moreThan } from '../database';
 import type { IBlockchainSyncRepository, IBlockchainSynchronizable } from './blockchain-sync.interface';
 import type { IBaseDatabaseData } from './base-database.interface';
 import { ChainVersioningService } from './chain-versioning.service';

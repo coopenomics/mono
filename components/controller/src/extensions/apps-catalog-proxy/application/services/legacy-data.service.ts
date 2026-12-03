@@ -122,13 +122,15 @@ export class LegacyDataService {
     assertPageArgs(extension, data, table, after);
     const size = pageSize(limit);
     // Условие по ключу — только со второй страницы: тип параметра PostgreSQL
-    // выводит из колонки `id` (uuid либо текст), без приведения ключа к тексту
-    // и с чтением по первичному индексу.
+    // выводит из колонки ключа (uuid либо текст), без приведения ключа к
+    // тексту и с чтением по первичному индексу. Имя ключа берётся из перечня
+    // ядра, не из запроса приложения.
     const from = typeof after === 'string';
+    const key = `t.${quoteIdent(data.keys?.[table] ?? 'id')}`;
     const text =
-      `SELECT row_to_json(t) AS row, t.id::text AS key FROM ${quoteIdent(table)} t ` +
-      (from ? 'WHERE t.id > $2 ' : '') +
-      'ORDER BY t.id LIMIT $1';
+      `SELECT row_to_json(t) AS row, ${key}::text AS key FROM ${quoteIdent(table)} t ` +
+      (from ? `WHERE ${key} > $2 ` : '') +
+      `ORDER BY ${key} LIMIT $1`;
     const rows = await rawQuery<{ row: Record<string, unknown>; key: string }>(this.db, text, from ? [size, after] : [size]);
     return {
       rows: rows.map((r) => r.row),

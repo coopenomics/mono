@@ -15,11 +15,15 @@ title: Страница кооперативного участка — стро
 # ku.decisions.
 sources:
   ui:
-    - components/desktop/src/widgets/Ku/BranchPage/**
+    - components/desktop/src/widgets/BranchPage/**
     - components/desktop/src/shared/lib/branch-tabs/**
-    - components/desktop/src/pages/Ku/BranchDetails/**
-    - components/desktop/extensions/ku/install.ts
+    - components/desktop/src/widgets/IsolatedAppFrame/model/descriptor.ts
+    - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
 
+# Правка 03.12.2026 (487-43, вариант А — решение владельца): строку роли и
+# вкладки приложений рисует стол над рамкой приложения «Кооперативный
+# участок»; вкладка «Участок» — рамка приложения. Страница приложения
+# помечается в манифесте признаком `branch` (участок из адреса либо свой).
 cases:
   - id: ku.page.ui.01
     level: ui

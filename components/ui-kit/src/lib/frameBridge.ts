@@ -112,9 +112,23 @@ export class FrameBridge {
     return reply.data as T;
   }
 
-  /** Подписать документ по хэшу: стол показывает текст из ядра и спрашивает пайщика. */
-  sign(hash: string): Promise<unknown> {
-    return this.request('sign', { hash }, null);
+  /**
+   * Подписать документ по хэшу: стол показывает текст из ядра и спрашивает
+   * пайщика. `countersign` — документ с подписями прежних подписантов: стол
+   * сверяет его в ядре и добавляет подпись пайщика следующей (встречная
+   * подпись, решение владельца 03.12.2026).
+   */
+  sign(hash: string, countersign?: unknown): Promise<unknown> {
+    return this.request('sign', countersign ? { hash, countersign } : { hash }, null);
+  }
+
+  /**
+   * Паспорт пайщика перед действием, которому он нужен (решение владельца
+   * 03.12.2026). Паспорт есть — ответ сразу; нет — стол открывает свой диалог
+   * ввода. Отказ пайщика — ошибка. Сам паспорт рамке не передаётся.
+   */
+  async requirePassport(): Promise<void> {
+    await this.request('requirePassport', {}, null);
   }
 
   /**

@@ -2,9 +2,9 @@ import { client } from 'src/shared/api/client';
 import { Mutations } from '@coopenomics/sdk';
 import { useSystemStore } from 'src/entities/System/model';
 
-export type IGenerateEstablishmentDecisionData = Mutations.Ku.GenerateEstablishmentDecision.IInput['data'];
+export type IGenerateEstablishmentDecisionData = Mutations.Branches.GenerateBranchEstablishmentDecision.IInput['data'];
 export type IGenerateEstablishmentDecisionResult =
-  Mutations.Ku.GenerateEstablishmentDecision.IOutput[typeof Mutations.Ku.GenerateEstablishmentDecision.name];
+  Mutations.Branches.GenerateBranchEstablishmentDecision.IOutput[typeof Mutations.Branches.GenerateBranchEstablishmentDecision.name];
 
 export function useGenerateEstablishmentDecision() {
   const { info } = useSystemStore();
@@ -13,8 +13,8 @@ export function useGenerateEstablishmentDecision() {
   async function generateEstablishmentDecision(
     data: Omit<IGenerateEstablishmentDecisionData, 'coopname'>,
   ): Promise<IGenerateEstablishmentDecisionResult> {
-    const { [Mutations.Ku.GenerateEstablishmentDecision.name]: result } = await client.Mutation(
-      Mutations.Ku.GenerateEstablishmentDecision.mutation,
+    const { [Mutations.Branches.GenerateBranchEstablishmentDecision.name]: result } = await client.Mutation(
+      Mutations.Branches.GenerateBranchEstablishmentDecision.mutation,
       {
         variables: {
           data: {

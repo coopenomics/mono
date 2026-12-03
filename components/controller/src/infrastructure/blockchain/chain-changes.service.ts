@@ -129,6 +129,8 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   { code: 'core', table: 'meet_processed' },
   // Платежи: пайщику — его платежи, совету — все.
   { code: 'core', table: 'payments', owner_field: 'username' },
+  // Реестр доверенностей: держателю — его доверенности, совету — все.
+  { code: 'core', table: 'powers_of_attorney', owner_field: 'holder' },
   // Подтверждения к платежу — загрузившему и совету.
   { code: 'core', table: 'payment_files', owner_field: 'uploaded_by_username' },
   // Журнал списаний за подписки облачного провайдера (хаб): кооперативу-пайщику —

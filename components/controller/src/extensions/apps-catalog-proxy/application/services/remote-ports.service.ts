@@ -3,6 +3,8 @@ import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
+  APP_BRANCH_CARD_PORT,
+  APP_POWERS_OF_ATTORNEY_PORT,
   CHAIN_CHANGES_PORT,
   CHAIN_PORT,
   COOPERATIVE_VARS_PORT,
@@ -14,13 +16,19 @@ import {
   VAULT_PORT,
   type IAccessTokenPort,
   type IAccountPort,
+  type IAppBranchCardPort,
+  type IAppPowersOfAttorneyPort,
   type IChainChangesPort,
   type IChainPort,
   type ICooperativeVarsPort,
   type IDocumentPort,
   type IExtensionConfigPort,
   type IIntegrationSettingsPort,
+  type InnerAppBranchCardInput,
   type InnerAppLiveChange,
+  type InnerAppPowerOfAttorneyFilter,
+  type InnerAppPowerOfAttorneyRegistration,
+  type InnerAppPowerOfAttorneyResolution,
   type InnerChainAction,
   type INotificationPort,
   type IUserDirectoryPort,
@@ -28,7 +36,14 @@ import {
 } from '@coopenomics/innercoop';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
 import { AppSessionService } from './app-session.service';
-import { INTEGRATION_PORT_PREFIX, REMOTE_PORTS, isWorkflowAllowed, type RemotePortName } from './remote-ports.catalog';
+import {
+  BRANCH_CARD_REMOTE_PORT,
+  INTEGRATION_PORT_PREFIX,
+  POWERS_OF_ATTORNEY_REMOTE_PORT,
+  REMOTE_PORTS,
+  isWorkflowAllowed,
+  type RemotePortName,
+} from './remote-ports.catalog';
 import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
 import { LegacyDataService } from './legacy-data.service';
 import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
@@ -72,6 +87,8 @@ export class RemotePortsService {
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly capitalRooms: CapitalProjectRoomsRemote,
     @Inject(EXTENSION_CONFIG_PORT) extensionConfig: IExtensionConfigPort,
+    @Inject(APP_POWERS_OF_ATTORNEY_PORT) private readonly powersOfAttorney: IAppPowersOfAttorneyPort,
+    @Inject(APP_BRANCH_CARD_PORT) private readonly branchCard: IAppBranchCardPort,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
     // портов не пропустит `get`, а объект-цель отдаёт один метод.
@@ -100,7 +117,7 @@ export class RemotePortsService {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
     }
     if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
-    const scoped = this.packageScoped(grant.packageId, port, method, args);
+    const scoped = this.packageScoped(grant.packageId, coopname, port, method, args);
     if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
@@ -115,18 +132,44 @@ export class RemotePortsService {
    * Порты, ответ которых зависит от пакета: ядро само сверяет пакет со своим
    * перечнем. Порт не из этой группы — {@link NOT_SCOPED}.
    */
-  private packageScoped(packageId: string, port: string, method: string, args: unknown[]): unknown {
+  private packageScoped(packageId: string, coopname: string, port: string, method: string, args: unknown[]): unknown {
     // Данные снятого расширения: наследника сверяет сервис данных по перечню ядра.
     if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
       return this.legacyData.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
     }
     if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
+    // Реестр доверенностей: кооператив — узла, типы доверенностей — пакета заявки.
+    if (port === POWERS_OF_ATTORNEY_REMOTE_PORT) return this.callPowersOfAttorney(packageId, coopname, method, args);
+    // Карточка участка: ядро сверяет участок и председателя с цепью. Список —
+    // открытые карточки; первый аргумент — пайщик, для которого строится страница.
+    if (port === BRANCH_CARD_REMOTE_PORT && method === 'create') {
+      return this.branchCard.create(packageId, coopname, args[0] as InnerAppBranchCardInput);
+    }
+    if (port === BRANCH_CARD_REMOTE_PORT && method === 'list') {
+      return this.branchCard.list(packageId, coopname, typeof args[0] === 'string' ? args[0] : undefined);
+    }
     // Ключи внешней службы: пакет из списка разрешённых служб получает
     // настройку, остальные — `null`, как при ненастроенной службе.
     if (port.startsWith(INTEGRATION_PORT_PREFIX)) {
       return this.integrations.get(packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
     }
     return NOT_SCOPED;
+  }
+
+  /** Методы реестра доверенностей с пакетом и кооперативом из заявки. */
+  private callPowersOfAttorney(packageId: string, coopname: string, method: string, args: unknown[]): Promise<unknown> {
+    switch (method) {
+      case 'nextNumber':
+        return this.powersOfAttorney.nextNumber(packageId, coopname);
+      case 'register':
+        return this.powersOfAttorney.register(packageId, coopname, args[0] as InnerAppPowerOfAttorneyRegistration);
+      case 'resolve':
+        return this.powersOfAttorney.resolve(packageId, args[0] as InnerAppPowerOfAttorneyResolution);
+      case 'list':
+        return this.powersOfAttorney.list(packageId, coopname, (args[0] ?? {}) as InnerAppPowerOfAttorneyFilter, args[1] as number, args[2] as number);
+      default:
+        throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port: POWERS_OF_ATTORNEY_REMOTE_PORT, method });
+    }
   }
 
   /**

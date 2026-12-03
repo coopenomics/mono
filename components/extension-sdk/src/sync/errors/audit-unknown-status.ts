@@ -1,4 +1,3 @@
-import { t } from '@coopenomics/i18n/server';
 /**
  * Story 6.5 (Epic 6): helper для эталонной точки `mapStatusToDomain`.
  * При попадании на default-ветку (unknown статус из цепи) пишет `logger.error`
@@ -10,6 +9,12 @@ import { t } from '@coopenomics/i18n/server';
 export interface AuditLoggerLike {
   error(message: string, ...meta: any[]): void;
 }
+
+/**
+ * Запись журнала сервера, а не текст интерфейса: каркас живёт и в
+ * приложениях каталога, где словарей ядра нет.
+ */
+const NOT_SPECIFIED = 'не указано'; // i18n-ignore: журнал сервера
 
 export function auditUnknownStatus(
   entityName: string,
@@ -25,7 +30,7 @@ export function auditUnknownStatus(
     return;
   }
 
-  const expected = allowedStatuses && allowedStatuses.length > 0 ? `[${allowedStatuses.join(', ')}]` : t('kit.syncAudit.notSpecified');
+  const expected = allowedStatuses && allowedStatuses.length > 0 ? `[${allowedStatuses.join(', ')}]` : NOT_SPECIFIED;
   logger.error(
     `UNKNOWN_ENTITY_STATUS ${entityName}: получен '${String(receivedStatus)}', ожидаются ${expected}`,
     { entityName, receivedStatus, allowedStatuses }

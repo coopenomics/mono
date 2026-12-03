@@ -1,0 +1,9 @@
+{
+  "errors": {
+    "POWER_OF_ATTORNEY_DOCUMENT_INVALID": "Документ доверенности передан неверно",
+    "POWER_OF_ATTORNEY_FIELD_INVALID": "Поле доверенности «{field}» заполнено неверно",
+    "POWER_OF_ATTORNEY_ISSUER_UNKNOWN": "Приложение не выдаёт доверенностей",
+    "POWER_OF_ATTORNEY_RESOLUTION_INVALID": "Итог встречной подписи доверенности передан неверно",
+    "POWER_OF_ATTORNEY_TYPE_NOT_ALLOWED": "Приложению не разрешено выдавать доверенности этого типа"
+  }
+}

@@ -60,8 +60,6 @@ sources:
     - components/controller/src/application/onboarding/dto/complete-extension-onboarding-step.input.ts
     - components/controller/src/extensions/capital/application/dto/onboarding.dto.ts
     - components/controller/src/extensions/chairman/application/dto/onboarding.dto.ts
-    - components/controller/src/extensions/ku/application/dto/ku-action-inputs.dto.ts
-    - components/controller/src/extensions/ku/application/dto/ku-documents.dto.ts
 
 cases:
   - id: platform.input.happy.01
@@ -137,3 +135,7 @@ cases:
     test: components/cooptypes/test/executable-markup.test.ts
     api: components/api-tests/src/platform/user-input-markup.test.ts
     status: passing
+
+# 03.12.2026 (487-43): входы собраний кооперативного участка перенесены в приложение
+# @voskhod/ku (C9S/app-ku) с прежней проверкой разметки (копия SafeMarkup каркаса); внешний
+# случай break.04 проверяет их через шлюз узла по прежнему имени операции.

@@ -1786,29 +1786,6 @@ export interface KuDecisions {
   type: string;
 }
 
-export interface KuPowersOfAttorney {
-  braname: string;
-  coopname: string;
-  countersigned: Json | null;
-  created_at: Generated<Timestamp>;
-  document: Json;
-  document_hash: string;
-  holder: string;
-  id: Generated<number>;
-  issued_at: Timestamp;
-  number: number;
-  protocol_date: Generated<string>;
-  protocol_number: Generated<string>;
-  registry_id: number;
-  renewal_notified_at: Timestamp | null;
-  resolved_at: Timestamp | null;
-  signed_at: Generated<Timestamp>;
-  source_hash: string | null;
-  status: Generated<string>;
-  type: string;
-  valid_until: Timestamp;
-}
-
 export interface KuTrusteeLiabilities {
   braname: string;
   coopname: string;
@@ -2649,6 +2626,31 @@ export interface PayoutRequests {
   username: string;
 }
 
+export interface PowersOfAttorney {
+  braname: string;
+  coopname: string;
+  countersigned: Json | null;
+  created_at: Generated<Timestamp>;
+  document: Json;
+  document_hash: string;
+  holder: string;
+  id: Generated<number>;
+  issued_at: Timestamp;
+  number: number;
+  protocol_date: Generated<string>;
+  protocol_number: Generated<string>;
+  registry_id: number;
+  renewal_notified_at: Timestamp | null;
+  resolved_at: Timestamp | null;
+  signed_at: Generated<Timestamp>;
+  source: Generated<string>;
+  source_hash: string | null;
+  status: Generated<string>;
+  subject_title: Generated<string>;
+  type: string;
+  valid_until: Timestamp;
+}
+
 export interface ProgramWallets {
   _created_at: Generated<Timestamp>;
   _id: Generated<string>;
@@ -2986,7 +2988,6 @@ export interface DB {
   ipn: Ipn;
   ku_decision_questions: KuDecisionQuestions;
   ku_decisions: KuDecisions;
-  ku_powers_of_attorney: KuPowersOfAttorney;
   ku_trust_requests: KuTrustRequests;
   ku_trustee_liabilities: KuTrusteeLiabilities;
   ledger_operations: LedgerOperations;
@@ -3034,6 +3035,7 @@ export interface DB {
   payment_state: PaymentState;
   payments: Payments;
   payout_requests: PayoutRequests;
+  powers_of_attorney: PowersOfAttorney;
   program_wallets: ProgramWallets;
   report_drafts: ReportDrafts;
   report_requisites: ReportRequisites;

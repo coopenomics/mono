@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import { desktopGrantsOf, type AppRights } from '@coopenomics/extension-kit';
 import { ReportsRights } from '~/extensions/reports/application/access/reports-rights';
 import { ExpensesRights } from '~/extensions/expenses/application/access/expenses-rights';
-import { KuRights } from '~/extensions/ku/application/access/ku-rights';
 import { CardcoopRights } from '~/extensions/cardcoop/application/access/cardcoop-rights';
 import { PowerupRights } from '~/extensions/powerup/powerup-rights';
 import { NO_RIGHT, candidate, chairman, councilMember, guardOver, participant, requirementAt, type Caller } from './core-rights.harness';
@@ -98,7 +97,6 @@ const SUITES: Suite[] = [
     },
     rest: ALL,
   },
-  { title: 'Кооперативный участок', rights: new KuRights(registry), dir: 'ku/application/resolvers', ops: {}, rest: ALL },
   { title: 'Карта кооператора', rights: new CardcoopRights(), dir: 'cardcoop/application', ops: {}, rest: ALL },
 ];
 
@@ -144,17 +142,6 @@ describe.each(SUITES)('$title: операции под общим гардом',
   });
 });
 
-describe('кооперативный участок: документы участка', () => {
-  const pass = guardOver(new KuRights(registry));
-  const requirement = requirementAt(join(EXTENSIONS, 'ku/application/resolvers/ku.resolver.ts'), 'kuGenerateTrustedStatement');
-
-  it('пайщик собирает документ на своё имя, совет — на имя любого пайщика', async () => {
-    await expect(pass(requirement, participant, { data: { username: 'ivan' } })).resolves.toBe(true);
-    await expect(pass(requirement, participant, { data: { username: 'petr' } })).rejects.toMatchObject({ code: 'KIT_RIGHT_SCOPE_OWN' });
-    await expect(pass(requirement, councilMember, { data: { username: 'ivan' } })).resolves.toBe(true);
-  });
-});
-
 describe('права страниц столов расширений', () => {
   const grantsOf = async (rights: AppRights<any, any>, caller: Caller) =>
     desktopGrantsOf(rights).resolveGrants({ username: caller.username, userRole: caller.role, userStatus: caller.status });
@@ -191,9 +178,7 @@ describe('права страниц столов расширений', () => {
     expect(await grantsOf(rights, { ...accountant, status: 'registered' })).toEqual([]);
   });
 
-  it('стол участка открыт принятому пайщику, вычислительные ресурсы — совету, их настройки — председателю', async () => {
-    expect(await grantsOf(new KuRights(registry), participant)).toContain('KuDecision:read');
-    expect(await grantsOf(new KuRights(registry), candidate)).toEqual([]);
+  it('вычислительные ресурсы — совету, их настройки — председателю', async () => {
     const powerup = new PowerupRights(registry);
     expect(await grantsOf(powerup, councilMember)).toEqual(['Powerup:read']);
     expect(await grantsOf(powerup, chairman)).toEqual(expect.arrayContaining(['Powerup:read', 'Powerup:manage']));

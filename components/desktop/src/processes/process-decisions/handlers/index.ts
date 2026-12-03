@@ -9,7 +9,7 @@ import {
 } from 'src/features/Decision/ParticipantApplication';
 import { useGenerateSovietDecisionOnAnnualMeet } from 'src/features/Meet/GenerateSovietDecision/model';
 import { useGenerateReturnByMoneyDecision } from 'src/features/Wallet/GenerateReturnByMoneyDecision';
-import { useGenerateEstablishmentDecision } from 'src/features/Ku/GenerateEstablishmentDecision';
+import { useGenerateEstablishmentDecision } from 'src/features/Branch/GenerateEstablishmentDecision';
 import { useGenerateMembershipExitDecision } from 'src/features/Membership/GenerateMembershipExitDecision';
 import { t } from 'src/shared/i18n';
 import { InvestPropertyDecisionInfo } from 'src/widgets/Marketplace/InvestPropertyDecisionInfo';
