@@ -16,8 +16,11 @@ const TITLE_MAX = 60;
 
 /** Имя страницы приложения: латиница, цифры, дефис. */
 const PAGE_NAME_REGEX = /^[a-z][a-z0-9-]{0,31}$/;
-/** Путь страницы: части из латиницы и параметры `:id`, через «/». */
-const PAGE_PATH_REGEX = /^[a-z0-9-]+(\/(:[a-z][a-zA-Z0-9]{0,31}|[a-z0-9-]+)){0,3}$/;
+/**
+ * Путь страницы: части из латиницы и параметры `:id`, через «/». Последний
+ * параметр бывает необязательным (`warehouse/:section?`, 487-46).
+ */
+const PAGE_PATH_REGEX = /^[a-z0-9-]+(\/(:[a-z][a-zA-Z0-9]{0,31}|[a-z0-9-]+)){0,2}(\/(:[a-z][a-zA-Z0-9]{0,31}\??|[a-z0-9-]+))?$/;
 /**
  * Предел числа страниц одного рабочего стола приложения. 24 — стол
  * администратора «Стола заказов» (18 страниц, 487-46) с запасом.
@@ -112,6 +115,8 @@ export interface FrameWorkspace {
 }
 
 export interface FrameDescriptor {
+  /** Таблицы цепи `контракт::таблица`, которые рамка слушает командой `watch` (487-46). */
+  chainTables: string[];
   /**
    * Операции ядра, которые рамка выполняет через стол токеном пайщика
    * (команда моста `core`, 487-46): имена корневых полей схемы ядра.
@@ -139,6 +144,21 @@ function descriptorCoreOperations(value: unknown): string[] {
   if (!Array.isArray(value) || value.length > CORE_OPERATIONS_MAX || value.some((name) => typeof name !== 'string' || !CORE_OPERATION_REGEX.test(name))) {
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     throw descriptorError(`coreOperations — список имён операций ядра до ${CORE_OPERATIONS_MAX}`);
+  }
+  return [...new Set(value as string[])];
+}
+
+/** Таблица цепи `контракт::таблица`. */
+const CHAIN_TABLE_REGEX = /^[a-z1-5.]{1,12}::[a-z1-5.]{1,12}$/;
+/** Предел таблиц цепи в перечне пакета. */
+const CHAIN_TABLES_MAX = 40;
+
+/** Перечень таблиц цепи; не задан — пусто, ошибка формата — отказ. */
+function descriptorChainTables(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > CHAIN_TABLES_MAX || value.some((name) => typeof name !== 'string' || !CHAIN_TABLE_REGEX.test(name))) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw descriptorError(`chainTables — список таблиц цепи «контракт::таблица» до ${CHAIN_TABLES_MAX}`);
   }
   return [...new Set(value as string[])];
 }
@@ -301,16 +321,17 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   const workspaces = descriptorWorkspaces(data);
   const workspace = workspaces[0];
   const coreOperations = descriptorCoreOperations(data.coreOperations);
+  const chainTables = descriptorChainTables(data.chainTables);
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
   if (data.files !== undefined) {
     const entry = matching(data.entry, ENTRY_REGEX);
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     if (entry === null) throw descriptorError('входной файл сборки вне формата');
-    return { workspace, workspaces, coreOperations, html: null, entry };
+    return { workspace, workspaces, coreOperations, chainTables, html: null, entry };
   }
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (typeof data.html !== 'string' || data.html.length === 0) throw descriptorError('страница приложения пуста');
-  return { workspace, workspaces, coreOperations, html: data.html, entry: null };
+  return { workspace, workspaces, coreOperations, chainTables, html: data.html, entry: null };
 }
 
 /**

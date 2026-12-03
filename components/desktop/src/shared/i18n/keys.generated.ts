@@ -4534,6 +4534,7 @@ export type MessageKey =
   | 'intakeSchema.intakeSchema.urlFormatError'
   | 'isolatedApp.copied'
   | 'isolatedApp.error.badRequest'
+  | 'isolatedApp.error.chainTableDenied'
   | 'isolatedApp.error.copyFailed'
   | 'isolatedApp.error.coreOperationDenied'
   | 'isolatedApp.error.downloadFailed'

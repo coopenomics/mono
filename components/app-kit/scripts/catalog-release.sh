@@ -149,6 +149,8 @@ const descriptor = {
   ...(workspaces ? { workspaces } : {}),
   // Операции ядра, которые рамка выполняет через стол токеном пайщика (487-46).
   ...(Array.isArray(frontend.coreOperations) ? { coreOperations: frontend.coreOperations } : {}),
+  // Таблицы цепи, которые рамка слушает командой `watch` (487-46).
+  ...(Array.isArray(frontend.chainTables) ? { chainTables: frontend.chainTables } : {}),
 };
 if (distDir) {
   const files = {};

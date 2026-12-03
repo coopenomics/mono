@@ -617,3 +617,35 @@ cases:
       Пустой перечень — ни одна операция ядра не выполняется; неверный перечень — описатель отклонён
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  # 487-46 (03.12.2026): таблицы цепи «Стола заказов» в ленте рамки и путь
+  # с необязательным параметром.
+  - id: apps.frame.happy.41
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт watch со списком chain — таблицы цепи «контракт::таблица» из перечня chainTables описателя
+    expect: >
+      Стол слушает таблицы цепи в ленте изменений ядра и передаёт рамке событие changed с тем же именем
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.40
+    level: ui
+    kind: break
+    scenario: >
+      Список chain с таблицей без контракта, с заглавной буквой, не списком либо длиннее 40; таблица цепи вне перечня chainTables пакета; перечень chainTables вне формата
+    expect: >
+      Запрос отклонён, подписка не меняется; неверный перечень — описатель отклонён
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.happy.42
+    level: ui
+    kind: happy
+    scenario: >
+      Последний параметр пути страницы необязательный (warehouse/:section?)
+    expect: >
+      Описатель принят; необязательный параметр в середине пути — отказ
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written

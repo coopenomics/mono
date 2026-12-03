@@ -100,6 +100,7 @@ import {
   BridgeNotifyKind,
   bridgeEvent,
   embedSource,
+  liveTableRef,
   packageCoords,
   parseBridgeRequest,
   withFramePolicy,
@@ -125,6 +126,8 @@ const props = defineProps<{
   pages?: FramePage[];
   /** Операции ядра из описателя пакета: их рамка выполняет командой `core` (487-46). */
   coreOperations?: string[];
+  /** Таблицы цепи из описателя пакета: их рамка слушает командой `watch` (487-46). */
+  chainTables?: string[];
 }>();
 
 /** Запас до истечения токена приложения, мс: с почти истёкшим токеном стол запрос не отправляет. */
@@ -471,10 +474,14 @@ function stopWatching() {
 }
 
 function watchTables(params: Record<string, unknown>): unknown {
+  // Таблицы цепи — только из перечня пакета (487-46): чужие таблицы ядра рамке не сигналятся.
+  const chain = (params.chain as string[] | undefined) ?? [];
+  const allowed = props.chainTables ?? [];
+  if (chain.some((table) => !allowed.includes(table))) throw new Error(t('isolatedApp.error.chainTableDenied'));
   stopWatching();
-  const tables = params.tables as string[];
+  const tables = [...(params.tables as string[]), ...chain];
   watching = tables.map((table) =>
-    registerLiveReload([{ code: props.packageId, table }], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
+    registerLiveReload([liveTableRef(table, props.packageId)], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
   );
   return { watching: tables.length };
 }
@@ -582,6 +589,12 @@ function notify(params: Record<string, unknown>): unknown {
   return { shown: true };
 }
 
+/** Права пайщика на стол пакета: роль и права из таблицы прав приложения. */
+function frameGrants(): string[] {
+  const workspace = (desktop.currentDesktop?.workspaces ?? []).find((ws) => ws.name === props.workspace);
+  return [...(((workspace as { grants?: string[] | null } | undefined)?.grants) ?? [])];
+}
+
 /** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
 const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
   init: () => ({
@@ -590,6 +603,11 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     coopname: system.info.coopname,
     theme: themeForFrame(),
     route: currentPage(),
+    // Права пайщика на стол пакета и роль (487-46): «Стол заказов» показывает
+    // кнопки и запросы по правам из таблицы прав приложения, как на столе.
+    grants: frameGrants(),
+    chairman: session.isChairman,
+    council: session.isMember,
   }),
   graphql: runGraphql,
   core: runCore,
