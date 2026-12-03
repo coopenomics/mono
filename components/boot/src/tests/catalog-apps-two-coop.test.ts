@@ -151,7 +151,7 @@ describe('жизненный цикл подписки на приложение
   it('председатель узла после установки — действующий пайщик', async () => {
     const { account } = await loginOnSlaveWithAccount(PARTNER1_WIF)
     expect(account.provider_account?.role).toBe('chairman')
-    expect(account.provider_account?.status).toBe('active')
+    expect(account.provider_account?.status).toBe('Active')
   })
 
   it('витрина: цена провайдера и пробный срок, приложение не подключено; оператору оно видно среди предложений', async () => {
