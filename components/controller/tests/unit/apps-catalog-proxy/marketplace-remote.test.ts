@@ -131,7 +131,7 @@ describe('порты «Стола заказов» по сети', () => {
     const { ports, ledger2History } = harness();
     const filter = { coopname: 'voskhod', dateFrom: '2026-12-01T00:00:00.000Z', dateTo: '2026-12-03T00:00:00.000Z', limit: 10 };
     await ports.call(grant(), 'voskhod', 'ledger2History', 'getHistory', [filter]);
-    const passed = ledger2History.getHistory.mock.calls[0][0] as any;
+    const passed = (ledger2History.getHistory.mock.calls[0] as any[])[0];
     expect(passed.dateFrom).toBeInstanceOf(Date);
     expect(passed.dateFrom.toISOString()).toBe('2026-12-01T00:00:00.000Z');
     expect(passed.dateTo).toBeInstanceOf(Date);
