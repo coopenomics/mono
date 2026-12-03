@@ -228,15 +228,28 @@ check_subgraph() {
     exit 1
   fi
   local app_module="${APP_MODULE:-dist/app.module.js}"
-  local printer="node_modules/@coopenomics/extension-sdk/dist/graphql/print-subgraph.js"
-  local out
-  if ! out="$(docker run --rm --entrypoint node "$IMAGE_REF" "$printer" "$app_module" 2>&1)"; then
-    if grep -q "Cannot find module.*print-subgraph" <<<"$out"; then
-      log "schema FAILED: SDK приложения без печати схемы — обновите @coopenomics/extension-sdk до версии с подпутём graphql"
-    else
-      log "schema FAILED: схема приложения не построена (${app_module}, переменная APP_MODULE):"
-      printf '%s\n' "$out" | tail -8 >&2
-    fi
+  # Печать схемы берётся из SDK набора и монтируется в образ: так проверяются
+  # и образы на SDK без печати схемы (до 2026.12.3). Печать пользуется
+  # пакетами Nest самого приложения; `@graphql-tools/utils` в образе может
+  # лежать только вложенной зависимостью — путь к нему задаёт NODE_PATH.
+  local sdk_dir
+  if ! sdk_dir="$(cd "$KIT_DIR" && node -p "require('path').dirname(require.resolve('@coopenomics/extension-sdk/package.json'))" 2>/dev/null)" \
+    || [[ ! -f "${sdk_dir}/dist/graphql/print-subgraph.js" ]]; then
+    log "schema FAILED: в наборе нет @coopenomics/extension-sdk с печатью схемы — переустановите @coopenomics/app-kit"
+    exit 1
+  fi
+  local workdir out
+  workdir="$(docker image inspect --format '{{.Config.WorkingDir}}' "$IMAGE_REF")"
+  workdir="${workdir:-/}"
+  if ! out="$(docker run --rm \
+      -v "${sdk_dir}/dist/graphql/print-subgraph.js:${workdir%/}/.subgraph-printer/print-subgraph.js:ro" \
+      -v "${sdk_dir}/dist/graphql/subgraph-sdl.js:${workdir%/}/.subgraph-printer/subgraph-sdl.js:ro" \
+      --entrypoint sh "$IMAGE_REF" -c '
+        utils="$(find node_modules -path "*@graphql-tools/utils/package.json" 2>/dev/null | grep -v "@9\.\|utils@9" | head -1)"
+        [ -n "$utils" ] && export NODE_PATH="$(cd "$(dirname "$utils")/../.." && pwd)"
+        exec node .subgraph-printer/print-subgraph.js "$0"' "$app_module" 2>&1)"; then
+    log "schema FAILED: схема приложения не построена (${app_module}, переменная APP_MODULE):"
+    printf '%s\n' "$out" | tail -8 >&2
     exit 1
   fi
   local app_sdl; app_sdl="$(mktemp)"
