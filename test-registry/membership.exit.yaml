@@ -368,3 +368,25 @@ cases:
       (политика UNTOUCHED); средства остаются у фонда участка
     test: ~
     status: missing
+
+  # 03.12.2026: установка узла создавала запись члена совета после того, как
+  # узел разобрал его soviet::addpartcpnt, — председатель нового кооператива
+  # оставался «зарегистрированным», гарды «только действующим» ему отказывали.
+  - id: mem.status.happy.01
+    level: backend
+    kind: happy
+    scenario: член совета после установки узла принят в цепи, в базе узла «зарегистрирован», дата вступления пуста
+    expect: дочитка на старте узла пишет дату вступления и поднимает статус до «действующего»; установка новых узлов сразу записывает членам совета статус «действующий»
+    test: components/controller/tests/unit/account/participant-join-date.test.ts
+    api: components/boot/src/tests/catalog-apps-two-coop.test.ts
+    status: passing
+
+  - id: mem.status.side.01
+    level: backend
+    kind: side
+    scenario: участник цепи в статусе не accepted либо пайщик уже действующий; дочитка дат вступления на старте узла
+    expect: дата вступления записана, статус пайщика не меняется
+    test: components/controller/tests/unit/account/participant-join-date.test.ts
+    status: passing
+    external: unreachable
+    external_reason: у настроенного кооператива нет участника цепи вне статуса accepted с пустой датой вступления в базе узла — условие создаёт только подмена цепи
