@@ -223,6 +223,17 @@ NODE
 check_subgraph() {
   [[ "${SKIP_SCHEMA_CHECK:-0}" == "1" ]] && { log "schema: SKIP_SCHEMA_CHECK=1 — сведение со схемой ядра не проверено"; return 0; }
   local core="${KIT_DIR}/core/core.subgraph.graphql"
+  # Набор из чекаута mono (Blackbox, стенды): схема ядра — файл сборки, в git
+  # её нет. Генератор контроллера печатает её без базы, по собранным пакетам
+  # рабочей области. В npm-пакет набора схему кладёт выпуск mono (release.yaml).
+  local controller_dir="${KIT_DIR}/../controller"
+  if [[ ! -f "$core" && -f "${controller_dir}/scripts/generate-schema.ts" ]]; then
+    log "schema: схемы ядра в наборе нет — генерирую из чекаута mono (pnpm run generate-schema)"
+    if ! (cd "$controller_dir" && pnpm run generate-schema >&2); then
+      log "schema FAILED: генерация схемы ядра не прошла"
+      exit 1
+    fi
+  fi
   if [[ ! -f "$core" ]]; then
     log "schema FAILED: в наборе нет схемы ядра ${core}. В чекауте mono: pnpm -F @coopenomics/controller run generate-schema"
     exit 1
