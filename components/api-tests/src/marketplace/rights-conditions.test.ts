@@ -26,7 +26,7 @@ const WHO_AM_I = 'query{ marketplaceWhoAmI{ username marketplace_roles } }'
 const CPP_STATUS = 'query{ marketplaceCppStatus{ status } }'
 const ONBOARDING_STATE = 'query{ marketplaceOnboardingState{ requires_gate source } }'
 const MY_SUPPLIER_STATE = 'query{ marketplaceMySupplierState{ status } }'
-const KU_LIST = 'query($d:ListMarketplaceKUInput!){ marketplaceListKUDetails(data:$d){ __typename } }'
+const KU_LIST = 'query($d:MarketplaceListKUInput!){ marketplaceListKUDetails(data:$d){ __typename } }'
 
 let newcomer: Who
 let token = ''
