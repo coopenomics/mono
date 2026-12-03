@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { TableStore } from '@coopenomics/extension-kit';
 import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
-import { REMOTE_PORT_NAMES } from './remote-ports.catalog';
+import { GRANTABLE_PORT_NAMES } from './remote-ports.catalog';
 
 /** Действие цепи в заявке: `контракт::действие` именами цепи. */
 const CHAIN_ACTION = /^[a-z1-5.]{1,13}::[a-z1-5.]{1,13}$/;
@@ -21,7 +21,7 @@ export interface AppPortDeclaration {
  */
 export function normalizeDeclaration(declared: AppPortDeclaration): AppPortDeclaration {
   return {
-    ports: [...new Set(declared.ports)].filter((p) => REMOTE_PORT_NAMES.has(p)).sort(),
+    ports: [...new Set(declared.ports)].filter((p) => GRANTABLE_PORT_NAMES.has(p)).sort(),
     chainActions: [...new Set(declared.chainActions)].filter((a) => CHAIN_ACTION.test(a)).sort(),
   };
 }
