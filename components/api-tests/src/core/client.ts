@@ -5,7 +5,7 @@
  * MarketplaceMembershipGuard выходит рано), так что тест с ним проверял бы
  * не то, что видит пайщик.
  */
-import { API_URL } from './env'
+import { API_URL, GATEWAY_URL } from './env'
 
 export interface GqlError {
   message: string
@@ -22,11 +22,11 @@ export interface GqlResponse<T> {
 }
 
 /** Ответ целиком — для проверок, где ошибка и есть ожидаемый исход. */
-export async function gqlRaw<T = any>(token: string | null, query: string, variables?: unknown, extraHeaders: Record<string, string> = {}): Promise<GqlResponse<T>> {
+export async function gqlRaw<T = any>(token: string | null, query: string, variables?: unknown, extraHeaders: Record<string, string> = {}, url: string = API_URL): Promise<GqlResponse<T>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extraHeaders }
   if (token)
     headers.Authorization = `Bearer ${token}`
-  const send = () => fetch(API_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
+  const send = () => fetch(url, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
   let res: Response
   try {
     res = await send()
@@ -65,6 +65,14 @@ export class ApiError extends Error {
 /** Ответ без ошибок — иначе ApiError с кодами и текстами сервера. */
 export async function gql<T = any>(token: string | null, query: string, variables?: unknown): Promise<T> {
   const r = await gqlRaw<T>(token, query, variables)
+  if (r.errors.length)
+    throw new ApiError(r.errors, r.status)
+  return r.data as T
+}
+
+/** Ответ без ошибок через шлюз узла (GATEWAY_URL) — для операций приложений каталога. */
+export async function gqlGateway<T = any>(token: string | null, query: string, variables?: unknown): Promise<T> {
+  const r = await gqlRaw<T>(token, query, variables, {}, GATEWAY_URL)
   if (r.errors.length)
     throw new ApiError(r.errors, r.status)
   return r.data as T

@@ -62,9 +62,58 @@ jobs:
       BLACKBOX_OUT: ${{ github.workspace }}/.blackbox
       # Режим сборки контрактов тот же, что у dev-стендов и релизов dev/testnet.
       CONTRACTS_MODE: test
+      # Приложения ядра на узле voskhod (scripts/blackbox/core-apps.list):
+      # каталог, провайдер подключения и клоны приложений — как в задании
+      # catalog / two-coop.
+      PROVIDER_DIR: ${{ github.workspace }}/_provider
+      CATALOG_DIR: ${{ github.workspace }}/_catalog
+      CORE_APPS_DIR: ${{ github.workspace }}/_core_apps
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ветки провайдера и каталога
+        id: refs
+        run: |
+          f=scripts/blackbox/companions.env
+          prov="$(sed -n 's/^PROVIDER_REF=//p' "$f" 2>/dev/null | tail -1)"
+          cat_="$(sed -n 's/^CATALOG_REF=//p' "$f" 2>/dev/null | tail -1)"
+          echo "provider=${prov}" >> "$GITHUB_OUTPUT"
+          echo "catalog=${cat_}" >> "$GITHUB_OUTPUT"
+
+      - name: Код провайдера
+        uses: actions/checkout@v4
+        with:
+          repository: coopenomics/provider
+          ref: ${{ steps.refs.outputs.provider || vars.BILLING_E2E_PROVIDER_REF || 'main' }}
+          path: _provider
+          ssh-key: ${{ secrets.PROVIDER_DEPLOY_KEY }}
+          persist-credentials: false
+
+      # Каталог и приложения ядра — из Gitea ключом только для чтения; ключ
+      # хоста Gitea закреплён.
+      - name: Код каталога и приложений ядра (Gitea, ключ только для чтения)
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+          CATALOG_REF: ${{ steps.refs.outputs.catalog || vars.TWO_COOP_CATALOG_REF || 'dev' }}
+        run: |
+          if [ -z "$CATALOG_DEPLOY_KEY" ]; then
+            echo "✗ нет секрета CATALOG_DEPLOY_KEY — ключа чтения C9S/apps-catalog" >&2
+            exit 1
+          fi
+          k="$RUNNER_TEMP/catalog-key"
+          printf '%s\n' "$CATALOG_DEPLOY_KEY" > "$k"
+          chmod 600 "$k"
+          echo '[git.coopenomics.world]:222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAZFWZWnExX5MzcfwAujX1V8UHlgJRfBQUhRngS2IALq' > "$RUNNER_TEMP/gitea-known-hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $k -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/gitea-known-hosts -o StrictHostKeyChecking=yes"
+          git clone --depth 1 --branch "$CATALOG_REF" ssh://git@git.coopenomics.world:222/C9S/apps-catalog.git _catalog
+          echo "каталог: $CATALOG_REF @ $(git -C _catalog rev-parse --short HEAD)"
+          mkdir -p "$CORE_APPS_DIR"
+          grep -vE '^\s*(#|$)' scripts/blackbox/core-apps.list | while read -r repo ref; do
+            git clone --depth 1 --branch "${ref:-dev}" "ssh://git@git.coopenomics.world:222/C9S/${repo}.git" "$CORE_APPS_DIR/$repo"
+            echo "$repo: ${ref:-dev} @ $(git -C "$CORE_APPS_DIR/$repo" rev-parse --short HEAD)"
+          done
+          rm -f "$k"
 
       - uses: pnpm/action-setup@v4
         with:
@@ -147,6 +196,41 @@ jobs:
         id: app
         timeout-minutes: 20
         run: bash scripts/blackbox/stack.sh app
+
+      # Приложения ядра на voskhod (scripts/blackbox/core-apps.list): «Робот
+      # совета» принимает решения о приёме пайщика и решения Стола заказов, без
+      # него засев и наборы ждут решений совета. Путь тот же, что у кооператива:
+      # каталог, выпуск, провайдер, подписка, согласие на права, установка.
+      # Выпуск — до старта провайдера: провайдер забирает пакеты при старте.
+      - name: Каталог приложений — базы, Nexus, catalog-delivery, catalog-operator
+        id: catalog
+        timeout-minutes: 20
+        run: bash scripts/blackbox/two-coop-e2e.sh catalog
+
+      - name: Узел voskhod подключается к каталогу
+        timeout-minutes: 15
+        run: bash scripts/blackbox/two-coop-e2e.sh master
+
+      - name: Разрешение voskhod@provider в цепи
+        timeout-minutes: 5
+        run: bash scripts/blackbox/two-coop-e2e.sh permission
+
+      - name: Оркестратор узла voskhod
+        timeout-minutes: 15
+        run: bash scripts/blackbox/two-coop-e2e.sh core-node
+
+      - name: Приложения ядра — выпуск в каталог стенда
+        timeout-minutes: 20
+        run: bash scripts/blackbox/two-coop-e2e.sh core-publish
+
+      - name: Провайдер подключения с каналом каталога
+        timeout-minutes: 20
+        run: bash scripts/blackbox/two-coop-e2e.sh provider
+
+      - name: Приложения ядра — подписка, права, установка на voskhod
+        id: core_apps
+        timeout-minutes: 25
+        run: bash scripts/blackbox/two-coop-e2e.sh core-install
 
       # Засев нужен только наборам Стола заказов: если он упал, остальные наборы
       # всё равно должны пройти, а маркетплейс покажет понятное «нет фикстуры».
@@ -246,7 +330,9 @@ jobs:
 
       - name: Логи стенда
         if: always()
-        run: bash scripts/blackbox/stack.sh collect
+        run: |
+          bash scripts/blackbox/stack.sh collect || true
+          bash scripts/blackbox/two-coop-e2e.sh collect || true
 
       # Карта собирается до выгрузки: db-coverage.md и db-coverage.json едут в
       # артефакт, а не только в сводку прогона.

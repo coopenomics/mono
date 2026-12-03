@@ -98,9 +98,20 @@ export async function installApps(): Promise<void> {
   const apps = appPackages()
   if (!apps.length)
     throw new Error(`в ${APPS_DIR} нет приложений`)
-  for (const app of apps)
-    await publishApp(app.dir)
-  const nodeToken = await loginOnSlave((await partner1Keys()).privateKey)
+  // APPS_STEP=publish — только выпуск: основной стенд выпускает приложения до
+  // старта провайдера, и провайдер забирает их из каталога при старте, без
+  // ожидания своего забора раз в 10 минут. APPS_STEP=install — только
+  // подписка и установка уже выпущенных.
+  const step = process.env.APPS_STEP || 'all'
+  if (step !== 'install') {
+    for (const app of apps)
+      await publishApp(app.dir)
+  }
+  if (step === 'publish')
+    return
+  // Ключ председателя узла: partner1 — свой ключ связки, ведущий voskhod
+  // основного стенда — APPS_NODE_WIF.
+  const nodeToken = await loginOnSlave(process.env.APPS_NODE_WIF || (await partner1Keys()).privateKey)
   for (const app of apps)
     await installOnSlave(nodeToken, app)
 }

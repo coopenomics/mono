@@ -37,7 +37,7 @@
 #   collect / summary — логи и сводка
 #
 # Секретов прогон не требует: стенд одноразовый, ключи генерируются на месте.
-# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|collect|summary>
+# Использование: scripts/blackbox/two-coop-e2e.sh <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>
 
 set -euo pipefail
 
@@ -381,6 +381,71 @@ cmd_apps() {
     pnpm exec esno src/two-coop/install-apps.ts
 }
 
+# ── приложения ядра на ведущем узле основного стенда ────────────────────────
+# Основной стенд Blackbox (задание blackbox) ставит на voskhod приложения из
+# scripts/blackbox/core-apps.list: без «Робота совета» наборы ядра ждут
+# решений совета. Порядок фаз в CI: stack.sh app → catalog → master →
+# permission → core-node → core-publish → provider → core-install.
+# Выпуск — до старта провайдера: провайдер забирает пакеты каталога при старте
+# и затем раз в 10 минут, и выпуск до старта не ждёт этого забора.
+CORE_APPS_DIR="${CORE_APPS_DIR:-$ROOT/_core_apps}"
+ORCH_PORT=4000
+
+orchestrator_up() { curl -sf -m 5 "http://127.0.0.1:${ORCH_PORT}/health"; }
+
+# Оркестратор и вход портов ядра ведущего узла — как у стендов разработки
+# (components/boot/scripts/lib/stack.sh): ядро передаёт оркестратору токен
+# каталога, оркестратор ставит приложение и держит общий шлюз GraphQL.
+cmd_core_node() {
+  set_env .env CATALOG_DELIVERY_BASE_URL "http://apps-catalog-delivery:3001"
+  set_env "$CTL_ENV" ORCHESTRATOR_URL "http://orchestrator:${ORCH_PORT}"
+  # Подписка на приложение оформляется у провайдера подключения. Режим хаба
+  # биллинга (billing-e2e.sh hub) основной стенд не включает: он запускает
+  # счёт раз в минуту и меняет поведение, которое проверяют наборы ядра.
+  set_env "$CTL_ENV" PROVIDER_BASE_URL "http://provider-backend:3000"
+  set_env "$CTL_ENV" PROVIDER_BEARER_TOKEN "$BEARER"
+  docker compose up -d --no-deps orchestrator core-ports
+  # env_file перечитывается только пересозданием контейнера.
+  docker compose up -d --force-recreate --no-deps coopback
+  # timing: timeout — контроллер и оркестратор стенда стартуют минуты
+  wait_for "контроллер voskhod с оркестратором" 600 5 master_graphql_up
+  wait_for "оркестратор voskhod" 600 5 orchestrator_up
+}
+
+core_apps_env() {
+  API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
+  CATALOG_URL="http://127.0.0.1:3001" \
+  CHAIN_ID="$(cd "$ROOT" && chain_id)" \
+  PROVIDER_URL="http://127.0.0.1:${PROVIDER_PORT}" \
+  PROVIDER_BEARER_TOKEN="$BEARER" \
+  SERVER_SECRET="$(cd "$ROOT" && server_secret)" \
+  SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${ORCH_PORT}" \
+  SLAVE_API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
+  APPS_NODE_COOPNAME=voskhod \
+  PARTNER1_EMAIL="${TEST_EMAIL:-ivanov@example.com}" \
+  APPS_NODE_WIF="${TEST_WIF:-5KQwrPbwdL6PhXujxW37FSSQZ1JiwsST4cqQzDeyXtP79zkvFD3}" \
+  APPS_DIR="$CORE_APPS_DIR" \
+    "$@"
+}
+
+cmd_core_publish() {
+  [ -d "$CORE_APPS_DIR" ] || { echo "✗ нет $CORE_APPS_DIR — клоны приложений ядра" >&2; exit 1; }
+  local d
+  for d in "$CORE_APPS_DIR"/*/; do
+    [ -f "$d/frontend/package.json" ] || continue
+    echo "▸ фронт $(basename "$d")"
+    (cd "$d/frontend" && CI=true pnpm install --frozen-lockfile && pnpm run build)
+  done
+  cd components/boot
+  APPS_STEP=publish core_apps_env pnpm exec esno src/two-coop/install-apps.ts
+}
+
+cmd_core_install() {
+  cd components/boot
+  APPS_STEP=install core_apps_env pnpm exec esno src/two-coop/install-apps.ts
+}
+
 # Сквозные тесты приложения живут в его репозитории (папка e2e/, решение
 # владельца 03.12.2026) и запускаются раннером внешнего слоя тестов против
 # узла partner1: помощники стенда (вход, свежий пайщик, ожидание) тесты берут
@@ -418,11 +483,13 @@ cmd_collect() {
   for c in apps-catalog-delivery apps-catalog-operator apps-catalog-migrate apps-catalog-nexus; do
     docker logs --timestamps "$c" > "$OUT/logs/$c.log" 2>&1 || true
   done
+  docker compose logs --no-color --timestamps orchestrator > "$OUT/logs/orchestrator.log" 2>&1 || true
   for c in coopback orchestrator node nginx parser2; do
     docker logs --timestamps "slave-$c-1" > "$OUT/logs/slave-$c.log" 2>&1 || true
   done
-  # Контейнеры приложений каталога на partner1: ext-partner1-<имя пакета>.
-  for c in $(docker ps -a --format '{{.Names}}' | grep '^ext-partner1-' || true); do
+  # Контейнеры приложений каталога: ext-<кооператив>-<имя пакета> — partner1
+  # сценария two-coop и voskhod основного стенда (core-apps.list).
+  for c in $(docker ps -a --format '{{.Names}}' | grep -E '^ext-(partner1|voskhod)-' || true); do
     docker logs --timestamps "$c" > "$OUT/logs/$c.log" 2>&1 || true
   done
   (cd "$PROVIDER_DIR" && docker compose -p provider -f docker-compose.dev-stack.yml --env-file .env.dev-stack logs --no-color --timestamps backend) \
@@ -476,7 +543,10 @@ case "${1:-}" in
   test) cmd_test ;;
   apps) cmd_apps ;;
   apps-test) cmd_apps_test ;;
+  core-node) cmd_core_node ;;
+  core-publish) cmd_core_publish ;;
+  core-install) cmd_core_install ;;
   collect) cmd_collect ;;
   summary) cmd_summary ;;
-  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|collect|summary>" >&2; exit 2 ;;
+  *) echo "использование: $0 <catalog|master|fixture|exampleapp|provider|permission|slave|test|apps|apps-test|core-node|core-publish|core-install|collect|summary>" >&2; exit 2 ;;
 esac
