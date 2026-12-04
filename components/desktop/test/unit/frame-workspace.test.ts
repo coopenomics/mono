@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('src/widgets/IsolatedAppFrame', () => ({
   IsolatedAppFrame: {},
+  FrameAnchor: {},
   FramePageSlot: {},
   FRAME_ACCESS_GRANT: { members: 'App:use', council: 'App:council', chairman: 'App:chairman' },
   frameGrantsFor: () => [],

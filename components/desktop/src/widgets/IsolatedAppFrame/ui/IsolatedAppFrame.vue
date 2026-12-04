@@ -5,7 +5,7 @@
 //- адресу версии (src, 487-39) либо одна страница строкой (srcdoc). Рамка
 //- вкладки участка и окна поверх стола стоит вне макета страницы — корнем
 //- у неё обычный блок (487-46).
-component.isolated-frame(:is='rootTag')
+component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pooled }")
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
   CardListSkeleton.isolated-frame__skeleton(v-if='!loaded || (embedSrc && !embedLoaded)')
   //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
@@ -129,6 +129,7 @@ import {
   type BridgeAction,
   type BridgeRequest,
 } from '../model/bridge';
+import { hiddenFrameRefuses } from '../model/frame-pool';
 
 const props = defineProps<{
   /** Пакет каталога, `@scope/name`. */
@@ -156,13 +157,24 @@ const props = defineProps<{
    * этом другой. Не задана — страницу называет маршрут стола.
    */
   fixedPage?: { page: string; params: Record<string, string> } | null;
+  /**
+   * Окно живёт в наборе окон макета (487-46): одно на приложение, между
+   * переходами не пересоздаётся. Корень — блок, а не страница макета.
+   */
+  pooled?: boolean;
+  /**
+   * Окно набора скрыто: пайщик в другом столе. Приложение работает, но
+   * подпись, операция с аккаунта и камера получают отказ, кнопки и
+   * заголовок шапки сняты до показа.
+   */
+  hidden?: boolean;
 }>();
 
 /** Рамка окна поверх стола сообщает, что дело сделано (команда `close`). */
 const emit = defineEmits<{ close: [] }>();
 
 /** Страница стола — `q-page` макета; рамка вне маршрута стоит вне макета. */
-const rootTag = computed(() => (props.fixedPage ? 'div' : QPage));
+const rootTag = computed(() => (props.fixedPage || props.pooled ? 'div' : QPage));
 
 /** Токены оформления стола, которые рамка получает для своей вёрстки. */
 const THEME_TOKENS = [
@@ -460,12 +472,26 @@ watch(
   () => {
     // Рамка вкладки и окна показывает свою страницу: переходы стола её не касаются.
     if (props.fixedPage) return;
-    clearEmbed();
-    clearTitle();
-    const page = currentPage();
-    if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
+    // Скрытое окно набора: стол ушёл на другие страницы, страница приложения та же.
+    if (props.hidden) return;
+    postRoute();
   },
 );
+
+/** Ключ страницы, которую рамка показывает: повторный показ той же страницы её не сбрасывает. */
+let shownRoute = '';
+
+/** Новая страница приложения: клиент службы и заголовок прежней снимаются, рамка получает страницу. */
+function postRoute(): void {
+  const page = currentPage();
+  const key = JSON.stringify(page);
+  if (key === shownRoute) return;
+  shownRoute = key;
+  clearEmbed();
+  clearTitle();
+  if (lastActions) lastActions = { ...lastActions, title: undefined };
+  if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
+}
 
 // Вкладка участка открыта для другого участка: рамка получает новую страницу событием.
 watch(
@@ -502,7 +528,13 @@ function clearTitle() {
  * Шапка страницы приложения: кнопки действий и заголовок открытого объекта.
  * Без заголовка шапка показывает название страницы из манифеста.
  */
+/** Последние кнопки и заголовок приложения: скрытое окно возвращает их в шапку при показе. */
+let lastActions: Record<string, unknown> | null = null;
+
 function setActions(params: Record<string, unknown>): unknown {
+  lastActions = params;
+  // Скрытое окно не трогает шапку чужого стола: кнопки встанут при показе.
+  if (props.hidden) return { shown: (params.actions as BridgeAction[]).length };
   if (typeof params.title === 'string') {
     desktop.setPageTitleOverride(params.title);
     titleShown = true;
@@ -749,6 +781,8 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
 
 async function execute(request: BridgeRequest): Promise<unknown> {
   const handler = HANDLERS[request.method];
+  // Скрытое окно: подпись, операция и камера требуют глаз пайщика (слово владельца 04.12.2026).
+  if (hiddenFrameRefuses(Boolean(props.hidden), request.method, Boolean(handler))) throw new Error(t('isolatedApp.error.hiddenFrame'));
   return handler ? handler(request.params) : requestSign(request.params);
 }
 
@@ -787,15 +821,54 @@ async function onMessage(event: MessageEvent) {
 // переключает тему вместе со столом (487-42). Признак темы — атрибут
 // data-theme на <html>, его меняет переключатель темы стола.
 let themeObserver: MutationObserver | null = null;
+/**
+ * Открытая рамка держит новую версию до «Обновить»; скрытое окно набора
+ * открытым не считается — новая версия встаёт к следующему показу.
+ */
+let countedOpen = false;
+function markOpen(open: boolean): void {
+  if (open === countedOpen) return;
+  countedOpen = open;
+  if (open) frames.opened(props.packageId);
+  else frames.closed(props.packageId);
+}
+
+/** Окно скрыто: окна подписи, операции и камеры закрываются, шапка чужого стола очищается. */
+function onHidden(): void {
+  rejectSign();
+  transactOpen.value = false;
+  settleScan(null);
+  for (const id of shownActions) unregisterAction(id);
+  shownActions = [];
+  if (titleShown) {
+    desktop.clearPageTitleOverride();
+    titleShown = false;
+  }
+  markOpen(false);
+}
+
+/** Окно снова видно: кнопки и заголовок приложения возвращаются, рамка получает открытую страницу. */
+function onShown(): void {
+  markOpen(true);
+  if (lastActions) setActions(lastActions);
+  if (!props.fixedPage) postRoute();
+}
+
+watch(
+  () => Boolean(props.hidden),
+  (hidden) => (hidden ? onHidden() : onShown()),
+);
+
 onMounted(() => {
   // Рамка открыта: новая версия приложения ждёт «Обновить», а не встаёт сама.
-  frames.opened(props.packageId);
+  markOpen(!props.hidden);
+  shownRoute = JSON.stringify(currentPage());
   window.addEventListener('message', onMessage);
   themeObserver = new MutationObserver(() => post(bridgeEvent(BridgeEvent.THEME, themeForFrame())));
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
-  frames.closed(props.packageId);
+  markOpen(false);
   window.removeEventListener('message', onMessage);
   themeObserver?.disconnect();
   themeObserver = null;
@@ -815,6 +888,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   padding: 0;
+}
+
+/* Окно набора заполняет место метки страницы целиком. */
+.isolated-frame--pooled {
+  height: 100%;
+}
+
+.isolated-frame--pooled .isolated-frame__view {
+  min-height: 0;
 }
 
 .isolated-frame__skeleton {
