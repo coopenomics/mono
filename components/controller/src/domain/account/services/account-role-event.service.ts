@@ -8,6 +8,28 @@ import config from '~/config/config';
 import type { IAction } from '~/types';
 import { USER_REPOSITORY, UserRepository } from '~/domain/user/repositories/user.repository';
 
+interface BoardMember {
+  username: string;
+  position: string;
+}
+
+/**
+ * Перестановка ролей узла по новому составу совета: только роли, которые
+ * отличаются. Выбывший член совета получает `user`; оставшийся роль не теряет
+ * даже на время записи.
+ */
+export function boardRoleChanges(
+  current: ReadonlyArray<{ username: string; role: string }>,
+  members: ReadonlyArray<BoardMember>
+): Array<[string, string]> {
+  const target = new Map(members.map((m) => [m.username, m.position === 'chairman' ? 'chairman' : 'member']));
+  const had = new Map(current.map((u) => [u.username, String(u.role)]));
+  const out: Array<[string, string]> = [];
+  for (const username of had.keys()) if (!target.has(username)) out.push([username, 'user']);
+  for (const [username, role] of target) if (had.get(username) !== role) out.push([username, role]);
+  return out;
+}
+
 /**
  * Сервис обработки событий ролей аккаунтов
  * Подписывается на события updateboard и createboard для обновления ролей пользователей
@@ -51,41 +73,26 @@ export class AccountRoleEventService {
 
       this.logger.info(`Processing board update for coopname: ${action.coopname}`);
 
-      // Сброс всех прав у пользователей, которые были member или chairman
-      const users = await this.userRepository.findByRoles(['member', 'chairman']);
-      for (const user of users) {
-        await this.userRepository.updateByUsername(user.username, { role: 'user' });
-      }
+      // Роль узла следует за составом совета. Меняется только роль, которая
+      // действительно другая: прежде узел сбрасывал всем `user` и назначал роли заново,
+      // и запрос председателя, пришедший в этот промежуток, получал отказ в
+      // правах председателя (04.12.2026, матрица прав «Робота совета» на
+      // втором кооперативе: совет пополнили — председатель получил отказ).
+      const members: BoardMember[] = action.members ?? [];
+      if (!members.some((member) => member.position === 'chairman')) this.logger.warn('Председатель не найден среди членов совета');
+      const current = await this.userRepository.findByRoles(['member', 'chairman']);
+      const changes = boardRoleChanges(current, members);
 
-      this.logger.debug(`Reset roles for ${users.length} users`);
-
-      // Устанавливаем роли member для всех участников совета
-      for (const member of action.members) {
+      for (const [username, role] of changes) {
         try {
-          await this.userRepository.updateByUsername(member.username, { role: 'member' });
-          this.logger.debug(`Set member role for user: ${member.username}`);
+          await this.userRepository.updateByUsername(username, { role });
+          this.logger.debug(`Role ${role} set for user: ${username}`);
         } catch (error: any) {
-          this.logger.error(`Не удалось установить роль члена для пользователя ${member.username}: ${error.message}`);
+          this.logger.error(`Не удалось установить роль ${role} пользователю ${username}: ${error.message}`);
         }
       }
 
-      // Устанавливаем роль chairman для председателя
-      const chairman_username = action.members.find((el) => el.position === 'chairman')?.username;
-
-      if (chairman_username) {
-        try {
-          await this.userRepository.updateByUsername(chairman_username, { role: 'chairman' });
-          this.logger.info(`Set chairman role for user: ${chairman_username}`);
-        } catch (error: any) {
-          this.logger.error(
-            `Не удалось установить роль председателя для пользователя ${chairman_username}: ${error.message}`
-          );
-        }
-      } else {
-        this.logger.warn('Председатель не найден среди членов совета');
-      }
-
-      this.logger.info(`Board roles updated successfully for ${action.members.length} members`);
+      this.logger.info(`Board roles updated: ${changes.length} changes for ${members.length} members`);
     } catch (error: any) {
       this.logger.error(`Ошибка обработки обновления совета: ${error.message}`, error.stack);
     }

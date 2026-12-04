@@ -30,6 +30,7 @@ sources:
     - components/controller/src/application/decision/resolvers/decision.resolver.ts
     - components/controller/src/application/agenda/resolvers/agenda.resolver.ts
     - components/controller/src/application/document-approval/resolvers/document-approval.resolver.ts
+    - components/controller/src/domain/account/services/account-role-event.service.ts
   ui:
     - components/desktop/extensions/soviet/install.ts
 
@@ -220,3 +221,39 @@ cases:
 # 03.12.2026 (487-43): вкладка «Доверенности» стола совета требует право ядра
 # PowerOfAttorney:read:all вместо права расширения KuAuthority:read:all — реестр
 # доверенностей ведёт ядро. Круг читающих прежний: совет.
+
+# 04.12.2026: роль узла следует за составом совета без промежуточного сброса.
+# Обработчик soviet::updateboard прежде сбрасывал всем членам совета и
+# председателю роль user и назначал роли заново; запрос председателя в этот
+# промежуток получал отказ в правах председателя (Blackbox two-coop, матрица
+# прав «Робота совета»: совет пополнили — председатель получил отказ в
+# autoboardKeys). Теперь меняется только роль, которая другая.
+  - id: core.board-roles.happy.01
+    level: backend
+    kind: happy
+    scenario: совет пополнили новым членом совета
+    expect: новому члену назначается роль member; роль председателя и прежних членов совета не переписывается
+    test: components/controller/tests/unit/account/account-role-board-update.test.ts
+    external: unreachable
+    external_reason: "промежуток между записями роли длится миллисекунды и через API стенда не воспроизводится детерминированно; снаружи поведение держит матрица прав «Робота совета» на втором кооперативе (репозиторий приложения autoboard, Blackbox two-coop)"
+    status: passing
+
+  - id: core.board-roles.side.01
+    level: backend
+    kind: side
+    scenario: член совета выбыл, председатель и член совета поменялись должностями
+    expect: выбывший получает роль user, сменившие должность — новую роль, ни один из оставшихся не получает user даже на время
+    test: components/controller/tests/unit/account/account-role-board-update.test.ts
+    external: unreachable
+    external_reason: "смена председателя на стенде ломает остальные наборы, которые ходят председателем стенда; правило перестановки — свойство обработчика события цепи"
+    status: passing
+
+  - id: core.board-roles.break.01
+    level: backend
+    kind: break
+    scenario: в цепи обновлён совет другого кооператива
+    expect: роли пользователей узла не меняются
+    test: components/controller/tests/unit/account/account-role-board-update.test.ts
+    external: unreachable
+    external_reason: "обновление совета чужого кооператива узел стенда получает только из цепи, отправить его через API узла нельзя"
+    status: passing
