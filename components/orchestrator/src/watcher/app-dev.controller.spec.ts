@@ -124,7 +124,7 @@ describe('Режим разработки — dev-сервер фронта', ()
     expect(parse([{ source: '/srv/mono/components/ui-kit/src', target: '/etc/passwd' }])).toThrow(/место связки/);
     expect(parse([{ source: '/srv/mono/components/ui-kit/src', target: `${frontend.sourceDir}/src` }])).toThrow(/место связки/);
     expect(parse([{ source: '/root/ui-kit/src', target }])).toThrow(/APPS_DEV_SOURCE_ROOT/);
-    expect(parse([{ source: '/srv/mono/components/ui-kit/src', target }], undefined)).toThrow(/конфига Vite/);
+    expect(parse([{ source: '/srv/mono/components/ui-kit/src', target }], null)).toThrow(/конфига Vite/);
     expect(parse([], '../../etc/vite.mjs')).toThrow(/конфиг Vite режима связки/);
   });
 
