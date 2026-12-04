@@ -10,6 +10,9 @@ import { api } from '../api';
 import { client } from 'src/shared/api/client';
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session';
+import * as Sentry from '@sentry/vue';
+import { FailAlert } from 'src/shared/api/alerts';
+import { t } from 'src/shared/i18n';
 
 interface WorkspaceMenuItem {
   workspaceName: string;
@@ -734,21 +737,47 @@ export const useDesktopStore = defineStore(namespace, () => {
     return null;
   }
 
-  // Новый метод: перейти на маршрут по умолчанию для текущего рабочего стола
+  /**
+   * Стол выбран, а его страницы в маршрутизаторе нет. Крутилку снять, пайщику
+   * сказать прямо, в GlitchTip — название стола: без него GlitchTip показывал событие
+   * как «No error message» (C28-103, #84 и #85).
+   */
+  function reportUnavailableWorkspace(routeName: string, error?: unknown): void {
+    isWorkspaceChanging.value = false;
+    const workspace = String(activeWorkspaceName.value ?? '');
+    const title = workspaceMenus.value.find((m) => m.workspaceName === workspace)?.title || workspace;
+    Sentry.captureException(
+      // i18n-ignore: техническое сообщение для GlitchTip, пайщик его не видит
+      error instanceof Error && error.message ? error : new Error(`Стол без маршрута: ${workspace} → ${routeName}`),
+      { tags: { workspace, route: routeName } },
+    );
+    FailAlert(t('desktop.workspaceSwitch.unavailable', { title }));
+  }
+
+  // Перейти на страницу по умолчанию выбранного стола.
   function goToDefaultPage(router: Router): void {
-    // Используем новую функцию для получения данных маршрута
     const defaultPageRoute = getDefaultPageRoute();
 
-    if (defaultPageRoute) {
-      // Если маршрут найден, выполняем переход
-      // Спиннер смены стола снимаем, когда переход завершён (или отменён), а не
-      // по таймеру.
+    if (!defaultPageRoute) {
+      isWorkspaceChanging.value = false;
+      return;
+    }
+
+    // Маршрута нет — `router.push` бросает исключение сразу, ещё до обещания,
+    // и `.finally` ниже не срабатывал: крутилка смены стола оставалась на экране до
+    // перезагрузки страницы (C28-103: 26.11 и 02.12, ВОСХОД). Проверяем заранее.
+    if (!router.hasRoute(defaultPageRoute.name)) {
+      reportUnavailableWorkspace(defaultPageRoute.name);
+      return;
+    }
+
+    try {
+      // Крутилку снимаем, когда переход завершён (или отменён), а не по таймеру.
       void router.push(defaultPageRoute).finally(() => {
         isWorkspaceChanging.value = false;
       });
-    } else {
-      // Если маршрут не найден, просто сбрасываем состояние загрузки
-      isWorkspaceChanging.value = false;
+    } catch (error) {
+      reportUnavailableWorkspace(defaultPageRoute.name, error);
     }
   }
 
