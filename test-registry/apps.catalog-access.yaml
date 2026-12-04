@@ -50,7 +50,7 @@ title: Вход узла кооператива в каталог приложе
 sources:
   backend:
     - components/extension-sdk/src/ports/extension-ports.module.ts
-    - components/controller/src/config/mongo-sanitize-skip.ts
+    - components/controller/src/app.ts
     - components/controller/src/application/auth-v2/certificate/catalog-key.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service.ts
     - components/orchestrator/src/watcher/**
@@ -2769,27 +2769,26 @@ cases:
   # Правка 03.12.2026 (487-43): санитайзер Mongo вырезал из тела запроса к порту
   # coopCredential.signDocument ключи с точкой (отпечатки `passport.number` в
   # свидетельстве «Карты кооператора»). Ядро подписывало урезанный документ,
-  # подпись в сети не сходилась с ключом заверения кооператива. Вход портов
-  # приложений санитайзер теперь обходит. Снаружи поведение держит сквозной тест
+  # подпись в сети не сходилась с ключом заверения кооператива. 04.12.2026
+  # санитайзер снят целиком (Mongo в ядре нет), возврат ловит
+  # scripts/check-arch-ratchets.mjs. Снаружи поведение держит сквозной тест
   # приложения cardcoop cc.att.happy.02 (репозиторий приложения, Blackbox two-coop).
   - id: apps.access.port-body.happy.01
     level: backend
     kind: happy
     scenario: приложение передаёт порту ядра документ с ключами, в имени которых точка
-    expect: >
-      вход портов /v1/internal/ports/ обходит санитайзер Mongo, ядро подписывает документ
-      без потерь; остальные адреса ядра санитайзер проверяет как раньше
-    test: components/controller/tests/unit/config/mongo-sanitize-skip.test.ts
+    expect: тело запроса доходит до порта ядра целиком, ядро подписывает документ без потерь
+    test: components/controller/tests/unit/config/request-body-intact.test.ts
     status: written
     external: unreachable
-    external_reason: "правило выбора адреса — свойство кода; снаружи подпись проверяет сквозной тест cardcoop cc.att.happy.02 из репозитория приложения, его файла в mono нет"
+    external_reason: "снаружи подпись проверяет сквозной тест cardcoop cc.att.happy.02 из репозитория приложения, его файла в mono нет"
 
   - id: apps.access.port-body.side.01
     level: backend
     kind: side
-    scenario: тело запроса с ключом, в имени которого точка, проходит через санитайзер Mongo
-    expect: санитайзер удаляет такой ключ — поэтому вход портов исключён из санитайзера
-    test: components/controller/tests/unit/config/mongo-sanitize-skip.test.ts
+    scenario: тело запроса с ключом, начинающимся с $, и ключом с точкой
+    expect: оба ключа доходят до обработчика ядра — санитайзеров тела нет, база параметризована
+    test: components/controller/tests/unit/config/request-body-intact.test.ts
     status: written
     external: unreachable
-    external_reason: "поведение сторонней библиотеки express-mongo-sanitize — свойство кода, через API стенда не наблюдается"
+    external_reason: "свойство конвейера обработки запроса ядра — через API стенда не наблюдается отдельно от подписи"

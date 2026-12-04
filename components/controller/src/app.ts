@@ -1,13 +1,9 @@
-import express, { type Express, type Request, type Response, type NextFunction } from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
-import xss from 'xss-clean';
-import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
 import cors from 'cors';
 import config from './config/config';
 import morgan from './config/morgan';
-import { graphqlHttpBodyShouldSkipXss } from './config/graphql-xss-skip';
-import { skipMongoSanitize } from './config/mongo-sanitize-skip';
 import { APP_PUBLIC_PREFIX, LEGACY_PUBLIC_PREFIXES } from './extensions/apps-catalog-proxy/app-public.prefixes';
 
 const app: Express = express();
@@ -51,22 +47,12 @@ app.use(
 // parse urlencoded request body
 app.use(express.urlencoded({ extended: true, limit: '160mb' }));
 
-// sanitize request data; для части GraphQL-мутаций см. GRAPHQL_ROOT_FIELDS_SKIP_XSS
-// const xssMiddleware = xss();
-// app.use((req: Request, res: Response, next: NextFunction) => {
-//   if (graphqlHttpBodyShouldSkipXss(req)) {
-//     return next();
-//   }
-//   return xssMiddleware(req, res, next);
-// });
-// Вход портов приложений — без санитайзера: см. config/mongo-sanitize-skip.ts.
-const mongoSanitizeMiddleware = mongoSanitize();
-app.use((req: Request, res: Response, next: NextFunction) => {
-  if (skipMongoSanitize(req.path)) {
-    return next();
-  }
-  return mongoSanitizeMiddleware(req, res, next);
-});
+// Тело запроса ядро не переписывает санитайзерами (04.12.2026). Санитайзер
+// Mongo остался от прежней базы: ядро работает с PostgreSQL через Kysely с
+// параметрами запроса, а санитайзер вырезал из тела ключи с точкой и ломал
+// подпись документов приложений (отпечатки `passport.number` свидетельства
+// «Карты кооператора»). xss-clean был выключен давно; текст экранируется при
+// выводе. Возврат таких санитайзеров ловит гейт scripts/check-arch-ratchets.mjs.
 
 // gzip compression
 app.use(compression());
