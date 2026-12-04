@@ -569,6 +569,17 @@ describe('описатель фронта', () => {
     expect(parsed?.html).toBeNull();
   });
 
+  // 04.12.2026: описатель режима разработки — входной файл без перечня файлов.
+  it('happy: [apps.dev-mode.desktop.descriptor.happy] описатель режима разработки без перечня файлов — сборка по входному файлу', () => {
+    const parsed = parseFrameDescriptor(descriptor({ html: undefined, entry: 'index.html' }));
+    expect(parsed?.entry).toBe('index.html');
+    expect(parsed?.html).toBeNull();
+  });
+
+  it('break: [apps.dev-mode.desktop.descriptor.break] входной файл вне формата без перечня файлов — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(descriptor({ html: undefined, entry: '../../install.js' }))).toThrow(/описатель фронта/);
+  });
+
   it.each([
     ['входной файл с выходом наверх', '../../install.js'],
     ['входной файл — абсолютный адрес', 'https://evil.example/x.html'],
