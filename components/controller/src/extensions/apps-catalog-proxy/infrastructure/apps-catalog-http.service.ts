@@ -570,9 +570,19 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * orchestrator'а. Без orchestrator'а (degraded) — пустой список:
    * расширения в этом режиме всё равно не устанавливаются.
    */
+  /**
+   * Фронты для меню стола. Оркестратор не ответил — последний полученный
+   * список: стол строит меню из этого ответа, и пустой список убирал из меню
+   * все приложения узла на время пика нагрузки (стенд 5, 04.12.2026: таймаут
+   * 5 с — и «Стол заказов» пропал у председателя). Пусто — только когда
+   * оркестратор ещё ни разу не ответил.
+   */
   async listInstalledFrontends(): Promise<InstalledFrontendMeta[]> {
-    return (await this.tryListInstalledFrontends()) ?? [];
+    return (await this.tryListInstalledFrontends()) ?? this.lastInstalledFrontends ?? [];
   }
+
+  /** Последний ответ оркестратора о фронтах — запас на случай, когда он молчит. */
+  private lastInstalledFrontends: InstalledFrontendMeta[] | null = null;
 
   /**
    * Установленные фронты либо `null`, если оркестратор не ответил (487-42):
@@ -586,7 +596,8 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       const res = await this.orchestratorClient.get<{ items: InstalledFrontendMeta[] }>(
         '/v1/internal/extensions/frontend',
       );
-      return res.data.items ?? [];
+      this.lastInstalledFrontends = res.data.items ?? [];
+      return this.lastInstalledFrontends;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.error(`listInstalledFrontends failed: ${msg}`);
