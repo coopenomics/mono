@@ -1158,6 +1158,97 @@ cases:
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
 
+  # ── Окна приложений между переходами (487-46, 04.12.2026): одно окно на приложение ──
+  - id: apps.frame-pool.desktop.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Пайщик переходит на второй стол того же приложения (заказчик → пункт выдачи).
+    expect: >
+      То же окно приложения с новыми свойствами стола, без повторного запуска
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Видимое окно — страница стола или окно подписи поверх стола (выдача, очная приёмка) — запрашивает подпись, операцию, камеру.
+    expect: >
+      Команды выполняются, как прежде: подпись на месте идёт в любом столе
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик уходит со стола приложения и возвращается.
+    expect: >
+      Окно скрыто, но работает; возврат показывает то же окно
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Новая страница приложения поставила метку раньше, чем ушла прежняя.
+    expect: >
+      Окно остаётся на новой метке
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.03
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик открывает пять приложений подряд.
+    expect: >
+      Окна живут вместе, предела нет, порядок не меняется
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.04
+    level: ui
+    kind: side
+    scenario: >
+      Скрытое окно запрашивает данные, ленту, копирование, уведомление, кнопки шапки.
+    expect: >
+      Команды выполняются, как у видимого окна
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.05
+    level: ui
+    kind: side
+    scenario: >
+      Метка страницы без размера: её скрыла вкладка участка.
+    expect: >
+      Окна на экране нет
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Пайщик вышел или сменился пользователь.
+    expect: >
+      Окна прежнего пайщика удалены все
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Скрытое окно запрашивает подпись документа, операцию с аккаунта или камеру.
+    expect: >
+      Отказ: приложение скрыто, пайщик этого не видит
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
   - id: apps.dev-mode.frontend.cache.happy
     level: backend
     kind: happy
