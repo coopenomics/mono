@@ -987,7 +987,7 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       const text = (key: string): string | undefined => (typeof head[key] === 'string' && head[key] !== '' ? (head[key] as string) : undefined);
       return {
         status: res.status,
-        content: Buffer.from(res.data ?? []),
+        content: Buffer.from(res.data),
         contentType: text('content-type') ?? 'application/octet-stream',
         cacheControl: text('cache-control'),
         etag: text('etag'),

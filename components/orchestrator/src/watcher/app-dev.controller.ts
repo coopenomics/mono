@@ -177,7 +177,7 @@ export class AppDevController {
     @Param('scope') scope: string,
     @Param('name') name: string,
     @Req() req: IncomingMessage,
-    @Res() res: { status(code: number): { type(t: string): { send(b: Buffer): void } } },
+    @Res() res: { setHeader(name: string, value: string): void; status(code: number): { type(t: string): { send(b: Buffer): void } } },
   ): Promise<void> {
     const packageId = this.packageOf(scope, name);
     const parsed = parseDevFrontendUrl(req.url ?? '');
