@@ -17,6 +17,7 @@ import { FrontendCacheModule } from '../frontend-cache/frontend-cache.module';
 import { GatewayModule } from '../gateway/gateway.module';
 import { OrchestratorModule } from '../orchestrator/orchestrator.module';
 import { InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
+import { InstallProgressService } from '../orchestrator/install-progress';
 import { OnChainWatcherService, OnChainWatcherConfig } from './on-chain-watcher.service';
 import {
   APPS_CONTRACT_EVENT_STREAM,
@@ -70,11 +71,12 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
     },
     {
       provide: APPS_CONTRACT_EVENT_STREAM,
-      inject: [CatalogTenantToken, RELEASE_METADATA_PORT, InstallOrchestratorService],
+      inject: [CatalogTenantToken, RELEASE_METADATA_PORT, InstallOrchestratorService, InstallProgressService],
       useFactory: (
         token: CatalogTenantToken,
         metadata: ReleaseMetadataPort,
         orchestrator: InstallOrchestratorService,
+        progress: InstallProgressService,
       ): AppsContractEventStreamPort => {
         const catalogDeliveryBaseUrl = process.env.CATALOG_DELIVERY_BASE_URL;
         if (!catalogDeliveryBaseUrl || !(metadata instanceof CatalogDeliveryReleaseMetadata)) {
@@ -90,6 +92,7 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
             runningPackages: () => orchestrator.runningPackages(),
             stoppedPackages: () => orchestrator.stoppedPackages(),
             installedVersions: () => orchestrator.installedVersions(),
+            rechecked: (packageId) => progress.settle(packageId),
           },
           token,
           metadata,

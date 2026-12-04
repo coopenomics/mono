@@ -109,6 +109,25 @@ function useRightsState(reloadApps: () => Promise<void>) {
   return { rightsOf, loadRights, grantRights, setRightsAutoAccept };
 }
 
+/**
+ * Действия над приложением на узле: переключатель и «Обновить сейчас». После
+ * действия витрина перечитывается; шаги установки страница получает по ленте узла.
+ */
+function useNodeActions(reloadApps: () => Promise<void>) {
+  async function setEnabled(packageId: string, enabled: boolean): Promise<void> {
+    await api.setCatalogAppEnabled({ packageId, enabled });
+    await reloadApps();
+  }
+
+  /** «Обновить сейчас»: узел сверяет версию с каталогом и устанавливает новую. */
+  async function requestUpdate(packageId: string): Promise<void> {
+    await api.updateCatalogApp({ packageId });
+    await reloadApps();
+  }
+
+  return { setEnabled, requestUpdate };
+}
+
 /** О приложении — тексты действующей версии по пакету; страница читает их при открытии. */
 function useAboutState() {
   const abouts = ref<Record<string, CatalogAppAbout>>({});
@@ -175,12 +194,6 @@ export const useCatalogAppStore = defineStore('catalogAppStore', () => {
     return result;
   }
 
-  async function setEnabled(packageId: string, enabled: boolean): Promise<void> {
-    await api.setCatalogAppEnabled({ packageId, enabled });
-    await load();
-  }
-
-
   return {
     apps,
     loading,
@@ -190,7 +203,7 @@ export const useCatalogAppStore = defineStore('catalogAppStore', () => {
     find,
     subscribe,
     unsubscribe,
-    setEnabled,
+    ...useNodeActions(load),
     ...useRightsState(load),
     ...useAboutState(),
   };

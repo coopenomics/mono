@@ -188,6 +188,28 @@ export function chainChangesStaffTopic(coopname: string, code: string, table: st
 }
 
 /**
+ * Общий канал приложений каталога кооператива. Таблицы приложений ядро не
+ * объявляет — их знает только приложение, — поэтому подписка стола без
+ * перечня таблиц не может назвать их каналы поимённо. Каждый сигнал
+ * приложения дублируется в общий канал той же видимости, а стол разбирает его
+ * по коду пакета и таблице, как любой другой сигнал ленты. Приставка не
+ * совпадает с каналами таблиц: те начинаются с `chain:`.
+ */
+export function chainChangesAppsTopic(coopname: string): string {
+  return `chain-apps:${coopname}`;
+}
+
+/** Общий канал приложений: строки, владелец которых — пайщик. */
+export function chainChangesAppsOwnerTopic(coopname: string, username: string): string {
+  return `${chainChangesAppsTopic(coopname)}:user:${username}`;
+}
+
+/** Общий канал приложений: служебные сигналы и строки всех владельцев — совету. */
+export function chainChangesAppsStaffTopic(coopname: string): string {
+  return `${chainChangesAppsTopic(coopname)}:staff`;
+}
+
+/**
  * Лента изменений (см. `chain-changes.port.ts`). Потребитель цепи зовёт
  * `publish`, когда дельта сохранена и её слушатели отработали; слой базы
  * (`LocalChangesPlugin`) зовёт `publishLocal` после фиксации записи —
@@ -293,19 +315,28 @@ export class ChainChangesService implements IChainChangesPort {
       table: change.table,
       ...(change.staffOnly ? { staff_only: true } : change.owners.length > 0 ? { owner_field: 'owners' } : {}),
     };
-    await this.route(
-      declared,
-      { code: packageId, table: change.table, scope: config.coopname, primary_key: change.key, block_num: 0 },
-      change.owners,
-    );
+    const coopname = config.coopname;
+    const signal = { code: packageId, table: change.table, scope: coopname, primary_key: change.key, block_num: 0 };
+    // Подписка стола без перечня таблиц слушает общий канал приложений той же
+    // видимости: без него сигнал таблицы приложения не доходит ни до стола, ни до рамки.
+    const shared = declared.staff_only
+      ? [chainChangesAppsStaffTopic(coopname)]
+      : declared.owner_field
+        ? [...ownersOf(change.owners).map((name) => chainChangesAppsOwnerTopic(coopname, name)), chainChangesAppsStaffTopic(coopname)]
+        : [chainChangesAppsTopic(coopname)];
+    await this.send([...this.topicsOf(declared, signal, change.owners), ...shared], signal);
+  }
+
+  /** Каналы сигнала по видимости таблицы — и публикация в них. */
+  private async route(declared: InnerChainChangesTable, signal: ChainChangeSignal, owner: unknown): Promise<void> {
+    await this.send(this.topicsOf(declared, signal, owner), signal);
   }
 
   /**
-   * Каналы сигнала: служебная таблица — персоналу; личная — владельцу строки
-   * и персоналу; остальные — всем. Сбой шины не должен ронять разбор цепи и
-   * запись в базу: ошибка — в журнал.
+   * Каналы таблицы: служебная — персоналу; личная — владельцу строки и
+   * персоналу; остальные — всем.
    */
-  private async route(declared: InnerChainChangesTable, signal: ChainChangeSignal, owner: unknown): Promise<void> {
+  private topicsOf(declared: InnerChainChangesTable, signal: ChainChangeSignal, owner: unknown): string[] {
     const coopname = config.coopname;
     const topics: string[] = [];
     if (declared.staff_only) {
@@ -318,7 +349,11 @@ export class ChainChangesService implements IChainChangesPort {
     } else {
       topics.push(chainChangesTopic(coopname, signal.code, signal.table));
     }
+    return topics;
+  }
 
+  /** Сбой шины не должен ронять разбор цепи и запись в базу: ошибка — в журнал. */
+  private async send(topics: string[], signal: ChainChangeSignal): Promise<void> {
     try {
       await Promise.all(topics.map((topic) => this.pubSub.publish(topic, { chainChanges: signal })));
     } catch (error: any) {

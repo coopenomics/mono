@@ -41,6 +41,7 @@ import {
 import { STOPPED_APPS, type StoppedAppsPort } from './stopped-apps.store';
 import { APP_PORTS_STORE, type AppPortsStorePort } from '../app-ports/app-ports.store';
 import { inboundToken, outboundToken, secretsKey } from '../app-ports/app-port-credentials';
+import { InstallProgressService } from './install-progress';
 
 export interface InstallExtensionInput {
   /** `@scope/name` пакета в каталоге. */
@@ -159,6 +160,9 @@ export interface AppDevFrontend {
   /** Путь, по которому рамка открывает фронт: `<путь ядра>/v1/apps-frontend/<scope>/<name>/dev/`. */
   base: string;
 }
+
+/** Версия приложения из исходников: в ходе установки, реестре подграфов и адресе фронта. */
+export const DEV_VERSION = 'dev';
 
 /** Порт dev-сервера Vite внутри контейнера фронта. */
 export const DEV_FRONTEND_PORT = 5173;
@@ -313,6 +317,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     @Optional() @Inject(APP_EVENTS) private readonly appEvents?: AppEventsPort,
     @Optional() @Inject(STOPPED_APPS) private readonly stopped?: StoppedAppsPort,
     @Optional() @Inject(APP_PORTS_STORE) private readonly appPorts?: AppPortsStorePort,
+    @Optional() @Inject(InstallProgressService) private readonly progress?: InstallProgressService,
   ) {}
 
   onModuleInit(): void {
@@ -339,14 +344,28 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
   }
 
+  /**
+   * Установить версию пакета. Шаги и неудача попадают в ход установки
+   * ({@link InstallProgressService}): стол показывает председателю, что узел
+   * устанавливает и на каком шаге. Ожидание согласия председателя неудачей не
+   * считается — его стол показывает по запросу прав.
+   */
   async install(input: InstallExtensionInput): Promise<InstallOutcome> {
-    if (input.dev !== undefined) return this.installDev({ ...input, dev: input.dev });
-    if (this.devSessions.has(input.packageId)) {
-      // Выпуск не замещает исходники разработчика: версия из каталога
-      // установится после выключения режима разработки.
+    // Выпуск не замещает исходники разработчика: версия из каталога
+    // установится после выключения режима разработки. Плановая сверка и
+    // просьба председателя обновить приложение выпуск тоже не устанавливают.
+    if (input.dev === undefined && this.devSessions.has(input.packageId)) {
       this.logger.log(`install ${input.packageId}@${input.version} отложен: приложение в режиме разработки`);
       return { status: 'applied', packageId: input.packageId, healthAfterMs: 0, containerReplaced: false };
     }
+    const outcome = input.dev !== undefined ? await this.installDev({ ...input, dev: input.dev }) : await this.runInstall(input);
+    if (outcome.status === 'failed' && outcome.reason !== 'consent-required') {
+      this.progress?.failed(input.packageId, input.version, outcome.reason);
+    }
+    return outcome;
+  }
+
+  private async runInstall(input: InstallExtensionInput): Promise<InstallOutcome> {
     this.logger.log(`install start: ${input.packageId}@${input.version} → ${input.url}`);
 
     // 1. (опц.) docker pull: preflight-обмен JWT на OCI token (валидация
@@ -359,6 +378,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
           'cooperativeJwt и coopname обязательны при заданном imageRef',
         );
       }
+      this.progress?.step(input.packageId, 'pull');
       try {
         await this.oci.issueToken({
           packageId: input.packageId,
@@ -378,6 +398,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
 
     let containerReplaced = false;
+    this.progress?.step(input.packageId, 'start');
     // 2. (опц.) запуск контейнера: compose-сервис, если описан заранее,
     //    иначе прямой docker run по containerName (путь auto-install'а).
     if (input.composeService !== undefined && input.composeFile !== undefined) {
@@ -503,6 +524,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     const timeoutMs = input.healthcheckTimeoutMs ?? 60_000;
     // 3. healthcheck poll по /_health subgraph'а (не по GraphQL-endpoint'у).
     const healthUrl = input.healthUrl ?? deriveHealthUrl(input.url);
+    this.progress?.step(input.packageId, 'health');
     const health = await this.health.waitUntilHealthy({ url: healthUrl, timeoutMs });
     if (!health.ok) {
       if (opts.rollback) await this.rollbackComposeIfAny(input);
@@ -535,13 +557,23 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
    * ядро выдаёт по манифесту из исходников без согласия председателя — только
    * пока режим разработки включён на узле.
    */
-  private async installDev(input: InstallExtensionInput & { dev: AppDevSource }): Promise<InstallOutcome> {
+  private installDev(input: InstallExtensionInput & { dev: AppDevSource }): Promise<InstallOutcome> {
+    return this.trackDev(input.packageId, () => this.runInstallDev(input));
+  }
+
+  /** Ход установки из исходников — тот же, что у выпуска: стол показывает шаги и неудачу. */
+  private trackDev(packageId: string, work: () => Promise<InstallOutcome>): Promise<InstallOutcome> {
+    return this.progress ? this.progress.track(packageId, DEV_VERSION, work) : work();
+  }
+
+  private async runInstallDev(input: InstallExtensionInput & { dev: AppDevSource }): Promise<InstallOutcome> {
     if (input.containerName === undefined) {
       return this.failed(input.packageId, 'compose-up', 'режим разработки: имя контейнера не задано');
     }
     this.devSessions.set(input.packageId, input);
     this.logger.log(`режим разработки ${input.packageId}: исходники ${input.dev.sourceDir}, образ ${input.dev.image}`);
     try {
+      this.progress?.step(input.packageId, 'start');
       const prepared = await this.containerEnv(input, eventTopicsOf(input.corePorts?.ports));
       if ('failure' in prepared) return prepared.failure;
       await this.docker.runContainer({
@@ -573,7 +605,9 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
   async devReload(packageId: string): Promise<InstallOutcome> {
     const input = this.devSessions.get(packageId);
     if (input === undefined) return this.failed(packageId, 'compose-up', 'режим разработки для приложения не включён');
-    return this.register(input, { rollback: false, containerReplaced: true });
+    const outcome = await this.trackDev(packageId, () => this.register(input, { rollback: false, containerReplaced: true }));
+    if (outcome.status === 'failed') this.progress?.failed(packageId, DEV_VERSION, outcome.reason);
+    return outcome;
   }
 
   /**
@@ -654,6 +688,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     await this.appEvents?.revoke(packageId).catch((e: unknown) => {
       this.logger.warn(`роль шины событий ${packageId} не стёрта: ${e instanceof Error ? e.message : String(e)}`);
     });
+    this.progress?.forget(packageId);
     this.logger.log(`uninstall: ${packageId} — запись выключена, контейнер ${container} снят`);
   }
 

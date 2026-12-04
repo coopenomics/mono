@@ -34,6 +34,8 @@ sources:
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
     - components/desktop/src/processes/init-installed-extensions/remote-pass.ts
+    - components/desktop/src/shared/lib/barcode-camera/**
+    - components/ui-kit/src/lib/frameBridge.ts
 
 cases:
   # ── Токен приложения ─────────────────────────────────────────────────────
@@ -919,6 +921,196 @@ cases:
     expect: >
       Стол показывает окно, вопрос с кривым именем не отправляется
     test: components/desktop/test/unit/frame-silent-sign.test.ts
+    status: written
+
+  # ── Буфер обмена и камера в рамке (04.12.2026, 487-46) ───────────────────
+  # Изолированной рамке браузер закрывает буфер и камеру. Буфер: клиент моста
+  # подменяет запись в буфер командой copy. Камера: стол открывает её в своём
+  # окне по праву device.camera и возвращает рамке код (команда scan).
+  - id: apps.frame-clipboard.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Подмена буфера в рамке передаёт столу команду скопировать текст без его тоста
+    expect: >
+      Стол принимает команду copy с признаком silent: сообщение о копировании показывает само приложение, второго тоста нет
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Приложение зовёт copy напрямую, без признака или с признаком не true
+    expect: >
+      Стол копирует и сообщает пайщику своим тостом, как прежде
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Признак silent с пустым, слишком длинным или не текстовым значением
+    expect: >
+      Команда copy отклонена ошибкой badRequest
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Кнопка копирования приложения зовёт navigator.clipboard.writeText (Quasar copyToClipboard) в изолированной рамке, где браузер закрыл буфер политикой разрешений
+    expect: >
+      Текст копирует стол командой copy без своего тоста; закрытый буфер браузера не вызывается
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Запасной путь Quasar: execCommand('copy') с выделением во временном поле или в документе; другие команды execCommand
+    expect: >
+      Выделенный текст копирует стол; прочие команды исполняет браузер
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Стол отказал в копировании; execCommand('copy') без выделения; подмена установлена дважды; приложение читает буфер
+    expect: >
+      Кнопка получает ошибку с причиной стола; пустое выделение не копируется; подмена одна; чтение буфера отклонено
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-camera.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      В манифесте действующей версии пакета право рамки device.camera
+    expect: >
+      Право входит в права рамки пакета, которые ядро передаёт столу в списке фронтов; порт есть в перечне ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame-camera.side.01
+    level: backend
+    kind: side
+    scenario: >
+      У пакета право камеры, одно или вместе с правом карт
+    expect: >
+      Политика страницы рамки та же, что без права камеры: сеть закрыта, рамка камеру сама не открывает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame-camera.break.01
+    level: backend
+    kind: break
+    scenario: >
+      В манифесте похожие имена: camera, device.Camera, device.camera.front, device
+    expect: >
+      Права камеры у рамки нет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame-camera.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка запрашивает код командой scan с видами кодов и подсказкой; у пакета право device.camera
+    expect: >
+      Стол принимает виды кодов и подсказку для своего окна камеры; право открывает камеру
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Команда scan без видов кодов, с повтором видов, без подсказки
+    expect: >
+      Стол распознаёт QR; повторы схлопываются; окно без подсказки
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Чужой вид кода, пустой список, подсказка в две строки или длиннее фразы; пакет без права device.camera
+    expect: >
+      Команда scan отклонена ошибкой badRequest; без права стол камеру не открывает
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.happy.03
+    level: ui
+    kind: happy
+    scenario: >
+      Окно камеры стола создаёт распознаватель браузера и получает кадр с кодом
+    expect: >
+      Распознаватель создан с видами кодов из команды; первый код кадра — без пробелов по краям
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.side.03
+    level: ui
+    kind: side
+    scenario: >
+      В кадре нет кода, код из пробелов, кадр ещё не готов
+    expect: >
+      Кода нет, цикл распознавания продолжается без ошибки
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.break.03
+    level: ui
+    kind: break
+    scenario: >
+      Браузер без BarcodeDetector или без вида кода; камеры нет или пайщик не дал доступ
+    expect: >
+      Окно камеры сообщает причину и предлагает ввести код вручную; камера гаснет целиком
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.happy.04
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение зовёт bridge.scan с видами кодов и подсказкой; пайщик наводит камеру дольше минуты
+    expect: >
+      Команда без предела ожидания доходит до стола; приложение получает распознанный код
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-camera.side.04
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик закрыл окно камеры без кода
+    expect: >
+      Приложение получает null без ошибки и возвращается к ручному вводу
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-camera.break.04
+    level: ui
+    kind: break
+    scenario: >
+      Стол отказал: нет права камеры, старый стол без команды scan
+    expect: >
+      Приложение получает ошибку с причиной стола
+    test: components/desktop/test/unit/frame-clipboard.test.ts
     status: written
 
   # ── Режим разработки (app-kit dev, 04.12.2026): фронт версии dev из исходников ──

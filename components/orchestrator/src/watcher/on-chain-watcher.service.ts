@@ -37,6 +37,7 @@ import { AppConsentRequiredError } from '../orchestrator/ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
 import { FrontendCacheService } from '../frontend-cache/frontend-cache.service';
+import { InstallProgressService } from '../orchestrator/install-progress';
 
 export interface OnChainWatcherConfig {
   /** Имя нашего кооператива — нужно для фильтрации scope=cooperatives. */
@@ -64,6 +65,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     private readonly registry: SubgraphRegistryService,
     private readonly frontendCache: FrontendCacheService,
     @Optional() private readonly refresh?: SupergraphRefreshService,
+    @Optional() @Inject(InstallProgressService) private readonly progress?: InstallProgressService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -106,20 +108,34 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     });
     if (spec === null) {
       // У пакета только фронт-часть: ключа ядра у него нет, фронт обновляется сразу.
-      await this.syncCachedFrontend(e.packageId);
+      await this.tracked(e.packageId, e.version, async () => {
+        this.progress?.step(e.packageId, 'frontend');
+        await this.syncCachedFrontend(e.packageId);
+      });
       this.logger.warn(
         `release-published ${e.packageId}@${e.version}: metadata not found, install skipped`,
       );
       return;
     }
-    // Бэкенд раньше фронта (487-37): версия, которая ждёт согласия председателя
-    // на новые права, не ставится, и фронт новой версии к прежнему бэкенду не подключается.
-    await this.callInstall(e.packageId, e.version, spec);
-    // Бэкенд версии стоит — фронт этой версии грузится всегда, а не только
-    // поверх кэша: первая загрузка фронта могла не удаться (каталог
-    // недоступен, пакет без файлов сборки), и иначе новая версия фронт так и
-    // не получила бы до перезапуска оркестратора (487-42, greetings 0.1.0).
-    await this.frontendCache.syncPackage(e.packageId);
+    await this.tracked(e.packageId, spec.version ?? e.version, async () => {
+      // Бэкенд раньше фронта (487-37): версия, которая ждёт согласия председателя
+      // на новые права, не устанавливается, и фронт новой версии к прежнему бэкенду не подключается.
+      await this.callInstall(e.packageId, e.version, spec);
+      // Бэкенд версии стоит — фронт этой версии грузится всегда, а не только
+      // поверх кэша: первая загрузка фронта могла не удаться (каталог
+      // недоступен, пакет без файлов сборки), и иначе новая версия фронт так и
+      // не получила бы до перезапуска оркестратора (487-42, greetings 0.1.0).
+      this.progress?.step(e.packageId, 'frontend');
+      await this.frontendCache.syncPackage(e.packageId);
+    });
+  }
+
+  /**
+   * Установка версии с ходом для стола: шаги отмечают установка и загрузка
+   * фронта. Без учёта хода (тесты, узел без него) — установка как есть.
+   */
+  private tracked(packageId: string, version: string | null, work: () => Promise<void>): Promise<void> {
+    return this.progress ? this.progress.track(packageId, version, work) : work();
   }
 
   /**
@@ -159,11 +175,14 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
     // активную версию через расширение spec'а. На текущем shape'е
     // используем packageId как метку записи — registry хранит
     // packageId как primary key, версия пишется отдельным полем.
-    await this.callInstall(e.packageId, 'active', spec);
-    // E12-2: фронт-часть кэшируется после бэкенда (487-37). Приложение, которое
-    // ждёт согласия председателя на права ядра, стол не показывает: фронт без
-    // бэкенда дал бы рабочий стол с отказами на каждый запрос.
-    await this.frontendCache.syncPackage(e.packageId);
+    await this.tracked(e.packageId, spec.version ?? null, async () => {
+      await this.callInstall(e.packageId, 'active', spec);
+      // E12-2: фронт-часть кэшируется после бэкенда (487-37). Приложение, которое
+      // ждёт согласия председателя на права ядра, стол не показывает: фронт без
+      // бэкенда дал бы рабочий стол с отказами на каждый запрос.
+      this.progress?.step(e.packageId, 'frontend');
+      await this.frontendCache.syncPackage(e.packageId);
+    });
   }
 
   private async handleReleaseWithdrawn(

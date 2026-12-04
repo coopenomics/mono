@@ -29,6 +29,11 @@ title: Согласие председателя на права ядра при
 # и бэкендам оркестратора вместе — у приложения без своего стола фронта нет.
 # Согласие на права ядра и его случаи не менялись.
 
+
+# Правка 04.12.2026 (487-46): витрина узла (node-apps.service.ts) отдаёт ход
+# установки и неудачу; «Ждёт согласия председателя» на странице приложения
+# строится по прежнему признаку rightsPending. Согласие на права не менялось;
+# случаи хода обновления — apps.update.* в apps.update-progress.yaml.
 sources:
   backend:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-rights-consent.service.ts

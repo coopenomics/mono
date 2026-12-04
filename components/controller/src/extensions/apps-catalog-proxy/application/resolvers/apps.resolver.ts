@@ -18,7 +18,7 @@ import { AppsNodeBillingDTO } from '../dto/apps-node-billing.dto';
 import { CatalogAppAboutDTO } from '../dto/catalog-app-about.dto';
 import { SubscribePackageInputDTO } from '../dto/subscribe-package-input.dto';
 import { SubscribePackageResultDTO } from '../dto/subscribe-package-result.dto';
-import { SetCatalogAppEnabledInputDTO, UnsubscribePackageResultDTO } from '../dto/catalog-app-input.dto';
+import { SetCatalogAppEnabledInputDTO, UnsubscribePackageResultDTO, UpdateCatalogAppInputDTO } from '../dto/catalog-app-input.dto';
 import {
   CatalogAppRightsDTO,
   GrantCatalogAppRightsInputDTO,
@@ -137,6 +137,20 @@ export class AppsResolver {
     @Args('data', { type: () => SetCatalogAppEnabledInputDTO }) data: SetCatalogAppEnabledInputDTO,
   ): Promise<boolean> {
     return this.apps.setEnabled(data.packageId, data.enabled);
+  }
+
+  @Mutation(() => Boolean, {
+    name: 'updateCatalogApp',
+    description:
+      'Обновляет приложение каталога сейчас: узел сверяет версию с каталогом и устанавливает новую, ' +
+      'не дожидаясь плановой проверки. Ход установки отражается на странице приложения.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Apps', 'manage')
+  async updateCatalogApp(
+    @Args('data', { type: () => UpdateCatalogAppInputDTO }) data: UpdateCatalogAppInputDTO,
+  ): Promise<boolean> {
+    return this.apps.requestUpdate(data.packageId);
   }
 
   @Query(() => CatalogAppRightsDTO, {

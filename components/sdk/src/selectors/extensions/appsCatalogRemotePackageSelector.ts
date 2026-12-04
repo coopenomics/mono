@@ -14,6 +14,24 @@ const rawAppsCatalogSubscriptionSelector = {
 
 const _validateSubscription: MakeAllFieldsRequired<ValueTypes['AppsCatalogSubscription']> = rawAppsCatalogSubscriptionSelector
 
+/** Установка версии, которая идёт на узле: версия и шаг. */
+const rawCatalogAppInstallProgressSelector = {
+  version: true,
+  phase: true,
+  startedAt: true,
+}
+
+const _validateProgress: MakeAllFieldsRequired<ValueTypes['CatalogAppInstallProgress']> = rawCatalogAppInstallProgressSelector
+
+/** Последняя неудачная попытка установить версию: версия и причина. */
+const rawCatalogAppInstallFailureSelector = {
+  version: true,
+  reason: true,
+  at: true,
+}
+
+const _validateFailure: MakeAllFieldsRequired<ValueTypes['CatalogAppInstallFailure']> = rawCatalogAppInstallFailureSelector
+
 /** Приложение каталога на витрине узла: цена, пробный срок, подписка, фронт и переключатель. */
 const rawAppsCatalogRemotePackageSelector = {
   packageId: true,
@@ -32,6 +50,8 @@ const rawAppsCatalogRemotePackageSelector = {
   enabled: true,
   rightsPending: true,
   schemaExcludedReason: true,
+  installProgress: rawCatalogAppInstallProgressSelector,
+  installFailure: rawCatalogAppInstallFailureSelector,
 }
 
 const _validate: MakeAllFieldsRequired<ValueTypes['AppsCatalogRemotePackageDTO']> = rawAppsCatalogRemotePackageSelector

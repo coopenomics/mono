@@ -514,3 +514,16 @@ cases:
     status: written
     external: unreachable
     external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.orchestrator.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Бэкенд из исходников запускается и перезапускается на узле, который ведёт ход установки; во время разработки плановая сверка ведёт установку выпуска.
+    expect: >
+      ход версии dev с шагами запуск → проверка; неответивший бэкенд — неудача версии dev с причиной healthcheck;
+      выпуск не устанавливается, образ не загружается, контейнер из исходников остаётся
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"

@@ -34,6 +34,7 @@ import type { Duplex } from 'node:stream';
 import { isAbsolute, normalize } from 'node:path';
 import {
   DEV_FRONTEND_PORT,
+  DEV_VERSION,
   InstallOrchestratorService,
   type AppDevFrontend,
   type AppDevSource,
@@ -45,8 +46,6 @@ import { appsDevModeRequested, loadAppConfig } from '../config/app-config';
 import { installSpecFromManifest, splitPackageId, type NpmVersionManifest } from './catalog-delivery-release-metadata.impl';
 import { APPS_CONTRACT_EVENT_STREAM, type AppsContractEventStreamPort } from './ports';
 
-/** Версия приложения из исходников: в реестре подграфов и в адресе фронта. */
-export const DEV_VERSION = 'dev';
 
 /** Первая сборка и подъём из исходников дольше подъёма готового образа. */
 const DEV_HEALTH_TIMEOUT_MS = 240_000;
