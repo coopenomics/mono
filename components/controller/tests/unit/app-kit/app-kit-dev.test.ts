@@ -83,6 +83,35 @@ describe('app-kit dev — план подключения из исходник�
   });
 });
 
+/**
+ * Хвост журнала бэкенда: функция модуля с подменённым запуском docker,
+ * вызванная отдельным процессом (модуль ESM). Возвращает итог и вызовы docker.
+ */
+function logTail(answers: Record<string, { status: number; stdout?: string; stderr?: string; error?: boolean }>): { tail: any; calls: string[][] } {
+  const code = `import { backendLogTail } from ${JSON.stringify(DEV_MODE)};
+const answers = ${JSON.stringify(answers)};
+const calls = [];
+const run = (bin, args) => { calls.push([bin, ...args]); const a = answers[args[0]] ?? { status: 1 }; return { ...a, error: a.error ? new Error('ENOENT') : undefined }; };
+console.log(JSON.stringify({ tail: backendLogTail('@voskhod/demo', '/src/demo/backend', run), calls }));`;
+  const out = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+  if (out.status !== 0) throw new Error(out.stderr);
+  return JSON.parse(out.stdout);
+}
+
+describe('app-kit dev — журнал бэкенда при неудаче', () => {
+  it('[apps.dev-mode.app-kit.side.02] бэкенд не прошёл проверку здоровья — хвост журнала его контейнера в терминале; нет контейнера либо docker — без журнала', () => {
+    const lines = Array.from({ length: 15 }, (_, i) => `src/main.ts: error TS2305 строка ${i + 1}`).join('\n');
+    const found = logTail({ ps: { status: 0, stdout: 'ext-voskhod-demo\n' }, logs: { status: 0, stdout: `${lines}\n`, stderr: 'Exited\n' } });
+    expect(found.tail).toEqual({ name: 'ext-voskhod-demo', text: `${lines}\nExited` });
+    expect(found.calls[0]).toEqual(['docker', 'ps', '-a', '--filter', 'label=coop.extension.package=@voskhod/demo', '--filter', 'volume=/src/demo/backend', '--format', '{{.Names}}']);
+    expect(found.calls[1]).toEqual(['docker', 'logs', '--tail', '15', 'ext-voskhod-demo']);
+
+    expect(logTail({ ps: { status: 0, stdout: '\n' } }).tail).toBeNull();
+    expect(logTail({ ps: { status: 0, error: true } }).tail).toBeNull();
+    expect(logTail({ ps: { status: 0, stdout: 'ext-voskhod-demo\n' }, logs: { status: 1, stderr: 'No such container' } }).tail).toBeNull();
+  });
+});
+
 describe('app-kit dev — подключение к стенду', () => {
   let server: Server;
   let requests: Array<{ method?: string; url?: string; secret?: string; body: any }>;

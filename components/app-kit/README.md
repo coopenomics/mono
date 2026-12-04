@@ -64,7 +64,12 @@ SERVER_SECRET=<секрет узла стенда> npx @coopenomics/app-kit dev 
   Проверка — строка «режим разработки приложений включён» в журналах
   coopback и orchestrator. В тестовой и основной сети флаг запрещён: узел с
   ним не запускается; в плейбуки узлов его не добавляют.
-- **Перед запуском:** `pnpm install` в `backend` и в папке фронта. Секрет —
+- **Перед запуском:** зависимости `backend` и фронта — строго по lock-файлу
+  версией pnpm образа, в контейнере (местный pnpm другой версии переписывает
+  lock-файл; старая установка роняет бэкенд ошибками `TS2305`):
+  `docker run --rm -u $(id -u):$(id -g) -e CI=true -e HOME=/tmp -e COREPACK_HOME=/tmp/corepack -v <папка приложения>:/app -w /app/backend node:22-slim sh -c "corepack pnpm@9.15.9 install --frozen-lockfile"`,
+  то же с `-w /app/frontend`. Хранилище pnpm — `<папка>/.pnpm-store`, оно в
+  `.gitignore` каркаса. Секрет —
   `SERVER_SECRET` из `~/mono-ai-N/components/controller/.env`
   (`SERVER_SECRET=$(grep -E '^SERVER_SECRET=' … | cut -d= -f2-)`, без вывода
   значения). Адрес — `http://127.0.0.1:<COOPBACK_HOST_PORT>`, у стенда 5 — `3038`.
