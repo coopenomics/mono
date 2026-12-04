@@ -27,7 +27,7 @@
  *    `APP_LOGGER`. Своя копия слоя в приложении запрещена: до 04.12.2026
  *    (487-50) каждое приложение держало копию `backend/src/platform/`, копии
  *    расходились, и одно из приложений отказывало без кода.
- *  - `package-source` — пакеты mono (`@coopenomics/*`, `cooptypes`) в
+ *  - `package-source` — публичные пакеты mono (SDK, ui-kit, cooptypes…) в
  *    `backend/package.json` и `frontend/package.json` — только версией из npm.
  *    Ссылка `file:` (архивы в `vendor/`) кладёт в git сборку неизвестного
  *    происхождения, ссылку `link:` (чекаут mono, `app-kit link`) сборка
@@ -66,7 +66,7 @@ const RULES = [
     title: 'пакеты mono — версией из npm, без file: и link: (app-kit sdk dev; app-kit unlink)',
     manifests: true,
     strict: true,
-    patterns: [/"(@coopenomics\/[^"]+|cooptypes)"\s*:\s*"(file|link):/],
+    patterns: [/"(@coopenomics\/(app-kit|auth|extension-kit|extension-sdk|i18n|innercoop|jurisdictions|notifications|sdk|ui-kit)|cooptypes)"\s*:\s*"(file|link):/],
   },
 ];
 
