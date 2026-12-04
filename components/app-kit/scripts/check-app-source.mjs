@@ -19,6 +19,12 @@
  *    подграфа GraphQL теряет код: клиент получает `INTERNAL_SERVER_ERROR`
  *    или `FORBIDDEN` вместо кода приложения (03.12.2026, «Карта кооператора»:
  *    коды отказов входа по карте не доходили до стола).
+ *  - `local-platform` — общий слой приложения берётся из SDK
+ *    (`@coopenomics/extension-sdk`): `AppError`, `AppPlatformModule`,
+ *    `RightsGuard`/`hasRight`/`memberRolesOf`, `LiveChangesPlugin`, журнал
+ *    `APP_LOGGER`. Своя копия слоя в приложении запрещена: до 04.12.2026
+ *    (487-50) каждое приложение держало копию `backend/src/platform/`, копии
+ *    расходились, и одно из приложений отказывало без кода.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -34,6 +40,16 @@ const RULES = [
     id: 'nest-exception',
     title: 'отказ — только AppError с кодом, без исключений Nest',
     patterns: [/throw\s+new\s+[A-Za-z]*Exception\s*\(/, /new\s+HttpException\s*\(/, /extends\s+HttpException\b/],
+  },
+  {
+    id: 'local-platform',
+    title: 'общий слой приложения — из @coopenomics/extension-sdk, без своей копии',
+    patterns: [
+      /class\s+\w+\s+extends\s+GraphQLError\b/,
+      /class\s+(RightsGuard|LiveChangesPlugin)\b/,
+      /function\s+(hasRight|memberRolesOf|changeOf)\s*\(/,
+      /implements\s+(ILoggerPort|KyselyPlugin)\b/,
+    ],
   },
 ];
 
