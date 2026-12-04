@@ -710,3 +710,39 @@ cases:
       Запрос отклонён ошибкой «страница не найдена», адрес стола не меняется
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
+
+  # 487-46 (04.12.2026, слово владельца): у «Стола заказов» в рамке кнопки
+  # шапки пропали — «Создать предложение», фильтры по состоянию. Кнопки
+  # приложения стоят в шапке стола рядом с колокольчиком, как у стола
+  # разработчика; фильтр с меню через мост не проходил.
+  - id: apps.frame.happy.47
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт setActions с кнопкой фильтра: меню с пунктами-флажками, счётчик выбранных, загрузка
+    expect: >
+      Стол принимает кнопку с меню и счётчиком, лишние поля пунктов отброшены, подписи без пробелов по краям;
+      нажатие пункта стол передаёт рамке событием action с именем кнопки и пункта
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.side.47
+    level: ui
+    kind: side
+    scenario: >
+      Счётчик кнопки — ноль, дробное число, больше 999, строка или отрицательное число
+    expect: >
+      Кнопка без счётчика, команда не отклоняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.47
+    level: ui
+    kind: break
+    scenario: >
+      Меню кнопки пустое, не список, больше двадцати пунктов, пункт без подписи, повтор имени пункта,
+      имя пункта с пробелом, подпись в две строки
+    expect: >
+      Команда setActions отклонена ошибкой badRequest, шапка стола не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
