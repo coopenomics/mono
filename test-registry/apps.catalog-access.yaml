@@ -2824,6 +2824,21 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  # Право рамки documents.sign (04.12.2026, слово владельца): порт без
+  # методов в перечне ядра, председатель видит его в согласии.
+  - id: apps.access.documents-sign.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пакет объявил в манифесте порт documents.sign; у порта нет методов.
+    expect: >
+      ядро признаёт право рамки и снимает окно подписи только для документов, которые пакет объявил своими;
+      без права, с правом карты или для чужого документа — окно
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.port-body.happy.01
     level: backend
     kind: happy

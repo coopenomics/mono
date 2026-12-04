@@ -19,8 +19,14 @@ import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.s
 /** Право рамки на JS API Яндекс Карт 2.1. */
 export const YANDEX_MAPS_FRAME_CAPABILITY = 'maps.yandex';
 
+/**
+ * Право рамки подписывать свои документы без окна стола (04.12.2026):
+ * политику страницы не меняет, проверка — `AppSilentSignService`.
+ */
+export const SILENT_SIGN_FRAME_CAPABILITY = 'documents.sign';
+
 /** Порты из манифеста, которые дают право рамке, а не бэкенду приложения. */
-export const FRAME_CAPABILITY_PORTS: readonly string[] = [YANDEX_MAPS_FRAME_CAPABILITY];
+export const FRAME_CAPABILITY_PORTS: readonly string[] = [YANDEX_MAPS_FRAME_CAPABILITY, SILENT_SIGN_FRAME_CAPABILITY];
 
 /**
  * Домены JS API Яндекс Карт 2.1 — по разделу «Подключение API при
