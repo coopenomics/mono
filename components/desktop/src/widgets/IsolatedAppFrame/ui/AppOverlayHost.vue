@@ -2,7 +2,9 @@
 //- Окно приложения каталога поверх стола (487-46): рамка страницы приложения
 //- на весь экран. Окно не закрывается пайщиком — его закрывает приложение
 //- командой моста `close`, когда дело сделано (подпись на месте у стойки).
-BaseDialog(
+//- Класс app-overlay снимает с диалога рамку, скругление и поля: рамка
+//- приложения занимает экран от края до края.
+BaseDialog.app-overlay(
   :model-value='open',
   maximized,
   canvas,
@@ -53,3 +55,31 @@ async function check(): Promise<void> {
 watch(() => session.isAuth, () => void check(), { immediate: true });
 useLiveReload(props.overlay.check.tables.map((table) => liveTableRef(table, props.frame.packageId)), check);
 </script>
+
+<style>
+/*
+ * Окно приложения поверх стола — весь экран, без оформления диалога (487-46,
+ * 04.12.2026). Без этих правил рамка стояла в карточке диалога: тонкая линия
+ * вокруг, поле 16 px и пустая полоса снизу — высота рамки была рассчитана как
+ * страница стола под шапкой. Стиль общий, не scoped: диалог выводится в body,
+ * класс app-overlay стоит на корне q-dialog.
+ */
+.app-overlay .base-dialog {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app-overlay .base-dialog__body {
+  padding: 0;
+}
+
+.app-overlay .isolated-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-overlay .isolated-frame__view {
+  min-height: 0;
+}
+</style>
