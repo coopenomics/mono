@@ -323,6 +323,30 @@ cases:
     external: unreachable
     external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
 
+  - id: apps.dev-mode.proxy.cache.happy
+    level: backend
+    kind: happy
+    scenario: >
+      Файл фронта версии dev с заголовками кэша Vite; повторный запрос с меткой содержимого.
+    expect: >
+      Заголовки кэша и метка переданы; неизменённый модуль — 304 без тела
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.cache.side
+    level: backend
+    kind: side
+    scenario: >
+      Dev-сервер ответил без заголовков кэша.
+    expect: >
+      Полей кэша в ответе нет
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
   - id: apps.dev-mode.proxy.side.01
     level: backend
     kind: side

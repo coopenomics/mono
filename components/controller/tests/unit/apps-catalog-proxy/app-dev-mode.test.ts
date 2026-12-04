@@ -223,20 +223,53 @@ describe('Режим разработки — файлы фронта и гор�
     return { ctrl: new AppFrontendFilesController(catalog as any, frameCapabilities as any, dev), catalog, headers, res };
   }
 
-  it('[apps.dev-mode.frontend.happy.01] страница рамки версии dev — с dev-сервера, без кэша, вебсокет к узлу разрешён', async () => {
+  it('[apps.dev-mode.frontend.happy.01] страница рамки версии dev — с dev-сервера, со сверкой кэша, вебсокет к узлу разрешён', async () => {
     const dev = sessions();
     dev.open('voskhod', 'marketplace', { coopenomics: MANIFEST, descriptor: DESCRIPTOR });
     const { ctrl, catalog, headers, res } = filesController(dev);
     const req = { originalUrl: '/v1/apps-frontend/voskhod/marketplace/dev/index.html?t=1', headers: { accept: 'text/html' } };
     await ctrl.file('voskhod', 'marketplace', 'dev', 'index.html', res as any, req as any);
-    expect(catalog.fetchDevFrontendFile).toHaveBeenCalledWith(PKG, 'index.html?t=1', 'text/html');
+    expect(catalog.fetchDevFrontendFile).toHaveBeenCalledWith(PKG, 'index.html?t=1', 'text/html', undefined);
     expect(catalog.fetchFrontendFile).not.toHaveBeenCalled();
-    expect(headers['Cache-Control']).toBe('no-store');
+    // Dev-сервер заголовка кэша не дал — браузер сверяет файл при каждом открытии.
+    expect(headers['Cache-Control']).toBe('no-cache');
+    expect(headers.ETag).toBeUndefined();
     expect(headers['Access-Control-Allow-Origin']).toBe('*');
     expect(headers['Content-Security-Policy']).toBe(
       framePolicy(['maps.yandex'], { connect: ['wss://voskhod-test-5.int.coopenomics.world', 'ws://voskhod-test-5.int.coopenomics.world'] }),
     );
     expect(headers['Content-Security-Policy']).toMatch(/connect-src 'self' wss:\/\/voskhod-test-5\.int\.coopenomics\.world/);
+  });
+
+  // 04.12.2026: каждое открытие рамки скачивало сотни модулей заново (no-store).
+  it('[apps.dev-mode.frontend.cache.happy] модуль версии dev — заголовки кэша Vite и метка переданы браузеру, сверка — к dev-серверу', async () => {
+    const dev = sessions();
+    dev.open('voskhod', 'marketplace', { coopenomics: MANIFEST, descriptor: DESCRIPTOR });
+    const { ctrl, catalog, headers, res } = filesController(dev);
+    catalog.fetchDevFrontendFile.mockResolvedValue({
+      status: 200,
+      content: Buffer.from('export {}'),
+      contentType: 'text/javascript',
+      cacheControl: 'max-age=31536000,immutable',
+      etag: 'W/"1"',
+    } as any);
+    const req = { originalUrl: '/v1/apps-frontend/voskhod/marketplace/dev/node_modules/.vite/deps/vue.js?v=1', headers: { accept: '*/*' } };
+    await ctrl.file('voskhod', 'marketplace', 'dev', 'node_modules/.vite/deps/vue.js', res as any, req as any);
+    expect(headers['Cache-Control']).toBe('max-age=31536000,immutable');
+    expect(headers.ETag).toBe('W/"1"');
+    expect(catalog.fetchDevFrontendFile).toHaveBeenCalledWith(PKG, 'node_modules/.vite/deps/vue.js?v=1', '*/*', undefined);
+  });
+
+  it('[apps.dev-mode.frontend.cache.side] повторное открытие — метка браузера уходит dev-серверу, ответ 304 передан как есть', async () => {
+    const dev = sessions();
+    dev.open('voskhod', 'marketplace', { coopenomics: MANIFEST, descriptor: DESCRIPTOR });
+    const { ctrl, catalog, headers, res } = filesController(dev);
+    catalog.fetchDevFrontendFile.mockResolvedValue({ status: 304, content: Buffer.alloc(0), contentType: 'text/javascript', cacheControl: 'no-cache', etag: 'W/"1"' } as any);
+    const req = { originalUrl: '/v1/apps-frontend/voskhod/marketplace/dev/src/main.ts', headers: { accept: '*/*', 'if-none-match': 'W/"1"' } };
+    await ctrl.file('voskhod', 'marketplace', 'dev', 'src/main.ts', res as any, req as any);
+    expect(catalog.fetchDevFrontendFile).toHaveBeenCalledWith(PKG, 'src/main.ts', '*/*', 'W/"1"');
+    expect(res.status).toHaveBeenCalledWith(304);
+    expect(headers['Cache-Control']).toBe('no-cache');
   });
 
   it('[apps.dev-mode.frontend.side.01] версия dev без подключения — обычный файл выпуска; политика выпуска без сети', async () => {
