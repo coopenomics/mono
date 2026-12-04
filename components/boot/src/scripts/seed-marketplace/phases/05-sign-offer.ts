@@ -119,14 +119,27 @@ export async function phase05(): Promise<void> {
  *
  * В интерфейсе участок выбирается диалогом первого входа; здесь пишем прямо в
  * корзину — выбор ПВЗ проверяется своим сценарием, а не каждым подряд.
+ *
+ * С 03.12.2026 (487-46) корзина — таблица приложения каталога
+ * @voskhod/marketplace: она лежит в базе приложения на том же сервере
+ * PostgreSQL, а не в базе ядра.
  */
+/**
+ * База приложения на узле — формула оркестратора
+ * (components/orchestrator/src/orchestrator/app-database.impl.ts):
+ * `@voskhod/marketplace` у кооператива voskhod → `ext_voskhod_voskhod_marketplace`.
+ */
+function marketplaceAppDatabase(coopname: string): string {
+  return ['ext', coopname, 'voskhod_marketplace'].join('_').toLowerCase().replace(/[^a-z0-9_]/g, '_')
+}
+
 async function ensureDeliveryBranch(): Promise<void> {
   const pg = new PgClient({
     host: process.env.POSTGRES_HOST ?? '127.0.0.1',
     port: Number(process.env.POSTGRES_PORT ?? 5432),
     user: process.env.POSTGRES_USERNAME,
     password: process.env.POSTGRES_PASSWORD,
-    database: process.env.POSTGRES_DATABASE,
+    database: marketplaceAppDatabase(COOPNAME),
   })
   await pg.connect()
   try {
