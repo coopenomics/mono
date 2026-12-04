@@ -162,6 +162,12 @@ export interface FrameWorkspace {
 }
 
 export interface FrameDescriptor {
+  /**
+   * Название приложения (`coopenomics.title`): заголовок группы столов
+   * приложения в переключателе. Описатель, собранный до 04.12.2026, его не
+   * несёт — тогда заголовком служит название стола.
+   */
+  appTitle?: string | null;
   /** Таблицы цепи `контракт::таблица`, которые рамка слушает командой `watch` (487-46). */
   chainTables: string[];
   /**
@@ -455,6 +461,13 @@ function requireDeclaredTables(queries: FrameSurfaceQuery[], chainTables: string
   if (foreign.length) throw descriptorError(`таблицы ядра вне перечня chainTables: ${foreign.join(', ')}`);
 }
 
+/** Название приложения: непустая строка до 80 знаков, иначе нет. */
+function descriptorAppTitle(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const title = value.trim();
+  return title.length > 0 && title.length <= 80 ? title : null;
+}
+
 /**
  * Разобрать файл фронта как описатель. `null` — файл не описатель (прежний
  * сценарий `install.js`). Ошибка — описатель заявлен, но составлен неверно:
@@ -474,7 +487,7 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
     [...pages.flatMap((page) => (page.badge ? [page.badge] : [])), ...tabs.map((tab) => tab.involved), ...windows.map((w) => w.check)],
     chainTables,
   );
-  const surfaces = { branchTabs: tabs, overlays: windows };
+  const surfaces = { branchTabs: tabs, overlays: windows, appTitle: descriptorAppTitle(data.appTitle) };
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
   if (data.files !== undefined) {
     const entry = matching(data.entry, ENTRY_REGEX);
