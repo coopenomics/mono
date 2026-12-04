@@ -63,6 +63,7 @@ function usage() {
     '',
     '  npx @coopenomics/app-kit create @<кооператив>/<имя> ["Заголовок"] [--catalog <адрес>]',
     '  npx @coopenomics/app-kit publish [папка приложения] [--catalog <адрес>]',
+    '  npx @coopenomics/app-kit check [--update]   храповик правил платформы в исходниках (выпуск проверяет его до сборки)',
     '',
     'Выпуск по веткам (CI репозитория выпускает в каталог контура ветки):',
     '  npx @coopenomics/app-kit cut [patch|minor|major|X.Y.Z]   версия и тег на dev',
@@ -381,6 +382,11 @@ const command = args.positional.shift();
 if (command === 'create') create(args);
 else if (command === 'publish') await publish(args);
 else if (command === 'cut') cut(args);
+else if (command === 'check') {
+  // Храповик исходников приложения — тот же, что выпуск запускает до сборки образа.
+  const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'check-app-source.mjs'), process.cwd(), ...args], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
 else if (command === 'testnet' || command === 'production') promote(command);
 else {
   process.stdout.write(`${usage()}\n`);

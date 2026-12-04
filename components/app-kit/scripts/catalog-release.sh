@@ -290,6 +290,14 @@ check_subgraph() {
   log "schema: ${PKG_NAME}@${PKG_VERSION} сводится со схемой ядра"
 }
 
+# --- исходники приложения: храповик правил платформы (check-app-source.mjs) --
+if [[ -d backend/src ]]; then
+  if ! node "${KIT_DIR}/scripts/check-app-source.mjs" "$PACKAGE_DIR" >&2; then
+    log "source FAILED: исходники нарушают правила платформы — выпуск остановлен"
+    exit 1
+  fi
+fi
+
 # --- 2. docker-образ бэкенда -----------------------------------------------
 if [[ -n "$IMAGE_REF" && "${SKIP_IMAGE:-0}" != "1" ]]; then
   if ! docker info >/dev/null 2>&1; then
