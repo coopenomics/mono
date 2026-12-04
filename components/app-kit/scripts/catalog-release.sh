@@ -151,6 +151,10 @@ const descriptor = {
   ...(Array.isArray(frontend.coreOperations) ? { coreOperations: frontend.coreOperations } : {}),
   // Таблицы цепи, которые рамка слушает командой `watch` (487-46).
   ...(Array.isArray(frontend.chainTables) ? { chainTables: frontend.chainTables } : {}),
+  // Места приложения на экранах стола ядра (487-46): вкладки страницы участка
+  // и окна поверх стола; число у пункта меню — поле `badge` страницы.
+  ...(Array.isArray(frontend.branchTabs) ? { branchTabs: frontend.branchTabs } : {}),
+  ...(Array.isArray(frontend.overlays) ? { overlays: frontend.overlays } : {}),
 };
 if (distDir) {
   const files = {};

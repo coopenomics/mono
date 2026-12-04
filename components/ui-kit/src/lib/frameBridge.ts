@@ -245,6 +245,14 @@ export class FrameBridge {
     await this.request('notify', { kind, message });
   }
 
+  /**
+   * Закрыть окно приложения поверх стола (487-46): страница окна сообщает,
+   * что дело сделано. Рамке страницы и вкладки участка команда ничего не делает.
+   */
+  async close(): Promise<void> {
+    await this.request('close', {});
+  }
+
   /** Подписаться на событие стола; возвращает отписку. */
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
   on(event: 'action', handler: (action: { id: string }) => void): () => void;

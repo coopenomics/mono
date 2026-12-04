@@ -2,8 +2,10 @@
 //- Изолированная рамка приложения каталога (487-18). Код приложения стол не
 //- выполняет: он живёт в рамке с отдельным происхождением (sandbox без
 //- allow-same-origin) и общается со столом командами моста. Фронт — сборка по
-//- адресу версии (src, 487-39) либо одна страница строкой (srcdoc).
-q-page.isolated-frame
+//- адресу версии (src, 487-39) либо одна страница строкой (srcdoc). Рамка
+//- вкладки участка и окна поверх стола стоит вне макета страницы — корнем
+//- у неё обычный блок (487-46).
+component.isolated-frame(:is='rootTag')
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
   CardListSkeleton.isolated-frame__skeleton(v-if='!loaded || (embedSrc && !embedLoaded)')
   //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
@@ -72,7 +74,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { copyToClipboard } from 'quasar';
+import { QPage, copyToClipboard } from 'quasar';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
@@ -90,6 +92,7 @@ import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
 import type { FramePage } from '../model/descriptor';
 import { isAllowedCoreRequest } from '../model/core-operations';
+import { appSessionToken } from '../model/app-session';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
@@ -132,10 +135,19 @@ const props = defineProps<{
   coreOperations?: string[];
   /** Таблицы цепи из описателя пакета: их рамка слушает командой `watch` (487-46). */
   chainTables?: string[];
+  /**
+   * Страница приложения вне маршрута стола (487-46): вкладка участка и окно
+   * поверх стола показывают одну страницу с параметрами, адрес стола при
+   * этом другой. Не задана — страницу называет маршрут стола.
+   */
+  fixedPage?: { page: string; params: Record<string, string> } | null;
 }>();
 
-/** Запас до истечения токена приложения, мс: с почти истёкшим токеном стол запрос не отправляет. */
-const APP_TOKEN_MARGIN_MS = 30_000;
+/** Рамка окна поверх стола сообщает, что дело сделано (команда `close`). */
+const emit = defineEmits<{ close: [] }>();
+
+/** Страница стола — `q-page` макета; рамка вне маршрута стоит вне макета. */
+const rootTag = computed(() => (props.fixedPage ? 'div' : QPage));
 
 /** Токены оформления стола, которые рамка получает для своей вёрстки. */
 const THEME_TOKENS = [
@@ -152,25 +164,9 @@ const frameEl = ref<HTMLIFrameElement | null>(null);
 const loaded = ref(false);
 
 // ── Токен приложения ─────────────────────────────────────────────────────
-let appToken: { value: string; expiresAt: number } | null = null;
-
 /** Токен пайщика для бэкенда этого приложения; в рамку он не передаётся. */
-async function ensureAppToken(): Promise<string> {
-  if (appToken && Date.now() + APP_TOKEN_MARGIN_MS < appToken.expiresAt) return appToken.value;
-  const coords = packageCoords(props.packageId);
-  const memberToken = await resolveAccessToken();
-  if (!coords || !memberToken) throw new Error(t('isolatedApp.error.noSession'));
-  try {
-    const res = await axios.post<{ token: string; expires_at: string }>(
-      `${env.BACKEND_URL}/v1/apps-catalog/app-session/${encodeURIComponent(coords.scope)}/${encodeURIComponent(coords.name)}`,
-      {},
-      { headers: { Authorization: `Bearer ${memberToken}` } },
-    );
-    appToken = { value: res.data.token, expiresAt: new Date(res.data.expires_at).getTime() };
-    return appToken.value;
-  } catch {
-    throw new Error(t('isolatedApp.error.sessionFailed'));
-  }
+function ensureAppToken(): Promise<string> {
+  return appSessionToken(props.packageId);
 }
 
 // ── Команды моста ────────────────────────────────────────────────────────
@@ -388,6 +384,7 @@ function currentQuery(): Record<string, string> {
 
 /** Открытая страница приложения и параметры её адреса; `null` — приложение одностраничное. */
 function currentPage(): { page: string; params: Record<string, string>; query: Record<string, string> } | null {
+  if (props.fixedPage) return { page: props.fixedPage.page, params: { ...props.fixedPage.params }, query: {} };
   if (!props.workspace || !props.pages?.length) return null;
   const page = props.pages.find((item) => routeName(item) === route.name);
   if (!page) return null;
@@ -432,10 +429,21 @@ async function navigate(params: Record<string, unknown>): Promise<unknown> {
 watch(
   () => [route.name, JSON.stringify(route.params), JSON.stringify(route.query)],
   () => {
+    // Рамка вкладки и окна показывает свою страницу: переходы стола её не касаются.
+    if (props.fixedPage) return;
     clearEmbed();
     clearTitle();
     const page = currentPage();
     if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
+  },
+);
+
+// Вкладка участка открыта для другого участка: рамка получает новую страницу событием.
+watch(
+  () => JSON.stringify(props.fixedPage ?? null),
+  () => {
+    const page = currentPage();
+    if (props.fixedPage && page) post(bridgeEvent(BridgeEvent.ROUTE, page));
   },
 );
 
@@ -654,6 +662,10 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   notify,
   transact: (params) => transact.request(params),
   requirePassport: requestPassport,
+  close: () => {
+    emit('close');
+    return null;
+  },
 };
 
 async function execute(request: BridgeRequest): Promise<unknown> {
