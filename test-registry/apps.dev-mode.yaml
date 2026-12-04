@@ -514,3 +514,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.side.02
+    level: backend
+    kind: side
+    scenario: >
+      бэкенд из исходников не прошёл проверку здоровья (ошибка сборки, падение при старте).
+    expect: >
+      хвост журнала его контейнера (15 строк docker logs) в терминале; нет контейнера либо docker — без журнала
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"

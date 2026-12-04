@@ -18,6 +18,7 @@
  * Работает только на стенде с `APPS_DEV_MODE=true` у ядра и оркестратора;
  * команда запускается на машине стенда — контейнеры монтируют её папки.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { devFrameDescriptor, frameDescriptor } from './frame-descriptor.mjs';
@@ -149,6 +150,30 @@ async function standRequest(stand, secret, method, path, body) {
   return data;
 }
 
+/** Сколько последних строк журнала бэкенда показать при неудаче. */
+const LOG_TAIL_LINES = 15;
+
+/**
+ * Хвост журнала контейнера бэкенда из исходников: при неудаче причина
+ * (ошибка сборки, падение при старте) видна сразу, без поиска контейнера.
+ * Контейнер ищется по пакету и по папке исходников — на машине может
+ * работать несколько стендов с тем же приложением. `null` — контейнера нет
+ * либо docker недоступен.
+ */
+export function backendLogTail(packageId, sourceDir, run = spawnSync, lines = LOG_TAIL_LINES) {
+  const ps = run(
+    'docker',
+    ['ps', '-a', '--filter', `label=coop.extension.package=${packageId}`, '--filter', `volume=${sourceDir}`, '--format', '{{.Names}}'],
+    { encoding: 'utf8' },
+  );
+  if (ps.error || ps.status !== 0) return null;
+  const name = String(ps.stdout ?? '').split('\n').map((line) => line.trim()).find(Boolean);
+  if (!name) return null;
+  const logs = run('docker', ['logs', '--tail', String(lines), name], { encoding: 'utf8' });
+  if (logs.error || logs.status !== 0) return null;
+  return { name, text: `${logs.stdout ?? ''}${logs.stderr ?? ''}`.trimEnd() };
+}
+
 /** Строка исхода бэкенда для терминала. */
 function backendLine(outcome) {
   if (!outcome || typeof outcome !== 'object') return 'бэкенд: нет ответа оркестратора';
@@ -187,7 +212,13 @@ export async function runDev(appDir, { stand, secret, nodeImage, user, log = (li
   process.on('SIGTERM', () => void stop('SIGTERM'));
 
   const started = await standRequest(stand, secret, 'POST', base, plan.body);
+  const showFailure = (outcome) => {
+    if (!plan.body.backend || outcome?.status !== 'failed') return;
+    const tail = backendLogTail(plan.packageId, plan.body.backend.sourceDir);
+    log(tail ? `журнал ${tail.name}, последние строки:\n${tail.text}` : 'журнал бэкенда недоступен: контейнер не найден');
+  };
   if (plan.body.backend) log(backendLine(started?.backend));
+  showFailure(started?.backend);
   if (started?.frontend_base) log(`фронт: рамка открывает ${started.frontend_base}index.html`);
   log(`журнал контейнеров: docker ps --filter name=${plan.name}; docker logs -f <имя контейнера>`);
   log('откройте приложение на столе стенда; Ctrl+C — выключить режим');
@@ -207,6 +238,7 @@ export async function runDev(appDir, { stand, secret, nodeImage, user, log = (li
       const fresh = devPlan(appDir, { nodeImage, user });
       const res = await standRequest(stand, secret, 'POST', `${base}/reload`, { coopenomics: fresh.body.coopenomics, descriptor: fresh.body.descriptor });
       log(res?.backend ? `перезапуск: ${backendLine(res.backend)}` : 'описатель фронта обновлён');
+      showFailure(res?.backend);
     } catch (e) {
       log(`перезапуск не принят: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
