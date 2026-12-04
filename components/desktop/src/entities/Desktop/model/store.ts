@@ -10,6 +10,7 @@ import { api } from '../api';
 import { client } from 'src/shared/api/client';
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session';
+import { workspaceHasMenuPage } from './workspace-visibility';
 
 interface WorkspaceMenuItem {
   workspaceName: string;
@@ -222,10 +223,10 @@ export const useDesktopStore = defineStore(namespace, () => {
     return requires ? grantsFor(workspaceName).includes(requires) : false;
   }
 
-  // Виден ли стол в переключателе: есть хотя бы одна доступная по правам страница.
+  // Виден ли стол в переключателе: есть хотя бы один пункт меню, доступный по правам.
   function isWorkspaceVisible(menuItem: WorkspaceMenuItem): boolean {
     const children = (menuItem.mainRoute?.children ?? []) as RouteRecordRaw[];
-    return children.some((c) => isPageVisible(c.meta as RouteMeta | undefined, menuItem.workspaceName));
+    return workspaceHasMenuPage(children, (meta) => isPageVisible(meta, menuItem.workspaceName));
   }
 
   /**
