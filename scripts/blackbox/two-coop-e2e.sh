@@ -50,6 +50,14 @@ cd "$ROOT"
 source "$ROOT/scripts/blackbox/lib-env.sh"
 CATALOG_DIR="${CATALOG_DIR:-$ROOT/_catalog}"
 APPS_DIR="${APPS_DIR:-$ROOT/_apps}"
+# Образец @voskhod/exampleapp собирается из шаблона app-kit этого чекаута
+# (`app-kit example`): тест выпуска проверяет шаблон, который получит
+# издатель. Копию образца в репозитории каталога тест не берёт (04.12.2026).
+EXAMPLE_DIR="${EXAMPLE_DIR:-$ROOT/_exampleapp}"
+example_dir() {
+  [ -f "$EXAMPLE_DIR/package.json" ] || node "$ROOT/components/app-kit/bin/app-kit.mjs" example "$EXAMPLE_DIR" >&2
+  echo "$EXAMPLE_DIR"
+}
 PROVIDER_DIR="${PROVIDER_DIR:-$ROOT/_provider}"
 SLAVE_DIR="${SLAVE_DIR:-$(dirname "$ROOT")/two-coop-slave}"
 CTL_ENV=components/controller/.env
@@ -243,7 +251,7 @@ cmd_exampleapp() {
     API_URL="http://127.0.0.1:${API_PORT}/v1/graphql" \
     CHAIN_URL="http://127.0.0.1:${CHAIN_PORT}" \
     CATALOG_URL="http://127.0.0.1:3001" \
-    PACKAGE_DIR="$CATALOG_DIR/examples/example-app" \
+    PACKAGE_DIR="$(example_dir)" \
     CHAIN_ID="$(chain_id)" \
     pnpm exec esno src/two-coop/publish-exampleapp.ts)
 }
@@ -356,7 +364,7 @@ cmd_test() {
   SLAVE_ORCHESTRATOR_URL="http://127.0.0.1:${SLAVE_ORCH_PORT}" \
   SLAVE_API_URL="http://127.0.0.1:3998/v1/graphql" \
   CATALOG_URL="http://127.0.0.1:3001" \
-  PACKAGE_DIR="$CATALOG_DIR/examples/example-app" \
+  PACKAGE_DIR="$(example_dir)" \
   CHAIN_ID="$(cd "$ROOT" && chain_id)" \
     pnpm exec vitest run src/tests/catalog-key.test.ts src/tests/catalog-apps-two-coop.test.ts src/tests/catalog-app-rights-two-coop.test.ts \
       --testTimeout=600000 --hookTimeout=300000 \

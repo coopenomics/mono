@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
+import './i18n';
 import {
-  ExtensionAccessGuard,
+  AppPlatformModule,
   ExtensionConfigError,
   ExtensionFederationModule,
   ExtensionPortsModule,
@@ -9,6 +10,7 @@ import {
 } from '@coopenomics/extension-sdk';
 import { CoreDemoModule } from './core/core-demo.module';
 import { NotesModule } from './notes/notes.module';
+import { exampleappRights } from './rights';
 
 const cfg = loadExtensionConfig();
 if (!cfg.corePortsUrl || !cfg.corePortsToken) {
@@ -20,6 +22,9 @@ if (!cfg.corePortsUrl || !cfg.corePortsToken) {
 @Module({
   imports: [
     ExtensionFederationModule.forRoot(),
+    // Общий слой приложения из SDK: опознание пайщика ядром (секрета ядра у
+    // приложения нет), журнал под портом ядра, права операций.
+    AppPlatformModule.forRoot({ name: 'exampleapp', rights: exampleappRights }),
     // Порты ядра по сети. Тот же список стоит в манифесте пакета
     // (package.json → coopenomics.ports): незаявленный порт ядро отклонит.
     ExtensionPortsModule.forRoot({
@@ -31,8 +36,5 @@ if (!cfg.corePortsUrl || !cfg.corePortsToken) {
     CoreDemoModule,
   ],
   controllers: [HealthController],
-  // Проверка пайщика через ядро: секрета ядра у приложения нет.
-  providers: [ExtensionAccessGuard],
-  exports: [ExtensionAccessGuard],
 })
 export class AppModule {}
