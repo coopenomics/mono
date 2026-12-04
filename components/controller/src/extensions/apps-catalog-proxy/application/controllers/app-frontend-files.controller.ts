@@ -64,19 +64,22 @@ export class AppFrontendFilesController {
 
   /**
    * Режим разработки (`app-kit dev`): файл с dev-сервера Vite через
-   * оркестратор. Файл меняется с каждой правкой — без кэша; страница рамки
-   * получает вебсокет горячей замены модулей к узлу.
+   * оркестратор. Кэш — по правилам Vite: библиотеки с меткой версии браузер
+   * хранит, свои модули сверяет по метке содержимого (304 без тела), правка
+   * меняет метку. Без этого каждое открытие рамки скачивало сотни модулей
+   * заново (слово владельца 04.12.2026). Страница рамки получает вебсокет
+   * горячей замены модулей к узлу.
    */
   private async devFile(scope: string, name: string, file: string, req: Request | undefined, res: Response): Promise<StreamableFile> {
     const packageId = `@${scope}/${name}`;
-    const url = req?.originalUrl ?? req?.url ?? '';
-    const query = url.includes('?') ? url.slice(url.indexOf('?')) : '';
-    const accept = typeof req?.headers.accept === 'string' ? req.headers.accept : undefined;
-    const found = await this.catalog.fetchDevFrontendFile(packageId, `${file}${query}`, accept);
+    const { query, accept, ifNoneMatch } = devRequestOf(req);
+    const found = await this.catalog.fetchDevFrontendFile(packageId, `${file}${query}`, accept, ifNoneMatch);
     if (found === null) throw new HttpException('dev frontend not reachable', HttpStatus.BAD_GATEWAY);
     res.status(found.status);
     res.setHeader('Content-Type', found.contentType);
-    res.setHeader('Cache-Control', 'no-store');
+    // Без заголовка Vite — сверка при каждом открытии, а не хранение вслепую.
+    res.setHeader('Cache-Control', found.cacheControl ?? 'no-cache');
+    if (found.etag) res.setHeader('ETag', found.etag);
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Адрес ядра из настроек узла — тот же, по которому стол строит адрес рамки.
@@ -85,6 +88,16 @@ export class AppFrontendFilesController {
     res.setHeader('Content-Security-Policy', framePolicy(capabilities, { connect: host ? [`wss://${host}`, `ws://${host}`] : [] }));
     return new StreamableFile(found.content);
   }
+}
+
+/** Что запрос рамки передаёт dev-серверу: строка запроса, тип и метка содержимого из кэша браузера. */
+function devRequestOf(req: Request | undefined): { query: string; accept?: string; ifNoneMatch?: string } {
+  const url = req?.originalUrl ?? req?.url ?? '';
+  const header = (key: string): string | undefined => {
+    const value = req?.headers[key];
+    return typeof value === 'string' && value.length > 0 ? value : undefined;
+  };
+  return { query: url.includes('?') ? url.slice(url.indexOf('?')) : '', accept: header('accept'), ifNoneMatch: header('if-none-match') };
 }
 
 /** Имя узла, по которому браузер открыл рамку: за nginx стенда — `X-Forwarded-Host`. */

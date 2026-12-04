@@ -402,6 +402,17 @@ const DEVELOPER_ACCESS_RETRY_MS = 10_000;
 const ORCHESTRATOR_TOKEN_PUSH_MS = 60_000;
 const ORCHESTRATOR_TOKEN_RETRY_MS = 60_000;
 
+/** Файл фронта из исходников: ответ dev-сервера Vite с его заголовками кэша. */
+export interface DevFrontendFile {
+  status: number;
+  content: Buffer;
+  contentType: string;
+  /** `immutable` у библиотек с меткой версии, `no-cache` у своих модулей. */
+  cacheControl?: string;
+  /** Метка содержимого: браузер сверяет модуль и получает 304 без тела. */
+  etag?: string;
+}
+
 @Injectable()
 export class AppsCatalogHttpService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AppsCatalogHttpService.name);
@@ -961,18 +972,25 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
     packageId: string,
     pathAndQuery: string,
     accept: string | undefined,
-  ): Promise<{ status: number; content: Buffer; contentType: string } | null> {
+    ifNoneMatch?: string,
+  ): Promise<DevFrontendFile | null> {
     if (!this.orchestratorClient) return null;
+    const headers: Record<string, string> = {};
+    if (accept) headers.accept = accept;
+    if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch;
     try {
       const res = await this.orchestratorClient.get<ArrayBuffer>(
         `/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}/frontend/${pathAndQuery}`,
-        { responseType: 'arraybuffer', timeout: DEV_REQUEST_TIMEOUT_MS, headers: accept ? { accept } : {}, validateStatus: () => true },
+        { responseType: 'arraybuffer', timeout: DEV_REQUEST_TIMEOUT_MS, headers, validateStatus: () => true },
       );
-      const contentType = (res.headers as Record<string, unknown>)['content-type'];
+      const head = res.headers as Record<string, unknown>;
+      const text = (key: string): string | undefined => (typeof head[key] === 'string' && head[key] !== '' ? (head[key] as string) : undefined);
       return {
         status: res.status,
-        content: Buffer.from(res.data),
-        contentType: typeof contentType === 'string' ? contentType : 'application/octet-stream',
+        content: Buffer.from(res.data ?? []),
+        contentType: text('content-type') ?? 'application/octet-stream',
+        cacheControl: text('cache-control'),
+        etag: text('etag'),
       };
     } catch (err) {
       this.logger.warn(`файл фронта ${packageId} из исходников не получен: ${(err as Error).message}`);

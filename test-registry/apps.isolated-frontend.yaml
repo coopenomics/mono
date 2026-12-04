@@ -1158,6 +1158,18 @@ cases:
     test: components/desktop/test/unit/isolated-app-frame.test.ts
     status: written
 
+  - id: apps.dev-mode.frontend.cache.happy
+    level: backend
+    kind: happy
+    scenario: >
+      Ядро отдаёт рамке модуль версии dev с заголовками кэша Vite.
+    expect: >
+      Браузер получает Cache-Control и ETag dev-сервера
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
   - id: apps.dev-mode.frontend.happy.01
     level: backend
     kind: happy

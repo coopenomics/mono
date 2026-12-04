@@ -2905,3 +2905,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.frontend.cache.side
+    level: backend
+    kind: side
+    scenario: >
+      Повторное открытие рамки: браузер присылает метку содержимого.
+    expect: >
+      Метка уходит dev-серверу, ответ 304 передан как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
