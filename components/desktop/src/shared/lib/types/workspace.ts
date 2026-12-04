@@ -89,6 +89,8 @@ export interface IWorkspaceConfig {
   workspace: string // Уникальное имя workspace (например: 'soviet', 'chairman')
   extension_name: string // Имя расширения, которому принадлежит этот workspace
   title?: string // Отображаемое название workspace
+  /** Название приложения стола: заголовок группы столов в переключателе */
+  app_title?: string
   icon?: string // Иконка для меню
   defaultRoute?: string // Имя маршрута для перехода по умолчанию
   routes: IWorkspaceRoute[]

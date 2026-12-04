@@ -145,6 +145,8 @@ const frameWorkspace = (workspace) => ({
 const workspaces = Array.isArray(frontend.workspaces) ? frontend.workspaces.map(frameWorkspace) : null;
 const descriptor = {
   coopenomicsFrontend: 'frame',
+  // Название приложения — заголовок группы его столов в переключателе стола.
+  ...(typeof pkg.coopenomics.title === 'string' && pkg.coopenomics.title.trim() ? { appTitle: pkg.coopenomics.title.trim() } : {}),
   workspace: workspaces ? workspaces[0] : frameWorkspace(frontend.workspace ?? {}),
   ...(workspaces ? { workspaces } : {}),
   // Операции ядра, которые рамка выполняет через стол токеном пайщика (487-46).
