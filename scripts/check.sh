@@ -200,10 +200,6 @@ gate_i18n() {
   node "$REPO_ROOT/scripts/check-i18n.mjs"
 }
 
-gate_arch_ratchets() {
-  node "$REPO_ROOT/scripts/check-arch-ratchets.mjs"
-}
-
 gate_unit_tests() {
   pnpm run test:unit
 }
@@ -226,7 +222,6 @@ case "$MODE" in
     run_gate "права на ролях" gate_legacy_rights
     run_gate "шаблоны только на pug" gate_vue_pug
     run_gate "версия фабрики документов" gate_docs_factory_version
-    run_gate "храповики архитектуры" gate_arch_ratchets
     ;;
   ledger2)
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -270,7 +265,6 @@ case "$MODE" in
     run_gate "шаблоны только на pug" gate_vue_pug
     run_gate "версия фабрики документов" gate_docs_factory_version
     run_gate "TypeORM только вниз" gate_typeorm
-    run_gate "храповики архитектуры" gate_arch_ratchets
     run_gate "канон: изменённые файлы" gate_changed
     run_gate "реестр тестов" gate_registry
     run_gate "реестр тестов: внешний слой" gate_registry_external

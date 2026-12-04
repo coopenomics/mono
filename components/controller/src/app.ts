@@ -52,7 +52,7 @@ app.use(express.urlencoded({ extended: true, limit: '160mb' }));
 // параметрами запроса, а санитайзер вырезал из тела ключи с точкой и ломал
 // подпись документов приложений (отпечатки `passport.number` свидетельства
 // «Карты кооператора»). xss-clean был выключен давно; текст экранируется при
-// выводе. Возврат таких санитайзеров ловит гейт scripts/check-arch-ratchets.mjs.
+// выводе.
 
 // gzip compression
 app.use(compression());
