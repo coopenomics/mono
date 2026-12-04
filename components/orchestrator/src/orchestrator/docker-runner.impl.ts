@@ -30,6 +30,53 @@ export function registryHostOf(imageRef: string): string | null {
   return first.includes('.') || first.includes(':') ? first : null;
 }
 
+/** Параметры `docker run` контейнера приложения. */
+export interface RunContainerOptions {
+  imageRef: string;
+  name: string;
+  network?: string;
+  env?: Record<string, string>;
+  labels?: Record<string, string>;
+  memoryMb?: number;
+  cpus?: number;
+  mounts?: Array<{ source: string; target: string }>;
+  command?: string[];
+  user?: string;
+  workdir?: string;
+}
+
+/** Аргументы `docker run` контейнера приложения — массивом, без оболочки. */
+export function dockerRunArgs(opts: RunContainerOptions): string[] {
+  const args = ['run', '-d', '--restart', 'unless-stopped', '--name', opts.name];
+  // Приложение — чужой код на узле кооператива: привилегий сверх обычного
+  // процесса оно не получает. Пределы памяти и процессора ставятся, только
+  // если узел их задал. Режим разработки ограничения не снимает.
+  args.push('--security-opt', 'no-new-privileges', '--cap-drop', 'ALL');
+  if (opts.memoryMb !== undefined) {
+    // Своп равен памяти: предел не обходится выгрузкой на диск.
+    args.push('--memory', `${opts.memoryMb}m`, '--memory-swap', `${opts.memoryMb}m`);
+  }
+  if (opts.cpus !== undefined) args.push('--cpus', String(opts.cpus));
+  if (opts.network) {
+    args.push('--network', opts.network);
+  }
+  for (const [key, value] of Object.entries(opts.env ?? {})) {
+    args.push('-e', `${key}=${value}`);
+  }
+  for (const [key, value] of Object.entries(opts.labels ?? {})) {
+    args.push('--label', `${key}=${value}`);
+  }
+  // Режим разработки: исходники разработчика вместо собранного кода образа.
+  for (const mount of opts.mounts ?? []) {
+    args.push('--mount', `type=bind,source=${mount.source},target=${mount.target}`);
+  }
+  if (opts.user) args.push('--user', opts.user);
+  if (opts.workdir) args.push('--workdir', opts.workdir);
+  args.push(opts.imageRef);
+  if (opts.command && opts.command.length > 0) args.push(...opts.command);
+  return args;
+}
+
 @Injectable()
 export class ShellDockerRunner implements DockerRunnerPort {
   private readonly logger = new Logger(ShellDockerRunner.name);
@@ -74,40 +121,12 @@ export class ShellDockerRunner implements DockerRunnerPort {
     ]);
   }
 
-  async runContainer(opts: {
-    imageRef: string;
-    name: string;
-    network?: string;
-    env?: Record<string, string>;
-    labels?: Record<string, string>;
-    memoryMb?: number;
-    cpus?: number;
-  }): Promise<void> {
+  async runContainer(opts: RunContainerOptions): Promise<void> {
     // Замещаем существующий контейнер с тем же именем: это и retry после
     // падения, и обновление версии одним и тем же путём.
     await this.removeContainer(opts.name);
-    const args = ['run', '-d', '--restart', 'unless-stopped', '--name', opts.name];
-    // Приложение — чужой код на узле кооператива: привилегий сверх обычного
-    // процесса оно не получает. Пределы памяти и процессора ставятся, только
-    // если узел их задал.
-    args.push('--security-opt', 'no-new-privileges', '--cap-drop', 'ALL');
-    if (opts.memoryMb !== undefined) {
-      // Своп равен памяти: предел не обходится выгрузкой на диск.
-      args.push('--memory', `${opts.memoryMb}m`, '--memory-swap', `${opts.memoryMb}m`);
-    }
-    if (opts.cpus !== undefined) args.push('--cpus', String(opts.cpus));
-    if (opts.network) {
-      args.push('--network', opts.network);
-    }
-    for (const [key, value] of Object.entries(opts.env ?? {})) {
-      args.push('-e', `${key}=${value}`);
-    }
-    for (const [key, value] of Object.entries(opts.labels ?? {})) {
-      args.push('--label', `${key}=${value}`);
-    }
-    args.push(opts.imageRef);
-    this.logger.log(`docker run -d --name ${opts.name} ${opts.imageRef}`);
-    await this.run('docker', args);
+    this.logger.log(`docker run -d --name ${opts.name} ${opts.imageRef}${opts.mounts?.length ? ' (исходники разработчика)' : ''}`);
+    await this.run('docker', dockerRunArgs(opts));
   }
 
   async removeContainer(name: string): Promise<void> {

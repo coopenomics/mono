@@ -32,6 +32,9 @@
  * промежуточные версии из dev с меткой `dev` (.github/workflows/dev-packages.yaml).
  * Набор, запущенный из чекаута mono, создаёт каркас на версии `dev`.
  *
+ *   app-kit dev [папка] [--stand <адрес ядра>]  режим разработки: стенд берёт
+ *                                     приложение из исходников (scripts/dev-mode.mjs)
+ *
  *   app-kit sdk <dev|latest|X.Y.Z>   пакеты mono в приложении — эта версия
  *   app-kit link [чекаут mono]        локальная работа: пакеты из чекаута mono
  *   app-kit unlink                    вернуть версии из npm
@@ -70,6 +73,9 @@ function usage() {
     '  npx @coopenomics/app-kit publish [папка приложения] [--catalog <адрес>]',
     '  npx @coopenomics/app-kit check [--update]   храповик правил платформы в исходниках (выпуск проверяет его до сборки)',
     '',
+    'Режим разработки на стенде (APPS_DEV_MODE=true), без выпуска; Ctrl+C — вернуть выпуск:',
+    '  SERVER_SECRET=<секрет узла> npx @coopenomics/app-kit dev [папка] [--stand <адрес ядра>] [--node-image <образ>]',
+    '',
     'Пакеты mono (SDK) в приложении — только версией из npm:',
     '  npx @coopenomics/app-kit sdk [auto|dev|latest|X.Y.Z]  поставить версию; auto — новее из dev и latest',
     '  app-kit link [чекаут mono]                         локальная работа: пакеты из чекаута mono',
@@ -85,18 +91,26 @@ function usage() {
   ].join('\n');
 }
 
-/** Позиционные аргументы и `--catalog <адрес>` / `--catalog=<адрес>`. */
+/** Параметры со значением: `--catalog <адрес>` либо `--catalog=<адрес>`. */
+const VALUE_OPTIONS = ['catalog', 'stand', 'node-image'];
+
+/** Позиционные аргументы и параметры со значением. */
 function parseArgs(argv) {
   const positional = [];
-  let catalog = '';
+  const options = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--catalog') catalog = argv[(i += 1)] ?? '';
-    else if (arg.startsWith('--catalog=')) catalog = arg.slice('--catalog='.length);
+    const option = VALUE_OPTIONS.find((name) => arg === `--${name}` || arg.startsWith(`--${name}=`));
+    if (option) options[option] = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : (argv[(i += 1)] ?? '');
     else if (arg === '--help' || arg === '-h') positional.unshift('help');
     else positional.push(arg);
   }
-  return { positional, catalog: catalog.replace(/\/+$/, '') };
+  return {
+    positional,
+    catalog: (options.catalog ?? '').replace(/\/+$/, ''),
+    stand: (options.stand ?? '').replace(/\/+$/, ''),
+    nodeImage: options['node-image'] ?? '',
+  };
 }
 
 // ── create ────────────────────────────────────────────────────────────────
@@ -670,6 +684,31 @@ function promote(command) {
   if (command === 'testnet') process.stdout.write('После проверки на тестовом контуре: npx @coopenomics/app-kit production\n');
 }
 
+// ── dev ───────────────────────────────────────────────────────────────────
+
+/** Адрес ядра стенда по умолчанию — порт ядра на машине стенда. */
+const DEFAULT_STAND = 'http://127.0.0.1:2998';
+
+/**
+ * Режим разработки (scripts/dev-mode.mjs): адрес ядра — `--stand`,
+ * переменная APP_KIT_STAND либо порт ядра по умолчанию; секрет узла — из
+ * переменной SERVER_SECRET (в терминал и в журнал не выводится).
+ */
+async function dev(args) {
+  const { runDev } = await import('../scripts/dev-mode.mjs');
+  const appDir = resolve(args.positional[0] ?? process.cwd());
+  const stand = args.stand || (process.env.APP_KIT_STAND ?? '').replace(/\/+$/, '') || DEFAULT_STAND;
+  const secret = process.env.SERVER_SECRET ?? '';
+  if (!secret) fail('app-kit dev: задайте секрет узла стенда в переменной SERVER_SECRET (тот же, что у ядра стенда)');
+  // Файлы сборки в папке исходников остаются владельцу папки.
+  const user = typeof process.getuid === 'function' ? `${process.getuid()}:${process.getgid()}` : undefined;
+  try {
+    await runDev(appDir, { stand, secret, nodeImage: args.nodeImage || undefined, user });
+  } catch (e) {
+    fail(`app-kit dev: ${e instanceof Error ? e.message : String(e)}`, 1);
+  }
+}
+
 const args = parseArgs(process.argv.slice(2));
 const command = args.positional.shift();
 if (command === 'create') create(args);
@@ -681,9 +720,10 @@ else if (command === 'link') link(args);
 else if (command === 'unlink') unlink();
 else if (command === 'check') {
   // Храповик исходников приложения — тот же, что выпуск запускает до сборки образа.
-  const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'check-app-source.mjs'), process.cwd(), ...args], { stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'check-app-source.mjs'), process.cwd(), ...args.positional], { stdio: 'inherit' });
   process.exit(r.status ?? 1);
 }
+else if (command === 'dev') await dev(args);
 else if (command === 'testnet' || command === 'production') promote(command);
 else {
   process.stdout.write(`${usage()}\n`);

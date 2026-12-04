@@ -337,6 +337,18 @@ function orchestratorPackagePath(packageId: string): string {
   return `${encodeURIComponent(scope ?? '')}/${encodeURIComponent(name ?? '')}`;
 }
 
+/** Ответа оркестратора в режиме разработки ждём дольше: первая сборка из исходников. */
+const DEV_REQUEST_TIMEOUT_MS = 300_000;
+
+/** Текст отказа оркестратора: сообщение его ответа либо ошибка связи. */
+function orchestratorRefusal(err: unknown): string {
+  const data = (err as AxiosError<{ message?: unknown }>).response?.data;
+  const message = data && typeof data === 'object' ? data.message : undefined;
+  if (typeof message === 'string') return message;
+  if (Array.isArray(message)) return message.join('; ');
+  return err instanceof Error ? err.message : String(err);
+}
+
 export interface InstalledFrontendMeta {
   packageId: string;
   scope: string;
@@ -899,6 +911,79 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       this.logger.warn(`публичный запрос ${packageId}/${path} не передан: ${err instanceof Error ? err.message : String(err)}`);
       return { status: 502, headers: {}, body: Buffer.from('') };
     }
+  }
+
+  /**
+   * Режим разработки (`app-kit dev`): запустить бэкенд и dev-сервер фронта
+   * приложения из исходников разработчика. Первая сборка из исходников идёт
+   * минутами — ответа оркестратор ждёт дольше обычного.
+   *
+   * @throws Error — оркестратора нет либо он отказал (текст отказа — разработчику).
+   */
+  async startDevApp(packageId: string, body: unknown): Promise<unknown> {
+    // i18n-ignore: отказ режима разработки для разработчика в терминале app-kit и журнале запуска узла, пайщику не показывается
+    if (!this.orchestratorClient) throw new Error('ORCHESTRATOR_URL не задан: режим разработки запускает приложение через оркестратор');
+    try {
+      const res = await this.orchestratorClient.post(`/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}`, body, { timeout: DEV_REQUEST_TIMEOUT_MS });
+      return res.data;
+    } catch (err) {
+      throw new Error(orchestratorRefusal(err));
+    }
+  }
+
+  /** Режим разработки: дождаться перезапуска бэкенда и пересобрать схему шлюза. */
+  async reloadDevApp(packageId: string): Promise<unknown> {
+    // i18n-ignore: отказ режима разработки для разработчика в терминале app-kit и журнале запуска узла, пайщику не показывается
+    if (!this.orchestratorClient) throw new Error('ORCHESTRATOR_URL не задан');
+    try {
+      const res = await this.orchestratorClient.post(`/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}/reload`, undefined, { timeout: DEV_REQUEST_TIMEOUT_MS });
+      return res.data;
+    } catch (err) {
+      throw new Error(orchestratorRefusal(err));
+    }
+  }
+
+  /** Режим разработки выключен: оркестратор снимает контейнеры из исходников. */
+  async stopDevApp(packageId: string): Promise<void> {
+    if (!this.orchestratorClient) return;
+    try {
+      await this.orchestratorClient.delete(`/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}`);
+    } catch (err) {
+      this.logger.warn(`режим разработки ${packageId} не выключен в оркестраторе: ${orchestratorRefusal(err)}`);
+    }
+  }
+
+  /**
+   * Файл фронта с dev-сервера Vite через оркестратор: ядро в сеть приложений
+   * не входит. `null` — оркестратора нет либо он не ответил.
+   */
+  async fetchDevFrontendFile(
+    packageId: string,
+    pathAndQuery: string,
+    accept: string | undefined,
+  ): Promise<{ status: number; content: Buffer; contentType: string } | null> {
+    if (!this.orchestratorClient) return null;
+    try {
+      const res = await this.orchestratorClient.get<ArrayBuffer>(
+        `/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}/frontend/${pathAndQuery}`,
+        { responseType: 'arraybuffer', timeout: DEV_REQUEST_TIMEOUT_MS, headers: accept ? { accept } : {}, validateStatus: () => true },
+      );
+      const contentType = (res.headers as Record<string, unknown>)['content-type'];
+      return {
+        status: res.status,
+        content: Buffer.from(res.data),
+        contentType: typeof contentType === 'string' ? contentType : 'application/octet-stream',
+      };
+    } catch (err) {
+      this.logger.warn(`файл фронта ${packageId} из исходников не получен: ${(err as Error).message}`);
+      return null;
+    }
+  }
+
+  /** Адрес оркестратора и секрет узла — для вебсокета горячей замены модулей. */
+  orchestratorEndpoint(): { url: URL; serverSecret: string | undefined } | null {
+    if (!this.settings.orchestratorUrl) return null;
+    return { url: new URL(this.settings.orchestratorUrl), serverSecret: this.settings.serverSecret };
   }
 
   async recheckApp(packageId: string): Promise<void> {

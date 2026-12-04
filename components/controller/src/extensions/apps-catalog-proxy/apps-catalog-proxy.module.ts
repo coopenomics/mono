@@ -30,6 +30,8 @@ import { AppRegistriesService } from './application/services/app-registries.serv
 import { AppSilentSignService } from './application/services/app-silent-sign.service';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
+import { AppDevSessionService } from './application/services/app-dev-session.service';
+import { AppDevController, AppDevUpgradeProxy } from './application/controllers/app-dev.controller';
 
 /**
  * Story 9.5.b + 9.4.b — модуль-прокси для публичного каталога apps-catalog.
@@ -41,7 +43,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
  */
 @Module({
   imports: [ConfigModule],
-  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppInstallProgressController, AppPublicController],
+  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppInstallProgressController, AppPublicController, AppDevController],
   providers: [
     AppsCatalogHttpService,
     AppsCatalogProxyResolver,
@@ -64,6 +66,8 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     legacyExtensionDataProvider,
     AppRegistriesService,
     AppSilentSignService,
+    AppDevSessionService,
+    AppDevUpgradeProxy,
     MemberIdentityRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,
