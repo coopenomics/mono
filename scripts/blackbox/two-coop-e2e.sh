@@ -484,6 +484,9 @@ cmd_core_install() {
 # владельца 03.12.2026) и запускаются раннером внешнего слоя тестов против
 # узла partner1: помощники стенда (вход, свежий пайщик, ожидание) тесты берут
 # из `@coopenomics/stand` — это components/api-tests/src/core.
+# Папка e2e/programs/ (тесты с подключённой программой кооператива, Благорост)
+# здесь пропускается: на partner1 программ нет, её запускает основной стенд
+# против voskhod (scripts/blackbox/stack.sh apps-programs).
 cmd_apps_test() {
   local target=components/api-tests/src/apps d name
   rm -rf "$target"
@@ -511,7 +514,8 @@ cmd_apps_test() {
   RIGHTS_OUT="$OUT/apps-rights" \
   APPS_DIR="$APPS_DIR" \
     pnpm exec vitest run --config vitest.apps.config.ts \
-      --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml"
+      --reporter=default --reporter=junit --outputFile="$OUT/apps.junit.xml" \
+      --exclude 'src/apps/*/programs/**'
 }
 
 cmd_collect() {
