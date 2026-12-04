@@ -21,7 +21,8 @@
  *    коды отказов входа по карте не доходили до стола).
  *  - `local-platform` — общий слой приложения берётся из SDK
  *    (`@coopenomics/extension-sdk`): `AppError`, `AppPlatformModule`,
- *    `RightsGuard`/`hasRight`/`memberRolesOf`, `LiveChangesPlugin`, журнал
+ *    `RightsGuard`/`hasRight`/`memberRolesOf`, `AppDatabaseModule`,
+ *    `LiveChangesPlugin`, журнал
  *    `APP_LOGGER`. Своя копия слоя в приложении запрещена: до 04.12.2026
  *    (487-50) каждое приложение держало копию `backend/src/platform/`, копии
  *    расходились, и одно из приложений отказывало без кода.
@@ -49,6 +50,7 @@ const RULES = [
       /class\s+(RightsGuard|LiveChangesPlugin)\b/,
       /function\s+(hasRight|memberRolesOf|changeOf)\s*\(/,
       /implements\s+(ILoggerPort|KyselyPlugin)\b/,
+      /new\s+PostgresDialect\s*\(/,
     ],
   },
 ];

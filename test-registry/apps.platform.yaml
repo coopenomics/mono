@@ -12,6 +12,7 @@ sources:
     - components/app-kit/scripts/check-app-source.mjs
     - components/extension-sdk/src/app/**
     - components/extension-sdk/src/database/live-changes.plugin.ts
+    - components/extension-sdk/src/database/app-database.module.ts
 
 cases:
   - id: apps.platform.error.happy.01
@@ -177,6 +178,30 @@ cases:
       Приложение пишет строку в таблицу совета; у строки нет id.
     expect: >
       Сигнал только совету, без ключа
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.database.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение подключает базу без таблиц ленты изменений.
+    expect: >
+      Соединение KYSELY создаётся без порта liveFeed
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.database.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Приложение объявляет таблицы ленты изменений.
+    expect: >
+      Соединение берёт порт liveFeed и подключает плагин сигналов
     test: components/extension-sdk/src/app/app-layer.spec.ts
     status: written
     external: unreachable
