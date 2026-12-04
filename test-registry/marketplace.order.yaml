@@ -2061,3 +2061,24 @@ cases:
 # 30.11.2026 (487-39): DataRow, DetailsDrawer, PageHint, BackLink и окно подтверждения
 # переехали в @coopenomics/ui-kit — импорт в файлах фичи сменился, поведение
 # не менялось, проверки прежние.
+
+  # 04.12.2026 (487-46): страница «Инициаторы участка» слушала несуществующую
+  # таблицу marketplace::invagreemnts, договоры инвестиций — в invagrbranch.
+  - id: mkt.order.invest.live.happy
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение объявляет в ленте ядра таблицы контракта Стола заказов; рамка слушает их по перечню описателя.
+    expect: >
+      каждая объявленная в ленте таблица цепи есть в перечне рамки, договоры инвестиций участка — invagrbranch
+    test: C9S/app-marketplace:frontend/test/unit/frame-shims.test.ts
+    status: written
+
+  - id: mkt.order.invest.live.break
+    level: ui
+    kind: break
+    scenario: >
+      В перечне таблиц цепи рамки — имя таблицы, которой нет в описании контракта Стола заказов.
+    expect: тест падает, а не выключает молча живое обновление экрана
+    test: C9S/app-marketplace:frontend/test/unit/frame-shims.test.ts
+    status: written

@@ -6,7 +6,8 @@
  *   - личная таблица: пайщику — только его строки, персоналу — все строки;
  *   - служебная таблица — только персоналу, остальным канала нет;
  *   - необъявленная таблица, чужой кооператив, соединение без пайщика — отказ;
- *   - без перечня таблиц — все таблицы ленты.
+ *   - без перечня таблиц — все таблицы ленты, в том числе таблицы приложений
+ *     каталога общим каналом приложений той же видимости.
  */
 jest.mock('~/config/config', () => ({
   __esModule: true,
@@ -16,6 +17,9 @@ jest.mock('~/config/config', () => ({
 import { ForbiddenException } from '@nestjs/common';
 import { ChainChangesResolver } from '~/application/chain-changes/resolvers/chain-changes.resolver';
 import {
+  chainChangesAppsOwnerTopic,
+  chainChangesAppsStaffTopic,
+  chainChangesAppsTopic,
   chainChangesStaffTopic,
   chainChangesOwnerTopic,
   chainChangesTopic,
@@ -53,8 +57,52 @@ describe('ChainChangesResolver.chainChanges', () => {
     expect(pubSub.asyncIterator).toHaveBeenCalledWith([
       chainChangesTopic('voskhod', 'capital', 'projects'),
       chainChangesOwnerTopic('voskhod', 'capital', 'contributors', 'ant'),
+      chainChangesAppsTopic('voskhod'),
+      chainChangesAppsOwnerTopic('voskhod', 'ant'),
     ]);
     expect(result).toBe(iterator);
+  });
+
+  // 04.12.2026 (487-46): стол подписывается без перечня, а таблицы приложений
+  // ядро не объявляет — сигналы «Стола заказов» до стола и рамки не доходили.
+  it('без перечня: пайщику — общий и свой каналы приложений, совету — ещё служебный', () => {
+    const member = build();
+    member.resolver.chainChanges({ username: 'ant', role: 'user' }, input());
+    const memberTopics = member.pubSub.asyncIterator.mock.calls[0][0] as string[];
+    expect(memberTopics).toEqual(expect.arrayContaining([chainChangesAppsTopic('voskhod'), chainChangesAppsOwnerTopic('voskhod', 'ant')]));
+    expect(memberTopics).not.toContain(chainChangesAppsStaffTopic('voskhod'));
+
+    const chairman = build();
+    chairman.resolver.chainChanges({ username: 'chair', role: 'chairman' }, input([]));
+    expect(chairman.pubSub.asyncIterator.mock.calls[0][0]).toEqual(
+      expect.arrayContaining([
+        chainChangesAppsTopic('voskhod'),
+        chainChangesAppsOwnerTopic('voskhod', 'chair'),
+        chainChangesAppsStaffTopic('voskhod'),
+      ])
+    );
+  });
+
+  it('перечень таблиц: общих каналов приложений нет — только названные таблицы', () => {
+    const { resolver, pubSub } = build();
+
+    resolver.chainChanges({ username: 'ant', role: 'user' }, input([{ code: '@voskhod/marketplace', table: 'marketplace_order' }]));
+
+    expect(pubSub.asyncIterator).toHaveBeenCalledWith([
+      chainChangesTopic('voskhod', '@voskhod/marketplace', 'marketplace_order'),
+      chainChangesOwnerTopic('voskhod', '@voskhod/marketplace', 'marketplace_order', 'ant'),
+    ]);
+  });
+
+  it('пайщик вне совета без перечня служебного канала приложений не получает, даже назначенный персоналом расширения', () => {
+    const { resolver, pubSub } = build();
+
+    resolver.chainChanges({ username: 'eduadmin', role: 'user' }, input());
+
+    const topics = pubSub.asyncIterator.mock.calls[0][0] as string[];
+    expect(topics).toContain(chainChangesStaffTopic('voskhod', 'edubridge', 'edubridge_access_tasks'));
+    expect(topics).not.toContain(chainChangesAppsStaffTopic('voskhod'));
+    expect(topics).not.toContain(chainChangesAppsOwnerTopic('voskhod', 'ant'));
   });
 
   it('председатель и член совета: личная таблица — все строки', () => {
