@@ -11,7 +11,7 @@ import { appsCatalogProxyStoreProviders } from './infrastructure/database/apps-c
 import { AppsCatalogHttpService } from './infrastructure/apps-catalog-http.service';
 import { AppsCatalogInstallScriptController } from './application/controllers/install-script.controller';
 import { AppFrontendFilesController } from './application/controllers/app-frontend-files.controller';
-import { AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
+import { AppInstallProgressController, AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
 import { AppPortGrantsService } from './application/services/app-port-grants.service';
 import { MemberTransactService } from './application/services/member-transact.service';
 import { AppRightsConsentService } from './application/services/app-rights-consent.service';
@@ -41,7 +41,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
  */
 @Module({
   imports: [ConfigModule],
-  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppPublicController],
+  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppInstallProgressController, AppPublicController],
   providers: [
     AppsCatalogHttpService,
     AppsCatalogProxyResolver,

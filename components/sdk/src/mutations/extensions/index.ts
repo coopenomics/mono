@@ -14,6 +14,7 @@ export * as SubscribePackage from './subscribePackage'
 export * as UnsubscribePackage from './unsubscribePackage'
 /** Включить или выключить приложение каталога на рабочем столе */
 export * as SetCatalogAppEnabled from './setCatalogAppEnabled'
+export * as UpdateCatalogApp from './updateCatalogApp'
 /** Approve заявки на модерацию — операторский стол ВОСХОДА (Story 9.9) */
 export * as ApproveModeration from './approveModeration'
 /** Reject заявки на модерацию с причиной (Story 9.9) */

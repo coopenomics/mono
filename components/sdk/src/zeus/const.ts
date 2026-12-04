@@ -289,6 +289,8 @@ export const AllTypesProps: Record<string,any> = {
 	CapitalizationPropertyInvestStatementSignedMetaDocumentInput:{
 
 	},
+	CatalogAppInstallFailureReason: "enum" as const,
+	CatalogAppInstallPhase: "enum" as const,
 	ChainChangesInput:{
 		tables:"ChainTableInput"
 	},
@@ -2006,6 +2008,9 @@ export const AllTypesProps: Record<string,any> = {
 		updateBankAccount:{
 			data:"UpdateBankAccountInput"
 		},
+		updateCatalogApp:{
+			data:"UpdateCatalogAppInput"
+		},
 		updateExpenseCounterparty:{
 			data:"UpdateExpenseCounterpartyInput"
 		},
@@ -3152,6 +3157,9 @@ export const AllTypesProps: Record<string,any> = {
 	UpdateBankAccountInput:{
 		data:"BankAccountInput"
 	},
+	UpdateCatalogAppInput:{
+
+	},
 	UpdateComponentMetricInput:{
 		deadline:"DateTime",
 		series_mode:"MetricSeriesMode"
@@ -3410,6 +3418,8 @@ export const ReturnTypes: Record<string,any> = {
 		description:"String",
 		enabled:"Boolean",
 		hasDesk:"Boolean",
+		installFailure:"CatalogAppInstallFailure",
+		installProgress:"CatalogAppInstallProgress",
 		installed:"Boolean",
 		installedVersion:"String",
 		lastActiveVersion:"String",
@@ -4730,6 +4740,16 @@ export const ReturnTypes: Record<string,any> = {
 		packageId:"String",
 		publisher:"String",
 		title:"String",
+		version:"String"
+	},
+	CatalogAppInstallFailure:{
+		at:"String",
+		reason:"CatalogAppInstallFailureReason",
+		version:"String"
+	},
+	CatalogAppInstallProgress:{
+		phase:"CatalogAppInstallPhase",
+		startedAt:"String",
 		version:"String"
 	},
 	CatalogAppRights:{
@@ -6526,6 +6546,7 @@ export const ReturnTypes: Record<string,any> = {
 		unverifyParticipant:"ParticipantVerification",
 		updateAccount:"Account",
 		updateBankAccount:"PaymentMethod",
+		updateCatalogApp:"Boolean",
 		updateExpenseCounterparty:"ExpenseCounterparty",
 		updateExtension:"Extension",
 		updateReportRequisites:"ReportRequisitesView",

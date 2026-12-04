@@ -47,6 +47,13 @@ title: Вход узла кооператива в каталог приложе
 # заполнено, установка не завершена (решение владельца 01.12.2026).
 # Приложение без своего стола установлено по реестру бэкендов оркестратора.
 
+
+# Правка 04.12.2026 (487-46): витрина узла получила ход установки
+# (installProgress, installFailure), мутацию «Обновить сейчас»
+# (updateCatalogApp), вход сигнала хода установки от оркестратора
+# (/v1/internal/app-install-progress) и таблицу ленты apps_install_progress.
+# Случаи — apps.update.* в apps.update-progress.yaml; прежние случаи доступа
+# не менялись.
 sources:
   backend:
     - components/extension-sdk/src/ports/extension-ports.module.ts

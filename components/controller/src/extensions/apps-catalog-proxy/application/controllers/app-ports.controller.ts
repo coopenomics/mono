@@ -6,6 +6,7 @@ import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { AppRightsConsentService } from '../services/app-rights-consent.service';
 import { AppRegistriesService } from '../services/app-registries.service';
 import { RemotePortsService } from '../services/remote-ports.service';
+import { DeveloperLiveFeedService } from '../services/developer-live-feed.service';
 
 /** Сравнение секретов за постоянное время: длина ответа не выдаёт совпавшую часть. */
 function sameSecret(provided: string | undefined, expected: string | undefined): boolean {
@@ -13,6 +14,17 @@ function sameSecret(provided: string | undefined, expected: string | undefined):
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Вход только для сервисов узла: межсервисный `server-secret`.
+ *
+ * @throws DomainError `APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY` — секрета нет или он не тот.
+ */
+function assertNodeService(config: ConfigService, secret: string | undefined): void {
+  if (!sameSecret(secret, config.get<string>('SERVER_SECRET'))) {
+    throw DomainError.unauthorized('APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY');
+  }
 }
 
 /**
@@ -68,9 +80,7 @@ export class AppPortGrantsController {
   ) {}
 
   private assertService(secret: string | undefined): void {
-    if (!sameSecret(secret, this.config.get<string>('SERVER_SECRET'))) {
-      throw DomainError.unauthorized('APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY');
-    }
+    assertNodeService(this.config, secret);
   }
 
   /**
@@ -115,6 +125,33 @@ export class AppPortGrantsController {
     const packageId = packageIdOf(scope, name);
     await this.registries.withdraw(packageId);
     await this.grants.revoke(packageId);
+    return { ok: true };
+  }
+}
+
+/**
+ * Сигнал оркестратора о ходе установки (04.12.2026): шаг установки сменился,
+ * установка кончилась или не удалась. Ядро пересылает столу сигнал ленты —
+ * страница приложения перечитывает витрину и показывает ход обновления без
+ * перезахода. Данных в сигнале нет: ход стол читает витриной.
+ */
+@Controller('v1/internal/app-install-progress')
+export class AppInstallProgressController {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly live: DeveloperLiveFeedService,
+  ) {}
+
+  /** @throws DomainError `APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY` — вызов не от сервиса узла. */
+  @Post(':scope/:name')
+  @HttpCode(200)
+  async changed(
+    @Headers('server-secret') secret: string | undefined,
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+  ): Promise<{ ok: true }> {
+    assertNodeService(this.config, secret);
+    await this.live.installProgressChanged(packageIdOf(scope, name));
     return { ok: true };
   }
 }

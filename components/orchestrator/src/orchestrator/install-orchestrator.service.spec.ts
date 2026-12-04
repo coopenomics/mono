@@ -28,6 +28,7 @@ import {
 } from './ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import type { StoppedAppsPort } from './stopped-apps.store';
+import { InstallProgressService } from './install-progress';
 
 class FakeDockerRunner implements DockerRunnerPort {
   pulls: Array<{ imageRef: string; username: string; password: string }> = [];
@@ -759,5 +760,75 @@ describe('InstallOrchestratorService — выключение и включен�
     await h.service.stop(PKG);
     expect(await h.service.stoppedPackages()).toEqual([PKG]);
     expect(h.docker.removed).toEqual([]);
+  });
+});
+
+// Ход установки для стола (04.12.2026): шаги и неудачу видит председатель на
+// странице приложения; ожидание согласия неудачей не считается.
+describe('InstallOrchestratorService — ход установки', () => {
+  const input: InstallExtensionInput = {
+    packageId: '@voskhod/marketplace',
+    version: '0.2.11',
+    url: 'http://ext-voskhod-marketplace:3015/v1/graphql',
+    imageRef: 'catalog-dev.blago.coop/voskhod/marketplace:0.2.11',
+    containerName: 'ext-voskhod-marketplace',
+    cooperativeJwt: 'jwt',
+    coopname: 'voskhod',
+  };
+
+  const build = (withGrants = false) => {
+    const h = buildHarness(withGrants);
+    const progress = new InstallProgressService();
+    const phases: string[] = [];
+    const step = progress.step.bind(progress);
+    progress.step = (packageId, phase, version) => {
+      phases.push(phase);
+      step(packageId, phase, version);
+    };
+    const service = new InstallOrchestratorService(
+      h.docker,
+      h.health,
+      h.oci,
+      h.registry as unknown as SubgraphRegistryService,
+      withGrants ? h.grants : undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      progress,
+    );
+    return { ...h, service, progress, phases };
+  };
+
+  it('happy: обновление проходит шаги загрузка → запуск → проверка, неудачи нет', async () => {
+    const h = build();
+    const result = await h.progress.track(input.packageId, input.version, () => h.service.install(input));
+    expect(result.status).toBe('applied');
+    expect(h.phases).toEqual(['pull', 'start', 'health']);
+    expect(h.progress.snapshot()).toEqual({ installing: [], failures: [] });
+  });
+
+  it('break: новая версия не ответила на проверку — неудача с причиной healthcheck и номером версии', async () => {
+    const h = build();
+    h.health.outcome = { ok: false, reason: 'timeout' };
+    await h.progress.track(input.packageId, input.version, () => h.service.install(input));
+    expect(h.progress.snapshot().failures).toEqual([
+      expect.objectContaining({ packageId: input.packageId, version: '0.2.11', reason: 'healthcheck' }),
+    ]);
+  });
+
+  it('side: версия ждёт согласия председателя — неудачей не записана, стол показывает запрос прав', async () => {
+    const h = build(true);
+    h.grants.issueError = new AppConsentRequiredError(input.packageId);
+    const result = await h.service.install(input);
+    expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'consent-required' }));
+    expect(h.progress.snapshot().failures).toEqual([]);
+  });
+
+  it('side: снятие приложения стирает ход и неудачу', async () => {
+    const h = build();
+    h.progress.failed(input.packageId, '0.2.11', 'docker-pull');
+    await h.service.uninstall(input.packageId);
+    expect(h.progress.snapshot().failures).toEqual([]);
   });
 });
