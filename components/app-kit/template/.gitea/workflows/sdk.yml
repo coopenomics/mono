@@ -35,7 +35,7 @@ jobs:
 
       - name: Коммит в dev
         run: |
-          git add -A backend frontend
+          git add -A
           if git diff --cached --quiet; then
             echo "пакеты mono — уже последней версии"
             exit 0
