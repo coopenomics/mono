@@ -51,7 +51,13 @@
  *                     приложения тоже снимает клиент;
  *  - `openExternal` — ссылка https в новой вкладке браузера: у рамки нет
  *                     права открывать окна;
- *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу;
+ *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу.
+ *                     `silent` — без тоста стола: сообщение о копировании
+ *                     показывает само приложение (подмена буфера в рамке);
+ *  - `scan`         — код с камеры (04.12.2026, 487-46): изолированной рамке
+ *                     браузер камеру не даёт, поэтому камеру и распознавание
+ *                     открывает стол в своём окне поверх рамки и возвращает
+ *                     рамке только распознанный код. Право рамки `device.camera`;
  *  - `download`     — архив документа на компьютер пайщика (решение владельца
  *                     03.12.2026): рамка передаёт агрегат документа, стол
  *                     собирает тот же архив, что на своих страницах (PDF и
@@ -90,6 +96,8 @@ export const BRIDGE_METHODS = [
   'embed',
   'openExternal',
   'copy',
+  // Камера и распознавание кода — окном стола по праву рамки `device.camera` (04.12.2026).
+  'scan',
   'download',
   'notify',
   // Окно приложения поверх стола (487-46): рамка закрывает своё окно, когда дело сделано.
@@ -461,10 +469,61 @@ function externalParams(params: Record<string, unknown>): Record<string, unknown
 /** Предел длины текста для буфера обмена. */
 const COPY_TEXT_MAX = 4_000;
 
-/** Параметры `copy`: непустой текст в пределе длины. */
+/**
+ * Параметры `copy`: непустой текст в пределе длины и признак «без тоста
+ * стола» — приложение само сообщает пайщику о копировании.
+ */
 function copyParams(params: Record<string, unknown>): Record<string, unknown> | null {
   const { text } = params;
-  return typeof text === 'string' && text.length > 0 && text.length <= COPY_TEXT_MAX ? { text } : null;
+  if (typeof text !== 'string' || text.length === 0 || text.length > COPY_TEXT_MAX) return null;
+  return { text, silent: params.silent === true };
+}
+
+/** Виды кодов, которые распознаёт браузер (`BarcodeDetector`): QR и штрих-коды. */
+export const SCAN_FORMATS: ReadonlySet<string> = new Set([
+  'aztec',
+  'codabar',
+  'code_128',
+  'code_39',
+  'code_93',
+  'data_matrix',
+  'ean_13',
+  'ean_8',
+  'itf',
+  'pdf417',
+  'qr_code',
+  'upc_a',
+  'upc_e',
+]);
+/** Без указания видов стол распознаёт QR. */
+export const SCAN_DEFAULT_FORMATS: readonly string[] = ['qr_code'];
+/** Предел длины подсказки в окне камеры: одна фраза. */
+const SCAN_HINT_MAX = 120;
+
+/** Виды кодов для `scan`: без указания — QR, повторы схлопываются; `null` — вне перечня браузера. */
+function scanFormats(formats: unknown): string[] | null {
+  if (formats === undefined) return [...SCAN_DEFAULT_FORMATS];
+  if (!Array.isArray(formats) || formats.length === 0 || formats.length > SCAN_FORMATS.size) return null;
+  const known = formats.every((item) => typeof item === 'string' && SCAN_FORMATS.has(item));
+  return known ? [...new Set(formats as string[])] : null;
+}
+
+/** Подсказка окна камеры: одна строка текста; `null` — нет подсказки, `false` — вне формата. */
+function scanHint(hint: unknown): string | null | false {
+  if (hint === undefined || hint === null) return null;
+  if (typeof hint !== 'string') return false;
+  const text = hint.trim();
+  return text.length > 0 && text.length <= SCAN_HINT_MAX && !CONTROL_CHARS_REGEX.test(text) ? text : false;
+}
+
+/**
+ * Параметры `scan`: виды кодов из перечня браузера и подсказка в окне камеры
+ * («Наведите камеру на штрих-код имущества»); `null` — составлены неверно.
+ */
+function scanParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const formats = scanFormats(params.formats);
+  const hint = scanHint(params.hint);
+  return formats === null || hint === false ? null : { formats, hint };
 }
 
 /**
@@ -549,6 +608,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   embed: embedParams,
   openExternal: externalParams,
   copy: copyParams,
+  scan: scanParams,
   download: downloadParams,
   notify: notifyParams,
   transact: transactParams,
