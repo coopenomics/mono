@@ -1,4 +1,4 @@
-import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { InnerAppSubscriptionStatus } from '@coopenomics/innercoop';
 
 /**
@@ -28,6 +28,77 @@ export class AppsCatalogSubscriptionDTO {
 
   @Field(() => Float, { description: 'Цена за период, ₽ — зафиксирована при оформлении' })
   amountPerPeriod!: number;
+}
+
+/**
+ * Шаг установки версии на узле (04.12.2026): оркестратор устанавливает новую версию
+ * сам, председатель видит шаг на странице приложения.
+ */
+export enum CatalogAppInstallPhase {
+  /** Узел сверяет версию с каталогом по просьбе председателя. */
+  CHECK = 'check',
+  /** Загрузка приложения из каталога. */
+  PULL = 'pull',
+  /** Запуск новой версии. */
+  START = 'start',
+  /** Проверка, что новая версия отвечает. */
+  HEALTH = 'health',
+  /** Подключение стола новой версии. */
+  FRONTEND = 'frontend',
+}
+
+registerEnumType(CatalogAppInstallPhase, {
+  name: 'CatalogAppInstallPhase',
+  description: 'Шаг установки версии приложения на узле',
+});
+
+/** Причина неудачной установки версии — для текста председателю. */
+export enum CatalogAppInstallFailureReason {
+  /** Каталог не выдал доступ к пакету. */
+  ACCESS = 'access',
+  /** Приложение не загрузилось из каталога. */
+  DOWNLOAD = 'download',
+  /** Новая версия не запустилась. */
+  START = 'start',
+  /** Узел не выдал приложению его базу. */
+  DATABASE = 'database',
+  /** Узел не выдал приложению доступ к шине событий. */
+  EVENTS = 'events',
+  /** Новая версия не ответила на проверку. */
+  HEALTHCHECK = 'healthcheck',
+  /** Узел не записал новую версию в реестр приложений. */
+  REGISTRY = 'registry',
+  /** Причина не названа оркестратором. */
+  UNKNOWN = 'unknown',
+}
+
+registerEnumType(CatalogAppInstallFailureReason, {
+  name: 'CatalogAppInstallFailureReason',
+  description: 'Причина неудачной установки версии приложения',
+});
+
+@ObjectType('CatalogAppInstallProgress', { description: 'Установка версии приложения, которая идёт на узле сейчас' })
+export class CatalogAppInstallProgressDTO {
+  @Field(() => String, { nullable: true, description: 'Устанавливаемая версия; пусто — узел ещё сверяет версию с каталогом' })
+  version!: string | null;
+
+  @Field(() => CatalogAppInstallPhase, { description: 'Текущий шаг установки' })
+  phase!: CatalogAppInstallPhase;
+
+  @Field(() => String, { description: 'Начало установки' })
+  startedAt!: string;
+}
+
+@ObjectType('CatalogAppInstallFailure', { description: 'Последняя неудачная попытка установить версию приложения' })
+export class CatalogAppInstallFailureDTO {
+  @Field(() => String, { description: 'Версия, которую не удалось установить' })
+  version!: string;
+
+  @Field(() => CatalogAppInstallFailureReason, { description: 'Причина неудачи' })
+  reason!: CatalogAppInstallFailureReason;
+
+  @Field(() => String, { description: 'Время неудачи' })
+  at!: string;
 }
 
 /**
@@ -108,4 +179,16 @@ export class AppsCatalogRemotePackageDTO {
       'Пусто — приложение в схеме',
   })
   schemaExcludedReason!: string | null;
+
+  @Field(() => CatalogAppInstallProgressDTO, {
+    nullable: true,
+    description: 'Установка версии, которая идёт на узле сейчас; пусто — узел ничего не устанавливает',
+  })
+  installProgress!: CatalogAppInstallProgressDTO | null;
+
+  @Field(() => CatalogAppInstallFailureDTO, {
+    nullable: true,
+    description: 'Последняя неудачная попытка установить версию; узел повторяет её сам. Пусто — неудач нет',
+  })
+  installFailure!: CatalogAppInstallFailureDTO | null;
 }

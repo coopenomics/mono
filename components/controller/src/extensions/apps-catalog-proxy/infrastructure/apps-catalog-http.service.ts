@@ -77,6 +77,12 @@ export interface AppPublicResponse {
 // location — переадресация входа с картой кооператора в сеть карт и обратно на стол (487-41).
 const APP_PUBLIC_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified', 'location'];
 
+/** Ход установки у оркестратора: шаги идущих установок и последние неудачи. */
+export interface OrchestratorInstallProgress {
+  installing: Array<{ packageId: string; version: string | null; phase: string; startedAt: string }>;
+  failures: Array<{ packageId: string; version: string; reason: string; at: string }>;
+}
+
 export interface AppsCatalogPackage {
   packageId: string;
   publisher: string;
@@ -659,6 +665,36 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       this.logger.warn(`listInstalledApps: список бэкендов оркестратора недоступен (${msg}) — установленные считаются по фронтам`);
       return [];
     }
+  }
+
+  /**
+   * Ход установки на узле (04.12.2026): какие версии оркестратор устанавливает
+   * сейчас и на каком шаге, чем кончилась последняя неудачная попытка.
+   * Оркестратор не ответил или старый, без хода установки, — пусто: страница
+   * показывает версии без хода, как прежде.
+   */
+  async tryListInstallProgress(): Promise<OrchestratorInstallProgress> {
+    const none: OrchestratorInstallProgress = { installing: [], failures: [] };
+    if (!this.orchestratorClient) return none;
+    try {
+      const res = await this.orchestratorClient.get<Partial<OrchestratorInstallProgress>>('/v1/internal/extensions/progress');
+      return { installing: res.data.installing ?? [], failures: res.data.failures ?? [] };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.debug(`ход установки оркестратора не получен: ${msg}`);
+      return none;
+    }
+  }
+
+  /**
+   * Сверить версию пакета с каталогом сейчас и установить новую (кнопка
+   * «Обновить», 04.12.2026). В отличие от {@link recheckApp} отказ
+   * оркестратора доходит до председателя: он нажал кнопку и ждёт ответа.
+   */
+  async requestUpdate(packageId: string): Promise<boolean> {
+    if (!this.orchestratorClient) return false;
+    await this.orchestratorClient.post(`/v1/internal/extensions/recheck/${orchestratorPackagePath(packageId)}`);
+    return true;
   }
 
   /**

@@ -30,13 +30,21 @@ import {
   AppsCatalogHttpService,
   type AppRequestedRights,
   type AppsCatalogPackage,
+  type OrchestratorInstallProgress,
 } from '../../infrastructure/apps-catalog-http.service';
 import type { AppRightsConsentRecord } from '../../infrastructure/records/app-rights-consent.record';
 import { CatalogAppsStateService } from './catalog-apps-state.service';
 import { AppRightsConsentService, AUTO_ACCEPT_DEFAULT, AUTO_CONSENT } from './app-rights-consent.service';
 import type { AppPortDeclaration } from './app-port-grants.service';
 import type { CatalogAppRightsDTO } from '../dto/catalog-app-rights.dto';
-import { AppsCatalogRemotePackageDTO, AppsCatalogSubscriptionDTO } from '../dto/apps-catalog-remote-package.dto';
+import {
+  AppsCatalogRemotePackageDTO,
+  AppsCatalogSubscriptionDTO,
+  CatalogAppInstallFailureDTO,
+  CatalogAppInstallFailureReason,
+  CatalogAppInstallPhase,
+  CatalogAppInstallProgressDTO,
+} from '../dto/apps-catalog-remote-package.dto';
 import { AppsNodeBillingDTO, AppsNodeSubscriptionDTO } from '../dto/apps-node-billing.dto';
 import { SubscribePackageResultDTO, SubscribePackageStatus, SubscriptionStateEnum } from '../dto/subscribe-package-result.dto';
 import { UnsubscribePackageResultDTO, UnsubscribePackageStatus } from '../dto/catalog-app-input.dto';
@@ -52,6 +60,47 @@ function toSubscriptionDTO(s: InnerAppSubscription): AppsCatalogSubscriptionDTO 
     nextPaymentDue: s.next_payment_due ?? null,
     amountPerPeriod: Number(s.amount_per_period),
   };
+}
+
+const INSTALL_PHASES = new Set<string>(Object.values(CatalogAppInstallPhase));
+
+/** Причины неудачи у оркестратора → причины для председателя. */
+const FAILURE_REASON_OF: Record<string, CatalogAppInstallFailureReason> = {
+  'oci-token': CatalogAppInstallFailureReason.ACCESS,
+  'docker-pull': CatalogAppInstallFailureReason.DOWNLOAD,
+  'compose-up': CatalogAppInstallFailureReason.START,
+  database: CatalogAppInstallFailureReason.DATABASE,
+  events: CatalogAppInstallFailureReason.EVENTS,
+  healthcheck: CatalogAppInstallFailureReason.HEALTHCHECK,
+  'registry-write': CatalogAppInstallFailureReason.REGISTRY,
+};
+
+/**
+ * Ход установки по пакетам (04.12.2026): идущая установка и последняя
+ * неудача. Шаг, которого ядро не знает (оркестратор новее ядра), читается как
+ * загрузка: установка идёт, этого председателю достаточно.
+ */
+export function installStateOf(progress: OrchestratorInstallProgress): {
+  progressOf: Map<string, CatalogAppInstallProgressDTO>;
+  failureOf: Map<string, CatalogAppInstallFailureDTO>;
+} {
+  const progressOf = new Map<string, CatalogAppInstallProgressDTO>();
+  for (const item of progress.installing) {
+    progressOf.set(item.packageId, {
+      version: item.version ?? null,
+      phase: INSTALL_PHASES.has(item.phase) ? (item.phase as CatalogAppInstallPhase) : CatalogAppInstallPhase.PULL,
+      startedAt: item.startedAt,
+    });
+  }
+  const failureOf = new Map<string, CatalogAppInstallFailureDTO>();
+  for (const item of progress.failures) {
+    failureOf.set(item.packageId, {
+      version: item.version,
+      reason: FAILURE_REASON_OF[item.reason] ?? CatalogAppInstallFailureReason.UNKNOWN,
+      at: item.at,
+    });
+  }
+  return { progressOf, failureOf };
 }
 
 /** Пакет каталога по предложению провайдера: издатель — пространство имён пакета. */
@@ -117,14 +166,20 @@ export class NodeAppsService {
 
   /** Витрина: пакеты каталога с ценой, подпиской и состоянием на узле. */
   async listCatalogApps(page = 1, pageSize = 50): Promise<AppsCatalogRemotePackageDTO[]> {
-    const [packages, offers, subscriptions, installed, disabled, rightsPending] = await Promise.all([
+    const [packages, offers, subscriptions, installed, disabled, rightsPending, progress] = await Promise.all([
       this.catalog.listPublicPackages(page, pageSize),
       this.providerApps?.listOffers(this.coopname) ?? Promise.resolve(null),
       this.providerApps?.listAppSubscriptions(this.coopname) ?? Promise.resolve(null),
       this.catalog.tryListInstalledApps(),
       this.state.disabledPackageIds(),
       this.consents.pendingPackageIds(),
+      this.catalog.tryListInstallProgress(),
     ]);
+    const { progressOf, failureOf } = installStateOf(progress);
+    const installStateFields = (packageId: string) => ({
+      installProgress: progressOf.get(packageId) ?? null,
+      installFailure: failureOf.get(packageId) ?? null,
+    });
     // Оркестратор не ответил: состояние установки неизвестно, стол пишет
     // «Оркестратор приложений не отвечает» вместо хода установки (487-42).
     const orchestratorOnline = installed !== null;
@@ -170,6 +225,7 @@ export class NodeAppsService {
         enabled: !disabled.has(p.packageId),
         rightsPending: rightsPending.has(p.packageId),
         schemaExcludedReason: excludedOf.get(p.packageId) ?? null,
+        ...installStateFields(p.packageId),
       }];
     });
   }
@@ -342,6 +398,26 @@ export class NodeAppsService {
     const requested = await this.catalog.fetchAppRights(packageId);
     await this.catalog.recheckApp(packageId);
     return toRightsDTO(packageId, requested, consent);
+  }
+
+  /**
+   * «Обновить» на странице приложения (04.12.2026): оркестратор сверяет
+   * версию с каталогом сразу, не дожидаясь планового опроса выпусков, и
+   * устанавливает новую. Ход установки стол получает по ленте узла.
+   *
+   * @throws ServiceUnavailableException — оркестратор приложений не ответил.
+   */
+  async requestUpdate(packageId: string): Promise<boolean> {
+    // Оркестратора на узле нет (sent = false) либо он не ответил — обновлять нечем.
+    let sent = false;
+    try {
+      sent = await this.catalog.requestUpdate(packageId);
+    } catch (err) {
+      this.logger.warn(`requestUpdate ${packageId}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (!sent) throw new ServiceUnavailableException(t('appsCatalogProxy.catalog.orchestratorUnavailable'));
+    this.logger.log(`requestUpdate: ${packageId} — оркестратор сверяет версию с каталогом`);
+    return true;
   }
 
   /**

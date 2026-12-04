@@ -7,6 +7,7 @@
 import { AppRightsController } from './app-rights.controller';
 import { CatalogDeliveryHttpError } from './catalog-delivery-release-metadata.impl';
 import type { AppsContractEventStreamPort, ReleaseMetadataPort } from './ports';
+import { InstallProgressService } from '../orchestrator/install-progress';
 
 const stream: AppsContractEventStreamPort = { subscribe: async () => ({ unsubscribe: () => undefined }) };
 
@@ -45,5 +46,25 @@ describe('адрес прав приложения', () => {
   it('break: каталог упал (500) — ошибка, а не пустые права', async () => {
     const down = new CatalogDeliveryHttpError('POST', '/v1/package/@voskhod/greetings/token', 500);
     await expect(controllerWith(down).rights('voskhod', 'greetings')).rejects.toThrow(/HTTP 500/);
+  });
+});
+
+// «Обновить сейчас» (04.12.2026): стол видит «узел сверяет версию» сразу после нажатия.
+describe('сверка версии по просьбе ядра', () => {
+  const metadata = {} as ReleaseMetadataPort;
+
+  it('happy: поток с опросом — отметка «сверяет» в ходе установки и сигнал потоку', () => {
+    const progress = new InstallProgressService();
+    const rechecked: string[] = [];
+    const withRecheck: AppsContractEventStreamPort = { ...stream, recheck: (id) => rechecked.push(id) };
+    expect(new AppRightsController(metadata, withRecheck, progress).recheck('voskhod', 'marketplace')).toEqual({ ok: true });
+    expect(rechecked).toEqual(['@voskhod/marketplace']);
+    expect(progress.snapshot().installing).toEqual([expect.objectContaining({ packageId: '@voskhod/marketplace', phase: 'check' })]);
+  });
+
+  it('break: узел без опроса каталога — отметки нет: сверять некому, стол не ждёт без конца', () => {
+    const progress = new InstallProgressService();
+    new AppRightsController(metadata, stream, progress).recheck('voskhod', 'marketplace');
+    expect(progress.snapshot().installing).toEqual([]);
   });
 });
