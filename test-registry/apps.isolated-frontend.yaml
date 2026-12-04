@@ -1138,6 +1138,26 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
 
+  - id: apps.dev-mode.desktop.descriptor.happy
+    level: ui
+    kind: happy
+    scenario: >
+      Описатель режима разработки несёт входной файл index.html без перечня файлов сборки.
+    expect: >
+      Стол подключает рамку по входному файлу версии dev; страницы строкой нет
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.dev-mode.desktop.descriptor.break
+    level: ui
+    kind: break
+    scenario: >
+      Описатель без перечня файлов с входным файлом вне формата (выход наверх).
+    expect: >
+      Описатель отклонён, рамка не подключается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
   - id: apps.dev-mode.frontend.happy.01
     level: backend
     kind: happy

@@ -489,7 +489,9 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   );
   const surfaces = { branchTabs: tabs, overlays: windows, appTitle: descriptorAppTitle(data.appTitle) };
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
-  if (data.files !== undefined) {
+  // Описатель режима разработки (`app-kit dev`) перечня файлов не несёт — фронт
+  // отдаёт dev-сервер, — поэтому признак сборки — входной файл либо перечень.
+  if (data.files !== undefined || data.entry !== undefined) {
     const entry = matching(data.entry, ENTRY_REGEX);
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     if (entry === null) throw descriptorError('входной файл сборки вне формата');
