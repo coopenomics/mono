@@ -27,6 +27,7 @@ import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { AppPackageGrantsService, legacyExtensionDataProvider } from './application/services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from './application/services/app-frame-capabilities.service';
 import { AppRegistriesService } from './application/services/app-registries.service';
+import { AppSilentSignService } from './application/services/app-silent-sign.service';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
 
@@ -62,6 +63,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     AppFrameCapabilitiesService,
     legacyExtensionDataProvider,
     AppRegistriesService,
+    AppSilentSignService,
     MemberIdentityRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,

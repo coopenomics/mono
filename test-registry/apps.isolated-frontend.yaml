@@ -26,6 +26,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-session.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/install-script.controller.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-frame-capabilities.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-silent-sign.service.ts
   ui:
     - components/desktop/src/widgets/IsolatedAppFrame/**
     - components/orchestrator/src/frontend-cache/frontend-files.ts
@@ -849,4 +850,73 @@ cases:
     expect: >
       Пока новая версия не подключена, стол работает на прежней; ответ без пакета снимает стол
     test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+
+  # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
+  # Окно подписи снимается только для своих документов пакета с правом.
+
+  - id: apps.silent-sign.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      У пакета право рамки documents.sign, документ сформировало ядро, его шаблон пакет объявил своим
+    expect: >
+      Ядро отвечает столу «подписать без окна»
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.silent-sign.side.01
+    level: backend
+    kind: side
+    scenario: >
+      У пакета нет права documents.sign либо есть только право карты
+    expect: >
+      Ядро отвечает «окно», документ не запрашивает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.silent-sign.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Документ ядра или другого приложения, документа нет в реестре, у пакета нет объявления документов; кривой хэш или имя пакета
+    expect: >
+      Ядро отвечает «окно» либо отклоняет запрос; без окна чужой документ не подписывается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.silent-sign.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Ядро разрешило подпись документа без окна
+    expect: >
+      Стол подписывает документ ключом пайщика сразу; вопрос ядру идёт с именем пакета рамки, а не со слов приложения
+    test: components/desktop/test/unit/frame-silent-sign.test.ts
+    status: written
+
+  - id: apps.silent-sign.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Ядро ответило «нет» или ответом не того вида
+    expect: >
+      Стол показывает окно «Подпись документа»
+    test: components/desktop/test/unit/frame-silent-sign.test.ts
+    status: written
+
+  - id: apps.silent-sign.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Ядро не ответило; имя пакета рамки не @scope/name
+    expect: >
+      Стол показывает окно, вопрос с кривым именем не отправляется
+    test: components/desktop/test/unit/frame-silent-sign.test.ts
     status: written
