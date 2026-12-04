@@ -270,8 +270,18 @@ function partManifests(appDir) {
   return APP_PARTS.map((part) => ({ part, dir: join(appDir, part), file: join(appDir, part, 'package.json') })).filter((m) => existsSync(m.file));
 }
 
-function pnpmInstall(dir) {
-  const r = spawnSync('pnpm', ['install'], { cwd: dir, stdio: 'inherit' });
+/**
+ * Установка зависимостей части приложения. Сборочные сценарии зависимостей
+ * приложение не одобряет списком: строгая проверка pnpm 11 их не останавливает.
+ * `lockfileOnly` — только lock-файл, без node_modules.
+ */
+function pnpmInstall(dir, { lockfileOnly = false } = {}) {
+  const r = spawnSync('pnpm', ['install', ...(lockfileOnly ? ['--lockfile-only'] : [])], {
+    cwd: dir,
+    stdio: 'inherit',
+    // Промежуточная версия dev моложе суток (minimumReleaseAge pnpm 11).
+    env: { ...process.env, npm_config_strict_dep_builds: 'false', npm_config_minimum_release_age: '0' },
+  });
   if (r.status !== 0) fail(`pnpm install в ${dir} завершился с ошибкой.`, 1);
 }
 
@@ -298,16 +308,56 @@ function dropVendor(dir) {
   rmSync(vendor, { recursive: true, force: true });
   const dockerfile = join(dir, 'Dockerfile');
   if (existsSync(dockerfile)) {
-    const lines = readFileSync(dockerfile, 'utf8').split('\n').filter((line) => !/^COPY\s+vendor\s/.test(line));
+    // Строки COPY vendor и комментарий шаблона о папке (`# vendor/ — …` до первой строки без #).
+    let comment = false;
+    const lines = readFileSync(dockerfile, 'utf8').split('\n').filter((line) => {
+      if (/^#\s*vendor\//.test(line)) comment = true;
+      else if (!line.startsWith('#')) comment = false;
+      return !comment && !/^COPY\s+vendor\s/.test(line);
+    });
     writeFileSync(dockerfile, lines.join('\n'));
   }
+}
+
+/** Строка YAML — запись пакета mono в списке либо словаре (`'@coopenomics/x': …`, `- cooptypes`). */
+const MONO_YAML_ENTRY = /^\s+(-\s+)?['"]?(@coopenomics\/|cooptypes\b)/;
+/** Исключение возраста выпуска для пакетов mono: промежуточная версия dev свежая. */
+const MONO_RELEASE_AGE_EXCLUDE = ["  - '@coopenomics/*'", '  - cooptypes'];
+
+/**
+ * pnpm-workspace.yaml части приложения, если он есть: переопределения пакетов
+ * mono удаляются, исключение возраста выпуска (`minimumReleaseAge` pnpm 11 —
+ * сутки) для пакетов mono записывается — иначе свежая версия dev не
+ * установится. Нового файла команда не создаёт: образ бэкенда собирает pnpm 9.
+ */
+function allowFreshMonoPackages(dir) {
+  const file = join(dir, 'pnpm-workspace.yaml');
+  if (!existsSync(file)) return;
+  const lines = readFileSync(file, 'utf8').replace(/\n+$/, '').split('\n');
+  const out = [];
+  let block = '';
+  for (const line of lines) {
+    const key = /^([A-Za-z][\w-]*):/.exec(line);
+    if (key) block = key[1];
+    if ((block === 'overrides' || block === 'minimumReleaseAgeExclude') && MONO_YAML_ENTRY.test(line)) continue;
+    out.push(line);
+  }
+  // Ключ без записей — убрать.
+  const cleaned = out.filter((line, i) => {
+    const key = /^(overrides|minimumReleaseAgeExclude):\s*$/.exec(line);
+    return !key || /^\s+/.test(out[i + 1] ?? '');
+  });
+  const at = cleaned.findIndex((line) => /^minimumReleaseAgeExclude:\s*$/.test(line));
+  if (at >= 0) cleaned.splice(at + 1, 0, ...MONO_RELEASE_AGE_EXCLUDE);
+  else cleaned.push('# Пакеты mono: промежуточная версия из dev (app-kit sdk dev) моложе суток.', 'minimumReleaseAgeExclude:', ...MONO_RELEASE_AGE_EXCLUDE);
+  writeFileSync(file, `${cleaned.join('\n')}\n`);
 }
 
 /**
  * app-kit sdk <dev|latest|X.Y.Z>: все пакеты mono частей приложения — одной
  * версией из npm. `dev` — последняя промежуточная версия из dev mono, `latest`
  * — последний выпуск. Архивы vendor/ и переопределения пакетов mono
- * удаляются, lock-файлы обновляет pnpm install.
+ * удаляются, lock-файлы обновляет pnpm install --lockfile-only.
  */
 function sdk(args) {
   const appDir = process.cwd();
@@ -330,7 +380,10 @@ function sdk(args) {
     dropMonoOverrides(pkg);
     writeJson(file, pkg);
     dropVendor(dir);
-    if (names.length > 0) pnpmInstall(dir);
+    if (names.length > 0) {
+      allowFreshMonoPackages(dir);
+      pnpmInstall(dir, { lockfileOnly: true });
+    }
     process.stdout.write(`${part}: ${names.length > 0 ? `${names.join(', ')} → ${version}` : 'пакетов mono нет'}\n`);
   }
 }

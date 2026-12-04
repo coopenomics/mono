@@ -72,6 +72,9 @@ jobs:
           RAW="$(node -p "require('./lerna.json').version")"
           VERSION="${RAW%%-*}-dev.${GITHUB_RUN_NUMBER}"
           pnpm lerna version "$VERSION" --exact --force-publish --no-git-tag-version --no-push --yes
+          # lerna publish не публикует из грязного дерева: версия коммитится в
+          # раннере, в репозиторий коммит не отправляется.
+          git -c user.name=ci -c user.email=ci@coopenomics.local commit -qam "dev packages $VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - run: pnpm lerna publish from-package --dist-tag dev --yes
