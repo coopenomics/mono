@@ -51,6 +51,16 @@ component.isolated-frame(:is='rootTag')
       BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
       BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
 
+  //- Окно камеры по команде моста `scan` (04.12.2026): изолированной рамке
+  //- браузер камеру не даёт, камеру открывает стол, рамка получает код.
+  FrameScanDialog(
+    v-model='scanOpen',
+    :app='title',
+    :formats='scanFormats',
+    :hint='scanHint',
+    @scanned='onScanned'
+  )
+
   //- Паспорт пайщика по команде моста `requirePassport`: диалог стола,
   //- паспорт рамке не передаётся (решение владельца 03.12.2026).
   CollectPassportDialog(v-model='passportDialogOpen', @saved='onPassportSaved')
@@ -78,7 +88,7 @@ import { QPage, copyToClipboard } from 'quasar';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
-import { frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
+import { frameCameraAllowed, frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
 import { silentSignAllowed } from '../model/silent-sign';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
@@ -98,11 +108,13 @@ import { appSessionToken } from '../model/app-session';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
+import FrameScanDialog from './FrameScanDialog.vue';
 import { useFrameTransact } from '../model/transact';
 import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
   BridgeEvent,
+  SCAN_DEFAULT_FORMATS,
   BridgeNotifyKind,
   actionPressEvent,
   bridgeEvent,
@@ -603,16 +615,59 @@ function openExternal(params: Record<string, unknown>): unknown {
   return { opened: true };
 }
 
-/** Текст в буфер обмена: у рамки нет доступа к буферу. */
+/**
+ * Текст в буфер обмена: у рамки нет доступа к буферу. `silent` — сообщение о
+ * копировании показывает приложение само (подмена буфера в рамке), второго
+ * тоста стол не добавляет.
+ */
 async function copyText(params: Record<string, unknown>): Promise<unknown> {
   try {
     await copyToClipboard(params.text as string);
   } catch {
     throw new Error(t('isolatedApp.error.copyFailed'));
   }
-  SuccessAlert(t('isolatedApp.copied'));
+  if (params.silent !== true) SuccessAlert(t('isolatedApp.copied'));
   return { copied: true };
 }
+
+// ── Камера: команда `scan` ───────────────────────────────────────────────
+const scanOpen = ref(false);
+const scanFormats = ref<string[]>([...SCAN_DEFAULT_FORMATS]);
+const scanHint = ref<string | null>(null);
+let pendingScan: { resolve: (value: unknown) => void } | null = null;
+
+/** Окно закрыто без кода: рамка получает `code: null` — пайщик передумал, это не ошибка. */
+function settleScan(code: string | null) {
+  const done = pendingScan;
+  pendingScan = null;
+  done?.resolve({ code });
+}
+
+/**
+ * Код с камеры для рамки — только по праву пакета `device.camera`. Одно
+ * окно за раз: новый запрос закрывает прежний без кода.
+ */
+function requestScan(params: Record<string, unknown>): Promise<unknown> {
+  if (!frameCameraAllowed(frameCapabilitiesOf(props.packageId))) {
+    return Promise.reject(new Error(t('isolatedApp.error.cameraDenied')));
+  }
+  settleScan(null);
+  scanFormats.value = params.formats as string[];
+  scanHint.value = (params.hint as string | null) ?? null;
+  scanOpen.value = true;
+  return new Promise((resolve) => {
+    pendingScan = { resolve };
+  });
+}
+
+function onScanned(code: string) {
+  settleScan(code);
+  scanOpen.value = false;
+}
+
+watch(scanOpen, (open) => {
+  if (!open) settleScan(null);
+});
 
 /**
  * Архив документа на компьютер пайщика: стол собирает его той же функцией,
@@ -681,6 +736,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   embed,
   openExternal,
   copy: copyText,
+  scan: requestScan,
   download: downloadDocument,
   notify,
   transact: (params) => transact.request(params),
@@ -744,6 +800,7 @@ onBeforeUnmount(() => {
   themeObserver?.disconnect();
   themeObserver = null;
   rejectSign();
+  settleScan(null);
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];

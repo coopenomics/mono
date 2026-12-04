@@ -8,10 +8,12 @@
  */
 import {
   AppFrameCapabilitiesService,
+  CAMERA_FRAME_CAPABILITY,
   YANDEX_MAPS_FRAME_CAPABILITY,
   framePolicy,
 } from '~/extensions/apps-catalog-proxy/application/services/app-frame-capabilities.service';
 import { AppFrontendFilesController } from '~/extensions/apps-catalog-proxy/application/controllers/app-frontend-files.controller';
+import { REMOTE_PORTS } from '~/extensions/apps-catalog-proxy/application/services/remote-ports.catalog';
 
 const PACKAGE = '@voskhod/marketplace';
 
@@ -83,5 +85,27 @@ describe('apps.frame-capabilities: права рамки приложения', 
       expect(frameCapabilities.capabilitiesOf).not.toHaveBeenCalled();
       expect(headers['Content-Security-Policy']).toBe(framePolicy());
     });
+  });
+
+  // ── Камера: право рамки device.camera (04.12.2026) ──────────────────────
+  // Изолированной рамке браузер камеру не даёт: камеру открывает стол по
+  // команде моста `scan`. Ядро только сообщает право столу в списке фронтов.
+
+  it('happy: [apps.frame-camera.happy.01] право device.camera из манифеста доходит до стола вместе с правом карт', async () => {
+    expect(REMOTE_PORTS).toHaveProperty([CAMERA_FRAME_CAPABILITY], []);
+    const fetchAppRights = jest.fn(async () => ({ version: '0.2.12', ports: ['document', 'device.camera', 'maps.yandex'], chainActions: [] }));
+    const service = new AppFrameCapabilitiesService({ fetchAppRights } as any);
+    await expect(service.capabilitiesOf(PACKAGE, 1_000)).resolves.toEqual(['device.camera', 'maps.yandex']);
+  });
+
+  it('side: [apps.frame-camera.side.01] право камеры политику страницы рамки не меняет: сеть закрыта, как без прав', () => {
+    expect(framePolicy([CAMERA_FRAME_CAPABILITY])).toBe(framePolicy());
+    expect(framePolicy([CAMERA_FRAME_CAPABILITY, YANDEX_MAPS_FRAME_CAPABILITY])).toBe(framePolicy([YANDEX_MAPS_FRAME_CAPABILITY]));
+  });
+
+  it('break: [apps.frame-camera.break.01] похожие имена — не право камеры: до стола не доходят', async () => {
+    const fetchAppRights = jest.fn(async () => ({ version: '0.2.12', ports: ['camera', 'device.Camera', 'device.camera.front', 'device'], chainActions: [] }));
+    const service = new AppFrameCapabilitiesService({ fetchAppRights } as any);
+    await expect(service.capabilitiesOf(PACKAGE, 1_000)).resolves.toEqual([]);
   });
 });

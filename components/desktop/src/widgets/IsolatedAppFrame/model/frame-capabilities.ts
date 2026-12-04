@@ -13,6 +13,18 @@ import { reactive } from 'vue';
 /** Право рамки на JS API Яндекс Карт — то же имя, что в перечне ядра. */
 export const YANDEX_MAPS_FRAME_CAPABILITY = 'maps.yandex';
 
+/**
+ * Право рамки на камеру (04.12.2026): изолированной рамке браузер камеру не
+ * даёт, поэтому по команде `scan` камеру открывает стол в своём окне и
+ * возвращает рамке распознанный код. Без права стол камеру не открывает.
+ */
+export const CAMERA_FRAME_CAPABILITY = 'device.camera';
+
+/** Стол открывает камеру для рамки только по праву пакета. */
+export function frameCameraAllowed(capabilities: readonly string[]): boolean {
+  return capabilities.includes(CAMERA_FRAME_CAPABILITY);
+}
+
 /** Карты в ответе `init`: ключ JS API кооператива. */
 export interface FrameMapsInit {
   yandex_api_key: string;

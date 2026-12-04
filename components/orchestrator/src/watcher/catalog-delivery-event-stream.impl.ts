@@ -67,6 +67,12 @@ export interface CatalogDeliveryEventStreamConfig {
    * (03.12.2026, «Кооперативный участок» 0.2.0 на стенде 5 остался на 0.1.1).
    */
   installedVersions?: () => Promise<Map<string, string>>;
+  /**
+   * Опрос сверил версии пакета по сигналу ядра (кнопка «Обновить»,
+   * согласие на права, включение): ход установки снимает отметку «сверяет»,
+   * если новой версии не нашлось.
+   */
+  rechecked?: (packageId: string) => void;
 }
 
 interface ActiveSubscriptionWire {
@@ -97,6 +103,8 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
   private readonly recheckQueue = new Set<string>();
   private initialised = false;
   private polls = 0;
+  /** Внеочередной опрос по сигналу ядра: версия сверяется сейчас, а не плановым опросом. */
+  private kick: (() => Promise<void>) | null = null;
   /** Короткий перезапуск каталога — предупреждение, долгий перерыв — ошибка. */
   private readonly outage = new CatalogOutageLog();
 
@@ -123,12 +131,14 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         inFlight = false;
       }
     };
+    this.kick = tick;
     void tick();
     // timing: schedule — опрос каталога; событий каталог узлу не присылает
     const timer = setInterval(() => void tick(), this.cfg.pollIntervalMs);
     return {
       unsubscribe: () => {
         stopped = true;
+        this.kick = null;
         clearInterval(timer);
       },
     };
@@ -148,6 +158,9 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
   recheck(packageId: string): void {
     this.failedInstalls.delete(packageId);
     this.recheckQueue.add(packageId);
+    // Председатель ждёт на странице приложения: опрос идёт сразу. Идущий опрос
+    // внеочередной не запускает — очередь разберёт следующий плановый.
+    void this.kick?.();
   }
 
   forget(packageId: string): void {
@@ -209,12 +222,14 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
     // Версия до события: неудачное обновление возвращает её, и следующий опрос
     // выпусков повторяет обновление. Без этого сбой обновления ждал перезапуска оркестратора.
     const previousVersion = new Map<AppsContractEvent, { packageId: string; version: string | undefined }>();
+    const rechecked: string[] = [];
     if (this.initialised && (this.polls % this.cfg.releasePollEvery === 0 || this.recheckQueue.size > 0)) {
       // Выключенные приложения не обновляются: версия не запоминается, и
       // после включения опрос выпусков обновит приложение.
       const updatable = new Map([...live].filter(([packageId]) => !stopped.has(packageId)));
-      events.push(...(await this.releaseEvents(updatable, previousVersion)));
+      rechecked.push(...this.recheckQueue);
       this.recheckQueue.clear();
+      events.push(...(await this.releaseEvents(updatable, previousVersion)));
     }
     this.polls += 1;
     this.initialised = true;
@@ -242,6 +257,7 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         }
       }
     }
+    for (const packageId of rechecked) this.cfg.rechecked?.(packageId);
   }
 
   /**

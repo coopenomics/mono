@@ -17,6 +17,7 @@ import {
 } from './install-orchestrator.service';
 import { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
+import { InstallProgressService, type InstallFailureItem, type InstallProgressItem } from './install-progress';
 
 interface UninstallResult {
   ok: boolean;
@@ -29,7 +30,18 @@ export class InstallController {
     private readonly orchestrator: InstallOrchestratorService,
     private readonly refresh: SupergraphRefreshService,
     private readonly registry: SubgraphRegistryService,
+    private readonly progress: InstallProgressService,
   ) {}
+
+  /**
+   * Ход установки (04.12.2026): какие версии узел устанавливает сейчас и на каком
+   * шаге, чем кончилась последняя неудачная попытка. Стол показывает это на
+   * странице приложения вместо «Доступна» без движения.
+   */
+  @Get('progress')
+  installProgress(): { installing: InstallProgressItem[]; failures: InstallFailureItem[] } {
+    return this.progress.snapshot();
+  }
 
   /**
    * Установленные приложения с бэкендом: ядро считает по ним «установлено» у
@@ -53,7 +65,7 @@ export class InstallController {
 
   @Post('install')
   async install(@Body() input: InstallExtensionInput): Promise<InstallOutcome> {
-    const outcome = await this.orchestrator.install(input);
+    const outcome = await this.progress.track(input.packageId, input.version, () => this.orchestrator.install(input));
     // Схема пересобирается сразу, а не на следующем опросе реестра: стол
     // перечитывает расширения после ответа установки.
     if (outcome.status === 'applied') await this.refresh.trigger(outcome.containerReplaced === true);

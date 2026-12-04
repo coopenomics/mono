@@ -119,6 +119,17 @@ async function setCatalogAppEnabled(
   return output;
 }
 
+/** Обновить приложение каталога сейчас: узел сверяет версию с каталогом и устанавливает новую. */
+async function updateCatalogApp(
+  data: Mutations.Extensions.UpdateCatalogApp.IInput['data'],
+): Promise<boolean> {
+  const { [Mutations.Extensions.UpdateCatalogApp.name]: output } = await client.Mutation(
+    Mutations.Extensions.UpdateCatalogApp.mutation,
+    { variables: { data } },
+  );
+  return output;
+}
+
 /**
  * Настройки приложения каталога (487-48): форма, значения и завершена ли
  * установка. `null` — настроек нет либо приложение не установлено или выключено.
@@ -203,6 +214,7 @@ export const api ={
   subscribePackage,
   unsubscribePackage,
   setCatalogAppEnabled,
+  updateCatalogApp,
   loadCatalogAppSettings,
   saveCatalogAppSettings,
   loadCatalogAppRights,
