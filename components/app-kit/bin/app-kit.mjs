@@ -74,7 +74,8 @@ function usage() {
     '  npx @coopenomics/app-kit check [--update]   храповик правил платформы в исходниках (выпуск проверяет его до сборки)',
     '',
     'Режим разработки на стенде (APPS_DEV_MODE=true), без выпуска; Ctrl+C — вернуть выпуск:',
-    '  SERVER_SECRET=<секрет узла> npx @coopenomics/app-kit dev [папка] [--stand <адрес ядра>] [--node-image <образ>]',
+    '  SERVER_SECRET=<секрет узла> npx @coopenomics/app-kit dev [папка] [--stand <адрес ядра>] [--node-image <образ>] [--link ui-kit]',
+    '      --link ui-kit — исходники ui-kit из чекаута mono поверх пакета из npm: правка видна без выпуска',
     '',
     'Пакеты mono (SDK) в приложении — только версией из npm:',
     '  npx @coopenomics/app-kit sdk [auto|dev|latest|X.Y.Z]  поставить версию; auto — новее из dev и latest',
@@ -92,7 +93,7 @@ function usage() {
 }
 
 /** Параметры со значением: `--catalog <адрес>` либо `--catalog=<адрес>`. */
-const VALUE_OPTIONS = ['catalog', 'stand', 'node-image'];
+const VALUE_OPTIONS = ['catalog', 'stand', 'node-image', 'link'];
 
 /** Позиционные аргументы и параметры со значением. */
 function parseArgs(argv) {
@@ -110,6 +111,7 @@ function parseArgs(argv) {
     catalog: (options.catalog ?? '').replace(/\/+$/, ''),
     stand: (options.stand ?? '').replace(/\/+$/, ''),
     nodeImage: options['node-image'] ?? '',
+    link: (options.link ?? '').split(',').map((item) => item.trim()).filter(Boolean),
   };
 }
 
@@ -703,7 +705,7 @@ async function dev(args) {
   // Файлы сборки в папке исходников остаются владельцу папки.
   const user = typeof process.getuid === 'function' ? `${process.getuid()}:${process.getgid()}` : undefined;
   try {
-    await runDev(appDir, { stand, secret, nodeImage: args.nodeImage || undefined, user });
+    await runDev(appDir, { stand, secret, nodeImage: args.nodeImage || undefined, user, link: args.link });
   } catch (e) {
     fail(`app-kit dev: ${e instanceof Error ? e.message : String(e)}`, 1);
   }

@@ -3,21 +3,21 @@ import { AppDevController, AppDevUpgradeProxy, parseDevFrontend, parseDevSource 
 import type { HttpAdapterHost } from '@nestjs/core';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
-import type { InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
+import { devFrontendCommand, devFrontendMounts, type InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
 import type { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
 import type { AppsContractEventStreamPort } from './ports';
 
-const backend = { sourceDir: '/home/admin/app-marketplace/backend', command: ['sh', '-c', 'npm run start:dev'], image: 'node:22-slim', user: '1000:1000' };
+const backend = { sourceDir: '/srv/apps/marketplace/backend', command: ['sh', '-c', 'npm run start:dev'], image: 'node:22-slim', user: '1000:1000' };
 
 describe('Режим разработки — запрос на запуск из исходников', () => {
   it('[apps.dev-mode.request.happy.01] полный запрос разобран, хвостовая косая черта папки снята', () => {
-    expect(parseDevSource({ backend: { ...backend, sourceDir: '/home/admin/app-marketplace/backend/' } })).toEqual(backend);
+    expect(parseDevSource({ backend: { ...backend, sourceDir: '/srv/apps/marketplace/backend/' } })).toEqual(backend);
   });
 
   it('[apps.dev-mode.request.break.01] папка не абсолютная, с запятой, вне разрешённой; пустая команда; чужой пользователь — отказ', () => {
     expect(() => parseDevSource({ backend: { ...backend, sourceDir: 'app/backend' } })).toThrow(/абсолютный/);
-    expect(() => parseDevSource({ backend: { ...backend, sourceDir: '/home/admin/a,readonly' } })).toThrow(/запят/);
-    expect(() => parseDevSource({ backend: { ...backend, sourceDir: '/etc' } }, { APPS_DEV_SOURCE_ROOT: '/home/admin' })).toThrow(/APPS_DEV_SOURCE_ROOT/);
+    expect(() => parseDevSource({ backend: { ...backend, sourceDir: '/srv/a,readonly' } })).toThrow(/запят/);
+    expect(() => parseDevSource({ backend: { ...backend, sourceDir: '/etc' } }, { APPS_DEV_SOURCE_ROOT: '/srv' })).toThrow(/APPS_DEV_SOURCE_ROOT/);
     expect(() => parseDevSource({ backend: { ...backend, command: [] } })).toThrow(/команда/);
     expect(() => parseDevSource({ backend: { ...backend, command: ['sh', 1] } })).toThrow(/команда/);
     expect(() => parseDevSource({ backend: { ...backend, image: 'node 22; rm' } })).toThrow(/образ/);
@@ -86,7 +86,7 @@ describe('Режим разработки — запрос на запуск и�
 
 describe('Режим разработки — dev-сервер фронта', () => {
   const frontend = {
-    sourceDir: '/home/admin/app-marketplace/frontend',
+    sourceDir: '/srv/apps/marketplace/frontend',
     image: 'node:22-slim',
     user: '1000:1000',
     base: '/backend/v1/apps-frontend/voskhod/marketplace/dev/',
@@ -103,6 +103,29 @@ describe('Режим разработки — dev-сервер фронта', ()
     expect(() => parseDevFrontend('@voskhod/marketplace', { frontend: { ...frontend, base: '/backend/v1/apps-frontend/voskhod/other/dev/' } })).toThrow(/путь рамки/);
     expect(() => parseDevFrontend('@voskhod/marketplace', { frontend: { ...frontend, base: '/backend/v1/apps-frontend/voskhod/marketplace/0.2.11/' } })).toThrow(/путь рамки/);
     expect(() => parseDevFrontend('@voskhod/marketplace', { frontend: { ...frontend, sourceDir: 'frontend' } })).toThrow(/абсолютный/);
+  });
+
+  it('[apps.dev-mode.link.happy.02] связка исходников пакета mono — монтирование поверх src пакета и конфиг режима связки', () => {
+    const link = { source: '/srv/mono/components/ui-kit/src', target: `${frontend.sourceDir}/node_modules/.pnpm/ui-kit@1/node_modules/@coopenomics/ui-kit/src` };
+    const parsed = parseDevFrontend('@voskhod/marketplace', { frontend: { ...frontend, links: [link], config: 'node_modules/.app-kit/vite.dev.config.mjs' } });
+    expect(parsed.links).toEqual([link]);
+    expect(devFrontendMounts(parsed).mounts).toEqual([{ source: frontend.sourceDir, target: frontend.sourceDir }, link]);
+    expect(devFrontendCommand(parsed).slice(0, 4)).toEqual(['node', 'node_modules/vite/bin/vite.js', '--config', 'node_modules/.app-kit/vite.dev.config.mjs']);
+    // Без связки — команда и монтирование как прежде.
+    expect(devFrontendCommand(frontend)).not.toContain('--config');
+    expect(devFrontendMounts(frontend).mounts).toHaveLength(1);
+  });
+
+  it('[apps.dev-mode.link.break.02] связка вне node_modules фронта, вне разрешённой папки либо без конфига — отказ', () => {
+    const config = 'node_modules/.app-kit/vite.dev.config.mjs';
+    const target = `${frontend.sourceDir}/node_modules/.pnpm/ui-kit@1/node_modules/@coopenomics/ui-kit/src`;
+    const env = { APPS_DEV_SOURCE_ROOT: '/srv' };
+    const parse = (links: unknown, cfg: unknown = config) => () => parseDevFrontend('@voskhod/marketplace', { frontend: { ...frontend, links, config: cfg } }, env);
+    expect(parse([{ source: '/srv/mono/components/ui-kit/src', target: '/etc/passwd' }])).toThrow(/место связки/);
+    expect(parse([{ source: '/srv/mono/components/ui-kit/src', target: `${frontend.sourceDir}/src` }])).toThrow(/место связки/);
+    expect(parse([{ source: '/root/ui-kit/src', target }])).toThrow(/APPS_DEV_SOURCE_ROOT/);
+    expect(parse([{ source: '/srv/mono/components/ui-kit/src', target }], undefined)).toThrow(/конфига Vite/);
+    expect(parse([], '../../etc/vite.mjs')).toThrow(/конфиг Vite режима связки/);
   });
 
   it('[apps.dev-mode.hmr.break.01] вебсокет фронта без секрета узла либо без режима фронта — соединение закрыто', () => {

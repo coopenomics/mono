@@ -550,3 +550,67 @@ cases:
     status: written
     external: unreachable
     external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  # ── Связка исходников пакетов mono (app-kit dev --link, 04.12.2026) ──────
+  # Правка ui-kit доходила до рамки только выпуском пакета и обновлением
+  # версии роботом. Связка монтирует src пакета из чекаута mono поверх src
+  # пакета из npm; package.json и lock-файл приложения не меняются.
+  - id: apps.dev-mode.link.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      app-kit dev --link ui-kit в папке приложения с фронтом Vite.
+    expect: >
+      Запрос несёт связку src чекаута mono → src установленного пакета и конфиг Vite режима связки с наблюдением за исходниками
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.link.side.01
+    level: backend
+    kind: side
+    scenario: >
+      app-kit dev без --link.
+    expect: >
+      Фронт подключается как прежде: без связок и без своего конфига Vite
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.link.break.01
+    level: backend
+    kind: break
+    scenario: >
+      --link пакета со сборкой, пакета не из зависимостей фронта, пакета вне чекаута либо имени с «..».
+    expect: >
+      Отказ с причиной до обращения к стенду
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.link.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Оркестратор получил связку исходников пакета mono.
+    expect: >
+      Контейнер фронта монтирует src пакета поверх установленного и запускает Vite с конфигом режима связки; без связки — как прежде
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.link.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Связка вне node_modules фронта, исходники вне APPS_DEV_SOURCE_ROOT, связка без конфига либо конфиг вне node_modules/.app-kit.
+    expect: >
+      Оркестратор отказывает, контейнер не запускается
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"

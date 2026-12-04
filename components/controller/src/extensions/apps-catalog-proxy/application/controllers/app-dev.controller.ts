@@ -30,7 +30,7 @@ export interface AppDevStartBody {
   coopenomics?: unknown;
   descriptor?: unknown;
   backend?: unknown;
-  frontend?: { sourceDir?: unknown; image?: unknown; user?: unknown } | null;
+  frontend?: { sourceDir?: unknown; image?: unknown; user?: unknown; links?: unknown; config?: unknown } | null;
 }
 
 /**

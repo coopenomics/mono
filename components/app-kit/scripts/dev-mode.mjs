@@ -19,8 +19,9 @@
  * команда запускается на машине стенда — контейнеры монтируют её папки.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, watch } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { devFrameDescriptor, frameDescriptor } from './frame-descriptor.mjs';
 
 /** Образ dev-сервера фронта, если приложение не назвало свой. */
@@ -28,6 +29,85 @@ export const DEFAULT_NODE_IMAGE = 'node:22-slim';
 
 /** Пауза после последнего изменения файла: сборка пишет файлы пачкой. */
 const RELOAD_DEBOUNCE_MS = 1500;
+
+/** Чекаут mono, из которого запущен набор: `components/app-kit/scripts` → корень. */
+export const MONO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+/** Конфиг Vite режима связки — в node_modules фронта: в git и в выпуск он не попадает. */
+export const DEV_LINK_CONFIG = 'node_modules/.app-kit/vite.dev.config.mjs';
+
+/** Конфиг Vite приложения, который конфиг режима связки дополняет. */
+const APP_VITE_CONFIGS = ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'];
+
+/**
+ * Связка исходников пакетов mono (`app-kit dev --link ui-kit`, 04.12.2026).
+ * Приложение берёт пакеты mono из npm, поэтому правка ui-kit доходила до
+ * рамки только после выпуска пакета и обновления версии роботом — минуты на
+ * каждую мелкую правку. Связка монтирует папку `src` пакета из чекаута mono
+ * на место `src` установленного пакета: зависимости пакета остаются те, что
+ * стоят по lock-файлу, package.json и lock-файл приложения не меняются,
+ * выпуск и робот версий работают как прежде.
+ *
+ * Связывается только пакет, который поставляет исходники (`files: src`,
+ * вход в `./src/`): пакет со сборкой без сборки не подключить.
+ *
+ * @throws Error — пакета нет в чекауте mono, он поставляется сборкой либо не стоит во фронте.
+ */
+export function linkPlan(frontendDir, names, monoRoot = MONO_ROOT) {
+  return names.map((short) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(short)) throw new Error(`--link ${short}: имя папки пакета в components/ чекаута mono (ui-kit)`);
+    const pkgDir = join(monoRoot, 'components', short);
+    const manifest = join(pkgDir, 'package.json');
+    if (!existsSync(manifest)) throw new Error(`--link ${short}: нет ${manifest}`);
+    const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
+    const sources = Array.isArray(pkg.files) && pkg.files.includes('src') && typeof pkg.main === 'string' && pkg.main.startsWith('./src/');
+    if (!sources) throw new Error(`--link ${short}: ${pkg.name} поставляется сборкой — связка без сборки только для пакетов с исходниками (src)`);
+    const installed = join(frontendDir, 'node_modules', pkg.name);
+    if (!existsSync(installed)) throw new Error(`--link ${short}: ${pkg.name} нет в зависимостях фронта ${frontendDir}`);
+    return { name: pkg.name, source: join(pkgDir, 'src'), target: join(realpathSync(installed), 'src') };
+  });
+}
+
+/**
+ * Конфиг Vite режима связки: конфиг приложения как есть плюс наблюдение за
+ * исходниками связанных пакетов. Vite не следит за node_modules, поэтому
+ * сохранение файла пакета передаётся ему событием изменения: модуль
+ * пересобирается, рамка обновляется без перезагрузки стола.
+ */
+export function linkViteConfig(frontendDir, links) {
+  const appConfig = APP_VITE_CONFIGS.find((file) => existsSync(join(frontendDir, file)));
+  const names = JSON.stringify(links.map((link) => link.name));
+  const dirs = JSON.stringify(links.map((link) => link.target));
+  return [
+    '// Создан app-kit dev --link: конфиг Vite приложения и наблюдение за',
+    '// исходниками пакетов mono, подключёнными поверх пакетов из npm.',
+    '// Только для режима разработки; в git и в выпуск не попадает.',
+    "import { watch } from 'node:fs';",
+    "import { join } from 'node:path';",
+    "import { mergeConfig } from 'vite';",
+    appConfig ? `import app from '../../${appConfig}';` : 'const app = {};',
+    '',
+    `const LINKED = ${names};`,
+    `const LINKED_DIRS = ${dirs};`,
+    '',
+    'const linkWatch = {',
+    "  name: 'app-kit-dev-link',",
+    '  configureServer(server) {',
+    '    for (const dir of LINKED_DIRS) {',
+    '      watch(dir, { recursive: true }, (_event, file) => {',
+    "        if (file) server.watcher.emit('change', join(dir, String(file)));",
+    '      });',
+    '    }',
+    '  },',
+    '};',
+    '',
+    'export default async (env) => {',
+    "  const base = (typeof app === 'function' ? await app(env) : await app) ?? {};",
+    '  return mergeConfig(base, { plugins: [linkWatch], optimizeDeps: { exclude: LINKED } });',
+    '};',
+    '',
+  ].join('\n');
+}
 
 /** Базовый образ бэкенда — первая строка `FROM` Dockerfile (стадия сборки с Node.js). */
 export function dockerBaseImage(dockerfile) {
@@ -84,7 +164,7 @@ export function packageParts(name) {
  *
  * @throws Error — нет манифеста, зависимостей либо ни бэкенда, ни фронта.
  */
-export function devPlan(appDir, { nodeImage = DEFAULT_NODE_IMAGE, user } = {}) {
+export function devPlan(appDir, { nodeImage = DEFAULT_NODE_IMAGE, user, link = [], monoRoot = MONO_ROOT } = {}) {
   const root = resolve(appDir);
   const manifestFile = join(root, 'package.json');
   if (!existsSync(manifestFile)) throw new Error(`нет ${manifestFile}: запустите команду в папке приложения`);
@@ -93,6 +173,7 @@ export function devPlan(appDir, { nodeImage = DEFAULT_NODE_IMAGE, user } = {}) {
   const coopenomics = pkg.coopenomics ?? {};
   const body = { coopenomics };
   const watches = [];
+  let linkConfig = null;
 
   const backendDir = join(root, 'backend');
   if (coopenomics.backend && existsSync(join(backendDir, 'package.json'))) {
@@ -115,6 +196,12 @@ export function devPlan(appDir, { nodeImage = DEFAULT_NODE_IMAGE, user } = {}) {
     }
     body.descriptor = devFrameDescriptor(pkg);
     body.frontend = { sourceDir: frontendDir, image: nodeImage, ...(user ? { user } : {}) };
+    if (link.length > 0) {
+      const links = linkPlan(frontendDir, link, monoRoot);
+      body.frontend.links = links.map(({ source, target }) => ({ source, target }));
+      body.frontend.config = DEV_LINK_CONFIG;
+      linkConfig = { file: join(frontendDir, DEV_LINK_CONFIG), text: linkViteConfig(frontendDir, links), links };
+    }
   } else if (typeof frontend.frame === 'string' && frontend.frame.length > 0) {
     // Одна страница: dev-сервера нет, описатель со страницей шлётся заново после правки.
     const frameFile = join(root, frontend.frame);
@@ -122,8 +209,9 @@ export function devPlan(appDir, { nodeImage = DEFAULT_NODE_IMAGE, user } = {}) {
     watches.push({ dir: dirname(frameFile), reason: 'страница рамки' });
   }
   if (!body.backend && !body.descriptor) throw new Error('в package.json нет coopenomics.backend и coopenomics.frontend — подключать нечего');
+  if (link.length > 0 && !body.frontend) throw new Error('--link: у приложения нет фронта со сборкой Vite (coopenomics.frontend.dist)');
   watches.push({ dir: root, reason: 'манифест', file: 'package.json' });
-  return { scope, name, packageId: `@${scope}/${name}`, body, watches };
+  return { scope, name, packageId: `@${scope}/${name}`, body, watches, linkConfig };
 }
 
 /** Запрос к ядру стенда с секретом узла; ответ — JSON либо ошибка с текстом отказа. */
@@ -186,12 +274,17 @@ function backendLine(outcome) {
  *
  * @returns Promise, который не завершается: процесс выходит по сигналу.
  */
-export async function runDev(appDir, { stand, secret, nodeImage, user, log = (line) => process.stdout.write(`${line}\n`) }) {
-  const plan = devPlan(appDir, { nodeImage, user });
+export async function runDev(appDir, { stand, secret, nodeImage, user, link = [], log = (line) => process.stdout.write(`${line}\n`) }) {
+  const plan = devPlan(appDir, { nodeImage, user, link });
+  if (plan.linkConfig) {
+    mkdirSync(dirname(plan.linkConfig.file), { recursive: true });
+    writeFileSync(plan.linkConfig.file, plan.linkConfig.text);
+  }
   const base = `/v1/internal/apps-dev/${plan.scope}/${plan.name}`;
   log(`app-kit dev: ${plan.packageId} из ${resolve(appDir)} → ${stand}`);
   if (plan.body.backend) log(`  бэкенд: ${plan.body.backend.image}, ${plan.body.backend.command.join(' ')}`);
   if (plan.body.frontend) log(`  фронт: dev-сервер Vite (${plan.body.frontend.image}) из ${plan.body.frontend.sourceDir}`);
+  for (const item of plan.linkConfig?.links ?? []) log(`  связка: ${item.name} из ${item.source} — правка видна без выпуска пакета`);
   log('  первый запуск собирает исходники — до нескольких минут');
 
   let stopping = false;
@@ -235,7 +328,7 @@ export async function runDev(appDir, { stand, secret, nodeImage, user, log = (li
     running = true;
     try {
       // Манифест и описатель — заново: права и страницы могли измениться.
-      const fresh = devPlan(appDir, { nodeImage, user });
+      const fresh = devPlan(appDir, { nodeImage, user, link });
       const res = await standRequest(stand, secret, 'POST', `${base}/reload`, { coopenomics: fresh.body.coopenomics, descriptor: fresh.body.descriptor });
       log(res?.backend ? `перезапуск: ${backendLine(res.backend)}` : 'описатель фронта обновлён');
       showFailure(res?.backend);
