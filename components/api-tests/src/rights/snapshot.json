@@ -2650,7 +2650,7 @@
     "member": "deny",
     "supplier": "deny",
     "branchChairman": "deny",
-    "council": "deny",
+    "council": "pass",
     "chairman": "pass",
     "candidate": "deny",
     "newcomer": "deny",

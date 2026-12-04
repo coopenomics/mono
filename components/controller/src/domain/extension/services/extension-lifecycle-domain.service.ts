@@ -3,6 +3,7 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import * as Sentry from '@sentry/nestjs';
+import { Gauge, register as globalRegistry } from 'prom-client';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { ExtensionDomainService } from '~/domain/extension/services/extension-domain.service';
 import { ExtensionSchemaMigrationService } from './extension-schema-migration.service';
@@ -16,6 +17,9 @@ import {
   ONBOARDING_COMPLETED_EVENT,
   type OnboardingCompletedPayload,
 } from '~/domain/onboarding/events/onboarding-completed.event';
+
+/** Метрика незапущенных расширений (C28-103). */
+export const EXTENSIONS_NOT_RUNNING_METRIC = 'coop_extensions_not_running';
 
 @Injectable()
 export class ExtensionLifecycleDomainService<TConfig = any> {
@@ -60,6 +64,46 @@ export class ExtensionLifecycleDomainService<TConfig = any> {
     private readonly moduleRef: ModuleRef
   ) {
     this.logger.setContext(ExtensionLifecycleDomainService.name);
+    this.registerNotRunningMetric();
+  }
+
+  /**
+   * Сколько включённых расширений ядра не работает в этом процессе.
+   *
+   * Реестр расширений читается при запуске, и отсутствие расширения в списке
+   * запущенных раньше не было видно нигде. 03.12.2026 на «Горожанах» процесс
+   * ядра поднялся раньше, чем миграция добавила «Стол заказов» в реестр, и
+   * полтора часа отвечал пайщикам без него: председатель трижды не смог
+   * утвердить Положение (C28-103). Метрика считается при каждом опросе
+   * Prometheus по живому реестру — значит, видит и строку, добавленную после
+   * запуска процесса. Расширение, которое прямо сейчас запускается, не
+   * считается. Тревога — CoopExtensionsNotRunning (playbooks).
+   */
+  private registerNotRunningMetric(): void {
+    if (globalRegistry.getSingleMetric(EXTENSIONS_NOT_RUNNING_METRIC)) return;
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const service = this;
+    new Gauge({
+      name: EXTENSIONS_NOT_RUNNING_METRIC,
+      help: 'Включённые расширения ядра, которые не запущены в этом процессе',
+      registers: [globalRegistry],
+      async collect() {
+        try {
+          this.set((await service.notRunningApps()).length);
+        } catch {
+          // Реестр не прочитан — метрика не публикуется, а не врёт нулём.
+          this.reset();
+        }
+      },
+    });
+  }
+
+  /** Включённые расширения ядра (с классом в AppRegistry), не запущенные сейчас. */
+  async notRunningApps(): Promise<string[]> {
+    const apps = await this.extensionDomainService.getAppList({ enabled: true });
+    return apps
+      .map((app) => app.name as string)
+      .filter((name) => AppRegistry[name] && !this.activeAppMap[name] && !this.lifecycleQueue.has(name));
   }
 
   /** Резолвер провайдеров для миграций расширения: тот же DI, вид попроще. */
@@ -152,6 +196,13 @@ export class ExtensionLifecycleDomainService<TConfig = any> {
         Sentry.captureException(error, { tags: { extension: appData.name } });
       }
     }
+
+    // Итог прохода: «запущено N из M» и кого нет — одной строкой журнала.
+    const expected = apps.filter((app) => AppRegistry[app.name]).map((app) => app.name as string);
+    const missing = expected.filter((name) => !this.activeAppMap[name]);
+    const summary = `[RUN_APP] Запущено расширений: ${expected.length - missing.length} из ${expected.length}`;
+    if (missing.length) this.logger.error(`${summary}; не запущены: ${missing.join(', ')}`);
+    else this.logger.info(summary);
   }
 
   async runApp(appName: string) {

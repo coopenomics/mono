@@ -35,6 +35,9 @@
       "defaultDesktopTitle": "Рабочий стол",
       "searchLabel": "Найти страницу",
       "switchLabel": "Сменить стол"
+    },
+    "workspaceSwitch": {
+      "unavailable": "Стол «{title}» недоступен. Обновите страницу; если стол не откроется, обратитесь в поддержку."
     }
   }
 }
