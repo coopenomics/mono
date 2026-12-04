@@ -25,6 +25,7 @@ sources:
   backend:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-session.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/install-script.controller.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-frame-capabilities.service.ts
   ui:
     - components/desktop/src/widgets/IsolatedAppFrame/**
     - components/orchestrator/src/frontend-cache/frontend-files.ts
@@ -745,4 +746,107 @@ cases:
     expect: >
       Команда setActions отклонена ошибкой badRequest, шапка стола не меняется
     test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # ── Права рамки: Яндекс Карты (04.12.2026, 487-46) ───────────────────────
+  # Рамка закрыта от сети; карте нужны домены JS API и ключ браузера. Право
+  # maps.yandex из манифеста председатель видит в согласии при установке.
+  - id: apps.frame.happy.48
+    level: backend
+    kind: happy
+    scenario: >
+      Действующая версия пакета объявила право рамки maps.yandex; стол открывает страницу рамки
+    expect: >
+      Политика страницы открывает домены JS API Яндекс Карт 2.1 (сценарии, тайлы, запросы, стили, вложенная
+      рамка); прочие запреты политики остаются; файлы сценариев отдаются с закрытой политикой
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame.side.48
+    level: backend
+    kind: side
+    scenario: >
+      У пакета нет прав рамки либо есть порты ядра, не дающие права рамки (integration.geocoder)
+    expect: >
+      Прежняя закрытая политика: сценарии только с узла, сеть закрыта, доменов Яндекса нет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame.break.48
+    level: backend
+    kind: break
+    scenario: >
+      Оркестратор не ответил на запрос прав пакета
+    expect: >
+      Прав рамки нет, неответ не запоминается — следующая страница спрашивает права снова
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame.happy.49
+    level: ui
+    kind: happy
+    scenario: >
+      В списке фронтов у пакета право рамки maps.yandex, у кооператива задан ключ карт
+    expect: >
+      Ответ init рамки содержит ключ карт кооператива
+    test: components/desktop/test/unit/frame-capabilities.test.ts
+    status: written
+
+  - id: apps.frame.side.49
+    level: ui
+    kind: side
+    scenario: >
+      Следующий список фронтов снял право; ключ карт кооператива пуст или из пробелов
+    expect: >
+      Ответ init без ключа карт
+    test: components/desktop/test/unit/frame-capabilities.test.ts
+    status: written
+
+  - id: apps.frame.break.49
+    level: ui
+    kind: break
+    scenario: >
+      Пакет без права, с чужим правом или пакета нет в списке фронтов
+    expect: >
+      Ключ карт рамке не передаётся
+    test: components/desktop/test/unit/frame-capabilities.test.ts
+    status: written
+
+  # ── Стол приложения при обновлении (04.12.2026, слово владельца) ─────────
+  # Старая версия работает, пока новая не подключилась; стол снимает только
+  # ответ узла без пакета.
+  - id: apps.frame.happy.50
+    level: ui
+    kind: happy
+    scenario: >
+      Узел назвал новую версию пакета, её описатель загрузился
+    expect: >
+      Стол приложения подключён на новой версии
+    test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+
+  - id: apps.frame.side.50
+    level: ui
+    kind: side
+    scenario: >
+      Узел не ответил списком установленных фронтов (занят обновлением, таймаут)
+    expect: >
+      Проход не меняет столы приложений: ни один стол не снимается
+    test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+
+  - id: apps.frame.break.50
+    level: ui
+    kind: break
+    scenario: >
+      Описатель новой версии не загрузился; затем узел ответил списком без пакета
+    expect: >
+      Пока новая версия не подключена, стол работает на прежней; ответ без пакета снимает стол
+    test: components/desktop/test/unit/remote-loader-update.test.ts
     status: written

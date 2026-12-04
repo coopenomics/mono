@@ -78,6 +78,7 @@ import { QPage, copyToClipboard } from 'quasar';
 import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
+import { frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
 import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
@@ -653,6 +654,8 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     council: session.isMember,
     // Символы и точность токенов кооператива: суммы в рамке — в тех же единицах.
     symbols: { ...(system.info.symbols ?? {}) },
+    // Ключ карт — только приложению с правом рамки `maps.yandex` (04.12.2026).
+    maps: frameMapsInit(frameCapabilitiesOf(props.packageId), env.YANDEX_MAPS_API_KEY),
   }),
   graphql: runGraphql,
   core: runCore,

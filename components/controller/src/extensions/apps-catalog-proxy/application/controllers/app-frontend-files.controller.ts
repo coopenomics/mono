@@ -1,27 +1,11 @@
 import { Controller, Get, HttpException, HttpStatus, Param, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
+import { AppFrameCapabilitiesService, framePolicy } from '../services/app-frame-capabilities.service';
 
 const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const VERSION_REGEX = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/;
 
-/**
- * Политика содержимого страницы приложения в рамке. Сценарии, стили,
- * картинки и шрифты — только с узла; сеть (`fetch`, WebSocket) закрыта
- * целиком: запросы к бэкенду приложение делает командой моста стола.
- * `'self'` в изолированной рамке (непрозрачное происхождение) по CSP3
- * означает происхождение адреса страницы — узел, а не рамку.
- */
-const FRAME_POLICY = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-].join('; ');
 
 /**
  * Файлы сборки фронта приложения каталога для изолированной рамки стола
@@ -40,7 +24,10 @@ const FRAME_POLICY = [
  */
 @Controller('v1/apps-frontend')
 export class AppFrontendFilesController {
-  constructor(private readonly catalog: AppsCatalogHttpService) {}
+  constructor(
+    private readonly catalog: AppsCatalogHttpService,
+    private readonly frameCapabilities: AppFrameCapabilitiesService,
+  ) {}
 
   @Get(':scope/:name/:version/*')
   async file(
@@ -61,7 +48,10 @@ export class AppFrontendFilesController {
     // Модули сценариев рамка с непрозрачным происхождением грузит в режиме CORS.
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', FRAME_POLICY);
+    // Политика действует по заголовку страницы: права рамки (карта) нужны
+    // только документу, файлам сценариев и стилей хватает закрытой политики.
+    const capabilities = /\.html?$/i.test(file) ? await this.frameCapabilities.capabilitiesOf(`@${scope}/${name}`) : [];
+    res.setHeader('Content-Security-Policy', framePolicy(capabilities));
     return new StreamableFile(found.content);
   }
 }
