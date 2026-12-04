@@ -582,8 +582,15 @@ describe('операции ядра из рамки (core)', () => {
     expect(liveTableRef('core::payments', '@voskhod/marketplace')).toEqual({ code: 'core', table: 'payments' });
   });
 
-  it('break: chain с таблицей без контракта, с заглавной буквой, с «_» под кодом контракта, не списком либо больше 40 — отказ', () => {
-    for (const chain of [['config'], ['Market::config'], ['soviet::powers_of_attorney'], ['core::Payments'], 'marketplace::config', Array.from({ length: 41 }, (_v, i) => `market::t${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`)]) {
+  it('happy: таблица базы расширения ядра под его кодом — «Стол заказов» слушает расходы участка (expenses::expense_proposals)', () => {
+    const chain = ['expenses::expense_proposals', 'expenses::expense_files', 'soviet::powers_of_attorney'];
+    expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain } }))).toEqual({ id: 1, method: 'watch', params: { tables: [], chain } });
+    expect(liveTableRef('expenses::expense_proposals', '@voskhod/marketplace')).toEqual({ code: 'expenses', table: 'expense_proposals' });
+    expect(parseFrameDescriptor(descriptor({ chainTables: ['expenses::expense_plans', 'marketplace::config'] }))?.chainTables).toEqual(['expenses::expense_plans', 'marketplace::config']);
+  });
+
+  it('break: chain с таблицей без кода, с заглавной буквой, с пустой частью, с кодом не с буквы, не списком либо больше 40 — отказ', () => {
+    for (const chain of [['config'], ['Market::config'], ['expenses::Expense_plans'], ['expenses::'], ['::expense_plans'], ['1exp::expense_plans'], ['core::Payments'], 'marketplace::config', Array.from({ length: 41 }, (_v, i) => `market::t${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`)]) {
       expect(parseBridgeRequest(msg({ method: 'watch', params: { tables: [], chain } }))).toEqual({ refusal: 'badRequest', id: 1 });
     }
   });
@@ -596,6 +603,7 @@ describe('операции ядра из рамки (core)', () => {
   it('break: перечень таблиц цепи вне формата — описатель отклонён', () => {
     expect(() => parseFrameDescriptor(descriptor({ chainTables: ['config'] }))).toThrow(/chainTables/);
     expect(() => parseFrameDescriptor(descriptor({ chainTables: 'marketplace::config' }))).toThrow(/chainTables/);
+    expect(() => parseFrameDescriptor(descriptor({ chainTables: ['expenses::Expense_plans'] }))).toThrow(/chainTables/);
   });
 
   it('happy: последний параметр пути страницы бывает необязательным; в середине пути — нет', () => {
