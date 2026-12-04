@@ -52,6 +52,18 @@ export async function stopService(service: string): Promise<void> {
   await compose('stop', '-t', '60', service)
 }
 
+/**
+ * Перезапустить контейнер приложения каталога на узле кооператива. Имя — по
+ * правилу оркестратора: `ext-<кооператив>-<имя пакета>`. Контейнеры приложений
+ * ставит оркестратор, в docker compose стенда их нет.
+ */
+export async function restartAppContainer(packageId: string, coopname: string): Promise<void> {
+  if (!FAULTS_ENABLED)
+    throw new Error('отказы стенда выключены: набор запускается фазой faults (BLACKBOX_FAULTS=1)')
+  const name = `ext-${coopname}-${packageId.slice(packageId.indexOf('/') + 1)}`.replace(/[^a-zA-Z0-9_.-]/g, '-')
+  await run('docker', ['restart', '-t', '30', name])
+}
+
 /** Запустить остановленный сервис. */
 export async function startService(service: string): Promise<void> {
   await compose('start', service)
