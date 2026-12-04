@@ -67,12 +67,18 @@ SERVER_SECRET=<секрет узла стенда> npx @coopenomics/app-kit dev 
 - **Перед запуском:** зависимости `backend` и фронта — строго по lock-файлу
   версией pnpm образа, в контейнере (местный pnpm другой версии переписывает
   lock-файл; старая установка роняет бэкенд ошибками `TS2305`):
-  `docker run --rm -u $(id -u):$(id -g) -e CI=true -e HOME=/tmp -e COREPACK_HOME=/tmp/corepack -v <папка приложения>:/app -w /app/backend node:22-slim sh -c "corepack pnpm@9.15.9 install --frozen-lockfile"`,
-  то же с `-w /app/frontend`. Хранилище pnpm — `<папка>/.pnpm-store`, оно в
-  `.gitignore` каркаса. Секрет —
+  `docker run --rm -u $(id -u):$(id -g) -e CI=true -e HOME=/tmp -e COREPACK_HOME=/tmp/corepack -v <папка приложения>:/app -w /app/backend node:22-slim sh -c "corepack pnpm@9.15.9 install --frozen-lockfile --store-dir /tmp/pnpm-store"`,
+  то же с `-w /app/frontend`. Хранилище pnpm — во временном контейнере: в
+  папке приложения Vite следит за его файлами и падает с `ENOSPC`. Секрет —
   `SERVER_SECRET` из `~/mono-ai-N/components/controller/.env`
   (`SERVER_SECRET=$(grep -E '^SERVER_SECRET=' … | cut -d= -f2-)`, без вывода
   значения). Адрес — `http://127.0.0.1:<COOPBACK_HOST_PORT>`, у стенда 5 — `3038`.
+- **Исходники пакетов mono без выпуска:** `app-kit dev … --link ui-kit` —
+  папка `src` ui-kit из чекаута mono монтируется на место `src` пакета из
+  npm, Vite следит за ней, правка видна в рамке через секунду. `package.json`
+  и lock-файл не меняются: выпуск, CI и робот версий берут пакет из npm.
+  Только для пакетов с исходниками (`files: ["src"]`); после установки
+  зависимостей — перезапуск `app-kit dev --link`.
 - **После перезапуска стенда, ядра или оркестратора** режим теряется: Ctrl+C,
   `docker rm -f ext-<кооператив узла>-<имя>-front`, если контейнер остался, и
   снова `app-kit dev` в папке каждого разрабатываемого приложения.

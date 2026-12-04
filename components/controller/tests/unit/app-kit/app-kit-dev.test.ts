@@ -185,3 +185,68 @@ describe('app-kit dev — подключение к стенду', () => {
     expect(err).toContain('APPS_DEV_MODE=true');
   }, 20_000);
 });
+
+/**
+ * Связка исходников пакетов mono (`app-kit dev --link ui-kit`, 04.12.2026):
+ * правка ui-kit доходила до рамки только после выпуска пакета и обновления
+ * версии роботом. Связка монтирует `src` пакета из чекаута mono поверх `src`
+ * установленного пакета; package.json и lock-файл приложения не меняются.
+ */
+describe('app-kit dev — связка исходников пакетов mono', () => {
+  let mono: string;
+
+  beforeEach(() => {
+    mono = mkdtempSync(join(tmpdir(), 'app-kit-mono-'));
+    manifest({ frontend: { dist: 'frontend/dist', workspace: { name: 'demo' } } });
+    write('frontend/node_modules/vite/package.json', '{}');
+    write('frontend/vite.config.ts', 'export default {};');
+  });
+
+  afterEach(() => rmSync(mono, { recursive: true, force: true }));
+
+  function monoPackage(dir: string, pkg: Record<string, unknown>): void {
+    mkdirSync(join(mono, 'components', dir, 'src'), { recursive: true });
+    writeFileSync(join(mono, 'components', dir, 'package.json'), JSON.stringify(pkg));
+  }
+
+  function linked(link: string[]): { status: number | null; out: string; plan?: any } {
+    const options = JSON.stringify({ user: '1000:1000', link, monoRoot: mono });
+    const code = `import { devPlan } from ${JSON.stringify(DEV_MODE)}; try { console.log(JSON.stringify(devPlan(${JSON.stringify(app)}, ${options}))); } catch (e) { console.error(e.message); process.exit(1); }`;
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+    return { status: run.status, out: `${run.stdout}${run.stderr}`, plan: run.status === 0 ? JSON.parse(run.stdout) : undefined };
+  }
+
+  it('[apps.dev-mode.link.happy.01] --link ui-kit — src чекаута mono поверх src пакета из npm, Vite с конфигом режима связки', () => {
+    monoPackage('ui-kit', { name: '@coopenomics/ui-kit', main: './src/index.ts', files: ['src'] });
+    mkdirSync(join(app, 'frontend/node_modules/.pnpm/ui-kit@1/node_modules/@coopenomics/ui-kit/src'), { recursive: true });
+    mkdirSync(join(app, 'frontend/node_modules/@coopenomics'), { recursive: true });
+    spawnSync('ln', ['-s', '../.pnpm/ui-kit@1/node_modules/@coopenomics/ui-kit', join(app, 'frontend/node_modules/@coopenomics/ui-kit')]);
+    const { status, out, plan: p } = linked(['ui-kit']);
+    expect(out).not.toContain('Error');
+    expect(status).toBe(0);
+    expect(p.body.frontend.links).toEqual([
+      { source: join(mono, 'components/ui-kit/src'), target: join(app, 'frontend/node_modules/.pnpm/ui-kit@1/node_modules/@coopenomics/ui-kit/src') },
+    ]);
+    expect(p.body.frontend.config).toBe('node_modules/.app-kit/vite.dev.config.mjs');
+    expect(p.linkConfig.text).toContain("import app from '../../vite.config.ts';");
+    expect(p.linkConfig.text).toContain('["@coopenomics/ui-kit"]');
+    expect(p.linkConfig.text).toContain("server.watcher.emit('change'");
+  });
+
+  it('[apps.dev-mode.link.side.01] без --link — фронт как прежде: ни связок, ни своего конфига Vite', () => {
+    const { status, plan: p } = linked([]);
+    expect(status).toBe(0);
+    expect(p.body.frontend.links).toBeUndefined();
+    expect(p.body.frontend.config).toBeUndefined();
+    expect(p.linkConfig).toBeNull();
+  });
+
+  it('[apps.dev-mode.link.break.01] пакет со сборкой, пакет не во фронте либо нет в чекауте — отказ с причиной', () => {
+    monoPackage('sdk', { name: '@coopenomics/sdk', main: './dist/index.cjs', files: ['dist'] });
+    expect(linked(['sdk']).out).toContain('поставляется сборкой');
+    monoPackage('ui-kit', { name: '@coopenomics/ui-kit', main: './src/index.ts', files: ['src'] });
+    expect(linked(['ui-kit']).out).toContain('нет в зависимостях фронта');
+    expect(linked(['nope']).out).toContain('нет ');
+    expect(linked(['../x']).status).toBe(1);
+  });
+});

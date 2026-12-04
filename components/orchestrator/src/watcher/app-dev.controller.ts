@@ -37,6 +37,7 @@ import {
   DEV_VERSION,
   InstallOrchestratorService,
   type AppDevFrontend,
+  type AppDevLink,
   type AppDevSource,
   type InstallOutcome,
 } from '../orchestrator/install-orchestrator.service';
@@ -58,7 +59,7 @@ const USER_RE = /^\d{1,10}(:\d{1,10})?$/;
 export interface DevStartBody {
   coopenomics?: unknown;
   backend?: { sourceDir?: unknown; command?: unknown; image?: unknown; user?: unknown };
-  frontend?: { sourceDir?: unknown; image?: unknown; user?: unknown; base?: unknown };
+  frontend?: { sourceDir?: unknown; image?: unknown; user?: unknown; base?: unknown; links?: unknown; config?: unknown };
 }
 
 /** Путь рамки фронта: `<путь ядра>/v1/apps-frontend/<scope>/<name>/dev/`. */
@@ -116,7 +117,39 @@ export function parseDevFrontend(packageId: string, body: DevStartBody | undefin
   if (!FRONTEND_BASE_RE.test(base) || !base.endsWith(`/v1/apps-frontend/${packageId.slice(1)}/dev/`)) {
     throw new Error('путь рамки фронта — <путь ядра>/v1/apps-frontend/<scope>/<name>/dev/ этого пакета');
   }
-  return { sourceDir, base, ...imageAndUser(frontend, 'фронта') };
+  const links = devLinksOf(frontend?.links, sourceDir, env);
+  const config = devConfigOf(frontend?.config);
+  if (links.length > 0 && !config) throw new Error('связка исходников пакетов без конфига Vite режима связки');
+  return { sourceDir, base, ...imageAndUser(frontend, 'фронта'), ...(links.length > 0 ? { links, config } : {}) };
+}
+
+/** Предел связок исходников пакетов mono в одном запросе. */
+const DEV_LINKS_MAX = 8;
+/** Конфиг Vite режима связки пишет `app-kit dev` в node_modules фронта. */
+const DEV_CONFIG_RE = /^node_modules\/\.app-kit\/[a-z0-9.-]+\.mjs$/;
+
+/**
+ * Связки исходников пакетов mono (`app-kit dev --link`): папка исходников —
+ * по тем же правилам, что папка приложения; место связки — папка `src`
+ * пакета внутри node_modules этого фронта, иначе отказ.
+ */
+function devLinksOf(value: unknown, sourceDir: string, env: NodeJS.ProcessEnv): AppDevLink[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > DEV_LINKS_MAX) throw new Error(`связки исходников — список до ${DEV_LINKS_MAX} записей`);
+  return value.map((item: { source?: unknown; target?: unknown } | null) => {
+    const source = sourceDirOf(item?.source, 'пакета mono', env);
+    const target = typeof item?.target === 'string' ? normalize(item.target).replace(/\/+$/, '') : '';
+    if (!target.startsWith(`${sourceDir}/node_modules/`) || !target.endsWith('/src') || target.includes('..') || target.includes(',')) {
+      throw new Error('место связки — папка src пакета в node_modules этого фронта');
+    }
+    return { source, target };
+  });
+}
+
+function devConfigOf(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string' || !DEV_CONFIG_RE.test(value)) throw new Error('конфиг Vite режима связки — node_modules/.app-kit/<имя>.mjs');
+  return value;
 }
 
 @Controller('v1/internal/extensions/dev')

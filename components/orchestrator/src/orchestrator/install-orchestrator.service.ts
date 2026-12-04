@@ -144,12 +144,40 @@ export function devMount(sourceDir: string): { mounts: Array<{ source: string; t
   return { mounts: [{ source: sourceDir, target: sourceDir }], workdir: sourceDir };
 }
 
+/** Папка фронта и связки исходников пакетов mono: связка монтируется поверх папки фронта. */
+export function devFrontendMounts(frontend: Pick<AppDevFrontend, 'sourceDir' | 'links'>): ReturnType<typeof devMount> {
+  const base = devMount(frontend.sourceDir);
+  return { ...base, mounts: [...base.mounts, ...(frontend.links ?? []).map((link) => ({ source: link.source, target: link.target }))] };
+}
+
+/** Команда dev-сервера Vite; при связке — конфиг режима связки (`app-kit dev --link`). */
+export function devFrontendCommand(frontend: Pick<AppDevFrontend, 'base' | 'config'>): string[] {
+  return [
+    'node',
+    'node_modules/vite/bin/vite.js',
+    ...(frontend.config ? ['--config', frontend.config] : []),
+    '--host',
+    '0.0.0.0',
+    '--port',
+    String(DEV_FRONTEND_PORT),
+    '--strictPort',
+    '--base',
+    frontend.base,
+  ];
+}
+
 /**
  * Фронт приложения в режиме разработки: dev-сервер Vite в контейнере сети
  * приложений. Процесс на машине узла контейнерам недоступен (межсетевой экран
  * машины закрывает вход из сетей docker), поэтому сервер работает рядом с
  * бэкендом, а ядро получает его файлы через оркестратор.
  */
+/** Исходники пакета mono поверх установленного пакета: папка машины узла → папка `src` пакета в node_modules фронта. */
+export interface AppDevLink {
+  source: string;
+  target: string;
+}
+
 export interface AppDevFrontend {
   /** Папка фронта приложения на машине узла (с установленными зависимостями). */
   sourceDir: string;
@@ -159,6 +187,15 @@ export interface AppDevFrontend {
   user?: string;
   /** Путь, по которому рамка открывает фронт: `<путь ядра>/v1/apps-frontend/<scope>/<name>/dev/`. */
   base: string;
+  /**
+   * Исходники пакетов mono поверх пакетов из npm (`app-kit dev --link`,
+   * 04.12.2026): папка `src` чекаута mono монтируется на место `src`
+   * установленного пакета. Правка ui-kit видна в рамке без выпуска пакета;
+   * package.json и lock-файл приложения не меняются.
+   */
+  links?: AppDevLink[];
+  /** Конфиг Vite режима связки — путь внутри папки фронта (`node_modules/.app-kit/…`). */
+  config?: string;
 }
 
 /** Версия приложения из исходников: в ходе установки, реестре подграфов и адресе фронта. */
@@ -623,9 +660,9 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
       network: this.devNetwork(packageId),
       env: { HOME: '/tmp' },
       labels: { [DEV_FRONTEND_LABEL]: packageId, ...(ownContainers() ?? {}) },
-      ...devMount(frontend.sourceDir),
+      ...devFrontendMounts(frontend),
       // Vite — из node_modules фронта: версия та же, что у сборки выпуска.
-      command: ['node', 'node_modules/vite/bin/vite.js', '--host', '0.0.0.0', '--port', String(DEV_FRONTEND_PORT), '--strictPort', '--base', frontend.base],
+      command: devFrontendCommand(frontend),
       user: frontend.user,
     });
     this.devFronts.set(packageId, { container, base: frontend.base });
