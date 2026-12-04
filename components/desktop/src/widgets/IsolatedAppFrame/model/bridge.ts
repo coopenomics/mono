@@ -102,6 +102,8 @@ export const BRIDGE_METHODS = [
   'notify',
   // Окно приложения поверх стола (487-46): рамка закрывает своё окно, когда дело сделано.
   'close',
+  // В рамке открыто окно или панель: стол затемняет всё вокруг рамки (04.12.2026).
+  'backdrop',
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
@@ -614,6 +616,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   transact: transactParams,
   requirePassport: () => ({}),
   close: () => ({}),
+  backdrop: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),
 };
 
 /** События стола для рамки. */

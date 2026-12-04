@@ -31,7 +31,10 @@
  *                     своём окне по праву рамки `device.camera`, рамка
  *                     получает только код;
  *  - `notify`       — сообщение пайщику об успехе или ошибке: показывает стол
- *                     своими тостами, вид и место одни для всех приложений.
+ *                     своими тостами, вид и место одни для всех приложений;
+ *  - `backdrop`     — в рамке открыто окно или боковая панель: стол затемняет
+ *                     всё вокруг рамки тем же цветом. Клиент сообщает сам
+ *                     (`installFrameBackdrop`), приложению ничего писать не надо.
  *
  * Стол сообщает рамке события: `route` — открыта другая страница,
  * `action` — нажата кнопка действия в шапке, `changed` — изменилась таблица
@@ -144,7 +147,10 @@ export class FrameBridge {
     window.addEventListener('message', (event) => this.onMessage(event));
     // Буфер обмена — только у настоящей рамки стола: мост к другому окну
     // (проверки, вложенные окна) буфер страницы не трогает.
-    if (typeof window.parent !== 'undefined' && window.parent !== window && target === window.parent) installFrameClipboard(this);
+    if (typeof window.parent !== 'undefined' && window.parent !== window && target === window.parent) {
+      installFrameClipboard(this);
+      installFrameBackdrop(this);
+    }
   }
 
   /** Познакомиться со столом. Вызывается первым: до ответа стол рамку не знает. */
@@ -309,6 +315,15 @@ export class FrameBridge {
     await this.request('close', {});
   }
 
+  /**
+   * В рамке открыто окно Quasar (диалог, боковая панель) либо закрыто
+   * последнее: стол затемняет всё вокруг рамки (04.12.2026). Зовёт сам клиент
+   * (`installFrameBackdrop`).
+   */
+  async backdrop(on: boolean): Promise<void> {
+    await this.request('backdrop', { on });
+  }
+
   /** Подписаться на событие стола; возвращает отписку. */
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
   on(event: 'action', handler: (action: FrameActionPress) => void): () => void;
@@ -439,4 +454,30 @@ export function installFrameClipboard(
     writeText(text).catch(() => undefined);
     return true;
   }) as Document['execCommand'];
+}
+
+/** Класс, который Quasar ставит на body, пока открыто хоть одно окно (QDialog). */
+export const QUASAR_DIALOG_BODY_CLASS = 'q-body--dialog';
+
+/**
+ * Затемнение вокруг рамки (04.12.2026). Окно Quasar в рамке затемняет только
+ * рамку: на столе выходила «зебра» — серая страница приложения среди светлых
+ * шапки и меню стола. Клиент следит за классом окна на body и сообщает столу
+ * командой `backdrop`; стол затемняет всё вокруг рамки тем же цветом
+ * (`--p-overlay`) и поднимает рамку над затемнением. Сообщается только смена
+ * состояния; отказ стола (старый стол без команды) глушится.
+ */
+export function installFrameBackdrop(bridge: Pick<FrameBridge, 'backdrop'>, doc: Document = document): () => void {
+  if (typeof MutationObserver === 'undefined' || !doc.body) return () => undefined;
+  let shown = false;
+  const sync = (): void => {
+    const open = doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS);
+    if (open === shown) return;
+    shown = open;
+    bridge.backdrop(open).catch(() => undefined);
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  sync();
+  return () => observer.disconnect();
 }

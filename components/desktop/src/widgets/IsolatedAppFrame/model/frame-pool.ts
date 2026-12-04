@@ -27,7 +27,11 @@ export interface PooledFrame {
   anchor: HTMLElement | null;
 }
 
-const state = reactive({ frames: [] as PooledFrame[] });
+const state = reactive({
+  frames: [] as PooledFrame[],
+  /** Приложение, у которого в окне открыт диалог или панель; `null` — затемнения нет. */
+  backdrop: null as string | null,
+});
 
 /** Окна набора в порядке первого открытия: порядок не меняется, окна не пересоздаются. */
 export function pooledFrames(): readonly PooledFrame[] {
@@ -62,6 +66,23 @@ export function hidePooledFrame(packageId: string, anchor: HTMLElement): void {
 /** Выход пайщика или смена пользователя: окна прежнего пайщика удаляются все. */
 export function resetPooledFrames(): void {
   state.frames.splice(0, state.frames.length);
+  state.backdrop = null;
+}
+
+/**
+ * Окно приложения открыло или закрыло свой диалог (команда моста `backdrop`,
+ * 04.12.2026). Диалог в рамке затемняет только рамку; стол затемняет всё
+ * вокруг и поднимает окно над затемнением — экран темнеет одним цветом, как
+ * до выноса приложений. Закрытие чужого приложения затемнение не снимает.
+ */
+export function setFrameBackdrop(packageId: string, on: boolean): void {
+  if (on) state.backdrop = packageId;
+  else if (state.backdrop === packageId) state.backdrop = null;
+}
+
+/** Приложение, вокруг окна которого стол держит затемнение; `null` — затемнения нет. */
+export function frameBackdrop(): string | null {
+  return state.backdrop;
 }
 
 /** Команды моста, на которые скрытое окно получает отказ. */
