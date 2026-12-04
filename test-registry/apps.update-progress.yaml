@@ -261,3 +261,17 @@ cases:
       причина и «Повторить сейчас»; устаревшая неудача и сверка без новой версии не показываются; без установки состояния нет
     test: components/desktop/test/unit/catalog-app-update-state.test.ts
     status: written
+
+  # ── Режим разработки (app-kit dev): ход установки версии dev из исходников ──
+  - id: apps.dev-mode.orchestrator.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Бэкенд из исходников запускается и перезапускается на узле, который ведёт ход установки; во время разработки плановая сверка ведёт установку выпуска.
+    expect: >
+      ход версии dev с шагами запуск → проверка; неответивший бэкенд — неудача версии dev с причиной healthcheck;
+      выпуск не устанавливается, образ не загружается, контейнер из исходников остаётся
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"

@@ -14,7 +14,7 @@
  * основной сети) с этим флагом не стартует: исходники разработчика вместо
  * выпуска и права без согласия там недопустимы.
  */
-import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { platformSettings } from '@coopenomics/extension-kit';
 import type { InstalledFrontendMeta } from '../../infrastructure/apps-catalog-http.service';
@@ -93,6 +93,7 @@ export class AppDevSessionService implements OnModuleInit {
   readonly enabled: boolean;
   private readonly refusal: string | null;
   private readonly sessions = new Map<string, AppDevSession>();
+  private readonly logger = new Logger(AppDevSessionService.name);
 
   constructor(config: ConfigService) {
     this.enabled = appsDevModeFlag(config.get<string>('APPS_DEV_MODE'));
@@ -106,6 +107,8 @@ export class AppDevSessionService implements OnModuleInit {
   /** Ядро с флагом режима разработки на узле сети не стартует. */
   onModuleInit(): void {
     if (this.refusal !== null) throw new Error(`[apps-dev] ${this.refusal}`);
+    // Строка журнала — проверка стенда: флаг режима разработки подхвачен.
+    if (this.enabled) this.logger.warn('режим разработки приложений включён (APPS_DEV_MODE=true)');
   }
 
   /**

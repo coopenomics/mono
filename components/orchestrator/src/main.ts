@@ -60,6 +60,8 @@ async function waitForCore(url: string): Promise<void> {
 
 async function bootstrap() {
   const cfg = loadAppConfig();
+  // Строка журнала — проверка стенда: флаг режима разработки подхвачен.
+  if (cfg.appsDevMode) console.log('[orchestrator] режим разработки приложений включён (APPS_DEV_MODE=true)');
   await prepareDatabase(cfg);
   await waitForCore(cfg.coreSubgraphUrl);
 
