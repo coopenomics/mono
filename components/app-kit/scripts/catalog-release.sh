@@ -120,6 +120,17 @@ FRAME_FILE="$(node -p "require('./package.json').coopenomics?.frontend?.frame ||
 DIST_DIR="$(node -p "require('./package.json').coopenomics?.frontend?.dist || ''")"
 if [[ -n "$FRAME_FILE" || -n "$DIST_DIR" ]]; then
   if [[ -n "$DIST_DIR" ]]; then
+    # Сборка фронта устарела — собрать заново. Выпуск брал готовую папку, и
+    # «Стол заказов» 0.2.1 и 0.2.2 вышли со сборкой прошлого дня: правка
+    # пустых страниц на стенд не попала (04.12.2026). CI выпуска собирает фронт
+    # сам шагом раньше — свежую сборку скрипт не трогает.
+    FRONTEND_DIR="$(dirname "$DIST_DIR")"
+    if [[ -f "${FRONTEND_DIR}/package.json" ]] && node -e "process.exit(require('./${FRONTEND_DIR}/package.json').scripts?.build ? 0 : 1)"; then
+      if [[ ! -f "${DIST_DIR}/index.html" ]] || [[ -n "$(find "${FRONTEND_DIR}" -path "${DIST_DIR}" -prune -o -path "${FRONTEND_DIR}/node_modules" -prune -o -type f -newer "${DIST_DIR}/index.html" -print -quit)" ]]; then
+        log "frontend: сборка устарела — npm run build в ${FRONTEND_DIR}"
+        (cd "$FRONTEND_DIR" && nice -n 19 npm run build) || { log "frontend FAILED: сборка фронта в ${FRONTEND_DIR}"; exit 1; }
+      fi
+    fi
     [[ -f "${DIST_DIR}/index.html" ]] || { log "frontend FAILED: нет ${DIST_DIR}/index.html — соберите фронт (coopenomics.frontend.dist)"; exit 1; }
   else
     [[ -f "$FRAME_FILE" ]] || { log "frontend FAILED: нет файла ${FRAME_FILE} из coopenomics.frontend.frame"; exit 1; }
