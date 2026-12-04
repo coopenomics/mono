@@ -4567,6 +4567,7 @@ export type MessageKey =
   | 'isolatedApp.error.coreOperationDenied'
   | 'isolatedApp.error.downloadFailed'
   | 'isolatedApp.error.embedUnavailable'
+  | 'isolatedApp.error.hiddenFrame'
   | 'isolatedApp.error.noSession'
   | 'isolatedApp.error.requestFailed'
   | 'isolatedApp.error.sessionFailed'

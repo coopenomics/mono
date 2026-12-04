@@ -15,7 +15,7 @@ import { defineComponent, h, markRaw } from 'vue';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import {
   FRAME_ACCESS_GRANT,
-  IsolatedAppFrame,
+  FrameAnchor,
   type FrameDescriptor,
   type FramePage,
   type FrameWorkspace,
@@ -69,16 +69,21 @@ function frameComponent(
     defineComponent({
       name: 'IsolatedAppPage',
       setup: () => () => {
-        const view = () => h(IsolatedAppFrame, {
-          packageId,
-          title,
-          html: descriptor.html ?? '',
-          src,
-          workspace: name,
-          pages: allPages,
-          coreOperations: descriptor.coreOperations ?? [],
-          chainTables: descriptor.chainTables ?? [],
-        });
+        // Окно приложения одно на все его столы и живёт в наборе окон макета
+        // (487-46): страница ставит метку, окно встаёт поверх неё.
+        const view = () =>
+          h(FrameAnchor, {
+            view: {
+              packageId,
+              title,
+              html: descriptor.html ?? '',
+              src,
+              workspace: name,
+              pages: allPages,
+              coreOperations: descriptor.coreOperations ?? [],
+              chainTables: descriptor.chainTables ?? [],
+            },
+          });
         return hasBranchPages ? h(BranchFrameHost, { workspace: name, pages }, { default: view }) : view();
       },
     }),
