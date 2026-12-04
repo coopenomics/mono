@@ -896,7 +896,7 @@ describe('InstallOrchestratorService — режим разработки (app-ki
   });
 
   it('[apps.dev-mode.orchestrator.side.01] опрос каталога во время разработки — выпуск не замещает исходники', async () => {
-    const h = buildHarness(true);
+    const h = buildHarness(true, true, true);
     await h.service.install(devInput);
     const runsBefore = h.docker.runs.length;
     const result = await h.service.install(released);
@@ -907,7 +907,7 @@ describe('InstallOrchestratorService — режим разработки (app-ki
   });
 
   it('[apps.dev-mode.orchestrator.side.02] бэкенд из исходников не ответил — контейнер не снят, повтор подключения после правки', async () => {
-    const h = buildHarness(true);
+    const h = buildHarness(true, true, true);
     h.health.outcome = { ok: false, reason: 'timeout' };
     const result = await h.service.install(devInput);
     expect(result).toMatchObject({ status: 'failed', reason: 'healthcheck' });
@@ -923,7 +923,7 @@ describe('InstallOrchestratorService — режим разработки (app-ki
   });
 
   it('[apps.dev-mode.orchestrator.happy.02] выключение режима — контейнер и заявка сняты, следующая установка выпуска идёт обычным путём', async () => {
-    const h = buildHarness(true);
+    const h = buildHarness(true, true, true);
     await h.service.install(devInput);
     expect(await h.service.devStop(PKG)).toBe(true);
     expect(h.docker.removed).toContain(CONTAINER);
@@ -975,7 +975,7 @@ describe('InstallOrchestratorService — режим разработки (app-ki
   });
 
   it('[apps.dev-mode.orchestrator.break.02] ядро отказало в ключе — контейнер из исходников не запущен', async () => {
-    const h = buildHarness(true);
+    const h = buildHarness(true, true, true);
     h.grants.issueError = new AppConsentRequiredError(PKG);
     const result = await h.service.install(devInput);
     expect(result).toMatchObject({ status: 'failed', reason: 'consent-required' });
