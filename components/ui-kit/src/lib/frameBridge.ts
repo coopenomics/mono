@@ -411,7 +411,7 @@ export function installFrameClipboard(
   nav: Navigator = navigator,
   doc: Document = document,
 ): void {
-  const current = (nav as { clipboard?: Record<string, unknown> }).clipboard;
+  const current = (nav as unknown as { clipboard?: Record<string, unknown> }).clipboard;
   if (current?.[FRAME_CLIPBOARD_MARK]) return;
   const writeText = (text: string): Promise<void> => bridge.copy(String(text), { silent: true });
   const clipboard = {
