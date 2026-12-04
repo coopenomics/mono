@@ -71,6 +71,12 @@ async function bootstrap() {
     type: (req: { url?: string }) => (req.url ?? '').startsWith('/v1/internal/app-public/'),
     limit: '5mb',
   });
+  // Запросы GraphQL шлюза — с пределом ядра (components/controller/src/app.ts):
+  // карточки «Стола заказов» и фото гарантийного возврата идут base64 в
+  // мутациях, до ~160 МБ. Предел Express по умолчанию — 100 КБ: предложение с
+  // одной фотографией получало HTTP 413 (487-46, засев Blackbox 04.12.2026).
+  app.useBodyParser('json', { limit: '160mb' });
+  app.useBodyParser('urlencoded', { extended: true, limit: '160mb' });
   await app.listen(cfg.port);
   // eslint-disable-next-line no-console
   console.log(
