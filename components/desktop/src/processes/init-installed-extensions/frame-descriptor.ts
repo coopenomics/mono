@@ -128,6 +128,7 @@ function workspaceConfig(
     extension_name: name,
     workspace: name,
     title,
+    ...(descriptor.appTitle ? { app_title: descriptor.appTitle } : {}),
     icon,
     defaultRoute: firstPage ? `${name}-${firstPage.name}` : `${name}-home`,
     routes: [route],
