@@ -47,6 +47,13 @@ title: Вход узла кооператива в каталог приложе
 # заполнено, установка не завершена (решение владельца 01.12.2026).
 # Приложение без своего стола установлено по реестру бэкендов оркестратора.
 
+
+# Правка 04.12.2026 (487-46): витрина узла получила ход установки
+# (installProgress, installFailure), мутацию «Обновить сейчас»
+# (updateCatalogApp), вход сигнала хода установки от оркестратора
+# (/v1/internal/app-install-progress) и таблицу ленты apps_install_progress.
+# Случаи — apps.update.* в apps.update-progress.yaml; прежние случаи доступа
+# не менялись.
 sources:
   backend:
     - components/extension-sdk/src/ports/extension-ports.module.ts
@@ -58,6 +65,7 @@ sources:
     - components/extension-sdk/src/database/**
     - components/extension-sdk/src/secrets/**
     - components/controller/src/infrastructure/innercoop/secret-cipher-innercoop.adapter.ts
+    - components/controller/src/infrastructure/innercoop/chain-innercoop.adapter.ts
     - components/orchestrator/src/app-ports/app-port-credentials.ts
     - components/orchestrator/src/gateway/supergraph-manager.ts
     - components/orchestrator/src/gateway/supergraph-composer.impl.ts
@@ -1302,6 +1310,30 @@ cases:
       оркестратор прежней версии без списка бэкендов
     expect: >
       установленные считаются по фронтам
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.installed.side.02
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор перестал отвечать после удачного ответа
+    expect: >
+      меню стола получает последний полученный список фронтов, приложения из меню не пропадают
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.installed.side.03
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор ни разу не ответил
+    expect: >
+      список фронтов для меню пуст
     test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
     status: written
     external: unreachable
@@ -2772,6 +2804,64 @@ cases:
   # подпись в сети не сходилась с ключом заверения кооператива. 04.12.2026
   # санитайзер снят целиком (Mongo в ядре нет). Снаружи поведение держит сквозной тест
   # приложения cardcoop cc.att.happy.02 (репозиторий приложения, Blackbox two-coop).
+  # Права стола приложения при обновлении (04.12.2026, слово владельца):
+  # неответ приложения не закрывает стол, права меняет только ответ.
+  - id: apps.access.desktop-grants.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение Стола заказов уже ответило пайщику правами, затем обновляется (контейнер пересоздаётся)
+      либо не успевает ответить за три секунды.
+    expect: >
+      ядро отдаёт последний ответ приложения этому пайщику — стол приложения не пропадает; другой пайщик
+      чужих прав не получает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.desktop-grants.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение ответило пайщику новым набором прав.
+    expect: >
+      новый ответ заменяет запомненный, последующий неответ отдаёт уже новый набор
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # Право рамки documents.sign (04.12.2026, слово владельца): порт без
+  # методов в перечне ядра, председатель видит его в согласии.
+  - id: apps.access.documents-sign.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пакет объявил в манифесте порт documents.sign; у порта нет методов.
+    expect: >
+      ядро признаёт право рамки и снимает окно подписи только для документов, которые пакет объявил своими;
+      без права, с правом карты или для чужого документа — окно
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # Право рамки device.camera (04.12.2026): порт без методов в перечне ядра,
+  # председатель видит его в согласии; камеру открывает стол по команде scan.
+  - id: apps.access.device-camera.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пакет объявил в манифесте порт device.camera; у порта нет методов.
+    expect: >
+      ядро признаёт право рамки и передаёт его столу в правах пакета; политика страницы рамки не меняется;
+      похожие имена (camera, device.Camera) права не дают
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.port-body.happy.01
     level: backend
     kind: happy
@@ -2791,3 +2881,67 @@ cases:
     status: written
     external: unreachable
     external_reason: "свойство конвейера обработки запроса ядра — через API стенда не наблюдается отдельно от подписи"
+
+  # ── Режим разработки (app-kit dev, 04.12.2026): заявка контейнера из исходников ──
+  - id: apps.dev-mode.consent.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Режим разработки выключен; оркестратор заводит заявку выпущенной версии, права которой сверх согласия.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED, согласие проверено, ключ не выдан
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.consent.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение подключено из исходников (app-kit dev); оркестратор заводит заявку контейнера версии dev.
+    expect: >
+      ключ выдан без проверки согласия председателя
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.frontend.cache.side
+    level: backend
+    kind: side
+    scenario: >
+      Повторное открытие рамки: браузер присылает метку содержимого.
+    expect: >
+      Метка уходит dev-серверу, ответ 304 передан как есть
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.chain-port.index-key.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Приложение каталога читает договор пайщика с участком по индексу uint128;
+      ключ приходит в порт цепи по сети строкой из цифр.
+    expect: >
+      Порт приводит ключ к UInt128 по типу индекса; строка не превращается в имя
+      аккаунта, узел получает исправный ключ
+    test: components/controller/tests/unit/apps-catalog-proxy/chain-port-index-key.test.ts
+    status: written
+    external: unreachable
+    external_reason: "приведение ключа — внутренняя граница порта, снаружи видно только чтение строки"
+
+  - id: apps.chain-port.index-key.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Ключ-имя участка у индекса i64 и уже типизированный ключ.
+    expect: >
+      Имя и объект ключа проходят как есть; ключ из цифр у i64 приводится к UInt64,
+      хэш — к контрольной сумме, границы queryRows — так же
+    test: components/controller/tests/unit/apps-catalog-proxy/chain-port-index-key.test.ts
+    status: written
+    external: unreachable
+    external_reason: "приведение ключа — внутренняя граница порта, снаружи видно только чтение строки"

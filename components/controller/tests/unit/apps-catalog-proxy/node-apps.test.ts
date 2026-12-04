@@ -5,7 +5,11 @@
  */
 import { configurePlatformSettings } from '@coopenomics/extension-kit';
 import { InnerAppSubscriptionStatus, type IProviderAppsPort } from '@coopenomics/innercoop';
-import { NodeAppsService, userWalletKey } from '~/extensions/apps-catalog-proxy/application/services/node-apps.service';
+import { NodeAppsService, installStateOf, userWalletKey } from '~/extensions/apps-catalog-proxy/application/services/node-apps.service';
+import {
+  CatalogAppInstallFailureReason,
+  CatalogAppInstallPhase,
+} from '~/extensions/apps-catalog-proxy/application/dto/apps-catalog-remote-package.dto';
 import {
   SubscribePackageStatus,
   SubscriptionStateEnum,
@@ -43,6 +47,7 @@ function harness(
     operatorNode?: boolean;
     orchestratorDown?: boolean;
     schemaExcluded?: Record<string, string>;
+    progress?: { installing: any[]; failures: any[] };
   } = {},
 ) {
   const catalog = {
@@ -70,6 +75,13 @@ function harness(
     }),
     // О пакете (487-42): страница, шаги и издатель из выпуска в каталоге.
     fetchPackageAbout: jest.fn(async (): Promise<any> => null),
+    // Ход установки (04.12.2026): оркестратор не ответил — пусто, как у старого оркестратора.
+    tryListInstallProgress: jest.fn(async () => (opts.orchestratorDown ? { installing: [], failures: [] } : opts.progress ?? { installing: [], failures: [] })),
+    // «Обновить»: оркестратор сверяет версию сразу; не ответил — исключение.
+    requestUpdate: jest.fn(async (): Promise<boolean> => {
+      if (opts.orchestratorDown) throw new Error('connect ECONNREFUSED orchestrator:4000');
+      return true;
+    }),
   };
   const state = {
     disabledPackageIds: jest.fn(async () => new Set(opts.disabled ?? [])),
@@ -467,6 +479,62 @@ describe('приложение вне схемы шлюза', () => {
   it('side: оркестратор не ответил — причина неизвестна, поле пустое', async () => {
     const [item] = await harness({ orchestratorDown: true }).service.listCatalogApps(1, 50);
     expect(item.schemaExcludedReason).toBeNull();
+  });
+});
+
+// 04.12.2026, слово владельца: обновление идёт само — стол показывает его ход;
+// автоматики нет — кнопка «Обновить».
+describe('ход обновления приложения на узле', () => {
+  it('happy: оркестратор устанавливает новую версию — витрина отдаёт версию и шаг', async () => {
+    const progress = {
+      installing: [{ packageId: PKG, version: '0.1.2', phase: 'health', startedAt: '2026-12-04T14:01:08.000Z' }],
+      failures: [],
+    };
+    const [item] = await harness({ progress }).service.listCatalogApps(1, 50);
+    expect(item.installProgress).toEqual({ version: '0.1.2', phase: CatalogAppInstallPhase.HEALTH, startedAt: '2026-12-04T14:01:08.000Z' });
+    expect(item.installFailure).toBeNull();
+  });
+
+  it('side: попытка не удалась — причина для председателя вместо слова оркестратора; незнакомая причина — «не названа»', async () => {
+    const progress = {
+      installing: [],
+      failures: [
+        { packageId: PKG, version: '0.1.2', reason: 'docker-pull', at: '2026-12-04T14:02:00.000Z' },
+        { packageId: '@voskhod/other', version: '1.0.0', reason: 'что-то новое', at: '2026-12-04T14:02:00.000Z' },
+      ],
+    };
+    const [item] = await harness({ progress }).service.listCatalogApps(1, 50);
+    expect(item.installFailure).toEqual({ version: '0.1.2', reason: CatalogAppInstallFailureReason.DOWNLOAD, at: '2026-12-04T14:02:00.000Z' });
+    expect(installStateOf(progress).failureOf.get('@voskhod/other')?.reason).toBe(CatalogAppInstallFailureReason.UNKNOWN);
+  });
+
+  it('side: узел сверяет версию по «Обновить» — версии ещё нет; незнакомый шаг читается как загрузка', () => {
+    const { progressOf } = installStateOf({
+      installing: [
+        { packageId: PKG, version: null, phase: 'check', startedAt: 't' },
+        { packageId: '@voskhod/other', version: '1.0.0', phase: 'warmup', startedAt: 't' },
+      ],
+      failures: [],
+    });
+    expect(progressOf.get(PKG)).toEqual({ version: null, phase: CatalogAppInstallPhase.CHECK, startedAt: 't' });
+    expect(progressOf.get('@voskhod/other')?.phase).toBe(CatalogAppInstallPhase.PULL);
+  });
+
+  it('happy: «Обновить» — оркестратор получает просьбу сверить версию пакета', async () => {
+    const { service, catalog } = harness();
+    await expect(service.requestUpdate(PKG)).resolves.toBe(true);
+    expect(catalog.requestUpdate).toHaveBeenCalledWith(PKG);
+  });
+
+  it('break: оркестратор не ответил на «Обновить» — отказ председателю, а не молчаливый успех', async () => {
+    const { service } = harness({ orchestratorDown: true });
+    await expect(service.requestUpdate(PKG)).rejects.toThrow();
+  });
+
+  it('break: оркестратора на узле нет — отказ, обновлять нечем', async () => {
+    const { service, catalog } = harness();
+    catalog.requestUpdate.mockResolvedValueOnce(false);
+    await expect(service.requestUpdate(PKG)).rejects.toThrow();
   });
 });
 

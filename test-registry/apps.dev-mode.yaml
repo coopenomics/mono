@@ -1,0 +1,616 @@
+feature: apps.dev-mode
+title: Режим разработки приложений каталога — app-kit dev, приложение из исходников на стенде
+
+# Решение владельца 04.12.2026 (487-46). Выпуск приложения — образ, публикация,
+# модерация, установка — идёт минуты на каждую правку. В режиме разработки стенд
+# берёт приложение из исходников: оркестратор запускает бэкенд из базового образа
+# с папкой исходников и dev-сервер Vite фронта в сети приложений, ядро отдаёт фронт
+# версии dev через оркестратор (с вебсокетом горячей замены модулей), права и
+# реестры — из манифеста папки без модерации и без согласия председателя.
+# Ctrl+C возвращает выпуск. Флаг APPS_DEV_MODE=true у ядра и оркестратора;
+# с NODE_ENV=production и в основной сети оба не стартуют.
+
+sources:
+  backend:
+    - components/orchestrator/src/config/app-config.ts
+    - components/orchestrator/src/orchestrator/install-orchestrator.service.ts
+    - components/orchestrator/src/orchestrator/docker-runner.impl.ts
+    - components/orchestrator/src/watcher/app-dev.controller.ts
+    - components/orchestrator/src/watcher/dev-frontend-proxy.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-dev-session.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-dev.controller.ts
+    - components/app-kit/scripts/dev-mode.mjs
+    - components/app-kit/scripts/frame-descriptor.mjs
+
+cases:
+  - id: apps.dev-mode.guard.break.01
+    level: backend
+    kind: break
+    scenario: >
+      узел тестовой или основной сети с флагом.
+    expect: >
+      оркестратор не стартует
+    test: components/orchestrator/src/config/app-config.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.guard.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      стенд разработки.
+    expect: >
+      флаг принят, режим включён
+    test: components/orchestrator/src/config/app-config.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.guard.side.01
+    level: backend
+    kind: side
+    scenario: >
+      флаг не задан либо выключен.
+    expect: >
+      режима нет, узел стартует как прежде
+    test: components/orchestrator/src/config/app-config.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.core-guard.break.01
+    level: backend
+    kind: break
+    scenario: >
+      флаг на узле тестовой или основной сети.
+    expect: >
+      ядро не стартует
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core-guard.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      стенд разработки с флагом.
+    expect: >
+      ядро стартует, режим включён
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core-guard.side.01
+    level: backend
+    kind: side
+    scenario: >
+      без флага узел сети стартует как прежде, режима нет.
+    expect: >
+      без флага узел сети стартует как прежде, режима нет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.docker.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      режим разработки.
+    expect: >
+      исходники примонтированы, команда после образа, ограничения прав прежние
+    test: components/orchestrator/src/orchestrator/docker-run-args.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.docker.side.01
+    level: backend
+    kind: side
+    scenario: >
+      выпущенная версия.
+    expect: >
+      без папок машины, без своей команды и пользователя
+    test: components/orchestrator/src/orchestrator/docker-run-args.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.break.01
+    level: backend
+    kind: break
+    scenario: >
+      выключение и повтор подключения без режима.
+    expect: >
+      ничего не снимается
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.break.02
+    level: backend
+    kind: break
+    scenario: >
+      ядро отказало в ключе.
+    expect: >
+      контейнер из исходников не запущен
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      контейнер из исходников.
+    expect: >
+      то же имя, сеть и окружение, исходники примонтированы, команда наблюдения
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      выключение режима.
+    expect: >
+      контейнер и заявка сняты, следующая установка выпуска идёт обычным путём
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      фронт из исходников.
+    expect: >
+      dev-сервер Vite в сети приложений, без метки пакета; выключение снимает его
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.side.01
+    level: backend
+    kind: side
+    scenario: >
+      опрос каталога во время разработки.
+    expect: >
+      выпуск не замещает исходники
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.orchestrator.side.02
+    level: backend
+    kind: side
+    scenario: >
+      бэкенд из исходников не ответил.
+    expect: >
+      контейнер не снят, повтор подключения после правки
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.break.01
+    level: backend
+    kind: break
+    scenario: >
+      папка не абсолютная, с запятой, вне разрешённой; пустая команда; чужой пользователь.
+    expect: >
+      отказ
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.break.02
+    level: backend
+    kind: break
+    scenario: >
+      узел без APPS_DEV_MODE.
+    expect: >
+      маршруты режима отвечают 404, установка не вызывается
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.break.03
+    level: backend
+    kind: break
+    scenario: >
+      путь рамки чужого пакета или без dev.
+    expect: >
+      отказ
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.break.04
+    level: backend
+    kind: break
+    scenario: >
+      запрос без бэкенда и без фронта.
+    expect: >
+      отказ, контейнеров нет
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      полный запрос разобран, хвостовая косая черта папки снята.
+    expect: >
+      полный запрос разобран, хвостовая косая черта папки снята
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      выключение режима.
+    expect: >
+      наблюдатель забывает установку, выпуск устанавливает ближайший опрос
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.request.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      фронт из исходников.
+    expect: >
+      путь рамки этого пакета под путём ядра
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.break.01
+    level: backend
+    kind: break
+    scenario: >
+      выход за путь рамки и чужие адреса.
+    expect: >
+      не фронт режима разработки
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      адрес файла фронта разобран: пакет, путь, параметры Vite.
+    expect: >
+      адрес файла фронта разобран: пакет, путь, параметры Vite
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      файл фронта.
+    expect: >
+      с dev-сервера по пути рамки, статус и тип ответа сохранены
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.cache.happy
+    level: backend
+    kind: happy
+    scenario: >
+      Файл фронта версии dev с заголовками кэша Vite; повторный запрос с меткой содержимого.
+    expect: >
+      Заголовки кэша и метка переданы; неизменённый модуль — 304 без тела
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.cache.side
+    level: backend
+    kind: side
+    scenario: >
+      Dev-сервер ответил без заголовков кэша.
+    expect: >
+      Полей кэша в ответе нет
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.proxy.side.01
+    level: backend
+    kind: side
+    scenario: >
+      запрос к dev-серверу.
+    expect: >
+      имя localhost вместо имени узла, секрет узла не передаётся
+    test: components/orchestrator/src/watcher/dev-frontend-proxy.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.hmr.break.01
+    level: backend
+    kind: break
+    scenario: >
+      вебсокет фронта без секрета узла либо без режима фронта.
+    expect: >
+      соединение закрыто
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.core.break.01
+    level: backend
+    kind: break
+    scenario: >
+      без флага маршрут неотличим от несуществующего; чужой секрет.
+    expect: >
+      отказ
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core.break.02
+    level: backend
+    kind: break
+    scenario: >
+      оркестратор отказал.
+    expect: >
+      подключение закрыто, стол остаётся на выпуске
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core.break.03
+    level: backend
+    kind: break
+    scenario: >
+      описатель фронта не рамка.
+    expect: >
+      отказ до запроса к оркестратору
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      подключение: права из манифеста, путь рамки под путём ядра, оркестратор получает исходники.
+    expect: >
+      подключение: права из манифеста, путь рамки под путём ядра, оркестратор получает исходники
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      выключение: подключение закрыто до снятия контейнеров у оркестратора.
+    expect: >
+      выключение: подключение закрыто до снятия контейнеров у оркестратора
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core.side.01
+    level: backend
+    kind: side
+    scenario: >
+      перезапуск: только фронт.
+    expect: >
+      оркестратор не трогается; с бэкендом — ждёт его готовности
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core-hmr.break.01
+    level: backend
+    kind: break
+    scenario: >
+      вебсокет без подключения или к выпуску.
+    expect: >
+      соединение закрыто; чужие адреса не трогаются
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.core-hmr.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      вебсокет рамки за nginx стенда.
+    expect: >
+      к оркестратору на путь фронта с секретом узла
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.app-kit.break.01
+    level: backend
+    kind: break
+    scenario: >
+      зависимости не установлены либо подключать нечего.
+    expect: >
+      отказ с подсказкой
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.break.02
+    level: backend
+    kind: break
+    scenario: >
+      стенд без режима разработки либо без секрета.
+    expect: >
+      отказ с подсказкой
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.break.03
+    level: backend
+    kind: break
+    scenario: >
+      ядро стенда отвечает 404.
+    expect: >
+      подсказка включить APPS_DEV_MODE
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      бэкенд без своей команды.
+    expect: >
+      компилятор в режиме наблюдения, образ из Dockerfile; фронт Vite — dev-сервер
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      подключение с секретом узла; Ctrl+C выключает режим и завершает команду.
+    expect: >
+      подключение с секретом узла; Ctrl+C выключает режим и завершает команду
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.side.01
+    level: backend
+    kind: side
+    scenario: >
+      своя команда наблюдения и одностраничный фронт.
+    expect: >
+      команда из package.json, страница в описателе
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.app-kit.side.02
+    level: backend
+    kind: side
+    scenario: >
+      бэкенд из исходников не прошёл проверку здоровья (ошибка сборки, падение при старте).
+    expect: >
+      хвост журнала его контейнера (15 строк docker logs) в терминале; нет контейнера либо docker — без журнала
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  # ── Связка исходников пакетов mono (app-kit dev --link, 04.12.2026) ──────
+  # Правка ui-kit доходила до рамки только выпуском пакета и обновлением
+  # версии роботом. Связка монтирует src пакета из чекаута mono поверх src
+  # пакета из npm; package.json и lock-файл приложения не меняются.
+  - id: apps.dev-mode.link.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      app-kit dev --link ui-kit в папке приложения с фронтом Vite.
+    expect: >
+      Запрос несёт связку src чекаута mono → src установленного пакета и конфиг Vite режима связки с наблюдением за исходниками
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.link.side.01
+    level: backend
+    kind: side
+    scenario: >
+      app-kit dev без --link.
+    expect: >
+      Фронт подключается как прежде: без связок и без своего конфига Vite
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.link.break.01
+    level: backend
+    kind: break
+    scenario: >
+      --link пакета со сборкой, пакета не из зависимостей фронта, пакета вне чекаута либо имени с «..».
+    expect: >
+      Отказ с причиной до обращения к стенду
+    test: components/controller/tests/unit/app-kit/app-kit-dev.test.ts
+    status: written
+    external: unreachable
+    external_reason: "команда работает на машине стенда с исходниками приложения; внешний слой её не запускает"
+
+  - id: apps.dev-mode.link.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Оркестратор получил связку исходников пакета mono.
+    expect: >
+      Контейнер фронта монтирует src пакета поверх установленного и запускает Vite с конфигом режима связки; без связки — как прежде
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.link.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Связка вне node_modules фронта, исходники вне APPS_DEV_SOURCE_ROOT, связка без конфига либо конфиг вне node_modules/.app-kit.
+    expect: >
+      Оркестратор отказывает, контейнер не запускается
+    test: components/orchestrator/src/watcher/app-dev.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"

@@ -1,0 +1,45 @@
+name: Пакеты mono
+
+# Робот версий пакетов mono (SDK, ui-kit, cooptypes…): раз в час и по кнопке
+# записывает приложению в ветке dev последнюю версию из npm — промежуточную из dev
+# mono (метка dev) либо выпуск (latest), что новее (`app-kit sdk auto`), и
+# отправляет коммит в dev. Версию пакетов mono руками не правят: при выпуске
+# mono робот сам записывает выпущенную версию, а выпуск приложения в боевой
+# каталог промежуточную версию не пропускает (release.yml).
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Последняя версия пакетов mono
+        run: |
+          npm install -g pnpm@10 @coopenomics/app-kit@dev
+          app-kit sdk auto
+
+      - name: Коммит в dev
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "пакеты mono — уже последней версии"
+            exit 0
+          fi
+          VERSION="$(node -p "require('./backend/package.json').dependencies['@coopenomics/extension-sdk'] ?? ''")"
+          git -c user.name=app-kit -c user.email=app-kit@coopenomics.local commit -qm "chore(deps): пакеты mono ${VERSION}"
+          git push origin HEAD:dev

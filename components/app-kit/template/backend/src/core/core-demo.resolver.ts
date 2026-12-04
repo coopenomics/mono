@@ -1,7 +1,10 @@
-import { ForbiddenException, Inject, UseGuards } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import {
+  CurrentUser,
   ExtensionAccessGuard,
+  RequireRight,
+  RightsGuard,
   loadExtensionConfig,
   type ExtensionIdentity,
 } from '@coopenomics/extension-sdk';
@@ -13,7 +16,6 @@ import {
   type ICooperativeVarsPort,
   type IDocumentPort,
 } from '@coopenomics/innercoop';
-import { CurrentIdentity } from './current-identity.decorator';
 import {
   ExampleappCooperative,
   ExampleappDraftDocument,
@@ -60,7 +62,7 @@ export class CoreDemoResolver {
   })
   @UseGuards(ExtensionAccessGuard)
   async draftDocument(
-    @CurrentIdentity() identity: ExtensionIdentity,
+    @CurrentUser() identity: ExtensionIdentity,
     @Args('registryId', {
       type: () => Int,
       defaultValue: 1,
@@ -91,12 +93,12 @@ export class CoreDemoResolver {
     description:
       'Проба подписи: ядро подписывает заявленное действие цепи своим ключом, в цепь транзакция не отправляется',
   })
-  @UseGuards(ExtensionAccessGuard)
-  async signProbe(
-    @CurrentIdentity() identity: ExtensionIdentity,
-  ): Promise<ExampleappSignProbe> {
-    if (identity.role !== 'chairman')
-      throw new ForbiddenException('Пробу подписи запускает председатель');
+  // Право из таблицы `rights.ts`: не председателю гард отказывает кодом
+  // EXAMPLEAPP_INSUFFICIENT_RIGHTS. Свой отказ приложение бросает `AppError`
+  // из SDK: исключение Nest в ответе подграфа код теряет (правило app-kit check).
+  @UseGuards(ExtensionAccessGuard, RightsGuard)
+  @RequireRight('SignProbe', 'run')
+  async signProbe(): Promise<ExampleappSignProbe> {
     // broadcast=false: транзакция подписана и возвращена, состояние цепи не меняется.
     const result = await this.chain.transact(
       { ...PROBE_ACTION, authorization: [], data: { owner: this.coopname } },

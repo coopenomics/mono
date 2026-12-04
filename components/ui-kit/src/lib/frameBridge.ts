@@ -3,7 +3,7 @@
  *
  * Фронт приложения работает в изолированной рамке стола: сети, токена
  * пайщика и памяти стола у него нет. Со столом он говорит сообщениями, и
- * стол исполняет тринадцать команд:
+ * стол исполняет команды:
  *
  *  - `init`       — кто пайщик, кооператив, тема оформления, открытая страница;
  *  - `graphql`    — запрос к бэкенду приложения (токен подставляет стол);
@@ -22,9 +22,22 @@
  *                     приложения: адрес клиента берёт стол у ядра, приложение
  *                     называет службу и маршрут внутри клиента (487-42);
  *  - `openExternal` — ссылка https в новой вкладке браузера;
- *  - `copy`         — текст в буфер обмена;
+ *  - `copy`         — текст в буфер обмена. Буфер браузера в рамке закрыт,
+ *                     поэтому клиент подменяет `navigator.clipboard.writeText`
+ *                     и `document.execCommand('copy')` командой моста
+ *                     (`installFrameClipboard`): кнопки копирования
+ *                     приложения и Quasar `copyToClipboard` работают без правок;
+ *  - `scan`         — код с камеры: камеру и распознавание открывает стол в
+ *                     своём окне по праву рамки `device.camera`, рамка
+ *                     получает только код;
  *  - `notify`       — сообщение пайщику об успехе или ошибке: показывает стол
- *                     своими тостами, вид и место одни для всех приложений.
+ *                     своими тостами, вид и место одни для всех приложений;
+ *  - `backdrop`     — в рамке открыто окно или боковая панель: стол затемняет
+ *                     всё вокруг рамки тем же цветом. Клиент сообщает сам
+ *                     (`installFrameBackdrop`), приложению ничего писать не надо;
+ *  - `loading`      — в рамке грузится страница: стол показывает свою полосу
+ *                     загрузки вдоль верхнего края области приложения, под шапкой
+ *                     (`installFramePageLoading`).
  *
  * Стол сообщает рамке события: `route` — открыта другая страница,
  * `action` — нажата кнопка действия в шапке, `changed` — изменилась таблица
@@ -36,6 +49,7 @@
  */
 
 import { Dark } from 'quasar';
+import { delegatePageLoading } from './pageLoading';
 
 /** Признак сообщения моста и версия протокола. */
 const BRIDGE_MARK = 1;
@@ -67,6 +81,11 @@ export interface FrameInit {
   council?: boolean;
   /** Символы и точность токенов кооператива (`root_govern_symbol`, `root_govern_precision`…). */
   symbols?: Record<string, string | number>;
+  /**
+   * Ключ JS API Яндекс Карт кооператива. Стол передаёт его только приложению,
+   * объявившему в манифесте право рамки `maps.yandex`; без права поля нет.
+   */
+  maps?: { yandex_api_key: string };
 }
 
 /** Вид кнопки действия — из обёрток канона. */
@@ -79,6 +98,28 @@ export interface FrameAction {
   icon?: string;
   variant?: FrameActionVariant;
   disabled?: boolean;
+  /** Кнопка ждёт ответа: стол показывает загрузку. */
+  loading?: boolean;
+  /** Счётчик на кнопке (сколько состояний выбрано). */
+  badge?: number;
+  /** Меню кнопки: нажатие пункта приходит событием `action` с полем `item`. */
+  menu?: FrameActionMenuItem[];
+}
+
+/** Пункт меню кнопки шапки. `checked` задан — пункт с флажком. */
+export interface FrameActionMenuItem {
+  id: string;
+  label: string;
+  icon?: string;
+  checked?: boolean;
+  /** Черта под пунктом. */
+  separator?: boolean;
+}
+
+/** Нажатие кнопки шапки: имя кнопки и, у кнопки с меню, имя пункта. */
+export interface FrameActionPress {
+  id: string;
+  item?: string;
 }
 
 /** Ответ GraphQL бэкенда приложения. */
@@ -108,6 +149,13 @@ export class FrameBridge {
 
   constructor(private readonly target: Window = window.parent) {
     window.addEventListener('message', (event) => this.onMessage(event));
+    // Буфер обмена — только у настоящей рамки стола: мост к другому окну
+    // (проверки, вложенные окна) буфер страницы не трогает.
+    if (typeof window.parent !== 'undefined' && window.parent !== window && target === window.parent) {
+      installFrameClipboard(this);
+      installFrameBackdrop(this);
+      installFramePageLoading(this);
+    }
   }
 
   /** Познакомиться со столом. Вызывается первым: до ответа стол рамку не знает. */
@@ -232,9 +280,28 @@ export class FrameBridge {
     await this.request('openExternal', { url });
   }
 
-  /** Скопировать текст в буфер обмена; стол сообщает пайщику об успехе. */
-  async copy(text: string): Promise<void> {
-    await this.request('copy', { text });
+  /**
+   * Скопировать текст в буфер обмена; стол сообщает пайщику об успехе.
+   * `silent` — без сообщения стола: о копировании сообщает само приложение.
+   */
+  async copy(text: string, options: { silent?: boolean } = {}): Promise<void> {
+    await this.request('copy', options.silent ? { text, silent: true } : { text });
+  }
+
+  /**
+   * Код с камеры (04.12.2026): изолированной рамке браузер камеру не даёт,
+   * поэтому стол открывает камеру в своём окне поверх рамки и возвращает
+   * распознанный код. Команда требует права рамки `device.camera` в манифесте.
+   * `formats` — виды кодов `BarcodeDetector` (по умолчанию QR), `hint` —
+   * подсказка в окне камеры. Ожидание без предела: пайщик наводит камеру.
+   * `null` — пайщик закрыл окно без кода; отказ стола — ошибка с причиной.
+   */
+  async scan(options: { formats?: string[]; hint?: string } = {}): Promise<string | null> {
+    const params: Record<string, unknown> = {};
+    if (options.formats?.length) params.formats = options.formats;
+    if (options.hint) params.hint = options.hint;
+    const result = (await this.request('scan', params, null)) as { code?: unknown } | null;
+    return typeof result?.code === 'string' && result.code.length > 0 ? result.code : null;
   }
 
   /**
@@ -253,9 +320,27 @@ export class FrameBridge {
     await this.request('close', {});
   }
 
+  /**
+   * В рамке открыто окно Quasar (диалог, боковая панель) либо закрыто
+   * последнее: стол затемняет всё вокруг рамки (04.12.2026). Зовёт сам клиент
+   * (`installFrameBackdrop`).
+   */
+  async backdrop(on: boolean): Promise<void> {
+    await this.request('backdrop', { on });
+  }
+
+  /**
+   * В рамке грузится страница либо загрузка закончилась: стол показывает свою
+   * полосу загрузки в области приложения, под шапкой (04.12.2026). Зовёт сам клиент
+   * (`installFramePageLoading`).
+   */
+  async loading(on: boolean): Promise<void> {
+    await this.request('loading', { on });
+  }
+
   /** Подписаться на событие стола; возвращает отписку. */
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
-  on(event: 'action', handler: (action: { id: string }) => void): () => void;
+  on(event: 'action', handler: (action: FrameActionPress) => void): () => void;
   on(event: 'changed', handler: (change: { table: string }) => void): () => void;
   on(event: 'theme', handler: (theme: FrameInit['theme']) => void): () => void;
   on(event: EventName, handler: (data: never) => void): () => void {
@@ -325,4 +410,140 @@ export function applyFrameTheme(theme: FrameInit['theme']): void {
   for (const [name, value] of Object.entries(theme.tokens)) {
     if (/^--p-[a-z0-9-]+$/.test(name) && value) root.style.setProperty(name, value);
   }
+}
+
+/** Признак подмены буфера: повторная установка (второй мост, своя копия в приложении) её не множит. */
+const FRAME_CLIPBOARD_MARK = '__coopFrameClipboard';
+
+/** Выделенный текст страницы: поле ввода — по выделению в нём, иначе выделение документа. */
+function selectedText(doc: Document): string {
+  const active = doc.activeElement as HTMLInputElement | HTMLTextAreaElement | null;
+  if (active && typeof active.value === 'string' && typeof active.selectionStart === 'number') {
+    return active.value.slice(active.selectionStart, active.selectionEnd ?? active.value.length);
+  }
+  return doc.getSelection?.()?.toString() ?? '';
+}
+
+/**
+ * Буфер обмена рамки через стол. Браузер закрывает буфер изолированной рамке
+ * политикой разрешений («The Clipboard API has been blocked because of a
+ * permissions policy»), поэтому запись текста идёт командой моста `copy`:
+ *  - `navigator.clipboard.writeText` и `write` с текстом — то, что зовут
+ *    кнопки копирования и Quasar `copyToClipboard`;
+ *  - `document.execCommand('copy')` — запасной путь Quasar и старых библиотек:
+ *    копируется выделенный текст.
+ * Сообщение о копировании показывает приложение, как на столе, поэтому стол
+ * своего тоста не добавляет (`silent`). Чтение буфера рамке не даётся.
+ */
+export function installFrameClipboard(
+  bridge: Pick<FrameBridge, 'copy'>,
+  nav: Navigator = navigator,
+  doc: Document = document,
+): void {
+  const current = (nav as unknown as { clipboard?: Record<string, unknown> }).clipboard;
+  if (current?.[FRAME_CLIPBOARD_MARK]) return;
+  const writeText = (text: string): Promise<void> => bridge.copy(String(text), { silent: true });
+  const clipboard = {
+    [FRAME_CLIPBOARD_MARK]: true,
+    writeText,
+    async write(items: ClipboardItem[]): Promise<void> {
+      const item = items.find((entry) => entry.types.includes('text/plain'));
+      if (!item) throw new DOMException('Рамка копирует только текст', 'NotAllowedError');
+      await writeText(await (await item.getType('text/plain')).text());
+    },
+    readText: (): Promise<string> => Promise.reject(new DOMException('Чтение буфера рамке недоступно', 'NotAllowedError')),
+    read: (): Promise<ClipboardItems> => Promise.reject(new DOMException('Чтение буфера рамке недоступно', 'NotAllowedError')),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  };
+  Object.defineProperty(nav, 'clipboard', { value: clipboard, configurable: true });
+  const execCommand = typeof doc.execCommand === 'function' ? doc.execCommand.bind(doc) : (): boolean => false;
+  doc.execCommand = ((command: string, showUI?: boolean, value?: string): boolean => {
+    if (String(command).toLowerCase() !== 'copy') return execCommand(command, showUI, value);
+    const text = selectedText(doc);
+    if (!text) return false;
+    // Вызов синхронный, ответ стола поступает позже: вызывающий уже получил
+    // «скопировано», поэтому отказ стола здесь только глушится.
+    writeText(text).catch(() => undefined);
+    return true;
+  }) as Document['execCommand'];
+}
+
+/** Класс, который Quasar ставит на body, пока открыто хоть одно окно (QDialog). */
+export const QUASAR_DIALOG_BODY_CLASS = 'q-body--dialog';
+
+/**
+ * Затемнение вокруг рамки (04.12.2026). Окно Quasar в рамке затемняет только
+ * рамку: на столе выходила «зебра» — серая страница приложения среди светлых
+ * шапки и меню стола. Клиент следит за классом окна на body и сообщает столу
+ * командой `backdrop`; стол затемняет всё вокруг рамки тем же цветом
+ * (`--p-overlay`) и поднимает рамку над затемнением. Сообщается только смена
+ * состояния; отказ стола (старый стол без команды) глушится.
+ */
+export function installFrameBackdrop(bridge: Pick<FrameBridge, 'backdrop'>, doc: Document = document): () => void {
+  if (typeof MutationObserver === 'undefined' || !doc.body) return () => undefined;
+  let shown = false;
+  const sync = (): void => {
+    const open = doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS);
+    if (open === shown) return;
+    shown = open;
+    bridge.backdrop(open).catch(() => undefined);
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  sync();
+  return () => observer.disconnect();
+}
+
+/** Следующий кадр отрисовки; без requestAnimationFrame (проверки) — следующий такт. */
+function nextPaint(run: () => void): void {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => run());
+  // timing: ui — окружение без отрисовки: следующий такт вместо кадра
+  else setTimeout(run, 0);
+}
+
+/**
+ * Полоса загрузки страницы в области приложения, под шапкой стола (04.12.2026). При
+ * переходе стол сообщает рамке страницу, а код страницы приложение грузит
+ * само: рамка стояла пустой около секунды, полоса рамки шла под шапкой стола,
+ * полоса стола не включалась. Клиент сообщает столу «идёт загрузка» командой
+ * `loading`:
+ *  - с события `route` до второго кадра после него — за это время приложение
+ *    отрисовывает новую страницу либо начинает грузить её код (`lazyPage`);
+ *  - пока грузится код страницы (`pageLoading` рамки передан столу).
+ * Конец загрузки сообщается через кадр, когда страница уже отрисована.
+ * Сообщается только смена состояния; отказ стола (старый стол) глушится.
+ */
+export function installFramePageLoading(bridge: Pick<FrameBridge, 'loading' | 'on'>): void {
+  let routeBusy = false;
+  let codeBusy = false;
+  let shown = false;
+  let route = 0;
+  const send = (on: boolean): void => {
+    if (on === shown) return;
+    shown = on;
+    bridge.loading(on).catch(() => undefined);
+  };
+  const sync = (): void => {
+    if (routeBusy || codeBusy) send(true);
+    // Конец — через кадр: новая страница успевает отрисоваться.
+    else nextPaint(() => (routeBusy || codeBusy ? undefined : send(false)));
+  };
+  delegatePageLoading((busy) => {
+    codeBusy = busy;
+    sync();
+  });
+  bridge.on('route', () => {
+    const current = ++route;
+    routeBusy = true;
+    sync();
+    nextPaint(() =>
+      nextPaint(() => {
+        if (current !== route) return;
+        routeBusy = false;
+        sync();
+      }),
+    );
+  });
 }

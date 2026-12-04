@@ -64,6 +64,29 @@ describe('права стола «Стола заказов» через при�
     await expect(new AppPortMarketplaceDesktopGrants(notList as any).resolveGrants(ctx)).resolves.toEqual([]);
   });
 
+  it('side: приложение обновляется или опоздало — ядро отдаёт последний ответ этому пайщику, стол не пропадает', async () => {
+    let answer: () => Promise<unknown> = async () => ['Order:read:own', 'Offer:create'];
+    const catalog = { callAppPort: jest.fn(() => answer()) };
+    const hook = new AppPortMarketplaceDesktopGrants(catalog as any);
+    await hook.resolveGrants(ctx);
+    answer = async () => { throw new AppPortNotConnectedError('marketplace-desktop-grants'); };
+    await expect(hook.resolveGrants(ctx)).resolves.toEqual(['Order:read:own', 'Offer:create']);
+    answer = async () => { throw new Error('timeout of 3000ms exceeded'); };
+    await expect(hook.resolveGrants(ctx)).resolves.toEqual(['Order:read:own', 'Offer:create']);
+    // Чужой пайщик прошлого ответа не получает.
+    await expect(hook.resolveGrants({ ...ctx, username: 'petr' })).resolves.toEqual([]);
+  });
+
+  it('happy: права меняет только ответ приложения — новый ответ заменяет запомненный', async () => {
+    let answer: () => Promise<unknown> = async () => ['Order:read:own', 'Offer:create'];
+    const hook = new AppPortMarketplaceDesktopGrants({ callAppPort: jest.fn(() => answer()) } as any);
+    await hook.resolveGrants(ctx);
+    answer = async () => ['Order:read:own'];
+    await expect(hook.resolveGrants(ctx)).resolves.toEqual(['Order:read:own']);
+    answer = async () => { throw new Error('таймаут'); };
+    await expect(hook.resolveGrants(ctx)).resolves.toEqual(['Order:read:own']);
+  });
+
   it('side: расширение ещё в монолите — сетевой поставщик прав не регистрируется; после выноса регистрируется', () => {
     const market = LEGACY_EXTENSION_DATA.market as { embedded?: boolean };
     const embedded = market.embedded;

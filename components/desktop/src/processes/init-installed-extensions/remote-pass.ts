@@ -2,7 +2,7 @@ import type { Router } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSessionStore } from 'src/entities/Session';
 import { frameGrantsFor } from './frame-descriptor';
-import { installRemoteExtensions } from './remote-loader';
+import { installRemoteExtensions, type RemotePackageWorkspaces } from './remote-loader';
 
 // Модуль без зависимости от реестра расширений: его импортируют виджеты
 // страниц приложений, а реестр импортирует эти страницы (см. index.ts).
@@ -23,39 +23,42 @@ export async function runRemotePass(router: Router): Promise<void> {
   try {
     const coopname = (store as any).currentCoopname ?? '';
     const packages = await installRemoteExtensions(coopname, router);
+    // Узел не ответил — список неизвестен: столы приложений остаются как были
+    // (04.12.2026). Снимает стол только ответ узла без пакета.
+    if (packages === null) return;
     const names = new Set<string>();
-    for (const pkg of packages) {
-      for (const config of pkg.configs) {
-        if (!config?.routes?.length) continue;
-        // install.js пакета может назвать стол либо `workspace`, либо только
-        // `extension_name` — берём первое, что есть, иначе имя пакета.
-        const name = String(config.workspace || config.extension_name || pkg.packageId);
-        names.add(name);
-        // Стол возвращает маршруты в каноне платформы (родитель с дочерними
-        // страницами) — в роутер встают именно они, а не сырой список пакета.
-        const routes = store.ensureRemoteWorkspace({
-          name,
-          title: String(config.title || name),
-          extension_name: pkg.packageId,
-          icon: (config as { icon?: string }).icon,
-          defaultRoute: config.defaultRoute,
-          routes: config.routes as any,
-          // Права из таблицы прав приложения (487-46) — вместе с правами роли.
-          grants: [...grants, ...pkg.grants],
-        });
-        const baseRoute = router.getRoutes().find((r) => r.name === 'base');
-        if (baseRoute) {
-          routes.forEach((r) => {
-            const existing = router.getRoutes().find((x) => x.name === r.name);
-            if (!existing) {
-              router.addRoute('base', r);
-            }
-          });
-        }
-      }
-    }
+    for (const pkg of packages) addPackageWorkspaces(router, pkg, grants, names);
     store.keepRemoteWorkspaces(names);
   } catch (err) {
     console.error('[init-installed-extensions] remote pass failed:', err);
+  }
+}
+
+/** Столы одного пакета — в меню и в роутер; имена столов — в `names`. */
+function addPackageWorkspaces(router: Router, pkg: RemotePackageWorkspaces, grants: string[], names: Set<string>): void {
+  const store = useDesktopStore();
+  for (const config of pkg.configs) {
+    if (!config?.routes?.length) continue;
+    // install.js пакета может назвать стол либо `workspace`, либо только
+    // `extension_name` — берём первое, что есть, иначе имя пакета.
+    const name = String(config.workspace || config.extension_name || pkg.packageId);
+    names.add(name);
+    // Стол возвращает маршруты в каноне платформы (родитель с дочерними
+    // страницами) — в роутер встают именно они, а не сырой список пакета.
+    const routes = store.ensureRemoteWorkspace({
+      name,
+      title: String(config.title || name),
+      appTitle: config.app_title,
+      extension_name: pkg.packageId,
+      icon: (config as { icon?: string }).icon,
+      defaultRoute: config.defaultRoute,
+      routes: config.routes as any,
+      // Права из таблицы прав приложения (487-46) — вместе с правами роли.
+      grants: [...grants, ...pkg.grants],
+    });
+    if (!router.getRoutes().some((r) => r.name === 'base')) continue;
+    for (const r of routes) {
+      if (!router.getRoutes().some((x) => x.name === r.name)) router.addRoute('base', r);
+    }
   }
 }

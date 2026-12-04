@@ -120,66 +120,23 @@ FRAME_FILE="$(node -p "require('./package.json').coopenomics?.frontend?.frame ||
 DIST_DIR="$(node -p "require('./package.json').coopenomics?.frontend?.dist || ''")"
 if [[ -n "$FRAME_FILE" || -n "$DIST_DIR" ]]; then
   if [[ -n "$DIST_DIR" ]]; then
+    # Сборка фронта устарела — собрать заново. Выпуск брал готовую папку, и
+    # «Стол заказов» 0.2.1 и 0.2.2 вышли со сборкой прошлого дня: правка
+    # пустых страниц на стенд не попала (04.12.2026). CI выпуска собирает фронт
+    # сам шагом раньше — свежую сборку скрипт не трогает.
+    FRONTEND_DIR="$(dirname "$DIST_DIR")"
+    if [[ -f "${FRONTEND_DIR}/package.json" ]] && node -e "process.exit(require('./${FRONTEND_DIR}/package.json').scripts?.build ? 0 : 1)"; then
+      if [[ ! -f "${DIST_DIR}/index.html" ]] || [[ -n "$(find "${FRONTEND_DIR}" -path "${DIST_DIR}" -prune -o -path "${FRONTEND_DIR}/node_modules" -prune -o -type f -newer "${DIST_DIR}/index.html" -print -quit)" ]]; then
+        log "frontend: сборка устарела — npm run build в ${FRONTEND_DIR}"
+        (cd "$FRONTEND_DIR" && nice -n 19 npm run build) || { log "frontend FAILED: сборка фронта в ${FRONTEND_DIR}"; exit 1; }
+      fi
+    fi
     [[ -f "${DIST_DIR}/index.html" ]] || { log "frontend FAILED: нет ${DIST_DIR}/index.html — соберите фронт (coopenomics.frontend.dist)"; exit 1; }
   else
     [[ -f "$FRAME_FILE" ]] || { log "frontend FAILED: нет файла ${FRAME_FILE} из coopenomics.frontend.frame"; exit 1; }
   fi
-  node - "$FRAME_FILE" "$DIST_DIR" "$MAIN_FILE" <<'NODE'
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
-const [frameFile, distDir, mainFile] = process.argv.slice(2);
-const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-const frontend = pkg.coopenomics.frontend;
-const short = pkg.name.includes('/') ? pkg.name.split('/')[1] : pkg.name;
-// Стол рамки: страницы передаются как есть, вместе с правом страницы `requires`.
-const frameWorkspace = (workspace) => ({
-  name: workspace.name ?? short,
-  title: workspace.title ?? short,
-  icon: workspace.icon ?? 'extension',
-  ...(Array.isArray(workspace.pages) ? { pages: workspace.pages } : {}),
-  ...(typeof workspace.access === 'string' ? { access: workspace.access } : {}),
-});
-// Несколько столов (`frontend.workspaces`, 487-46): первый повторяется в
-// `workspace` — стол прежней версии подключит хотя бы его.
-const workspaces = Array.isArray(frontend.workspaces) ? frontend.workspaces.map(frameWorkspace) : null;
-const descriptor = {
-  coopenomicsFrontend: 'frame',
-  workspace: workspaces ? workspaces[0] : frameWorkspace(frontend.workspace ?? {}),
-  ...(workspaces ? { workspaces } : {}),
-  // Операции ядра, которые рамка выполняет через стол токеном пайщика (487-46).
-  ...(Array.isArray(frontend.coreOperations) ? { coreOperations: frontend.coreOperations } : {}),
-  // Таблицы цепи, которые рамка слушает командой `watch` (487-46).
-  ...(Array.isArray(frontend.chainTables) ? { chainTables: frontend.chainTables } : {}),
-  // Места приложения на экранах стола ядра (487-46): вкладки страницы участка
-  // и окна поверх стола; число у пункта меню — поле `badge` страницы.
-  ...(Array.isArray(frontend.branchTabs) ? { branchTabs: frontend.branchTabs } : {}),
-  ...(Array.isArray(frontend.overlays) ? { overlays: frontend.overlays } : {}),
-};
-if (distDir) {
-  const files = {};
-  const walk = (dir) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.isFile()) {
-        const rel = path.relative(distDir, full).split(path.sep).join('/');
-        files[rel] = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
-      }
-    }
-  };
-  walk(distDir);
-  descriptor.root = distDir.replace(/\/+$/, '');
-  descriptor.entry = 'index.html';
-  descriptor.files = files;
-  // Папка сборки едет в архиве пакета: узел берёт файлы из него.
-  pkg.files = Array.from(new Set([...(pkg.files ?? []), descriptor.root]));
-  fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
-} else {
-  descriptor.html = fs.readFileSync(frameFile, 'utf8');
-}
-fs.writeFileSync(mainFile, JSON.stringify(descriptor) + '\n');
-NODE
+  # Описатель — общий модуль с режимом разработки (app-kit dev).
+  node "${KIT_DIR}/scripts/frame-descriptor.mjs" "$FRAME_FILE" "$DIST_DIR" "$MAIN_FILE" || { log "frontend FAILED: описатель фронта не записан"; exit 1; }
   log "frontend: изолированная рамка ${DIST_DIR:-$FRAME_FILE} → ${MAIN_FILE}"
   if [[ -n "$DIST_DIR" ]]; then
     # Файлы сборки обязаны попасть в архив npm: узел берёт их только из

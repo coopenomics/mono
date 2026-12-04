@@ -100,3 +100,25 @@ describe('установленные приложения каталога на 
     }
   });
 });
+
+describe('фронты для меню стола, когда оркестратор молчит', () => {
+  it('[apps.access.installed.side.02] оркестратор не ответил — меню получает последний полученный список, а не пустой', async () => {
+    const orch = await orchestrator({ '/v1/internal/extensions/frontend': FRONTENDS });
+    const catalog = service(orch.base);
+    try {
+      expect(await catalog.listInstalledFrontends()).toEqual(FRONTENDS.body.items);
+    } finally {
+      orch.close();
+    }
+    // Оркестратор перестал отвечать: меню остаётся, витрина видит «молчит».
+    expect(await catalog.listInstalledFrontends()).toEqual(FRONTENDS.body.items);
+    expect(await catalog.tryListInstalledFrontends()).toBeNull();
+  });
+
+  it('[apps.access.installed.side.03] оркестратор ни разу не ответил — список пуст', async () => {
+    const orch = await orchestrator({});
+    orch.close();
+    expect(await service(orch.base).listInstalledFrontends()).toEqual([]);
+  });
+});
+

@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('src/widgets/IsolatedAppFrame', () => ({
   IsolatedAppFrame: {},
+  FrameAnchor: {},
   FramePageSlot: {},
   FRAME_ACCESS_GRANT: { members: 'App:use', council: 'App:council', chairman: 'App:chairman' },
   frameGrantsFor: () => [],
@@ -74,6 +75,28 @@ describe('адрес стола приложения в рамке', () => {
       ['market-admin-moderation', 'Review:moderate'],
       ['market-admin-rules', 'App:council'],
     ]);
+  });
+
+  // 04.12.2026: переключатель столов ставит столы приложения под его названием.
+  it('happy: название приложения из описателя — у каждого стола приложения', () => {
+    const configs = frameWorkspace('@voskhod/marketplace', {
+      ...base,
+      appTitle: 'Стол заказов',
+      workspace: { name: 'market', title: 'Стол заказчика', icon: 'shopping_cart', access: 'members', pages: [] },
+      workspaces: [
+        { name: 'market', title: 'Стол заказчика', icon: 'shopping_cart', access: 'members', pages: [] },
+        { name: 'market-admin', title: 'Стол администратора', icon: 'admin_panel_settings', access: 'chairman', pages: [] },
+      ],
+    } as never);
+    expect(configs.map((config) => config.app_title)).toEqual(['Стол заказов', 'Стол заказов']);
+  });
+
+  it('side: описатель без названия приложения — поля нет, стол возьмёт своё название', () => {
+    const [config] = frameWorkspace('@voskhod/exampleapp', {
+      ...base,
+      workspace: { name: 'exampleapp', title: 'Пример', icon: 'extension', access: 'members', pages: [] },
+    } as never);
+    expect(config.app_title).toBeUndefined();
   });
 
   it('side: одностраничное приложение — относительный адрес: под кооператив его размещает хранилище стола', () => {

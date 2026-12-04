@@ -42,6 +42,7 @@ import { AppConsentRequiredError } from '../orchestrator/ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import type { SupergraphRefreshService } from '../gateway/supergraph-refresh.service';
 import { FrontendCacheService } from '../frontend-cache/frontend-cache.service';
+import { InstallProgressService } from '../orchestrator/install-progress';
 
 class FakeFrontendCache {
   cachedIds = new Set<string>();
@@ -484,5 +485,59 @@ describe('OnChainWatcherService', () => {
       expect(h.frontendCache.synced).toEqual([PACKAGE_ID]);
       expect(h.registry.deactivated).toEqual([PACKAGE_ID]);
     });
+  });
+});
+
+// Ход обновления для стола (04.12.2026): наблюдатель ведёт установку версии
+// от начала до подключения стола, стол видит шаг «подключение стола».
+describe('OnChainWatcherService — ход установки', () => {
+  const build = () => {
+    const h = buildHarness();
+    const progress = new InstallProgressService();
+    const seen: Array<{ phase: string; version: string | null }> = [];
+    const frontendCache = h.frontendCache;
+    const sync = frontendCache.syncPackage.bind(frontendCache);
+    frontendCache.syncPackage = async (packageId: string) => {
+      const [item] = progress.snapshot().installing;
+      seen.push({ phase: item?.phase ?? 'none', version: item?.version ?? null });
+      return sync(packageId);
+    };
+    const watcher = new OnChainWatcherService(
+      h.stream,
+      h.metadata,
+      { coopname: 'voskhod' },
+      h.orchestrator as unknown as InstallOrchestratorService,
+      h.registry as unknown as SubgraphRegistryService,
+      frontendCache as unknown as FrontendCacheService,
+      undefined,
+      progress,
+    );
+    return { ...h, watcher, progress, seen };
+  };
+
+  it('happy: новая версия — ход с номером версии до подключения стола, после установки хода нет', async () => {
+    const h = build();
+    h.metadata.setSpec(PACKAGE_ID, VERSION, { ...SPEC, version: VERSION });
+    await h.watcher.handle({ kind: 'release-published', packageId: PACKAGE_ID, version: VERSION, scopeType: 'all', blockNum: 1 });
+    expect(h.seen).toEqual([{ phase: 'frontend', version: VERSION }]);
+    expect(h.progress.snapshot().installing).toEqual([]);
+  });
+
+  it('side: подписка активирована — версия хода из метаданных выпуска, а не метка active', async () => {
+    const h = build();
+    h.metadata.setSpec(PACKAGE_ID, '', { ...SPEC, version: '1.2.0' });
+    await h.watcher.handle({ kind: 'subscription-activated', coopname: 'voskhod', packageId: PACKAGE_ID, expiresAtUnix: 0, blockNum: 1 });
+    expect(h.seen).toEqual([{ phase: 'frontend', version: '1.2.0' }]);
+  });
+
+  it('break: установка не удалась — исключение доходит до опроса, хода нет, стол фронт новой версии не получает', async () => {
+    const h = build();
+    h.metadata.setSpec(PACKAGE_ID, VERSION, SPEC);
+    h.orchestrator.outcome = { status: 'failed', packageId: PACKAGE_ID, reason: 'healthcheck', error: 'timeout' };
+    await expect(
+      h.watcher.handle({ kind: 'release-published', packageId: PACKAGE_ID, version: VERSION, scopeType: 'all', blockNum: 1 }),
+    ).rejects.toThrow('healthcheck');
+    expect(h.seen).toEqual([]);
+    expect(h.progress.snapshot().installing).toEqual([]);
   });
 });

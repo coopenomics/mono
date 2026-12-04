@@ -35,7 +35,7 @@ import { useDesktopStore } from 'src/entities/Desktop/model';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import { t } from 'src/shared/i18n';
-import { formatRub } from '../lib/presentation';
+import { formatRub, installPhaseLabel } from '../lib/presentation';
 import { useCatalogAppDesk } from '../lib/useCatalogAppDesk';
 
 const props = defineProps<{ app: CatalogApp }>();
@@ -86,11 +86,17 @@ const PAYMENT = computed(() =>
     [t('catalogApp.progress.payment'), t('catalogApp.progress.paymentDoneHint', { amount: amount.value })],
   ),
 );
+// Шаг установки от оркестратора (04.12.2026): «Запуск новой версии»,
+// «Проверка работы новой версии»… вместо общей подписи, пока узел его сообщает.
+const installingHint = computed(() => {
+  const phase = props.app.installProgress?.phase;
+  return phase ? installPhaseLabel(phase) : t('catalogApp.progress.installingHint');
+});
 const FRONTEND = computed(() =>
   phasedStep(
     'frontend',
     frontendReady.value,
-    [t('catalogApp.progress.installing'), t('catalogApp.progress.installingHint')],
+    [t('catalogApp.progress.installing'), installingHint.value],
     [t('catalogApp.progress.frontend'), t('catalogApp.progress.frontendHint')],
   ),
 );

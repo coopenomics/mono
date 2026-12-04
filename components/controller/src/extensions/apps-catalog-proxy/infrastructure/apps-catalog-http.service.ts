@@ -77,6 +77,12 @@ export interface AppPublicResponse {
 // location — переадресация входа с картой кооператора в сеть карт и обратно на стол (487-41).
 const APP_PUBLIC_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'etag', 'last-modified', 'location'];
 
+/** Ход установки у оркестратора: шаги идущих установок и последние неудачи. */
+export interface OrchestratorInstallProgress {
+  installing: Array<{ packageId: string; version: string | null; phase: string; startedAt: string }>;
+  failures: Array<{ packageId: string; version: string; reason: string; at: string }>;
+}
+
 export interface AppsCatalogPackage {
   packageId: string;
   publisher: string;
@@ -331,6 +337,18 @@ function orchestratorPackagePath(packageId: string): string {
   return `${encodeURIComponent(scope ?? '')}/${encodeURIComponent(name ?? '')}`;
 }
 
+/** Ответа оркестратора в режиме разработки ждём дольше: первая сборка из исходников. */
+const DEV_REQUEST_TIMEOUT_MS = 300_000;
+
+/** Текст отказа оркестратора: сообщение его ответа либо ошибка связи. */
+function orchestratorRefusal(err: unknown): string {
+  const data = (err as AxiosError<{ message?: unknown }>).response?.data;
+  const message = data && typeof data === 'object' ? data.message : undefined;
+  if (typeof message === 'string') return message;
+  if (Array.isArray(message)) return message.join('; ');
+  return err instanceof Error ? err.message : String(err);
+}
+
 export interface InstalledFrontendMeta {
   packageId: string;
   scope: string;
@@ -343,6 +361,11 @@ export interface InstalledFrontendMeta {
    * расширения (487-46): ядро получает их у приложения. Нет — пакет не наследник.
    */
   grants?: string[];
+  /**
+   * Права рамки из манифеста действующей версии (`maps.yandex`): стол
+   * передаёт по ним рамке ключ службы. Нет — рамка закрыта.
+   */
+  frameCapabilities?: string[];
 }
 
 /** install.js из кэша orchestrator'а + заголовки целостности. */
@@ -378,6 +401,17 @@ const DEVELOPER_ACCESS_TTL_MS = 5 * 60_000;
 const DEVELOPER_ACCESS_RETRY_MS = 10_000;
 const ORCHESTRATOR_TOKEN_PUSH_MS = 60_000;
 const ORCHESTRATOR_TOKEN_RETRY_MS = 60_000;
+
+/** Файл фронта из исходников: ответ dev-сервера Vite с его заголовками кэша. */
+export interface DevFrontendFile {
+  status: number;
+  content: Buffer;
+  contentType: string;
+  /** `immutable` у библиотек с меткой версии, `no-cache` у своих модулей. */
+  cacheControl?: string;
+  /** Метка содержимого: браузер сверяет модуль и получает 304 без тела. */
+  etag?: string;
+}
 
 @Injectable()
 export class AppsCatalogHttpService implements OnApplicationBootstrap {
@@ -570,9 +604,19 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
    * orchestrator'а. Без orchestrator'а (degraded) — пустой список:
    * расширения в этом режиме всё равно не устанавливаются.
    */
+  /**
+   * Фронты для меню стола. Оркестратор не ответил — последний полученный
+   * список: стол строит меню из этого ответа, и пустой список убирал из меню
+   * все приложения узла на время пика нагрузки (стенд 5, 04.12.2026: таймаут
+   * 5 с — и «Стол заказов» пропал у председателя). Пусто — только когда
+   * оркестратор ещё ни разу не ответил.
+   */
   async listInstalledFrontends(): Promise<InstalledFrontendMeta[]> {
-    return (await this.tryListInstalledFrontends()) ?? [];
+    return (await this.tryListInstalledFrontends()) ?? this.lastInstalledFrontends ?? [];
   }
+
+  /** Последний ответ оркестратора о фронтах — запас на случай, когда он молчит. */
+  private lastInstalledFrontends: InstalledFrontendMeta[] | null = null;
 
   /**
    * Установленные фронты либо `null`, если оркестратор не ответил (487-42):
@@ -586,7 +630,8 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       const res = await this.orchestratorClient.get<{ items: InstalledFrontendMeta[] }>(
         '/v1/internal/extensions/frontend',
       );
-      return res.data.items ?? [];
+      this.lastInstalledFrontends = res.data.items ?? [];
+      return this.lastInstalledFrontends;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.error(`listInstalledFrontends failed: ${msg}`);
@@ -643,6 +688,36 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       this.logger.warn(`listInstalledApps: список бэкендов оркестратора недоступен (${msg}) — установленные считаются по фронтам`);
       return [];
     }
+  }
+
+  /**
+   * Ход установки на узле (04.12.2026): какие версии оркестратор устанавливает
+   * сейчас и на каком шаге, чем кончилась последняя неудачная попытка.
+   * Оркестратор не ответил или старый, без хода установки, — пусто: страница
+   * показывает версии без хода, как прежде.
+   */
+  async tryListInstallProgress(): Promise<OrchestratorInstallProgress> {
+    const none: OrchestratorInstallProgress = { installing: [], failures: [] };
+    if (!this.orchestratorClient) return none;
+    try {
+      const res = await this.orchestratorClient.get<Partial<OrchestratorInstallProgress>>('/v1/internal/extensions/progress');
+      return { installing: res.data.installing ?? [], failures: res.data.failures ?? [] };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.debug(`ход установки оркестратора не получен: ${msg}`);
+      return none;
+    }
+  }
+
+  /**
+   * Сверить версию пакета с каталогом сейчас и установить новую (кнопка
+   * «Обновить», 04.12.2026). В отличие от {@link recheckApp} отказ
+   * оркестратора доходит до председателя: он нажал кнопку и ждёт ответа.
+   */
+  async requestUpdate(packageId: string): Promise<boolean> {
+    if (!this.orchestratorClient) return false;
+    await this.orchestratorClient.post(`/v1/internal/extensions/recheck/${orchestratorPackagePath(packageId)}`);
+    return true;
   }
 
   /**
@@ -847,6 +922,86 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       this.logger.warn(`публичный запрос ${packageId}/${path} не передан: ${err instanceof Error ? err.message : String(err)}`);
       return { status: 502, headers: {}, body: Buffer.from('') };
     }
+  }
+
+  /**
+   * Режим разработки (`app-kit dev`): запустить бэкенд и dev-сервер фронта
+   * приложения из исходников разработчика. Первая сборка из исходников идёт
+   * минутами — ответа оркестратор ждёт дольше обычного.
+   *
+   * @throws Error — оркестратора нет либо он отказал (текст отказа — разработчику).
+   */
+  async startDevApp(packageId: string, body: unknown): Promise<unknown> {
+    // i18n-ignore: отказ режима разработки для разработчика в терминале app-kit и журнале запуска узла, пайщику не показывается
+    if (!this.orchestratorClient) throw new Error('ORCHESTRATOR_URL не задан: режим разработки запускает приложение через оркестратор');
+    try {
+      const res = await this.orchestratorClient.post(`/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}`, body, { timeout: DEV_REQUEST_TIMEOUT_MS });
+      return res.data;
+    } catch (err) {
+      throw new Error(orchestratorRefusal(err));
+    }
+  }
+
+  /** Режим разработки: дождаться перезапуска бэкенда и пересобрать схему шлюза. */
+  async reloadDevApp(packageId: string): Promise<unknown> {
+    // i18n-ignore: отказ режима разработки для разработчика в терминале app-kit и журнале запуска узла, пайщику не показывается
+    if (!this.orchestratorClient) throw new Error('ORCHESTRATOR_URL не задан');
+    try {
+      const res = await this.orchestratorClient.post(`/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}/reload`, undefined, { timeout: DEV_REQUEST_TIMEOUT_MS });
+      return res.data;
+    } catch (err) {
+      throw new Error(orchestratorRefusal(err));
+    }
+  }
+
+  /** Режим разработки выключен: оркестратор снимает контейнеры из исходников. */
+  async stopDevApp(packageId: string): Promise<void> {
+    if (!this.orchestratorClient) return;
+    try {
+      await this.orchestratorClient.delete(`/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}`);
+    } catch (err) {
+      this.logger.warn(`режим разработки ${packageId} не выключен в оркестраторе: ${orchestratorRefusal(err)}`);
+    }
+  }
+
+  /**
+   * Файл фронта с dev-сервера Vite через оркестратор: ядро в сеть приложений
+   * не входит. `null` — оркестратора нет либо он не ответил.
+   */
+  async fetchDevFrontendFile(
+    packageId: string,
+    pathAndQuery: string,
+    accept: string | undefined,
+    ifNoneMatch?: string,
+  ): Promise<DevFrontendFile | null> {
+    if (!this.orchestratorClient) return null;
+    const headers: Record<string, string> = {};
+    if (accept) headers.accept = accept;
+    if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch;
+    try {
+      const res = await this.orchestratorClient.get<ArrayBuffer>(
+        `/v1/internal/extensions/dev/${orchestratorPackagePath(packageId)}/frontend/${pathAndQuery}`,
+        { responseType: 'arraybuffer', timeout: DEV_REQUEST_TIMEOUT_MS, headers, validateStatus: () => true },
+      );
+      const head = res.headers as Record<string, unknown>;
+      const text = (key: string): string | undefined => (typeof head[key] === 'string' && head[key] !== '' ? (head[key] as string) : undefined);
+      return {
+        status: res.status,
+        content: Buffer.from(res.data),
+        contentType: text('content-type') ?? 'application/octet-stream',
+        cacheControl: text('cache-control'),
+        etag: text('etag'),
+      };
+    } catch (err) {
+      this.logger.warn(`файл фронта ${packageId} из исходников не получен: ${(err as Error).message}`);
+      return null;
+    }
+  }
+
+  /** Адрес оркестратора и секрет узла — для вебсокета горячей замены модулей. */
+  orchestratorEndpoint(): { url: URL; serverSecret: string | undefined } | null {
+    if (!this.settings.orchestratorUrl) return null;
+    return { url: new URL(this.settings.orchestratorUrl), serverSecret: this.settings.serverSecret };
   }
 
   async recheckApp(packageId: string): Promise<void> {

@@ -4,7 +4,7 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, liveTableRef, navigateTarget, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, actionPressEvent, bridgeEvent, embedSource, liveTableRef, navigateTarget, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 import { coreOperationFields, isAllowedCoreRequest } from 'src/widgets/IsolatedAppFrame/model/core-operations';
 
@@ -138,8 +138,8 @@ describe('мост стола: переходы и действия в шапк�
       method: 'setActions',
       params: {
         actions: [
-          { id: 'create', label: 'Создать', icon: 'add', variant: BridgeActionVariant.PRIMARY, disabled: false },
-          { id: 'more', label: 'Ещё', icon: null, variant: BridgeActionVariant.SECONDARY, disabled: false },
+          { id: 'create', label: 'Создать', icon: 'add', variant: BridgeActionVariant.PRIMARY, disabled: false, loading: false, badge: null, menu: null },
+          { id: 'more', label: 'Ещё', icon: null, variant: BridgeActionVariant.SECONDARY, disabled: false, loading: false, badge: null, menu: null },
         ],
         title: null,
       },
@@ -157,6 +157,71 @@ describe('мост стола: переходы и действия в шапк�
       { actions: [{ id: 'a', label: 'x'.repeat(41) }] },
     ]) {
       expect(parseBridgeRequest(msg({ method: 'setActions', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: setActions — кнопка с меню, счётчиком и загрузкой: фильтр по состоянию в шапке стола (487-46)', () => {
+    const filter = {
+      id: 'mp-orders-filter',
+      label: 'Состояние',
+      icon: 'filter_list',
+      variant: 'secondary',
+      badge: 2,
+      loading: true,
+      menu: [
+        { id: 'all', label: 'Показать все', icon: 'filter_alt_off', separator: true },
+        { id: 'NEW', label: ' Новые ', checked: true, onclick: 'x' },
+        { id: 'in_work', label: 'В работе', checked: false },
+      ],
+    };
+    expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [filter] } }))).toEqual({
+      id: 1,
+      method: 'setActions',
+      params: {
+        actions: [
+          {
+            id: 'mp-orders-filter',
+            label: 'Состояние',
+            icon: 'filter_list',
+            variant: BridgeActionVariant.SECONDARY,
+            disabled: false,
+            loading: true,
+            badge: 2,
+            menu: [
+              { id: 'all', label: 'Показать все', icon: 'filter_alt_off', checked: null, separator: true },
+              { id: 'NEW', label: 'Новые', icon: null, checked: true, separator: false },
+              { id: 'in_work', label: 'В работе', icon: null, checked: false, separator: false },
+            ],
+          },
+        ],
+        title: null,
+      },
+    });
+  });
+
+  it('side: setActions — счётчик ноль, дробный или больше 999 — кнопка без счётчика', () => {
+    for (const badge of [0, 1.5, 1000, '3', -1]) {
+      expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [{ id: 'a', label: 'Фильтр', badge }] } }))).toMatchObject({
+        params: { actions: [{ badge: null }] },
+      });
+    }
+  });
+
+  it('break: setActions — меню пустое, не список, больше 20 пунктов, пункт без подписи, повтор имени, имя с пробелом — отказ', () => {
+    const item = (id: string) => ({ id, label: id });
+    for (const menu of [
+      [],
+      'all',
+      Array.from({ length: 21 }, (_, i) => item(`s${i}`)),
+      [{ id: 'a', label: '  ' }],
+      [item('a'), item('a')],
+      [{ id: 'a b', label: 'x' }],
+      [{ id: 'a', label: 'две\nстроки' }],
+    ]) {
+      expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [{ id: 'f', label: 'Фильтр', menu }] } }))).toEqual({
+        refusal: 'badRequest',
+        id: 1,
+      });
     }
   });
 
@@ -194,6 +259,11 @@ describe('мост стола: переходы и действия в шапк�
     expect(bridgeEvent(BridgeEvent.ACTION, { id: 'create' })).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
     // Сообщение события мостом стола не исполняется: это ответ, а не команда.
     expect(parseBridgeRequest(bridgeEvent(BridgeEvent.ROUTE, {}))).toEqual({ refusal: 'notBridge' });
+  });
+
+  it('happy: нажатие пункта меню кнопки шапки — рамка получает имя кнопки и пункта; простая кнопка — только имя (487-46)', () => {
+    expect(actionPressEvent('mp-orders-filter', 'NEW')).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'mp-orders-filter', item: 'NEW' } });
+    expect(actionPressEvent('create')).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
   });
 });
 
@@ -365,7 +435,16 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     const workspace = { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' };
-    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], branchTabs: [], overlays: [], html: '<p>x</p>', entry: null });
+    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], branchTabs: [], overlays: [], appTitle: null, html: '<p>x</p>', entry: null });
+  });
+
+  // 04.12.2026: заголовок группы столов в переключателе — название приложения, не стола.
+  it('happy: название приложения из описателя — appTitle без пробелов по краям', () => {
+    expect(parseFrameDescriptor(descriptor({ appTitle: '  Стол заказов ' }))?.appTitle).toBe('Стол заказов');
+  });
+
+  it('break: название приложения не строка, пустое или длиннее 80 знаков — нет названия', () => {
+    for (const appTitle of [42, '   ', 'я'.repeat(81)]) expect(parseFrameDescriptor(descriptor({ appTitle }))?.appTitle).toBeNull();
   });
 
   it('side: прежний сценарий install.js и JSON без признака — не описатель (null)', () => {
@@ -488,6 +567,17 @@ describe('описатель фронта', () => {
     const parsed = parseFrameDescriptor(descriptor({ html: undefined, root: 'frontend/dist', entry: 'index.html', files: { 'index.html': 'a'.repeat(64) } }));
     expect(parsed?.entry).toBe('index.html');
     expect(parsed?.html).toBeNull();
+  });
+
+  // 04.12.2026: описатель режима разработки — входной файл без перечня файлов.
+  it('happy: [apps.dev-mode.desktop.descriptor.happy] описатель режима разработки без перечня файлов — сборка по входному файлу', () => {
+    const parsed = parseFrameDescriptor(descriptor({ html: undefined, entry: 'index.html' }));
+    expect(parsed?.entry).toBe('index.html');
+    expect(parsed?.html).toBeNull();
+  });
+
+  it('break: [apps.dev-mode.desktop.descriptor.break] входной файл вне формата без перечня файлов — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(descriptor({ html: undefined, entry: '../../install.js' }))).toThrow(/описатель фронта/);
   });
 
   it.each([

@@ -25,6 +25,8 @@ sources:
   backend:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-session.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/install-script.controller.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-frame-capabilities.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-silent-sign.service.ts
   ui:
     - components/desktop/src/widgets/IsolatedAppFrame/**
     - components/orchestrator/src/frontend-cache/frontend-files.ts
@@ -32,6 +34,8 @@ sources:
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
     - components/desktop/src/processes/init-installed-extensions/remote-pass.ts
+    - components/desktop/src/shared/lib/barcode-camera/**
+    - components/ui-kit/src/lib/frameBridge.ts
 
 cases:
   # ── Токен приложения ─────────────────────────────────────────────────────
@@ -709,4 +713,660 @@ cases:
     expect: >
       Запрос отклонён ошибкой «страница не найдена», адрес стола не меняется
     test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # 487-46 (04.12.2026, слово владельца): у «Стола заказов» в рамке кнопки
+  # шапки пропали — «Создать предложение», фильтры по состоянию. Кнопки
+  # приложения стоят в шапке стола рядом с колокольчиком, как у стола
+  # разработчика; фильтр с меню через мост не проходил.
+  - id: apps.frame.happy.47
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка передаёт setActions с кнопкой фильтра: меню с пунктами-флажками, счётчик выбранных, загрузка
+    expect: >
+      Стол принимает кнопку с меню и счётчиком, лишние поля пунктов отброшены, подписи без пробелов по краям;
+      нажатие пункта стол передаёт рамке событием action с именем кнопки и пункта
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.side.47
+    level: ui
+    kind: side
+    scenario: >
+      Счётчик кнопки — ноль, дробное число, больше 999, строка или отрицательное число
+    expect: >
+      Кнопка без счётчика, команда не отклоняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.frame.break.47
+    level: ui
+    kind: break
+    scenario: >
+      Меню кнопки пустое, не список, больше двадцати пунктов, пункт без подписи, повтор имени пункта,
+      имя пункта с пробелом, подпись в две строки
+    expect: >
+      Команда setActions отклонена ошибкой badRequest, шапка стола не меняется
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # ── Права рамки: Яндекс Карты (04.12.2026, 487-46) ───────────────────────
+  # Рамка закрыта от сети; карте нужны домены JS API и ключ браузера. Право
+  # maps.yandex из манифеста председатель видит в согласии при установке.
+  - id: apps.frame.happy.48
+    level: backend
+    kind: happy
+    scenario: >
+      Действующая версия пакета объявила право рамки maps.yandex; стол открывает страницу рамки
+    expect: >
+      Политика страницы открывает домены JS API Яндекс Карт 2.1 (сценарии, тайлы, запросы, стили, вложенная
+      рамка); прочие запреты политики остаются; файлы сценариев отдаются с закрытой политикой
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame.side.48
+    level: backend
+    kind: side
+    scenario: >
+      У пакета нет прав рамки либо есть порты ядра, не дающие права рамки (integration.geocoder)
+    expect: >
+      Прежняя закрытая политика: сценарии только с узла, сеть закрыта, доменов Яндекса нет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame.break.48
+    level: backend
+    kind: break
+    scenario: >
+      Оркестратор не ответил на запрос прав пакета
+    expect: >
+      Прав рамки нет, неответ не запоминается — следующая страница спрашивает права снова
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame.happy.49
+    level: ui
+    kind: happy
+    scenario: >
+      В списке фронтов у пакета право рамки maps.yandex, у кооператива задан ключ карт
+    expect: >
+      Ответ init рамки содержит ключ карт кооператива
+    test: components/desktop/test/unit/frame-capabilities.test.ts
+    status: written
+
+  - id: apps.frame.side.49
+    level: ui
+    kind: side
+    scenario: >
+      Следующий список фронтов снял право; ключ карт кооператива пуст или из пробелов
+    expect: >
+      Ответ init без ключа карт
+    test: components/desktop/test/unit/frame-capabilities.test.ts
+    status: written
+
+  - id: apps.frame.break.49
+    level: ui
+    kind: break
+    scenario: >
+      Пакет без права, с чужим правом или пакета нет в списке фронтов
+    expect: >
+      Ключ карт рамке не передаётся
+    test: components/desktop/test/unit/frame-capabilities.test.ts
+    status: written
+
+  # ── Стол приложения при обновлении (04.12.2026, слово владельца) ─────────
+  # Старая версия работает, пока новая не подключилась; стол снимает только
+  # ответ узла без пакета.
+  - id: apps.frame.happy.50
+    level: ui
+    kind: happy
+    scenario: >
+      Узел назвал новую версию пакета, её описатель загрузился
+    expect: >
+      Стол приложения подключён на новой версии
+    test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+
+  - id: apps.frame.side.50
+    level: ui
+    kind: side
+    scenario: >
+      Узел не ответил списком установленных фронтов (занят обновлением, таймаут)
+    expect: >
+      Проход не меняет столы приложений: ни один стол не снимается
+    test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+
+  - id: apps.frame.break.50
+    level: ui
+    kind: break
+    scenario: >
+      Описатель новой версии не загрузился; затем узел ответил списком без пакета
+    expect: >
+      Пока новая версия не подключена, стол работает на прежней; ответ без пакета снимает стол
+    test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+
+  # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
+  # Окно подписи снимается только для своих документов пакета с правом.
+
+  - id: apps.silent-sign.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      У пакета право рамки documents.sign, документ сформировало ядро, его шаблон пакет объявил своим
+    expect: >
+      Ядро отвечает столу «подписать без окна»
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.silent-sign.side.01
+    level: backend
+    kind: side
+    scenario: >
+      У пакета нет права documents.sign либо есть только право карты
+    expect: >
+      Ядро отвечает «окно», документ не запрашивает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.silent-sign.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Документ ядра или другого приложения, документа нет в реестре, у пакета нет объявления документов; кривой хэш или имя пакета
+    expect: >
+      Ядро отвечает «окно» либо отклоняет запрос; без окна чужой документ не подписывается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-silent-sign.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.silent-sign.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Ядро разрешило подпись документа без окна
+    expect: >
+      Стол подписывает документ ключом пайщика сразу; вопрос ядру идёт с именем пакета рамки, а не со слов приложения
+    test: components/desktop/test/unit/frame-silent-sign.test.ts
+    status: written
+
+  - id: apps.silent-sign.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Ядро ответило «нет» или ответом не того вида
+    expect: >
+      Стол показывает окно «Подпись документа»
+    test: components/desktop/test/unit/frame-silent-sign.test.ts
+    status: written
+
+  - id: apps.silent-sign.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Ядро не ответило; имя пакета рамки не @scope/name
+    expect: >
+      Стол показывает окно, вопрос с кривым именем не отправляется
+    test: components/desktop/test/unit/frame-silent-sign.test.ts
+    status: written
+
+  # ── Буфер обмена и камера в рамке (04.12.2026, 487-46) ───────────────────
+  # Изолированной рамке браузер закрывает буфер и камеру. Буфер: клиент моста
+  # подменяет запись в буфер командой copy. Камера: стол открывает её в своём
+  # окне по праву device.camera и возвращает рамке код (команда scan).
+  - id: apps.frame-clipboard.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Подмена буфера в рамке передаёт столу команду скопировать текст без его тоста
+    expect: >
+      Стол принимает команду copy с признаком silent: сообщение о копировании показывает само приложение, второго тоста нет
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Приложение зовёт copy напрямую, без признака или с признаком не true
+    expect: >
+      Стол копирует и сообщает пайщику своим тостом, как прежде
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Признак silent с пустым, слишком длинным или не текстовым значением
+    expect: >
+      Команда copy отклонена ошибкой badRequest
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Кнопка копирования приложения зовёт navigator.clipboard.writeText (Quasar copyToClipboard) в изолированной рамке, где браузер закрыл буфер политикой разрешений
+    expect: >
+      Текст копирует стол командой copy без своего тоста; закрытый буфер браузера не вызывается
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Запасной путь Quasar: execCommand('copy') с выделением во временном поле или в документе; другие команды execCommand
+    expect: >
+      Выделенный текст копирует стол; прочие команды исполняет браузер
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-clipboard.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Стол отказал в копировании; execCommand('copy') без выделения; подмена установлена дважды; приложение читает буфер
+    expect: >
+      Кнопка получает ошибку с причиной стола; пустое выделение не копируется; подмена одна; чтение буфера отклонено
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-camera.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      В манифесте действующей версии пакета право рамки device.camera
+    expect: >
+      Право входит в права рамки пакета, которые ядро передаёт столу в списке фронтов; порт есть в перечне ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame-camera.side.01
+    level: backend
+    kind: side
+    scenario: >
+      У пакета право камеры, одно или вместе с правом карт
+    expect: >
+      Политика страницы рамки та же, что без права камеры: сеть закрыта, рамка камеру сама не открывает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame-camera.break.01
+    level: backend
+    kind: break
+    scenario: >
+      В манифесте похожие имена: camera, device.Camera, device.camera.front, device
+    expect: >
+      Права камеры у рамки нет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с правами пакетов"
+
+  - id: apps.frame-camera.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка запрашивает код командой scan с видами кодов и подсказкой; у пакета право device.camera
+    expect: >
+      Стол принимает виды кодов и подсказку для своего окна камеры; право открывает камеру
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Команда scan без видов кодов, с повтором видов, без подсказки
+    expect: >
+      Стол распознаёт QR; повторы схлопываются; окно без подсказки
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Чужой вид кода, пустой список, подсказка в две строки или длиннее фразы; пакет без права device.camera
+    expect: >
+      Команда scan отклонена ошибкой badRequest; без права стол камеру не открывает
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.happy.03
+    level: ui
+    kind: happy
+    scenario: >
+      Окно камеры стола создаёт распознаватель браузера и получает кадр с кодом
+    expect: >
+      Распознаватель создан с видами кодов из команды; первый код кадра — без пробелов по краям
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.side.03
+    level: ui
+    kind: side
+    scenario: >
+      В кадре нет кода, код из пробелов, кадр ещё не готов
+    expect: >
+      Кода нет, цикл распознавания продолжается без ошибки
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.break.03
+    level: ui
+    kind: break
+    scenario: >
+      Браузер без BarcodeDetector или без вида кода; камеры нет или пайщик не дал доступ
+    expect: >
+      Окно камеры сообщает причину и предлагает ввести код вручную; камера гаснет целиком
+    test: components/desktop/test/unit/frame-camera.test.ts
+    status: written
+
+  - id: apps.frame-camera.happy.04
+    level: ui
+    kind: happy
+    scenario: >
+      Приложение зовёт bridge.scan с видами кодов и подсказкой; пайщик наводит камеру дольше минуты
+    expect: >
+      Команда без предела ожидания доходит до стола; приложение получает распознанный код
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-camera.side.04
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик закрыл окно камеры без кода
+    expect: >
+      Приложение получает null без ошибки и возвращается к ручному вводу
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  - id: apps.frame-camera.break.04
+    level: ui
+    kind: break
+    scenario: >
+      Стол отказал: нет права камеры, старый стол без команды scan
+    expect: >
+      Приложение получает ошибку с причиной стола
+    test: components/desktop/test/unit/frame-clipboard.test.ts
+    status: written
+
+  # ── Режим разработки (app-kit dev, 04.12.2026): фронт версии dev из исходников ──
+  - id: apps.dev-mode.desktop.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      список фронтов и описатель: версия dev вместо выпуска, новое приложение тоже на столе.
+    expect: >
+      список фронтов и описатель: версия dev вместо выпуска, новое приложение тоже на столе
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.desktop.side.01
+    level: backend
+    kind: side
+    scenario: >
+      без подключения список фронтов и описатель.
+    expect: >
+      выпуск, как прежде
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.desktop.descriptor.happy
+    level: ui
+    kind: happy
+    scenario: >
+      Описатель режима разработки несёт входной файл index.html без перечня файлов сборки.
+    expect: >
+      Стол подключает рамку по входному файлу версии dev; страницы строкой нет
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: apps.dev-mode.desktop.descriptor.break
+    level: ui
+    kind: break
+    scenario: >
+      Описатель без перечня файлов с входным файлом вне формата (выход наверх).
+    expect: >
+      Описатель отклонён, рамка не подключается
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  # ── Окна приложений между переходами (487-46, 04.12.2026): одно окно на приложение ──
+  - id: apps.frame-pool.desktop.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Пайщик переходит на второй стол того же приложения (заказчик → пункт выдачи).
+    expect: >
+      То же окно приложения с новыми свойствами стола, без повторного запуска
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Видимое окно — страница стола или окно подписи поверх стола (выдача, очная приёмка) — запрашивает подпись, операцию, камеру.
+    expect: >
+      Команды выполняются, как прежде: подпись на месте идёт в любом столе
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик уходит со стола приложения и возвращается.
+    expect: >
+      Окно скрыто, но работает; возврат показывает то же окно
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Новая страница приложения поставила метку раньше, чем ушла прежняя.
+    expect: >
+      Окно остаётся на новой метке
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.03
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик открывает пять приложений подряд.
+    expect: >
+      Окна живут вместе, предела нет, порядок не меняется
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.04
+    level: ui
+    kind: side
+    scenario: >
+      Скрытое окно запрашивает данные, ленту, копирование, уведомление, кнопки шапки.
+    expect: >
+      Команды выполняются, как у видимого окна
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.side.05
+    level: ui
+    kind: side
+    scenario: >
+      Метка страницы без размера: её скрыла вкладка участка.
+    expect: >
+      Окна на экране нет
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Пайщик вышел или сменился пользователь.
+    expect: >
+      Окна прежнего пайщика удалены все
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.frame-pool.desktop.break.02
+    level: ui
+    kind: break
+    scenario: >
+      Скрытое окно запрашивает подпись документа, операцию с аккаунта или камеру.
+    expect: >
+      Отказ: приложение скрыто, пайщик этого не видит
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
+  - id: apps.dev-mode.frontend.cache.happy
+    level: backend
+    kind: happy
+    scenario: >
+      Ядро отдаёт рамке модуль версии dev с заголовками кэша Vite.
+    expect: >
+      Браузер получает Cache-Control и ETag dev-сервера
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.frontend.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      страница рамки версии dev.
+    expect: >
+      с dev-сервера, без кэша, вебсокет к узлу разрешён
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.frontend.side.01
+    level: backend
+    kind: side
+    scenario: >
+      версия dev без подключения.
+    expect: >
+      обычный файл выпуска; политика выпуска без сети
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  # ── Затемнение вокруг рамки (04.12.2026, 487-46) ─────────────────────────
+  # Окно Quasar в рамке затемняло только рамку («зебра»). Клиент моста
+  # сообщает столу командой backdrop, набор окон затемняет всё вокруг окна.
+  - id: apps.frame-backdrop.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      В рамке открыли и закрыли окно Quasar (диалог, боковую панель)
+    expect: >
+      Клиент моста сообщает столу каждую смену состояния командой backdrop, повтор не шлёт
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Стол старой версии не знает команды backdrop
+    expect: >
+      Отказ стола глушится, приложение работает как прежде
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Окно приложения в наборе открыло диалог, затем закрыло
+    expect: >
+      Стол держит затемнение за этим приложением и снимает его закрытием
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Признак on не булев; другое приложение сообщает о закрытии; пайщик вышел
+    expect: >
+      Команда с неверным признаком отклонена; чужое закрытие затемнение не снимает; выход снимает
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  # ── Полоса загрузки стола для страниц рамки (04.12.2026, 487-46) ─────────
+  # Код страницы приложение грузит само: рамка стояла пустой, полоса стола не
+  # включалась. Клиент моста передаёт столу «идёт загрузка» командой loading.
+  - id: apps.frame-page-loading.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Стол открыл страницу приложения, код которой уже загружен
+    expect: >
+      Клиент сообщает столу «идёт загрузка», после отрисовки — конец загрузки
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written
+
+  - id: apps.frame-page-loading.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Стол открыл страницу приложения, код которой ещё грузится
+    expect: >
+      Полоса стола держится до конца загрузки кода; полоса рамки не рисуется
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written
+
+  - id: apps.frame-page-loading.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Стол старой версии не знает команды loading
+    expect: >
+      Отказ стола глушится, приложение работает как прежде
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written
+
+  - id: apps.frame-page-loading.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Признак on команды loading не булев
+    expect: >
+      Стол отклоняет команду
+    test: components/desktop/test/unit/frame-page-loading.test.ts
     status: written

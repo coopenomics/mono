@@ -1,11 +1,33 @@
 <template lang="pug">
 //- Полоса загрузки страницы: вдоль верхнего края, цвет основного акцента.
-.page-loading-bar(v-if='pageLoadingVisible', role='progressbar', aria-busy='true')
+.page-loading-bar(
+  v-if='shown',
+  :class="{ 'page-loading-bar--contained': contained }",
+  role='progressbar',
+  aria-busy='true'
+)
   .page-loading-bar__runner
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { pageLoadingVisible } from '../../lib/pageLoading';
+
+const props = defineProps<{
+  /**
+   * Видимость задаёт владелец полосы; без свойства — общее состояние окна
+   * (`pageLoading`).
+   */
+  visible?: boolean;
+  /**
+   * Полоса вдоль верхнего края своего блока, а не окна: стол показывает
+   * загрузку страницы приложения в области рамки, под своей шапкой
+   * (04.12.2026). Блок-владелец задаёт `position: relative`.
+   */
+  contained?: boolean;
+}>();
+
+const shown = computed(() => props.visible ?? pageLoadingVisible.value);
 </script>
 
 <style scoped>
@@ -18,6 +40,10 @@ import { pageLoadingVisible } from '../../lib/pageLoading';
   overflow: hidden;
   z-index: 9000;
   pointer-events: none;
+}
+.page-loading-bar--contained {
+  position: absolute;
+  z-index: 1;
 }
 .page-loading-bar__runner {
   width: 40%;

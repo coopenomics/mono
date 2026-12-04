@@ -1,0 +1,92 @@
+name: Dev packages
+
+# Промежуточные версии публичных пакетов mono в npm под меткой dev (487-50).
+#
+# Выпуск mono публикует пакеты только из main. Приложения каталога живут в
+# своих репозиториях и обкатываются на dev mono до общего выпуска — им нужен
+# SDK из dev. Этот workflow публикует все публичные пакеты одной версией
+# `<версия lerna без пререлиза>-dev.<номер запуска>` с меткой npm `dev`
+# (`latest` не меняется). Приложение указывает точную версию:
+# `app-kit sdk dev` в каталоге приложения подставляет последнюю.
+#
+# Версия в репозиторий не коммитится: lerna version меняет package.json
+# только в раннере.
+#
+# Триггер — правка публичного пакета в dev либо ручной запуск.
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'components/app-kit/**'
+      - 'components/auth/**'
+      - 'components/cooptypes/**'
+      - 'components/extension-kit/**'
+      - 'components/extension-sdk/**'
+      - 'components/i18n/**'
+      - 'components/innercoop/**'
+      - 'components/jurisdictions/**'
+      - 'components/notifications/**'
+      - 'components/sdk/**'
+      - 'components/ui-kit/**'
+      - '.github/workflows/dev-packages.yaml'
+  workflow_dispatch:
+
+# Публикации идут по очереди: две одновременные получили бы разные номера, но
+# метка dev досталась бы той, что закончила позже.
+concurrency:
+  group: dev-packages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      # Node 22 — как в выпуске (publish-packages в release.yaml): нативные
+      # модули привязаны к ABI ноды.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lerna run build
+
+      # @coopenomics/sdk в prepublishOnly читает components/controller/schema.gql
+      # (см. publish-packages в release.yaml).
+      - name: Generate controller schema.gql (required by sdk prepublishOnly)
+        working-directory: components/controller
+        run: pnpm run generate-schema
+
+      - name: Промежуточная версия
+        id: version
+        run: |
+          RAW="$(node -p "require('./lerna.json').version")"
+          VERSION="${RAW%%-*}-dev.${GITHUB_RUN_NUMBER}"
+          pnpm lerna version "$VERSION" --exact --force-publish --no-git-tag-version --no-push --yes
+          # lerna publish не публикует из грязного дерева: версия коммитится в
+          # раннере, в репозиторий коммит не отправляется.
+          git -c user.name=ci -c user.email=ci@coopenomics.local commit -qam "dev packages $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm lerna publish from-package --dist-tag dev --yes
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Итог
+        run: |
+          {
+            echo "### Пакеты mono ${{ steps.version.outputs.version }} (метка dev)"
+            echo
+            echo "Коммит: \`${GITHUB_SHA}\`"
+            echo
+            echo "В приложении: \`app-kit sdk ${{ steps.version.outputs.version }}\` либо \`app-kit sdk dev\`."
+          } >> "$GITHUB_STEP_SUMMARY"

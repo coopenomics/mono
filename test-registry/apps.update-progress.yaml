@@ -1,0 +1,277 @@
+feature: apps.update-progress
+title: Ход обновления приложения каталога на странице приложения — шаги установки, ожидание согласия, кнопка «Обновить сейчас»
+
+# 04.12.2026 (487-46, слово владельца): на странице «Стола заказов» стенда 5
+# стояло «Установлена 0.2.10 · Версия в каталоге 0.2.11 · Обновление: Доступна
+# 0.2.11» — без кнопки и без признака хода, хотя оркестратор уже сам
+# устанавливал 0.2.11; после перезахода стояла 0.2.11. «Если обновление идёт
+# автоматически — стол показывает, что оно идёт, и его ход; если автоматики нет —
+# кнопка.»
+#
+# Причина (журнал mono-ai-5-orchestrator-1, 04.12.2026 14:01:08–14:01:35):
+#   - оркестратор замечает выпуск плановой проверкой раз в 20 опросов по 15 с
+#     (до пяти минут) и устанавливает сам: загрузка образа → запуск контейнера →
+#     проверка работы → фронт в кэше (около 30 с);
+#   - ход установки оркестратор никому не отдавал: ядро знало только итог
+#     (версию фронта в кэше), стол — версию из каталога;
+#   - страница приложения перечитывала витрину только при открытии.
+#
+# Решение:
+#   - оркестратор ведёт ход установки в памяти (шаг, версия, последняя неудача),
+#     отдаёт его `GET /v1/internal/extensions/progress` и на каждую перемену шлёт
+#     ядру сигнал `POST /v1/internal/app-install-progress/:scope/:name`
+#     (секрет узла); ядро пересылает столу сигнал ленты `apps_install_progress`;
+#   - витрина (`appsCatalogRemotePackages`) отдаёт installProgress и installFailure;
+#   - «Обновить сейчас» (`updateCatalogApp`) — сверка версии внеочередным опросом
+#     сразу; узел обновляет и сам, кнопка снимает ожидание плановой проверки;
+#   - страница: «Обновляется до X» с шагами, «X ждёт согласия председателя на
+#     права» (кнопка согласия — в блоке «Права ядра»), «Не удалось установить X»
+#     с причиной и «Повторить сейчас», «X установится после включения»,
+#     «Доступна X» с «Обновить сейчас»; перечитывание — по ленте узла.
+
+sources:
+  backend:
+    - components/orchestrator/src/orchestrator/install-progress.ts
+    - components/orchestrator/src/orchestrator/install-progress-notifier.impl.ts
+    - components/orchestrator/src/orchestrator/install.controller.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/dto/apps-catalog-remote-package.dto.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-ports.controller.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/dto/catalog-app-input.dto.ts
+    - components/controller/src/extensions/apps-catalog-proxy/apps-catalog-proxy.module.ts
+  ui:
+    - components/desktop/src/widgets/CatalogApp/ui/CatalogAppUpdate.vue
+    - components/desktop/src/widgets/CatalogApp/ui/CatalogAppFacts.vue
+    - components/desktop/src/widgets/CatalogApp/lib/presentation.ts
+    - components/desktop/src/shared/lib/realtime/apps-catalog-live.ts
+
+cases:
+  # ── Оркестратор: ход установки ──────────────────────────────────────────
+  - id: apps.update.progress.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Оркестратор устанавливает новую версию приложения.
+    expect: >
+      ход идёт шагами загрузка → запуск → проверка → подключение стола с номером версии; после конца хода нет;
+      ядро получает сигнал на каждую перемену
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Установка версии через наблюдатель: выпуск в каталоге и активация подписки.
+    expect: >
+      ход ведётся до подключения стола, версия хода — номер из метаданных выпуска, а не метка active
+    test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      Установка образа приложения на узле.
+    expect: >
+      шаги отмечаются в порядке загрузка → запуск → проверка; неудачи нет
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Председатель нажал «Обновить сейчас»; опрос каталога не нашёл новой версии либо начал установку; повторное нажатие посреди установки.
+    expect: >
+      отметка «сверяет» до опроса; без новой версии снимается, начатая установка её заменяет; повторное нажатие ход не сбрасывает
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Сигнал сверки версии после запуска потока каталога и до первого снимка.
+    expect: >
+      опрос идёт сразу, не дожидаясь планового; ход установки получает «сверка окончена» по пакету;
+      до снимка сверка ждёт снимка
+    test: components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Ядро передало оркестратору «Обновить сейчас»; узел без опроса каталога получил тот же сигнал.
+    expect: >
+      отметка «сверяет» в ходе установки и сигнал потоку каталога; без опроса отметки нет — стол не ждёт без конца
+    test: components/orchestrator/src/watcher/app-rights.controller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Новая версия ждёт согласия председателя на права; приложение снято с узла.
+    expect: >
+      ожидание согласия неудачей не записано; снятие стирает ход и неудачу
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Новая версия не ответила на проверку работы.
+    expect: >
+      неудача записана с причиной healthcheck и номером версии; новая попытка неудачу стирает
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Установка бросила исключение; ядро не приняло сигнал; сверку никто не разобрал (каталог недоступен).
+    expect: >
+      хода нет, исключение доходит до опроса; установка идёт без ошибки; отметка «сверяет» снимается через две минуты
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.progress.break.03
+    level: backend
+    kind: break
+    scenario: >
+      Установка через наблюдатель не удалась.
+    expect: >
+      исключение доходит до опроса, хода нет, фронт новой версии не загружается
+    test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # ── Ядро: витрина, кнопка, сигнал ───────────────────────────────────────
+  - id: apps.update.core.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Оркестратор устанавливает новую версию; председатель нажал «Обновить сейчас».
+    expect: >
+      витрина отдаёт версию и шаг установки; оркестратор получает просьбу сверить версию пакета
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.core.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Попытка установки не удалась с известной и незнакомой причиной; узел сверяет версию; оркестратор сообщил незнакомый шаг.
+    expect: >
+      причина для председателя вместо слова оркестратора, незнакомая — «не названа»; версии при сверке нет;
+      незнакомый шаг читается как загрузка
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.core.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Оркестратор не ответил на «Обновить сейчас» либо его на узле нет.
+    expect: >
+      председатель получает отказ, а не молчаливый успех
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.update.signal.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Оркестратор сообщил ядру шаг установки секретом узла.
+    expect: >
+      ядро шлёт сигнал ленты apps_install_progress по пакету без данных; таблица объявлена в ленте
+    test: components/controller/tests/unit/apps-catalog-proxy/app-install-progress.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет оркестратора с приложениями; вход открыт только сервисам узла"
+
+  - id: apps.update.signal.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Сигнал хода установки без секрета узла, с чужим секретом или при незаданном секрете.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY, сигнала ленты нет
+    test: components/controller/tests/unit/apps-catalog-proxy/app-install-progress.test.ts
+    status: written
+    external: unreachable
+    external_reason: "вход открыт только сервисам узла по секрету узла"
+
+  # ── Стол: страница приложения ────────────────────────────────────────────
+  - id: apps.update.ui.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Узел устанавливает новую версию; установка ещё не начата; установка кончилась.
+    expect: >
+      «Обновляется до 0.2.11» с шагом; «Доступна 0.2.11» с кнопкой «Обновить сейчас»; «Не требуется»
+    test: components/desktop/test/unit/catalog-app-update-state.test.ts
+    status: written
+
+  - id: apps.update.ui.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Председатель нажал «Обновить сейчас»; новая версия запрашивает права; приложение выключено; установка идёт при запросе прав и прошлой неудаче.
+    expect: >
+      ход к версии каталога со сверкой; «ждёт согласия председателя на права»; «установится после включения»
+      без кнопки; идущая установка важнее
+    test: components/desktop/test/unit/catalog-app-update-state.test.ts
+    status: written
+
+  - id: apps.update.ui.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Попытка не удалась; неудача по уже установленной версии; сверка у приложения последней версии; приложение не установлено.
+    expect: >
+      причина и «Повторить сейчас»; устаревшая неудача и сверка без новой версии не показываются; без установки состояния нет
+    test: components/desktop/test/unit/catalog-app-update-state.test.ts
+    status: written
+
+  # ── Режим разработки (app-kit dev): ход установки версии dev из исходников ──
+  - id: apps.dev-mode.orchestrator.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Бэкенд из исходников запускается и перезапускается на узле, который ведёт ход установки; во время разработки плановая сверка ведёт установку выпуска.
+    expect: >
+      ход версии dev с шагами запуск → проверка; неответивший бэкенд — неудача версии dev с причиной healthcheck;
+      выпуск не устанавливается, образ не загружается, контейнер из исходников остаётся
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"

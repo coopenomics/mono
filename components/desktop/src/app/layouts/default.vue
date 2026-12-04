@@ -66,6 +66,10 @@ q-layout(view='lHh LpR fff')
       WindowLoader(v-if='desktop?.isWorkspaceChanging')
       router-view(v-else)
 
+  //- Окна приложений каталога живут здесь, вне страниц: смена стола их не
+  //- пересоздаёт, возврат к приложению мгновенный (487-46, 04.12.2026).
+  FramePoolHost(v-if='loggedIn')
+
   //- Глобальная палитра команд: ⌘K / Ctrl+K открывает её для поиска
   //- столов и страниц. Видимость списка отражает фильтр меню второго уровня.
   CommandPalette(
@@ -111,6 +115,7 @@ import { useDefaultLayoutLogic } from './useDefaultLayoutLogic';
 import { usePWAThemeColor } from 'src/shared/lib/composables/usePWAThemeColor';
 import { useRightDrawerReader } from 'src/shared/hooks/useRightDrawer';
 import { WindowLoader } from 'src/shared/ui/Loader';
+import { FramePoolHost } from 'src/widgets/IsolatedAppFrame';
 import { PAGE_TABS_HOST } from '@coopenomics/ui-kit';
 import { AUTH_LEGAL_TEXT } from 'src/shared/ui/layout/AuthSplit';
 import { Zeus } from '@coopenomics/sdk';
@@ -195,6 +200,7 @@ const paletteWorkspaces = computed<CommandPaletteWorkspace[]>(() => {
       icon: ws.icon,
       appName: ws.extensionName,
       appTitle: ws.extensionTitle,
+      appDeskCount: desktop.workspaceMenus.filter((m) => m.extensionName === ws.extensionName).length,
       isActive: ws.workspaceName === desktop.activeWorkspaceName,
       pages,
     };
