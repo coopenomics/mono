@@ -9,8 +9,9 @@
  * нарушений — файл `app-kit.baseline.json` в корне приложения: число по
  * каждому правилу может только уменьшаться. Новое нарушение роняет выпуск;
  * исправленное — повод обновить снимок (`--update`), и снимок не обновится,
- * если где-то число выросло. Без снимка допустимо ноль нарушений; первый
- * `--update` фиксирует текущее состояние приложения.
+ * если число записанного правила выросло. Без снимка допустимо ноль
+ * нарушений; `--update` фиксирует текущее состояние правила, которого в
+ * снимке нет (первый снимок, новое правило набора).
  *
  * Правила:
  *  - `nest-exception` — отказ приложения только `AppError` (или его
@@ -94,14 +95,16 @@ for (const rule of RULES) {
 }
 
 if (update) {
-  // Первый снимок фиксирует текущее состояние; дальше число только убывает.
-  if (failed && existsSync(baselinePath)) {
-    console.error('✗ снимок не обновлён: нарушений стало больше');
+  // Снимок фиксирует текущее состояние правила, которого в нём ещё нет (первый
+  // снимок, новое правило набора); записанное правило число только уменьшает.
+  // Ноль тоже записывается: отсутствие правила в снимке значит «правило новое».
+  const grown = RULES.filter((r) => r.id in baseline && found[r.id].length > Number(baseline[r.id]));
+  if (grown.length) {
+    console.error(`✗ снимок не обновлён: нарушений стало больше (${grown.map((r) => r.id).join(', ')})`);
     process.exit(1);
   }
-  const next = Object.fromEntries(RULES.map((r) => [r.id, found[r.id].length]).filter(([, n]) => n > 0));
-  if (Object.keys(next).length) writeFileSync(baselinePath, JSON.stringify(next, null, 2) + '\n');
-  else if (existsSync(baselinePath)) writeFileSync(baselinePath, '{}\n');
+  const next = Object.fromEntries(RULES.map((r) => [r.id, found[r.id].length]));
+  writeFileSync(baselinePath, JSON.stringify(next, null, 2) + '\n');
   console.error(`снимок ${relative(process.cwd(), baselinePath) || baselinePath}: ${JSON.stringify(next)}`);
   process.exit(0);
 }
