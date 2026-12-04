@@ -146,6 +146,7 @@ q-dialog(
 </template>
 
 <script setup lang="ts">
+import { groupDesksByApp, type DeskGroup } from './desk-groups';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { EmptyState } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
@@ -188,35 +189,7 @@ function pageKey(ws: CommandPaletteWorkspace, page: CommandPalettePage): string 
   return `page:${ws.name}:${page.name}`;
 }
 
-interface DeskGroup {
-  key: string;
-  /** Заголовок группы — название приложения; у общего списка заголовка нет */
-  title: string;
-  workspaces: CommandPaletteWorkspace[];
-}
-
-/**
- * Свой заголовок получает приложение с несколькими столами. Столы остальных
- * приложений идут первым общим списком: у них название приложения обычно
- * совпадает с названием стола, и заголовок над одной строкой его бы повторял.
- */
-const deskGroups = computed<DeskGroup[]>(() => {
-  const byApp = new Map<string, CommandPaletteWorkspace[]>();
-  for (const ws of props.workspaces) {
-    const key = ws.appName ?? workspaceKey(ws);
-    byApp.set(key, [...(byApp.get(key) ?? []), ws]);
-  }
-  const common: DeskGroup = { key: 'common', title: '', workspaces: [] };
-  const apps: DeskGroup[] = [];
-  for (const [key, list] of byApp) {
-    if (list.length > 1) {
-      apps.push({ key, title: list[0].appTitle ?? key, workspaces: list });
-    } else {
-      common.workspaces.push(list[0]);
-    }
-  }
-  return [common, ...apps].filter((g) => g.workspaces.length);
-});
+const deskGroups = computed<DeskGroup[]>(() => groupDesksByApp(props.workspaces));
 
 /** Столы в том порядке, в каком они стоят в левой колонке */
 const deskList = computed<CommandPaletteWorkspace[]>(() =>
