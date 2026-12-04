@@ -3,3 +3,5 @@ install.js
 # Ключ издателя, который хранит команда publish-app набора издателя.
 .catalog-key
 .app-kit-link.json
+# Хранилище pnpm установки зависимостей по lock-файлу (app-kit dev).
+.pnpm-store/
