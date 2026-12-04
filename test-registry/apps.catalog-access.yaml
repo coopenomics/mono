@@ -1307,6 +1307,30 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.installed.side.02
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор перестал отвечать после удачного ответа
+    expect: >
+      меню стола получает последний полученный список фронтов, приложения из меню не пропадают
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.installed.side.03
+    level: backend
+    kind: side
+    scenario: >
+      оркестратор ни разу не ответил
+    expect: >
+      список фронтов для меню пуст
+    test: components/controller/tests/unit/apps-catalog-proxy/installed-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.installed.break.01
     level: backend
     kind: break
