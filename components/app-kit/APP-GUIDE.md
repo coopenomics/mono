@@ -40,7 +40,9 @@
 | Словарь приложения | `registerAppMessages('<имя>', ru)` в `src/i18n/index.ts` |
 | Права операции | `@RequireRight('Ресурс', 'действие')` и `@UseGuards(ExtensionAccessGuard, RightsGuard)` |
 | Пайщик запроса | `@CurrentUser()` |
-| Сигналы ленты изменений по записям в базу | `LiveChangesPlugin` из `@coopenomics/extension-sdk/database` |
+| База приложения и сигналы ленты изменений | `AppDatabaseModule.forRoot({ liveTables })` из `@coopenomics/extension-sdk/database` |
+| Несколько записей одной операцией | `inTransaction(db, (trx) => …)` — сигналы ленты публикуются после фиксации, откат сигнала не даёт |
+| Готовый SQL мимо Kysely | пул `APP_PG_POOL`; запись готовым SQL плагин не видит — сигнал публикует автор записи |
 
 Приложение объявляет своё: имя, таблицу прав с кодом отказа
 (`src/rights.ts`), словарь и таблицы ленты изменений. Образец — шаблон
