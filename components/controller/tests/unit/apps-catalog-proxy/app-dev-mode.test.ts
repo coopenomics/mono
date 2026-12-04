@@ -106,7 +106,7 @@ describe('Режим разработки — подключение из исх
   });
 
   it('[apps.dev-mode.core.break.01] без флага маршрут неотличим от несуществующего; чужой секрет — отказ', async () => {
-    const off = harness(undefined);
+    const off = harness('false');
     await expect(off.ctrl.start('node-secret', 'voskhod', 'marketplace', { descriptor: DESCRIPTOR })).rejects.toBeInstanceOf(NotFoundException);
     const on = harness();
     expect(await code(() => on.ctrl.start('чужой', 'voskhod', 'marketplace', { descriptor: DESCRIPTOR }))).toBe('APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY');
