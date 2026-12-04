@@ -5,3 +5,4 @@ export type { FrameView } from './model/frame-view';
 export * from './model/bridge';
 export * from './model/descriptor';
 export * from './model/access';
+export * from './model/frame-capabilities';
