@@ -47,4 +47,47 @@ describe('Связь ядра с dev-сервером фронта', () => {
       await new Promise<void>((done) => server.close(() => done()));
     }
   });
+
+  // 04.12.2026: кэш браузера в режиме разработки — по заголовкам Vite.
+  it('[apps.dev-mode.proxy.cache.happy] заголовки кэша Vite и сверка по метке — переданы, неизменённый модуль — 304 без тела', async () => {
+    const seen: Array<string | undefined> = [];
+    const server = createServer((req, res) => {
+      seen.push(req.headers['if-none-match'] as string | undefined);
+      if (req.headers['if-none-match'] === 'W/"1"') {
+        res.writeHead(304, { etag: 'W/"1"', 'cache-control': 'no-cache' });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/javascript', etag: 'W/"1"', 'cache-control': 'no-cache' });
+      res.end('export {}');
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const first = await fetchDevFile(origin, '/src/main.ts', { host: 'localhost:5173' });
+      expect(first).toMatchObject({ status: 200, cacheControl: 'no-cache', etag: 'W/"1"' });
+      const again = await fetchDevFile(origin, '/src/main.ts', { host: 'localhost:5173', 'if-none-match': 'W/"1"' });
+      expect(again.status).toBe(304);
+      expect(again.body.length).toBe(0);
+      expect(seen).toEqual([undefined, 'W/"1"']);
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  });
+
+  it('[apps.dev-mode.proxy.cache.side] dev-сервер без заголовков кэша — полей кэша нет', async () => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/javascript' });
+      res.end('export {}');
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const file = await fetchDevFile(origin, '/src/main.ts', { host: 'localhost:5173' });
+      expect(file.cacheControl).toBeUndefined();
+      expect(file.etag).toBeUndefined();
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  });
 });
