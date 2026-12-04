@@ -33,6 +33,7 @@ import { AppSilentSignService } from '../services/app-silent-sign.service';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
+import { APPS_DEV_VERSION, AppDevSessionService } from '../services/app-dev-session.service';
 
 const NAME_REGEX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Хэш документа: sha256 в шестнадцатеричной записи. */
@@ -83,6 +84,8 @@ export class AppsCatalogInstallScriptController {
     private readonly packageGrants: AppPackageGrantsService,
     private readonly frameCapabilities: AppFrameCapabilitiesService,
     private readonly silentSign: AppSilentSignService,
+    // Модульные тесты контроллера собирают его без режима разработки.
+    private readonly devSessions?: AppDevSessionService,
   ) {}
 
   /**
@@ -95,7 +98,9 @@ export class AppsCatalogInstallScriptController {
     @Req() req?: { user?: { username?: unknown; role?: unknown; status?: unknown } },
   ): Promise<{ items: InstalledFrontendMeta[] }> {
     const user = req?.user;
-    const [items, disabled] = await Promise.all([this.catalog.listInstalledFrontends(), this.state.disabledPackageIds()]);
+    const [installed, disabled] = await Promise.all([this.catalog.listInstalledFrontends(), this.state.disabledPackageIds()]);
+    // Приложение из исходников (`app-kit dev`) заменяет выпуск на столе.
+    const items = this.devSessions ? this.devSessions.overlay(installed) : installed;
     // Права пайщика на страницы приложения-наследника (487-46): стол рамки
     // открывает страницу по праву из таблицы прав приложения.
     const requester = {
@@ -298,6 +303,13 @@ export class AppsCatalogInstallScriptController {
         'Invalid package coordinates',
         HttpStatus.NOT_FOUND,
       );
+    }
+    const dev = this.devSessions?.get(`@${scope}/${name}`);
+    if (dev?.descriptor) {
+      // Описатель из исходников: стол строит адрес рамки версии `dev`.
+      res.setHeader('X-Package-Version', APPS_DEV_VERSION);
+      res.status(HttpStatus.OK);
+      return dev.descriptor;
     }
     if (this.catalog.orchestratorConfigured) {
       const installed = await this.catalog.fetchInstalledInstallScript(

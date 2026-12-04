@@ -12,6 +12,7 @@
  *  6. registry write error → failed + rollback composeDown.
  */
 import {
+  devFrontendContainerName,
   extensionContainerName,
   InstallOrchestratorService,
   InstallExtensionInput,
@@ -28,6 +29,7 @@ import {
 } from './ports';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import type { StoppedAppsPort } from './stopped-apps.store';
+import type { RunContainerOptions } from './docker-runner.impl';
 
 class FakeDockerRunner implements DockerRunnerPort {
   pulls: Array<{ imageRef: string; username: string; password: string }> = [];
@@ -46,29 +48,13 @@ class FakeDockerRunner implements DockerRunnerPort {
   async composeDown(opts: { composeFile: string; serviceName: string }): Promise<void> {
     this.downs.push(opts);
   }
-  runs: Array<{
-    imageRef: string;
-    name: string;
-    network?: string;
-    env?: Record<string, string>;
-    labels?: Record<string, string>;
-    memoryMb?: number;
-    cpus?: number;
-  }> = [];
+  runs: RunContainerOptions[] = [];
   removed: string[] = [];
   runError?: Error;
   /** Что «уже стоит» на узле: имя контейнера → состояние. */
   states = new Map<string, { running: boolean; imageRef: string; networks?: string[] }>();
   labelValues: string[] = [];
-  async runContainer(opts: {
-    imageRef: string;
-    name: string;
-    network?: string;
-    env?: Record<string, string>;
-    labels?: Record<string, string>;
-    memoryMb?: number;
-    cpus?: number;
-  }): Promise<void> {
+  async runContainer(opts: RunContainerOptions): Promise<void> {
     this.runs.push(opts);
     if (this.runError) throw this.runError;
   }
@@ -759,5 +745,150 @@ describe('InstallOrchestratorService — выключение и включен�
     await h.service.stop(PKG);
     expect(await h.service.stoppedPackages()).toEqual([PKG]);
     expect(h.docker.removed).toEqual([]);
+  });
+});
+
+describe('InstallOrchestratorService — режим разработки (app-kit dev)', () => {
+  const PKG = '@voskhod/marketplace';
+  // Имя по кооперативу узла из окружения: тест не зависит от COOPNAME машины.
+  const CONTAINER = extensionContainerName(PKG);
+  const FRONT = devFrontendContainerName(PKG);
+  const devInput: InstallExtensionInput = {
+    packageId: PKG,
+    version: 'dev',
+    url: `http://${CONTAINER}:3015/v1/graphql`,
+    healthUrl: `http://${CONTAINER}:3015/_health`,
+    containerName: CONTAINER,
+    containerNetwork: 'mono-ai-5_apps',
+    containerEnv: { SUBGRAPH_PORT: '3015', COOPNAME: 'voskhod', TIMEZONE: 'Europe/Moscow' },
+    corePorts: { ports: ['document', 'events.chain'], chainActions: ['marketplace::acceptorder'], registries: { programs: [] } },
+    database: true,
+    healthcheckTimeoutMs: 240_000,
+    dev: {
+      sourceDir: '/home/admin/app-marketplace/backend',
+      command: ['sh', '-c', 'npm run start:dev'],
+      image: 'node:22-slim',
+      user: '1000:1000',
+    },
+  };
+  const released: InstallExtensionInput = {
+    packageId: PKG,
+    version: '0.2.11',
+    url: `http://${CONTAINER}:3015/v1/graphql`,
+    imageRef: 'catalog-dev.blago.coop/voskhod/marketplace:0.2.11',
+    containerName: CONTAINER,
+    cooperativeJwt: 'jwt',
+    coopname: 'voskhod',
+  };
+
+  it('[apps.dev-mode.orchestrator.happy.01] контейнер из исходников — то же имя, сеть и окружение, исходники примонтированы, команда наблюдения', async () => {
+    const h = buildHarness(true, true, true);
+    const result = await h.service.install(devInput);
+    expect(result).toMatchObject({ status: 'applied', containerReplaced: true });
+    expect(h.oci.calls).toEqual([]);
+    expect(h.docker.pulls).toEqual([]);
+    const run = h.docker.runs[0];
+    expect(run.name).toBe(CONTAINER);
+    expect(run.network).toBe('mono-ai-5_apps');
+    expect(run.imageRef).toBe('node:22-slim');
+    expect(run.mounts).toEqual([{ source: '/home/admin/app-marketplace/backend', target: '/home/admin/app-marketplace/backend' }]);
+    expect(run.command).toEqual(['sh', '-c', 'npm run start:dev']);
+    expect(run.user).toBe('1000:1000');
+    expect(run.workdir).toBe('/home/admin/app-marketplace/backend');
+    expect(run.labels?.['coop.extension.package']).toBe(PKG);
+    // Окружение выпуска: подграф, кооператив, база, токен ядра, шина.
+    expect(run.env).toMatchObject({ SUBGRAPH_PORT: '3015', COOPNAME: 'voskhod', CORE_PORTS_TOKEN: 'apt_token_1', EVENTS_TOPICS: 'chain' });
+    expect(run.env?.DATABASE_URL).toContain('postgres://');
+    // Права — из манифеста исходников.
+    expect(h.grants.issued[0]).toMatchObject({ packageId: PKG, version: 'dev', ports: ['document', 'events.chain'] });
+    expect(h.registry.upserts).toEqual([{ packageId: PKG, version: 'dev', url: devInput.url }]);
+    expect(h.service.isDevSession(PKG)).toBe(true);
+  });
+
+  it('[apps.dev-mode.orchestrator.side.01] опрос каталога во время разработки — выпуск не замещает исходники', async () => {
+    const h = buildHarness(true);
+    await h.service.install(devInput);
+    const runsBefore = h.docker.runs.length;
+    const result = await h.service.install(released);
+    expect(result).toMatchObject({ status: 'applied', containerReplaced: false });
+    expect(h.docker.runs.length).toBe(runsBefore);
+    expect(h.docker.pulls).toEqual([]);
+    expect(h.grants.issued.length).toBe(1);
+  });
+
+  it('[apps.dev-mode.orchestrator.side.02] бэкенд из исходников не ответил — контейнер не снят, повтор подключения после правки', async () => {
+    const h = buildHarness(true);
+    h.health.outcome = { ok: false, reason: 'timeout' };
+    const result = await h.service.install(devInput);
+    expect(result).toMatchObject({ status: 'failed', reason: 'healthcheck' });
+    expect(h.docker.removed).toEqual([]);
+    expect(h.registry.upserts).toEqual([]);
+    h.health.outcome = { ok: true, elapsedMs: 50 };
+    const again = await h.service.devReload(PKG);
+    expect(again).toMatchObject({ status: 'applied', containerReplaced: true });
+    expect(h.registry.upserts).toEqual([{ packageId: PKG, version: 'dev', url: devInput.url }]);
+    // Повтор подключения контейнер не пересоздаёт и ключ не перевыпускает.
+    expect(h.docker.runs.length).toBe(1);
+    expect(h.grants.issued.length).toBe(1);
+  });
+
+  it('[apps.dev-mode.orchestrator.happy.02] выключение режима — контейнер и заявка сняты, следующая установка выпуска идёт обычным путём', async () => {
+    const h = buildHarness(true);
+    await h.service.install(devInput);
+    expect(await h.service.devStop(PKG)).toBe(true);
+    expect(h.docker.removed).toContain(CONTAINER);
+    expect(h.grants.revoked).toEqual([PKG]);
+    expect(h.registry.deactivated).toEqual([PKG]);
+    expect(h.service.isDevSession(PKG)).toBe(false);
+    const result = await h.service.install(released);
+    expect(result.status).toBe('applied');
+    expect(h.docker.pulls.length).toBe(1);
+    const last = h.docker.runs[h.docker.runs.length - 1];
+    expect(last.imageRef).toBe(released.imageRef);
+    expect(last.mounts).toBeUndefined();
+    expect(last.command).toBeUndefined();
+  });
+
+  it('[apps.dev-mode.orchestrator.break.01] выключение и повтор подключения без режима — ничего не снимается', async () => {
+    const h = buildHarness(true);
+    expect(await h.service.devStop(PKG)).toBe(false);
+    expect(h.docker.removed).toEqual([]);
+    expect(h.grants.revoked).toEqual([]);
+    expect(await h.service.devReload(PKG)).toMatchObject({ status: 'failed' });
+    expect(h.registry.upserts).toEqual([]);
+  });
+
+  it('[apps.dev-mode.orchestrator.happy.03] фронт из исходников — dev-сервер Vite в сети приложений, без метки пакета; выключение снимает его', async () => {
+    const h = buildHarness(true);
+    await h.service.startDevFrontend(PKG, {
+      sourceDir: '/home/admin/app-marketplace/frontend',
+      image: 'node:22-slim',
+      user: '1000:1000',
+      base: '/backend/v1/apps-frontend/voskhod/marketplace/dev/',
+    });
+    const run = h.docker.runs[0];
+    expect(run.name).toBe(FRONT);
+    expect(run.mounts).toEqual([{ source: '/home/admin/app-marketplace/frontend', target: '/home/admin/app-marketplace/frontend' }]);
+    expect(run.workdir).toBe('/home/admin/app-marketplace/frontend');
+    expect(run.command).toEqual(expect.arrayContaining(['--base', '/backend/v1/apps-frontend/voskhod/marketplace/dev/', '--strictPort']));
+    // Опрос каталога не считает dev-сервер установленным приложением.
+    expect(run.labels?.['coop.extension.package']).toBeUndefined();
+    expect(h.service.devFrontend(PKG)).toEqual({
+      origin: `http://${FRONT}:5173`,
+      base: '/backend/v1/apps-frontend/voskhod/marketplace/dev/',
+    });
+    expect(await h.service.devStop(PKG)).toBe(true);
+    expect(h.docker.removed).toEqual([FRONT]);
+    // Бэкенд из исходников не запускался — заявка ядра не трогается.
+    expect(h.grants.revoked).toEqual([]);
+    expect(h.service.devFrontend(PKG)).toBeNull();
+  });
+
+  it('[apps.dev-mode.orchestrator.break.02] ядро отказало в ключе — контейнер из исходников не запущен', async () => {
+    const h = buildHarness(true);
+    h.grants.issueError = new AppConsentRequiredError(PKG);
+    const result = await h.service.install(devInput);
+    expect(result).toMatchObject({ status: 'failed', reason: 'consent-required' });
+    expect(h.docker.runs).toEqual([]);
   });
 });

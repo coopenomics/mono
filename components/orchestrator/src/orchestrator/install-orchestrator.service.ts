@@ -114,6 +114,61 @@ export interface InstallExtensionInput {
    * какие порты приложение даёт другим и какими пользуется само.
    */
   appPorts?: { provides: string[]; uses: string[]; publicPaths?: string[] };
+  /**
+   * Режим разработки (`app-kit dev`, только при `APPS_DEV_MODE=true`):
+   * контейнер запускается из исходников разработчика с наблюдением за
+   * файлами. Имя, сеть и окружение — как у выпущенной версии.
+   */
+  dev?: AppDevSource;
+}
+
+/** Исходники приложения для режима разработки. */
+export interface AppDevSource {
+  /** Папка бэкенда приложения на машине узла: монтируется по тому же пути и служит рабочей папкой. */
+  sourceDir: string;
+  /** Команда запуска с наблюдением за файлами (`nest start --watch` или своя из package.json). */
+  command: string[];
+  /** Образ с Node.js — базовый образ бэкенда приложения. */
+  image: string;
+  /** Пользователь процесса — владелец папки исходников (`uid:gid`): файлы сборки остаются его. */
+  user?: string;
+}
+
+/**
+ * Папка исходников монтируется в контейнер по тому же пути, что на машине
+ * узла: ссылки pnpm, сценарии `.bin` и карты исходников несут абсолютные пути
+ * машины разработчика.
+ */
+export function devMount(sourceDir: string): { mounts: Array<{ source: string; target: string }>; workdir: string } {
+  return { mounts: [{ source: sourceDir, target: sourceDir }], workdir: sourceDir };
+}
+
+/**
+ * Фронт приложения в режиме разработки: dev-сервер Vite в контейнере сети
+ * приложений. Процесс на машине узла контейнерам недоступен (межсетевой экран
+ * машины закрывает вход из сетей docker), поэтому сервер работает рядом с
+ * бэкендом, а ядро получает его файлы через оркестратор.
+ */
+export interface AppDevFrontend {
+  /** Папка фронта приложения на машине узла (с установленными зависимостями). */
+  sourceDir: string;
+  /** Образ с Node.js для dev-сервера. */
+  image: string;
+  /** Пользователь процесса — владелец папки исходников (`uid:gid`). */
+  user?: string;
+  /** Путь, по которому рамка открывает фронт: `<путь ядра>/v1/apps-frontend/<scope>/<name>/dev/`. */
+  base: string;
+}
+
+/** Порт dev-сервера Vite внутри контейнера фронта. */
+export const DEV_FRONTEND_PORT = 5173;
+
+/** Метка контейнера фронта в режиме разработки, значение — пакет. */
+export const DEV_FRONTEND_LABEL = 'coop.extension.dev-frontend';
+
+/** Имя контейнера dev-сервера фронта: рядом с контейнером бэкенда. */
+export function devFrontendContainerName(packageId: string): string {
+  return `${extensionContainerName(packageId)}-front`;
 }
 
 /**
@@ -239,6 +294,13 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
   private readonly logger = new Logger(InstallOrchestratorService.name);
   /** Темы шины установленных приложений — для повторной выдачи ролей Redis. */
   private readonly eventTopics = new Map<string, string[]>();
+  /**
+   * Приложения в режиме разработки: пакет → установка из исходников. Опрос
+   * каталога такие приложения не трогает, пока разработчик не выключит режим.
+   */
+  private readonly devSessions = new Map<string, InstallExtensionInput & { dev: AppDevSource }>();
+  /** Фронты в режиме разработки: пакет → контейнер dev-сервера и путь рамки. */
+  private readonly devFronts = new Map<string, { container: string; base: string }>();
   private eventRolesTimer: NodeJS.Timeout | null = null;
 
   constructor(
@@ -278,7 +340,13 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
   }
 
   async install(input: InstallExtensionInput): Promise<InstallOutcome> {
-    const timeoutMs = input.healthcheckTimeoutMs ?? 60_000;
+    if (input.dev !== undefined) return this.installDev({ ...input, dev: input.dev });
+    if (this.devSessions.has(input.packageId)) {
+      // Выпуск не замещает исходники разработчика: версия из каталога
+      // установится после выключения режима разработки.
+      this.logger.log(`install ${input.packageId}@${input.version} отложен: приложение в режиме разработки`);
+      return { status: 'applied', packageId: input.packageId, healthAfterMs: 0, containerReplaced: false };
+    }
     this.logger.log(`install start: ${input.packageId}@${input.version} → ${input.url}`);
 
     // 1. (опц.) docker pull: preflight-обмен JWT на OCI token (валидация
@@ -347,51 +415,13 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
         } else {
           // Заявка заводится только вместе с новым контейнером: повторная
           // выдача заменяет токен, а работающий контейнер держит прежний.
-          const env = { ...(input.containerEnv ?? {}) };
-          if (input.database === true) {
-            // Без выдачи баз узел не запускает приложение с базой: без
-            // DATABASE_URL оно упало бы на старте и крутилось в перезапусках.
-            if (this.databases === undefined) {
-              return this.failed(input.packageId, 'database', 'узел не выдаёт базы приложениям: SERVER_SECRET не задан');
-            }
-            try {
-              env.DATABASE_URL = await this.databases.ensure(input.packageId);
-            } catch (e) {
-              return this.failed(input.packageId, 'database', e instanceof Error ? e.message : String(e));
-            }
-          }
-          if (this.grants !== undefined) {
-            env.CORE_PORTS_URL = this.grants.coreUrl;
-            env.CORE_PORTS_TOKEN = await this.grants.issue({
-              packageId: input.packageId,
-              version: input.version,
-              ports: input.corePorts?.ports ?? [],
-              chainActions: input.corePorts?.chainActions ?? [],
-              registries: input.corePorts?.registries,
-            });
-          }
-          // Порты приложений и секреты (01.12.2026): адрес посредника, свои
-          // токены и ключ шифрования — выводятся из секрета узла, сам секрет
-          // приложению не передаётся.
-          Object.assign(env, appPortsEnv(input.packageId, this.grants?.coreUrl));
-          // Доступ к шине событий — после ключа портов: ядро уже проверило
-          // согласие председателя на заявку, в которой стоят и темы шины.
-          if (topics.length > 0) {
-            if (this.appEvents === undefined) {
-              return this.failed(input.packageId, 'events', 'узел не выдаёт доступ к шине событий: APPS_REDIS_ADMIN_URL не задан');
-            }
-            try {
-              Object.assign(env, await this.appEvents.ensure(input.packageId, topics));
-              this.eventTopics.set(input.packageId, topics);
-            } catch (e) {
-              return this.failed(input.packageId, 'events', e instanceof Error ? e.message : String(e));
-            }
-          }
+          const prepared = await this.containerEnv(input, topics);
+          if ('failure' in prepared) return prepared.failure;
           await this.docker.runContainer({
             imageRef: input.imageRef,
             name: input.containerName,
             network: input.containerNetwork,
-            env,
+            env: prepared.env,
             labels: { [EXTENSION_PACKAGE_LABEL]: input.packageId, ...(ownContainers() ?? {}) },
             memoryMb: limitFromEnv('EXTENSION_MEMORY_MB'),
             cpus: limitFromEnv('EXTENSION_CPUS'),
@@ -405,11 +435,77 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
       }
     }
 
+    return this.register(input, { rollback: true, containerReplaced });
+  }
+
+  /**
+   * Окружение контейнера приложения: база, токен портов ядра, порты
+   * приложений, шина событий. Одно на установку выпуска и на режим разработки.
+   *
+   * @throws AppConsentRequiredError — версия запрашивает права сверх согласия председателя.
+   */
+  private async containerEnv(
+    input: InstallExtensionInput,
+    topics: string[],
+  ): Promise<{ env: Record<string, string> } | { failure: InstallOutcome }> {
+    const env = { ...(input.containerEnv ?? {}) };
+    if (input.database === true) {
+      // Без выдачи баз узел не запускает приложение с базой: без
+      // DATABASE_URL оно упало бы на старте и крутилось в перезапусках.
+      if (this.databases === undefined) {
+        return { failure: this.failed(input.packageId, 'database', 'узел не выдаёт базы приложениям: SERVER_SECRET не задан') };
+      }
+      try {
+        env.DATABASE_URL = await this.databases.ensure(input.packageId);
+      } catch (e) {
+        return { failure: this.failed(input.packageId, 'database', e instanceof Error ? e.message : String(e)) };
+      }
+    }
+    if (this.grants !== undefined) {
+      env.CORE_PORTS_URL = this.grants.coreUrl;
+      env.CORE_PORTS_TOKEN = await this.grants.issue({
+        packageId: input.packageId,
+        version: input.version,
+        ports: input.corePorts?.ports ?? [],
+        chainActions: input.corePorts?.chainActions ?? [],
+        registries: input.corePorts?.registries,
+      });
+    }
+    // Порты приложений и секреты (01.12.2026): адрес посредника, свои
+    // токены и ключ шифрования — выводятся из секрета узла, сам секрет
+    // приложению не передаётся.
+    Object.assign(env, appPortsEnv(input.packageId, this.grants?.coreUrl));
+    // Доступ к шине событий — после ключа портов: ядро уже проверило
+    // согласие председателя на заявку, в которой стоят и темы шины.
+    if (topics.length > 0) {
+      if (this.appEvents === undefined) {
+        return { failure: this.failed(input.packageId, 'events', 'узел не выдаёт доступ к шине событий: APPS_REDIS_ADMIN_URL не задан') };
+      }
+      try {
+        Object.assign(env, await this.appEvents.ensure(input.packageId, topics));
+        this.eventTopics.set(input.packageId, topics);
+      } catch (e) {
+        return { failure: this.failed(input.packageId, 'events', e instanceof Error ? e.message : String(e)) };
+      }
+    }
+    return { env };
+  }
+
+  /**
+   * Дождаться здоровья подграфа и записать его в реестр: шлюз подключит схему.
+   * `rollback` — снять контейнер, если подграф не ответил; в режиме
+   * разработки контейнер остаётся: разработчик читает его журнал и правит код.
+   */
+  private async register(
+    input: InstallExtensionInput,
+    opts: { rollback: boolean; containerReplaced: boolean },
+  ): Promise<InstallOutcome> {
+    const timeoutMs = input.healthcheckTimeoutMs ?? 60_000;
     // 3. healthcheck poll по /_health subgraph'а (не по GraphQL-endpoint'у).
     const healthUrl = input.healthUrl ?? deriveHealthUrl(input.url);
     const health = await this.health.waitUntilHealthy({ url: healthUrl, timeoutMs });
     if (!health.ok) {
-      await this.rollbackComposeIfAny(input);
+      if (opts.rollback) await this.rollbackComposeIfAny(input);
       return this.failed(
         input.packageId,
         'healthcheck',
@@ -424,12 +520,118 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
       await this.recordAppPorts(input);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      await this.rollbackComposeIfAny(input);
+      if (opts.rollback) await this.rollbackComposeIfAny(input);
       return this.failed(input.packageId, 'registry-write', msg);
     }
 
     this.logger.log(`install applied: ${input.packageId}@${input.version} (health ${health.elapsedMs}ms)`);
-    return { status: 'applied', packageId: input.packageId, healthAfterMs: health.elapsedMs, containerReplaced };
+    return { status: 'applied', packageId: input.packageId, healthAfterMs: health.elapsedMs, containerReplaced: opts.containerReplaced };
+  }
+
+  /**
+   * Режим разработки (`app-kit dev`): контейнер с тем же именем, в той же
+   * сети и с тем же окружением, что у выпуска, но из образа с Node.js, с
+   * примонтированными исходниками и командой наблюдения за файлами. Права
+   * ядро выдаёт по манифесту из исходников без согласия председателя — только
+   * пока режим разработки включён на узле.
+   */
+  private async installDev(input: InstallExtensionInput & { dev: AppDevSource }): Promise<InstallOutcome> {
+    if (input.containerName === undefined) {
+      return this.failed(input.packageId, 'compose-up', 'режим разработки: имя контейнера не задано');
+    }
+    this.devSessions.set(input.packageId, input);
+    this.logger.log(`режим разработки ${input.packageId}: исходники ${input.dev.sourceDir}, образ ${input.dev.image}`);
+    try {
+      const prepared = await this.containerEnv(input, eventTopicsOf(input.corePorts?.ports));
+      if ('failure' in prepared) return prepared.failure;
+      await this.docker.runContainer({
+        imageRef: input.dev.image,
+        name: input.containerName,
+        network: input.containerNetwork,
+        // Пользователь разработчика без домашней папки в образе: кэш npm — во временной папке.
+        env: { HOME: '/tmp', ...prepared.env },
+        labels: { [EXTENSION_PACKAGE_LABEL]: input.packageId, ...(ownContainers() ?? {}) },
+        memoryMb: limitFromEnv('EXTENSION_MEMORY_MB'),
+        cpus: limitFromEnv('EXTENSION_CPUS'),
+        ...devMount(input.dev.sourceDir),
+        command: input.dev.command,
+        user: input.dev.user,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (e instanceof AppConsentRequiredError) return this.failed(input.packageId, 'consent-required', msg);
+      return this.failed(input.packageId, 'compose-up', msg);
+    }
+    return this.register(input, { rollback: false, containerReplaced: true });
+  }
+
+  /**
+   * Повторить подключение бэкенда в режиме разработки: процесс наблюдения
+   * перезапустил приложение (схема могла измениться) либо первый подъём не
+   * дождался здоровья. Контейнер не пересоздаётся.
+   */
+  async devReload(packageId: string): Promise<InstallOutcome> {
+    const input = this.devSessions.get(packageId);
+    if (input === undefined) return this.failed(packageId, 'compose-up', 'режим разработки для приложения не включён');
+    return this.register(input, { rollback: false, containerReplaced: true });
+  }
+
+  /**
+   * Запустить dev-сервер Vite фронта приложения из исходников разработчика.
+   * Контейнер — в сети приложений, без метки пакета: опрос каталога его не
+   * считает установленным приложением.
+   */
+  async startDevFrontend(packageId: string, frontend: AppDevFrontend): Promise<void> {
+    const container = devFrontendContainerName(packageId);
+    await this.docker.runContainer({
+      imageRef: frontend.image,
+      name: container,
+      network: this.devNetwork(packageId),
+      env: { HOME: '/tmp' },
+      labels: { [DEV_FRONTEND_LABEL]: packageId, ...(ownContainers() ?? {}) },
+      ...devMount(frontend.sourceDir),
+      // Vite — из node_modules фронта: версия та же, что у сборки выпуска.
+      command: ['node', 'node_modules/vite/bin/vite.js', '--host', '0.0.0.0', '--port', String(DEV_FRONTEND_PORT), '--strictPort', '--base', frontend.base],
+      user: frontend.user,
+    });
+    this.devFronts.set(packageId, { container, base: frontend.base });
+    this.logger.log(`режим разработки ${packageId}: фронт ${frontend.sourceDir} → ${container}:${DEV_FRONTEND_PORT}${frontend.base}`);
+  }
+
+  /** Адрес dev-сервера фронта и путь рамки; `null` — фронт пакета не в режиме разработки. */
+  devFrontend(packageId: string): { origin: string; base: string } | null {
+    const front = this.devFronts.get(packageId);
+    return front ? { origin: `http://${front.container}:${DEV_FRONTEND_PORT}`, base: front.base } : null;
+  }
+
+  /** Сеть контейнеров режима разработки — сеть приложений узла. */
+  private devNetwork(packageId: string): string | undefined {
+    return this.devSessions.get(packageId)?.containerNetwork ?? (process.env.EXTENSIONS_DOCKER_NETWORK || undefined);
+  }
+
+  /**
+   * Выключить режим разработки: контейнеры из исходников снимаются, бэкенд —
+   * вместе с заявкой ядра. `false` — режим для пакета не был включён.
+   * Выпущенную версию устанавливает опрос каталога (наблюдатель забывает установку пакета).
+   */
+  async devStop(packageId: string): Promise<boolean> {
+    const front = this.devFronts.get(packageId);
+    const backend = this.devSessions.has(packageId);
+    if (front === undefined && !backend) return false;
+    if (front !== undefined) {
+      this.devFronts.delete(packageId);
+      await this.docker.removeContainer(front.container);
+    }
+    if (backend) {
+      this.devSessions.delete(packageId);
+      await this.uninstall(packageId);
+    }
+    return true;
+  }
+
+  /** Пакет работает из исходников разработчика. */
+  isDevSession(packageId: string): boolean {
+    return this.devSessions.has(packageId);
   }
 
   /**

@@ -2858,3 +2858,28 @@ cases:
     status: written
     external: unreachable
     external_reason: "свойство конвейера обработки запроса ядра — через API стенда не наблюдается отдельно от подписи"
+
+  # ── Режим разработки (app-kit dev, 04.12.2026): заявка контейнера из исходников ──
+  - id: apps.dev-mode.consent.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Режим разработки выключен; оркестратор заводит заявку выпущенной версии, права которой сверх согласия.
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED, согласие проверено, ключ не выдан
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.consent.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение подключено из исходников (app-kit dev); оркестратор заводит заявку контейнера версии dev.
+    expect: >
+      ключ выдан без проверки согласия председателя
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
