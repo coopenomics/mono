@@ -1849,6 +1849,10 @@ export type ValueTypes = {
 	enabled?:boolean | `@${string}`,
 	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
 	hasDesk?:boolean | `@${string}`,
+	/** Последняя неудачная попытка установить версию; узел повторяет её сам. Пусто — неудач нет */
+	installFailure?:ValueTypes["CatalogAppInstallFailure"],
+	/** Установка версии, которая идёт на узле сейчас; пусто — узел ничего не устанавливает */
+	installProgress?:ValueTypes["CatalogAppInstallProgress"],
 	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed?:boolean | `@${string}`,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
@@ -5135,6 +5139,32 @@ export type ValueTypes = {
 	version?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on CatalogAppAbout']?: Omit<ValueTypes["CatalogAppAbout"], "...on CatalogAppAbout">
+}>;
+	/** Последняя неудачная попытка установить версию приложения */
+["CatalogAppInstallFailure"]: AliasType<{
+	/** Время неудачи */
+	at?:boolean | `@${string}`,
+	/** Причина неудачи */
+	reason?:boolean | `@${string}`,
+	/** Версия, которую не удалось установить */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CatalogAppInstallFailure']?: Omit<ValueTypes["CatalogAppInstallFailure"], "...on CatalogAppInstallFailure">
+}>;
+	/** Причина неудачной установки версии приложения */
+["CatalogAppInstallFailureReason"]:CatalogAppInstallFailureReason;
+	/** Шаг установки версии приложения на узле */
+["CatalogAppInstallPhase"]:CatalogAppInstallPhase;
+	/** Установка версии приложения, которая идёт на узле сейчас */
+["CatalogAppInstallProgress"]: AliasType<{
+	/** Текущий шаг установки */
+	phase?:boolean | `@${string}`,
+	/** Начало установки */
+	startedAt?:boolean | `@${string}`,
+	/** Устанавливаемая версия; пусто — узел ещё сверяет версию с каталогом */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CatalogAppInstallProgress']?: Omit<ValueTypes["CatalogAppInstallProgress"], "...on CatalogAppInstallProgress">
 }>;
 	["CatalogAppRights"]: AliasType<{
 	/** Новые права принимаются без вопроса, после одобрения модератора каталога */
@@ -10777,6 +10807,7 @@ unsubscribePackage?: [{	data: ValueTypes["SubscribePackageInputDTO"] | Variable<
 unverifyParticipant?: [{	data: ValueTypes["UnverifyParticipantInput"] | Variable<any, string>},ValueTypes["ParticipantVerification"]],
 updateAccount?: [{	data: ValueTypes["UpdateAccountInput"] | Variable<any, string>},ValueTypes["Account"]],
 updateBankAccount?: [{	data: ValueTypes["UpdateBankAccountInput"] | Variable<any, string>},ValueTypes["PaymentMethod"]],
+updateCatalogApp?: [{	data: ValueTypes["UpdateCatalogAppInput"] | Variable<any, string>},boolean | `@${string}`],
 updateExpenseCounterparty?: [{	data: ValueTypes["UpdateExpenseCounterpartyInput"] | Variable<any, string>},ValueTypes["ExpenseCounterparty"]],
 updateExtension?: [{	data: ValueTypes["ExtensionInput"] | Variable<any, string>},ValueTypes["Extension"]],
 updateReportRequisites?: [{	input: ValueTypes["UpdateReportRequisitesInput"] | Variable<any, string>},ValueTypes["ReportRequisitesView"]],
@@ -14801,6 +14832,10 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	/** Имя аккаунта пользователя */
 	username: string | Variable<any, string>
 };
+	["UpdateCatalogAppInput"]: {
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string | Variable<any, string>
+};
 	["UpdateComponentMetricInput"]: {
 	/** Срок достижения цели */
 	deadline?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
@@ -16259,6 +16294,10 @@ export type ResolverInputTypes = {
 	enabled?:boolean | `@${string}`,
 	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
 	hasDesk?:boolean | `@${string}`,
+	/** Последняя неудачная попытка установить версию; узел повторяет её сам. Пусто — неудач нет */
+	installFailure?:ResolverInputTypes["CatalogAppInstallFailure"],
+	/** Установка версии, которая идёт на узле сейчас; пусто — узел ничего не устанавливает */
+	installProgress?:ResolverInputTypes["CatalogAppInstallProgress"],
 	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed?:boolean | `@${string}`,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
@@ -19445,6 +19484,30 @@ export type ResolverInputTypes = {
 	/** Название приложения. Пусто — издатель не указал */
 	title?:boolean | `@${string}`,
 	/** Действующая версия пакета в каталоге */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Последняя неудачная попытка установить версию приложения */
+["CatalogAppInstallFailure"]: AliasType<{
+	/** Время неудачи */
+	at?:boolean | `@${string}`,
+	/** Причина неудачи */
+	reason?:boolean | `@${string}`,
+	/** Версия, которую не удалось установить */
+	version?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Причина неудачной установки версии приложения */
+["CatalogAppInstallFailureReason"]:CatalogAppInstallFailureReason;
+	/** Шаг установки версии приложения на узле */
+["CatalogAppInstallPhase"]:CatalogAppInstallPhase;
+	/** Установка версии приложения, которая идёт на узле сейчас */
+["CatalogAppInstallProgress"]: AliasType<{
+	/** Текущий шаг установки */
+	phase?:boolean | `@${string}`,
+	/** Начало установки */
+	startedAt?:boolean | `@${string}`,
+	/** Устанавливаемая версия; пусто — узел ещё сверяет версию с каталогом */
 	version?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
@@ -24934,6 +24997,7 @@ unsubscribePackage?: [{	data: ResolverInputTypes["SubscribePackageInputDTO"]},Re
 unverifyParticipant?: [{	data: ResolverInputTypes["UnverifyParticipantInput"]},ResolverInputTypes["ParticipantVerification"]],
 updateAccount?: [{	data: ResolverInputTypes["UpdateAccountInput"]},ResolverInputTypes["Account"]],
 updateBankAccount?: [{	data: ResolverInputTypes["UpdateBankAccountInput"]},ResolverInputTypes["PaymentMethod"]],
+updateCatalogApp?: [{	data: ResolverInputTypes["UpdateCatalogAppInput"]},boolean | `@${string}`],
 updateExpenseCounterparty?: [{	data: ResolverInputTypes["UpdateExpenseCounterpartyInput"]},ResolverInputTypes["ExpenseCounterparty"]],
 updateExtension?: [{	data: ResolverInputTypes["ExtensionInput"]},ResolverInputTypes["Extension"]],
 updateReportRequisites?: [{	input: ResolverInputTypes["UpdateReportRequisitesInput"]},ResolverInputTypes["ReportRequisitesView"]],
@@ -28804,6 +28868,10 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	/** Имя аккаунта пользователя */
 	username: string
 };
+	["UpdateCatalogAppInput"]: {
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
 	["UpdateComponentMetricInput"]: {
 	/** Срок достижения цели */
 	deadline?: ResolverInputTypes["DateTime"] | undefined | null,
@@ -30228,6 +30296,10 @@ export type ModelTypes = {
 	enabled: boolean,
 	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
 	hasDesk: boolean,
+	/** Последняя неудачная попытка установить версию; узел повторяет её сам. Пусто — неудач нет */
+	installFailure?: ModelTypes["CatalogAppInstallFailure"] | undefined | null,
+	/** Установка версии, которая идёт на узле сейчас; пусто — узел ничего не устанавливает */
+	installProgress?: ModelTypes["CatalogAppInstallProgress"] | undefined | null,
 	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed: boolean,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
@@ -33310,6 +33382,26 @@ export type ModelTypes = {
 	/** Название приложения. Пусто — издатель не указал */
 	title?: string | undefined | null,
 	/** Действующая версия пакета в каталоге */
+	version?: string | undefined | null
+};
+	/** Последняя неудачная попытка установить версию приложения */
+["CatalogAppInstallFailure"]: {
+		/** Время неудачи */
+	at: string,
+	/** Причина неудачи */
+	reason: ModelTypes["CatalogAppInstallFailureReason"],
+	/** Версия, которую не удалось установить */
+	version: string
+};
+	["CatalogAppInstallFailureReason"]:CatalogAppInstallFailureReason;
+	["CatalogAppInstallPhase"]:CatalogAppInstallPhase;
+	/** Установка версии приложения, которая идёт на узле сейчас */
+["CatalogAppInstallProgress"]: {
+		/** Текущий шаг установки */
+	phase: ModelTypes["CatalogAppInstallPhase"],
+	/** Начало установки */
+	startedAt: string,
+	/** Устанавливаемая версия; пусто — узел ещё сверяет версию с каталогом */
 	version?: string | undefined | null
 };
 	["CatalogAppRights"]: {
@@ -38876,6 +38968,8 @@ export type ModelTypes = {
 	updateAccount: ModelTypes["Account"],
 	/** Обновить банковский счёт */
 	updateBankAccount: ModelTypes["PaymentMethod"],
+	/** Обновляет приложение каталога сейчас: узел сверяет версию с каталогом и устанавливает новую, не дожидаясь плановой проверки. Ход установки отражается на странице приложения. */
+	updateCatalogApp: boolean,
 	/** Изменить наименование, реквизиты или назначение платежа контрагента. Поданные записки сохраняют прежние реквизиты. */
 	updateExpenseCounterparty: ModelTypes["ExpenseCounterparty"],
 	/** Обновить расширение */
@@ -42744,6 +42838,10 @@ export type ModelTypes = {
 	/** Имя аккаунта пользователя */
 	username: string
 };
+	["UpdateCatalogAppInput"]: {
+	/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
 	["UpdateComponentMetricInput"]: {
 	/** Срок достижения цели */
 	deadline?: ModelTypes["DateTime"] | undefined | null,
@@ -44181,6 +44279,10 @@ export type GraphQLTypes = {
 	enabled: boolean,
 	/** У установленного приложения есть свой рабочий стол. Приложение без стола (только бэкенд и настройки в каталоге) установлено, когда получен бэкенд: шага «стол добавлен в меню» у него нет */
 	hasDesk: boolean,
+	/** Последняя неудачная попытка установить версию; узел повторяет её сам. Пусто — неудач нет */
+	installFailure?: GraphQLTypes["CatalogAppInstallFailure"] | undefined | null,
+	/** Установка версии, которая идёт на узле сейчас; пусто — узел ничего не устанавливает */
+	installProgress?: GraphQLTypes["CatalogAppInstallProgress"] | undefined | null,
 	/** Приложение установлено на узле: его фронт или бэкенд получен оркестратором */
 	installed: boolean,
 	/** Версия, установленная на узле кооператива; пусто — приложение не установлено */
@@ -47466,6 +47568,32 @@ export type GraphQLTypes = {
 	/** Действующая версия пакета в каталоге */
 	version?: string | undefined | null,
 	['...on CatalogAppAbout']: Omit<GraphQLTypes["CatalogAppAbout"], "...on CatalogAppAbout">
+};
+	/** Последняя неудачная попытка установить версию приложения */
+["CatalogAppInstallFailure"]: {
+	__typename: "CatalogAppInstallFailure",
+	/** Время неудачи */
+	at: string,
+	/** Причина неудачи */
+	reason: GraphQLTypes["CatalogAppInstallFailureReason"],
+	/** Версия, которую не удалось установить */
+	version: string,
+	['...on CatalogAppInstallFailure']: Omit<GraphQLTypes["CatalogAppInstallFailure"], "...on CatalogAppInstallFailure">
+};
+	/** Причина неудачной установки версии приложения */
+["CatalogAppInstallFailureReason"]: CatalogAppInstallFailureReason;
+	/** Шаг установки версии приложения на узле */
+["CatalogAppInstallPhase"]: CatalogAppInstallPhase;
+	/** Установка версии приложения, которая идёт на узле сейчас */
+["CatalogAppInstallProgress"]: {
+	__typename: "CatalogAppInstallProgress",
+	/** Текущий шаг установки */
+	phase: GraphQLTypes["CatalogAppInstallPhase"],
+	/** Начало установки */
+	startedAt: string,
+	/** Устанавливаемая версия; пусто — узел ещё сверяет версию с каталогом */
+	version?: string | undefined | null,
+	['...on CatalogAppInstallProgress']: Omit<GraphQLTypes["CatalogAppInstallProgress"], "...on CatalogAppInstallProgress">
 };
 	["CatalogAppRights"]: {
 	__typename: "CatalogAppRights",
@@ -53408,6 +53536,8 @@ export type GraphQLTypes = {
 	updateAccount: GraphQLTypes["Account"],
 	/** Обновить банковский счёт */
 	updateBankAccount: GraphQLTypes["PaymentMethod"],
+	/** Обновляет приложение каталога сейчас: узел сверяет версию с каталогом и устанавливает новую, не дожидаясь плановой проверки. Ход установки отражается на странице приложения. */
+	updateCatalogApp: boolean,
 	/** Изменить наименование, реквизиты или назначение платежа контрагента. Поданные записки сохраняют прежние реквизиты. */
 	updateExpenseCounterparty: GraphQLTypes["ExpenseCounterparty"],
 	/** Обновить расширение */
@@ -57636,6 +57766,10 @@ export type GraphQLTypes = {
 	/** Имя аккаунта пользователя */
 	username: string
 };
+	["UpdateCatalogAppInput"]: {
+		/** Пакет каталога, например @voskhod/demoapp */
+	packageId: string
+};
 	["UpdateComponentMetricInput"]: {
 		/** Срок достижения цели */
 	deadline?: GraphQLTypes["DateTime"] | undefined | null,
@@ -58469,6 +58603,25 @@ export enum CapitalStoryContentFormat {
 	DRAWIO = "DRAWIO",
 	MARKDOWN = "MARKDOWN",
 	MERMAID = "MERMAID"
+}
+/** Причина неудачной установки версии приложения */
+export enum CatalogAppInstallFailureReason {
+	ACCESS = "ACCESS",
+	DATABASE = "DATABASE",
+	DOWNLOAD = "DOWNLOAD",
+	EVENTS = "EVENTS",
+	HEALTHCHECK = "HEALTHCHECK",
+	REGISTRY = "REGISTRY",
+	START = "START",
+	UNKNOWN = "UNKNOWN"
+}
+/** Шаг установки версии приложения на узле */
+export enum CatalogAppInstallPhase {
+	CHECK = "CHECK",
+	FRONTEND = "FRONTEND",
+	HEALTH = "HEALTH",
+	PULL = "PULL",
+	START = "START"
 }
 export enum ChairmanOnboardingAgendaStep {
 	participant_application = "participant_application",
@@ -59432,6 +59585,8 @@ type ZEUS_VARIABLES = {
 	["CapitalizationPropertyInvestStatementGenerateDocumentInput"]: ValueTypes["CapitalizationPropertyInvestStatementGenerateDocumentInput"];
 	["CapitalizationPropertyInvestStatementSignedDocumentInput"]: ValueTypes["CapitalizationPropertyInvestStatementSignedDocumentInput"];
 	["CapitalizationPropertyInvestStatementSignedMetaDocumentInput"]: ValueTypes["CapitalizationPropertyInvestStatementSignedMetaDocumentInput"];
+	["CatalogAppInstallFailureReason"]: ValueTypes["CatalogAppInstallFailureReason"];
+	["CatalogAppInstallPhase"]: ValueTypes["CatalogAppInstallPhase"];
 	["ChainChangesInput"]: ValueTypes["ChainChangesInput"];
 	["ChainTableInput"]: ValueTypes["ChainTableInput"];
 	["ChairmanOnboardingAgendaInput"]: ValueTypes["ChairmanOnboardingAgendaInput"];
@@ -59897,6 +60052,7 @@ type ZEUS_VARIABLES = {
 	["Update"]: ValueTypes["Update"];
 	["UpdateAccountInput"]: ValueTypes["UpdateAccountInput"];
 	["UpdateBankAccountInput"]: ValueTypes["UpdateBankAccountInput"];
+	["UpdateCatalogAppInput"]: ValueTypes["UpdateCatalogAppInput"];
 	["UpdateComponentMetricInput"]: ValueTypes["UpdateComponentMetricInput"];
 	["UpdateEntrepreneurDataInput"]: ValueTypes["UpdateEntrepreneurDataInput"];
 	["UpdateExpenseCounterpartyInput"]: ValueTypes["UpdateExpenseCounterpartyInput"];

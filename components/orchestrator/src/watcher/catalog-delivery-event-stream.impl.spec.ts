@@ -417,4 +417,68 @@ describe('CatalogDeliveryEventStream', () => {
       expect(activations(events)).toBe(2);
     });
   });
+
+  // Кнопка «Обновить» на странице приложения (04.12.2026): председатель ждёт
+  // на странице, сверка версии идёт сразу, а ход установки узнаёт, что сверка кончилась.
+  describe('внеочередная сверка версии', () => {
+    const settle = async (until: () => boolean): Promise<void> => {
+      for (let i = 0; i < 100 && !until(); i += 1) await new Promise((r) => setImmediate(r));
+    };
+
+    const buildWithRechecked = (rechecked: (packageId: string) => void) => {
+      const token = new CatalogTenantToken();
+      token.set('tenant-jwt');
+      const versions: LatestVersionPort = { latestVersion: jest.fn(async () => latest) };
+      const stream = new CatalogDeliveryEventStream(
+        {
+          catalogDeliveryBaseUrl: 'http://catalog-delivery:3001',
+          coopname: 'voskhod',
+          pollIntervalMs: 60_000,
+          releasePollEvery: 50,
+          rechecked,
+        },
+        token,
+        versions,
+      );
+      return { stream, versions };
+    };
+
+    it('happy: сигнал после запуска потока — опрос идёт сразу, не дожидаясь планового', async () => {
+      const { stream, versions } = buildWithRechecked(() => undefined);
+      const sub = await stream.subscribe(async () => undefined);
+      try {
+        // Снимок закончен: поток отметил первый опрос, опрос освободился.
+        await settle(() => (stream as unknown as { initialised: boolean }).initialised);
+        for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
+        stream.recheck(PKG);
+        await settle(() => (versions.latestVersion as jest.Mock).mock.calls.length >= 1);
+        expect(authHeaders).toHaveLength(2);
+        expect(versions.latestVersion).toHaveBeenCalledWith(PKG);
+      } finally {
+        sub.unsubscribe();
+      }
+    });
+
+    it('side: новой версии нет — ход установки получает «сверка окончена» по пакету из сигнала', async () => {
+      const rechecked = jest.fn();
+      const { stream } = buildWithRechecked(rechecked);
+      const handler = jest.fn(async (_e: AppsContractEvent) => undefined);
+      await stream.poll(handler); // снимок
+      stream.recheck(PKG);
+      expect(rechecked).not.toHaveBeenCalled();
+      await stream.poll(handler);
+      expect(rechecked).toHaveBeenCalledWith(PKG);
+      expect(handler.mock.calls.filter(([e]) => e.kind === 'release-published')).toHaveLength(0);
+    });
+
+    it('break: сигнал до первого снимка — сверка ждёт снимка, отметка не снимается раньше времени', async () => {
+      const rechecked = jest.fn();
+      const { stream } = buildWithRechecked(rechecked);
+      stream.recheck(PKG); // поток не запущен: внеочередного опроса нет, без ошибки
+      await stream.poll(async () => undefined); // снимок: выпуски не сверяются
+      expect(rechecked).not.toHaveBeenCalled();
+      await stream.poll(async () => undefined);
+      expect(rechecked).toHaveBeenCalledTimes(1);
+    });
+  });
 });
