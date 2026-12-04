@@ -11,7 +11,7 @@ import { AppError, DomainError } from './app-error';
 import { APP_LOGGER } from './app-logger';
 import { hasRight, memberRolesOf, RightsGuard, RequireRight, SELF, type RightsTable } from './app-rights';
 import { changeOf } from '../database/live-changes.plugin';
-import { AppDatabaseModule } from '../database/app-database.module';
+import { AppDatabaseModule, APP_PG_POOL } from '../database/app-database.module';
 import { KYSELY } from '../database/kysely';
 import { LIVE_FEED_PORT } from '../ports/extension-ports.module';
 
@@ -139,16 +139,23 @@ describe('Сигнал ленты изменений о строке', () => {
 });
 
 describe('База приложения', () => {
+  const kyselyOf = (module: ReturnType<typeof AppDatabaseModule.forRoot>) =>
+    module.providers?.find((p) => (p as { provide?: unknown }).provide === KYSELY) as { inject?: unknown[] };
+
   it('[apps.platform.database.happy.01] без таблиц ленты — соединение без порта liveFeed', () => {
     const module = AppDatabaseModule.forRoot();
     expect(module.global).toBe(true);
-    expect(module.exports).toEqual([KYSELY]);
-    expect(module.providers).toEqual([expect.objectContaining({ provide: KYSELY })]);
-    expect((module.providers?.[0] as { inject?: unknown[] }).inject).toBeUndefined();
+    expect(module.exports).toEqual([KYSELY, APP_PG_POOL]);
+    expect(kyselyOf(module).inject).toEqual([APP_PG_POOL]);
   });
 
   it('[apps.platform.database.side.01] таблицы ленты — соединение берёт порт liveFeed', () => {
     const module = AppDatabaseModule.forRoot({ liveTables: [{ table: 't', ownerField: 'username' }] });
-    expect((module.providers?.[0] as { inject?: unknown[] }).inject).toEqual([LIVE_FEED_PORT]);
+    expect(kyselyOf(module).inject).toEqual([APP_PG_POOL, LIVE_FEED_PORT]);
+  });
+
+  it('[apps.platform.database.side.02] таблицы поиском по имени — тоже с портом liveFeed; пустой список — без него', () => {
+    expect(kyselyOf(AppDatabaseModule.forRoot({ liveTables: () => undefined })).inject).toEqual([APP_PG_POOL, LIVE_FEED_PORT]);
+    expect(kyselyOf(AppDatabaseModule.forRoot({ liveTables: [] })).inject).toEqual([APP_PG_POOL]);
   });
 });
