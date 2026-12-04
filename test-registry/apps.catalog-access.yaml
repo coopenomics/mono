@@ -2839,6 +2839,21 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  # Право рамки device.camera (04.12.2026): порт без методов в перечне ядра,
+  # председатель видит его в согласии; камеру открывает стол по команде scan.
+  - id: apps.access.device-camera.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пакет объявил в манифесте порт device.camera; у порта нет методов.
+    expect: >
+      ядро признаёт право рамки и передаёт его столу в правах пакета; политика страницы рамки не меняется;
+      похожие имена (camera, device.Camera) права не дают
+    test: components/controller/tests/unit/apps-catalog-proxy/app-frame-capabilities.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.port-body.happy.01
     level: backend
     kind: happy
