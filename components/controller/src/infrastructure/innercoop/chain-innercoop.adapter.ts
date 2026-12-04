@@ -1,7 +1,36 @@
 import { Injectable } from '@nestjs/common';
 import type { IChainPort, InnerChainAction, InnerTransactResult } from '@coopenomics/innercoop';
-import { Checksum256 } from '@wharfkit/session';
+import { Checksum160, Checksum256, Float64, UInt128, UInt64 } from '@wharfkit/antelope';
 import { BlockchainService } from '~/infrastructure/blockchain/blockchain.service';
+
+/**
+ * Ключ индекса, приведённый к типу индекса (487-46, 04.12.2026).
+ *
+ * Клиент цепи (`@wharfkit/contract`) считает любую строку именем аккаунта
+ * (`Name.from`). Приложение каталога зовёт порт по сети, и типизированный
+ * ключ (`UInt128`, контрольная сумма) приходит строкой: без приведения узел
+ * получал испорченный ключ и отказывал «Unexpected content found while
+ * parsing character string» — договор пайщика с участком не читался.
+ * Ключ-имя и уже типизированный ключ проходят как есть.
+ */
+export function typedIndexKey(key: unknown, keyType?: string): unknown {
+  if (typeof key !== 'string') return key;
+  switch (keyType) {
+    case 'i128':
+      return UInt128.from(key);
+    case 'sha256':
+      return Checksum256.from(key);
+    case 'ripemd160':
+      return Checksum160.from(key);
+    case 'float64':
+      return Float64.from(Number(key));
+    case 'i64':
+      // У индекса i64 ключ бывает и числом, и именем: число — только из цифр.
+      return /^\d+$/.test(key) ? UInt64.from(key) : key;
+    default:
+      return key;
+  }
+}
 
 /**
  * Реализация `IChainPort` поверх сервиса цепи ядра.
@@ -40,7 +69,8 @@ export class ChainInnercoopAdapter implements IChainPort {
     options: { indexPosition?: string; keyType?: string; from?: string | number; to?: string | number; maxRows?: number }
   ): Promise<T[]> {
     // Вид индекса и тип ключа контракт описывает широко — приведение на границе, как у `getSingleRow`.
-    return this.blockchainService.query<T>(code, scope, tableName, options as Parameters<BlockchainService['query']>[3]);
+    const typed = { ...options, from: typedIndexKey(options.from, options.keyType), to: typedIndexKey(options.to, options.keyType) };
+    return this.blockchainService.query<T>(code, scope, tableName, typed as Parameters<BlockchainService['query']>[3]);
   }
 
   async getSingleRow<T = any>(
@@ -57,9 +87,7 @@ export class ChainInnercoopAdapter implements IChainPort {
       code,
       scope,
       tableName,
-      // Ключ индекса-хэша расширение передаёт строкой: узел принимает его только
-      // типизированной контрольной суммой, иначе чтение падает отказом узла.
-      (keyType === 'sha256' && typeof primaryKey === 'string' ? Checksum256.from(primaryKey) : primaryKey) as Parameters<BlockchainService['getSingleRow']>[3],
+      typedIndexKey(primaryKey, keyType) as Parameters<BlockchainService['getSingleRow']>[3],
       indexPosition as Parameters<BlockchainService['getSingleRow']>[4],
       keyType as Parameters<BlockchainService['getSingleRow']>[5]
     );

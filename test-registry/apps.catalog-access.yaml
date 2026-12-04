@@ -65,6 +65,7 @@ sources:
     - components/extension-sdk/src/database/**
     - components/extension-sdk/src/secrets/**
     - components/controller/src/infrastructure/innercoop/secret-cipher-innercoop.adapter.ts
+    - components/controller/src/infrastructure/innercoop/chain-innercoop.adapter.ts
     - components/orchestrator/src/app-ports/app-port-credentials.ts
     - components/orchestrator/src/gateway/supergraph-manager.ts
     - components/orchestrator/src/gateway/supergraph-composer.impl.ts
@@ -2917,3 +2918,30 @@ cases:
     status: written
     external: unreachable
     external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.chain-port.index-key.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Приложение каталога читает договор пайщика с участком по индексу uint128;
+      ключ приходит в порт цепи по сети строкой из цифр.
+    expect: >
+      Порт приводит ключ к UInt128 по типу индекса; строка не превращается в имя
+      аккаунта, узел получает исправный ключ
+    test: components/controller/tests/unit/apps-catalog-proxy/chain-port-index-key.test.ts
+    status: written
+    external: unreachable
+    external_reason: "приведение ключа — внутренняя граница порта, снаружи видно только чтение строки"
+
+  - id: apps.chain-port.index-key.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Ключ-имя участка у индекса i64 и уже типизированный ключ.
+    expect: >
+      Имя и объект ключа проходят как есть; ключ из цифр у i64 приводится к UInt64,
+      хэш — к контрольной сумме, границы queryRows — так же
+    test: components/controller/tests/unit/apps-catalog-proxy/chain-port-index-key.test.ts
+    status: written
+    external: unreachable
+    external_reason: "приведение ключа — внутренняя граница порта, снаружи видно только чтение строки"
