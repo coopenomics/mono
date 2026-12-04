@@ -207,7 +207,7 @@ function descriptorChainTables(value: unknown): string[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > CHAIN_TABLES_MAX || value.some((name) => typeof name !== 'string' || !CHAIN_TABLE_REGEX.test(name))) {
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
-    throw descriptorError(`chainTables — список таблиц «контракт::таблица» либо «core::таблица» до ${CHAIN_TABLES_MAX}`);
+    throw descriptorError(`chainTables — список таблиц «контракт::таблица» либо «код ядра::таблица базы» до ${CHAIN_TABLES_MAX}`);
   }
   return [...new Set(value as string[])];
 }
