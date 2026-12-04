@@ -15,6 +15,7 @@
  */
 import { Injectable } from '@nestjs/common';
 import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
+import { AppDevSessionService } from './app-dev-session.service';
 
 /** Право рамки на JS API Яндекс Карт 2.1. */
 export const YANDEX_MAPS_FRAME_CAPABILITY = 'maps.yandex';
@@ -48,16 +49,19 @@ const YANDEX_MAPS_SOURCES = {
  * `'self'` в изолированной рамке (непрозрачное происхождение) по CSP3
  * означает происхождение адреса страницы — узел, а не рамку.
  */
-export function framePolicy(capabilities: readonly string[] = []): string {
+export function framePolicy(capabilities: readonly string[] = [], dev?: { connect: readonly string[] }): string {
   const maps = capabilities.includes(YANDEX_MAPS_FRAME_CAPABILITY);
   const extra = (sources: readonly string[]) => (maps ? ` ${sources.join(' ')}` : '');
+  // Режим разработки (`app-kit dev`): клиент Vite в рамке держит вебсокет
+  // горячей замены модулей и проверяет связь запросом к узлу.
+  const connect = [...(dev ? ["'self'", ...dev.connect] : []), ...(maps ? YANDEX_MAPS_SOURCES.connect : [])];
   const directives = [
     "default-src 'none'",
     `script-src 'self'${extra(YANDEX_MAPS_SOURCES.script)}`,
     `style-src 'self' 'unsafe-inline'${extra(YANDEX_MAPS_SOURCES.style)}`,
     `img-src 'self' data: blob:${extra(YANDEX_MAPS_SOURCES.img)}`,
     "font-src 'self' data:",
-    maps ? `connect-src ${YANDEX_MAPS_SOURCES.connect.join(' ')}` : "connect-src 'none'",
+    connect.length > 0 ? `connect-src ${connect.join(' ')}` : "connect-src 'none'",
     ...(maps ? [`frame-src ${YANDEX_MAPS_SOURCES.frame.join(' ')}`, `child-src ${YANDEX_MAPS_SOURCES.frame.join(' ')}`] : []),
     "form-action 'none'",
     "base-uri 'none'",
@@ -72,13 +76,20 @@ const CAPABILITIES_TTL_MS = 60_000;
 export class AppFrameCapabilitiesService {
   private readonly cache = new Map<string, { capabilities: string[]; at: number }>();
 
-  constructor(private readonly catalog: AppsCatalogHttpService) {}
+  constructor(
+    private readonly catalog: AppsCatalogHttpService,
+    // Модульные тесты прав рамки собирают сервис без режима разработки.
+    private readonly devSessions?: AppDevSessionService,
+  ) {}
 
   /**
    * Права рамки действующей версии пакета. Оркестратор не ответил — прав нет:
    * рамка остаётся закрытой, остальное приложение работает.
    */
   async capabilitiesOf(packageId: string, now: number = Date.now()): Promise<string[]> {
+    // Приложение из исходников: права — из манифеста разработчика, без кэша.
+    const dev = this.devSessions?.get(packageId);
+    if (dev) return dev.ports.filter((port) => FRAME_CAPABILITY_PORTS.includes(port));
     const cached = this.cache.get(packageId);
     if (cached && now - cached.at < CAPABILITIES_TTL_MS) return cached.capabilities;
     const rights = await this.catalog.fetchAppRights(packageId);

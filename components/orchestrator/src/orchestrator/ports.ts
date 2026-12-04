@@ -44,6 +44,15 @@ export interface DockerRunnerPort {
     memoryMb?: number;
     /** Предел процессора контейнера, ядер; не задан — без предела. */
     cpus?: number;
+    /**
+     * Режим разработки (`app-kit dev`): папки машины узла внутри контейнера,
+     * команда запуска вместо команды образа, пользователь процесса и рабочая
+     * папка. Выпущенное приложение их не получает.
+     */
+    mounts?: Array<{ source: string; target: string }>;
+    command?: string[];
+    user?: string;
+    workdir?: string;
   }): Promise<void>;
   /** Значения метки у всех контейнеров, где она стоит (работающих и остановленных). */
   listLabelValues(
