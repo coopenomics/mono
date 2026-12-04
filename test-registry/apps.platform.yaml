@@ -278,3 +278,87 @@ cases:
     status: written
     external: unreachable
     external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.platform.live.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение пишет строку в таблицу ленты вне транзакции.
+    expect: >
+      Запрос получает RETURNING, сигнал с ключом и владельцем публикуется сразу
+    test: components/extension-sdk/src/database/live-changes.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение пишет строку в таблицу ленты внутри inTransaction.
+    expect: >
+      До фиксации сигнала нет; после фиксации — один сигнал
+    test: components/extension-sdk/src/database/live-changes.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Транзакция с записью в таблицу ленты откатывается отказом.
+    expect: >
+      Отказ доходит до вызывающего, сигнала нет
+    test: components/extension-sdk/src/database/live-changes.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Запись в таблицу с составным первичным ключом.
+    expect: >
+      Ключ строки — значения колонок первичного ключа через двоеточие
+    test: components/extension-sdk/src/database/live-changes.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Таблицы ленты заданы поиском по имени; поле владельца — список имён.
+    expect: >
+      Сигнал получает каждый непустой владелец; запись в необъявленную таблицу сигнала не даёт
+    test: components/extension-sdk/src/database/live-changes.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Порт ленты отвечает отказом на сигнал.
+    expect: >
+      Запись в базу завершается успешно, сбой ленты пишется в журнал
+    test: components/extension-sdk/src/database/live-changes.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.database.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Таблицы ленты заданы поиском по имени либо пустым списком.
+    expect: >
+      Поиск подключает порт liveFeed, пустой список — нет
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
