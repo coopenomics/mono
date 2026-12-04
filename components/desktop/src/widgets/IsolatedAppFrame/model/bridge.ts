@@ -51,7 +51,13 @@
  *                     приложения тоже снимает клиент;
  *  - `openExternal` — ссылка https в новой вкладке браузера: у рамки нет
  *                     права открывать окна;
- *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу;
+ *  - `copy`         — текст в буфер обмена: у рамки нет доступа к буферу.
+ *                     `silent` — без тоста стола: сообщение о копировании
+ *                     показывает само приложение (подмена буфера в рамке);
+ *  - `scan`         — код с камеры (04.12.2026, 487-46): изолированной рамке
+ *                     браузер камеру не даёт, поэтому камеру и распознавание
+ *                     открывает стол в своём окне поверх рамки и возвращает
+ *                     рамке только распознанный код. Право рамки `device.camera`;
  *  - `download`     — архив документа на компьютер пайщика (решение владельца
  *                     03.12.2026): рамка передаёт агрегат документа, стол
  *                     собирает тот же архив, что на своих страницах (PDF и
@@ -90,10 +96,16 @@ export const BRIDGE_METHODS = [
   'embed',
   'openExternal',
   'copy',
+  // Камера и распознавание кода — окном стола по праву рамки `device.camera` (04.12.2026).
+  'scan',
   'download',
   'notify',
   // Окно приложения поверх стола (487-46): рамка закрывает своё окно, когда дело сделано.
   'close',
+  // В рамке открыто окно или панель: стол затемняет всё вокруг рамки (04.12.2026).
+  'backdrop',
+  // В рамке грузится страница: стол показывает свою полосу загрузки (04.12.2026).
+  'loading',
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
@@ -193,6 +205,26 @@ export enum BridgeActionVariant {
   DANGER = 'danger',
 }
 
+/** Предел пунктов меню кнопки, длины подписи пункта и значения счётчика. */
+const ACTION_MENU_MAX = 20;
+const ACTION_MENU_LABEL_MAX = 60;
+const ACTION_BADGE_MAX = 999;
+/** Имя пункта меню: ключ, который приложение получит обратно (статус, фильтр). */
+const ACTION_MENU_ID_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Пункт меню кнопки шапки (фильтр по состоянию и подобные). `checked` —
+ * галочка пункта: `true`/`false` — пункт с флажком, `null` — простой пункт.
+ */
+export interface BridgeActionMenuItem {
+  id: string;
+  label: string;
+  icon: string | null;
+  checked: boolean | null;
+  /** Черта под пунктом: отделяет «Показать все» от списка состояний. */
+  separator: boolean;
+}
+
 /** Кнопка действия страницы приложения в шапке стола. */
 export interface BridgeAction {
   id: string;
@@ -200,6 +232,12 @@ export interface BridgeAction {
   icon: string | null;
   variant: BridgeActionVariant;
   disabled: boolean;
+  /** Кнопка ждёт ответа (обновление списка): стол показывает загрузку. */
+  loading: boolean;
+  /** Счётчик на кнопке (сколько состояний выбрано); `null` — без счётчика. */
+  badge: number | null;
+  /** Меню кнопки: нажатие пункта стол передаёт рамке с именем пункта; `null` — простая кнопка. */
+  menu: BridgeActionMenuItem[] | null;
 }
 
 /** Параметры адреса страницы: до четырёх строк-идентификаторов; `null` — составлены неверно. */
@@ -266,10 +304,53 @@ const ACTION_VARIANTS: ReadonlySet<string> = new Set(Object.values(BridgeActionV
 
 /** Одна кнопка действия; `null` — имя или подпись вне формата. */
 function bridgeAction(item: unknown): BridgeAction | null {
-  const { id, label, icon, variant, disabled } = (item ?? {}) as Record<string, unknown>;
+  const { id, label, icon, variant, disabled, loading, badge, menu } = (item ?? {}) as Record<string, unknown>;
   if (typeof id !== 'string' || !BRIDGE_NAME_REGEX.test(id)) return null;
   if (typeof label !== 'string' || label.trim().length === 0 || label.length > ACTION_LABEL_MAX) return null;
-  return { id, label: label.trim(), icon: actionIcon(icon), variant: actionVariant(variant), disabled: disabled === true };
+  const items = actionMenu(menu);
+  if (items === false) return null;
+  return {
+    id,
+    label: label.trim(),
+    icon: actionIcon(icon),
+    variant: actionVariant(variant),
+    disabled: disabled === true,
+    loading: loading === true,
+    badge: actionBadge(badge),
+    menu: items,
+  };
+}
+
+/** Счётчик на кнопке: целое от 1 до 999; ноль и прочее — без счётчика. */
+function actionBadge(badge: unknown): number | null {
+  return Number.isInteger(badge) && (badge as number) > 0 && (badge as number) <= ACTION_BADGE_MAX ? (badge as number) : null;
+}
+
+/**
+ * Меню кнопки: `null` — нет меню, `false` — составлено неверно (не список,
+ * больше двадцати пунктов, пункт без имени или подписи, повтор имени).
+ */
+function actionMenu(menu: unknown): BridgeActionMenuItem[] | null | false {
+  if (menu === undefined || menu === null) return null;
+  if (!Array.isArray(menu) || menu.length === 0 || menu.length > ACTION_MENU_MAX) return false;
+  const items = menu.map(actionMenuItem);
+  if (items.some((entry) => entry === null)) return false;
+  const ids = new Set(items.map((entry) => (entry as BridgeActionMenuItem).id));
+  return ids.size === items.length ? (items as BridgeActionMenuItem[]) : false;
+}
+
+function actionMenuItem(item: unknown): BridgeActionMenuItem | null {
+  const { id, label, icon, checked, separator } = (item ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || !ACTION_MENU_ID_REGEX.test(id)) return null;
+  if (typeof label !== 'string' || label.trim().length === 0 || label.length > ACTION_MENU_LABEL_MAX) return null;
+  if (CONTROL_CHARS_REGEX.test(label)) return null;
+  return {
+    id,
+    label: label.trim(),
+    icon: actionIcon(icon),
+    checked: typeof checked === 'boolean' ? checked : null,
+    separator: separator === true,
+  };
 }
 
 /** Значок кнопки; вне формата — без значка. */
@@ -392,10 +473,61 @@ function externalParams(params: Record<string, unknown>): Record<string, unknown
 /** Предел длины текста для буфера обмена. */
 const COPY_TEXT_MAX = 4_000;
 
-/** Параметры `copy`: непустой текст в пределе длины. */
+/**
+ * Параметры `copy`: непустой текст в пределе длины и признак «без тоста
+ * стола» — приложение само сообщает пайщику о копировании.
+ */
 function copyParams(params: Record<string, unknown>): Record<string, unknown> | null {
   const { text } = params;
-  return typeof text === 'string' && text.length > 0 && text.length <= COPY_TEXT_MAX ? { text } : null;
+  if (typeof text !== 'string' || text.length === 0 || text.length > COPY_TEXT_MAX) return null;
+  return { text, silent: params.silent === true };
+}
+
+/** Виды кодов, которые распознаёт браузер (`BarcodeDetector`): QR и штрих-коды. */
+export const SCAN_FORMATS: ReadonlySet<string> = new Set([
+  'aztec',
+  'codabar',
+  'code_128',
+  'code_39',
+  'code_93',
+  'data_matrix',
+  'ean_13',
+  'ean_8',
+  'itf',
+  'pdf417',
+  'qr_code',
+  'upc_a',
+  'upc_e',
+]);
+/** Без указания видов стол распознаёт QR. */
+export const SCAN_DEFAULT_FORMATS: readonly string[] = ['qr_code'];
+/** Предел длины подсказки в окне камеры: одна фраза. */
+const SCAN_HINT_MAX = 120;
+
+/** Виды кодов для `scan`: без указания — QR, повторы схлопываются; `null` — вне перечня браузера. */
+function scanFormats(formats: unknown): string[] | null {
+  if (formats === undefined) return [...SCAN_DEFAULT_FORMATS];
+  if (!Array.isArray(formats) || formats.length === 0 || formats.length > SCAN_FORMATS.size) return null;
+  const known = formats.every((item) => typeof item === 'string' && SCAN_FORMATS.has(item));
+  return known ? [...new Set(formats as string[])] : null;
+}
+
+/** Подсказка окна камеры: одна строка текста; `null` — нет подсказки, `false` — вне формата. */
+function scanHint(hint: unknown): string | null | false {
+  if (hint === undefined || hint === null) return null;
+  if (typeof hint !== 'string') return false;
+  const text = hint.trim();
+  return text.length > 0 && text.length <= SCAN_HINT_MAX && !CONTROL_CHARS_REGEX.test(text) ? text : false;
+}
+
+/**
+ * Параметры `scan`: виды кодов из перечня браузера и подсказка в окне камеры
+ * («Наведите камеру на штрих-код имущества»); `null` — составлены неверно.
+ */
+function scanParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const formats = scanFormats(params.formats);
+  const hint = scanHint(params.hint);
+  return formats === null || hint === false ? null : { formats, hint };
 }
 
 /**
@@ -480,11 +612,14 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   embed: embedParams,
   openExternal: externalParams,
   copy: copyParams,
+  scan: scanParams,
   download: downloadParams,
   notify: notifyParams,
   transact: transactParams,
   requirePassport: () => ({}),
   close: () => ({}),
+  backdrop: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),
+  loading: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),
 };
 
 /** События стола для рамки. */
@@ -502,6 +637,14 @@ export enum BridgeEvent {
 /** Сообщение стола рамке о событии. */
 export function bridgeEvent(event: BridgeEvent, data: unknown): Record<string, unknown> {
   return { coopBridge: BRIDGE_MARK, event, data };
+}
+
+/**
+ * Нажатие кнопки шапки для рамки: имя кнопки, у кнопки с меню — ещё имя
+ * пункта (фильтр по состоянию «Стола заказов», 487-46).
+ */
+export function actionPressEvent(id: string, item?: string): Record<string, unknown> {
+  return bridgeEvent(BridgeEvent.ACTION, item ? { id, item } : { id });
 }
 
 /** Идентификатор запроса рамки; `null` — сообщение не от моста. */

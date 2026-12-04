@@ -11,7 +11,7 @@ import { appsCatalogProxyStoreProviders } from './infrastructure/database/apps-c
 import { AppsCatalogHttpService } from './infrastructure/apps-catalog-http.service';
 import { AppsCatalogInstallScriptController } from './application/controllers/install-script.controller';
 import { AppFrontendFilesController } from './application/controllers/app-frontend-files.controller';
-import { AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
+import { AppInstallProgressController, AppPortGrantsController, AppPortsController } from './application/controllers/app-ports.controller';
 import { AppPortGrantsService } from './application/services/app-port-grants.service';
 import { MemberTransactService } from './application/services/member-transact.service';
 import { AppRightsConsentService } from './application/services/app-rights-consent.service';
@@ -25,9 +25,13 @@ import { CoopCredentialRemote } from './application/services/coop-credential.rem
 import { MarketplaceRemote } from './application/services/marketplace.remote';
 import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { AppPackageGrantsService, legacyExtensionDataProvider } from './application/services/app-package-grants.service';
+import { AppFrameCapabilitiesService } from './application/services/app-frame-capabilities.service';
 import { AppRegistriesService } from './application/services/app-registries.service';
+import { AppSilentSignService } from './application/services/app-silent-sign.service';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
+import { AppDevSessionService } from './application/services/app-dev-session.service';
+import { AppDevController, AppDevUpgradeProxy } from './application/controllers/app-dev.controller';
 
 /**
  * Story 9.5.b + 9.4.b — модуль-прокси для публичного каталога apps-catalog.
@@ -39,7 +43,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
  */
 @Module({
   imports: [ConfigModule],
-  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppPublicController],
+  controllers: [AppsCatalogInstallScriptController, AppFrontendFilesController, AppPortsController, AppPortGrantsController, AppInstallProgressController, AppPublicController, AppDevController],
   providers: [
     AppsCatalogHttpService,
     AppsCatalogProxyResolver,
@@ -58,8 +62,12 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     MarketplaceRemote,
     AppHooksRegistrar,
     AppPackageGrantsService,
+    AppFrameCapabilitiesService,
     legacyExtensionDataProvider,
     AppRegistriesService,
+    AppSilentSignService,
+    AppDevSessionService,
+    AppDevUpgradeProxy,
     MemberIdentityRemote,
     DeveloperExtension,
     ...appsCatalogProxyStoreProviders,

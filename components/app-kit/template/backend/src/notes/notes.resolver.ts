@@ -8,10 +8,10 @@ import {
   Resolver,
 } from '@nestjs/graphql';
 import {
+  CurrentUser,
   ExtensionAccessGuard,
   type ExtensionIdentity,
 } from '@coopenomics/extension-sdk';
-import { CurrentIdentity } from '../core/current-identity.decorator';
 import { Note } from './note.entity';
 import { NotesService } from './notes.service';
 
@@ -44,7 +44,7 @@ export class NotesResolver {
   add(
     // Автор — пайщик, которого опознало ядро, а не аргумент запроса: иначе
     // заметку можно записать от чужого имени.
-    @CurrentIdentity() identity: ExtensionIdentity,
+    @CurrentUser() identity: ExtensionIdentity,
     @Args('body') body: string,
   ): Note {
     return this.notes.add(identity.username, body);

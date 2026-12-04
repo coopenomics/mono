@@ -40,6 +40,17 @@ jobs:
             *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только testnet и main"; exit 1 ;;
           esac
 
+      # Боевой каталог — только выпущенные пакеты mono: промежуточная версия из
+      # dev mono (`-dev.N`) обкатывается в тестовом каталоге. Выпущенную версию
+      # приложению записывает робот «Пакеты mono» (sdk.yml) после выпуска mono.
+      - name: Пакеты mono — выпущенной версией
+        if: github.ref_name == 'main'
+        run: |
+          if grep -nE '"(@coopenomics/[a-z-]+|cooptypes)": *"[^"]*-dev\.' backend/package.json frontend/package.json 2>/dev/null; then
+            echo "::error::в боевой каталог — только выпущенные пакеты mono: после выпуска mono робот «Пакеты mono» запишет версию latest в dev, затем app-kit cut, testnet, production"
+            exit 1
+          fi
+
       - name: Сборка фронта
         if: hashFiles('frontend/package.json') != ''
         working-directory: frontend

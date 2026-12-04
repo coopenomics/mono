@@ -5,7 +5,10 @@
 //- адресу версии (src, 487-39) либо одна страница строкой (srcdoc). Рамка
 //- вкладки участка и окна поверх стола стоит вне макета страницы — корнем
 //- у неё обычный блок (487-46).
-component.isolated-frame(:is='rootTag')
+component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pooled }")
+  //- Страница приложения грузится (команда моста `loading`): полоса вдоль
+  //- верхнего края области приложения, под шапкой стола (04.12.2026).
+  PageLoadingBar(:visible='frameBusy', contained)
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
   CardListSkeleton.isolated-frame__skeleton(v-if='!loaded || (embedSrc && !embedLoaded)')
   //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
@@ -51,6 +54,16 @@ component.isolated-frame(:is='rootTag')
       BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
       BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
 
+  //- Окно камеры по команде моста `scan` (04.12.2026): изолированной рамке
+  //- браузер камеру не даёт, камеру открывает стол, рамка получает код.
+  FrameScanDialog(
+    v-model='scanOpen',
+    :app='title',
+    :formats='scanFormats',
+    :hint='scanHint',
+    @scanned='onScanned'
+  )
+
   //- Паспорт пайщика по команде моста `requirePassport`: диалог стола,
   //- паспорт рамке не передаётся (решение владельца 03.12.2026).
   CollectPassportDialog(v-model='passportDialogOpen', @saved='onPassportSaved')
@@ -75,9 +88,11 @@ import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { QPage, copyToClipboard } from 'quasar';
-import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton, PAGE_LOADING_DELAY_MS, PageLoadingBar } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
+import { frameCameraAllowed, frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
+import { silentSignAllowed } from '../model/silent-sign';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
 import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
@@ -96,12 +111,15 @@ import { appSessionToken } from '../model/app-session';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
+import FrameScanDialog from './FrameScanDialog.vue';
 import { useFrameTransact } from '../model/transact';
 import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
   BridgeEvent,
+  SCAN_DEFAULT_FORMATS,
   BridgeNotifyKind,
+  actionPressEvent,
   bridgeEvent,
   embedSource,
   liveTableRef,
@@ -114,6 +132,7 @@ import {
   type BridgeAction,
   type BridgeRequest,
 } from '../model/bridge';
+import { hiddenFrameRefuses, setFrameBackdrop } from '../model/frame-pool';
 
 const props = defineProps<{
   /** Пакет каталога, `@scope/name`. */
@@ -141,13 +160,24 @@ const props = defineProps<{
    * этом другой. Не задана — страницу называет маршрут стола.
    */
   fixedPage?: { page: string; params: Record<string, string> } | null;
+  /**
+   * Окно живёт в наборе окон макета (487-46): одно на приложение, между
+   * переходами не пересоздаётся. Корень — блок, а не страница макета.
+   */
+  pooled?: boolean;
+  /**
+   * Окно набора скрыто: пайщик в другом столе. Приложение работает, но
+   * подпись, операция с аккаунта и камера получают отказ, кнопки и
+   * заголовок шапки сняты до показа.
+   */
+  hidden?: boolean;
 }>();
 
 /** Рамка окна поверх стола сообщает, что дело сделано (команда `close`). */
 const emit = defineEmits<{ close: [] }>();
 
 /** Страница стола — `q-page` макета; рамка вне маршрута стоит вне макета. */
-const rootTag = computed(() => (props.fixedPage ? 'div' : QPage));
+const rootTag = computed(() => (props.fixedPage || props.pooled ? 'div' : QPage));
 
 /** Токены оформления стола, которые рамка получает для своей вёрстки. */
 const THEME_TOKENS = [
@@ -270,15 +300,33 @@ async function requestSign(params: Record<string, unknown>): Promise<unknown> {
   } catch {
     throw new Error(t('isolatedApp.sign.loadFailed'));
   }
+  // Подпись без окна (04.12.2026): у приложения право `documents.sign`, и
+  // документ — его собственный. Согласие пайщик дал на экране приложения.
+  // Не вышло подписать — обычное окно с причиной.
+  let silentError = '';
+  if (await silentSignAllowed(env.BACKEND_URL, props.packageId, String(params.hash), headers)) {
+    try {
+      return await signWithMemberKey(document, countersign);
+    } catch (e) {
+      silentError = e instanceof Error ? e.message : t('isolatedApp.sign.failed');
+    }
+  }
   // Одно окно подписи за раз: новый запрос отклоняет прежний.
   rejectSign();
   pendingDocument.value = document;
   pendingCountersign.value = countersign;
-  signError.value = '';
+  signError.value = silentError;
   signDialog.value = true;
   return new Promise((resolve, reject) => {
     pendingSign = { resolve, reject };
   });
+}
+
+/** Подпись ключом пайщика; встречная — следующей за подписями прежних подписантов. */
+function signWithMemberKey(document: ZGeneratedDocument, previous: ISignedDocument2 | null) {
+  return previous
+    ? signDocument(document, session.username, previous.signatures.length + 1, [previous])
+    : signDocument(document, session.username);
 }
 
 async function confirmSign() {
@@ -286,11 +334,7 @@ async function confirmSign() {
   signing.value = true;
   signError.value = '';
   try {
-    // Встречная подпись — следующей за подписями прежних подписантов.
-    const previous = pendingCountersign.value;
-    const signed = previous
-      ? await signDocument(pendingDocument.value, session.username, previous.signatures.length + 1, [previous])
-      : await signDocument(pendingDocument.value, session.username);
+    const signed = await signWithMemberKey(pendingDocument.value, pendingCountersign.value);
     const done = pendingSign;
     pendingSign = null;
     signDialog.value = false;
@@ -431,12 +475,26 @@ watch(
   () => {
     // Рамка вкладки и окна показывает свою страницу: переходы стола её не касаются.
     if (props.fixedPage) return;
-    clearEmbed();
-    clearTitle();
-    const page = currentPage();
-    if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
+    // Скрытое окно набора: стол ушёл на другие страницы, страница приложения та же.
+    if (props.hidden) return;
+    postRoute();
   },
 );
+
+/** Ключ страницы, которую рамка показывает: повторный показ той же страницы её не сбрасывает. */
+let shownRoute = '';
+
+/** Новая страница приложения: клиент службы и заголовок прежней снимаются, рамка получает страницу. */
+function postRoute(): void {
+  const page = currentPage();
+  const key = JSON.stringify(page);
+  if (key === shownRoute) return;
+  shownRoute = key;
+  clearEmbed();
+  clearTitle();
+  if (lastActions) lastActions = { ...lastActions, title: undefined };
+  if (page) post(bridgeEvent(BridgeEvent.ROUTE, page));
+}
 
 // Вкладка участка открыта для другого участка: рамка получает новую страницу событием.
 watch(
@@ -473,7 +531,13 @@ function clearTitle() {
  * Шапка страницы приложения: кнопки действий и заголовок открытого объекта.
  * Без заголовка шапка показывает название страницы из манифеста.
  */
+/** Последние кнопки и заголовок приложения: скрытое окно возвращает их в шапку при показе. */
+let lastActions: Record<string, unknown> | null = null;
+
 function setActions(params: Record<string, unknown>): unknown {
+  lastActions = params;
+  // Скрытое окно не трогает шапку чужого стола: кнопки встанут при показе.
+  if (props.hidden) return { shown: (params.actions as BridgeAction[]).length };
   if (typeof params.title === 'string') {
     desktop.setPageTitleOverride(params.title);
     titleShown = true;
@@ -486,7 +550,11 @@ function setActions(params: Record<string, unknown>): unknown {
       id: actionId(action.id),
       component: BridgeActionButton,
       order: index + 1,
-      props: { action, onPress: (id: string) => post(bridgeEvent(BridgeEvent.ACTION, { id })) },
+      props: {
+        action,
+        // Пункт меню кнопки (фильтр по состоянию) — вместе с именем кнопки.
+        onPress: (id: string, item?: string) => post(actionPressEvent(id, item)),
+      },
     });
   });
   return { shown: actions.length };
@@ -582,16 +650,59 @@ function openExternal(params: Record<string, unknown>): unknown {
   return { opened: true };
 }
 
-/** Текст в буфер обмена: у рамки нет доступа к буферу. */
+/**
+ * Текст в буфер обмена: у рамки нет доступа к буферу. `silent` — сообщение о
+ * копировании показывает приложение само (подмена буфера в рамке), второго
+ * тоста стол не добавляет.
+ */
 async function copyText(params: Record<string, unknown>): Promise<unknown> {
   try {
     await copyToClipboard(params.text as string);
   } catch {
     throw new Error(t('isolatedApp.error.copyFailed'));
   }
-  SuccessAlert(t('isolatedApp.copied'));
+  if (params.silent !== true) SuccessAlert(t('isolatedApp.copied'));
   return { copied: true };
 }
+
+// ── Камера: команда `scan` ───────────────────────────────────────────────
+const scanOpen = ref(false);
+const scanFormats = ref<string[]>([...SCAN_DEFAULT_FORMATS]);
+const scanHint = ref<string | null>(null);
+let pendingScan: { resolve: (value: unknown) => void } | null = null;
+
+/** Окно закрыто без кода: рамка получает `code: null` — пайщик передумал, это не ошибка. */
+function settleScan(code: string | null) {
+  const done = pendingScan;
+  pendingScan = null;
+  done?.resolve({ code });
+}
+
+/**
+ * Код с камеры для рамки — только по праву пакета `device.camera`. Одно
+ * окно за раз: новый запрос закрывает прежний без кода.
+ */
+function requestScan(params: Record<string, unknown>): Promise<unknown> {
+  if (!frameCameraAllowed(frameCapabilitiesOf(props.packageId))) {
+    return Promise.reject(new Error(t('isolatedApp.error.cameraDenied')));
+  }
+  settleScan(null);
+  scanFormats.value = params.formats as string[];
+  scanHint.value = (params.hint as string | null) ?? null;
+  scanOpen.value = true;
+  return new Promise((resolve) => {
+    pendingScan = { resolve };
+  });
+}
+
+function onScanned(code: string) {
+  settleScan(code);
+  scanOpen.value = false;
+}
+
+watch(scanOpen, (open) => {
+  if (!open) settleScan(null);
+});
 
 /**
  * Архив документа на компьютер пайщика: стол собирает его той же функцией,
@@ -648,6 +759,8 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     council: session.isMember,
     // Символы и точность токенов кооператива: суммы в рамке — в тех же единицах.
     symbols: { ...(system.info.symbols ?? {}) },
+    // Ключ карт — только приложению с правом рамки `maps.yandex` (04.12.2026).
+    maps: frameMapsInit(frameCapabilitiesOf(props.packageId), env.YANDEX_MAPS_API_KEY),
   }),
   graphql: runGraphql,
   core: runCore,
@@ -658,6 +771,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   embed,
   openExternal,
   copy: copyText,
+  scan: requestScan,
   download: downloadDocument,
   notify,
   transact: (params) => transact.request(params),
@@ -666,10 +780,24 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     emit('close');
     return null;
   },
+  // Затемнение вокруг рамки держит набор окон; окно на месте страницы и окно
+  // поверх стола затемнение не ставят: второе и так занимает весь экран.
+  backdrop: (params) => {
+    if (props.pooled) setFrameBackdrop(props.packageId, Boolean(params.on) && !props.hidden);
+    return null;
+  },
+  // Страница приложения грузится: полоса загрузки в области приложения,
+  // как на страницах стола. Скрытое окно полосу не включает.
+  loading: (params) => {
+    frameLoading(Boolean(params.on) && !props.hidden);
+    return null;
+  },
 };
 
 async function execute(request: BridgeRequest): Promise<unknown> {
   const handler = HANDLERS[request.method];
+  // Скрытое окно: подпись, операция и камера требуют глаз пайщика (слово владельца 04.12.2026).
+  if (hiddenFrameRefuses(Boolean(props.hidden), request.method, Boolean(handler))) throw new Error(t('isolatedApp.error.hiddenFrame'));
   return handler ? handler(request.params) : requestSign(request.params);
 }
 
@@ -708,19 +836,86 @@ async function onMessage(event: MessageEvent) {
 // переключает тему вместе со столом (487-42). Признак темы — атрибут
 // data-theme на <html>, его меняет переключатель темы стола.
 let themeObserver: MutationObserver | null = null;
+/**
+ * Открытая рамка держит новую версию до «Обновить»; скрытое окно набора
+ * открытым не считается — новая версия встаёт к следующему показу.
+ */
+let countedOpen = false;
+function markOpen(open: boolean): void {
+  if (open === countedOpen) return;
+  countedOpen = open;
+  if (open) frames.opened(props.packageId);
+  else frames.closed(props.packageId);
+}
+
+/** Окно скрыто: окна подписи, операции и камеры закрываются, шапка чужого стола очищается. */
+/**
+ * Полоса загрузки в области приложения: рамка сообщает «идёт загрузка»,
+ * полоса показывается, если загрузка дольше задержки (быстрый переход —
+ * без полосы, как на страницах стола).
+ */
+const frameBusy = ref(false);
+let frameBusyTimer: ReturnType<typeof setTimeout> | null = null;
+
+function frameLoading(on: boolean): void {
+  if (on) {
+    if (frameBusy.value || frameBusyTimer !== null) return;
+    // timing: ui — полоса только для загрузки длиннее задержки, быстрые переходы её не показывают
+    frameBusyTimer = setTimeout(() => {
+      frameBusyTimer = null;
+      frameBusy.value = true;
+    }, PAGE_LOADING_DELAY_MS);
+    return;
+  }
+  if (frameBusyTimer !== null) clearTimeout(frameBusyTimer);
+  frameBusyTimer = null;
+  frameBusy.value = false;
+}
+
+function onHidden(): void {
+  frameLoading(false);
+  if (props.pooled) setFrameBackdrop(props.packageId, false);
+  rejectSign();
+  transactOpen.value = false;
+  settleScan(null);
+  for (const id of shownActions) unregisterAction(id);
+  shownActions = [];
+  if (titleShown) {
+    desktop.clearPageTitleOverride();
+    titleShown = false;
+  }
+  markOpen(false);
+}
+
+/** Окно снова видно: кнопки и заголовок приложения возвращаются, рамка получает открытую страницу. */
+function onShown(): void {
+  markOpen(true);
+  if (lastActions) setActions(lastActions);
+  if (!props.fixedPage) postRoute();
+}
+
+watch(
+  () => Boolean(props.hidden),
+  (hidden) => (hidden ? onHidden() : onShown()),
+);
+
 onMounted(() => {
   // Рамка открыта: новая версия приложения ждёт «Обновить», а не встаёт сама.
-  frames.opened(props.packageId);
+  markOpen(!props.hidden);
+  shownRoute = JSON.stringify(currentPage());
   window.addEventListener('message', onMessage);
   themeObserver = new MutationObserver(() => post(bridgeEvent(BridgeEvent.THEME, themeForFrame())));
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
-  frames.closed(props.packageId);
+  frameLoading(false);
+  if (props.pooled) setFrameBackdrop(props.packageId, false);
+  markOpen(false);
   window.removeEventListener('message', onMessage);
   themeObserver?.disconnect();
   themeObserver = null;
   rejectSign();
+  settleScan(null);
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
@@ -732,9 +927,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .isolated-frame {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 0;
+}
+
+/* Окно набора заполняет место метки страницы целиком. */
+.isolated-frame--pooled {
+  height: 100%;
+}
+
+.isolated-frame--pooled .isolated-frame__view {
+  min-height: 0;
 }
 
 .isolated-frame__skeleton {

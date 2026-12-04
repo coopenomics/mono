@@ -109,6 +109,7 @@ nav:
     - SDK: new/installation/dev/sdk.md
     - Аутентификация: new/installation/dev/auth.md
     - Возможности для приложений: new/installation/dev/capabilities.md
+    - Режим разработки приложения: new/installation/dev/app-dev-mode.md
     - Подробный старт: new/installation/dev/init.md
     
   - Регистрация пайщика: 

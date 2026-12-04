@@ -50,6 +50,8 @@
       mono
     )
     DataRow(v-if='versions.update', :label="$t('catalogApp.info.update')", :value='versions.update', align='spread')
+    //- Ход обновления либо кнопка «Обновить сейчас» (04.12.2026).
+    CatalogAppUpdate(:app='app', :state='updateState')
 
   //- Откуда списываются деньги — одним абзацем: на узле кооператива кошелька
   //- нет, он у оператора; без этой фразы председатель искал его здесь.
@@ -60,7 +62,9 @@
 import { computed } from 'vue';
 import { DataRow } from 'src/shared/ui/domain';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, runsAfterCancel, useCatalogAppStore } from 'src/entities/CatalogApp';
-import { catalogAppPrice, catalogAppPublisher, catalogAppVersions, formatDay } from '../lib/presentation';
+import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';
+import { catalogAppPrice, catalogAppPublisher, catalogAppUpdateState, catalogAppVersions, formatDay } from '../lib/presentation';
+import CatalogAppUpdate from './CatalogAppUpdate.vue';
 
 const props = defineProps<{ app: CatalogApp; brief?: boolean }>();
 
@@ -77,6 +81,12 @@ const price = computed(() => catalogAppPrice(props.app));
 const store = useCatalogAppStore();
 const about = computed(() => store.aboutOf(props.app.packageId));
 const versions = computed(() => catalogAppVersions(props.app, about.value?.version));
+const updateState = computed(() => catalogAppUpdateState(props.app, about.value?.version));
+
+// Живое обновление по ленте узла (04.12.2026): оркестратор сообщает каждый шаг
+// установки, а установленную версию ядро сверяет опросом оркестратора. Прежде
+// страница показывала прежнюю версию до перезахода.
+useLiveReload([APPS_CATALOG_LIVE.installProgress, APPS_CATALOG_LIVE.installed], () => store.load());
 </script>
 
 <style scoped lang="scss">

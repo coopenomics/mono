@@ -13,6 +13,7 @@ import { useSessionStore } from 'src/entities/Session';
 import * as Sentry from '@sentry/vue';
 import { FailAlert } from 'src/shared/api/alerts';
 import { t } from 'src/shared/i18n';
+import { workspaceHasMenuPage } from './workspace-visibility';
 
 interface WorkspaceMenuItem {
   workspaceName: string;
@@ -225,10 +226,10 @@ export const useDesktopStore = defineStore(namespace, () => {
     return requires ? grantsFor(workspaceName).includes(requires) : false;
   }
 
-  // Виден ли стол в переключателе: есть хотя бы одна доступная по правам страница.
+  // Виден ли стол в переключателе: есть хотя бы один пункт меню, доступный по правам.
   function isWorkspaceVisible(menuItem: WorkspaceMenuItem): boolean {
     const children = (menuItem.mainRoute?.children ?? []) as RouteRecordRaw[];
-    return children.some((c) => isPageVisible(c.meta as RouteMeta | undefined, menuItem.workspaceName));
+    return workspaceHasMenuPage(children, (meta) => isPageVisible(meta, menuItem.workspaceName));
   }
 
   /**
@@ -485,6 +486,8 @@ export const useDesktopStore = defineStore(namespace, () => {
     name: string;
     title: string;
     extension_name: string;
+    /** Название приложения из описателя фронта; нет — название стола. */
+    appTitle?: string | undefined;
     icon?: string | null;
     defaultRoute?: string;
     routes: RouteRecordRaw[];
@@ -500,7 +503,7 @@ export const useDesktopStore = defineStore(namespace, () => {
       name: entry.name,
       title: entry.title,
       extension_name: entry.extension_name,
-      extension_title: entry.title,
+      extension_title: entry.appTitle || entry.title,
       icon: entry.icon ?? 'extension',
       defaultRoute: entry.defaultRoute,
       grants: entry.grants ?? [REMOTE_GRANT],

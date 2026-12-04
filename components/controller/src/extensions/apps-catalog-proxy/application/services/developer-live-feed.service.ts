@@ -33,6 +33,12 @@ export const DEVELOPER_LIVE_TABLES = {
    * показывает тост «Обновить».
    */
   installed: 'apps_installed',
+  /**
+   * Ход установки и обновления приложений (04.12.2026) — у оркестратора.
+   * Сигнал шлёт оркестратор на каждый шаг: страница приложения показывает
+   * «Обновляется до …» и шаги без опроса.
+   */
+  installProgress: 'apps_install_progress',
 } as const;
 
 /** Каталог узлу событий не присылает: узел сверяет его состояние с таким шагом. */
@@ -69,12 +75,18 @@ export class DeveloperLiveFeedService implements OnModuleInit {
       { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.moderation, staff_only: true },
       // Без владельца — всем пайщикам: рамку приложения открывает любой.
       { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.installed },
+      { code: DEVELOPER_LIVE_CODE, table: DEVELOPER_LIVE_TABLES.installProgress },
     ]);
   }
 
   /** Цена либо выпуск пакета изменились. */
   packageChanged(packageId: string): Promise<void> {
     return this.signal(DEVELOPER_LIVE_TABLES.packages, packageId);
+  }
+
+  /** Ход установки пакета изменился: шаг, конец установки или неудача. */
+  installProgressChanged(packageId: string): Promise<void> {
+    return this.signal(DEVELOPER_LIVE_TABLES.installProgress, packageId);
   }
 
   /** Ключи API издателя изменились. */

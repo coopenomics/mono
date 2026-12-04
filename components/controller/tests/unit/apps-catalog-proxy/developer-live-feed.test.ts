@@ -63,7 +63,14 @@ describe('живое обновление столов каталога (487-37)
       { code: DEVELOPER_LIVE_CODE, table: 'apps_publisher_keys', owner_field: 'username' },
       { code: DEVELOPER_LIVE_CODE, table: 'apps_catalog_moderation', staff_only: true },
       { code: DEVELOPER_LIVE_CODE, table: 'apps_installed' },
+      { code: DEVELOPER_LIVE_CODE, table: 'apps_install_progress' },
     ]);
+  });
+
+  it('happy: оркестратор сообщил шаг установки — сигнал хода установки по пакету без данных (04.12.2026)', async () => {
+    const { service, feed } = build();
+    await service.installProgressChanged('@voskhod/marketplace');
+    expect(feed.publishLocal).toHaveBeenCalledWith(DEVELOPER_LIVE_TABLES.installProgress, '@voskhod/marketplace', undefined);
   });
 
   it('happy: оркестратор поставил новую версию приложения — сигнал всем пайщикам по пакету (02.12.2026)', async () => {

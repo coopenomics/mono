@@ -97,17 +97,19 @@ describe('installed-frontends: права пакета в списке фрон�
     const catalog = { listInstalledFrontends: jest.fn(async () => [item(PACKAGE), item('@voskhod/greetings'), item('@voskhod/off')]) };
     const state = { disabledPackageIds: jest.fn(async () => new Set(['@voskhod/off'])) };
     const packageGrants = { grantsFor };
+    // Права рамки: карта — только у «Стола заказов».
+    const frameCapabilities = { capabilitiesOf: jest.fn(async (packageId: string) => (packageId === PACKAGE ? ['maps.yandex'] : [])) };
     return new AppsCatalogInstallScriptController(
-      catalog as any, state as any, {} as any, {} as any, {} as any, {} as any, {} as any, packageGrants as any,
+      catalog as any, state as any, {} as any, {} as any, {} as any, {} as any, {} as any, packageGrants as any, frameCapabilities as any, {} as any,
     );
   }
 
   it('happy: у каждого включённого пакета — права пайщика из запроса', async () => {
     const grantsFor = jest.fn(async (packageId: string) => (packageId === PACKAGE ? ['Order:create'] : []));
     const { items } = await controller(grantsFor).installedFrontends({ user: { username: 'ivanov', role: 'user', status: 'active' } });
-    expect(items.map((i) => [i.packageId, i.grants])).toEqual([
-      [PACKAGE, ['Order:create']],
-      ['@voskhod/greetings', []],
+    expect(items.map((i) => [i.packageId, i.grants, i.frameCapabilities])).toEqual([
+      [PACKAGE, ['Order:create'], ['maps.yandex']],
+      ['@voskhod/greetings', [], []],
     ]);
     expect(grantsFor).toHaveBeenCalledWith(PACKAGE, { username: 'ivanov', userRole: 'user', userStatus: 'active' });
   });

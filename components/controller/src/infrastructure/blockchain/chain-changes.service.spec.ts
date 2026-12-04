@@ -9,12 +9,17 @@
  *   - служебная таблица — только персоналу; таблица базы узла — с блоком 0;
  *   - персонал: совет всегда, плюс назначенные расширением.
  *   - в сигнале нет данных строки;
- *   - сбой шины разбор цепи не роняет.
+ *   - сбой шины разбор цепи не роняет;
+ *   - сигнал приложения каталога — в каналы его таблицы и в общий канал
+ *     приложений той же видимости (его слушает подписка стола без перечня).
  */
 jest.mock('~/config', () => ({ config: { coopname: 'voskhod' } }));
 
 import {
   ChainChangesService,
+  chainChangesAppsOwnerTopic,
+  chainChangesAppsStaffTopic,
+  chainChangesAppsTopic,
   chainChangesStaffTopic,
   chainChangesOwnerTopic,
   chainChangesTopic,
@@ -158,6 +163,56 @@ describe('ChainChangesService', () => {
     expect(pubSub.publish.mock.calls.map((c: unknown[]) => c[0])).toEqual([
       chainChangesStaffTopic('voskhod', 'edubridge', 'edubridge_access_tasks'),
     ]);
+  });
+
+  // 04.12.2026 (487-46): стол подписан без перечня таблиц, а таблиц приложений
+  // ядро не объявляет — сигнал по ним шёл только в каналы таблицы, где его никто не слушал.
+  it('сигнал приложения, открытый всем: канал таблицы под кодом пакета и общий канал приложений', async () => {
+    const { service, pubSub } = build();
+
+    await service.publishApp('@voskhod/marketplace', { table: 'marketplace_apl_reception', key: 'r1', staffOnly: false, owners: [] });
+
+    expect(pubSub.publish.mock.calls.map((c: unknown[]) => c[0])).toEqual([
+      chainChangesTopic('voskhod', '@voskhod/marketplace', 'marketplace_apl_reception'),
+      chainChangesAppsTopic('voskhod'),
+    ]);
+    expect(pubSub.publish.mock.calls[1][1]).toEqual({
+      chainChanges: { code: '@voskhod/marketplace', table: 'marketplace_apl_reception', scope: 'voskhod', primary_key: 'r1', block_num: 0 },
+    });
+  });
+
+  it('сигнал приложения по строкам владельцев: им и совету — и в каналах таблицы, и в общих; повторы отброшены', async () => {
+    const { service, pubSub } = build();
+
+    await service.publishApp('@voskhod/marketplace', { table: 'marketplace_cart', key: 'c1', staffOnly: false, owners: ['ann', 'bob', 'ann'] });
+
+    expect(pubSub.publish.mock.calls.map((c: unknown[]) => c[0])).toEqual([
+      chainChangesOwnerTopic('voskhod', '@voskhod/marketplace', 'marketplace_cart', 'ann'),
+      chainChangesOwnerTopic('voskhod', '@voskhod/marketplace', 'marketplace_cart', 'bob'),
+      chainChangesStaffTopic('voskhod', '@voskhod/marketplace', 'marketplace_cart'),
+      chainChangesAppsOwnerTopic('voskhod', 'ann'),
+      chainChangesAppsOwnerTopic('voskhod', 'bob'),
+      chainChangesAppsStaffTopic('voskhod'),
+    ]);
+  });
+
+  it('служебный сигнал приложения в общий канал приложений не попадает — только совету', async () => {
+    const { service, pubSub } = build();
+
+    await service.publishApp('@voskhod/greetings', { table: 'greetings_templates', key: '', staffOnly: true, owners: ['ann'] });
+
+    const topics = pubSub.publish.mock.calls.map((c: unknown[]) => c[0]);
+    expect(topics).toEqual([chainChangesStaffTopic('voskhod', '@voskhod/greetings', 'greetings_templates'), chainChangesAppsStaffTopic('voskhod')]);
+    expect(topics).not.toContain(chainChangesAppsTopic('voskhod'));
+    expect(topics).not.toContain(chainChangesAppsOwnerTopic('voskhod', 'ann'));
+  });
+
+  it('сбой шины на сигнале приложения — предупреждение в журнал, порт приложения не падает', async () => {
+    const { service, pubSub } = build();
+    pubSub.publish.mockRejectedValue(new Error('bus down'));
+
+    await expect(service.publishApp('@voskhod/marketplace', { table: 'marketplace_order', key: '1', staffOnly: false, owners: [] })).resolves.toBeUndefined();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('@voskhod/marketplace::marketplace_order'));
   });
 
   it('персонал: совет всегда, назначенные расширением — только в своём расширении', () => {
