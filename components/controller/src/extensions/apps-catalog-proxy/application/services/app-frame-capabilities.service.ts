@@ -25,8 +25,15 @@ export const YANDEX_MAPS_FRAME_CAPABILITY = 'maps.yandex';
  */
 export const SILENT_SIGN_FRAME_CAPABILITY = 'documents.sign';
 
+/**
+ * Право рамки на камеру (04.12.2026): стол открывает камеру в своём окне по
+ * команде моста `scan` и передаёт рамке распознанный код. Политику страницы
+ * не меняет: рамка камеру сама не открывает.
+ */
+export const CAMERA_FRAME_CAPABILITY = 'device.camera';
+
 /** Порты из манифеста, которые дают право рамке, а не бэкенду приложения. */
-export const FRAME_CAPABILITY_PORTS: readonly string[] = [YANDEX_MAPS_FRAME_CAPABILITY, SILENT_SIGN_FRAME_CAPABILITY];
+export const FRAME_CAPABILITY_PORTS: readonly string[] = [YANDEX_MAPS_FRAME_CAPABILITY, SILENT_SIGN_FRAME_CAPABILITY, CAMERA_FRAME_CAPABILITY];
 
 /**
  * Домены JS API Яндекс Карт 2.1 — по разделу «Подключение API при

@@ -37,6 +37,7 @@ import { TRUST_ANCHOR_ANO_CERT_PUBKEY, verifyOffline } from '@coopenomics/auth';
 import { BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { env } from 'src/shared/config';
 import { useSystemStore } from 'src/entities/System/model';
+import { createCodeDetector, firstCode, openRearCamera, stopCamera } from 'src/shared/lib/barcode-camera';
 
 /**
  * Считыватель удостоверений: проверяющий наводит камеру на код пайщика и сразу
@@ -92,13 +93,13 @@ const REASONS: Record<string, string> = {
 };
 
 async function startScan(): Promise<void> {
-  const detector = barcodeDetector();
+  const detector = createCodeDetector(['qr_code']);
   if (!detector) {
     hint.value = i18nT('verification.verifyCertificatePage.browserUnsupportedError');
     return;
   }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    stream = await openRearCamera();
   } catch {
     hint.value = i18nT('verification.verifyCertificatePage.cameraUnavailableError');
     return;
@@ -111,8 +112,7 @@ async function startScan(): Promise<void> {
   // timing: schedule — кадры камеры разбираются на QR несколько раз в секунду, пока идёт сканирование
   timer = setInterval(async () => {
     if (!videoEl.value) return;
-    const codes = await detector.detect(videoEl.value).catch(() => []);
-    const value = codes?.[0]?.rawValue;
+    const value = await firstCode(detector, videoEl.value);
     if (value) {
       stopScan();
       await verify(value);
@@ -123,7 +123,7 @@ async function startScan(): Promise<void> {
 function stopScan(): void {
   if (timer) clearInterval(timer);
   timer = null;
-  stream?.getTracks().forEach((t) => t.stop());
+  stopCamera(stream);
   stream = null;
   scanning.value = false;
 }
@@ -187,15 +187,6 @@ function fullName(identification?: Record<string, unknown> | null): string {
   if (!identification) return '';
   const parts = [identification.last_name, identification.first_name, identification.middle_name];
   return parts.filter((p): p is string => typeof p === 'string' && p.length > 0).join(' ');
-}
-
-interface DetectedCode { rawValue?: string }
-interface Detector { detect: (source: CanvasImageSource) => Promise<DetectedCode[]> }
-
-/** Разбор кода средствами браузера; где его нет — остаётся ручной ввод. */
-function barcodeDetector(): Detector | null {
-  const ctor = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector;
-  return ctor ? new ctor({ formats: ['qr_code'] }) : null;
 }
 
 onBeforeUnmount(stopScan);
