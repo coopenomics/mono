@@ -33,12 +33,12 @@ describe('AppError — отказ приложения с кодом', () => {
     expect(error.extensions).toEqual({ code: 'SPEC_LIMIT', params: { max: 5 }, status: 400 });
   });
 
-  it('[apps.platform.error.side.01] статусы фабрик: 403, 404, 409, 500, 503', () => {
+  it('[apps.platform.error.side.01] статусы фабрик: 401, 403, 404, 409, 500, 503', () => {
     expect(
-      [AppError.forbidden, AppError.notFound, AppError.conflict, AppError.internal, AppError.serviceUnavailable].map(
+      [AppError.unauthorized, AppError.forbidden, AppError.notFound, AppError.conflict, AppError.internal, AppError.serviceUnavailable].map(
         (make) => make('SPEC_DENIED').status,
       ),
-    ).toEqual([403, 404, 409, 500, 503]);
+    ).toEqual([401, 403, 404, 409, 500, 503]);
   });
 
   it('[apps.platform.error.side.02] DomainError — то же имя класса для перенесённого из ядра кода', () => {
