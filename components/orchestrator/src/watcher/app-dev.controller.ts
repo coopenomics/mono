@@ -183,10 +183,15 @@ export class AppDevController {
     const parsed = parseDevFrontendUrl(req.url ?? '');
     const front = this.orchestrator.devFrontend(packageId);
     if (parsed === null || parsed.packageId !== packageId || front === null) throw new NotFoundException();
+    const ifNoneMatch = req.headers['if-none-match'];
     const file = await fetchDevFile(front.origin, `${front.base}${parsed.rest}${parsed.query}`, {
       accept: typeof req.headers.accept === 'string' ? req.headers.accept : '*/*',
       host: `localhost:${DEV_FRONTEND_PORT}`,
+      // Сверка браузера с dev-сервером: неизменённый модуль — 304 без тела.
+      ...(typeof ifNoneMatch === 'string' && ifNoneMatch.length > 0 ? { 'if-none-match': ifNoneMatch } : {}),
     });
+    if (file.cacheControl) res.setHeader('Cache-Control', file.cacheControl);
+    if (file.etag) res.setHeader('ETag', file.etag);
     res.status(file.status).type(file.contentType).send(file.body);
   }
 

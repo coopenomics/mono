@@ -64,12 +64,30 @@ export function pipeUpgrade(client: Duplex, head: Buffer, target: { host: string
   client.on('close', () => upstream.destroy());
 }
 
-/** Файл с dev-сервера: статус, тип и тело. */
+/** Файл с dev-сервера: статус, тип, тело и заголовки кэша Vite. */
+export interface DevFile {
+  status: number;
+  contentType: string;
+  body: Buffer;
+  /**
+   * Кэш браузера по правилам Vite: библиотеки с меткой версии — `immutable`,
+   * свои модули — `no-cache` со сверкой по `etag` (ответ 304 без тела).
+   */
+  cacheControl?: string;
+  etag?: string;
+}
+
+/** Строка заголовка ответа; прочее — нет. */
+function headerText(value: string | string[] | undefined): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+/** Файл с dev-сервера: статус, тип, тело и заголовки кэша. */
 export function fetchDevFile(
   origin: string,
   path: string,
   headers: Record<string, string>,
-): Promise<{ status: number; contentType: string; body: Buffer }> {
+): Promise<DevFile> {
   return new Promise((resolve, reject) => {
     const req = httpRequest(`${origin}${path}`, { method: 'GET', headers }, (res: IncomingMessage) => {
       const chunks: Buffer[] = [];
@@ -79,6 +97,8 @@ export function fetchDevFile(
           status: res.statusCode ?? 502,
           contentType: typeof res.headers['content-type'] === 'string' ? res.headers['content-type'] : 'application/octet-stream',
           body: Buffer.concat(chunks),
+          cacheControl: headerText(res.headers['cache-control']),
+          etag: headerText(res.headers.etag),
         }),
       );
       res.on('error', reject);
