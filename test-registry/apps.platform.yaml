@@ -1,0 +1,280 @@
+feature: apps.platform
+title: Общий слой приложения каталога в SDK — отказ с кодом, журнал, права операций, лента изменений
+
+# 04.12.2026 (487-50, решение владельца: «начинай сейчас, marketplace последним»).
+#
+# До выноса каждое приложение держало свою копию слоя backend/src/platform/;
+# копии расходились: cardcoop отказывал исключением Nest, и код до стола не доходил.
+# Теперь слой один — @coopenomics/extension-sdk (AppError, AppPlatformModule,
+# RightsGuard, LiveChangesPlugin); приложение объявляет имя, таблицу прав и словарь.
+sources:
+  backend:
+    - components/app-kit/scripts/check-app-source.mjs
+    - components/extension-sdk/src/app/**
+    - components/extension-sdk/src/database/live-changes.plugin.ts
+    - components/extension-sdk/src/database/app-database.module.ts
+
+cases:
+  - id: apps.platform.error.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение отказывает пайщику кодом из своего словаря с параметрами.
+    expect: >
+      Код, параметры и статус лежат в extensions ответа; текст отказа взят из словаря приложения
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.error.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Приложение отказывает с разными статусами: не опознан, нет прав, не найдено, конфликт, сбой, служба недоступна.
+    expect: >
+      Статусы 401, 403, 404, 409, 500, 503
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.error.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Код, перенесённый из ядра, бросает DomainError.
+    expect: >
+      DomainError — тот же класс AppError, код доходит до стола
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.logger.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Перенесённый из ядра код получает журнал по порту LOGGER_PORT.
+    expect: >
+      Токен журнала SDK совпадает с токеном порта журнала innercoop
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Ядро опознало пайщика: обычный, член совета, председатель в любом статусе.
+    expect: >
+      Роли приложения: принятый пайщик — только при статусе active; совет и председатель — по роли узла
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Кандидат (статус не active) вызывает операцию пайщика.
+    expect: >
+      Прав пайщика нет
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Пайщик вызывает операцию над собой с охватом «своё» (SELF).
+    expect: >
+      Право есть
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Операция с охватом «своё» не назвала источник объекта.
+    expect: >
+      Право не подтверждается
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Пайщик формирует документ на себя и на другого; член совета — на другого.
+    expect: >
+      Своё — да, чужое пайщику — нет, совету с охватом «все» — да
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.side.02
+    level: backend
+    kind: side
+    scenario: >
+      В таблице прав нет строки роли пайщика.
+    expect: >
+      Прав нет, проверка не падает
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.break.03
+    level: backend
+    kind: break
+    scenario: >
+      Член совета или гость вызывает операцию председателя; операция без требования права.
+    expect: >
+      Отказ AppError с кодом приложения и статусом 403; операция без требования проходит
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.rights.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Право объявлено на классе резолвера; один метод объявляет своё право.
+    expect: >
+      Требование класса действует на все операции класса; право метода его переопределяет
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение пишет личную строку в таблицу ленты изменений.
+    expect: >
+      Сигнал несёт ключ строки и владельца — адресата
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.live.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Приложение пишет строку в таблицу совета; у строки нет id.
+    expect: >
+      Сигнал только совету, без ключа
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.database.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение подключает базу без таблиц ленты изменений.
+    expect: >
+      Соединение KYSELY создаётся без порта liveFeed
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.database.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Приложение объявляет таблицы ленты изменений.
+    expect: >
+      Соединение берёт порт liveFeed и подключает плагин сигналов
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.app-kit-check.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение берёт общий слой из SDK.
+    expect: >
+      app-kit check проходит, выпуск продолжается
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.break.01
+    level: backend
+    kind: break
+    scenario: >
+      В приложении своя копия слоя: класс ошибки от GraphQLError, гард прав, журнал, плагин ленты.
+    expect: >
+      Выпуск остановлен правилом local-platform с перечнем мест
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Приложение отказывает исключением Nest.
+    expect: >
+      Выпуск остановлен правилом nest-exception
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Прежний долг записан снимком; затем долг растёт.
+    expect: >
+      Снимок пропускает прежний долг; рост — отказ, обновить снимок с ростом нельзя
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Приложение наследует AppError; тест приложения содержит класс гарда.
+    expect: >
+      Правило их не считает
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.side.03
+    level: backend
+    kind: side
+    scenario: >
+      В снимке приложения нет нового правила набора; затем растёт долг записанного правила.
+    expect: >
+      --update записывает текущее число нового правила; рост записанного правила — отказ обновить снимок
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
