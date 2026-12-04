@@ -5,9 +5,9 @@
  * пропустить перевод, а не остановить запуск контроллера.
  */
 
-function fakeDataSource(offersTable: string | null) {
+function fakeDataSource(tables: { ord: string | null; offer: string | null }) {
   const query = jest.fn(async (sql: string) => {
-    if (sql.includes('to_regclass')) return [{ offers_table: offersTable }];
+    if (sql.includes('to_regclass')) return [tables];
     if (sql.includes('UPDATE marketplace_order')) return [[], 0];
     return [];
   });
@@ -25,7 +25,7 @@ const migration = (jest.requireActual('../../../migrations/V2.5.7__offer_package
 
 describe('миграция 2.5.7: счётчики упаковок Стола заказов', () => {
   it('side: таблиц Стола заказов в базе ядра нет — миграция завершается успехом и ничего не меняет', async () => {
-    const { dataSource, query, release } = fakeDataSource(null);
+    const { dataSource, query, release } = fakeDataSource({ ord: null, offer: null });
 
     await expect(migration.up({ dataSource, logger })).resolves.toBe(true);
 
@@ -34,7 +34,7 @@ describe('миграция 2.5.7: счётчики упаковок Стола �
   });
 
   it('happy: таблицы на месте — миграция добавляет колонку упаковки заказа и читает предложения', async () => {
-    const { dataSource, query } = fakeDataSource('marketplace_offer');
+    const { dataSource, query } = fakeDataSource({ ord: 'marketplace_order', offer: 'marketplace_offer' });
 
     await migration.up({ dataSource, logger });
 
