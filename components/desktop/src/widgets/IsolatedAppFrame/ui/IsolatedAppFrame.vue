@@ -102,6 +102,7 @@ import {
   BRIDGE_MARK,
   BridgeEvent,
   BridgeNotifyKind,
+  actionPressEvent,
   bridgeEvent,
   embedSource,
   liveTableRef,
@@ -486,7 +487,11 @@ function setActions(params: Record<string, unknown>): unknown {
       id: actionId(action.id),
       component: BridgeActionButton,
       order: index + 1,
-      props: { action, onPress: (id: string) => post(bridgeEvent(BridgeEvent.ACTION, { id })) },
+      props: {
+        action,
+        // Пункт меню кнопки (фильтр по состоянию) — вместе с именем кнопки.
+        onPress: (id: string, item?: string) => post(actionPressEvent(id, item)),
+      },
     });
   });
   return { shown: actions.length };

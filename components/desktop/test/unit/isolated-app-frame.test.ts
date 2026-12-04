@@ -4,7 +4,7 @@
  * исполняет только то, что прошло проверку.
  */
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, bridgeEvent, embedSource, liveTableRef, navigateTarget, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
+import { BRIDGE_MARK, BridgeActionVariant, BridgeEvent, actionPressEvent, bridgeEvent, embedSource, liveTableRef, navigateTarget, packageCoords, parseBridgeRequest, withFramePolicy } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { parseFrameDescriptor, requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 import { coreOperationFields, isAllowedCoreRequest } from 'src/widgets/IsolatedAppFrame/model/core-operations';
 
@@ -138,8 +138,8 @@ describe('мост стола: переходы и действия в шапк�
       method: 'setActions',
       params: {
         actions: [
-          { id: 'create', label: 'Создать', icon: 'add', variant: BridgeActionVariant.PRIMARY, disabled: false },
-          { id: 'more', label: 'Ещё', icon: null, variant: BridgeActionVariant.SECONDARY, disabled: false },
+          { id: 'create', label: 'Создать', icon: 'add', variant: BridgeActionVariant.PRIMARY, disabled: false, loading: false, badge: null, menu: null },
+          { id: 'more', label: 'Ещё', icon: null, variant: BridgeActionVariant.SECONDARY, disabled: false, loading: false, badge: null, menu: null },
         ],
         title: null,
       },
@@ -157,6 +157,71 @@ describe('мост стола: переходы и действия в шапк�
       { actions: [{ id: 'a', label: 'x'.repeat(41) }] },
     ]) {
       expect(parseBridgeRequest(msg({ method: 'setActions', params }))).toEqual({ refusal: 'badRequest', id: 1 });
+    }
+  });
+
+  it('happy: setActions — кнопка с меню, счётчиком и загрузкой: фильтр по состоянию в шапке стола (487-46)', () => {
+    const filter = {
+      id: 'mp-orders-filter',
+      label: 'Состояние',
+      icon: 'filter_list',
+      variant: 'secondary',
+      badge: 2,
+      loading: true,
+      menu: [
+        { id: 'all', label: 'Показать все', icon: 'filter_alt_off', separator: true },
+        { id: 'NEW', label: ' Новые ', checked: true, onclick: 'x' },
+        { id: 'in_work', label: 'В работе', checked: false },
+      ],
+    };
+    expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [filter] } }))).toEqual({
+      id: 1,
+      method: 'setActions',
+      params: {
+        actions: [
+          {
+            id: 'mp-orders-filter',
+            label: 'Состояние',
+            icon: 'filter_list',
+            variant: BridgeActionVariant.SECONDARY,
+            disabled: false,
+            loading: true,
+            badge: 2,
+            menu: [
+              { id: 'all', label: 'Показать все', icon: 'filter_alt_off', checked: null, separator: true },
+              { id: 'NEW', label: 'Новые', icon: null, checked: true, separator: false },
+              { id: 'in_work', label: 'В работе', icon: null, checked: false, separator: false },
+            ],
+          },
+        ],
+        title: null,
+      },
+    });
+  });
+
+  it('side: setActions — счётчик ноль, дробный или больше 999 — кнопка без счётчика', () => {
+    for (const badge of [0, 1.5, 1000, '3', -1]) {
+      expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [{ id: 'a', label: 'Фильтр', badge }] } }))).toMatchObject({
+        params: { actions: [{ badge: null }] },
+      });
+    }
+  });
+
+  it('break: setActions — меню пустое, не список, больше 20 пунктов, пункт без подписи, повтор имени, имя с пробелом — отказ', () => {
+    const item = (id: string) => ({ id, label: id });
+    for (const menu of [
+      [],
+      'all',
+      Array.from({ length: 21 }, (_, i) => item(`s${i}`)),
+      [{ id: 'a', label: '  ' }],
+      [item('a'), item('a')],
+      [{ id: 'a b', label: 'x' }],
+      [{ id: 'a', label: 'две\nстроки' }],
+    ]) {
+      expect(parseBridgeRequest(msg({ method: 'setActions', params: { actions: [{ id: 'f', label: 'Фильтр', menu }] } }))).toEqual({
+        refusal: 'badRequest',
+        id: 1,
+      });
     }
   });
 
@@ -194,6 +259,11 @@ describe('мост стола: переходы и действия в шапк�
     expect(bridgeEvent(BridgeEvent.ACTION, { id: 'create' })).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
     // Сообщение события мостом стола не исполняется: это ответ, а не команда.
     expect(parseBridgeRequest(bridgeEvent(BridgeEvent.ROUTE, {}))).toEqual({ refusal: 'notBridge' });
+  });
+
+  it('happy: нажатие пункта меню кнопки шапки — рамка получает имя кнопки и пункта; простая кнопка — только имя (487-46)', () => {
+    expect(actionPressEvent('mp-orders-filter', 'NEW')).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'mp-orders-filter', item: 'NEW' } });
+    expect(actionPressEvent('create')).toEqual({ coopBridge: BRIDGE_MARK, event: 'action', data: { id: 'create' } });
   });
 });
 

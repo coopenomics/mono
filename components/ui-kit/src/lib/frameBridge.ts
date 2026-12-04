@@ -79,6 +79,28 @@ export interface FrameAction {
   icon?: string;
   variant?: FrameActionVariant;
   disabled?: boolean;
+  /** Кнопка ждёт ответа: стол показывает загрузку. */
+  loading?: boolean;
+  /** Счётчик на кнопке (сколько состояний выбрано). */
+  badge?: number;
+  /** Меню кнопки: нажатие пункта приходит событием `action` с полем `item`. */
+  menu?: FrameActionMenuItem[];
+}
+
+/** Пункт меню кнопки шапки. `checked` задан — пункт с флажком. */
+export interface FrameActionMenuItem {
+  id: string;
+  label: string;
+  icon?: string;
+  checked?: boolean;
+  /** Черта под пунктом. */
+  separator?: boolean;
+}
+
+/** Нажатие кнопки шапки: имя кнопки и, у кнопки с меню, имя пункта. */
+export interface FrameActionPress {
+  id: string;
+  item?: string;
 }
 
 /** Ответ GraphQL бэкенда приложения. */
@@ -255,7 +277,7 @@ export class FrameBridge {
 
   /** Подписаться на событие стола; возвращает отписку. */
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
-  on(event: 'action', handler: (action: { id: string }) => void): () => void;
+  on(event: 'action', handler: (action: FrameActionPress) => void): () => void;
   on(event: 'changed', handler: (change: { table: string }) => void): () => void;
   on(event: 'theme', handler: (theme: FrameInit['theme']) => void): () => void;
   on(event: EventName, handler: (data: never) => void): () => void {
