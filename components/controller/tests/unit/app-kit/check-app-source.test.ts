@@ -7,7 +7,8 @@ import { join, resolve } from 'node:path';
  * Правила исходников приложения каталога до выпуска (`app-kit check`,
  * `components/app-kit/scripts/check-app-source.mjs`). Правила держат то, что
  * агент повторяет в каждом новом приложении: отказ только `AppError` с кодом и
- * общий слой из SDK без своей копии (04.12.2026, 487-50).
+ * общий слой из SDK без своей копии (04.12.2026, 487-50), и границу — пакеты
+ * mono только версией из npm.
  */
 const SCRIPT = resolve(__dirname, '../../../../app-kit/scripts/check-app-source.mjs');
 
@@ -30,6 +31,11 @@ beforeEach(() => {
 });
 
 afterEach(() => rmSync(app, { recursive: true, force: true }));
+
+function manifest(part: 'backend' | 'frontend', dependencies: Record<string, string>): void {
+  mkdirSync(join(app, part), { recursive: true });
+  writeFileSync(join(app, part, 'package.json'), JSON.stringify({ name: `x-${part}`, dependencies }, null, 2));
+}
 
 describe('app-kit check — правила исходников приложения', () => {
   it('[apps.app-kit-check.happy.01] приложение на общем слое SDK проходит', () => {
@@ -72,6 +78,29 @@ describe('app-kit check — правила исходников приложен
     expect(check('--update').status).toBe(0);
     expect(JSON.parse(readFileSync(join(app, 'app-kit.baseline.json'), 'utf8'))).toEqual({ 'nest-exception': 0, 'local-platform': 1 });
     source('cards.service.ts', "throw new NotFoundException('нет карты');\n");
+    expect(check('--update').status).toBe(1);
+  });
+
+  it('[apps.app-kit-check.happy.02] пакеты mono версией из npm, чужой пакет по file: — проходит', () => {
+    manifest('backend', { '@coopenomics/extension-sdk': '2026.12.4-dev.3', 'left-pad': 'file:../left-pad' });
+    manifest('frontend', { '@coopenomics/ui-kit': '2026.12.4-dev.3' });
+    expect(check().status).toBe(0);
+  });
+
+  it('[apps.app-kit-check.break.03] архив vendor и ссылка на чекаут mono — выпуск остановлен с местом', () => {
+    manifest('backend', { '@coopenomics/extension-sdk': 'file:./vendor/coopenomics-extension-sdk-2026.12.3.tgz', cooptypes: 'file:./vendor/cooptypes.tgz' });
+    manifest('frontend', { '@coopenomics/ui-kit': 'link:/home/admin/mono-ai-4/components/ui-kit' });
+    const result = check();
+    expect(result.status).toBe(1);
+    expect(result.out).toContain('package-source');
+    expect(result.out).toMatch(/backend\/package\.json:\d+/);
+    expect(result.out).toMatch(/frontend\/package\.json:\d+/);
+  });
+
+  it('[apps.app-kit-check.side.04] граница без снимка: число в снимке и --update нарушение не пропускают', () => {
+    manifest('backend', { '@coopenomics/extension-sdk': 'file:./vendor/sdk.tgz' });
+    writeFileSync(join(app, 'app-kit.baseline.json'), '{ "package-source": 5 }\n');
+    expect(check().status).toBe(1);
     expect(check('--update').status).toBe(1);
   });
 

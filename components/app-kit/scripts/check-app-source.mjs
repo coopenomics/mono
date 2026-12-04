@@ -27,6 +27,13 @@
  *    `APP_LOGGER`. Своя копия слоя в приложении запрещена: до 04.12.2026
  *    (487-50) каждое приложение держало копию `backend/src/platform/`, копии
  *    расходились, и одно из приложений отказывало без кода.
+ *  - `package-source` — пакеты mono (`@coopenomics/*`, `cooptypes`) в
+ *    `backend/package.json` и `frontend/package.json` — только версией из npm.
+ *    Ссылка `file:` (архивы в `vendor/`) кладёт в git сборку неизвестного
+ *    происхождения, ссылку `link:` (чекаут mono, `app-kit link`) сборка
+ *    образа и CI не находят. Промежуточные версии из dev mono публикует
+ *    CI mono с меткой `dev` (`app-kit sdk dev`). Граница, а не долг: снимок
+ *    это правило не ослабляет, допустим ноль (487-50, 04.12.2026).
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -54,7 +61,17 @@ const RULES = [
       /new\s+PostgresDialect\s*\(/,
     ],
   },
+  {
+    id: 'package-source',
+    title: 'пакеты mono — версией из npm, без file: и link: (app-kit sdk dev; app-kit unlink)',
+    manifests: true,
+    strict: true,
+    patterns: [/"(@coopenomics\/[^"]+|cooptypes)"\s*:\s*"(file|link):/],
+  },
 ];
+
+/** Манифесты частей приложения: по ним правило `package-source`. */
+const MANIFESTS = ['backend/package.json', 'frontend/package.json'].map((m) => join(appDir, m)).filter((m) => existsSync(m));
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -69,10 +86,12 @@ function walk(dir, out = []) {
 
 const files = walk(srcDir);
 const found = Object.fromEntries(RULES.map((r) => [r.id, []]));
-for (const file of files) {
+for (const file of [...files, ...MANIFESTS]) {
+  const manifest = file.endsWith('package.json');
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, i) => {
     for (const rule of RULES) {
+      if (Boolean(rule.manifests) !== manifest) continue;
       if (rule.patterns.some((re) => re.test(line))) found[rule.id].push(`${relative(appDir, file)}:${i + 1}`);
     }
   });
@@ -83,7 +102,7 @@ let failed = false;
 let lowered = false;
 for (const rule of RULES) {
   const now = found[rule.id].length;
-  const allowed = Number(baseline[rule.id] ?? 0);
+  const allowed = rule.strict ? 0 : Number(baseline[rule.id] ?? 0);
   if (now > allowed) {
     failed = true;
     console.error(`✗ ${rule.id}: ${rule.title} — было ${allowed}, стало ${now}`);
@@ -103,7 +122,11 @@ if (update) {
     console.error(`✗ снимок не обновлён: нарушений стало больше (${grown.map((r) => r.id).join(', ')})`);
     process.exit(1);
   }
-  const next = Object.fromEntries(RULES.map((r) => [r.id, found[r.id].length]));
+  const next = Object.fromEntries(RULES.filter((r) => !r.strict).map((r) => [r.id, found[r.id].length]));
+  if (RULES.some((r) => r.strict && found[r.id].length > 0)) {
+    console.error('✗ снимок не обновлён: граница без снимка нарушена');
+    process.exit(1);
+  }
   writeFileSync(baselinePath, JSON.stringify(next, null, 2) + '\n');
   console.error(`снимок ${relative(process.cwd(), baselinePath) || baselinePath}: ${JSON.stringify(next)}`);
   process.exit(0);

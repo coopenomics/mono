@@ -115,12 +115,35 @@ npx @coopenomics/app-kit production     # ветка main → testnet: выпу�
 собирает из кода генератор `node scripts/generate-capabilities.mjs`. Порядок
 выноса расширения из ядра — [APP-GUIDE.md](APP-GUIDE.md).
 
+## Пакеты mono в приложении — версией из npm
+
+Приложение берёт SDK и другие пакеты mono только версией из npm: ссылки
+`file:` и `link:` выпуск отклоняет (правило `package-source` команды
+`app-kit check`). Архивов SDK в репозитории приложения нет.
+
+| Метка npm | Кто публикует | Когда |
+|---|---|---|
+| `latest` | выпуск mono (ветка main) | выпуск в prod |
+| `dev` | CI mono, `.github/workflows/dev-packages.yaml` | правка публичного пакета в dev mono |
+
+```bash
+app-kit sdk dev        # пакеты mono приложения — последняя версия из dev mono
+app-kit sdk latest     # последний выпуск
+app-kit sdk 2026.12.4-dev.12
+```
+
+Локальная работа над приложением вместе с правкой SDK — ссылки на чекаут mono:
+
+```bash
+app-kit link ~/mono-ai-4   # собрать пакеты чекаута и подключить их ссылками
+# … правка SDK и приложения …
+app-kit unlink             # вернуть версии из npm — до коммита
+```
+
 ## Запуск из чекаута mono
 
-До выпуска в npm набор работает прямо из чекаута mono. Команда `create` из
-чекаута кладёт в каркас SDK приложений этого же чекаута (`backend/vendor`):
-в npm такая версия SDK ещё не вышла. Переменная `APP_KIT_SDK=npm` отключает
-это.
+Набор работает прямо из чекаута mono. Каркас `create` из чекаута берёт SDK
+версией с меткой `dev`.
 
 ```bash
 cd <чекаут mono>/components/app-kit
@@ -129,6 +152,4 @@ mkdir -p ~/node_modules/@coopenomics
 ln -sfn "$PWD" ~/node_modules/@coopenomics/app-kit   # npx @coopenomics/app-kit вне проектов
 ```
 
-Правка набора в чекауте действует сразу, пересборка не требуется. Перед
-`create` соберите SDK приложений в чекауте: `pnpm -F @coopenomics/extension-sdk
-run build` и `pnpm -F @coopenomics/innercoop run build`.
+Правка набора в чекауте действует сразу, пересборка не требуется.

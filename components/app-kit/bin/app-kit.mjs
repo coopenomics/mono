@@ -27,25 +27,28 @@
  *
  * Требуется: Node.js 18+, npm, bash, curl и запущенный Docker.
  *
- * Запуск из чекаута mono (`components/app-kit/bin/app-kit.mjs`, команда
- * `app-kit` по ссылке): каркас получает SDK приложений из того же чекаута —
- * пакеты extension-sdk и innercoop упаковываются в backend/vendor. Так набор
- * работает до выпуска SDK в npm. Переменная APP_KIT_SDK=npm отключает это.
+ * SDK приложение берёт только версией из npm (правило `package-source`).
+ * Выпуск mono публикует пакеты с меткой `latest`, CI mono публикует
+ * промежуточные версии из dev с меткой `dev` (.github/workflows/dev-packages.yaml).
+ * Набор, запущенный из чекаута mono, создаёт каркас на версии `dev`.
+ *
+ *   app-kit sdk <dev|latest|X.Y.Z>   пакеты mono в приложении — эта версия
+ *   app-kit link [чекаут mono]        локальная работа: пакеты из чекаута mono
+ *   app-kit unlink                    вернуть версии из npm
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const KIT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Пакеты SDK приложений, которые каркас берёт из чекаута mono рядом с набором. */
-const LOCAL_SDK_PACKAGES = [
-  { name: '@coopenomics/extension-sdk', dir: 'extension-sdk' },
-  { name: '@coopenomics/innercoop', dir: 'innercoop' },
-  // Словарь SDK (тексты отказов AppError) — зависимость extension-sdk.
-  { name: '@coopenomics/i18n', dir: 'i18n' },
-];
+/** Чекаут mono, если набор запущен из него (`components/app-kit/bin`). */
+const MONO_CHECKOUT = existsSync(join(KIT, '..', 'extension-sdk', 'package.json')) ? resolve(KIT, '..', '..') : null;
+/** Части приложения со своим package.json. */
+const APP_PARTS = ['backend', 'frontend'];
+/** Файл `app-kit link`: версии из npm, которые вернёт `app-kit unlink`. Не коммитится. */
+const LINK_FILE = '.app-kit-link.json';
 const KIT_VERSION = JSON.parse(readFileSync(join(KIT, 'package.json'), 'utf8')).version;
 /** Имя приложения: от 2 до 12 символов a–z и 1–5, первая — буква; то же правило у стола разработчика. */
 const NAME_RE = /^[a-z][a-z1-5]{1,11}$/;
@@ -66,6 +69,11 @@ function usage() {
     '  npx @coopenomics/app-kit create @<кооператив>/<имя> ["Заголовок"] [--catalog <адрес>]',
     '  npx @coopenomics/app-kit publish [папка приложения] [--catalog <адрес>]',
     '  npx @coopenomics/app-kit check [--update]   храповик правил платформы в исходниках (выпуск проверяет его до сборки)',
+    '',
+    'Пакеты mono (SDK) в приложении — только версией из npm:',
+    '  npx @coopenomics/app-kit sdk <dev|latest|X.Y.Z>   поставить версию; dev — промежуточная из dev mono',
+    '  app-kit link [чекаут mono]                         локальная работа: пакеты из чекаута mono',
+    '  app-kit unlink                                     вернуть версии из npm (до коммита)',
     '',
     'Выпуск по веткам (CI репозитория выпускает в каталог контура ветки):',
     '  npx @coopenomics/app-kit cut [patch|minor|major|X.Y.Z]   версия и тег на dev',
@@ -93,39 +101,18 @@ function parseArgs(argv) {
 
 // ── create ────────────────────────────────────────────────────────────────
 
-/**
- * Набор запущен из чекаута mono: рядом лежат собранные пакеты SDK. Каркас из
- * npm-пакета набора их не видит и берёт SDK из npm.
- */
-function localSdkDirs() {
-  if (process.env.APP_KIT_SDK === 'npm') return null;
-  const components = resolve(KIT, '..');
-  const dirs = LOCAL_SDK_PACKAGES.map((pkg) => ({ ...pkg, path: join(components, pkg.dir) }));
-  const ready = dirs.every((pkg) => existsSync(join(pkg.path, 'package.json')) && existsSync(join(pkg.path, 'dist')));
-  return ready ? dirs : null;
+/** Версия пакета mono в npm по метке (`dev`, `latest`); пусто, если метки нет. */
+function npmTag(tag, name = '@coopenomics/extension-sdk') {
+  const r = spawnSync('npm', ['view', name, `dist-tags.${tag}`], { encoding: 'utf8' });
+  return r.status === 0 ? (r.stdout ?? '').trim() : '';
 }
 
-/**
- * Упаковать SDK из чекаута в backend/vendor и указать на архивы в зависимостях
- * бэкенда. Упаковывает pnpm: он подставляет версии вместо `workspace:*`.
- * Пакеты SDK зависят друг от друга (extension-sdk → i18n), поэтому архивы
- * закрепляются и в `pnpm.overrides`: вложенная зависимость берётся из vendor,
- * а не из npm, где версии чекаута ещё нет.
- */
-function vendorLocalSdk(dest, dirs) {
-  const vendor = join(dest, 'backend', 'vendor');
-  const backendFile = join(dest, 'backend', 'package.json');
-  const backend = JSON.parse(readFileSync(backendFile, 'utf8'));
-  const overrides = {};
-  for (const pkg of dirs) {
-    const packed = spawnSync('pnpm', ['pack', '--pack-destination', vendor], { cwd: pkg.path, encoding: 'utf8' });
-    const file = (packed.stdout ?? '').trim().split('\n').pop()?.split('/').pop();
-    if (packed.status !== 0 || !file) fail(`Не упакован ${pkg.name} из ${pkg.path}: ${packed.stderr ?? ''}`.trim(), 1);
-    if (backend.dependencies[pkg.name]) backend.dependencies[pkg.name] = `file:./vendor/${file}`;
-    overrides[pkg.name] = `file:./vendor/${file}`;
-  }
-  backend.pnpm = { ...(backend.pnpm ?? {}), overrides: { ...(backend.pnpm?.overrides ?? {}), ...overrides } };
-  writeFileSync(backendFile, `${JSON.stringify(backend, null, 2)}\n`);
+/** Версия SDK для нового каркаса: набор из npm — своя, набор из чекаута mono — `dev`. */
+function scaffoldSdkVersion() {
+  if (!MONO_CHECKOUT) return KIT_VERSION;
+  const dev = npmTag('dev') || npmTag('latest');
+  if (!dev) fail('Не получена версия SDK из npm (метки dev и latest): проверьте доступ к registry.npmjs.org.', 1);
+  return dev;
 }
 
 /** Замены имён образца: порядок важен — сначала точные формы. */
@@ -153,7 +140,7 @@ function renameSources(dir, scope, name, pascal) {
   }
 }
 
-function writeManifest(dest, { scope, name, title, catalog }) {
+function writeManifest(dest, { scope, name, title, catalog, sdkVersion }) {
   const file = join(dest, 'package.json');
   const pkg = JSON.parse(readFileSync(file, 'utf8'));
   pkg.name = `@${scope}/${name}`;
@@ -169,9 +156,9 @@ function writeManifest(dest, { scope, name, title, catalog }) {
   if (catalog) pkg.catalog.url = catalog;
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
 
-  // Бэкенд берёт SDK приложений той же версии, что и набор.
+  // Бэкенд берёт SDK приложений версией из npm (scaffoldSdkVersion).
   const backendFile = join(dest, 'backend', 'package.json');
-  const backend = readFileSync(backendFile, 'utf8').replaceAll('__APP_KIT_SDK_VERSION__', KIT_VERSION);
+  const backend = readFileSync(backendFile, 'utf8').replaceAll('__APP_KIT_SDK_VERSION__', sdkVersion);
   const parsed = JSON.parse(backend);
   parsed.version = '0.1.0';
   parsed.description = `Бэкенд приложения @${scope}/${name}.`;
@@ -211,16 +198,15 @@ function writeReadme(dest, { scope, name, title }) {
   );
 }
 
-/** Каркас приложения из шаблона: имена, манифест, README, SDK из чекаута. */
+/** Каркас приложения из шаблона: имена, манифест, README, SDK версией из npm. */
 function scaffold(dest, { scope, name, pascal, title, catalog }) {
   if (existsSync(dest)) fail(`Папка ${dest} уже существует — удалите её или выберите другое имя.`, 1);
+  const sdkVersion = scaffoldSdkVersion();
   cpSync(join(KIT, 'template'), dest, { recursive: true });
   renameSources(dest, scope, name, pascal);
-  writeManifest(dest, { scope, name, title, catalog });
+  writeManifest(dest, { scope, name, title, catalog, sdkVersion });
   writeReadme(dest, { scope, name, title });
-  const sdkDirs = localSdkDirs();
-  if (sdkDirs) vendorLocalSdk(dest, sdkDirs);
-  return sdkDirs;
+  return sdkVersion;
 }
 
 /**
@@ -247,21 +233,187 @@ function create(args) {
   const title = titleArg || process.env.APP_TITLE || pascal;
   const catalog = args.catalog || (process.env.CATALOG_URL ?? '').replace(/\/+$/, '');
   const dest = resolve(process.cwd(), name);
-  const sdkDirs = scaffold(dest, { scope, name, pascal, title, catalog });
+  const sdkVersion = scaffold(dest, { scope, name, pascal, title, catalog });
 
   process.stdout.write(
     [
       `Каркас:  ${dest}`,
       `Пакет:   @${scope}/${name} 0.1.0`,
       `Каталог: ${catalog || 'не задан — укажите --catalog при выпуске'}`,
-      `SDK:     ${sdkDirs ? `из чекаута mono (${resolve(KIT, '..')})` : `npm ${KIT_VERSION}`}`,
+      `SDK:     npm ${sdkVersion}`,
       '',
       'Выпуск:',
       `  cd ${name}`,
-      `  ${sdkDirs ? 'app-kit' : 'npx @coopenomics/app-kit'} publish`,
+      `  ${MONO_CHECKOUT ? 'app-kit' : 'npx @coopenomics/app-kit'} publish`,
       '',
     ].join('\n'),
   );
+}
+
+// ── пакеты mono в приложении: sdk, link, unlink ───────────────────────────
+
+/** Пакет mono: SDK, каркас, типы цепи, набор интерфейса. */
+function isMonoPackage(name) {
+  return name === 'cooptypes' || name.startsWith('@coopenomics/');
+}
+
+function readJson(file) {
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+function writeJson(file, value) {
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+/** package.json частей приложения (бэкенд, фронт), которые есть в папке. */
+function partManifests(appDir) {
+  return APP_PARTS.map((part) => ({ part, dir: join(appDir, part), file: join(appDir, part, 'package.json') })).filter((m) => existsSync(m.file));
+}
+
+function pnpmInstall(dir) {
+  const r = spawnSync('pnpm', ['install'], { cwd: dir, stdio: 'inherit' });
+  if (r.status !== 0) fail(`pnpm install в ${dir} завершился с ошибкой.`, 1);
+}
+
+/** Убрать переопределения пакетов mono; пустой раздел pnpm удаляется. */
+function dropMonoOverrides(pkg) {
+  const overrides = pkg.pnpm?.overrides;
+  if (!overrides) return;
+  for (const name of Object.keys(overrides)) if (isMonoPackage(name)) delete overrides[name];
+  if (Object.keys(overrides).length === 0) delete pkg.pnpm.overrides;
+  if (Object.keys(pkg.pnpm).length === 0) delete pkg.pnpm;
+}
+
+/**
+ * Архивы пакетов mono в vendor/ части приложения — прежний способ взять SDK
+ * до выпуска (до 04.12.2026). Удаляются архивы пакетов mono; пустая папка и
+ * строки `COPY vendor` образа — тоже.
+ */
+function dropVendor(dir) {
+  const vendor = join(dir, 'vendor');
+  if (!existsSync(vendor)) return;
+  for (const file of readdirSync(vendor)) if (/^(coopenomics-|cooptypes-)/.test(file)) rmSync(join(vendor, file));
+  const rest = readdirSync(vendor).filter((file) => file !== 'README.md');
+  if (rest.length > 0) return;
+  rmSync(vendor, { recursive: true, force: true });
+  const dockerfile = join(dir, 'Dockerfile');
+  if (existsSync(dockerfile)) {
+    const lines = readFileSync(dockerfile, 'utf8').split('\n').filter((line) => !/^COPY\s+vendor\s/.test(line));
+    writeFileSync(dockerfile, lines.join('\n'));
+  }
+}
+
+/**
+ * app-kit sdk <dev|latest|X.Y.Z>: все пакеты mono частей приложения — одной
+ * версией из npm. `dev` — последняя промежуточная версия из dev mono, `latest`
+ * — последний выпуск. Архивы vendor/ и переопределения пакетов mono
+ * удаляются, lock-файлы обновляет pnpm install.
+ */
+function sdk(args) {
+  const appDir = process.cwd();
+  if (existsSync(join(appDir, LINK_FILE))) fail('Пакеты подключены из чекаута mono: сначала app-kit unlink.');
+  const wanted = args.positional[0] ?? 'dev';
+  const version = /^\d/.test(wanted) ? wanted : npmTag(wanted);
+  if (!version) fail(`В npm нет метки ${wanted} у @coopenomics/extension-sdk.`, 1);
+  const parts = partManifests(appDir);
+  if (parts.length === 0) fail(`В ${appDir} нет backend/package.json и frontend/package.json.`);
+  for (const { part, dir, file } of parts) {
+    const pkg = readJson(file);
+    const names = [];
+    for (const field of ['dependencies', 'devDependencies']) {
+      for (const name of Object.keys(pkg[field] ?? {})) {
+        if (!isMonoPackage(name)) continue;
+        pkg[field][name] = version;
+        names.push(name);
+      }
+    }
+    dropMonoOverrides(pkg);
+    writeJson(file, pkg);
+    dropVendor(dir);
+    if (names.length > 0) pnpmInstall(dir);
+    process.stdout.write(`${part}: ${names.length > 0 ? `${names.join(', ')} → ${version}` : 'пакетов mono нет'}\n`);
+  }
+}
+
+/** Публичные пакеты чекаута mono: имя → папка пакета. */
+function monoPackageDirs(mono) {
+  const components = join(mono, 'components');
+  const dirs = new Map();
+  for (const dir of readdirSync(components)) {
+    const file = join(components, dir, 'package.json');
+    if (!existsSync(file)) continue;
+    const pkg = readJson(file);
+    if (!pkg.private && pkg.name) dirs.set(pkg.name, join(components, dir));
+  }
+  return dirs;
+}
+
+/**
+ * app-kit link [чекаут mono] [--no-build]: локальная работа над приложением
+ * вместе с правкой SDK. Пакеты mono частей приложения указывают на папки
+ * чекаута (`link:`), вложенные — тоже (переопределения pnpm). Набор собирает
+ * нужные пакеты чекаута и устанавливает зависимости. Версии из npm сохраняются в
+ * .app-kit-link.json, `app-kit unlink` их возвращает. Ссылку `link:` выпуск
+ * не примет (правило package-source): перед коммитом — unlink.
+ */
+function link(args) {
+  const appDir = process.cwd();
+  if (existsSync(join(appDir, LINK_FILE))) fail('Пакеты уже подключены из чекаута mono (app-kit unlink — вернуть версии из npm).');
+  const noBuild = args.positional.includes('--no-build');
+  const mono = resolve(args.positional.find((a) => !a.startsWith('--')) ?? MONO_CHECKOUT ?? '.');
+  if (!existsSync(join(mono, 'components'))) fail(`${mono} — не чекаут mono: укажите путь, app-kit link <чекаут mono>.`);
+  const dirs = monoPackageDirs(mono);
+  const parts = partManifests(appDir);
+  const saved = { mono, parts: {} };
+  const direct = new Set();
+  for (const { part, file } of parts) {
+    const pkg = readJson(file);
+    saved.parts[part] = { dependencies: {}, devDependencies: {}, overrides: { ...(pkg.pnpm?.overrides ?? {}) } };
+    for (const field of ['dependencies', 'devDependencies']) {
+      for (const name of Object.keys(pkg[field] ?? {})) {
+        if (!dirs.has(name)) continue;
+        saved.parts[part][field][name] = pkg[field][name];
+        pkg[field][name] = `link:${dirs.get(name)}`;
+        direct.add(name);
+      }
+    }
+    pkg.pnpm = { ...(pkg.pnpm ?? {}), overrides: { ...(pkg.pnpm?.overrides ?? {}) } };
+    for (const [name, dir] of dirs) pkg.pnpm.overrides[name] = `link:${dir}`;
+    writeJson(file, pkg);
+  }
+  if (direct.size === 0) fail('В приложении нет пакетов mono.');
+  writeJson(join(appDir, LINK_FILE), saved);
+  if (!noBuild) {
+    // Пакет и всё, от чего он зависит в mono (`<имя>...`).
+    const filters = [...direct].flatMap((name) => ['--filter', `${name}...`]);
+    const r = spawnSync('nice', ['-n', '19', 'pnpm', ...filters, 'run', 'build'], { cwd: mono, stdio: 'inherit' });
+    if (r.status !== 0) fail('Сборка пакетов mono завершилась с ошибкой: ссылки остались, исправьте сборку и запустите pnpm install.', 1);
+  }
+  for (const { dir } of parts) pnpmInstall(dir);
+  process.stdout.write(`Пакеты из ${mono}: ${[...direct].join(', ')}. Перед коммитом — app-kit unlink.\n`);
+}
+
+/** app-kit unlink: вернуть версии из npm, сохранённые app-kit link. */
+function unlink() {
+  const appDir = process.cwd();
+  const linkFile = join(appDir, LINK_FILE);
+  if (!existsSync(linkFile)) fail('Пакеты не подключены из чекаута mono: возвращать нечего.');
+  const saved = readJson(linkFile);
+  for (const { part, dir, file } of partManifests(appDir)) {
+    const before = saved.parts?.[part];
+    if (!before) continue;
+    const pkg = readJson(file);
+    for (const field of ['dependencies', 'devDependencies']) {
+      for (const [name, spec] of Object.entries(before[field] ?? {})) if (pkg[field]?.[name]) pkg[field][name] = spec;
+    }
+    pkg.pnpm = { ...(pkg.pnpm ?? {}), overrides: before.overrides ?? {} };
+    if (Object.keys(pkg.pnpm.overrides).length === 0) delete pkg.pnpm.overrides;
+    if (Object.keys(pkg.pnpm).length === 0) delete pkg.pnpm;
+    writeJson(file, pkg);
+    pnpmInstall(dir);
+  }
+  rmSync(linkFile);
+  process.stdout.write('Пакеты mono — снова версиями из npm.\n');
 }
 
 // ── publish ───────────────────────────────────────────────────────────────
@@ -412,6 +564,9 @@ if (command === 'create') create(args);
 else if (command === 'example') example(args);
 else if (command === 'publish') await publish(args);
 else if (command === 'cut') cut(args);
+else if (command === 'sdk') sdk(args);
+else if (command === 'link') link(args);
+else if (command === 'unlink') unlink();
 else if (command === 'check') {
   // Храповик исходников приложения — тот же, что выпуск запускает до сборки образа.
   const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'check-app-source.mjs'), process.cwd(), ...args], { stdio: 'inherit' });
