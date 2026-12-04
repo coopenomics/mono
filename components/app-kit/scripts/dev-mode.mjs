@@ -189,7 +189,7 @@ export async function runDev(appDir, { stand, secret, nodeImage, user, log = (li
   const started = await standRequest(stand, secret, 'POST', base, plan.body);
   if (plan.body.backend) log(backendLine(started?.backend));
   if (started?.frontend_base) log(`фронт: рамка открывает ${started.frontend_base}index.html`);
-  log(`журнал контейнеров: docker ps --filter label=coop.extension.package=${plan.packageId}; docker logs -f <имя>`);
+  log(`журнал контейнеров: docker ps --filter name=${plan.name}; docker logs -f <имя контейнера>`);
   log('откройте приложение на столе стенда; Ctrl+C — выключить режим');
 
   let timer = null;
