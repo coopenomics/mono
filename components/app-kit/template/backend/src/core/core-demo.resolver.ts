@@ -1,5 +1,6 @@
-import { ForbiddenException, Inject, UseGuards } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { GraphQLError } from 'graphql';
 import {
   ExtensionAccessGuard,
   loadExtensionConfig,
@@ -95,8 +96,13 @@ export class CoreDemoResolver {
   async signProbe(
     @CurrentIdentity() identity: ExtensionIdentity,
   ): Promise<ExampleappSignProbe> {
+    // Отказ приложения — с кодом в расширениях ошибки: исключение Nest в ответе
+    // подграфа код теряет, и стол получает INTERNAL_SERVER_ERROR или FORBIDDEN.
+    // Выпуск проверяет это правило (app-kit check).
     if (identity.role !== 'chairman')
-      throw new ForbiddenException('Пробу подписи запускает председатель');
+      throw new GraphQLError('Пробу подписи запускает председатель', {
+        extensions: { code: 'EXAMPLEAPP_CHAIRMAN_ONLY', status: 403 },
+      });
     // broadcast=false: транзакция подписана и возвращена, состояние цепи не меняется.
     const result = await this.chain.transact(
       { ...PROBE_ACTION, authorization: [], data: { owner: this.coopname } },
