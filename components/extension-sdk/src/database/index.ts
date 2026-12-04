@@ -12,5 +12,5 @@ export * from './table-store';
 export * from './transaction';
 export * from './sql-builder';
 export * from './relations';
-export { LiveChangesPlugin, changeOf, type LiveTable } from './live-changes.plugin';
-export { AppDatabaseModule, type AppDatabaseOptions } from './app-database.module';
+export { LiveChangesPlugin, changeOf, liveChangeSink, liveTableLookup, type LiveTable, type LiveTables, type LiveChangeSink } from './live-changes.plugin';
+export { AppDatabaseModule, APP_PG_POOL, createAppPool, loadPrimaryKeys, type AppDatabaseOptions } from './app-database.module';
