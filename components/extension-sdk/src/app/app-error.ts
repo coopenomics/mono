@@ -27,6 +27,10 @@ export class AppError extends GraphQLError {
     return new AppError(code, params, 400);
   }
 
+  static unauthorized(code: string, params: AppErrorParams = {}): AppError {
+    return new AppError(code, params, 401);
+  }
+
   static forbidden(code: string, params: AppErrorParams = {}): AppError {
     return new AppError(code, params, 403);
   }
