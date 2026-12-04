@@ -34,7 +34,10 @@
  *                     своими тостами, вид и место одни для всех приложений;
  *  - `backdrop`     — в рамке открыто окно или боковая панель: стол затемняет
  *                     всё вокруг рамки тем же цветом. Клиент сообщает сам
- *                     (`installFrameBackdrop`), приложению ничего писать не надо.
+ *                     (`installFrameBackdrop`), приложению ничего писать не надо;
+ *  - `loading`      — в рамке грузится страница: стол показывает свою полосу
+ *                     загрузки у верхнего края окна, как на своих страницах
+ *                     (`installFramePageLoading`).
  *
  * Стол сообщает рамке события: `route` — открыта другая страница,
  * `action` — нажата кнопка действия в шапке, `changed` — изменилась таблица
@@ -46,6 +49,7 @@
  */
 
 import { Dark } from 'quasar';
+import { delegatePageLoading } from './pageLoading';
 
 /** Признак сообщения моста и версия протокола. */
 const BRIDGE_MARK = 1;
@@ -150,6 +154,7 @@ export class FrameBridge {
     if (typeof window.parent !== 'undefined' && window.parent !== window && target === window.parent) {
       installFrameClipboard(this);
       installFrameBackdrop(this);
+      installFramePageLoading(this);
     }
   }
 
@@ -324,6 +329,15 @@ export class FrameBridge {
     await this.request('backdrop', { on });
   }
 
+  /**
+   * В рамке грузится страница либо загрузка закончилась: стол показывает свою
+   * полосу загрузки у верхнего края окна (04.12.2026). Зовёт сам клиент
+   * (`installFramePageLoading`).
+   */
+  async loading(on: boolean): Promise<void> {
+    await this.request('loading', { on });
+  }
+
   /** Подписаться на событие стола; возвращает отписку. */
   on(event: 'route', handler: (route: FrameRoute) => void): () => void;
   on(event: 'action', handler: (action: FrameActionPress) => void): () => void;
@@ -480,4 +494,56 @@ export function installFrameBackdrop(bridge: Pick<FrameBridge, 'backdrop'>, doc:
   observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
   sync();
   return () => observer.disconnect();
+}
+
+/** Следующий кадр отрисовки; без requestAnimationFrame (проверки) — следующий такт. */
+function nextPaint(run: () => void): void {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => run());
+  // timing: ui — окружение без отрисовки: следующий такт вместо кадра
+  else setTimeout(run, 0);
+}
+
+/**
+ * Полоса загрузки страницы у верхнего края окна стола (04.12.2026). При
+ * переходе стол сообщает рамке страницу, а код страницы приложение грузит
+ * само: рамка стояла пустой около секунды, полоса рамки шла под шапкой стола,
+ * полоса стола не включалась. Клиент сообщает столу «идёт загрузка» командой
+ * `loading`:
+ *  - с события `route` до второго кадра после него — за это время приложение
+ *    отрисовывает новую страницу либо начинает грузить её код (`lazyPage`);
+ *  - пока грузится код страницы (`pageLoading` рамки передан столу).
+ * Конец загрузки сообщается через кадр, когда страница уже отрисована.
+ * Сообщается только смена состояния; отказ стола (старый стол) глушится.
+ */
+export function installFramePageLoading(bridge: Pick<FrameBridge, 'loading' | 'on'>): void {
+  let routeBusy = false;
+  let codeBusy = false;
+  let shown = false;
+  let route = 0;
+  const send = (on: boolean): void => {
+    if (on === shown) return;
+    shown = on;
+    bridge.loading(on).catch(() => undefined);
+  };
+  const sync = (): void => {
+    if (routeBusy || codeBusy) send(true);
+    // Конец — через кадр: новая страница успевает отрисоваться.
+    else nextPaint(() => (routeBusy || codeBusy ? undefined : send(false)));
+  };
+  delegatePageLoading((busy) => {
+    codeBusy = busy;
+    sync();
+  });
+  bridge.on('route', () => {
+    const current = ++route;
+    routeBusy = true;
+    sync();
+    nextPaint(() =>
+      nextPaint(() => {
+        if (current !== route) return;
+        routeBusy = false;
+        sync();
+      }),
+    );
+  });
 }

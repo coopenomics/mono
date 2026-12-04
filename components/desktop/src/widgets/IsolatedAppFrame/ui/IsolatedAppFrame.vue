@@ -85,7 +85,7 @@ import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { QPage, copyToClipboard } from 'quasar';
-import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton, startPageLoading } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { frameCameraAllowed, frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
@@ -783,6 +783,12 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     if (props.pooled) setFrameBackdrop(props.packageId, Boolean(params.on) && !props.hidden);
     return null;
   },
+  // Страница приложения грузится: полоса загрузки стола у верхнего края окна,
+  // как на страницах стола. Скрытое окно полосу не включает.
+  loading: (params) => {
+    frameLoading(Boolean(params.on) && !props.hidden);
+    return null;
+  },
 };
 
 async function execute(request: BridgeRequest): Promise<unknown> {
@@ -840,7 +846,19 @@ function markOpen(open: boolean): void {
 }
 
 /** Окно скрыто: окна подписи, операции и камеры закрываются, шапка чужого стола очищается. */
+/** Окончание полосы загрузки стола, пока рамка сообщает «идёт загрузка». */
+let loadingDone: (() => void) | null = null;
+
+function frameLoading(on: boolean): void {
+  if (on && !loadingDone) loadingDone = startPageLoading();
+  if (!on && loadingDone) {
+    loadingDone();
+    loadingDone = null;
+  }
+}
+
 function onHidden(): void {
+  frameLoading(false);
   if (props.pooled) setFrameBackdrop(props.packageId, false);
   rejectSign();
   transactOpen.value = false;
@@ -875,6 +893,7 @@ onMounted(() => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
+  frameLoading(false);
   if (props.pooled) setFrameBackdrop(props.packageId, false);
   markOpen(false);
   window.removeEventListener('message', onMessage);

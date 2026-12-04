@@ -16,6 +16,7 @@ export { useFirstLoad } from './lib/useFirstLoad';
 export {
   PAGE_LOADING_CLASS,
   PAGE_LOADING_DELAY_MS,
+  delegatePageLoading,
   pageLoadingVisible,
   startPageLoading,
   trackPageLoading,
@@ -29,6 +30,7 @@ export {
   FrameBridge,
   installFrameClipboard,
   installFrameBackdrop,
+  installFramePageLoading,
   FrameRequestError,
   applyFrameTheme,
   type FrameAction,

@@ -20,6 +20,8 @@ export const PAGE_LOADING_CLASS = 'page-loading';
 const visible = ref(false);
 let pending = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** Полосу рисует другое окно (стол вокруг рамки приложения): сюда сообщается только «идёт загрузка». */
+let delegate: ((busy: boolean) => void) | null = null;
 
 function show(on: boolean): void {
   visible.value = on;
@@ -36,7 +38,9 @@ export const pageLoadingVisible = readonly(visible);
 export function startPageLoading(): () => void {
   if (typeof window === 'undefined') return () => undefined;
   pending += 1;
-  if (pending === 1 && timer === null) {
+  if (delegate) {
+    if (pending === 1) delegate(true);
+  } else if (pending === 1 && timer === null) {
     // timing: ui — полоса только для загрузки длиннее задержки, быстрые переходы её не показывают
     timer = setTimeout(() => {
       timer = null;
@@ -49,6 +53,10 @@ export function startPageLoading(): () => void {
     done = true;
     pending = Math.max(0, pending - 1);
     if (pending > 0) return;
+    if (delegate) {
+      delegate(false);
+      return;
+    }
     if (timer !== null) clearTimeout(timer);
     timer = null;
     show(false);
@@ -59,4 +67,18 @@ export function startPageLoading(): () => void {
 export function trackPageLoading<T>(work: Promise<T>): Promise<T> {
   const done = startPageLoading();
   return work.finally(done);
+}
+
+/**
+ * Полосу рисует другое окно (04.12.2026). Приложение каталога живёт в рамке
+ * под шапкой стола: своя полоса рамки шла бы под шапкой, а полоса стола у
+ * верхнего края окна не включалась. Клиент моста передаёт «идёт загрузка»
+ * столу; полоса рамки не рисуется, курсор рамки не меняется.
+ */
+export function delegatePageLoading(report: (busy: boolean) => void): void {
+  delegate = report;
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  show(false);
+  if (pending > 0) report(true);
 }
