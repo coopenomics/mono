@@ -12,7 +12,7 @@
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { GqlResponse, Who } from '../core'
-import { CHAIN_NODE, CHAIRMAN, COOP, FAULTS_ENABLED, ROLES, amount, awaitChainProducing, awaitNodeSynced, caseName, ensureShareFunds, freshMember, gql, gqlRaw, login, signDocument, startService, stopService, tokenOf, waitFor, gqlGatewayRaw } from '../core'
+import { CHAIN_NODE, COOP, FAULTS_ENABLED, ROLES, amount, awaitChainProducing, awaitNodeSynced, caseName, ensureShareFunds, freshMember, gql, login, restartAppContainer, signDocument, startService, stopService, tokenOf, waitFor, gqlGatewayRaw } from '../core'
 import { getOrder, pickOffer, sagaOf } from '../marketplace/flow'
 import { FINALIZE, bundlePayloads, createBundle, finalizeInput, money, prepareReceivedOrder, price2, signStatement } from '../marketplace/issuance.helpers'
 import type { PreparedOrder } from '../marketplace/issuance.helpers'
@@ -23,8 +23,8 @@ const ONBOARDING_STATE = 'query{ marketplaceOnboardingState{ requires_gate sourc
 const SIGN_OFFER = `mutation($i:MarketplaceSignOnboardingOfferInput!){
   marketplaceSignOnboardingOffer(input:$i){ requires_gate source completed_at }
 }`
-const EXTENSIONS = 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name enabled config } }'
-const UPDATE_EXTENSION = 'mutation($d:ExtensionInput!){ updateExtension(data:$d){ name enabled } }'
+// «Стол заказов» — приложение каталога (487-46): перезапуск — контейнер приложения.
+const MARKET_APP = '@voskhod/marketplace'
 
 describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена и запущена снова', () => {
   let member: Who
@@ -42,7 +42,7 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
   let offerRefused: GqlResponse<any>
   let gateWhileDown: GqlResponse<any>
   let offerRetried: GqlResponse<any>
-  let restartWhileDown: GqlResponse<any>
+  let restartWhileDown: { errors: string[] }
   let memberGateBefore: GqlResponse<any>
   let memberGateAfter: GqlResponse<any>
   let cppWhileDown: GqlResponse<any>
@@ -87,8 +87,6 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
       },
     })).generateDocument
     signedOffer = await signDocument(newcomer.wif, offerDoc, newcomer.account, 1)
-    const chairmanToken = await tokenOf(CHAIRMAN)
-    const market = ((await gql<any>(chairmanToken, EXTENSIONS, { d: { name: 'market' } })).getExtensions as any[]).find(e => e.name === 'market')
 
     memberGateBefore = await gqlGatewayRaw(memberToken, ONBOARDING_STATE)
 
@@ -108,8 +106,11 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
       offerRefused = await gqlGatewayRaw(newcomerToken, SIGN_OFFER, { i: { document: signedOffer } })
       gateWhileDown = await gqlGatewayRaw(newcomerToken, ONBOARDING_STATE)
 
-      // Расширение перезапускается без цепи: старт не должен от неё зависеть.
-      restartWhileDown = await gqlRaw(chairmanToken, UPDATE_EXTENSION, { d: { name: 'market', enabled: market.enabled, config: market.config ?? {} } })
+      // Приложение перезапускается без цепи: старт не должен от неё зависеть.
+      restartWhileDown = await restartAppContainer(MARKET_APP, COOP).then(
+        () => ({ errors: [] as string[] }),
+        (error: Error) => ({ errors: [error.message] }),
+      )
       cppWhileDown = await waitFor(async () => {
         const r = await gqlGatewayRaw<any>(memberToken, CPP_STATUS)
         return r.errors.length === 0 ? r : null
@@ -121,7 +122,7 @@ describe.skipIf(!FAULTS_ENABLED)('цепь стенда остановлена �
     await awaitChainProducing()
     await awaitNodeSynced()
     // Следующий старт расширения повторяет то, что не удалось без цепи.
-    await gql(chairmanToken, UPDATE_EXTENSION, { d: { name: 'market', enabled: market.enabled, config: market.config ?? {} } })
+    await restartAppContainer(MARKET_APP, COOP)
     await waitFor(async () => ((await gqlGatewayRaw<any>(memberToken, CPP_STATUS)).errors.length === 0 ? true : null),
       { timeoutMs: 60_000, intervalMs: 1_000, label: 'расширение Стола заказов поднялось после возврата цепи' })
 
