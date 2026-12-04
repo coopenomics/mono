@@ -100,7 +100,7 @@ describe('installed-frontends: права пакета в списке фрон�
     // Права рамки: карта — только у «Стола заказов».
     const frameCapabilities = { capabilitiesOf: jest.fn(async (packageId: string) => (packageId === PACKAGE ? ['maps.yandex'] : [])) };
     return new AppsCatalogInstallScriptController(
-      catalog as any, state as any, {} as any, {} as any, {} as any, {} as any, {} as any, packageGrants as any, frameCapabilities as any,
+      catalog as any, state as any, {} as any, {} as any, {} as any, {} as any, {} as any, packageGrants as any, frameCapabilities as any, {} as any,
     );
   }
 

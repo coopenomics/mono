@@ -29,6 +29,7 @@ import {
 import { AppSessionService } from '../services/app-session.service';
 import { AppPackageGrantsService } from '../services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from '../services/app-frame-capabilities.service';
+import { AppSilentSignService } from '../services/app-silent-sign.service';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
@@ -81,6 +82,7 @@ export class AppsCatalogInstallScriptController {
     private readonly memberTransact: MemberTransactService,
     private readonly packageGrants: AppPackageGrantsService,
     private readonly frameCapabilities: AppFrameCapabilitiesService,
+    private readonly silentSign: AppSilentSignService,
   ) {}
 
   /**
@@ -164,6 +166,24 @@ export class AppsCatalogInstallScriptController {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND', { hash });
     }
     return document;
+  }
+
+  /**
+   * Подпись без окна (04.12.2026): стол спрашивает, подписать ли документ
+   * пакета сразу. Ответ «да» — только при праве рамки `documents.sign` и
+   * шаблоне, который пакет объявил своим; иначе стол показывает окно.
+   */
+  @Get('app-document/:hash/silent-sign/:scope/:name')
+  @Header('Cache-Control', 'no-store')
+  async appDocumentSilentSign(
+    @Param('hash') hash: string,
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+  ): Promise<{ allowed: boolean }> {
+    if (!DOCUMENT_HASH_REGEX.test(hash) || !NAME_REGEX.test(scope) || !NAME_REGEX.test(name)) {
+      throw new HttpException('Invalid document coordinates', HttpStatus.NOT_FOUND);
+    }
+    return { allowed: await this.silentSign.allowed(`@${scope}/${name}`, hash.toUpperCase()) };
   }
 
   /**
