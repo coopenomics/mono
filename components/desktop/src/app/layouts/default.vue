@@ -195,6 +195,7 @@ const paletteWorkspaces = computed<CommandPaletteWorkspace[]>(() => {
       icon: ws.icon,
       appName: ws.extensionName,
       appTitle: ws.extensionTitle,
+      appDeskCount: desktop.workspaceMenus.filter((m) => m.extensionName === ws.extensionName).length,
       isActive: ws.workspaceName === desktop.activeWorkspaceName,
       pages,
     };

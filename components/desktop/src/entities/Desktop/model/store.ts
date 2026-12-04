@@ -483,6 +483,8 @@ export const useDesktopStore = defineStore(namespace, () => {
     name: string;
     title: string;
     extension_name: string;
+    /** Название приложения из описателя фронта; нет — название стола. */
+    appTitle?: string | undefined;
     icon?: string | null;
     defaultRoute?: string;
     routes: RouteRecordRaw[];
@@ -498,7 +500,7 @@ export const useDesktopStore = defineStore(namespace, () => {
       name: entry.name,
       title: entry.title,
       extension_name: entry.extension_name,
-      extension_title: entry.title,
+      extension_title: entry.appTitle || entry.title,
       icon: entry.icon ?? 'extension',
       defaultRoute: entry.defaultRoute,
       grants: entry.grants ?? [REMOTE_GRANT],

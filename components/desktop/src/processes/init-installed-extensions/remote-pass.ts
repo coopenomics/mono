@@ -36,6 +36,7 @@ export async function runRemotePass(router: Router): Promise<void> {
         const routes = store.ensureRemoteWorkspace({
           name,
           title: String(config.title || name),
+          appTitle: config.app_title,
           extension_name: pkg.packageId,
           icon: (config as { icon?: string }).icon,
           defaultRoute: config.defaultRoute,
