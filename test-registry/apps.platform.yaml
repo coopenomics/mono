@@ -146,6 +146,18 @@ cases:
     external: unreachable
     external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
 
+  - id: apps.platform.rights.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Право объявлено на классе резолвера; один метод объявляет своё право.
+    expect: >
+      Требование класса действует на все операции класса; право метода его переопределяет
+    test: components/extension-sdk/src/app/app-layer.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
   - id: apps.platform.live.happy.01
     level: backend
     kind: happy

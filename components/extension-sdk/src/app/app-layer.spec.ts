@@ -90,8 +90,8 @@ describe('Права операций', () => {
       open(): void {}
     }
     const guard = new RightsGuard(new Reflector(), { table, deniedCode: 'SPEC_DENIED' });
-    const contextOf = (handler: () => void, user?: object) =>
-      ({ getType: () => 'http', getHandler: () => handler, switchToHttp: () => ({ getRequest: () => ({ user }) }) }) as never;
+    const contextOf = (handler: () => void, user?: object, owner: object = Resolver) =>
+      ({ getType: () => 'http', getHandler: () => handler, getClass: () => owner, switchToHttp: () => ({ getRequest: () => ({ user }) }) }) as never;
 
     expect(guard.canActivate(contextOf(Resolver.prototype.open))).toBe(true);
     expect(guard.canActivate(contextOf(Resolver.prototype.card, active('user')))).toBe(true);
@@ -104,6 +104,24 @@ describe('Права операций', () => {
     expect(refusal).toBeInstanceOf(AppError);
     expect((refusal as AppError).extensions).toMatchObject({ code: 'SPEC_DENIED', status: 403 });
     expect(() => guard.canActivate(contextOf(Resolver.prototype.manage))).toThrow(AppError);
+  });
+});
+
+describe('Право на классе резолвера', () => {
+  it('[apps.platform.rights.side.03] требование класса действует на все операции, метод его переопределяет', () => {
+    @RequireRight('Room', 'manage')
+    class ChairmanOnly {
+      list(): void {}
+      @RequireRight('Room', 'read')
+      read(): void {}
+    }
+    const guard = new RightsGuard(new Reflector(), { table, deniedCode: 'SPEC_DENIED' });
+    const contextOf = (handler: () => void, user: object) =>
+      ({ getType: () => 'http', getHandler: () => handler, getClass: () => ChairmanOnly, switchToHttp: () => ({ getRequest: () => ({ user }) }) }) as never;
+
+    expect(() => guard.canActivate(contextOf(ChairmanOnly.prototype.list, active('member')))).toThrow(AppError);
+    expect(guard.canActivate(contextOf(ChairmanOnly.prototype.list, active('chairman')))).toBe(true);
+    expect(guard.canActivate(contextOf(ChairmanOnly.prototype.read, active('member')))).toBe(true);
   });
 });
 

@@ -125,7 +125,8 @@ export const CurrentUser = createParamDecorator((_data: unknown, context: Execut
 
 /**
  * Гард прав операции. Стоит после `ExtensionAccessGuard`: пайщика опознало
- * ядро. Операция без `@RequireRight` проходит.
+ * ядро. `@RequireRight` на методе действует для операции, на классе — для
+ * всех операций класса без своего требования. Операция без требования проходит.
  */
 @Injectable()
 export class RightsGuard implements CanActivate {
@@ -135,7 +136,7 @@ export class RightsGuard implements CanActivate {
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const requirement = this.reflector.get<RightRequirement | undefined>(REQUIRE_RIGHT, context.getHandler());
+    const requirement = this.reflector.getAllAndOverride<RightRequirement | undefined>(REQUIRE_RIGHT, [context.getHandler(), context.getClass()]);
     if (!requirement) return true;
     const user = identityOf(context);
     const args = context.getType<string>() === 'graphql' ? GqlExecutionContext.create(context).getArgs<Record<string, unknown>>() : {};
