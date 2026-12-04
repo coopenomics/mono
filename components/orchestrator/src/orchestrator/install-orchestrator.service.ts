@@ -41,6 +41,7 @@ import {
 import { STOPPED_APPS, type StoppedAppsPort } from './stopped-apps.store';
 import { APP_PORTS_STORE, type AppPortsStorePort } from '../app-ports/app-ports.store';
 import { inboundToken, outboundToken, secretsKey } from '../app-ports/app-port-credentials';
+import { InstallProgressService } from './install-progress';
 
 export interface InstallExtensionInput {
   /** `@scope/name` пакета в каталоге. */
@@ -251,6 +252,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     @Optional() @Inject(APP_EVENTS) private readonly appEvents?: AppEventsPort,
     @Optional() @Inject(STOPPED_APPS) private readonly stopped?: StoppedAppsPort,
     @Optional() @Inject(APP_PORTS_STORE) private readonly appPorts?: AppPortsStorePort,
+    @Optional() @Inject(InstallProgressService) private readonly progress?: InstallProgressService,
   ) {}
 
   onModuleInit(): void {
@@ -277,7 +279,21 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
   }
 
+  /**
+   * Установить версию пакета. Шаги и неудача попадают в ход установки
+   * ({@link InstallProgressService}): стол показывает председателю, что узел
+   * устанавливает и на каком шаге. Ожидание согласия председателя неудачей не
+   * считается — его стол показывает по запросу прав.
+   */
   async install(input: InstallExtensionInput): Promise<InstallOutcome> {
+    const outcome = await this.runInstall(input);
+    if (outcome.status === 'failed' && outcome.reason !== 'consent-required') {
+      this.progress?.failed(input.packageId, input.version, outcome.reason);
+    }
+    return outcome;
+  }
+
+  private async runInstall(input: InstallExtensionInput): Promise<InstallOutcome> {
     const timeoutMs = input.healthcheckTimeoutMs ?? 60_000;
     this.logger.log(`install start: ${input.packageId}@${input.version} → ${input.url}`);
 
@@ -291,6 +307,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
           'cooperativeJwt и coopname обязательны при заданном imageRef',
         );
       }
+      this.progress?.step(input.packageId, 'pull');
       try {
         await this.oci.issueToken({
           packageId: input.packageId,
@@ -310,6 +327,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
 
     let containerReplaced = false;
+    this.progress?.step(input.packageId, 'start');
     // 2. (опц.) запуск контейнера: compose-сервис, если описан заранее,
     //    иначе прямой docker run по containerName (путь auto-install'а).
     if (input.composeService !== undefined && input.composeFile !== undefined) {
@@ -407,6 +425,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
 
     // 3. healthcheck poll по /_health subgraph'а (не по GraphQL-endpoint'у).
     const healthUrl = input.healthUrl ?? deriveHealthUrl(input.url);
+    this.progress?.step(input.packageId, 'health');
     const health = await this.health.waitUntilHealthy({ url: healthUrl, timeoutMs });
     if (!health.ok) {
       await this.rollbackComposeIfAny(input);
@@ -452,6 +471,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     await this.appEvents?.revoke(packageId).catch((e: unknown) => {
       this.logger.warn(`роль шины событий ${packageId} не стёрта: ${e instanceof Error ? e.message : String(e)}`);
     });
+    this.progress?.forget(packageId);
     this.logger.log(`uninstall: ${packageId} — запись выключена, контейнер ${container} снят`);
   }
 

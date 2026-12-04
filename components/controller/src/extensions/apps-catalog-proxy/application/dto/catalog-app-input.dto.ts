@@ -15,6 +15,14 @@ export class SetCatalogAppEnabledInputDTO {
   enabled!: boolean;
 }
 
+@InputType('UpdateCatalogAppInput')
+export class UpdateCatalogAppInputDTO {
+  @Field(() => String, { description: 'Пакет каталога, например @voskhod/demoapp' })
+  @IsString()
+  @Matches(PACKAGE_ID_RE)
+  packageId!: string;
+}
+
 export enum UnsubscribePackageStatus {
   CANCELLED = 'cancelled',
   NOT_SUBSCRIBED = 'notSubscribed',

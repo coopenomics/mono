@@ -6,8 +6,9 @@
  * манифеста версии тем же путём, каким их возьмёт установка: председатель
  * соглашается ровно с тем, что оркестратор заявит ядру.
  */
-import { Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { InstallOrchestratorService } from '../orchestrator/install-orchestrator.service';
+import { InstallProgressService } from '../orchestrator/install-progress';
 import { CatalogDeliveryHttpError } from './catalog-delivery-release-metadata.impl';
 import {
   APPS_CONTRACT_EVENT_STREAM,
@@ -28,6 +29,7 @@ export class AppRightsController {
   constructor(
     @Inject(RELEASE_METADATA_PORT) private readonly metadata: ReleaseMetadataPort,
     @Inject(APPS_CONTRACT_EVENT_STREAM) private readonly stream: AppsContractEventStreamPort,
+    @Optional() @Inject(InstallProgressService) private readonly progress?: InstallProgressService,
   ) {}
 
   /** Права ядра, которые просит действующая версия пакета. Пакет без бэкенда прав не просит. */
@@ -55,11 +57,17 @@ export class AppRightsController {
     };
   }
 
-  /** Повторить установку пакета ближайшим опросом: председатель дал согласие на права. */
+  /**
+   * Сверить версию пакета с каталогом сейчас и установить новую: председатель
+   * дал согласие на права либо нажал «Обновить». Стол видит отметку «узел
+   * сверяет версию», пока опрос не начал установку либо не нашёл, что устанавливать нечего.
+   */
   @Post('recheck/:scope/:name')
   @HttpCode(200)
   recheck(@Param('scope') scope: string, @Param('name') name: string): { ok: true } {
-    this.stream.recheck?.(packageIdOf(scope, name));
+    const packageId = packageIdOf(scope, name);
+    if (this.stream.recheck !== undefined) this.progress?.queue(packageId);
+    this.stream.recheck?.(packageId);
     return { ok: true };
   }
 }

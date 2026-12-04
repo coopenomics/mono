@@ -16,6 +16,8 @@ import { AppPublicForwarder } from '../app-ports/app-public.forwarder';
 import { CompositionController } from './composition.controller';
 import { InstallController } from './install.controller';
 import { InstallOrchestratorService } from './install-orchestrator.service';
+import { INSTALL_PROGRESS_NOTIFIER, InstallProgressService } from './install-progress';
+import { HttpInstallProgressNotifier } from './install-progress-notifier.impl';
 import { APP_DATABASE, APP_EVENTS, APP_GRANTS, DOCKER_RUNNER, HEALTH_PROBE, OCI_TOKEN_CLIENT } from './ports';
 import { RedisAppEvents } from './app-events.impl';
 import { PostgresAppDatabase } from './app-database.impl';
@@ -30,6 +32,18 @@ import { CatalogDeliveryOciTokenClient } from './oci-token-client.impl';
   controllers: [CompositionController, InstallController, AppPortsController, AppPublicController],
   providers: [
     InstallOrchestratorService,
+    // Ход установки и обновления (04.12.2026): стол показывает шаги, ядро
+    // получает сигнал на каждую перемену. Без SERVER_SECRET сигнала нет —
+    // стол перечитает витрину по опросу установленных приложений ядром.
+    InstallProgressService,
+    {
+      provide: INSTALL_PROGRESS_NOTIFIER,
+      useFactory: () => {
+        const secret = process.env.SERVER_SECRET;
+        if (!secret) return undefined;
+        return new HttpInstallProgressNotifier(new URL(loadAppConfig().coreSubgraphUrl).origin, secret);
+      },
+    },
     { provide: STOPPED_APPS, useClass: StoppedAppsStore },
     // Порты приложений (01.12.2026): учёт поставщиков и посредник вызовов.
     { provide: APP_PORTS_STORE, useClass: AppPortsStore },
@@ -91,6 +105,6 @@ import { CatalogDeliveryOciTokenClient } from './oci-token-client.impl';
     },
   ],
   // WatcherModule инжектит install-pipeline в on-chain watcher.
-  exports: [InstallOrchestratorService],
+  exports: [InstallOrchestratorService, InstallProgressService],
 })
 export class OrchestratorModule {}
