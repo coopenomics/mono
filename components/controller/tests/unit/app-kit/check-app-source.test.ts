@@ -65,6 +65,16 @@ describe('app-kit check — правила исходников приложен
     expect(check('--update').status).toBe(1);
   });
 
+  it('[apps.app-kit-check.side.03] новое правило набора: --update записывает его число, рост записанного — отказ', () => {
+    writeFileSync(join(app, 'app-kit.baseline.json'), '{ "nest-exception": 0 }\n');
+    source('platform/app-error.ts', 'export class AppError extends GraphQLError {}\n');
+    expect(check().status).toBe(1);
+    expect(check('--update').status).toBe(0);
+    expect(JSON.parse(readFileSync(join(app, 'app-kit.baseline.json'), 'utf8'))).toEqual({ 'nest-exception': 0, 'local-platform': 1 });
+    source('cards.service.ts', "throw new NotFoundException('нет карты');\n");
+    expect(check('--update').status).toBe(1);
+  });
+
   it('[apps.app-kit-check.side.02] наследник AppError и тесты приложения правилом не считаются', () => {
     source('errors.ts', 'export class CardError extends AppError {}\n');
     source('platform/kit.spec.ts', 'class RightsGuard {}\n');
