@@ -1327,3 +1327,46 @@ cases:
       Команда с неверным признаком отклонена; чужое закрытие затемнение не снимает; выход снимает
     test: components/desktop/test/unit/frame-backdrop.test.ts
     status: written
+
+  # ── Полоса загрузки стола для страниц рамки (04.12.2026, 487-46) ─────────
+  # Код страницы приложение грузит само: рамка стояла пустой, полоса стола не
+  # включалась. Клиент моста передаёт столу «идёт загрузка» командой loading.
+  - id: apps.frame-page-loading.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Стол открыл страницу приложения, код которой уже загружен
+    expect: >
+      Клиент сообщает столу «идёт загрузка», после отрисовки — конец загрузки
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written
+
+  - id: apps.frame-page-loading.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Стол открыл страницу приложения, код которой ещё грузится
+    expect: >
+      Полоса стола держится до конца загрузки кода; полоса рамки не рисуется
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written
+
+  - id: apps.frame-page-loading.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Стол старой версии не знает команды loading
+    expect: >
+      Отказ стола глушится, приложение работает как прежде
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written
+
+  - id: apps.frame-page-loading.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Признак on команды loading не булев
+    expect: >
+      Стол отклоняет команду
+    test: components/desktop/test/unit/frame-page-loading.test.ts
+    status: written

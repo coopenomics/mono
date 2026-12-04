@@ -104,6 +104,8 @@ export const BRIDGE_METHODS = [
   'close',
   // В рамке открыто окно или панель: стол затемняет всё вокруг рамки (04.12.2026).
   'backdrop',
+  // В рамке грузится страница: стол показывает свою полосу загрузки (04.12.2026).
+  'loading',
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
@@ -617,6 +619,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   requirePassport: () => ({}),
   close: () => ({}),
   backdrop: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),
+  loading: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),
 };
 
 /** События стола для рамки. */
