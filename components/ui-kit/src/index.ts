@@ -27,6 +27,7 @@ export { useConfirm, useConfirmState, type ConfirmOptions } from './lib/useConfi
 export { useDismissibleBanner } from './lib/useDismissibleBanner';
 export {
   FrameBridge,
+  installFrameClipboard,
   FrameRequestError,
   applyFrameTheme,
   type FrameAction,
