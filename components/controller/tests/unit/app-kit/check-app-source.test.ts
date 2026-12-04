@@ -82,7 +82,8 @@ describe('app-kit check — правила исходников приложен
   });
 
   it('[apps.app-kit-check.happy.02] пакеты mono версией из npm, чужой пакет по file: — проходит', () => {
-    manifest('backend', { '@coopenomics/extension-sdk': '2026.12.4-dev.3', 'left-pad': 'file:../left-pad' });
+    // docs-templates — пакет @coopenomics из репозитория фабрики, не из mono.
+    manifest('backend', { '@coopenomics/extension-sdk': '2026.12.4-dev.3', 'left-pad': 'file:../left-pad', '@coopenomics/docs-templates': 'link:../docs-factory' });
     manifest('frontend', { '@coopenomics/ui-kit': '2026.12.4-dev.3' });
     expect(check().status).toBe(0);
   });

@@ -252,9 +252,27 @@ function create(args) {
 
 // ── пакеты mono в приложении: sdk, link, unlink ───────────────────────────
 
-/** Пакет mono: SDK, каркас, типы цепи, набор интерфейса. */
+/**
+ * Публичные пакеты mono — те, что CI mono публикует одной версией
+ * (dev-packages.yaml, выпуск). Пакеты @coopenomics из других репозиториев
+ * (docs-templates, docs-factory) выходят своими версиями и в список не входят.
+ */
+const MONO_PACKAGES = new Set([
+  '@coopenomics/app-kit',
+  '@coopenomics/auth',
+  '@coopenomics/extension-kit',
+  '@coopenomics/extension-sdk',
+  '@coopenomics/i18n',
+  '@coopenomics/innercoop',
+  '@coopenomics/jurisdictions',
+  '@coopenomics/notifications',
+  '@coopenomics/sdk',
+  '@coopenomics/ui-kit',
+  'cooptypes',
+]);
+
 function isMonoPackage(name) {
-  return name === 'cooptypes' || name.startsWith('@coopenomics/');
+  return MONO_PACKAGES.has(name);
 }
 
 function readJson(file) {
@@ -276,12 +294,10 @@ function partManifests(appDir) {
  * `lockfileOnly` — только lock-файл, без node_modules.
  */
 function pnpmInstall(dir, { lockfileOnly = false } = {}) {
-  const r = spawnSync('pnpm', ['install', ...(lockfileOnly ? ['--lockfile-only'] : [])], {
-    cwd: dir,
-    stdio: 'inherit',
-    // Промежуточная версия dev моложе суток (minimumReleaseAge pnpm 11).
-    env: { ...process.env, npm_config_strict_dep_builds: 'false', npm_config_minimum_release_age: '0' },
-  });
+  // Промежуточная версия dev моложе суток (minimumReleaseAge pnpm 11): ключом
+  // командной строки — переменную окружения npm_config_* pnpm 11 не читает.
+  const flags = ['--config.minimum-release-age=0', '--config.strict-dep-builds=false'];
+  const r = spawnSync('pnpm', ['install', ...flags, ...(lockfileOnly ? ['--lockfile-only'] : [])], { cwd: dir, stdio: 'inherit' });
   if (r.status !== 0) fail(`pnpm install в ${dir} завершился с ошибкой.`, 1);
 }
 
@@ -302,7 +318,7 @@ function dropMonoOverrides(pkg) {
 function dropVendor(dir) {
   const vendor = join(dir, 'vendor');
   if (!existsSync(vendor)) return;
-  for (const file of readdirSync(vendor)) if (/^(coopenomics-|cooptypes-)/.test(file)) rmSync(join(vendor, file));
+  for (const file of readdirSync(vendor)) if (/^(coopenomics-|cooptypes[-.])/.test(file)) rmSync(join(vendor, file));
   const rest = readdirSync(vendor).filter((file) => file !== 'README.md');
   if (rest.length > 0) return;
   rmSync(vendor, { recursive: true, force: true });
@@ -320,9 +336,10 @@ function dropVendor(dir) {
 }
 
 /** Строка YAML — запись пакета mono в списке либо словаре (`'@coopenomics/x': …`, `- cooptypes`). */
-const MONO_YAML_ENTRY = /^\s+(-\s+)?['"]?(@coopenomics\/|cooptypes\b)/;
+const MONO_YAML_ENTRY = new RegExp(`^\\s+(-\\s+)?['"]?(${[...MONO_PACKAGES].map((n) => n.replace('/', '\\/')).join('|')}|@coopenomics\\/\\*)(['"@:]|\\s|$)`);
 /** Исключение возраста выпуска для пакетов mono: промежуточная версия dev свежая. */
-const MONO_RELEASE_AGE_EXCLUDE = ["  - '@coopenomics/*'", '  - cooptypes'];
+const MONO_RELEASE_AGE_COMMENT = '# Пакеты mono: промежуточная версия из dev (app-kit sdk dev) моложе суток.';
+const MONO_RELEASE_AGE_EXCLUDE = [...MONO_PACKAGES].map((name) => `  - '${name}'`);
 
 /**
  * pnpm-workspace.yaml части приложения, если он есть: переопределения пакетов
@@ -337,6 +354,7 @@ function allowFreshMonoPackages(dir) {
   const out = [];
   let block = '';
   for (const line of lines) {
+    if (line === MONO_RELEASE_AGE_COMMENT) continue;
     const key = /^([A-Za-z][\w-]*):/.exec(line);
     if (key) block = key[1];
     if ((block === 'overrides' || block === 'minimumReleaseAgeExclude') && MONO_YAML_ENTRY.test(line)) continue;
@@ -349,7 +367,7 @@ function allowFreshMonoPackages(dir) {
   });
   const at = cleaned.findIndex((line) => /^minimumReleaseAgeExclude:\s*$/.test(line));
   if (at >= 0) cleaned.splice(at + 1, 0, ...MONO_RELEASE_AGE_EXCLUDE);
-  else cleaned.push('# Пакеты mono: промежуточная версия из dev (app-kit sdk dev) моложе суток.', 'minimumReleaseAgeExclude:', ...MONO_RELEASE_AGE_EXCLUDE);
+  else cleaned.push(MONO_RELEASE_AGE_COMMENT, 'minimumReleaseAgeExclude:', ...MONO_RELEASE_AGE_EXCLUDE);
   writeFileSync(file, `${cleaned.join('\n')}\n`);
 }
 
