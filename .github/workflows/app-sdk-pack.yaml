@@ -1,0 +1,58 @@
+name: App SDK pack
+
+# Архивы SDK для приложений каталога из ветки mono — без выпуска (487-50).
+#
+# Приложение каталога берёт SDK архивами из своего backend/vendor. Выпуск mono
+# публикует SDK в npm, но между выпусками приложения обкатываются на dev mono:
+# этот workflow собирает extension-sdk, extension-kit, innercoop и i18n и
+# упаковывает их (pnpm pack — workspace:* заменяется версиями) в артефакт
+# app-sdk. Положить архивы в приложения — scripts/apps/vendor-sdk.mjs.
+#
+# Триггер — правка пакетов общего слоя в dev либо ручной запуск.
+
+on:
+  push:
+    branches: [dev, 'ci/app-sdk', 'ci/app-sdk-*']
+    paths:
+      - 'components/extension-sdk/**'
+      - 'components/extension-kit/**'
+      - 'components/innercoop/**'
+      - 'components/i18n/**'
+      - '.github/workflows/app-sdk-pack.yaml'
+  workflow_dispatch:
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install workspace deps
+        run: pnpm install --frozen-lockfile --filter "@coopenomics/extension-sdk..." --filter "@coopenomics/extension-kit..."
+
+      - name: Build packages
+        run: pnpm --filter "@coopenomics/extension-sdk..." --filter "@coopenomics/extension-kit..." run build
+
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/app-sdk"
+          for dir in extension-sdk extension-kit innercoop i18n; do
+            (cd "components/$dir" && pnpm pack --pack-destination "$RUNNER_TEMP/app-sdk")
+          done
+          echo "${GITHUB_SHA}" > "$RUNNER_TEMP/app-sdk/SHA"
+          ls -la "$RUNNER_TEMP/app-sdk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-sdk
+          path: ${{ runner.temp }}/app-sdk
+          retention-days: 30
