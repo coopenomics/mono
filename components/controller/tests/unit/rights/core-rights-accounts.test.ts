@@ -106,6 +106,9 @@ const COUNCIL_READS: [string, string][] = [
   [F.agreement, 'confirmAgreement'],
   [F.agreement, 'declineAgreement'],
   [F.appstore, 'getExtensionLogs'],
+  // Список расширений читает совет: стол «Каталог приложений» открыт ему по
+  // Apps:read; настройки расширений в ответе — только председателю (C28-103).
+  [F.appstore, 'getExtensions'],
   [F.explorer, 'getDeltas'],
   [F.explorer, 'getActions'],
   [F.explorer, 'getCurrentTableStates'],
@@ -130,7 +133,6 @@ const CHAIRMAN_ONLY: [string, string][] = [
   [F.files, 'uploadPaymentProof'],
   [F.account, 'deleteAccount'],
   [F.account, 'updateAccount'],
-  [F.appstore, 'getExtensions'],
   [F.appstore, 'installExtension'],
   [F.appstore, 'updateExtension'],
   [F.appstore, 'uninstallExtension'],
