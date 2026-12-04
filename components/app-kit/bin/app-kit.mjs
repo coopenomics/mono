@@ -71,7 +71,7 @@ function usage() {
     '  npx @coopenomics/app-kit check [--update]   храповик правил платформы в исходниках (выпуск проверяет его до сборки)',
     '',
     'Пакеты mono (SDK) в приложении — только версией из npm:',
-    '  npx @coopenomics/app-kit sdk <dev|latest|X.Y.Z>   поставить версию; dev — промежуточная из dev mono',
+    '  npx @coopenomics/app-kit sdk [auto|dev|latest|X.Y.Z]  поставить версию; auto — новее из dev и latest',
     '  app-kit link [чекаут mono]                         локальная работа: пакеты из чекаута mono',
     '  app-kit unlink                                     вернуть версии из npm (до коммита)',
     '',
@@ -371,17 +371,51 @@ function allowFreshMonoPackages(dir) {
   writeFileSync(file, `${cleaned.join('\n')}\n`);
 }
 
+/** Сравнение версий пакетов mono: `2026.12.3` > `2026.12.3-dev.5` > `2026.12.3-dev.4`. */
+function compareVersions(a, b) {
+  const parse = (v) => {
+    const [base, pre] = v.split('-');
+    return { base: base.split('.').map(Number), pre: pre ? pre.split('.') : null };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  for (let i = 0; i < 3; i += 1) if (x.base[i] !== y.base[i]) return (x.base[i] ?? 0) - (y.base[i] ?? 0);
+  if (!x.pre || !y.pre) return (x.pre ? -1 : 0) - (y.pre ? -1 : 0);
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i += 1) {
+    const p = x.pre[i];
+    const q = y.pre[i];
+    if (p === q) continue;
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    const pn = /^\d+$/.test(p);
+    const qn = /^\d+$/.test(q);
+    if (pn && qn) return Number(p) - Number(q);
+    if (pn !== qn) return pn ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return 0;
+}
+
+/** `auto` — что новее: промежуточная версия из dev mono или выпуск. */
+function resolveSdkVersion(wanted) {
+  if (/^\d/.test(wanted)) return wanted;
+  if (wanted !== 'auto') return npmTag(wanted);
+  const tags = [npmTag('dev'), npmTag('latest')].filter(Boolean);
+  return tags.sort(compareVersions).pop() ?? '';
+}
+
 /**
- * app-kit sdk <dev|latest|X.Y.Z>: все пакеты mono частей приложения — одной
+ * app-kit sdk <auto|dev|latest|X.Y.Z>: все пакеты mono частей приложения — одной
  * версией из npm. `dev` — последняя промежуточная версия из dev mono, `latest`
- * — последний выпуск. Архивы vendor/ и переопределения пакетов mono
+ * — последний выпуск, `auto` — что из них новее (робот «Пакеты mono»
+ * приложения, .gitea/workflows/sdk.yml). Архивы vendor/ и переопределения пакетов mono
  * удаляются, lock-файлы обновляет pnpm install --lockfile-only.
  */
 function sdk(args) {
   const appDir = process.cwd();
   if (existsSync(join(appDir, LINK_FILE))) fail('Пакеты подключены из чекаута mono: сначала app-kit unlink.');
-  const wanted = args.positional[0] ?? 'dev';
-  const version = /^\d/.test(wanted) ? wanted : npmTag(wanted);
+  const wanted = args.positional[0] ?? 'auto';
+  const version = resolveSdkVersion(wanted);
   if (!version) fail(`В npm нет метки ${wanted} у @coopenomics/extension-sdk.`, 1);
   const parts = partManifests(appDir);
   if (parts.length === 0) fail(`В ${appDir} нет backend/package.json и frontend/package.json.`);
