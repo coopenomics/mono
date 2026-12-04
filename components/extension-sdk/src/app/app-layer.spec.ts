@@ -11,6 +11,9 @@ import { AppError, DomainError } from './app-error';
 import { APP_LOGGER } from './app-logger';
 import { hasRight, memberRolesOf, RightsGuard, RequireRight, SELF, type RightsTable } from './app-rights';
 import { changeOf } from '../database/live-changes.plugin';
+import { AppDatabaseModule } from '../database/app-database.module';
+import { KYSELY } from '../database/kysely';
+import { LIVE_FEED_PORT } from '../ports/extension-ports.module';
 
 registerMessages('ru', { errors: { SPEC_DENIED: 'Нет прав', SPEC_LIMIT: 'Не больше {max}' } }, 'extension:spec');
 
@@ -132,5 +135,20 @@ describe('Сигнал ленты изменений о строке', () => {
 
   it('[apps.platform.live.side.01] таблица совета — сигнал только совету, без ключа у строки без id', () => {
     expect(changeOf({ table: 't', staffOnly: true }, { name: 'x' })).toEqual({ table: 't', staffOnly: true });
+  });
+});
+
+describe('База приложения', () => {
+  it('[apps.platform.database.happy.01] без таблиц ленты — соединение без порта liveFeed', () => {
+    const module = AppDatabaseModule.forRoot();
+    expect(module.global).toBe(true);
+    expect(module.exports).toEqual([KYSELY]);
+    expect(module.providers).toEqual([expect.objectContaining({ provide: KYSELY })]);
+    expect((module.providers?.[0] as { inject?: unknown[] }).inject).toBeUndefined();
+  });
+
+  it('[apps.platform.database.side.01] таблицы ленты — соединение берёт порт liveFeed', () => {
+    const module = AppDatabaseModule.forRoot({ liveTables: [{ table: 't', ownerField: 'username' }] });
+    expect((module.providers?.[0] as { inject?: unknown[] }).inject).toEqual([LIVE_FEED_PORT]);
   });
 });

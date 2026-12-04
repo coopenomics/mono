@@ -13,3 +13,4 @@ export * from './transaction';
 export * from './sql-builder';
 export * from './relations';
 export { LiveChangesPlugin, changeOf, type LiveTable } from './live-changes.plugin';
+export { AppDatabaseModule, type AppDatabaseOptions } from './app-database.module';
