@@ -79,6 +79,7 @@ import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton } from '@coopenomi
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
+import { silentSignAllowed } from '../model/silent-sign';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
 import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
@@ -272,15 +273,33 @@ async function requestSign(params: Record<string, unknown>): Promise<unknown> {
   } catch {
     throw new Error(t('isolatedApp.sign.loadFailed'));
   }
+  // Подпись без окна (04.12.2026): у приложения право `documents.sign`, и
+  // документ — его собственный. Согласие пайщик дал на экране приложения.
+  // Не вышло подписать — обычное окно с причиной.
+  let silentError = '';
+  if (await silentSignAllowed(env.BACKEND_URL, props.packageId, String(params.hash), headers)) {
+    try {
+      return await signWithMemberKey(document, countersign);
+    } catch (e) {
+      silentError = e instanceof Error ? e.message : t('isolatedApp.sign.failed');
+    }
+  }
   // Одно окно подписи за раз: новый запрос отклоняет прежний.
   rejectSign();
   pendingDocument.value = document;
   pendingCountersign.value = countersign;
-  signError.value = '';
+  signError.value = silentError;
   signDialog.value = true;
   return new Promise((resolve, reject) => {
     pendingSign = { resolve, reject };
   });
+}
+
+/** Подпись ключом пайщика; встречная — следующей за подписями прежних подписантов. */
+function signWithMemberKey(document: ZGeneratedDocument, previous: ISignedDocument2 | null) {
+  return previous
+    ? signDocument(document, session.username, previous.signatures.length + 1, [previous])
+    : signDocument(document, session.username);
 }
 
 async function confirmSign() {
@@ -288,11 +307,7 @@ async function confirmSign() {
   signing.value = true;
   signError.value = '';
   try {
-    // Встречная подпись — следующей за подписями прежних подписантов.
-    const previous = pendingCountersign.value;
-    const signed = previous
-      ? await signDocument(pendingDocument.value, session.username, previous.signatures.length + 1, [previous])
-      : await signDocument(pendingDocument.value, session.username);
+    const signed = await signWithMemberKey(pendingDocument.value, pendingCountersign.value);
     const done = pendingSign;
     pendingSign = null;
     signDialog.value = false;
