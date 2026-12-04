@@ -5,11 +5,15 @@ import { CurrentUser, DomainError } from '@coopenomics/extension-kit';
 import { PUB_SUB } from '~/infrastructure/pubsub/pubsub.module';
 import {
   ChainChangesService,
+  chainChangesAppsOwnerTopic,
+  chainChangesAppsStaffTopic,
+  chainChangesAppsTopic,
   chainChangesOwnerTopic,
   chainChangesStaffTopic,
   chainChangesTopic,
 } from '~/infrastructure/blockchain/chain-changes.service';
 import config from '~/config/config';
+import { isCouncilRole } from '~/shared/utils/council-roles';
 import { ChainChangeDTO, ChainChangesInputDTO } from '../dto/chain-change.dto';
 
 
@@ -30,6 +34,17 @@ function appTableTopics(ref: { code: string; table: string }, username: string, 
     chainChangesOwnerTopic(config.coopname, ref.code, ref.table, username),
   ];
   if (staff) topics.push(chainChangesStaffTopic(config.coopname, ref.code, ref.table));
+  return topics;
+}
+
+/**
+ * Общие каналы приложений каталога, положенные пайщику: открытые сигналы,
+ * сигналы его строк и — совету — служебные. Персонал таблиц приложения ядро
+ * знает только в лице совета: назначений персонала у приложений нет.
+ */
+function allAppsTopics(username: string, role: string | undefined): string[] {
+  const topics = [chainChangesAppsTopic(config.coopname), chainChangesAppsOwnerTopic(config.coopname, username)];
+  if (isCouncilRole(role)) topics.push(chainChangesAppsStaffTopic(config.coopname));
   return topics;
 }
 
@@ -63,12 +78,16 @@ export class ChainChangesResolver {
     if (!username) {
       throw DomainError.forbidden('BLOCKCHAIN_CHANGES_MEMBER_ONLY');
     }
-    const requested = input.tables?.length ? input.tables : this.feed.declared();
+    const listed = input.tables?.length ? input.tables : null;
+    const requested = listed ?? this.feed.declared();
 
     const topics = new Set<string>();
     for (const ref of requested) {
       for (const topic of this.topicsOf(ref, user, username)) topics.add(topic);
     }
+    // Без перечня — все таблицы ленты, в том числе таблицы приложений
+    // каталога: ядро их не объявляет, поэтому их сигналы идут общим каналом.
+    if (!listed) for (const topic of allAppsTopics(username, user.role)) topics.add(topic);
     return this.pubSub.asyncIterator([...topics]);
   }
 
