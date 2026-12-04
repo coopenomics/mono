@@ -38,6 +38,7 @@
 | [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
 | [`integration.cardcoop_client`](#port-integration-cardcoop-client) | `get` | Реквизиты клиента card.coop в CoopID кооператива — «Карта кооператора» (487-41). |
 | [`integration.geocoder`](#port-integration-geocoder) | `get` | Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46). |
+| [`maps.yandex`](#port-maps-yandex) | — (право рамки) | Яндекс Карты в рамке приложения (04.12.2026, 487-46): ядро открывает странице рамки домены JS API Яндекс Карт, стол передаёт ей ключ карт кооператива командой `init`. |
 | [`capitalProjectRooms`](#port-capitalprojectrooms) | `listUsernamesWithConfirmedProjectClearance`, `canReadProjectCommunication`, `roomAssigned`, `memberLinked` | Комнаты проектов Благороста для «Стола связи» в приложении (02.12.2026, 487-42): допуск к проекту, право читать переписку проекта, адрес комнаты проекта и привязка пайщика к Matrix — Благоросту. |
 | [`node`](#port-node) | `urls`, `settings` | Публичные адреса узла: стол пайщика и API (02.12.2026, 487-42). |
 | [`powersOfAttorney`](#port-powersofattorney) | `nextNumber`, `register`, `resolve`, `list` | Реестр доверенностей кооператива (03.12.2026, 487-43). |
@@ -197,6 +198,12 @@
 Методы: `get`.
 
 Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46).
+
+### `maps.yandex` { #port-maps-yandex }
+
+Методы: нет — порт даёт право окну приложения, бэкенд его не вызывает.
+
+Яндекс Карты в рамке приложения (04.12.2026, 487-46): ядро открывает странице рамки домены JS API Яндекс Карт, стол передаёт ей ключ карт кооператива командой `init`. Методов у порта нет — право касается рамки, а не бэкенда (`app-frame-capabilities.service.ts`).
 
 ### `capitalProjectRooms` { #port-capitalprojectrooms }
 

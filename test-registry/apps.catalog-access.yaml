@@ -2796,6 +2796,34 @@ cases:
   # подпись в сети не сходилась с ключом заверения кооператива. 04.12.2026
   # санитайзер снят целиком (Mongo в ядре нет). Снаружи поведение держит сквозной тест
   # приложения cardcoop cc.att.happy.02 (репозиторий приложения, Blackbox two-coop).
+  # Права стола приложения при обновлении (04.12.2026, слово владельца):
+  # неответ приложения не закрывает стол, права меняет только ответ.
+  - id: apps.access.desktop-grants.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение Стола заказов уже ответило пайщику правами, затем обновляется (контейнер пересоздаётся)
+      либо не успевает ответить за три секунды.
+    expect: >
+      ядро отдаёт последний ответ приложения этому пайщику — стол приложения не пропадает; другой пайщик
+      чужих прав не получает
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.desktop-grants.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      приложение ответило пайщику новым набором прав.
+    expect: >
+      новый ответ заменяет запомненный, последующий неответ отдаёт уже новый набор
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-offer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.port-body.happy.01
     level: backend
     kind: happy

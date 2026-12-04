@@ -25,6 +25,7 @@ import { CoopCredentialRemote } from './application/services/coop-credential.rem
 import { MarketplaceRemote } from './application/services/marketplace.remote';
 import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { AppPackageGrantsService, legacyExtensionDataProvider } from './application/services/app-package-grants.service';
+import { AppFrameCapabilitiesService } from './application/services/app-frame-capabilities.service';
 import { AppRegistriesService } from './application/services/app-registries.service';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
@@ -58,6 +59,7 @@ import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-p
     MarketplaceRemote,
     AppHooksRegistrar,
     AppPackageGrantsService,
+    AppFrameCapabilitiesService,
     legacyExtensionDataProvider,
     AppRegistriesService,
     MemberIdentityRemote,

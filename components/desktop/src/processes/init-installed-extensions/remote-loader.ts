@@ -19,7 +19,7 @@ import type { Router } from 'vue-router';
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
-import { requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame';
+import { requireFrameDescriptor, setFrameCapabilities } from 'src/widgets/IsolatedAppFrame';
 import { frameWorkspace } from './frame-descriptor';
 import { registerFrameSurfaces } from './frame-surfaces';
 import { useAppFrames } from 'src/entities/AppVersion';
@@ -37,6 +37,8 @@ export interface RemoteExtensionDescriptor {
    * приложения-наследника встроенного расширения и прикладывает к списку.
    */
   grants: string[];
+  /** Права рамки (`maps.yandex`): по ним стол передаёт рамке ключ службы. */
+  frameCapabilities: string[];
 }
 
 /**
@@ -61,6 +63,8 @@ interface InstalledFrontendMeta {
   sha256: string;
   cachedAt: string;
   grants?: string[];
+  /** Права рамки из манифеста действующей версии (`maps.yandex`). */
+  frameCapabilities?: string[];
 }
 
 /**
@@ -68,10 +72,13 @@ interface InstalledFrontendMeta {
  * кооператива (E12-3): coopback проксирует кэш orchestrator'а, где
  * лежат только пакеты с активной подпиской. Публичный каталог как
  * источник установки мёртв — он остаётся только витриной.
+ *
+ * `null` — узел не ответил: список неизвестен, и стол ничего не снимает
+ * (04.12.2026). Пустой список значит «приложений нет», а не «узел занят».
  */
 export async function fetchInstalledRemotePackages(
   coopname: string,
-): Promise<RemoteExtensionDescriptor[]> {
+): Promise<RemoteExtensionDescriptor[] | null> {
   // coopname в запрос не передаётся: контур кооператива один, JWT и так
   // привязан к нему; параметр сохранён в сигнатуре для совместимости.
   void coopname;
@@ -102,6 +109,9 @@ export async function fetchInstalledRemotePackages(
         title: item.packageId,
         description: '',
         grants: Array.isArray(item.grants) ? item.grants.filter((grant) => typeof grant === 'string') : [],
+        frameCapabilities: Array.isArray(item.frameCapabilities)
+          ? item.frameCapabilities.filter((capability) => typeof capability === 'string')
+          : [],
       });
     }
     return result;
@@ -111,7 +121,7 @@ export async function fetchInstalledRemotePackages(
       '[remote-loader] не удалось получить список установленных фронтов:',
       msg,
     );
-    return [];
+    return null;
   }
 }
 
@@ -222,6 +232,13 @@ export async function loadRemoteExtension(
  */
 const installedRemoteConfigs = new Map<string, IWorkspaceConfig[]>();
 
+/**
+ * Последние подключённые столы пакета (04.12.2026, слово владельца): новая
+ * версия не загрузилась — стол остаётся на прежней, а не пропадает до
+ * следующего прохода. Стол снимается только когда пакета нет в списке узла.
+ */
+const lastRemoteConfigs = new Map<string, IWorkspaceConfig[]>();
+
 function remoteKeyOf(desc: RemoteExtensionDescriptor): string {
   return `${desc.packageId}@${desc.version ?? 'unversioned'}`;
 }
@@ -248,23 +265,29 @@ export interface RemotePackageWorkspaces {
 export async function installRemoteExtensions(
   coopname: string,
   router: Router,
-): Promise<RemotePackageWorkspaces[]> {
+): Promise<RemotePackageWorkspaces[] | null> {
   // router зарезервирован для будущей story 11.x (sandbox-аутоинъекция
   // роутов из install.js без возврата в caller); сейчас caller сам
   // вписывает routes в `router.addRoute('base', ...)`.
   void router;
   const descriptors = await fetchInstalledRemotePackages(coopname);
+  if (descriptors === null) return null;
   const all: RemotePackageWorkspaces[] = [];
   for (const desc of descriptors) {
+    // Права рамки обновляются каждым проходом: пересогласие прав при
+    // обновлении версии доходит до рамки без перезагрузки стола.
+    setFrameCapabilities(desc.packageId, desc.frameCapabilities);
     const key = remoteKeyOf(desc);
     const cached = installedRemoteConfigs.get(key);
     if (cached) {
+      lastRemoteConfigs.set(desc.packageId, cached);
       all.push({ packageId: desc.packageId, configs: cached, grants: desc.grants });
       continue;
     }
     try {
       const cfgs = await loadRemoteExtension(desc);
       installedRemoteConfigs.set(key, cfgs);
+      lastRemoteConfigs.set(desc.packageId, cfgs);
       all.push({ packageId: desc.packageId, configs: cfgs, grants: desc.grants });
       console.log(
         `[remote-loader] установлен ${desc.packageId}${desc.version ? '@' + desc.version : ''} (${cfgs.length} workspace[ов])`,
@@ -274,6 +297,9 @@ export async function installRemoteExtensions(
         `[remote-loader] не удалось установить ${desc.packageId}:`,
         err,
       );
+      // Прежняя версия остаётся на столе; новую подключит следующий проход.
+      const previous = lastRemoteConfigs.get(desc.packageId);
+      if (previous) all.push({ packageId: desc.packageId, configs: previous, grants: desc.grants });
     }
   }
   return all;
