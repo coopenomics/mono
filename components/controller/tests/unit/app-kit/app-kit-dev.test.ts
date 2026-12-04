@@ -1,0 +1,158 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+/**
+ * Режим разработки приложения каталога — `app-kit dev`
+ * (`components/app-kit/scripts/dev-mode.mjs`, решение владельца 04.12.2026):
+ * команда собирает запрос к ядру стенда из папки приложения, держит
+ * подключение и по Ctrl+C возвращает стенд к выпуску.
+ */
+const KIT = resolve(__dirname, '../../../../app-kit');
+const CLI = join(KIT, 'bin', 'app-kit.mjs');
+const DEV_MODE = join(KIT, 'scripts', 'dev-mode.mjs');
+
+let app: string;
+
+function write(file: string, text: string): void {
+  const path = join(app, file);
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, text);
+}
+
+function manifest(coopenomics: Record<string, unknown>): void {
+  write('package.json', JSON.stringify({ name: '@voskhod/demo', version: '0.1.0', coopenomics }, null, 2));
+}
+
+/** План подключения: функция модуля набора, вызванная отдельным процессом (модуль ESM). */
+function plan(): { status: number | null; out: string; plan?: any } {
+  const code = `import { devPlan } from ${JSON.stringify(DEV_MODE)}; try { console.log(JSON.stringify(devPlan(${JSON.stringify(app)}, { user: '1000:1000' }))); } catch (e) { console.error(e.message); process.exit(1); }`;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+  return { status: run.status, out: `${run.stdout}${run.stderr}`, plan: run.status === 0 ? JSON.parse(run.stdout) : undefined };
+}
+
+beforeEach(() => {
+  app = mkdtempSync(join(tmpdir(), 'app-kit-dev-'));
+});
+
+afterEach(() => rmSync(app, { recursive: true, force: true }));
+
+describe('app-kit dev — план подключения из исходников', () => {
+  it('[apps.dev-mode.app-kit.happy.01] бэкенд без своей команды — компилятор в режиме наблюдения, образ из Dockerfile; фронт Vite — dev-сервер', () => {
+    manifest({ backend: { subgraphPort: 3015 }, frontend: { dist: 'frontend/dist', workspace: { name: 'demo' } }, ports: ['document'] });
+    write('backend/package.json', JSON.stringify({ scripts: { build: 'tsc -p tsconfig.build.json', start: 'node dist/main.js' } }));
+    write('backend/tsconfig.build.json', '{}');
+    write('backend/Dockerfile', '# образ\nFROM --platform=linux/amd64 node:22-slim AS builder\nFROM node:22-slim\n');
+    mkdirSync(join(app, 'backend', 'node_modules'));
+    write('frontend/node_modules/vite/package.json', '{}');
+    const { status, plan: p } = plan();
+    expect(status).toBe(0);
+    expect(p.packageId).toBe('@voskhod/demo');
+    expect(p.body.backend).toMatchObject({ sourceDir: join(app, 'backend'), image: 'node:22-slim', user: '1000:1000' });
+    expect(p.body.backend.command[2]).toContain('tsc -p tsconfig.build.json --watch');
+    expect(p.body.backend.command[2]).toContain('node --watch-path=dist dist/main.js');
+    expect(p.body.frontend).toMatchObject({ sourceDir: join(app, 'frontend'), image: 'node:22-slim' });
+    expect(p.body.descriptor).toMatchObject({ coopenomicsFrontend: 'frame', entry: 'index.html', workspace: { name: 'demo' } });
+    expect(p.body.coopenomics.ports).toEqual(['document']);
+  });
+
+  it('[apps.dev-mode.app-kit.side.01] своя команда наблюдения и одностраничный фронт — команда из package.json, страница в описателе', () => {
+    manifest({ backend: { subgraphPort: 3011 }, frontend: { frame: 'frontend/frame.html' } });
+    write('backend/package.json', JSON.stringify({ scripts: { dev: 'ts-node-dev --respawn src/main.ts' } }));
+    write('backend/Dockerfile', 'FROM node:20-alpine AS builder\n');
+    mkdirSync(join(app, 'backend', 'node_modules'));
+    write('frontend/frame.html', '<h1>демо</h1>');
+    const { plan: p } = plan();
+    expect(p.body.backend.command).toEqual(['npm', 'run', 'dev']);
+    expect(p.body.backend.image).toBe('node:20-alpine');
+    expect(p.body.frontend).toBeUndefined();
+    expect(p.body.descriptor.html).toBe('<h1>демо</h1>');
+  });
+
+  it('[apps.dev-mode.app-kit.break.01] зависимости не установлены либо подключать нечего — отказ с подсказкой', () => {
+    manifest({ backend: { subgraphPort: 3011 } });
+    write('backend/package.json', '{}');
+    expect(plan()).toMatchObject({ status: 1, out: expect.stringContaining('установите зависимости бэкенда') });
+    manifest({});
+    expect(plan()).toMatchObject({ status: 1, out: expect.stringContaining('подключать нечего') });
+    write('package.json', JSON.stringify({ name: 'demo', coopenomics: {} }));
+    expect(plan()).toMatchObject({ status: 1, out: expect.stringContaining('@<кооператив>/<имя>') });
+  });
+});
+
+describe('app-kit dev — подключение к стенду', () => {
+  let server: Server;
+  let requests: Array<{ method?: string; url?: string; secret?: string; body: any }>;
+  let answer: (req: IncomingMessage) => { status: number; body: unknown };
+
+  beforeEach(async () => {
+    requests = [];
+    answer = () => ({ status: 200, body: { version: 'dev', frontend_base: null, backend: null } });
+    server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (chunk) => (raw += chunk));
+      req.on('end', () => {
+        requests.push({ method: req.method, url: req.url, secret: req.headers['server-secret'] as string, body: raw ? JSON.parse(raw) : undefined });
+        const { status, body } = answer(req);
+        res.writeHead(status, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(body));
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((done) => server.close(() => done()));
+  });
+
+  const stand = () => `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  it('[apps.dev-mode.app-kit.happy.02] подключение с секретом узла; Ctrl+C выключает режим и завершает команду', async () => {
+    manifest({ frontend: { frame: 'frontend/frame.html' } });
+    write('frontend/frame.html', '<p>x</p>');
+    const child = spawn(process.execPath, [CLI, 'dev', app, '--stand', stand()], { env: { ...process.env, SERVER_SECRET: 'node-secret' } });
+    let out = '';
+    child.stdout.on('data', (chunk) => (out += chunk));
+    child.stderr.on('data', (chunk) => (out += chunk));
+    await new Promise<void>((done, fail) => {
+      const timer = setInterval(() => {
+        if (out.includes('Ctrl+C — выключить')) {
+          clearInterval(timer);
+          done();
+        }
+      }, 50);
+      child.on('exit', () => fail(new Error(out)));
+    });
+    child.kill('SIGINT');
+    const code = await new Promise<number | null>((done) => child.on('exit', done));
+    expect(code).toBe(0);
+    expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual(['POST /v1/internal/apps-dev/voskhod/demo', 'DELETE /v1/internal/apps-dev/voskhod/demo']);
+    expect(requests.every((r) => r.secret === 'node-secret')).toBe(true);
+    expect(requests[0].body.descriptor.html).toBe('<p>x</p>');
+    // Секрет узла в терминал не выводится.
+    expect(out).not.toContain('node-secret');
+  }, 20_000);
+
+  it('[apps.dev-mode.app-kit.break.02] стенд без режима разработки либо без секрета — отказ с подсказкой', () => {
+    manifest({ frontend: { frame: 'frontend/frame.html' } });
+    write('frontend/frame.html', '<p>x</p>');
+    const noSecret = spawnSync(process.execPath, [CLI, 'dev', app, '--stand', 'http://127.0.0.1:9'], { encoding: 'utf8', env: { ...process.env, SERVER_SECRET: '' } });
+    expect(noSecret.status).toBe(2);
+    expect(noSecret.stderr).toContain('SERVER_SECRET');
+  });
+
+  it('[apps.dev-mode.app-kit.break.03] ядро стенда отвечает 404 — подсказка включить APPS_DEV_MODE', async () => {
+    manifest({ frontend: { frame: 'frontend/frame.html' } });
+    write('frontend/frame.html', '<p>x</p>');
+    answer = () => ({ status: 404, body: { message: 'Cannot POST' } });
+    const child = spawn(process.execPath, [CLI, 'dev', app, '--stand', stand()], { env: { ...process.env, SERVER_SECRET: 'node-secret' } });
+    let err = '';
+    child.stderr.on('data', (chunk) => (err += chunk));
+    const code = await new Promise<number | null>((done) => child.on('exit', done));
+    expect(code).toBe(1);
+    expect(err).toContain('APPS_DEV_MODE=true');
+  }, 20_000);
+});

@@ -6,10 +6,11 @@ import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { AppRightsConsentService } from '../services/app-rights-consent.service';
 import { AppRegistriesService } from '../services/app-registries.service';
 import { RemotePortsService } from '../services/remote-ports.service';
+import { AppDevSessionService } from '../services/app-dev-session.service';
 import { DeveloperLiveFeedService } from '../services/developer-live-feed.service';
 
 /** Сравнение секретов за постоянное время: длина ответа не выдаёт совпавшую часть. */
-function sameSecret(provided: string | undefined, expected: string | undefined): boolean {
+export function sameSecret(provided: string | undefined, expected: string | undefined): boolean {
   if (!provided || !expected) return false;
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
@@ -77,6 +78,8 @@ export class AppPortGrantsController {
     private readonly consents: AppRightsConsentService,
     private readonly config: ConfigService,
     private readonly registries: AppRegistriesService,
+    // Модульные тесты заявок собирают контроллер без режима разработки.
+    private readonly devSessions?: AppDevSessionService,
   ) {}
 
   private assertService(secret: string | undefined): void {
@@ -105,7 +108,11 @@ export class AppPortGrantsController {
     const packageId = packageIdOf(scope, name);
     const declared = { ports: strings(body?.ports), chainActions: strings(body?.chain_actions) };
     const version = typeof body?.version === 'string' ? body.version : '';
-    if (!(await this.consents.admit(packageId, declared, version))) {
+    // Режим разработки (`app-kit dev`): права из исходников разработчика на
+    // стенде разработки выдаются без согласия председателя — только пока
+    // подключение открыто; выпуск после выключения снова проходит согласие.
+    const devSession = this.devSessions?.isActive(packageId) ?? false;
+    if (!devSession && !(await this.consents.admit(packageId, declared, version))) {
       throw DomainError.conflict('APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED', { package_id: packageId });
     }
     const issued = await this.grants.issue(packageId, declared);

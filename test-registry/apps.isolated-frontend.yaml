@@ -1112,3 +1112,52 @@ cases:
       Приложение получает ошибку с причиной стола
     test: components/desktop/test/unit/frame-clipboard.test.ts
     status: written
+
+  # ── Режим разработки (app-kit dev, 04.12.2026): фронт версии dev из исходников ──
+  - id: apps.dev-mode.desktop.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      список фронтов и описатель: версия dev вместо выпуска, новое приложение тоже на столе.
+    expect: >
+      список фронтов и описатель: версия dev вместо выпуска, новое приложение тоже на столе
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.desktop.side.01
+    level: backend
+    kind: side
+    scenario: >
+      без подключения список фронтов и описатель.
+    expect: >
+      выпуск, как прежде
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.frontend.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      страница рамки версии dev.
+    expect: >
+      с dev-сервера, без кэша, вебсокет к узлу разрешён
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  - id: apps.dev-mode.frontend.side.01
+    level: backend
+    kind: side
+    scenario: >
+      версия dev без подключения.
+    expect: >
+      обычный файл выпуска; политика выпуска без сети
+    test: components/controller/tests/unit/apps-catalog-proxy/app-dev-mode.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"

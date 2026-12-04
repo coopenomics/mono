@@ -32,7 +32,7 @@ export interface CatalogDeliveryReleaseMetadataConfig {
   extensionsNetwork?: string;
 }
 
-interface NpmVersionManifest {
+export interface NpmVersionManifest {
   coopenomics?: {
     backend?: {
       image?: string;
@@ -77,6 +77,58 @@ export function isDatabaseRequested(value: unknown): boolean {
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+/**
+ * Спецификация установки по манифесту версии: адрес подграфа, имя контейнера,
+ * окружение, заявка на порты ядра, база и порты приложений. Одна функция на
+ * выпущенную версию и на режим разработки (`app-kit dev`): ядро и стол не
+ * отличают приложение из исходников от выпущенного ни по имени службы, ни по
+ * окружению.
+ */
+export function installSpecFromManifest(
+  packageId: string,
+  manifest: NpmVersionManifest,
+  version: string,
+  coopname: string,
+): Omit<ReleaseInstallSpec, 'imageRef' | 'pullJwt'> {
+  const backend = manifest.coopenomics?.backend ?? {};
+  const port = backend.subgraphPort ?? 3001;
+  const containerName = extensionContainerName(packageId);
+  const healthPath = backend.healthcheck ?? '/_health';
+  return {
+    version,
+    url: `http://${containerName}:${port}/v1/graphql`,
+    healthUrl: `http://${containerName}:${port}${healthPath.startsWith('/') ? healthPath : `/${healthPath}`}`,
+    containerName,
+    // Секрет ядра (JWT_SECRET) в контейнер не передаётся: с ним чужой код
+    // выпускал бы токен любого пайщика. Пайщика приложение опознаёт через
+    // порт ядра accessToken; токен приложения добавляет установка.
+    containerEnv: {
+      SUBGRAPH_PORT: String(port),
+      COOPNAME: coopname,
+      // Часовой пояс кооператива — тот же, что у ядра (TIMEZONE узла): дата
+      // письма, срока и отчёта приложения совпадает с датой ядра.
+      TIMEZONE: process.env.TIMEZONE || 'Europe/Moscow',
+    },
+    corePorts: {
+      ports: strings(manifest.coopenomics?.ports),
+      chainActions: strings(manifest.coopenomics?.chainActions),
+      // Объявления наследника в реестрах ядра (487-46): разбирает и проверяет ядро.
+      registries: registriesOf(manifest.coopenomics?.coreRegistries),
+    },
+    // Своя база: поле — объект (будущие параметры базы) или true.
+    database: isDatabaseRequested(backend.database),
+    // Порты приложений (01.12.2026): имена вида `organization-lookup`;
+    // чужие значения отбрасываются — имя идёт в адрес вызова.
+    appPorts: {
+      provides: portNames(manifest.coopenomics?.provides),
+      uses: portNames(manifest.coopenomics?.uses),
+      // Публичные адреса (02.12.2026, 487-42): вебхуки внешних служб и
+      // ленты, которые зовут из интернета без входа пайщика.
+      publicPaths: publicPaths(manifest.coopenomics?.publicPaths),
+    },
+  };
 }
 
 export class CatalogDeliveryReleaseMetadata
@@ -130,44 +182,10 @@ export class CatalogDeliveryReleaseMetadata
       return null;
     }
 
-    const port = backend.subgraphPort ?? 3001;
-    const containerName = extensionContainerName(opts.packageId);
-    const healthPath = backend.healthcheck ?? '/_health';
-
     return {
-      version,
-      url: `http://${containerName}:${port}/v1/graphql`,
-      healthUrl: `http://${containerName}:${port}${healthPath.startsWith('/') ? healthPath : `/${healthPath}`}`,
+      ...installSpecFromManifest(opts.packageId, manifest, version, this.cfg.coopname),
       imageRef: backend.image,
-      containerName,
       pullJwt: jwt,
-      // Секрет ядра (JWT_SECRET) в контейнер не передаётся: с ним чужой код
-      // выпускал бы токен любого пайщика. Пайщика приложение опознаёт через
-      // порт ядра accessToken; токен приложения добавляет установка.
-      containerEnv: {
-        SUBGRAPH_PORT: String(port),
-        COOPNAME: this.cfg.coopname,
-        // Часовой пояс кооператива — тот же, что у ядра (TIMEZONE узла): дата
-        // письма, срока и отчёта приложения совпадает с датой ядра.
-        TIMEZONE: process.env.TIMEZONE || 'Europe/Moscow',
-      },
-      corePorts: {
-        ports: strings(manifest.coopenomics?.ports),
-        chainActions: strings(manifest.coopenomics?.chainActions),
-        // Объявления наследника в реестрах ядра (487-46): разбирает и проверяет ядро.
-        registries: registriesOf(manifest.coopenomics?.coreRegistries),
-      },
-      // Своя база: поле — объект (будущие параметры базы) или true.
-      database: isDatabaseRequested(backend.database),
-      // Порты приложений (01.12.2026): имена вида `organization-lookup`;
-      // чужие значения отбрасываются — имя идёт в адрес вызова.
-      appPorts: {
-        provides: portNames(manifest.coopenomics?.provides),
-        uses: portNames(manifest.coopenomics?.uses),
-        // Публичные адреса (02.12.2026, 487-42): вебхуки внешних служб и
-        // ленты, которые зовут из интернета без входа пайщика.
-        publicPaths: publicPaths(manifest.coopenomics?.publicPaths),
-      },
     };
   }
 
