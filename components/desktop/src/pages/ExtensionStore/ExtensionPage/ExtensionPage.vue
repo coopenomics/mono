@@ -161,8 +161,10 @@ const awaitingSettings = ref(false);
 
 const seed = computed(() => extension.value?.name || catalogApp.value?.packageId || routeName.value);
 
+// Настройки расширения ядро отдаёт только тому, кто ими управляет; члену
+// совета ответ отдаёт их пустыми (C28-103), а форма ждёт объект, не null.
 watch(extension, (newValue) => {
-  if (newValue) data.value = newValue.config;
+  if (newValue) data.value = newValue.config ?? {};
 });
 
 const isMain = computed(() => route.name == 'one-extension');

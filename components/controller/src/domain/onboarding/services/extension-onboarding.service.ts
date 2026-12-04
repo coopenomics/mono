@@ -12,6 +12,7 @@ import {
 } from '../ports/onboarding-step-query.port';
 import type { IExtensionOnboardingStepSpec } from '../dto/extension-onboarding-step-spec';
 import config from '~/config/config';
+import { AppRegistry } from '~/extensions/extensions.registry';
 import { DECISION_TRACKING_PORT, IDecisionTrackingPort, DecisionEventType } from '@coopenomics/innercoop';
 import { FREE_DECISION_PORT, IFreeDecisionPort } from '@coopenomics/innercoop';
 import { DocumentApprovalOnboardingAdapter } from '~/domain/document-approval/services/document-approval-onboarding.adapter';
@@ -164,8 +165,17 @@ export class ExtensionOnboardingService {
       input.extension_name,
       input.step_key
     );
+    // Шаги подключения регистрирует само расширение при запуске. Нет шага —
+    // расширение не запущено в этом процессе ядра (C28-103: 03.12.2026 процесс
+    // поднялся раньше, чем миграция добавила «Стол заказов» в реестр, и
+    // председатель трижды получил «шаг не зарегистрирован»). Отказ говорит
+    // председателю, что делать, а 503 отличает его от ошибки самого шага.
     if (!spec) {
-      throw DomainError.internal('ONBOARDING_STEP_NOT_REGISTERED', { extensionName: input.extension_name, stepKey: input.step_key });
+      throw DomainError.serviceUnavailable('ONBOARDING_STEP_NOT_REGISTERED', {
+        extensionName: input.extension_name,
+        extensionTitle: AppRegistry[input.extension_name]?.title ?? input.extension_name,
+        stepKey: input.step_key,
+      });
     }
 
     const extension = await this.loadExtension(input.extension_name);
