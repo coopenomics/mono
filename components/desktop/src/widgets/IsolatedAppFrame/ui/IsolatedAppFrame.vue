@@ -6,6 +6,9 @@
 //- вкладки участка и окна поверх стола стоит вне макета страницы — корнем
 //- у неё обычный блок (487-46).
 component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pooled }")
+  //- Страница приложения грузится (команда моста `loading`): полоса вдоль
+  //- верхнего края области приложения, под шапкой стола (04.12.2026).
+  PageLoadingBar(:visible='frameBusy', contained)
   //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
   CardListSkeleton.isolated-frame__skeleton(v-if='!loaded || (embedSrc && !embedLoaded)')
   //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
@@ -85,7 +88,7 @@ import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { QPage, copyToClipboard } from 'quasar';
-import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton, startPageLoading } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton, PAGE_LOADING_DELAY_MS, PageLoadingBar } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { frameCameraAllowed, frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
@@ -783,7 +786,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     if (props.pooled) setFrameBackdrop(props.packageId, Boolean(params.on) && !props.hidden);
     return null;
   },
-  // Страница приложения грузится: полоса загрузки стола у верхнего края окна,
+  // Страница приложения грузится: полоса загрузки в области приложения,
   // как на страницах стола. Скрытое окно полосу не включает.
   loading: (params) => {
     frameLoading(Boolean(params.on) && !props.hidden);
@@ -846,15 +849,27 @@ function markOpen(open: boolean): void {
 }
 
 /** Окно скрыто: окна подписи, операции и камеры закрываются, шапка чужого стола очищается. */
-/** Окончание полосы загрузки стола, пока рамка сообщает «идёт загрузка». */
-let loadingDone: (() => void) | null = null;
+/**
+ * Полоса загрузки в области приложения: рамка сообщает «идёт загрузка»,
+ * полоса показывается, если загрузка дольше задержки (быстрый переход —
+ * без полосы, как на страницах стола).
+ */
+const frameBusy = ref(false);
+let frameBusyTimer: ReturnType<typeof setTimeout> | null = null;
 
 function frameLoading(on: boolean): void {
-  if (on && !loadingDone) loadingDone = startPageLoading();
-  if (!on && loadingDone) {
-    loadingDone();
-    loadingDone = null;
+  if (on) {
+    if (frameBusy.value || frameBusyTimer !== null) return;
+    // timing: ui — полоса только для загрузки длиннее задержки, быстрые переходы её не показывают
+    frameBusyTimer = setTimeout(() => {
+      frameBusyTimer = null;
+      frameBusy.value = true;
+    }, PAGE_LOADING_DELAY_MS);
+    return;
   }
+  if (frameBusyTimer !== null) clearTimeout(frameBusyTimer);
+  frameBusyTimer = null;
+  frameBusy.value = false;
 }
 
 function onHidden(): void {
@@ -912,6 +927,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .isolated-frame {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 0;
