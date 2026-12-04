@@ -12,3 +12,4 @@ export * from './table-store';
 export * from './transaction';
 export * from './sql-builder';
 export * from './relations';
+export { LiveChangesPlugin, changeOf, type LiveTable } from './live-changes.plugin';

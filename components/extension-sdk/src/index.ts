@@ -122,3 +122,25 @@ export {
   type AppPortsProviderOptions,
 } from './ports/app-ports.provider';
 export { AppSecrets, AppSecretsError, appInboundToken, appOutboundToken, appSecretsKey } from './secrets';
+
+// Общий слой приложения каталога (04.12.2026, 487-50): отказ с кодом, журнал,
+// права операций. Приложение объявляет только имя, таблицу прав и словарь.
+export { AppError, DomainError, type AppErrorParams } from './app/app-error';
+export { APP_LOGGER, AppLogger, appLoggerProvider, type AppLogMeta } from './app/app-logger';
+export {
+  APP_RIGHTS,
+  SELF,
+  CurrentUser,
+  RequireRight,
+  RightsGuard,
+  hasRight,
+  memberRolesOf,
+  type AppRightsConfig,
+  type IMonoAccount,
+  type MemberRole,
+  type OwnerSource,
+  type RightRequirement,
+  type RightsTable,
+} from './app/app-rights';
+export { AppPlatformModule, type AppPlatformOptions } from './app/app-platform.module';
+export { registerAppMessages, t, te, type AppMessages } from './app/app-messages';

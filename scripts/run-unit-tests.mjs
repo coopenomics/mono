@@ -48,6 +48,7 @@ const PACKAGES = [
   // шлюз федерации. Внешнее (docker, сеть, база) в тестах подменено. До
   // 25.11.2026 набор в CI не входил — правки оркестратора никто не проверял.
   { title: 'orchestrator', filter: '@coopenomics/orchestrator', runner: 'jest' },
+  { title: 'extension-sdk', filter: '@coopenomics/extension-sdk', runner: 'jest' },
 ];
 
 /** Аргументы раннера: JSON-отчёт в файл, читаемый лог — по-прежнему в консоль. */

@@ -28,6 +28,24 @@
 Стол приложения задаёт `frontend.workspace` манифеста: имя, заголовок, значок,
 доступ (`council`, `chairman` и так далее) и страницы со своим доступом.
 
+### Общий слой бэкенда — из SDK
+
+Общий слой бэкенда даёт `@coopenomics/extension-sdk`. Своей копии слоя в
+приложении нет (правило `local-platform` команды `app-kit check`).
+
+| Что | Из SDK |
+|---|---|
+| Опознание пайщика ядром, журнал, права | `AppPlatformModule.forRoot({ name, rights })` в корневом модуле |
+| Отказ с кодом и текстом из словаря | `AppError` (`DomainError` — то же имя для кода из ядра) |
+| Словарь приложения | `registerAppMessages('<имя>', ru)` в `src/i18n/index.ts` |
+| Права операции | `@RequireRight('Ресурс', 'действие')` и `@UseGuards(ExtensionAccessGuard, RightsGuard)` |
+| Пайщик запроса | `@CurrentUser()` |
+| Сигналы ленты изменений по записям в базу | `LiveChangesPlugin` из `@coopenomics/extension-sdk/database` |
+
+Приложение объявляет своё: имя, таблицу прав с кодом отказа
+(`src/rights.ts`), словарь и таблицы ленты изменений. Образец — шаблон
+`app-kit new`.
+
 ## Имена схемы GraphQL
 
 Оркестратор узла сводит подграф ядра и подграфы всех приложений в одну схему.

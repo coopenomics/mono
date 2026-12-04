@@ -43,6 +43,8 @@ const KIT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCAL_SDK_PACKAGES = [
   { name: '@coopenomics/extension-sdk', dir: 'extension-sdk' },
   { name: '@coopenomics/innercoop', dir: 'innercoop' },
+  // Словарь SDK (тексты отказов AppError) — зависимость extension-sdk.
+  { name: '@coopenomics/i18n', dir: 'i18n' },
 ];
 const KIT_VERSION = JSON.parse(readFileSync(join(KIT, 'package.json'), 'utf8')).version;
 /** Имя приложения: от 2 до 12 символов a–z и 1–5, первая — буква; то же правило у стола разработчика. */
@@ -103,17 +105,26 @@ function localSdkDirs() {
   return ready ? dirs : null;
 }
 
-/** Упаковать SDK из чекаута в backend/vendor и указать на архивы в зависимостях бэкенда. */
+/**
+ * Упаковать SDK из чекаута в backend/vendor и указать на архивы в зависимостях
+ * бэкенда. Упаковывает pnpm: он подставляет версии вместо `workspace:*`.
+ * Пакеты SDK зависят друг от друга (extension-sdk → i18n), поэтому архивы
+ * закрепляются и в `pnpm.overrides`: вложенная зависимость берётся из vendor,
+ * а не из npm, где версии чекаута ещё нет.
+ */
 function vendorLocalSdk(dest, dirs) {
   const vendor = join(dest, 'backend', 'vendor');
   const backendFile = join(dest, 'backend', 'package.json');
   const backend = JSON.parse(readFileSync(backendFile, 'utf8'));
+  const overrides = {};
   for (const pkg of dirs) {
-    const packed = spawnSync('npm', ['pack', '--silent', '--pack-destination', vendor], { cwd: pkg.path, encoding: 'utf8' });
-    const file = (packed.stdout ?? '').trim().split('\n').pop();
+    const packed = spawnSync('pnpm', ['pack', '--pack-destination', vendor], { cwd: pkg.path, encoding: 'utf8' });
+    const file = (packed.stdout ?? '').trim().split('\n').pop()?.split('/').pop();
     if (packed.status !== 0 || !file) fail(`Не упакован ${pkg.name} из ${pkg.path}: ${packed.stderr ?? ''}`.trim(), 1);
-    backend.dependencies[pkg.name] = `file:./vendor/${file}`;
+    if (backend.dependencies[pkg.name]) backend.dependencies[pkg.name] = `file:./vendor/${file}`;
+    overrides[pkg.name] = `file:./vendor/${file}`;
   }
+  backend.pnpm = { ...(backend.pnpm ?? {}), overrides: { ...(backend.pnpm?.overrides ?? {}), ...overrides } };
   writeFileSync(backendFile, `${JSON.stringify(backend, null, 2)}\n`);
 }
 
@@ -126,6 +137,7 @@ function renameSources(dir, scope, name, pascal) {
   const replacements = [
     [/@voskhod\/exampleapp/g, `@${scope}/${name}`],
     [/Exampleapp/g, pascal],
+    [/EXAMPLEAPP/g, name.toUpperCase()],
     [/exampleapp/g, name],
   ];
   const wanted = /\.(ts|js|json|html)$|^Dockerfile$/;
@@ -199,6 +211,30 @@ function writeReadme(dest, { scope, name, title }) {
   );
 }
 
+/** Каркас приложения из шаблона: имена, манифест, README, SDK из чекаута. */
+function scaffold(dest, { scope, name, pascal, title, catalog }) {
+  if (existsSync(dest)) fail(`Папка ${dest} уже существует — удалите её или выберите другое имя.`, 1);
+  cpSync(join(KIT, 'template'), dest, { recursive: true });
+  renameSources(dest, scope, name, pascal);
+  writeManifest(dest, { scope, name, title, catalog });
+  writeReadme(dest, { scope, name, title });
+  const sdkDirs = localSdkDirs();
+  if (sdkDirs) vendorLocalSdk(dest, sdkDirs);
+  return sdkDirs;
+}
+
+/**
+ * Образец @voskhod/exampleapp из шаблона набора — для Blackbox: тест выпуска
+ * проверяет тот шаблон, который получит издатель. До 04.12.2026 тест выпускал
+ * копию образца из репозитория каталога, и копия отстала от шаблона.
+ */
+function example(args) {
+  const dest = resolve(process.cwd(), args.positional[0] ?? 'exampleapp');
+  const catalog = args.catalog || (process.env.CATALOG_URL ?? '').replace(/\/+$/, '');
+  scaffold(dest, { scope: 'voskhod', name: 'exampleapp', pascal: 'Exampleapp', title: 'Example App', catalog });
+  process.stdout.write(`Образец: ${dest}\n`);
+}
+
 function create(args) {
   const [target, titleArg] = args.positional;
   const match = /^@([^/]+)\/(.+)$/.exec(target ?? '');
@@ -211,14 +247,7 @@ function create(args) {
   const title = titleArg || process.env.APP_TITLE || pascal;
   const catalog = args.catalog || (process.env.CATALOG_URL ?? '').replace(/\/+$/, '');
   const dest = resolve(process.cwd(), name);
-  if (existsSync(dest)) fail(`Папка ${dest} уже существует — удалите её или выберите другое имя.`, 1);
-
-  cpSync(join(KIT, 'template'), dest, { recursive: true });
-  renameSources(dest, scope, name, pascal);
-  writeManifest(dest, { scope, name, title, catalog });
-  writeReadme(dest, { scope, name, title });
-  const sdkDirs = localSdkDirs();
-  if (sdkDirs) vendorLocalSdk(dest, sdkDirs);
+  const sdkDirs = scaffold(dest, { scope, name, pascal, title, catalog });
 
   process.stdout.write(
     [
@@ -380,6 +409,7 @@ function promote(command) {
 const args = parseArgs(process.argv.slice(2));
 const command = args.positional.shift();
 if (command === 'create') create(args);
+else if (command === 'example') example(args);
 else if (command === 'publish') await publish(args);
 else if (command === 'cut') cut(args);
 else if (command === 'check') {

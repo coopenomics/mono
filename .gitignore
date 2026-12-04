@@ -45,3 +45,4 @@ _provider/
 # Сквозные тесты приложений каталога — копия папок e2e/ их репозиториев (scripts/blackbox/two-coop-e2e.sh apps-test).
 components/api-tests/src/apps/
 _apps/
+_exampleapp/
