@@ -2,3 +2,4 @@
 install.js
 # Ключ издателя, который хранит команда publish-app набора издателя.
 .catalog-key
+.app-kit-link.json

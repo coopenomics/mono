@@ -362,3 +362,39 @@ cases:
     status: written
     external: unreachable
     external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.app-kit-check.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Пакеты mono в package.json бэкенда и фронта — версией из npm; чужой пакет — по file:.
+    expect: >
+      Проверка проходит
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.break.03
+    level: backend
+    kind: break
+    scenario: >
+      Пакет mono в package.json — архивом vendor (file:) либо ссылкой на чекаут mono (link:).
+    expect: >
+      Выпуск остановлен правилом package-source с файлом и строкой
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
+
+  - id: apps.app-kit-check.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Нарушение границы package-source, в снимке записано число нарушений.
+    expect: >
+      Снимок нарушение не пропускает, --update отказывает
+    test: components/controller/tests/unit/app-kit/check-app-source.test.ts
+    status: written
+    external: unreachable
+    external_reason: "правило выпуска работает на исходниках приложения до сборки образа; стенду внешнего слоя проверять нечего"
