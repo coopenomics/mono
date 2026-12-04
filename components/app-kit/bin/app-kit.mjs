@@ -346,6 +346,12 @@ const MONO_RELEASE_AGE_EXCLUDE = [...MONO_PACKAGES].map((name) => `  - '${name}'
  * mono удаляются, исключение возраста выпуска (`minimumReleaseAge` pnpm 11 —
  * сутки) для пакетов mono записывается — иначе свежая версия dev не
  * установится. Нового файла команда не создаёт: образ бэкенда собирает pnpm 9.
+ *
+ * pnpm 9 в образе бэкенда (`corepack prepare pnpm@9.15.9`) читает файл как
+ * описание рабочей области и без поля `packages` отказывает любой команде
+ * (`packages field missing or empty`) — `pnpm run build` в Dockerfile падал,
+ * выпуск в каталог останавливался (Blackbox two-coop, 04.12.2026). Поле
+ * `packages: ['.']` записывается, если его нет: pnpm 11 оно не мешает.
  */
 function allowFreshMonoPackages(dir) {
   const file = join(dir, 'pnpm-workspace.yaml');
@@ -365,6 +371,7 @@ function allowFreshMonoPackages(dir) {
     const key = /^(overrides|minimumReleaseAgeExclude):\s*$/.exec(line);
     return !key || /^\s+/.test(out[i + 1] ?? '');
   });
+  if (!cleaned.some((line) => /^packages:/.test(line))) cleaned.unshift('packages:', "  - '.'");
   const at = cleaned.findIndex((line) => /^minimumReleaseAgeExclude:\s*$/.test(line));
   if (at >= 0) cleaned.splice(at + 1, 0, ...MONO_RELEASE_AGE_EXCLUDE);
   else cleaned.push(MONO_RELEASE_AGE_COMMENT, 'minimumReleaseAgeExclude:', ...MONO_RELEASE_AGE_EXCLUDE);
