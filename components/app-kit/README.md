@@ -126,7 +126,15 @@ npx @coopenomics/app-kit production     # ветка main → testnet: выпу�
 | `latest` | выпуск mono (ветка main) | выпуск в prod |
 | `dev` | CI mono, `.github/workflows/dev-packages.yaml` | правка публичного пакета в dev mono |
 
+Версию пакетов mono в ветке dev приложения ведёт робот «Пакеты mono»
+(`.gitea/workflows/sdk.yml` каркаса): раз в час и по кнопке он выполняет
+`app-kit sdk auto` — что новее, промежуточная версия из dev mono или выпуск —
+и отправляет коммит в dev. Выпуск в боевой каталог (ветка main) промежуточную
+версию `-dev.N` не пропускает (`release.yml`, шаг «Пакеты mono — выпущенной
+версией»). Руками версию задают только для проверки:
+
 ```bash
+app-kit sdk auto       # что новее: промежуточная из dev mono или выпуск
 app-kit sdk dev        # пакеты mono приложения — последняя версия из dev mono
 app-kit sdk latest     # последний выпуск
 app-kit sdk 2026.12.4-dev.12
