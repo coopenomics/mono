@@ -203,6 +203,16 @@ jobs:
         timeout-minutes: 120
         run: bash scripts/blackbox/stack.sh apitests
 
+      # Сквозные тесты приложений каталога с подключённой программой
+      # кооператива (папка e2e/programs/ их репозиториев): на partner1 набора
+      # two-coop программ нет, здесь они идут против voskhod (решение владельца
+      # 04.12.2026). Приложения стоят на voskhod по core-apps.list.
+      - name: Тесты приложений с программами кооператива (voskhod)
+        id: appsprograms
+        if: ${{ !cancelled() && steps.app.outcome == 'success' && steps.core_apps.outcome == 'success' }}
+        timeout-minutes: 30
+        run: bash scripts/blackbox/stack.sh apps-programs
+
       - name: База — снимок после API-тестов
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         continue-on-error: true

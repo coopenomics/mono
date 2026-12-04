@@ -283,6 +283,44 @@ cmd_apitests() {
     ${BLACKBOX_API_TESTS:-}
 }
 
+# Сквозные тесты приложений каталога, которым нужна подключённая программа
+# кооператива (Благорост), — папка e2e/programs/ репозитория приложения. На
+# узле partner1 сценария двух кооперативов программ нет, поэтому эти тесты
+# идут здесь, против ведущего кооператива voskhod: приложение стоит на нём по
+# scripts/blackbox/core-apps.list (решение владельца 04.12.2026). Запросы — в
+# шлюз оркестратора voskhod: он отдаёт и операции ядра, и операции приложений.
+# Остальные файлы e2e/ копируются ради общих помощников приложения.
+cmd_apps_programs() {
+  api_tests_env
+  local target=components/api-tests/src/apps d name
+  rm -rf "$target"
+  mkdir -p "$target"
+  for d in "${CORE_APPS_DIR:-$ROOT/_core_apps}"/*/; do
+    [ -d "$d" ] || continue
+    name="$(basename "$d")"
+    [ -d "$d/e2e/programs" ] || continue
+    cp -r "$d/e2e" "$target/${name#app-}"
+  done
+  if [ -z "$(ls -A "$target")" ]; then
+    echo "• тестов с программами кооператива нет"
+    return 0
+  fi
+  cd components/api-tests
+  API_URL="$GATEWAY_URL" \
+  BACKEND_URL="http://127.0.0.1:${API_PORT}" \
+  COOPNAME=voskhod \
+  APP_DB_CONTAINER="${COMPOSE_PROJECT_NAME:-blackbox}-postgres-1" \
+  STUB_URL=http://stub:8090 \
+    pnpm exec vitest run --config vitest.apps.config.ts \
+      --reporter=default --reporter=junit \
+      --outputFile.junit="$OUT/junit-apps-programs.xml" \
+      'src/apps/*/programs/' || rc=$?
+  # Копии тестов приложений не остаются в наборе ядра: следующие фазы
+  # запускают его без фильтра по папкам.
+  rm -rf src/apps
+  return "${rc:-0}"
+}
+
 # Отдельный набор «Карты кооператора» (src/cardcoop, ветка ci/blackbox-cardcoop)
 # снят 03.12.2026 (487-41): операции карты обслуживает приложение каталога
 # @voskhod/cardcoop, его проверки — в репозитории C9S/app-cardcoop.
@@ -700,6 +738,7 @@ case "${1:-}" in
   seed) cmd_seed ;;
   tests) cmd_tests ;;
   apitests) cmd_apitests ;;
+  apps-programs) cmd_apps_programs ;;
   rights) cmd_rights ;;
   faults) cmd_faults ;;
   keu) cmd_keu ;;
