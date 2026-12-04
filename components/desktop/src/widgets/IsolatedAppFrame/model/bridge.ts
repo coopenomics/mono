@@ -193,6 +193,26 @@ export enum BridgeActionVariant {
   DANGER = 'danger',
 }
 
+/** Предел пунктов меню кнопки, длины подписи пункта и значения счётчика. */
+const ACTION_MENU_MAX = 20;
+const ACTION_MENU_LABEL_MAX = 60;
+const ACTION_BADGE_MAX = 999;
+/** Имя пункта меню: ключ, который приложение получит обратно (статус, фильтр). */
+const ACTION_MENU_ID_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Пункт меню кнопки шапки (фильтр по состоянию и подобные). `checked` —
+ * галочка пункта: `true`/`false` — пункт с флажком, `null` — простой пункт.
+ */
+export interface BridgeActionMenuItem {
+  id: string;
+  label: string;
+  icon: string | null;
+  checked: boolean | null;
+  /** Черта под пунктом: отделяет «Показать все» от списка состояний. */
+  separator: boolean;
+}
+
 /** Кнопка действия страницы приложения в шапке стола. */
 export interface BridgeAction {
   id: string;
@@ -200,6 +220,12 @@ export interface BridgeAction {
   icon: string | null;
   variant: BridgeActionVariant;
   disabled: boolean;
+  /** Кнопка ждёт ответа (обновление списка): стол показывает загрузку. */
+  loading: boolean;
+  /** Счётчик на кнопке (сколько состояний выбрано); `null` — без счётчика. */
+  badge: number | null;
+  /** Меню кнопки: нажатие пункта стол передаёт рамке с именем пункта; `null` — простая кнопка. */
+  menu: BridgeActionMenuItem[] | null;
 }
 
 /** Параметры адреса страницы: до четырёх строк-идентификаторов; `null` — составлены неверно. */
@@ -266,10 +292,53 @@ const ACTION_VARIANTS: ReadonlySet<string> = new Set(Object.values(BridgeActionV
 
 /** Одна кнопка действия; `null` — имя или подпись вне формата. */
 function bridgeAction(item: unknown): BridgeAction | null {
-  const { id, label, icon, variant, disabled } = (item ?? {}) as Record<string, unknown>;
+  const { id, label, icon, variant, disabled, loading, badge, menu } = (item ?? {}) as Record<string, unknown>;
   if (typeof id !== 'string' || !BRIDGE_NAME_REGEX.test(id)) return null;
   if (typeof label !== 'string' || label.trim().length === 0 || label.length > ACTION_LABEL_MAX) return null;
-  return { id, label: label.trim(), icon: actionIcon(icon), variant: actionVariant(variant), disabled: disabled === true };
+  const items = actionMenu(menu);
+  if (items === false) return null;
+  return {
+    id,
+    label: label.trim(),
+    icon: actionIcon(icon),
+    variant: actionVariant(variant),
+    disabled: disabled === true,
+    loading: loading === true,
+    badge: actionBadge(badge),
+    menu: items,
+  };
+}
+
+/** Счётчик на кнопке: целое от 1 до 999; ноль и прочее — без счётчика. */
+function actionBadge(badge: unknown): number | null {
+  return Number.isInteger(badge) && (badge as number) > 0 && (badge as number) <= ACTION_BADGE_MAX ? (badge as number) : null;
+}
+
+/**
+ * Меню кнопки: `null` — нет меню, `false` — составлено неверно (не список,
+ * больше двадцати пунктов, пункт без имени или подписи, повтор имени).
+ */
+function actionMenu(menu: unknown): BridgeActionMenuItem[] | null | false {
+  if (menu === undefined || menu === null) return null;
+  if (!Array.isArray(menu) || menu.length === 0 || menu.length > ACTION_MENU_MAX) return false;
+  const items = menu.map(actionMenuItem);
+  if (items.some((entry) => entry === null)) return false;
+  const ids = new Set(items.map((entry) => (entry as BridgeActionMenuItem).id));
+  return ids.size === items.length ? (items as BridgeActionMenuItem[]) : false;
+}
+
+function actionMenuItem(item: unknown): BridgeActionMenuItem | null {
+  const { id, label, icon, checked, separator } = (item ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || !ACTION_MENU_ID_REGEX.test(id)) return null;
+  if (typeof label !== 'string' || label.trim().length === 0 || label.length > ACTION_MENU_LABEL_MAX) return null;
+  if (CONTROL_CHARS_REGEX.test(label)) return null;
+  return {
+    id,
+    label: label.trim(),
+    icon: actionIcon(icon),
+    checked: typeof checked === 'boolean' ? checked : null,
+    separator: separator === true,
+  };
 }
 
 /** Значок кнопки; вне формата — без значка. */
@@ -502,6 +571,14 @@ export enum BridgeEvent {
 /** Сообщение стола рамке о событии. */
 export function bridgeEvent(event: BridgeEvent, data: unknown): Record<string, unknown> {
   return { coopBridge: BRIDGE_MARK, event, data };
+}
+
+/**
+ * Нажатие кнопки шапки для рамки: имя кнопки, у кнопки с меню — ещё имя
+ * пункта (фильтр по состоянию «Стола заказов», 487-46).
+ */
+export function actionPressEvent(id: string, item?: string): Record<string, unknown> {
+  return bridgeEvent(BridgeEvent.ACTION, item ? { id, item } : { id });
 }
 
 /** Идентификатор запроса рамки; `null` — сообщение не от моста. */
