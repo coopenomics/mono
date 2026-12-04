@@ -28,6 +28,7 @@ export { useDismissibleBanner } from './lib/useDismissibleBanner';
 export {
   FrameBridge,
   installFrameClipboard,
+  installFrameBackdrop,
   FrameRequestError,
   applyFrameTheme,
   type FrameAction,

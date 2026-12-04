@@ -1284,3 +1284,46 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя режим разработки выключен (APPS_DEV_MODE не задан)"
+
+  # ── Затемнение вокруг рамки (04.12.2026, 487-46) ─────────────────────────
+  # Окно Quasar в рамке затемняло только рамку («зебра»). Клиент моста
+  # сообщает столу командой backdrop, набор окон затемняет всё вокруг окна.
+  - id: apps.frame-backdrop.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      В рамке открыли и закрыли окно Quasar (диалог, боковую панель)
+    expect: >
+      Клиент моста сообщает столу каждую смену состояния командой backdrop, повтор не шлёт
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Стол старой версии не знает команды backdrop
+    expect: >
+      Отказ стола глушится, приложение работает как прежде
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.happy.02
+    level: ui
+    kind: happy
+    scenario: >
+      Окно приложения в наборе открыло диалог, затем закрыло
+    expect: >
+      Стол держит затемнение за этим приложением и снимает его закрытием
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Признак on не булев; другое приложение сообщает о закрытии; пайщик вышел
+    expect: >
+      Команда с неверным признаком отклонена; чужое закрытие затемнение не снимает; выход снимает
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written

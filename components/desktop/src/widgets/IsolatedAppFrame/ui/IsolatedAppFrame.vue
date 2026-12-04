@@ -129,7 +129,7 @@ import {
   type BridgeAction,
   type BridgeRequest,
 } from '../model/bridge';
-import { hiddenFrameRefuses } from '../model/frame-pool';
+import { hiddenFrameRefuses, setFrameBackdrop } from '../model/frame-pool';
 
 const props = defineProps<{
   /** Пакет каталога, `@scope/name`. */
@@ -777,6 +777,12 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     emit('close');
     return null;
   },
+  // Затемнение вокруг рамки держит набор окон; окно на месте страницы и окно
+  // поверх стола затемнение не ставят: второе и так занимает весь экран.
+  backdrop: (params) => {
+    if (props.pooled) setFrameBackdrop(props.packageId, Boolean(params.on) && !props.hidden);
+    return null;
+  },
 };
 
 async function execute(request: BridgeRequest): Promise<unknown> {
@@ -835,6 +841,7 @@ function markOpen(open: boolean): void {
 
 /** Окно скрыто: окна подписи, операции и камеры закрываются, шапка чужого стола очищается. */
 function onHidden(): void {
+  if (props.pooled) setFrameBackdrop(props.packageId, false);
   rejectSign();
   transactOpen.value = false;
   settleScan(null);
@@ -868,6 +875,7 @@ onMounted(() => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
+  if (props.pooled) setFrameBackdrop(props.packageId, false);
   markOpen(false);
   window.removeEventListener('message', onMessage);
   themeObserver?.disconnect();
