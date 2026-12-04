@@ -3,7 +3,7 @@
  * Чистые функции без Vue: файл фронта составил издатель, каждое поле
  * проверяется до того, как стол покажет страницу приложения.
  */
-import { CHAIN_TABLE_REGEX } from './bridge';
+import { CHAIN_TABLE_REGEX, LIVE_TABLE_REGEX } from './bridge';
 
 /** Значение признака `coopenomicsFrontend` у изолированного фронта. */
 export const FRAME_FRONTEND_KIND = 'frame';
@@ -70,8 +70,54 @@ export interface FramePage {
    * Права пайщика ядро получает у приложения вместе со списком фронтов.
    */
   requires: string | null;
+  /**
+   * Число у пункта меню страницы (487-46): сколько дел ждёт пайщика. Стол
+   * спрашивает его у бэкенда приложения запросом и перечитывает по ленте
+   * изменений; `null` — числа нет.
+   */
+  badge: FrameSurfaceQuery | null;
   /** Рабочий стол, которому принадлежит страница: из его имени стол строит имя маршрута. */
   workspace: string;
+}
+
+/**
+ * Запрос стола к бэкенду приложения для места вне рамки (487-46): корневое
+ * поле схемы приложения и таблицы ленты, по сигналу которых ответ
+ * перечитывается. Таблица — таблица базы приложения либо таблица ядра из
+ * перечня `chainTables`.
+ */
+export interface FrameSurfaceQuery {
+  query: string;
+  tables: string[];
+}
+
+/**
+ * Вкладка приложения на странице кооперативного участка (487-46): страница
+ * приложения с параметром `:braname` в пути. Стол показывает вкладку
+ * участку, для которого запрос `involved(braname)` ответил `true`.
+ */
+export interface FrameBranchTab {
+  id: string;
+  title: string;
+  icon: string;
+  /** Страница приложения, которую рамка вкладки показывает. */
+  page: string;
+  /** Запрос вовлечённости участка: поле с аргументом `braname`, ответ — признак. */
+  involved: FrameSurfaceQuery;
+}
+
+/**
+ * Окно приложения поверх стола (487-46): стол спрашивает запрос-проверку при
+ * входе и по ленте изменений и при ответе `true` открывает рамку страницы
+ * приложения диалогом поверх любого экрана. Рамка закрывает окно командой
+ * моста `close`.
+ */
+export interface FrameOverlay {
+  id: string;
+  /** Страница приложения, которую показывает окно. */
+  page: string;
+  /** Запрос-проверка: поле без аргументов, ответ — признак. */
+  check: FrameSurfaceQuery;
 }
 
 /**
@@ -130,6 +176,10 @@ export interface FrameDescriptor {
    * `workspace`). Рамка одна на приложение и переходит между его столами.
    */
   workspaces: FrameWorkspace[];
+  /** Вкладки приложения на странице кооперативного участка (487-46). */
+  branchTabs: FrameBranchTab[];
+  /** Окна приложения поверх стола (487-46). */
+  overlays: FrameOverlay[];
   html: string | null;
   entry: string | null;
 }
@@ -181,7 +231,7 @@ function descriptorError(message: string): Error {
 
 /** Одна страница приложения; отказ — имя, путь или заголовок вне формата. */
 function framePage(item: unknown): FramePage {
-  const { name, path, title, icon, hidden, menu, access, branch, requires } = (item ?? {}) as Record<string, unknown>;
+  const { name, path, title, icon, hidden, menu, access, branch, requires, badge } = (item ?? {}) as Record<string, unknown>;
   const pageName = matching(name, PAGE_NAME_REGEX);
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pageName === null) throw descriptorError('имя страницы вне формата');
@@ -200,6 +250,8 @@ function framePage(item: unknown): FramePage {
     access: access === undefined ? null : frameAccess(access),
     branch: branch === undefined ? null : frameBranchPage(branch, pageName, pagePath),
     requires: requires === undefined ? null : pageGrant(requires, pageName),
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    badge: badge === undefined ? null : surfaceQuery(badge, `число страницы ${pageName}`),
     workspace: '',
   };
 }
@@ -309,6 +361,100 @@ function descriptorWorkspaces(data: Record<string, unknown>): FrameWorkspace[] {
   return workspaces;
 }
 
+/** Корневое поле схемы приложения для запроса стола. */
+const SURFACE_QUERY_REGEX = /^[a-z][a-zA-Z0-9]{0,63}$/;
+/** Предел таблиц ленты одного запроса стола. */
+const SURFACE_TABLES_MAX = 12;
+/** Предел вкладок участка и окон одного приложения. */
+const SURFACES_MAX = 4;
+
+/** Запрос стола к приложению; таблицы ядра сверяются с перечнем пакета позже. */
+function surfaceQuery(value: unknown, where: string): FrameSurfaceQuery {
+  const { query, tables } = (value ?? {}) as Record<string, unknown>;
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (typeof query !== 'string' || !SURFACE_QUERY_REGEX.test(query)) throw descriptorError(`${where}: запрос вне формата`);
+  const list = tables === undefined ? [] : tables;
+  const valid =
+    Array.isArray(list) &&
+    list.length <= SURFACE_TABLES_MAX &&
+    list.every((table) => typeof table === 'string' && (LIVE_TABLE_REGEX.test(table) || CHAIN_TABLE_REGEX.test(table)));
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (!valid) throw descriptorError(`${where}: таблицы ленты — список до ${SURFACE_TABLES_MAX} имён`);
+  return { query, tables: [...new Set(list as string[])] };
+}
+
+/** Список мест приложения вне рамки; не задан — пусто. */
+function surfaceList<T>(value: unknown, key: string, parse: (item: Record<string, unknown>) => T & { id: string }): T[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > SURFACES_MAX) {
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    throw descriptorError(`${key} — список до ${SURFACES_MAX} записей`);
+  }
+  const items = value.map((item) => parse((item ?? {}) as Record<string, unknown>));
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (new Set(items.map((item) => item.id)).size !== items.length) throw descriptorError(`${key}: имена повторяются`);
+  return items;
+}
+
+/** Имя места вне рамки: тот же образец, что у имени страницы. */
+function surfaceId(value: unknown, key: string): string {
+  const id = matching(value, PAGE_NAME_REGEX);
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (id === null) throw descriptorError(`${key}: имя вне формата`);
+  return id;
+}
+
+/** Страница места вне рамки — страница одного из столов приложения. */
+function surfacePage(value: unknown, pages: FramePage[], where: string): FramePage {
+  const page = pages.find((item) => item.name === value);
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (!page) throw descriptorError(`${where}: страница ${String(value)} не объявлена`);
+  return page;
+}
+
+function branchTabs(value: unknown, pages: FramePage[]): FrameBranchTab[] {
+  return surfaceList(value, 'branchTabs', (item) => {
+    const id = surfaceId(item.id, 'branchTabs');
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    const page = surfacePage(item.page, pages, `вкладка участка ${id}`);
+    if (!page.path.split('/').includes(`:${FRAME_BRANCH_PARAM}`)) {
+      // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+      throw descriptorError(`вкладка участка ${id}: путь страницы ${page.name} без параметра :${FRAME_BRANCH_PARAM}`);
+    }
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    if (!isTitle(item.title)) throw descriptorError(`вкладка участка ${id}: заголовок пуст или длиннее предела`);
+    return {
+      id,
+      title: item.title,
+      icon: matching(item.icon, ICON_REGEX) ?? 'extension',
+      page: page.name,
+      // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+      involved: surfaceQuery(item.involved, `вкладка участка ${id}`),
+    };
+  });
+}
+
+function overlays(value: unknown, pages: FramePage[]): FrameOverlay[] {
+  return surfaceList(value, 'overlays', (item) => {
+    const id = surfaceId(item.id, 'overlays');
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    const page = surfacePage(item.page, pages, `окно ${id}`);
+    // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+    return { id, page: page.name, check: surfaceQuery(item.check, `окно ${id}`) };
+  });
+}
+
+/**
+ * Таблицы ядра в запросах стола — только из перечня пакета: стол не сигналит
+ * приложению таблицы ядра, которых пакет не объявил.
+ */
+function requireDeclaredTables(queries: FrameSurfaceQuery[], chainTables: string[]): void {
+  const declared = new Set(chainTables);
+  const foreign = queries.flatMap((q) => q.tables).filter((table) => CHAIN_TABLE_REGEX.test(table) && !declared.has(table));
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  if (foreign.length) throw descriptorError(`таблицы ядра вне перечня chainTables: ${foreign.join(', ')}`);
+}
+
 /**
  * Разобрать файл фронта как описатель. `null` — файл не описатель (прежний
  * сценарий `install.js`). Ошибка — описатель заявлен, но составлен неверно:
@@ -321,16 +467,24 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
   const workspace = workspaces[0];
   const coreOperations = descriptorCoreOperations(data.coreOperations);
   const chainTables = descriptorChainTables(data.chainTables);
+  const pages = workspaces.flatMap((ws) => ws.pages);
+  const tabs = branchTabs(data.branchTabs, pages);
+  const windows = overlays(data.overlays, pages);
+  requireDeclaredTables(
+    [...pages.flatMap((page) => (page.badge ? [page.badge] : [])), ...tabs.map((tab) => tab.involved), ...windows.map((w) => w.check)],
+    chainTables,
+  );
+  const surfaces = { branchTabs: tabs, overlays: windows };
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
   if (data.files !== undefined) {
     const entry = matching(data.entry, ENTRY_REGEX);
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     if (entry === null) throw descriptorError('входной файл сборки вне формата');
-    return { workspace, workspaces, coreOperations, chainTables, html: null, entry };
+    return { workspace, workspaces, coreOperations, chainTables, ...surfaces, html: null, entry };
   }
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (typeof data.html !== 'string' || data.html.length === 0) throw descriptorError('страница приложения пуста');
-  return { workspace, workspaces, coreOperations, chainTables, html: data.html, entry: null };
+  return { workspace, workspaces, coreOperations, chainTables, ...surfaces, html: data.html, entry: null };
 }
 
 /**

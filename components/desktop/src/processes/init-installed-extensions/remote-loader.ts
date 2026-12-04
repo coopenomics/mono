@@ -21,6 +21,7 @@ import { resolveAccessToken } from 'src/shared/api/access-token';
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { requireFrameDescriptor } from 'src/widgets/IsolatedAppFrame';
 import { frameWorkspace } from './frame-descriptor';
+import { registerFrameSurfaces } from './frame-surfaces';
 import { useAppFrames } from 'src/entities/AppVersion';
 
 export interface RemoteExtensionDescriptor {
@@ -207,6 +208,8 @@ export async function loadRemoteExtension(
   // Версия фронта — хранилищу рамок (02.12.2026): открытая рамка прежней версии
   // получает тост «Обновить», закрытая — новый адрес сразу.
   useAppFrames().offer(desc.packageId, descriptor.workspace.title, { version: frameVersion, src, html: descriptor.html ?? '' });
+  // Число у пункта меню, вкладка участка и окно поверх стола — из описателя (487-46).
+  registerFrameSurfaces(desc.packageId, descriptor, src);
   return frameWorkspace(desc.packageId, descriptor, src);
 }
 

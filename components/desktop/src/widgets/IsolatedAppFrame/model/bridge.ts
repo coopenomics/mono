@@ -60,7 +60,10 @@
  *  - `notify`       — сообщение пайщику об успехе или ошибке. Показывает стол
  *                     своими тостами: у всех приложений и у стола один вид
  *                     сообщений и одно место на экране (слово владельца
- *                     02.12.2026). Только текст, без разметки и ссылок.
+ *                     02.12.2026). Только текст, без разметки и ссылок;
+ *  - `close`        — закрыть окно приложения поверх стола (487-46): рамка
+ *                     окна сообщает, что дело сделано. Рамке страницы и
+ *                     вкладки команда ничего не делает.
  *
  * Сам стол сообщает рамке события (сообщение без `id`, с полем `event`):
  * `route` — открыта другая страница приложения, `action` — нажата кнопка
@@ -89,6 +92,8 @@ export const BRIDGE_METHODS = [
   'copy',
   'download',
   'notify',
+  // Окно приложения поверх стола (487-46): рамка закрывает своё окно, когда дело сделано.
+  'close',
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
@@ -311,7 +316,7 @@ function actionsParams(params: Record<string, unknown>): Record<string, unknown>
 }
 
 /** Имя таблицы базы приложения для ленты изменений. */
-const LIVE_TABLE_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
+export const LIVE_TABLE_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
 /**
  * Таблица ядра для ленты (487-46): таблица цепи `контракт::таблица`
  * (`marketplace::config`) либо таблица базы ядра `core::таблица`
@@ -477,6 +482,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   notify: notifyParams,
   transact: transactParams,
   requirePassport: () => ({}),
+  close: () => ({}),
 };
 
 /** События стола для рамки. */

@@ -365,7 +365,7 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     const workspace = { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' };
-    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], html: '<p>x</p>', entry: null });
+    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], branchTabs: [], overlays: [], html: '<p>x</p>', entry: null });
   });
 
   it('side: прежний сценарий install.js и JSON без признака — не описатель (null)', () => {
@@ -384,8 +384,8 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
-      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, workspace: 'greetings' },
-      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, workspace: 'greetings' },
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, badge: null, workspace: 'greetings' },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, badge: null, workspace: 'greetings' },
     ]);
   });
 
@@ -623,6 +623,72 @@ describe('операции ядра из рамки (core)', () => {
     ['двести одна операция', { coreOperations: Array.from({ length: 201 }, (_v, i) => `op${i}`) }],
   ])('break: перечень операций ядра %s — описатель отклонён', (_title, over) => {
     expect(() => parseFrameDescriptor(descriptor(over))).toThrow(/coreOperations/);
+  });
+});
+
+// 04.12.2026 (487-46): места приложения на экранах стола ядра — число у пункта
+// меню, вкладка страницы участка, окно поверх стола. Объявляет их описатель,
+// отвечает бэкенд приложения, показывает стол. Ошибка здесь — вкладка без
+// участка, окно со страницей, которой нет, либо сигнал чужой таблицы ядра.
+describe('места приложения на экранах стола (487-46)', () => {
+  const pvz = {
+    name: 'market-pvz',
+    title: 'ПВЗ',
+    pages: [
+      { name: 'initiators', path: 'initiators', title: 'Инициаторы участка', badge: { query: 'marketplacePvzInitiatorsCount', tables: ['marketplace::invprops'] } },
+      { name: 'branch-summary', path: 'branch-summary/:braname', title: 'Участок', hidden: true },
+      { name: 'onsite-gate', path: 'onsite-gate', title: 'Подпись на месте', hidden: true },
+    ],
+  };
+  const tab = { id: 'summary', title: 'Стол заказов', icon: 'storefront', page: 'branch-summary', involved: { query: 'marketplaceBranchInvolved', tables: ['marketplace_ku_details', 'branch::branches'] } };
+  const overlay = { id: 'onsite', page: 'onsite-gate', check: { query: 'marketplaceOnsiteGatePending', tables: ['marketplace_order', 'marketplace_order'] } };
+  const full = (over: Record<string, unknown> = {}) =>
+    descriptor({ workspace: pvz, chainTables: ['marketplace::invprops', 'branch::branches'], branchTabs: [tab], overlays: [overlay], ...over });
+
+  it('happy: число у пункта меню, вкладка участка и окно разобраны; повтор таблицы ленты снят', () => {
+    const parsed = parseFrameDescriptor(full());
+    expect(parsed?.workspace.pages[0].badge).toEqual({ query: 'marketplacePvzInitiatorsCount', tables: ['marketplace::invprops'] });
+    expect(parsed?.workspace.pages[1].badge).toBeNull();
+    expect(parsed?.branchTabs).toEqual([{ ...tab, involved: { query: 'marketplaceBranchInvolved', tables: ['marketplace_ku_details', 'branch::branches'] } }]);
+    expect(parsed?.overlays).toEqual([{ id: 'onsite', page: 'onsite-gate', check: { query: 'marketplaceOnsiteGatePending', tables: ['marketplace_order'] } }]);
+  });
+
+  it('side: мест не объявлено — пусто; запрос без таблиц ленты — только при входе', () => {
+    const parsed = parseFrameDescriptor(full({ branchTabs: undefined, overlays: [{ id: 'onsite', page: 'onsite-gate', check: { query: 'marketplaceOnsiteGatePending' } }] }));
+    expect(parsed?.branchTabs).toEqual([]);
+    expect(parsed?.overlays[0].check.tables).toEqual([]);
+  });
+
+  it('break: вкладка участка на странице без параметра :braname — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(full({ branchTabs: [{ ...tab, page: 'initiators' }] }))).toThrow(/без параметра :braname/);
+  });
+
+  it('break: вкладка и окно со страницей, которой нет у приложения, — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(full({ branchTabs: [{ ...tab, page: 'nowhere' }] }))).toThrow(/страница nowhere не объявлена/);
+    expect(() => parseFrameDescriptor(full({ overlays: [{ ...overlay, page: 'nowhere' }] }))).toThrow(/страница nowhere не объявлена/);
+  });
+
+  it('break: таблица ядра вне перечня chainTables — стол не сигналит приложению чужие таблицы', () => {
+    expect(() => parseFrameDescriptor(full({ chainTables: ['marketplace::invprops'] }))).toThrow(/вне перечня chainTables: branch::branches/);
+  });
+
+  it.each([
+    ['запрос с фигурной скобкой', { ...overlay, check: { query: 'a { b }' } }],
+    ['запрос пуст', { ...overlay, check: {} }],
+    ['таблица ленты вне формата', { ...overlay, check: { query: 'x', tables: ['Market'] } }],
+    ['таблиц ленты больше предела', { ...overlay, check: { query: 'x', tables: Array.from({ length: 13 }, (_v, i) => `t${String.fromCharCode(97 + i)}`) } }],
+  ])('break: %s — описатель отклонён', (_title, item) => {
+    expect(() => parseFrameDescriptor(full({ overlays: [item] }))).toThrow(/описатель фронта/);
+  });
+
+  it('break: два окна с одним именем либо мест больше предела — описатель отклонён', () => {
+    expect(() => parseFrameDescriptor(full({ overlays: [overlay, overlay] }))).toThrow(/имена повторяются/);
+    const many = Array.from({ length: 5 }, (_v, i) => ({ ...overlay, id: `o${i}` }));
+    expect(() => parseFrameDescriptor(full({ overlays: many }))).toThrow(/до 4 записей/);
+  });
+
+  it('happy: рамка окна закрывает окно командой close; лишние параметры отброшены', () => {
+    expect(parseBridgeRequest(msg({ method: 'close', params: { force: true } }))).toEqual({ id: 1, method: 'close', params: {} });
   });
 });
 
