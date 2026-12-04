@@ -1,4 +1,4 @@
-import { t } from 'src/shared/i18n';
+import { t, te } from 'src/shared/i18n';
 
 /**
  * Права ядра приложения каталога строками перечня: название права, что оно
@@ -18,76 +18,14 @@ export interface CoreRightLine {
 }
 
 /**
- * Порты ядра, открытые приложениям каталога, — тот же перечень, что
- * `REMOTE_PORTS` контроллера, и право `memberTransact`. Расхождение ловит гейт
- * `pnpm check` (scripts/generate-capabilities.mjs): незнакомый столу порт
- * председатель увидел бы с пометкой «Незнакомый порт».
+ * Порт ядра стол узнаёт по тексту права в словаре `catalogApp.rights`: свой
+ * список портов стол не ведёт, перечень один — `REMOTE_PORTS` контроллера и
+ * право `memberTransact`. Тексты по каждому порту перечня и только по ним
+ * требует гейт `pnpm check` (scripts/generate-capabilities.mjs); незнакомый
+ * порт председатель видит с пометкой «Незнакомый порт».
  */
-const PORTS = [
-  'document',
-  'cooperativeVars',
-  'accessToken',
-  'account',
-  'chain',
-  'notification',
-  'userDirectory',
-  'liveFeed',
-  // Темы шины событий узла: право читать поток событий, а не порт с методами.
-  'events.chain',
-  'events.core',
-  // Данные встроенного расширения, снятого из ядра: переносит приложение-наследник.
-  'legacyData.chatcoop',
-  'legacyData.robot',
-  'legacyData.trustee',
-  'legacyData.cardcoop',
-  'legacyData.market',
-  // Ключи внешних служб контура: порт на каждую службу.
-  'integration.matrix',
-  'integration.livekit',
-  'integration.openai',
-  'integration.cardcoop_client',
-  'integration.geocoder',
-  // Комнаты проектов Благороста для «Стола связи».
-  'capitalProjectRooms',
-  // Публичные адреса узла для ссылок приложения.
-  'node',
-  // Реестр доверенностей и карточки участков ядра (487-43).
-  'powersOfAttorney',
-  'branchCard',
-  // Установлено ли расширение кооператива (487-49).
-  'extensionConfig',
-  // Подпись транзакции с аккаунта пайщика командой моста transact (487-49).
-  'memberTransact',
-  // Ключ заверения кооператива и анкета пайщика — «Карта кооператора» (487-41).
-  'coopCredential',
-  'identity',
-  // «Стол заказов» в своём контейнере (487-46): касса, кошельки, программы,
-  // документы, участки, фото и свои настройки.
-  'agreementCatalog',
-  'branch',
-  'cooperativeLogo',
-  'council',
-  'documentApproval',
-  'documentData',
-  'expenseChassis',
-  'ledger2History',
-  'organization',
-  'paymentDesk',
-  'paymentMethod',
-  'coopAuthorities',
-  'programAgreement',
-  'sovietRobot',
-  'userAvatar',
-  'userCertificate',
-  'userData',
-  'userWallet',
-  'verification',
-  'fileStorage',
-  'extensionRow',
-] as const;
-type KnownPort = (typeof PORTS)[number];
-
-const isKnownPort = (port: string): port is KnownPort => (PORTS as readonly string[]).includes(port);
+const isKnownPort = (port: string): boolean =>
+  te(`catalogApp.rights.port.${port}`) && te(`catalogApp.rights.portText.${port}`);
 
 /**
  * Перечень прав: сначала порты, затем одна строка со всеми действиями цепи —
