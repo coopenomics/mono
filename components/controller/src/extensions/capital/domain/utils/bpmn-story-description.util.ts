@@ -16,7 +16,7 @@ const XML_STORY_FORMATS: ReadonlySet<StoryContentFormat> = new Set([
 
 /**
  * XML в БД мог сохраниться с HTML-сущностями (`&lt;`); восстанавливаем валидный XML для BPMN и DRAWIO.
- * Создание/обновление требований идёт через мутации из allowlist xss (см. graphql-xss-skip.ts).
+ * Тело запроса ядро санитайзерами не переписывает: XML требований хранится как прислан.
  */
 export function normalizeBpmnStoryDescription(
   description: string | undefined,

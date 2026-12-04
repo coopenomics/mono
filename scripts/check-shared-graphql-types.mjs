@@ -27,7 +27,7 @@
  *   node scripts/check-shared-graphql-types.mjs
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -57,7 +57,9 @@ function tsFiles(dir) {
   return out
     .split('\0')
     .filter((f) => f && !/\.(spec|test)\.ts$/.test(f) && !f.endsWith('.d.ts') && !f.includes('/zeus/'))
-    .map((f) => join(ROOT, f));
+    .map((f) => join(ROOT, f))
+    // Файл удалён в рабочем дереве, но удаление ещё не в индексе.
+    .filter((f) => existsSync(f));
 }
 
 const problems = [];
