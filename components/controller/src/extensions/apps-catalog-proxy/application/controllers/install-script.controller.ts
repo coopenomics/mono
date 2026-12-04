@@ -28,6 +28,7 @@ import {
 } from '../../infrastructure/apps-catalog-http.service';
 import { AppSessionService } from '../services/app-session.service';
 import { AppPackageGrantsService } from '../services/app-package-grants.service';
+import { AppFrameCapabilitiesService } from '../services/app-frame-capabilities.service';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
@@ -79,6 +80,7 @@ export class AppsCatalogInstallScriptController {
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly memberTransact: MemberTransactService,
     private readonly packageGrants: AppPackageGrantsService,
+    private readonly frameCapabilities: AppFrameCapabilitiesService,
   ) {}
 
   /**
@@ -101,7 +103,14 @@ export class AppsCatalogInstallScriptController {
     };
     const enabled = items.filter((item) => !disabled.has(item.packageId));
     return {
-      items: await Promise.all(enabled.map(async (item) => ({ ...item, grants: await this.packageGrants.grantsFor(item.packageId, requester) }))),
+      // Права рамки (карта): стол передаёт рамке ключ службы только по ним.
+      items: await Promise.all(
+        enabled.map(async (item) => ({
+          ...item,
+          grants: await this.packageGrants.grantsFor(item.packageId, requester),
+          frameCapabilities: await this.frameCapabilities.capabilitiesOf(item.packageId),
+        })),
+      ),
     };
   }
 

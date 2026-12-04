@@ -56,6 +56,17 @@ const problems = [];
 // ── Разбор исходников ─────────────────────────────────────────────────────
 
 const sources = new Map();
+
+/**
+ * Порт без методов: поток событий (`events.*`) либо право рамки приложения
+ * (`maps.yandex` — домены службы и ключ в рамке, бэкенд его не вызывает).
+ */
+function noMethods(name) {
+  return name.startsWith('events.')
+    ? { short: '— (право читать поток)', long: 'нет — порт даёт право читать поток событий' }
+    : { short: '— (право рамки)', long: 'нет — порт даёт право окну приложения, бэкенд его не вызывает' };
+}
+
 function source(file) {
   if (!sources.has(file)) sources.set(file, ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true));
   return sources.get(file);
@@ -450,12 +461,12 @@ function render() {
     '',
     '| Порт | Методы | Назначение |',
     '|---|---|---|',
-    ...ports.map((p) => `| [\`${p.name}\`](#${anchor('port', p.name)}) | ${p.methods.length ? codes(p.methods) : '— (право читать поток)'} | ${cell(firstSentence(p.description))} |`),
+    ...ports.map((p) => `| [\`${p.name}\`](#${anchor('port', p.name)}) | ${p.methods.length ? codes(p.methods) : noMethods(p.name).short} | ${cell(firstSentence(p.description))} |`),
     `| \`${transactRight.name}\` | — (право команды моста [\`transact\`](#${anchor('bridge', 'transact')})) | ${cell(transactRight.description)} |`,
     '',
   );
   for (const p of ports) {
-    push(`### \`${p.name}\` { #${anchor('port', p.name)} }`, '', `Методы: ${p.methods.length ? codes(p.methods) : 'нет — порт даёт право читать поток событий'}.`, '', p.description, '');
+    push(`### \`${p.name}\` { #${anchor('port', p.name)} }`, '', `Методы: ${p.methods.length ? codes(p.methods) : noMethods(p.name).long}.`, '', p.description, '');
     if (p.name.startsWith('legacyData.')) {
       const entry = legacy.find((item) => `legacyData.${item.name}` === p.name);
       if (entry) push(`Наследник: ${codes(entry.heirs)}. Таблицы: ${codes(entry.tables)}.`, '');

@@ -67,6 +67,11 @@ export interface FrameInit {
   council?: boolean;
   /** Символы и точность токенов кооператива (`root_govern_symbol`, `root_govern_precision`…). */
   symbols?: Record<string, string | number>;
+  /**
+   * Ключ JS API Яндекс Карт кооператива. Стол передаёт его только приложению,
+   * объявившему в манифесте право рамки `maps.yandex`; без права поля нет.
+   */
+  maps?: { yandex_api_key: string };
 }
 
 /** Вид кнопки действия — из обёрток канона. */
