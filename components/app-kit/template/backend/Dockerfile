@@ -16,6 +16,13 @@ RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm ins
 COPY . .
 RUN pnpm run build
 
+# Схема подграфа для проверки выпуска: app-kit сводит её со схемой ядра.
+# Печатается здесь, на зависимостях образа; выпуск читает готовый файл
+# dist/subgraph.graphql из образа.
+RUN node node_modules/@coopenomics/extension-sdk/dist/graphql/print-subgraph.js dist/app.module.js > /tmp/subgraph.out \
+  && sed -n '/-----SUBGRAPH_SDL_BEGIN-----/,/-----SUBGRAPH_SDL_END-----/p' /tmp/subgraph.out | sed '1d;$d' > dist/subgraph.graphql \
+  && test -s dist/subgraph.graphql
+
 # ───── runtime ──────
 FROM node:20-alpine AS runtime
 
