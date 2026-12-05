@@ -22,7 +22,7 @@ import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { requireFrameDescriptor, setFrameCapabilities } from 'src/widgets/IsolatedAppFrame';
 import { frameWorkspace } from './frame-descriptor';
 import { registerFrameSurfaces } from './frame-surfaces';
-import { setAppWalletCards } from './wallet-cards-registry';
+import { setAppWalletCards } from './app-wallet-cards';
 import { useAppFrames } from 'src/entities/AppVersion';
 
 export interface RemoteExtensionDescriptor {

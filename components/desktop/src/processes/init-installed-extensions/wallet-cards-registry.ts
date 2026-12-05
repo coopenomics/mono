@@ -1,8 +1,7 @@
 import type { DesktopWalletCard } from 'src/shared/lib/types/desktop-wallet';
 import { walletCards as capitalWalletCards } from '../../../extensions/capital/install';
 import { walletCards as edubridgeWalletCards } from '../../../extensions/edubridge/install';
-import { shallowRef } from 'vue';
-import type { FrameWalletCard } from 'src/widgets/IsolatedAppFrame/model/descriptor';
+import { appWalletCards } from './app-wallet-cards';
 import { t } from 'src/shared/i18n';
 
 /**
@@ -46,24 +45,6 @@ const WALLET_CARDS_BY_EXTENSION: Record<string, DesktopWalletCard[]> = {
   capital: capitalWalletCards,
   edubridge: edubridgeWalletCards,
 };
-
-/** Карточки, объявленные приложениями каталога, — по имени пакета. */
-const appWalletCards = shallowRef<Record<string, DesktopWalletCard[]>>({});
-
-/** Описатель стола приложения разобран: запомнить его карточки кошельков. */
-export function setAppWalletCards(packageId: string, cards: FrameWalletCard[]): void {
-  appWalletCards.value = {
-    ...appWalletCards.value,
-    [packageId]: cards.map((card) => ({
-      wallet_name: card.wallet,
-      label: card.title,
-      ...(card.description ? { description: card.description } : {}),
-      accent: 'wallet',
-      icon: card.icon,
-      ...(card.hideWhenEmpty ? { hideWhenEmpty: true } : {}),
-    })),
-  };
-}
 
 /**
  * Собрать карточки кошельков для рендера на столе пайщика по набору

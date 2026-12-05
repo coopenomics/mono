@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-// @ts-expect-error — сценарий app-kit без объявлений типов
 import { devFrameDescriptor } from '../../../app-kit/scripts/frame-descriptor.mjs';
 import { parseFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 
@@ -8,7 +7,8 @@ import { parseFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descrip
 vi.mock('../../extensions/capital/install', () => ({ walletCards: [] }));
 vi.mock('../../extensions/edubridge/install', () => ({ walletCards: [] }));
 
-const { collectWalletCards, setAppWalletCards } = await import('src/processes/init-installed-extensions/wallet-cards-registry');
+const { collectWalletCards } = await import('src/processes/init-installed-extensions/wallet-cards-registry');
+const { setAppWalletCards } = await import('src/processes/init-installed-extensions/app-wallet-cards');
 
 /**
  * Кошельки приложения каталога на столе пайщика (05.12.2026, 487-51).
