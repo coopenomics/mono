@@ -3,7 +3,7 @@ import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { ExtensionAccessGuard } from '../auth/extension-access.guard';
 import { appLoggerProvider, APP_LOGGER } from './app-logger';
 import { APP_RIGHTS, RightsGuard, type AppRightsConfig } from './app-rights';
-import { AppRefusalFilter, appValidationPipe } from './app-refusals';
+import { AppRefusalFilter, appValidationPipe, validationPackagesPresent } from './app-refusals';
 
 /** Что приложение объявляет о себе общему слою. */
 export interface AppPlatformOptions {
@@ -18,17 +18,18 @@ export interface AppPlatformOptions {
 /**
  * Общий слой приложения каталога: опознание пайщика ядром, журнал под
  * портом журнала ядра, права операций, проверка входа (`ValidationPipe`
- * с настройками ядра) и отказы с кодом в ответе (`AppRefusalFilter`). Подключается один раз в корневом
+ * с настройками ядра, если в приложении установлен `class-validator`) и отказы с
+ * кодом в ответе (`AppRefusalFilter`). Подключается один раз в корневом
  * модуле: `AppPlatformModule.forRoot({ name: 'ku', rights: { table, deniedCode } })`.
  */
 @Global()
 @Module({})
 export class AppPlatformModule {
-  static forRoot(options: AppPlatformOptions): DynamicModule {
+  static forRoot(options: AppPlatformOptions, canValidate = validationPackagesPresent()): DynamicModule {
     const providers: Provider[] = [
       ExtensionAccessGuard,
       appLoggerProvider(options.name),
-      { provide: APP_PIPE, useFactory: appValidationPipe },
+      ...(canValidate ? [{ provide: APP_PIPE, useFactory: appValidationPipe }] : []),
       { provide: APP_FILTER, useClass: AppRefusalFilter },
       ...(options.providers ?? []),
     ];

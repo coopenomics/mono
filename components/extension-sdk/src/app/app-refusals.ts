@@ -20,6 +20,23 @@ import { CorePortError } from '../ports/core-ports.client';
  * `app.useGlobalFilters(new AppRefusalFilter(app.getHttpAdapter()))`.
  */
 
+/**
+ * Установлены ли пакеты проверки входа. В SDK они — необязательные
+ * peer-зависимости: приложение без DTO на декораторах (эталон шаблона app-kit)
+ * их не устанавливает. `ValidationPipe` Nest без них завершает процесс при старте —
+ * контейнер такого приложения падал, и узел не мог его установить (blackbox
+ * 05.12.2026). Без пакетов в приложении нет и декораторов: проверять нечего.
+ */
+export function validationPackagesPresent(resolve: (id: string) => string = require.resolve): boolean {
+  try {
+    resolve('class-validator');
+    resolve('class-transformer');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Проверка входа с теми же настройками, что у ядра: отказ — статус 422, лишние поля не отбрасываются. */
 export function appValidationPipe(): ValidationPipe {
   return new ValidationPipe({ errorHttpStatusCode: 422 });
