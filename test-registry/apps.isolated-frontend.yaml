@@ -961,6 +961,36 @@ cases:
     test: components/desktop/test/unit/wallet-cards-registry.test.ts
     status: written
 
+  - id: apps.frame.happy.58
+    level: ui
+    kind: happy
+    scenario: >
+      Пайщик нажимает кнопку отправки формы в рамке приложения (объявить собрание участка)
+    expect: >
+      Браузер не блокирует отправку: обработчик submit формы приложения срабатывает, запрос идёт мостом
+    test: components/desktop/test/unit/frame-sandbox.test.ts
+    status: written
+
+  - id: apps.frame.break.52
+    level: ui
+    kind: break
+    scenario: >
+      Страница приложения пытается получить происхождение стола, увести вкладку, открыть окно или вызвать alert
+    expect: >
+      Изоляция рамки этого не даёт: allow-same-origin, allow-top-navigation, allow-popups, allow-modals не выданы
+    test: components/desktop/test/unit/frame-sandbox.test.ts
+    status: written
+
+  - id: apps.frame.side.56
+    level: ui
+    kind: side
+    scenario: >
+      Форма приложения пытается отправиться по адресу (action) вместо обработчика
+    expect: >
+      Политика содержимого рамки запрещает отправку: form-action 'none'
+    test: components/desktop/test/unit/frame-sandbox.test.ts
+    status: written
+
   - id: apps.frame.side.55
     level: ui
     kind: side

@@ -15,7 +15,7 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   iframe.isolated-frame__view(
     ref='frameEl',
     :class="{ 'isolated-frame__view--pending': !loaded || embedSrc }",
-    sandbox='allow-scripts',
+    :sandbox='FRAME_SANDBOX',
     referrerpolicy='no-referrer',
     :src='frameSrc || undefined',
     :srcdoc='frameSrc ? undefined : framedHtml',
@@ -117,6 +117,7 @@ import { nextFrameInstance } from '../model/instance';
 import {
   BRIDGE_MARK,
   BridgeEvent,
+  FRAME_SANDBOX,
   SCAN_DEFAULT_FORMATS,
   BridgeNotifyKind,
   actionPressEvent,
