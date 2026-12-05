@@ -3283,6 +3283,8 @@ export type MessageKey =
   | 'developer.rights.expansionTitle'
   | 'developer.rights.none'
   | 'developer.rights.portsCount'
+  | 'developer.rights.truncated'
+  | 'developer.rights.truncatedShort'
   | 'developer.stage.active'
   | 'developer.stage.activeNote'
   | 'developer.stage.keyIssued'
