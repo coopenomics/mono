@@ -17,12 +17,36 @@ export function parseChainAssert(message: string): { code?: string; text: string
   return coded ? { code: coded[1], text: coded[2].trim() } : { text: body };
 }
 
+/** Код отказа ядра: `CHAIN_ASSERT`, `BRANCH_NOT_FOUND`, `MARKET_…`. */
+const REFUSAL_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/;
+
+/**
+ * Отказ ядра, полученный приложением каталога по порту (`CorePortError`
+ * extension-sdk): код, параметры и HTTP-статус ответа ядра. Узнаётся по форме —
+ * каркас от SDK не зависит. Только отказ (статус 4xx): сбой ядра или сети
+ * остаётся сбоем.
+ *
+ * Без перевода отказ цепи, который ядро уже разобрало (`CHAIN_ASSERT`,
+ * `GATEWAY_OUTCOME_NOT_FOUND`), приложение переписывало в `CHAIN_ERROR` и терял
+ * код контракта (Blackbox 05.12.2026, «Стол заказов» — mkt.order.break.02).
+ */
+export function portRefusalOf(error: unknown): DomainError | null {
+  if (!error || typeof error !== 'object' || error instanceof DomainError) return null;
+  const { code, status, params, message } = error as { code?: unknown; status?: unknown; params?: unknown; message?: unknown };
+  if (typeof code !== 'string' || !REFUSAL_CODE.test(code)) return null;
+  if (typeof status !== 'number' || status < 400 || status >= 500) return null;
+  const known = params && typeof params === 'object' ? (params as Record<string, unknown>) : {};
+  const text = typeof known.message === 'string' ? known.message : typeof message === 'string' ? message : undefined;
+  return new DomainError(code, text === undefined ? { ...known } : { ...known, message: text }, status);
+}
+
 /**
  * Код отказа контракта — из DomainError, в который отказ уже превращён,
  * или из сырой ошибки цепи. Отказ без кода — undefined. Сравнивать отказы
  * контракта — по этому коду, а не по тексту: текст переводится и правится.
  */
 export function chainErrorCode(error: unknown): string | undefined {
+  error = portRefusalOf(error) ?? error;
   if (error instanceof DomainError) {
     if (error.code !== 'CHAIN_ASSERT' && error.code !== 'CHAIN_ERROR') return error.code;
     return typeof error.params.message === 'string' ? parseChainAssert(error.params.message).code : undefined;
@@ -41,6 +65,8 @@ export function chainErrorCode(error: unknown): string | undefined {
  */
 export function chainRefusalOf(error: unknown): DomainError | null {
   if (error instanceof DomainError) return error;
+  const portRefusal = portRefusalOf(error);
+  if (portRefusal) return portRefusal;
   const raw: string = (error as { message?: string })?.message ?? String(error);
   // Значение, которое не укладывается в тип поля действия (сумма без
   // символа, текст вместо числа), — неверный ввод, до цепи оно не доходит.
@@ -69,6 +95,9 @@ export function chainRefusalOf(error: unknown): DomainError | null {
 export function rethrowChainError(error: unknown): never {
   // Отказ, уже переведённый отправкой в цепь, уходит как есть.
   if (error instanceof DomainError) throw error;
+  // Отказ ядра по порту (приложение каталога) — с кодом ядра.
+  const portRefusal = portRefusalOf(error);
+  if (portRefusal) throw portRefusal;
   const raw: string = (error as { message?: string })?.message ?? String(error);
   const match = raw.match(ASSERT_PREFIX);
   if (!match) throw DomainError.badRequest('CHAIN_ERROR', { message: raw });

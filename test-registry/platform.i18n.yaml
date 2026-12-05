@@ -176,3 +176,18 @@ cases:
     api: components/api-tests/src/platform/i18n.test.ts
     status: passing
 
+
+  - id: plt.i18n.side.09
+    level: backend
+    kind: side
+    scenario: >
+      Приложение каталога получило по порту отказ ядра (CorePortError SDK):
+      отказ цепи без кода, код контракта, отказ ядра с кодом; отдельно — сбой
+      ядра или сети (статус 0 или 5xx).
+    expect: >
+      ответ приложения несёт код и статус ядра (CHAIN_ASSERT, код контракта), текст
+      контракта — параметром message; сбой ядра остаётся CHAIN_ERROR, как прежде
+      (до 05.12.2026 код любого отказа по порту терялся в CHAIN_ERROR)
+    test: components/controller/tests/unit/graphql/graphql-exceptions-filter-i18n.test.ts
+    api: components/api-tests/src/marketplace/order.test.ts
+    status: written
