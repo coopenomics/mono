@@ -34,6 +34,7 @@ sources:
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
     - components/desktop/src/processes/init-installed-extensions/remote-pass.ts
+    - components/desktop/src/processes/init-installed-extensions/frame-surfaces.ts
     - components/desktop/src/shared/lib/barcode-camera/**
     - components/ui-kit/src/lib/frameBridge.ts
 
@@ -853,6 +854,46 @@ cases:
       Пока новая версия не подключена, стол работает на прежней; ответ без пакета снимает стол
     test: components/desktop/test/unit/remote-loader-update.test.ts
     status: written
+
+  # ── Места приложения при обновлении версии (05.12.2026) ──────────────────
+  # Окно поверх стола и вкладка участка регистрируются один раз за сеанс; вид
+  # рамки они берут последней подключённой версии.
+
+  - id: apps.frame.happy.51
+    level: ui
+    kind: happy
+    scenario: >
+      Пакет обновился без перезагрузки стола: прежняя версия без перечня операций ядра, новая — с перечнем
+    expect: >
+      Окно приложения поверх стола получает перечень операций и адрес фронта новой версии
+    test: components/desktop/test/unit/frame-surfaces-update.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
+
+  - id: apps.frame.happy.52
+    level: ui
+    kind: happy
+    scenario: >
+      После обновления пакета пайщик открывает вкладку приложения на странице участка
+    expect: >
+      Вкладка открывает рамку новой версии со своим участком
+    test: components/desktop/test/unit/frame-surfaces-update.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
+
+  - id: apps.frame.side.51
+    level: ui
+    kind: side
+    scenario: >
+      На столе подключены два приложения каталога
+    expect: >
+      Вид рамки у каждого пакета свой; у неподключённого пакета вида нет
+    test: components/desktop/test/unit/frame-surfaces-update.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений"
 
   # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
   # Окно подписи снимается только для своих документов пакета с правом.
