@@ -256,7 +256,7 @@ describe('platform.user-input-markup: разметка в анкете и в о�
     }
 
     it(caseName('platform.input.break.04', 'повестка общего собрания и собрания участка: скрипт, обработчик, javascript:, рамка, форма — отказ'), async () => {
-      const GEN_KU = `mutation($d:BranchMeetingProposalGenerateDocumentInput!){ kuGenerateMeetingProposal(data:$d){ html } }`
+      const GEN_KU = `mutation($d:KuBranchMeetingProposalGenerateDocumentInput!){ kuGenerateMeetingProposal(data:$d){ html } }`
       for (const text of EVIL) {
         refused(await gqlRaw(chairman, GEN_AGENDA, { d: agendaInput(text) }), `общее собрание: ${text}`)
         refused(await gqlRaw(member, GEN_KU, {

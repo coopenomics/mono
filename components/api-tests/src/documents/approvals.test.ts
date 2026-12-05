@@ -125,7 +125,9 @@ describe('документы: фабрика утверждений редакц
 
     const ext = await gql<any>(chair, 'query{ getExtensions{ name enabled is_installed } }')
     const installed = new Set((ext.getExtensions as any[]).filter(e => e.is_installed && e.enabled).map(e => e.name as string))
-    expect(installed.has('market'), 'Стол заказов установлен на стенде').toBe(true)
+    // «Стол заказов» с 04.12.2026 — приложение каталога @voskhod/marketplace, в
+    // реестре расширений ядра его нет. Ядро регистрирует его документы под
+    // прежним ключом market — по ним и видно, что приложение установлено.
     for (const id of [1100, 1102, MARKET_FORM])
       expect(byId.get(id)?.extension_name, `документ Стола заказов ${id}`).toBe('market')
     if (installed.has('capital')) {

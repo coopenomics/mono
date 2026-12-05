@@ -183,7 +183,9 @@ describe('realtime.chain-changes: лента изменений — сигнал
       // и уходил только совету с пустым ключом — стол заказчика не обновлялся.
       const orderer = ROLES.member()
       const ordererToken = await tokenOf(orderer)
-      const CART = { code: 'market', table: 'marketplace_cart' }
+      // «Стол заказов» — приложение каталога (04.12.2026): таблицы приложения
+      // в ленте живут под кодом пакета, сигнал публикует ядро по его заявке.
+      const CART = { code: '@voskhod/marketplace', table: 'marketplace_cart' }
       const sub = chainChangesOf(await open(ordererToken), [CART])
       await settleSubscriptions()
       await gqlGateway(ordererToken, 'mutation{ marketplaceClearCart{ __typename } }')
