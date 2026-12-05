@@ -251,6 +251,12 @@ services:
       # Папка машины узла, внутри которой разрешены исходники режима
       # разработки. Пусто — любая абсолютная папка.
       APPS_DEV_SOURCE_ROOT: ${APPS_DEV_SOURCE_ROOT:-}
+      # Шкала времени стенда (сутки, месяц, шаг обходов) — оркестратор передаёт
+      # её контейнерам приложений, чтобы они жили по тем же часам, что ядро
+      # (scripts/blackbox/stack.sh keu). Пусто — настоящее время.
+      STAND_DAY_SECONDS: ${STAND_DAY_SECONDS:-}
+      STAND_MONTH_SECONDS: ${STAND_MONTH_SECONDS:-}
+      STAND_WORKER_PACE_SECONDS: ${STAND_WORKER_PACE_SECONDS:-}
       # E12-2: кэш фронт-частей. install.js активного релиза качается из
       # catalog-operator (admin API key контура — те же env-имена, что у coopback),
       # сверяется по sha256 и складывается в volume; coopback раздаёт его
