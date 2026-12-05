@@ -54,7 +54,7 @@ describe('категории кооператива', () => {
     const base = (await categories()).find(c => c.mvp_baseline)
     expect(base, 'в справочнике есть базовая категория').toBeTruthy()
     const err = await gqlError(chair, DELETE, { id: base!.id })
-    expect(code(err)).toBe('MARKETPLACE_CATEGORY_BASE_DELETE_FORBIDDEN')
+    expect(code(err)).toBe('MARKETPLACE_CATEGORY_BASE_NOT_DELETABLE')
     expect((await categories()).some(c => c.id === base!.id)).toBe(true)
   })
 
