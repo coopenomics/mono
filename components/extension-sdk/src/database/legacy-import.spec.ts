@@ -13,8 +13,16 @@ interface Row {
  * База приложения в памяти: журнал переноса, колонки таблиц, вставка через
  * jsonb_populate_recordset с пропуском повторного ключа и транзакция.
  */
-function fakeDb(columns: Record<string, string[]>, existing: Record<string, Row[]> = {}) {
+interface FakeDbOptions {
+  /** Триггер таблицы: вызывается после вставки строки, пока триггеры таблицы не отключены. */
+  triggers?: Record<string, (row: Row, tables: Record<string, Row[]>) => void>;
+  /** Счётчик номера строки таблицы: имя последовательности столбца id. */
+  serial?: Record<string, string>;
+}
+
+function fakeDb(columns: Record<string, string[]>, existing: Record<string, Row[]> = {}, options: FakeDbOptions = {}) {
   const tables: Record<string, Row[]> = Object.fromEntries(Object.keys(columns).map((t) => [t, [...(existing[t] ?? [])]]));
+  const silenced = new Set<string>();
   let journal: Array<{ extension: string; tables: string }> = [];
   let snapshot: { tables: typeof tables; journal: typeof journal } | null = null;
   const sql: string[] = [];
@@ -36,14 +44,27 @@ function fakeDb(columns: Record<string, string[]>, existing: Record<string, Row[
         return { rows: [] };
       }
       if (text.startsWith('SELECT column_name')) return { rows: (columns[String(params[0])] ?? []).map((column_name) => ({ column_name })) };
+      const alter = /^ALTER TABLE "([a-z_]+)" (DISABLE|ENABLE) TRIGGER USER$/.exec(text);
+      if (alter) {
+        if (alter[2] === 'DISABLE') silenced.add(alter[1]);
+        else silenced.delete(alter[1]);
+        return { rows: [] };
+      }
+      if (text.startsWith('SELECT c.column_name')) {
+        const seq = options.serial?.[String(params[0])];
+        return { rows: seq ? [{ name: 'id', seq }] : [] };
+      }
       if (text.startsWith('INSERT INTO "')) {
         const target = /^INSERT INTO "([a-z_]+)" \(([^)]*)\)/.exec(text)!;
         const cols = target[2].split(', ').map((c) => c.replace(/"/g, ''));
         const inserted: number[] = [];
         for (const row of JSON.parse(String(params[0])) as Row[]) {
           if (tables[target[1]].some((r) => r.id === row.id)) continue;
-          tables[target[1]].push(Object.fromEntries(cols.map((c) => [c, row[c]])) as Row);
+          const stored = Object.fromEntries(cols.map((c) => [c, row[c]])) as Row;
+          tables[target[1]].push(stored);
           inserted.push(1);
+          const trigger = options.triggers?.[target[1]];
+          if (trigger && !silenced.has(target[1])) trigger(stored, tables);
         }
         return { rows: inserted };
       }
@@ -153,6 +174,44 @@ describe('перенос данных снятого расширения', () =
     const { db } = fakeDb({});
     const core = fakeCore({ matrix_users: users(1) });
     await expect(applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent })).rejects.toThrow(/таблицы matrix_users в базе приложения нет/);
+  });
+
+  it('break: триггер таблицы при переносе молчит — производных строк нет, число строк сходится с первого запуска', async () => {
+    // Тестнет 05.12.2026: триггер склада «Стола заказов» писал журнал движения со следующим номером счётчика,
+    // строки журнала из ядра с теми же номерами отбрасывались как дубли, перенос отказывал.
+    let next = 1;
+    const { db, tables, sql } = fakeDb(
+      { inventory: ['id'], movement: ['id', 'inventory_id'] },
+      {},
+      { triggers: { inventory: (row, all) => all.movement.push({ id: String(next++), inventory_id: row.id }) } },
+    );
+    const core = fakeCore({
+      inventory: [{ id: 'a' }, { id: 'b' }],
+      movement: [{ id: '1', inventory_id: 'a' }, { id: '2', inventory_id: 'b' }, { id: '3', inventory_id: 'a' }],
+    });
+    const result = await applyLegacyImport(db, core, { extension: 'market', tables: [{ source: 'inventory' }, { source: 'movement' }], log: silent });
+    expect(result).toEqual([
+      { source: 'inventory', target: 'inventory', rows: 2 },
+      { source: 'movement', target: 'movement', rows: 3 },
+    ]);
+    expect(tables.movement).toEqual([{ id: '1', inventory_id: 'a' }, { id: '2', inventory_id: 'b' }, { id: '3', inventory_id: 'a' }]);
+    const disable = sql.indexOf('ALTER TABLE "inventory" DISABLE TRIGGER USER');
+    const insert = sql.findIndex((t) => t.startsWith('INSERT INTO "inventory"'));
+    const enable = sql.indexOf('ALTER TABLE "inventory" ENABLE TRIGGER USER');
+    expect(disable).toBeGreaterThanOrEqual(0);
+    expect(disable).toBeLessThan(insert);
+    expect(enable).toBeGreaterThan(insert);
+  });
+
+  it('happy: счётчик номера строки поднимается до наибольшего перенесённого номера, таблица без счётчика не трогается', async () => {
+    const { db } = fakeDb({ movement: ['id'], state: ['id'] }, {}, { serial: { movement: 'public.movement_id_seq' } });
+    const core = fakeCore({ movement: [{ id: '1' }, { id: '2' }], state: [{ id: 'default' }] });
+    await applyLegacyImport(db, core, { extension: 'market', tables: [{ source: 'movement' }, { source: 'state' }], log: silent });
+    const setval = (db.query as jest.Mock).mock.calls.filter(([text]) => String(text).startsWith('SELECT setval'));
+    expect(setval).toHaveLength(1);
+    expect(setval[0][0]).toContain('MAX("id")');
+    expect(setval[0][0]).toContain('FROM "movement"');
+    expect(setval[0][1]).toEqual(['public.movement_id_seq']);
   });
 
   it('break: имя таблицы с кавычками и пробелами — отказ до обращения к базе и ядру', async () => {

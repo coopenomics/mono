@@ -1544,6 +1544,32 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+
+  - id: apps.access.legacy-import.break.03
+    level: backend
+    kind: break
+    scenario: >
+      у таблицы приложения есть триггер, который пишет производные строки в другую таблицу переноса
+      (склад «Стола заказов» и журнал движения товара)
+    expect: >
+      на время копирования триггеры таблицы отключены и включаются после; лишних строк нет,
+      число строк сходится с ядром с первого запуска
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      у таблицы приложения номер строки из счётчика (serial, bigserial, identity), строки ядра перенесены со своими номерами
+    expect: >
+      счётчик поднят до наибольшего перенесённого номера; новая строка приложения не сталкивается с перенесённой
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
   - id: apps.access.public.happy.01
     level: backend
     kind: happy
