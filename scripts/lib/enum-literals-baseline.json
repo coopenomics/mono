@@ -1,15 +1,13 @@
 {
   "_комментарий": "Сравнения со строкой ПРОПИСНЫМИ вместо константы перечисления по файлам (scripts/check-enum-literals.mjs). Тронул файл — переведи на перечисление; долг только снижается.",
-  "_commit": "90123323e72fdbc38beef577cdf3c50859b81bcf",
+  "_commit": "5c310d7fae22843c4bc290dd364b0726ff69ddb4",
   "files": {
     "components/controller/src/application/auth-v2/verification/passport-change.listener.ts": 1,
     "components/controller/src/application/ledger2/services/ledger2.service.ts": 1,
     "components/controller/src/application/membership-exit/services/membership-exit.service.ts": 4,
-    "components/controller/src/config/graphql-xss-skip.ts": 1,
     "components/controller/src/extensions/capital/application/services/program-expenses-management.service.ts": 6,
     "components/controller/src/extensions/capital/domain/utils/content-merge.util.ts": 1,
     "components/controller/src/extensions/capital/infrastructure/repositories/segment.kysely-repository.ts": 1,
-    "components/controller/src/extensions/chatcoop/application/services/matrix-api.service.ts": 1,
     "components/controller/src/extensions/edubridge/application/services/edubridge-access-outbox.service.ts": 1,
     "components/controller/src/extensions/edubridge/application/services/edubridge-guarantee.service.ts": 1,
     "components/controller/src/extensions/edubridge/infrastructure/connectors/skillspace.connector.ts": 5,
@@ -29,16 +27,11 @@
     "components/controller/src/infrastructure/graphql/filters/graphql-exceptions.filter.ts": 1,
     "components/desktop/extensions/capital/shared/lib/listSort.ts": 1,
     "components/desktop/extensions/capital/widgets/ProjectDescriptionEditor/ui/ProjectDescriptionEditor.vue": 1,
-    "components/desktop/extensions/chatcoop/pages/SecretaryRoomsPage/ui/SecretaryRoomsPage.vue": 6,
     "components/desktop/extensions/edubridge/shared/lib/subscriptionDue.ts": 1,
     "components/desktop/extensions/reports/widgets/report-forms/ZeroReportEditor.vue": 9,
     "components/desktop/src/boot/sentry.ts": 1,
     "components/desktop/src/features/User/CreateUser/model/index.ts": 1,
-    "components/desktop/src/pages/Marketplace/OperatorIssuance/api/index.ts": 9,
     "components/desktop/src/shared/api/errors.ts": 2,
-    "components/desktop/src/shared/lib/shortcuts/keys.ts": 1,
-    "components/desktop/src/widgets/Marketplace/OrderCard/lib/toOrderCardModel.ts": 2,
-    "components/extension-kit/src/dto/pagination.dto.ts": 1,
-    "components/extension-kit/src/errors/chain-error.ts": 1
+    "components/desktop/src/shared/lib/shortcuts/keys.ts": 1
   }
 }

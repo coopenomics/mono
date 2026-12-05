@@ -26,7 +26,7 @@ const CONTENT_TIMEOUT_MS = 5000;
 export const MARKETPLACE_CONTENT_PROCESS_TYPES: string[] = Ledger2.LEDGER2_PROCESS_REGISTRY.filter(
   (p) =>
     (p.contract === 'marketplace' && ['SUPPLY', 'RETURN', 'WRITEOFF', 'CLAIM', 'INVEST'].includes(p.name)) ||
-    (p.contract === 'branch' && p.name === 'AID'),
+    (p.contract === 'branch' && p.name === 'AID'), // enum-literal: имена контракта и процесса из реестра ledger2 (cooptypes), строки цепи
 ).map((p) => p.type);
 
 export class AppPortMarketplaceProcessContent implements ProcessContentProvider {

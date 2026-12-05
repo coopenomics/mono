@@ -48,7 +48,7 @@ export function portRefusalOf(error: unknown): DomainError | null {
 export function chainErrorCode(error: unknown): string | undefined {
   error = portRefusalOf(error) ?? error;
   if (error instanceof DomainError) {
-    if (error.code !== 'CHAIN_ASSERT' && error.code !== 'CHAIN_ERROR') return error.code;
+    if (error.code !== 'CHAIN_ASSERT' && error.code !== 'CHAIN_ERROR') return error.code; // enum-literal: код DomainError — ключ словаря отказов, строка протокола ошибок
     return typeof error.params.message === 'string' ? parseChainAssert(error.params.message).code : undefined;
   }
   const raw = (error as { message?: string })?.message ?? String(error);

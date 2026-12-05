@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 389.
+Всего экспортов: 392.
 
 ## ACCESS_TOKEN_PORT
 
@@ -704,6 +704,12 @@
 `interface` · hooks
 
 - `generateMarketplaceOfferParameters(coopname: string, username: string): Promise<void>`
+
+## IMarketplaceProcessContentAppPort
+
+`interface` · hooks
+
+- `content(processHash: string, coopname: string, processType: string): Promise<Record<string, unknown> | null>`
 
 ## IMatrixRoomMessagingPort
 
@@ -3003,6 +3009,16 @@
 
 
 ## MARKETPLACE_OFFER_APP_PORT_NAME
+
+`const` · hooks
+
+
+## MARKETPLACE_PROCESS_CONTENT_APP_PORT_METHODS
+
+`const` · hooks
+
+
+## MARKETPLACE_PROCESS_CONTENT_APP_PORT_NAME
 
 `const` · hooks
 

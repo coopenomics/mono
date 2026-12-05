@@ -17,3 +17,12 @@ export const MARKETPLACE_PROCESS_CONTENT_APP_PORT_NAME = 'marketplace-process-co
 
 /** Методы порта, открытые посреднику. */
 export const MARKETPLACE_PROCESS_CONTENT_APP_PORT_METHODS = ['content'] as const;
+
+/**
+ * Порт содержания процессов, который даёт приложение. Описание процесса —
+ * структура отчёта ядра (`ProcessContentDTO` каркаса); пакет контрактов от
+ * каркаса не зависит, поэтому тип описан здесь записью.
+ */
+export interface IMarketplaceProcessContentAppPort {
+  content(processHash: string, coopname: string, processType: string): Promise<Record<string, unknown> | null>;
+}
