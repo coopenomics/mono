@@ -1,0 +1,62 @@
+feature: apps.release
+title: Конвейер выпуска приложения каталога — выбор версии пакетов mono
+
+# 05.12.2026 (487-58, заключение аудита приложений каталога, задача 5, находка Б3).
+# app-kit sdk auto сравнивал метки dev и latest по semver: выпуск mono с суффиксом
+# (2026.12.5-4) по semver младше промежуточной версии (2026.12.5-dev.38), и робот
+# «Пакеты mono» приложений не переводил их на выпуск никогда. Теперь выбор — по
+# времени публикации в npm.
+
+sources:
+  backend:
+    - components/app-kit/scripts/sdk-version.mjs
+    - components/app-kit/bin/app-kit.mjs
+
+cases:
+  - id: apps.release.sdk-auto.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Выпуск mono с суффиксом опубликован позже промежуточной версии из dev.
+    expect: >
+      app-kit sdk auto выбирает выпуск
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-auto.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Промежуточная версия из dev опубликована позже выпуска.
+    expect: >
+      app-kit sdk auto выбирает промежуточную версию
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-auto.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Метки dev и latest указывают на одну версию либо одной метки нет.
+    expect: >
+      Выбрана существующая версия
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-auto.break.01
+    level: backend
+    kind: break
+    scenario: >
+      npm не ответил о времени публикации.
+    expect: >
+      Выбран выпуск, а не промежуточная версия
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
