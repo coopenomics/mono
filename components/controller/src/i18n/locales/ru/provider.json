@@ -1,5 +1,6 @@
 {
   "errors": {
+    "PROVIDER_APPS_CATALOG_UNAVAILABLE": "Каталог приложений не ответил провайдеру, подписка на {package_id} не оформлена. Повторите оформление через минуту",
     "PROVIDER_APP_CANCEL_FAILED": "Провайдер не отменил подписку на приложение: {reason}",
     "PROVIDER_APP_NOT_OFFERED": "Приложение {package_id} не предлагается каталогом",
     "PROVIDER_APP_NOT_SUBSCRIBED": "Действующей подписки на приложение {package_id} нет",
