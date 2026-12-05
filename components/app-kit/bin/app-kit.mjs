@@ -78,7 +78,7 @@ function usage() {
     '      --link ui-kit — исходники ui-kit из чекаута mono поверх пакета из npm: правка видна без выпуска',
     '',
     'Пакеты mono (SDK) в приложении — только версией из npm:',
-    '  npx @coopenomics/app-kit sdk [auto|dev|latest|X.Y.Z]  поставить версию; auto — новее из dev и latest',
+    '  npx @coopenomics/app-kit sdk [auto|dev|latest|X.Y.Z]  поставить версию; auto — опубликованное позже из dev и latest',
     '  app-kit link [чекаут mono]                         локальная работа: пакеты из чекаута mono',
     '  app-kit unlink                                     вернуть версии из npm (до коммита)',
     '',
@@ -394,51 +394,37 @@ function allowFreshMonoPackages(dir) {
   writeFileSync(file, `${cleaned.join('\n')}\n`);
 }
 
-/** Сравнение версий пакетов mono: `2026.12.3` > `2026.12.3-dev.5` > `2026.12.3-dev.4`. */
-function compareVersions(a, b) {
-  const parse = (v) => {
-    const [base, pre] = v.split('-');
-    return { base: base.split('.').map(Number), pre: pre ? pre.split('.') : null };
-  };
-  const x = parse(a);
-  const y = parse(b);
-  for (let i = 0; i < 3; i += 1) if (x.base[i] !== y.base[i]) return (x.base[i] ?? 0) - (y.base[i] ?? 0);
-  if (!x.pre || !y.pre) return (x.pre ? -1 : 0) - (y.pre ? -1 : 0);
-  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i += 1) {
-    const p = x.pre[i];
-    const q = y.pre[i];
-    if (p === q) continue;
-    if (p === undefined) return -1;
-    if (q === undefined) return 1;
-    const pn = /^\d+$/.test(p);
-    const qn = /^\d+$/.test(q);
-    if (pn && qn) return Number(p) - Number(q);
-    if (pn !== qn) return pn ? -1 : 1;
-    return p < q ? -1 : 1;
+/** Время публикации версий пакета в npm: версия → ISO-время; npm не ответил — пустой объект. */
+function npmPublishTimes(name = '@coopenomics/extension-sdk') {
+  const r = spawnSync('npm', ['view', name, 'time', '--json'], { encoding: 'utf8' });
+  if (r.status !== 0) return {};
+  try {
+    return JSON.parse(r.stdout) ?? {};
+  } catch {
+    return {};
   }
-  return 0;
 }
 
-/** `auto` — что новее: промежуточная версия из dev mono или выпуск. */
-function resolveSdkVersion(wanted) {
+/** `auto` — то из меток dev и latest, что опубликовано позже (scripts/sdk-version.mjs). */
+async function resolveSdkVersion(wanted) {
   if (/^\d/.test(wanted)) return wanted;
   if (wanted !== 'auto') return npmTag(wanted);
-  const tags = [npmTag('dev'), npmTag('latest')].filter(Boolean);
-  return tags.sort(compareVersions).pop() ?? '';
+  const { pickSdkVersion } = await import('../scripts/sdk-version.mjs');
+  return pickSdkVersion(npmTag('dev'), npmTag('latest'), npmPublishTimes());
 }
 
 /**
  * app-kit sdk <auto|dev|latest|X.Y.Z>: все пакеты mono частей приложения — одной
  * версией из npm. `dev` — последняя промежуточная версия из dev mono, `latest`
- * — последний выпуск, `auto` — что из них новее (робот «Пакеты mono»
+ * — последний выпуск, `auto` — что из них опубликовано позже (робот «Пакеты mono»
  * приложения, .gitea/workflows/sdk.yml). Архивы vendor/ и переопределения пакетов mono
  * удаляются, lock-файлы обновляет pnpm install --lockfile-only.
  */
-function sdk(args) {
+async function sdk(args) {
   const appDir = process.cwd();
   if (existsSync(join(appDir, LINK_FILE))) fail('Пакеты подключены из чекаута mono: сначала app-kit unlink.');
   const wanted = args.positional[0] ?? 'auto';
-  const version = resolveSdkVersion(wanted);
+  const version = await resolveSdkVersion(wanted);
   if (!version) fail(`В npm нет метки ${wanted} у @coopenomics/extension-sdk.`, 1);
   const parts = partManifests(appDir);
   if (parts.length === 0) fail(`В ${appDir} нет backend/package.json и frontend/package.json.`);
@@ -717,7 +703,7 @@ if (command === 'create') create(args);
 else if (command === 'example') example(args);
 else if (command === 'publish') await publish(args);
 else if (command === 'cut') cut(args);
-else if (command === 'sdk') sdk(args);
+else if (command === 'sdk') await sdk(args);
 else if (command === 'link') link(args);
 else if (command === 'unlink') unlink();
 else if (command === 'check') {
