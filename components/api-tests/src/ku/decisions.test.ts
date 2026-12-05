@@ -541,7 +541,12 @@ describe('собрание об учреждении участка', () => {
 
     const authority = await signDocument(founder.wif, generated, founder.account, 1)
     await gqlGateway(founderToken, SIGN_AUTHORITY, { d: { coopname: COOP, braname, username: founder.account, authority } })
-    const pending = (await gqlGateway<any>(founderToken, TRUSTEE_DOCS, { d: { coopname: COOP, braname, username: founder.account } })).kuTrusteeDocuments
+    // Приложение ku заводит доверенность по событию цепи signauth: из контейнера
+    // приложения шина доставляет событие после ответа мутации — ждём его разбора.
+    const pending = await waitFor(async () => {
+      const docs = (await gqlGateway<any>(founderToken, TRUSTEE_DOCS, { d: { coopname: COOP, braname, username: founder.account } })).kuTrusteeDocuments
+      return docs.authority ? docs : null
+    }, { timeoutMs: 30_000, intervalMs: 1_500, label: 'доверенность на подписи после подписи председателя участка' })
     expect(pending.authority).toMatchObject({ status: 'PENDING', number: Number(meta.poa_number), protocol_number: String(councilDecisionId) })
     expect(pending.can_sign_authority, 'пока доверенность на подписи, новую не подписать').toBe(false)
 
