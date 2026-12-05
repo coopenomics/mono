@@ -865,8 +865,6 @@ cases:
       Тост новой версии называет приложение («Стол заказов»), а не его первый стол («Стол заказчика»); без названия приложения — название стола
     test: components/desktop/test/unit/remote-loader-update.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
 
   # ── Места приложения при обновлении версии (05.12.2026) ──────────────────
   # Окно поверх стола и вкладка участка регистрируются один раз за сеанс; вид
@@ -881,8 +879,6 @@ cases:
       Окно приложения поверх стола получает перечень операций и адрес фронта новой версии
     test: components/desktop/test/unit/frame-surfaces-update.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
 
   - id: apps.frame.happy.52
     level: ui
@@ -893,8 +889,6 @@ cases:
       Вкладка открывает рамку новой версии со своим участком
     test: components/desktop/test/unit/frame-surfaces-update.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
 
   - id: apps.frame.side.51
     level: ui
@@ -905,8 +899,6 @@ cases:
       Вид рамки у каждого пакета свой; у неподключённого пакета вида нет
     test: components/desktop/test/unit/frame-surfaces-update.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений"
 
   - id: apps.frame.happy.53
     level: ui
@@ -917,8 +909,6 @@ cases:
       Токены стола применены, высота шапки в рамке ноль: полоса табов липнет к верхнему краю рамки без просвета
     test: components/desktop/test/unit/frame-bridge-client.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
 
   - id: apps.frame.happy.54
     level: ui
@@ -929,8 +919,6 @@ cases:
       Вместе с адресом сборки встают перечни операций ядра и таблиц цепи новой версии: следующее открытие работает без перезагрузки стола
     test: components/desktop/test/unit/app-frame-versions.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
 
   - id: apps.frame.side.54
     level: ui
@@ -941,8 +929,6 @@ cases:
       До «Обновить» рамка работает с перечнями прежней версии, после — с перечнями новой
     test: components/desktop/test/unit/app-frame-versions.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
 
   # ── Хранилище браузера в рамке (05.12.2026) ─────────────────────────────
   - id: apps.frame.happy.55
@@ -954,8 +940,6 @@ cases:
       Рамка получает хранилище в памяти: запись читается, удаление стирает
     test: components/desktop/test/unit/frame-storage.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
 
   - id: apps.frame.side.55
     level: ui
@@ -966,8 +950,6 @@ cases:
       Своё хранилище остаётся; повторный вызов записи не стирает
     test: components/desktop/test/unit/frame-storage.test.ts
     status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
 
   # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
   # Окно подписи снимается только для своих документов пакета с правом.
