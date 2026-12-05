@@ -435,7 +435,7 @@ const descriptor = (over: Record<string, unknown> = {}) =>
 describe('описатель фронта', () => {
   it('happy: описатель разобран — рабочий стол и страница', () => {
     const workspace = { name: 'exampleapp', title: 'Example', icon: 'extension', pages: [], access: 'members' };
-    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], branchTabs: [], overlays: [], appTitle: null, html: '<p>x</p>', entry: null });
+    expect(parseFrameDescriptor(descriptor())).toEqual({ workspace, workspaces: [workspace], coreOperations: [], chainTables: [], branchTabs: [], overlays: [], walletCards: [], appTitle: null, html: '<p>x</p>', entry: null });
   });
 
   // 04.12.2026: заголовок группы столов в переключателе — название приложения, не стола.

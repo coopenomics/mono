@@ -22,6 +22,7 @@ import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 import { requireFrameDescriptor, setFrameCapabilities } from 'src/widgets/IsolatedAppFrame';
 import { frameWorkspace } from './frame-descriptor';
 import { registerFrameSurfaces } from './frame-surfaces';
+import { setAppWalletCards } from './wallet-cards-registry';
 import { useAppFrames } from 'src/entities/AppVersion';
 
 export interface RemoteExtensionDescriptor {
@@ -227,6 +228,7 @@ export async function loadRemoteExtension(
   });
   // Число у пункта меню, вкладка участка и окно поверх стола — из описателя (487-46).
   registerFrameSurfaces(desc.packageId, descriptor, src);
+  setAppWalletCards(desc.packageId, descriptor.walletCards);
   return frameWorkspace(desc.packageId, descriptor, src);
 }
 

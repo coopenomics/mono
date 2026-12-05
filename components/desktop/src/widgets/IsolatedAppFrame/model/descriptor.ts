@@ -161,6 +161,22 @@ export interface FrameWorkspace {
   access: FrameAccess;
 }
 
+/**
+ * Карточка кошелька приложения на странице кошелька пайщика (487-51,
+ * `coopenomics.frontend.walletCards`). Остаток кошелька стол берёт у ядра
+ * сам: приложение называет кошелёк и подпись, данных пайщика не получает.
+ */
+export interface FrameWalletCard {
+  /** Имя кошелька в цепи (`w.mkt.share`). */
+  wallet: string;
+  title: string;
+  description: string | null;
+  /** Значок Material; не задан — `account_balance_wallet`. */
+  icon: string;
+  /** Карточка видна, только когда на кошельке есть средства. */
+  hideWhenEmpty: boolean;
+}
+
 export interface FrameDescriptor {
   /**
    * Название приложения (`coopenomics.title`): заголовок группы столов
@@ -186,6 +202,8 @@ export interface FrameDescriptor {
   branchTabs: FrameBranchTab[];
   /** Окна приложения поверх стола (487-46). */
   overlays: FrameOverlay[];
+  /** Кошельки приложения на странице кошелька пайщика (487-51). */
+  walletCards: FrameWalletCard[];
   html: string | null;
   entry: string | null;
 }
@@ -203,6 +221,50 @@ function descriptorCoreOperations(value: unknown): string[] {
     throw descriptorError(`coreOperations — список имён операций ядра до ${CORE_OPERATIONS_MAX}`);
   }
   return [...new Set(value as string[])];
+}
+
+/** Имя кошелька в цепи: `eosio::name` с точками (`w.mkt.share`). */
+const WALLET_NAME_REGEX = /^[a-z1-5.]{1,12}$/;
+/** Предел карточек кошельков одного приложения. */
+const WALLET_CARDS_MAX = 12;
+/** Предел длины подписи карточки кошелька. */
+const WALLET_TEXT_MAX = 80;
+
+function walletText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  return text.length > 0 && text.length <= WALLET_TEXT_MAX ? text : null;
+}
+
+/** Необязательное поле карточки: не задано — значение по умолчанию, иначе проверка. */
+function optional<T>(value: unknown, fallback: T, parse: (value: unknown) => T | null): T | null {
+  return value === undefined ? fallback : parse(value);
+}
+
+/** Одна карточка кошелька; `null` — карточка вне формата. */
+function walletCardOf(item: unknown): FrameWalletCard | null {
+  const card = (item ?? {}) as Record<string, unknown>;
+  const wallet = matching(card.wallet, WALLET_NAME_REGEX);
+  const title = walletText(card.title);
+  const description = optional<string | null>(card.description, null, walletText);
+  const icon = optional(card.icon, 'account_balance_wallet', (value) => matching(value, ICON_REGEX));
+  const hideWhenEmpty = optional(card.hideWhenEmpty, false, (value) => (typeof value === 'boolean' ? value : null));
+  if (wallet === null || title === null || icon === null || hideWhenEmpty === null) return null;
+  // Пояснение задано, но вне формата — карточка отклоняется, а не теряет пояснение.
+  if (card.description !== undefined && description === null) return null;
+  return { wallet, title, description, icon, hideWhenEmpty };
+}
+
+/** Карточки кошельков приложения; не заданы — пусто, ошибка формата — отказ. */
+function descriptorWalletCards(value: unknown): FrameWalletCard[] {
+  if (value === undefined) return [];
+  // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
+  const invalid = () => descriptorError(`walletCards — до ${WALLET_CARDS_MAX} карточек { wallet, title, description?, icon?, hideWhenEmpty? }`);
+  if (!Array.isArray(value) || value.length > WALLET_CARDS_MAX) throw invalid();
+  const cards = value.map(walletCardOf);
+  const wallets = new Set(cards.map((card) => card?.wallet));
+  if (cards.some((card) => card === null) || wallets.size !== cards.length) throw invalid();
+  return cards as FrameWalletCard[];
 }
 
 /** Предел таблиц цепи в перечне пакета. */
@@ -487,7 +549,12 @@ export function parseFrameDescriptor(code: string): FrameDescriptor | null {
     [...pages.flatMap((page) => (page.badge ? [page.badge] : [])), ...tabs.map((tab) => tab.involved), ...windows.map((w) => w.check)],
     chainTables,
   );
-  const surfaces = { branchTabs: tabs, overlays: windows, appTitle: descriptorAppTitle(data.appTitle) };
+  const surfaces = {
+    branchTabs: tabs,
+    overlays: windows,
+    walletCards: descriptorWalletCards(data.walletCards),
+    appTitle: descriptorAppTitle(data.appTitle),
+  };
   // Сборка по адресу версии: файлы и их хэши сверяет узел, столу нужен входной файл.
   // Описатель режима разработки (`app-kit dev`) перечня файлов не несёт — фронт
   // отдаёт dev-сервер, — поэтому признак сборки — входной файл либо перечень.

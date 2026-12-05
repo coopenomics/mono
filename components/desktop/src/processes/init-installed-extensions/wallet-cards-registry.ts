@@ -1,6 +1,8 @@
 import type { DesktopWalletCard } from 'src/shared/lib/types/desktop-wallet';
 import { walletCards as capitalWalletCards } from '../../../extensions/capital/install';
 import { walletCards as edubridgeWalletCards } from '../../../extensions/edubridge/install';
+import { shallowRef } from 'vue';
+import type { FrameWalletCard } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 import { t } from 'src/shared/i18n';
 
 /**
@@ -33,61 +35,35 @@ const CORE_WALLET_CARDS: DesktopWalletCard[] = [
 ];
 
 /**
- * Кошельки «Стола заказов». Приложение вынесено в каталог (@voskhod/marketplace,
- * 487-46), а кошельки w.mkt.* ведёт контракт ядра: остатки пайщика стол
- * показывает сам, пока у кооператива установлено приложение под именем market.
- */
-const MARKET_WALLET_CARDS: DesktopWalletCard[] = [
-  {
-    wallet_name: 'w.mkt.share',
-    label: t('initInstalledExtensions.walletCardsRegistry.market.walletShareLabel'),
-    description: t('initInstalledExtensions.walletCardsRegistry.market.walletDescription'),
-    accent: 'wallet',
-    icon: 'savings',
-  },
-  {
-    wallet_name: 'w.mkt.order',
-    label: t('initInstalledExtensions.walletCardsRegistry.market.walletOrderLabel'),
-    description: t('initInstalledExtensions.walletCardsRegistry.market.walletDescription'),
-    accent: 'wallet',
-    icon: 'shopping_bag',
-  },
-  {
-    wallet_name: 'w.mkt.secure',
-    label: t('initInstalledExtensions.walletCardsRegistry.market.walletSecureLabel'),
-    description: t('initInstalledExtensions.walletCardsRegistry.market.walletDescription'),
-    accent: 'wallet',
-    icon: 'verified_user',
-  },
-  {
-    wallet_name: 'w.mkt.due',
-    label: t('initInstalledExtensions.walletCardsRegistry.market.walletDueLabel'),
-    description: t('initInstalledExtensions.walletCardsRegistry.market.walletDescription'),
-    accent: 'wallet',
-    icon: 'lock_clock',
-  },
-  {
-    // Паевой взнос инициатора в кооперативные участки (99D-31) — только у инициаторов.
-    wallet_name: 'w.mkt.invest',
-    label: t('initInstalledExtensions.walletCardsRegistry.market.walletInvestLabel'),
-    description: t('initInstalledExtensions.walletCardsRegistry.market.walletDescription'),
-    accent: 'wallet',
-    icon: 'volunteer_activism',
-    hideWhenEmpty: true,
-  },
-];
-
-/**
- * Ключ — имя расширения ядра либо имя пакета приложения каталога: у стола
- * приложения в меню `extension_name` — пакет. «Стол заказов» вынесен из ядра
- * (05.12.2026): под прежним ключом `market` карточки w.mkt.* стол не находил,
- * расширения `market` в ядре больше нет.
+ * Кошельки расширений ядра — по имени расширения. Приложение каталога своих
+ * кошельков здесь не держит: оно объявляет их в манифесте
+ * (`coopenomics.frontend.walletCards`), стол получает их из описателя стола
+ * приложения (487-51). Так вынос расширения в каталог не теряет карточки:
+ * «Стол заказов» 05.12.2026 их потерял — реестр искал расширение `market`,
+ * а меню несло имя пакета.
  */
 const WALLET_CARDS_BY_EXTENSION: Record<string, DesktopWalletCard[]> = {
   capital: capitalWalletCards,
   edubridge: edubridgeWalletCards,
-  '@voskhod/marketplace': MARKET_WALLET_CARDS,
 };
+
+/** Карточки, объявленные приложениями каталога, — по имени пакета. */
+const appWalletCards = shallowRef<Record<string, DesktopWalletCard[]>>({});
+
+/** Описатель стола приложения разобран: запомнить его карточки кошельков. */
+export function setAppWalletCards(packageId: string, cards: FrameWalletCard[]): void {
+  appWalletCards.value = {
+    ...appWalletCards.value,
+    [packageId]: cards.map((card) => ({
+      wallet_name: card.wallet,
+      label: card.title,
+      ...(card.description ? { description: card.description } : {}),
+      accent: 'wallet',
+      icon: card.icon,
+      ...(card.hideWhenEmpty ? { hideWhenEmpty: true } : {}),
+    })),
+  };
+}
 
 /**
  * Собрать карточки кошельков для рендера на столе пайщика по набору
@@ -99,8 +75,9 @@ export function collectWalletCards(installedExtensionNames: Iterable<string>): D
   // карточкой виджета, мимо реестра.
   const collected: DesktopWalletCard[] = [...CORE_WALLET_CARDS];
 
+  // Пакет без записи в реестре — приложение каталога: его карточки из описателя.
   for (const ext of installedExtensionNames) {
-    const cards = WALLET_CARDS_BY_EXTENSION[ext];
+    const cards = WALLET_CARDS_BY_EXTENSION[ext] ?? appWalletCards.value[ext];
     if (cards) collected.push(...cards);
   }
 
