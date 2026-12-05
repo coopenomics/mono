@@ -22,7 +22,7 @@ const DOC = 'full_title html hash meta binary'
 const SIGNED = 'version hash doc_hash meta_hash meta signatures{ id signer public_key signature signed_at signed_hash meta }'
 const TX = '{ __typename }'
 
-const GEN_PROPOSAL = `mutation($d:BranchMeetingProposalGenerateDocumentInput!){ kuGenerateMeetingProposal(data:$d){ ${DOC} } }`
+const GEN_PROPOSAL = `mutation($d:KuBranchMeetingProposalGenerateDocumentInput!){ kuGenerateMeetingProposal(data:$d){ ${DOC} } }`
 const GEN_ANY = `mutation($i:GenerateAnyDocumentInput!){ generateDocument(input:$i){ ${DOC} } }`
 const CREATE = `mutation($d:CreateKuDecisionInput!){ kuCreateDecision(data:$d)${TX} }`
 const JOIN = `mutation($d:JoinKuDecisionInput!){ kuJoinDecision(data:$d)${TX} }`
@@ -49,7 +49,7 @@ const BRANCH = 'query($d:GetBranchesInput!){ getBranches(data:$d){ braname trust
  * — фикстурный участок odn.
  */
 let BRANCH_ODN = 'odn'
-const GEN_TRUSTED_AUTHORITY = `mutation($d:BranchTrustedPowerOfAttorneyGenerateDocumentInput!){ kuGenerateTrustedPowerOfAttorney(data:$d){ ${DOC} } }`
+const GEN_TRUSTED_AUTHORITY = `mutation($d:KuBranchTrustedPowerOfAttorneyGenerateDocumentInput!){ kuGenerateTrustedPowerOfAttorney(data:$d){ ${DOC} } }`
 
 const agenda = [
   { title: 'Выбрать место выдачи', decision: 'Выдавать заказы по субботам', context: 'Предложение инициатора' },
@@ -193,8 +193,8 @@ describe('собрание пайщиков участка', () => {
   })
 })
 
-const GEN_BALLOT = `mutation($d:BranchMeetingBallotGenerateDocumentInput!){ kuGenerateMeetingBallot(data:$d){ ${DOC} } }`
-const GEN_PROTOCOL = `mutation($d:BranchMeetingDecisionGenerateDocumentInput!){ kuGenerateMeetingDecision(data:$d){ ${DOC} } }`
+const GEN_BALLOT = `mutation($d:KuBranchMeetingBallotGenerateDocumentInput!){ kuGenerateMeetingBallot(data:$d){ ${DOC} } }`
+const GEN_PROTOCOL = `mutation($d:KuBranchMeetingDecisionGenerateDocumentInput!){ kuGenerateMeetingDecision(data:$d){ ${DOC} } }`
 const VOTE = `mutation($d:VoteOnKuDecisionInput!){ kuVoteOnDecision(data:$d)${TX} }`
 const CLOSE = `mutation($d:CloseKuDecisionInput!){ kuCloseDecision(data:$d)${TX} }`
 const VOTING = `query($h:String!){ kuDecision(hash:$h){ hash type status chairman present participants signed_ballots open_at close_at braname address branch_name branch_email branch_phone
@@ -359,9 +359,9 @@ describe('собрание пайщиков участка: голосовани
 })
 
 describe('собрание об учреждении участка', () => {
-  const GEN_PETITION = `mutation($d:BranchEstablishmentPetitionGenerateDocumentInput!){ kuGenerateEstablishmentPetition(data:$d){ ${DOC} } }`
-  const GEN_LIABILITY = `mutation($d:BranchTrusteeLiabilityAgreementGenerateDocumentInput!){ kuGenerateTrusteeLiabilityAgreement(data:$d){ ${DOC} } }`
-  const GEN_AUTHORITY = `mutation($d:BranchTrusteePowerOfAttorneyGenerateDocumentInput!){ kuGenerateTrusteePowerOfAttorney(data:$d){ ${DOC} } }`
+  const GEN_PETITION = `mutation($d:KuBranchEstablishmentPetitionGenerateDocumentInput!){ kuGenerateEstablishmentPetition(data:$d){ ${DOC} } }`
+  const GEN_LIABILITY = `mutation($d:KuBranchTrusteeLiabilityAgreementGenerateDocumentInput!){ kuGenerateTrusteeLiabilityAgreement(data:$d){ ${DOC} } }`
+  const GEN_AUTHORITY = `mutation($d:KuBranchTrusteePowerOfAttorneyGenerateDocumentInput!){ kuGenerateTrusteePowerOfAttorney(data:$d){ ${DOC} } }`
   const SIGN_AUTHORITY = `mutation($d:SignKuTrusteeAuthorityInput!){ kuSignTrusteeAuthority(data:$d)${TX} }`
   const SIGN_LIABILITY = `mutation($d:SignKuTrusteeLiabilityInput!){ kuSignTrusteeLiability(data:$d)${TX} }`
   const TRUSTEE_DOCS = `query($d:KuTrusteeDocumentsInput!){ kuTrusteeDocuments(data:$d){

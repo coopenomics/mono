@@ -17,8 +17,11 @@ const INSTALL = `mutation($d:ExtensionInput!){ installExtension(data:$d){ name i
 
 /** Открыто везде. */
 const EVERYWHERE = ['soviet', 'chairman', 'participant']
-/** Открыто только вне основной сети. */
-const NON_MAINNET_ONLY = ['market', 'yookassa']
+/**
+ * Открыто только вне основной сети. «Стол заказов» (market) с 04.12.2026 —
+ * приложение каталога @voskhod/marketplace, в реестре ядра его нет.
+ */
+const NON_MAINNET_ONLY = ['yookassa']
 /** Закрыто везде: ещё не открыто для установки. */
 const NOWHERE = ['sberpoll']
 

@@ -21,6 +21,7 @@ const log = (...a: unknown[]) => console.error('[seed-marketplace:07]', ...a)
 const CHAIRMAN = 'ant'
 const CHAIRMAN_EMAIL = 'ivanov@example.com'
 const EXTENSION = 'market'
+const MARKET_APP = '@voskhod/marketplace'
 
 export async function phase07(): Promise<void> {
   const wif = config.private_keys[0]
@@ -43,7 +44,10 @@ export async function phase07(): Promise<void> {
     variables: { data: { name: EXTENSION } },
   } as never) as never as Record<string, Array<{ name: string, enabled: boolean, config: Record<string, unknown> }>>
   const ext = (listed[Queries.Extensions.GetExtensions.name] ?? []).find(e => e.name === EXTENSION)
-  if (!ext) throw new Error(`расширение «${EXTENSION}» не установлено — сначала boot/установка стола`)
+  if (!ext) {
+    await enableInCatalogApp(client)
+    return
+  }
 
   const warehouse = (ext.config?.warehouse ?? {}) as Record<string, unknown>
   if (warehouse.containers_enabled === true && warehouse.cells_enabled === true) {
@@ -65,4 +69,25 @@ export async function phase07(): Promise<void> {
     variables: { data: { name: EXTENSION, enabled: ext.enabled, config: nextConfig } },
   } as never)
   log('адресное хранение включено: containers_enabled=true, cells_enabled=true')
+}
+
+/**
+ * «Стол заказов» — приложение каталога (05.12.2026): в списке расширений ядра
+ * его нет, настройки хранения меняются формой приложения в каталоге — тем же
+ * путём, что у председателя на странице приложения.
+ */
+async function enableInCatalogApp(client: ReturnType<typeof Client.create>): Promise<void> {
+  const read = await client.Query(Queries.Extensions.CatalogAppSettings.query, {
+    variables: { packageId: MARKET_APP },
+  } as never) as never as Record<string, { values: Record<string, unknown> } | null>
+  const form = read[Queries.Extensions.CatalogAppSettings.name]
+  if (!form) throw new Error(`приложение ${MARKET_APP} не установлено или без настроек — сначала установка стола`)
+  if (form.values.containers_enabled === true && form.values.cells_enabled === true) {
+    log('боксы и ячейки уже включены — пропуск')
+    return
+  }
+  await client.Mutation(Mutations.Extensions.SaveCatalogAppSettings.mutation, {
+    variables: { data: { packageId: MARKET_APP, values: { containers_enabled: true, cells_enabled: true } } },
+  } as never)
+  log(`адресное хранение включено в приложении ${MARKET_APP}: containers_enabled=true, cells_enabled=true`)
 }
