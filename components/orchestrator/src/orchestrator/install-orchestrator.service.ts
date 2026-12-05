@@ -21,6 +21,7 @@
  * без реального docker daemon'а.
  */
 import { Inject, Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { standTimeEnv } from './stand-time-env';
 import { SubgraphRegistryService } from '../gateway/subgraph-registry.service';
 import {
   APP_DATABASE,
@@ -533,6 +534,8 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     // токены и ключ шифрования — выводятся из секрета узла, сам секрет
     // приложению не передаётся.
     Object.assign(env, appPortsEnv(input.packageId, this.grants?.coreUrl));
+    // Шкала времени стенда — та же, что у ядра (пусто в тестовой и основной сети).
+    Object.assign(env, standTimeEnv(process.env));
     // Доступ к шине событий — после ключа портов: ядро уже проверило
     // согласие председателя на заявку, в которой стоят и темы шины.
     if (topics.length > 0) {

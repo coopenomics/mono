@@ -361,6 +361,53 @@ keu_stand_time() {
     docker compose logs --tail 200 coopback
     exit 1
   fi
+  keu_apps_time "$day" "$month" "$pace" "$saved_log"
+}
+
+# Приложения каталога живут по той же шкале, что ядро: оркестратор передаёт
+# её контейнеру приложения при запуске (STAND_* из корневого .env). Оркестратор
+# пересоздаётся, контейнеры приложений снимаются — первый опрос после его
+# перезапуска ставит их заново уже с новой шкалой. Без оркестратора — пропуск.
+APPS_LABEL="coop.extension.package"
+KEU_APP_NAMES=""
+
+keu_apps_ready() {
+  curl -sf -m 5 -o /dev/null "http://127.0.0.1:4000/health" || return 1
+  local name
+  for name in $KEU_APP_NAMES; do
+    [ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" = "true" ] || return 1
+  done
+  # Шлюз пересобирает схему опросом: «Стол заказов» готов, когда его операции
+  # видны в общей схеме шлюза.
+  case " $KEU_APP_NAMES " in
+    *marketplace*)
+      curl -sf -m 10 -X POST -H 'Content-Type: application/json' \
+        --data '{"query":"{ __type(name: \"Query\") { fields { name } } }"}' \
+        "http://127.0.0.1:4000/v1/graphql" | grep -q '"marketplace' || return 1
+      ;;
+  esac
+}
+
+keu_apps_time() {
+  local day="$1" month="$2" pace="$3" saved_log="$4"
+  [ -n "$(docker compose ps -q orchestrator 2>/dev/null)" ] || return 0
+  KEU_APP_NAMES="$(docker ps -a --filter "label=${APPS_LABEL}" --format '{{.Names}}' | tr '\n' ' ')"
+  local name
+  for name in $KEU_APP_NAMES; do
+    docker logs --timestamps "$name" > "$OUT/logs/${name}-${saved_log}" 2>&1 || true
+  done
+  set_env .env STAND_DAY_SECONDS "$day"
+  set_env .env STAND_MONTH_SECONDS "$month"
+  set_env .env STAND_WORKER_PACE_SECONDS "$pace"
+  echo "▸ Приложения каталога — та же шкала времени: пересоздаём оркестратор и приложения (${KEU_APP_NAMES:-нет})"
+  docker compose up -d --no-deps --force-recreate orchestrator
+  # shellcheck disable=SC2086
+  [ -z "$KEU_APP_NAMES" ] || docker rm -f $KEU_APP_NAMES >/dev/null
+  # timing: timeout — оркестратор ставит приложения заново первым опросом
+  if ! stack_wait_for "приложения каталога" 120 5 keu_apps_ready; then
+    docker compose logs --tail 200 orchestrator
+    exit 1
+  fi
 }
 
 cmd_keu() {

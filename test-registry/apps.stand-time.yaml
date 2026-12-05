@@ -1,0 +1,51 @@
+feature: apps.stand-time
+title: Шкала времени стенда в контейнерах приложений каталога
+
+# 05.12.2026 (487-46). Ядро стенда живёт в сжатом времени (STAND_DAY_SECONDS,
+# STAND_MONTH_SECONDS, STAND_WORKER_PACE_SECONDS): списание первого числа, итог
+# месяца участка, выплаты поставщикам. Вынесенный «Стол заказов» читает шкалу
+# тем же extension-kit, поэтому оркестратор передаёт её контейнеру приложения.
+# Узел с NODE_ENV=production шкалу не передаёт.
+
+sources:
+  backend:
+    - components/orchestrator/src/orchestrator/stand-time-env.ts
+    - components/orchestrator/src/orchestrator/install-orchestrator.service.ts
+    - scripts/blackbox/stack.sh
+
+cases:
+  - id: apps.stand-time.env.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      у оркестратора стенда заданы сутки, месяц и шаг обходов стенда.
+    expect: >
+      контейнер приложения получает те же три переменные
+    test: components/orchestrator/src/orchestrator/stand-time-env.spec.ts
+    status: written
+    external: covered
+    external_reason: "фаза keu Blackbox (scripts/blackbox/stack.sh) сжимает время и ждёт итога месяца участка от приложения «Стол заказов»"
+
+  - id: apps.stand-time.env.side.01
+    level: backend
+    kind: side
+    scenario: >
+      переменные шкалы у оркестратора пустые.
+    expect: >
+      контейнер приложения их не получает и живёт в настоящем времени
+    test: components/orchestrator/src/orchestrator/stand-time-env.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "пустые значения — обычный стенд вне фазы keu; внешний слой проверяет только сжатое время"
+
+  - id: apps.stand-time.env.break.01
+    level: backend
+    kind: break
+    scenario: >
+      узел тестовой или основной сети (NODE_ENV=production) с переменными шкалы.
+    expect: >
+      контейнер приложения шкалу не получает
+    test: components/orchestrator/src/orchestrator/stand-time-env.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд Blackbox не запускает узел с NODE_ENV=production"
