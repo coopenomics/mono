@@ -187,8 +187,8 @@ NODE
 # Оркестратор узла сводит подграф приложения с подграфом ядра; приложение,
 # чья схема не сводится, он исключает, и каждый запрос рамки получает ошибку
 # (03.12.2026, «Кооперативный участок» 0.1.0). Здесь та же сводка до выпуска:
-# схему приложения печатает SDK внутри собранного образа (те же зависимости,
-# что на узле), схему ядра кладёт в набор релиз mono. Отказ останавливает
+# схему приложения печатает сборка образа (те же зависимости, что на узле),
+# схему ядра кладёт в набор релиз mono. Отказ останавливает
 # выпуск. SKIP_SCHEMA_CHECK=1 — только для разбора: узел такой выпуск не сведёт.
 check_subgraph() {
   [[ "${SKIP_SCHEMA_CHECK:-0}" == "1" ]] && { log "schema: SKIP_SCHEMA_CHECK=1 — сведение со схемой ядра не проверено"; return 0; }
@@ -208,50 +208,15 @@ check_subgraph() {
     log "schema FAILED: в наборе нет схемы ядра ${core}. В чекауте mono: pnpm -F @coopenomics/controller run generate-schema"
     exit 1
   fi
-  local app_module="${APP_MODULE:-dist/app.module.js}"
-  # Печать схемы берётся из SDK набора и монтируется в образ: так проверяются
-  # и образы на SDK без печати схемы (до 2026.12.3). Печать пользуется
-  # пакетами Nest самого приложения; `@graphql-tools/utils` в образе может
-  # лежать только вложенной зависимостью — путь к нему задаёт NODE_PATH.
-  local sdk_dir
-  if ! sdk_dir="$(cd "$KIT_DIR" && node -p "require('path').dirname(require.resolve('@coopenomics/extension-sdk/package.json'))" 2>/dev/null)" \
-    || [[ ! -f "${sdk_dir}/dist/graphql/print-subgraph.js" ]]; then
-    log "schema FAILED: в наборе нет @coopenomics/extension-sdk с печатью схемы — переустановите @coopenomics/app-kit"
-    exit 1
-  fi
-  local workdir out cid status=0
-  workdir="$(docker image inspect --format '{{.Config.WorkingDir}}' "$IMAGE_REF")"
-  workdir="${workdir:-/}"
-  # Файлы печати копируются в контейнер через демон (`docker cp`), а не
-  # монтируются `-v`: в CI Gitea docker — демон хоста, путь набора внутри
-  # контейнера задания демону не виден, и монтирование давало пустую папку
-  # (05.12.2026: «Cannot find module …/print-subgraph.js», выпуск остановлен).
-  cid="$(docker create --entrypoint sh "$IMAGE_REF" -c '
-        utils="$(find node_modules -path "*@graphql-tools/utils/package.json" 2>/dev/null | grep -v "@9\.\|utils@9" | head -1)"
-        [ -n "$utils" ] && export NODE_PATH="$(cd "$(dirname "$utils")/../.." && pwd)"
-        exec node .subgraph-printer/print-subgraph.js "$0"' "$app_module")"
-  local printer; printer="$(mktemp -d)"
-  cp "${sdk_dir}/dist/graphql/print-subgraph.js" "${sdk_dir}/dist/graphql/subgraph-sdl.js" "$printer/"
-  # Образ работает под своим пользователем: папка mktemp закрыта (700), docker cp сохраняет права.
-  chmod 755 "$printer"; chmod 644 "$printer"/*.js
-  if ! docker cp "$printer" "${cid}:${workdir%/}/.subgraph-printer" >/dev/null; then
-    rm -rf "$printer"; docker rm -f "$cid" >/dev/null 2>&1
-    log "schema FAILED: печать схемы не скопирована в образ"
-    exit 1
-  fi
-  rm -rf "$printer"
-  out="$(docker start -a "$cid" 2>&1)" || status=$?
-  docker rm -f "$cid" >/dev/null 2>&1
-  if [[ "$status" -ne 0 ]]; then
-    log "schema FAILED: схема приложения не построена (${app_module}, переменная APP_MODULE):"
-    printf '%s\n' "$out" | head -4 >&2
-    printf '%s\n' "$out" | tail -8 >&2
-    exit 1
-  fi
+  # Схему подграфа печатает сборка образа: шаг print-subgraph в Dockerfile
+  # приложения (шаблон — template/backend/Dockerfile) пишет её в
+  # dist/subgraph.graphql на тех же зависимостях, что на узле. Выпуск читает
+  # готовый файл из образа.
   local app_sdl; app_sdl="$(mktemp)"
-  sed -n '/-----SUBGRAPH_SDL_BEGIN-----/,/-----SUBGRAPH_SDL_END-----/p' <<<"$out" | sed '1d;$d' > "$app_sdl"
-  if [[ ! -s "$app_sdl" ]]; then
-    log "schema FAILED: печать схемы не вернула схему"; rm -f "$app_sdl"; exit 1
+  if ! docker run --rm --entrypoint cat "$IMAGE_REF" dist/subgraph.graphql > "$app_sdl" 2>/dev/null || [[ ! -s "$app_sdl" ]]; then
+    rm -f "$app_sdl"
+    log "schema FAILED: в образе нет dist/subgraph.graphql — добавьте в Dockerfile бэкенда шаг печати схемы из шаблона app-kit (template/backend/Dockerfile)"
+    exit 1
   fi
   if ! node "${KIT_DIR}/scripts/check-subgraph.mjs" "$core" "$app_sdl" "$PKG_NAME" >&2; then
     rm -f "$app_sdl"
