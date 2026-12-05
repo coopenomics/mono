@@ -113,8 +113,11 @@ describe.skipIf(!COMPRESSED)('выплата поставщику пакетом
     // в одну выплату; в выплату входят и заказы поставщика из соседних наборов.
     firstPayouts = await waitFor(async () => {
       const list = await payoutsWithOrders('PENDING')
-      return orderIds.every(id => list.some(p => p.order_ids.includes(id))) ? list : null
-    }, { timeoutMs: BATCH_WAIT_MS, intervalMs: 5_000, label: 'заказы набора включены в выплату поставщику' })
+      // Статус PENDING выплата получает по разбору блока, платёж кассиру
+      // приложение заводит следующим шагом — ждём и его.
+      const ours = list.filter(p => orderIds.some(id => p.order_ids.includes(id)))
+      return orderIds.every(id => list.some(p => p.order_ids.includes(id))) && ours.every(p => p.core_payment_id) ? list : null
+    }, { timeoutMs: BATCH_WAIT_MS, intervalMs: 5_000, label: 'заказы набора включены в выплату поставщику, платёж кассиру заведён' })
 
     for (const id of orderIds)
       expect(firstPayouts.filter(p => p.order_ids.includes(id)), `заказ ${id} — ровно в одной выплате`).toHaveLength(1)
