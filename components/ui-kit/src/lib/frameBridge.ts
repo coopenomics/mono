@@ -410,6 +410,11 @@ export function applyFrameTheme(theme: FrameInit['theme']): void {
   for (const [name, value] of Object.entries(theme.tokens)) {
     if (/^--p-[a-z0-9-]+$/.test(name) && value) root.style.setProperty(name, value);
   }
+  // Шапку рисует стол над рамкой, у страницы в рамке своей шапки нет. Полоса
+  // табов канона (`.tabbar`) липнет на высоте шапки (`top: var(--p-topbar-h)`)
+  // и в рамке вставала ниже верхнего края на 56px: между краем и табами
+  // просвечивал прокрученный список (05.12.2026, «Каталог», «Мои заказы»).
+  root.style.setProperty('--p-topbar-h', '0px');
 }
 
 /** Признак подмены буфера: повторная установка (второй мост, своя копия в приложении) её не множит. */
