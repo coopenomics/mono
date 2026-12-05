@@ -219,17 +219,32 @@ check_subgraph() {
     log "schema FAILED: в наборе нет @coopenomics/extension-sdk с печатью схемы — переустановите @coopenomics/app-kit"
     exit 1
   fi
-  local workdir out
+  local workdir out cid status=0
   workdir="$(docker image inspect --format '{{.Config.WorkingDir}}' "$IMAGE_REF")"
   workdir="${workdir:-/}"
-  if ! out="$(docker run --rm \
-      -v "${sdk_dir}/dist/graphql/print-subgraph.js:${workdir%/}/.subgraph-printer/print-subgraph.js:ro" \
-      -v "${sdk_dir}/dist/graphql/subgraph-sdl.js:${workdir%/}/.subgraph-printer/subgraph-sdl.js:ro" \
-      --entrypoint sh "$IMAGE_REF" -c '
+  # Файлы печати копируются в контейнер через демон (`docker cp`), а не
+  # монтируются `-v`: в CI Gitea docker — демон хоста, путь набора внутри
+  # контейнера задания демону не виден, и монтирование давало пустую папку
+  # (05.12.2026: «Cannot find module …/print-subgraph.js», выпуск остановлен).
+  cid="$(docker create --entrypoint sh "$IMAGE_REF" -c '
         utils="$(find node_modules -path "*@graphql-tools/utils/package.json" 2>/dev/null | grep -v "@9\.\|utils@9" | head -1)"
         [ -n "$utils" ] && export NODE_PATH="$(cd "$(dirname "$utils")/../.." && pwd)"
-        exec node .subgraph-printer/print-subgraph.js "$0"' "$app_module" 2>&1)"; then
+        exec node .subgraph-printer/print-subgraph.js "$0"' "$app_module")"
+  local printer; printer="$(mktemp -d)"
+  cp "${sdk_dir}/dist/graphql/print-subgraph.js" "${sdk_dir}/dist/graphql/subgraph-sdl.js" "$printer/"
+  # Образ работает под своим пользователем: папка mktemp закрыта (700), docker cp сохраняет права.
+  chmod 755 "$printer"; chmod 644 "$printer"/*.js
+  if ! docker cp "$printer" "${cid}:${workdir%/}/.subgraph-printer" >/dev/null; then
+    rm -rf "$printer"; docker rm -f "$cid" >/dev/null 2>&1
+    log "schema FAILED: печать схемы не скопирована в образ"
+    exit 1
+  fi
+  rm -rf "$printer"
+  out="$(docker start -a "$cid" 2>&1)" || status=$?
+  docker rm -f "$cid" >/dev/null 2>&1
+  if [[ "$status" -ne 0 ]]; then
     log "schema FAILED: схема приложения не построена (${app_module}, переменная APP_MODULE):"
+    printf '%s\n' "$out" | head -4 >&2
     printf '%s\n' "$out" | tail -8 >&2
     exit 1
   fi
