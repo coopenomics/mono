@@ -120,6 +120,40 @@ export class AppPortGrantsController {
     return { token: issued.token, ports: issued.ports, chain_actions: issued.chainActions };
   }
 
+  /**
+   * Новая версия прошла проверку здоровья (487-54): ключ прежней версии
+   * больше не принимается.
+   */
+  @Post(':scope/:name/commit')
+  @HttpCode(200)
+  async commit(
+    @Headers('server-secret') secret: string | undefined,
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+  ): Promise<{ ok: true }> {
+    this.assertService(secret);
+    await this.grants.commit(packageIdOf(scope, name));
+    return { ok: true };
+  }
+
+  /**
+   * Новая версия не встала (487-54): заявка и реестры ядра возвращаются к
+   * прежней версии, её контейнер снова работает прежним ключом.
+   */
+  @Post(':scope/:name/rollback')
+  @HttpCode(200)
+  async rollback(
+    @Headers('server-secret') secret: string | undefined,
+    @Param('scope') scope: string,
+    @Param('name') name: string,
+  ): Promise<{ restored: boolean }> {
+    this.assertService(secret);
+    const packageId = packageIdOf(scope, name);
+    const restored = await this.grants.rollback(packageId);
+    if (restored) await this.registries.declare(packageId, restored.registries);
+    return { restored: restored !== undefined };
+  }
+
   /** Стереть заявку пакета: приложение снято, его токен больше не принимается. */
   @Delete(':scope/:name')
   @HttpCode(200)

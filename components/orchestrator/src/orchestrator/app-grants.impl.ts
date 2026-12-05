@@ -53,6 +53,28 @@ export class HttpAppGrants implements AppGrantsPort {
     return body.token;
   }
 
+  async commit(packageId: string): Promise<void> {
+    await this.post(packageId, 'commit');
+  }
+
+  async rollback(packageId: string): Promise<void> {
+    await this.post(packageId, 'rollback');
+  }
+
+  /** Подтверждение и откат обновления: отказ ядра не роняет установку, он пишется в журнал. */
+  private async post(packageId: string, step: 'commit' | 'rollback'): Promise<void> {
+    try {
+      const res = await this.fetchFn(`${this.grantsUrl}/v1/internal/app-grants/${grantPath(packageId)}/${step}`, {
+        method: 'POST',
+        headers: { 'server-secret': this.serverSecret },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!res.ok) this.logger.error(`заявка ${packageId}: ${step} отклонён ядром, HTTP ${res.status}`);
+    } catch (e) {
+      this.logger.error(`заявка ${packageId}: ${step} не выполнен — ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   async revoke(packageId: string): Promise<void> {
     try {
       const res = await this.fetchFn(`${this.grantsUrl}/v1/internal/app-grants/${grantPath(packageId)}`, {

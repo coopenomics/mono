@@ -1,0 +1,115 @@
+feature: apps.update-rollback
+title: Обновление приложения на узле без потери работающей версии — прежний контейнер и прежний ключ ядра до проверки новой
+
+# 05.12.2026 (487-54, заключение аудита приложений, находки О1, О2, Я3).
+# Оркестратор при обновлении сначала удалял работающий контейнер, затем
+# запускал новый; новая версия, не прошедшая проверку здоровья, оставляла
+# кооператив без приложения. Ключ портов ядра затирался до запуска новой
+# версии: сбой на следующем шаге оставлял работающую версию с отказом на
+# каждом порту. Теперь прежний контейнер ждёт под именем -prev, прежний ключ
+# действует до подтверждения новой версии, неудача возвращает обе.
+
+sources:
+  backend:
+    - components/orchestrator/src/orchestrator/install-orchestrator.service.ts
+    - components/orchestrator/src/orchestrator/app-grants.impl.ts
+    - components/orchestrator/src/orchestrator/docker-runner.impl.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-grants.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-ports.controller.ts
+
+cases:
+  - id: apps.update.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Новая версия приложения не встала; оркестратор направляет ядру откат заявки
+    expect: >
+      Ядро возвращает прежние ключ, порты, действия цепи и реестры; ключ невставшей версии не принимается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Обновление: ядро выпускает новой версии новый ключ, прежняя версия ещё работает
+    expect: >
+      Прежний ключ действует с прежними правами до подтверждения новой версии; после подтверждения не принимается
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Откат первой установки либо повторный откат
+    expect: >
+      Возвращать нечего, заявка не меняется
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Новая версия прошла проверку здоровья
+    expect: >
+      Прежний контейнер ждал под именем -prev и снят после проверки; заявка в ядре подтверждена
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Новая версия не прошла проверку здоровья
+    expect: >
+      Её контейнер снят, прежний вернулся под своё имя и запущен, заявка откатена, реестр шлюза не тронут
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.break.03
+    level: backend
+    kind: break
+    scenario: >
+      docker run новой версии отказал
+    expect: >
+      Прежняя версия возвращена и запущена, заявка откатена
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Прежняя версия была выключена председателем, новая не встала
+    expect: >
+      Прежняя возвращена под своё имя, но не запущена
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"
+
+  - id: apps.update.break.04
+    level: backend
+    kind: break
+    scenario: >
+      Подготовка окружения новой версии отказала (база, шина событий)
+    expect: >
+      Прежний контейнер не тронут, заявка откатена
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "откат обновления требует выпуска заведомо неисправной версии в каталог; сценарий двух кооперативов такого выпуска не делает"

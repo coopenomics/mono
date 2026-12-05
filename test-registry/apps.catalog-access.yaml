@@ -403,7 +403,8 @@ cases:
     scenario: >
       Заявку заводят без секрета узла, с чужим секретом, при незаданном секрете; приложение снято.
     expect: >
-      отказ APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY; после снятия или повторной выдачи прежний токен не принимается
+      отказ APPS_CATALOG_PROXY_APP_GRANT_SERVICE_ONLY; после снятия прежний токен не принимается; после повторной
+      выдачи прежний токен действует с прежними правами до подтверждения новой версии (apps.update-rollback, 487-54)
     test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
     status: written
     external: unreachable

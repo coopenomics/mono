@@ -70,6 +70,15 @@ class FakeDockerRunner implements DockerRunnerPort {
   async startContainer(name: string): Promise<void> {
     this.startedContainers.push(name);
   }
+  renamed: Array<{ from: string; to: string }> = [];
+  async renameContainer(name: string, newName: string): Promise<void> {
+    this.renamed.push({ from: name, to: newName });
+    const state = this.states.get(name);
+    if (state) {
+      this.states.delete(name);
+      this.states.set(newName, state);
+    }
+  }
   async containerState(name: string): Promise<{ running: boolean; imageRef: string; networks?: string[] } | null> {
     return this.states.get(name) ?? null;
   }
@@ -146,6 +155,14 @@ class FakeAppGrants implements AppGrantsPort {
   }
   async revoke(packageId: string): Promise<void> {
     this.revoked.push(packageId);
+  }
+  committed: string[] = [];
+  rolledBack: string[] = [];
+  async commit(packageId: string): Promise<void> {
+    this.committed.push(packageId);
+  }
+  async rollback(packageId: string): Promise<void> {
+    this.rolledBack.push(packageId);
   }
 }
 
@@ -402,6 +419,82 @@ describe('InstallOrchestratorService', () => {
       h.docker.states.set('ext-chatcoop', { running: false, imageRef: input.imageRef });
       await h.service.install(input);
       expect(h.docker.runs).toHaveLength(1);
+    });
+  });
+
+  // До 05.12.2026 обновление сначала удаляло работающий контейнер: новая
+  // версия, не прошедшая проверку здоровья, оставляла кооператив без
+  // приложения, а ключ ядра прежней версии к этому моменту был уже затёрт (487-54).
+  describe('обновление без потери работающей версии', () => {
+    const input = {
+      ...baseInput,
+      imageRef: 'registry.local/coopenomics/chatcoop:1.0.0',
+      cooperativeJwt: 'jwt-of-voskhod',
+      coopname: 'voskhod',
+      containerName: 'ext-chatcoop',
+    };
+    const old = 'registry.local/coopenomics/chatcoop:0.9.0';
+
+    it('happy: [apps.update.happy.02] новая версия встала — прежняя ждала под именем -prev и снята после проверки, заявка в ядре подтверждена', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: old });
+      const result = await h.service.install(input);
+      expect(result.status).toBe('applied');
+      expect(h.docker.stoppedContainers).toEqual(['ext-chatcoop']);
+      expect(h.docker.renamed).toEqual([{ from: 'ext-chatcoop', to: 'ext-chatcoop-prev' }]);
+      expect(h.docker.runs.map((r) => r.name)).toEqual(['ext-chatcoop']);
+      expect(h.docker.removed).not.toContain('ext-chatcoop');
+      expect(h.docker.removed[h.docker.removed.length - 1]).toBe('ext-chatcoop-prev');
+      expect(h.grants.committed).toEqual([input.packageId]);
+      expect(h.grants.rolledBack).toEqual([]);
+    });
+
+    it('break: [apps.update.break.02] новая версия не прошла проверку здоровья — её контейнер снят, прежняя вернулась под своё имя и запущена, заявка откатена', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: old });
+      h.health.outcome = { ok: false, reason: 'timeout' };
+      const result = await h.service.install(input);
+      expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'healthcheck' }));
+      expect(h.docker.removed).toContain('ext-chatcoop');
+      expect(h.docker.renamed).toEqual([
+        { from: 'ext-chatcoop', to: 'ext-chatcoop-prev' },
+        { from: 'ext-chatcoop-prev', to: 'ext-chatcoop' },
+      ]);
+      expect(h.docker.startedContainers).toEqual(['ext-chatcoop']);
+      expect(h.grants.rolledBack).toEqual([input.packageId]);
+      expect(h.grants.committed).toEqual([]);
+      expect(h.registry.upserts).toEqual([]);
+    });
+
+    it('break: [apps.update.break.03] docker run новой версии отказал — прежняя версия возвращена', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: old });
+      h.docker.runError = new Error('docker: no space left on device');
+      const result = await h.service.install(input);
+      expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'compose-up' }));
+      expect(h.docker.renamed[1]).toEqual({ from: 'ext-chatcoop-prev', to: 'ext-chatcoop' });
+      expect(h.docker.startedContainers).toEqual(['ext-chatcoop']);
+      expect(h.grants.rolledBack).toEqual([input.packageId]);
+    });
+
+    it('side: [apps.update.side.02] прежняя версия была выключена председателем — при возврате она не запускается', async () => {
+      const h = buildHarness(true);
+      h.docker.states.set('ext-chatcoop', { running: false, imageRef: old });
+      h.health.outcome = { ok: false, reason: 'timeout' };
+      await h.service.install(input);
+      expect(h.docker.renamed[1]).toEqual({ from: 'ext-chatcoop-prev', to: 'ext-chatcoop' });
+      expect(h.docker.startedContainers).toEqual([]);
+    });
+
+    it('break: [apps.update.break.04] подготовка окружения отказала до запуска — прежний контейнер не тронут, заявка откатена', async () => {
+      const h = buildHarness(true, true);
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: old });
+      h.databases.ensureError = new Error('permission denied to create role');
+      const result = await h.service.install({ ...input, database: true });
+      expect(result).toEqual(expect.objectContaining({ status: 'failed', reason: 'database' }));
+      expect(h.docker.renamed).toEqual([]);
+      expect(h.docker.stoppedContainers).toEqual([]);
+      expect(h.grants.rolledBack).toEqual([input.packageId]);
     });
   });
 

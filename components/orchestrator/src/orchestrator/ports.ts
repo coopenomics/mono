@@ -65,6 +65,8 @@ export interface DockerRunnerPort {
   stopContainer(name: string): Promise<void>;
   /** Запустить остановленный контейнер (включение приложения). */
   startContainer(name: string): Promise<void>;
+  /** Переименовать контейнер: прежняя версия ждёт под другим именем, пока встаёт новая (487-54). */
+  renameContainer(name: string, newName: string): Promise<void>;
   /**
    * Состояние контейнера расширения: работает ли он и из какого образа
    * создан. `null` — контейнера с таким именем нет. По нему установка
@@ -91,6 +93,10 @@ export interface AppGrantsPort {
   issue(opts: { packageId: string; version: string; ports: string[]; chainActions: string[]; registries?: unknown }): Promise<string>;
   /** Стереть заявку пакета. Idempotent. */
   revoke(packageId: string): Promise<void>;
+  /** Новая версия встала: ключ прежней версии больше не принимается (487-54). Отказ ядра — в журнал. */
+  commit(packageId: string): Promise<void>;
+  /** Новая версия не встала: заявка возвращается к прежней версии (487-54). Отказ ядра — в журнал. */
+  rollback(packageId: string): Promise<void>;
   /**
    * Адрес входа портов ядра для контейнера приложения. Узел с закрытой сетью
    * приложений называет вход шлюза портов: само ядро из этой сети недоступно.

@@ -288,6 +288,17 @@ export function extensionContainerName(packageId: string, coopname: string = nod
  * По ней оркестратор после перезапуска узнаёт, какие приложения стоят на
  * узле, и снимает те, у которых подписки больше нет.
  */
+/** Имя прежней версии на время обновления: `<имя контейнера>-prev` (487-54). */
+export const PREVIOUS_SUFFIX = '-prev';
+
+/** Прежняя версия, ожидающая исхода обновления. */
+interface PreviousContainer {
+  /** Имя, под которым прежний контейнер ждёт исхода. */
+  name: string;
+  /** Работал ли прежний контейнер: выключенное председателем приложение не запускается при возврате. */
+  running: boolean;
+}
+
 export const EXTENSION_PACKAGE_LABEL = 'coop.extension.package';
 
 /**
@@ -436,6 +447,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
 
     let containerReplaced = false;
+    let previous: PreviousContainer | null = null;
     this.progress?.step(input.packageId, 'start');
     // 2. (опц.) запуск контейнера: compose-сервис, если описан заранее,
     //    иначе прямой docker run по containerName (путь auto-install'а).
@@ -472,10 +484,17 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
             });
           }
         } else {
-          // Заявка заводится только вместе с новым контейнером: повторная
-          // выдача заменяет токен, а работающий контейнер держит прежний.
+          // Новый ключ ядро выпускает рядом с прежним (487-54): работающая
+          // версия ходит в ядро прежним ключом, пока новая не встанет.
           const prepared = await this.containerEnv(input, topics);
-          if ('failure' in prepared) return prepared.failure;
+          if ('failure' in prepared) {
+            await this.grants?.rollback(input.packageId);
+            return prepared.failure;
+          }
+          // Прежняя версия не удаляется до проверки новой (487-54): до
+          // 05.12.2026 обновление сначала удаляло работающий контейнер, и
+          // невставшая версия оставляла кооператив без приложения.
+          if (state !== null) previous = await this.retirePrevious(input.containerName, state.running);
           await this.docker.runContainer({
             imageRef: input.imageRef,
             name: input.containerName,
@@ -490,11 +509,44 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
         const msg = e instanceof Error ? e.message : String(e);
         // Ядро отказывает в ключе до замены контейнера: прежняя версия работает с прежним ключом.
         if (e instanceof AppConsentRequiredError) return this.failed(input.packageId, 'consent-required', msg);
+        if (previous !== null) await this.restorePrevious(input, previous);
         return this.failed(input.packageId, 'compose-up', msg);
       }
     }
 
-    return this.register(input, { rollback: true, containerReplaced });
+    return this.register(input, { rollback: true, containerReplaced, previous });
+  }
+
+  /**
+   * Прежняя версия ждёт, пока встаёт новая (487-54): контейнер
+   * останавливается и получает имя `<имя>-prev`, основное имя — и адрес
+   * приложения в сети узла — переходит к новой версии. Остаток прежнего
+   * обновления под тем же именем снимается.
+   */
+  private async retirePrevious(name: string, running: boolean): Promise<PreviousContainer> {
+    const parked = `${name}${PREVIOUS_SUFFIX}`;
+    await this.docker.removeContainer(parked);
+    await this.docker.stopContainer(name);
+    await this.docker.renameContainer(name, parked);
+    return { name: parked, running };
+  }
+
+  /**
+   * Новая версия не встала (487-54): её контейнер снимается, прежняя
+   * возвращается под своё имя и, если работала, запускается; заявка в ядре —
+   * с прежним ключом и правами.
+   */
+  private async restorePrevious(input: InstallExtensionInput, previous: PreviousContainer): Promise<void> {
+    const name = input.containerName as string;
+    try {
+      await this.docker.removeContainer(name);
+      await this.docker.renameContainer(previous.name, name);
+      if (previous.running) await this.docker.startContainer(name);
+      this.logger.warn(`${input.packageId}@${input.version} не встала — прежняя версия возвращена`);
+    } catch (e) {
+      this.logger.error(`${input.packageId}: прежняя версия не возвращена — ${e instanceof Error ? e.message : String(e)}`);
+    }
+    await this.grants?.rollback(input.packageId);
   }
 
   /**
@@ -559,7 +611,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
    */
   private async register(
     input: InstallExtensionInput,
-    opts: { rollback: boolean; containerReplaced: boolean },
+    opts: { rollback: boolean; containerReplaced: boolean; previous?: PreviousContainer | null },
   ): Promise<InstallOutcome> {
     const timeoutMs = input.healthcheckTimeoutMs ?? 60_000;
     // 3. healthcheck poll по /_health subgraph'а (не по GraphQL-endpoint'у).
@@ -567,7 +619,8 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     this.progress?.step(input.packageId, 'health');
     const health = await this.health.waitUntilHealthy({ url: healthUrl, timeoutMs });
     if (!health.ok) {
-      if (opts.rollback) await this.rollbackComposeIfAny(input);
+      if (opts.previous) await this.restorePrevious(input, opts.previous);
+      else if (opts.rollback) await this.rollbackComposeIfAny(input);
       return this.failed(
         input.packageId,
         'healthcheck',
@@ -582,9 +635,14 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
       await this.recordAppPorts(input);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (opts.rollback) await this.rollbackComposeIfAny(input);
+      if (opts.previous) await this.restorePrevious(input, opts.previous);
+      else if (opts.rollback) await this.rollbackComposeIfAny(input);
       return this.failed(input.packageId, 'registry-write', msg);
     }
+
+    // Новая версия встала: прежняя снимается, её ключ ядро больше не принимает.
+    if (opts.previous) await this.docker.removeContainer(opts.previous.name);
+    if (opts.containerReplaced) await this.grants?.commit(input.packageId);
 
     this.logger.log(`install applied: ${input.packageId}@${input.version} (health ${health.elapsedMs}ms)`);
     return { status: 'applied', packageId: input.packageId, healthAfterMs: health.elapsedMs, containerReplaced: opts.containerReplaced };
