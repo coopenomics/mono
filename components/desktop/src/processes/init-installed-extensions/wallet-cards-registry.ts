@@ -77,10 +77,16 @@ const MARKET_WALLET_CARDS: DesktopWalletCard[] = [
   },
 ];
 
+/**
+ * Ключ — имя расширения ядра либо имя пакета приложения каталога: у стола
+ * приложения в меню `extension_name` — пакет. «Стол заказов» вынесен из ядра
+ * (05.12.2026): под прежним ключом `market` карточки w.mkt.* стол не находил,
+ * расширения `market` в ядре больше нет.
+ */
 const WALLET_CARDS_BY_EXTENSION: Record<string, DesktopWalletCard[]> = {
   capital: capitalWalletCards,
   edubridge: edubridgeWalletCards,
-  market: MARKET_WALLET_CARDS,
+  '@voskhod/marketplace': MARKET_WALLET_CARDS,
 };
 
 /**
