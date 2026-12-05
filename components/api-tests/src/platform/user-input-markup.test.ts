@@ -8,7 +8,7 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlRaw, login, randomAccount, tokenOf } from '../core'
+import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlGatewayRaw, gqlRaw, login, randomAccount, tokenOf } from '../core'
 import type { AccountKind } from './platform-b.helpers'
 import { ADD_METHOD, GET_METHODS, UPDATE_BANK } from '../payments/payments.helpers'
 import {
@@ -259,7 +259,8 @@ describe('platform.user-input-markup: разметка в анкете и в о�
       const GEN_KU = `mutation($d:KuBranchMeetingProposalGenerateDocumentInput!){ kuGenerateMeetingProposal(data:$d){ html } }`
       for (const text of EVIL) {
         refused(await gqlRaw(chairman, GEN_AGENDA, { d: agendaInput(text) }), `общее собрание: ${text}`)
-        refused(await gqlRaw(member, GEN_KU, {
+        // Участки — приложение каталога: проект решения участка — через шлюз узла.
+        refused(await gqlGatewayRaw(member, GEN_KU, {
           d: { coopname: COOP, username: memberAccount, hash: crypto.randomBytes(32).toString('hex'), type: 'free', questions: [{ number: '1', title: 'Вопрос', context: '', decision: text }] },
         }), `участок: ${text}`)
       }

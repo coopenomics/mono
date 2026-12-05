@@ -80,6 +80,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-process-content.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-package-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
@@ -2945,3 +2946,40 @@ cases:
     status: written
     external: unreachable
     external_reason: "приведение ключа — внутренняя граница порта, снаружи видно только чтение строки"
+
+  - id: apps.access.marketplace-process-content.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      председатель открывает отчёт о процессе Стола заказов (поставка, возврат, списание,
+      претензия, взнос в участок, материальная помощь); Стол заказов — приложение каталога.
+    expect: >
+      ядро зовёт порт приложения marketplace-process-content методом content с хэшем,
+      кооперативом и типом процесса; отчёт показывает предмет, стороны, участок и цену
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-process-content.test.ts
+    api: components/api-tests/src/reports/process-content.test.ts
+    status: written
+
+  - id: apps.access.marketplace-process-content.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложения Стола заказов на узле нет или оно выключено.
+    expect: >
+      отчёт показывает общую сводку процесса: пайщик, назначение, даты
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-process-content.test.ts
+    status: written
+    external: unreachable
+    external_reason: "стенд внешнего слоя устанавливает Стол заказов всегда"
+
+  - id: apps.access.marketplace-process-content.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение ответило ошибкой, не успело ответить или прислало не описание.
+    expect: >
+      отчёт не падает и показывает общую сводку процесса
+    test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-process-content.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой приложения на стенде внешнего слоя не воспроизводится по команде"

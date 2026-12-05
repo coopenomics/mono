@@ -20,12 +20,14 @@ import { phase04 } from './phases/04-supplier'
 import { phase05 } from './phases/05-sign-offer'
 import { phase06 } from './phases/06-catalog-offers'
 import { phase06b } from './phases/06b-approve-catalog'
+import { phase02b } from './phases/02b-ku-details'
 import { phase07 } from './phases/07-warehouse-config'
 import { phase08off, phase08on } from './phases/08-robot-off'
 
 const PHASES: Record<string, () => Promise<void>> = {
   '01-l1-accept': phase01,
   '02-branches': phase02,
+  '02b-ku-details': phase02b,
   '03-assign-branches': phase03,
   '04-supplier': phase04,
   '05-sign-offer': phase05,

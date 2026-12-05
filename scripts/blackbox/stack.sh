@@ -195,13 +195,8 @@ cmd_app() {
     exit 1
   fi
 
-  # Таблицу ПВЗ создают миграции расширения; без засева сценарии Стола заказов
-  # падают на пустом селекте (см. extra_reboot.sh).
-  if stack_wait_for "таблица ПВЗ" 120 2 \
-    bash -c 'docker compose exec -T postgres psql -U postgres -d voskhod -tAc "SELECT to_regclass('"'"'public.marketplace_ku_details'"'"')" | grep -q marketplace_ku_details'
-  then
-    (cd components/boot && pnpm run seed:marketplace-ku) || echo "  ⚠ сид ПВЗ не выполнен"
-  fi
+  # Пункты выдачи участков заводит засев (seed-marketplace, фаза 02b) действием
+  # приложения «Стол заказов» через шлюз: таблица ПВЗ живёт в базе приложения.
   stack_summary
 }
 

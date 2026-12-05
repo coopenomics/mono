@@ -8,7 +8,7 @@
  */
 import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { GraphQLError } from 'graphql';
-import { DomainError, HttpApiError, chainErrorCode, chainRefusalOf, rethrowChainError, validationMessage } from '@coopenomics/extension-kit';
+import { DomainError, HttpApiError, chainErrorCode, chainRefusalOf, portRefusalOf, rethrowChainError, validationMessage } from '@coopenomics/extension-kit';
 
 jest.mock('@sentry/nestjs', () => ({
   withScope: (callback: (scope: unknown) => void) =>
@@ -190,6 +190,44 @@ describe('отказ цепи и сообщения валидации', () => {
 
     const nested = chainRefusalOf(new Error('Encoding error at root<act>.doc<document2>.meta<string>: bad'));
     expect(nested!.params).toEqual({ field: 'doc.meta' });
+  });
+
+  // Приложение каталога получает отказ ядра по порту (CorePortError SDK):
+  // код, параметры, статус. До 05.12.2026 он превращался в CHAIN_ERROR и код
+  // контракта терялся (Blackbox, mkt.order.break.02).
+  describe('отказ ядра по порту приложения каталога', () => {
+    class PortError extends Error {
+      constructor(readonly status: number, readonly code: string, message: string, readonly params: Record<string, unknown> = {}) {
+        super(message);
+      }
+    }
+
+    it('отказ цепи без кода остаётся CHAIN_ASSERT с текстом контракта', () => {
+      const error = new PortError(400, 'CHAIN_ASSERT', 'Кооперативный Участок не найден', { message: 'Кооперативный Участок не найден' });
+      let thrown: unknown;
+      try {
+        rethrowChainError(error);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(DomainError);
+      expect((thrown as DomainError).code).toBe('CHAIN_ASSERT');
+      expect((thrown as DomainError).params.message).toBe('Кооперативный Участок не найден');
+      expect((thrown as DomainError).getStatus()).toBe(400);
+    });
+
+    it('код контракта и код ядра сохраняются', () => {
+      expect(chainRefusalOf(new PortError(400, 'GATEWAY_OUTCOME_NOT_FOUND', 'нет объекта'))!.code).toBe('GATEWAY_OUTCOME_NOT_FOUND');
+      expect(chainErrorCode(new PortError(403, 'BRANCH_RESERVE_OVER_LIMIT', 'выше потолка'))).toBe('BRANCH_RESERVE_OVER_LIMIT');
+      expect(portRefusalOf(new PortError(409, 'SOME_CONFLICT', 'конфликт'))!.getStatus()).toBe(409);
+    });
+
+    it('сбой ядра или сети — не отказ: CHAIN_ERROR, как прежде', () => {
+      expect(portRefusalOf(new PortError(503, 'BLOCKCHAIN_UNAVAILABLE', 'цепь недоступна'))).toBeNull();
+      expect(portRefusalOf(new PortError(0, 'CORE_UNREACHABLE', 'ядро не ответило'))).toBeNull();
+      expect(() => rethrowChainError(new PortError(0, 'CORE_UNREACHABLE', 'ядро не ответило'))).toThrow('ядро не ответило');
+      expect(portRefusalOf(new Error('ECONNREFUSED'))).toBeNull();
+    });
   });
 
   it('сообщение class-validator переводится в момент проверки', () => {

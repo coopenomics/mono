@@ -1,4 +1,5 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { processContentRegistry } from '@coopenomics/extension-kit';
 import {
   DESKTOP_GRANTS_REGISTRY_PORT,
   REGISTRATION_DOCUMENT_PARAMETERS_REGISTRY_PORT,
@@ -8,6 +9,7 @@ import {
 import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
 import { AppPortMarketplaceDesktopGrants } from './app-port-marketplace-desktop-grants';
 import { AppPortMarketplaceOffer } from './app-port-marketplace-offer';
+import { AppPortMarketplaceProcessContent, MARKETPLACE_CONTENT_PROCESS_TYPES } from './app-port-marketplace-process-content';
 import { AppPackageGrantsService } from './app-package-grants.service';
 import { LEGACY_EXTENSION_DATA } from './legacy-data.catalog';
 
@@ -39,5 +41,7 @@ export class AppHooksRegistrar implements OnModuleInit {
     // Стол приложения строит рамка, сборка стола его не видит: права страниц
     // ядро прикладывает к списку фронтов (installed-frontends).
     this.packageGrants.register(marketGrants);
+    // Описание процессов Стола заказов в отчётах — у приложения: сущности в его базе.
+    processContentRegistry.register(MARKETPLACE_CONTENT_PROCESS_TYPES, new AppPortMarketplaceProcessContent(this.catalog));
   }
 }

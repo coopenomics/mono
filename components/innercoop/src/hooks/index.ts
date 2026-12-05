@@ -12,3 +12,4 @@ export * from './registration-offer-filter.hook';
 export * from './global-search.hook';
 export * from './organization-lookup.hook';
 export * from './app-settings.hook';
+export * from './process-content.hook';
