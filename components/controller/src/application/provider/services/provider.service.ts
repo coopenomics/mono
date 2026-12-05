@@ -80,6 +80,37 @@ export interface ProviderAppOffer {
  * тип подписки `coopenomics.title` и поле `description` выпуска; пакет без
  * названия провайдер называет именем пакета — такое название узел не берёт.
  */
+/** Причина отказа провайдера в оформлении подписки на приложение (487-55). */
+export enum ProviderAppRefusal {
+  NOT_OFFERED = 'notOffered',
+  CATALOG_UNAVAILABLE = 'catalogUnavailable',
+}
+
+/** Коды отказа в теле ответа провайдера. */
+const PROVIDER_APP_REFUSAL_CODES: Readonly<Record<string, ProviderAppRefusal>> = {
+  APP_NOT_OFFERED: ProviderAppRefusal.NOT_OFFERED,
+  CATALOG_UNAVAILABLE: ProviderAppRefusal.CATALOG_UNAVAILABLE,
+};
+
+/**
+ * Причина отказа провайдера — по коду в теле ответа, не по статусу (487-55).
+ * До 05.12.2026 ядро читало любой ответ 400 как «не предлагается каталогом»,
+ * в том числе отказ проверки входа и недоступный каталог.
+ *
+ * Провайдер до 487-55 кода не присылал: «пакета нет» — ответ 400 с текстом
+ * строкой; отказ проверки входа — 400 со списком строк.
+ *
+ * @returns `null` — прочий сбой, текст берётся из ответа.
+ */
+export function providerAppRefusalOf(error: unknown): ProviderAppRefusal | null {
+  const response = (error as { response?: { status?: number; data?: { code?: unknown; message?: unknown } } } | null)?.response;
+  const code = response?.data?.code;
+  if (typeof code === 'string') return PROVIDER_APP_REFUSAL_CODES[code] ?? null;
+  if (response?.status === 503) return ProviderAppRefusal.CATALOG_UNAVAILABLE;
+  if (response?.status === 400 && typeof response.data?.message === 'string') return ProviderAppRefusal.NOT_OFFERED;
+  return null;
+}
+
 export function offerCardOf(type: { catalog_package_id?: unknown; name?: unknown; description?: unknown }): {
   title: string | null;
   description: string | null;
@@ -574,8 +605,12 @@ export class ProviderService {
       );
       return response.data;
     } catch (error: any) {
-      if (error?.response?.status === 400) {
+      const refusal = providerAppRefusalOf(error);
+      if (refusal === ProviderAppRefusal.NOT_OFFERED) {
         throw DomainError.badRequest('PROVIDER_APP_NOT_OFFERED', { package_id: packageId });
+      }
+      if (refusal === ProviderAppRefusal.CATALOG_UNAVAILABLE) {
+        throw DomainError.serviceUnavailable('PROVIDER_APPS_CATALOG_UNAVAILABLE', { package_id: packageId });
       }
       const message = error?.response?.data?.message || error?.message || t('provider.hostingPlan.unknownError');
       this.logger.error(`Подписка ${username} на ${packageId} не оформлена: ${message}`);

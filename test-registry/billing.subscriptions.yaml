@@ -595,3 +595,80 @@ cases:
     test: components/controller/tests/unit/billing/billing-payment-log.service.test.ts
     api: components/boot/src/tests/billing-tank.test.ts
     status: written
+
+  # 487-55 (05.12.2026, заключение аудита приложений, находки К7, Я14): любой
+  # ответ 400 провайдера ядро читало как «не предлагается каталогом». «Горожане»
+  # получили этот текст за 20 с до появления типа подписки у провайдера. Теперь
+  # причина — по коду в теле ответа провайдера (C9S/provider#72).
+
+  - id: bill.happy.487-55-refusal-code
+    level: backend
+    kind: happy
+    scenario: >
+      Провайдер отказал в подписке на приложение с кодом в теле ответа.
+    expect: >
+      Причину решает код: APP_NOT_OFFERED — пакета нет, CATALOG_UNAVAILABLE — каталог не ответил; неизвестный код — прочий сбой
+    test: components/controller/src/application/provider/services/provider-app-refusal.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ провайдера требует подменённого ответа провайдера; сценарий двух кооперативов работает с живым провайдером"
+
+  - id: bill.break.487-55-validation-not-offered
+    level: backend
+    kind: break
+    scenario: >
+      Провайдер отклонил запрос проверкой входа (400 со списком строк) либо не ответил.
+    expect: >
+      Отказ не читается как «не предлагается каталогом»
+    test: components/controller/src/application/provider/services/provider-app-refusal.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ провайдера требует подменённого ответа провайдера; сценарий двух кооперативов работает с живым провайдером"
+
+  - id: bill.side.487-55-legacy-provider
+    level: backend
+    kind: side
+    scenario: >
+      Провайдер до 487-55 присылает отказ без кода.
+    expect: >
+      400 со строкой — пакета нет; 503 — каталог не ответил
+    test: components/controller/src/application/provider/services/provider-app-refusal.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ провайдера требует подменённого ответа провайдера; сценарий двух кооперативов работает с живым провайдером"
+
+  - id: bill.break.487-55-catalog-down
+    level: backend
+    kind: break
+    scenario: >
+      Каталог не ответил провайдеру при оформлении подписки.
+    expect: >
+      Ядро отказывает кодом PROVIDER_APPS_CATALOG_UNAVAILABLE (503) с предложением повторить через минуту; текст «не предлагается каталогом» не показан
+    test: components/controller/src/application/provider/services/provider-app-refusal.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ провайдера требует подменённого ответа провайдера; сценарий двух кооперативов работает с живым провайдером"
+
+  - id: bill.happy.487-55-not-offered
+    level: backend
+    kind: happy
+    scenario: >
+      Пакета нет в каталоге.
+    expect: >
+      Ядро отказывает кодом PROVIDER_APP_NOT_OFFERED (400)
+    test: components/controller/src/application/provider/services/provider-app-refusal.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ провайдера требует подменённого ответа провайдера; сценарий двух кооперативов работает с живым провайдером"
+
+  - id: bill.side.487-55-other-failure
+    level: backend
+    kind: side
+    scenario: >
+      Прочий сбой провайдера (проверка входа, ошибка базы).
+    expect: >
+      Ядро отказывает кодом PROVIDER_APP_SUBSCRIBE_FAILED с текстом провайдера
+    test: components/controller/src/application/provider/services/provider-app-refusal.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ провайдера требует подменённого ответа провайдера; сценарий двух кооперативов работает с живым провайдером"
