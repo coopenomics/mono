@@ -44,6 +44,9 @@ export function frameDescriptor(pkg) {
     // и окна поверх стола; число у пункта меню — поле `badge` страницы.
     ...(Array.isArray(frontend.branchTabs) ? { branchTabs: frontend.branchTabs } : {}),
     ...(Array.isArray(frontend.overlays) ? { overlays: frontend.overlays } : {}),
+    // Кошельки приложения на странице кошелька пайщика (487-51): стол рисует
+    // карточки и сам берёт остатки у ядра.
+    ...(Array.isArray(frontend.walletCards) ? { walletCards: frontend.walletCards } : {}),
   };
 }
 

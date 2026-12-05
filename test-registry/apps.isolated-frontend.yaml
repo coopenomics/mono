@@ -945,9 +945,9 @@ cases:
     level: ui
     kind: happy
     scenario: >
-      У кооператива установлен «Стол заказов» из каталога (пакет @voskhod/marketplace); пайщик открывает кошелёк
+      Приложение каталога объявляет кошельки в манифесте (coopenomics.frontend.walletCards); пайщик открывает кошелёк
     expect: >
-      Стол показывает кошельки программы w.mkt.* после паевого кошелька: реестр карточек ищет приложение по имени пакета
+      Стол показывает карточки приложения после паевого кошелька, с подписью и значком из манифеста (487-51)
     test: components/desktop/test/unit/wallet-cards-registry.test.ts
     status: written
 
@@ -955,9 +955,9 @@ cases:
     level: ui
     kind: break
     scenario: >
-      «Стол заказов» у кооператива не установлен либо меню несёт прежнее имя расширения ядра market
+      Приложение не установлено либо меню несёт прежнее имя расширения ядра market
     expect: >
-      Кошельков w.mkt.* на столе пайщика нет
+      Кошельков приложения на столе пайщика нет
     test: components/desktop/test/unit/wallet-cards-registry.test.ts
     status: written
 
@@ -989,6 +989,36 @@ cases:
     expect: >
       Политика содержимого рамки запрещает отправку: form-action 'none'
     test: components/desktop/test/unit/frame-sandbox.test.ts
+    status: written
+
+  - id: apps.frame.side.57
+    level: ui
+    kind: side
+    scenario: >
+      Приложение объявляет кошелёк ядра (w.wal.share) со своей подписью
+    expect: >
+      Остаётся карточка ядра: приложение не подменяет подпись чужого кошелька
+    test: components/desktop/test/unit/wallet-cards-registry.test.ts
+    status: written
+
+  - id: apps.frame.side.58
+    level: ui
+    kind: side
+    scenario: >
+      Манифест без кошельков либо карточка без значка
+    expect: >
+      Пустой перечень; значок по умолчанию account_balance_wallet
+    test: components/desktop/test/unit/wallet-cards-registry.test.ts
+    status: written
+
+  - id: apps.frame.break.53
+    level: ui
+    kind: break
+    scenario: >
+      Карточка кошелька вне формата: имя не из цепи, пустая подпись, повтор, больше 12, не список
+    expect: >
+      Описатель стола приложения отклонён, стол пишет причину в журнал
+    test: components/desktop/test/unit/wallet-cards-registry.test.ts
     status: written
 
   - id: apps.frame.side.55
