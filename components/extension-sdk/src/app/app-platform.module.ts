@@ -1,7 +1,9 @@
 import { Global, Module, type DynamicModule, type Provider } from '@nestjs/common';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { ExtensionAccessGuard } from '../auth/extension-access.guard';
 import { appLoggerProvider, APP_LOGGER } from './app-logger';
 import { APP_RIGHTS, RightsGuard, type AppRightsConfig } from './app-rights';
+import { AppRefusalFilter, appValidationPipe } from './app-refusals';
 
 /** Что приложение объявляет о себе общему слою. */
 export interface AppPlatformOptions {
@@ -15,14 +17,21 @@ export interface AppPlatformOptions {
 
 /**
  * Общий слой приложения каталога: опознание пайщика ядром, журнал под
- * портом журнала ядра, права операций. Подключается один раз в корневом
+ * портом журнала ядра, права операций, проверка входа (`ValidationPipe`
+ * с настройками ядра) и отказы с кодом в ответе (`AppRefusalFilter`). Подключается один раз в корневом
  * модуле: `AppPlatformModule.forRoot({ name: 'ku', rights: { table, deniedCode } })`.
  */
 @Global()
 @Module({})
 export class AppPlatformModule {
   static forRoot(options: AppPlatformOptions): DynamicModule {
-    const providers: Provider[] = [ExtensionAccessGuard, appLoggerProvider(options.name), ...(options.providers ?? [])];
+    const providers: Provider[] = [
+      ExtensionAccessGuard,
+      appLoggerProvider(options.name),
+      { provide: APP_PIPE, useFactory: appValidationPipe },
+      { provide: APP_FILTER, useClass: AppRefusalFilter },
+      ...(options.providers ?? []),
+    ];
     const exported: Array<Provider | symbol> = [ExtensionAccessGuard, APP_LOGGER, ...(options.providers ?? [])];
     if (options.rights) {
       providers.push({ provide: APP_RIGHTS, useValue: options.rights }, RightsGuard);

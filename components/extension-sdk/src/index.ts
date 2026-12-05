@@ -143,4 +143,5 @@ export {
   type RightsTable,
 } from './app/app-rights';
 export { AppPlatformModule, type AppPlatformOptions } from './app/app-platform.module';
+export { AppRefusalFilter, appValidationPipe, refusalOf } from './app/app-refusals';
 export { registerAppMessages, t, te, type AppMessages } from './app/app-messages';
