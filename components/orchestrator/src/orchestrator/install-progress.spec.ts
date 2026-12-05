@@ -108,4 +108,12 @@ describe('InstallProgressService', () => {
     expect(progress.snapshot(startedAt + 60_000).installing).toHaveLength(1);
     expect(progress.snapshot(startedAt + 2 * 60_000 + 1).installing).toEqual([]);
   });
+
+  it('side: [apps.lifecycle.side.04] неудача хранит текст отказа для оператора рядом с кодом причины', () => {
+    const progress = new InstallProgressService();
+    progress.failed('@voskhod/greetings', '0.1.16', 'healthcheck', 'timeout после 120 с');
+    expect(progress.snapshot().failures).toEqual([
+      expect.objectContaining({ packageId: '@voskhod/greetings', reason: 'healthcheck', error: 'timeout после 120 с' }),
+    ]);
+  });
 });

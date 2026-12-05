@@ -126,7 +126,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       // недоступен, пакет без файлов сборки), и иначе новая версия фронт так и
       // не получила бы до перезапуска оркестратора (487-42, greetings 0.1.0).
       this.progress?.step(e.packageId, 'frontend');
-      await this.frontendCache.syncPackage(e.packageId);
+      await this.loadFrontend(e.packageId);
     });
   }
 
@@ -145,7 +145,21 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
    */
   private async syncCachedFrontend(packageId: string): Promise<void> {
     if (await this.frontendCache.isCached(packageId)) {
-      await this.frontendCache.syncPackage(packageId);
+      await this.loadFrontend(packageId);
+    }
+  }
+
+  /**
+   * Загрузить стол приложения. Источник недоступен либо сборка не прошла
+   * сверку — исключение: поток событий повторяет событие тем же механизмом,
+   * что и установку бэкенда (487-56, находка О6). До 05.12.2026 исход не
+   * читался, и новый бэкенд работал со старым столом до следующего выпуска.
+   * У выпуска нет стола (`evicted`) — не сбой: приложение работает без него.
+   */
+  private async loadFrontend(packageId: string): Promise<void> {
+    const outcome = await this.frontendCache.syncPackage(packageId);
+    if (outcome?.status === 'skipped' || outcome?.status === 'rejected') {
+      throw new Error(`стол приложения ${packageId} не загружен: ${outcome.reason}`);
     }
   }
 
@@ -181,7 +195,7 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       // ждёт согласия председателя на права ядра, стол не показывает: фронт без
       // бэкенда дал бы рабочий стол с отказами на каждый запрос.
       this.progress?.step(e.packageId, 'frontend');
-      await this.frontendCache.syncPackage(e.packageId);
+      await this.loadFrontend(e.packageId);
     });
   }
 

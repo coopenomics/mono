@@ -9,6 +9,9 @@
 //- полоса хода не движется — узел ждёт председателя, а не работает.
 //- Шаг оплаты есть только у подписки без пробного срока. Пока шаг не закрыт,
 //- страница опрашивает узел.
+//- Неудача установки видна сразу: причина и «Повторить» (487-56, находка С8).
+//- До 05.12.2026 причину показывал только экран обновления, а первая
+//- установка крутила бегунок без конца.
 //- Обновление — только когда на узле стоит другая версия, чем в каталоге:
 //- при первой установке узел знает версию раньше, чем добавлен стол, и заголовок
 //- менялся на «Обновление» посреди установки (слово владельца 02.12.2026).
@@ -21,21 +24,35 @@ BaseCard(:title="isUpdate ? $t('catalogApp.progress.titleUpdate') : $t('catalogA
   VerticalStepper(:steps='steps', :active-key='activeKey', :completed='completedKeys', :busy='working')
     template(#active)
       q-linear-progress.catalog-app-progress__bar(v-if='working', indeterminate, color='primary', size='3px')
-  p.catalog-app-progress__note(v-if='!done') {{ waitsConsent ? $t('catalogApp.progress.noteConsent') : $t('catalogApp.progress.note') }}
+  template(v-if='failure')
+    BaseBanner.catalog-app-progress__failure(variant='warn')
+      div {{ installFailureText(failure.reason) }}
+      div {{ $t('catalogApp.update.failedNote') }}
+    BaseButton.catalog-app-progress__retry(
+      variant='secondary',
+      type='button',
+      :loading='retrying',
+      :disabled='!canManage || retrying',
+      @click='retry'
+    ) {{ $t('catalogApp.update.retry') }}
+    p.catalog-app-progress__note(v-if='!canManage') {{ $t('catalogApp.update.chairmanOnly') }}
+  p.catalog-app-progress__note(v-else-if='!done') {{ waitsConsent ? $t('catalogApp.progress.noteConsent') : $t('catalogApp.progress.note') }}
   template(v-if='done', #footer)
     BaseButton(variant='primary', type='button', @click='openDesk') {{ $t('catalogApp.progress.openDesk') }}
 </template>
 
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, toRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
+import { FailAlert } from 'src/shared/api/alerts';
+import { APPS_CATALOG_LIVE, useLiveReload } from 'src/shared/lib/realtime';
 import { VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { type CatalogApp, awaitsFirstPayment, isLiveSubscription, useCatalogAppStore } from 'src/entities/CatalogApp';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
 import { t } from 'src/shared/i18n';
-import { formatRub, installPhaseLabel } from '../lib/presentation';
+import { firstInstallFailure, formatRub, installFailureText, installPhaseLabel } from '../lib/presentation';
 import { useCatalogAppDesk } from '../lib/useCatalogAppDesk';
 
 const props = defineProps<{ app: CatalogApp }>();
@@ -133,14 +150,27 @@ const activeKey = computed(() => {
   return frontendReady.value ? 'desk' : 'frontend';
 });
 const done = computed(() => deskReady.value);
-/** Узел работает над текущим шагом; согласие председателя — ожидание, не работа. */
-const working = computed(() => !done.value && !waitsConsent.value);
+/**
+ * Установка не удалась: причина от узла. Идущая попытка важнее прежней
+ * неудачи; после получения приложения узлом неудача устарела.
+ */
+const failure = computed(() => firstInstallFailure(props.app));
+/** Узел работает над текущим шагом; согласие председателя и неудача — ожидание, не работа. */
+const working = computed(() => !done.value && !waitsConsent.value && !failure.value);
 
-// Узел ставит приложение сам, лента цепи кооператива об этом не сообщает:
-// пока установка идёт, витрина перечитывается и стол подхватывается опросом.
-// timing: schedule — фронт пакета ставит оркестратор кооператива, лента цепи кооператива об установке не сообщает
-const POLL_MS = 3_000;
-let timer: ReturnType<typeof setInterval> | null = null;
+// Повтор — по праву `Apps:manage`, как «Повторить сейчас» на экране обновления.
+const canManage = computed(() => desktop.hasGrant('apps', 'Apps:manage'));
+const retrying = ref(false);
+async function retry(): Promise<void> {
+  retrying.value = true;
+  try {
+    await catalog.requestUpdate(props.app.packageId);
+  } catch (e) {
+    FailAlert(e);
+  } finally {
+    retrying.value = false;
+  }
+}
 
 async function tick(): Promise<void> {
   if (done.value) return;
@@ -148,17 +178,32 @@ async function tick(): Promise<void> {
   if (frontendReady.value) await runRemotePass(router);
 }
 
+// Ход установки и установка — сигналы ленты узла от оркестратора (487-56,
+// находка С9): до 05.12.2026 витрина опрашивалась раз в 3 с.
+useLiveReload([APPS_CATALOG_LIVE.installProgress, APPS_CATALOG_LIVE.installed], tick);
+
+// Оформление подписки и первое списание ведёт провайдер на другом узле:
+// сигнала в ленте кооператива о них нет, до них витрина перечитывается опросом.
+const PROVIDER_POLL_MS = 5_000;
+let timer: ReturnType<typeof setInterval> | null = null;
+const awaitsProvider = computed(() => !subscribed.value || (paysUpfront.value && !paid.value));
+
 function stop(): void {
   if (timer) clearInterval(timer);
   timer = null;
 }
 
-// realtime: нет источника — фронт пакета ставит оркестратор кооператива, лента цепи кооператива об установке не сообщает; страница опрашивает витрину узла.
-onMounted(() => {
-  void tick();
-  // timing: schedule — фронт пакета ставит оркестратор кооператива, лента цепи кооператива об установке не сообщает
-  timer = setInterval(() => void tick(), POLL_MS);
-});
+watch(
+  awaitsProvider,
+  (waits) => {
+    if (!waits) return stop();
+    // timing: schedule — подписку и первое списание ведёт провайдер на другом узле, сигнала в ленте кооператива нет
+    if (!timer) timer = setInterval(() => void tick(), PROVIDER_POLL_MS);
+  },
+  { immediate: true },
+);
+
+onMounted(() => void tick());
 onBeforeUnmount(stop);
 
 watch(done, (isDone) => {
@@ -182,6 +227,10 @@ const openDesk = () => {
 .catalog-app-progress__bar {
   max-width: 240px;
   border-radius: var(--p-r-pill, 999px);
+}
+.catalog-app-progress__failure,
+.catalog-app-progress__retry {
+  margin-top: var(--p-4, 16px);
 }
 .catalog-app-progress__note {
   margin: var(--p-4, 16px) 0 0;

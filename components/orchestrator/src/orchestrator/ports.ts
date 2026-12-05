@@ -59,7 +59,10 @@ export interface DockerRunnerPort {
     label: string,
     options?: { runningOnly?: boolean; /** Отбор по значениям других меток. */ having?: Record<string, string> },
   ): Promise<string[]>;
-  /** Снять контейнер расширения (rollback/uninstall). Idempotent. */
+  /**
+   * Снять контейнер расширения (rollback/uninstall). Контейнера нет — без
+   * ошибки; прочий отказ docker — исключение: снятие повторяется.
+   */
   removeContainer(name: string): Promise<void>;
   /** Остановить контейнер, не удаляя (выключение приложения). Контейнера нет — без ошибки. */
   stopContainer(name: string): Promise<void>;

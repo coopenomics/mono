@@ -38,6 +38,8 @@ export interface InstallFailureItem {
   packageId: string;
   version: string;
   reason: InstallFailureReason;
+  /** Текст отказа для оператора узла (487-56, находка О10); стол показывает причину по коду. */
+  error?: string;
   at: string;
 }
 
@@ -116,8 +118,8 @@ export class InstallProgressService {
   }
 
   /** Установка версии не удалась: причина остаётся до следующей попытки установить пакет. */
-  failed(packageId: string, version: string, reason: InstallFailureReason): void {
-    this.failures.set(packageId, { packageId, version, reason, at: new Date().toISOString() });
+  failed(packageId: string, version: string, reason: InstallFailureReason, error?: string): void {
+    this.failures.set(packageId, { packageId, version, reason, ...(error ? { error } : {}), at: new Date().toISOString() });
     this.changed(packageId);
   }
 

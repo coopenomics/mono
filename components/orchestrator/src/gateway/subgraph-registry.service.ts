@@ -74,6 +74,17 @@ export class SubgraphRegistryService {
     await upsertSubgraph(this.db, packageId, version, url);
   }
 
+  /**
+   * Снять приложение из реестра (487-56, находка О5): строки нет — ядро не
+   * считает приложение установленным. До 05.12.2026 снятие только выключало
+   * строку, ядро признак `active` не читает, и приложение без своего стола
+   * числилось установленным после отписки.
+   */
+  async remove(packageId: string): Promise<void> {
+    await this.db.deleteFrom('subgraph_registry').where('package_id', '=', packageId).execute();
+  }
+
+  /** Выключить схему приложения в шлюзе: председатель выключил приложение либо выпуск отозван. */
   async deactivate(packageId: string): Promise<void> {
     await this.db
       .updateTable('subgraph_registry')

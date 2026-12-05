@@ -137,6 +137,17 @@ function updateState(app: VersionsSource, installed: string, latest: string): Ca
   return { kind: 'available', version: latest };
 }
 
+/**
+ * Неудача первой установки для экрана хода (487-56, находка С8): приложение
+ * ещё не получено узлом, новой попытки нет. `null` — показывать нечего.
+ */
+export function firstInstallFailure(
+  app: Pick<CatalogApp, 'installed'> & Partial<Pick<CatalogApp, 'installProgress' | 'installFailure'>>,
+): { version: string; reason: CatalogAppInstallFailureReason } | null {
+  if (app.installed || app.installProgress) return null;
+  return app.installFailure ? { version: app.installFailure.version, reason: app.installFailure.reason } : null;
+}
+
 /** Подпись строки «Обновление» по состоянию. */
 function updateLabel(state: CatalogAppUpdateState): string {
   switch (state.kind) {

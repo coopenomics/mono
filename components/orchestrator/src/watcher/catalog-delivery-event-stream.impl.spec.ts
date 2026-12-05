@@ -481,4 +481,66 @@ describe('CatalogDeliveryEventStream', () => {
       expect(rechecked).toHaveBeenCalledTimes(1);
     });
   });
+
+  // 487-56, находки О7, О10 (05.12.2026).
+  describe('повтор снятия и потолок повторов', () => {
+    let now = 1_000_000;
+    beforeEach(() => {
+      now = 1_000_000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('break: [apps.lifecycle.break.04] снятие не удалось — следующий опрос снимает снова, после успеха снятий больше нет', async () => {
+      const { stream } = build();
+      const seen: string[] = [];
+      let failRemoval = true;
+      const handler = jest.fn(async (e: AppsContractEvent) => {
+        seen.push(e.kind);
+        if (e.kind === 'subscription-expired' && failRemoval) throw new Error('docker rm failed: daemon busy');
+      });
+      await stream.poll(handler);
+      active = [];
+      await stream.poll(handler);
+      failRemoval = false;
+      await stream.poll(handler);
+      await stream.poll(handler);
+      expect(seen.filter((k) => k === 'subscription-expired')).toHaveLength(2);
+    });
+
+    it('break: [apps.lifecycle.break.05] установка не удалась 5 раз подряд — сама больше не повторяется; «Повторить» запускает снова', async () => {
+      const { stream } = build();
+      const handler = jest.fn(async (e: AppsContractEvent) => {
+        if (e.kind === 'subscription-activated') throw new Error('healthcheck timeout');
+      });
+      for (let i = 0; i < 8; i += 1) {
+        await stream.poll(handler);
+        now += 60 * 60_000;
+      }
+      expect(handler.mock.calls.filter(([e]) => e.kind === 'subscription-activated')).toHaveLength(5);
+      stream.recheck(PKG);
+      await stream.poll(handler);
+      expect(handler.mock.calls.filter(([e]) => e.kind === 'subscription-activated')).toHaveLength(6);
+    });
+
+    it('break: [apps.lifecycle.break.06] обновление на версию не удалось 5 раз — эта версия сама не повторяется; следующий выпуск и «Повторить» — повторяются', async () => {
+      const { stream } = build();
+      const handler = jest.fn(async (e: AppsContractEvent) => {
+        if (e.kind === 'release-published' && e.version === '1.1.0') throw new Error('healthcheck timeout');
+      });
+      await stream.poll(handler);
+      await stream.poll(handler);
+      latest = '1.1.0';
+      for (let i = 0; i < 8; i += 1) await stream.poll(handler);
+      const updates = () => handler.mock.calls.filter(([e]) => e.kind === 'release-published').map(([e]) => (e as { version: string }).version);
+      expect(updates()).toEqual(['1.1.0', '1.1.0', '1.1.0', '1.1.0', '1.1.0']);
+      stream.recheck(PKG);
+      await stream.poll(handler);
+      expect(updates()).toHaveLength(6);
+      latest = '1.2.0';
+      await stream.poll(handler);
+      expect(updates()[updates().length - 1]).toBe('1.2.0');
+    });
+  });
 });
+
