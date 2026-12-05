@@ -14,7 +14,8 @@ vi.mock('src/shared/api/access-token', () => ({ resolveAccessToken: async () => 
 vi.mock('src/widgets/IsolatedAppFrame', () => ({
   requireFrameDescriptor: (code: string) => {
     if (code === 'broken') throw new Error('описатель не разобран');
-    return { workspace: { title: code }, entry: null, html: code, ...(code === 'titled' ? { appTitle: 'Стол заказов' } : {}) };
+    // Описатель стола всегда несёт перечень кошельков приложения (487-51).
+    return { workspace: { title: code }, entry: null, html: code, walletCards: [], ...(code === 'titled' ? { appTitle: 'Стол заказов' } : {}) };
   },
   setFrameCapabilities: () => undefined,
 }));
