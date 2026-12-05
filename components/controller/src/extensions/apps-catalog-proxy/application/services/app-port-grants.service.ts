@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { TableStore } from '@coopenomics/extension-kit';
 import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
-import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
+import { AppPortGrantRecord, type AppPortGrantPrevious } from '../../infrastructure/records/app-port-grant.record';
 import { GRANTABLE_PORT_NAMES } from './remote-ports.catalog';
 
 /** Действие цепи в заявке: `контракт::действие` именами цепи. */
@@ -36,9 +36,13 @@ export function hashAppToken(token: string): string {
  *
  * Установка приложения заводит заявку и получает токен; контейнер приложения
  * предъявляет токен в каждом вызове порта. Снятие приложения стирает заявку —
- * токен перестаёт работать сразу, ждать его истечения незачем. Повторная
- * выдача тому же пакету заменяет токен: прежний контейнер с прежним токеном
- * доступа к ядру лишается.
+ * токен перестаёт работать сразу, ждать его истечения незачем.
+ *
+ * Обновление (487-54): новый ключ выпускается рядом с прежним. Прежняя версия
+ * работает прежним ключом и с прежними правами, пока оркестратор не
+ * подтвердит новую версию (`commit`) либо не вернёт прежнюю (`rollback`).
+ * До 05.12.2026 новый ключ сразу затирал прежний, и работающая версия
+ * получала отказ на каждом порту, если новая не вставала.
  */
 @Injectable()
 export class AppPortGrantsService {
@@ -58,9 +62,35 @@ export class AppPortGrantsService {
     const token = `apt_${randomBytes(32).toString('hex')}`;
     const now = new Date();
     const fields = { tokenHash: hashAppToken(token), ports, chainActions, updatedAt: now };
-    if (await this.store.exists({ packageId })) await this.store.update({ packageId }, fields);
-    else await this.store.insert({ packageId, ...fields, createdAt: now });
+    const current = await this.store.findOne({ packageId });
+    if (current) {
+      // Права работающей версии остаются в силе до подтверждения новой.
+      const previous: AppPortGrantPrevious = { ports: current.ports, chainActions: current.chainActions, registries: current.registries ?? null };
+      await this.store.update({ packageId }, { ...fields, previousTokenHash: current.tokenHash, previous });
+    } else await this.store.insert({ packageId, ...fields, createdAt: now });
     return { token, ports, chainActions };
+  }
+
+  /** Новая версия встала: прежний ключ больше не принимается. */
+  async commit(packageId: string): Promise<void> {
+    await this.store.update({ packageId }, { previousTokenHash: null, previous: null, updatedAt: new Date() });
+  }
+
+  /**
+   * Новая версия не встала: заявка возвращается к прежней версии — её ключу,
+   * портам, действиям цепи и реестрам.
+   *
+   * @returns Реестры прежней версии для повторной раскладки; `undefined` — возвращать нечего.
+   */
+  async rollback(packageId: string): Promise<{ registries: unknown } | undefined> {
+    const current = await this.store.findOne({ packageId });
+    if (!current?.previousTokenHash || !current.previous) return undefined;
+    const { ports, chainActions, registries } = current.previous;
+    await this.store.update(
+      { packageId },
+      { tokenHash: current.previousTokenHash, ports, chainActions, registries, previousTokenHash: null, previous: null, updatedAt: new Date() },
+    );
+    return { registries };
   }
 
   /** Стереть заявку пакета: его токен больше не принимается. */
@@ -76,6 +106,13 @@ export class AppPortGrantsService {
 
   async byToken(token: string): Promise<AppPortGrantRecord | null> {
     if (!token.startsWith('apt_')) return null;
-    return this.store.findOne({ tokenHash: hashAppToken(token) });
+    const hash = hashAppToken(token);
+    const current = await this.store.findOne({ tokenHash: hash });
+    if (current) return current;
+    // Прежняя версия во время обновления — с прежними правами, не с новыми.
+    const updating = await this.store.findOne({ previousTokenHash: hash });
+    if (!updating?.previous) return null;
+    const { ports, chainActions, registries } = updating.previous;
+    return { ...updating, tokenHash: hash, ports, chainActions, registries };
   }
 }

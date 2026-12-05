@@ -171,14 +171,45 @@ describe('заявка приложения на порты ядра', () => {
     expect(store.findOne).not.toHaveBeenCalled();
   });
 
-  it('side: повторная выдача тому же пакету заменяет токен — прежний перестаёт действовать', async () => {
+  it('side: [apps.update.side.01] обновление выпускает новый ключ рядом с прежним — прежняя версия работает с прежними правами, после подтверждения новой прежний ключ не принимается', async () => {
     const { grants, store } = grantsHarness();
     const first = await grants.issue(PKG, { ports: ['document'], chainActions: [] });
     const second = await grants.issue(PKG, { ports: ['document', 'chain'], chainActions: [] });
     expect(second.token).not.toBe(first.token);
     expect(store.rows.size).toBe(1);
+    // Пока новая версия встаёт, прежняя ходит в ядро прежним ключом и только с прежними портами.
+    expect((await grants.byToken(first.token))?.ports).toEqual(['document']);
+    expect((await grants.byToken(second.token))?.ports).toEqual(['chain', 'document']);
+    await grants.commit(PKG);
     expect(await grants.byToken(first.token)).toBeNull();
     expect((await grants.byToken(second.token))?.ports).toEqual(['chain', 'document']);
+  });
+
+  it('happy: [apps.update.happy.01] новая версия не встала — откат возвращает прежний ключ, порты и реестры; ключ невставшей версии не принимается', async () => {
+    const { grants } = grantsHarness();
+    const first = await grants.issue(PKG, { ports: ['document'], chainActions: ['soviet::votefor'] });
+    await grants.commit(PKG);
+    const store = (grants as any).store;
+    await store.update({ packageId: PKG }, { registries: { documents: [1100] } });
+    const second = await grants.issue(PKG, { ports: ['document', 'chain'], chainActions: [] });
+    await store.update({ packageId: PKG }, { registries: { documents: [1100, 1102] } });
+    expect(await grants.rollback(PKG)).toEqual({ registries: { documents: [1100] } });
+    expect(await grants.byToken(second.token)).toBeNull();
+    const restored = await grants.byToken(first.token);
+    expect(restored?.ports).toEqual(['document']);
+    expect(restored?.chainActions).toEqual(['soviet::votefor']);
+    expect(restored?.previousTokenHash).toBeNull();
+  });
+
+  it('break: [apps.update.break.01] откат первой установки и повторный откат — возвращать нечего, заявка не меняется', async () => {
+    const { grants } = grantsHarness();
+    const { token } = await grants.issue(PKG, { ports: ['document'], chainActions: [] });
+    expect(await grants.rollback(PKG)).toBeUndefined();
+    expect((await grants.byToken(token))?.ports).toEqual(['document']);
+    await grants.issue(PKG, { ports: ['chain'], chainActions: [] });
+    expect(await grants.rollback(PKG)).toBeDefined();
+    expect(await grants.rollback(PKG)).toBeUndefined();
+    expect((await grants.byToken(token))?.ports).toEqual(['document']);
   });
 
   it('break: после снятия приложения его токен не принимается', async () => {

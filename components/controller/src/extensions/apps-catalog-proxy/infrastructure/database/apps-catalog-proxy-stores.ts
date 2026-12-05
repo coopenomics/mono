@@ -31,7 +31,7 @@ export const appsCatalogProxyStoreProviders: Provider[] = [
       new TableStore<AppPortGrantRecord>(db, {
         table: 'apps_port_grants',
         primaryKey: ['packageId'],
-        json: ['ports', 'chainActions', 'registries'],
+        json: ['ports', 'chainActions', 'registries', 'previous'],
       }),
   },
   {

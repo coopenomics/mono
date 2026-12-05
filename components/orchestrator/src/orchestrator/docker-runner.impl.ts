@@ -151,6 +151,10 @@ export class ShellDockerRunner implements DockerRunnerPort {
     await this.run('docker', ['start', name]);
   }
 
+  async renameContainer(name: string, newName: string): Promise<void> {
+    await this.run('docker', ['rename', name, newName]);
+  }
+
   async listLabelValues(
     label: string,
     options: { runningOnly?: boolean; having?: Record<string, string> } = {},
