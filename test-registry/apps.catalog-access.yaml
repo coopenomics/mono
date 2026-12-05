@@ -215,8 +215,9 @@ cases:
     level: backend
     kind: happy
     scenario: >
-      Кооператив-партнёр на столе подключения оператора видит приложения каталога
-      (getProviderApps), подключает (subscribeProviderApp) и отключает (cancelProviderApp)
+      Кооператив-партнёр видит приложения каталога с ценой провайдера (getProviderApps),
+      подключает и отключает их через каталог узла (subscribePackage, cancelPackage); мутации
+      стола подключения subscribeProviderApp и cancelProviderApp сняты 05.12.2026 (487-55)
     expect: >
       цена — от провайдера; подключённое приложение — строка общего счёта кооператива, копия
       попадает в каталог, оркестратор узла partner1 ставит приложение; после оплаты хабом срок

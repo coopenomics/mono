@@ -10515,7 +10515,6 @@ authorizeForceRecovery?: [{	data: ValueTypes["AuthorizeForceRecoveryInput"] | Va
 billingConvert?: [{	input: ValueTypes["BillingConvertInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
 billingPay?: [{	input: ValueTypes["BillingPayInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string | Variable<any, string>,	username: string | Variable<any, string>},boolean | `@${string}`],
-cancelProviderApp?: [{	data: ValueTypes["ProviderAppInput"] | Variable<any, string>},ValueTypes["ProviderApp"]],
 capitalAddAuthor?: [{	data: ValueTypes["AddAuthorInput"] | Variable<any, string>},ValueTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ValueTypes["CapitalFavoriteInput"] | Variable<any, string>},ValueTypes["CapitalFavorite"]],
 capitalAddWorklog?: [{	data: ValueTypes["CapitalAddWorklogInput"] | Variable<any, string>},ValueTypes["CapitalTimeEntry"]],
@@ -10800,7 +10799,6 @@ startInstall?: [{	data: ValueTypes["StartInstallInput"] | Variable<any, string>}
 startResetKey?: [{	data: ValueTypes["StartResetKeyInput"] | Variable<any, string>},boolean | `@${string}`],
 submitExpenseReport?: [{	data: ValueTypes["SubmitExpenseReportInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 subscribePackage?: [{	data: ValueTypes["SubscribePackageInputDTO"] | Variable<any, string>},ValueTypes["SubscribePackageResultDTO"]],
-subscribeProviderApp?: [{	data: ValueTypes["ProviderAppInput"] | Variable<any, string>},ValueTypes["ProviderApp"]],
 triggerNotificationWorkflow?: [{	data: ValueTypes["TriggerNotificationWorkflowInput"] | Variable<any, string>},boolean | `@${string}`],
 uninstallExtension?: [{	data: ValueTypes["UninstallExtensionInput"] | Variable<any, string>},boolean | `@${string}`],
 unsubscribePackage?: [{	data: ValueTypes["SubscribePackageInputDTO"] | Variable<any, string>},ValueTypes["UnsubscribePackageResultDTO"]],
@@ -12560,10 +12558,6 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 		__typename?: boolean | `@${string}`,
 	['...on ProviderApp']?: Omit<ValueTypes["ProviderApp"], "...on ProviderApp">
 }>;
-	["ProviderAppInput"]: {
-	/** Пакет каталога, например @voskhod/demoapp */
-	package_id: string | Variable<any, string>
-};
 	/** Подписка кооператива на приложение каталога */
 ["ProviderAppSubscription"]: AliasType<{
 	/** Цена за период, ₽ — зафиксирована при оформлении */
@@ -24705,7 +24699,6 @@ authorizeForceRecovery?: [{	data: ResolverInputTypes["AuthorizeForceRecoveryInpu
 billingConvert?: [{	input: ResolverInputTypes["BillingConvertInput"]},ResolverInputTypes["BillingResult"]],
 billingPay?: [{	input: ResolverInputTypes["BillingPayInput"]},ResolverInputTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string,	username: string},boolean | `@${string}`],
-cancelProviderApp?: [{	data: ResolverInputTypes["ProviderAppInput"]},ResolverInputTypes["ProviderApp"]],
 capitalAddAuthor?: [{	data: ResolverInputTypes["AddAuthorInput"]},ResolverInputTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ResolverInputTypes["CapitalFavoriteInput"]},ResolverInputTypes["CapitalFavorite"]],
 capitalAddWorklog?: [{	data: ResolverInputTypes["CapitalAddWorklogInput"]},ResolverInputTypes["CapitalTimeEntry"]],
@@ -24990,7 +24983,6 @@ startInstall?: [{	data: ResolverInputTypes["StartInstallInput"]},ResolverInputTy
 startResetKey?: [{	data: ResolverInputTypes["StartResetKeyInput"]},boolean | `@${string}`],
 submitExpenseReport?: [{	data: ResolverInputTypes["SubmitExpenseReportInput"]},ResolverInputTypes["Transaction"]],
 subscribePackage?: [{	data: ResolverInputTypes["SubscribePackageInputDTO"]},ResolverInputTypes["SubscribePackageResultDTO"]],
-subscribeProviderApp?: [{	data: ResolverInputTypes["ProviderAppInput"]},ResolverInputTypes["ProviderApp"]],
 triggerNotificationWorkflow?: [{	data: ResolverInputTypes["TriggerNotificationWorkflowInput"]},boolean | `@${string}`],
 uninstallExtension?: [{	data: ResolverInputTypes["UninstallExtensionInput"]},boolean | `@${string}`],
 unsubscribePackage?: [{	data: ResolverInputTypes["SubscribePackageInputDTO"]},ResolverInputTypes["UnsubscribePackageResultDTO"]],
@@ -26666,10 +26658,6 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	trial_days?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
-	["ProviderAppInput"]: {
-	/** Пакет каталога, например @voskhod/demoapp */
-	package_id: string
-};
 	/** Подписка кооператива на приложение каталога */
 ["ProviderAppSubscription"]: AliasType<{
 	/** Цена за период, ₽ — зафиксирована при оформлении */
@@ -38394,8 +38382,6 @@ export type ModelTypes = {
 	billingPay: ModelTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
-	/** Отключить приложение каталога: подписка отменяется, приложение снимается с узла кооператива */
-	cancelProviderApp: ModelTypes["ProviderApp"],
 	/** Добавление автора проекта в CAPITAL контракте */
 	capitalAddAuthor: ModelTypes["CapitalProject"],
 	/** Добавить сущность в личное избранное */
@@ -38954,8 +38940,6 @@ export type ModelTypes = {
 	submitExpenseReport: ModelTypes["Transaction"],
 	/** Оформляет подписку кооператива на приложение из каталога у провайдера подключения. С пробным сроком из публикации подписка стартует пробной. Только председатель. */
 	subscribePackage: ModelTypes["SubscribePackageResultDTO"],
-	/** Подключить приложение каталога: подписка входит в общий счёт кооператива у провайдера */
-	subscribeProviderApp: ModelTypes["ProviderApp"],
 	/** Запустить воркфлоу уведомлений (только для председателя или server-secret) */
 	triggerNotificationWorkflow: boolean,
 	/** Удалить расширение */
@@ -40535,10 +40519,6 @@ export type ModelTypes = {
 	title: string,
 	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
 	trial_days: number
-};
-	["ProviderAppInput"]: {
-	/** Пакет каталога, например @voskhod/demoapp */
-	package_id: string
 };
 	/** Подписка кооператива на приложение каталога */
 ["ProviderAppSubscription"]: {
@@ -52962,8 +52942,6 @@ export type GraphQLTypes = {
 	billingPay: GraphQLTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
-	/** Отключить приложение каталога: подписка отменяется, приложение снимается с узла кооператива */
-	cancelProviderApp: GraphQLTypes["ProviderApp"],
 	/** Добавление автора проекта в CAPITAL контракте */
 	capitalAddAuthor: GraphQLTypes["CapitalProject"],
 	/** Добавить сущность в личное избранное */
@@ -53522,8 +53500,6 @@ export type GraphQLTypes = {
 	submitExpenseReport: GraphQLTypes["Transaction"],
 	/** Оформляет подписку кооператива на приложение из каталога у провайдера подключения. С пробным сроком из публикации подписка стартует пробной. Только председатель. */
 	subscribePackage: GraphQLTypes["SubscribePackageResultDTO"],
-	/** Подключить приложение каталога: подписка входит в общий счёт кооператива у провайдера */
-	subscribeProviderApp: GraphQLTypes["ProviderApp"],
 	/** Запустить воркфлоу уведомлений (только для председателя или server-secret) */
 	triggerNotificationWorkflow: boolean,
 	/** Удалить расширение */
@@ -55303,10 +55279,6 @@ export type GraphQLTypes = {
 	/** Пробный срок из публикации пакета, дней; 0 — оплата с первого дня */
 	trial_days: number,
 	['...on ProviderApp']: Omit<GraphQLTypes["ProviderApp"], "...on ProviderApp">
-};
-	["ProviderAppInput"]: {
-		/** Пакет каталога, например @voskhod/demoapp */
-	package_id: string
 };
 	/** Подписка кооператива на приложение каталога */
 ["ProviderAppSubscription"]: {
@@ -59930,7 +59902,6 @@ type ZEUS_VARIABLES = {
 	["ProjectPriority"]: ValueTypes["ProjectPriority"];
 	["ProjectStatus"]: ValueTypes["ProjectStatus"];
 	["ProposeDocumentApprovalInput"]: ValueTypes["ProposeDocumentApprovalInput"];
-	["ProviderAppInput"]: ValueTypes["ProviderAppInput"];
 	["ProviderAppSubscriptionStatus"]: ValueTypes["ProviderAppSubscriptionStatus"];
 	["ProviderBillingPeriod"]: ValueTypes["ProviderBillingPeriod"];
 	["ProviderSubscriptionStatus"]: ValueTypes["ProviderSubscriptionStatus"];

@@ -1,5 +1,4 @@
-import { Field, Float, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { IsString, Matches } from 'class-validator';
+import { Field, Float, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { InnerAppSubscriptionStatus } from '@coopenomics/innercoop';
 
 registerEnumType(InnerAppSubscriptionStatus, {
@@ -53,12 +52,4 @@ export class ProviderAppDTO {
     description: 'Действующая подписка кооператива; пусто — приложение не подключено',
   })
   subscription!: ProviderAppSubscriptionDTO | null;
-}
-
-@InputType('ProviderAppInput')
-export class ProviderAppInputDTO {
-  @Field(() => String, { description: 'Пакет каталога, например @voskhod/demoapp' })
-  @IsString()
-  @Matches(/^@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/)
-  package_id!: string;
 }

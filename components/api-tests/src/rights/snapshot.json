@@ -4625,24 +4625,6 @@
     "accountant": "deny",
     "auditor": "deny"
   },
-  "cancelProviderApp": {
-    "guest": "deny",
-    "member": "pass",
-    "supplier": "pass",
-    "branchChairman": "pass",
-    "council": "pass",
-    "chairman": "pass",
-    "candidate": "deny",
-    "newcomer": "pass",
-    "supplierPending": "pass",
-    "supplierRejected": "pass",
-    "branchTrusted": "pass",
-    "capitalMember": "pass",
-    "exited": "deny",
-    "cashier": "pass",
-    "accountant": "pass",
-    "auditor": "pass"
-  },
   "capitalAddAuthor": {
     "guest": "deny",
     "member": "pass",
@@ -9628,24 +9610,6 @@
     "cashier": "deny",
     "accountant": "deny",
     "auditor": "deny"
-  },
-  "subscribeProviderApp": {
-    "guest": "deny",
-    "member": "pass",
-    "supplier": "pass",
-    "branchChairman": "pass",
-    "council": "pass",
-    "chairman": "pass",
-    "candidate": "deny",
-    "newcomer": "pass",
-    "supplierPending": "pass",
-    "supplierRejected": "pass",
-    "branchTrusted": "pass",
-    "capitalMember": "pass",
-    "exited": "deny",
-    "cashier": "pass",
-    "accountant": "pass",
-    "auditor": "pass"
   },
   "triggerNotificationWorkflow": {
     "guest": "deny",
