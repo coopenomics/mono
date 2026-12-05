@@ -18,6 +18,11 @@ export interface CoreRights {
   expansion: boolean;
   /** Замечания каталога вместо прав: манифест не прочитан, сравнивать не с чем. */
   notes: string[];
+  /**
+   * Каталог обрезал перечень (заявки до 05.12.2026: предел 2000 знаков на всё
+   * пояснение). Показаны целые пункты, полный перечень — в манифесте версии.
+   */
+  truncated: boolean;
 }
 
 export interface ModerationBrief {
@@ -37,17 +42,23 @@ const PORT = 'порт ';
 const CHAIN_ACTION = 'действие цепи ';
 
 const PREFIX = new RegExp(`^(${REQUESTED}|${EXPANSION}): (.+?)\\.(?: |$)`);
+const TRUNCATED_PREFIX = new RegExp(`^(${REQUESTED}|${EXPANSION}): (.+)$`, 's');
 
 /** Делит пояснение заявки на права ядра и текст издателя. */
 export function splitModerationBrief(brief: string | null | undefined): ModerationBrief {
   const source = String(brief ?? '');
   const match = PREFIX.exec(source);
-  if (!match) return { rights: null, text: source.trim() };
-  const rights: CoreRights = { ports: [], chainActions: [], expansion: match[1] === EXPANSION, notes: [] };
-  for (const item of match[2].split(', ')) {
+  // Перечень без точки в конце — каталог обрезал пояснение: последний пункт оборван.
+  const cut = match ? null : TRUNCATED_PREFIX.exec(source);
+  if (!match && !cut) return { rights: null, text: source.trim() };
+  const found = (match ?? cut) as RegExpExecArray;
+  const items = found[2].split(', ');
+  if (cut) items.pop();
+  const rights: CoreRights = { ports: [], chainActions: [], expansion: found[1] === EXPANSION, notes: [], truncated: !!cut };
+  for (const item of items) {
     if (item.startsWith(PORT)) rights.ports.push(item.slice(PORT.length));
     else if (item.startsWith(CHAIN_ACTION)) rights.chainActions.push(item.slice(CHAIN_ACTION.length));
     else rights.notes.push(item);
   }
-  return { rights, text: source.slice(match[0].length).trim() };
+  return { rights, text: match ? source.slice(match[0].length).trim() : '' };
 }

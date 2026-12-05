@@ -558,6 +558,17 @@ cases:
     test: components/desktop/test/unit/developer-core-rights.test.ts
     status: written
 
+  - id: apps.access.side.50
+    level: ui
+    kind: side
+    scenario: >
+      Каталог обрезал пояснение заявки вместе с перечнем прав ядра: перечень без точки в конце, последний пункт оборван
+      (заявки до 05.12.2026, «Стол заказов» 0.2.23: 35 портов и 53 действия цепи).
+    expect: >
+      стол показывает целые пункты перечня, оборванный отбрасывает и помечает перечень неполным — не «Прав ядра не запрашивает»
+    test: components/desktop/test/unit/developer-core-rights.test.ts
+    status: written
+
   - id: apps.access.break.19
     level: ui
     kind: break
