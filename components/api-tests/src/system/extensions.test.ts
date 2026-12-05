@@ -128,12 +128,17 @@ describe('каталог расширений и рабочие столы', () 
   })
 
   it(caseName('ext.avail.side.02', 'расширение, открытое только вне основной сети, на тестовом контуре доступно'), async () => {
-    const market = await extension('market')
-    expect(market.is_available).toBe(true)
+    // «Стол заказов» вынесен в приложение каталога (487-46); в реестре ядра открыта только вне основной сети ЮKassa.
+    const yookassa = await extension('yookassa')
+    expect(yookassa.is_available).toBe(true)
   })
 
   it(caseName('sys.ext.side.02', 'каталог и установка — только председателю'), async () => {
-    expectCode(await gqlError(councilToken, EXTENSIONS, { d: { name: 'powerup' } }), 'KIT_INSUFFICIENT_RIGHTS')
+    // Список открыт совету по праву Extension:read (C28-103, 04.12.2026), настройки — только председателю.
+    const council = await gql<{ getExtensions: Array<{ name: string; config: unknown }> }>(councilToken, EXTENSIONS, { d: { name: 'powerup' } })
+    const powerup = council.getExtensions.find((e) => e.name === 'powerup')
+    expect(powerup).toBeDefined()
+    expect(powerup?.config ?? {}).toEqual({})
     expectCode(await gqlError(memberToken, EXTENSIONS, { d: { name: 'powerup' } }), 'KIT_INSUFFICIENT_RIGHTS')
     expectAuthDenied(await gqlError(null, EXTENSIONS, { d: { name: 'powerup' } }))
     const d = { d: { name: PROBE_EXT, enabled: true, config: {} } }

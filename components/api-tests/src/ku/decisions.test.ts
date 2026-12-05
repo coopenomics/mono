@@ -26,18 +26,18 @@ const TX = '{ __typename }'
 
 const GEN_PROPOSAL = `mutation($d:KuBranchMeetingProposalGenerateDocumentInput!){ kuGenerateMeetingProposal(data:$d){ ${DOC} } }`
 const GEN_ANY = `mutation($i:GenerateAnyDocumentInput!){ generateDocument(input:$i){ ${DOC} } }`
-const CREATE = `mutation($d:CreateKuDecisionInput!){ kuCreateDecision(data:$d)${TX} }`
-const JOIN = `mutation($d:JoinKuDecisionInput!){ kuJoinDecision(data:$d)${TX} }`
-const START = `mutation($d:StartKuDecisionInput!){ kuStartDecision(data:$d)${TX} }`
-const CANCEL = `mutation($d:CancelKuDecisionInput!){ kuCancelDecision(data:$d)${TX} }`
+const CREATE = `mutation($d:KuCreateDecisionInput!){ kuCreateDecision(data:$d)${TX} }`
+const JOIN = `mutation($d:KuJoinDecisionInput!){ kuJoinDecision(data:$d)${TX} }`
+const START = `mutation($d:KuStartDecisionInput!){ kuStartDecision(data:$d)${TX} }`
+const CANCEL = `mutation($d:KuCancelDecisionInput!){ kuCancelDecision(data:$d)${TX} }`
 const DECISION = `query($h:String!){ kuDecision(hash:$h){ hash id coopname type status initiator chairman participants present meet_place meet_at braname
   questions{ id number title decision context decision_id counter_votes_for } } }`
-const DECISIONS = `query($f:KuDecisionFilterInput,$o:PaginationInput){ kuDecisions(filter:$f, options:$o){ totalCount items{ hash status initiator present } } }`
+const DECISIONS = `query($f:KuDecisionFilterInput,$o:KuPaginationInput){ kuDecisions(filter:$f, options:$o){ totalCount items{ hash status initiator present } } }`
 
-const REQUEST = `mutation($d:RequestKuTrustedInput!){ kuRequestTrusted(data:$d)${TX} }`
-const APPROVE = `mutation($d:ApproveKuTrustedInput!){ kuApproveTrusted(data:$d)${TX} }`
-const DECLINE = `mutation($d:DeclineKuTrustedInput!){ kuDeclineTrusted(data:$d)${TX} }`
-const REQUESTS = `query($f:KuTrustRequestFilterInput,$o:PaginationInput){ kuTrustRequests(filter:$f, options:$o){ totalCount items{
+const REQUEST = `mutation($d:KuRequestTrustedInput!){ kuRequestTrusted(data:$d)${TX} }`
+const APPROVE = `mutation($d:KuApproveTrustedInput!){ kuApproveTrusted(data:$d)${TX} }`
+const DECLINE = `mutation($d:KuDeclineTrustedInput!){ kuDeclineTrusted(data:$d)${TX} }`
+const REQUESTS = `query($f:KuTrustRequestFilterInput,$o:KuPaginationInput){ kuTrustRequests(filter:$f, options:$o){ totalCount items{
   hash username braname present coopname
   document{ hash rawDocument{ ${DOC} } document{ ${SIGNED} } }
   authority_document{ hash rawDocument{ ${DOC} } document{ ${SIGNED} } } } } }`
@@ -197,8 +197,8 @@ describe('собрание пайщиков участка', () => {
 
 const GEN_BALLOT = `mutation($d:KuBranchMeetingBallotGenerateDocumentInput!){ kuGenerateMeetingBallot(data:$d){ ${DOC} } }`
 const GEN_PROTOCOL = `mutation($d:KuBranchMeetingDecisionGenerateDocumentInput!){ kuGenerateMeetingDecision(data:$d){ ${DOC} } }`
-const VOTE = `mutation($d:VoteOnKuDecisionInput!){ kuVoteOnDecision(data:$d)${TX} }`
-const CLOSE = `mutation($d:CloseKuDecisionInput!){ kuCloseDecision(data:$d)${TX} }`
+const VOTE = `mutation($d:KuVoteOnDecisionInput!){ kuVoteOnDecision(data:$d)${TX} }`
+const CLOSE = `mutation($d:KuCloseDecisionInput!){ kuCloseDecision(data:$d)${TX} }`
 const VOTING = `query($h:String!){ kuDecision(hash:$h){ hash type status chairman present participants signed_ballots open_at close_at braname address branch_name branch_email branch_phone
   protocol_document{ hash } authorization_document{ hash }
   questions{ id number title decision context counter_votes_for counter_votes_against counter_votes_abstained voters_for voters_against voters_abstained } } }`
@@ -364,13 +364,13 @@ describe('собрание об учреждении участка', () => {
   const GEN_PETITION = `mutation($d:KuBranchEstablishmentPetitionGenerateDocumentInput!){ kuGenerateEstablishmentPetition(data:$d){ ${DOC} } }`
   const GEN_LIABILITY = `mutation($d:KuBranchTrusteeLiabilityAgreementGenerateDocumentInput!){ kuGenerateTrusteeLiabilityAgreement(data:$d){ ${DOC} } }`
   const GEN_AUTHORITY = `mutation($d:KuBranchTrusteePowerOfAttorneyGenerateDocumentInput!){ kuGenerateTrusteePowerOfAttorney(data:$d){ ${DOC} } }`
-  const SIGN_AUTHORITY = `mutation($d:SignKuTrusteeAuthorityInput!){ kuSignTrusteeAuthority(data:$d)${TX} }`
-  const SIGN_LIABILITY = `mutation($d:SignKuTrusteeLiabilityInput!){ kuSignTrusteeLiability(data:$d)${TX} }`
+  const SIGN_AUTHORITY = `mutation($d:KuSignTrusteeAuthorityInput!){ kuSignTrusteeAuthority(data:$d)${TX} }`
+  const SIGN_LIABILITY = `mutation($d:KuSignTrusteeLiabilityInput!){ kuSignTrusteeLiability(data:$d)${TX} }`
   const TRUSTEE_DOCS = `query($d:KuTrusteeDocumentsInput!){ kuTrusteeDocuments(data:$d){
     has_protocol can_sign_authority liability_status authority{ number status protocol_number valid_until } } }`
   const POWERS = `query($f:KuPowerOfAttorneyFilterInput!){ kuPowersOfAttorney(filter:$f){ totalCount items{ number holder braname status } } }`
   const CONFIRM_APPROVE = 'mutation($d:ConfirmApproveInput!){ chairmanConfirmApprove(data:$d){ approval_hash } }'
-  const EXEC = `mutation($d:ExecKuDecisionInput!){ kuExecDecision(data:$d)${TX} }`
+  const EXEC = `mutation($d:KuExecDecisionInput!){ kuExecDecision(data:$d)${TX} }`
   const GEN_COUNCIL_DECISION = `mutation($d:BranchEstablishmentDecisionGenerateDocumentInput!){ kuGenerateEstablishmentDecision(data:$d){ ${DOC} } }`
   const NEW_BRANCH = 'query($d:GetBranchesInput!){ getBranches(data:$d){ braname short_name full_name fact_address trustee{ username } } }'
 
