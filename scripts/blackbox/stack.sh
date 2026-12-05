@@ -398,6 +398,12 @@ keu_apps_time() {
   set_env .env STAND_DAY_SECONDS "$day"
   set_env .env STAND_MONTH_SECONDS "$month"
   set_env .env STAND_WORKER_PACE_SECONDS "$pace"
+  # docker compose подставляет ${STAND_*} сначала из окружения оболочки, а
+  # stack_load_env уже выгрузил в него корневой .env на старте шага. Без
+  # экспорта оркестратор получал шкалу начала шага при каждой смене: в
+  # контрактных тестах «Стол заказов» обходил счётчики с шагом минута и списывал
+  # строку раньше теста (blackbox 05.12.2026, marketplace-period и -invest).
+  export STAND_DAY_SECONDS="$day" STAND_MONTH_SECONDS="$month" STAND_WORKER_PACE_SECONDS="$pace"
   echo "▸ Приложения каталога — та же шкала времени: пересоздаём оркестратор и приложения (${KEU_APP_NAMES:-нет})"
   docker compose up -d --no-deps --force-recreate orchestrator
   # shellcheck disable=SC2086

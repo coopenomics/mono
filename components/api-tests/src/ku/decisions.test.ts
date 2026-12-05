@@ -371,7 +371,7 @@ describe('собрание об учреждении участка', () => {
   const POWERS = `query($f:KuPowerOfAttorneyFilterInput!){ kuPowersOfAttorney(filter:$f){ totalCount items{ number holder braname status } } }`
   const CONFIRM_APPROVE = 'mutation($d:ConfirmApproveInput!){ chairmanConfirmApprove(data:$d){ approval_hash } }'
   const EXEC = `mutation($d:KuExecDecisionInput!){ kuExecDecision(data:$d)${TX} }`
-  const GEN_COUNCIL_DECISION = `mutation($d:BranchEstablishmentDecisionGenerateDocumentInput!){ kuGenerateEstablishmentDecision(data:$d){ ${DOC} } }`
+  const GEN_COUNCIL_DECISION = `mutation($d:BranchEstablishmentDecisionGenerateDocumentInput!){ generateBranchEstablishmentDecision(data:$d){ ${DOC} } }`
   const NEW_BRANCH = 'query($d:GetBranchesInput!){ getBranches(data:$d){ braname short_name full_name fact_address trustee{ username } } }'
 
   const hash = randomHash()
@@ -490,7 +490,7 @@ describe('собрание об учреждении участка', () => {
     // Протокол собирается по голосам из журнала действий узла — ждём их разбора.
     const generated = (await waitFor(() => gqlGateway<any>(chairmanToken, GEN_COUNCIL_DECISION, {
       d: { coopname: COOP, username: CHAIRMAN.account, decision_id: Number(item.id), branch_name: branchName, address, chairman: founder.account },
-    }), { timeoutMs: 30_000, intervalMs: 1_500, label: 'протокол решения совета об учреждении' })).kuGenerateEstablishmentDecision
+    }), { timeoutMs: 30_000, intervalMs: 1_500, label: 'протокол решения совета об учреждении' })).generateBranchEstablishmentDecision
     councilDecision = await signDocument(CHAIRMAN.wif, generated, CHAIRMAN.account, 1)
     await authorizeDecisionOnChain(Number(item.id), toChainDoc(councilDecision))
 
