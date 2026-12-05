@@ -18,7 +18,7 @@ vi.mock('@coopenomics/sdk', () => ({
   },
 }));
 
-const { catalogAppUpdateState, catalogAppVersions, installFailureText, installPhaseLabel, installPhaseSteps } = await import(
+const { catalogAppUpdateState, catalogAppVersions, firstInstallFailure, installFailureText, installPhaseLabel, installPhaseSteps } = await import(
   'src/widgets/CatalogApp/lib/presentation'
 );
 
@@ -112,5 +112,21 @@ describe('шаги установки версии', () => {
   it('happy: шаги по порядку оркестратора, сверка версии — не шаг установки', () => {
     expect(installPhaseSteps()).toEqual(['PULL', 'START', 'HEALTH', 'FRONTEND']);
     expect(installPhaseLabel('FRONTEND' as never)).toBe('catalogApp.update.phase.frontend');
+  });
+});
+
+// 487-56, находка С8: неудачу первой установки показывал только экран
+// обновления, экран установки крутил бегунок без конца.
+describe('неудача первой установки', () => {
+  const failure = { version: '0.1.0', reason: 'HEALTHCHECK', at: '2026-12-05T18:00:00.000Z' } as unknown as Source['installFailure'];
+
+  it('happy: [apps.lifecycle.happy.04] приложение не получено узлом, попытки нет — причина неудачи показана', () => {
+    expect(firstInstallFailure({ installed: false, installProgress: null, installFailure: failure })).toEqual({ version: '0.1.0', reason: 'HEALTHCHECK' });
+  });
+
+  it('side: [apps.lifecycle.side.06] новая попытка идёт либо приложение уже получено узлом — прежняя неудача не показана', () => {
+    expect(firstInstallFailure({ installed: false, installProgress: progress('PULL', '0.1.0'), installFailure: failure })).toBeNull();
+    expect(firstInstallFailure({ installed: true, installProgress: null, installFailure: failure })).toBeNull();
+    expect(firstInstallFailure({ installed: false, installProgress: null, installFailure: null })).toBeNull();
   });
 });

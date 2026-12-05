@@ -13,6 +13,7 @@
  *  - адреса нет → Noop: dev-стенд без каталога стартует без ошибок.
  */
 import { Module } from '@nestjs/common';
+import { FrontendCacheService } from '../frontend-cache/frontend-cache.service';
 import { FrontendCacheModule } from '../frontend-cache/frontend-cache.module';
 import { GatewayModule } from '../gateway/gateway.module';
 import { OrchestratorModule } from '../orchestrator/orchestrator.module';
@@ -71,12 +72,13 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
     },
     {
       provide: APPS_CONTRACT_EVENT_STREAM,
-      inject: [CatalogTenantToken, RELEASE_METADATA_PORT, InstallOrchestratorService, InstallProgressService],
+      inject: [CatalogTenantToken, RELEASE_METADATA_PORT, InstallOrchestratorService, InstallProgressService, FrontendCacheService],
       useFactory: (
         token: CatalogTenantToken,
         metadata: ReleaseMetadataPort,
         orchestrator: InstallOrchestratorService,
         progress: InstallProgressService,
+        frontendCache: FrontendCacheService,
       ): AppsContractEventStreamPort => {
         const catalogDeliveryBaseUrl = process.env.CATALOG_DELIVERY_BASE_URL;
         if (!catalogDeliveryBaseUrl || !(metadata instanceof CatalogDeliveryReleaseMetadata)) {
@@ -88,7 +90,15 @@ class NoopReleaseMetadata implements ReleaseMetadataPort {
             coopname: loadAppConfig().coopname,
             pollIntervalMs: Number(process.env.WATCHER_POLL_INTERVAL_MS ?? 15000),
             releasePollEvery: Number(process.env.WATCHER_RELEASE_POLL_EVERY ?? 20),
-            installedPackages: () => orchestrator.installedPackages(),
+            // Установленное — по меткам контейнеров, реестру и кэшу столов (487-56,
+            // находка О8): приложение без контейнера (только стол) после отписки
+            // за время простоя оркестратора тоже снимается.
+            installedPackages: async () => [
+              ...new Set([
+                ...(await orchestrator.installedPackages()),
+                ...(await frontendCache.list()).map((f) => f.packageId),
+              ]),
+            ],
             runningPackages: () => orchestrator.runningPackages(),
             stoppedPackages: () => orchestrator.stoppedPackages(),
             installedVersions: () => orchestrator.installedVersions(),

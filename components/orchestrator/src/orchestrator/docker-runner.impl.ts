@@ -77,6 +77,11 @@ export function dockerRunArgs(opts: RunContainerOptions): string[] {
   return args;
 }
 
+/** Отказ docker «контейнера с таким именем нет». */
+export function isNoSuchContainer(e: unknown): boolean {
+  return /no such container/i.test(e instanceof Error ? e.message : String(e));
+}
+
 @Injectable()
 export class ShellDockerRunner implements DockerRunnerPort {
   private readonly logger = new Logger(ShellDockerRunner.name);
@@ -132,8 +137,13 @@ export class ShellDockerRunner implements DockerRunnerPort {
   async removeContainer(name: string): Promise<void> {
     try {
       await this.run('docker', ['rm', '-f', name]);
-    } catch {
-      // контейнера нет — нормальное состояние первого запуска
+    } catch (e) {
+      // Контейнера нет — нормальное состояние первого запуска. Прочий отказ
+      // (демон недоступен, контейнер занят) — сбой: до 05.12.2026 он
+      // проглатывался, журнал писал «контейнер снят», а приложение работало
+      // без подписки (487-56, находка О7).
+      if (isNoSuchContainer(e)) return;
+      throw e;
     }
   }
 

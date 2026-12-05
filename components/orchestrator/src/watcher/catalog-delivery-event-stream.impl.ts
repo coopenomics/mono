@@ -84,6 +84,13 @@ interface ActiveSubscriptionWire {
 /** Потолок паузы между попытками установки одного пакета. */
 const RETRY_MAX_MS = 10 * 60_000;
 
+/**
+ * Столько неудач одной версии подряд — и наблюдатель перестаёт устанавливать её сам
+ * (487-56, находка О10): сломанный выпуск не занимает каждый опрос. Повтор —
+ * кнопкой «Повторить» ({@link CatalogDeliveryEventStream.recheck}) или новым выпуском.
+ */
+export const INSTALL_RETRY_LIMIT = 5;
+
 export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
   private readonly logger = new Logger(CatalogDeliveryEventStream.name);
   /** Пакеты, у которых контейнер видели работающим. */
@@ -96,6 +103,13 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
    * до RETRY_MAX_MS: сломанный образ не должен дёргать реестр каждый опрос.
    */
   private failedInstalls = new Map<string, { count: number; retryAt: number }>();
+  /**
+   * Неудачные снятия (487-56, находка О7): подписки нет, а приложение осталось
+   * на узле. Повтор — с той же паузой, что у установки.
+   */
+  private failedRemovals = new Map<string, { count: number; retryAt: number }>();
+  /** Неудачные обновления по паре «пакет@версия»: после потолка версия сама не повторяется. */
+  private failedUpdates = new Map<string, number>();
   /**
    * Пакеты, по которым ядро просит повторить установку ближайшим опросом:
    * председатель дал согласие на права, ждать планового опроса выпусков незачем.
@@ -157,10 +171,16 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
    */
   recheck(packageId: string): void {
     this.failedInstalls.delete(packageId);
+    for (const key of this.failedUpdates.keys()) if (key.startsWith(`${packageId}@`)) this.failedUpdates.delete(key);
     this.recheckQueue.add(packageId);
     // Председатель ждёт на странице приложения: опрос идёт сразу. Идущий опрос
     // внеочередной не запускает — очередь разберёт следующий плановый.
     void this.kick?.();
+  }
+
+  /** Пауза перед повтором: первый повтор — сразу, дальше удваивается до {@link RETRY_MAX_MS}. */
+  private retryDelay(count: number): number {
+    return count <= 1 ? 0 : Math.min(this.cfg.pollIntervalMs * 2 ** (count - 1), RETRY_MAX_MS);
   }
 
   forget(packageId: string): void {
@@ -207,13 +227,24 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
       events.push(e);
       activation.set(e, packageId);
     }
+    const removalPending = new Set<string>();
     for (const packageId of this.knownSubs) {
       if (!live.has(packageId)) {
+        const failedRemoval = this.failedRemovals.get(packageId);
+        if (failedRemoval !== undefined && failedRemoval.retryAt > now) {
+          // Пауза после неудачного снятия: пакет ждёт следующей попытки.
+          removalPending.add(packageId);
+          continue;
+        }
         events.push({ kind: 'subscription-expired', coopname: this.cfg.coopname, packageId, blockNum: 0 });
         this.knownVersions.delete(packageId);
       }
     }
-    this.knownSubs = new Set([...live.keys()].filter((id) => !postponed.has(id)));
+    this.knownSubs = new Set([...[...live.keys()].filter((id) => !postponed.has(id)), ...removalPending]);
+    for (const packageId of this.failedRemovals.keys()) {
+      // Подписка вернулась — снимать нечего.
+      if (live.has(packageId)) this.failedRemovals.delete(packageId);
+    }
     for (const packageId of this.failedInstalls.keys()) {
       // Подписка пропала — устанавливать нечего, счётчик неудач не нужен.
       if (!live.has(packageId)) this.failedInstalls.delete(packageId);
@@ -239,6 +270,8 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
       try {
         await handler(e);
         if (packageId !== undefined) this.failedInstalls.delete(packageId);
+        if (e.kind === 'subscription-expired') this.failedRemovals.delete(e.packageId);
+        if (e.kind === 'release-published') this.failedUpdates.delete(`${e.packageId}@${e.version}`);
       } catch (err) {
         const failure = `handler failed on ${e.kind} ${'packageId' in e ? e.packageId : ''}: ${err instanceof Error ? err.message : String(err)}`;
         // Ожидание согласия председателя — не сбой: приложение ставится после ответа.
@@ -247,10 +280,28 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         if (packageId !== undefined) {
           this.knownSubs.delete(packageId);
           const count = (this.failedInstalls.get(packageId)?.count ?? 0) + 1;
-          const delay = count <= 1 ? 0 : Math.min(this.cfg.pollIntervalMs * 2 ** (count - 1), RETRY_MAX_MS);
-          this.failedInstalls.set(packageId, { count, retryAt: Date.now() + delay });
+          // После потолка неудач версия ждёт «Повторить» или новый выпуск.
+          const retryAt = count >= INSTALL_RETRY_LIMIT ? Number.POSITIVE_INFINITY : Date.now() + this.retryDelay(count);
+          if (count === INSTALL_RETRY_LIMIT) {
+            this.logger.error(`установка ${packageId} не удалась ${count} раз подряд — сама больше не повторяется до «Повторить» или нового выпуска`);
+          }
+          this.failedInstalls.set(packageId, { count, retryAt });
+        }
+        if (e.kind === 'subscription-expired') {
+          // Снятие не удалось — пакет остаётся известным, следующий опрос снимает снова.
+          this.knownSubs.add(e.packageId);
+          const count = (this.failedRemovals.get(e.packageId)?.count ?? 0) + 1;
+          this.failedRemovals.set(e.packageId, { count, retryAt: Date.now() + this.retryDelay(count) });
         }
         const update = previousVersion.get(e);
+        if (update !== undefined && e.kind === 'release-published') {
+          const key = `${update.packageId}@${e.version}`;
+          const count = (this.failedUpdates.get(key) ?? 0) + 1;
+          this.failedUpdates.set(key, count);
+          if (count === INSTALL_RETRY_LIMIT) {
+            this.logger.error(`обновление ${key} не удалось ${count} раз подряд — само больше не повторяется до «Повторить» или нового выпуска`);
+          }
+        }
         if (update !== undefined) {
           if (update.version === undefined) this.knownVersions.delete(update.packageId);
           else this.knownVersions.set(update.packageId, update.version);
@@ -317,6 +368,10 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         installed ??= await this.cfg.installedVersions().catch(() => new Map<string, string>());
       }
       const base = prev ?? installed?.get(packageId);
+      if (base !== undefined && base !== version && (this.failedUpdates.get(`${packageId}@${version}`) ?? 0) >= INSTALL_RETRY_LIMIT) {
+        // Эта версия не встала столько раз подряд: ждёт «Повторить» или следующий выпуск.
+        continue;
+      }
       if (base !== undefined && base !== version) {
         const e: AppsContractEvent = { kind: 'release-published', packageId, version, scopeType: 'all', blockNum: 0 };
         events.push(e);

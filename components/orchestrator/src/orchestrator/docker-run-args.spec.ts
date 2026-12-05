@@ -1,4 +1,4 @@
-import { dockerRunArgs } from './docker-runner.impl';
+import { dockerRunArgs, isNoSuchContainer } from './docker-runner.impl';
 
 describe('dockerRunArgs — аргументы docker run контейнера приложения', () => {
   it('[apps.dev-mode.docker.happy.01] режим разработки — исходники примонтированы, команда после образа, ограничения прав прежние', () => {
@@ -28,5 +28,14 @@ describe('dockerRunArgs — аргументы docker run контейнера �
     expect(args).not.toContain('--user');
     expect(args).not.toContain('--workdir');
     expect(args[args.length - 1]).toBe('catalog/voskhod/marketplace:0.2.11');
+  });
+});
+
+// 487-56, находка О7: снятие отличает «контейнера нет» от сбоя docker.
+describe('isNoSuchContainer', () => {
+  it('break: [apps.lifecycle.break.07] «контейнера нет» — снятие считается выполненным; прочий отказ docker — сбой', () => {
+    expect(isNoSuchContainer(new Error('docker rm failed: Command failed: docker rm -f ext-a\nError response from daemon: No such container: ext-a'))).toBe(true);
+    expect(isNoSuchContainer(new Error('docker rm failed: Cannot connect to the Docker daemon at unix:///var/run/docker.sock'))).toBe(false);
+    expect(isNoSuchContainer(new Error('docker rm failed: container is restarting, wait until it is running'))).toBe(false);
   });
 });

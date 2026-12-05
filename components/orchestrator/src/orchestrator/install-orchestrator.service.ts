@@ -346,6 +346,7 @@ const EVENT_ROLES_REFRESH_MS = 60_000;
 export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(InstallOrchestratorService.name);
   /** Темы шины установленных приложений — для повторной выдачи ролей Redis. */
+  private readonly packageQueues = new Map<string, Promise<unknown>>();
   private readonly eventTopics = new Map<string, string[]>();
   /**
    * Приложения в режиме разработки: пакет → установка из исходников. Опрос
@@ -399,7 +400,28 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
    * устанавливает и на каком шаге. Ожидание согласия председателя неудачей не
    * считается — его стол показывает по запросу прав.
    */
-  async install(input: InstallExtensionInput): Promise<InstallOutcome> {
+  install(input: InstallExtensionInput): Promise<InstallOutcome> {
+    return this.serial(input.packageId, () => this.queuedInstall(input));
+  }
+
+  /**
+   * Одна очередь действий на пакет (487-56, находка О9): установка, снятие,
+   * выключение и включение одного приложения идут по одному. До 05.12.2026
+   * «Выключить» во время установки оставляло контейнер работающим при отметке
+   * «выключено». Разные пакеты друг друга не ждут.
+   */
+  private serial<T>(packageId: string, work: () => Promise<T>): Promise<T> {
+    const prior = this.packageQueues.get(packageId) ?? Promise.resolve();
+    const next = prior.catch(() => undefined).then(work);
+    const tail = next.catch(() => undefined);
+    this.packageQueues.set(packageId, tail);
+    void tail.then(() => {
+      if (this.packageQueues.get(packageId) === tail) this.packageQueues.delete(packageId);
+    });
+    return next;
+  }
+
+  private async queuedInstall(input: InstallExtensionInput): Promise<InstallOutcome> {
     // Выпуск не замещает исходники разработчика: версия из каталога
     // установится после выключения режима разработки. Плановая сверка и
     // просьба председателя обновить приложение выпуск тоже не устанавливают.
@@ -409,7 +431,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
     const outcome = input.dev !== undefined ? await this.installDev({ ...input, dev: input.dev }) : await this.runInstall(input);
     if (outcome.status === 'failed' && outcome.reason !== 'consent-required') {
-      this.progress?.failed(input.packageId, input.version, outcome.reason);
+      this.progress?.failed(input.packageId, input.version, outcome.reason, outcome.error);
     }
     return outcome;
   }
@@ -419,7 +441,11 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
 
     // 1. (опц.) docker pull: preflight-обмен JWT на OCI token (валидация
     //    подписки/scope с внятной ошибкой), затем docker login+pull тем же JWT.
-    if (input.imageRef !== undefined) {
+    // Контейнер уже работает на этом образе — образ не скачивается (487-56,
+    // находка О11): установку вызывает и первый опрос после перезапуска
+    // оркестратора, и при недоступном каталоге работающие приложения
+    // отмечались сбоем скачивания.
+    if (input.imageRef !== undefined && !(await this.runsAsRequested(input))) {
       if (input.cooperativeJwt === undefined || input.coopname === undefined) {
         return this.failed(
           input.packageId,
@@ -515,6 +541,14 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     }
 
     return this.register(input, { rollback: true, containerReplaced, previous });
+  }
+
+  /** Контейнер пакета работает на нужном образе и в сети приложений узла. */
+  private async runsAsRequested(input: InstallExtensionInput): Promise<boolean> {
+    if (input.containerName === undefined || input.imageRef === undefined) return false;
+    const state = await this.docker.containerState(input.containerName);
+    if (state?.running !== true || state.imageRef !== input.imageRef) return false;
+    return input.containerNetwork === undefined || state.networks === undefined || state.networks.includes(input.containerNetwork);
   }
 
   /**
@@ -772,10 +806,18 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
    * только выключало запись — контейнер отписавшегося приложения работал
    * дальше и держал память узла.
    */
-  async uninstall(packageId: string): Promise<void> {
+  uninstall(packageId: string): Promise<void> {
+    return this.serial(packageId, () => this.runUninstall(packageId));
+  }
+
+  private async runUninstall(packageId: string): Promise<void> {
+    // Схема снимается со шлюза сразу; строка реестра удаляется после
+    // контейнера: отказ docker оставляет приложение в списке установленных,
+    // и наблюдатель повторяет снятие (487-56, находки О5, О7).
     await this.registry.deactivate(packageId);
     const container = extensionContainerName(packageId);
     await this.docker.removeContainer(container);
+    await this.registry.remove(packageId);
     // Заявка стирается после контейнера: токен приложения больше не действует.
     await this.grants?.revoke(packageId);
     await this.appPorts?.remove(packageId);
@@ -787,7 +829,7 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
       this.logger.warn(`роль шины событий ${packageId} не стёрта: ${e instanceof Error ? e.message : String(e)}`);
     });
     this.progress?.forget(packageId);
-    this.logger.log(`uninstall: ${packageId} — запись выключена, контейнер ${container} снят`);
+    this.logger.log(`uninstall: ${packageId} — контейнер ${container} снят, запись реестра удалена`);
   }
 
   /**
@@ -795,7 +837,11 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
    * останавливается сразу, шлюз снимает схему, база и данные остаются.
    * Подписка не меняется — оплаченный период идёт дальше.
    */
-  async stop(packageId: string): Promise<void> {
+  stop(packageId: string): Promise<void> {
+    return this.serial(packageId, () => this.runStop(packageId));
+  }
+
+  private async runStop(packageId: string): Promise<void> {
     await this.stopped?.add(packageId);
     await this.registry.deactivate(packageId);
     await this.docker.stopContainer(extensionContainerName(packageId));
@@ -807,7 +853,11 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
    * `false` — контейнера на узле нет (снят, пока приложение было выключено):
    * наблюдатель установит приложение заново ближайшим опросом.
    */
-  async start(packageId: string): Promise<boolean> {
+  start(packageId: string): Promise<boolean> {
+    return this.serial(packageId, () => this.runStart(packageId));
+  }
+
+  private async runStart(packageId: string): Promise<boolean> {
     await this.stopped?.remove(packageId);
     const container = extensionContainerName(packageId);
     if ((await this.docker.containerState(container)) === null) {
@@ -851,8 +901,11 @@ export class InstallOrchestratorService implements OnModuleInit, OnModuleDestroy
     return new Map(rows.filter((r) => /^\d+\.\d+\.\d+/.test(r.version)).map((r) => [r.packageId, r.version]));
   }
 
-  installedPackages(): Promise<string[]> {
-    return this.docker.listLabelValues(EXTENSION_PACKAGE_LABEL, { having: ownContainers() });
+  /** Установленные пакеты: контейнеры с меткой пакета и строки реестра. */
+  async installedPackages(): Promise<string[]> {
+    const containers = await this.docker.listLabelValues(EXTENSION_PACKAGE_LABEL, { having: ownContainers() });
+    const registered = (await this.registry.listInstalled()).map((r) => r.packageId);
+    return [...new Set([...containers, ...registered])];
   }
 
   /**

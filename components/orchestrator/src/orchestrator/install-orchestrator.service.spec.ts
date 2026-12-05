@@ -59,7 +59,9 @@ class FakeDockerRunner implements DockerRunnerPort {
     this.runs.push(opts);
     if (this.runError) throw this.runError;
   }
+  removeError?: Error;
   async removeContainer(name: string): Promise<void> {
+    if (this.removeError) throw this.removeError;
     this.removed.push(name);
   }
   stoppedContainers: string[] = [];
@@ -125,6 +127,14 @@ class FakeRegistryService {
   activated: string[] = [];
   async activate(packageId: string): Promise<void> {
     this.activated.push(packageId);
+  }
+  removed: string[] = [];
+  async remove(packageId: string): Promise<void> {
+    this.removed.push(packageId);
+  }
+  installed: Array<{ packageId: string; version: string; active: boolean }> = [];
+  async listInstalled(): Promise<Array<{ packageId: string; version: string; active: boolean }>> {
+    return this.installed;
   }
 }
 
@@ -498,14 +508,102 @@ describe('InstallOrchestratorService', () => {
     });
   });
 
+  // 487-56, находки О9, О11 (05.12.2026).
+  describe('очередь действий на пакет и скачивание образа', () => {
+    const input = {
+      ...baseInput,
+      imageRef: 'registry.local/coopenomics/chatcoop:1.0.0',
+      cooperativeJwt: 'jwt-of-voskhod',
+      coopname: 'voskhod',
+      containerName: 'ext-chatcoop',
+    };
+
+    it('happy: [apps.lifecycle.happy.02] «Выключить» во время установки ждёт её конца — контейнер останавливается после запуска, а не до', async () => {
+      const h = buildHarness();
+      let release!: () => void;
+      const gate = new Promise<void>((r) => { release = r; });
+      h.health.waitUntilHealthy = async (opts) => {
+        h.health.calls.push(opts);
+        await gate;
+        return { ok: true, elapsedMs: 1 };
+      };
+      const installing = h.service.install(input);
+      const stopping = h.service.stop(input.packageId);
+      await new Promise((r) => setImmediate(r));
+      expect(h.docker.runs).toHaveLength(1);
+      expect(h.docker.stoppedContainers).toEqual([]);
+      release();
+      await installing;
+      await stopping;
+      expect(h.docker.stoppedContainers).toEqual(['ext-chatcoop']);
+      expect(h.registry.deactivated).toEqual([input.packageId]);
+    });
+
+    it('side: [apps.lifecycle.side.02] очередь одна на пакет — установка другого пакета не ждёт', async () => {
+      const h = buildHarness();
+      let release!: () => void;
+      const gate = new Promise<void>((r) => { release = r; });
+      h.health.waitUntilHealthy = async (opts) => {
+        h.health.calls.push(opts);
+        if (opts.url.includes('chatcoop')) await gate;
+        return { ok: true, elapsedMs: 1 };
+      };
+      const slow = h.service.install(input);
+      const other = await h.service.install({ ...baseInput, packageId: '@voskhod/greetings', url: 'http://greetings:3000/graphql' });
+      expect(other.status).toBe('applied');
+      release();
+      await slow;
+    });
+
+    it('break: [apps.lifecycle.break.02] неудача одного действия не останавливает очередь пакета', async () => {
+      const h = buildHarness();
+      h.docker.removeError = new Error('docker rm failed: daemon busy');
+      await expect(h.service.uninstall(input.packageId)).rejects.toThrow('daemon busy');
+      h.docker.removeError = undefined;
+      await expect(h.service.stop(input.packageId)).resolves.toBeUndefined();
+      expect(h.docker.stoppedContainers).toEqual(['ext-chatcoop']);
+    });
+
+    it('happy: [apps.lifecycle.happy.03] контейнер работает на нужном образе — образ не скачивается и токен каталога не запрашивается', async () => {
+      const h = buildHarness();
+      h.docker.states.set('ext-chatcoop', { running: true, imageRef: input.imageRef });
+      h.oci.error = new Error('каталог недоступен');
+      const result = await h.service.install(input);
+      expect(result.status).toBe('applied');
+      expect(h.docker.pulls).toEqual([]);
+      expect(h.oci.calls).toEqual([]);
+    });
+
+    it('side: [apps.lifecycle.side.03] образ другой либо контейнер остановлен — образ скачивается', async () => {
+      const h = buildHarness();
+      h.docker.states.set('ext-chatcoop', { running: false, imageRef: input.imageRef });
+      await h.service.install(input);
+      expect(h.docker.pulls).toHaveLength(1);
+    });
+  });
+
   // До 25.11.2026 снятие только выключало запись реестра: контейнер
   // отписавшегося приложения работал дальше и держал память узла.
   describe('uninstall', () => {
-    it('happy: запись реестра выключена, контейнер пакета снят', async () => {
+    // До 05.12.2026 снятие только выключало строку реестра: ядро признак
+    // active не читает, и приложение без своего стола числилось
+    // установленным после отписки (487-56, находка О5).
+    it('happy: [apps.lifecycle.happy.01] снятие — схема снята со шлюза, контейнер снят, строка реестра удалена', async () => {
       const h = buildHarness();
       await h.service.uninstall('@voskhod/exampleapp');
       expect(h.registry.deactivated).toEqual(['@voskhod/exampleapp']);
       expect(h.docker.removed).toEqual(['ext-exampleapp']);
+      expect(h.registry.removed).toEqual(['@voskhod/exampleapp']);
+    });
+
+    // До 05.12.2026 любой отказ docker rm проглатывался: журнал писал
+    // «контейнер снят», приложение работало без подписки (находка О7).
+    it('break: [apps.lifecycle.break.01] docker отказал в снятии — исключение, строка реестра и заявка остаются до повтора', async () => {
+      const h = buildHarness(true);
+      h.docker.removeError = new Error('docker rm failed: Cannot connect to the Docker daemon');
+      await expect(h.service.uninstall('@voskhod/exampleapp')).rejects.toThrow('Docker daemon');
+      expect(h.registry.removed).toEqual([]);
+      expect(h.grants.revoked).toEqual([]);
     });
 
     it('side: имя контейнера при снятии совпадает с именем при установке', () => {
@@ -527,6 +625,18 @@ describe('InstallOrchestratorService', () => {
       const h = buildHarness();
       h.docker.labelValues = ['@voskhod/exampleapp'];
       expect(await h.service.installedPackages()).toEqual(['@voskhod/exampleapp']);
+    });
+
+    // Находка О8: приложение без контейнера (только стол) после отписки за
+    // время простоя оркестратора не снималось.
+    it('side: [apps.lifecycle.side.01] installedPackages — контейнеры и строки реестра без повторов', async () => {
+      const h = buildHarness();
+      h.docker.labelValues = ['@voskhod/exampleapp'];
+      h.registry.installed = [
+        { packageId: '@voskhod/exampleapp', version: '1.0.0', active: true },
+        { packageId: '@voskhod/settingsonly', version: '0.1.0', active: false },
+      ];
+      expect(await h.service.installedPackages()).toEqual(['@voskhod/exampleapp', '@voskhod/settingsonly']);
     });
   });
 

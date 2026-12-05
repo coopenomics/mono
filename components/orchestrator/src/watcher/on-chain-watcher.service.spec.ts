@@ -48,9 +48,10 @@ class FakeFrontendCache {
   cachedIds = new Set<string>();
   synced: string[] = [];
   evicted: string[] = [];
+  outcome: { status: string; reason?: string } = { status: 'cached' };
   async syncPackage(packageId: string): Promise<unknown> {
     this.synced.push(packageId);
-    return { status: 'cached', packageId, version: '1.0.0', sha256: 'x' };
+    return { packageId, version: '1.0.0', sha256: 'x', ...this.outcome };
   }
   async evict(packageId: string): Promise<void> {
     this.evicted.push(packageId);
@@ -396,6 +397,35 @@ describe('OnChainWatcherService', () => {
       h.orchestrator.outcome = { status: 'applied', packageId: '', healthAfterMs: 1, containerReplaced: false };
       await h.watcher.handle(activated);
       expect(h.refresh.forced).toEqual([]);
+    });
+  });
+
+  // 487-56, находка О6: исход загрузки стола не читался — новый бэкенд
+  // работал со старым столом до следующего выпуска.
+  describe('стол приложения не загрузился — событие повторяется', () => {
+    const activated = {
+      kind: 'subscription-activated' as const,
+      coopname: 'voskhod',
+      packageId: PACKAGE_ID,
+      expiresAtUnix: 1_800_000_000,
+      blockNum: 600,
+    };
+
+    it('break: [apps.lifecycle.break.03] источник столов недоступен либо сборка не прошла сверку — исключение, поток повторит событие', async () => {
+      for (const outcome of [{ status: 'skipped', reason: 'каталог недоступен' }, { status: 'rejected', reason: 'sha256 не совпал' }]) {
+        const h = buildHarness();
+        h.metadata.setSpec(PACKAGE_ID, '', SPEC);
+        h.frontendCache.outcome = outcome;
+        await expect(h.watcher.handle(activated)).rejects.toThrow(outcome.reason);
+      }
+    });
+
+    it('side: [apps.lifecycle.side.05] у выпуска нет стола (evicted) — не сбой, приложение работает без него', async () => {
+      const h = buildHarness();
+      h.metadata.setSpec(PACKAGE_ID, '', SPEC);
+      h.frontendCache.outcome = { status: 'evicted', reason: 'нет install.js' };
+      await expect(h.watcher.handle(activated)).resolves.toBeUndefined();
+      expect(h.orchestrator.calls).toHaveLength(1);
     });
   });
 

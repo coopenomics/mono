@@ -1,0 +1,232 @@
+feature: apps.lifecycle
+title: Жизненный цикл приложения на узле — снятие, повтор, очередь на пакет, честный список установленных, неудача первой установки на столе
+
+# 05.12.2026 (487-56, заключение аудита приложений каталога, задача 4: находки
+# О5–О11, С8, С9). До правки:
+#   - снятие только выключало строку реестра, ядро признак active не читает —
+#     приложение без своего стола числилось установленным после отписки (О5);
+#   - сбой загрузки стола приложения и сбой docker rm проглатывались и не
+#     повторялись (О6, О7);
+#   - отписка за время простоя оркестратора не снимала приложение без
+#     контейнера (О8);
+#   - «Выключить» во время установки оставляло контейнер работающим (О9);
+#   - повтор неудачной установки не ограничен, причина только в памяти (О10);
+#   - образ скачивался до проверки работающего контейнера (О11);
+#   - экран первой установки крутил бегунок без конца при неудаче и опрашивал
+#     витрину раз в 3 с (С8, С9).
+# Отзыв выпуска (О12) — правило за владельцем: полное снятие либо ничего до
+# конца подписки.
+
+sources:
+  backend:
+    - components/orchestrator/src/orchestrator/install-orchestrator.service.ts
+    - components/orchestrator/src/orchestrator/docker-runner.impl.ts
+    - components/orchestrator/src/orchestrator/install-progress.ts
+    - components/orchestrator/src/gateway/subgraph-registry.service.ts
+    - components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.ts
+    - components/orchestrator/src/watcher/on-chain-watcher.service.ts
+    - components/orchestrator/src/watcher/watcher.module.ts
+  ui:
+    - components/desktop/src/widgets/CatalogApp/ui/CatalogAppInstallProgress.vue
+    - components/desktop/src/widgets/CatalogApp/lib/presentation.ts
+
+cases:
+  - id: apps.lifecycle.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Подписка кончилась, оркестратор снимает приложение.
+    expect: >
+      Схема снята со шлюза, контейнер снят, строка реестра удалена: ядро не числит приложение установленным
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.01
+    level: backend
+    kind: break
+    scenario: >
+      docker отказал в снятии контейнера (демон недоступен).
+    expect: >
+      Исключение; строка реестра и заявка ядра остаются, наблюдатель повторяет снятие
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Список установленных для стартовой сверки.
+    expect: >
+      Пакеты по меткам контейнеров и строкам реестра без повторов; приложение без контейнера тоже в списке
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Председатель выключает приложение во время его установки.
+    expect: >
+      Выключение ждёт конца установки и останавливает уже запущенный контейнер
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Установка одного пакета ждёт проверки здоровья.
+    expect: >
+      Установка другого пакета идёт без ожидания: очередь одна на пакет
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Действие пакета в очереди отказало.
+    expect: >
+      Следующее действие того же пакета выполняется
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      Контейнер работает на нужном образе, каталог недоступен.
+    expect: >
+      Образ не скачивается, токен каталога не запрашивается, установка завершается успешно
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Контейнер остановлен либо работает на другом образе.
+    expect: >
+      Образ скачивается
+    test: components/orchestrator/src/orchestrator/install-orchestrator.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Установка не удалась.
+    expect: >
+      Ход установки хранит текст отказа для оператора рядом с кодом причины
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.03
+    level: backend
+    kind: break
+    scenario: >
+      Стол приложения не загружен: источник недоступен либо сборка не прошла сверку.
+    expect: >
+      Обработчик события бросает исключение, поток событий повторяет событие
+    test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.side.05
+    level: backend
+    kind: side
+    scenario: >
+      У выпуска нет стола (evicted).
+    expect: >
+      Не сбой: бэкенд установлен, событие выполнено
+    test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.04
+    level: backend
+    kind: break
+    scenario: >
+      Снятие приложения после отписки отказало.
+    expect: >
+      Следующий опрос снимает снова; после успеха снятий больше нет
+    test: components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.05
+    level: backend
+    kind: break
+    scenario: >
+      Первая установка не удалась пять раз подряд.
+    expect: >
+      Наблюдатель больше не повторяет её сам; «Повторить» запускает установку снова
+    test: components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.06
+    level: backend
+    kind: break
+    scenario: >
+      Обновление на версию не удалось пять раз подряд.
+    expect: >
+      Эта версия сама не повторяется; «Повторить» и следующий выпуск повторяются
+    test: components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.break.07
+    level: backend
+    kind: break
+    scenario: >
+      docker rm ответил отказом.
+    expect: >
+      «No such container» — снятие выполнено; прочий отказ — сбой
+    test: components/orchestrator/src/orchestrator/docker-run-args.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сбой docker, недоступный источник столов и простой оркестратора стенд внешнего слоя не воспроизводит"
+
+  - id: apps.lifecycle.happy.04
+    level: ui
+    kind: happy
+    scenario: >
+      Первая установка не удалась, новой попытки нет.
+    expect: >
+      Экран хода установки показывает причину неудачи и кнопку «Повторить сейчас»
+    test: components/desktop/test/unit/catalog-app-update-state.test.ts
+    status: written
+
+  - id: apps.lifecycle.side.06
+    level: ui
+    kind: side
+    scenario: >
+      Новая попытка идёт либо приложение уже получено узлом.
+    expect: >
+      Прежняя неудача на экране хода не показана
+    test: components/desktop/test/unit/catalog-app-update-state.test.ts
+    status: written
