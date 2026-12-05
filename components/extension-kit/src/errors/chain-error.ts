@@ -1,4 +1,4 @@
-import { DomainError } from './domain-error';
+import { DomainError, type DomainErrorParams } from './domain-error';
 
 const ASSERT_PREFIX = /assertion failure with message: (.+?)(?:\n|$)/;
 const CODED = /^([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+):\s*(.*)$/s;
@@ -35,7 +35,7 @@ export function portRefusalOf(error: unknown): DomainError | null {
   const { code, status, params, message } = error as { code?: unknown; status?: unknown; params?: unknown; message?: unknown };
   if (typeof code !== 'string' || !REFUSAL_CODE.test(code)) return null;
   if (typeof status !== 'number' || status < 400 || status >= 500) return null;
-  const known = params && typeof params === 'object' ? (params as Record<string, unknown>) : {};
+  const known = (params && typeof params === 'object' ? params : {}) as DomainErrorParams;
   const text = typeof known.message === 'string' ? known.message : typeof message === 'string' ? message : undefined;
   return new DomainError(code, text === undefined ? { ...known } : { ...known, message: text }, status);
 }

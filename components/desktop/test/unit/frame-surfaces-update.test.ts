@@ -22,7 +22,7 @@ vi.mock('src/shared/lib/overlays', () => ({
   },
 }));
 vi.mock('src/shared/lib/branch-tabs', () => ({
-  registerBranchTab: (entry: never & { id: string }) => {
+  registerBranchTab: (entry: (typeof tabs)[number]) => {
     if (tabs.some((t) => t.id === entry.id)) return;
     tabs.push(entry);
   },
