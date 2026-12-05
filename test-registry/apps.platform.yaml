@@ -51,6 +51,138 @@ cases:
     external: unreachable
     external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
 
+  - id: apps.platform.refusal.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение вызывает порт ядра, ядро отказывает с кодом либо не отвечает.
+    expect: >
+      Стол получает код, параметры и статус отказа ядра; ядро не ответило — статус 503, а не INTERNAL_SERVER_ERROR
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.refusal.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Код, перенесённый из ядра, отказывает DomainError каркаса расширений.
+    expect: >
+      Отказ в ответе с кодом и параметрами; текст из словаря, без словаря — из параметров отказа
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.refusal.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Приложение отказывает своим AppError; пайщик без входа или без прав.
+    expect: >
+      AppError не меняется; нет входа и нет прав — код равен HTTP-статусу, как у ядра
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.refusal.side.02
+    level: backend
+    kind: side
+    scenario: >
+      В идентификатор передан не-UUID, база не разобрала значение.
+    expect: >
+      Отказ COMMON_INVALID_VALUE_FORMAT со статусом 400, а не сбой сервера
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.refusal.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Сбой кода без признаков отказа.
+    expect: >
+      Фильтр ошибку не подменяет, её оформляет Apollo как сбой
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.refusal.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      Отказ с кодом на публичном адресе приложения (вебхук, вход с картой).
+    expect: >
+      Ответ со статусом отказа и телом { statusCode, code, params, message }, как отвечало ядро
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.refusal.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Исключение Nest без кода на публичном адресе (адрес не найден).
+    expect: >
+      Ответ оформляет Nest, как до фильтра
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.validation.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Вход операции соответствует правилам DTO.
+    expect: >
+      Проверка входа пропускает его
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.validation.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Вход операции нарушает правила DTO (длина, предел).
+    expect: >
+      Отказ 422 с перечнем замечаний, как у ядра; до базы вход не доходит
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.validation.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Во входе лишнее поле, не описанное DTO.
+    expect: >
+      Поле не отбрасывается и не отклоняется — настройки ядра (whitelist выключен)
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
+  - id: apps.platform.validation.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Приложение подключает общий слой AppPlatformModule.
+    expect: >
+      Проверка входа и фильтр отказов подключаются без правки кода приложения
+    test: components/extension-sdk/src/app/app-refusals.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "слой SDK проверяется юнит-тестом; приложения на нём проверяет Blackbox каталога"
+
   - id: apps.platform.logger.happy.01
     level: backend
     kind: happy
