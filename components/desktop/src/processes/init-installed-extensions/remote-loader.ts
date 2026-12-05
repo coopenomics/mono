@@ -217,7 +217,13 @@ export async function loadRemoteExtension(
   const src = frameSource(desc, descriptor.entry, frameVersion);
   // Версия фронта — хранилищу рамок (02.12.2026): открытая рамка прежней версии
   // получает тост «Обновить», закрытая — новый адрес сразу.
-  useAppFrames().offer(desc.packageId, descriptor.workspace.title, { version: frameVersion, src, html: descriptor.html ?? '' });
+  useAppFrames().offer(desc.packageId, descriptor.workspace.title, {
+    version: frameVersion,
+    src,
+    html: descriptor.html ?? '',
+    coreOperations: descriptor.coreOperations,
+    chainTables: descriptor.chainTables,
+  });
   // Число у пункта меню, вкладка участка и окно поверх стола — из описателя (487-46).
   registerFrameSurfaces(desc.packageId, descriptor, src);
   return frameWorkspace(desc.packageId, descriptor, src);

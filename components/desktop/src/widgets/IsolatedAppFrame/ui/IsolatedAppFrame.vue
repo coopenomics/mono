@@ -221,6 +221,9 @@ const frames = useAppFrames();
 const frameSource = computed(() => frames.current[props.packageId]);
 const frameSrc = computed(() => (frameSource.value ? frameSource.value.src : props.src ?? null));
 const frameHtml = computed(() => frameSource.value?.html || props.html);
+// Перечни версии, которую рисует рамка: из хранилища рамок вместе с адресом.
+const allowedCoreOperations = computed(() => frameSource.value?.coreOperations ?? props.coreOperations ?? []);
+const allowedChainTables = computed(() => frameSource.value?.chainTables ?? props.chainTables ?? []);
 // Новая версия грузится заново — каркас загрузки до её отрисовки.
 watch([frameSrc, frameHtml], () => {
   loaded.value = false;
@@ -246,7 +249,7 @@ async function runGraphql(params: Record<string, unknown>): Promise<unknown> {
  * операции из перечня пакета. Права пайщика проверяет ядро.
  */
 async function runCore(params: Record<string, unknown>): Promise<unknown> {
-  if (!isAllowedCoreRequest(String(params.query), props.coreOperations ?? [])) {
+  if (!isAllowedCoreRequest(String(params.query), allowedCoreOperations.value)) {
     throw new Error(t('isolatedApp.error.coreOperationDenied'));
   }
   const memberToken = await resolveAccessToken();
@@ -573,7 +576,7 @@ function stopWatching() {
 function watchTables(params: Record<string, unknown>): unknown {
   // Таблицы цепи — только из перечня пакета (487-46): чужие таблицы ядра рамке не сигналятся.
   const chain = (params.chain as string[] | undefined) ?? [];
-  const allowed = props.chainTables ?? [];
+  const allowed = allowedChainTables.value;
   if (chain.some((table) => !allowed.includes(table))) throw new Error(t('isolatedApp.error.chainTableDenied'));
   stopWatching();
   const tables = [...(params.tables as string[]), ...chain];
