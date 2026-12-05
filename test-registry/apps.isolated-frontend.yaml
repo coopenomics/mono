@@ -895,6 +895,18 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений"
 
+  - id: apps.frame.happy.53
+    level: ui
+    kind: happy
+    scenario: >
+      Рамка приложения получила тему стола; пайщик прокручивает страницу с полосой табов
+    expect: >
+      Токены стола применены, высота шапки в рамке ноль: полоса табов липнет к верхнему краю рамки без просвета
+    test: components/desktop/test/unit/frame-bridge-client.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
+
   # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
   # Окно подписи снимается только для своих документов пакета с правом.
 

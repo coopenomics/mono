@@ -16,7 +16,7 @@ vi.stubGlobal('window', {
   },
 });
 
-const { FrameBridge } = await import('@coopenomics/ui-kit/lib/frameBridge');
+const { FrameBridge, applyFrameTheme } = await import('@coopenomics/ui-kit/lib/frameBridge');
 
 function harness() {
   const sent: unknown[] = [];
@@ -49,5 +49,21 @@ describe('клиент моста рамки', () => {
     bridge.on('theme', (theme) => themes.push(theme));
     deliver({ coopBridge: 1, event: 'theme', data: { mode: 'light', tokens: { '--p-canvas': '#fff' } } });
     expect(themes).toEqual([{ mode: 'light', tokens: { '--p-canvas': '#fff' } }]);
+  });
+
+  it('happy: [apps.frame.happy.53] тема стола в рамке — токены стола, высота шапки ноль: табы липнут к верхнему краю рамки', () => {
+    const props = new Map<string, string>();
+    const attrs = new Map<string, string>();
+    vi.stubGlobal('document', {
+      documentElement: {
+        style: { setProperty: (name: string, value: string) => props.set(name, value) },
+        setAttribute: (name: string, value: string) => attrs.set(name, value),
+      },
+    });
+    applyFrameTheme({ mode: 'dark', tokens: { '--p-canvas': '#111', '--p-topbar-h': '56px' } });
+    expect(attrs.get('data-theme')).toBe('dark');
+    expect(props.get('--p-canvas')).toBe('#111');
+    expect(props.get('--p-topbar-h')).toBe('0px');
+    vi.unstubAllGlobals();
   });
 });
