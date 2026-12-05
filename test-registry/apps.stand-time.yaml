@@ -23,8 +23,8 @@ cases:
       контейнер приложения получает те же три переменные
     test: components/orchestrator/src/orchestrator/stand-time-env.spec.ts
     status: written
-    external: covered
-    external_reason: "фаза keu Blackbox (scripts/blackbox/stack.sh) сжимает время и ждёт итога месяца участка от приложения «Стол заказов»"
+    external: unreachable
+    external_reason: "в наборах внешнего слоя сжатого времени нет; его проверяет фаза keu Blackbox (scripts/blackbox/stack.sh) — ждёт итога месяца участка от приложения «Стол заказов»"
 
   - id: apps.stand-time.env.side.01
     level: backend

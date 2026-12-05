@@ -81,6 +81,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-process-content.ts
+    - components/innercoop/src/hooks/process-content.hook.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-package-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
@@ -2981,7 +2982,8 @@ cases:
       претензия, взнос в участок, материальная помощь); Стол заказов — приложение каталога.
     expect: >
       ядро зовёт порт приложения marketplace-process-content методом content с хэшем,
-      кооперативом и типом процесса; отчёт показывает предмет, стороны, участок и цену
+      кооперативом и типом процесса (контракт порта — IMarketplaceProcessContentAppPort
+      в innercoop); отчёт показывает предмет, стороны, участок и цену
     test: components/controller/tests/unit/apps-catalog-proxy/app-port-marketplace-process-content.test.ts
     api: components/api-tests/src/reports/process-content.test.ts
     status: written
