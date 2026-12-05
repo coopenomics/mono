@@ -121,12 +121,12 @@ describe('неудача первой установки', () => {
   const failure = { version: '0.1.0', reason: 'HEALTHCHECK', at: '2026-12-05T18:00:00.000Z' } as unknown as Source['installFailure'];
 
   it('happy: [apps.lifecycle.happy.04] приложение не получено узлом, попытки нет — причина неудачи показана', () => {
-    expect(firstInstallFailure({ installed: false, installProgress: null, installFailure: failure })).toEqual({ version: '0.1.0', reason: 'HEALTHCHECK' });
+    expect(firstInstallFailure({ installed: false, installProgress: undefined, installFailure: failure })).toEqual({ version: '0.1.0', reason: 'HEALTHCHECK' });
   });
 
   it('side: [apps.lifecycle.side.06] новая попытка идёт либо приложение уже получено узлом — прежняя неудача не показана', () => {
     expect(firstInstallFailure({ installed: false, installProgress: progress('PULL', '0.1.0'), installFailure: failure })).toBeNull();
-    expect(firstInstallFailure({ installed: true, installProgress: null, installFailure: failure })).toBeNull();
-    expect(firstInstallFailure({ installed: false, installProgress: null, installFailure: null })).toBeNull();
+    expect(firstInstallFailure({ installed: true, installProgress: undefined, installFailure: failure })).toBeNull();
+    expect(firstInstallFailure({ installed: false, installProgress: undefined, installFailure: undefined })).toBeNull();
   });
 });
