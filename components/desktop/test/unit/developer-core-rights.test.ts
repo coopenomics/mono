@@ -16,6 +16,7 @@ describe('права ядра в заявке на модерацию', () => {
       chainActions: ['eosio::refund'],
       expansion: false,
       notes: [],
+      truncated: false,
     });
     expect(out.text).toBe('Первый выпуск приложения');
   });
@@ -41,6 +42,19 @@ describe('права ядра в заявке на модерацию', () => {
     expect(splitModerationBrief('Обычное пояснение без прав')).toEqual({ rights: null, text: 'Обычное пояснение без прав' });
     expect(splitModerationBrief('')).toEqual({ rights: null, text: '' });
     expect(splitModerationBrief(null)).toEqual({ rights: null, text: '' });
+  });
+
+  it('side: [apps.access.side.50] каталог обрезал перечень — целые пункты показаны, оборванный отброшен, перечень помечен неполным', () => {
+    // Заявка «Стола заказов» 0.2.23 в боевом каталоге (05.12.2026): 2000 знаков, без точки в конце.
+    const out = splitModerationBrief('Права ядра: порт accessToken, действие цепи branch::createaid, действие це');
+    expect(out.rights).toEqual({
+      ports: ['accessToken'],
+      chainActions: ['branch::createaid'],
+      expansion: false,
+      notes: [],
+      truncated: true,
+    });
+    expect(out.text).toBe('');
   });
 
   it('break: слова о правах в середине текста издателя перечнем не считаются', () => {

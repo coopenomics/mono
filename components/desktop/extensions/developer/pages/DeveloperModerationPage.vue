@@ -64,6 +64,7 @@
         )
         .t-sm.t-muted(v-else) {{ $t('developer.rights.none') }}
         BaseBanner.q-mt-sm(v-for='note in notesOf(current)', :key='note', variant='warn') {{ note }}
+        BaseBanner.q-mt-sm(v-if='briefOf(current).rights?.truncated', variant='warn') {{ $t('developer.rights.truncated') }}
 
       .moderation__section(v-if='briefOf(current).text')
         .t-eyebrow.q-mb-sm {{ $t('developer.moderation.briefTitle') }}
@@ -220,7 +221,8 @@ const rightsOf = (row: ModerationRow) => coreRightLines(portsOf(row), actionsOf(
 
 /** Обновление просит права сверх одобренных либо порт вне перечня ядра. */
 function needsAttention(row: ModerationRow): boolean {
-  return !!briefOf(row).rights?.expansion || rightsOf(row).some((right) => right.unknown) || notesOf(row).length > 0;
+  const rights = briefOf(row).rights;
+  return !!rights?.expansion || !!rights?.truncated || rightsOf(row).some((right) => right.unknown) || notesOf(row).length > 0;
 }
 
 /** Сводка прав для строки списка: сколько портов и действий цепи; перечень — в панели. */
@@ -231,6 +233,7 @@ function rightsSummary(row: ModerationRow): string {
     rights.ports.length ? t('developer.rights.portsCount', { n: rights.ports.length }, rights.ports.length) : '',
     rights.chainActions.length ? t('developer.rights.actionsCount', { n: rights.chainActions.length }, rights.chainActions.length) : '',
     ...rights.notes,
+    rights.truncated ? t('developer.rights.truncatedShort') : '',
   ].filter(Boolean);
   const summary = parts.join(' · ');
   return rights.expansion ? t('developer.rights.expansionSummary', { summary }) : summary;

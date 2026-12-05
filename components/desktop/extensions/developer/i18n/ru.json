@@ -188,6 +188,8 @@
       "expansionSummary": "Новые права: {summary}",
       "expansionTitle": "Новые права ядра",
       "none": "Прав ядра не запрашивает",
+      "truncated": "Каталог обрезал перечень прав: показаны не все. Полный перечень — в манифесте версии, поля coopenomics.ports и coopenomics.chainActions.",
+      "truncatedShort": "перечень обрезан",
       "portsCount": "{n} портов ядра | {n} порт ядра | {n} порта ядра | {n} портов ядра"
     },
     "stage": {
