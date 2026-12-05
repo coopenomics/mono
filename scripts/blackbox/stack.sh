@@ -301,6 +301,10 @@ cmd_apps_programs() {
     return 0
   fi
   cd components/api-tests
+  # Фильтр набора — подстрока пути, не маска: 'src/apps/*/programs/' с
+  # буквальной звёздочкой не находил ни одного файла (05.12.2026). Конфиг
+  # набора приложений берёт только src/apps, подстрока /programs/ выбирает
+  # папки программ.
   API_URL="$GATEWAY_URL" \
   BACKEND_URL="http://127.0.0.1:${API_PORT}" \
   COOPNAME=voskhod \
@@ -309,7 +313,7 @@ cmd_apps_programs() {
     pnpm exec vitest run --config vitest.apps.config.ts \
       --reporter=default --reporter=junit \
       --outputFile.junit="$OUT/junit-apps-programs.xml" \
-      'src/apps/*/programs/' || rc=$?
+      /programs/ || rc=$?
   # Копии тестов приложений не остаются в наборе ядра: следующие фазы
   # запускают его без фильтра по папкам.
   rm -rf src/apps
