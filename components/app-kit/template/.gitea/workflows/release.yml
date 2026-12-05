@@ -70,5 +70,12 @@ jobs:
           fi
           # Набор устанавливается глобально и вызывается напрямую, без npx: npx передаёт
           # дочерним процессам свои настройки npm и подменял ими реестр каталога.
-          npm install -g @coopenomics/app-kit@latest
+          # Версия набора — та же, что у пакетов mono в приложении: описатель фронта
+          # (столы, операции ядра, таблицы цепи) собирает набор той версии, под
+          # которую написан фронт. Выпуск latest отстаёт от тестового контура и
+          # новых полей описателя не знает: 05.12.2026 «Стол заказов» 0.2.18 вышел
+          # в тестовый каталог без перечня операций ядра и не открывался.
+          KIT=$(grep -hoE '"(@coopenomics/(sdk|extension-sdk|extension-kit|ui-kit|innercoop|i18n|auth)|cooptypes)": *"[0-9][^"]*"' backend/package.json frontend/package.json 2>/dev/null | head -1 | sed -E 's/.*: *"([^"]*)"/\1/')
+          echo "app-kit ${KIT:-latest}"
+          npm install -g "@coopenomics/app-kit@${KIT:-latest}"
           app-kit publish .
