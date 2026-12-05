@@ -85,6 +85,7 @@ export class ExtensionLifecycleDomainService<TConfig = any> {
     const service = this;
     new Gauge({
       name: EXTENSIONS_NOT_RUNNING_METRIC,
+      // i18n-ignore: описание метрики Prometheus для мониторинга узла, пайщику не показывается
       help: 'Включённые расширения ядра, которые не запущены в этом процессе',
       registers: [globalRegistry],
       async collect() {
@@ -200,6 +201,7 @@ export class ExtensionLifecycleDomainService<TConfig = any> {
     // Итог прохода: «запущено N из M» и кого нет — одной строкой журнала.
     const expected = apps.filter((app) => AppRegistry[app.name]).map((app) => app.name as string);
     const missing = expected.filter((name) => !this.activeAppMap[name]);
+    // i18n-ignore: итог запуска пишется в журнал узла, пайщику не показывается
     const summary = `[RUN_APP] Запущено расширений: ${expected.length - missing.length} из ${expected.length}`;
     if (missing.length) this.logger.error(`${summary}; не запущены: ${missing.join(', ')}`);
     else this.logger.info(summary);
