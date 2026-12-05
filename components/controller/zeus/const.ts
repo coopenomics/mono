@@ -1117,9 +1117,6 @@ export const AllTypesProps: Record<string,any> = {
 		cancelMembershipExit:{
 
 		},
-		cancelProviderApp:{
-			data:"ProviderAppInput"
-		},
 		capitalAddAuthor:{
 			data:"AddAuthorInput"
 		},
@@ -1987,9 +1984,6 @@ export const AllTypesProps: Record<string,any> = {
 		subscribePackage:{
 			data:"SubscribePackageInputDTO"
 		},
-		subscribeProviderApp:{
-			data:"ProviderAppInput"
-		},
 		triggerNotificationWorkflow:{
 			data:"TriggerNotificationWorkflowInput"
 		},
@@ -2184,9 +2178,6 @@ export const AllTypesProps: Record<string,any> = {
 	ProjectPriority: "enum" as const,
 	ProjectStatus: "enum" as const,
 	ProposeDocumentApprovalInput:{
-
-	},
-	ProviderAppInput:{
 
 	},
 	ProviderAppSubscriptionStatus: "enum" as const,
@@ -6259,7 +6250,6 @@ export const ReturnTypes: Record<string,any> = {
 		billingConvert:"BillingResult",
 		billingPay:"BillingResult",
 		cancelMembershipExit:"Boolean",
-		cancelProviderApp:"ProviderApp",
 		capitalAddAuthor:"CapitalProject",
 		capitalAddFavorite:"CapitalFavorite",
 		capitalAddWorklog:"CapitalTimeEntry",
@@ -6539,7 +6529,6 @@ export const ReturnTypes: Record<string,any> = {
 		startResetKey:"Boolean",
 		submitExpenseReport:"Transaction",
 		subscribePackage:"SubscribePackageResultDTO",
-		subscribeProviderApp:"ProviderApp",
 		triggerNotificationWorkflow:"Boolean",
 		uninstallExtension:"Boolean",
 		unsubscribePackage:"UnsubscribePackageResultDTO",

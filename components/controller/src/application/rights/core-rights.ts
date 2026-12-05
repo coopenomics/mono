@@ -84,7 +84,7 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         ProviderSubscription: ['read:own'],
         // Приложения каталога на столе подключения: подписка кооператива —
         // строка его общего счёта у провайдера, оформляет и отменяет он сам.
-        ProviderApp: ['read:own', 'subscribe:own'],
+        ProviderApp: ['read:own'],
         Billing: ['convert'],
         PushSubscription: ['manage:own'],
         ExtensionOnboarding: ['read'],
