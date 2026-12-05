@@ -75,7 +75,9 @@ jobs:
           # которую написан фронт. Выпуск latest отстаёт от тестового контура и
           # новых полей описателя не знает: 05.12.2026 «Стол заказов» 0.2.18 вышел
           # в тестовый каталог без перечня операций ядра и не открывался.
-          KIT=$(grep -hoE '"(@coopenomics/(sdk|extension-sdk|extension-kit|ui-kit|innercoop|i18n|auth)|cooptypes)": *"[0-9][^"]*"' backend/package.json frontend/package.json 2>/dev/null | head -1 | sed -E 's/.*: *"([^"]*)"/\1/')
+          # Приложение без фронта (dadata) не имеет frontend/package.json: grep
+          # отвечает кодом 2, и под pipefail шаг обрывался без сообщения (05.12.2026).
+          KIT=$(cat backend/package.json frontend/package.json 2>/dev/null | grep -oE '"(@coopenomics/(sdk|extension-sdk|extension-kit|ui-kit|innercoop|i18n|auth)|cooptypes)": *"[0-9][^"]*"' | head -1 | sed -E 's/.*: *"([^"]*)"/\1/' || true)
           echo "app-kit ${KIT:-latest}"
           npm install -g "@coopenomics/app-kit@${KIT:-latest}"
           app-kit publish .
