@@ -12,7 +12,7 @@ import { IsString, MaxLength, Min } from 'class-validator';
 import { registerMessages } from '@coopenomics/i18n/server';
 import { AppError } from './app-error';
 import { AppPlatformModule } from './app-platform.module';
-import { AppRefusalFilter, appValidationPipe, refusalOf } from './app-refusals';
+import { AppRefusalFilter, appValidationPipe, refusalOf, validationPackagesPresent } from './app-refusals';
 import { CorePortError } from '../ports/core-ports.client';
 
 registerMessages('ru', { errors: { SPEC_REFUSED: 'Отказ {what}' } }, 'extension:spec-refusals');
@@ -126,5 +126,17 @@ describe('проверка входа — настройки ядра', () => {
   it('[apps.platform.validation.happy.02] общий слой подключает проверку входа и фильтр отказов сам', () => {
     const providers = AppPlatformModule.forRoot({ name: 'spec' }).providers as Array<{ provide?: unknown }>;
     expect(providers.map((p) => p.provide)).toEqual(expect.arrayContaining([APP_PIPE, APP_FILTER]));
+  });
+
+  it('[apps.platform.validation.side.02] приложение без class-validator: проверка входа не подключается, фильтр отказов подключается, модуль создаётся', () => {
+    const missing = (id: string): string => {
+      throw new Error(`Cannot find module '${id}'`);
+    };
+    expect(validationPackagesPresent(missing)).toBe(false);
+    expect(validationPackagesPresent()).toBe(true);
+    const providers = AppPlatformModule.forRoot({ name: 'spec' }, false).providers as Array<{ provide?: unknown }>;
+    const provided = providers.map((p) => p.provide);
+    expect(provided).not.toContain(APP_PIPE);
+    expect(provided).toContain(APP_FILTER);
   });
 });
