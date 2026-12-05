@@ -217,7 +217,8 @@ export async function loadRemoteExtension(
   const src = frameSource(desc, descriptor.entry, frameVersion);
   // Версия фронта — хранилищу рамок (02.12.2026): открытая рамка прежней версии
   // получает тост «Обновить», закрытая — новый адрес сразу.
-  useAppFrames().offer(desc.packageId, descriptor.workspace.title, {
+  // Тост называет приложение, а не его первый стол («Стол заказов», не «Стол заказчика»).
+  useAppFrames().offer(desc.packageId, descriptor.appTitle ?? descriptor.workspace.title, {
     version: frameVersion,
     src,
     html: descriptor.html ?? '',

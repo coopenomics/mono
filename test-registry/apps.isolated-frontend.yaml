@@ -856,6 +856,18 @@ cases:
     test: components/desktop/test/unit/remote-loader-update.test.ts
     status: written
 
+  - id: apps.frame.happy.56
+    level: ui
+    kind: happy
+    scenario: >
+      Узел поставил новую версию приложения с несколькими столами; описатель называет приложение (appTitle)
+    expect: >
+      Тост новой версии называет приложение («Стол заказов»), а не его первый стол («Стол заказчика»); без названия приложения — название стола
+    test: components/desktop/test/unit/remote-loader-update.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
+
   # ── Места приложения при обновлении версии (05.12.2026) ──────────────────
   # Окно поверх стола и вкладка участка регистрируются один раз за сеанс; вид
   # рамки они берут последней подключённой версии.
