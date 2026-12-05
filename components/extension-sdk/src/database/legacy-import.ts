@@ -178,6 +178,11 @@ async function copyTable(db: MigrationConnection, call: LegacyPortCall, port: st
   const targetColumns = new Set(columnsResult.rows.map((r) => String(r.column_name)));
   if (targetColumns.size === 0) throw new LegacyImportError(`таблицы ${target} в базе приложения нет: перенос идёт после миграций`);
 
+  // Триггеры приложения при переносе молчат: производные строки (журналы, счётчики) уже лежат в
+  // копируемых таблицах ядра. Иначе триггер дописывает свои строки, они занимают номера счётчика,
+  // и строки ядра с теми же номерами отбрасываются как дубли (тестнет 05.12.2026: движение товара
+  // складом «Стола заказов», 53 строки ядра и 26 лишних). ALTER TABLE откатывается вместе с переносом.
+  await db.query(`ALTER TABLE ${quoteIdent(target)} DISABLE TRIGGER USER`);
   let after: string | null = null;
   let total = 0;
   do {
@@ -193,7 +198,28 @@ async function copyTable(db: MigrationConnection, call: LegacyPortCall, port: st
     }
     after = page.next;
   } while (after !== null);
+  await db.query(`ALTER TABLE ${quoteIdent(target)} ENABLE TRIGGER USER`);
+  await advanceSequences(db, target);
   return total;
+}
+
+/**
+ * Счётчики столбцов-номеров (`serial`, `bigserial`, identity) после переноса стоят на начале, а номера
+ * строк ядра перенесены как есть. Счётчик поднимается до наибольшего перенесённого номера, иначе первая
+ * же новая строка приложения столкнётся с перенесённой. Ниже текущего значения счётчик не опускается.
+ */
+async function advanceSequences(db: MigrationConnection, target: string): Promise<void> {
+  const serial = await db.query(
+    `SELECT c.column_name AS name, pg_get_serial_sequence($2, c.column_name) AS seq FROM information_schema.columns c WHERE c.table_schema = current_schema() AND c.table_name = $1`,
+    [target, quoteIdent(target)],
+  );
+  for (const row of serial.rows) {
+    if (!row.seq) continue;
+    await db.query(
+      `SELECT setval($1::regclass, GREATEST(s.m, COALESCE(pg_sequence_last_value($1::regclass), 0))) FROM (SELECT MAX(${quoteIdent(String(row.name))}) AS m FROM ${quoteIdent(target)}) s WHERE s.m IS NOT NULL`,
+      [String(row.seq)],
+    );
+  }
 }
 
 /**
