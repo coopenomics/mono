@@ -37,6 +37,7 @@ sources:
     - components/desktop/src/processes/init-installed-extensions/frame-surfaces.ts
     - components/desktop/src/shared/lib/barcode-camera/**
     - components/ui-kit/src/lib/frameBridge.ts
+    - components/ui-kit/src/lib/frameStorage.ts
 
 cases:
   # ── Токен приложения ─────────────────────────────────────────────────────
@@ -930,6 +931,31 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
+
+  # ── Хранилище браузера в рамке (05.12.2026) ─────────────────────────────
+  - id: apps.frame.happy.55
+    level: ui
+    kind: happy
+    scenario: >
+      Изолированная рамка без хранилища браузера; страница сохраняет черновик формы
+    expect: >
+      Рамка получает хранилище в памяти: запись читается, удаление стирает
+    test: components/desktop/test/unit/frame-storage.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
+
+  - id: apps.frame.side.55
+    level: ui
+    kind: side
+    scenario: >
+      У страницы есть своё хранилище браузера либо подмену вызвали повторно
+    expect: >
+      Своё хранилище остаётся; повторный вызов записи не стирает
+    test: components/desktop/test/unit/frame-storage.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
 
   # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
   # Окно подписи снимается только для своих документов пакета с правом.
