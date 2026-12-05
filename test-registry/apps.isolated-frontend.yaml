@@ -941,6 +941,26 @@ cases:
     test: components/desktop/test/unit/frame-storage.test.ts
     status: written
 
+  - id: apps.frame.happy.57
+    level: ui
+    kind: happy
+    scenario: >
+      У кооператива установлен «Стол заказов» из каталога (пакет @voskhod/marketplace); пайщик открывает кошелёк
+    expect: >
+      Стол показывает кошельки программы w.mkt.* после паевого кошелька: реестр карточек ищет приложение по имени пакета
+    test: components/desktop/test/unit/wallet-cards-registry.test.ts
+    status: written
+
+  - id: apps.frame.break.51
+    level: ui
+    kind: break
+    scenario: >
+      «Стол заказов» у кооператива не установлен либо меню несёт прежнее имя расширения ядра market
+    expect: >
+      Кошельков w.mkt.* на столе пайщика нет
+    test: components/desktop/test/unit/wallet-cards-registry.test.ts
+    status: written
+
   - id: apps.frame.side.55
     level: ui
     kind: side
