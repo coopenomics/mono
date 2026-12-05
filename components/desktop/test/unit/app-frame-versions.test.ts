@@ -53,6 +53,24 @@ describe('версии рамок приложений', () => {
     expect(m.dismiss).toHaveBeenCalled();
   });
 
+  it('happy: [apps.frame.happy.54] рамка не открыта — перечни операций ядра и таблиц цепи новой версии встают вместе с адресом', () => {
+    const frames = useAppFrames();
+    frames.offer(PKG, 'Стол заказов', { ...v('0.2.18'), coreOperations: [], chainTables: [] });
+    frames.offer(PKG, 'Стол заказов', { ...v('0.2.20'), coreOperations: ['getAccount'], chainTables: ['marketplace.orders'] });
+    expect(frames.current[PKG].coreOperations).toEqual(['getAccount']);
+    expect(frames.current[PKG].chainTables).toEqual(['marketplace.orders']);
+  });
+
+  it('side: [apps.frame.side.54] рамка открыта — до «Обновить» перечни прежней версии, после — новой', () => {
+    const frames = useAppFrames();
+    frames.offer(PKG, 'Стол заказов', { ...v('0.2.18'), coreOperations: [] });
+    frames.opened(PKG);
+    frames.offer(PKG, 'Стол заказов', { ...v('0.2.20'), coreOperations: ['getAccount'] });
+    expect(frames.current[PKG].coreOperations).toEqual([]);
+    m.alerts[0].onApply();
+    expect(frames.current[PKG].coreOperations).toEqual(['getAccount']);
+  });
+
   it('side: повторный сигнал о той же версии — тост один', () => {
     const frames = useAppFrames();
     frames.offer(PKG, 'Рассылки', v('0.1.9'));

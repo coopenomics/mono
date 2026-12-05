@@ -907,6 +907,30 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет приложения каталога в рамке"
 
+  - id: apps.frame.happy.54
+    level: ui
+    kind: happy
+    scenario: >
+      Узел поставил новую версию приложения, рамка приложения на экране не открыта
+    expect: >
+      Вместе с адресом сборки встают перечни операций ядра и таблиц цепи новой версии: следующее открытие работает без перезагрузки стола
+    test: components/desktop/test/unit/app-frame-versions.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
+
+  - id: apps.frame.side.54
+    level: ui
+    kind: side
+    scenario: >
+      Узел поставил новую версию приложения, рамка открыта
+    expect: >
+      До «Обновить» рамка работает с перечнями прежней версии, после — с перечнями новой
+    test: components/desktop/test/unit/app-frame-versions.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога и смены версии установленного приложения"
+
   # ── Подпись без окна: право documents.sign (04.12.2026, слово владельца) ─
   # Окно подписи снимается только для своих документов пакета с правом.
 
