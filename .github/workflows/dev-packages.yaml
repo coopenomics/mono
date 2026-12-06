@@ -70,7 +70,9 @@ jobs:
         id: version
         run: |
           RAW="$(node -p "require('./lerna.json').version")"
-          VERSION="${RAW%%-*}-dev.${GITHUB_RUN_NUMBER}"
+          # Следующий patch с суффиксом (C28-1): сборка dev всегда младше
+          # следующего выпуска и старше текущего — 3.1.0 → 3.1.1-dev.N.
+          VERSION="$(node scripts/lib/release-version.mjs dev "$RAW" "${GITHUB_RUN_NUMBER}")"
           pnpm lerna version "$VERSION" --exact --force-publish --no-git-tag-version --no-push --yes
           # lerna publish не публикует из грязного дерева: версия коммитится в
           # раннере, в репозиторий коммит не отправляется.
