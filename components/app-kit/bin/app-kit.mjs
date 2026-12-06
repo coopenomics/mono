@@ -87,6 +87,10 @@ function usage() {
     '  npx @coopenomics/app-kit testnet                         dev → testnet: тестовый каталог',
     '  npx @coopenomics/app-kit production                      testnet → main: боевой каталог',
     '',
+    'Срочное исправление продакшна без накопленного в dev:',
+    '  npx @coopenomics/app-kit hotfix <коммит> [<коммит> …]    ветка hotfix/vX.Y.Z от main: тестовый каталог',
+    '  npx @coopenomics/app-kit hotfix-production               исправление в main (боевой каталог) и обратно в dev',
+    '',
     'Команды с подставленными именем и адресом каталога показывает стол разработчика,',
     'страница «Выпуск из терминала».',
   ].join('\n');
@@ -721,6 +725,132 @@ function promote(command) {
   if (command === 'testnet') process.stdout.write('После проверки на тестовом контуре: npx @coopenomics/app-kit production\n');
 }
 
+// ── hotfix ────────────────────────────────────────────────────────────────
+
+/**
+ * Срочное исправление продакшна (находка П12 аудита приложений каталога,
+ * слово владельца 06.12.2026). Обычный выпуск идёт dev → testnet → main и
+ * несёт в продакшн всё, что накопилось в dev; «Стол заказов» 0.2.5–0.2.7
+ * поэтому выпускали боковыми ветками release/* мимо набора.
+ *
+ * `hotfix` строит ветку hotfix/vX.Y.Z от main и переносит в неё только
+ * указанные коммиты. Номер — следующий после всех тегов выпуска: каталог
+ * принимает только новую версию. Ветку testnet команда не трогает — в ней
+ * обычно лежат функции dev, которых в продакшне нет, и перемотка вернула бы её назад.
+ * CI выпускает ветку hotfix/* в тестовый каталог.
+ *
+ * `hotfix-production` перематывает main на тег исправления (боевой каталог) и
+ * вливает исправление в dev: следующий обычный выпуск его содержит, а
+ * перемотка testnet и main остаётся перемоткой вперёд.
+ */
+const HOTFIX_PREFIX = 'hotfix/';
+
+/** Последний выпуск среди тегов vX.Y.Z; `null` — выпусков нет. */
+function latestReleaseTag(tags) {
+  let best = null;
+  for (const tag of tags) {
+    const m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag);
+    if (!m) continue;
+    const v = m.slice(1).map(Number);
+    if (!best || v[0] > best[0] || (v[0] === best[0] && (v[1] > best[1] || (v[1] === best[1] && v[2] > best[2])))) best = v;
+  }
+  return best;
+}
+
+/** Вернуть издателя на его ветку; ветку исправления удалить, если она не отправлена. */
+function hotfixAbort(branch, home, message) {
+  git(['cherry-pick', '--abort'], { capture: true, allowFail: true });
+  git(['checkout', '-q', home], { capture: true, allowFail: true });
+  git(['branch', '-D', branch], { capture: true, allowFail: true });
+  fail(message, 1);
+}
+
+function hotfix(args) {
+  if (!existsSync('package.json')) fail('Нет package.json: запустите команду из папки приложения.');
+  const commits = args.positional;
+  if (commits.length === 0) fail('Укажите коммиты исправления: npx @coopenomics/app-kit hotfix <коммит> [<коммит> …].');
+  if (git(['status', '--porcelain'], { capture: true })) fail('В рабочей копии есть незафиксированные правки: зафиксируйте их до выпуска.');
+  git(['fetch', '-q', '--tags', 'origin']);
+  if (!git(['rev-parse', '--verify', '--quiet', 'origin/main'], { capture: true, allowFail: true })) {
+    fail('Ветки main нет: продакшн ещё не выпускался — выпустите обычным путём (cut, testnet, production).');
+  }
+  const shas = commits.map((c) => git(['rev-parse', '--verify', `${c}^{commit}`], { capture: true, allowFail: true }) ?? fail(`Коммит ${c} не найден.`));
+  const last = latestReleaseTag(git(['tag', '--list', 'v*'], { capture: true }).split('\n'));
+  if (!last) fail('Тегов выпуска нет: срочное исправление строится от выпущенной версии.');
+  const version = `${last[0]}.${last[1]}.${last[2] + 1}`;
+  const tag = `v${version}`;
+  const branch = `${HOTFIX_PREFIX}${tag}`;
+  const home = git(['branch', '--show-current'], { capture: true }) || git(['rev-parse', 'HEAD'], { capture: true });
+
+  git(['checkout', '-q', '-b', branch, 'origin/main']);
+  for (const sha of shas) {
+    if (git(['cherry-pick', '-x', sha], { capture: true, allowFail: true }) === null) {
+      hotfixAbort(branch, home, `Коммит ${sha.slice(0, 9)} не переносится на main без конфликта: перенесите исправление вручную на ветку от main либо выпустите обычным путём.`);
+    }
+  }
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  pkg.version = version;
+  writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+  git(['add', 'package.json']);
+  git(['commit', '-q', '-m', `release: ${tag} (срочное исправление)`]);
+  git(['tag', '-a', tag, '-m', `${pkg.name} ${version} — срочное исправление`]);
+  if (git(['push', '-q', '--atomic', 'origin', branch, tag], { allowFail: true }) === null) {
+    git(['tag', '-d', tag], { capture: true, allowFail: true });
+    hotfixAbort(branch, home, `Сервер не принял ветку ${branch} и тег ${tag}: повторите команду.`);
+  }
+  git(['checkout', '-q', home]);
+  process.stdout.write(
+    `${pkg.name} ${version}: ветка ${branch} от main, коммитов исправления: ${shas.length}.\n` +
+      'CI репозитория выпускает её в тестовый каталог. До следующего обычного выпуска в тестовом каталоге\n' +
+      'версия без функций из dev.\n' +
+      'После проверки: npx @coopenomics/app-kit hotfix-production\n',
+  );
+}
+
+function hotfixProduction() {
+  if (git(['status', '--porcelain'], { capture: true })) fail('В рабочей копии есть незафиксированные правки: зафиксируйте их до выпуска.');
+  git(['fetch', '-q', '--tags', '--prune', 'origin']);
+  const branches = git(['branch', '-r', '--list', `origin/${HOTFIX_PREFIX}v*`], { capture: true })
+    .split('\n').map((b) => b.trim().replace(/^origin\//, '')).filter(Boolean);
+  if (branches.length === 0) fail('Ветки срочного исправления нет: сначала npx @coopenomics/app-kit hotfix <коммит>.');
+  if (branches.length > 1) fail(`Веток срочного исправления несколько (${branches.join(', ')}): удалите лишние на сервере.`);
+  const branch = branches[0];
+  const tag = branch.slice(HOTFIX_PREFIX.length);
+  const sha = git(['rev-parse', '--verify', `${tag}^{commit}`], { capture: true, allowFail: true });
+  if (!sha) fail(`Тега ${tag} нет: ветка ${branch} создана не командой hotfix.`);
+  const main = git(['rev-parse', '--verify', 'origin/main'], { capture: true });
+  if (git(['merge-base', '--is-ancestor', main, sha], { capture: true, allowFail: true }) === null) {
+    fail(`В main записаны коммиты после ${branch}: перемотка невозможна — повторите hotfix от текущей main.`);
+  }
+  // Исправление — в dev первым: если вливание не удалось, продакшн не тронут.
+  const home = git(['branch', '--show-current'], { capture: true }) || git(['rev-parse', 'HEAD'], { capture: true });
+  git(['checkout', '-q', 'dev']);
+  git(['pull', '-q', '--ff-only', 'origin', 'dev']);
+  if (git(['merge', '--no-ff', '--no-commit', '-q', sha], { capture: true, allowFail: true }) === null) {
+    // dev и исправление меняют одну строку — версию в package.json: конфликт
+    // есть всегда. package.json берётся из dev, версия — исправления: она
+    // больше всех тегов. Конфликт в других файлах — вливание вручную.
+    const conflicts = git(['diff', '--name-only', '--diff-filter=U'], { capture: true }).split('\n').filter(Boolean);
+    if (conflicts.length !== 1 || conflicts[0] !== 'package.json') {
+      git(['merge', '--abort'], { capture: true, allowFail: true });
+      git(['checkout', '-q', home], { capture: true, allowFail: true });
+      fail(`Исправление ${tag} не вливается в dev без конфликта (${conflicts.join(', ')}): влейте ${branch} в dev вручную и повторите команду.`, 1);
+    }
+    const devPkg = JSON.parse(git(['show', ':2:package.json'], { capture: true }));
+    devPkg.version = tag.slice(1);
+    writeFileSync('package.json', `${JSON.stringify(devPkg, null, 2)}\n`);
+    git(['add', 'package.json']);
+  }
+  git(['commit', '-q', '--no-edit', '-m', `merge: срочное исправление ${tag} в dev`]);
+  if (git(['push', '-q', '--atomic', 'origin', 'dev', `${sha}:refs/heads/main`, `:refs/heads/${branch}`], { allowFail: true }) === null) {
+    git(['reset', '-q', '--hard', 'origin/dev'], { capture: true, allowFail: true });
+    git(['checkout', '-q', home], { capture: true, allowFail: true });
+    fail('Сервер не принял dev, main и удаление ветки исправления: повторите команду.', 1);
+  }
+  git(['checkout', '-q', home], { capture: true, allowFail: true });
+  process.stdout.write(`main → ${tag} (${sha.slice(0, 9)}): CI выпускает исправление в боевой каталог. Исправление влито в dev, ветка ${branch} удалена.\n`);
+}
+
 // ── dev ───────────────────────────────────────────────────────────────────
 
 /** Адрес ядра стенда по умолчанию — порт ядра на машине стенда. */
@@ -762,6 +892,8 @@ else if (command === 'check') {
 }
 else if (command === 'dev') await dev(args);
 else if (command === 'testnet' || command === 'production') promote(command);
+else if (command === 'hotfix') hotfix(args);
+else if (command === 'hotfix-production') hotfixProduction();
 else {
   process.stdout.write(`${usage()}\n`);
   process.exit(command && command !== 'help' ? 2 : 0);

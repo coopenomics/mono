@@ -56,3 +56,19 @@ describe('шаблон конвейера выпуска приложения �
     expect(backend?.run).toContain(`pnpm@${image}`);
   });
 });
+
+describe('шаблон конвейера выпуска приложения — срочное исправление (П12)', () => {
+  const text = readFileSync(TEMPLATE, 'utf8');
+  const on = (parse(text) as { on?: { push?: { branches?: string[] } }; true?: { push?: { branches?: string[] } } });
+  const branches = (on.on ?? on.true)?.push?.branches ?? [];
+
+  it('[apps.release.hotfix.happy.03] ветка hotfix/* запускает конвейер и выпускает в тестовый каталог', () => {
+    expect(branches).toContain('hotfix/**');
+    expect(text).toMatch(/testnet\|hotfix\/\*\) echo "url=https:\/\/catalog-test\.blago\.coop"/);
+  });
+
+  it('[apps.release.hotfix.break.02] ветка hotfix/* в боевой каталог не выпускается', () => {
+    expect(text).not.toMatch(/main\|hotfix/);
+    expect(text).toMatch(/main\)\s+echo "url=https:\/\/catalog\.blago\.coop"/);
+  });
+});

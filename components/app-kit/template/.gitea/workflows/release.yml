@@ -6,6 +6,8 @@ name: release
 # Пуш в ветку запускает этот конвейер:
 #   testnet → https://catalog-test.blago.coop, ключ CATALOG_PUBLISHER_TOKEN_TEST
 #   main    → https://catalog.blago.coop,      ключ CATALOG_PUBLISHER_TOKEN_PROD
+#   hotfix/* → тестовый каталог: срочное исправление от main (`… hotfix <коммит>`),
+#              в боевой каталог его переводит `… hotfix-production`
 # Ключи издателя выпускает стол разработчика своего контура; издатель кладёт
 # их в секреты репозитория (Настройки → Actions → Секреты), на машине
 # издателя ключей нет. Ключ действует на один пакет.
@@ -18,7 +20,7 @@ name: release
 
 on:
   push:
-    branches: [testnet, main]
+    branches: [testnet, main, 'hotfix/**']
   workflow_dispatch:
 
 jobs:
@@ -106,8 +108,8 @@ jobs:
         run: |
           case "${GITHUB_REF_NAME}" in
             main)    echo "url=https://catalog.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=PROD" >> "$GITHUB_OUTPUT" ;;
-            testnet) echo "url=https://catalog-test.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=TEST" >> "$GITHUB_OUTPUT" ;;
-            *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только testnet и main"; exit 1 ;;
+            testnet|hotfix/*) echo "url=https://catalog-test.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=TEST" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только testnet, main и hotfix/*"; exit 1 ;;
           esac
 
       # Боевой каталог — только выпущенные пакеты mono: промежуточная версия из
