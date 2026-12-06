@@ -25,6 +25,9 @@
  *   отменяет перенос: приложение не работает на неполных данных;
  * - отметка в журнале завершает перенос навсегда: повторный запуск, новая
  *   версия и переустановка данные ядра заново не читают;
+ * - ядро без порта переноса (ответ «порт неизвестен», код
+ *   `APPS_CATALOG_PROXY_APP_PORT_UNKNOWN`) — перенос снят из ядра, переносить
+ *   нечего: приложение запускается, журнал не пишется (задача 12, 06.12.2026);
  * - ядро отдаёт строки текстом `row_to_json`, перенос вставляет их в таблицу
  *   приложения через `jsonb_populate_recordset` — типы колонок восстанавливает
  *   PostgreSQL. Переносятся колонки, которые есть и в ядре, и в таблице
@@ -97,6 +100,14 @@ export class LegacyImportError extends Error {
   }
 }
 
+/** Код отказа ядра на порт, которого в его каталоге портов нет. */
+export const CORE_PORT_UNKNOWN = 'APPS_CATALOG_PROXY_APP_PORT_UNKNOWN';
+
+/** Ядро ответило «порт неизвестен»: порт переноса из ядра снят. */
+function legacyPortRemoved(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { code?: unknown }).code === CORE_PORT_UNKNOWN;
+}
+
 /** Имя таблицы приложения: только строчные латинские буквы, цифры и подчёркивание. */
 const TABLE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 
@@ -131,7 +142,20 @@ export async function applyLegacyImport(
     const done = await db.query('SELECT 1 FROM "app_legacy_imports" WHERE "extension" = $1', [options.extension]);
     if (done.rows.length > 0) return null;
 
-    const description = (await call(port, 'describe', [])) as LegacyDataDescription;
+    let description: LegacyDataDescription;
+    try {
+      description = (await call(port, 'describe', [])) as LegacyDataDescription;
+    } catch (e) {
+      // Ядро без порта переноса (задача 12 заключения аудита, 06.12.2026):
+      // перенос снят из ядра после сверки — данные всех узлов уже в базах
+      // приложений. Переносить нечего, приложение запускается; журнал не
+      // пишется — отметки «перенесено» без переноса не бывает.
+      if (legacyPortRemoved(e)) {
+        log(`[extension-sdk] ядро не знает порта ${port}: перенос данных ${options.extension} снят из ядра, переносить нечего`);
+        return null;
+      }
+      throw e;
+    }
     const counts = new Map(description.tables.map((t) => [t.name, t]));
 
     await db.query('BEGIN');

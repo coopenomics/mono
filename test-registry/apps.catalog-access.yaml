@@ -1584,6 +1584,30 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+  - id: apps.access.legacy-import.side.02
+    level: backend
+    kind: side
+    scenario: >
+      перенос снят из ядра (задача 12): ядро отвечает на describe «порт неизвестен»
+    expect: >
+      переносить нечего, приложение запускается; журнал переноса не пишется, блокировка снята
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.legacy-import.break.04
+    level: backend
+    kind: break
+    scenario: >
+      ядро отказало на describe другим кодом (порт не заявлен)
+    expect: >
+      запуск приложения останавливается, журнал переноса пуст
+    test: components/extension-sdk/src/database/legacy-import.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.public.happy.01
     level: backend
     kind: happy
