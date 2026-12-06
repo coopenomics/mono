@@ -9,18 +9,19 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   //- Страница приложения грузится (команда моста `loading`): полоса вдоль
   //- верхнего края области приложения, под шапкой стола (04.12.2026).
   PageLoadingBar(:visible='frameBusy', contained)
-  //- Каркас загрузки стоит, пока браузер не отрисовал страницу приложения.
-  CardListSkeleton.isolated-frame__skeleton(v-if='!loaded || (embedSrc && !embedLoaded)')
+  //- Каркас загрузки стоит, пока страница приложения не в теме стола
+  //- (model/frame-reveal.ts): без этого тёмная тема стола белела вспышкой.
+  CardListSkeleton.isolated-frame__skeleton(v-if='!painted || (embedSrc && !embedLoaded)')
   //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
   iframe.isolated-frame__view(
     ref='frameEl',
-    :class="{ 'isolated-frame__view--pending': !loaded || embedSrc }",
+    :class="{ 'isolated-frame__view--pending': !painted || embedSrc }",
     :sandbox='FRAME_SANDBOX',
     referrerpolicy='no-referrer',
     :src='frameSrc || undefined',
     :srcdoc='frameSrc ? undefined : framedHtml',
     :title="$t('isolatedApp.frameTitle', { app: title })",
-    @load='loaded = true'
+    @load='reveal.loaded()'
   )
 
   //- Клиент внешней службы (Matrix) на месте страницы приложения — команда
@@ -93,6 +94,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { frameCameraAllowed, frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
 import { silentSignAllowed } from '../model/silent-sign';
+import { createFrameReveal } from '../model/frame-reveal';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
 import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
@@ -191,8 +193,11 @@ const system = useSystemStore();
 const desktop = useDesktopStore();
 
 const frameEl = ref<HTMLIFrameElement | null>(null);
-/** Страница приложения отрисована — каркас загрузки снимается. */
-const loaded = ref(false);
+/** Страница приложения отрисована в теме стола — каркас загрузки снимается. */
+const painted = ref(false);
+const reveal = createFrameReveal(() => {
+  painted.value = true;
+});
 
 // ── Токен приложения ─────────────────────────────────────────────────────
 /** Токен пайщика для бэкенда этого приложения; в рамку он не передаётся. */
@@ -227,7 +232,8 @@ const allowedCoreOperations = computed(() => frameSource.value?.coreOperations ?
 const allowedChainTables = computed(() => frameSource.value?.chainTables ?? props.chainTables ?? []);
 // Новая версия грузится заново — каркас загрузки до её отрисовки.
 watch([frameSrc, frameHtml], () => {
-  loaded.value = false;
+  painted.value = false;
+  reveal.reset();
 });
 const framedHtml = computed(() => withFramePolicy(frameHtml.value, themeForFrame().tokens));
 
@@ -829,8 +835,10 @@ async function onMessage(event: MessageEvent) {
     reply(request.id, { error: { message } });
     return;
   }
+  reveal.request(request.method);
   try {
     reply(request.id, { result: await execute(request) });
+    if (request.method === 'init') reveal.initAnswered();
   } catch (e) {
     reply(request.id, { error: { message: e instanceof Error ? e.message : String(e) } });
   }
@@ -912,6 +920,7 @@ onMounted(() => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
+  reveal.dispose();
   frameLoading(false);
   if (props.pooled) setFrameBackdrop(props.packageId, false);
   markOpen(false);
