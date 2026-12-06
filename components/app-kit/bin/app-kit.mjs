@@ -405,6 +405,17 @@ function npmPublishTimes(name = '@coopenomics/extension-sdk') {
   }
 }
 
+/** Требования пакета mono к соседям (`peerDependencies`) в версии; npm не ответил — пусто. */
+function npmPeers(name, version) {
+  const r = spawnSync('npm', ['view', `${name}@${version}`, 'peerDependencies', '--json'], { encoding: 'utf8' });
+  if (r.status !== 0 || !(r.stdout ?? '').trim()) return {};
+  try {
+    return JSON.parse(r.stdout) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /** `auto` — то из меток dev и latest, что опубликовано позже (scripts/sdk-version.mjs). */
 async function resolveSdkVersion(wanted) {
   if (/^\d/.test(wanted)) return wanted;
@@ -428,6 +439,19 @@ async function sdk(args) {
   if (!version) fail(`В npm нет метки ${wanted} у @coopenomics/extension-sdk.`, 1);
   const parts = partManifests(appDir);
   if (parts.length === 0) fail(`В ${appDir} нет backend/package.json и frontend/package.json.`);
+  // Точные версии соседей, которых требуют пакеты mono выбранной версии (Б20):
+  // шаблоны документов и фабрика выходят своими версиями.
+  const { pinnedPeers, applyPinnedPeers } = await import('../scripts/sdk-version.mjs');
+  const used = new Set(parts.flatMap(({ file }) => {
+    const pkg = readJson(file);
+    return ['dependencies', 'devDependencies'].flatMap((field) => Object.keys(pkg[field] ?? {})).filter(isMonoPackage);
+  }));
+  let pins;
+  try {
+    pins = pinnedPeers([...used].map((name) => npmPeers(name, version)), isMonoPackage);
+  } catch (e) {
+    fail(`app-kit sdk: ${e instanceof Error ? e.message : String(e)}`, 1);
+  }
   for (const { part, dir, file } of parts) {
     const pkg = readJson(file);
     const names = [];
@@ -438,10 +462,12 @@ async function sdk(args) {
         names.push(name);
       }
     }
+    const peers = applyPinnedPeers(pkg, pins);
+    if (peers.length > 0) process.stdout.write(`${part}: требование пакетов mono — ${peers.join(', ')}\n`);
     dropMonoOverrides(pkg);
     writeJson(file, pkg);
     dropVendor(dir);
-    if (names.length > 0) {
+    if (names.length > 0 || peers.length > 0) {
       allowFreshMonoPackages(dir);
       pnpmInstall(dir, { lockfileOnly: true });
     }

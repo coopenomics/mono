@@ -46,3 +46,41 @@ describe('app-kit sdk auto — выбор версии по времени пу�
     expect(pick('2026.12.5-dev.38', '2026.12.5-4', { '2026.12.5-dev.38': TIME['2026.12.5-dev.38'] })).toBe('2026.12.5-4');
   });
 });
+
+/** Функция модуля набора с аргументами-данными (модуль ESM, отдельный процесс). */
+function callModule<T>(body: string): T {
+  const code = `import * as m from ${JSON.stringify(SDK_VERSION)}; ${body}`;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(run.stderr);
+  return JSON.parse(run.stdout) as T;
+}
+
+const IS_MONO = `(n) => n.startsWith('@coopenomics/extension') || n === 'cooptypes'`;
+
+describe('app-kit sdk — точные версии соседей пакетов mono (Б20)', () => {
+  it('[apps.release.sdk-peers.happy.01] extension-kit требует docs-templates 1.6.17 — приложение с 1.6.16 получает 1.6.17', () => {
+    const result = callModule<{ pkg: Record<string, Record<string, string>>; changed: string[] }>(`
+      const pins = m.pinnedPeers([{ '@coopenomics/docs-templates': '1.6.17', '@nestjs/common': '^10.4.0', cooptypes: '3.0.0' }], ${IS_MONO});
+      const pkg = { dependencies: { '@coopenomics/docs-templates': '1.6.16', '@coopenomics/extension-kit': '3.0.0' } };
+      const changed = m.applyPinnedPeers(pkg, pins);
+      console.log(JSON.stringify({ pkg, changed }));`);
+    expect(result.pkg.dependencies['@coopenomics/docs-templates']).toBe('1.6.17');
+    expect(result.changed).toEqual(['@coopenomics/docs-templates → 1.6.17']);
+  });
+
+  it('[apps.release.sdk-peers.side.01] диапазон и пакеты mono не закрепляются; пакет, которого у части нет, не добавляется', () => {
+    const result = callModule<{ pins: Record<string, string>; pkg: Record<string, Record<string, string>> }>(`
+      const pins = m.pinnedPeers([{ '@nestjs/common': '^10.4.0', cooptypes: '3.0.0', '@coopenomics/docs-factory': '1.6.17' }], ${IS_MONO});
+      const pkg = { dependencies: { '@nestjs/common': '10.4.22' } };
+      m.applyPinnedPeers(pkg, pins);
+      console.log(JSON.stringify({ pins, pkg }));`);
+    expect(result.pins).toEqual({ '@coopenomics/docs-factory': '1.6.17' });
+    expect(result.pkg).toEqual({ dependencies: { '@nestjs/common': '10.4.22' } });
+  });
+
+  it('[apps.release.sdk-peers.break.01] два пакета mono требуют разные точные версии одного соседа — отказ с причиной', () => {
+    expect(() =>
+      callModule(`m.pinnedPeers([{ '@coopenomics/docs-templates': '1.6.17' }, { '@coopenomics/docs-templates': '1.6.16' }], ${IS_MONO}); console.log('null');`),
+    ).toThrow(/разных версий: 1\.6\.17 и 1\.6\.16/);
+  });
+});
