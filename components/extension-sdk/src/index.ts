@@ -109,6 +109,9 @@ export {
   ExtensionEventsModule,
   ExtensionEventsService,
   PostgresCursorStore,
+  CORE_FORK_EVENT,
+  deliveryOf,
+  type CoreForkEvent,
   type ExtensionEventsOptions,
 } from './events/extension-events.module';
 

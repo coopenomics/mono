@@ -171,3 +171,51 @@ cases:
     status: written
     external: unreachable
     external_reason: "стенд внешнего слоя не запускает приложения каталога"
+
+  - id: apps.events.deliver.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      режим подписки по умолчанию
+    expect: >
+      обработчик получает событие шины целиком под своим именем
+    test: components/extension-sdk/src/events/extension-events.module.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "режим подписки — работа приложения на узле; стенд внешнего слоя видит только итог обработчика"
+
+  - id: apps.events.deliver.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      режим core: событие о действии цепи
+    expect: >
+      обработчик получает запись действия, как в ядре: поля действия в data
+    test: components/extension-sdk/src/events/extension-events.module.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "режим подписки — работа приложения на узле; стенд внешнего слоя видит только итог обработчика"
+
+  - id: apps.events.deliver.side.01
+    level: backend
+    kind: side
+    scenario: >
+      режим core: форк
+    expect: >
+      событие под именем ядра fork::* с номером блока и номером события форка
+    test: components/extension-sdk/src/events/extension-events.module.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "режим подписки — работа приложения на узле; стенд внешнего слоя видит только итог обработчика"
+
+  - id: apps.events.deliver.break.01
+    level: backend
+    kind: break
+    scenario: >
+      режим core: форк без номера блока в данных
+    expect: >
+      номер блока берётся из события шины
+    test: components/extension-sdk/src/events/extension-events.module.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "режим подписки — работа приложения на узле; стенд внешнего слоя видит только итог обработчика"
