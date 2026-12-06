@@ -12,6 +12,7 @@ title: Конвейер выпуска приложения каталога —
 # Б9: повтор выпуска не собирает образ, который каталог уже хранит. Б10:
 # package.json рабочей копии возвращается при любом выходе скрипта выпуска.
 # П8: выпуск ждёт проверок — тесты, проверка типов, сверка схемы фронта.
+# Б20: app-kit sdk записывает точные версии соседей, которых требуют пакеты mono.
 
 sources:
   backend:
@@ -200,3 +201,39 @@ cases:
     status: written
     external: unreachable
     external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.sdk-peers.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      extension-kit выбранной версии требует docs-templates 1.6.17, приложение содержит 1.6.16
+    expect: >
+      app-kit sdk записывает 1.6.17
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-peers.side.01
+    level: backend
+    kind: side
+    scenario: >
+      требование диапазоном, к пакету mono, либо к пакету, которого у части нет
+    expect: >
+      версия не закрепляется и пакет не добавляется
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-peers.break.01
+    level: backend
+    kind: break
+    scenario: >
+      два пакета mono требуют разные точные версии одного соседа
+    expect: >
+      отказ с причиной
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
