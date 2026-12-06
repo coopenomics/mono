@@ -46,3 +46,27 @@ describe('перенос данных снят из ядра (задача 12)',
     expect(heirExtensionOf('')).toBeNull();
   });
 });
+
+describe('таблицы снятых расширений удаляются миграцией ядра (задача 12, шаг 5)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { REMOVED_EXTENSION_TABLES } = require('~/infrastructure/database/migrations/1796558150049-drop-removed-extension-tables') as {
+    REMOVED_EXTENSION_TABLES: readonly string[];
+  };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { readFileSync } = require('node:fs') as typeof import('node:fs');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { join } = require('node:path') as typeof import('node:path');
+
+  it('[apps.legacy.tables-dropped.happy.01] перечень — 57 таблиц пяти снятых расширений, без повторов', () => {
+    expect(REMOVED_EXTENSION_TABLES).toHaveLength(57);
+    expect(new Set(REMOVED_EXTENSION_TABLES).size).toBe(57);
+  });
+
+  it('[apps.legacy.tables-dropped.break.01] ни одной таблицы ядра в перечне — миграция не удаляет рабочую таблицу', () => {
+    const types = readFileSync(join(__dirname, '../../../src/infrastructure/database/kysely/database.types.ts'), 'utf8');
+    const db = /export interface DB \{([\s\S]*?)\n\}/.exec(types)?.[1] ?? '';
+    const coreTables = [...db.matchAll(/^\s+"?([a-z0-9_]+)"?:/gm)].map((m) => m[1]);
+    expect(coreTables.length).toBeGreaterThan(50);
+    expect(REMOVED_EXTENSION_TABLES.filter((t) => coreTables.includes(t))).toEqual([]);
+  });
+});
