@@ -43,8 +43,9 @@
 # записывается один раз, и манифест с адресом образа обязан выйти после
 # того, как образ принят.
 #
-# Идемпотентность: повтор шага с тем же образом и той же версией проходит
-# (слои уже на складе, тег совпал); если версия уже в реестре (409 от
+# Идемпотентность: образ версии, который каталог уже хранит, повтор не
+# собирает и не отправляет — скачивает и проверяет схему (06.12.2026, Б9); если
+# версия уже в реестре (409 от
 # catalog-delivery / Nexus ALLOW_ONCE), publish считается выполненным и скрипт
 # идёт к релизу; если релиз этой версии уже подан (409 RELEASE_CONFLICT) —
 # выходим 0. Любой другой отказ — ненулевой код и тело ответа в stderr.
@@ -62,6 +63,20 @@ if [[ ! -f package.json ]]; then
   printf '[catalog-release] запустите команду из папки приложения либо укажите её в PACKAGE_DIR\n' >&2
   exit 2
 fi
+
+# Поля выпуска (files, хэш фронта, адрес образа) нужны только архиву npm.
+# Скрипт писал их в package.json рабочей копии, и после каждого выпуска
+# издатель возвращал файл руками; устаревшие поля попадали в коммиты (находка
+# Б10 аудита приложений каталога, 06.12.2026). Теперь package.json рабочей
+# копии возвращается при любом выходе: выпуск, отказ, прерывание.
+PKG_JSON_BACKUP="$(mktemp)"
+cp package.json "$PKG_JSON_BACKUP"
+CLEANUP=("$PKG_JSON_BACKUP")
+cleanup() {
+  cp "$PKG_JSON_BACKUP" package.json 2>/dev/null || true
+  rm -rf "${CLEANUP[@]}"
+}
+trap cleanup EXIT
 
 CATALOG_URL="${CATALOG_URL%/}"
 REGISTRY_URL="${CATALOG_URL}/registry/"
@@ -236,27 +251,21 @@ if [[ -d backend/src ]]; then
 fi
 
 # --- 2. docker-образ бэкенда -----------------------------------------------
+# Повтор выпуска после частичного отказа (находка Б9 аудита приложений
+# каталога, 06.12.2026): образ версии уже в каталоге, тег в каталоге
+# неизменяем, а новая сборка даёт другой образ — отправка отклонялась, и
+# издатель выпускал новую версию. Теперь образ, который каталог уже хранит,
+# скачивается и проверяется, сборка и отправка пропускаются.
 if [[ -n "$IMAGE_REF" && "${SKIP_IMAGE:-0}" != "1" ]]; then
   if ! docker info >/dev/null 2>&1; then
     log "image FAILED: docker не отвечает — запустите Docker Desktop (OrbStack, colima) и повторите"
     exit 1
   fi
   IMAGE_CONTEXT="${IMAGE_CONTEXT:-backend}"
-  if [[ -n "${IMAGE_SOURCE:-}" ]]; then
-    docker tag "$IMAGE_SOURCE" "$IMAGE_REF"
-    log "image: ${IMAGE_SOURCE} → ${IMAGE_REF}"
-  elif [[ -f "${IMAGE_CONTEXT}/Dockerfile" ]]; then
-    log "image: docker build ${IMAGE_CONTEXT} → ${IMAGE_REF}"
-    # shellcheck disable=SC2086 — аргументы сборки передаются словами
-    docker build --platform "${IMAGE_PLATFORM:-linux/amd64}" ${DOCKER_BUILD_ARGS---provenance=false --sbom=false} -t "$IMAGE_REF" "$IMAGE_CONTEXT" >&2
-  else
-    log "image FAILED: нет ${IMAGE_CONTEXT}/Dockerfile и не задан IMAGE_SOURCE"; exit 1
-  fi
-  check_subgraph
   # Учётные данные docker — во временной папке: ключ издателя не остаётся
   # в ~/.docker/config.json раннера.
   DOCKER_CONFIG_DIR="$(mktemp -d)"
-  trap 'rm -rf "$DOCKER_CONFIG_DIR"' EXIT
+  CLEANUP+=("$DOCKER_CONFIG_DIR")
   # С временной папкой настроек docker теряет выбранный контекст (Docker
   # Desktop, OrbStack, colima) — адрес демона берётся из текущего контекста.
   if [[ -z "${DOCKER_HOST:-}" ]]; then
@@ -266,20 +275,39 @@ if [[ -n "$IMAGE_REF" && "${SKIP_IMAGE:-0}" != "1" ]]; then
   printf '%s' "$CATALOG_PUBLISHER_TOKEN" \
     | docker --config "$DOCKER_CONFIG_DIR" login "$REGISTRY_HOST" -u publisher --password-stdin >/dev/null 2>&1 \
     || { log "image FAILED: каталог отклонил ключ издателя (docker login ${REGISTRY_HOST})"; exit 1; }
-  set +e
-  PUSH_OUT="$(docker --config "$DOCKER_CONFIG_DIR" push "$IMAGE_REF" 2>&1)"
-  PUSH_RC=$?
-  set -e
-  rm -rf "$DOCKER_CONFIG_DIR"; trap - EXIT
-  if [[ $PUSH_RC -ne 0 ]]; then
-    log "image FAILED:"; printf '%s\n' "$PUSH_OUT" | tail -5 >&2; exit $PUSH_RC
+
+  if docker --config "$DOCKER_CONFIG_DIR" manifest inspect "$IMAGE_REF" >/dev/null 2>&1; then
+    log "image: ${IMAGE_REF} уже в каталоге — повтор выпуска, сборка и отправка пропущены"
+    docker --config "$DOCKER_CONFIG_DIR" pull -q --platform "${IMAGE_PLATFORM:-linux/amd64}" "$IMAGE_REF" >/dev/null \
+      || { log "image FAILED: образ ${IMAGE_REF} есть в каталоге, но не скачивается"; exit 1; }
+    check_subgraph
+  else
+    if [[ -n "${IMAGE_SOURCE:-}" ]]; then
+      docker tag "$IMAGE_SOURCE" "$IMAGE_REF"
+      log "image: ${IMAGE_SOURCE} → ${IMAGE_REF}"
+    elif [[ -f "${IMAGE_CONTEXT}/Dockerfile" ]]; then
+      log "image: docker build ${IMAGE_CONTEXT} → ${IMAGE_REF}"
+      # shellcheck disable=SC2086 — аргументы сборки передаются словами
+      docker build --platform "${IMAGE_PLATFORM:-linux/amd64}" ${DOCKER_BUILD_ARGS---provenance=false --sbom=false} -t "$IMAGE_REF" "$IMAGE_CONTEXT" >&2
+    else
+      log "image FAILED: нет ${IMAGE_CONTEXT}/Dockerfile и не задан IMAGE_SOURCE"; exit 1
+    fi
+    check_subgraph
+    set +e
+    PUSH_OUT="$(docker --config "$DOCKER_CONFIG_DIR" push "$IMAGE_REF" 2>&1)"
+    PUSH_RC=$?
+    set -e
+    if [[ $PUSH_RC -ne 0 ]]; then
+      log "image FAILED:"; printf '%s\n' "$PUSH_OUT" | tail -5 >&2; exit $PUSH_RC
+    fi
+    log "image: ${IMAGE_REF} ok ($(grep -oE 'sha256:[a-f0-9]{64}' <<<"$PUSH_OUT" | tail -1 | cut -c1-19)…)"
   fi
-  log "image: ${IMAGE_REF} ok ($(grep -oE 'sha256:[a-f0-9]{64}' <<<"$PUSH_OUT" | tail -1 | cut -c1-19)…)"
+  rm -rf "$DOCKER_CONFIG_DIR"
 fi
 
 # --- 3. npm publish --------------------------------------------------------
 NPMRC="$(mktemp)"
-trap 'rm -f "$NPMRC"' EXIT
+CLEANUP+=("$NPMRC")
 cat > "$NPMRC" <<RC
 ${PKG_SCOPE}:registry=${REGISTRY_URL}
 //${REGISTRY_KEY}:_authToken=${CATALOG_PUBLISHER_TOKEN}

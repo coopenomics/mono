@@ -620,28 +620,51 @@ function nextVersion(current, bump) {
   return bump;
 }
 
-/** Версия и тег на dev: один коммит «release: vX.Y.Z», его потом перематывают вверх. */
+/** Сколько раз cut повторяет выпуск, если за время выпуска робот или издатель записал в dev на сервере новые коммиты. */
+const CUT_ATTEMPTS = 3;
+
+/**
+ * Версия и тег на dev: один коммит «release: vX.Y.Z», его потом перематывают вверх.
+ *
+ * Ветка и тег отправляются атомарно (находка Б11 аудита приложений каталога,
+ * 06.12.2026): робот «Пакеты mono» раз в час пишет в ту же ветку dev. Без
+ * --atomic сервер отклонял ветку, но принимал тег — тег оставался вне ветки, и
+ * перемотка testnet по тегу уводила контур мимо истории dev. Теперь при отказе
+ * сервер не принимает ни ветку, ни тег; cut откатывает свой коммит и тег,
+ * подтягивает dev и повторяет.
+ */
 function cut(args) {
   if (!existsSync('package.json')) fail('Нет package.json: запустите команду из папки приложения.');
   const branch = git(['branch', '--show-current'], { capture: true });
   if (branch !== 'dev') fail(`Версию поднимают на ветке dev, сейчас — ${branch || 'отсоединённый HEAD'}.`);
   if (git(['status', '--porcelain'], { capture: true })) fail('В рабочей копии есть незафиксированные правки: зафиксируйте их до выпуска.');
-  git(['pull', '-q', '--ff-only', 'origin', 'dev']);
-  git(['fetch', '--tags', 'origin']);
 
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-  const version = nextVersion(pkg.version, args.positional[0] ?? 'patch');
-  const tag = `v${version}`;
-  if (git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { capture: true, allowFail: true })) {
-    fail(`Тег ${tag} уже есть: выберите другую версию.`);
+  for (let attempt = 1; attempt <= CUT_ATTEMPTS; attempt += 1) {
+    git(['pull', '-q', '--ff-only', 'origin', 'dev']);
+    git(['fetch', '-q', '--tags', 'origin']);
+
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+    const version = nextVersion(pkg.version, args.positional[0] ?? 'patch');
+    const tag = `v${version}`;
+    if (git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { capture: true, allowFail: true })) {
+      fail(`Тег ${tag} уже есть: выберите другую версию.`);
+    }
+    const before = git(['rev-parse', 'HEAD'], { capture: true });
+    pkg.version = version;
+    writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+    git(['add', 'package.json']);
+    git(['commit', '-q', '-m', `release: ${tag}`]);
+    git(['tag', '-a', tag, '-m', `${pkg.name} ${version}`]);
+    if (git(['push', '-q', '--atomic', 'origin', 'dev', tag], { allowFail: true }) !== null) {
+      process.stdout.write(`${pkg.name} ${version}: коммит и тег ${tag} на dev.\nДальше: npx @coopenomics/app-kit testnet\n`);
+      return;
+    }
+    // Сервер не принял ни ветку, ни тег: откат своего коммита и тега, повтор от свежего dev.
+    git(['tag', '-d', tag], { capture: true });
+    git(['reset', '-q', '--hard', before]);
+    process.stdout.write(`сервер отклонил выпуск: в dev записаны новые коммиты — повтор выпуска (${attempt} из ${CUT_ATTEMPTS}).\n`);
   }
-  pkg.version = version;
-  writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
-  git(['add', 'package.json']);
-  git(['commit', '-q', '-m', `release: ${tag}`]);
-  git(['tag', '-a', tag, '-m', `${pkg.name} ${version}`]);
-  git(['push', '-q', 'origin', 'dev', tag]);
-  process.stdout.write(`${pkg.name} ${version}: коммит и тег ${tag} на dev.\nДальше: npx @coopenomics/app-kit testnet\n`);
+  fail(`dev на сервере менялся во время каждой из ${CUT_ATTEMPTS} попыток: повторите cut позже.`, 1);
 }
 
 /**
