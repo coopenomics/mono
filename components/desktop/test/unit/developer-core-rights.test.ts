@@ -79,9 +79,13 @@ describe('права ядра строками перечня (согласие 
   });
 
   it('happy: порты «Кооперативного участка» знакомы столу и названы словами (487-43)', () => {
-    const lines = coreRightLines(['branchCard', 'powersOfAttorney', 'legacyData.trustee'], []);
+    const lines = coreRightLines(['branchCard', 'powersOfAttorney'], []);
     expect(lines.every((line) => !line.unknown)).toBe(true);
-    expect(lines.map((line) => line.title)).toEqual(['Карточки участков', 'Реестр доверенностей', 'Данные «Кооперативного участка» из ядра']);
+    expect(lines.map((line) => line.title)).toEqual(['Карточки участков', 'Реестр доверенностей']);
+  });
+
+  it('side: снятый порт переноса данных (legacyData.trustee, задача 12) помечен незнакомым — у ядра его больше нет', () => {
+    expect(coreRightLines(['legacyData.trustee'], [])[0]).toMatchObject({ title: 'legacyData.trustee', unknown: true });
   });
 
   it('break: порт вне перечня ядра помечен незнакомым', () => {

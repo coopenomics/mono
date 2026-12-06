@@ -11,7 +11,6 @@ import { AppPortMarketplaceDesktopGrants } from './app-port-marketplace-desktop-
 import { AppPortMarketplaceOffer } from './app-port-marketplace-offer';
 import { AppPortMarketplaceProcessContent, MARKETPLACE_CONTENT_PROCESS_TYPES } from './app-port-marketplace-process-content';
 import { AppPackageGrantsService } from './app-package-grants.service';
-import { LEGACY_EXTENSION_DATA } from './legacy-data.catalog';
 
 /**
  * Хуки ядра, которые после выноса расширения реализует приложение каталога
@@ -35,7 +34,6 @@ export class AppHooksRegistrar implements OnModuleInit {
 
   onModuleInit(): void {
     this.parameters.registerMarketplaceHook(new AppPortMarketplaceOffer(this.catalog));
-    if (LEGACY_EXTENSION_DATA.market?.embedded) return;
     const marketGrants = new AppPortMarketplaceDesktopGrants(this.catalog);
     this.grants.register(marketGrants);
     // Стол приложения строит рамка, сборка стола его не видит: права страниц
