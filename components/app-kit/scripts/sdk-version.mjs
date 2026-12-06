@@ -26,3 +26,48 @@ export function pickSdkVersion(dev, latest, time = {}) {
   if (Number.isNaN(devAt) || Number.isNaN(latestAt)) return latest;
   return devAt > latestAt ? dev : latest;
 }
+
+/** Точная версия: `1.6.17`, без диапазона и меток. */
+const EXACT = /^\d+\.\d+\.\d+$/;
+
+/**
+ * Пакеты, которые пакеты mono требуют точной версией (`peerDependencies`), —
+ * шаблоны документов и фабрика (находка Б20 аудита приложений каталога,
+ * 06.12.2026). Они выходят из своего репозитория своими версиями, и `app-kit
+ * sdk` их не обновлял: `extension-kit` требовал `docs-templates` 1.6.17, а
+ * приложения оставались на 1.6.16.
+ *
+ * @param {Array<Record<string, string> | undefined>} peerMaps требования пакетов mono выбранной версии
+ * @param {(name: string) => boolean} isMono пакет mono — его версию пишет сам `app-kit sdk`
+ * @returns {Record<string, string>} имя → точная версия; разные точные версии одного пакета — отказ
+ */
+export function pinnedPeers(peerMaps, isMono) {
+  const pins = {};
+  for (const peers of peerMaps) {
+    for (const [name, spec] of Object.entries(peers ?? {})) {
+      if (isMono(name) || !EXACT.test(String(spec))) continue;
+      if (pins[name] && pins[name] !== spec) {
+        throw new Error(`пакеты mono требуют ${name} разных версий: ${pins[name]} и ${spec}`);
+      }
+      pins[name] = spec;
+    }
+  }
+  return pins;
+}
+
+/**
+ * Записать точные версии в зависимости части приложения — только тем пакетам,
+ * которые часть уже использует.
+ * @returns {string[]} записи вида `имя → версия` для отчёта
+ */
+export function applyPinnedPeers(pkg, pins) {
+  const changed = [];
+  for (const field of ['dependencies', 'devDependencies']) {
+    for (const [name, version] of Object.entries(pins)) {
+      if (!pkg[field] || !(name in pkg[field]) || pkg[field][name] === version) continue;
+      pkg[field][name] = version;
+      changed.push(`${name} → ${version}`);
+    }
+  }
+  return changed;
+}

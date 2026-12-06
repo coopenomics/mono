@@ -47,27 +47,27 @@ if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
   git pull --ff-only origin "$BRANCH"
 fi
 
-# Версия: vYYYY.M.D (без лидирующих нулей), для повторных релизов того же дня — суффикс -N.
-# Суффикс считается по ВСЕМ тегам репозитория, поэтому релизы с разных веток в один день
-# не сталкиваются номерами.
-BASE_VERSION="v$(date +%Y).$(date +%-m).$(date +%-d)"
-
-MAX_SUFFIX=0
-HAS_BASE=0
-for TAG in $(git tag --list | grep "^$BASE_VERSION" | sort -V); do
-  if [[ "$TAG" == "$BASE_VERSION" ]]; then
-    HAS_BASE=1
-  elif [[ "$TAG" =~ ^${BASE_VERSION}-([0-9]+)$ ]]; then
-    SUFFIX="${BASH_REMATCH[1]}"
-    (( SUFFIX > MAX_SUFFIX )) && MAX_SUFFIX=$SUFFIX
-  fi
-done
-
-if (( HAS_BASE == 0 )) && (( MAX_SUFFIX == 0 )); then
-  VERSION="$BASE_VERSION"
-else
-  VERSION="$BASE_VERSION-$((MAX_SUFFIX + 1))"
+# Номер — semver платформы v3 (решение владельца 06.12.2026, blago C28-1): одна
+# версия на все пакеты, образы и тег выкладки. Две последние цифры выбирает
+# scripts/lib/release-version.mjs по коммитам с прошлого выпуска (есть feat —
+# растёт средняя, иначе последняя); первая растёт только по слову владельца:
+#   pnpm run cut major
+# Модуль же дописывает раздел выпуска в начало CHANGELOG.md.
+BUMP="${1:-}"
+if [ -n "$BUMP" ] && [ "$BUMP" != "major" ]; then
+  echo "Вид выпуска «$BUMP» не нужен: две последние цифры скрипт выбирает сам, первую — только «major»." >&2
+  exit 1
 fi
+
+START_SHA="$(git rev-parse HEAD)"
+VERSION="v$(node scripts/lib/release-version.mjs cut $BUMP)"
+
+# Журнал — отдельным коммитом до коммита lerna: lerna не режет выпуск из грязного
+# дерева. Отказ lerna откатывает этот коммит — повтор не задвоит раздел.
+git add CHANGELOG.md
+CHANGELOG_MSG="[C28-1][@ant] docs: журнал изменений $VERSION — история выпуска для пайщиков и разработчиков приложений"
+git commit -q -m "$CHANGELOG_MSG"
+trap 'if [ "$(git rev-parse HEAD~1 2>/dev/null)" = "$START_SHA" ]; then git reset -q --hard "$START_SHA"; echo "Выпуск не состоялся: коммит журнала откатан." >&2; fi' ERR
 
 echo "Режем релиз на ветке $BRANCH: $VERSION"
 if [ "$BRANCH" != "dev" ]; then
@@ -77,7 +77,7 @@ fi
 # lerna сам бампит все package.json + lerna.json, коммитит chore(release): publish,
 # вешает тег и пушит текущую ветку. Тег нужен как маркер версии и для GitHub Release —
 # триггером деплоя он больше НЕ является (деплой по push в ветку окружения).
-lerna version "$VERSION" --yes --no-push=false --no-git-tag-version=false --force-publish
+lerna version "${VERSION#v}" --yes --no-push=false --no-git-tag-version=false --force-publish
 
 echo
 echo "Готово. Версия $VERSION закоммичена на ветке $BRANCH."

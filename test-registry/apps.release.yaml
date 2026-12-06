@@ -6,11 +6,20 @@ title: Конвейер выпуска приложения каталога —
 # (2026.12.5-4) по semver младше промежуточной версии (2026.12.5-dev.38), и робот
 # «Пакеты mono» приложений не переводил их на выпуск никогда. Теперь выбор — по
 # времени публикации в npm.
+#
+# 06.12.2026 (487-58, находка Б11): app-kit cut отправляет ветку dev и тег
+# выпуска атомарно; при отказе сервера откатывает свой коммит и тег и повторяет.
+# Б9: повтор выпуска не собирает образ, который каталог уже хранит. Б10:
+# package.json рабочей копии возвращается при любом выходе скрипта выпуска.
+# П8: выпуск ждёт проверок — тесты, проверка типов, сверка схемы фронта.
+# Б20: app-kit sdk записывает точные версии соседей, которых требуют пакеты mono.
 
 sources:
   backend:
     - components/app-kit/scripts/sdk-version.mjs
     - components/app-kit/bin/app-kit.mjs
+    - components/app-kit/scripts/catalog-release.sh
+    - components/app-kit/template/.gitea/workflows/release.yml
 
 cases:
   - id: apps.release.sdk-auto.happy.01
@@ -56,6 +65,174 @@ cases:
       npm не ответил о времени публикации.
     expect: >
       Выбран выпуск, а не промежуточная версия
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.cut.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      сервер принял выпуск с первой попытки
+    expect: >
+      тег и коммит выпуска на dev сервера
+    test: components/controller/tests/unit/app-kit/app-kit-cut.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск режет команда издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.cut.side.01
+    level: backend
+    kind: side
+    scenario: >
+      робот записал dev раньше издателя: сервер отклонил первую отправку
+    expect: >
+      тег на сервер не попал; повтор от свежего dev выпускает тот же номер
+    test: components/controller/tests/unit/app-kit/app-kit-cut.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск режет команда издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.cut.break.01
+    level: backend
+    kind: break
+    scenario: >
+      сервер отклоняет dev при каждой попытке
+    expect: >
+      отказ после трёх попыток; ни тега, ни коммита выпуска на сервере и в рабочей копии
+    test: components/controller/tests/unit/app-kit/app-kit-cut.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск режет команда издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.retry.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      повтор выпуска: образ версии уже в каталоге
+    expect: >
+      образ скачан и проверен, сборки и отправки нет; выпуск завершён
+    test: components/controller/tests/unit/app-kit/catalog-release.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск идёт командой издателя или CI его репозитория; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.retry.side.01
+    level: backend
+    kind: side
+    scenario: >
+      образа версии в каталоге нет
+    expect: >
+      сборка и отправка образа, как при первом выпуске
+    test: components/controller/tests/unit/app-kit/catalog-release.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск идёт командой издателя или CI его репозитория; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.worktree.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      выпуск завершён
+    expect: >
+      package.json рабочей копии совпадает с исходным байт в байт
+    test: components/controller/tests/unit/app-kit/catalog-release.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск идёт командой издателя или CI его репозитория; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.worktree.break.01
+    level: backend
+    kind: break
+    scenario: >
+      выпуск отказал после записи полей выпуска
+    expect: >
+      package.json рабочей копии возвращён
+    test: components/controller/tests/unit/app-kit/catalog-release.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выпуск идёт командой издателя или CI его репозитория; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.checks.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      пуш в ветку выпуска приложения
+    expect: >
+      выпуск ждёт задание проверок
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.checks.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      задание проверок
+    expect: >
+      сборка и тесты бэкенда, проверка типов, тесты и сборка фронта
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.checks.side.01
+    level: backend
+    kind: side
+    scenario: >
+      фронт хранит схему GraphQL
+    expect: >
+      схема фронта сверяется со схемой бэкенда; расхождение останавливает выпуск
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.checks.side.02
+    level: backend
+    kind: side
+    scenario: >
+      бэкенд с файлом блокировки
+    expect: >
+      проверки устанавливают зависимости той же версией pnpm, что образ бэкенда
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.sdk-peers.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      extension-kit выбранной версии требует docs-templates 1.6.17, приложение содержит 1.6.16
+    expect: >
+      app-kit sdk записывает 1.6.17
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-peers.side.01
+    level: backend
+    kind: side
+    scenario: >
+      требование диапазоном, к пакету mono, либо к пакету, которого у части нет
+    expect: >
+      версия не закрепляется и пакет не добавляется
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.sdk-peers.break.01
+    level: backend
+    kind: break
+    scenario: >
+      два пакета mono требуют разные точные версии одного соседа
+    expect: >
+      отказ с причиной
     test: components/controller/tests/unit/app-kit/sdk-version.test.ts
     status: written
     external: unreachable
