@@ -17,6 +17,43 @@ export interface ExtensionEventsOptions {
    * приложения начинает чтение с новых событий.
    */
   databaseUrl?: string;
+  /**
+   * Что получает обработчик (06.12.2026, находка П6 аудита приложений
+   * каталога):
+   *  - `envelope` (по умолчанию) — событие шины целиком, {@link BusEvent};
+   *  - `core` — то, что передавало ядро: данные события (`event.data`) под
+   *    тем же именем; форк — под именем ядра `fork::*` с номером блока.
+   *
+   * Код, перенесённый из ядра, ждёт форму ядра. Приложения разворачивали
+   * конверт сами, тремя способами, и «Карта кооператора» читала поля действия
+   * не с того уровня: свидетельства молча не выпускались.
+   */
+  deliver?: 'envelope' | 'core';
+}
+
+/** Имя события форка в ядре: синкеры зеркал подписаны на него. */
+export const CORE_FORK_EVENT = 'fork::*';
+
+/** Данные события форка в форме ядра. */
+export interface CoreForkEvent {
+  /** Номер блока, с которого ветка цепи отменена. */
+  block_num: number;
+  /** Номер события форка — группирует откат одного форка. */
+  event_id: string;
+}
+
+/**
+ * Имя и данные события для обработчика по режиму подписки.
+ * @see ExtensionEventsOptions.deliver
+ */
+export function deliveryOf(event: BusEvent, deliver: 'envelope' | 'core' = 'envelope'): { name: string; payload: unknown } {
+  if (deliver !== 'core') return { name: event.type, payload: event };
+  if (event.type === 'fork') {
+    const data = (event.data ?? {}) as { block_num?: number | string };
+    const fork: CoreForkEvent = { block_num: Number(data.block_num ?? event.blockNum), event_id: event.id };
+    return { name: CORE_FORK_EVENT, payload: fork };
+  }
+  return { name: event.type, payload: event.data };
 }
 
 export const EXTENSION_EVENTS_OPTIONS = Symbol('ExtensionSdk.EventsOptions');
@@ -126,7 +163,8 @@ export class ExtensionEventsService implements OnApplicationBootstrap, OnModuleD
 
   /** Обработчики получают событие по очереди; ошибка обработчика возвращает событие на повтор. */
   private async dispatch(event: BusEvent): Promise<void> {
-    await this.emitter.emitAsync(event.type, event);
+    const { name, payload } = deliveryOf(event, this.options.deliver);
+    await this.emitter.emitAsync(name, payload);
   }
 }
 
