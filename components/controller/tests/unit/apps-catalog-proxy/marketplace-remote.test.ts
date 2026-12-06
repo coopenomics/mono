@@ -74,7 +74,7 @@ function harness() {
   const ports = new RemotePortsService(
     {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
     chain as any,
-    {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
+    {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
     marketplace,
   );
   return { ports, marketplace, document, ledger2History, paymentDesk, powersOfAttorney, userWallet, chain, fileStorage, bucket, extensions };

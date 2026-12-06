@@ -2691,7 +2691,7 @@ cases:
     level: backend
     kind: break
     scenario: >
-      расширение ещё в ядре (embedded), пакет не наследник, гость без имени либо поставщик прав не зарегистрирован.
+      пакет не наследник, гость без имени либо поставщик прав не зарегистрирован.
     expect: >
       прав у пакета нет, поставщик не вызван; стол встроенного расширения получает права сборкой стола
     test: components/controller/tests/unit/apps-catalog-proxy/app-package-grants.test.ts
