@@ -157,6 +157,28 @@ describe('перенос данных снятого расширения', () =
     expect(journal()).toHaveLength(0);
   });
 
+  it('[apps.access.legacy-import.side.02] side: ядро без порта переноса («порт неизвестен») — переносить нечего, приложение запускается, журнал не пишется', async () => {
+    const { db, tables, journal } = fakeDb({ matrix_users: ['id', 'coop_username'] });
+    const core = jest.fn(async () => {
+      throw Object.assign(new Error('порт неизвестен'), { status: 404, code: 'APPS_CATALOG_PROXY_APP_PORT_UNKNOWN' });
+    });
+    await expect(applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent })).resolves.toBeNull();
+    expect(core).toHaveBeenCalledTimes(1);
+    expect(tables.matrix_users).toHaveLength(0);
+    expect(journal()).toHaveLength(0);
+    // Блокировка переноса снята и при раннем выходе.
+    expect((db.query as jest.Mock).mock.calls.map(([t]) => String(t))).toContain('SELECT pg_advisory_unlock($1)');
+  });
+
+  it('[apps.access.legacy-import.break.04] break: ядро отказало на describe другим кодом — запуск останавливается, журнал пуст', async () => {
+    const { db, journal } = fakeDb({ matrix_users: ['id', 'coop_username'] });
+    const core = jest.fn(async () => {
+      throw Object.assign(new Error('порт не заявлен'), { status: 403, code: 'APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED' });
+    });
+    await expect(applyLegacyImport(db, core, { extension: 'chatcoop', tables: [{ source: 'matrix_users' }], log: silent })).rejects.toThrow('порт не заявлен');
+    expect(journal()).toHaveLength(0);
+  });
+
   it('break: ядро отказало посреди переноса — откат, ошибка LegacyImportError, следующий запуск повторит', async () => {
     const { db, tables, journal } = fakeDb({ matrix_users: ['id', 'coop_username'] });
     let calls = 0;
