@@ -191,7 +191,7 @@ npx @coopenomics/app-kit production     # ветка main → testnet: выпу�
 app-kit sdk auto       # что новее: промежуточная из dev mono или выпуск
 app-kit sdk dev        # пакеты mono приложения — последняя версия из dev mono
 app-kit sdk latest     # последний выпуск
-app-kit sdk 2026.12.4-dev.12
+app-kit sdk 3.1.1-dev.12
 ```
 
 Локальная работа над приложением вместе с правкой SDK — ссылки на чекаут mono:
