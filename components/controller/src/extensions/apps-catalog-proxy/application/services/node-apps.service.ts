@@ -34,7 +34,7 @@ import {
 } from '../../infrastructure/apps-catalog-http.service';
 import type { AppRightsConsentRecord } from '../../infrastructure/records/app-rights-consent.record';
 import { CatalogAppsStateService } from './catalog-apps-state.service';
-import { AppRightsConsentService, AUTO_ACCEPT_DEFAULT, AUTO_CONSENT } from './app-rights-consent.service';
+import { AppRightsConsentService, AUTO_ACCEPT_DEFAULT } from './app-rights-consent.service';
 import type { AppPortDeclaration } from './app-port-grants.service';
 import type { CatalogAppRightsDTO } from '../dto/catalog-app-rights.dto';
 import {
@@ -417,30 +417,6 @@ export class NodeAppsService {
     }
     if (!sent) throw new ServiceUnavailableException(t('appsCatalogProxy.catalog.orchestratorUnavailable'));
     this.logger.log(`requestUpdate: ${packageId} — оркестратор сверяет версию с каталогом`);
-    return true;
-  }
-
-  /**
-   * Установка приложения без председателя: наследник снятого расширения ядра
-   * (`LegacyHeirsService`). Подписка у провайдера и согласие на права, которые
-   * пакет заявил в каталоге, с отметкой {@link AUTO_CONSENT}. Оркестратор
-   * устанавливает пакет ближайшим опросом.
-   *
-   * @returns `true` — подписка оформлена либо уже была; `false` — провайдер
-   *   отказал или недоступен, попытка повторяется позже.
-   */
-  async installWithoutChairman(packageId: string): Promise<boolean> {
-    const outcome = await this.subscribe(packageId);
-    if (outcome.status !== SubscribePackageStatus.ACTIVATED && outcome.status !== SubscribePackageStatus.ALREADY_ACTIVE) {
-      this.logger.warn(`установка ${packageId} без председателя: подписка не оформлена — ${outcome.error ?? outcome.status}`);
-      return false;
-    }
-    const requested = await this.requestedRights(packageId);
-    if (requested) {
-      await this.consents.grant(packageId, { ports: requested.ports ?? [], chainActions: requested.chainActions ?? [] }, AUTO_CONSENT);
-      await this.catalog.recheckApp(packageId);
-    }
-    this.logger.log(`установка ${packageId} без председателя: подписка оформлена, права ${requested ? 'приняты' : 'не заявлены'}`);
     return true;
   }
 

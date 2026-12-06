@@ -622,22 +622,16 @@ describe('название, описание и страница приложе�
   });
 });
 
-describe('installWithoutChairman — наследник снятого расширения (487-43)', () => {
-  it('happy: подписка оформлена, права из каталога приняты с отметкой auto, оркестратор получает сигнал', async () => {
-    const { service, catalog, consents, state } = harness();
-    catalog.fetchCatalogRights.mockResolvedValue({ version: '0.2.0', ports: ['legacyData.trustee'], chainActions: [] });
-    (catalog as any).recheckApp = jest.fn(async () => undefined);
-    (consents as any).grant = jest.fn(async () => ({}));
-    await expect(service.installWithoutChairman(PKG)).resolves.toBe(true);
-    expect(state.markSubscribed).toHaveBeenCalledWith(PKG);
-    expect((consents as any).grant).toHaveBeenCalledWith(PKG, { ports: ['legacyData.trustee'], chainActions: [] }, 'auto');
-    expect((catalog as any).recheckApp).toHaveBeenCalledWith(PKG);
+describe('установки без председателя нет — перенос снят из ядра (задача 12, 06.12.2026)', () => {
+  it('[apps.consent.break.22] break: у службы приложений узла нет установки без председателя — права приложения принимает только председатель', () => {
+    const { service } = harness();
+    expect((service as unknown as Record<string, unknown>).installWithoutChairman).toBeUndefined();
   });
 
-  it('break: провайдера нет — false, права не принимаются', async () => {
-    const { service, consents } = harness({ port: null });
+  it('[apps.consent.side.22] side: подписка на приложение права не принимает — согласие с отметкой auto не выдаётся', async () => {
+    const { service, consents } = harness();
     (consents as any).grant = jest.fn(async () => ({}));
-    await expect(service.installWithoutChairman(PKG)).resolves.toBe(false);
+    await service.subscribe(PKG);
     expect((consents as any).grant).not.toHaveBeenCalled();
   });
 });

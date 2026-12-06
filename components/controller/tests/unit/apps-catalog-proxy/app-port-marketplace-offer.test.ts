@@ -9,7 +9,6 @@ import { AppHooksRegistrar } from '~/extensions/apps-catalog-proxy/application/s
 import { AppPortNotConnectedError } from '~/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service';
 import { RegistrationDocumentParametersRegistry } from '~/domain/registration/services/registration-document-parameters.registry';
 import { AppPortMarketplaceDesktopGrants } from '~/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants';
-import { LEGACY_EXTENSION_DATA } from '~/extensions/apps-catalog-proxy/application/services/legacy-data.catalog';
 
 describe('хук оферты Стола заказов через приложение', () => {
   it('happy: ядро зовёт порт приложения marketplace-offer с кооперативом и пайщиком', async () => {
@@ -87,23 +86,12 @@ describe('права стола «Стола заказов» через при�
     await expect(hook.resolveGrants(ctx)).resolves.toEqual(['Order:read:own']);
   });
 
-  it('side: расширение ещё в монолите — сетевой поставщик прав не регистрируется; после выноса регистрируется', () => {
-    const market = LEGACY_EXTENSION_DATA.market as { embedded?: boolean };
-    const embedded = market.embedded;
-    try {
-      const registry = { register: jest.fn() };
-      market.embedded = true;
-      const packageGrants = { register: jest.fn() };
-      new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any, packageGrants as any).onModuleInit();
-      expect(registry.register).not.toHaveBeenCalled();
-      expect(packageGrants.register).not.toHaveBeenCalled();
-      market.embedded = false;
-      new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any, packageGrants as any).onModuleInit();
-      expect(registry.register).toHaveBeenCalledWith(expect.any(AppPortMarketplaceDesktopGrants));
-      // Тот же хук получает сервис прав пакета: стол рамки берёт права из installed-frontends.
-      expect(packageGrants.register).toHaveBeenCalledWith(expect.any(AppPortMarketplaceDesktopGrants));
-    } finally {
-      market.embedded = embedded;
-    }
+  it('happy: сетевой поставщик прав «Стола заказов» регистрируется всегда — признака «расширение ещё в монолите» нет (задача 12)', () => {
+    const registry = { register: jest.fn() };
+    const packageGrants = { register: jest.fn() };
+    new AppHooksRegistrar(new RegistrationDocumentParametersRegistry(), registry, { callAppPort: jest.fn() } as any, packageGrants as any).onModuleInit();
+    expect(registry.register).toHaveBeenCalledWith(expect.any(AppPortMarketplaceDesktopGrants));
+    // Тот же хук получает сервис прав пакета: стол рамки берёт права из installed-frontends.
+    expect(packageGrants.register).toHaveBeenCalledWith(expect.any(AppPortMarketplaceDesktopGrants));
   });
 });

@@ -25,7 +25,9 @@ import {
 } from '@coopenomics/innercoop';
 import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
-import { LEGACY_EXTENSION_DATA } from './legacy-data.catalog';
+import { HEIR_EXTENSIONS, heirExtensionOf } from './heir-extensions.catalog';
+
+export { heirExtensionOf };
 
 type Declared<T> = Omit<T, 'extension_name'>;
 
@@ -155,19 +157,6 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
   return empty ? null : parsed;
 }
 
-/**
- * Имя снятого расширения, наследником которого назван пакет. Объявлять в
- * реестрах ядра вправе только наследник: шаги совета и отметки их выполнения
- * живут в строке расширения в реестре расширений узла, оферта во вступлении
- * касается каждого вступающего пайщика.
- */
-export function heirExtensionOf(packageId: string): string | null {
-  for (const [extension, data] of Object.entries(LEGACY_EXTENSION_DATA)) {
-    if (data.heirs.includes(packageId)) return extension;
-  }
-  return null;
-}
-
 const doneKey = (stepKey: string): string => `onboarding_${stepKey}_done`;
 
 /**
@@ -200,9 +189,7 @@ export class AppRegistriesService implements OnModuleInit {
 
   /** Запуск ядра: объявления установленных наследников — снова в реестры. */
   async onModuleInit(): Promise<void> {
-    for (const [extension, data] of Object.entries(LEGACY_EXTENSION_DATA)) {
-      // Расширение ещё в монолите: реестры заполняет оно само.
-      if (data.embedded) continue;
+    for (const [extension, data] of Object.entries(HEIR_EXTENSIONS)) {
       for (const packageId of data.heirs) {
         const grant = await this.grants.findOne({ packageId });
         const registries = parseAppRegistries(grant?.registries);
@@ -226,7 +213,6 @@ export class AppRegistriesService implements OnModuleInit {
       if (raw) this.logger.warn(`пакет ${packageId} не наследник снятого расширения — объявления в реестрах ядра не принимаются`);
       return;
     }
-    if (LEGACY_EXTENSION_DATA[extension].embedded) return;
     if (registries) await this.apply(extension, registries);
     else await this.withdrawExtension(extension, null);
   }
@@ -234,7 +220,7 @@ export class AppRegistriesService implements OnModuleInit {
   /** Снятие приложения: его объявления убираются из реестров. Вызывается до стирания заявки. */
   async withdraw(packageId: string): Promise<void> {
     const extension = heirExtensionOf(packageId);
-    if (!extension || LEGACY_EXTENSION_DATA[extension].embedded) return;
+    if (!extension) return;
     const grant = await this.grants.findOne({ packageId });
     await this.withdrawExtension(extension, parseAppRegistries(grant?.registries));
   }
@@ -242,8 +228,8 @@ export class AppRegistriesService implements OnModuleInit {
   /** Совет прошёл все шаги подключения: оферта и программа — во вступление. */
   @OnEvent(ONBOARDING_COMPLETED_EVENT)
   async onOnboardingCompleted(payload: InnerOnboardingCompletedPayload): Promise<void> {
-    const data = LEGACY_EXTENSION_DATA[payload.extension_name];
-    if (!Object.prototype.hasOwnProperty.call(LEGACY_EXTENSION_DATA, payload.extension_name) || data.embedded) return;
+    if (!Object.prototype.hasOwnProperty.call(HEIR_EXTENSIONS, payload.extension_name)) return;
+    const data = HEIR_EXTENSIONS[payload.extension_name];
     for (const packageId of data.heirs) {
       const grant = await this.grants.findOne({ packageId });
       const registries = parseAppRegistries(grant?.registries);

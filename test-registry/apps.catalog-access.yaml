@@ -84,9 +84,7 @@ sources:
     - components/innercoop/src/hooks/process-content.hook.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-package-grants.service.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-registries.service.ts
-    - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts
-    - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.service.ts
-    - components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-heirs.service.ts
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/heir-extensions.catalog.ts
     - components/controller/src/infrastructure/innercoop/integration-settings-innercoop.adapter.ts
     - components/extension-sdk/src/ports/integration-settings.ts
     - components/orchestrator/src/app-ports/app-public.forwarder.ts
@@ -1366,78 +1364,6 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
-  - id: apps.access.legacy-data.happy.01
-    level: backend
-    kind: happy
-    scenario: >
-      приложение-наследник спрашивает состав данных снятого «Стола связи»
-    expect: >
-      таблицы с числом строк и настройки расширения; отсутствующая таблица — признак exists=false
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-data.happy.02
-    level: backend
-    kind: happy
-    scenario: >
-      наследник читает таблицу страницами
-    expect: >
-      все строки по ключу, без пропусков и повторов; со второй страницы — условие по первичному индексу
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-data.side.01
-    level: backend
-    kind: side
-    scenario: >
-      настроек расширения на узле не было; страница больше предела
-    expect: >
-      config null; страница сжимается до 500 строк
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-data.break.01
-    level: backend
-    kind: break
-    scenario: >
-      чужой пакет с заявленным портом данных
-    expect: >
-      отказ APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR, база не читается
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-data.break.02
-    level: backend
-    kind: break
-    scenario: >
-      таблица ядра или чужого расширения, подстановка SQL в имени таблицы
-    expect: >
-      отказ APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN, база не читается
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-data.break.03
-    level: backend
-    kind: break
-    scenario: >
-      неизвестное расширение, свойство объекта вместо имени, закладка страницы не строка
-    expect: >
-      отказы APPS_CATALOG_PROXY_LEGACY_DATA_UNKNOWN и APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
   - id: apps.access.legacy-data.happy.03
     level: backend
     kind: happy
@@ -1910,19 +1836,6 @@ cases:
 
   # 487-49 (02.12.2026): вынос «Робота совета». Ключи подписи членов совета
   # ядро отдаёт наследнику перешифрованными его ключом (решение владельца).
-  - id: apps.access.legacy-data.happy.04
-    level: backend
-    kind: happy
-    scenario: >
-      «Робот совета» в приложении читает портом legacyData.robot таблицу ключей подписи членов совета
-    expect: >
-      ядро отдаёт ключи строкой шифра приложения (v1:…), приложение открывает их своим ключом из секрета узла;
-      открытого ключа в ответе нет; прочие столбцы и журнал решений — как в ядре
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
   - id: apps.access.legacy-data.break.05
     level: backend
     kind: break
@@ -2280,18 +2193,6 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
-  - id: apps.access.legacy-heirs.happy.01
-    level: backend
-    kind: happy
-    scenario: >
-      расширение ядра снято, у кооператива оно было установлено и включено; узел стартует
-    expect: >
-      наследник из перечня данных снятых расширений устанавливается без председателя
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
   - id: apps.access.legacy-heirs.happy.02
     level: backend
     kind: happy
@@ -2304,59 +2205,6 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
-  - id: apps.access.legacy-heirs.side.01
-    level: backend
-    kind: side
-    scenario: >
-      расширение выключено, снято или не устанавливалось
-    expect: >
-      наследник не устанавливается
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-heirs.side.02
-    level: backend
-    kind: side
-    scenario: >
-      наследник уже был на узле, председатель снял его
-    expect: >
-      наследник повторно не устанавливается
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.legacy-heirs.break.01
-    level: backend
-    kind: break
-    scenario: >
-      провайдер недоступен, отказал или установка бросила исключение
-    expect: >
-      старт узла не падает, права не принимаются, наследник ждёт повтора через 10 минут
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  # 487-46 (03.12.2026): расширение marketplace снято из ядра, признак
-  # embedded у market снят — наследник ставится тем же путём, что ku.
-  - id: apps.access.legacy-heirs.happy.03
-    level: backend
-    kind: happy
-    scenario: >
-      у кооператива установлен «Стол заказов», расширение снято из ядра
-    expect: >
-      у записи market в перечне данных нет признака embedded; наследник
-      @voskhod/marketplace устанавливается без председателя
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  # 487-46 (03.12.2026, слово владельца): «Стол заказов» выносится в приложение
-  # один к одному — сервисы зовут те же порты, что в монолите, по сети.
   - id: apps.access.marketplace-ports.happy.01
     level: backend
     kind: happy
@@ -2473,54 +2321,6 @@ cases:
     expect: >
       письмо уходит только от пакета @voskhod/marketplace; другому пакету сценарий закрыт
     test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.marketplace-legacy.happy.01
-    level: backend
-    kind: happy
-    scenario: >
-      «Стол заказов» забирает итоги месяца участка — таблицу с составным первичным ключом.
-    expect: >
-      страницы идут по ключу кооператив–участок–месяц, закладка — массив значений ключа
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.marketplace-legacy.break.01
-    level: backend
-    kind: break
-    scenario: >
-      закладка составного ключа не массив нужной длины либо содержит объект.
-    expect: >
-      отказ APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID, база не читается
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.marketplace-legacy.break.02
-    level: backend
-    kind: break
-    scenario: >
-      другой пакет просит данные «Стола заказов».
-    expect: >
-      отказ APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
-    status: written
-    external: unreachable
-    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
-
-  - id: apps.access.marketplace-legacy.side.01
-    level: backend
-    kind: side
-    scenario: >
-      «Стол заказов» включён у кооператива, а расширение ещё живёт в монолите.
-    expect: >
-      наследник @voskhod/marketplace при старте узла сам не ставится
-    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
@@ -3096,3 +2896,75 @@ cases:
     status: written
     external: unreachable
     external_reason: "сбой приложения на стенде внешнего слоя не воспроизводится по команде"
+
+  - id: apps.legacy.removed.break.01
+    level: backend
+    kind: break
+    scenario: >
+      перенос данных снят из ядра (задача 12)
+    expect: >
+      в каталоге портов ядра нет ни одного порта legacyData.*
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.legacy.removed.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      у снятого расширения есть наследник
+    expect: >
+      перечень называет наследника каждого из пяти снятых расширений, наследник указывает обратно на своё расширение
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.legacy.removed.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пакет в перечне наследников
+    expect: >
+      пакет назван наследником ровно одного расширения
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.legacy.removed.break.02
+    level: backend
+    kind: break
+    scenario: >
+      пакет вне перечня либо имя свойства объекта
+    expect: >
+      пакет не считается наследником
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.legacy.heirs-removed.break.01
+    level: backend
+    kind: break
+    scenario: >
+      установка наследников без председателя снята (задача 12)
+    expect: >
+      в модуле «Приложения» нет службы, которая устанавливает наследников сама
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.legacy.heirs-removed.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      запуск расширения «Приложения»
+    expect: >
+      модуль только поднимает расширение — без подписок и согласий
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-heirs.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

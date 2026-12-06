@@ -1,5 +1,4 @@
 import { Workflows } from '@coopenomics/notifications';
-import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
 import { COOP_CREDENTIAL_METHODS } from './coop-credential.remote';
 import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
@@ -70,21 +69,6 @@ export const REMOTE_PORTS = {
   // `getAllRows` — малые таблицы настроек (участки, периоды, экономика);
   // растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46).
   chain: ['transact', 'getSingleRow', 'queryRows', 'getAllRows'],
-  /**
-   * Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42):
-   * состав и строки таблиц постранично. Отдаются только наследнику из
-   * перечня `legacy-data.catalog.ts`; порт на каждое расширение свой, чтобы
-   * председатель видел в согласии, чьи данные получит приложение.
-   */
-  'legacyData.chatcoop': LEGACY_DATA_METHODS,
-  /** «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. */
-  'legacyData.robot': LEGACY_DATA_METHODS,
-  /** «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. */
-  'legacyData.trustee': LEGACY_DATA_METHODS,
-  /** «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. */
-  'legacyData.cardcoop': LEGACY_DATA_METHODS,
-  /** «Стол заказов» (487-46): заказы, склад, приёмка, выдача, возвраты, выплаты, итоги участков, настройки. */
-  'legacyData.market': LEGACY_DATA_METHODS,
   /**
    * Ключи и адреса внешней службы контура (02.12.2026, 487-42). Порт на
    * службу свой: в согласии председатель видит каждую службу отдельно. Ядро
