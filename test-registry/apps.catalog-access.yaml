@@ -2968,3 +2968,27 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.legacy.tables-dropped.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      миграция ядра удаляет таблицы снятых расширений
+    expect: >
+      перечень — 57 таблиц пяти расширений, без повторов
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "удаление таблиц — миграция схемы на узле; стенд внешнего слоя её отдельно не наблюдает"
+
+  - id: apps.legacy.tables-dropped.break.01
+    level: backend
+    kind: break
+    scenario: >
+      перечень удаляемых таблиц пересекается с таблицами ядра
+    expect: >
+      тест падает: миграция не удалит рабочую таблицу ядра
+    test: components/controller/tests/unit/apps-catalog-proxy/legacy-data.test.ts
+    status: written
+    external: unreachable
+    external_reason: "удаление таблиц — миграция схемы на узле; стенд внешнего слоя её отдельно не наблюдает"
