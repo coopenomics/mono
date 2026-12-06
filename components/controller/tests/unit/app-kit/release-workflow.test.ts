@@ -37,6 +37,17 @@ describe('шаблон конвейера выпуска приложения �
     expect(step?.run).toContain('diff -u frontend/schema.graphql');
   });
 
+  it('[apps.release.checks.break.01] печать схемы получает заглушки окружения узла — те же, что у печати схемы SDK', () => {
+    // 06.12.2026: ku, chatcoop и autoboard падали на «SUBGRAPH_PORT не задан» —
+    // модули приложения проверяют окружение узла при загрузке.
+    const sdk = readFileSync(join(resolve(__dirname, '../../../../extension-sdk'), 'src', 'graphql', 'print-subgraph.ts'), 'utf8');
+    const block = /PRINT_ENV[^{]*\{([^}]*)\}/.exec(sdk)?.[1] ?? '';
+    const names = [...block.matchAll(/^\s*([A-Z_]+):/gm)].map((m) => m[1]);
+    const step = checks.steps.find((s) => (s.run ?? '').includes('print-schema.js')) as Step & { env?: Record<string, string> };
+    expect(names.length).toBeGreaterThan(0);
+    expect(Object.keys(step.env ?? {}).sort()).toEqual(names.sort());
+  });
+
   it('[apps.release.checks.side.02] бэкенд проверяется той же версией pnpm, что собирает его образ', () => {
     const dockerfile = readFileSync(join(resolve(__dirname, '../../../../app-kit'), 'template', 'backend', 'Dockerfile'), 'utf8');
     const image = /pnpm@([0-9.]+)/.exec(dockerfile)?.[1];
