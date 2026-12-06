@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/auth",
   "type": "module",
-  "version": "2026.12.6",
+  "version": "2.3.0",
   "private": false,
   "publishConfig": {
     "access": "public"
