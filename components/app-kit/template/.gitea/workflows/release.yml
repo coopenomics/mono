@@ -67,7 +67,17 @@ jobs:
           JWT_SECRET: schema-print
         run: |
           node backend/dist/print-schema.js /tmp/schema.graphql
-          diff -u frontend/schema.graphql /tmp/schema.graphql
+          if ! diff -u frontend/schema.graphql /tmp/schema.graphql; then
+            # Схема целиком — между метками: издатель берёт её из журнала в
+            # frontend/schema.graphql и заново строит клиент Zeus фронта.
+            echo "::group::схема бэкенда целиком"
+            echo "===SCHEMA-BEGIN==="
+            cat /tmp/schema.graphql
+            echo "===SCHEMA-END==="
+            echo "::endgroup::"
+            echo "::error::frontend/schema.graphql отстаёт от схемы бэкенда: возьмите схему из журнала (между SCHEMA-BEGIN и SCHEMA-END) и заново постройте клиент Zeus фронта"
+            exit 1
+          fi
 
       - name: Фронт — проверка типов, тесты, сборка
         if: hashFiles('frontend/package.json') != ''
