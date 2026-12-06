@@ -1,6 +1,6 @@
 {
   "name": "@coopenomics/extension-sdk",
-  "version": "2026.12.5-4",
+  "version": "2026.12.6",
   "publishConfig": {
     "access": "public"
   },
