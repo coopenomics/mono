@@ -10,8 +10,9 @@ name: release
 # их в секреты репозитория (Настройки → Actions → Секреты), на машине
 # издателя ключей нет. Ключ действует на один пакет.
 #
-# Конвейер собирает фронт (frontend/, если есть), затем `app-kit publish`
-# собирает образ бэкенда, публикует пакет и подаёт выпуск. Та же версия
+# Конвейер сначала проверяет приложение (задание checks), затем собирает фронт
+# (frontend/, если есть), и `app-kit publish` собирает образ бэкенда, публикует
+# пакет и подаёт выпуск. Та же версия
 # повторно — без изменений, код 0. Первый выпуск пакета и обновление с новыми
 # правами ядра ждут модератора на столе администратора оператора сети.
 
@@ -21,7 +22,53 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Проверки до выпуска (находка П8 аудита приложений каталога, 06.12.2026):
+  # 05.12.2026 «Стол заказов» вышел в боевой каталог без действий выплаты в
+  # манифесте — тесты манифеста шли отдельным конвейером, и выпуск их не ждал.
+  # Шаги включаются по командам package.json: приложение без тестов фронта
+  # проходит без них. Отказ любой проверки останавливает выпуск.
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Бэкенд — сборка (проверка типов) и тесты
+        if: hashFiles('backend/package.json') != ''
+        working-directory: backend
+        run: |
+          # Та же версия pnpm, что в образе бэкенда (template/backend/Dockerfile).
+          npm install -g pnpm@9.15.9
+          if [ -f pnpm-lock.yaml ]; then CI=true pnpm install --frozen-lockfile; else CI=true pnpm install; fi
+          has() { node -e "process.exit(require('./package.json').scripts?.['$1'] ? 0 : 1)"; }
+          if has build; then pnpm run build; fi
+          if has test; then pnpm test; fi
+
+      - name: Схема GraphQL фронта — та же, что у бэкенда
+        # Фронт в рамке строит клиент по frontend/schema.graphql; расхождение со
+        # схемой бэкенда даёт запросы к несуществующим полям.
+        if: hashFiles('frontend/schema.graphql') != '' && hashFiles('backend/dist/print-schema.js') != ''
+        run: |
+          node backend/dist/print-schema.js /tmp/schema.graphql
+          diff -u frontend/schema.graphql /tmp/schema.graphql
+
+      - name: Фронт — проверка типов, тесты, сборка
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: |
+          npm install -g pnpm@10
+          CI=true pnpm install --frozen-lockfile
+          has() { node -e "process.exit(require('./package.json').scripts?.['$1'] ? 0 : 1)"; }
+          if has typecheck; then pnpm run typecheck; fi
+          if has test; then pnpm test; fi
+          pnpm run build
+
   release:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
