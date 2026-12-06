@@ -34,6 +34,7 @@ import {
   subscribeOnSlave,
 } from '../tests/shared/two-coop'
 import { publishApp } from './publish-exampleapp'
+import { ROBOT_PACKAGE, delegateStandRobotKeys } from './robot-keys'
 
 const APPS_DIR = process.env.APPS_DIR || ''
 
@@ -114,6 +115,9 @@ export async function installApps(): Promise<void> {
   const nodeToken = await loginOnSlave(process.env.APPS_NODE_WIF || (await partner1Keys()).privateKey)
   for (const app of apps)
     await installOnSlave(nodeToken, app)
+  // Основной стенд: ключи стенда роботу передают члены совета (robot-keys.ts).
+  if (process.env.APPS_ROBOT_KEYS === '1' && apps.some(app => app.packageId === ROBOT_PACKAGE))
+    await delegateStandRobotKeys()
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
