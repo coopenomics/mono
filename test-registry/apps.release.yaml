@@ -13,6 +13,7 @@ title: Конвейер выпуска приложения каталога —
 # package.json рабочей копии возвращается при любом выходе скрипта выпуска.
 # П8: выпуск ждёт проверок — тесты, проверка типов, сверка схемы фронта.
 # Б20: app-kit sdk записывает точные версии соседей, которых требуют пакеты mono.
+# П12: app-kit hotfix и hotfix-production — срочное исправление продакшна от main.
 
 sources:
   backend:
@@ -249,3 +250,75 @@ cases:
     status: written
     external: unreachable
     external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"
+
+  - id: apps.release.hotfix.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      издатель выпускает срочное исправление коммитом из dev
+    expect: >
+      ветка hotfix/vX.Y.Z от main только с этим коммитом, номер больше всех тегов; testnet не тронута; издатель на своей ветке
+    test: components/controller/tests/unit/app-kit/app-kit-hotfix.test.ts
+    status: written
+    external: unreachable
+    external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
+
+  - id: apps.release.hotfix.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      hotfix-production после проверки в тестовом каталоге
+    expect: >
+      main на теге исправления, исправление влито в dev с версией исправления, функции dev на месте, ветка исправления удалена
+    test: components/controller/tests/unit/app-kit/app-kit-hotfix.test.ts
+    status: written
+    external: unreachable
+    external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
+
+  - id: apps.release.hotfix.break.01
+    level: backend
+    kind: break
+    scenario: >
+      коммит не переносится на main без конфликта
+    expect: >
+      отказ; на сервере ни ветки, ни тега; издатель на своей ветке
+    test: components/controller/tests/unit/app-kit/app-kit-hotfix.test.ts
+    status: written
+    external: unreachable
+    external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
+
+  - id: apps.release.hotfix.side.01
+    level: backend
+    kind: side
+    scenario: >
+      в main записаны коммиты после ветки исправления
+    expect: >
+      hotfix-production отказывает; main и dev не тронуты
+    test: components/controller/tests/unit/app-kit/app-kit-hotfix.test.ts
+    status: written
+    external: unreachable
+    external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
+
+  - id: apps.release.hotfix.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      пуш ветки hotfix/*
+    expect: >
+      конвейер выпускает её в тестовый каталог
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
+
+  - id: apps.release.hotfix.break.02
+    level: backend
+    kind: break
+    scenario: >
+      ветка hotfix/* и боевой каталог
+    expect: >
+      в боевой каталог выпускает только main
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
