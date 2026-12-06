@@ -32,6 +32,13 @@ import type { SubgraphDescriptor } from './subgraph-registry.service';
  */
 export interface SupergraphComposerPort {
   compose(subgraphs: ReadonlyArray<SubgraphDescriptor>): Promise<string>;
+  /**
+   * Отпечаток схем подграфов (хеш их текстов) без разбора и сведения.
+   * Менеджер сверяет его на плановой проверке и собирает схему, только если
+   * отпечаток изменился. Нет метода или он отказал — проверка идёт полной
+   * сборкой, как раньше.
+   */
+  sdlFingerprint?(subgraphs: ReadonlyArray<SubgraphDescriptor>): Promise<string>;
 }
 
 /**
@@ -183,10 +190,27 @@ export async function createDynamicSupergraphManager(
     }
   };
 
+  /**
+   * Отпечаток схем подграфов последней сборки (06.12.2026). Плановая проверка
+   * раз в минуту собирала схему целиком — 2–6 с CPU, 0,1 ядра на каждом узле —
+   * и только потом видела, что схема прежняя. Теперь сборка идёт, только когда
+   * изменилась схема хотя бы одного подграфа.
+   */
+  let lastSdlPrint: string | null = null;
+  const sdlPrintOf = async (subgraphs: ReadonlyArray<SubgraphDescriptor>): Promise<string | null> => {
+    if (!opts.composer.sdlFingerprint) return null;
+    try {
+      return await opts.composer.sdlFingerprint(subgraphs);
+    } catch {
+      return null;
+    }
+  };
+
   const composeOnce = async (): Promise<string> => {
     const subgraphs = await opts.registry.listForCompose();
     const { sdl, included } = await composeTolerant(subgraphs);
     lastFingerprint = fingerprintOf(included);
+    lastSdlPrint = await sdlPrintOf(subgraphs);
     return sdl;
   };
 
@@ -204,7 +228,11 @@ export async function createDynamicSupergraphManager(
     // Состав прежний: схему сверяем раз в sdlCheckEvery тактов — подграф мог
     // перезапуститься с новыми полями под тем же адресом.
     if (sameRegistry && (sdlCheckEvery <= 0 || ticks % sdlCheckEvery !== 0)) return false;
+    // Состав прежний и схемы подграфов прежние — сводить нечего.
+    const print = sameRegistry ? await sdlPrintOf(subgraphs) : null;
+    if (print !== null && print === lastSdlPrint) return false;
     const { sdl, included } = await composeTolerant(subgraphs);
+    if (sameRegistry) lastSdlPrint = print;
     const fp = fingerprintOf(included);
     if (fp === lastFingerprint) {
       // Исключённое приложение так и не ответило — схему не трогаем. Состав
@@ -222,6 +250,7 @@ export async function createDynamicSupergraphManager(
     // retry — supergraph навсегда останется в устаревшем состоянии.
     lastFingerprint = fp;
     lastSdl = sdl;
+    lastSdlPrint = await sdlPrintOf(subgraphs);
     update(sdl);
     return true;
   };
@@ -231,6 +260,7 @@ export async function createDynamicSupergraphManager(
     const { sdl, included } = await composeTolerant(subgraphs);
     lastFingerprint = fingerprintOf(included);
     lastSdl = sdl;
+    lastSdlPrint = await sdlPrintOf(subgraphs);
     update(sdl);
     logger.log(`supergraph пересобран принудительно (${included.length} subgraphs)`);
   };

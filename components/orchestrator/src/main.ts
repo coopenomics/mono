@@ -65,7 +65,12 @@ async function bootstrap() {
   await prepareDatabase(cfg);
   await waitForCore(cfg.coreSubgraphUrl);
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Отладочные строки — только на стендах: в тестовой и основной сети сверка
+  // схемы писала строку DEBUG каждую минуту, 1440 строк в сутки на узел
+  // (06.12.2026). Уровни log/warn/error остаются.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: process.env.NODE_ENV === 'production' ? ['log', 'warn', 'error', 'fatal'] : undefined,
+  });
   // Публичные запросы к приложениям (вебхуки внешних служб) — сырым телом:
   // подпись вебхука считается по байтам тела. Разбор подключён раньше
   // разбора JSON и забирает только эти адреса.
