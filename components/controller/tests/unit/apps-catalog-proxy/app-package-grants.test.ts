@@ -8,7 +8,7 @@
 import type { IDesktopGrantsHook, InnerDesktopGrantsContext } from '@coopenomics/innercoop';
 import { AppPackageGrantsService } from '../../../src/extensions/apps-catalog-proxy/application/services/app-package-grants.service';
 import { AppsCatalogInstallScriptController } from '../../../src/extensions/apps-catalog-proxy/application/controllers/install-script.controller';
-import type { LegacyExtensionData } from '../../../src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog';
+import type { HeirExtension } from '../../../src/extensions/apps-catalog-proxy/application/services/heir-extensions.catalog';
 
 const PACKAGE = '@voskhod/marketplace';
 const MEMBER = { username: 'ivanov', userRole: 'user', userStatus: 'active' };
@@ -23,12 +23,12 @@ function hook(grants: string[] | Error): IDesktopGrantsHook & { resolveGrants: j
   };
 }
 
-function service(legacy: Record<string, LegacyExtensionData>, config: Record<string, unknown> | null = { is_cpp_accepted: true }) {
+function service(legacy: Record<string, HeirExtension>, config: Record<string, unknown> | null = { is_cpp_accepted: true }) {
   const extensions = { findByName: jest.fn(async () => (config ? { name: 'market', config } : null)) };
   return { svc: new AppPackageGrantsService(extensions as any, legacy), extensions };
 }
 
-const removed: Record<string, LegacyExtensionData> = { market: { heirs: [PACKAGE], tables: [] } };
+const removed: Record<string, HeirExtension> = { market: { heirs: [PACKAGE] } };
 
 describe('AppPackageGrantsService', () => {
   it('happy: наследник вынесенного расширения получает права поставщика с контекстом пайщика и настройкой строки', async () => {
@@ -54,12 +54,12 @@ describe('AppPackageGrantsService', () => {
     expect(market.resolveGrants.mock.calls[0][0].config).toBeUndefined();
   });
 
-  it('break: расширение ещё в ядре (embedded) — права отдаёт сборка стола, у пакета их нет', async () => {
-    const { svc } = service({ market: { heirs: [PACKAGE], tables: [], embedded: true } });
+  it('side: признака «расширение ещё в ядре» нет (задача 12) — наследник из перечня получает права всегда', async () => {
+    const { svc } = service({ market: { heirs: [PACKAGE] } });
     const market = hook(['Order:create']);
     svc.register(market);
-    await expect(svc.grantsFor(PACKAGE, MEMBER)).resolves.toEqual([]);
-    expect(market.resolveGrants).not.toHaveBeenCalled();
+    await expect(svc.grantsFor(PACKAGE, MEMBER)).resolves.toEqual(['Order:create']);
+    expect(market.resolveGrants).toHaveBeenCalledTimes(1);
   });
 
   it('break: пакет не наследник — прав нет, поставщик не вызывается', async () => {
