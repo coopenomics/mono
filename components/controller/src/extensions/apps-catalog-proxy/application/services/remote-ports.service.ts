@@ -44,8 +44,6 @@ import {
   isWorkflowAllowed,
   type RemotePortName,
 } from './remote-ports.catalog';
-import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
-import { LegacyDataService } from './legacy-data.service';
 import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
 import { COOP_CREDENTIAL_REMOTE_PORT, CoopCredentialRemote } from './coop-credential.remote';
 import { MEMBER_IDENTITY_PORT, MemberIdentityRemote } from './member-identity.remote';
@@ -89,7 +87,6 @@ export class RemotePortsService {
     @Inject(VAULT_PORT) private readonly vault: IVaultPort,
     private readonly sessions: AppSessionService,
     @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort,
-    private readonly legacyData: LegacyDataService,
     @Inject(INTEGRATION_SETTINGS_PORT) private readonly integrations: IIntegrationSettingsPort,
     private readonly capitalRooms: CapitalProjectRoomsRemote,
     private readonly coopCredential: CoopCredentialRemote,
@@ -142,10 +139,6 @@ export class RemotePortsService {
    * перечнем. Порт не из этой группы — {@link NOT_SCOPED}.
    */
   private packageScoped(packageId: string, coopname: string, port: string, method: string, args: unknown[]): unknown {
-    // Данные снятого расширения: наследника сверяет сервис данных по перечню ядра.
-    if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
-      return this.legacyData.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
-    }
     if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
     // Реестр доверенностей: кооператив — узла, типы доверенностей — пакета заявки.
     if (port === POWERS_OF_ATTORNEY_REMOTE_PORT) return this.callPowersOfAttorney(packageId, coopname, method, args);

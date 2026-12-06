@@ -7,8 +7,8 @@
  * фронтов (`installed-frontends`): тот же поставщик, тот же контекст — роль и
  * статус пайщика, настройка строки расширения.
  *
- * Права даёт только наследник вынесенного расширения (`heirs`, признак
- * `embedded` снят): пока расширение живёт в ядре, права отдаёт сборка стола.
+ * Права даёт только наследник вынесенного расширения (перечень
+ * `heir-extensions.catalog.ts`).
  * Поставщик не ответил — прав нет, страницы стола закрыты, остальные
  * приложения подключаются как обычно.
  */
@@ -19,7 +19,7 @@ import {
   type ExtensionDomainRepository,
 } from '@coopenomics/extension-kit';
 import type { IDesktopGrantsHook } from '@coopenomics/innercoop';
-import { LEGACY_EXTENSION_DATA, type LegacyExtensionData } from './legacy-data.catalog';
+import { HEIR_EXTENSIONS, type HeirExtension } from './heir-extensions.catalog';
 
 /** Пайщик из ключа доступа запроса. */
 export interface AppPackageGrantsRequester {
@@ -30,11 +30,11 @@ export interface AppPackageGrantsRequester {
   userStatus?: string;
 }
 
-/** Токен перечня вынесенных расширений: в модуле — `LEGACY_EXTENSION_DATA`. */
-export const LEGACY_EXTENSION_DATA_TOKEN = Symbol.for('AppsCatalogProxy.LegacyExtensionData');
+/** Токен перечня вынесенных расширений: в модуле — `HEIR_EXTENSIONS`. */
+export const HEIR_EXTENSIONS_TOKEN = Symbol.for('AppsCatalogProxy.HeirExtensions');
 
 /** Провайдер перечня для модуля. */
-export const legacyExtensionDataProvider = { provide: LEGACY_EXTENSION_DATA_TOKEN, useValue: LEGACY_EXTENSION_DATA };
+export const heirExtensionsProvider = { provide: HEIR_EXTENSIONS_TOKEN, useValue: HEIR_EXTENSIONS };
 
 @Injectable()
 export class AppPackageGrantsService {
@@ -44,7 +44,7 @@ export class AppPackageGrantsService {
   constructor(
     @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository,
     /** Перечень вынесенных расширений; подменяется в тестах. */
-    @Inject(LEGACY_EXTENSION_DATA_TOKEN) private readonly legacy: Readonly<Record<string, LegacyExtensionData>>,
+    @Inject(HEIR_EXTENSIONS_TOKEN) private readonly legacy: Readonly<Record<string, HeirExtension>>,
   ) {}
 
   /** Поставщик прав вынесенного расширения: регистратор хуков кладёт сетевой хук приложения. */
@@ -60,7 +60,7 @@ export class AppPackageGrantsService {
     if (!requester.username) return [];
     const granted: string[] = [];
     for (const [extensionName, data] of Object.entries(this.legacy)) {
-      if (data.embedded || !data.heirs.includes(packageId)) continue;
+      if (!data.heirs.includes(packageId)) continue;
       const hook = this.hooks.get(extensionName);
       if (!hook) continue;
       try {
