@@ -1,6 +1,4 @@
 /* eslint-disable node/prefer-global/process */
-import crypto from 'node:crypto'
-import { Client } from 'pg'
 import { SovietContract } from 'cooptypes'
 import { IDecisionTypeInfo, decisionTypesRegistry } from '@coopenomics/docs-templates'
 import type Blockchain from '../blockchain'
@@ -30,19 +28,13 @@ function automatedDecisions(): IDecisionTypeInfo[] {
   ]
 }
 
-interface RobotKeyRow {
-  member: string
-  wif: string
-  pub: string
-}
-
 /**
  * Ключ робота для стенда выводится из строки, а не случаен: после перезагрузки
  * цепи он тот же самый и восстанавливается, не заглядывая в базу. Годится
  * только для стендов — на боевом контуре ключ создаёт член совета у себя на
  * устройстве и роботу отдаёт только копию.
  */
-async function standRobotKey(member: string): Promise<{ wif: string, pub: string }> {
+export async function standRobotKey(member: string): Promise<{ wif: string, pub: string }> {
   const ecc = (await import('eosjs-ecc')).default ?? (await import('eosjs-ecc'))
   const wif: string = ecc.seedPrivate(`soviet-robot:${provider}:${member}`)
   return { wif, pub: ecc.privateToPublic(wif) }
@@ -115,77 +107,6 @@ async function automate(
   }, { blocksBehind: 3, expireSeconds: 30 })
 }
 
-/** Тот же шифр, которым секреты кооператива хранит контроллер: aes-256-cbc на sha256(SERVER_SECRET). */
-function encryptWif(wif: string): string {
-  const key = crypto.createHash('sha256').update(process.env.SERVER_SECRET as string).digest()
-  const iv = crypto.randomBytes(16)
-  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv)
-  return `${iv.toString('hex')}:${cipher.update(wif, 'utf8', 'hex') + cipher.final('hex')}`
-}
-
-/** Одно подключение к базе стенда на операцию: параметры те же, что у контроллера. */
-async function withPg<T>(fn: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({
-    host: process.env.POSTGRES_HOST,
-    port: parseInt(process.env.POSTGRES_PORT || '5432'),
-    user: process.env.POSTGRES_USERNAME,
-    password: process.env.POSTGRES_PASSWORD,
-    database: process.env.POSTGRES_DATABASE,
-  })
-  try {
-    await client.connect()
-    return await fn(client)
-  }
-  finally {
-    await client.end()
-  }
-}
-
-/** Таблица ключей робота: на новом узле её нет — ядро больше не создаёт таблицы робота, схему создаём сами. */
-async function ensureRobotKeysTable(client: Client) {
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS public.soviet_robot_keys (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      coopname VARCHAR(13) NOT NULL,
-      member VARCHAR(13) NOT NULL,
-      permission_name VARCHAR(13) NOT NULL,
-      encrypted_wif TEXT NOT NULL,
-      public_key VARCHAR(80) NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `)
-  await client.query(`
-    CREATE UNIQUE INDEX IF NOT EXISTS "IDX_soviet_robot_keys_coopname_member"
-    ON public.soviet_robot_keys (coopname, member)
-  `)
-}
-
-/**
- * Ключи кладём прямо в хранилище робота, чтобы расширение заработало сразу
- * после включения: штатный путь (мутация делегирования с рабочего стола)
- * требует уже включённого расширения, а здесь его ещё нет.
- */
-async function saveRobotKeys(rows: RobotKeyRow[]) {
-  await withPg(async (client) => {
-    await ensureRobotKeysTable(client)
-
-    for (const row of rows) {
-      await client.query(
-        `INSERT INTO public.soviet_robot_keys (coopname, member, permission_name, encrypted_wif, public_key)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (coopname, member) DO UPDATE SET
-           permission_name = EXCLUDED.permission_name,
-           encrypted_wif = EXCLUDED.encrypted_wif,
-           public_key = EXCLUDED.public_key,
-           updated_at = now()`,
-        [provider, row.member, ROBOT_PERMISSION, encryptWif(row.wif), row.pub],
-      )
-    }
-    console.log(`Ключи робота сохранены в хранилище расширения: ${rows.map(r => r.member).join(', ')}`)
-  })
-}
-
 /** Совет кооператива: идентификатор, председатель и остальные голосующие члены. */
 async function readSoviet(bc: Blockchain) {
   const boards: any[] = await bc.getTableRows(SovietContract.contractName.production, provider, 'boards', 100)
@@ -226,12 +147,9 @@ export async function installRobotPreset(blockchain: Blockchain): Promise<void> 
   }
 
   const { boardId, chairman, voters } = await readSoviet(blockchain)
-  const keys: RobotKeyRow[] = []
-
   for (const member of [chairman, ...voters]) {
     const key = await standRobotKey(member)
     await issueRobotPermission(blockchain, member, key.pub)
-    keys.push({ member, wif: key.wif, pub: key.pub })
   }
 
   const decisions = automatedDecisions()
@@ -244,10 +162,9 @@ export async function installRobotPreset(blockchain: Blockchain): Promise<void> 
   for (const member of voters)
     await automate(blockchain, boardId, member, types, [])
 
-  // Ключи стенда лежат в прежней таблице робота: приложение «Робот совета»
-  // (@voskhod/autoboard) при первом запуске забирает их портом
-  // legacyData.robot, ядро перешифровывает ключи ключом приложения.
-  await saveRobotKeys(keys)
+  // Ключ стенда роботу передают члены совета после установки приложения
+  // «Робот совета» — мутацией приложения, как с рабочего стола
+  // (two-coop/robot-keys.ts). Ядро ключей робота не хранит.
 
   console.log(`
 Робот совета предустановлен — решения проходят без людей:

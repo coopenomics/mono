@@ -485,7 +485,10 @@ cmd_core_publish() {
 
 cmd_core_install() {
   cd components/boot
-  APPS_STEP=install core_apps_env pnpm exec esno src/two-coop/install-apps.ts
+  # APPS_ROBOT_KEYS: после установки «Робота совета» члены совета передают ему
+  # ключи стенда (src/two-coop/robot-keys.ts) — иначе робот не голосует.
+  APPS_STEP=install APPS_ROBOT_KEYS=1 APPS_GATEWAY_URL="http://127.0.0.1:${ORCH_PORT}/v1/graphql" \
+    core_apps_env pnpm exec esno src/two-coop/install-apps.ts
 }
 
 # Сквозные тесты приложения живут в его репозитории (папка e2e/, решение

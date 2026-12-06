@@ -82,6 +82,8 @@ function postingsFor(rows: LedgerRow[], action: 'debit' | 'credit', accountId: n
 
 describe('стол заказов — денежные места гарантийного возврата (contract, живая цепь)', () => {
   beforeAll(async () => {
+    // Голосование совета в обход робота (processDecision) подписывает транзакцию цепи.
+    await bc.update_pass_instance()
     chairmanToken = await loginAs(CHAIRMAN)
     sidorovToken = await loginAs(sidorov)
     ekaterinaToken = await loginAs(ekaterina)
