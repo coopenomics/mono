@@ -1547,3 +1547,53 @@ cases:
       Стол отклоняет команду
     test: components/desktop/test/unit/frame-page-loading.test.ts
     status: written
+
+  - id: apps.frame-reveal.happy.01
+    level: ui
+    kind: happy
+    scenario: >
+      Тёмная тема стола; браузер загрузил документ рамки приложения
+    expect: >
+      Рамка скрыта под каркасом, пока стол не ответил на init и приложение не прислало следующую команду; показ — один раз за загрузку
+    test: components/desktop/test/unit/frame-reveal.test.ts
+    status: written
+
+  - id: apps.frame-reveal.side.01
+    level: ui
+    kind: side
+    scenario: >
+      Приложение после init не делает запросов
+    expect: >
+      Рамка открывается через запасной срок после ответа на init
+    test: components/desktop/test/unit/frame-reveal.test.ts
+    status: written
+
+  - id: apps.frame-reveal.side.02
+    level: ui
+    kind: side
+    scenario: >
+      Страница в рамке не зовёт init
+    expect: >
+      Каркас снимается через запасной срок после load
+    test: components/desktop/test/unit/frame-reveal.test.ts
+    status: written
+
+  - id: apps.frame-reveal.side.03
+    level: ui
+    kind: side
+    scenario: >
+      Стол ответил на init раньше события load
+    expect: >
+      Срок для страницы без моста не заводится, рамка ждёт команду приложения
+    test: components/desktop/test/unit/frame-reveal.test.ts
+    status: written
+
+  - id: apps.frame-reveal.break.01
+    level: ui
+    kind: break
+    scenario: >
+      Рамка грузит новую версию либо закрыта
+    expect: >
+      Снова каркас; таймеры прежней загрузки рамку не открывают
+    test: components/desktop/test/unit/frame-reveal.test.ts
+    status: written
