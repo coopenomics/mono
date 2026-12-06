@@ -2140,6 +2140,54 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.schema-print.side.01
+    level: backend
+    kind: side
+    scenario: >
+      состав реестра и схемы подграфов прежние, плановая сверка
+    expect: >
+      менеджер сравнивает отпечаток схем и не собирает схему
+    test: components/orchestrator/src/gateway/supergraph-manager.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema-print.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      схема подграфа изменилась при прежнем составе реестра
+    expect: >
+      отпечаток другой — менеджер собирает схему и передаёт её шлюзу
+    test: components/orchestrator/src/gateway/supergraph-manager.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema-print.break.01
+    level: backend
+    kind: break
+    scenario: >
+      отпечаток не получен: подграф не ответил
+    expect: >
+      сверка идёт полной сборкой, как до отпечатка
+    test: components/orchestrator/src/gateway/supergraph-manager.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.access.schema-print.side.02
+    level: backend
+    kind: side
+    scenario: >
+      состав реестра изменился
+    expect: >
+      менеджер собирает схему без сверки отпечатка
+    test: components/orchestrator/src/gateway/supergraph-manager.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
   - id: apps.access.schema.side.02
     level: backend
     kind: side

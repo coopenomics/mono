@@ -439,7 +439,11 @@ jobs:
             # отдаёт SDK тот же экземпляр graphql, что у оркестратора, — без второй копии.
             echo 'ENV NODE_PATH=/app/components/orchestrator/node_modules'
             echo "RUN cd components/orchestrator && node -e \"require('reflect-metadata'); require('./dist/app.module')\""
-            echo 'CMD ["pnpm", "-F", "@coopenomics/orchestrator", "run", "start"]'
+            # Служба запускается без обёртки pnpm (06.12.2026): pnpm держал в
+            # контейнере второй процесс на 28 МБ. Каталог и команда — те же,
+            # что у скрипта start пакета.
+            echo 'WORKDIR /app/components/orchestrator'
+            echo 'CMD ["node", "dist/main.js"]'
           } > Dockerfile.orchestrator
           docker build -t "dicoop/orchestrator:$TAG_NAME" -f Dockerfile.orchestrator .
           dpush "dicoop/orchestrator:$TAG_NAME"

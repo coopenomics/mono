@@ -258,6 +258,92 @@ describe('createDynamicSupergraphManager', () => {
       expect(updates).toEqual(['type Query { a: Int hasDesk: Boolean }']);
       await lifecycle.cleanup();
     });
+
+    /** Сборщик с отпечатком схем подграфов: отпечаток — сам текст схемы. */
+    class PrintedComposer extends StableComposer {
+      prints = 0;
+      printError?: Error;
+      async sdlFingerprint(): Promise<string> {
+        this.prints += 1;
+        if (this.printError) throw this.printError;
+        return `print:${this.sdl}`;
+      }
+    }
+
+    it('[apps.access.schema-print.side.01] side: схемы подграфов прежние — плановая сверка сравнивает отпечаток и не собирает схему', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];
+      const composer = new PrintedComposer();
+      const updates: string[] = [];
+      const lifecycle = await createDynamicSupergraphManager(
+        { registry, composer, pollIntervalMs: POLL_MS, sdlCheckEvery: 2 },
+        (sdl) => updates.push(sdl),
+      );
+      for (let i = 0; i < 6; i += 1) {
+        jest.advanceTimersByTime(POLL_MS);
+        await flushMicrotasks();
+      }
+      expect(composer.calls).toBe(1);
+      // Отпечаток при первой сборке и на каждой из трёх плановых сверок.
+      expect(composer.prints).toBe(4);
+      expect(updates).toEqual([]);
+      await lifecycle.cleanup();
+    });
+
+    it('[apps.access.schema-print.happy.01] happy: схема подграфа изменилась — отпечаток другой, менеджер собирает схему и передаёт её шлюзу', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];
+      const composer = new PrintedComposer();
+      const updates: string[] = [];
+      const lifecycle = await createDynamicSupergraphManager(
+        { registry, composer, pollIntervalMs: POLL_MS, sdlCheckEvery: 2 },
+        (sdl) => updates.push(sdl),
+      );
+      composer.sdl = 'type Query { a: Int hasDesk: Boolean }';
+      for (let i = 0; i < 4; i += 1) {
+        jest.advanceTimersByTime(POLL_MS);
+        await flushMicrotasks();
+      }
+      expect(updates).toEqual(['type Query { a: Int hasDesk: Boolean }']);
+      // Сборка: первая и одна после смены схемы; вторая сверка видит новый отпечаток прежним.
+      expect(composer.calls).toBe(2);
+      await lifecycle.cleanup();
+    });
+
+    it('[apps.access.schema-print.break.01] break: отпечаток не получен (подграф не ответил) — сверка идёт полной сборкой, как раньше', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];
+      const composer = new PrintedComposer();
+      composer.printError = new Error('subgraph http://core:3000/graphql → HTTP 502');
+      const lifecycle = await createDynamicSupergraphManager(
+        { registry, composer, pollIntervalMs: POLL_MS, sdlCheckEvery: 2 },
+        () => undefined,
+      );
+      for (let i = 0; i < 2; i += 1) {
+        jest.advanceTimersByTime(POLL_MS);
+        await flushMicrotasks();
+      }
+      expect(composer.calls).toBe(2);
+      await lifecycle.cleanup();
+    });
+
+    it('[apps.access.schema-print.side.02] side: состав реестра изменился — менеджер собирает схему без сверки отпечатка', async () => {
+      const registry = new FakeRegistry();
+      registry.current = [{ name: 'core', url: 'http://core:3000/graphql' }];
+      const composer = new PrintedComposer();
+      const updates: string[] = [];
+      const lifecycle = await createDynamicSupergraphManager(
+        { registry, composer, pollIntervalMs: POLL_MS, sdlCheckEvery: 6 },
+        (sdl) => updates.push(sdl),
+      );
+      registry.current = [...registry.current, { name: 'shop', url: 'http://shop:4000/graphql' }];
+      composer.sdl = 'type Query { a: Int shop: Int }';
+      jest.advanceTimersByTime(POLL_MS);
+      await flushMicrotasks();
+      expect(composer.calls).toBe(2);
+      expect(updates).toEqual(['type Query { a: Int shop: Int }']);
+      await lifecycle.cleanup();
+    });
   });
 
   it('cleanup() останавливает таймер — composer перестаёт вызываться', async () => {

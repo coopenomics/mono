@@ -18,6 +18,7 @@
  * Нарушение — отказ с причиной: проверка на стороне издателя узел не
  * защищает, выпуск можно собрать и без набора издателя (03.12.2026).
  */
+import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { parse } from 'graphql';
 import { composeServices } from '@apollo/composition';
@@ -77,6 +78,15 @@ export class IntrospectionSupergraphComposer implements SupergraphComposerPort {
     }
     this.logger.debug(`composed supergraph from ${services.length} subgraphs`);
     return result.supergraphSdl;
+  }
+
+  /** Хеш схем подграфов: имя, адрес и текст схемы каждого, в порядке имён. */
+  async sdlFingerprint(subgraphs: ReadonlyArray<SubgraphDescriptor>): Promise<string> {
+    const sorted = subgraphs.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const sdls = await Promise.all(sorted.map((s) => this.cachedSdl(s.url)));
+    const hash = createHash('sha256');
+    sorted.forEach((s, i) => hash.update(`${s.name}\n${s.url}\n${sdls[i]}\n`));
+    return hash.digest('hex');
   }
 
   private async cachedSdl(url: string): Promise<string> {
