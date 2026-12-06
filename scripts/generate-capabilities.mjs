@@ -14,7 +14,7 @@
  *  - порты ядра — `REMOTE_PORTS` (controller, apps-catalog-proxy);
  *  - письма приложений — `REMOTE_NOTIFICATION_WORKFLOWS`,
  *    `PACKAGE_NOTIFICATION_WORKFLOWS` и словарь `@coopenomics/notifications`;
- *  - данные снятых расширений — `LEGACY_EXTENSION_DATA`;
+ *  - наследники снятых расширений — `HEIR_EXTENSIONS`;
  *  - порты приложений для ядра — константы `*_APP_PORT_NAME` в innercoop;
  *  - команды моста — `BRIDGE_METHODS` стола и методы клиента `FrameBridge`
  *    в ui-kit; события — перечень `BridgeEvent`.
@@ -39,7 +39,7 @@ const at = (...parts) => join(REPO_ROOT, ...parts);
 
 const CATALOG_DIR = at('components/controller/src/extensions/apps-catalog-proxy/application/services');
 const REMOTE_PORTS_FILE = join(CATALOG_DIR, 'remote-ports.catalog.ts');
-const LEGACY_DATA_FILE = join(CATALOG_DIR, 'legacy-data.catalog.ts');
+const HEIR_FILE = join(CATALOG_DIR, 'heir-extensions.catalog.ts');
 const CONTROLLER_SRC = at('components/controller/src');
 const INNERCOOP_SRC = at('components/innercoop/src');
 const WORKFLOWS_INDEX = at('components/notifications/src/workflows/index.ts');
@@ -307,17 +307,16 @@ function notificationWorkflows() {
   return { common, perPackage };
 }
 
-// ── Данные снятых расширений ──────────────────────────────────────────────
+// ── Наследники снятых расширений ──────────────────────────────────────────
 
-function legacyData() {
-  const found = constInit(LEGACY_DATA_FILE, 'LEGACY_EXTENSION_DATA');
+function heirExtensions() {
+  const found = constInit(HEIR_FILE, 'HEIR_EXTENSIONS');
   return found.node.properties.map((prop) => {
     const fields = Object.fromEntries(unwrap(prop.initializer).properties.map((field) => [propName(field), field.initializer]));
     return {
       name: propName(prop),
       description: leadingComment(prop),
-      heirs: stringsOf(fields.heirs, LEGACY_DATA_FILE),
-      tables: stringsOf(fields.tables, LEGACY_DATA_FILE),
+      heirs: stringsOf(fields.heirs, HEIR_FILE),
     };
   });
 }
@@ -431,7 +430,7 @@ function render() {
   const transactRight = memberTransact();
   checkDeskRights(ports.map((p) => p.name), transactRight.name);
   const mail = notificationWorkflows();
-  const legacy = legacyData();
+  const heirs = heirExtensions();
   const provided = appPorts();
   const { commands, events } = bridge();
   const out = [];
@@ -467,10 +466,6 @@ function render() {
   );
   for (const p of ports) {
     push(`### \`${p.name}\` { #${anchor('port', p.name)} }`, '', `Методы: ${p.methods.length ? codes(p.methods) : noMethods(p.name).long}.`, '', p.description, '');
-    if (p.name.startsWith('legacyData.')) {
-      const entry = legacy.find((item) => `legacyData.${item.name}` === p.name);
-      if (entry) push(`Наследник: ${codes(entry.heirs)}. Таблицы: ${codes(entry.tables)}.`, '');
-    }
   }
 
   push(
@@ -486,13 +481,13 @@ function render() {
   );
 
   push(
-    '## Данные снятых расширений',
+    '## Наследники снятых расширений',
     '',
-    `Расширение, вынесенное из ядра, оставляет таблицы в базе кооператива. Приложение-наследник забирает их портом \`legacyData.<расширение>\` при первом запуске. Наследника называет ядро: пакет вне перечня получает отказ даже с согласием председателя. Источник: ${link(rel(LEGACY_DATA_FILE))}.`,
+    `Расширение, вынесенное из ядра, стало приложением каталога. По этому перечню ядро отдаёт приложению-наследнику права стола расширения и принимает его объявления в реестрах ядра. Перенос данных из базы ядра (порты \`legacyData.*\`) отработал на всех узлах и снят 06.12.2026. Источник: ${link(rel(HEIR_FILE))}.`,
     '',
-    '| Порт | Наследник | Таблицы | Что это |',
-    '|---|---|---|---|',
-    ...legacy.map((item) => `| \`legacyData.${item.name}\` | ${codes(item.heirs)} | ${codes(item.tables)} | ${cell(firstSentence(item.description))} |`),
+    '| Расширение | Наследник | Что это |',
+    '|---|---|---|',
+    ...heirs.map((item) => `| \`${item.name}\` | ${codes(item.heirs)} | ${cell(firstSentence(item.description))} |`),
     '',
   );
 

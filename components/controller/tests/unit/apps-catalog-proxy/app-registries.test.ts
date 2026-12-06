@@ -12,7 +12,6 @@ import {
   heirExtensionOf,
   parseAppRegistries,
 } from '~/extensions/apps-catalog-proxy/application/services/app-registries.service';
-import { LEGACY_EXTENSION_DATA } from '~/extensions/apps-catalog-proxy/application/services/legacy-data.catalog';
 
 const MKT = '@voskhod/marketplace';
 
@@ -62,16 +61,6 @@ const harnessParts = () => harness();
 const allDone = { onboarding_marketplace_provision_done: true, onboarding_marketplace_offer_template_done: true };
 
 describe('объявления приложения в реестрах ядра', () => {
-  const market = LEGACY_EXTENSION_DATA.market as { embedded?: boolean };
-  const embedded = market.embedded;
-  // Расширение в монолите реестры заполняет само; здесь — поведение после выноса.
-  beforeEach(() => {
-    market.embedded = false;
-  });
-  afterAll(() => {
-    market.embedded = embedded;
-  });
-
   it('happy: наследник «Стола заказов» объявил шаги и документы — ядро ведёт их под именем расширения market и хранит в заявке', async () => {
     const { service, rows, steps, documents, registration } = harness();
     await service.declare(MKT, MANIFEST);
@@ -178,16 +167,15 @@ describe('объявления приложения в реестрах ядра
     expect(steps.registerStep).not.toHaveBeenCalled();
   });
 
-  it('side: расширение ещё в монолите — объявление хранится, реестры заполняет само расширение', async () => {
-    market.embedded = true;
+  it('side: признака «расширение ещё в монолите» нет (задача 12) — объявление наследника раскладывается при выдаче, при запуске ядра и снимается при снятии', async () => {
     const { service, rows, steps, documents } = harness(allDone);
     await service.declare(MKT, MANIFEST);
     await service.onModuleInit();
-    await service.withdraw(MKT);
     expect(rows.get(MKT)!.registries).not.toBeNull();
-    expect(steps.registerStep).not.toHaveBeenCalled();
-    expect(steps.unregisterStepsByExtension).not.toHaveBeenCalled();
-    expect(documents.unregisterByExtension).not.toHaveBeenCalled();
+    expect(steps.registerStep).toHaveBeenCalled();
+    await service.withdraw(MKT);
+    expect(steps.unregisterStepsByExtension).toHaveBeenCalledWith('market');
+    expect(documents.unregisterByExtension).toHaveBeenCalledWith('market');
   });
   it('happy: таблицы цепи «Стола заказов» объявляются в ленте ядра; имена вне правил цепи отбрасываются', async () => {
     const { grants, steps, documents, registration } = harnessParts();

@@ -30,6 +30,8 @@ title: Согласие председателя на права ядра при
 # Согласие на права ядра и его случаи не менялись.
 
 
+# Правка 06.12.2026 (задача 12): из node-apps.service.ts снята установка без
+# председателя (installWithoutChairman) — наследники установлены на всех узлах.
 # Правка 04.12.2026 (487-46): витрина узла (node-apps.service.ts) отдаёт ход
 # установки и неудачу; «Ждёт согласия председателя» на странице приложения
 # строится по прежнему признаку rightsPending. Согласие на права не менялось;
@@ -429,3 +431,27 @@ cases:
     status: passing
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и провайдера: страница приложения и загрузка фронта проверены на стендах разработки 4 и 5 01.12.2026"
+
+  - id: apps.consent.break.22
+    level: backend
+    kind: break
+    scenario: >
+      установка наследника снятого расширения без председателя снята (задача 12, 06.12.2026)
+    expect: >
+      у службы приложений узла нет установки без председателя; права принимает только председатель
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  - id: apps.consent.side.22
+    level: backend
+    kind: side
+    scenario: >
+      председатель подписал кооператив на приложение
+    expect: >
+      подписка права не принимает — согласие с отметкой auto не выдаётся
+    test: components/controller/tests/unit/apps-catalog-proxy/node-apps.test.ts
+    status: written
+    external: unreachable
+    external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"

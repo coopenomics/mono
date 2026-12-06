@@ -19,12 +19,11 @@ import { AppRightsNotifierService } from './application/services/app-rights-noti
 import { AppSessionService } from './application/services/app-session.service';
 import { RemotePortsService } from './application/services/remote-ports.service';
 import { AppPublicController } from './application/controllers/app-public.controller';
-import { LegacyDataService } from './application/services/legacy-data.service';
 import { CapitalProjectRoomsRemote } from './application/services/capital-project-rooms.remote';
 import { CoopCredentialRemote } from './application/services/coop-credential.remote';
 import { MarketplaceRemote } from './application/services/marketplace.remote';
 import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
-import { AppPackageGrantsService, legacyExtensionDataProvider } from './application/services/app-package-grants.service';
+import { AppPackageGrantsService, heirExtensionsProvider } from './application/services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from './application/services/app-frame-capabilities.service';
 import { AppRegistriesService } from './application/services/app-registries.service';
 import { AppSilentSignService } from './application/services/app-silent-sign.service';
@@ -55,7 +54,6 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     AppRightsNotifierService,
     AppSessionService,
     RemotePortsService,
-    LegacyDataService,
     MemberTransactService,
     CapitalProjectRoomsRemote,
     CoopCredentialRemote,
@@ -63,7 +61,7 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     AppHooksRegistrar,
     AppPackageGrantsService,
     AppFrameCapabilitiesService,
-    legacyExtensionDataProvider,
+    heirExtensionsProvider,
     AppRegistriesService,
     AppSilentSignService,
     AppDevSessionService,

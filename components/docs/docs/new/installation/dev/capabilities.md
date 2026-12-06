@@ -28,11 +28,6 @@
 | [`events.chain`](#port-events-chain) | — (право читать поток) | Тема шины событий узла `chain` — действия и изменения таблиц цепи кооператива (487-42). |
 | [`events.core`](#port-events-core) | — (право читать поток) | Тема шины событий узла `core` — события ядра кооператива (487-42). |
 | [`chain`](#port-chain) | `transact`, `getSingleRow`, `queryRows`, `getAllRows` | `getAllRows` — малые таблицы настроек (участки, периоды, экономика); растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46). |
-| [`legacyData.chatcoop`](#port-legacydata-chatcoop) | `describe`, `page` | Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42): состав и строки таблиц постранично. |
-| [`legacyData.robot`](#port-legacydata-robot) | `describe`, `page` | «Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника. |
-| [`legacyData.trustee`](#port-legacydata-trustee) | `describe`, `page` | «Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей. |
-| [`legacyData.cardcoop`](#port-legacydata-cardcoop) | `describe`, `page` | «Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты. |
-| [`legacyData.market`](#port-legacydata-market) | `describe`, `page` | «Стол заказов» (487-46): заказы, склад, приёмка, выдача, возвраты, выплаты, итоги участков, настройки. |
 | [`integration.matrix`](#port-integration-matrix) | `get` | Ключи и адреса внешней службы контура (02.12.2026, 487-42). |
 | [`integration.livekit`](#port-integration-livekit) | `get` | Адрес и ключи LiveKit — токены звонков и агент-секретарь; правила — как у `integration.matrix`. |
 | [`integration.openai`](#port-integration-openai) | `get` | Ключ, адрес и модель Whisper сервиса OpenAI — расшифровка звонков; правила — как у `integration.matrix`. |
@@ -130,46 +125,6 @@
 Методы: `transact`, `getSingleRow`, `queryRows`, `getAllRows`.
 
 `getAllRows` — малые таблицы настроек (участки, периоды, экономика); растущие таблицы читаются по индексу — `queryRows` (03.12.2026, 487-46).
-
-### `legacyData.chatcoop` { #port-legacydata-chatcoop }
-
-Методы: `describe`, `page`.
-
-Данные встроенного расширения, снятого из ядра (02.12.2026, 487-42): состав и строки таблиц постранично. Отдаются только наследнику из перечня `legacy-data.catalog.ts`; порт на каждое расширение свой, чтобы председатель видел в согласии, чьи данные получит приложение.
-
-Наследник: `@voskhod/chatcoop`. Таблицы: `matrix_users`, `union_chats`, `chatcoop_state`, `chatcoop_managed_matrix_rooms`, `chatcoop_room_message_history`, `chatcoop_call_transcriptions`, `chatcoop_transcription_segments`, `chatcoop_calendar_events`, `chatcoop_calendar_ics_subscriptions`.
-
-### `legacyData.robot` { #port-legacydata-robot }
-
-Методы: `describe`, `page`.
-
-«Робот совета» (487-49): журнал решений и ключи членов совета — перешифрованными ключом наследника.
-
-Наследник: `@voskhod/autoboard`. Таблицы: `soviet_robot_decisions`, `soviet_robot_keys`.
-
-### `legacyData.trustee` { #port-legacydata-trustee }
-
-Методы: `describe`, `page`.
-
-«Кооперативный участок» (487-43): собрания, заявки доверенных лиц, обязательства председателей.
-
-Наследник: `@voskhod/ku`. Таблицы: `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities`.
-
-### `legacyData.cardcoop` { #port-legacydata-cardcoop }
-
-Методы: `describe`, `page`.
-
-«Карта кооператора» (487-41): подтверждения членства, сессии входа, гранты анкеты.
-
-Наследник: `@voskhod/cardcoop`. Таблицы: `cardcoop_attestations`, `cardcoop_connect_state`, `cardcoop_entry_sessions`, `cardcoop_operator_announcements`, `cardcoop_pending_exits`, `cardcoop_pending_links`, `cardcoop_used_grants`.
-
-### `legacyData.market` { #port-legacydata-market }
-
-Методы: `describe`, `page`.
-
-«Стол заказов» (487-46): заказы, склад, приёмка, выдача, возвраты, выплаты, итоги участков, настройки.
-
-Наследник: `@voskhod/marketplace`. Таблицы: `available_categories`, `categories`, `marketplace_apl_reception`, `marketplace_branch_aid`, `marketplace_branch_period`, `marketplace_cart`, `marketplace_cart_item`, `marketplace_category`, `marketplace_consolidated_request`, `marketplace_container`, `marketplace_container_type`, `marketplace_handoff_code`, `marketplace_inventory`, `marketplace_inventory_movement`, `marketplace_issuance_saga`, `marketplace_ku_details`, `marketplace_moderation_log`, `marketplace_offer`, `marketplace_order`, `marketplace_outgoing_payment_request`, `marketplace_return_claim`, `marketplace_secure_due`, `marketplace_review`, `marketplace_shipment`, `marketplace_stock_proposal`, `marketplace_storage_cell`, `marketplace_supplier`, `marketplace_supplier_claim`, `marketplace_supplier_profile`, `marketplace_supplier_settings`, `marketplace_supply_validation_log`, `marketplace_ttn_document`, `marketplace_vitrine`, `marketplace_writeoff_proposal`, `types`.
 
 ### `integration.matrix` { #port-integration-matrix }
 
@@ -429,17 +384,17 @@
 | `vyplata-postavschiku-podtverzhdena-kassirom` | Выплата поставщику подтверждена кассиром | `@voskhod/marketplace` |
 | `kassir-otkazal-v-vyplate-postavschiku` | Кассир отказал в выплате поставщику | `@voskhod/marketplace` |
 
-## Данные снятых расширений
+## Наследники снятых расширений
 
-Расширение, вынесенное из ядра, оставляет таблицы в базе кооператива. Приложение-наследник забирает их портом `legacyData.<расширение>` при первом запуске. Наследника называет ядро: пакет вне перечня получает отказ даже с согласием председателя. Источник: [legacy-data.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/legacy-data.catalog.ts).
+Расширение, вынесенное из ядра, стало приложением каталога. По этому перечню ядро отдаёт приложению-наследнику права стола расширения и принимает его объявления в реестрах ядра. Перенос данных из базы ядра (порты `legacyData.*`) отработал на всех узлах и снят 06.12.2026. Источник: [heir-extensions.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/heir-extensions.catalog.ts).
 
-| Порт | Наследник | Таблицы | Что это |
-|---|---|---|---|
-| `legacyData.chatcoop` | `@voskhod/chatcoop` | `matrix_users`, `union_chats`, `chatcoop_state`, `chatcoop_managed_matrix_rooms`, `chatcoop_room_message_history`, `chatcoop_call_transcriptions`, `chatcoop_transcription_segments`, `chatcoop_calendar_events`, `chatcoop_calendar_ics_subscriptions` | «Стол связи»: привязки Matrix, комнаты, звонки и расшифровки, календарь. |
-| `legacyData.robot` | `@voskhod/autoboard` | `soviet_robot_decisions`, `soviet_robot_keys` | «Робот совета»: журнал решений и ключи подписи членов совета (решение владельца 02.12.2026 — ключи переносятся перешифрованными, члены совета не вносят их заново). |
-| `legacyData.trustee` | `@voskhod/ku` | `ku_decisions`, `ku_decision_questions`, `ku_trust_requests`, `ku_trustee_liabilities` | «Кооперативный участок» (03.12.2026, 487-43): собрания участков с вопросами, заявки доверенных лиц, обязательства председателей. |
-| `legacyData.cardcoop` | `@voskhod/cardcoop` | `cardcoop_attestations`, `cardcoop_connect_state`, `cardcoop_entry_sessions`, `cardcoop_operator_announcements`, `cardcoop_pending_exits`, `cardcoop_pending_links`, `cardcoop_used_grants` | «Карта кооператора» (487-41): подтверждения членства, состояние подключения к сети карт, сессии входа с картой, объявления оператора, ожидающие выходы и привязки, использованные гранты анкеты. |
-| `legacyData.market` | `@voskhod/marketplace` | `available_categories`, `categories`, `marketplace_apl_reception`, `marketplace_branch_aid`, `marketplace_branch_period`, `marketplace_cart`, `marketplace_cart_item`, `marketplace_category`, `marketplace_consolidated_request`, `marketplace_container`, `marketplace_container_type`, `marketplace_handoff_code`, `marketplace_inventory`, `marketplace_inventory_movement`, `marketplace_issuance_saga`, `marketplace_ku_details`, `marketplace_moderation_log`, `marketplace_offer`, `marketplace_order`, `marketplace_outgoing_payment_request`, `marketplace_return_claim`, `marketplace_secure_due`, `marketplace_review`, `marketplace_shipment`, `marketplace_stock_proposal`, `marketplace_storage_cell`, `marketplace_supplier`, `marketplace_supplier_claim`, `marketplace_supplier_profile`, `marketplace_supplier_settings`, `marketplace_supply_validation_log`, `marketplace_ttn_document`, `marketplace_vitrine`, `marketplace_writeoff_proposal`, `types` | «Стол заказов» (03.12.2026, 487-46): заказы, предложения, склад и движения по нему, приёмка, выдача, возвраты, выплаты, итоги участков, справочник категорий. |
+| Расширение | Наследник | Что это |
+|---|---|---|
+| `chatcoop` | `@voskhod/chatcoop` | «Стол связи». |
+| `robot` | `@voskhod/autoboard` | «Робот совета». |
+| `trustee` | `@voskhod/ku` | «Кооперативный участок». |
+| `cardcoop` | `@voskhod/cardcoop` | «Карта кооператора». |
+| `market` | `@voskhod/marketplace` | «Стол заказов». |
 
 ## Порты приложений для ядра
 
