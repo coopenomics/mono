@@ -237,3 +237,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+  - id: apps.release.checks.break.01
+    level: backend
+    kind: break
+    scenario: >
+      модули приложения при загрузке проверяют окружение узла (SUBGRAPH_PORT и другие), а в CI его нет
+    expect: >
+      печать схемы получает те же заглушки окружения, что печать схемы SDK; сверка схемы не падает на окружении
+    test: components/controller/tests/unit/app-kit/release-workflow.test.ts
+    status: written
+    external: unreachable
+    external_reason: "конвейер выпуска работает в CI репозитория приложения; стенд внешнего слоя его не запускает"

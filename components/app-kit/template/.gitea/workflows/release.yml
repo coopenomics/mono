@@ -52,6 +52,19 @@ jobs:
         # Фронт в рамке строит клиент по frontend/schema.graphql; расхождение со
         # схемой бэкенда даёт запросы к несуществующим полям.
         if: hashFiles('frontend/schema.graphql') != '' && hashFiles('backend/dist/print-schema.js') != ''
+        # Модули приложения при загрузке проверяют окружение узла; схема от него
+        # не зависит. Заглушки — те же, что подставляет печать схемы SDK
+        # (extension-sdk/src/graphql/print-subgraph.ts).
+        env:
+          SUBGRAPH_PORT: '4000'
+          COOPNAME: schemaprint
+          CORE_PORTS_URL: http://core-ports.invalid
+          CORE_PORTS_TOKEN: schema-print
+          APP_PORTS_URL: http://core-ports.invalid
+          APP_PORTS_TOKEN: schema-print
+          APP_PORTS_INBOUND_TOKEN: schema-print
+          DATABASE_URL: postgres://schema-print.invalid/schema
+          JWT_SECRET: schema-print
         run: |
           node backend/dist/print-schema.js /tmp/schema.graphql
           diff -u frontend/schema.graphql /tmp/schema.graphql
