@@ -41,6 +41,7 @@ sources:
     - components/orchestrator/src/orchestrator/install-progress.ts
     - components/orchestrator/src/orchestrator/install-progress-notifier.impl.ts
     - components/orchestrator/src/orchestrator/install.controller.ts
+    - components/orchestrator/src/orchestrator/metrics.controller.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/dto/apps-catalog-remote-package.dto.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/app-ports.controller.ts
     - components/controller/src/extensions/apps-catalog-proxy/application/dto/catalog-app-input.dto.ts
@@ -282,3 +283,54 @@ cases:
     status: written
     external: unreachable
     external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.install.metrics.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      версия приложения установилась (находка О10 аудита)
+    expect: >
+      счётчик успешных установок растёт, серии неудач нет
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "метрики оркестратора читает таймер узла изнутри контейнера; у стенда внешнего слоя оркестратора нет"
+
+
+  - id: apps.install.metrics.side.01
+    level: backend
+    kind: side
+    scenario: >
+      версия не устанавливается несколько попыток подряд, затем устанавливается
+    expect: >
+      время первой неудачи держится между попытками, успех серию сбрасывает; текст отказа в метрики не попадает
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "метрики оркестратора читает таймер узла изнутри контейнера; у стенда внешнего слоя оркестратора нет"
+
+
+  - id: apps.install.metrics.side.02
+    level: backend
+    kind: side
+    scenario: >
+      версия ждёт согласия председателя на новые права; пакет снят с узла
+    expect: >
+      ожидание согласия тревогой не считается; снятие пакета серию убирает
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "метрики оркестратора читает таймер узла изнутри контейнера; у стенда внешнего слоя оркестратора нет"
+
+
+  - id: apps.install.metrics.break.01
+    level: backend
+    kind: break
+    scenario: >
+      установка упала исключением без записанной причины; имя кооператива с кавычкой
+    expect: >
+      серия с причиной error; значения меток экранируются
+    test: components/orchestrator/src/orchestrator/install-progress.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "метрики оркестратора читает таймер узла изнутри контейнера; у стенда внешнего слоя оркестратора нет"

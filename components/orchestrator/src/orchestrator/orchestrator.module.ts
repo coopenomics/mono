@@ -17,6 +17,7 @@ import { CompositionController } from './composition.controller';
 import { InstallController } from './install.controller';
 import { InstallOrchestratorService } from './install-orchestrator.service';
 import { INSTALL_PROGRESS_NOTIFIER, InstallProgressService } from './install-progress';
+import { MetricsController } from './metrics.controller';
 import { HttpInstallProgressNotifier } from './install-progress-notifier.impl';
 import { APP_DATABASE, APP_EVENTS, APP_GRANTS, DOCKER_RUNNER, HEALTH_PROBE, OCI_TOKEN_CLIENT } from './ports';
 import { RedisAppEvents } from './app-events.impl';
@@ -29,7 +30,7 @@ import { CatalogDeliveryOciTokenClient } from './oci-token-client.impl';
 
 @Module({
   imports: [GatewayModule, DatabaseModule],
-  controllers: [CompositionController, InstallController, AppPortsController, AppPublicController],
+  controllers: [CompositionController, InstallController, AppPortsController, AppPublicController, MetricsController],
   providers: [
     InstallOrchestratorService,
     // Ход установки и обновления (04.12.2026): стол показывает шаги, ядро
