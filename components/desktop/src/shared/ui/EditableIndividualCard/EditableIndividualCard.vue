@@ -11,6 +11,16 @@ q-form(ref="form" v-if="data")
   )
   q-input(
     dense
+    v-model="data.last_name"
+    standout="bg-teal text-white"
+    :label="$t('ui.editableIndividualCard.lastNameLabel')"
+    :readonly="readonly"
+    :rules="[val => notEmpty(val), val => validatePersonalName(val)]"
+    autocomplete="off"
+  )
+
+  q-input(
+    dense
     v-model="data.first_name"
     standout="bg-teal text-white"
     :label="$t('ui.editableIndividualCard.firstNameLabel')"
@@ -26,16 +36,6 @@ q-form(ref="form" v-if="data")
     :label="$t('ui.editableIndividualCard.middleNameLabel')"
     :readonly="readonly"
     :rules="[val => validatePersonalName(val)]"
-    autocomplete="off"
-  )
-
-  q-input(
-    dense
-    v-model="data.last_name"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableIndividualCard.lastNameLabel')"
-    :readonly="readonly"
-    :rules="[val => notEmpty(val), val => validatePersonalName(val)]"
     autocomplete="off"
   )
 
@@ -62,6 +62,16 @@ q-form(ref="form" v-if="data")
     v-model="data.phone"
     standout="bg-teal text-white"
     :label="$t('ui.editableIndividualCard.phoneLabel')"
+    :readonly="readonly"
+    :rules="[val => notEmpty(val)]"
+    autocomplete="off"
+  )
+
+  q-input(
+    dense
+    v-model="data.full_address"
+    standout="bg-teal text-white"
+    :label="$t('ui.editableIndividualCard.addressLabel')"
     :readonly="readonly"
     :rules="[val => notEmpty(val)]"
     autocomplete="off"
@@ -129,16 +139,6 @@ q-form(ref="form" v-if="data")
       v-model="data.passport.issued_by"
       standout="bg-teal text-white"
       :label="$t('ui.editableIndividualCard.issuedByLabel')"
-      :readonly="readonly"
-      :rules="[val => notEmpty(val)]"
-      autocomplete="off"
-    )
-
-    q-input(
-      dense
-      v-model="data.full_address"
-      standout="bg-teal text-white"
-      :label="$t('ui.editableIndividualCard.addressLabel')"
       :readonly="readonly"
       :rules="[val => notEmpty(val)]"
       autocomplete="off"
