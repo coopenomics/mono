@@ -68,6 +68,29 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
       .values(values)
       .onConflict((conflict) => conflict.columns(['coopname', 'doc_hash']).doUpdateSet({ ...values, updated_at: sql`now()` }))
       .execute();
+    await this.touchPackage(input.coopname, input.packageHash);
+  }
+
+  /**
+   * Время последней подписи пакета — у всех его строк (C28-107): реестр
+   * показывает пакет строкой заявления и сортирует по этому времени, поэтому
+   * решение совета поднимает пакет наверх. Пакет — несколько строк, запрос идёт
+   * по индексу (coopname, package).
+   */
+  private async touchPackage(coopname: string, packageHash: string): Promise<void> {
+    await this.db
+      .updateTable('signed_documents')
+      .set({
+        package_signed_at: (eb) =>
+          eb
+            .selectFrom('signed_documents as p')
+            .select((inner) => inner.fn.max('p.signed_at').as('last'))
+            .where('p.coopname', '=', coopname)
+            .where('p.package', '=', packageHash),
+      })
+      .where('coopname', '=', coopname)
+      .where('package', '=', packageHash)
+      .execute();
   }
 
   async updateAggregate(coopname: string, docHash: string, fields: SignedDocumentAggregateUpdate): Promise<void> {
@@ -204,6 +227,8 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
 
     const rows = await query
       .select(['document_aggregate', 'username', 'hash', 'registry_id', 'full_title', 'role', 'signed_at'])
+      // Пакет — по последней подписи в нём: решение совета поднимает пакет наверх (C28-107).
+      .orderBy('package_signed_at', (order) => order.desc().nullsLast())
       .orderBy('signed_at', (order) => order.desc().nullsLast())
       .orderBy('created_at', 'desc')
       .offset((params.page - 1) * params.limit)
@@ -296,7 +321,9 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
       .where('package', '!=', packageHash)
       .where(sql<boolean>`upper(doc_hash) = ANY(${hashes}::text[])`)
       .execute();
-    return affectedCount(result);
+    const attached = affectedCount(result);
+    if (attached > 0) await this.touchPackage(coopname, packageHash);
+    return attached;
   }
 
   async countParts(coopname: string): Promise<number> {
