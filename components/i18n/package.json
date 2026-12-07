@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/i18n",
   "type": "module",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "description": "Словари интерфейса, каталог кодов ошибок и форматирование: один формат сообщений для desktop, controller и уведомлений",
   "author": "Alex Ant <dacom.dark.sun@gmail.com>",
   "license": "MIT",
