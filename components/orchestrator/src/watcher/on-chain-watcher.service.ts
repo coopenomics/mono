@@ -202,14 +202,14 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
   private async handleReleaseWithdrawn(
     e: Extract<AppsContractEvent, { kind: 'release-withdrawn' }>,
   ): Promise<void> {
-    await this.registry.deactivate(e.packageId);
-    // E12-2: syncPackage сам разрулит исход — есть другой активный релиз
-    // → фронт обновится на него; активных не осталось → catalog-operator отдаст
-    // 404 и кэш-запись будет убрана.
-    if (await this.frontendCache.isCached(e.packageId)) {
-      await this.frontendCache.syncPackage(e.packageId);
-    }
-    this.logger.log(`release-withdrawn ${e.packageId}@${e.version} → deactivated`);
+    // Отзыв выпуска снимает приложение целиком, как конец подписки (решение
+    // владельца 06.12.2026, находка О12): прежде снимались только схема и стол,
+    // а контейнер, ключ ядра и порты оставались. Наблюдатель получает событие, когда у
+    // пакета не осталось ни одного выпуска; отзыв одной версии при живой
+    // прежней ведёт обновление на прежнюю. База приложения остаётся (О16).
+    await this.orchestrator.uninstall(e.packageId);
+    await this.frontendCache.evict(e.packageId);
+    this.logger.log(`release-withdrawn ${e.packageId}@${e.version} → снято с узла`);
   }
 
   private async handleSubscriptionExpired(
