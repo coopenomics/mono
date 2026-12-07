@@ -20,6 +20,7 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts
   ui:
     - components/desktop/src/shared/ui/AddressInput/**
+    - components/desktop/src/shared/ui/Editable*Card/**
 
 cases:
   - id: reg.addr.happy.01
@@ -197,5 +198,13 @@ cases:
     kind: happy
     scenario: Пайщик вводит начало адреса в анкете и выбирает подсказку
     expect: в поле адрес из реестра, рядом значок проверенного адреса; ручная правка снимает отметку
+    test: ~
+    status: missing   # проверяет владелец на стенде с ключом DaData
+
+  - id: reg.addr.ui.edit-card
+    level: ui
+    kind: happy
+    scenario: Председатель правит адрес физлица, ИП или организации в карточке пайщика
+    expect: поле подсказывает адреса реестра; после подсказок без выбора адреса карточка не сохраняется
     test: ~
     status: missing   # проверяет владелец на стенде с ключом DaData

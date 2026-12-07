@@ -67,14 +67,13 @@ q-form(ref="form" v-if="data")
     autocomplete="off"
   )
 
-  q-input(
+  AddressInput(
     dense
     v-model="data.full_address"
+    v-model:address-id="addressId"
     standout="bg-teal text-white"
     :label="$t('ui.editableIndividualCard.addressLabel')"
     :readonly="readonly"
-    :rules="[val => notEmpty(val)]"
-    autocomplete="off"
   )
 
   div(v-if="data.passport")
@@ -155,6 +154,7 @@ q-form(ref="form" v-if="data")
 
   <script lang="ts" setup>
   import { ref } from 'vue';
+  import { AddressInput } from 'src/shared/ui/AddressInput';
   import { useEditableData } from 'src/shared/lib/composables/useEditableData';
   import { validEmail } from 'src/shared/lib/utils/validEmailRule';
   import { validatePersonalName, notEmpty } from 'src/shared/lib/utils';
@@ -200,4 +200,6 @@ import { t } from 'src/shared/i18n';
     handleSave,
     form
   );
-  </script>
+    // Код адреса из подсказок реестра: поле просит выбрать адрес из списка.
+  const addressId = ref<string | null>(null);
+</script>
