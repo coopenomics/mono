@@ -15,10 +15,7 @@
     "backend": {
       "image": "voskhod/exampleapp:0.1.0",
       "subgraphPort": 3011,
-      "healthcheck": "/_health",
-      "env": [
-        "COOPNAME"
-      ]
+      "healthcheck": "/_health"
     },
     "frontend": {
       "frame": "frontend/frame.html",
@@ -39,14 +36,9 @@
     ]
   },
   "catalog": {
-    "kind": "remote",
     "workspaces": [
       "exampleapp"
     ],
-    "pricing": {
-      "rubPerMonth": 0,
-      "trialMinutes": 60
-    },
     "publisher": {
       "coopname": "voskhod",
       "signer": "chairman"

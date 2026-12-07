@@ -3004,3 +3004,27 @@ cases:
     status: written
     external: unreachable
     external_reason: "проверка прав на границе API узла; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"
+
+  - id: apps.ports.own-name.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение вызывает порт с именем свойства объекта (constructor, toString)
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_PORT_UNKNOWN (404), а не ответ 500
+    test: components/controller/tests/unit/apps-catalog-proxy/app-ports.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверка имени порта на границе API узла; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"
+
+  - id: apps.integration.legacy-names.break.01
+    level: backend
+    kind: break
+    scenario: >
+      ключи внешних служб спрашивают по имени снятого расширения ядра (marketplace, chatcoop, cardcoop)
+    expect: >
+      ядро ключей не отдаёт; приложения получают их по имени пакета
+    test: components/controller/tests/unit/apps-catalog-proxy/integration-settings-geocoder.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверка имени порта на границе API узла; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"

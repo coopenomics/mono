@@ -54,7 +54,6 @@ export type MessageKey =
   | 'app.config.pageAdminWithdrawer'
   | 'app.config.pageDrafter'
   | 'app.config.pageExplorer'
-  | 'app.config.pageMarket'
   | 'app.config.siteDescription'
   | 'app.error.authErrorRelogin'
   | 'app.error.privateKeyNotSet'

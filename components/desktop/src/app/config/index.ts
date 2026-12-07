@@ -90,12 +90,6 @@ export default {
       },
     },
     { name: 'wallet', params: {} },
-    {
-      name: 'market',
-      params: {
-        coopname: coreHost,
-      },
-    },
     { name: 'drafter', params: {} },
     { name: 'explorer', params: {} },
     {
@@ -132,13 +126,6 @@ export default {
     //   icon: 'fa-solid fa-wallet',
     //   isMobile: true,
     // },
-    {
-      path: '/marketplace',
-      name: 'marketplace',
-      pageName: t('app.config.pageMarket'),
-      icon: 'fa-solid fa-barcode',
-      isMobile: true,
-    },
     // {
     //   path: '/sellers',
     //   name: 'sellers',
