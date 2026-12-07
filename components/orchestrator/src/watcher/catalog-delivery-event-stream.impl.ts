@@ -98,6 +98,13 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
   private knownSubs = new Set<string>();
   private knownVersions = new Map<string, string>();
   /**
+   * Пакеты, у которых модератор отозвал все выпуски (решение владельца
+   * 06.12.2026, находка О12): приложение снято с узла, подписка остаётся.
+   * Пока выпуска нет, сторож контейнеров его не устанавливает; новый выпуск
+   * устанавливает приложение заново как новую подписку.
+   */
+  private withdrawn = new Set<string>();
+  /**
    * Неудачные установки: сколько раз подряд упала и когда пробовать снова.
    * Первая неудача повторяется следующим опросом, дальше пауза удваивается
    * до RETRY_MAX_MS: сломанный образ не должен дёргать реестр каждый опрос.
@@ -326,6 +333,9 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
       if (!live.has(packageId) || stopped.has(packageId)) {
         // Подписки нет либо контейнер остановлен председателем: не переустанавливать.
         this.containerSeen.delete(packageId);
+      } else if (this.withdrawn.has(packageId)) {
+        // Выпуск отозван, приложение снято намеренно: не переустанавливать.
+        this.containerSeen.delete(packageId);
       } else if (!running.has(packageId) && this.knownSubs.has(packageId)) {
         this.logger.warn(`контейнер приложения ${packageId} не работает — устанавливаю заново`);
         this.knownSubs.delete(packageId);
@@ -333,7 +343,7 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
       }
     }
     for (const packageId of running) {
-      if (live.has(packageId)) this.containerSeen.add(packageId);
+      if (live.has(packageId) && !this.withdrawn.has(packageId)) this.containerSeen.add(packageId);
     }
   }
 
@@ -360,7 +370,14 @@ export class CatalogDeliveryEventStream implements AppsContractEventStreamPort {
         if (prev !== undefined) {
           events.push({ kind: 'release-withdrawn', packageId, version: prev, blockNum: 0 });
           this.knownVersions.delete(packageId);
+          this.withdrawn.add(packageId);
         }
+        continue;
+      }
+      if (this.withdrawn.delete(packageId)) {
+        // После отзыва вышел новый выпуск: ближайший опрос устанавливает приложение
+        // как новую подписку.
+        this.knownSubs.delete(packageId);
         continue;
       }
       // Первое наблюдение сравнивается с установленной версией.

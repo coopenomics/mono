@@ -9,7 +9,7 @@
  *  - release-published metadata=null → install не зовётся (skip + warn);
  *  - subscription-activated для нашего coop → install зовётся;
  *  - subscription-activated для чужого coop → ignore;
- *  - release-withdrawn → registry.deactivate;
+ *  - release-withdrawn → uninstall установщика (снятие целиком, О12);
  *  - subscription-expired для нашего coop → registry.deactivate;
  *  - subscription-expired для чужого coop → ignore.
  *
@@ -20,8 +20,7 @@
  *  - release-published: бэкенд версии поставлен → syncPackage и без кэша
  *    (первая загрузка фронта могла не удаться); без спеки — только для
  *    закэшированных;
- *  - release-withdrawn: syncPackage для закэшированных (сам разрулит
- *    «другой активный релиз vs evict»).
+ *  - release-withdrawn: фронт убирается из кэша.
  */
 import {
   AppsContractEvent,
@@ -275,7 +274,10 @@ describe('OnChainWatcherService', () => {
   });
 
   describe('release-withdrawn', () => {
-    it('→ registry.deactivate', async () => {
+    // Отзыв выпуска снимает приложение целиком, как конец подписки (решение
+    // владельца 06.12.2026, находка О12): прежде оставались контейнер, ключ
+    // ядра и порты.
+    it('[apps.withdraw.full-removal.happy.01] → uninstall установщика и фронт убран из кэша', async () => {
       const h = buildHarness();
       await h.watcher.handle({
         kind: 'release-withdrawn',
@@ -283,7 +285,8 @@ describe('OnChainWatcherService', () => {
         version: VERSION,
         blockNum: 300,
       });
-      expect(h.registry.deactivated).toEqual([PACKAGE_ID]);
+      expect(h.orchestrator.uninstalled).toEqual([PACKAGE_ID]);
+      expect(h.frontendCache.evicted).toEqual([PACKAGE_ID]);
     });
   });
 
@@ -503,7 +506,7 @@ describe('OnChainWatcherService', () => {
       expect(h.frontendCache.synced).toEqual([PACKAGE_ID]);
     });
 
-    it('release-withdrawn: syncPackage для закэшированного (сам решит refresh vs evict)', async () => {
+    it('release-withdrawn: закэшированный фронт убирается, а не перечитывается', async () => {
       const h = buildHarness();
       h.frontendCache.cachedIds.add(PACKAGE_ID);
       await h.watcher.handle({
@@ -512,8 +515,8 @@ describe('OnChainWatcherService', () => {
         version: VERSION,
         blockNum: 505,
       });
-      expect(h.frontendCache.synced).toEqual([PACKAGE_ID]);
-      expect(h.registry.deactivated).toEqual([PACKAGE_ID]);
+      expect(h.frontendCache.evicted).toEqual([PACKAGE_ID]);
+      expect(h.frontendCache.synced).toEqual([]);
     });
   });
 });

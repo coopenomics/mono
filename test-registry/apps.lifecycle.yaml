@@ -230,3 +230,27 @@ cases:
       Прежняя неудача на экране хода не показана
     test: components/desktop/test/unit/catalog-app-update-state.test.ts
     status: written
+
+  - id: apps.withdraw.full-removal.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      модератор отозвал все выпуски пакета
+    expect: >
+      оркестратор снимает приложение целиком: контейнер, запись реестра, ключ ядра, стол; база остаётся
+    test: components/orchestrator/src/watcher/on-chain-watcher.service.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "снятие приложения при отзыве выпуска ведёт оркестратор узла по опросу каталога; стенд внешнего слоя отзыв модератором не воспроизводит"
+
+  - id: apps.withdraw.full-removal.side.01
+    level: backend
+    kind: side
+    scenario: >
+      после отзыва контейнер снят, подписка действует
+    expect: >
+      сторож контейнеров не устанавливает приложение заново; новый выпуск устанавливает его как новую подписку
+    test: components/orchestrator/src/watcher/catalog-delivery-event-stream.impl.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "снятие приложения при отзыве выпуска ведёт оркестратор узла по опросу каталога; стенд внешнего слоя отзыв модератором не воспроизводит"

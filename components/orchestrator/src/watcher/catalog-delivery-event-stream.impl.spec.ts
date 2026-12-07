@@ -285,6 +285,28 @@ describe('CatalogDeliveryEventStream', () => {
     );
   });
 
+  it('[apps.withdraw.full-removal.side.01] после отзыва снятое приложение не устанавливается заново, пока нет нового выпуска', async () => {
+    let running = [PKG];
+    const { stream, events, handler } = build(1, undefined, async () => running);
+    await stream.poll(handler);
+    await stream.poll(handler);
+    latest = null;
+    await stream.poll(handler);
+    expect(events[events.length - 1]).toEqual(expect.objectContaining({ kind: 'release-withdrawn', packageId: PKG }));
+    // Оркестратор снял контейнер: сторож контейнеров его не возвращает.
+    running = [];
+    const activations = () => events.filter((e) => e.kind === 'subscription-activated').length;
+    const before = activations();
+    await stream.poll(handler);
+    await stream.poll(handler);
+    expect(activations()).toBe(before);
+    // Модератор одобрил новый выпуск: приложение устанавливается как новая подписка.
+    latest = '1.1.0';
+    await stream.poll(handler);
+    await stream.poll(handler);
+    expect(activations()).toBe(before + 1);
+  });
+
   it('side: версии проверяются раз в releasePollEvery опросов', async () => {
     const { stream, handler, versions } = build(3);
     for (let i = 0; i < 4; i += 1) await stream.poll(handler);
