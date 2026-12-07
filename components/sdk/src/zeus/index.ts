@@ -1283,6 +1283,15 @@ export type ValueTypes = {
 	/** Имя аккаунта доверонного лица, который уполномачивается председателем кооперативного участка на совершение действий */
 	trusted: string | Variable<any, string>
 };
+	/** Адрес из государственного адресного реестра */
+["AddressSuggestion"]: AliasType<{
+	/** Код адреса в государственном реестре (для России — код ФИАС) */
+	id?:boolean | `@${string}`,
+	/** Полный адрес одной строкой — так он попадает в документы */
+	value?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on AddressSuggestion']?: Omit<ValueTypes["AddressSuggestion"], "...on AddressSuggestion">
+}>;
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
 	/** Контекст или дополнительная информация по пункту повестки */
@@ -13022,6 +13031,8 @@ expenseRequisitesByProposal?: [{	coopname: string | Variable<any, string>,	propo
 getAccount?: [{	data: ValueTypes["GetAccountInput"] | Variable<any, string>},ValueTypes["Account"]],
 getAccounts?: [{	data?: ValueTypes["GetAccountsInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["AccountsPaginationResult"]],
 getActions?: [{	filters?: ValueTypes["ActionFiltersInput"] | undefined | null | Variable<any, string>,	pagination?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedActionsPaginationResult"]],
+	/** Страны, для которых анкета подсказывает и проверяет адрес по государственному реестру */
+	getAddressLookupCountries?:boolean | `@${string}`,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda?:ValueTypes["AgendaWithDocuments"],
 	/** Роли приложений кооператива и пайщики, которым они назначены */
@@ -13149,6 +13160,7 @@ reportsProcesses?: [{	filter: ValueTypes["ProcessesFilter"] | Variable<any, stri
 reportsSubjects?: [{	usernames: Array<string> | Variable<any, string>},ValueTypes["ReportsSubject"]],
 searchDocuments?: [{	data: ValueTypes["SearchDocumentsInput"] | Variable<any, string>},ValueTypes["SearchResult"]],
 searchPrivateAccounts?: [{	data: ValueTypes["SearchPrivateAccountsInput"] | Variable<any, string>},ValueTypes["PrivateAccountSearchResult"]],
+suggestAddress?: [{	data: ValueTypes["SuggestAddressInput"] | Variable<any, string>},ValueTypes["AddressSuggestion"]],
 validateReportEdits?: [{	editsJson: string | Variable<any, string>,	reportType: ValueTypes["ReportType"] | Variable<any, string>},ValueTypes["FieldError"]],
 verificationReviewPhotos?: [{	data: ValueTypes["VerificationReviewPhotosInput"] | Variable<any, string>},ValueTypes["VerificationReviewPhoto"]],
 verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefined | null | Variable<any, string>},ValueTypes["VerificationReview"]],
@@ -13221,6 +13233,8 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	['...on RefundRequest']?: Omit<ValueTypes["RefundRequest"], "...on RefundRequest">
 }>;
 	["RegisterAccountInput"]: {
+	/** Код адреса, выбранного из подсказок государственного адресного реестра (для России — код ФИАС) */
+	address_id?: string | undefined | null | Variable<any, string>,
 	/** Электронная почта */
 	email: string | Variable<any, string>,
 	/** Данные индивидуального предпринимателя */
@@ -14653,6 +14667,13 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 		__typename?: boolean | `@${string}`,
 	['...on SubscriptionStatsDto']?: Omit<ValueTypes["SubscriptionStatsDto"], "...on SubscriptionStatsDto">
 }>;
+	/** Начало адреса для подсказок из государственного адресного реестра */
+["SuggestAddressInput"]: {
+	/** Страна, чей адресный реестр спрашивается */
+	country: string | Variable<any, string>,
+	/** Начало адреса, введённое пайщиком */
+	query: string | Variable<any, string>
+};
 	["Symbols"]: AliasType<{
 	/** Точность символа управления */
 	root_govern_precision?:boolean | `@${string}`,
@@ -15730,6 +15751,14 @@ export type ResolverInputTypes = {
 	/** Имя аккаунта доверонного лица, который уполномачивается председателем кооперативного участка на совершение действий */
 	trusted: string
 };
+	/** Адрес из государственного адресного реестра */
+["AddressSuggestion"]: AliasType<{
+	/** Код адреса в государственном реестре (для России — код ФИАС) */
+	id?:boolean | `@${string}`,
+	/** Полный адрес одной строкой — так он попадает в документы */
+	value?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
 	/** Контекст или дополнительная информация по пункту повестки */
@@ -27108,6 +27137,8 @@ expenseRequisitesByProposal?: [{	coopname: string,	proposal_hash: string},Resolv
 getAccount?: [{	data: ResolverInputTypes["GetAccountInput"]},ResolverInputTypes["Account"]],
 getAccounts?: [{	data?: ResolverInputTypes["GetAccountsInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["AccountsPaginationResult"]],
 getActions?: [{	filters?: ResolverInputTypes["ActionFiltersInput"] | undefined | null,	pagination?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedActionsPaginationResult"]],
+	/** Страны, для которых анкета подсказывает и проверяет адрес по государственному реестру */
+	getAddressLookupCountries?:boolean | `@${string}`,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda?:ResolverInputTypes["AgendaWithDocuments"],
 	/** Роли приложений кооператива и пайщики, которым они назначены */
@@ -27235,6 +27266,7 @@ reportsProcesses?: [{	filter: ResolverInputTypes["ProcessesFilter"],	pagination:
 reportsSubjects?: [{	usernames: Array<string>},ResolverInputTypes["ReportsSubject"]],
 searchDocuments?: [{	data: ResolverInputTypes["SearchDocumentsInput"]},ResolverInputTypes["SearchResult"]],
 searchPrivateAccounts?: [{	data: ResolverInputTypes["SearchPrivateAccountsInput"]},ResolverInputTypes["PrivateAccountSearchResult"]],
+suggestAddress?: [{	data: ResolverInputTypes["SuggestAddressInput"]},ResolverInputTypes["AddressSuggestion"]],
 validateReportEdits?: [{	editsJson: string,	reportType: ResolverInputTypes["ReportType"]},ResolverInputTypes["FieldError"]],
 verificationReviewPhotos?: [{	data: ResolverInputTypes["VerificationReviewPhotosInput"]},ResolverInputTypes["VerificationReviewPhoto"]],
 verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] | undefined | null},ResolverInputTypes["VerificationReview"]],
@@ -27304,6 +27336,8 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 		__typename?: boolean | `@${string}`
 }>;
 	["RegisterAccountInput"]: {
+	/** Код адреса, выбранного из подсказок государственного адресного реестра (для России — код ФИАС) */
+	address_id?: string | undefined | null,
 	/** Электронная почта */
 	email: string,
 	/** Данные индивидуального предпринимателя */
@@ -28692,6 +28726,13 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	uniqueUsers?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	/** Начало адреса для подсказок из государственного адресного реестра */
+["SuggestAddressInput"]: {
+	/** Страна, чей адресный реестр спрашивается */
+	country: string,
+	/** Начало адреса, введённое пайщиком */
+	query: string
+};
 	["Symbols"]: AliasType<{
 	/** Точность символа управления */
 	root_govern_precision?:boolean | `@${string}`,
@@ -29736,6 +29777,13 @@ export type ModelTypes = {
 	coopname: string,
 	/** Имя аккаунта доверонного лица, который уполномачивается председателем кооперативного участка на совершение действий */
 	trusted: string
+};
+	/** Адрес из государственного адресного реестра */
+["AddressSuggestion"]: {
+		/** Код адреса в государственном реестре (для России — код ФИАС) */
+	id: string,
+	/** Полный адрес одной строкой — так он попадает в документы */
+	value: string
 };
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
@@ -41060,6 +41108,8 @@ export type ModelTypes = {
 	getAccounts: ModelTypes["AccountsPaginationResult"],
 	/** Получить список действий блокчейна с возможностью фильтрации по аккаунту, имени действия, блоку и другим параметрам. */
 	getActions: ModelTypes["PaginatedActionsPaginationResult"],
+	/** Страны, для которых анкета подсказывает и проверяет адрес по государственному реестру */
+	getAddressLookupCountries: Array<string>,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda: Array<ModelTypes["AgendaWithDocuments"]>,
 	/** Роли приложений кооператива и пайщики, которым они назначены */
@@ -41263,6 +41313,8 @@ export type ModelTypes = {
 	searchDocuments: Array<ModelTypes["SearchResult"]>,
 	/** Поиск приватных данных аккаунтов по запросу. Поиск осуществляется по полям ФИО, ИНН, ОГРН, наименованию организации и другим приватным данным. */
 	searchPrivateAccounts: Array<ModelTypes["PrivateAccountSearchResult"]>,
+	/** Подсказки адреса из государственного адресного реестра; пусто — подсказок нет, адрес вводится вручную */
+	suggestAddress: Array<ModelTypes["AddressSuggestion"]>,
 	/** Валидировать edits-состояние формы: возвращает список ошибок полей с JSONPath (совпадает с editedFields-путями на клиенте). */
 	validateReportEdits: Array<ModelTypes["FieldError"]>,
 	/** Снимки сверки для проверки советом; доступны, пока решение не принято */
@@ -41331,6 +41383,8 @@ export type ModelTypes = {
 	request_time: string
 };
 	["RegisterAccountInput"]: {
+	/** Код адреса, выбранного из подсказок государственного адресного реестра (для России — код ФИАС) */
+	address_id?: string | undefined | null,
 	/** Электронная почта */
 	email: string,
 	/** Данные индивидуального предпринимателя */
@@ -42665,6 +42719,13 @@ export type ModelTypes = {
 	/** Количество уникальных пользователей */
 	uniqueUsers: number
 };
+	/** Начало адреса для подсказок из государственного адресного реестра */
+["SuggestAddressInput"]: {
+	/** Страна, чей адресный реестр спрашивается */
+	country: string,
+	/** Начало адреса, введённое пайщиком */
+	query: string
+};
 	["Symbols"]: {
 		/** Точность символа управления */
 	root_govern_precision: number,
@@ -43691,6 +43752,15 @@ export type GraphQLTypes = {
 	coopname: string,
 	/** Имя аккаунта доверонного лица, который уполномачивается председателем кооперативного участка на совершение действий */
 	trusted: string
+};
+	/** Адрес из государственного адресного реестра */
+["AddressSuggestion"]: {
+	__typename: "AddressSuggestion",
+	/** Код адреса в государственном реестре (для России — код ФИАС) */
+	id: string,
+	/** Полный адрес одной строкой — так он попадает в документы */
+	value: string,
+	['...on AddressSuggestion']: Omit<GraphQLTypes["AddressSuggestion"], "...on AddressSuggestion">
 };
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
@@ -55854,6 +55924,8 @@ export type GraphQLTypes = {
 	getAccounts: GraphQLTypes["AccountsPaginationResult"],
 	/** Получить список действий блокчейна с возможностью фильтрации по аккаунту, имени действия, блоку и другим параметрам. */
 	getActions: GraphQLTypes["PaginatedActionsPaginationResult"],
+	/** Страны, для которых анкета подсказывает и проверяет адрес по государственному реестру */
+	getAddressLookupCountries: Array<string>,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda: Array<GraphQLTypes["AgendaWithDocuments"]>,
 	/** Роли приложений кооператива и пайщики, которым они назначены */
@@ -56057,6 +56129,8 @@ export type GraphQLTypes = {
 	searchDocuments: Array<GraphQLTypes["SearchResult"]>,
 	/** Поиск приватных данных аккаунтов по запросу. Поиск осуществляется по полям ФИО, ИНН, ОГРН, наименованию организации и другим приватным данным. */
 	searchPrivateAccounts: Array<GraphQLTypes["PrivateAccountSearchResult"]>,
+	/** Подсказки адреса из государственного адресного реестра; пусто — подсказок нет, адрес вводится вручную */
+	suggestAddress: Array<GraphQLTypes["AddressSuggestion"]>,
 	/** Валидировать edits-состояние формы: возвращает список ошибок полей с JSONPath (совпадает с editedFields-путями на клиенте). */
 	validateReportEdits: Array<GraphQLTypes["FieldError"]>,
 	/** Снимки сверки для проверки советом; доступны, пока решение не принято */
@@ -56131,7 +56205,9 @@ export type GraphQLTypes = {
 	['...on RefundRequest']: Omit<GraphQLTypes["RefundRequest"], "...on RefundRequest">
 };
 	["RegisterAccountInput"]: {
-		/** Электронная почта */
+		/** Код адреса, выбранного из подсказок государственного адресного реестра (для России — код ФИАС) */
+	address_id?: string | undefined | null,
+	/** Электронная почта */
 	email: string,
 	/** Данные индивидуального предпринимателя */
 	entrepreneur_data?: GraphQLTypes["CreateEntrepreneurDataInput"] | undefined | null,
@@ -57564,6 +57640,13 @@ export type GraphQLTypes = {
 	/** Количество уникальных пользователей */
 	uniqueUsers: number,
 	['...on SubscriptionStatsDto']: Omit<GraphQLTypes["SubscriptionStatsDto"], "...on SubscriptionStatsDto">
+};
+	/** Начало адреса для подсказок из государственного адресного реестра */
+["SuggestAddressInput"]: {
+		/** Страна, чей адресный реестр спрашивается */
+	country: string,
+	/** Начало адреса, введённое пайщиком */
+	query: string
 };
 	["Symbols"]: {
 	__typename: "Symbols",
@@ -60014,6 +60097,7 @@ type ZEUS_VARIABLES = {
 	["SubscribePackageInputDTO"]: ValueTypes["SubscribePackageInputDTO"];
 	["SubscribePackageStatus"]: ValueTypes["SubscribePackageStatus"];
 	["SubscriptionStateEnum"]: ValueTypes["SubscriptionStateEnum"];
+	["SuggestAddressInput"]: ValueTypes["SuggestAddressInput"];
 	["SystemStatus"]: ValueTypes["SystemStatus"];
 	["TriggerNotificationWorkflowInput"]: ValueTypes["TriggerNotificationWorkflowInput"];
 	["TwoFactorCodeInput"]: ValueTypes["TwoFactorCodeInput"];

@@ -126,13 +126,12 @@
       :rules='[(val) => notEmpty(val)]',
       autocomplete='off'
     )
-    q-input(
+    AddressInput(
       v-model='userData.organization_data.full_address',
+      v-model:address-id='userData.address_id',
       :readonly='isLocked("full_address")',
-      outlined color='primary',
-      :label='$t("ui.organizationDataForm.legalAddressLabel")',
-      :rules='[(val) => notEmpty(val)]',
-      autocomplete='off'
+      :country='userData.organization_data.country',
+      :label='$t("ui.organizationDataForm.legalAddressLabel")'
     )
     q-input(
       v-model='userData.organization_data.fact_address',
@@ -224,6 +223,7 @@ import {
 } from 'src/shared/lib/utils';
 
 import type { IUserData } from 'src/shared/lib/types/user/IUserData';
+import { AddressInput } from 'src/shared/ui/AddressInput';
 import { ref, onMounted, nextTick } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import { useRegistryLookup, lookupOrganization, type IOrganizationLookupResult } from '../useRegistryLookup';
