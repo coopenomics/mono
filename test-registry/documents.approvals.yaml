@@ -182,6 +182,16 @@ cases:
     api: components/api-tests/src/faults/extension-stop.test.ts
     status: written
 
+  - id: doc.appr.side.31
+    level: backend
+    kind: side
+    scenario: Стол спрашивает, кому принадлежит шаблон документа (подпись без окна, находка Я2 аудита каталога)
+    expect: реестр называет ядро, расширение-владельца либо пустоту; после снятия расширения — пустоту
+    test: components/controller/tests/unit/document-approval/document-declarations-registry.test.ts
+    external: unreachable
+    external_reason: "владелец шаблона — сведение внутри узла для подписи без окна; через API не читается"
+    status: written
+
   - id: doc.appr.happy.05
     level: backend
     kind: happy

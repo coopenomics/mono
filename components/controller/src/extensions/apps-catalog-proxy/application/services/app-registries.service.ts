@@ -202,19 +202,22 @@ export class AppRegistriesService implements OnModuleInit {
   }
 
   /**
-   * Объявление при выдаче заявки: хранится в заявке и раскладывается по
-   * реестрам. Пакет не наследник — объявление не принимается.
+   * Объявление при выдаче заявки: раскладывается по реестрам и только после
+   * успешной раскладки записывается в заявку (находка Я2 аудита: реестр
+   * отклонял чужой шаблон, а заявка уже хранила объявление). Пакет не
+   * наследник — объявление не принимается.
    */
   async declare(packageId: string, raw: unknown): Promise<void> {
     const extension = heirExtensionOf(packageId);
     const registries = extension ? parseAppRegistries(raw) : null;
-    await this.grants.update({ packageId }, { registries });
     if (!extension) {
+      await this.grants.update({ packageId }, { registries: null });
       if (raw) this.logger.warn(`пакет ${packageId} не наследник снятого расширения — объявления в реестрах ядра не принимаются`);
       return;
     }
     if (registries) await this.apply(extension, registries);
     else await this.withdrawExtension(extension, null);
+    await this.grants.update({ packageId }, { registries });
   }
 
   /** Снятие приложения: его объявления убираются из реестров. Вызывается до стирания заявки. */

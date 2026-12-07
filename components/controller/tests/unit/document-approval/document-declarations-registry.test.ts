@@ -41,6 +41,16 @@ describe('DocumentDeclarationsRegistryService', () => {
     expect(registry.getByRegistryId(R.FreeDecision.registry_id)?.approval).toBe('none');
   });
 
+  it('[doc.appr.side.31] владельца шаблона называет реестр: ядро, расширение, никто', async () => {
+    await registry.onModuleInit();
+    await registry.registerDocuments([decl('market', R.MarketplaceOffer.registry_id, 20)]);
+    await expect(registry.ownerOf(R.PrivacyPolicy.registry_id)).resolves.toBe(CORE_DOCUMENTS_OWNER);
+    await expect(registry.ownerOf(R.MarketplaceOffer.registry_id)).resolves.toBe('market');
+    await expect(registry.ownerOf(999_999)).resolves.toBeNull();
+    await registry.unregisterByExtension('market');
+    await expect(registry.ownerOf(R.MarketplaceOffer.registry_id)).resolves.toBeNull();
+  });
+
   it('документы расширения появляются после регистрации и исчезают при остановке', async () => {
     await registry.registerDocuments([decl('market', R.MarketplaceOffer.registry_id, 20), decl('market', R.MarketplaceProgramTemplate.registry_id, 10)]);
     expect(registry.getByExtension('market').map((d) => d.registry_id)).toEqual([R.MarketplaceProgramTemplate.registry_id, R.MarketplaceOffer.registry_id]);
