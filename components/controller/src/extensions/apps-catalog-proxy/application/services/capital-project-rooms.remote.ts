@@ -19,6 +19,12 @@ const USERNAME = /^[a-z1-5.]{1,12}$/;
 /** Идентификатор комнаты Matrix: `!локальная:сервер`. */
 const MATRIX_ROOM_ID = /^![^\s:]{1,128}:[^\s]{1,126}$/;
 const ROLE = /^[a-z]{1,32}$/;
+/**
+ * Пакеты, которым порт отвечает (07.12.2026, находка Я7 аудита каталога):
+ * комнату проекта Благороста ведёт «Стол связи». Без списка любое приложение,
+ * получившее порт, переназначало бы комнату проекта и читало допуск к нему.
+ */
+const ROOM_KEEPERS: readonly string[] = ['@voskhod/chatcoop'];
 
 /**
  * Комнаты проектов Благороста для «Стола связи» в приложении каталога
@@ -42,9 +48,13 @@ export class CapitalProjectRoomsRemote {
   ) {}
 
   /**
+   * @throws DomainError `APPS_CATALOG_PROXY_CAPITAL_ROOMS_NOT_KEEPER` — пакет не ведёт комнаты проектов.
    * @throws DomainError `APPS_CATALOG_PROXY_CAPITAL_ROOMS_INVALID` — аргументы составлены неверно.
    */
   async call(packageId: string, method: string, args: unknown[]): Promise<unknown> {
+    if (!ROOM_KEEPERS.includes(packageId)) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_CAPITAL_ROOMS_NOT_KEEPER', { package_id: packageId });
+    }
     if (method === 'listUsernamesWithConfirmedProjectClearance') {
       const projectHash = this.projectHash(packageId, args[0]);
       return this.clearance ? this.clearance.listUsernamesWithConfirmedProjectClearance(projectHash) : [];

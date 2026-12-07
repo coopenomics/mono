@@ -27,7 +27,8 @@
     "KIT_SORT_FIELD_INVALID": "Недопустимое поле сортировки",
     "KIT_SORT_ORDER_INVALID": "Направление сортировки должно быть ASC или DESC",
     "KIT_SYMBOL_UNSUPPORTED": "Неподдерживаемый символ: {symbol}. Поддерживаются только: {rootSymbol}, {rootGovernSymbol}",
-    "KIT_USER_NOT_AUTHORIZED": "Пользователь не авторизован"
+    "KIT_USER_NOT_AUTHORIZED": "Пользователь не авторизован",
+    "KIT_FOREIGN_RIGHT_DECORATOR": "Операция объявила право декоратором другой библиотеки прав и закрыта до исправления"
   },
   "kit": {
     "currency": {
@@ -44,7 +45,9 @@
     },
     "pagination": {
       "invalidSortField": "Недопустимое поле сортировки",
-      "invalidSortOrder": "Направление сортировки — ASC или DESC"
+      "invalidSortOrder": "Направление сортировки — ASC или DESC",
+      "invalidPage": "Номер страницы — целое число от 1",
+      "invalidLimit": "Размер страницы — целое число от 1 до 1000"
     },
     "payments": {
       "insufficientFunds": "Недостаточно средств, поступило: {income}, ожидается: {expected}"

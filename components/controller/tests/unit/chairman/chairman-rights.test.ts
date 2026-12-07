@@ -119,3 +119,26 @@ describe('права страниц стола председателя из т�
     expect(registry.register).toHaveBeenCalledWith(expect.objectContaining({ extensionName: 'chairman' }));
   });
 });
+
+describe('декоратор права чужой библиотеки под гардом каркаса (находка Б5 аудита каталога)', () => {
+  it('[kit.rights.foreign-decorator.break.01] требование, записанное декоратором SDK приложений, даёт отказ, а не пропуск', async () => {
+    const registry = { register: jest.fn() };
+    const reflector = {
+      getAllAndOverride: jest.fn((key: string) => (key === 'extension-sdk:require-right' ? { resource: 'Room', actions: ['manage'] } : undefined)),
+    } as unknown as Reflector;
+    const guard = new RightsGuard(reflector, new ChairmanRights(registry as any));
+    const request = { headers: {}, user: { username: 'ivan', role: 'chairman', status: 'active' } };
+    const slots = [undefined, {}, { req: request }, undefined];
+    const context = {
+      getType: () => 'graphql',
+      getHandler: () => ({ name: 'handler' }),
+      getClass: () => ({ name: 'Resolver' }),
+      getArgs: () => slots,
+      getArgByIndex: (i: number) => slots[i],
+      switchToHttp: () => ({ getRequest: () => request }),
+      switchToRpc: () => undefined,
+      switchToWs: () => undefined,
+    };
+    await expect(guard.canActivate(context as any)).rejects.toMatchObject({ code: 'KIT_FOREIGN_RIGHT_DECORATOR' });
+  });
+});

@@ -322,7 +322,8 @@ export class AppsCatalogProxyResolver {
     name: 'myPublisherPackages',
     description: 'Пакеты, издателем которых назначен текущий аккаунт.',
   })
-  @UseGuards(GqlJwtAuthGuard)
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
   async myPublisherPackages(
     @CurrentUser() currentUser: IMonoAccount,
   ): Promise<AppsPublisherDTO[]> {
@@ -347,7 +348,8 @@ export class AppsCatalogProxyResolver {
     name: 'myPublisherTokens',
     description: 'Мои ключи каталога (без секретов).',
   })
-  @UseGuards(GqlJwtAuthGuard)
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
   async myPublisherTokens(
     @CurrentUser() currentUser: IMonoAccount,
   ): Promise<PublisherTokenDTO[]> {
@@ -361,7 +363,8 @@ export class AppsCatalogProxyResolver {
       'Выпустить ключ каталога на свои пакеты либо на все свои пакеты. Ключ ' +
       'принимает команда выпуска; текст ключа возвращается один раз.',
   })
-  @UseGuards(GqlJwtAuthGuard)
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
   async issueMyPublisherToken(
     @Args('data', { type: () => IssueMyPublisherTokenInputDTO })
     data: IssueMyPublisherTokenInputDTO,
@@ -390,7 +393,8 @@ export class AppsCatalogProxyResolver {
     name: 'revokeMyPublisherToken',
     description: 'Отозвать свой ключ каталога.',
   })
-  @UseGuards(GqlJwtAuthGuard)
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Publisher', 'manage')
   async revokeMyPublisherToken(
     @Args('data', { type: () => RevokePublisherTokenInputDTO })
     data: RevokePublisherTokenInputDTO,

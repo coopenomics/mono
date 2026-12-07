@@ -57,6 +57,11 @@ export interface RightRequirement {
 }
 
 const REQUIRE_RIGHT = 'extension-sdk:require-right';
+/**
+ * Ключ метаданных декоратора `RequireRight` из `@coopenomics/extension-kit`.
+ * Пакеты друг от друга не зависят, поэтому ключ записан строкой.
+ */
+const KIT_RIGHT_METADATA_KEY = 'required_right';
 
 /**
  * Право операции. Охват «своё» (`:own`) подтверждает источник объекта:
@@ -137,7 +142,14 @@ export class RightsGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const requirement = this.reflector.getAllAndOverride<RightRequirement | undefined>(REQUIRE_RIGHT, [context.getHandler(), context.getClass()]);
-    if (!requirement) return true;
+    if (!requirement) {
+      // Декоратор права каркаса ядра под этим гардом не читается: без отказа
+      // операция открылась бы всем (находка Б5 аудита каталога, 07.12.2026).
+      if (this.reflector.getAllAndOverride(KIT_RIGHT_METADATA_KEY, [context.getHandler(), context.getClass()]) !== undefined) {
+        throw AppError.forbidden(this.rights.deniedCode);
+      }
+      return true;
+    }
     const user = identityOf(context);
     const args = context.getType<string>() === 'graphql' ? GqlExecutionContext.create(context).getArgs<Record<string, unknown>>() : {};
     if (!user || !hasRight(this.rights.table, user, requirement, args)) throw AppError.forbidden(this.rights.deniedCode);

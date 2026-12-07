@@ -30,6 +30,7 @@ import { AppSessionService } from '../services/app-session.service';
 import { AppPackageGrantsService } from '../services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from '../services/app-frame-capabilities.service';
 import { AppSilentSignService } from '../services/app-silent-sign.service';
+import { mayReadAppDocument } from '../services/app-document-access';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
@@ -158,17 +159,26 @@ export class AppsCatalogInstallScriptController {
    * Текст для показа пайщику стол берёт у ядра, а не у приложения: иначе
    * приложение показало бы один текст, а подписало другой.
    *
+   * Документ видят только названные в нём и совет (находка Я5 аудита).
+   *
    * @throws DomainError `APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND` — документа с таким хэшем ядро не формировало.
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN` — пайщик в документе не назван и не входит в совет.
    */
   @Get('app-document/:hash')
   @Header('Cache-Control', 'no-store')
-  async appDocument(@Param('hash') hash: string): Promise<InnerGeneratedDocument> {
+  async appDocument(
+    @Param('hash') hash: string,
+    @Req() req?: { user?: { username?: unknown; role?: unknown } },
+  ): Promise<InnerGeneratedDocument> {
     if (!DOCUMENT_HASH_REGEX.test(hash)) {
       throw new HttpException('Invalid document hash', HttpStatus.NOT_FOUND);
     }
     const document = await this.documents.getByHash(hash.toUpperCase());
     if (document === null) {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND', { hash });
+    }
+    if (!mayReadAppDocument(req?.user, document.meta)) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN', { hash });
     }
     return document;
   }
@@ -200,12 +210,14 @@ export class AppsCatalogInstallScriptController {
    *
    * @throws DomainError `APPS_CATALOG_PROXY_APP_COUNTERSIGN_MISMATCH` — подписи относятся к другому документу.
    * @throws DomainError `APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID` — подписи или оригинал не сошлись.
+   * @throws DomainError `APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN` — пайщик в документе не назван и не входит в совет.
    */
   @Post('app-document/:hash/countersign')
   @Header('Cache-Control', 'no-store')
   async appDocumentCountersign(
     @Param('hash') hash: string,
-    @Body() body: { signed?: unknown }
+    @Body() body: { signed?: unknown },
+    @Req() req?: { user?: { username?: unknown; role?: unknown } },
   ): Promise<{ document: InnerGeneratedDocument; signed: ISignedDocument }> {
     if (!DOCUMENT_HASH_REGEX.test(hash)) {
       throw new HttpException('Invalid document hash', HttpStatus.NOT_FOUND);
@@ -219,6 +231,9 @@ export class AppsCatalogInstallScriptController {
     const document = validation.is_valid ? await this.documents.getByHash(value) : null;
     if (document === null) {
       throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID', { hash });
+    }
+    if (!mayReadAppDocument(req?.user, document.meta)) {
+      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN', { hash });
     }
     return { document, signed };
   }
