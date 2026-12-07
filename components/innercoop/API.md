@@ -378,7 +378,7 @@
 
 - `countries(): Promise<string[]>`
 - `suggestAddress(country: string, query: string): Promise<InnerAddressRecord[]>`
-- `findAddress(country: string, id: string): Promise<InnerAddressRecord | null>`
+- `verifyAddress(country: string, value: string, id: string): Promise<boolean>`
 
 ## IAddressLookupRegistryPort
 

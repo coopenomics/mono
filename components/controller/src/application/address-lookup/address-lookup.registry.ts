@@ -19,12 +19,6 @@ export enum AddressCheck {
 /** Предел числа подсказок в ответе анкете. */
 const SUGGESTIONS_LIMIT = 10;
 
-/** Сравнение адресов без учёта регистра и лишних пробелов. */
-export function sameAddress(left: string, right: string): boolean {
-  const norm = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
-  return norm(left) === norm(right);
-}
-
 /**
  * Реестр поставщиков адресов (C28-106).
  *
@@ -77,16 +71,15 @@ export class AddressLookupRegistry implements IAddressLookupRegistryPort {
     if (!this.remote) return AddressCheck.UNAVAILABLE;
     if (!(await this.countries()).includes(country)) return AddressCheck.UNAVAILABLE;
     if (!id) return AddressCheck.REJECTED;
-    let found: InnerAddressRecord | null;
+    let known: boolean;
     try {
-      found = await withTimeout(this.remote.findAddress(country, id), ORGANIZATION_LOOKUP_TIMEOUT_MS);
+      known = await withTimeout(this.remote.verifyAddress(country, address.trim(), id), ORGANIZATION_LOOKUP_TIMEOUT_MS);
     } catch (error) {
       // i18n-ignore: имя шага для записи в журнал узла
       this.warn('проверка', error);
       return AddressCheck.UNAVAILABLE;
     }
-    if (!found || !isRecord(found)) return AddressCheck.REJECTED;
-    return sameAddress(found.value, address) ? AddressCheck.VERIFIED : AddressCheck.REJECTED;
+    return known === true ? AddressCheck.VERIFIED : AddressCheck.REJECTED;
   }
 
   private warn(what: string, error: unknown): void {

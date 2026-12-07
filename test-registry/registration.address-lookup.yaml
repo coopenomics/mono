@@ -35,8 +35,8 @@ cases:
   - id: reg.addr.happy.02
     level: backend
     kind: happy
-    scenario: Текст адреса отличается от реестра только регистром и пробелами
-    expect: адрес проверен
+    scenario: Текст адреса с лишними пробелами по краям
+    expect: поставщику уходит адрес без краевых пробелов вместе с кодом; регистр и пробелы внутри сверяет приложение
     test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
     external: unreachable
     external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
@@ -65,11 +65,11 @@ cases:
   - id: reg.addr.happy.05
     level: backend
     kind: happy
-    scenario: Сравнение адреса анкеты с адресом реестра
-    expect: регистр и лишние пробелы не важны, другой дом — другой адрес
+    scenario: Адрес с квартирой выбран из подсказок, код у подсказки — код дома
+    expect: адрес проверяется целиком у поставщика и признаётся проверенным
     test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
     external: unreachable
-    external_reason: "правило сравнения — чистая функция узла, снаружи отдельно не вызывается"
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
     status: written
 
   - id: reg.addr.side.01

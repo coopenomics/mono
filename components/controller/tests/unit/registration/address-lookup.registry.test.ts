@@ -12,7 +12,7 @@
  */
 
 import type { IAddressLookupAppPort, InnerAddressRecord } from '@coopenomics/innercoop';
-import { AddressCheck, AddressLookupRegistry, sameAddress } from '~/application/address-lookup/address-lookup.registry';
+import { AddressCheck, AddressLookupRegistry } from '~/application/address-lookup/address-lookup.registry';
 import { ORGANIZATION_LOOKUP_TIMEOUT_MS } from '~/application/organization-lookup/organization-lookup.registry';
 import { registrationAddress } from '~/application/account/interactors/account.interactor';
 
@@ -25,7 +25,9 @@ function remote(overrides: Partial<IAddressLookupAppPort> = {}): IAddressLookupA
   return {
     countries: jest.fn(async () => ['Russia']),
     suggestAddress: jest.fn(async () => [ADDRESS]),
-    findAddress: jest.fn(async (_country: string, id: string) => (id === ADDRESS.id ? ADDRESS : null)),
+    // Реестр знает ровно этот адрес с этим кодом; регистр и пробелы сверяет приложение.
+    verifyAddress: jest.fn(async (_country: string, value: string, id: string) =>
+      id === ADDRESS.id && value.replace(/\s+/g, ' ').toLowerCase() === ADDRESS.value.toLowerCase()),
     ...overrides,
   };
 }
@@ -44,9 +46,11 @@ describe('AddressLookupRegistry — проверка адреса при рег�
     expect(check).toBe(AddressCheck.VERIFIED);
   });
 
-  it('reg.addr.happy.02 регистр и лишние пробелы адреса не мешают проверке', async () => {
-    const check = await registryWith(remote()).check('Russia', '  Г Москва,  ул Тверская, д 1 ', ADDRESS.id);
+  it('reg.addr.happy.02 поставщику уходит адрес без краевых пробелов вместе с кодом', async () => {
+    const source = remote();
+    const check = await registryWith(source).check('Russia', '  Г Москва,  ул Тверская, д 1 ', ADDRESS.id);
     expect(check).toBe(AddressCheck.VERIFIED);
+    expect(source.verifyAddress).toHaveBeenCalledWith('Russia', 'Г Москва,  ул Тверская, д 1', ADDRESS.id);
   });
 
   it('reg.addr.side.01 адрес без кода при работающем поставщике — отказ', async () => {
@@ -79,13 +83,13 @@ describe('AddressLookupRegistry — проверка адреса при рег�
   });
 
   it('reg.addr.break.01 сервис адресов исчерпал лимит или упал — адрес без проверки', async () => {
-    const failing = remote({ findAddress: jest.fn(async () => Promise.reject(new Error('DaData ответила 403'))) });
+    const failing = remote({ verifyAddress: jest.fn(async () => Promise.reject(new Error('DaData ответила 403'))) });
     expect(await registryWith(failing).check('Russia', ADDRESS.value, ADDRESS.id)).toBe(AddressCheck.UNAVAILABLE);
   });
 
   it('reg.addr.break.02 поставщик не ответил вовремя — адрес без проверки', async () => {
     jest.useFakeTimers();
-    const silent = remote({ findAddress: jest.fn(() => new Promise<InnerAddressRecord | null>(() => undefined)) });
+    const silent = remote({ verifyAddress: jest.fn(() => new Promise<boolean>(() => undefined)) });
     const pending = registryWith(silent).check('Russia', ADDRESS.value, ADDRESS.id);
     await jest.advanceTimersByTimeAsync(ORGANIZATION_LOOKUP_TIMEOUT_MS + 1);
     expect(await pending).toBe(AddressCheck.UNAVAILABLE);
@@ -123,6 +127,17 @@ describe('AddressLookupRegistry — подсказки', () => {
   });
 });
 
+describe('AddressLookupRegistry — адрес с квартирой', () => {
+  it('reg.addr.happy.05 адрес с квартирой и кодом дома проверяется целиком у поставщика', async () => {
+    const withFlat = `${ADDRESS.value}, кв 5`;
+    const source = remote({
+      verifyAddress: jest.fn(async (_country: string, value: string, id: string) => id === ADDRESS.id && value === withFlat),
+    });
+    expect(await registryWith(source).check('Russia', withFlat, ADDRESS.id)).toBe(AddressCheck.VERIFIED);
+    expect(source.verifyAddress).toHaveBeenCalledWith('Russia', withFlat, ADDRESS.id);
+  });
+});
+
 describe('адрес анкеты по типу пайщика', () => {
   it('reg.addr.happy.04 физлицо — Россия, ИП и организация — страна анкеты', () => {
     const base = { email: 'a@b.c', public_key: 'PUB', username: 'u' };
@@ -132,8 +147,4 @@ describe('адрес анкеты по типу пайщика', () => {
     expect(registrationAddress({ ...base, type: 'individual' })).toBeNull();
   });
 
-  it('reg.addr.happy.05 сравнение адресов без учёта регистра и пробелов', () => {
-    expect(sameAddress('г Москва,  ул Тверская', ' Г МОСКВА, ул тверская ')).toBe(true);
-    expect(sameAddress('г Москва', 'г Москва, д 1')).toBe(false);
-  });
 });
