@@ -1986,6 +1986,7 @@ export interface SignedDocuments {
   id: Generated<string>;
   links: Generated<string[]>;
   package: string;
+  package_signed_at: Timestamp | null;
   participants: Generated<string[]>;
   registry_id: Generated<number>;
   role: Generated<string>;
