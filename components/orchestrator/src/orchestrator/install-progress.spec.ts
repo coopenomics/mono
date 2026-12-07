@@ -117,3 +117,53 @@ describe('InstallProgressService', () => {
     ]);
   });
 });
+
+describe('InstallProgressService — метрики установок (находка О10)', () => {
+  const failure = (progress: InstallProgressService, reason: Parameters<InstallProgressService['failed']>[2] = 'docker-pull') =>
+    progress.track(PKG, '0.2.12', async () => progress.failed(PKG, '0.2.12', reason, 'pull denied'));
+
+  it('[apps.install.metrics.happy.01] успешная установка считается, серии неудач нет', async () => {
+    const progress = new InstallProgressService();
+    await progress.track(PKG, '0.2.11', async () => undefined);
+    const text = progress.metrics('voskhod');
+    expect(text).toContain('orchestrator_install_success_total{coopname="voskhod",package="@voskhod/marketplace"} 1');
+    expect(text).not.toContain('orchestrator_install_failing_since_seconds{');
+  });
+
+  it('[apps.install.metrics.side.01] серия неудач держится между попытками и сбрасывается успехом', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    const progress = new InstallProgressService();
+    await failure(progress);
+    now.mockReturnValue(1_700_000_900_000);
+    await failure(progress);
+    let text = progress.metrics('voskhod');
+    expect(text).toContain(
+      'orchestrator_install_failing_since_seconds{coopname="voskhod",package="@voskhod/marketplace",version="0.2.12",reason="docker-pull"} 1700000000',
+    );
+    expect(text).toContain('orchestrator_install_failing_attempts{coopname="voskhod",package="@voskhod/marketplace"} 2');
+    expect(text).toContain('orchestrator_install_failures_total{coopname="voskhod",package="@voskhod/marketplace",reason="docker-pull"} 2');
+    expect(text).not.toContain('pull denied');
+    await progress.track(PKG, '0.2.12', async () => undefined);
+    text = progress.metrics('voskhod');
+    expect(text).not.toContain('orchestrator_install_failing_since_seconds{');
+    now.mockRestore();
+  });
+
+  it('[apps.install.metrics.side.02] ожидание согласия председателя тревогой не считается; снятие пакета серию убирает', async () => {
+    const progress = new InstallProgressService();
+    await failure(progress, 'consent-required');
+    expect(progress.metrics('voskhod')).not.toContain('orchestrator_install_failing_since_seconds{');
+    await failure(progress);
+    progress.forget(PKG);
+    expect(progress.metrics('voskhod')).not.toContain('orchestrator_install_failing_since_seconds{');
+  });
+
+  it('[apps.install.metrics.break.01] установка упала исключением без причины — серия с причиной error; метки экранируются', async () => {
+    const progress = new InstallProgressService();
+    await expect(progress.track(PKG, '0.2.13', async () => { throw new Error('boom'); })).rejects.toThrow('boom');
+    expect(progress.metrics('vos"khod')).toContain(
+      'orchestrator_install_failing_since_seconds{coopname="vos\\"khod",package="@voskhod/marketplace",version="0.2.13",reason="error"}',
+    );
+  });
+});
+

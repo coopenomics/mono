@@ -57,11 +57,35 @@ export const INSTALL_PROGRESS_NOTIFIER = Symbol('InstallProgressNotifierPort');
  */
 const CHECK_STALE_MS = 2 * 60_000;
 
+/**
+ * Неудача, которая тревогой не считается: версия ждёт согласия председателя
+ * на новые права, прежняя версия работает.
+ */
+const NOT_A_FAILURE: ReadonlySet<string> = new Set(['consent-required']);
+
+/** Серия неудач пакета: с какого момента версия не устанавливается и сколько попыток. */
+interface FailureStreak {
+  since: number;
+  version: string;
+  reason: string;
+  attempts: number;
+}
+
 @Injectable()
 export class InstallProgressService {
   private readonly logger = new Logger(InstallProgressService.name);
   private readonly running = new Map<string, InstallProgressItem>();
   private readonly failures = new Map<string, InstallFailureItem>();
+  /**
+   * Счётчики для метрик (07.12.2026, находка О10 аудита каталога): неудачную
+   * установку прежде видел только стол, оператор узла о ней не знал. Серия
+   * неудач держится до успешной установки или снятия пакета, а не до новой
+   * попытки — иначе тревога «не устанавливается дольше 30 минут» сбрасывалась бы
+   * каждые 15 секунд.
+   */
+  private readonly successTotal = new Map<string, number>();
+  private readonly failureTotal = new Map<string, { packageId: string; reason: string; count: number }>();
+  private readonly streaks = new Map<string, FailureStreak>();
 
   constructor(
     @Optional() @Inject(INSTALL_PROGRESS_NOTIFIER) private readonly notifier?: InstallProgressNotifierPort,
@@ -85,7 +109,12 @@ export class InstallProgressService {
     this.running.set(packageId, { packageId, version, phase: 'pull', startedAt: new Date().toISOString() });
     this.changed(packageId);
     try {
-      return await work();
+      const result = await work();
+      if (!this.failures.has(packageId)) this.succeeded(packageId);
+      return result;
+    } catch (e) {
+      if (!this.failures.has(packageId)) this.countFailure(packageId, version ?? '', 'error');
+      throw e;
     } finally {
       this.running.delete(packageId);
       this.changed(packageId);
@@ -120,6 +149,7 @@ export class InstallProgressService {
   /** Установка версии не удалась: причина остаётся до следующей попытки установить пакет. */
   failed(packageId: string, version: string, reason: InstallFailureReason, error?: string): void {
     this.failures.set(packageId, { packageId, version, reason, ...(error ? { error } : {}), at: new Date().toISOString() });
+    this.countFailure(packageId, version, reason);
     this.changed(packageId);
   }
 
@@ -127,7 +157,53 @@ export class InstallProgressService {
   forget(packageId: string): void {
     const wasRunning = this.running.delete(packageId);
     const hadFailure = this.failures.delete(packageId);
+    this.streaks.delete(packageId);
     if (wasRunning || hadFailure) this.changed(packageId);
+  }
+
+  /**
+   * Метрики установок в текстовом виде Prometheus. Таймер узла читает их раз
+   * в минуту и кладёт в node_exporter; тревога — серия неудач дольше 30 минут.
+   */
+  metrics(coopname: string): string {
+    const coop = `coopname="${label(coopname)}"`;
+    const lines = [
+      '# HELP orchestrator_install_success_total Успешные установки версий приложений',
+      '# TYPE orchestrator_install_success_total counter',
+      ...[...this.successTotal].map(([pkg, n]) => `orchestrator_install_success_total{${coop},package="${label(pkg)}"} ${n}`),
+      '# HELP orchestrator_install_failures_total Неудачные попытки установки по причинам',
+      '# TYPE orchestrator_install_failures_total counter',
+      ...[...this.failureTotal.values()].map(
+        (f) => `orchestrator_install_failures_total{${coop},package="${label(f.packageId)}",reason="${label(f.reason)}"} ${f.count}`,
+      ),
+      '# HELP orchestrator_install_failing_since_seconds Время первой неудачи текущей серии: версия не устанавливается с этого момента',
+      '# TYPE orchestrator_install_failing_since_seconds gauge',
+      ...[...this.streaks].map(
+        ([pkg, st]) =>
+          `orchestrator_install_failing_since_seconds{${coop},package="${label(pkg)}",version="${label(st.version)}",reason="${label(st.reason)}"} ${Math.floor(st.since / 1000)}`,
+      ),
+      '# HELP orchestrator_install_failing_attempts Число неудачных попыток подряд в текущей серии',
+      '# TYPE orchestrator_install_failing_attempts gauge',
+      ...[...this.streaks].map(([pkg, st]) => `orchestrator_install_failing_attempts{${coop},package="${label(pkg)}"} ${st.attempts}`),
+    ];
+    return lines.join('\n') + '\n';
+  }
+
+  private succeeded(packageId: string): void {
+    this.successTotal.set(packageId, (this.successTotal.get(packageId) ?? 0) + 1);
+    this.streaks.delete(packageId);
+  }
+
+  private countFailure(packageId: string, version: string, reason: string): void {
+    const key = `${packageId}\u0000${reason}`;
+    const total = this.failureTotal.get(key);
+    this.failureTotal.set(key, { packageId, reason, count: (total?.count ?? 0) + 1 });
+    if (NOT_A_FAILURE.has(reason)) {
+      this.streaks.delete(packageId);
+      return;
+    }
+    const streak = this.streaks.get(packageId);
+    this.streaks.set(packageId, { since: streak?.since ?? Date.now(), version, reason, attempts: (streak?.attempts ?? 0) + 1 });
   }
 
   private changed(packageId: string): void {
@@ -137,4 +213,9 @@ export class InstallProgressService {
       this.logger.debug(`сигнал хода установки ${packageId} не передан: ${e instanceof Error ? e.message : String(e)}`);
     });
   }
+}
+
+/** Значение метки Prometheus: обратная косая, кавычка и перевод строки экранируются. */
+function label(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
 }
