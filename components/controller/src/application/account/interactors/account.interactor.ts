@@ -1,7 +1,7 @@
 import { AccountDomainEntity } from '~/domain/account/entities/account-domain.entity';
 import config from '~/config/config';
 import { AccountDomainService } from '~/domain/account/services/account-domain.service';
-import { Inject, Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { Inject, Injectable, Logger, HttpStatus, Optional } from '@nestjs/common';
 import { UserDomainService, USER_DOMAIN_SERVICE } from '~/domain/user/services/user-domain.service';
 import { TokenApplicationService } from '~/application/token/services/token-application.service';
 import { GENERATOR_PORT, GeneratorPort } from '~/domain/document/ports/generator.port';
@@ -57,6 +57,8 @@ import type {
 } from '~/domain/common/interfaces/search-private-accounts-domain.interface';
 import { HttpApiError, DomainError } from '@coopenomics/extension-kit';
 import { t } from '~/i18n';
+import { AddressCheck, AddressLookupRegistry } from '~/application/address-lookup/address-lookup.registry';
+import { Country } from '../enum/country.enum';
 
 @Injectable()
 export class AccountInteractor {
@@ -75,10 +77,26 @@ export class AccountInteractor {
     @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
     @Inject(USER_DOMAIN_SERVICE) private readonly userDomainService: UserDomainService,
     @Inject(PAYMENT_REPOSITORY) private readonly paymentRepository: PaymentRepository,
-    private readonly emailVerification: EmailVerificationService
+    private readonly emailVerification: EmailVerificationService,
+    // Проверка адреса по государственному реестру (C28-106); без реестра — не проверяется.
+    @Optional() @Inject(AddressLookupRegistry) private readonly addressLookup?: AddressLookupRegistry
   ) {}
 
   private readonly logger = new Logger(AccountInteractor.name);
+
+  /**
+   * Адрес анкеты обязан быть из государственного реестра, когда поставщик
+   * адресов (приложение каталога) установлен и отвечает. Поставщика нет, он не
+   * ответил или исчерпал лимит — адрес принимается как введён (решение
+   * владельца 07.12.2026, C28-106).
+   */
+  private async assertAddressVerified(userBody: RegisterAccountDomainInterface): Promise<void> {
+    if (!this.addressLookup) return;
+    const target = registrationAddress(userBody);
+    if (!target) return;
+    const result = await this.addressLookup.check(target.country, target.address, userBody.address_id);
+    if (result === AddressCheck.REJECTED) throw DomainError.badRequest('ACCOUNT_ADDRESS_NOT_VERIFIED');
+  }
 
   /**
    * Создает пользователя с соответствующими данными в генераторе документов
@@ -108,6 +126,8 @@ export class AccountInteractor {
       if (!userBody.entrepreneur_data) throw new HttpApiError(httpStatus.BAD_REQUEST, 'Entrepreneur data is required');
       else userBody.entrepreneur_data.email = userBody.email;
     }
+
+    await this.assertAddressVerified(userBody);
 
     // Сохраняем данные в соответствующие коллекции генератора
     if (userBody.type === 'individual' && userBody.individual_data) {
@@ -635,4 +655,15 @@ export class AccountInteractor {
   async getDisplayName(username: string): Promise<string> {
     return await this.accountDomainService.getDisplayName(username);
   }
+}
+
+/** Страна и адрес анкеты: физлицо — Россия, ИП и организация — страна из анкеты. */
+export function registrationAddress(userBody: RegisterAccountDomainInterface): { country: string; address: string } | null {
+  if (userBody.type === 'individual' && userBody.individual_data)
+    return { country: Country.Russia, address: userBody.individual_data.full_address };
+  if (userBody.type === 'entrepreneur' && userBody.entrepreneur_data)
+    return { country: String(userBody.entrepreneur_data.country), address: userBody.entrepreneur_data.full_address };
+  if (userBody.type === 'organization' && userBody.organization_data)
+    return { country: String(userBody.organization_data.country), address: userBody.organization_data.full_address };
+  return null;
 }

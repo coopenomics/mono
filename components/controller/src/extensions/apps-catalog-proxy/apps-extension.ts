@@ -22,10 +22,13 @@ import {
 import {
   LOGGER_PORT,
   ORGANIZATION_LOOKUP_REGISTRY_PORT,
+  ADDRESS_LOOKUP_REGISTRY_PORT,
+  type IAddressLookupRegistryPort,
   type ILoggerPort,
   type IOrganizationLookupRegistryPort,
 } from '@coopenomics/innercoop';
 import { AppsCatalogHttpService } from './infrastructure/apps-catalog-http.service';
+import { AppPortAddressLookup } from './application/services/app-port-address-lookup';
 import { AppPortOrganizationLookup } from './application/services/app-port-organization-lookup';
 import { z } from 'zod';
 
@@ -40,6 +43,7 @@ export class AppsExtension extends BaseExtensionModule {
     @Inject(LOGGER_PORT) private readonly logger: ILoggerPort,
     @Inject(AppsCatalogHttpService) private readonly catalog: AppsCatalogHttpService,
     @Optional() @Inject(ORGANIZATION_LOOKUP_REGISTRY_PORT) private readonly lookupRegistry?: IOrganizationLookupRegistryPort,
+    @Optional() @Inject(ADDRESS_LOOKUP_REGISTRY_PORT) private readonly addressRegistry?: IAddressLookupRegistryPort,
   ) {
     super();
     this.logger.setContext(AppsExtension.name);
@@ -55,5 +59,7 @@ export class AppsExtension extends BaseExtensionModule {
     // спрашивает сведения по ИНН и у приложения каталога — поставщика порта
     // organization-lookup, через посредника оркестратора (01.12.2026).
     this.lookupRegistry?.registerRemote?.(new AppPortOrganizationLookup(this.catalog));
+    // Подсказки и проверка адреса анкеты — порт address-lookup (C28-106).
+    this.addressRegistry?.registerRemote(new AppPortAddressLookup(this.catalog));
   }
 }
