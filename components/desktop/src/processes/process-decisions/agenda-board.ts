@@ -7,6 +7,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { t } from 'src/shared/i18n';
 import { useDecisionProcessor } from 'src/processes/process-decisions';
+import { type VoteSide, votePress, votedSide } from 'src/entities/Agenda/lib/vote';
 
 /**
  * Работа с повесткой совета на экране: вопросы, их живое обновление и действия
@@ -65,8 +66,7 @@ export function useAgendaBoard() {
   const onDeclineDecision = (row: IAgenda, reason = '') =>
     act(row, (r) => processor.declineDecision(r, reason), t('cooperative.listOfAgendaQuestions.rejectedSuccess'));
   // Голос вопрос из повестки не убирает: он остаётся с отметкой голоса.
-  const onVoteFor = (row: IAgenda) => act(row, processor.voteForDecision, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
-  const onVoteAgainst = (row: IAgenda) => act(row, processor.voteAgainstDecision, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
+  const { onVoteFor, onVoteAgainst } = voteButtons(processor, act);
 
   /** Первая загрузка повестки экрана; сбой показывается сообщением. */
   const load = () => processor.loadDecisions(coopname()).catch(FailAlert);
@@ -85,5 +85,27 @@ export function useAgendaBoard() {
     onVoteFor,
     onVoteAgainst,
     load,
+  };
+}
+
+type Processor = ReturnType<typeof useDecisionProcessor>;
+type Act = (row: IAgenda, action: (row: IAgenda) => Promise<unknown>, successText: string) => Promise<boolean>;
+
+/**
+ * Кнопки голоса члена совета. Повторное нажатие на выбранную кнопку снимает
+ * голос: член совета, нажавший не ту кнопку, снимает голос и голосует заново.
+ * Другая кнопка до снятия заблокирована — сменить сторону одним нажатием нельзя.
+ */
+function voteButtons(processor: Processor, act: Act) {
+  const press = (row: IAgenda, side: VoteSide) => {
+    const voted = votedSide(processor.isVotedFor(row.table), processor.isVotedAgainst(row.table));
+    if (votePress(voted, side) === 'cancel')
+      return act(row, processor.cancelVoteDecision, t('cooperative.listOfAgendaQuestions.voteCancelledSuccess'));
+    const vote = side === 'for' ? processor.voteForDecision : processor.voteAgainstDecision;
+    return act(row, vote, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
+  };
+  return {
+    onVoteFor: (row: IAgenda) => press(row, 'for'),
+    onVoteAgainst: (row: IAgenda) => press(row, 'against'),
   };
 }
