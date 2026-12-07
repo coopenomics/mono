@@ -7,4 +7,6 @@ export interface UpdateAccountDomainInterface {
   public_key?: string;
   referer?: string;
   username: string;
+  /** Код нового адреса, выбранного из подсказок адресного реестра (C28-106). */
+  address_id?: string;
 }

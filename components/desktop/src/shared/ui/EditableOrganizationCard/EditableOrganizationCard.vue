@@ -216,6 +216,8 @@ const handleSave = async () => {
     const account_data: IUpdateAccountInput = {
       username: props.participantData.username,
       organization_data: data.value,
+      // Код адреса из подсказок: изменённый адрес сервер сверяет с реестром.
+      ...(addressId.value ? { address_id: addressId.value } : {}),
     };
     await updateAccount(account_data);
     emit('update', JSON.parse(JSON.stringify(data.value)));

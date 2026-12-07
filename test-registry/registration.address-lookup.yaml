@@ -16,6 +16,8 @@ sources:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-address-lookup.ts
     - components/innercoop/src/hooks/address-lookup.hook.ts
     - components/controller/src/domain/account/interfaces/register-account-input.interface.ts
+    - components/controller/src/domain/account/interfaces/update-account-input.interface.ts
+    - components/controller/src/application/account/dto/update-account-input.dto.ts
     - components/controller/src/extensions/apps-catalog-proxy/apps-catalog-proxy.ports.ts
     - components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts
   ui:
@@ -193,6 +195,86 @@ cases:
     external_reason: "сбой поставщика снаружи не вызвать"
     status: written
 
+  - id: reg.addr.edit.happy.01
+    level: backend
+    kind: happy
+    scenario: Председатель сохраняет карточку, адрес не менялся
+    expect: поставщик адресов не спрашивается, прежний адрес сохраняется
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.happy.02
+    level: backend
+    kind: happy
+    scenario: Новый адрес выбран из подсказок
+    expect: сохранение проходит, сервер проверил код адреса
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.happy.03
+    level: backend
+    kind: happy
+    scenario: Правка карточки ИП или организации
+    expect: адрес проверяется по стране карточки
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.happy.04
+    level: backend
+    kind: happy
+    scenario: Адрес отличается от прежнего только регистром и пробелами
+    expect: адрес считается прежним
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.side.01
+    level: backend
+    kind: side
+    scenario: Новый адрес введён вручную при работающем поставщике
+    expect: отказ ACCOUNT_ADDRESS_NOT_VERIFIED
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.side.02
+    level: backend
+    kind: side
+    scenario: Записи о пайщике в карточке нет
+    expect: адрес проверяется как новый
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.side.03
+    level: backend
+    kind: side
+    scenario: Приложение-поставщик адресов не установлено
+    expect: правка адреса не проверяется
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.edit.break.01
+    level: backend
+    kind: break
+    scenario: Сервис адресов недоступен или исчерпал лимит
+    expect: адрес принимается
+    test: components/controller/tests/unit/registration/account-update-address.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
   - id: reg.addr.ui.choose
     level: ui
     kind: happy
@@ -205,6 +287,6 @@ cases:
     level: ui
     kind: happy
     scenario: Председатель правит адрес физлица, ИП или организации в карточке пайщика
-    expect: поле подсказывает адреса реестра; после подсказок без выбора адреса карточка не сохраняется
+    expect: поле подсказывает адреса реестра; изменённый адрес без выбора из подсказок сервер не сохраняет
     test: ~
     status: missing   # проверяет владелец на стенде с ключом DaData

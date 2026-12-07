@@ -99,6 +99,29 @@ export class AccountInteractor {
   }
 
   /**
+   * Правка карточки пайщика (C28-106): изменённый адрес проверяется так же,
+   * как при регистрации. Прежний адрес без изменений сохранение не держит —
+   * адреса, записанные до подсказок, исправляются при следующей правке адреса.
+   */
+  private async assertChangedAddressVerified(data: UpdateAccountDomainInterface): Promise<void> {
+    if (!this.addressLookup) return;
+    const target = updatedAddress(data);
+    if (!target) return;
+    const previous = await this.previousAddress(data).catch(() => null);
+    if (previous !== null && sameAddressText(previous, target.address)) return;
+    const result = await this.addressLookup.check(target.country, target.address, data.address_id);
+    if (result === AddressCheck.REJECTED) throw DomainError.badRequest('ACCOUNT_ADDRESS_NOT_VERIFIED');
+  }
+
+  /** Адрес пайщика до правки; записи нет — `null`. */
+  private async previousAddress(data: UpdateAccountDomainInterface): Promise<string | null> {
+    if (data.individual_data) return (await this.individualRepository.findByUsername(data.username))?.full_address ?? null;
+    if (data.entrepreneur_data) return (await this.entrepreneurRepository.findByUsername(data.username))?.full_address ?? null;
+    if (data.organization_data) return (await this.organizationRepository.findByUsername(data.username))?.full_address ?? null;
+    return null;
+  }
+
+  /**
    * Создает пользователя с соответствующими данными в генераторе документов
    */
   private async createUser(userBody: any) {
@@ -178,6 +201,7 @@ export class AccountInteractor {
 
   async updateAccount(data: UpdateAccountDomainInterface, actor: string): Promise<AccountDomainEntity> {
     this.logger.log(`Начало обновления аккаунта ${data.username}`);
+    await this.assertChangedAddressVerified(data);
 
     let user;
     if (data.individual_data) {
@@ -658,6 +682,20 @@ export class AccountInteractor {
 }
 
 /** Страна и адрес анкеты: физлицо — Россия, ИП и организация — страна из анкеты. */
+/** Адрес из правки карточки и страна его проверки — как у анкеты вступления. */
+export function updatedAddress(data: UpdateAccountDomainInterface): { country: string; address: string } | null {
+  if (data.individual_data) return { country: Country.Russia, address: data.individual_data.full_address };
+  if (data.entrepreneur_data) return { country: String(data.entrepreneur_data.country), address: data.entrepreneur_data.full_address };
+  if (data.organization_data) return { country: String(data.organization_data.country), address: data.organization_data.full_address };
+  return null;
+}
+
+/** Тот же адрес: регистр и лишние пробелы не отличают адреса. */
+export function sameAddressText(left: string, right: string): boolean {
+  const norm = (text: string) => String(text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return norm(left) === norm(right);
+}
+
 export function registrationAddress(userBody: RegisterAccountDomainInterface): { country: string; address: string } | null {
   if (userBody.type === 'individual' && userBody.individual_data)
     return { country: Country.Russia, address: userBody.individual_data.full_address };
