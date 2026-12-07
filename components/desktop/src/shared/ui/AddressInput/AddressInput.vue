@@ -4,7 +4,8 @@ q-input(
   v-if='!lookup',
   :model-value='modelValue',
   @update:model-value='onTyped',
-  outlined,
+  :outlined='!standout',
+  :standout='standout || undefined',
   :dense='dense',
   color='primary',
   :label='label',
@@ -24,7 +25,8 @@ q-select(
   fill-input,
   hide-selected,
   :input-debounce='300',
-  outlined,
+  :outlined='!standout',
+  :standout='standout || undefined',
   :dense='dense',
   color='primary',
   :label='label',
@@ -63,8 +65,10 @@ const props = withDefaults(
     label?: string;
     dense?: boolean;
     readonly?: boolean;
+    /** Оформление поля карточки (`standout` Quasar), без него поле с рамкой. */
+    standout?: string;
   }>(),
-  { addressId: null, country: 'Russia', label: '', dense: false, readonly: false },
+  { addressId: null, country: 'Russia', label: '', dense: false, readonly: false, standout: '' },
 );
 
 const emit = defineEmits<{
@@ -81,7 +85,9 @@ const suggestionsSeen = ref(false);
 
 onMounted(async () => {
   lookup.value = (await addressLookupCountries()).includes(props.country);
-  await resolveExact();
+  // Карточка только для чтения код адреса не сохраняет — лишний запрос к
+  // сервису адресов расходовал бы его дневной лимит.
+  if (!props.readonly) await resolveExact();
 });
 
 // Адрес, подставленный в поле извне (из ЕГРЮЛ по ИНН, из сохранённой анкеты),

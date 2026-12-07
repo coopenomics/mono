@@ -116,23 +116,23 @@ q-form(ref='form', v-if='data')
     :readonly='readonly',
     autocomplete='off'
   )
-  q-input(
+  AddressInput(
     dense,
     v-model='data.full_address',
+    v-model:address-id='addressId',
     standout='bg-teal text-white',
+    :country='data.country',
     :label='$t("ui.editableOrganizationCard.legalAddressLabel")',
-    :rules='[(val) => notEmpty(val)]',
-    :readonly='readonly',
-    autocomplete='off'
+    :readonly='readonly'
   )
-  q-input(
+  AddressInput(
     dense,
     v-model='data.fact_address',
+    v-model:address-id='factAddressId',
     standout='bg-teal text-white',
+    :country='data.country',
     :label='$t("ui.editableOrganizationCard.actualAddressLabel")',
-    :rules='[(val) => notEmpty(val)]',
-    :readonly='readonly',
-    autocomplete='off'
+    :readonly='readonly'
   )
 
   q-input(
@@ -177,6 +177,7 @@ q-form(ref='form', v-if='data')
 
 <script lang="ts" setup>
 import { ref } from 'vue';
+import { AddressInput } from 'src/shared/ui/AddressInput';
 import { useEditableData } from 'src/shared/lib/composables/useEditableData';
 import {
   notEmpty,
@@ -231,4 +232,7 @@ const {
   saveChanges,
   cancelChanges,
 } = useEditableData(localOrganizationData.value, handleSave, form);
+// Коды адресов из подсказок реестра: поле просит выбрать адрес из списка.
+const addressId = ref<string | null>(null);
+const factAddressId = ref<string | null>(null);
 </script>
