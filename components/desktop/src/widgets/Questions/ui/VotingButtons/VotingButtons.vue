@@ -57,6 +57,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate'
+import { voteButtonLocked, votedSide } from 'src/entities/Agenda/lib/vote'
 
 const props = defineProps({
   decision: {
@@ -85,15 +86,11 @@ defineEmits(['vote-for', 'vote-against'])
 
 const approved = computed(() => props.decision.approved)
 
-// Выбранная кнопка остаётся нажимаемой: повторное нажатие снимает голос.
-// Другая кнопка заблокирована, пока голос не снят. Утверждённое решение
-// подписано протоколом — голос по нему не меняется.
-const lockedFor = computed(() =>
-  Boolean(props.decision.authorized) || (props.isVotedAny(props.decision) && !props.isVotedFor(props.decision))
-)
-const lockedAgainst = computed(() =>
-  Boolean(props.decision.authorized) || (props.isVotedAny(props.decision) && !props.isVotedAgainst(props.decision))
-)
+// Выбранная кнопка снимает голос повторным нажатием, другая заблокирована до
+// снятия; по утверждённому решению голос не меняется (entities/Agenda/lib/vote).
+const voted = computed(() => votedSide(props.isVotedFor(props.decision), props.isVotedAgainst(props.decision)))
+const lockedFor = computed(() => voteButtonLocked(voted.value, 'for', Boolean(props.decision.authorized)))
+const lockedAgainst = computed(() => voteButtonLocked(voted.value, 'against', Boolean(props.decision.authorized)))
 
 const getVoterKey = (certificate: any) => {
   if (certificate.username) return certificate.username

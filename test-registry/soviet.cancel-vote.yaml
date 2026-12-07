@@ -14,9 +14,12 @@ title: "Совет — снятие голоса членом совета по�
 sources:
   contract:
     - components/contracts/cpp/soviet/src/vote/cancelvote.cpp
+    - components/contracts/cpp/soviet/sov.decision.standard.yaml
+    - components/contracts/cpp/soviet/sov.authpkg.standard.yaml
   ui:
     - components/desktop/src/features/Decision/CancelVote/**
     - components/desktop/src/widgets/Questions/ui/VotingButtons/**
+    - components/desktop/src/entities/Agenda/lib/vote.ts
 
 cases:
   - id: sov.cancel.happy.01
@@ -84,5 +87,5 @@ cases:
       после первого нажатия «против» выделена, «за» заблокирована, на «против»
       подсказка «Нажмите ещё раз, чтобы снять голос»; после второго — голос
       снят, обе кнопки доступны; после «за» выделена «за»
-    test: ~
-    status: missing   # проверяется владельцем на стенде; сценарий harness не заведён
+    test: components/desktop/test/unit/agenda-vote-buttons.test.ts
+    status: written   # правило кнопок — модульный тест стола в ci/tests; вид экрана проверяет владелец на стенде
