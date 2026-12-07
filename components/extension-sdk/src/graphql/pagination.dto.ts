@@ -22,6 +22,11 @@ export const SORT_FIELD_PATTERN = /^([A-Za-z_][A-Za-z0-9_]*(:(asc|desc))?)?$/i;
 @InputType('PaginationInput')
 export class PaginationInputDTO {
   @Field(() => Int, { description: 'Номер страницы', defaultValue: 1 })
+  // Пустое значение допустимо: часть входов ядра наследует пагинацию и не
+  // задаёт её вовсе, порядок по умолчанию даёт PaginationUtils (blackbox
+  // 07.12.2026: без IsOptional отказ 422 получили списки Благороста и журнала
+  // расширений).
+  @IsOptional()
   @IsInt({ message: validationMessage('kit.pagination.invalidPage') })
   @Min(1, { message: validationMessage('kit.pagination.invalidPage') })
   page!: number;
@@ -32,6 +37,7 @@ export class PaginationInputDTO {
    * аудита каталога, 07.12.2026).
    */
   @Field(() => Int, { description: 'Количество элементов на странице', defaultValue: 10 })
+  @IsOptional()
   @IsInt({ message: validationMessage('kit.pagination.invalidLimit') })
   @Min(1, { message: validationMessage('kit.pagination.invalidLimit') })
   @Max(PAGE_LIMIT_MAX, { message: validationMessage('kit.pagination.invalidLimit') })
