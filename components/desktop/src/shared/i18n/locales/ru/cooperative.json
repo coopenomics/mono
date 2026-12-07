@@ -153,7 +153,8 @@
     "listOfAgendaQuestions": {
       "approvedSuccess": "Решение принято и исполнено",
       "rejectedSuccess": "Решение отклонено",
-      "voteAcceptedSuccess": "Голос принят"
+      "voteAcceptedSuccess": "Голос принят",
+      "voteCancelledSuccess": "Голос снят"
     },
     "listOfDocumentsPage": {
       "documentsTab": "Документы",

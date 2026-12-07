@@ -4,12 +4,13 @@
   .vote-side
     button.vote-btn.vote-btn--against(
       type='button',
-      :class='{ "is-active": isVotedAgainst(decision), "is-locked": isVotedAny(decision) }',
-      :disabled='isVotedAny(decision)',
+      :class='{ "is-active": isVotedAgainst(decision), "is-locked": lockedAgainst }',
+      :disabled='lockedAgainst',
       @click.stop='$emit("vote-against")'
     )
       q-icon(name='thumb_down', size='15px')
       span.vote-btn__count {{ decision.votes_against.length }}
+      q-tooltip(v-if='isVotedAgainst(decision) && !lockedAgainst') {{ $t('questions.votingButtons.cancelHint') }}
     .vote-voters(v-if='decision.votes_against_certificates?.length')
       span.vote-voter(
         v-for='c in decision.votes_against_certificates',
@@ -39,12 +40,13 @@
   .vote-side
     button.vote-btn.vote-btn--for(
       type='button',
-      :class='{ "is-active": isVotedFor(decision), "is-locked": isVotedAny(decision) }',
-      :disabled='isVotedAny(decision)',
+      :class='{ "is-active": isVotedFor(decision), "is-locked": lockedFor }',
+      :disabled='lockedFor',
       @click.stop='$emit("vote-for")'
     )
       span.vote-btn__count {{ decision.votes_for.length }}
       q-icon(name='thumb_up', size='15px')
+      q-tooltip(v-if='isVotedFor(decision) && !lockedFor') {{ $t('questions.votingButtons.cancelHint') }}
     .vote-voters(v-if='decision.votes_for_certificates?.length')
       span.vote-voter(
         v-for='c in decision.votes_for_certificates',
@@ -55,6 +57,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate'
+import { voteButtonLocked, votedSide } from 'src/entities/Agenda/lib/vote'
 
 const props = defineProps({
   decision: {
@@ -82,6 +85,12 @@ const props = defineProps({
 defineEmits(['vote-for', 'vote-against'])
 
 const approved = computed(() => props.decision.approved)
+
+// Выбранная кнопка снимает голос повторным нажатием, другая заблокирована до
+// снятия; по утверждённому решению голос не меняется (entities/Agenda/lib/vote).
+const voted = computed(() => votedSide(props.isVotedFor(props.decision), props.isVotedAgainst(props.decision)))
+const lockedFor = computed(() => voteButtonLocked(voted.value, 'for', Boolean(props.decision.authorized)))
+const lockedAgainst = computed(() => voteButtonLocked(voted.value, 'against', Boolean(props.decision.authorized)))
 
 const getVoterKey = (certificate: any) => {
   if (certificate.username) return certificate.username
@@ -153,7 +162,7 @@ const getVoterKey = (certificate: any) => {
   color: var(--p-pos);
 }
 
-/* Заблокирована, но не выбранная — приглушаем */
+/* Заблокирована, но не выбранная — приглушаем; выбранная снимает голос по нажатию */
 .vote-btn.is-locked {
   cursor: default;
 }

@@ -16,6 +16,6 @@ export const actionName = 'cancelvote'
 
 /**
  * @interface
- * Принимает отмену голоса. Метод позволяет члену совета отменить свой голос, если решение еще не принято.
+ * Снятие голоса членом совета по решению, которое ещё не утверждено.
  */
-export type IVoteAgainstDecision = Soviet.IVoteagainst
+export type ICancelVote = Soviet.ICancelvote

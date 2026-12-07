@@ -6,6 +6,7 @@ import { api as authorizeDecisionApi } from 'src/features/Decision/AuthorizeAndE
 import { api as declineDecisionApi } from 'src/features/Decision/DeclineDecision';
 import { useVoteForDecision } from 'src/features/Decision/VoteForDecision';
 import { useVoteAgainstDecision } from 'src/features/Decision/VoteAgainstDecision';
+import { useCancelVote } from 'src/features/Decision/CancelVote';
 import { computed } from 'vue';
 import { useAgendaStore } from 'src/entities/Agenda/model';
 import type { IAgenda } from 'src/entities/Agenda/model';
@@ -224,9 +225,9 @@ export function useDecisionProcessor() {
   }
 
   /**
-   * Голосовать "за" решение
+   * Номер решения из строки повестки для голоса и снятия голоса
    */
-  async function voteForDecision(row: IAgenda) {
+  function decisionIdOf(row: IAgenda): number {
     if (!row.table) {
       throw new Error(t('decision.error.tableMissing'));
     }
@@ -239,6 +240,15 @@ export function useDecisionProcessor() {
     if (isNaN(decision_id)) {
       throw new Error(t('decision.error.idInvalid'));
     }
+
+    return decision_id;
+  }
+
+  /**
+   * Голосовать "за" решение
+   */
+  async function voteForDecision(row: IAgenda) {
+    const decision_id = decisionIdOf(row);
 
     const { voteForDecision: vote } = useVoteForDecision();
     await vote(decision_id);
@@ -249,18 +259,7 @@ export function useDecisionProcessor() {
    * Голосовать "против" решения
    */
   async function voteAgainstDecision(row: IAgenda) {
-    if (!row.table) {
-      throw new Error(t('decision.error.tableMissing'));
-    }
-
-    if (!row.table.id) {
-      throw new Error(t('decision.error.idFetchFailed'));
-    }
-
-    const decision_id = Number(row.table.id);
-    if (isNaN(decision_id)) {
-      throw new Error(t('decision.error.idInvalid'));
-    }
+    const decision_id = decisionIdOf(row);
 
     const { voteAgainstDecision } = useVoteAgainstDecision();
     await voteAgainstDecision(decision_id);
@@ -268,23 +267,34 @@ export function useDecisionProcessor() {
   }
 
   /**
+   * Снять свой голос по решению: повторное нажатие на выбранную кнопку голоса
+   */
+  async function cancelVoteDecision(row: IAgenda) {
+    const decision_id = decisionIdOf(row);
+
+    const { cancelVote } = useCancelVote();
+    await cancelVote(decision_id);
+    return true;
+  }
+
+  /**
    * Проверяет, проголосовал ли текущий пользователь "за" решение
    */
-  function isVotedFor(decision: SovietContract.Tables.Decisions.IDecision) {
+  function isVotedFor(decision: Pick<SovietContract.Tables.Decisions.IDecision, 'votes_for'>) {
     return decision.votes_for.includes(session.username);
   }
 
   /**
    * Проверяет, проголосовал ли текущий пользователь "против" решения
    */
-  function isVotedAgainst(decision: SovietContract.Tables.Decisions.IDecision) {
+  function isVotedAgainst(decision: Pick<SovietContract.Tables.Decisions.IDecision, 'votes_against'>) {
     return decision.votes_against.includes(session.username);
   }
 
   /**
    * Проверяет, проголосовал ли текущий пользователь за решение каким-либо образом
    */
-  function isVotedAny(decision: SovietContract.Tables.Decisions.IDecision) {
+  function isVotedAny(decision: Pick<SovietContract.Tables.Decisions.IDecision, 'votes_for' | 'votes_against'>) {
     return isVotedAgainst(decision) || isVotedFor(decision);
   }
 
@@ -306,6 +316,7 @@ export function useDecisionProcessor() {
     declineDecision,
     voteForDecision,
     voteAgainstDecision,
+    cancelVoteDecision,
     isVotedFor,
     isVotedAgainst,
     isVotedAny,
