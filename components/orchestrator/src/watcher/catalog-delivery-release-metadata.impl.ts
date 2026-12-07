@@ -38,7 +38,6 @@ export interface NpmVersionManifest {
       image?: string;
       subgraphPort?: number;
       healthcheck?: string;
-      env?: string[];
       /** Своя база приложения: `{}` или `true` (487-42). */
       database?: unknown;
     };
