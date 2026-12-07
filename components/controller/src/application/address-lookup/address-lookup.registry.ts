@@ -50,6 +50,7 @@ export class AddressLookupRegistry implements IAddressLookupRegistryPort {
       const countries = await withTimeout(this.remote.countries(), ORGANIZATION_LOOKUP_TIMEOUT_MS);
       return Array.isArray(countries) ? countries : [];
     } catch (error) {
+      // i18n-ignore: имя шага для записи в журнал узла
       this.warn('страны', error);
       return [];
     }
@@ -62,6 +63,7 @@ export class AddressLookupRegistry implements IAddressLookupRegistryPort {
       const found = await withTimeout(this.remote.suggestAddress(country, query.trim()), ORGANIZATION_LOOKUP_TIMEOUT_MS);
       return (Array.isArray(found) ? found : []).filter(isRecord).slice(0, SUGGESTIONS_LIMIT);
     } catch (error) {
+      // i18n-ignore: имя шага для записи в журнал узла
       this.warn('подсказки', error);
       return [];
     }
@@ -79,6 +81,7 @@ export class AddressLookupRegistry implements IAddressLookupRegistryPort {
     try {
       found = await withTimeout(this.remote.findAddress(country, id), ORGANIZATION_LOOKUP_TIMEOUT_MS);
     } catch (error) {
+      // i18n-ignore: имя шага для записи в журнал узла
       this.warn('проверка', error);
       return AddressCheck.UNAVAILABLE;
     }
@@ -87,6 +90,7 @@ export class AddressLookupRegistry implements IAddressLookupRegistryPort {
   }
 
   private warn(what: string, error: unknown): void {
+    // i18n-ignore: причина сбоя для записи в журнал узла
     const reason = error instanceof LookupTimeoutError ? 'не ответил вовремя' : ((error as Error)?.message ?? String(error));
     // i18n-ignore: запись в журнал узла о сбое поставщика адресов
     this.logger.warn(`Поставщик адресов (${what}): ${reason}`);

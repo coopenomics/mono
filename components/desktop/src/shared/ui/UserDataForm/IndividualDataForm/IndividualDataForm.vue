@@ -5,7 +5,7 @@
   q-input(v-model="userData.individual_data.first_name" outlined dense color="primary" :label="$t('ui.individualDataForm.firstNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
   q-input(v-model="userData.individual_data.middle_name" outlined dense color="primary" :label="$t('ui.individualDataForm.middleNameLabel')" :rules="[val => validatePersonalName(val)]" autocomplete="off")
 
-  q-input(v-model="userData.individual_data.full_address" outlined dense color="primary" :label="$t('ui.individualDataForm.addressLabel')" :rules="[val => notEmpty(val)]" autocomplete="off")
+  AddressInput(v-model="userData.individual_data.full_address" v-model:address-id="userData.address_id" dense :label="$t('ui.individualDataForm.addressLabel')")
 
   q-input(
     outlined dense color="primary"
@@ -30,6 +30,7 @@ import { ref, onMounted, nextTick, useSlots } from 'vue'
 import { validatePersonalName, notEmpty, notEmptyPhone } from 'src/shared/lib/utils';
 
 import type { IUserData } from 'src/shared/lib/types/user/IUserData';
+import { AddressInput } from 'src/shared/ui/AddressInput';
 
 const props = defineProps<{ userData: IUserData }>();
 const slots = useSlots();

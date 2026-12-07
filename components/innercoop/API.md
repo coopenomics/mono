@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 392.
+Всего экспортов: 398.
 
 ## ACCESS_TOKEN_PORT
 
@@ -28,6 +28,24 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.AccountingRegistry')`
+
+## ADDRESS_LOOKUP_APP_PORT_METHODS
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.AddressLookupRegistry')`
+
+## ADDRESS_LOOKUP_APP_PORT_NAME
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.AddressLookupRegistry')`
+
+## ADDRESS_LOOKUP_REGISTRY_PORT
+
+`const` · hooks
+
+- `Symbol.for('Innercoop.CorePort.AddressLookupRegistry')`
 
 ## AGREEMENT_CATALOG_PORT
 
@@ -353,6 +371,20 @@
 - `getAccounts(filter: InnerGetAccountsFilter, options?: InnerPaginationOptions): Promise<InnerPaginatedAccounts>`
 - `getDisplayName(username: string): Promise<string>`
 - `getChainAccount(username: string): Promise<InnerChainAccountRow | null>`
+
+## IAddressLookupAppPort
+
+`interface` · hooks
+
+- `countries(): Promise<string[]>`
+- `suggestAddress(country: string, query: string): Promise<InnerAddressRecord[]>`
+- `findAddress(country: string, id: string): Promise<InnerAddressRecord | null>`
+
+## IAddressLookupRegistryPort
+
+`interface` · hooks
+
+- `registerRemote(source: IAddressLookupAppPort): void`
 
 ## IAgreementCatalogPort
 
@@ -823,6 +855,13 @@
 - `individual = 'individual',`
 - `entrepreneur = 'entrepreneur',`
 - `organization = 'organization',`
+
+## InnerAddressRecord
+
+`interface` · hooks
+
+- `value: string`
+- `id: string`
 
 ## InnerAgreementCatalogItem
 

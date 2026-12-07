@@ -2798,6 +2798,9 @@ export const AllTypesProps: Record<string,any> = {
 		searchPrivateAccounts:{
 			data:"SearchPrivateAccountsInput"
 		},
+		suggestAddress:{
+			data:"SuggestAddressInput"
+		},
 		validateReportEdits:{
 			reportType:"ReportType"
 		},
@@ -3121,6 +3124,9 @@ export const AllTypesProps: Record<string,any> = {
 		}
 	},
 	SubscriptionStateEnum: "enum" as const,
+	SuggestAddressInput:{
+
+	},
 	SystemStatus: "enum" as const,
 	TriggerNotificationWorkflowInput:{
 		payload:"JSONObject",
@@ -3323,6 +3329,10 @@ export const ReturnTypes: Record<string,any> = {
 		global_sequence:"String",
 		receiver:"String",
 		recv_sequence:"String"
+	},
+	AddressSuggestion:{
+		id:"String",
+		value:"String"
 	},
 	AgendaMeetPoint:{
 		context:"String",
@@ -7441,6 +7451,7 @@ export const ReturnTypes: Record<string,any> = {
 		getAccount:"Account",
 		getAccounts:"AccountsPaginationResult",
 		getActions:"PaginatedActionsPaginationResult",
+		getAddressLookupCountries:"String",
 		getAgenda:"AgendaWithDocuments",
 		getAssignableRoles:"AssignableRole",
 		getAvailableReports:"AvailableReport",
@@ -7543,6 +7554,7 @@ export const ReturnTypes: Record<string,any> = {
 		reportsSubjects:"ReportsSubject",
 		searchDocuments:"SearchResult",
 		searchPrivateAccounts:"PrivateAccountSearchResult",
+		suggestAddress:"AddressSuggestion",
 		validateReportEdits:"FieldError",
 		verificationReviewPhotos:"VerificationReviewPhoto",
 		verificationReviews:"VerificationReview"

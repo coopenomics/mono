@@ -44,11 +44,11 @@
     "organizationLookup": {
       "countryRequired": "Укажите страну регистрации организации",
       "innFormat": "ИНН состоит из 10 или 12 цифр"
+    },
+    "addressLookup": {
+      "countryRequired": "Укажите страну адреса",
+      "queryRequired": "Введите начало адреса",
+      "queryTooLong": "Адрес слишком длинный для подсказок"
     }
-  },
-  "addressLookup": {
-    "countryRequired": "Укажите страну адреса",
-    "queryRequired": "Введите начало адреса",
-    "queryTooLong": "Адрес слишком длинный для подсказок"
   }
 }
