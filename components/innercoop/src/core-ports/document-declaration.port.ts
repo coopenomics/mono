@@ -62,6 +62,11 @@ export interface IDocumentDeclarationPort {
   registerDocuments(declarations: InnerDocumentDeclaration[]): Promise<void>;
   /** Снять все декларации расширения — при остановке или переустановке. */
   unregisterByExtension(extension_name: string): Promise<void>;
+  /**
+   * Владелец шаблона в реестре кооператива: имя расширения (у ядра — его
+   * служебное имя) либо `null`, если шаблон никто не объявил.
+   */
+  ownerOf(registry_id: number): Promise<string | null>;
 }
 
 export const DOCUMENT_DECLARATION_PORT = Symbol.for('Innercoop.CorePort.DocumentDeclaration');

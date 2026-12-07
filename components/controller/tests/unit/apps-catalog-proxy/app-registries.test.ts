@@ -132,6 +132,13 @@ describe('объявления приложения в реестрах ядра
     expect(registration.unregisterProgram).toHaveBeenCalledWith('MARKETPLACE', 'market');
   });
 
+  it('break: [apps.registries.declare.break.02] реестр отклонил объявление — заявка его не хранит (находка Я2)', async () => {
+    const { service, rows, documents } = harness();
+    documents.registerDocuments.mockRejectedValueOnce(new Error('Шаблон 1110 уже объявлен расширением core'));
+    await expect(service.declare(MKT, MANIFEST)).rejects.toThrow('уже объявлен');
+    expect(rows.get(MKT)!.registries).toBeNull();
+  });
+
   it('break: пакет не наследник снятого расширения — объявление не принимается и не хранится', async () => {
     const { service, rows, steps, documents, registration } = harness(allDone);
     rows.set('@voskhod/exampleapp', { packageId: '@voskhod/exampleapp', registries: null });

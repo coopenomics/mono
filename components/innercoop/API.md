@@ -619,6 +619,7 @@
 
 - `registerDocuments(declarations: InnerDocumentDeclaration[]): Promise<void>`
 - `unregisterByExtension(extension_name: string): Promise<void>`
+- `ownerOf(registry_id: number): Promise<string | null>`
 
 ## IDocumentPort
 

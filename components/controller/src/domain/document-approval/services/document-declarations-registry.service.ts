@@ -93,6 +93,10 @@ export class DocumentDeclarationsRegistryService
     return this.declarations.get(registry_id) ?? null;
   }
 
+  public async ownerOf(registry_id: number): Promise<string | null> {
+    return this.declarations.get(registry_id)?.extension_name ?? null;
+  }
+
   public getByBundle(extension_name: string, bundle: string): InnerDocumentDeclaration[] {
     return this.getByExtension(extension_name).filter((d) => d.bundle === bundle);
   }
