@@ -14824,6 +14824,8 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	vars?: ValueTypes["VarsInput"] | undefined | null | Variable<any, string>
 };
 	["UpdateAccountInput"]: {
+	/** Код нового адреса пайщика в государственном адресном реестре: адрес выбран из подсказок */
+	address_id?: string | undefined | null | Variable<any, string>,
 	/** Данные индивидуального предпринимателя */
 	entrepreneur_data?: ValueTypes["UpdateEntrepreneurDataInput"] | undefined | null | Variable<any, string>,
 	/** Данные физического лица */
@@ -28874,6 +28876,8 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	vars?: ResolverInputTypes["VarsInput"] | undefined | null
 };
 	["UpdateAccountInput"]: {
+	/** Код нового адреса пайщика в государственном адресном реестре: адрес выбран из подсказок */
+	address_id?: string | undefined | null,
 	/** Данные индивидуального предпринимателя */
 	entrepreneur_data?: ResolverInputTypes["UpdateEntrepreneurDataInput"] | undefined | null,
 	/** Данные физического лица */
@@ -42856,6 +42860,8 @@ export type ModelTypes = {
 	vars?: ModelTypes["VarsInput"] | undefined | null
 };
 	["UpdateAccountInput"]: {
+	/** Код нового адреса пайщика в государственном адресном реестре: адрес выбран из подсказок */
+	address_id?: string | undefined | null,
 	/** Данные индивидуального предпринимателя */
 	entrepreneur_data?: ModelTypes["UpdateEntrepreneurDataInput"] | undefined | null,
 	/** Данные физического лица */
@@ -57798,7 +57804,9 @@ export type GraphQLTypes = {
 	vars?: GraphQLTypes["VarsInput"] | undefined | null
 };
 	["UpdateAccountInput"]: {
-		/** Данные индивидуального предпринимателя */
+		/** Код нового адреса пайщика в государственном адресном реестре: адрес выбран из подсказок */
+	address_id?: string | undefined | null,
+	/** Данные индивидуального предпринимателя */
 	entrepreneur_data?: GraphQLTypes["UpdateEntrepreneurDataInput"] | undefined | null,
 	/** Данные физического лица */
 	individual_data?: GraphQLTypes["UpdateIndividualDataInput"] | undefined | null,

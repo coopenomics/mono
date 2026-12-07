@@ -38,6 +38,13 @@ export class UpdateAccountInputDTO {
   @IsOptional()
   organization_data?: UpdateOrganizationDataInputDTO;
 
+  @Field({
+    nullable: true,
+    description: 'Код нового адреса пайщика в государственном адресном реестре: адрес выбран из подсказок',
+  })
+  @IsOptional()
+  address_id?: string;
+
   @ValidateIf((o: UpdateAccountInputDTO) => !o.entrepreneur_data && !o.individual_data && !o.organization_data)
   @IsNotEmpty({
     message: validationMessage('account.updateAccountInput.atLeastOneDataRequired'),
