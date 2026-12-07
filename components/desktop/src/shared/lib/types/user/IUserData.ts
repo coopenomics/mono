@@ -23,6 +23,8 @@ export interface IUserData {
   };
   email?: string;
   username?: string;
+  /** Код адреса, выбранного из подсказок государственного адресного реестра (C28-106). */
+  address_id?: string | null;
 }
 
 export type IRegisterAccount =

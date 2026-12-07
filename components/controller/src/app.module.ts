@@ -100,6 +100,8 @@ import { SearchModule } from './application/search/search.module';
 import { GlobalSearchRegistryModule } from './application/search/global-search.registry';
 import { OrganizationLookupRegistryModule } from './application/organization-lookup/organization-lookup.registry';
 import { OrganizationLookupModule } from './application/organization-lookup/organization-lookup.module';
+import { AddressLookupRegistryModule } from './application/address-lookup/address-lookup.registry';
+import { AddressLookupModule } from './application/address-lookup/address-lookup.module';
 import { SignedDocumentsModule } from './application/signed-documents/signed-documents.module';
 import { MutationLoggingInterceptor } from './application/common/interceptors/mutation-logging.interceptor';
 
@@ -190,6 +192,7 @@ import { MutationLoggingInterceptor } from './application/common/interceptors/mu
     AccessRolesModule,
     GlobalSearchRegistryModule,
     OrganizationLookupRegistryModule,
+    AddressLookupRegistryModule,
     DesktopModule,
     SsrContextModule,
     BranchModule,
@@ -225,6 +228,7 @@ import { MutationLoggingInterceptor } from './application/common/interceptors/mu
     DocumentApprovalApplicationModule,
     SearchModule,
     OrganizationLookupModule,
+    AddressLookupModule,
     SignedDocumentsModule,
   ],
   providers: [

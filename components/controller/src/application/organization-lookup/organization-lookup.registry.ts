@@ -12,7 +12,7 @@ import type {
 /** Предел ожидания реестра: анкета не должна висеть на медленном сервисе. */
 export const ORGANIZATION_LOOKUP_TIMEOUT_MS = 5000;
 
-class LookupTimeoutError extends Error {}
+export class LookupTimeoutError extends Error {}
 
 /**
  * Реестр поставщиков сведений об организации по ИНН.
@@ -108,7 +108,7 @@ export class OrganizationLookupRegistry implements IOrganizationLookupRegistryPo
   }
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     // timing: timeout — предел ожидания внешнего реестра, чтобы анкета не висела на медленном сервисе

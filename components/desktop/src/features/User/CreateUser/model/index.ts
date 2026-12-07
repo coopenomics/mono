@@ -141,7 +141,7 @@ export function useCreateUser() {
     let programKey: Zeus.ProgramKey | undefined;
     if (registratorStore.state.selectedProgramKey) {
       const key = registratorStore.state.selectedProgramKey;
-      if (key === 'CAPITALIZATION' || key === 'GENERATION' || key === 'MARKETPLACE') {
+      if ((Object.values(Zeus.ProgramKey) as string[]).includes(key)) {
         programKey = key as Zeus.ProgramKey;
       }
     }
@@ -351,6 +351,8 @@ export function useCreateUser() {
       email: userData.email || email,
       username: userData.username || generatedAccount.username,
       public_key: generatedAccount.public_key,
+      // Код адреса из подсказок: сервер проверяет его по государственному реестру.
+      ...(userData.address_id ? { address_id: userData.address_id } : {}),
     };
 
     const globalStore = useGlobalStore();

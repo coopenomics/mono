@@ -12,4 +12,6 @@ export interface RegisterAccountDomainInterface {
   referer?: string;
   type: 'individual' | 'entrepreneur' | 'organization';
   username: string;
+  /** Код адреса из подсказок государственного адресного реестра (C28-106). */
+  address_id?: string;
 }

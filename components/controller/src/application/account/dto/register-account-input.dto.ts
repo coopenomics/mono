@@ -30,6 +30,14 @@ export class RegisterAccountInputDTO implements RegisterAccountDomainInterface {
   @IsString()
   public_key!: string;
 
+  @Field({
+    nullable: true,
+    description: 'Код адреса, выбранного из подсказок государственного адресного реестра (для России — код ФИАС)',
+  })
+  @IsOptional()
+  @IsString()
+  address_id?: string;
+
   @Field(() => CreateEntrepreneurDataInputDTO, { nullable: true, description: 'Данные индивидуального предпринимателя' })
   @ValidateNested()
   @Type(() => CreateEntrepreneurDataInputDTO)

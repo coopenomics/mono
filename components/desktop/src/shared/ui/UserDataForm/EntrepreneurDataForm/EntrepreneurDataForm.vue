@@ -47,7 +47,7 @@
     q-select(v-model="userData.entrepreneur_data.country" outlined color="primary" map-options emit-value option-label="label" option-value="value" :label="$t('ui.entrepreneurDataForm.countryLabel')" :options="[{ label: $t('ui.entrepreneurDataForm.russiaOptionLabel'), value: 'Russia' }]" :rules="[val => notEmpty(val)]" autocomplete="off")
 
     q-input(v-model="userData.entrepreneur_data.city" :readonly="isLocked('city')" outlined color="primary" :label="$t('ui.entrepreneurDataForm.cityLabel')" :rules="[val => notEmpty(val)]" autocomplete="off")
-    q-input(v-model="userData.entrepreneur_data.full_address" outlined color="primary" :label="$t('ui.entrepreneurDataForm.addressLabel')" :rules="[val => notEmpty(val)]" autocomplete="off")
+    AddressInput(v-model="userData.entrepreneur_data.full_address" v-model:address-id="userData.address_id" :country="userData.entrepreneur_data.country" :label="$t('ui.entrepreneurDataForm.addressLabel')")
 
     q-input(
       v-model="userData.entrepreneur_data.details.ogrn"
@@ -106,6 +106,7 @@
 import { validatePersonalName, notEmpty, notEmptyPhone } from 'src/shared/lib/utils';
 
 import type { IUserData } from 'src/shared/lib/types/user/IUserData';
+import { AddressInput } from 'src/shared/ui/AddressInput';
 import { ref, onMounted, nextTick } from 'vue';
 import { useRegistryLookup, lookupEntrepreneur, type IEntrepreneurLookupResult } from '../useRegistryLookup';
 

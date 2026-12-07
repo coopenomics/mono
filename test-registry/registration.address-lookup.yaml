@@ -1,0 +1,201 @@
+feature: registration.address-lookup
+title: "Анкета вступления — подсказки адреса и проверка адреса по государственному реестру"
+
+# Задача C28-106 (07.12.2026). Поставщик адресов — приложение каталога «Робот
+# реквизитов и адресов» (для России — DaData, адреса ФИАС/ГАР), порт
+# address-lookup через посредника оркестратора. Пайщик выбирает адрес из
+# подсказок, сервер при регистрации проверяет код адреса.
+#
+# Правило владельца: поставщик установлен и отвечает — без проверенного
+# адреса регистрация запрещена (отказ ACCOUNT_ADDRESS_NOT_VERIFIED).
+# Поставщика нет, он не ответил или исчерпал лимит сервиса — адрес
+# принимается как введён.
+sources:
+  backend:
+    - components/controller/src/application/address-lookup/**
+    - components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-address-lookup.ts
+    - components/innercoop/src/hooks/address-lookup.hook.ts
+    - components/controller/src/domain/account/interfaces/register-account-input.interface.ts
+    - components/controller/src/extensions/apps-catalog-proxy/apps-catalog-proxy.ports.ts
+    - components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts
+  ui:
+    - components/desktop/src/shared/ui/AddressInput/**
+
+cases:
+  - id: reg.addr.happy.01
+    level: backend
+    kind: happy
+    scenario: Пайщик выбрал адрес из подсказок, текст совпадает с реестром
+    expect: адрес проверен, регистрация проходит
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов; проверка с живым сервисом — на стенде разработки владельцем"
+    status: written
+
+  - id: reg.addr.happy.02
+    level: backend
+    kind: happy
+    scenario: Текст адреса отличается от реестра только регистром и пробелами
+    expect: адрес проверен
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.happy.03
+    level: backend
+    kind: happy
+    scenario: Анкета спрашивает подсказки по началу адреса
+    expect: подсказки поставщика с текстом и кодом адреса
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.happy.04
+    level: backend
+    kind: happy
+    scenario: Регистрация физлица, ИП и организации
+    expect: адрес проверяется по стране — физлицо по России, ИП и организация по стране анкеты
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.happy.05
+    level: backend
+    kind: happy
+    scenario: Сравнение адреса анкеты с адресом реестра
+    expect: регистр и лишние пробелы не важны, другой дом — другой адрес
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "правило сравнения — чистая функция узла, снаружи отдельно не вызывается"
+    status: written
+
+  - id: reg.addr.side.01
+    level: backend
+    kind: side
+    scenario: Поставщик работает, а адрес пришёл без кода (введён вручную)
+    expect: отказ ACCOUNT_ADDRESS_NOT_VERIFIED
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.side.02
+    level: backend
+    kind: side
+    scenario: Код адреса неизвестен реестру
+    expect: отказ
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.side.03
+    level: backend
+    kind: side
+    scenario: Текст адреса подменён после выбора из подсказок (код от другого адреса)
+    expect: отказ
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет ключа DaData и приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.side.04
+    level: backend
+    kind: side
+    scenario: Приложение-поставщик адресов не установлено
+    expect: адрес принимается без проверки
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "сценарий без поставщика стенд проходит в существующих тестах регистрации; отдельной проверки адреса там нет"
+    status: written
+
+  - id: reg.addr.side.05
+    level: backend
+    kind: side
+    scenario: Приложение установлено, но ключ DaData не введён
+    expect: стран нет, адрес принимается без проверки
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.side.06
+    level: backend
+    kind: side
+    scenario: Страна анкеты не обслуживается поставщиком
+    expect: адрес принимается без проверки
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.side.07
+    level: backend
+    kind: side
+    scenario: Пустой запрос подсказок
+    expect: подсказок нет, поставщик не спрашивается
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "на стенде blackbox нет приложения-поставщика адресов"
+    status: written
+
+  - id: reg.addr.side.08
+    level: backend
+    kind: side
+    scenario: Поставщик прислал подсказки без кода или без текста
+    expect: такие записи отброшены
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "ответ поставщика с битыми записями снаружи не вызвать"
+    status: written
+
+  - id: reg.addr.break.01
+    level: backend
+    kind: break
+    scenario: Сервис адресов исчерпал лимит или отвечает ошибкой при проверке
+    expect: адрес принимается без проверки, регистрация проходит
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "исчерпанный лимит DaData на стенде не воспроизвести"
+    status: written
+
+  - id: reg.addr.break.02
+    level: backend
+    kind: break
+    scenario: Поставщик не ответил за 5 секунд
+    expect: адрес принимается без проверки
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "зависание поставщика снаружи не вызвать"
+    status: written
+
+  - id: reg.addr.break.03
+    level: backend
+    kind: break
+    scenario: Сбой при запросе стран поставщика
+    expect: адрес принимается без проверки
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "сбой поставщика снаружи не вызвать"
+    status: written
+
+  - id: reg.addr.break.04
+    level: backend
+    kind: break
+    scenario: Сбой поставщика при подсказках
+    expect: подсказок нет, поле остаётся свободным вводом
+    test: components/controller/tests/unit/registration/address-lookup.registry.test.ts
+    external: unreachable
+    external_reason: "сбой поставщика снаружи не вызвать"
+    status: written
+
+  - id: reg.addr.ui.choose
+    level: ui
+    kind: happy
+    scenario: Пайщик вводит начало адреса в анкете и выбирает подсказку
+    expect: в поле адрес из реестра, рядом значок проверенного адреса; ручная правка снимает отметку
+    test: ~
+    status: missing   # проверяет владелец на стенде с ключом DaData
