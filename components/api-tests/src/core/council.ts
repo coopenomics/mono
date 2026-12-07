@@ -56,6 +56,23 @@ export async function voteOnDecision(decisionId: number, side: 'for' | 'against'
     await transact(COOP_SIGNER, actions)
 }
 
+/**
+ * Член совета снимает свой голос — как повторное нажатие кнопки на столе.
+ * `as` — чья подпись стоит под действием; по умолчанию тот же член совета.
+ */
+export async function cancelVoteOnChain(decisionId: number, member: string, as: string = member): Promise<void> {
+  await transact({ account: as, email: '', wif: DEFAULT_WIF }, [{
+    account: 'soviet',
+    name: 'cancelvote',
+    data: { coopname: COOP, member, decision_id: decisionId },
+  }])
+}
+
+/** Строка решения в цепи: голоса и признак консенсуса. */
+export async function decisionRow(decisionId: number): Promise<any | undefined> {
+  return (await tableRows<any>('soviet', COOP, 'decisions')).find(d => Number(d.id) === decisionId)
+}
+
 /** Утверждение решения председателем с протоколом и исполнение. */
 export async function authorizeDecisionOnChain(decisionId: number, protocol: unknown = chainDoc([CHAIRMAN])): Promise<void> {
   await transact(COOP_SIGNER, [

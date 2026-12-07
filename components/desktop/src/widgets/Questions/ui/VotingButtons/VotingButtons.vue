@@ -4,12 +4,13 @@
   .vote-side
     button.vote-btn.vote-btn--against(
       type='button',
-      :class='{ "is-active": isVotedAgainst(decision), "is-locked": isVotedAny(decision) }',
-      :disabled='isVotedAny(decision)',
+      :class='{ "is-active": isVotedAgainst(decision), "is-locked": lockedAgainst }',
+      :disabled='lockedAgainst',
       @click.stop='$emit("vote-against")'
     )
       q-icon(name='thumb_down', size='15px')
       span.vote-btn__count {{ decision.votes_against.length }}
+      q-tooltip(v-if='isVotedAgainst(decision) && !lockedAgainst') {{ $t('questions.votingButtons.cancelHint') }}
     .vote-voters(v-if='decision.votes_against_certificates?.length')
       span.vote-voter(
         v-for='c in decision.votes_against_certificates',
@@ -39,12 +40,13 @@
   .vote-side
     button.vote-btn.vote-btn--for(
       type='button',
-      :class='{ "is-active": isVotedFor(decision), "is-locked": isVotedAny(decision) }',
-      :disabled='isVotedAny(decision)',
+      :class='{ "is-active": isVotedFor(decision), "is-locked": lockedFor }',
+      :disabled='lockedFor',
       @click.stop='$emit("vote-for")'
     )
       span.vote-btn__count {{ decision.votes_for.length }}
       q-icon(name='thumb_up', size='15px')
+      q-tooltip(v-if='isVotedFor(decision) && !lockedFor') {{ $t('questions.votingButtons.cancelHint') }}
     .vote-voters(v-if='decision.votes_for_certificates?.length')
       span.vote-voter(
         v-for='c in decision.votes_for_certificates',
@@ -82,6 +84,16 @@ const props = defineProps({
 defineEmits(['vote-for', 'vote-against'])
 
 const approved = computed(() => props.decision.approved)
+
+// Выбранная кнопка остаётся нажимаемой: повторное нажатие снимает голос.
+// Другая кнопка заблокирована, пока голос не снят. Утверждённое решение
+// подписано протоколом — голос по нему не меняется.
+const lockedFor = computed(() =>
+  Boolean(props.decision.authorized) || (props.isVotedAny(props.decision) && !props.isVotedFor(props.decision))
+)
+const lockedAgainst = computed(() =>
+  Boolean(props.decision.authorized) || (props.isVotedAny(props.decision) && !props.isVotedAgainst(props.decision))
+)
 
 const getVoterKey = (certificate: any) => {
   if (certificate.username) return certificate.username
@@ -153,7 +165,7 @@ const getVoterKey = (certificate: any) => {
   color: var(--p-pos);
 }
 
-/* Заблокирована, но не выбранная — приглушаем */
+/* Заблокирована, но не выбранная — приглушаем; выбранная снимает голос по нажатию */
 .vote-btn.is-locked {
   cursor: default;
 }

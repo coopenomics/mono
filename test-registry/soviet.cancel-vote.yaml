@@ -1,0 +1,88 @@
+feature: soviet.cancel-vote
+title: "Совет — снятие голоса членом совета повторным нажатием и протокол по действующим голосам"
+
+# Задача C28-104 (07.12.2026). Член совета, нажавший не ту кнопку, нажимает её
+# ещё раз — голос снят. Сменить сторону, не сняв голос, нельзя: второй голос
+# отклоняют votefor и voteagainst. После утверждения решения голос не
+# снимается — протокол уже подписан.
+#
+# Протокол решения собирает фабрика документов (C9S/docs-factory) по истории
+# действий цепи: снятие (cancelvote) аннулирует последний голос этого члена
+# совета, без снятий подсчёт прежний — старые протоколы пересобираются теми
+# же. Модульный тест подсчёта живёт в репозитории фабрики:
+# test/decision-votes.test.ts.
+sources:
+  contract:
+    - components/contracts/cpp/soviet/src/vote/cancelvote.cpp
+  ui:
+    - components/desktop/src/features/Decision/CancelVote/**
+    - components/desktop/src/widgets/Questions/ui/VotingButtons/**
+
+cases:
+  - id: sov.cancel.happy.01
+    level: contract
+    kind: happy
+    scenario: Член совета проголосовал «против», снимает голос и голосует «за»
+    expect: после снятия голоса нет ни в «за», ни в «против»; новый голос «за» принят
+    test: components/api-tests/src/soviet/cancel-vote.test.ts
+    status: written   # внешний слой — CI на полигоне ci/blackbox
+
+  - id: sov.cancel.happy.02
+    level: contract
+    kind: happy
+    scenario: Член совета снимает голос «за»
+    expect: признак консенсуса пересчитан по тому же порогу, что у голоса «за» — больше половины состава совета
+    test: components/api-tests/src/soviet/cancel-vote.test.ts
+    status: written   # внешний слой — CI на полигоне ci/blackbox
+
+  - id: sov.cancel.happy.03
+    level: contract
+    kind: happy
+    scenario: Члены совета голосовали, снимали голоса и голосовали заново; председатель собирает протокол
+    expect: в протоколе «ЗА», «ПРОТИВ» и «ВОЗДЕРЖАЛСЯ» — по действующим голосам; снявший голос записан воздержавшимся
+    test: components/api-tests/src/soviet/cancel-vote.test.ts
+    status: written   # внешний слой — CI на полигоне ci/blackbox
+
+  - id: sov.cancel.side.01
+    level: contract
+    kind: side
+    scenario: Член совета голосует за другую сторону, не сняв голос
+    expect: контракт отказывает — участник уже голосовал; прежний голос на месте
+    test: components/api-tests/src/soviet/cancel-vote.test.ts
+    status: written   # внешний слой — CI на полигоне ci/blackbox
+
+  - id: sov.cancel.side.02
+    level: contract
+    kind: side
+    scenario: Член совета снимает голос, которого не подавал
+    expect: отказ с кодом SOVIET_VOTE_NOT_FOUND
+    test: components/api-tests/src/soviet/cancel-vote.test.ts
+    status: written   # внешний слой — CI на полигоне ci/blackbox
+
+  - id: sov.cancel.side.03
+    level: contract
+    kind: side
+    scenario: Член совета пытается снять голос другого члена совета
+    expect: цепь отказывает — нет подписи владельца голоса; голос на месте
+    test: components/api-tests/src/soviet/cancel-vote.test.ts
+    status: written   # внешний слой — CI на полигоне ci/blackbox
+
+  - id: sov.cancel.side.04
+    level: contract
+    kind: side
+    scenario: Член совета снимает голос по утверждённому решению
+    expect: отказ с кодом SOVIET_DECISION_AUTHORIZED (решение утверждено — протокол подписан)
+    test: ~
+    status: missing   # утверждение и исполнение узел проводит одной транзакцией, строка решения стирается сразу — снаружи остаётся отказ SOVIET_DECISION_NOT_FOUND
+
+  - id: sov.cancel.ui.toggle
+    level: ui
+    kind: happy
+    scenario: >
+      член совета нажимает «против», затем ещё раз ту же кнопку; затем «за»
+    expect: >
+      после первого нажатия «против» выделена, «за» заблокирована, на «против»
+      подсказка «Нажмите ещё раз, чтобы снять голос»; после второго — голос
+      снят, обе кнопки доступны; после «за» выделена «за»
+    test: ~
+    status: missing   # проверяется владельцем на стенде; сценарий harness не заведён

@@ -65,8 +65,19 @@ export function useAgendaBoard() {
   const onDeclineDecision = (row: IAgenda, reason = '') =>
     act(row, (r) => processor.declineDecision(r, reason), t('cooperative.listOfAgendaQuestions.rejectedSuccess'));
   // Голос вопрос из повестки не убирает: он остаётся с отметкой голоса.
-  const onVoteFor = (row: IAgenda) => act(row, processor.voteForDecision, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
-  const onVoteAgainst = (row: IAgenda) => act(row, processor.voteAgainstDecision, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
+  // Повторное нажатие на выбранную кнопку снимает голос: член совета, нажавший
+  // не ту кнопку, снимает голос и голосует заново. Другая кнопка до снятия
+  // заблокирована — сменить сторону одним нажатием нельзя.
+  const cancelVote = (row: IAgenda) =>
+    act(row, processor.cancelVoteDecision, t('cooperative.listOfAgendaQuestions.voteCancelledSuccess'));
+  const onVoteFor = (row: IAgenda) =>
+    processor.isVotedFor(row.table)
+      ? cancelVote(row)
+      : act(row, processor.voteForDecision, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
+  const onVoteAgainst = (row: IAgenda) =>
+    processor.isVotedAgainst(row.table)
+      ? cancelVote(row)
+      : act(row, processor.voteAgainstDecision, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
 
   /** Первая загрузка повестки экрана; сбой показывается сообщением. */
   const load = () => processor.loadDecisions(coopname()).catch(FailAlert);
