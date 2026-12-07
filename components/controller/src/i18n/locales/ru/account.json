@@ -140,6 +140,7 @@
     "ACCOUNT_USERNAME_NOT_FOUND": "Пользователь {username} не найден",
     "ACCOUNT_USER_CREATE_FAILED": "Не удалось создать пользователя",
     "ACCOUNT_USER_NOT_FOUND": "Пользователь не найден",
-    "ACCOUNT_USER_UPDATE_FAILED": "Не удалось обновить пользователя"
+    "ACCOUNT_USER_UPDATE_FAILED": "Не удалось обновить пользователя",
+    "ACCOUNT_ADDRESS_NOT_VERIFIED": "Адрес не найден в государственном адресном реестре. Выберите адрес из подсказок."
   }
 }
