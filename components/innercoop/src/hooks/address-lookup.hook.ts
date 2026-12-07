@@ -24,7 +24,7 @@ export interface InnerAddressRecord {
 export const ADDRESS_LOOKUP_APP_PORT_NAME = 'address-lookup';
 
 /** Методы порта, открытые посреднику. */
-export const ADDRESS_LOOKUP_APP_PORT_METHODS = ['countries', 'suggestAddress', 'findAddress'] as const;
+export const ADDRESS_LOOKUP_APP_PORT_METHODS = ['countries', 'suggestAddress', 'verifyAddress'] as const;
 
 /** Порт приложения-поставщика адресов: страна передаётся в каждом вызове. */
 export interface IAddressLookupAppPort {
@@ -33,10 +33,12 @@ export interface IAddressLookupAppPort {
   /** Подсказки по началу адреса; пусто — подсказок нет. */
   suggestAddress(country: string, query: string): Promise<InnerAddressRecord[]>;
   /**
-   * Адрес по коду реестра; `null` — реестр такого адреса не знает. Сбой или
-   * исчерпанный лимит сервиса — исключение: ядро отличает его от «адреса нет».
+   * Знает ли реестр ровно этот адрес с этим кодом: текст сверяется целиком,
+   * вместе с квартирой, — по одному коду дома квартиру не проверить. Адрес без
+   * дома не подтверждается. Сбой или исчерпанный лимит сервиса — исключение:
+   * ядро отличает его от «адреса нет».
    */
-  findAddress(country: string, id: string): Promise<InnerAddressRecord | null>;
+  verifyAddress(country: string, value: string, id: string): Promise<boolean>;
 }
 
 /** Реестр поставщиков адресов: приложение каталога подключается удалённым поставщиком. */

@@ -27,8 +27,8 @@ export class AppPortAddressLookup implements IAddressLookupAppPort {
     return Array.isArray(found) ? found : [];
   }
 
-  findAddress(country: string, id: string): Promise<InnerAddressRecord | null> {
-    return this.catalog.callAppPort<InnerAddressRecord | null>(ADDRESS_LOOKUP_APP_PORT_NAME, 'findAddress', [country, id]);
+  async verifyAddress(country: string, value: string, id: string): Promise<boolean> {
+    return (await this.catalog.callAppPort<boolean>(ADDRESS_LOOKUP_APP_PORT_NAME, 'verifyAddress', [country, value, id])) === true;
   }
 
   private async askOrEmpty<T>(method: string, args: unknown[]): Promise<T | null> {
