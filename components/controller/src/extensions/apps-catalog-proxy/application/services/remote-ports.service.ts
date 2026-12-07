@@ -206,8 +206,12 @@ export class RemotePortsService {
    * Действия цепи сверяются с заявкой отдельно, в {@link transact}.
    */
   private assertAllowed(grant: AppPortGrantRecord, port: string, method: string, args: unknown[]): void {
-    const methods: readonly string[] | undefined = (REMOTE_PORTS as Record<string, readonly string[]>)[port];
-    if (methods === undefined || !methods.includes(method)) {
+    // Только свои ключи перечня: имя `constructor` или `toString` иначе брало
+    // метод объекта и давало ответ 500 вместо 404 (находка Я21 аудита).
+    const methods: readonly string[] | undefined = Object.prototype.hasOwnProperty.call(REMOTE_PORTS, port)
+      ? (REMOTE_PORTS as Record<string, readonly string[]>)[port]
+      : undefined;
+    if (methods === undefined || !Array.isArray(methods) || !methods.includes(method)) {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port, method });
     }
     if (!grant.ports.includes(port)) {

@@ -242,6 +242,9 @@ describe('вызов порта от имени приложения', () => {
     expect(await code(() => h.ports.call(grant(), 'romashka', 'vault', 'getWif', ['romashka']))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
     // Свойства объекта (constructor, toString) методами порта не считаются.
     expect(await code(() => h.ports.call(grant(), 'romashka', 'document', 'constructor', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    // Имя порта — свойство объекта: прежде ответ 500 вместо 404 (находка Я21 аудита).
+    expect(await code(() => h.ports.call(grant(), 'romashka', 'constructor', 'call', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(await code(() => h.ports.call(grant(), 'romashka', 'toString', 'call', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
   });
 
   it('break: chain.initialize по сети не вызывается — ключ приложение не назначает', async () => {

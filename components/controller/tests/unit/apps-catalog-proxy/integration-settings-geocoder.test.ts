@@ -13,9 +13,8 @@ import config from '~/config/config';
 describe('геокодер для «Стола заказов» в контейнере', () => {
   const adapter = new IntegrationSettingsInnercoopAdapter();
 
-  it('happy: пакет @voskhod/marketplace получает настройку геокодера, как расширение marketplace', () => {
+  it('happy: пакет @voskhod/marketplace получает настройку геокодера', () => {
     expect(adapter.get('@voskhod/marketplace', 'geocoder')).toBe(config.geocoder);
-    expect(adapter.get('marketplace', 'geocoder')).toBe(config.geocoder);
     expect((REMOTE_PORTS as Record<string, readonly string[]>)['integration.geocoder']).toEqual(['get']);
   });
 
@@ -23,5 +22,12 @@ describe('геокодер для «Стола заказов» в контей�
     expect(adapter.get('@voskhod/chatcoop', 'geocoder')).toBeNull();
     expect(adapter.get('@voskhod/marketplace', 'matrix')).toBeNull();
     expect(adapter.get('constructor', 'geocoder')).toBeNull();
+  });
+
+  it('[apps.integration.legacy-names.break.01] имена снятых расширений ядра ключей служб не получают (находка Я12)', () => {
+    expect(adapter.get('marketplace', 'geocoder')).toBeNull();
+    expect(adapter.get('chatcoop', 'matrix')).toBeNull();
+    expect(adapter.get('cardcoop', 'cardcoop_client')).toBeNull();
+    expect(adapter.get('capital', 'github')).not.toBeUndefined();
   });
 });

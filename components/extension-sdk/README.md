@@ -140,12 +140,9 @@ constructor(@Inject(DOCUMENT_PORT) private readonly documents: IDocumentPort) {}
 
 Образец — `examples/example-app` в репозитории apps-catalog.
 
-После build'а:
-- `docker build` через `templates/Dockerfile`
-- `docker push registry.coopenomics.world/<scope>/<name>:<version>`
-- `npm publish` install.js bundle
-- on-chain `apps::regpkg` через voskhod operator
-- orchestrator подхватит после approve
+Выпуск приложения — командами `app-kit` (`cut`, `testnet`, `production`,
+`hotfix`): конвейер выпуска собирает образ, пакет стола и заявку на модерацию,
+см. README `@coopenomics/app-kit`.
 
 ## ENV-переменные
 
