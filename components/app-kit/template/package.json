@@ -36,9 +36,6 @@
     ]
   },
   "catalog": {
-    "workspaces": [
-      "exampleapp"
-    ],
     "publisher": {
       "coopname": "voskhod",
       "signer": "chairman"

@@ -171,7 +171,6 @@ function writeManifest(dest, { scope, name, title, catalog, sdkVersion }) {
     frame: pkg.coopenomics.frontend?.frame ?? 'frontend/frame.html',
     workspace: { name, title, icon: pkg.coopenomics.frontend?.workspace?.icon ?? 'extension' },
   };
-  pkg.catalog.workspaces = [name];
   pkg.catalog.publisher = { ...(pkg.catalog.publisher ?? {}), coopname: scope };
   if (catalog) pkg.catalog.url = catalog;
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
