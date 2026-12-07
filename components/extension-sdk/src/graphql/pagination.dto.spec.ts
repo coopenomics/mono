@@ -26,4 +26,9 @@ describe('PaginationInputDTO — предел страницы', () => {
     expect(await failed({ page: 0 })).toEqual(['page']);
     expect(await failed({ limit: 2.5 })).toEqual(['limit']);
   });
+
+  it('[apps.platform.pagination.side.01] страница и размер не заданы — проходят, действуют значения по умолчанию', async () => {
+    const empty = Object.assign(new PaginationInputDTO(), { sortOrder: 'ASC' });
+    expect((await validate(empty)).map((e) => e.property)).toEqual([]);
+  });
 });

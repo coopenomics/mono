@@ -87,3 +87,16 @@ cases:
     status: written
     external: unreachable
     external_reason: "проверка входа приложения; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"
+
+  - id: apps.platform.pagination.side.01
+    level: backend
+    kind: side
+    scenario: >
+      страница и размер не заданы (входы ядра, наследующие пагинацию)
+    expect: >
+      запрос проходит, действуют значения по умолчанию; blackbox 07.12.2026 поймал отказ 422 без этого
+    test: components/extension-sdk/src/graphql/pagination.dto.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверка входа приложения; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"
+
