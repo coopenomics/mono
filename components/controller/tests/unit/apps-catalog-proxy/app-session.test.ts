@@ -140,10 +140,26 @@ describe('выдача токена приложения столу', () => {
     expect(grants.byPackage).not.toHaveBeenCalled();
   });
 
-  it('happy: документ для окна подписи стол получает от ядра по хэшу', async () => {
+  it('happy: документ для окна подписи стол получает от ядра по хэшу — пайщик в документе назван', async () => {
     const { sessions } = build();
-    const doc = { full_title: 'Заявление', html: '<p/>', hash: 'A'.repeat(64), meta: {}, binary: '' };
-    await expect(controller(sessions, doc).appDocument('a'.repeat(64))).resolves.toEqual(doc);
+    const doc = { full_title: 'Заявление', html: '<p/>', hash: 'A'.repeat(64), meta: { username: MEMBER.username }, binary: '' };
+    await expect(controller(sessions, doc).appDocument('a'.repeat(64), { user: MEMBER })).resolves.toEqual(doc);
+  });
+
+  it('[apps.app-document.access.side.01] документ видят названный во вложенных метаданных и член совета', async () => {
+    const { sessions } = build();
+    const doc = { full_title: 'Акт', html: '<p/>', hash: 'A'.repeat(64), meta: { parties: [{ role: 'supplier', account: MEMBER.username }] }, binary: '' };
+    await expect(controller(sessions, doc).appDocument('a'.repeat(64), { user: MEMBER })).resolves.toEqual(doc);
+    await expect(controller(sessions, doc).appDocument('a'.repeat(64), { user: { username: 'petr', role: 'member' } })).resolves.toEqual(doc);
+  });
+
+  it('[apps.app-document.access.break.01] документ чужого пайщика по хэшу — отказ с кодом (находка Я5)', async () => {
+    const { sessions } = build();
+    const doc = { full_title: 'Заявление', html: '<p/>', hash: 'A'.repeat(64), meta: { username: 'ivanov' }, binary: '' };
+    await expect(controller(sessions, doc).appDocument('a'.repeat(64), { user: { username: 'stranger', role: 'user' } })).rejects.toMatchObject({
+      code: 'APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN',
+    });
+    await expect(controller(sessions, doc).appDocument('a'.repeat(64))).rejects.toMatchObject({ code: 'APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN' });
   });
 
   it('break: хэш вне формата и неизвестный ядру документ — отказ', async () => {

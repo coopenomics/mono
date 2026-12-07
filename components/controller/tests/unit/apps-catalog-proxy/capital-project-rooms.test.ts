@@ -70,3 +70,15 @@ describe('порт ядра «Комнаты проектов Благорост
     expect(h.events.emit).not.toHaveBeenCalled();
   });
 });
+
+describe('порт комнат проектов — только «Стол связи» (находка Я7 аудита)', () => {
+  it('[apps.capital-rooms.keeper.break.01] другой пакет получает отказ с кодом, комната проекта не трогается', async () => {
+    const h = harness();
+    await expect(h.remote.call('@voskhod/ku', 'roomAssigned', [{ projectHash: HASH, roomId: '!room:matrix.example' }])).rejects.toMatchObject({
+      code: 'APPS_CATALOG_PROXY_CAPITAL_ROOMS_NOT_KEEPER',
+    });
+    await expect(h.remote.call('@voskhod/ku', 'listUsernamesWithConfirmedProjectClearance', [HASH])).rejects.toMatchObject({
+      code: 'APPS_CATALOG_PROXY_CAPITAL_ROOMS_NOT_KEEPER',
+    });
+  });
+});

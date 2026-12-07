@@ -329,6 +329,12 @@ export function desktopGrantsOf<R extends string, C extends string>(
  *
  * Вход пайщика проверяет гард входа перед ним (`GqlJwtAuthGuard`).
  */
+/**
+ * Ключ метаданных декоратора `RequireRight` из `@coopenomics/extension-sdk`.
+ * Пакеты друг от друга не зависят (INV-007), поэтому ключ записан строкой.
+ */
+const SDK_RIGHT_METADATA_KEY = 'extension-sdk:require-right';
+
 @Injectable()
 export class RightsGuard implements CanActivate {
   private readonly logger = new Logger(RightsGuard.name);
@@ -348,7 +354,14 @@ export class RightsGuard implements CanActivate {
     const user = request?.user as { username?: string; role?: string; status?: string } | undefined;
     const signedIn: RightsCaller | null = user?.username ? { username: user.username, role: user.role, status: user.status } : null;
     if (this.def.onRequest) await this.def.onRequest(signedIn, request);
-    if (!requirement) return true;
+    if (!requirement) {
+      // Декоратор права SDK приложений под этим гардом не читается: без отказа
+      // операция открылась бы всем (находка Б5 аудита каталога, 07.12.2026).
+      if (this.reflector.getAllAndOverride(SDK_RIGHT_METADATA_KEY, [context.getHandler(), context.getClass()]) !== undefined) {
+        throw DomainError.forbidden('KIT_FOREIGN_RIGHT_DECORATOR');
+      }
+      return true;
+    }
 
     // Межсервисный вызов работает по всему кооперативу.
     if (hasServerSecret(request?.headers)) {

@@ -1597,3 +1597,27 @@ cases:
       Снова каркас; таймеры прежней загрузки рамку не открывают
     test: components/desktop/test/unit/frame-reveal.test.ts
     status: written
+
+  - id: apps.app-document.access.side.01
+    level: backend
+    kind: side
+    scenario: >
+      документ приложения запрашивает названный во вложенных метаданных и член совета
+    expect: >
+      документ выдаётся
+    test: components/controller/tests/unit/apps-catalog-proxy/app-session.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверка прав на границе API узла; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"
+
+  - id: apps.app-document.access.break.01
+    level: backend
+    kind: break
+    scenario: >
+      документ приложения по хэшу запрашивает пайщик, не названный в документе
+    expect: >
+      отказ APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN
+    test: components/controller/tests/unit/apps-catalog-proxy/app-session.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверка прав на границе API узла; стенд внешнего слоя видит её через сценарии приложений, отдельный случай не нужен"

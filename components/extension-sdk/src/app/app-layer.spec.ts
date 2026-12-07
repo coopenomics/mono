@@ -5,6 +5,7 @@
  */
 import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
+import { SetMetadata } from '@nestjs/common';
 import { GraphQLError } from 'graphql';
 import { registerMessages } from '@coopenomics/i18n/server';
 import { AppError, DomainError } from './app-error';
@@ -125,6 +126,18 @@ describe('Право на классе резолвера', () => {
     expect(() => guard.canActivate(contextOf(ChairmanOnly.prototype.list, active('member')))).toThrow(AppError);
     expect(guard.canActivate(contextOf(ChairmanOnly.prototype.list, active('chairman')))).toBe(true);
     expect(guard.canActivate(contextOf(ChairmanOnly.prototype.read, active('member')))).toBe(true);
+  });
+});
+
+describe('Декоратор права чужой библиотеки (находка Б5 аудита каталога)', () => {
+  it('[apps.platform.rights.break.05] право, объявленное декоратором каркаса ядра, под гардом SDK даёт отказ, а не пропуск', () => {
+    class Mixed {
+      @SetMetadata('required_right', { resource: 'Room', action: 'manage' })
+      kitDecorated(): void {}
+    }
+    const guard = new RightsGuard(new Reflector(), { table, deniedCode: 'SPEC_DENIED' });
+    const context = { getType: () => 'http', getHandler: () => Mixed.prototype.kitDecorated, getClass: () => Mixed, switchToHttp: () => ({ getRequest: () => ({ user: active('chairman') }) }) } as never;
+    expect(() => guard.canActivate(context)).toThrow(AppError);
   });
 });
 

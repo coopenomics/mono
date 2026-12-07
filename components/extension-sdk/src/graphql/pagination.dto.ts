@@ -1,5 +1,5 @@
 import { Field, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsIn, IsOptional, Matches } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 import { validationMessage } from './validation-message';
 
 /**
@@ -13,15 +13,28 @@ import { validationMessage } from './validation-message';
 /** Направления сортировки списка. */
 export const SORT_ORDERS = ['ASC', 'DESC'] as const;
 
+/** Наибольший размер страницы — как в ядре. */
+export const PAGE_LIMIT_MAX = 1000;
+
 export const SORT_FIELD_PATTERN = /^([A-Za-z_][A-Za-z0-9_]*(:(asc|desc))?)?$/i;
 
 /** Входные параметры для пагинации и сортировки. */
 @InputType('PaginationInput')
 export class PaginationInputDTO {
   @Field(() => Int, { description: 'Номер страницы', defaultValue: 1 })
+  @IsInt({ message: validationMessage('kit.pagination.invalidPage') })
+  @Min(1, { message: validationMessage('kit.pagination.invalidPage') })
   page!: number;
 
+  /**
+   * Предел — как в ядре (`PaginationUtils.validatePaginationOptions`): без него
+   * приложение выполняло запрос страницы любой длины целиком (находка Б13
+   * аудита каталога, 07.12.2026).
+   */
   @Field(() => Int, { description: 'Количество элементов на странице', defaultValue: 10 })
+  @IsInt({ message: validationMessage('kit.pagination.invalidLimit') })
+  @Min(1, { message: validationMessage('kit.pagination.invalidLimit') })
+  @Max(PAGE_LIMIT_MAX, { message: validationMessage('kit.pagination.invalidLimit') })
   limit!: number;
 
   @Field(() => String, { nullable: true, description: 'Ключ сортировки (например, "name")' })
