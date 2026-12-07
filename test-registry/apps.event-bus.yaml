@@ -219,3 +219,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "режим подписки — работа приложения на узле; стенд внешнего слоя видит только итог обработчика"
+
+  - id: apps.events.emitter.side.01
+    level: backend
+    kind: side
+    scenario: >
+      приложение задаёт предел слушателей местной шины
+    expect: >
+      предел доходит до шины, подстановочные имена выключены всегда
+    test: components/extension-sdk/src/events/extension-events.module.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "настройка шины внутри процесса приложения; стенд внешнего слоя её не видит"

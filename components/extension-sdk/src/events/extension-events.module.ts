@@ -29,6 +29,17 @@ export interface ExtensionEventsOptions {
    * не с того уровня: свидетельства молча не выпускались.
    */
   deliver?: 'envelope' | 'core';
+  /**
+   * Настройки местной шины приложения: модуль подключает `EventEmitterModule`
+   * сам, и приложение задаёт их здесь (у «Стола заказов» — до 20 слушателей
+   * одного события). Подстановочные имена выключены всегда.
+   */
+  emitter?: { maxListeners?: number; verboseMemoryLeak?: boolean };
+}
+
+/** Настройки местной шины приложения: подстановочные имена выключены всегда. */
+export function emitterOptionsOf(options: Pick<ExtensionEventsOptions, 'emitter'>): { wildcard: false; maxListeners?: number; verboseMemoryLeak?: boolean } {
+  return { ...options.emitter, wildcard: false };
 }
 
 /** Имя события форка в ядре: синкеры зеркал подписаны на него. */
@@ -192,7 +203,7 @@ export class ExtensionEventsModule {
   static forRoot(options: ExtensionEventsOptions): DynamicModule {
     return {
       module: ExtensionEventsModule,
-      imports: [EventEmitterModule.forRoot({ wildcard: false })],
+      imports: [EventEmitterModule.forRoot(emitterOptionsOf(options))],
       providers: [{ provide: EXTENSION_EVENTS_OPTIONS, useValue: options }, ExtensionEventsService],
       exports: [ExtensionEventsService],
     };
