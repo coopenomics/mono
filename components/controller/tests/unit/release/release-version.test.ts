@@ -93,3 +93,15 @@ describe('журнал изменений выпуска', () => {
     expect(call<string>('changelogSection', '3.2.1', '07.12.2026', ['[a-1][@ant] docs: описание — зачем: читателю'])).toContain('Служебный выпуск');
   });
 });
+
+describe('прежняя нумерация v2.x — не выпуск платформы', () => {
+  it('[platform.release.cut.break.02] теги v2.2.x от января 2025 и календарные — первый выпуск платформы 3.0.0', () => {
+    const last = call<unknown>('lastPlatformVersion', ['v2.2.10', 'v2.2.9', 'v2026.12.6']);
+    expect(last).toBeNull();
+    expect(call<string>('nextReleaseVersion', last, ['[a-1][@ant] feat: новое — зачем: пайщику'])).toBe('3.0.0');
+  });
+
+  it('[platform.release.cut.side.02] после выпуска 3.0.0 прежние v2.x не мешают выбору номера', () => {
+    expect(call<unknown>('lastPlatformVersion', ['v2.2.10', 'v3.0.0', 'v2026.12.6'])).toEqual({ major: 3, minor: 0, patch: 0 });
+  });
+});

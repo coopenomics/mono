@@ -30,13 +30,19 @@ export const FIRST_VERSION = '3.0.0';
 const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)$/;
 /** Год календарного номера больше любой мыслимой первой цифры платформы. */
 const CALENDAR_MAJOR = 1000;
+/**
+ * Линия выпусков платформы начинается с 3.0.0 (C28-1). Теги `v2.2.x` от
+ * января 2025 — прежняя нумерация; выпуском платформы они не считаются
+ * (06.12.2026 скрипт принял `v2.2.10` за прошлый выпуск и выпустил v2.3.0).
+ */
+const PLATFORM_FIRST_MAJOR = 3;
 
 /** `{ major, minor, patch }` для номера платформы; `null` — календарный номер, суффикс или мусор. */
 export function parsePlatformVersion(value) {
   const m = SEMVER.exec(String(value ?? '').trim());
   if (!m) return null;
   const [major, minor, patch] = m.slice(1).map(Number);
-  if (major >= CALENDAR_MAJOR) return null;
+  if (major >= CALENDAR_MAJOR || major < PLATFORM_FIRST_MAJOR) return null;
   return { major, minor, patch };
 }
 
