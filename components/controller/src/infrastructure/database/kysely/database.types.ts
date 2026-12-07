@@ -1986,6 +1986,9 @@ export interface SignedDocuments {
   id: Generated<string>;
   links: Generated<string[]>;
   package: string;
+  /**
+   * Время последнего подписанного документа пакета; по нему реестр сортирует пакеты
+   */
   package_signed_at: Timestamp | null;
   participants: Generated<string[]>;
   registry_id: Generated<number>;
