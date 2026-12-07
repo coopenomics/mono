@@ -145,3 +145,27 @@ cases:
     status: written
     external: unreachable
     external_reason: "номер выпуска выбирает скрипт выпуска на машине того, кто режет выпуск; стенд внешнего слоя его не запускает"
+
+  - id: platform.release.cut.break.02
+    level: backend
+    kind: break
+    scenario: >
+      в репозитории теги прежней нумерации v2.2.x и календарные
+    expect: >
+      первый выпуск платформы — 3.0.0, а не v2.3.0
+    test: components/controller/tests/unit/release/release-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "номер выпуска выбирает скрипт выпуска на машине того, кто режет выпуск; стенд внешнего слоя его не запускает"
+
+  - id: platform.release.cut.side.02
+    level: backend
+    kind: side
+    scenario: >
+      после v3.0.0 в репозитории остаются теги v2.x
+    expect: >
+      прошлый выпуск — v3.0.0
+    test: components/controller/tests/unit/release/release-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "номер выпуска выбирает скрипт выпуска на машине того, кто режет выпуск; стенд внешнего слоя его не запускает"
