@@ -1418,6 +1418,17 @@ cases:
     test: components/desktop/test/unit/frame-pool.test.ts
     status: written
 
+  - id: apps.frame-pool.desktop.side.06
+    level: ui
+    kind: side
+    scenario: >
+      Над рамкой стоят строка роли и вкладки участка, метка страницы ниже края экрана.
+    expect: >
+      Низ окна приложения совпадает с краем экрана: последние строки страницы
+      и подвал окна приложения с кнопкой подписи видны
+    test: components/desktop/test/unit/frame-pool.test.ts
+    status: written
+
   - id: apps.frame-pool.desktop.break.01
     level: ui
     kind: break

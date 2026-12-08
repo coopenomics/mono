@@ -101,10 +101,24 @@ export function hiddenFrameRefuses(hidden: boolean, method: string, handled: boo
   return hidden && (!handled || HIDDEN_REFUSED.has(method));
 }
 
-/** Положение окна поверх метки; `null` — метки нет на экране (скрыта или вне макета). */
-export function anchorBox(rect: Pick<DOMRect, 'top' | 'left' | 'width' | 'height'> | null): { top: number; left: number; width: number; height: number } | null {
+/**
+ * Положение окна поверх метки; `null` — метки нет на экране (скрыта или вне макета).
+ *
+ * Низ окна не выходит за нижний край экрана (`viewportHeight`, 08.12.2026). Метка —
+ * страница Quasar высотой «экран минус шапка стола»; над ней на странице участка
+ * стоят строка роли и вкладки, и низ метки оказывался ниже края экрана на их высоту.
+ * Прокрутка приложения кончалась раньше его последней строки, подвал окна
+ * приложения с кнопкой «Подписать» стоял за краем, и прокрутить к нему было нельзя.
+ */
+export function anchorBox(
+  rect: Pick<DOMRect, 'top' | 'left' | 'width' | 'height'> | null,
+  viewportHeight?: number,
+): { top: number; left: number; width: number; height: number } | null {
   if (!rect || rect.width <= 0 || rect.height <= 0) return null;
-  return { top: Math.round(rect.top), left: Math.round(rect.left), width: Math.round(rect.width), height: Math.round(rect.height) };
+  const top = Math.round(rect.top);
+  const bottom = Math.round(rect.top + rect.height);
+  const visibleBottom = viewportHeight && viewportHeight > top ? Math.min(bottom, Math.round(viewportHeight)) : bottom;
+  return { top, left: Math.round(rect.left), width: Math.round(rect.width), height: visibleBottom - top };
 }
 
 /** Пайщик нажал на затемнение стола вокруг окна приложения. */
