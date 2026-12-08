@@ -20,8 +20,8 @@ function call<T>(fn: string, ...args: unknown[]): T {
 
 type Version = { major: number; minor: number; patch: number } | null;
 
-const next = (tags: string[], subjects: string[], major = false): string =>
-  call<string>('nextReleaseVersion', call<Version>('lastPlatformVersion', tags), subjects, { major });
+const next = (tags: string[], subjects: string[], major = false, minor = false): string =>
+  call<string>('nextReleaseVersion', call<Version>('lastPlatformVersion', tags), subjects, { major, minor });
 
 const FIX = '[487-61][@ant] fix: оркестратор собирает схему только при изменении — зачем: CPU';
 const FEAT = '[C28-1][@ant] feat: номер выпуска 3.x — зачем: порядок версий';
@@ -31,8 +31,13 @@ describe('номер выпуска платформы', () => {
     expect(next(['v2026.12.5-4', 'v2026.12.6'], [FIX, FEAT])).toBe('3.0.0');
   });
 
-  it('[platform.release.version.happy.02] с прошлого выпуска есть feat — растёт средняя цифра, последняя обнуляется', () => {
-    expect(next(['v2026.12.6', 'v3.0.0', 'v3.1.4'], [FIX, FEAT])).toBe('3.2.0');
+  it('[platform.release.version.happy.02] с прошлого выпуска есть feat — растёт только последняя цифра', () => {
+    expect(next(['v2026.12.6', 'v3.0.0', 'v3.1.4'], [FIX, FEAT])).toBe('3.1.5');
+  });
+
+  it('[platform.release.version.side.03] средняя цифра растёт только по явному minor, последняя обнуляется', () => {
+    expect(next(['v3.2.14'], [FIX], false, true)).toBe('3.3.0');
+    expect(next(['v3.2.14'], [FEAT])).toBe('3.2.15');
   });
 
   it('[platform.release.version.happy.03] только исправления — растёт последняя цифра', () => {
@@ -41,7 +46,7 @@ describe('номер выпуска платформы', () => {
 
   it('[platform.release.version.side.01] первая цифра растёт только по явному major', () => {
     expect(next(['v3.9.2'], [FEAT], true)).toBe('4.0.0');
-    expect(next(['v3.9.2'], [FEAT])).toBe('3.10.0');
+    expect(next(['v3.9.2'], [FEAT])).toBe('3.9.3');
   });
 
   it('[platform.release.version.side.02] последний выпуск — по semver, а не по порядку тегов и не по календарному номеру', () => {

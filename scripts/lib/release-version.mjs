@@ -80,11 +80,17 @@ export function commitOf(subject) {
  * @param subjects заголовки коммитов с прошлого выпуска
  * @param major рост первой цифры — только по слову владельца
  */
-export function nextReleaseVersion(previous, subjects, { major = false } = {}) {
+/**
+ * Следующий номер выпуска (слово владельца 08.12.2026): каждый выпуск — новая
+ * последняя цифра (3.2.0 → 3.2.1 → … → 3.2.15), сколько бы в нём ни было
+ * feat. Средняя цифра растёт только по слову владельца (`pnpm run cut minor`),
+ * первая — тоже (`pnpm run cut major`). Коммиты выпуска журналу нужны, номеру — нет.
+ */
+export function nextReleaseVersion(previous, _subjects, { major = false, minor = false } = {}) {
   if (!previous) return FIRST_VERSION;
   if (major) return `${previous.major + 1}.0.0`;
-  const feature = subjects.some((s) => commitOf(s)?.type === 'feat');
-  return feature ? `${previous.major}.${previous.minor + 1}.0` : `${previous.major}.${previous.minor}.${previous.patch + 1}`;
+  if (minor) return `${previous.major}.${previous.minor + 1}.0`;
+  return `${previous.major}.${previous.minor}.${previous.patch + 1}`;
 }
 
 /**
@@ -142,7 +148,7 @@ function git(args, cwd) {
 }
 
 /** Выпуск: номер на stdout, раздел дописан в начало CHANGELOG.md. */
-function cut(root, major) {
+function cut(root, bump) {
   const tags = git(['tag', '--list', 'v*'], root).split('\n').filter(Boolean);
   let since = '';
   try {
@@ -152,7 +158,7 @@ function cut(root, major) {
   }
   const range = since ? `${since}..HEAD` : 'HEAD';
   const subjects = git(['log', '--no-merges', '--format=%s', range], root).split('\n').filter(Boolean);
-  const version = nextReleaseVersion(lastPlatformVersion(tags), subjects, { major });
+  const version = nextReleaseVersion(lastPlatformVersion(tags), subjects, { major: bump === 'major', minor: bump === 'minor' });
   const file = join(root, 'CHANGELOG.md');
   const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
   writeFileSync(file, `${changelogSection(version, releaseDate(), subjects)}\n${before}`);
@@ -163,11 +169,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const [command, ...args] = process.argv.slice(2);
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
   if (command === 'cut') {
-    if (args[0] !== undefined && args[0] !== 'major') {
-      console.error(`Неизвестный вид выпуска «${args[0]}»: две последние цифры скрипт выбирает сам, первую — только «major».`);
+    if (args[0] !== undefined && args[0] !== 'major' && args[0] !== 'minor') {
+      console.error(`Неизвестный вид выпуска «${args[0]}»: по умолчанию растёт последняя цифра, средняя — «minor», первая — «major» (только по слову владельца).`);
       process.exit(2);
     }
-    console.log(cut(root, args[0] === 'major'));
+    console.log(cut(root, args[0]));
   } else if (command === 'dev') {
     if (!args[0] || !args[1]) {
       console.error('Использование: release-version.mjs dev <текущая версия> <номер сборки CI>');
@@ -175,7 +181,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     }
     console.log(nextDevVersion(args[0], args[1]));
   } else {
-    console.error('Команды: cut [major] | dev <версия> <N>');
+    console.error('Команды: cut [minor|major] | dev <версия> <N>');
     process.exit(2);
   }
 }
