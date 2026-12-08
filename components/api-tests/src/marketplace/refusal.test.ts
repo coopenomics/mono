@@ -1,6 +1,6 @@
 /**
  * Отказ от получения снаружи (п. 4.4.5 Положения ЦПП «Стол заказов», задача
- * 99D-39; test-registry/marketplace.supply.yaml, mkt.supply.side.61…63):
+ * 99D-39; test-registry/marketplace.supply.yaml, mkt.supply.side.61…63, 65, 66):
  * показ удержания пайщику, отказ оператора по сроку хранения, отказ от части
  * у стойки. Деньги проводит цепь — их проверяет boot-набор
  * marketplace-refusal-at-branch; здесь — то, что видит клиент API: суммы
@@ -10,7 +10,7 @@
  * sidorov (безлимитное предложение мёда витрины стенда).
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ROLES, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
+import { CHAIRMAN, ROLES, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import type { Who } from '../core'
 import { KRG, acceptToCoop, getOrder, pickOffer, placeOrder } from './flow'
 
@@ -18,6 +18,10 @@ const QUOTE = 'query($i:MarketplaceCancelOrderInput!){ marketplaceOrderRefusalQu
 const READY = 'mutation($d:MarketplaceReadyIssueInput!){ marketplaceReadyIssue(data:$d){ id status storage_hours storage_until } }'
 const REFUSE_AT_BRANCH = 'mutation($d:MarketplaceRefuseOrderAtBranchInput!){ marketplaceRefuseOrderAtBranch(data:$d){ order{ id status } } }'
 const PART_QUOTE = 'query($d:MarketplaceRefuseOrderPartInput!){ marketplacePartRefusalQuote(data:$d){ retained returned free remain_quantity remain_cost } }'
+const CANCEL = 'mutation($i:MarketplaceCancelOrderInput!){ marketplaceCancelOrder(input:$i){ order{ id status } } }'
+const CREATE_OFFER = 'mutation($i:MarketplaceCreateOfferInput!){ marketplaceCreateOffer(input:$i){ id status } }'
+const APPROVE = 'mutation($i:MarketplaceApproveOfferInput!){ marketplaceApproveOffer(input:$i){ id status storage_hours } }'
+const SET_TERMS = 'mutation($i:MarketplaceSetOfferWarrantyInput!){ marketplaceSetOfferWarranty(input:$i){ id storage_hours } }'
 const REFUSE_PART = 'mutation($d:MarketplaceRefuseOrderPartInput!){ marketplaceRefuseOrderPart(data:$d){ order{ id status quantity total_cost } quote{ retained returned } } }'
 
 const QTY = 4
@@ -29,6 +33,8 @@ let operator: Who
 let mt: string
 let ot: string
 let opt: string
+let st: string
+let ct: string
 let offerId = ''
 let unitPrice = 0
 
@@ -59,6 +65,8 @@ beforeAll(async () => {
   mt = await tokenOf(member)
   ot = await tokenOf(other)
   opt = await tokenOf(operator)
+  st = await tokenOf(supplier)
+  ct = await tokenOf(CHAIRMAN)
   const offer = await pickOffer(supplier.account, KRG, 'Мёд цветочный')
   offerId = offer.id
   unitPrice = Number.parseFloat(String(offer.price_per_unit))
@@ -80,6 +88,49 @@ describe('отказ от получения — показ удержания �
 
     const err = await gqlError(ot, QUOTE, { i: { order_id: orderId } })
     expect(err, 'чужой заказ — показа нет').not.toBeNull()
+  })
+
+  it(caseName('mkt.supply.side.65', 'пайщик отказывается от заказа после принятия в работу и на участке выдачи — заказ отменён'), async () => {
+    const accepted = await acceptedOrder()
+    const r1 = await gql<any>(mt, CANCEL, { i: { order_id: accepted } })
+    expect(r1.marketplaceCancelOrder.order.status).toBe('CANCELLED_BY_ORDERER')
+
+    const ready = await orderAtBranch()
+    const r2 = await gql<any>(mt, CANCEL, { i: { order_id: ready.id } })
+    expect(r2.marketplaceCancelOrder.order.status, 'на участке выдачи отказ открыт (п. 4.4.5)').toBe('CANCELLED_BY_ORDERER')
+  })
+
+  it(caseName('mkt.supply.side.66', 'модератор задаёт срок хранения при одобрении и правке; ноль часов — отказ; заказ фиксирует срок карточки'), async () => {
+    const created = await gql<any>(st, CREATE_OFFER, {
+      i: {
+        category_id: 1,
+        product_name: `Тест срока хранения ${Date.now()}`,
+        description: 'Предложение внешнего слоя тестов',
+        price_per_unit: '1.00',
+        unit_of_measure: 'KG',
+        unlimited_flag: true,
+        shelf_life_days: 30,
+        delivery_points: [{ braname: KRG, min_supply_volume: 1 }],
+      },
+    })
+    const id = created.marketplaceCreateOffer.id as string
+
+    const zero = await gqlError(ct, APPROVE, { i: { offer_id: id, warranty_days: 3, storage_hours: 0 } })
+    expect(zero, 'ноль часов хранения — отказ').not.toBeNull()
+
+    const approved = (await gql<any>(ct, APPROVE, { i: { offer_id: id, warranty_days: 3, storage_hours: 48 } })).marketplaceApproveOffer
+    expect(approved.storage_hours).toBe(48)
+
+    const edited = (await gql<any>(ct, SET_TERMS, { i: { offer_id: id, warranty_days: 5, storage_hours: 12 } })).marketplaceSetOfferWarranty
+    expect(edited.storage_hours).toBe(12)
+    const keep = (await gql<any>(ct, SET_TERMS, { i: { offer_id: id, warranty_days: 6 } })).marketplaceSetOfferWarranty
+    expect(keep.storage_hours, 'правка без срока хранения его не меняет').toBe(12)
+
+    const { orderId } = await placeOrder({ who: member, offerId: id, quantity: 1 })
+    const order = (await gql<any>(mt, 'query($i:MarketplaceGetOrderInput!){ marketplaceGetOrder(input:$i){ storage_hours storage_until } }', { i: { order_id: orderId } })).marketplaceGetOrder
+    expect(order.storage_hours, 'заказ фиксирует срок карточки').toBe(12)
+    expect(order.storage_until, 'до объявления готовности срок не идёт').toBeNull()
+    await gql(mt, CANCEL, { i: { order_id: orderId } })
   })
 
   it(caseName('mkt.supply.side.62', 'срок хранения не истёк — оператор не может объявить отказ, заказ ждёт пайщика'), async () => {
