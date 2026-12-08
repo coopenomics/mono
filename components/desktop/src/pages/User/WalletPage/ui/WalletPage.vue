@@ -6,13 +6,14 @@
 
   //- Действия страницы в шапке — через canon Teleport в слот-host шапки.
   //- defer: target (#header-actions-host) живёт в layout-шапке, смонтированной
-  //- раньше страницы. На мобильном — micro-вариант кнопок (иконка + tooltip),
-  //- чтобы не раздувать узкую шапку; на десктопе — полные кнопки с подписью.
-  //- Сами кнопки решают свою видимость (DepositButton скрыт, пока пайщик
-  //- не принят — status !== 'active').
+  //- раньше страницы. На узком экране кнопки встают второй строкой шапки с
+  //- короткими подписями «Внести» и «Вернуть» (слово владельца 08.12.2026):
+  //- стрелка без подписи новому пайщику ничего не говорит. На широком — полные
+  //- подписи. Сами кнопки решают свою видимость (DepositButton скрыт, пока
+  //- пайщик не принят — status !== 'active').
   Teleport(to='#header-actions-host', defer)
-    DepositButton(:micro='isMobile')
-    WithdrawButton(:micro='isMobile')
+    DepositButton(:short='isMobile')
+    WithdrawButton(:short='isMobile')
 </template>
 
 <script lang="ts" setup>

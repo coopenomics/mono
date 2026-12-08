@@ -1,73 +1,87 @@
 <template lang="pug">
-q-btn(
-  v-if='walletStore.isWalletAgreementSigned',
-  @click='showDialog = true',
-  :color='micro ? "accent" : "primary"',
-  :flat='micro',
-  :dense='micro',
-  :size='micro ? "sm" : undefined'
+//- Кнопка шапки страницы кошелька — каноническая, значок и подпись словами;
+//- `short` — короткая подпись «Вернуть» на узком экране (слово владельца 08.12.2026).
+BaseButton(
+  v-if='walletStore.isWalletAgreementSigned && !micro',
+  variant='secondary',
+  size='sm',
+  @click='showDialog = true'
 )
-  q-icon(:name='micro ? "fa-solid fa-arrow-down" : "fa-solid fa-chevron-down"')
-  span(v-if='!micro').q-ml-sm {{ $t('wallet.withdrawButton.buttonLabel') }}
-  q-tooltip(v-if='micro') {{ $t('wallet.withdrawButton.submitLabel') }}
+  template(#icon-left)
+    q-icon(name='arrow_downward', size='18px')
+  | {{ short ? $t('wallet.withdrawButton.submitLabel') : $t('wallet.withdrawButton.buttonLabel') }}
+q-btn(
+  v-else-if='walletStore.isWalletAgreementSigned',
+  @click='showDialog = true',
+  color='accent',
+  flat,
+  dense,
+  size='sm'
+)
+  q-icon(name='arrow_downward')
+  q-tooltip {{ $t('wallet.withdrawButton.submitLabel') }}
 
-  BaseDialog(
-    v-model='showDialog',
-    :title='$t("wallet.withdrawButton.dialogTitle")',
-    size='md',
-    @update:model-value='(v) => !v && clear()'
+
+BaseDialog(
+  v-model='showDialog',
+  :title='$t("wallet.withdrawButton.dialogTitle")',
+  size='md',
+  @update:model-value='(v) => !v && clear()'
+)
+  Form(
+    :disabled='!isFormValid',
+    :handler-submit='handlerSubmit',
+    :is-submitting='isSubmitting',
+    :button-cancel-txt='$t("wallet.withdrawButton.cancel")',
+    :button-submit-txt='$t("wallet.withdrawButton.confirm")',
+    @cancel='clear'
   )
-    Form(
-      :disabled='!isFormValid',
-      :handler-submit='handlerSubmit',
-      :is-submitting='isSubmitting',
-      :button-cancel-txt='$t("wallet.withdrawButton.cancel")',
-      :button-submit-txt='$t("wallet.withdrawButton.confirm")',
-      @cancel='clear'
+    InfoCard(
+      :text='$t("wallet.withdrawButton.description")'
     )
-      InfoCard(
-        :text='$t("wallet.withdrawButton.description")'
+
+    div
+      q-input(
+        v-model.number='quantity',
+        standout='bg-teal text-white',
+        type='number',
+        :min='1',
+        :label='$t("wallet.withdrawButton.amountLabel")',
+        :hint='availableHint',
+        :rules='quantityRules'
       )
+        template(#append)
+          span.text-overline {{ currency }}
 
-      div
-        q-input(
-          v-model.number='quantity',
-          standout='bg-teal text-white',
-          type='number',
-          :min='1',
-          :label='$t("wallet.withdrawButton.amountLabel")',
-          :hint='availableHint',
-          :rules='quantityRules'
-        )
-          template(#append)
-            span.text-overline {{ currency }}
-
-      div
-        q-select(
-          v-model='selectedMethod',
-          :options='methodOptions',
-          standout='bg-teal text-white',
-          :label='$t("wallet.withdrawButton.methodLabel")',
-          option-label='label',
-          option-value='value',
-          :rules='[(val) => !!val || $t("wallet.withdrawButton.methodPlaceholder")]',
-          :loading='loadingMethods'
-        )
-          template(v-slot:no-option)
-            q-item
-              q-item-section.text-grey {{ $t('wallet.withdrawButton.methodsEmpty') }}
+    div
+      q-select(
+        v-model='selectedMethod',
+        :options='methodOptions',
+        standout='bg-teal text-white',
+        :label='$t("wallet.withdrawButton.methodLabel")',
+        option-label='label',
+        option-value='value',
+        :rules='[(val) => !!val || $t("wallet.withdrawButton.methodPlaceholder")]',
+        :loading='loadingMethods'
+      )
+        template(v-slot:no-option)
+          q-item
+            q-item-section.text-grey {{ $t('wallet.withdrawButton.methodsEmpty') }}
 </template>
 <script setup lang="ts">import { t } from 'src/shared/i18n';
 
 interface Props {
   micro?: boolean;
+  /** Короткая подпись «Вернуть» — шапка страницы кошелька на узком экране. */
+  short?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   micro: false,
+  short: false,
 });
 import { ref, computed, watch } from 'vue';
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { env } from 'src/shared/config';
 import { paymentMethodDescription, paymentMethodLabel, useWalletStore } from 'src/entities/Wallet';

@@ -591,7 +591,6 @@
       "optionalLabel": "(опционально)"
     },
     "walletCard": {
-      "availableLabel": "Доступно",
       "blagorostName": "Благорост",
       "blockedLabel": "Заблокировано",
       "generatorName": "Генератор",

@@ -110,10 +110,11 @@ describe('мост стола: переходы и действия в шапк�
     const pages = [{ name: 'payments' }, { name: 'my-offers' }];
     expect(navigateTarget(pages, 'my-offers')).toEqual({ page: { name: 'my-offers' } });
     expect(navigateTarget(pages, 'payment-methods')).toEqual({ desktop: 'payment-methods' });
+    expect(navigateTarget(pages, 'wallet')).toEqual({ desktop: 'wallet' });
   });
 
   it('break: цель navigate — страница стола ядра вне перечня или чужое имя — страницы нет', () => {
-    for (const name of ['wallet', 'extensions', 'chairman-settings', '']) {
+    for (const name of ['user-settings', 'extensions', 'chairman-settings', '']) {
       expect(navigateTarget([{ name: 'payments' }], name)).toBeNull();
     }
   });

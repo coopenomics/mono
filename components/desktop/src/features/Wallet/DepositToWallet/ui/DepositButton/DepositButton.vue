@@ -1,6 +1,17 @@
 <template lang="pug">
+//- Кнопка шапки страницы кошелька — каноническая, значок и подпись словами;
+//- `short` — короткая подпись «Внести» на узком экране (слово владельца 08.12.2026).
+BaseButton(
+  v-if='canContribute && !micro && !label',
+  variant='primary',
+  size='sm',
+  @click='openDialog'
+)
+  template(#icon-left)
+    q-icon(name='arrow_upward', size='18px')
+  | {{ short ? $t('wallet.depositButton.submitLabel') : $t('wallet.depositButton.buttonLabel') }}
 q-btn(
-  v-if='canContribute',
+  v-else-if='canContribute',
   @click='openDialog',
   :color='micro ? "accent" : "primary"',
   :flat='micro',
@@ -11,57 +22,58 @@ q-btn(
 )
   //- С подписью кнопка стоит внутри чужой формы (например, запись на курс) и называет действие словами.
   span(v-if='label') {{ label }}
-  template(v-else)
-    q-icon(:name='micro ? "fa-solid fa-arrow-up" : "fa-solid fa-chevron-up"')
-    span(v-if='!micro').q-ml-sm {{ $t('wallet.depositButton.buttonLabel') }}
+  q-icon(v-else, name='arrow_upward')
   q-tooltip(v-if='micro') {{ $t('wallet.depositButton.submitLabel') }}
 
-  BaseDialog(
-    v-if='!paymentOrder',
-    v-model='showDialog',
-    :title='$t("wallet.depositButton.dialogTitle")',
-    size='md',
-    @update:model-value='(v) => !v && clear()'
-  )
-    Form(
-      :handler-submit='handlerSubmit',
-      :is-submitting='isSubmitting',
-      :button-cancel-txt='$t("wallet.depositButton.cancel")',
-      :button-submit-txt='$t("wallet.depositButton.confirm")',
-      @cancel='clear'
-    )
-      q-input(
-        v-model='quantity',
-        standout='bg-teal text-white',
-        :placeholder='$t("wallet.depositButton.amountPlaceholder")',
-        type='number',
-        :min='0',
-        :rules='[(val) => val > 0 || $t("wallet.depositButton.amountPositiveError")]'
-      )
-        template(#append)
-          span.text-overline {{ currency }}
 
-  BaseDialog(
+BaseDialog(
+  v-if='!paymentOrder',
+  v-model='showDialog',
+  :title='$t("wallet.depositButton.dialogTitle")',
+  size='md',
+  @update:model-value='(v) => !v && clear()'
+)
+  Form(
+    :handler-submit='handlerSubmit',
+    :is-submitting='isSubmitting',
+    :button-cancel-txt='$t("wallet.depositButton.cancel")',
+    :button-submit-txt='$t("wallet.depositButton.confirm")',
+    @cancel='clear'
+  )
+    //- Окно открылось — курсор сразу в сумме (слово владельца 09.12.2026).
+    q-input(
+      v-model='quantity',
+      autofocus,
+      standout='bg-teal text-white',
+      :placeholder='$t("wallet.depositButton.amountPlaceholder")',
+      type='number',
+      :min='0',
+      :rules='[(val) => val > 0 || $t("wallet.depositButton.amountPositiveError")]'
+    )
+      template(#append)
+        span.text-overline {{ currency }}
+
+BaseDialog(
+  v-else,
+  v-model='showDialog',
+  :title='$t("wallet.depositButton.paymentDialogTitle")',
+  size='md',
+  @update:model-value='(v) => !v && clear()'
+)
+  p {{ $t('wallet.depositButton.paymentInstructions', { amount: paymentOrder?.payment_details?.amount_without_fee, feePercent: paymentOrder?.payment_details?.fact_fee_percent, totalAmount: paymentOrder?.payment_details?.amount_plus_fee }) }}
+
+  //- Предупреждение о счёте плательщика — для перевода по реквизитам; оплату картой в форме ЮKassa оно не касается.
+  p(v-if='paymentOrder?.provider !== "yookassa"')
+    span.text-bold {{ $t('wallet.depositButton.warningTitle') }}
+    span.q-ml-xs {{ $t('wallet.depositButton.warningText') }}
+
+  p(v-if='waitingConfirmation') {{ $t('wallet.depositButton.waitingConfirmation') }}
+  PayWithProvider.q-mb-md(
     v-else,
-    v-model='showDialog',
-    :title='$t("wallet.depositButton.paymentDialogTitle")',
-    size='md',
-    @update:model-value='(v) => !v && clear()'
+    :payment-order='paymentOrder',
+    @payment-fail='(message) => paymentFail(message)',
+    @payment-success='onProviderSuccess'
   )
-    p {{ $t('wallet.depositButton.paymentInstructions', { amount: paymentOrder?.payment_details?.amount_without_fee, feePercent: paymentOrder?.payment_details?.fact_fee_percent, totalAmount: paymentOrder?.payment_details?.amount_plus_fee }) }}
-
-    //- Предупреждение о счёте плательщика — для перевода по реквизитам; оплату картой в форме ЮKassa оно не касается.
-    p(v-if='paymentOrder?.provider !== "yookassa"')
-      span.text-bold {{ $t('wallet.depositButton.warningTitle') }}
-      span.q-ml-xs {{ $t('wallet.depositButton.warningText') }}
-
-    p(v-if='waitingConfirmation') {{ $t('wallet.depositButton.waitingConfirmation') }}
-    PayWithProvider.q-mb-md(
-      v-else,
-      :payment-order='paymentOrder',
-      @payment-fail='(message) => paymentFail(message)',
-      @payment-success='onProviderSuccess'
-    )
 </template>
 
 <script setup lang="ts">import { t } from 'src/shared/i18n';
@@ -76,6 +88,8 @@ interface Props {
   amount?: number | null;
   /** Подпись кнопки вместо значка — когда кнопка стоит внутри чужой формы. */
   label?: string;
+  /** Короткая подпись «Внести» — шапка страницы кошелька на узком экране. */
+  short?: boolean;
   /** Кнопка с подписью — главное действие чужого окна: залита и обычного размера. */
   primary?: boolean;
 }
@@ -84,12 +98,13 @@ const props = withDefaults(defineProps<Props>(), {
   micro: false,
   amount: null,
   label: '',
+  short: false,
   primary: false,
 });
 const emit = defineEmits<{ deposited: [] }>();
 import { ref, computed } from 'vue';
 import { Form } from 'src/shared/ui/Form';
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { useWalletStore } from 'src/entities/Wallet';
 import type { ILoadUserWallet } from 'src/entities/Wallet/model';
 import { PayWithProvider } from 'src/shared/ui/PayWithProvider';
