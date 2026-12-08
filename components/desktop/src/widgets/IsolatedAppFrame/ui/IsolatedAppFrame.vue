@@ -40,11 +40,15 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
 
   //- Окно подписи рисует стол: текст документа получен от ядра, показан в
   //- рамке без сценариев, ключ пайщика приложению не передаётся.
-  //- Зоны окна (слово владельца 08.12.2026): заголовок «Подпишите документ»,
+  //- Зоны окна (слово владельца 08.12.2026): заголовок со значком пера «Подпишите документ»,
   //- лист документа и одна кнопка «Подписать документ». Подписанта, дату,
   //- приложение и пояснение о ключе окно не показывает: стороны и дата — в
   //- тексте документа. Закрыть без подписи — крестик в шапке.
-  BaseDialog(v-model='signDialog', :title='$t("isolatedApp.sign.title")', size='xl', canvas)
+  BaseDialog(v-model='signDialog', size='xl', canvas)
+    template(#head)
+      .sign-head
+        q-icon(name='draw', size='22px')
+        span {{ $t('isolatedApp.sign.title') }}
     .sign-sheet
       iframe.sign-sheet__page(
         v-if='pendingDocument',
@@ -1038,6 +1042,13 @@ onBeforeUnmount(() => {
 .isolated-frame__consent {
   margin: 0;
   padding-left: var(--p-5);
+}
+
+/* Окно подписи: заголовок со значком пера. */
+.sign-head {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
 }
 
 /* Лист документа на холсте окна. */
