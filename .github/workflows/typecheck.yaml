@@ -149,6 +149,10 @@ jobs:
       - name: tsc --noEmit (i18n)
         run: pnpm --filter @coopenomics/i18n run typecheck
 
+      # Подпись документов и голосов совета для приложений каталога (487-69).
+      - name: tsc --noEmit (signing)
+        run: pnpm --filter @coopenomics/signing run typecheck
+
       # SDK приложений каталога: общий слой приложений (487-50). До 04.12.2026
       # его типы проверяла только сборка выпуска.
       - name: tsc --noEmit (extension-sdk)
