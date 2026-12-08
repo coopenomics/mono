@@ -157,7 +157,7 @@ describe('стол заказов — отказ от получения на у
       signer: chairkrg.account,
       order_hash: orderHash,
       quantity: unitAsset(unitOfMeasure, QTY),
-    }).catch(e => e)
+    }).catch((e: unknown) => e)
     expect(chainMessage(err)).toContain('MARKETPLACE_REFUSE_PART_WHOLE')
   }, 600_000)
 
@@ -168,7 +168,7 @@ describe('стол заказов — отказ от получения на у
       signer: chairkrg.account,
       order_hash: orderHash,
       quantity: unitAsset(unitOfMeasure, 1),
-    }).catch(e => e)
+    }).catch((e: unknown) => e)
     expect(chainMessage(err)).toContain('MARKETPLACE_REFUSE_PART_STATUS')
   }, 600_000)
 
@@ -179,7 +179,7 @@ describe('стол заказов — отказ от получения на у
       signer: ekaterina.account,
       order_hash: orderHash,
       quantity: unitAsset(unitOfMeasure, 1),
-    }).catch(e => e)
+    }).catch((e: unknown) => e)
     expect(chainMessage(err)).toContain('MARKETPLACE_REFUSE_PART_SIGNER')
   }, 600_000)
 })
