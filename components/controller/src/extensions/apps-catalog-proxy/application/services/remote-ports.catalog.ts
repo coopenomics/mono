@@ -204,6 +204,8 @@ export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet
     Workflows.MarketplaceOfferRejected.id,
     Workflows.MarketplaceOrderDeclinedBySupplier.id,
     Workflows.MarketplaceOrderReady.id,
+    // Отказ от получения по сроку хранения на участке выдачи (08.12.2026, 99D-39).
+    Workflows.MarketplaceOrderRefusedAtBranch.id,
     Workflows.MarketplaceReturnClaimDecided.id,
     Workflows.MarketplaceReturnClaimFinalized.id,
     Workflows.MarketplaceReturnClaimSubmitted.id,

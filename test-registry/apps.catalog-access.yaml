@@ -2325,6 +2325,20 @@ cases:
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
 
+  - id: apps.access.marketplace-ports.side.03
+    level: backend
+    kind: side
+    scenario: >
+      «Стол заказов» отправляет письмо об отказе от получения по сроку хранения на участке выдачи
+      (сценарий otkaz-ot-polucheniya-zakaza, 99D-39).
+    expect: >
+      сценарий открыт пакету @voskhod/marketplace и закрыт другим пакетам; до правки ядро
+      отклоняло письмо, и пайщик не узнавал об удержании (Blackbox 48146721066)
+    test: components/controller/tests/unit/apps-catalog-proxy/marketplace-remote.test.ts
+    status: written
+    external: unreachable
+    external_reason: "письмо проверяет сценарий mkt.supply.side.64 стенда blackbox с приложениями; у стенда внешнего слоя каталога нет"
+
   - id: apps.access.app-registries.happy.01
     level: backend
     kind: happy
