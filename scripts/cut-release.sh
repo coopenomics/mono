@@ -77,7 +77,16 @@ fi
 # lerna сам бампит все package.json + lerna.json, коммитит chore(release): publish,
 # вешает тег и пушит текущую ветку. Тег нужен как маркер версии и для GitHub Release —
 # триггером деплоя он больше НЕ является (деплой по push в ветку окружения).
-lerna version "${VERSION#v}" --yes --no-push=false --no-git-tag-version=false --force-publish
+# Номер выпуска получают всегда только компоненты платформы, которые в npm не
+# публикуются (ядро, стол, оркестратор, мигратор, контракты): по нему узел
+# пишет свою версию и стол предлагает обновить страницу. Библиотеки для
+# приложений (SDK, ui-kit, innercoop…) получают новый номер, только если их код
+# изменился с прошлого выпуска (правки README и тестов — lerna.json,
+# ignoreChanges). Иначе каждый выпуск mono выпускал «новые» библиотеки с тем же
+# кодом и тянул за собой выпуск всех приложений (487-69, слово владельца
+# 08.12.2026).
+PLATFORM="$(node -e "const fs=require('fs');console.log(fs.readdirSync('components').map(d=>'components/'+d+'/package.json').filter(f=>fs.existsSync(f)).map(f=>JSON.parse(fs.readFileSync(f,'utf8'))).filter(p=>p.private&&p.name).map(p=>p.name).join(','))")"
+lerna version "${VERSION#v}" --yes --no-push=false --no-git-tag-version=false --force-publish="$PLATFORM"
 
 echo
 echo "Готово. Версия $VERSION закоммичена на ветке $BRANCH."

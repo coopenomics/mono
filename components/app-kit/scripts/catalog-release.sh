@@ -317,7 +317,11 @@ set +e
 # окружения. `npx @coopenomics/app-kit` передаёт дочерним процессам свою
 # npm_config_userconfig (~/.npmrc), и она перекрывала NPM_CONFIG_USERCONFIG —
 # пакет уходил на registry.npmjs.org с ENEEDAUTH (CI app-greetings, 01.12.2026).
-PUBLISH_OUT="$(npm publish --userconfig "$NPMRC" --registry "$REGISTRY_URL" --access public --ignore-scripts 2>&1)"
+# Промежуточная версия (0.2.9-dev.15, выпуск ветки dev в dev-каталог) — с
+# меткой dev: npm не публикует предварительную версию без метки.
+NPM_TAG_ARGS=()
+[[ "$PKG_VERSION" == *-* ]] && NPM_TAG_ARGS=(--tag dev)
+PUBLISH_OUT="$(npm publish --userconfig "$NPMRC" --registry "$REGISTRY_URL" --access public --ignore-scripts "${NPM_TAG_ARGS[@]}" 2>&1)"
 PUBLISH_RC=$?
 set -e
 if [[ $PUBLISH_RC -ne 0 ]]; then

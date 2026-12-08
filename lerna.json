@@ -9,6 +9,18 @@
     "publish": {
       "message": "chore(release): publish",
       "access": "public"
+    },
+    "version": {
+      "ignoreChanges": [
+        "**/*.md",
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/*.spec.ts",
+        "**/*.test.ts",
+        "**/*.spec.mjs",
+        "**/*.test.mjs"
+      ]
     }
   }
 }

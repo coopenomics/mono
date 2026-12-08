@@ -71,3 +71,56 @@ export function applyPinnedPeers(pkg, pins) {
   }
   return changed;
 }
+
+/**
+ * Сравнение версий semver: `-1`, `0`, `1`. Выпуск старше своей
+ * предварительной версии (`3.1.0` > `3.1.0-dev.5`), числовые части
+ * предварительной версии сравниваются как числа.
+ */
+export function compareVersions(a, b) {
+  const parse = (v) => {
+    const [core, pre] = String(v).split('-', 2);
+    return { nums: core.split('.').map(Number), pre: pre === undefined ? null : pre.split('.') };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  for (let i = 0; i < 3; i++) {
+    if ((x.nums[i] ?? 0) !== (y.nums[i] ?? 0)) return (x.nums[i] ?? 0) < (y.nums[i] ?? 0) ? -1 : 1;
+  }
+  if (x.pre === null || y.pre === null) return x.pre === y.pre ? 0 : x.pre === null ? 1 : -1;
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i];
+    const q = y.pre[i];
+    if (p === undefined || q === undefined) return p === undefined ? -1 : 1;
+    if (p === q) continue;
+    const pn = /^\d+$/.test(p);
+    const qn = /^\d+$/.test(q);
+    if (pn && qn) return Number(p) < Number(q) ? -1 : 1;
+    if (pn !== qn) return pn ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Старшая версия из списка; пустые значения пропускаются. */
+export function maxVersion(versions) {
+  return versions.filter(Boolean).reduce((best, v) => (!best || compareVersions(v, best) > 0 ? v : best), '');
+}
+
+/**
+ * Версия пакета mono для выбранного выпуска платформы (487-69, 08.12.2026).
+ *
+ * Выпуск mono публикует в npm только изменившиеся библиотеки: неизменившаяся
+ * остаётся с номером того выпуска, где менялась последний раз. Приложение
+ * поэтому получает у каждого пакета его последнюю версию не старше выпуска
+ * платформы. Выпуск без предварительной части берёт только выпуски пакета:
+ * промежуточная сборка dev в боевой каталог не пропускается.
+ *
+ * @param {string[]} published версии пакета в npm
+ * @param {string} target выбранный выпуск платформы
+ * @returns {string} версия пакета; пустая строка — подходящей нет
+ */
+export function versionUpTo(published, target) {
+  const release = !String(target).includes('-');
+  return maxVersion(published.filter((v) => (!release || !v.includes('-')) && compareVersions(v, target) <= 0));
+}
