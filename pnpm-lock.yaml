@@ -53,6 +53,9 @@ importers:
       '@coopenomics/setup':
         specifier: workspace:*
         version: link:components/setup
+      '@coopenomics/signing':
+        specifier: workspace:*
+        version: link:components/signing
       commitgpt:
         specifier: ^2.0.0
         version: 2.0.0
@@ -1635,6 +1638,9 @@ importers:
       '@coopenomics/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@coopenomics/signing':
+        specifier: workspace:*
+        version: link:../signing
       '@wharfkit/antelope':
         specifier: ^1.1.1
         version: 1.2.0
@@ -1745,6 +1751,31 @@ importers:
       '@types/inquirer':
         specifier: ^9.0.7
         version: 9.0.9
+
+  components/signing:
+    dependencies:
+      '@coopenomics/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@wharfkit/antelope':
+        specifier: ^1.1.1
+        version: 1.2.0
+      canonicalize:
+        specifier: ^2.0.0
+        version: 2.1.0
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.26
+        version: 20.19.37
+      typescript:
+        specifier: ^5.4.5
+        version: 5.9.3
+      unbuild:
+        specifier: ^2.0.0
+        version: 2.0.0(sass@1.98.0)(typescript@5.9.3)(vue-tsc@2.2.12(typescript@5.9.3))
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@20.19.37)(@vitest/browser@2.1.9)(lightningcss@1.32.0)(msw@2.15.0(@types/node@20.19.37)(typescript@5.9.3))(sass-embedded@1.98.0)(sass@1.98.0)(terser@5.46.1)
 
   components/ui-kit:
     dependencies:
