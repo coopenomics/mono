@@ -54,6 +54,7 @@ import { workflow as marketplaceWriteoffRejectedWorkflow } from './marketplace-w
 import { workflow as marketplaceNewOrderForSupplierWorkflow } from './marketplace-new-order-for-supplier';
 import { workflow as marketplaceSupplierClaimIssuedWorkflow } from './marketplace-supplier-claim-issued';
 import { workflow as marketplaceOrderDeclinedBySupplierWorkflow } from './marketplace-order-declined-by-supplier';
+import { workflow as marketplaceOrderRefusedAtBranchWorkflow } from './marketplace-order-refused-at-branch';
 import { workflow as marketplaceSecurePartChargedWorkflow } from './marketplace-secure-part-charged';
 import { workflow as marketplaceInvestPropertySubmittedWorkflow } from './marketplace-invest-property-submitted';
 import { workflow as marketplaceInvestPropertyDecidedWorkflow } from './marketplace-invest-property-decided';
@@ -144,6 +145,7 @@ export * as MarketplaceWriteoffRejected from './marketplace-writeoff-rejected';
 export * as MarketplaceNewOrderForSupplier from './marketplace-new-order-for-supplier';
 export * as MarketplaceSupplierClaimIssued from './marketplace-supplier-claim-issued';
 export * as MarketplaceOrderDeclinedBySupplier from './marketplace-order-declined-by-supplier';
+export * as MarketplaceOrderRefusedAtBranch from './marketplace-order-refused-at-branch';
 export * as MarketplaceSecurePartCharged from './marketplace-secure-part-charged';
 export * as MarketplaceInvestPropertySubmitted from './marketplace-invest-property-submitted';
 export * as MarketplaceInvestPropertyDecided from './marketplace-invest-property-decided';
@@ -229,6 +231,7 @@ export const allWorkflows: WorkflowDefinition[] = [
   marketplaceNewOrderForSupplierWorkflow,
   marketplaceSupplierClaimIssuedWorkflow,
   marketplaceOrderDeclinedBySupplierWorkflow,
+  marketplaceOrderRefusedAtBranchWorkflow,
   marketplaceSecurePartChargedWorkflow,
   marketplaceInvestPropertySubmittedWorkflow,
   marketplaceInvestPropertyDecidedWorkflow,

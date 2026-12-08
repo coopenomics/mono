@@ -91,6 +91,9 @@ export * as PayDecline from './payDecline'
 /** Оператор участка выдачи отмечает поступление имущества: acceptcoop → readyrecv, без подписи. */
 export * as ReadyIssue from './readyIssue'
 
+/** Оператор участка выдачи фиксирует отказ заказчика от части заказа: readyrecv → readyrecv, удержание 50 % по отказанной части. */
+export * as RefusePart from './refusePart'
+
 /** Заказчик подписывает Заявление 1113 на фактический состав: readyrecv → issuepend + повестка совета mktissue. */
 export * as IssueStmt from './issueStmt'
 

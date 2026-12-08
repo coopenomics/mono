@@ -37,6 +37,7 @@ const FROZEN_IDS = [
   'novoe-zayavlenie-na-garantiyniy-vozvrat',
   'obespechitelnaya-chast-spisana',
   'oplata-podpiski-prosrochena',
+  'otkaz-ot-polucheniya-zakaza',
   'otvet-na-zapros-odobreniya',
   'platezh-otmenen',
   'platezh-prinyat',

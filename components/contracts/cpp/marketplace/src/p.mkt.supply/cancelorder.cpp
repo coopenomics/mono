@@ -23,11 +23,17 @@
  *  - Order существует, actor == order.orderer.
  *  - active                                   → бесплатно (полный возврат).
  *  - accepted / supplyprep / acceptcoop       → удержание 50% (после акцепта).
- *  - readyrecv / received / refused           → закрыто (акт выдачи уже открыт
+ *  - readyrecv                                → удержание 50%: отказ от
+ *    имущества, которое ждёт на участке выдачи (п. 4.4.5 Положения ЦПП,
+ *    задача 99D-39). Оформляет пайщик сам или оператор участка, когда истёк
+ *    срок хранения: срок проверяет приложение, контракт — статус и удержание.
+ *  - issuepend / issueauth / issueact1        → закрыто: выдача начата
+ *    заявлением, сначала её отменяет оператор (cancelissue).
+ *  - received / refused                       → закрыто (имущество выдано
  *    либо отказ уже состоялся).
  *  - Заказ из остатка кооператива (offerer == coopname, см. stockorder):
- *    поставщика и его риска нет — отмена бесплатна в acceptcoop до первой
- *    подписи акта выдачи (requirement 76, решение 11); после readyissue закрыта.
+ *    поставщика и его риска нет — отмена бесплатна в acceptcoop и readyrecv,
+ *    пока выдача не начата заявлением (requirement 76, решение 11).
  *
  * @ingroup public_marketplace_actions
  */
@@ -51,11 +57,14 @@ void marketplace::cancelorder(eosio::name coopname,
     Marketplace::refund_order_full(coopname, o);
   } else if (o.status == OrderStatus::ACCEPTED ||
              o.status == OrderStatus::SUPPLY_PREPARED ||
-             o.status == OrderStatus::ACCEPTED_TO_COOP) {
-    // После акцепта поставщиком — удержание 50%.
+             o.status == OrderStatus::ACCEPTED_TO_COOP ||
+             o.status == OrderStatus::READY_TO_RECEIVE) {
+    // После акцепта поставщиком — удержание 50%, в том числе когда имущество
+    // уже ждёт на участке выдачи.
     Marketplace::retain_refusal_penalty(coopname, o);
 
-    if (o.status == OrderStatus::ACCEPTED_TO_COOP &&
+    if ((o.status == OrderStatus::ACCEPTED_TO_COOP ||
+         o.status == OrderStatus::READY_TO_RECEIVE) &&
         Marketplace::is_supplier_settlement_open(o)) {
       // Имущество принято, долг поставщику ещё не погашен: заказ остаётся
       // до подтверждения выплаты, payconfirm сотрёт его после проводки.
@@ -66,8 +75,10 @@ void marketplace::cancelorder(eosio::name coopname,
     }
   } else {
     eosio::check(false, o.status == OrderStatus::REFUSED
-                          ? "Отказ по заказу уже зафиксирован: ожидается расчёт с поставщиком"
-                          : "Нельзя отменить заказ: акт выдачи уже открыт");
+                          ? "MARKETPLACE_REFUSAL_DONE: Отказ по заказу уже зафиксирован: ожидается расчёт с поставщиком"
+                          : o.status == OrderStatus::RECEIVED
+                          ? "MARKETPLACE_ORDER_RECEIVED: Имущество по заказу уже выдано"
+                          : "MARKETPLACE_ISSUE_STARTED: Выдача по заказу начата — сначала оператор участка отменяет выдачу");
   }
 
   // Отмена / отказ — терминал жизненного цикла заказа: запись стирается из RAM,
