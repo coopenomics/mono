@@ -20,7 +20,7 @@ name: release
 
 on:
   push:
-    branches: [testnet, main, 'hotfix/**']
+    branches: [dev, testnet, main, 'hotfix/**']
   workflow_dispatch:
 
 jobs:
@@ -112,7 +112,8 @@ jobs:
           case "${GITHUB_REF_NAME}" in
             main)    echo "url=https://catalog.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=PROD" >> "$GITHUB_OUTPUT" ;;
             testnet|hotfix/*) echo "url=https://catalog-test.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=TEST" >> "$GITHUB_OUTPUT" ;;
-            *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только testnet, main и hotfix/*"; exit 1 ;;
+            dev)     echo "url=https://catalog-dev.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=DEV" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только dev, testnet, main и hotfix/*"; exit 1 ;;
           esac
 
       # Боевой каталог — только выпущенные пакеты mono: промежуточная версия из
@@ -126,6 +127,22 @@ jobs:
             exit 1
           fi
 
+      # Ветка dev — в dev-каталог стендов разработки (08.12.2026, слово
+      # владельца): каждый push в dev после проверок выходит промежуточной
+      # версией «следующий patch-dev.<номер прогона>», стенды ставят её сами.
+      # Номер пишется только в рабочую копию CI, в репозиторий не коммитится.
+      - name: Номер промежуточной версии для dev-каталога
+        if: github.ref_name == 'dev'
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            const [x, y, z] = pkg.version.split('-')[0].split('.').map(Number);
+            pkg.version = x + '.' + y + '.' + (z + 1) + '-dev.' + process.env.GITHUB_RUN_NUMBER;
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\\n');
+            console.log('версия для dev-каталога: ' + pkg.version);
+          "
+
       - name: Сборка фронта
         if: hashFiles('frontend/package.json') != ''
         working-directory: frontend
@@ -137,7 +154,7 @@ jobs:
       - name: Образ, пакет и выпуск
         env:
           CATALOG_URL: ${{ steps.contour.outputs.url }}
-          CATALOG_PUBLISHER_TOKEN: ${{ steps.contour.outputs.key == 'PROD' && secrets.CATALOG_PUBLISHER_TOKEN_PROD || secrets.CATALOG_PUBLISHER_TOKEN_TEST }}
+          CATALOG_PUBLISHER_TOKEN: ${{ steps.contour.outputs.key == 'PROD' && secrets.CATALOG_PUBLISHER_TOKEN_PROD || steps.contour.outputs.key == 'DEV' && secrets.CATALOG_PUBLISHER_TOKEN_DEV || secrets.CATALOG_PUBLISHER_TOKEN_TEST }}
         run: |
           if [ -z "${CATALOG_PUBLISHER_TOKEN}" ]; then
             echo "::error::нет секрета CATALOG_PUBLISHER_TOKEN_${{ steps.contour.outputs.key }}: выпустите ключ на столе разработчика контура и положите его в секреты репозитория"
@@ -154,5 +171,8 @@ jobs:
           # отвечает кодом 2, и под pipefail шаг обрывался без сообщения (05.12.2026).
           KIT=$(cat backend/package.json frontend/package.json 2>/dev/null | grep -oE '"(@coopenomics/(sdk|extension-sdk|extension-kit|ui-kit|innercoop|i18n|auth)|cooptypes)": *"[0-9][^"]*"' | head -1 | sed -E 's/.*: *"([^"]*)"/\1/' || true)
           echo "app-kit ${KIT:-latest}"
-          npm install -g "@coopenomics/app-kit@${KIT:-latest}"
+          # Пакеты mono выходят своими версиями — только изменившиеся (487-69):
+          # набор той же версии может не существовать, берётся последний не старше.
+          SPEC=latest; [ -n "$KIT" ] && SPEC="<=$KIT"
+          npm install -g "@coopenomics/app-kit@${SPEC}"
           app-kit publish .
