@@ -16,7 +16,7 @@ vi.stubGlobal('window', {
   },
 });
 
-const { FrameBridge, applyFrameTheme } = await import('@coopenomics/ui-kit/lib/frameBridge');
+const { FrameBridge, applyFrameTheme, isDeclinedByMember, DECLINED_BY_MEMBER } = await import('@coopenomics/ui-kit/lib/frameBridge');
 
 function harness() {
   const sent: unknown[] = [];
@@ -41,6 +41,26 @@ describe('клиент моста рамки', () => {
     expect(message.params.actions).toEqual([{ id: 'create', label: 'Создать шаблон', icon: 'add', variant: 'primary' }]);
     deliver({ coopBridge: 1, id: message.id, result: { shown: 1 } });
     await expect(done).resolves.toBeUndefined();
+  });
+
+  it('side: [apps.frame.side.declined] пайщик закрыл окно подписи — отказ с кодом, приложение распознаёт отказ пайщика', async () => {
+    const { bridge, sent, deliver } = harness();
+    const done = bridge.sign('hash-1');
+    const message = sent[0] as { id: number };
+    deliver({ coopBridge: 1, id: message.id, error: { message: 'Пайщик отказался от подписи', code: DECLINED_BY_MEMBER } });
+    const error = await done.catch((e: unknown) => e);
+    expect(isDeclinedByMember(error)).toBe(true);
+    expect((error as Error).message).toBe('Пайщик отказался от подписи');
+  });
+
+  it('break: [apps.frame.break.declined] отказ стола без кода — обычная ошибка, приложение её показывает', async () => {
+    const { bridge, sent, deliver } = harness();
+    const done = bridge.sign('hash-1');
+    const message = sent[0] as { id: number };
+    deliver({ coopBridge: 1, id: message.id, error: { message: 'Документ не получен от ядра узла' } });
+    const error = await done.catch((e: unknown) => e);
+    expect(isDeclinedByMember(error)).toBe(false);
+    expect((error as Error).message).toBe('Документ не получен от ядра узла');
   });
 
   it('happy: стол сообщает о смене темы — обработчик рамки получает тему', () => {

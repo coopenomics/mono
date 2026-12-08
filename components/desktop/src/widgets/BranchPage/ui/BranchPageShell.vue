@@ -1,15 +1,13 @@
 <template lang="pug">
 //- Страница кооперативного участка (вариант А, решение владельца 03.12.2026).
-//- Зоны: строка роли — «кто я этому участку»; вкладки — «что показать»;
-//- содержимое вкладки. Вкладка «Участок» — слот: рамка приложения
-//- «Кооперативный участок». Перенесено из KuBranchPageWidget один к одному.
-div
+//- Зоны: вкладки — «что показать»; содержимое вкладки. Вкладка «Участок» —
+//- слот: рамка приложения «Кооперативный участок». Строку роли «кто я этому
+//- участку» рисует само приложение в рамке (слово владельца 08.12.2026): над
+//- рамкой она смещала окна приложения вниз относительно экрана.
+//- Страница Quasar — сама оболочка: она занимает экран под шапкой, рамка —
+//- остаток под строкой роли и вкладками, страница стола за край не выходит.
+q-page.branch-page
   template(v-if='enabled')
-    .branch-page__role(v-if='roleLabel')
-      BaseChip(variant='pos')
-        q-icon(name='verified_user', size='14px')
-        span.q-ml-xs {{ roleLabel }}
-
     //- Полоса видна, только когда участок вовлечён хотя бы в одно приложение:
     //- одинокая вкладка «Участок» ничего не переключает.
     PageTabs(
@@ -21,7 +19,7 @@ div
 
   //- Контейнер слота не пересоздаётся: рамка приложения в нём живёт при
   //- переходах между страницами и при выборе другой вкладки.
-  div(v-show='!activeAppTab')
+  .branch-page__frame(v-show='!activeAppTab')
     slot
 
   .branch-page__tab(v-if='activeAppTab')
@@ -38,17 +36,16 @@ import { useRoute, useRouter } from 'vue-router';
 import { BranchContract, SovietContract } from 'cooptypes';
 import { useBranchStore } from 'src/entities/Branch/model';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { getBranchTabs, type BranchTabEntry } from 'src/shared/lib/branch-tabs';
 import { liveTable, useLiveReload, type ChainTableRef } from 'src/shared/lib/realtime';
-import { BaseChip, PageTabs } from '@coopenomics/ui-kit';
+import { PageTabs } from '@coopenomics/ui-kit';
 import type { PageTab } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 
 /**
- * Страница кооперативного участка: строка роли, вкладка «Участок» и вкладки
- * приложений, в которые участок вовлечён.
+ * Страница кооперативного участка: вкладка «Участок» и вкладки приложений,
+ * в которые участок вовлечён.
  *
  * Границы. Вкладки приложений берутся из общего реестра (`shared/lib/branch-tabs`):
  * о Столе заказов и других приложениях страница ничего не знает. Вкладка
@@ -64,8 +61,11 @@ const props = defineProps<{ braname: string; enabled: boolean }>();
 /** Ключ вкладки «Участок»; у вкладки приложения ключ — её `id` из реестра. */
 const BRANCH_TAB = 'branch';
 
-/** Таблицы ленты, от которых зависит строка роли: участки и прикрепление пайщиков к участку. */
-const ROLE_LIVE_TABLES: ChainTableRef[] = [
+/**
+ * Таблицы ленты участков и прикрепления пайщиков к участку: по ним стол
+ * находит участок пайщика для страницы «Мой участок».
+ */
+const BRANCH_LIVE_TABLES: ChainTableRef[] = [
   liveTable(BranchContract, BranchContract.Tables.Branches),
   liveTable(SovietContract, SovietContract.Tables.Participants),
 ];
@@ -74,32 +74,7 @@ const route = useRoute();
 const router = useRouter();
 const branchStore = useBranchStore();
 const desktop = useDesktopStore();
-const session = useSessionStore();
 const system = useSystemStore();
-
-interface BranchRoleSource {
-  braname?: string;
-  trustee_certificate?: { username?: string } | null;
-  trusted_certificates?: Array<{ username?: string } | null> | null;
-}
-
-const branch = computed(
-  () => (branchStore.publicBranches as BranchRoleSource[]).find((item) => item.braname === props.braname),
-);
-
-// Роль называется одна — старшая: председатель участка состоит и в его пайщиках.
-const roleLabel = computed(() => {
-  const username = session.username;
-  if (!branch.value || !username) return '';
-  if (branch.value.trustee_certificate?.username === username) return t('branchPage.roleChairman');
-  if ((branch.value.trusted_certificates ?? []).some((person) => person?.username === username)) {
-    return t('branchPage.roleTrusted');
-  }
-  if (session.currentUserAccount?.participant_account?.braname === props.braname) {
-    return t('branchPage.roleMember');
-  }
-  return '';
-});
 
 // Приложение установлено в кооперативе, если сервер отдал хотя бы один его стол.
 const installedExtensions = computed(() => new Set(desktop.workspaceMenus.map((menu) => menu.extensionName)));
@@ -146,17 +121,17 @@ function onSelectTab(tab: PageTab): void {
   void router.replace({ query });
 }
 
-// Таблицы ленты: участки и прикрепление пайщиков (строка роли) и то, что
+// Таблицы ленты: участки и прикрепление пайщиков и то, что
 // объявили вкладки приложений, — без повторов.
 function liveTables(): ChainTableRef[] {
   const refs = new Map<string, ChainTableRef>();
-  [...ROLE_LIVE_TABLES, ...candidateTabs.value.flatMap((tab) => tab.liveTables ?? [])].forEach((ref) =>
+  [...BRANCH_LIVE_TABLES, ...candidateTabs.value.flatMap((tab) => tab.liveTables ?? [])].forEach((ref) =>
     refs.set(`${ref.code}:${ref.table}`, ref),
   );
   return [...refs.values()];
 }
 
-/** Участки для строки роли; вкладки перечитываются вместе с ними. */
+/** Участки для страницы «Мой участок»; вкладки перечитываются вместе с ними. */
 async function reload(): Promise<void> {
   if (!props.enabled) return;
   await branchStore
@@ -177,8 +152,16 @@ onMounted(reload);
 </script>
 
 <style scoped>
-.branch-page__role {
-  margin: var(--p-4) var(--p-4) var(--p-3);
+.branch-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.branch-page__frame {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .branch-page__tab {
