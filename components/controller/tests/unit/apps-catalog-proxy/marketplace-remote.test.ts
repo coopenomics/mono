@@ -181,6 +181,11 @@ describe('порты «Стола заказов» по сети', () => {
     expect(isWorkflowAllowed(MKT, Workflows.MarketplaceAidCouncilDecided.id)).toBe(true);
     expect(isWorkflowAllowed('@voskhod/exampleapp', Workflows.MarketplaceAidCouncilDecided.id)).toBe(false);
   });
+
+  it('side: письмо об отказе от получения по сроку хранения отправляет «Стол заказов» (99D-39)', () => {
+    expect(isWorkflowAllowed(MKT, Workflows.MarketplaceOrderRefusedAtBranch.id)).toBe(true);
+    expect(isWorkflowAllowed('@voskhod/exampleapp', Workflows.MarketplaceOrderRefusedAtBranch.id)).toBe(false);
+  });
   it('happy: фото предложения — тело base64 доходит до хранилища ядра байтами, правила хранилища — из ядра', async () => {
     const { ports, fileStorage, bucket } = harness();
     const spec = JSON.parse(JSON.stringify(MARKETPLACE_BUCKETS[0]));
