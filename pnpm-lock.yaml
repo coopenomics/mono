@@ -30,11 +30,11 @@ importers:
         specifier: workspace:*
         version: link:components/desktop
       '@coopenomics/docs-factory':
-        specifier: 1.6.18
-        version: 1.6.18(chokidar@3.6.0)(cooptypes@components+cooptypes)
+        specifier: 1.6.19
+        version: 1.6.19(chokidar@3.6.0)(cooptypes@components+cooptypes)
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/extension-kit':
         specifier: workspace:*
         version: link:components/extension-kit
@@ -100,8 +100,8 @@ importers:
   components/api-tests:
     dependencies:
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -241,11 +241,11 @@ importers:
   components/boot:
     dependencies:
       '@coopenomics/docs-factory':
-        specifier: 1.6.18
-        version: 1.6.18(chokidar@3.6.0)(cooptypes@components+cooptypes)
+        specifier: 1.6.19
+        version: 1.6.19(chokidar@3.6.0)(cooptypes@components+cooptypes)
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -342,11 +342,11 @@ importers:
   components/contracts/standards-site:
     dependencies:
       '@coopenomics/docs-factory':
-        specifier: 1.6.18
-        version: 1.6.18(chokidar@3.6.0)(cooptypes@components+cooptypes)
+        specifier: 1.6.19
+        version: 1.6.19(chokidar@3.6.0)(cooptypes@components+cooptypes)
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@dagrejs/dagre':
         specifier: ^1.1.8
         version: 1.1.8
@@ -415,11 +415,11 @@ importers:
         specifier: ^7.0.0
         version: 7.0.1
       '@coopenomics/docs-factory':
-        specifier: 1.6.18
-        version: 1.6.18(chokidar@3.6.0)(cooptypes@components+cooptypes)
+        specifier: 1.6.19
+        version: 1.6.19(chokidar@3.6.0)(cooptypes@components+cooptypes)
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/extension-kit':
         specifier: workspace:*
         version: link:../extension-kit
@@ -887,8 +887,8 @@ importers:
   components/cooptypes:
     dependencies:
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@typescript-eslint/parser':
         specifier: ^7.8.0
         version: 7.18.0(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)
@@ -966,8 +966,8 @@ importers:
         specifier: workspace:*
         version: link:../auth
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -1286,8 +1286,8 @@ importers:
         specifier: ^7.0.0
         version: 7.0.1
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -1474,11 +1474,11 @@ importers:
   components/migrator:
     dependencies:
       '@coopenomics/docs-factory':
-        specifier: 1.6.18
-        version: 1.6.18(chokidar@3.6.0)(cooptypes@components+cooptypes)
+        specifier: 1.6.19
+        version: 1.6.19(chokidar@3.6.0)(cooptypes@components+cooptypes)
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@wharfkit/antelope':
         specifier: ^1.1.1
         version: 1.2.0
@@ -1633,8 +1633,8 @@ importers:
   components/sdk:
     dependencies:
       '@coopenomics/docs-templates':
-        specifier: 1.6.18
-        version: 1.6.18
+        specifier: 1.6.19
+        version: 1.6.19
       '@coopenomics/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -3122,13 +3122,13 @@ packages:
   '@coopenomics/coopos-ship-reader@0.4.0':
     resolution: {integrity: sha512-Dq16zdDWZzKvmu7jAx01QcbnncT/UAxlHZ7XUlnXy42PYj+zJaZGto8+ZNoQ7nokofHOv1kWpeRTUfnYYCVCYw==}
 
-  '@coopenomics/docs-factory@1.6.18':
-    resolution: {integrity: sha512-CCU6lGQfzBhVQJsbi9tuTIUkC5LMfalt9Two9sJ1H39lEyn5QHb+mPYJ/n6Znd4meMds+tdxTrLC2rGHsWSHqA==}
+  '@coopenomics/docs-factory@1.6.19':
+    resolution: {integrity: sha512-j0MW4Qq9hTsRxJID0xj0PY+4aLRVe/no90l8392P653KuXfQwF1hhsgiqp1R5va4tawx6NXAet6/EYJLMSMvlw==}
     peerDependencies:
       cooptypes: '*'
 
-  '@coopenomics/docs-templates@1.6.18':
-    resolution: {integrity: sha512-Sq/bRSyTFIfv4MEPqZUX0Uz0wZn94gNkD0YyMBwyGvb4maOqy5QSQkCTZZiSHXmAn1ST98PfVU1Ud//YR5olGQ==}
+  '@coopenomics/docs-templates@1.6.19':
+    resolution: {integrity: sha512-tP3L5XxvuXhVmaD7w1D4a/Q20hg7Cn39EPadqU9KI6KpdkL81j34tMKCYZBw9c7NIIQiZyJJdfWgwd7fepP/dQ==}
 
   '@coopenomics/parser2@1.9.0':
     resolution: {integrity: sha512-9XKWslu5frjipGhbwgotBbcZciojEXQAaC1qLEFy8vmdRKpZdi8wA10eIbDA/k1/i8C7s3qMxaLfMD975bwuGw==}
@@ -8717,6 +8717,7 @@ packages:
 
   '@vue-flow/core@1.48.2':
     resolution: {integrity: sha512-raxhgKWE+G/mcEvXJjGFUDYW9rAI3GOtiHR3ZkNpwBWuIaCC1EYiBmKGwJOoNzVFgwO7COgErnK7i08i287AFA==}
+    deprecated: This package moved to a new home. Please use @xyflow/vue from now on https://vueflow.dev/learn/troubleshooting/migrate-to-v2
     peerDependencies:
       vue: ^3.3.0
 
@@ -21902,9 +21903,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@coopenomics/docs-factory@1.6.18(chokidar@3.6.0)(cooptypes@components+cooptypes)':
+  '@coopenomics/docs-factory@1.6.19(chokidar@3.6.0)(cooptypes@components+cooptypes)':
     dependencies:
-      '@coopenomics/docs-templates': 1.6.18
+      '@coopenomics/docs-templates': 1.6.19
       ajv: 8.18.0
       ajv-formats: 3.0.1(ajv@8.18.0)
       ajv-i18n: 4.2.0(ajv@8.18.0)
@@ -21926,7 +21927,7 @@ snapshots:
       - debug
       - pg-native
 
-  '@coopenomics/docs-templates@1.6.18': {}
+  '@coopenomics/docs-templates@1.6.19': {}
 
   '@coopenomics/parser2@1.9.0':
     dependencies:
