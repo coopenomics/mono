@@ -1278,9 +1278,9 @@ importers:
       '@coopenomics/extension-sdk':
         specifier: workspace:*
         version: link:../extension-sdk
-      '@coopenomics/sdk':
+      '@coopenomics/signing':
         specifier: workspace:*
-        version: link:../sdk
+        version: link:../signing
     devDependencies:
       '@casl/ability':
         specifier: ^7.0.0
