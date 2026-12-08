@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { Classes } from '@coopenomics/sdk';
+import { Document } from '@coopenomics/signing';
 import { HttpApiError } from '../errors/http-api-error';
 import { CurrencyValidationUtil } from '../utils/currency-validation.utils';
 import { t } from '@coopenomics/i18n/server';
@@ -46,7 +46,7 @@ export type LoadGeneratedDocumentByDocHash = (docHash: string) => Promise<Genera
 
 /**
  * 1) Находит черновик по `signed.doc_hash`.
- * 2) Сверяет подписанный документ с черновиком через `Classes.Document.compareDocuments`.
+ * 2) Сверяет подписанный документ с черновиком через `Document.compareDocuments` (@coopenomics/signing).
  * 3) Опционально сверяет поля `signed.meta` с ожидаемыми значениями.
  *
  * Бросает `HttpApiError` с 400, если черновик не найден, содержимое разошлось
@@ -62,7 +62,7 @@ export async function verifySignedDocumentAgainstStoredDraft(
     throw DomainError.badRequest('KIT_GENERATED_DOCUMENT_NOT_FOUND', { docHash: signed.doc_hash });
   }
 
-  const comparison = await Classes.Document.compareDocuments(signed as any, generated as any);
+  const comparison = await Document.compareDocuments(signed as any, generated as any);
   if (!comparison.isValid) {
     const differences = Object.entries(comparison.differences)
       .map(([field, values]) => t('kit.documentVerification.fieldDifference', { field, expected: values.expected, actual: values.actual }))
