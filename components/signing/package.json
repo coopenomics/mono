@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/signing",
   "type": "module",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Подпись документов и голосов совета ключом пайщика — без клиента API ядра",
   "license": "BSD-3-Clause",
   "publishConfig": {
