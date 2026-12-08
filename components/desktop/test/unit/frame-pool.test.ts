@@ -110,4 +110,13 @@ describe('набор окон приложений каталога', () => {
     expect(anchorBox(null)).toBeNull();
     expect(anchorBox({ top: 10.4, left: 20.6, width: 800, height: 600 })).toEqual({ top: 10, left: 21, width: 800, height: 600 });
   });
+
+  it('[apps.frame-pool.desktop.side.06] метка ниже края экрана (строка роли участка над рамкой) — низ окна по краю экрана', () => {
+    // экран 900, метка с 150 высотой 844 (экран минус шапка 56): без обрезки низ окна на 94 ниже края
+    expect(anchorBox({ top: 150, left: 0, width: 1000, height: 844 }, 900)).toEqual({ top: 150, left: 0, width: 1000, height: 750 });
+    // метка целиком на экране — размер прежний
+    expect(anchorBox({ top: 56, left: 0, width: 1000, height: 844 }, 900)).toEqual({ top: 56, left: 0, width: 1000, height: 844 });
+    // прокрутка стола подняла метку — окно растёт до края экрана
+    expect(anchorBox({ top: 60, left: 0, width: 1000, height: 844 }, 900)).toEqual({ top: 60, left: 0, width: 1000, height: 840 });
+  });
 });

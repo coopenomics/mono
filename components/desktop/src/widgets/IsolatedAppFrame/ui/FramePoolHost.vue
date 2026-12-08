@@ -60,7 +60,7 @@ function measure(): void {
   frameRequest = 0;
   let anyAnchor = false;
   for (const frame of frames.value) {
-    const box = frame.anchor ? anchorBox(frame.anchor.getBoundingClientRect()) : null;
+    const box = frame.anchor ? anchorBox(frame.anchor.getBoundingClientRect(), window.innerHeight) : null;
     if (frame.anchor) anyAnchor = true;
     if (box) lastBoxes[frame.packageId] = box;
     if (!sameBox(boxes[frame.packageId], box)) boxes[frame.packageId] = box ?? undefined;
