@@ -74,7 +74,12 @@ const maxWidthBySize: Record<BaseDialogSize, string> = {
   width: 100%;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - var(--p-6, 48px));
+  /*
+   * Окно Quasar стоит с полями --p-6 сверху и снизу: высота — экран минус два
+   * поля. С одним полем окно было выше места на 24px, низ оказывался за краем экрана,
+   * отступы сверху и снизу расходились (08.12.2026).
+   */
+  max-height: calc(100vh - 2 * var(--p-6, 24px));
 }
 /* Maximized: контейнер растягивается на весь экран, контент скроллится. */
 .base-dialog--maximized {

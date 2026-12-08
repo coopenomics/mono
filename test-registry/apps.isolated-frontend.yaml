@@ -910,6 +910,26 @@ cases:
     test: components/desktop/test/unit/frame-bridge-client.test.ts
     status: written
 
+  - id: apps.frame.side.declined
+    level: ui
+    kind: side
+    scenario: >
+      Пайщик закрыл окно подписи стола без подписи
+    expect: >
+      Стол отвечает рамке отказом с кодом DECLINED_BY_MEMBER; приложение распознаёт отказ пайщика и тост об отказе не показывает
+    test: components/desktop/test/unit/frame-bridge-client.test.ts
+    status: written
+
+  - id: apps.frame.break.declined
+    level: ui
+    kind: break
+    scenario: >
+      Стол отказал рамке в подписи по другой причине (документ не получен от ядра)
+    expect: >
+      Отказ без кода — обычная ошибка с текстом стола, приложение её показывает
+    test: components/desktop/test/unit/frame-bridge-client.test.ts
+    status: written
+
   - id: apps.frame.happy.54
     level: ui
     kind: happy

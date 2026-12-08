@@ -157,6 +157,18 @@ export class FrameRequestError extends Error {
   }
 }
 
+/**
+ * Код отказа стола «пайщик отказался» (08.12.2026): пайщик закрыл окно подписи
+ * или паспорта сам. Сообщать ему об этом нечего — тосты приложения такой отказ
+ * пропускают (`isDeclinedByMember`).
+ */
+export const DECLINED_BY_MEMBER = 'DECLINED_BY_MEMBER';
+
+/** Отказ стола — пайщик сам закрыл окно подписи или паспорта. */
+export function isDeclinedByMember(error: unknown): boolean {
+  return error instanceof FrameRequestError && error.code === DECLINED_BY_MEMBER;
+}
+
 type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
 type EventName = 'route' | 'action' | 'changed' | 'theme' | 'backdrop-click';
 
@@ -402,8 +414,8 @@ export class FrameBridge {
     if (!waiting) return;
     this.pending.delete(data.id as number);
     if (waiting.timer) clearTimeout(waiting.timer);
-    const error = data.error as { message?: string } | undefined;
-    if (error) waiting.reject(new Error(error.message ?? 'отказ стола'));
+    const error = data.error as { message?: string; code?: unknown } | undefined;
+    if (error) waiting.reject(new FrameRequestError(error.message ?? 'отказ стола', typeof error.code === 'string' ? error.code : null));
     else waiting.resolve(data.result);
   }
 }

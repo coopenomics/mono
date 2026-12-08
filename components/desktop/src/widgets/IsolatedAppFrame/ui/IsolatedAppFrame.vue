@@ -40,25 +40,11 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
 
   //- Окно подписи рисует стол: текст документа получен от ядра, показан в
   //- рамке без сценариев, ключ пайщика приложению не передаётся.
-  //- Зоны окна (08.12.2026, слово владельца): шапка — что подписывается и кем;
-  //- лист — сам документ, единственный заголовок документа — в его тексте;
-  //- подвал — где ключ и что сделать.
-  BaseDialog(v-model='signDialog', size='xl', canvas)
-    template(#head)
-      .sign-head
-        .sign-head__title
-          q-icon(name='draw', size='22px')
-          span {{ $t('isolatedApp.sign.title') }}
-        .sign-head__meta
-          span.sign-head__fact
-            q-icon(name='apps', size='16px')
-            span {{ $t('isolatedApp.sign.requestedBy', { app: title }) }}
-          span.sign-head__fact(v-if='session.displayName')
-            q-icon(name='person', size='16px')
-            span {{ $t('isolatedApp.sign.signer', { name: session.displayName }) }}
-          span.sign-head__fact(v-if='signDocDate')
-            q-icon(name='event', size='16px')
-            span {{ signDocDate }}
+  //- Зоны окна (слово владельца 08.12.2026): заголовок «Подпишите документ»,
+  //- лист документа и одна кнопка «Подписать документ». Подписанта, дату,
+  //- приложение и пояснение о ключе окно не показывает: стороны и дата — в
+  //- тексте документа. Закрыть без подписи — крестик в шапке.
+  BaseDialog(v-model='signDialog', :title='$t("isolatedApp.sign.title")', size='xl', canvas)
     .sign-sheet
       iframe.sign-sheet__page(
         v-if='pendingDocument',
@@ -69,13 +55,7 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
       )
     BaseBanner.q-mt-md(v-if='signError', variant='neg') {{ signError }}
     template(#footer)
-      .sign-foot
-        .sign-foot__note
-          q-icon(name='lock', size='18px')
-          span {{ $t('isolatedApp.sign.keyNote') }}
-        .sign-foot__actions
-          BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
-          BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
+      BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
 
   //- Окно камеры по команде моста `scan` (04.12.2026): изолированной рамке
   //- браузер камеру не даёт, камеру открывает стол, рамка получает код.
@@ -111,7 +91,15 @@ import { useAppFrames } from 'src/entities/AppVersion';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { QPage, copyToClipboard } from 'quasar';
-import { BaseBanner, BaseButton, BaseDialog, CardListSkeleton, PAGE_LOADING_DELAY_MS, PageLoadingBar } from '@coopenomics/ui-kit';
+import {
+  BaseBanner,
+  BaseButton,
+  BaseDialog,
+  CardListSkeleton,
+  DECLINED_BY_MEMBER,
+  PAGE_LOADING_DELAY_MS,
+  PageLoadingBar,
+} from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { env } from 'src/shared/config';
 import { frameCameraAllowed, frameCapabilitiesOf, frameMapsInit } from '../model/frame-capabilities';
@@ -381,15 +369,6 @@ const signDocHtml = computed(() => {
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + style) : style + html;
 });
 
-/** Дата документа из меты в формате ДД.ММ.ГГГГ; без даты — пусто. */
-const signDocDate = computed(() => {
-  const raw = (pendingDocument.value?.meta as { created_at?: string } | undefined)?.created_at;
-  if (!raw) return '';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw) ?? /^(\d{2})\.(\d{2})\.(\d{4})/.exec(raw);
-  if (!m) return raw;
-  return m[1].length === 4 ? `${m[3]}.${m[2]}.${m[1]}` : `${m[1]}.${m[2]}.${m[3]}`;
-});
-
 async function confirmSign() {
   if (!pendingDocument.value || !pendingSign) return;
   signing.value = true;
@@ -407,6 +386,14 @@ async function confirmSign() {
   }
 }
 
+/**
+ * Отказ пайщика: он сам закрыл окно подписи или паспорта. Код отказа доходит
+ * до приложения, и оно не сообщает пайщику о его же решении (08.12.2026).
+ */
+function declinedByMember(message: string): Error {
+  return Object.assign(new Error(message), { code: DECLINED_BY_MEMBER });
+}
+
 /** Окно закрыто без подписи — приложение получает отказ пайщика. */
 function rejectSign() {
   if (!pendingSign) return;
@@ -414,7 +401,7 @@ function rejectSign() {
   pendingSign = null;
   pendingDocument.value = null;
   pendingCountersign.value = null;
-  refused.reject(new Error(t('isolatedApp.sign.rejected')));
+  refused.reject(declinedByMember(t('isolatedApp.sign.rejected')));
 }
 
 // ─── Паспорт пайщика: команда `requirePassport` ───────────────────────────
@@ -442,7 +429,7 @@ function rejectPassport() {
   if (!pendingPassport) return;
   const refused = pendingPassport;
   pendingPassport = null;
-  refused.reject(new Error(t('isolatedApp.passport.rejected')));
+  refused.reject(declinedByMember(t('isolatedApp.passport.rejected')));
 }
 
 watch(passportDialogOpen, (open) => {
@@ -878,7 +865,7 @@ async function execute(request: BridgeRequest): Promise<unknown> {
 }
 
 /** Ответ рамке. Происхождение рамки непрозрачное, поэтому адресат — `*`; секретов в ответах нет. */
-function reply(id: string | number, payload: { result: unknown } | { error: { message: string } }) {
+function reply(id: string | number, payload: { result: unknown } | { error: { message: string; code?: string } }) {
   post({ coopBridge: BRIDGE_MARK, id, ...payload });
 }
 
@@ -906,7 +893,10 @@ async function onMessage(event: MessageEvent) {
     reply(request.id, { result: await execute(request) });
     if (request.method === 'init') reveal.initAnswered();
   } catch (e) {
-    reply(request.id, { error: { message: e instanceof Error ? e.message : String(e) } });
+    const code = (e as { code?: unknown } | null)?.code;
+    reply(request.id, {
+      error: { message: e instanceof Error ? e.message : String(e), ...(typeof code === 'string' ? { code } : {}) },
+    });
   }
 }
 
@@ -1050,38 +1040,6 @@ onBeforeUnmount(() => {
   padding-left: var(--p-5);
 }
 
-/* Окно подписи: шапка — что и кем подписывается. */
-.sign-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-  min-width: 0;
-}
-
-.sign-head__title {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
-  font-size: var(--p-fs-h3);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-.sign-head__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--p-2) var(--p-5);
-  margin-top: var(--p-1);
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-2);
-}
-
-.sign-head__fact {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--p-1);
-}
-
 /* Лист документа на холсте окна. */
 .sign-sheet {
   display: flex;
@@ -1094,40 +1052,5 @@ onBeforeUnmount(() => {
   min-height: 360px;
   border: none;
   background: var(--p-surface);
-}
-
-/* Подвал: пояснение о ключе слева, действия справа. */
-.sign-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--p-5);
-  width: 100%;
-}
-
-.sign-foot__note {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
-  max-width: 520px;
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-3);
-}
-
-.sign-foot__actions {
-  display: flex;
-  gap: var(--p-2);
-  flex-shrink: 0;
-}
-
-@media (max-width: 720px) {
-  .sign-foot {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .sign-foot__actions {
-    justify-content: flex-end;
-  }
 }
 </style>

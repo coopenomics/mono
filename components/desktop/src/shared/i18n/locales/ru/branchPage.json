@@ -1,8 +1,5 @@
 {
   "branchPage": {
-    "branchTabLabel": "Участок",
-    "roleChairman": "Вы председатель участка",
-    "roleMember": "Вы пайщик участка",
-    "roleTrusted": "Вы доверенное лицо участка"
+    "branchTabLabel": "Участок"
   }
 }

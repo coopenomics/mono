@@ -73,6 +73,7 @@ function frameComponent(
         // (487-46): страница ставит метку, окно встаёт поверх неё.
         const view = () =>
           h(FrameAnchor, {
+            fill: hasBranchPages,
             view: {
               packageId,
               title,

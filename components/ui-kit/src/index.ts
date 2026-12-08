@@ -32,6 +32,8 @@ export {
   installFrameBackdrop,
   installFramePageLoading,
   FrameRequestError,
+  DECLINED_BY_MEMBER,
+  isDeclinedByMember,
   applyFrameTheme,
   type FrameAction,
   type FrameActionVariant,
