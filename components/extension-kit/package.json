@@ -44,7 +44,7 @@
     "@casl/ability": "^7.0.0",
     "@coopenomics/docs-templates": "1.6.18",
     "@coopenomics/i18n": "workspace:*",
-    "@coopenomics/sdk": "workspace:*",
+    "@coopenomics/signing": "workspace:*",
     "@nestjs/common": "^10.0.0",
     "@nestjs/core": "^10.0.0",
     "@nestjs/graphql": "^12.2.1",

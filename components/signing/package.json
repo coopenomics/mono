@@ -1,0 +1,39 @@
+{
+  "name": "@coopenomics/signing",
+  "type": "module",
+  "version": "3.1.0",
+  "description": "Подпись документов и голосов совета ключом пайщика — без клиента API ядра",
+  "license": "BSD-3-Clause",
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "unbuild",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@coopenomics/i18n": "workspace:*",
+    "@wharfkit/antelope": "^1.1.1",
+    "canonicalize": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.26",
+    "typescript": "^5.4.5",
+    "unbuild": "^2.0.0",
+    "vitest": "^2.1.9"
+  }
+}

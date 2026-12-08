@@ -1,0 +1,121 @@
+feature: platform.signing
+title: Подпись документов и голосов совета — пакет @coopenomics/signing
+
+# 08.12.2026 (487-69). Классы подписи документа и голоса совета перенесены из
+# @coopenomics/sdk в отдельный пакет: приложениям каталога он нужен без клиента
+# API ядра, который меняется почти каждым выпуском. SDK отдаёт классы дальше
+# под прежними именами (Classes.Document, Classes.Vote, Classes.Crypto).
+
+sources:
+  backend:
+    - components/signing/src/**
+
+cases:
+
+  - id: platform.signing.document.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      пайщик подписывает сгенерированный документ своим ключом
+    expect: >
+      подпись одна, документ проходит проверку подписей
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.document.side.01
+    level: backend
+    kind: side
+    scenario: >
+      второй подписант подписывает документ с первой подписью
+    expect: >
+      подписи идут по номеру, документ проходит проверку
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.document.break.01
+    level: backend
+    kind: break
+    scenario: >
+      подпись в документе подменена подписью другого ключа
+    expect: >
+      документ не проходит проверку
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.document.break.02
+    level: backend
+    kind: break
+    scenario: >
+      второй подписант берёт уже занятый номер подписи
+    expect: >
+      отказ, документ не собирается
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.document.side.02
+    level: backend
+    kind: side
+    scenario: >
+      документ переводится в форму цепи и обратно
+    expect: >
+      метаданные строкой и объектом без потерь, подписи проходят проверку
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.document.break.03
+    level: backend
+    kind: break
+    scenario: >
+      подпись без ключа
+    expect: >
+      отказ
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.vote.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      член совета голосует «за» своим ключом
+    expect: >
+      голос проходит проверку подписи и хэша
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.vote.break.01
+    level: backend
+    kind: break
+    scenario: >
+      голос «против» предъявлен как голос «за»
+    expect: >
+      проверка хэша отказывает
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.vote.break.02
+    level: backend
+    kind: break
+    scenario: >
+      голос предъявлен по другому решению
+    expect: >
+      проверка хэша отказывает
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
