@@ -158,7 +158,7 @@ export class FrameRequestError extends Error {
 }
 
 type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
-type EventName = 'route' | 'action' | 'changed' | 'theme';
+type EventName = 'route' | 'action' | 'changed' | 'theme' | 'backdrop-click';
 
 export class FrameBridge {
   private nextId = 1;
@@ -361,6 +361,7 @@ export class FrameBridge {
   on(event: 'action', handler: (action: FrameActionPress) => void): () => void;
   on(event: 'changed', handler: (change: { table: string }) => void): () => void;
   on(event: 'theme', handler: (theme: FrameInit['theme']) => void): () => void;
+  on(event: 'backdrop-click', handler: () => void): () => void;
   on(event: EventName, handler: (data: never) => void): () => void {
     const set = this.listeners.get(event) ?? new Set();
     set.add(handler as (data: unknown) => void);
@@ -507,7 +508,11 @@ export const QUASAR_DIALOG_BACKDROP_SELECTOR = '.q-dialog__backdrop';
 
 /** В документе рамки открыто окно: обычное (по затемнению) или развёрнутое (по классу body). */
 export function frameDialogOpen(doc: Document): boolean {
-  return Boolean(doc.querySelector(QUASAR_DIALOG_BACKDROP_SELECTOR)) || doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS);
+  // Закрытое окно Quasar ещё 300 мс гасит своё затемнение (класс *-leave-*):
+  // оно уже считается закрытым — стол гасит своё затемнение одновременно.
+  const backdrops = Array.from(doc.querySelectorAll(QUASAR_DIALOG_BACKDROP_SELECTOR));
+  const showing = backdrops.some((el) => !/-leave-/.test(el.className));
+  return showing || doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS);
 }
 
 /**
@@ -518,21 +523,69 @@ export function frameDialogOpen(doc: Document): boolean {
  * (`--p-overlay`) и поднимает рамку над затемнением. Сообщается только смена
  * состояния; отказ стола (старый стол без команды) глушится.
  */
-export function installFrameBackdrop(bridge: Pick<FrameBridge, 'backdrop'>, doc: Document = document): () => void {
+/** Класс корня документа рамки: затемнение Quasar прозрачно, темнеет по ответу стола. */
+export const FRAME_DIM_ROOT_CLASS = 'coop-frame-dim-sync';
+/** Класс корня документа рамки: стол затемнение показал — рамка темнеет вместе с ним. */
+export const FRAME_DIM_ON_CLASS = 'coop-frame-dim-on';
+
+/*
+ * Затемнение рамки ведёт стол (08.12.2026, слово владельца): своё затемнение
+ * Quasar в рамке прозрачно и темнеет тем же цветом и за то же время, что и
+ * затемнение стола, — только после ответа стола. Иначе область приложения
+ * темнела раньше остального экрана, а при закрытии светлела раньше.
+ */
+const FRAME_DIM_STYLE = `
+html.${FRAME_DIM_ROOT_CLASS} .q-dialog__backdrop { background: transparent !important; opacity: 1 !important; transition: background-color 0.3s !important; }
+html.${FRAME_DIM_ROOT_CLASS}.${FRAME_DIM_ON_CLASS} .q-dialog__backdrop { background: var(--p-overlay) !important; }
+`;
+
+export function installFrameBackdrop(
+  bridge: Pick<FrameBridge, 'backdrop'> & Partial<Pick<FrameBridge, 'on'>>,
+  doc: Document = document,
+): () => void {
   if (typeof MutationObserver === 'undefined' || !doc.body) return () => undefined;
+  const root = doc.documentElement as HTMLElement | null | undefined;
+  if (root?.classList && doc.head && typeof doc.createElement === 'function') {
+    const style = doc.createElement('style');
+    style.textContent = FRAME_DIM_STYLE;
+    doc.head.appendChild(style);
+    root.classList.add(FRAME_DIM_ROOT_CLASS);
+  }
+  const dim = (on: boolean): void => {
+    root?.classList?.toggle(FRAME_DIM_ON_CLASS, on);
+  };
   let shown = false;
   const sync = (): void => {
     const open = frameDialogOpen(doc);
     if (open === shown) return;
     shown = open;
-    bridge.backdrop(open).catch(() => undefined);
+    if (!open) {
+      dim(false);
+      bridge.backdrop(false).catch(() => undefined);
+      return;
+    }
+    // Рамка темнеет по ответу стола: стол к этому моменту уже начал своё
+    // затемнение. Старый стол команды не знает — рамка темнеет сама.
+    const follow = (): void => {
+      if (shown) dim(true);
+    };
+    bridge.backdrop(true).then(follow, follow);
   };
   const observer = new MutationObserver(sync);
   // Окно Quasar приходит в body отдельным узлом (портал), класс body меняет
   // только развёрнутое окно: следим за деревом и за классом.
   observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  // Нажатие на затемнение стола закрывает верхнее окно приложения, как нажатие
+  // на затемнение внутри рамки.
+  const off = bridge.on?.('backdrop-click', () => {
+    const backdrops = Array.from(doc.querySelectorAll(QUASAR_DIALOG_BACKDROP_SELECTOR)).filter((el) => !/-leave-/.test(el.className));
+    (backdrops[backdrops.length - 1] as HTMLElement | undefined)?.click?.();
+  });
   sync();
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    off?.();
+  };
 }
 
 /** Следующий кадр отрисовки; без requestAnimationFrame (проверки) — следующий такт. */

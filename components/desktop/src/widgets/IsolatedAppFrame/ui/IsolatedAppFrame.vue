@@ -43,7 +43,7 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   //- Зоны окна (08.12.2026, слово владельца): шапка — что подписывается и кем;
   //- лист — сам документ, единственный заголовок документа — в его тексте;
   //- подвал — где ключ и что сделать.
-  BaseDialog(v-model='signDialog', size='xxl', canvas)
+  BaseDialog(v-model='signDialog', size='xl', canvas)
     template(#head)
       .sign-head
         .sign-head__title
@@ -157,7 +157,7 @@ import {
   type BridgeAction,
   type BridgeRequest,
 } from '../model/bridge';
-import { hiddenFrameRefuses, setFrameBackdrop } from '../model/frame-pool';
+import { frameBackdrop, frameBackdropClicks, hiddenFrameRefuses, setFrameBackdrop } from '../model/frame-pool';
 
 const props = defineProps<{
   /** Пакет каталога, `@scope/name`. */
@@ -977,6 +977,11 @@ watch(
   (hidden) => (hidden ? onHidden() : onShown()),
 );
 
+// Пайщик нажал на затемнение стола: окно, открывшее диалог, закрывает его.
+watch(frameBackdropClicks, () => {
+  if (props.pooled && frameBackdrop() === props.packageId) post(bridgeEvent(BridgeEvent.BACKDROP_CLICK, null));
+});
+
 onMounted(() => {
   // Рамка открыта: новая версия приложения ждёт «Обновить», а не встаёт сама.
   markOpen(!props.hidden);
@@ -1085,11 +1090,9 @@ onBeforeUnmount(() => {
 
 .sign-sheet__page {
   width: 100%;
-  max-width: 960px;
   height: calc(100vh - 260px);
   min-height: 360px;
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
+  border: none;
   background: var(--p-surface);
 }
 

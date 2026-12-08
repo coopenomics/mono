@@ -31,6 +31,8 @@ const state = reactive({
   frames: [] as PooledFrame[],
   /** Приложение, у которого в окне открыт диалог или панель; `null` — затемнения нет. */
   backdrop: null as string | null,
+  /** Счётчик нажатий на затемнение стола: окно владельца затемнения закрывает свой диалог. */
+  backdropClicks: 0,
 });
 
 /** Окна набора в порядке первого открытия: порядок не меняется, окна не пересоздаются. */
@@ -103,4 +105,14 @@ export function hiddenFrameRefuses(hidden: boolean, method: string, handled: boo
 export function anchorBox(rect: Pick<DOMRect, 'top' | 'left' | 'width' | 'height'> | null): { top: number; left: number; width: number; height: number } | null {
   if (!rect || rect.width <= 0 || rect.height <= 0) return null;
   return { top: Math.round(rect.top), left: Math.round(rect.left), width: Math.round(rect.width), height: Math.round(rect.height) };
+}
+
+/** Пайщик нажал на затемнение стола вокруг окна приложения. */
+export function pressFrameBackdrop(): void {
+  if (state.backdrop) state.backdropClicks += 1;
+}
+
+/** Нажатия на затемнение стола: окно, открывшее диалог, закрывает его. */
+export function frameBackdropClicks(): number {
+  return state.backdropClicks;
 }

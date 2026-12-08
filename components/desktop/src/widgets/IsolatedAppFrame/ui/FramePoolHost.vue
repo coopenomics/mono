@@ -7,7 +7,7 @@
   //- В окне приложения открыт диалог или панель: стол затемняет всё вокруг
   //- окна тем же цветом, окно стоит над затемнением (04.12.2026).
   transition(name='frame-pool-fade')
-    .frame-pool__backdrop(v-if='backdropShown')
+    .frame-pool__backdrop(v-if='backdropShown', @click='pressFrameBackdrop')
   .frame-pool__item(
     v-for='frame in frames',
     :key='frame.packageId',
@@ -24,7 +24,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
-import { anchorBox, frameBackdrop, pooledFrames, resetPooledFrames } from '../model/frame-pool';
+import { anchorBox, frameBackdrop, pooledFrames, pressFrameBackdrop, resetPooledFrames } from '../model/frame-pool';
 import IsolatedAppFrame from './IsolatedAppFrame.vue';
 
 type Box = NonNullable<ReturnType<typeof anchorBox>>;
@@ -121,9 +121,10 @@ onBeforeUnmount(() => {
   z-index: 5001;
 }
 
+/* Та же длительность, что у затемнения окна Quasar в рамке (300 мс): оба слоя темнеют и светлеют вместе. */
 .frame-pool-fade-enter-active,
 .frame-pool-fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.3s;
 }
 
 .frame-pool-fade-enter-from,

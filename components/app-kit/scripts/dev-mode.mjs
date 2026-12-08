@@ -316,6 +316,32 @@ export async function runDev(appDir, { stand, secret, nodeImage, user, link = []
   log(`журнал контейнеров: docker ps --filter name=${plan.name}; docker logs -f <имя контейнера>`);
   log('откройте приложение на столе стенда; Ctrl+C — выключить режим');
 
+  // Сторож регистрации (08.12.2026, слово владельца): оркестратор держит
+  // «приложение из исходников» в памяти и теряет его при перезапуске — стол
+  // молча возвращался к выпущенной версии. Адрес фронта режима разработки
+  // отвечает 404, пока приложение не подключено: тогда подключаем заново.
+  if (started?.frontend_base) {
+    const probe = `${stand}${String(started.frontend_base).replace(/^\/backend/, '')}index.html`;
+    let reattaching = false;
+    // timing: schedule — проверка регистрации раз в 15 с, ответ стенда — ничтожная нагрузка
+    setInterval(async () => {
+      if (stopping || reattaching) return;
+      try {
+        const res = await fetch(probe, { method: 'GET' });
+        if (res.status !== 404) return;
+        reattaching = true;
+        log('оркестратор стенда забыл приложение (перезапуск) — подключаю заново');
+        const again = await standRequest(stand, secret, 'POST', base, devPlan(appDir, { nodeImage, user, link }).body);
+        if (plan.body.backend) log(backendLine(again?.backend));
+        showFailure(again?.backend);
+      } catch (e) {
+        log(`подключение заново не удалось: ${e instanceof Error ? e.message : String(e)}`);
+      } finally {
+        reattaching = false;
+      }
+    }, 15_000);
+  }
+
   let timer = null;
   let pending = false;
   let running = false;
