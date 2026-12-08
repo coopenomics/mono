@@ -32,7 +32,7 @@ cases:
     scenario: >
       с прошлого выпуска есть коммит feat
     expect: >
-      растёт средняя цифра, последняя обнуляется
+      растёт только последняя цифра: средняя — по слову владельца (слово 08.12.2026)
     test: components/controller/tests/unit/release/release-version.test.ts
     status: written
     external: unreachable
@@ -73,6 +73,16 @@ cases:
     status: written
     external: unreachable
     external_reason: "номер выпуска выбирает скрипт выпуска на машине того, кто режет выпуск; стенд внешнего слоя его не запускает"
+
+  - id: platform.release.version.side.03
+    level: backend
+    kind: side
+    scenario: >
+      выпуск по слову владельца с видом minor
+    expect: >
+      растёт средняя цифра, последняя обнуляется; без minor feat среднюю цифру не поднимает
+    test: components/controller/tests/unit/release/release-version.test.ts
+    status: written
 
   - id: platform.release.version.break.01
     level: backend
