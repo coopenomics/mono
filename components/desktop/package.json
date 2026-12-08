@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/desktop",
   "license": "SEE LICENSE IN LICENSE",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Рабочий стол кооператива — Vue 3 + Quasar Framework",
   "productName": "Desktop App",
   "author": "Alex Ant <dacom.dark.sun@gmail.com>",
