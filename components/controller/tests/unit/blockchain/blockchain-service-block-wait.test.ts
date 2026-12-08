@@ -36,6 +36,11 @@ function build(opts: { processed?: boolean; withGate?: boolean; result?: unknown
     opts.withGate === false ? null : gate
   );
   jest.spyOn(service as any, 'formActionFromAbi').mockImplementation(async (action: unknown) => action);
+  // Вхождение транзакции в блок проверяет свой набор (tx-inclusion.spec.ts);
+  // здесь — блок из ответа узла, как его вернула бы проверка.
+  jest
+    .spyOn(service as any, 'confirmIncluded')
+    .mockImplementation(async (result: any) => Number(result?.response?.processed?.block_num ?? 0));
   (service as any).session = { transact: jest.fn().mockResolvedValue(opts.result ?? RESULT) };
   return { service, gate, logger };
 }

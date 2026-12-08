@@ -17,6 +17,8 @@ function deferred() {
 
 function build() {
   const service = new BlockchainService({ setContext: jest.fn() } as any, { read: jest.fn(), activeUrl: jest.fn() } as any, {} as any);
+  // Вхождение транзакции в блок проверяет свой набор (tx-inclusion.spec.ts); здесь — только сессия.
+  jest.spyOn(service as any, 'confirmIncluded').mockResolvedValue(0);
   const abiGate = deferred();
   jest.spyOn(service as any, 'formActionFromAbi').mockImplementation(async (action: unknown) => {
     await abiGate.promise;
