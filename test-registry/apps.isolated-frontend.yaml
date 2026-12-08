@@ -1520,6 +1520,30 @@ cases:
   # ── Полоса загрузки стола для страниц рамки (04.12.2026, 487-46) ─────────
   # Код страницы приложение грузит само: рамка стояла пустой, полоса стола не
   # включалась. Клиент моста передаёт столу «идёт загрузка» командой loading.
+
+  # 08.12.2026: признак открытого окна — затемнение Quasar в документе рамки.
+  # Класс body q-body--dialog Quasar ставит только развёрнутому окну, и
+  # обычный диалог стол не затемнял ни в одном приложении.
+  - id: apps.frame-backdrop.happy.03
+    level: ui
+    kind: happy
+    scenario: >
+      В рамке открыли обычное окно Quasar: в body появилось затемнение окна, класс body не изменился
+    expect: >
+      Клиент моста сообщает столу команду backdrop с признаком «открыто»
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
+  - id: apps.frame-backdrop.side.02
+    level: ui
+    kind: side
+    scenario: >
+      В рамке открыто развёрнутое окно, поверх него обычное; затем оба закрыты по очереди
+    expect: >
+      Стол получает одну команду «открыто» и одну «закрыто» — после закрытия последнего окна
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
   - id: apps.frame-page-loading.happy.01
     level: ui
     kind: happy
