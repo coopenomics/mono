@@ -88,7 +88,10 @@ jobs:
           npm install -g pnpm@10
           CI=true pnpm install --frozen-lockfile
           has() { node -e "process.exit(require('./package.json').scripts?.['$1'] ? 0 : 1)"; }
-          if has typecheck; then pnpm run typecheck; fi
+          if has typecheck; then pnpm run typecheck; else
+            echo "::error::frontend/package.json без скрипта typecheck (vue-tsc --noEmit -p tsconfig.json): выпуск без проверки типов фронта не принимается"
+            exit 1
+          fi
           if has test; then pnpm test; fi
           pnpm run build
 
