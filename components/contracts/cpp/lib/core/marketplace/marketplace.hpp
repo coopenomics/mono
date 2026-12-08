@@ -552,9 +552,12 @@ inline void refund_order_full(eosio::name coopname, const order& o) {
   refund_secure_part_if_any(coopname, o);
 }
 
-/// Доля удержания при отказе пайщика от получения после акцепта поставщиком.
-/// Hard-code (определяется Положением целевой потребительской программы).
-inline constexpr uint64_t REFUSAL_PENALTY_PERCENT = 50;
+/// Доля удержания при отказе пайщика от получения после акцепта поставщиком —
+/// 50 % (п. 4.4.6 Положения ЦПП «Стол заказов»). Шкала ставок контракта —
+/// HUNDR_PERCENTS = 100 %: до задачи 99D-39 здесь стояло голое 50, и
+/// `calc_membership_fee` делил его на миллион — удерживалось 0,005 % вместо
+/// половины.
+inline constexpr uint64_t REFUSAL_PENALTY_PERCENT = HUNDR_PERCENTS / 2;
 
 /// Снятие документов начатой выдачи с заказа (отказ совета, отмена оператором):
 /// заявление, протокол и обе подписи акта очищаются, факт возвращается к заказу.
@@ -582,17 +585,23 @@ inline eosio::asset refusal_penalty_share(const eosio::asset& base) {
 /// половины возвращаются на свободный паевой «Стола заказов». Имущество
 /// остаётся на складе участка (без движения по счёту 10). Долг поставщику
 /// (Кт 76 с приёмки) удержание не трогает: он гасится выплатой своим чередом.
-inline void retain_refusal_penalty(eosio::name coopname, const order& o) {
+///
+/// `body` и `fee` — отказанная часть: при отказе целиком это вся стоимость и
+/// вся обеспечительная часть заказа, при отказе от части (`refusepart`,
+/// задача 99D-39) — стоимость и обеспечительная часть отказанного количества.
+inline void retain_refusal_penalty_of(eosio::name coopname, const order& o,
+                                      const eosio::asset& body, const eosio::asset& fee,
+                                      const std::string& refund_memo) {
   // ── Тело заказа 50/50 ──
-  const eosio::asset penalty_body = refusal_penalty_share(o.total_cost);
-  const eosio::asset refund_body  = o.total_cost - penalty_body;
+  const eosio::asset penalty_body = refusal_penalty_share(body);
+  const eosio::asset refund_body  = body - penalty_body;
 
   if (refund_body.amount > 0) {
     Ledger2::apply(_marketplace, coopname,
                    operations::marketplace::UNLOCK_ORDER,
                    processes::marketplace::SUPPLY,
                    refund_body, o.orderer, o.hash,
-                   Marketplace::Memo::get_cancel_order_memo(o.id));
+                   refund_memo);
   }
   if (penalty_body.amount > 0) {
     Ledger2::apply(_marketplace, coopname,
@@ -603,13 +612,21 @@ inline void retain_refusal_penalty(eosio::name coopname, const order& o) {
   }
 
   // ── Обеспечительная часть 50/50 ──
-  const eosio::asset fee         = get_order_membership_fee(o);
   const eosio::asset penalty_fee = refusal_penalty_share(fee);
-  refund_secure_part(coopname, o, fee - penalty_fee);
-  move_secure_part_to_due(coopname, o, penalty_fee);
+  if (fee.amount > 0) {
+    refund_secure_part(coopname, o, fee - penalty_fee);
+    move_secure_part_to_due(coopname, o, penalty_fee);
+  }
   // Удержанное списывается участку целиком по окончании текущего периода
   // (счётчики списания, задача 99D-33).
   Dues::note_retained(coopname, o, penalty_body + penalty_fee);
+}
+
+/// Отказ от заказа целиком после акцепта поставщиком: удержание 50 % стоимости
+/// и обеспечительной части всего заказа.
+inline void retain_refusal_penalty(eosio::name coopname, const order& o) {
+  retain_refusal_penalty_of(coopname, o, o.total_cost, get_order_membership_fee(o),
+                            Marketplace::Memo::get_cancel_order_memo(o.id));
 }
 
 // ── Факты Стола заказов для других контрактов (shared-слой, задача 99D-16) ──

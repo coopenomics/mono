@@ -27,6 +27,7 @@
 #include "src/p.mkt.supply/closepayout.cpp"
 #include "src/p.mkt.supply/releasepay.cpp"
 #include "src/p.mkt.supply/readyissue.cpp"
+#include "src/p.mkt.supply/refusepart.cpp"
 #include "src/p.mkt.supply/issuestmt.cpp"
 #include "src/p.mkt.supply/onmktisauth.cpp"
 #include "src/p.mkt.supply/onmktisdecl.cpp"

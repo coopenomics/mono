@@ -776,8 +776,8 @@ cases:
   - id: mkt.order.side.16
     level: backend
     kind: side
-    scenario: Отмена заказа после открытия акта выдачи
-    expect: отказ с указанием, что отмена закрыта после открытия акта выдачи
+    scenario: Отмена заказа после начала выдачи заявлением или после выдачи
+    expect: отказ с кодом MARKETPLACE_ORDER_CANCEL_WRONG_STATUS — пока имущество ждёт на участке, отказ с удержанием открыт (99D-39)
     test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
     api: components/api-tests/src/marketplace/order.test.ts
     status: passing
@@ -2082,3 +2082,16 @@ cases:
     expect: тест падает, а не выключает молча живое обновление экрана
     test: C9S/app-marketplace:frontend/test/unit/frame-shims.test.ts
     status: written
+
+# 08.12.2026 (99D-39): ставка удержания при отказе — HUNDR_PERCENTS / 2. До
+# правки голое 50 делилось на шкалу в миллион, удерживалось 0,005 %.
+  - id: mkt.order.side.44
+    level: contract
+    kind: side
+    scenario: >
+      Пайщица отказывается от заказа после принятия поставщиком в работу.
+    expect: >
+      удерживается ровно половина стоимости заказа и половина обеспечительной
+      части, не 0,005 %; удержание и возврат вместе равны стоимости
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался: vitest локально запрещён, в CI живой цепи нет

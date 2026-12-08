@@ -40,6 +40,7 @@ import {
   sendSupplierPayout,
   signAs,
   sumOf,
+  waitForChainOrder,
   waitForOps,
 } from './marketplace/chainHelpers'
 
@@ -60,24 +61,6 @@ let chairkrgToken = ''
 
 let offerId = ''
 let unitPrice = 0
-
-/** Дождаться состояния заказа на цепи: дельты и обратные вызовы идут через пару блоков. */
-async function waitForChainOrder(
-  orderHash: string,
-  ready: (row: any | null) => boolean,
-  what: string,
-  timeoutMs = 180_000,
-): Promise<any | null> {
-  const deadline = Date.now() + timeoutMs
-  let last: any
-  while (Date.now() < deadline) {
-    last = await chainOrder(orderHash)
-    if (ready(last))
-      return last
-    await new Promise(r => setTimeout(r, 1_500))
-  }
-  throw new Error(`заказ ${orderHash} на цепи не дошёл до состояния «${what}»: ${JSON.stringify(last)}`)
-}
 
 /** Кредитовое сальдо счёта по строкам нитки: кредит минус дебет. */
 function creditNet(rows: LedgerRow[], accountId: number): number {
