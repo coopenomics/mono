@@ -23,6 +23,13 @@ on:
     branches: [dev, testnet, main, 'hotfix/**']
   workflow_dispatch:
 
+# Ветка dev выпускается по последнему коммиту (слово владельца 08.12.2026):
+# новый push отменяет незаконченный прогон прежнего. Выпуски testnet, main и
+# hotfix/* не отменяются — каждый доходит до каталога.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name == 'dev' }}
+
 jobs:
   # Проверки до выпуска (находка П8 аудита приложений каталога, 06.12.2026):
   # 05.12.2026 «Стол заказов» вышел в боевой каталог без действий выплаты в
@@ -115,6 +122,15 @@ jobs:
             dev)     echo "url=https://catalog-dev.blago.coop" >> "$GITHUB_OUTPUT"; echo "key=DEV" >> "$GITHUB_OUTPUT" ;;
             *) echo "::error::ветка ${GITHUB_REF_NAME} не выпускается: только dev, testnet, main и hotfix/*"; exit 1 ;;
           esac
+          # Страховка к concurrency: пока шли проверки, в dev мог прийти новый
+          # коммит — выпуск этого прогона уже не нужен, выпустит следующий.
+          if [ "${GITHUB_REF_NAME}" = dev ]; then
+            HEAD_SHA=$(git ls-remote origin refs/heads/dev | cut -f1)
+            if [ -n "$HEAD_SHA" ] && [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+              echo "в dev новый коммит ${HEAD_SHA:0:9}: выпуск ${GITHUB_SHA:0:9} пропущен"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
 
       # Боевой каталог — только выпущенные пакеты mono: промежуточная версия из
       # dev mono (`-dev.N`) обкатывается в тестовом каталоге. Выпущенную версию
@@ -132,7 +148,7 @@ jobs:
       # версией «следующий patch-dev.<номер прогона>», стенды ставят её сами.
       # Номер пишется только в рабочую копию CI, в репозиторий не коммитится.
       - name: Номер промежуточной версии для dev-каталога
-        if: github.ref_name == 'dev'
+        if: github.ref_name == 'dev' && steps.contour.outputs.skip != 'true'
         run: |
           node -e "
             const fs = require('fs');
@@ -144,7 +160,7 @@ jobs:
           "
 
       - name: Сборка фронта
-        if: hashFiles('frontend/package.json') != ''
+        if: hashFiles('frontend/package.json') != '' && steps.contour.outputs.skip != 'true'
         working-directory: frontend
         run: |
           npm install -g pnpm@10
@@ -152,6 +168,7 @@ jobs:
           pnpm run build
 
       - name: Образ, пакет и выпуск
+        if: steps.contour.outputs.skip != 'true'
         env:
           CATALOG_URL: ${{ steps.contour.outputs.url }}
           CATALOG_PUBLISHER_TOKEN: ${{ steps.contour.outputs.key == 'PROD' && secrets.CATALOG_PUBLISHER_TOKEN_PROD || steps.contour.outputs.key == 'DEV' && secrets.CATALOG_PUBLISHER_TOKEN_DEV || secrets.CATALOG_PUBLISHER_TOKEN_TEST }}
