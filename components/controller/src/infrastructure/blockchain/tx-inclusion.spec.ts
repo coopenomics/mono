@@ -1,17 +1,28 @@
 import { BlockTransactionStatus, executedIdsOfBlock, waitTxInclusion, type TxInclusionSource } from './tx-inclusion';
 
+const DAY_START = Date.parse('2026-12-08T00:00:00Z');
+/** Время блока цепи: секунда на блок от начала суток, без зоны — как отдаёт узел. */
+const blockTime = (block_num: number) => new Date(DAY_START + block_num * 1000).toISOString().replace('Z', '');
+/**
+ * Предохранитель: проверка, которая не завершается, опрашивает голову без
+ * конца, а пауза в тестах мгновенная — такой тест исчерпал память проверки CI
+ * (08.12.2026). После тысячи опросов заглушка отказывает.
+ */
+const MAX_HEAD_CALLS = 1000;
+
 /**
  * Цепь для проверки: блоки с их транзакциями и голова, которая растёт на
- * каждом опросе. Время блока — секунда на блок от начала суток.
+ * каждом опросе.
  */
 function chain(blocks: Record<number, string[]>, heads: number[]) {
   let call = 0;
   const reads: number[] = [];
   const source: TxInclusionSource = {
     head: async () => {
+      if (call >= MAX_HEAD_CALLS) throw new Error('проверка не завершилась за тысячу опросов головы');
       const block_num = heads[Math.min(call, heads.length - 1)];
       call += 1;
-      return { block_num, block_time: `2026-12-08T00:00:${String(block_num % 60).padStart(2, '0')}.000` };
+      return { block_num, block_time: blockTime(block_num) };
     },
     executedTransactionIds: async (block_num) => {
       reads.push(block_num);
@@ -22,7 +33,7 @@ function chain(blocks: Record<number, string[]>, heads: number[]) {
 }
 
 /** Часы стоят на начале суток цепи: запас сверх срока не истекает сам. */
-const OPTIONS = { poll_ms: 250, grace_ms: 30_000, now: () => Date.parse('2026-12-08T00:00:00Z') };
+const OPTIONS = { poll_ms: 250, grace_ms: 30_000, now: () => DAY_START };
 const noWait = jest.fn(async () => undefined);
 
 beforeEach(() => noWait.mockClear());
