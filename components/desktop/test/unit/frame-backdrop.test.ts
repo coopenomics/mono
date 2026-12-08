@@ -10,11 +10,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BRIDGE_MARK, parseBridgeRequest } from 'src/widgets/IsolatedAppFrame/model/bridge';
 import { frameBackdrop, resetPooledFrames, setFrameBackdrop } from 'src/widgets/IsolatedAppFrame/model/frame-pool';
 
-const { installFrameBackdrop, QUASAR_DIALOG_BODY_CLASS } = await import('@coopenomics/ui-kit/lib/frameBridge');
+const { installFrameBackdrop, QUASAR_DIALOG_BODY_CLASS, QUASAR_DIALOG_BACKDROP_SELECTOR } = await import(
+  '@coopenomics/ui-kit/lib/frameBridge'
+);
 
-/** body рамки: набор классов и наблюдатель, которого зовёт тест. */
+/**
+ * Документ рамки, как его делает Quasar: обычное окно добавляет в body узел
+ * с затемнением `.q-dialog__backdrop`, класс body не меняет; развёрнутое окно
+ * ставит класс `q-body--dialog`. До 08.12.2026 тест ставил класс body и для
+ * обычного окна — проверка проходила, а на столе затемнение не включалось.
+ */
 function fakeDocument() {
   const classes = new Set<string>();
+  let dialogs = 0;
   let notify: (() => void) | null = null;
   vi.stubGlobal(
     'MutationObserver',
@@ -28,13 +36,22 @@ function fakeDocument() {
       }
     },
   );
-  const doc = { body: { classList: { contains: (name: string) => classes.has(name) } } } as unknown as Document;
+  const doc = {
+    body: { classList: { contains: (name: string) => classes.has(name) } },
+    querySelector: (selector: string) => (selector === QUASAR_DIALOG_BACKDROP_SELECTOR && dialogs > 0 ? {} : null),
+  } as unknown as Document;
+  /** Обычное окно: узел затемнения в body. */
   const toggle = (on: boolean) => {
+    dialogs = Math.max(0, dialogs + (on ? 1 : -1));
+    notify?.();
+  };
+  /** Развёрнутое окно: класс body. */
+  const toggleMaximized = (on: boolean) => {
     if (on) classes.add(QUASAR_DIALOG_BODY_CLASS);
     else classes.delete(QUASAR_DIALOG_BODY_CLASS);
     notify?.();
   };
-  return { doc, toggle };
+  return { doc, toggle, toggleMaximized };
 }
 
 const backdrop = (params: unknown) => parseBridgeRequest({ coopBridge: BRIDGE_MARK, id: 5, method: 'backdrop', params });
@@ -49,6 +66,27 @@ describe('apps.frame-backdrop — затемнение вокруг рамки',
     expect(bridge.backdrop).not.toHaveBeenCalled();
     toggle(true);
     toggle(true);
+    toggle(false);
+    toggle(false);
+    expect(bridge.backdrop.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('happy: [apps.frame-backdrop.happy.03] обычное окно Quasar не трогает класс body — стол всё равно получает команду', () => {
+    const { doc, toggle } = fakeDocument();
+    const bridge = { backdrop: vi.fn().mockResolvedValue(undefined) };
+    installFrameBackdrop(bridge, doc);
+    toggle(true);
+    expect(doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS)).toBe(false);
+    expect(bridge.backdrop.mock.calls).toEqual([[true]]);
+  });
+
+  it('side: [apps.frame-backdrop.side.02] развёрнутое окно — по классу body; закрытие последнего окна снимает затемнение', () => {
+    const { doc, toggle, toggleMaximized } = fakeDocument();
+    const bridge = { backdrop: vi.fn().mockResolvedValue(undefined) };
+    installFrameBackdrop(bridge, doc);
+    toggleMaximized(true);
+    toggle(true);
+    toggleMaximized(false);
     toggle(false);
     expect(bridge.backdrop.mock.calls).toEqual([[true], [false]]);
   });

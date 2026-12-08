@@ -493,8 +493,22 @@ export function installFrameClipboard(
   }) as Document['execCommand'];
 }
 
-/** Класс, который Quasar ставит на body, пока открыто хоть одно окно (QDialog). */
+/**
+ * Класс, который Quasar ставит на body только у развёрнутого на весь экран
+ * окна (QDialog maximized). Обычное окно его не ставит (08.12.2026).
+ */
 export const QUASAR_DIALOG_BODY_CLASS = 'q-body--dialog';
+
+/**
+ * Затемнение обычного окна Quasar (QDialog, QDrawer поверх страницы). Пока
+ * хоть одно окно открыто, его затемнение лежит в документе рамки.
+ */
+export const QUASAR_DIALOG_BACKDROP_SELECTOR = '.q-dialog__backdrop';
+
+/** В документе рамки открыто окно: обычное (по затемнению) или развёрнутое (по классу body). */
+export function frameDialogOpen(doc: Document): boolean {
+  return Boolean(doc.querySelector(QUASAR_DIALOG_BACKDROP_SELECTOR)) || doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS);
+}
 
 /**
  * Затемнение вокруг рамки (04.12.2026). Окно Quasar в рамке затемняет только
@@ -508,13 +522,15 @@ export function installFrameBackdrop(bridge: Pick<FrameBridge, 'backdrop'>, doc:
   if (typeof MutationObserver === 'undefined' || !doc.body) return () => undefined;
   let shown = false;
   const sync = (): void => {
-    const open = doc.body.classList.contains(QUASAR_DIALOG_BODY_CLASS);
+    const open = frameDialogOpen(doc);
     if (open === shown) return;
     shown = open;
     bridge.backdrop(open).catch(() => undefined);
   };
   const observer = new MutationObserver(sync);
-  observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  // Окно Quasar приходит в body отдельным узлом (портал), класс body меняет
+  // только развёрнутое окно: следим за деревом и за классом.
+  observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   sync();
   return () => observer.disconnect();
 }
