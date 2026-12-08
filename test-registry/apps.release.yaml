@@ -322,3 +322,68 @@ cases:
     status: written
     external: unreachable
     external_reason: "срочное исправление выпускает команда издателя и CI его репозитория; стенд внешнего слоя их не запускает"
+
+  - id: apps.release.sdk-per-package.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      пакет mono менялся в выбранном выпуске платформы
+    expect: >
+      app-kit sdk записывает версию этого выпуска
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+
+  - id: apps.release.sdk-per-package.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пакет не менялся с прошлых выпусков (выпуск публикует только изменившиеся библиотеки)
+    expect: >
+      app-kit sdk записывает его последнюю версию не старше выпуска
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+
+  - id: apps.release.sdk-per-package.side.02
+    level: backend
+    kind: side
+    scenario: >
+      выпуск платформы и промежуточная сборка dev
+    expect: >
+      выпуск не берёт промежуточных сборок; сборка берёт и выпуски, и сборки
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+
+  - id: apps.release.sdk-per-package.side.03
+    level: backend
+    kind: side
+    scenario: >
+      сравнение номеров semver
+    expect: >
+      выпуск старше своей сборки, номер сборки сравнивается числом
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+
+
+  - id: apps.release.sdk-per-package.break.01
+    level: backend
+    kind: break
+    scenario: >
+      у пакета нет версии не старше выбранного выпуска
+    expect: >
+      команда отказывает, package.json не меняется
+    test: components/controller/tests/unit/app-kit/sdk-version.test.ts
+    status: written
+    external: unreachable
+    external_reason: "выбор версии — работа команды издателя на его машине; стенд внешнего слоя её не запускает"
+

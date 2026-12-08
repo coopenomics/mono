@@ -84,3 +84,28 @@ describe('app-kit sdk — точные версии соседей пакето�
     ).toThrow(/разных версий: 1\.6\.17 и 1\.6\.16/);
   });
 });
+
+describe('app-kit sdk: своя версия у каждого пакета mono (487-69)', () => {
+  const PUBLISHED = ['3.0.0', '3.0.1-dev.5', '3.1.0', '3.1.1-dev.2', '3.2.0'];
+
+  it('[apps.release.sdk-per-package.happy.01] пакет менялся в выпуске — берётся версия этого выпуска', () => {
+    expect(callModule(`console.log(JSON.stringify(m.versionUpTo(${JSON.stringify(PUBLISHED)}, '3.1.0')))`)).toBe('3.1.0');
+  });
+
+  it('[apps.release.sdk-per-package.side.01] пакет не менялся с прошлых выпусков — берётся его последняя версия не старше выпуска', () => {
+    expect(callModule(`console.log(JSON.stringify(m.versionUpTo(['3.0.0'], '3.2.0')))`)).toBe('3.0.0');
+  });
+
+  it('[apps.release.sdk-per-package.side.02] выпуск не берёт промежуточных сборок; промежуточная сборка берёт и выпуски, и сборки', () => {
+    expect(callModule(`console.log(JSON.stringify(m.versionUpTo(['3.0.0', '3.0.1-dev.9'], '3.1.0')))`)).toBe('3.0.0');
+    expect(callModule(`console.log(JSON.stringify(m.versionUpTo(${JSON.stringify(PUBLISHED)}, '3.1.1-dev.9')))`)).toBe('3.1.1-dev.2');
+  });
+
+  it('[apps.release.sdk-per-package.break.01] у пакета нет версии не старше выпуска — пустой ответ, команда отказывает', () => {
+    expect(callModule(`console.log(JSON.stringify(m.versionUpTo(['3.2.0'], '3.1.0')))`)).toBe('');
+  });
+
+  it('[apps.release.sdk-per-package.side.03] сравнение semver: выпуск старше своей сборки, номер сборки — числом', () => {
+    expect(callModule(`console.log(JSON.stringify([m.compareVersions('3.1.0', '3.1.0-dev.5'), m.compareVersions('3.1.1-dev.10', '3.1.1-dev.9'), m.maxVersion(['', '3.0.0', '3.1.0', '3.0.9'])]))`)).toEqual([1, 1, '3.1.0']);
+  });
+});
