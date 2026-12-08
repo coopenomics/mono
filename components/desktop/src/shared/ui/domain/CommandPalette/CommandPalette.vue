@@ -568,6 +568,9 @@ function onHide(): void {
   border-radius: var(--p-r-md);
   box-shadow: var(--p-shadow-modal);
   overflow: hidden;
+  /* Навигатор выбирают и наводят, текст в нём не выделяется (слово владельца
+     08.12.2026); поле поиска выделение сохраняет — запрос правят. */
+  user-select: none;
 }
 
 .command-palette__search {
@@ -585,6 +588,7 @@ function onHide(): void {
 }
 
 .command-palette__input {
+  user-select: text;
   flex: 1 1 auto;
   min-width: 0;
   border: 0;
