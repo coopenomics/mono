@@ -44,7 +44,7 @@
     "update:comments": "esno scripts/generate-index-comments.ts"
   },
   "dependencies": {
-    "@coopenomics/docs-templates": "1.6.19",
+    "@coopenomics/docs-templates": "1.6.20",
     "@coopenomics/i18n": "workspace:*",
     "@coopenomics/signing": "workspace:*",
     "@wharfkit/antelope": "^1.1.1",
