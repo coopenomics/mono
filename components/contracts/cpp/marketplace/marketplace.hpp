@@ -31,7 +31,7 @@ using namespace Marketplace;
  * Реализует canonical actions трёх процессов из YAML-стандартов:
  *  - **p.mkt.supply**: createorder, stockorder, cancelorder, expireorder,
  *    acceptorder, declineorder, signsupp, signchair, addpayout, sendpayout,
- *    payconfirm, paydecline, closepayout, releasepay, readyissue, issuestmt, onmktisauth, onmktisdecl, issueact1,
+ *    payconfirm, paydecline, closepayout, releasepay, readyissue, refusepart, issuestmt, onmktisauth, onmktisdecl, issueact1,
  *    issueact2, cancelissue, closeorder, markdown, setfee.
  *  - **p.mkt.return**: submretrn, aprretrem, rejretrem, accretrn, onmktrtauth,
  *    onmktrtdecl, handback, rejretrn.
@@ -509,6 +509,18 @@ public:
   [[eosio::action]] void readyissue(eosio::name coopname,
                                      eosio::name signer,
                                      checksum256 order_hash);
+  /**
+   * @brief Оператор участка выдачи фиксирует отказ пайщика от части заказа до
+   * начала выдачи (п. 4.4.5 Положения ЦПП, задача 99D-39): заказ уменьшается на
+   * отказанное количество, по отказанной части после акцепта поставщиком
+   * удерживается 50 % стоимости и обеспечительной части, заказ из остатка
+   * кооператива — без удержания. Статус остаётся `readyrecv`.
+   * @ingroup public_marketplace_actions
+   */
+  [[eosio::action]] void refusepart(eosio::name coopname,
+                                     eosio::name signer,
+                                     checksum256 order_hash,
+                                     eosio::asset quantity);
   /**
    * @brief Заказчик на пункте выдачи подписывает Заявление о возврате паевого
    * взноса имуществом (1113) на фактический состав после сверки:

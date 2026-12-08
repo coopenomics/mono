@@ -97,6 +97,8 @@ sources:
   contract:
     - components/contracts/cpp/marketplace/src/p.mkt.supply/createorder.cpp
     - components/contracts/cpp/marketplace/src/p.mkt.supply/signchair.cpp
+    - components/contracts/cpp/marketplace/src/p.mkt.supply/cancelorder.cpp
+    - components/contracts/cpp/marketplace/src/p.mkt.supply/refusepart.cpp
   backend:
     - components/controller/src/extensions/marketplace/application/services/marketplace-apl-reception*.ts
     - components/controller/src/extensions/marketplace/application/services/marketplace-chain-retry*.ts
@@ -828,3 +830,117 @@ cases:
 
 # 29.11.2026 (487-38): импорты обёрток канона переведены на пакет @coopenomics/ui-kit —
 # поведение фичи не менялось, проверки прежние.
+
+# 08.12.2026 (99D-39, решение владельца): отказ от получения по п. 4.4.5
+# Положения ЦПП — в любой момент после принятия в работу, в том числе на
+# участке выдачи, с удержанием 50 %; по истечении срока хранения (из карточки,
+# по умолчанию сутки) отказ за пайщика оформляет оператор участка вручную;
+# отказ от части у стойки — действие refusepart. Заодно исправлена ставка
+# удержания: 50 делилось на шкалу HUNDR_PERCENTS, удерживалось 0,005 %.
+  - id: mkt.supply.side.55
+    level: contract
+    kind: side
+    scenario: >
+      Пайщица отказывается от заказа после принятия в работу.
+    expect: >
+      удерживается ровно половина стоимости заказа (не 0,005 %), удержание и
+      возврат вместе равны стоимости
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался: vitest локально запрещён, в CI живой цепи нет
+
+  - id: mkt.supply.side.56
+    level: contract
+    kind: side
+    scenario: >
+      Пайщица отказывается от заказа, имущество по которому ждёт на участке выдачи.
+    expect: >
+      отказ проходит; половина стоимости и половина обеспечительной части
+      удерживаются к списанию, вторая половина возвращается
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался
+
+  - id: mkt.supply.side.57
+    level: contract
+    kind: side
+    scenario: >
+      Пайщица у стойки забирает три единицы из четырёх, оператор участка
+      фиксирует отказ от одной.
+    expect: >
+      заказ уменьшается на единицу и остаётся готовым к выдаче; по отказанной
+      части удерживается половина её стоимости
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался
+
+  - id: mkt.supply.side.58
+    level: contract
+    kind: break
+    scenario: >
+      Оператор оформляет отказ от части на всё заказанное количество.
+    expect: >
+      цепь отклоняет с кодом MARKETPLACE_REFUSE_PART_WHOLE — для этого есть отказ целиком
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался
+
+  - id: mkt.supply.side.59
+    level: contract
+    kind: break
+    scenario: >
+      Оператор оформляет отказ от части, пока имущество не поступило на участок выдачи.
+    expect: >
+      цепь отклоняет с кодом MARKETPLACE_REFUSE_PART_STATUS
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался
+
+  - id: mkt.supply.side.60
+    level: contract
+    kind: break
+    scenario: >
+      Отказ от части подписывает не оператор участка выдачи, а сама пайщица.
+    expect: >
+      цепь отклоняет с кодом MARKETPLACE_REFUSE_PART_SIGNER
+    test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
+    status: written   # на стенде не запускался
+
+  - id: mkt.supply.side.61
+    level: backend
+    kind: side
+    scenario: >
+      Пайщица открывает отказ от заказа после принятия в работу; суммы
+      показываются до подтверждения.
+    expect: >
+      удержание — половина стоимости и половина обеспечительной части, вниз до
+      копейки, остаток пайщице; до принятия в работу — без удержания; чужой
+      заказ — отказ в доступе
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    api: components/api-tests/src/marketplace/refusal.test.ts
+    status: written   # запуск — CI приложения после выпуска cooptypes с refusepart
+
+  - id: mkt.supply.side.62
+    level: backend
+    kind: side
+    scenario: >
+      Оператор участка объявляет отказ за пайщика, не забравшего заказ.
+    expect: >
+      до истечения срока хранения и без объявленной готовности — отказ без
+      обращения в цепь; после — отмена в цепи, статус «отменён», пайщику
+      направляется уведомление с суммами; сбой уведомления отказ не срывает;
+      заказ из остатка кооператива и чужой кооператив — отказ
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    api: components/api-tests/src/marketplace/refusal.test.ts
+    status: written   # запуск — CI приложения после выпуска cooptypes с refusepart
+
+  - id: mkt.supply.side.63
+    level: backend
+    kind: side
+    scenario: >
+      Оператор участка фиксирует отказ пайщика от части заказа у стойки.
+    expect: >
+      в цепь идёт количество активом; заказ в базе уменьшается до остатка по
+      расчёту контракта; отказанное выбывает из предложения поставщика; отказ
+      от всего количества, ноль, дробные штуки, не кратное упаковке, больше
+      лежащего на участке и начатая выдача — отказ до цепи; отказ цепи заказ
+      не меняет
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    api: components/api-tests/src/marketplace/refusal.test.ts
+    status: written   # запуск — CI приложения после выпуска cooptypes с refusepart
+

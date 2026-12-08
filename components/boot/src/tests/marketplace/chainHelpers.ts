@@ -388,6 +388,25 @@ export async function chainOrder(orderHash: string): Promise<any | null> {
 /** Действие от имени кооператива напрямую в цепь — его даёт тест со своим клиентом подписи. */
 export type CoopAct = (account: string, name: string, data: Record<string, unknown>) => Promise<unknown>
 
+/** Дождаться состояния заказа на цепи: дельты и обратные вызовы идут через пару блоков. */
+export async function waitForChainOrder(
+  orderHash: string,
+  ready: (row: any | null) => boolean,
+  what: string,
+  timeoutMs = 180_000,
+): Promise<any | null> {
+  const deadline = Date.now() + timeoutMs
+  let last: any
+  while (Date.now() < deadline) {
+    last = await chainOrder(orderHash)
+    if (ready(last))
+      return last
+    // timing: backoff — опрос цепи между блоками
+    await new Promise(r => setTimeout(r, 1_500))
+  }
+  throw new Error(`заказ ${orderHash} на цепи не дошёл до состояния «${what}»: ${JSON.stringify(last)}`)
+}
+
 /** Отказ контракта с этим кодом — допустимый исход шага: шаг уже сделал обход узла. */
 async function unlessRefused(codes: string[], step: () => Promise<unknown>): Promise<void> {
   try {

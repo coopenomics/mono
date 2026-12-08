@@ -346,6 +346,13 @@ export interface IReadyIssue {
   order_hash: IChecksum256
 }
 
+export interface IRefusePart {
+  coopname: IName
+  signer: IName
+  order_hash: IChecksum256
+  quantity: IAsset
+}
+
 export interface IIssueStmt {
   coopname: IName
   orderer: IName

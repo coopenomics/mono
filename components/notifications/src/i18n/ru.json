@@ -1302,5 +1302,21 @@
       "body": "«{{payload.appTitle}}» ждёт согласия на новые права",
       "subject": "Приложение запрашивает новые права"
     }
+  },
+  "marketplaceOrderRefusedAtBranch": {
+    "description": "Уведомление пайщику о том, что он не забрал заказ в срок хранения на кооперативном участке и оператор участка оформил отказ от получения. Указываются удержанная и возвращённая суммы.",
+    "email": {
+      "body": "Уважаемый {{payload.ordererName}}!<br><br>Срок хранения заказа <strong>«{{payload.productName}}»</strong> на кооперативном участке <strong>{{payload.kuName}}</strong> истёк, и оператор участка оформил отказ от получения по условиям целевой потребительской программы «Стол заказов».<br><br>Удержано и обращено в членский взнос: <strong>{{payload.retained}}</strong>.<br>Возвращено на баланс программы: <strong>{{payload.returned}}</strong>.<br><br>Подробности: {{payload.deepLinkUrl}}",
+      "subject": "Отказ от получения заказа «{{payload.productName}}»"
+    },
+    "inApp": {
+      "body": "Срок хранения на участке {{payload.kuName}} истёк. Удержано {{payload.retained}}, возвращено {{payload.returned}}.",
+      "subject": "Отказ от получения заказа «{{payload.productName}}»"
+    },
+    "name": "Отказ от получения заказа",
+    "push": {
+      "body": "Срок хранения на участке {{payload.kuName}} истёк. Удержано {{payload.retained}}, возвращено {{payload.returned}}.",
+      "subject": "Отказ от получения заказа «{{payload.productName}}»"
+    }
   }
 }

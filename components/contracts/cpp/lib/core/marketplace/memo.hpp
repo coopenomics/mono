@@ -124,6 +124,10 @@ namespace Marketplace::Memo {
     return "Возврат резерва по отменённому заказу имущества № " + std::to_string(order_id) + " в Столе заказов";
   }
 
+  inline std::string get_part_refusal_memo(uint64_t order_id) {
+    return "Возврат резерва по отказу от части заказа имущества № " + std::to_string(order_id) + " в Столе заказов";
+  }
+
   inline std::string get_refusal_penalty_memo(uint64_t order_id) {
     return "Удержание при отказе от получения по заказу имущества № " + std::to_string(order_id) + " в Столе заказов — к списанию по условиям ЦПП";
   }
