@@ -419,12 +419,34 @@ function npmPeers(name, version) {
   }
 }
 
-/** `auto` — то из меток dev и latest, что опубликовано позже (scripts/sdk-version.mjs). */
-async function resolveSdkVersion(wanted) {
+/** Все версии пакета в npm; npm не ответил — пусто. */
+function npmVersions(name) {
+  const r = spawnSync('npm', ['view', name, 'versions', '--json'], { encoding: 'utf8' });
+  if (r.status !== 0) return [];
+  try {
+    const list = JSON.parse(r.stdout);
+    return Array.isArray(list) ? list : [String(list)];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Выпуск платформы по метке: старшая из меток пакетов, которые берёт
+ * приложение. Библиотеки публикуются только при изменении (487-69), и метка
+ * одного SDK может отставать от выпуска платформы. `auto` — то из меток dev и
+ * latest, что опубликовано позже (scripts/sdk-version.mjs).
+ */
+async function resolveSdkVersion(wanted, used) {
   if (/^\d/.test(wanted)) return wanted;
-  if (wanted !== 'auto') return npmTag(wanted);
-  const { pickSdkVersion } = await import('../scripts/sdk-version.mjs');
-  return pickSdkVersion(npmTag('dev'), npmTag('latest'), npmPublishTimes());
+  const { pickSdkVersion, maxVersion } = await import('../scripts/sdk-version.mjs');
+  const names = used.length > 0 ? used : ['@coopenomics/extension-sdk'];
+  const tagged = (tag) => maxVersion(names.map((name) => npmTag(tag, name)));
+  if (wanted !== 'auto') return tagged(wanted);
+  const dev = tagged('dev');
+  const latest = tagged('latest');
+  const times = Object.assign({}, ...names.map((name) => npmPublishTimes(name)));
+  return pickSdkVersion(dev, latest, times);
 }
 
 /**
@@ -438,20 +460,27 @@ async function sdk(args) {
   const appDir = process.cwd();
   if (existsSync(join(appDir, LINK_FILE))) fail('Пакеты подключены из чекаута mono: сначала app-kit unlink.');
   const wanted = args.positional[0] ?? 'auto';
-  const version = await resolveSdkVersion(wanted);
-  if (!version) fail(`В npm нет метки ${wanted} у @coopenomics/extension-sdk.`, 1);
   const parts = partManifests(appDir);
   if (parts.length === 0) fail(`В ${appDir} нет backend/package.json и frontend/package.json.`);
   // Точные версии соседей, которых требуют пакеты mono выбранной версии (Б20):
   // шаблоны документов и фабрика выходят своими версиями.
-  const { pinnedPeers, applyPinnedPeers } = await import('../scripts/sdk-version.mjs');
+  const { pinnedPeers, applyPinnedPeers, versionUpTo } = await import('../scripts/sdk-version.mjs');
   const used = new Set(parts.flatMap(({ file }) => {
     const pkg = readJson(file);
     return ['dependencies', 'devDependencies'].flatMap((field) => Object.keys(pkg[field] ?? {})).filter(isMonoPackage);
   }));
+  const version = await resolveSdkVersion(wanted, [...used]);
+  if (!version) fail(`В npm нет метки ${wanted} у пакетов mono приложения.`, 1);
+  // Своя версия у каждого пакета: последняя не старше выпуска платформы (487-69).
+  const versionOf = new Map();
+  for (const name of used) {
+    const picked = versionUpTo(npmVersions(name), version);
+    if (!picked) fail(`У ${name} в npm нет версии не старше ${version}.`, 1);
+    versionOf.set(name, picked);
+  }
   let pins;
   try {
-    pins = pinnedPeers([...used].map((name) => npmPeers(name, version)), isMonoPackage);
+    pins = pinnedPeers([...used].map((name) => npmPeers(name, versionOf.get(name))), isMonoPackage);
   } catch (e) {
     fail(`app-kit sdk: ${e instanceof Error ? e.message : String(e)}`, 1);
   }
@@ -461,8 +490,8 @@ async function sdk(args) {
     for (const field of ['dependencies', 'devDependencies']) {
       for (const name of Object.keys(pkg[field] ?? {})) {
         if (!isMonoPackage(name)) continue;
-        pkg[field][name] = version;
-        names.push(name);
+        pkg[field][name] = versionOf.get(name);
+        names.push(`${name} ${versionOf.get(name)}`);
       }
     }
     const peers = applyPinnedPeers(pkg, pins);
@@ -474,7 +503,7 @@ async function sdk(args) {
       allowFreshMonoPackages(dir);
       pnpmInstall(dir, { lockfileOnly: true });
     }
-    process.stdout.write(`${part}: ${names.length > 0 ? `${names.join(', ')} → ${version}` : 'пакетов mono нет'}\n`);
+    process.stdout.write(`${part}: ${names.length > 0 ? `выпуск ${version}: ${names.join(', ')}` : 'пакетов mono нет'}\n`);
   }
 }
 
