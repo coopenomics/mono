@@ -1544,6 +1544,16 @@ cases:
     test: components/desktop/test/unit/frame-backdrop.test.ts
     status: written
 
+  - id: apps.frame-backdrop.side.03
+    level: ui
+    kind: side
+    scenario: >
+      Окно в рамке закрыто: затемнение Quasar ещё 300 мс гаснет (класс leave), затем Quasar удаляет узел из документа
+    expect: >
+      Стол получает «закрыто» в начале исчезновения — оба затемнения гаснут вместе; удаление узла второй команды не даёт
+    test: components/desktop/test/unit/frame-backdrop.test.ts
+    status: written
+
   - id: apps.frame-page-loading.happy.01
     level: ui
     kind: happy

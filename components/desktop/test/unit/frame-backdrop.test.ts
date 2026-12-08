@@ -23,6 +23,8 @@ const { installFrameBackdrop, QUASAR_DIALOG_BODY_CLASS, QUASAR_DIALOG_BACKDROP_S
 function fakeDocument() {
   const classes = new Set<string>();
   let dialogs = 0;
+  /** Окно закрыто, затемнение Quasar ещё гаснет (класс *-leave-active). */
+  let leaving = 0;
   let notify: (() => void) | null = null;
   vi.stubGlobal(
     'MutationObserver',
@@ -38,7 +40,13 @@ function fakeDocument() {
   );
   const doc = {
     body: { classList: { contains: (name: string) => classes.has(name) } },
-    querySelector: (selector: string) => (selector === QUASAR_DIALOG_BACKDROP_SELECTOR && dialogs > 0 ? {} : null),
+    querySelectorAll: (selector: string) =>
+      selector === QUASAR_DIALOG_BACKDROP_SELECTOR
+        ? [
+            ...Array.from({ length: dialogs }, () => ({ className: 'q-dialog__backdrop fixed-full' })),
+            ...Array.from({ length: leaving }, () => ({ className: 'q-dialog__backdrop q-transition--fade-leave-active' })),
+          ]
+        : [],
   } as unknown as Document;
   /** Обычное окно: узел затемнения в body. */
   const toggle = (on: boolean) => {
@@ -51,7 +59,17 @@ function fakeDocument() {
     else classes.delete(QUASAR_DIALOG_BODY_CLASS);
     notify?.();
   };
-  return { doc, toggle, toggleMaximized };
+  /** Окно закрыто: затемнение Quasar гаснет 300 мс, затем Quasar удаляет узел из документа. */
+  const startLeave = () => {
+    dialogs = Math.max(0, dialogs - 1);
+    leaving += 1;
+    notify?.();
+  };
+  const finishLeave = () => {
+    leaving = Math.max(0, leaving - 1);
+    notify?.();
+  };
+  return { doc, toggle, toggleMaximized, startLeave, finishLeave };
 }
 
 const backdrop = (params: unknown) => parseBridgeRequest({ coopBridge: BRIDGE_MARK, id: 5, method: 'backdrop', params });
@@ -98,6 +116,17 @@ describe('apps.frame-backdrop — затемнение вокруг рамки',
     expect(() => toggle(true)).not.toThrow();
     await Promise.resolve();
     expect(bridge.backdrop).toHaveBeenCalledWith(true);
+  });
+
+  it('side: [apps.frame-backdrop.side.03] окно закрыто — стол гасит затемнение в начале исчезновения затемнения Quasar, а не после него', () => {
+    const { doc, toggle, startLeave, finishLeave } = fakeDocument();
+    const bridge = { backdrop: vi.fn().mockResolvedValue(undefined) };
+    installFrameBackdrop(bridge, doc);
+    toggle(true);
+    startLeave();
+    expect(bridge.backdrop.mock.calls).toEqual([[true], [false]]);
+    finishLeave();
+    expect(bridge.backdrop.mock.calls).toEqual([[true], [false]]);
   });
 
   it('happy: [apps.frame-backdrop.happy.02] стол держит затемнение за приложением и снимает его закрытием', () => {
