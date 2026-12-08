@@ -22,6 +22,7 @@ import { ActionReleaseGate } from './action-release-gate.service';
 import { isInChainDispatch } from './chain-dispatch-context';
 import { getAppliedBlockNum } from '@coopenomics/extension-kit';
 import { normalizeAbiFloats } from './abi-float.normalizer';
+import { executedIdsOfBlock, waitTxInclusion, type RawBlock } from './tx-inclusion';
 import { type ChainFailure, createChainFetch, describeChainFailure } from '@coopenomics/sdk';
 import * as Sentry from '@sentry/nestjs';
 import { DomainError, chainRefusalOf } from '@coopenomics/extension-kit';
@@ -262,7 +263,10 @@ export class BlockchainService implements BlockchainPort {
       // контракта), а не ошибкой сервера 500. Недостижимая цепь — тоже с кодом.
       throw chainRefusalOf(error) ?? (isChainUnreachable(error) ? chainUnavailable(error) : error);
     }
-    if (broadcast) await this.awaitBlockProcessed(result);
+    if (broadcast) {
+      const block = await this.confirmIncluded(result);
+      await this.awaitBlockProcessed(block);
+    }
     return result;
   }
 
@@ -314,13 +318,12 @@ export class BlockchainService implements BlockchainPort {
    * стол догонит по ленте изменений. Из разбора цепи не ждём вовсе — см.
    * chain-dispatch-context.ts.
    */
-  private async awaitBlockProcessed(result: TransactResult): Promise<void> {
+  private async awaitBlockProcessed(block: number): Promise<void> {
     if (!this.blockProgress) return;
     if (isInChainDispatch()) {
       this.logger.debug('Транзакция из разбора цепи — разбора блока не ждём');
       return;
     }
-    const block = getAppliedBlockNum(result as never);
     if (!block) {
       this.logger.warn('Узел не сообщил блок транзакции — ответ без ожидания разбора');
       return;
@@ -333,6 +336,72 @@ export class BlockchainService implements BlockchainPort {
     } else {
       this.logger.warn(`Блок ${block} транзакции не разобран за ${waited} мс — ответ без ожидания`);
     }
+  }
+
+  /**
+   * Транзакция вошла в блок цепи — иначе отказ (tx-inclusion.ts, 08.12.2026).
+   *
+   * Ответ узла — предварительное исполнение: узел, который блоки не
+   * производит, подтверждает и ту транзакцию, которую производитель потом
+   * отвергнет, а номер блока в ответе — только предположение. Поэтому успех —
+   * это `transaction_id` в исполненных транзакциях блока. Номер настоящего
+   * блока записывается в ответ (`processed.block_num`): по нему ждут разбора
+   * и ядро, и приложения (`getAppliedBlockNum`).
+   *
+   * @returns номер блока, в который вошла транзакция; 0 — узел не дал
+   *   идентификатора или срока, проверять нечем.
+   */
+  private async confirmIncluded(result: TransactResult): Promise<number> {
+    const response = (result as { response?: { transaction_id?: string; processed?: { block_num?: number } } }).response;
+    const transaction_id = response?.transaction_id ? String(response.transaction_id) : '';
+    const transaction = (result as { transaction?: { expiration?: unknown } }).transaction;
+    const resolved = (result as { resolved?: { transaction?: { expiration?: unknown } } }).resolved;
+    const expiration = transaction?.expiration ?? resolved?.transaction?.expiration;
+    const from_block = getAppliedBlockNum(result as never);
+    if (!transaction_id || !expiration || !from_block) {
+      this.logger.warn('Узел не сообщил идентификатор, срок или блок транзакции — вхождение в блок не проверено');
+      return from_block;
+    }
+    const started = Date.now();
+    let block: number;
+    try {
+      block = await waitTxInclusion(
+        { transaction_id, from_block, expiration: String(expiration) },
+        {
+          head: async () => {
+            const info = await this.rpcPool.read((client) => client.v1.chain.get_info());
+            return { block_num: Number(info.head_block_num), block_time: String(info.head_block_time) };
+          },
+          executedTransactionIds: async (block_num) => {
+            try {
+              const raw = await this.rpcPool.read((client) =>
+                client.call<RawBlock>({
+                  path: '/v1/chain/get_block',
+                  params: { block_num_or_id: block_num },
+                })
+              );
+              return executedIdsOfBlock(raw);
+            } catch (error) {
+              // Узел пула ещё не получил блок либо не ответил: опрос повторится,
+              // предел — срок транзакции плюс BLOCKCHAIN_TX_INCLUSION_GRACE_MS.
+              this.logger.debug(`Блок ${block_num} не прочитан: ${error instanceof Error ? error.message : String(error)}`);
+              return null;
+            }
+          },
+        },
+        { poll_ms: config.blockchain.tx_inclusion_poll_ms, grace_ms: config.blockchain.tx_inclusion_grace_ms }
+      );
+    } catch (error) {
+      this.logger.error(
+        `Транзакция ${transaction_id} не подтверждена вхождением в блок (с блока ${from_block}, срок ${String(expiration)}): ${error instanceof Error ? error.message : String(error)}`
+      );
+      throw error;
+    }
+    if (block !== from_block) {
+      this.logger.info(`Транзакция ${transaction_id} вошла в блок ${block}, узел называл ${from_block} (${Date.now() - started} мс)`);
+    }
+    if (response?.processed) response.processed.block_num = block;
+    return block;
   }
 
   private async formActionFromAbi(action: any): Promise<any> {

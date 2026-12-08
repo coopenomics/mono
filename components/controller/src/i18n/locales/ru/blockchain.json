@@ -17,6 +17,8 @@
     "BLOCKCHAIN_PRIVATE_KEY_NOT_FOUND_FOR_COOPERATIVE": "Не найден приватный ключ для кооператива {coopname}",
     "BLOCKCHAIN_RPC_NO_NODES_AVAILABLE": "RpcPool: нет доступных RPC-узлов",
     "BLOCKCHAIN_RPC_TIMEOUT": "RpcPool: таймаут RPC {ms}мс",
+    "BLOCKCHAIN_TRANSACTION_INCLUSION_UNKNOWN": "Не удалось проверить, вошла ли транзакция {transaction_id} в блок: цепь не отвечает. Перед повтором проверьте результат действия",
+    "BLOCKCHAIN_TRANSACTION_NOT_INCLUDED": "Цепь не приняла транзакцию {transaction_id}: она не вошла в блок до конца своего срока. Действие не выполнено — повторите его",
     "BLOCKCHAIN_UNAVAILABLE": "Цепь временно недоступна — действие не выполнено, повторите его чуть позже"
   }
 }

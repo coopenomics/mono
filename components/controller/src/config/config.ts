@@ -269,6 +269,16 @@ const envVarsSchema = z.object({
     .default('3000')
     .transform((val) => parseInt(val, 10)),
   /**
+   * Проверка «транзакция вошла в блок» (08.12.2026): пауза между опросами
+   * головы цепи, пока транзакции нет в блоках. Блок выходит раз в полсекунды.
+   */
+  BLOCKCHAIN_TX_INCLUSION_POLL_MS: z.coerce.number().default(250),
+  /**
+   * Сколько ждать сверх срока транзакции, если блоки цепи не читаются вовсе:
+   * после этого ответ «вошла ли транзакция, неизвестно».
+   */
+  BLOCKCHAIN_TX_INCLUSION_GRACE_MS: z.coerce.number().default(30000),
+  /**
    * Сколько потребитель событий ждёт слушателей дельты (проекции в базе),
    * прежде чем будить ожидающие мутации и идти дальше. Барьер не даёт
    * медленному слушателю остановить разбор цепи.
@@ -698,6 +708,8 @@ export default {
     action_release_poll_ms: envVars.data.BLOCKCHAIN_ACTION_RELEASE_POLL_MS,
     action_release_max_wait_ms: envVars.data.BLOCKCHAIN_ACTION_RELEASE_MAX_WAIT_MS,
     write_wait_delta_ms: envVars.data.BLOCKCHAIN_WRITE_WAIT_DELTA_MS,
+    tx_inclusion_poll_ms: envVars.data.BLOCKCHAIN_TX_INCLUSION_POLL_MS,
+    tx_inclusion_grace_ms: envVars.data.BLOCKCHAIN_TX_INCLUSION_GRACE_MS,
     delta_listeners_barrier_ms: envVars.data.BLOCKCHAIN_DELTA_LISTENERS_BARRIER_MS,
     archive_retention_enabled: envVars.data.BLOCKCHAIN_ARCHIVE_RETENTION_ENABLED,
     archive_retention_cron: envVars.data.BLOCKCHAIN_ARCHIVE_RETENTION_CRON,
