@@ -373,6 +373,7 @@
 | `predlozhenie-otkloneno-moderatsiey` | Предложение отклонено модерацией | `@voskhod/marketplace` |
 | `zakaz-otklonyon-postavschikom` | Заказ отклонён поставщиком | `@voskhod/marketplace` |
 | `zakaz-gotov-k-polucheniyu` | Имущество готово к получению | `@voskhod/marketplace` |
+| `otkaz-ot-polucheniya-zakaza` | Отказ от получения заказа | `@voskhod/marketplace` |
 | `reshenie-po-zayavleniyu-na-garantiyniy-vozvrat` | Решение по заявлению на гарантийный возврат | `@voskhod/marketplace` |
 | `garantiyniy-vozvrat-zavershyon` | Гарантийный возврат завершён | `@voskhod/marketplace` |
 | `novoe-zayavlenie-na-garantiyniy-vozvrat` | Новое заявление на гарантийный возврат | `@voskhod/marketplace` |
