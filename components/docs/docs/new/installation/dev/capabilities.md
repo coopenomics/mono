@@ -678,3 +678,4 @@ bridge.loading(on: boolean): Promise<void>
 | `action` | `(action: FrameActionPress) => void` | Нажата кнопка действия в шапке. |
 | `changed` | `(change: { table: string }) => void` | Изменилась таблица приложения (лента изменений ядра). |
 | `theme` | `(theme: FrameInit['theme']) => void` | Пайщик переключил тему стола: рамка применяет новые токены оформления. |
+| `backdrop-click` | `() => void` | Пайщик нажал на затемнение стола: рамка закрывает своё верхнее окно. |
