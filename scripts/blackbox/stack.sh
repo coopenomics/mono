@@ -428,7 +428,9 @@ cmd_keu() {
     # итогу периода (99D-33): в настоящем времени его не дождаться.
     # Выплату поставщику пакетом (payouts) заводит обход в начале следующих
     # суток стенда — в настоящем времени только после полуночи.
-    pnpm exec vitest run src/marketplace/period-cycle.test.ts src/marketplace/invest-cycle.test.ts src/marketplace/economy.test.ts src/marketplace/payouts.test.ts \
+    # Срок хранения на участке выдачи (storage-refusal, 99D-39) — сутки от
+    # объявления готовности: отказ оператора по сроку проверяется здесь.
+    pnpm exec vitest run src/marketplace/period-cycle.test.ts src/marketplace/invest-cycle.test.ts src/marketplace/economy.test.ts src/marketplace/payouts.test.ts src/marketplace/storage-refusal.test.ts \
       --reporter=default --reporter=junit \
       --outputFile.junit="$OUT/junit-keu.xml"
   ) || failed=1

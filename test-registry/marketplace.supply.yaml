@@ -944,3 +944,43 @@ cases:
     api: components/api-tests/src/marketplace/refusal.test.ts
     status: written   # запуск — CI приложения после выпуска cooptypes с refusepart
 
+  - id: mkt.supply.side.64
+    level: backend
+    kind: side
+    scenario: >
+      Пайщица не забирает заказ в срок хранения на участке выдачи; оператор
+      объявляет отказ до и после истечения срока.
+    expect: >
+      до истечения — отказ с кодом MARKETPLACE_ORDER_STORAGE_NOT_EXPIRED; после —
+      заказ отменён с причиной «срок хранения истёк», пайщице письмо об
+      отказе; повторный отказ закрыт
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    api: components/api-tests/src/marketplace/storage-refusal.test.ts
+    status: written   # внешний тест — фаза keu blackbox (сжатое время стенда)
+
+  - id: mkt.supply.side.65
+    level: backend
+    kind: side
+    scenario: >
+      Пайщица отказывается от заказа после принятия в работу, а затем от
+      другого заказа, который уже ждёт на участке выдачи.
+    expect: >
+      оба заказа отменены; на участке выдачи отказ открыт до начала выдачи
+    test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-order-cancel.service.spec.ts
+    api: components/api-tests/src/marketplace/refusal.test.ts
+    status: written   # запуск — CI приложения после выпуска cooptypes с refusepart
+
+  - id: mkt.supply.side.66
+    level: backend
+    kind: side
+    scenario: >
+      Модератор одобряет карточку со сроком хранения, правит его, правит
+      гарантийный срок без срока хранения; пайщица заказывает по карточке.
+    expect: >
+      ноль часов — отказ; срок модератора записан в карточку; правка без срока
+      хранения его не меняет; заказ фиксирует срок карточки, а окончание срока
+      пусто до объявления готовности
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-moderation-service.test.ts
+    api: components/api-tests/src/marketplace/refusal.test.ts
+    status: written   # запуск — CI приложения после выпуска cooptypes с refusepart
+
