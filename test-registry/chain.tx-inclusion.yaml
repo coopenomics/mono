@@ -1,0 +1,108 @@
+feature: chain.tx-inclusion
+title: Транзакция отвечает успехом только после того, как вошла в блок цепи
+
+# Опыт на стенде 5 (08.12.2026, Spring 6.0.0). Узел цепи, который блоки не
+# производит, исполняет каждую присланную транзакцию от состояния последнего
+# блока и не учитывает свои же принятые, но ещё не вошедшие в блок транзакции:
+#   — восемь параллельных решений совета получили в ответе узла один номер 43,
+#     в цепи — 43…50; четыре решения подряд без ожидания блока — один номер 51;
+#   — из двух согласований с одним хэшем узел ответил успехом обеим,
+#     производитель вторую отверг, и в цепь она не вошла.
+# Через производителя блоков тех же расхождений нет (0 из 24).
+#
+# С 06.12.2026 api.coopenomics.world ведёт на такой узел (app-1). 08.12.2026 у
+# «Горожан» вторая строка бандла выдачи получила в ответе решение 27, в цепи —
+# 28, и акт выдачи вышел с чужим номером. Ядро ждало разбора блока, номер
+# которого назвал узел, и не проверяло, что транзакция в него вошла.
+#
+# Теперь `BlockchainService.transact` ищет `transaction_id` в исполненных
+# транзакциях блоков с блока из ответа узла: нашлась — ждёт разбора этого,
+# настоящего блока и записывает его номер в ответ; срок транзакции истёк, а её
+# нет, — отказ.
+sources:
+  backend:
+    - components/controller/src/infrastructure/blockchain/tx-inclusion.ts
+    - components/controller/src/infrastructure/blockchain/blockchain.service.ts
+
+cases:
+  - id: chain.txinc.happy.01
+    level: backend
+    kind: happy
+    scenario: транзакция вошла в блок, который назвал узел
+    expect: ответ с номером этого блока, без пауз
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "проверяется ответ узла цепи на отправку; через API кооператива ответ узла не задать"
+    status: written
+
+  - id: chain.txinc.side.01
+    level: backend
+    kind: side
+    scenario: узел назвал блок раньше настоящего (транзакция вошла в следующий блок)
+    expect: проверка ждёт выхода блоков и отдаёт номер настоящего блока; разбора ждут по нему
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "проверяется ответ узла цепи на отправку; через API кооператива ответ узла не задать"
+    status: written
+
+  - id: chain.txinc.side.02
+    level: backend
+    kind: side
+    scenario: транзакция вошла на блок раньше названного узлом
+    expect: поиск начинается на блок раньше, транзакция найдена
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "проверяется ответ узла цепи на отправку; через API кооператива ответ узла не задать"
+    status: written
+
+  - id: chain.txinc.break.01
+    level: backend
+    kind: break
+    scenario: >
+      узел ответил успехом, производитель транзакцию отверг (конфликт с
+      параллельной транзакцией), срок транзакции истёк
+    expect: отказ BLOCKCHAIN_TRANSACTION_NOT_INCLUDED вместо ложного успеха; событие в журнале ошибок
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "нужен узел, который блоки не производит; на стенде узел цепи один и сам производит блоки"
+    status: written
+
+  - id: chain.txinc.side.03
+    level: backend
+    kind: side
+    scenario: срок транзакции ещё не истёк, в прочитанных блоках её нет
+    expect: проверка ждёт дальше, отказа нет
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "проверяется ответ узла цепи на отправку; через API кооператива ответ узла не задать"
+    status: written
+
+  - id: chain.txinc.side.04
+    level: backend
+    kind: side
+    scenario: голова цепи прошла срок транзакции, но часть блоков до неё узел пула ещё не отдал
+    expect: отказа нет, пока не прочитаны все блоки до головы
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "проверяется ответ узла цепи на отправку; через API кооператива ответ узла не задать"
+    status: written
+
+  - id: chain.txinc.break.02
+    level: backend
+    kind: break
+    scenario: блоки цепи не читаются до конца срока транзакции и запаса BLOCKCHAIN_TX_INCLUSION_GRACE_MS
+    expect: отказ BLOCKCHAIN_TRANSACTION_INCLUSION_UNKNOWN, а не ложный успех и не бесконечное ожидание
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "нужен недоступный узел цепи посреди отправки; через API кооператива не задать"
+    status: written
+
+  - id: chain.txinc.side.05
+    level: backend
+    kind: side
+    scenario: в блоке есть неисполненные транзакции (hard_fail, soft_fail, expired) и чужие исполненные
+    expect: вошедшей считается только своя исполненная транзакция
+    test: components/controller/src/infrastructure/blockchain/tx-inclusion.spec.ts
+    external: unreachable
+    external_reason: "состав блока задаёт цепь; через API кооператива не задать"
+    status: written
