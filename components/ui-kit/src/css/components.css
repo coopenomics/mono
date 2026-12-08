@@ -468,6 +468,23 @@ body {
    вариант для всех карточек группы; выключка суммы вправо сохраняется. */
 .wallet--stacked .wallet__amount { flex: 1 0 100%; }
 
+/* В узкой группе (окно кошелька, телефон) колонка значка съедала ширину:
+   подпись ломалась по слогам (слово владельца 08.12.2026). Значок и название —
+   одной строкой; подпись, сумма и действия — ниже, во всю ширину карточки. */
+.wallet--stacked {
+  align-items: center;
+  row-gap: var(--p-2);
+}
+.wallet--stacked .wallet__body,
+.wallet--stacked .wallet__main {
+  display: contents;
+}
+.wallet--stacked .wallet__sub,
+.wallet--stacked .wallet__amount,
+.wallet--stacked .wallet__actions {
+  grid-column: 1 / -1;
+}
+
 /* Сетка карточек кошельков — по две в ряд: карточки широкие и невысокие, а не
    узкие и вытянутые вниз (слово владельца 10.11.2026). На узком экране — по одной. */
 .wallet-grid {

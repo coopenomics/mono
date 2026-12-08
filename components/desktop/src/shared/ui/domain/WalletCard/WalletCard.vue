@@ -32,7 +32,10 @@
             <template v-else>{{ balance }}<span class="ccy">{{ symbol }}</span></template>
           </div>
           <!-- Пустая строка снимает подпись: у суммы без условия («сейчас») подпись не нужна. -->
-          <div v-if="balanceLabel !== ''" class="wallet__metric-label">{{ balanceLabel ?? $t('ui.walletCard.availableLabel') }}</div>
+          <!-- Подпись под суммой — только заданная страницей: «Доступно» по
+               умолчанию снято (слово владельца 08.12.2026) — кошелёк «В заказах»
+               как раз недоступен, название кошелька и так говорит, что в нём. -->
+          <div v-if="balanceLabel" class="wallet__metric-label">{{ balanceLabel }}</div>
         </div>
 
         <div v-if="lockedBalance !== undefined" class="wallet__locked-line">

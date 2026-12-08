@@ -18,7 +18,7 @@ export interface WalletCardProps {
   balance: string;
   /** Тикер актива */
   symbol: string;
-  /** Подпись основной метрики (default «Доступно»); пустая строка — без подписи */
+  /** Подпись основной метрики; не задана — без подписи (по умолчанию «Доступно» снято 08.12.2026) */
   balanceLabel?: string;
   /** Отформатированная сумма заблокированного остатка (рендерит locked-line) */
   lockedBalance?: string;

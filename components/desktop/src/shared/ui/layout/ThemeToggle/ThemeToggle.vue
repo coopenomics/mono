@@ -1,13 +1,17 @@
 <template lang="pug">
-//- Вариант для хедера (кнопка). Compact icon-кнопка с тултипом.
+//- Вариант для хедера (кнопка). Compact icon-кнопка с тултипом. Круглая, как
+//- колокольчик: растянутая на высоту шапки кнопка после нажатия держала
+//- квадратную подсветку фокуса поверх счётчика уведомлений (08.12.2026).
+//- После нажатия фокус снимается — подсветка гаснет сразу.
 q-btn(
   v-if='asButton',
   flat,
-  stretch,
+  round,
+  dense,
   :icon='isDark ? "brightness_7" : "brightness_3"',
   :size='isMobile ? "sm" : "md"',
   :aria-label='isDark ? $t("ui.themeToggle.lightThemeLabel") : $t("ui.themeToggle.darkThemeLabel")',
-  @click='toggleTheme'
+  @click='onButtonClick'
 )
   q-tooltip {{ isDark ? $t('ui.themeToggle.lightThemeLabel') : $t('ui.themeToggle.darkThemeLabel') }}
 
@@ -44,6 +48,12 @@ function toggleTheme(): void {
   $q.dark.toggle();
   saveThemeToStorage($q.dark.isActive);
   updatePWAThemeColor($q.dark.isActive);
+}
+
+/** Нажатие кнопки шапки: тема сменилась, фокус снят — подсветка кнопки гаснет. */
+function onButtonClick(event: Event): void {
+  toggleTheme();
+  (event.currentTarget as HTMLElement | null)?.blur();
 }
 </script>
 

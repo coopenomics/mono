@@ -6971,7 +6971,6 @@ export type MessageKey =
   | 'ui.verificationConfirmDialog.confirmedText'
   | 'ui.verificationConfirmDialog.title'
   | 'ui.verticalStepper.optionalLabel'
-  | 'ui.walletCard.availableLabel'
   | 'ui.walletCard.blagorostName'
   | 'ui.walletCard.blockedLabel'
   | 'ui.walletCard.generatorName'
