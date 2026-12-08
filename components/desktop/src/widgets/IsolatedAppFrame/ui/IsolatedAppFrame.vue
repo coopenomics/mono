@@ -47,8 +47,9 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   BaseDialog(v-model='signDialog', size='xl', canvas)
     template(#head)
       .sign-head
-        q-icon(name='draw', size='22px')
-        span {{ $t('isolatedApp.sign.title') }}
+        .sign-head__mark
+          q-icon(name='draw', size='20px')
+        span.sign-head__title {{ $t('isolatedApp.sign.title') }}
     .sign-sheet
       iframe.sign-sheet__page(
         v-if='pendingDocument',
@@ -1044,11 +1045,30 @@ onBeforeUnmount(() => {
   padding-left: var(--p-5);
 }
 
-/* Окно подписи: заголовок со значком пера. */
+/* Окно подписи: значок пера в мягком зелёном круге и заголовок. */
 .sign-head {
   display: flex;
   align-items: center;
-  gap: var(--p-2);
+  gap: var(--p-3);
+}
+
+.sign-head__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--p-8);
+  height: var(--p-8);
+  border-radius: var(--p-r-pill);
+  background: var(--p-primary-soft);
+  color: var(--p-primary);
+}
+
+.sign-head__title {
+  font-size: var(--p-fs-h2);
+  font-weight: 600;
+  letter-spacing: var(--p-ls-h2);
+  color: var(--p-ink);
 }
 
 /* Лист документа на холсте окна. */
