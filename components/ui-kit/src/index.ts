@@ -37,6 +37,7 @@ export {
   type FrameActionVariant,
   type FrameActionMenuItem,
   type FrameActionPress,
+  type FrameCooperative,
   type FrameInit,
   type FrameRoute,
 } from './lib/frameBridge';

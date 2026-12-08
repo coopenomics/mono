@@ -40,20 +40,41 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
 
   //- Окно подписи рисует стол: текст документа получен от ядра, показан в
   //- рамке без сценариев, ключ пайщика приложению не передаётся.
-  BaseDialog(v-model='signDialog', :title="$t('isolatedApp.sign.title')", size='lg')
-    p.t-sm.t-muted.q-mb-sm {{ $t('isolatedApp.sign.intro', { app: title }) }}
-    .isolated-frame__doc-title.q-mb-sm {{ pendingDocument?.full_title }}
-    iframe.isolated-frame__doc(
-      v-if='pendingDocument',
-      sandbox='',
-      referrerpolicy='no-referrer',
-      :srcdoc='pendingDocument.html',
-      :title="$t('isolatedApp.sign.title')"
-    )
-    BaseBanner.q-mt-sm(v-if='signError', variant='neg') {{ signError }}
+  //- Зоны окна (08.12.2026, слово владельца): шапка — что подписывается и кем;
+  //- лист — сам документ, единственный заголовок документа — в его тексте;
+  //- подвал — где ключ и что сделать.
+  BaseDialog(v-model='signDialog', size='xl', canvas)
+    template(#head)
+      .sign-head
+        .sign-head__eyebrow {{ $t('isolatedApp.sign.title') }}
+        .sign-head__title {{ signDocTitle }}
+        .sign-head__meta
+          span.sign-head__fact
+            q-icon(name='apps', size='16px')
+            span {{ $t('isolatedApp.sign.requestedBy', { app: title }) }}
+          span.sign-head__fact(v-if='session.displayName')
+            q-icon(name='person', size='16px')
+            span {{ $t('isolatedApp.sign.signer', { name: session.displayName }) }}
+          span.sign-head__fact(v-if='signDocDate')
+            q-icon(name='event', size='16px')
+            span {{ signDocDate }}
+    .sign-sheet
+      iframe.sign-sheet__page(
+        v-if='pendingDocument',
+        sandbox='',
+        referrerpolicy='no-referrer',
+        :srcdoc='pendingDocument.html',
+        :title='signDocTitle'
+      )
+    BaseBanner.q-mt-md(v-if='signError', variant='neg') {{ signError }}
     template(#footer)
-      BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
-      BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
+      .sign-foot
+        .sign-foot__note
+          q-icon(name='lock', size='18px')
+          span {{ $t('isolatedApp.sign.keyNote') }}
+        .sign-foot__actions
+          BaseButton(variant='ghost', :disabled='signing', @click='signDialog = false') {{ $t('common.action.cancel') }}
+          BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('isolatedApp.sign.confirm') }}
 
   //- Окно камеры по команде моста `scan` (04.12.2026): изолированной рамке
   //- браузер камеру не даёт, камеру открывает стол, рамка получает код.
@@ -338,6 +359,24 @@ function signWithMemberKey(document: ZGeneratedDocument, previous: ISignedDocume
     ? signDocument(document, session.username, previous.signatures.length + 1, [previous])
     : signDocument(document, session.username);
 }
+
+/** Название документа: из меты шаблона; запасное — имя файла без даты и расширения. */
+const signDocTitle = computed(() => {
+  const doc = pendingDocument.value;
+  if (!doc) return '';
+  const metaTitle = (doc.meta as { title?: string } | undefined)?.title;
+  if (metaTitle) return metaTitle;
+  return String(doc.full_title ?? '').replace(/\.pdf$/i, '').split(' - ')[0];
+});
+
+/** Дата документа из меты в формате ДД.ММ.ГГГГ; без даты — пусто. */
+const signDocDate = computed(() => {
+  const raw = (pendingDocument.value?.meta as { created_at?: string } | undefined)?.created_at;
+  if (!raw) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw) ?? /^(\d{2})\.(\d{2})\.(\d{4})/.exec(raw);
+  if (!m) return raw;
+  return m[1].length === 4 ? `${m[3]}.${m[2]}.${m[1]}` : `${m[1]}.${m[2]}.${m[3]}`;
+});
 
 async function confirmSign() {
   if (!pendingDocument.value || !pendingSign) return;
@@ -754,6 +793,18 @@ async function refreshGrants(): Promise<{ grants: string[] }> {
   return { grants: frameGrants() };
 }
 
+/** Реквизиты кооператива для ответа `init`; реквизиты ещё не загружены — поля нет. */
+function frameCooperative() {
+  const vars = system.info.vars;
+  if (!vars) return undefined;
+  return {
+    name: vars.name ?? '',
+    short_abbr: vars.short_abbr ?? '',
+    full_abbr_genitive: vars.full_abbr_genitive ?? '',
+    is_branched: !!system.info.cooperator_account?.is_branched,
+  };
+}
+
 /** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
 const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
   init: () => ({
@@ -771,6 +822,9 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     symbols: { ...(system.info.symbols ?? {}) },
     // Ключ карт — только приложению с правом рамки `maps.yandex` (04.12.2026).
     maps: frameMapsInit(frameCapabilitiesOf(props.packageId), env.YANDEX_MAPS_API_KEY),
+    // Реквизиты кооператива для текстов приложения: «Кооперативный участок»
+    // пишет название кооператива в вопросы собрания (08.12.2026).
+    cooperative: frameCooperative(),
   }),
   graphql: runGraphql,
   core: runCore,
@@ -973,21 +1027,97 @@ onBeforeUnmount(() => {
   background: var(--p-canvas);
 }
 
-.isolated-frame__doc-title {
-  font-size: var(--p-fs-h3);
-  font-weight: 600;
-}
 
 .isolated-frame__consent {
   margin: 0;
   padding-left: var(--p-5);
 }
 
-.isolated-frame__doc {
+/* Окно подписи: шапка — что и кем подписывается. */
+.sign-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1);
+  min-width: 0;
+}
+
+.sign-head__eyebrow {
+  font-size: var(--p-fs-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-ink-3);
+}
+
+.sign-head__title {
+  font-size: var(--p-fs-h2);
+  font-weight: 600;
+  line-height: var(--p-lh-tight, 1.25);
+  color: var(--p-ink);
+}
+
+.sign-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-2) var(--p-5);
+  margin-top: var(--p-1);
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
+}
+
+.sign-head__fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-1);
+}
+
+/* Лист документа на холсте окна. */
+.sign-sheet {
+  display: flex;
+  justify-content: center;
+}
+
+.sign-sheet__page {
   width: 100%;
-  height: 55vh;
+  max-width: 880px;
+  height: 64vh;
   border: 1px solid var(--p-line);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+}
+
+/* Подвал: пояснение о ключе слева, действия справа. */
+.sign-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-5);
+  width: 100%;
+}
+
+.sign-foot__note {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  max-width: 520px;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+
+.sign-foot__actions {
+  display: flex;
+  gap: var(--p-2);
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .sign-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sign-foot__actions {
+    justify-content: flex-end;
+  }
 }
 </style>
