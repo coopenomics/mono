@@ -43,11 +43,12 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   //- Зоны окна (08.12.2026, слово владельца): шапка — что подписывается и кем;
   //- лист — сам документ, единственный заголовок документа — в его тексте;
   //- подвал — где ключ и что сделать.
-  BaseDialog(v-model='signDialog', size='xl', canvas)
+  BaseDialog(v-model='signDialog', size='xxl', canvas)
     template(#head)
       .sign-head
-        .sign-head__eyebrow {{ $t('isolatedApp.sign.title') }}
-        .sign-head__title {{ signDocTitle }}
+        .sign-head__title
+          q-icon(name='draw', size='22px')
+          span {{ $t('isolatedApp.sign.title') }}
         .sign-head__meta
           span.sign-head__fact
             q-icon(name='apps', size='16px')
@@ -63,7 +64,7 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
         v-if='pendingDocument',
         sandbox='',
         referrerpolicy='no-referrer',
-        :srcdoc='pendingDocument.html',
+        :srcdoc='signDocHtml',
         :title='signDocTitle'
       )
     BaseBanner.q-mt-md(v-if='signError', variant='neg') {{ signError }}
@@ -367,6 +368,17 @@ const signDocTitle = computed(() => {
   const metaTitle = (doc.meta as { title?: string } | undefined)?.title;
   if (metaTitle) return metaTitle;
   return String(doc.full_title ?? '').replace(/\.pdf$/i, '').split(' - ')[0];
+});
+
+/**
+ * Текст документа для просмотра: лист белый в любой теме, масштаб уменьшен —
+ * заголовки документа свёрстаны под печатный лист и в окне занимали пол-экрана.
+ * Меняется только показ: подписывается документ, а не его вёрстка.
+ */
+const signDocHtml = computed(() => {
+  const html = String(pendingDocument.value?.html ?? '');
+  const style = '<style>html{background:#fff}body{zoom:0.8;max-width:860px;margin:0 auto;padding:24px 32px}</style>';
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + style) : style + html;
 });
 
 /** Дата документа из меты в формате ДД.ММ.ГГГГ; без даты — пусто. */
@@ -1041,18 +1053,12 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.sign-head__eyebrow {
-  font-size: var(--p-fs-eyebrow);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-ink-3);
-}
-
 .sign-head__title {
-  font-size: var(--p-fs-h2);
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  font-size: var(--p-fs-h3);
   font-weight: 600;
-  line-height: var(--p-lh-tight, 1.25);
   color: var(--p-ink);
 }
 
@@ -1079,8 +1085,9 @@ onBeforeUnmount(() => {
 
 .sign-sheet__page {
   width: 100%;
-  max-width: 880px;
-  height: 64vh;
+  max-width: 960px;
+  height: calc(100vh - 260px);
+  min-height: 360px;
   border: 1px solid var(--p-line);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
