@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/contracts",
   "license": "CC-BY-NC-SA-4.0",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "scripts": {
