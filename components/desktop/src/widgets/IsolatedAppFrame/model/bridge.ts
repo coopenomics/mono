@@ -253,10 +253,11 @@ function routeParams(value: unknown): Record<string, string> | null {
 /**
  * Страницы стола ядра, на которые рамка переходит по имени маршрута (487-46):
  * «Стол заказов» ведёт поставщика к его реквизитам, а заказчика из окна
- * кошелька — ко всем кошелькам на столе пайщика (08.12.2026). Параметр адреса
+ * кошелька — ко всем кошелькам на столе пайщика (08.12.2026), гостя — ко
+ * входу и регистрации (09.12.2026). Параметр адреса
  * один — кооператив, его подставляет стол.
  */
-export const DESKTOP_PAGES: ReadonlySet<string> = new Set(['payment-methods', 'wallet']);
+export const DESKTOP_PAGES: ReadonlySet<string> = new Set(['payment-methods', 'wallet', 'signin', 'signup']);
 
 /**
  * Цель перехода `navigate`: страница пакета по имени, иначе страница стола
@@ -602,7 +603,9 @@ export function embedSource(base: string, hash: string | null): string {
 
 /** Проверка параметров по командам; команда без параметров получает пустой объект. */
 const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Record<string, unknown> | null> = {
-  init: () => ({}),
+  // Признак `fullFrame`: приложение держит страницу на месте рамки само,
+  // стол показывает рамку во весь экран (09.12.2026). Другие поля — нет.
+  init: (params) => (params.fullFrame === true ? { fullFrame: true } : {}),
   graphql: graphqlParams,
   core: graphqlParams,
   grants: () => ({}),
@@ -635,6 +638,8 @@ export enum BridgeEvent {
   THEME = 'theme',
   /** Пайщик нажал на затемнение стола: рамка закрывает своё верхнее окно. */
   BACKDROP_CLICK = 'backdrop-click',
+  /** Место страницы на экране изменилось: рамка во весь экран переставляет страницу. */
+  LAYOUT = 'layout',
 }
 
 /** Сообщение стола рамке о событии. */

@@ -84,39 +84,20 @@ export async function fetchInstalledRemotePackages(
   // coopname в запрос не передаётся: контур кооператива один, JWT и так
   // привязан к нему; параметр сохранён в сигнатуре для совместимости.
   void coopname;
-  // Токен — общим источником (CoopID или легаси-ключ). Без входа список закрыт
-  // сервером (401): опрос не идёт, пока пайщик не вошёл.
+  // Токен — общим источником (CoopID или легаси-ключ). Гость получает список
+  // без прав пайщика: стол покажет ему только гостевые страницы (09.12.2026).
   const token = await resolveAccessToken();
-  if (!token) return [];
+  // Серверная отрисовка токена не имеет: рамки приложений живут только в
+  // браузере, гостевые страницы стол подключает там же.
+  if (!token && typeof window === 'undefined') return [];
   try {
     const response = await axios.get<{ items: InstalledFrontendMeta[] }>(
       `${env.BACKEND_URL}/v1/apps-catalog/installed-frontends`,
-      { headers: { Authorization: `Bearer ${token}` } },
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
-    const result: RemoteExtensionDescriptor[] = [];
-    for (const item of response.data.items ?? []) {
-      const coords = splitPackageId(item.packageId);
-      if (!coords) {
-        console.warn(
-          `[remote-loader] пропуск пакета с неподдерживаемым packageId: ${item.packageId}`,
-        );
-        continue;
-      }
-      result.push({
-        packageId: item.packageId,
-        scope: coords.scope,
-        name: coords.name,
-        publisher: coords.scope,
-        version: item.version ?? null,
-        title: item.packageId,
-        description: '',
-        grants: Array.isArray(item.grants) ? item.grants.filter((grant) => typeof grant === 'string') : [],
-        frameCapabilities: Array.isArray(item.frameCapabilities)
-          ? item.frameCapabilities.filter((capability) => typeof capability === 'string')
-          : [],
-      });
-    }
-    return result;
+    return (response.data.items ?? [])
+      .map(installedDescriptor)
+      .filter((desc): desc is RemoteExtensionDescriptor => desc !== null);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(
@@ -125,6 +106,31 @@ export async function fetchInstalledRemotePackages(
     );
     return null;
   }
+}
+
+/** Только строки из перечня узла: права и права рамки. */
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** Запись списка узла — описатель пакета; пакет с неподдерживаемым именем пропускается. */
+function installedDescriptor(item: InstalledFrontendMeta): RemoteExtensionDescriptor | null {
+  const coords = splitPackageId(item.packageId);
+  if (!coords) {
+    console.warn(`[remote-loader] пропуск пакета с неподдерживаемым packageId: ${item.packageId}`);
+    return null;
+  }
+  return {
+    packageId: item.packageId,
+    scope: coords.scope,
+    name: coords.name,
+    publisher: coords.scope,
+    version: item.version ?? null,
+    title: item.packageId,
+    description: '',
+    grants: stringsOf(item.grants),
+    frameCapabilities: stringsOf(item.frameCapabilities),
+  };
 }
 
 /**

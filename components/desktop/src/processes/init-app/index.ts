@@ -6,7 +6,7 @@ import type { Router } from 'vue-router';
 import { watch } from 'vue';
 import { useBranchOverlayProcess } from '../watch-branch-overlay';
 import { useExitOverlayProcess } from '../watch-exit-overlay';
-import { setupNavigationGuard } from '../navigation-guard-setup';
+import { setupNavigationGuard, takeGuestLanding } from '../navigation-guard-setup';
 import { useInitExtensionsProcess } from 'src/processes/init-installed-extensions';
 import { registerDesktopLive, restoreDesktop } from 'src/processes/init-installed-extensions/desktopLive';
 import { applyThemeFromStorage } from 'src/shared/lib/utils';
@@ -224,6 +224,13 @@ export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
   // Столы, меню и гранты дальше живут по ленте изменений (подключение
   // расширения, смена роли, подписи, участие в программах).
   if (!isServer) registerDesktopLive(router);
+
+  // Гость открыл главную, пока приложения не были подключены: стартовая
+  // страница из настроек председателя могла жить в приложении — ведём на неё.
+  if (!isServer && !session.isAuth && takeGuestLanding()) {
+    desktops.selectDefaultWorkspace(true);
+    void desktops.goToDefaultPage(router);
+  }
 
   // Досинхронизация активного стола с текущим маршрутом ПОСЛЕ установки расширений.
   // afterEach начального перехода мог сработать раньше, чем install прикрепил

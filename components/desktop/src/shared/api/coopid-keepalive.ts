@@ -33,9 +33,11 @@ const KEEPALIVE_INTERVAL_MS = 15 * 60 * 1000;
  * на вкладку сам его и вызывает.
  *
  * @param base — origin authentik; пусто — свой же домен (кабинет и CoopID same-origin).
+ * @param signedIn — человек вошёл в кабинет. Гостю продлевать нечего: обращение к CoopID
+ *   получало бы 403 на каждом открытии стола (09.12.2026), напоминание ждёт входа.
  * @returns Остановка: снимает таймер и подписку. Идемпотентна.
  */
-export const startCoopidKeepalive = (base = ''): (() => void) => {
+export const startCoopidKeepalive = (base = '', signedIn: () => boolean = () => true): (() => void) => {
   if (typeof window === 'undefined') return () => undefined;
 
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -50,7 +52,7 @@ export const startCoopidKeepalive = (base = ''): (() => void) => {
   };
 
   const ping = async (): Promise<void> => {
-    if (running || document.visibilityState !== 'visible') return;
+    if (running || document.visibilityState !== 'visible' || !signedIn()) return;
     running = true;
     try {
       // 403 — сессии нет: продлевать нечего, и напоминать больше незачем.

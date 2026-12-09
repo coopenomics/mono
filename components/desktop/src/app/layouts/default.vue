@@ -69,7 +69,7 @@ q-layout(view='lHh LpR fff')
 
   //- Окна приложений каталога живут здесь, вне страниц: смена стола их не
   //- пересоздаёт, возврат к приложению мгновенный (487-46, 04.12.2026).
-  FramePoolHost(v-if='loggedIn')
+  FramePoolHost(v-if='framesVisible')
 
   //- Глобальная палитра команд: ⌘K / Ctrl+K открывает её для поиска
   //- столов и страниц. Видимость списка отражает фильтр меню второго уровня.
@@ -146,6 +146,7 @@ const {
   headerClass,
   footerText,
   loggedIn,
+  framesVisible,
   isMobile,
   toggleLeftDrawer,
   toggleRightDrawer,
