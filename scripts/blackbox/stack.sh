@@ -120,7 +120,7 @@ EOF
   # Набор, который пишет в цепь без пауз (Благорост на своём стенде, C28-111),
   # обгонял индексер раннера: за 3 с блок не разбирался, ответ уходил без
   # данных цепи. Стенду — 20 с; в работе предел прежний.
-  set_env "$ctl_env" BLOCKCHAIN_WRITE_WAIT_DELTA_MS 20000
+  set_env "$ctl_env" BLOCKCHAIN_WRITE_WAIT_DELTA_MS "$WRITE_WAIT_MS"
   # Сжатое время стенда (extension-kit): задано снаружи — прогон первого числа
   # (списание обеспечительной части, итог месяца участка) идёт по этой шкале, и
   # набор marketplace/period-cycle ждёт его. По умолчанию время настоящее.
@@ -279,6 +279,11 @@ cmd_tests() {
 # Меньше 240 с нельзя: наборы считают срок группы от полуночи UTC, и к концу
 # суток он превысил бы предел 365 суток гарантии (C28-111, 09.12.2026).
 GUARANTEE_DAY_SECONDS="${GUARANTEE_DAY_SECONDS:-300}"
+# Предел ожидания разбора блока транзакции для ответа мутации, мс (в работе —
+# 3000). Набор, который пишет в цепь без пауз (Благорост на своём стенде,
+# C28-111), обгонял индексер раннера: за 3 с блок не разбирался, и ответ уходил
+# без данных цепи. Тест отказа write-wait берёт предел из этой же переменной.
+WRITE_WAIT_MS="${WRITE_WAIT_MS:-20000}"
 # Шаг очередей «Образования» в фазе API-тестов, секунд: крон очереди просыпается
 # каждые 5 с (StandTicker), сценарии не ждут десятиминутного хода (C28-111).
 EDUBRIDGE_WORKER_PACE_SECONDS="${EDUBRIDGE_WORKER_PACE_SECONDS:-5}"
@@ -294,6 +299,7 @@ api_tests_env() {
   export BLACKBOX_CARDCOOP_CLIENT_ID="$CARDCOOP_CLIENT_ID"
   export BLACKBOX_CARDCOOP_OIDC_ISSUER="$CARDCOOP_OIDC_ISSUER"
   export BLACKBOX_GUARANTEE_DAY_SECONDS="$GUARANTEE_DAY_SECONDS"
+  export BLACKBOX_WRITE_WAIT_MS="$WRITE_WAIT_MS"
   export BLACKBOX_STAND_MONTH_SECONDS="${STAND_MONTH_SECONDS:-}"
 }
 
@@ -453,6 +459,9 @@ keu_apps_time() {
   for name in $KEU_APP_NAMES; do
     docker logs --timestamps "$name" > "$OUT/logs/${name}-${saved_log}" 2>&1 || true
   done
+  # Журнал шлюза до пересоздания: в нём причина отказов связи с частью схемы
+  # («Часть сервиса временно недоступна») на предыдущих фазах.
+  docker compose logs --no-color --timestamps orchestrator > "$OUT/logs/orchestrator-${saved_log}" 2>&1 || true
   set_env .env STAND_DAY_SECONDS "$day"
   set_env .env STAND_MONTH_SECONDS "$month"
   set_env .env STAND_WORKER_PACE_SECONDS "$pace"
@@ -530,10 +539,11 @@ cmd_standtime() {
   esac
 }
 
-# Матрица прав по наборам (C28-111): права на операции Образования, расходов и
-# платежей председатель и совет получают, когда сценарии Образования настроили
-# программу, — эти операции сверяет набор edubridge, остальные — ядро.
-RIGHTS_EDUBRIDGE_PREFIXES='edubridge,expense,payment'
+# Матрица прав по наборам (C28-111): права на операции Образования председатель
+# и совет получают, когда сценарии Образования настроили программу, — эти
+# операции сверяет набор edubridge, остальные — ядро. Расходы и платежи —
+# ядро: файлы, на которых видны их права, загружают тесты ядра.
+RIGHTS_EDUBRIDGE_PREFIXES='edubridge'
 
 cmd_rights() {
   case "$BLACKBOX_SUITE" in

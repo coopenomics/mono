@@ -152,7 +152,8 @@ describe('матрица прав', () => {
 
   it('матрица снята: вызовы валидны по схеме', () => {
     const invalid = Object.entries(matrix).filter(([, row]) => Object.values(row).some(c => c.outcome === 'invalid')).map(([op]) => op)
-    expect(ops.length).toBeGreaterThan(400)
+    // Полная матрица — больше 400 операций; набор Образования сверяет только свои.
+    expect(ops.length).toBeGreaterThan(ONLY.length > 0 ? 50 : 400)
     // Невалидный вызов — дефект генератора аргументов: право не проверено.
     expect(invalid.length / ops.length).toBeLessThan(0.05)
   })
