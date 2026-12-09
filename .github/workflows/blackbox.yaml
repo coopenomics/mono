@@ -156,10 +156,11 @@ jobs:
           path: _app_images
           retention-days: 1
 
+  # Наборы не ждут задачу app-images: стенд поднимается параллельно со сборкой
+  # образов, артефакт ждёт только шаг перед выпуском приложений.
   blackbox:
-    needs: [plan, app-images]
-    # Без образов задачи app-images наборы идут дальше и собирают образы сами.
-    if: ${{ !cancelled() && needs.plan.outputs.suites != '[]' }}
+    needs: plan
+    if: needs.plan.outputs.suites != '[]'
     name: blackbox (${{ matrix.suite }})
     strategy:
       # Падение одного набора не останавливает остальные: у каждого свой стенд.
@@ -275,8 +276,25 @@ jobs:
       # Готовые образы и клоны приложений задачи app-images (C28-111): выпуск
       # в каталог стенда берёт образ без docker build. Нет артефакта — образы
       # собирает шаг выпуска.
+      - name: Приложения ядра — ждём образы задачи app-images
+        id: wait_images
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: app-images-${{ github.run_id }}
+        run: |
+          api="repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          # timing: timeout — образы собирает соседняя задача этого же запуска
+          until gh api "$api/artifacts" --jq '.artifacts[].name' | grep -qx "$NAME"; do
+            state="$(gh api "$api/jobs" --jq '.jobs[] | select(.name == "app-images") | .status + "/" + (.conclusion // "")')"
+            case "$state" in completed/success | "") ;; completed/*) echo "• app-images: $state — образы собирает шаг выпуска"; exit 1 ;; esac
+            sleep 15
+          done
+
       - name: Приложения ядра — готовые образы и клоны
         id: app_images
+        if: steps.wait_images.outcome == 'success'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
