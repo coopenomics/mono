@@ -1,8 +1,8 @@
 import { trxIdOf } from '../../domain/lib/trx-id';
 import { Inject, Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { isWorkerTurn } from '../../domain/economy/time-scale';
-import { chainErrorCode, platformSettings } from '@coopenomics/extension-kit';
+import { workerPaceSeconds } from '../../domain/economy/time-scale';
+import { StandTicker, chainErrorCode, platformSettings } from '@coopenomics/extension-kit';
 import { LOGGER_PORT, NOTIFICATION_PORT, type ILoggerPort, type INotificationPort } from '@coopenomics/innercoop';
 import { Workflows } from '@coopenomics/notifications';
 import { EduAccessTaskKind, EduEnrollmentStatus } from '../../domain/enums';
@@ -31,6 +31,8 @@ const EXPIRY_NOTICE_DAYS = 7;
 @Injectable()
 export class EdubridgeExpiryWorker {
   private running = false;
+  // Черёд — по шагу очереди: в работе раз в десять минут, на стенде — шаг стенда (C28-111).
+  private readonly ticker = new StandTicker(workerPaceSeconds);
 
   constructor(
     private readonly enrollments: EdubridgeEnrollmentKyselyRepository,
@@ -48,9 +50,9 @@ export class EdubridgeExpiryWorker {
     this.logger.setContext(EdubridgeExpiryWorker.name);
   }
 
-  @Cron(CronExpression.EVERY_MINUTE)
+  @Cron(CronExpression.EVERY_5_SECONDS)
   async tick(): Promise<void> {
-    if (this.running || !isWorkerTurn()) return;
+    if (this.running || !this.ticker.due()) return;
     const coopname = platformSettings().coopname;
     if (!coopname) return;
     this.running = true;

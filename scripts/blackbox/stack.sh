@@ -237,7 +237,10 @@ cmd_tests() {
 # зовёт мутации от лица каждой роли с чужими аргументами.
 # Длина суток гарантийного срока «Образования» на стенде, секунд (в работе — 86400).
 # Сюита документации (ui-docs.yaml) задаёт короче: путь взноса преподавателя до выплаты за один прогон.
-GUARANTEE_DAY_SECONDS="${GUARANTEE_DAY_SECONDS:-300}"
+GUARANTEE_DAY_SECONDS="${GUARANTEE_DAY_SECONDS:-30}"
+# Шаг очередей «Образования» в фазе API-тестов, секунд: крон очереди просыпается
+# каждые 5 с (StandTicker), сценарии не ждут десятиминутного хода (C28-111).
+EDUBRIDGE_WORKER_PACE_SECONDS="${EDUBRIDGE_WORKER_PACE_SECONDS:-5}"
 
 api_tests_env() {
   load_stack
@@ -336,11 +339,14 @@ cmd_apps_programs() {
 # непригодным для сценариев Стола заказов (поставщик теряет роль). Фаза идёт и
 # в ночном прогоне — у него тот же workflow.
 #
-# Месяц стенда — KEU_MONTH_SECONDS (по умолчанию десять минут), сутки —
+# Месяц стенда — KEU_MONTH_SECONDS (по умолчанию минута), сутки —
 # KEU_DAY_SECONDS. Набор сам дожидается начала месяца, если до конца текущего
 # осталось меньше, чем нужно на два заказа.
-KEU_MONTH_SECONDS="${KEU_MONTH_SECONDS:-600}"
-KEU_DAY_SECONDS="${KEU_DAY_SECONDS:-60}"
+KEU_MONTH_SECONDS="${KEU_MONTH_SECONDS:-60}"
+KEU_DAY_SECONDS="${KEU_DAY_SECONDS:-6}"
+# Шаг фоновых обходов при сжатом времени, секунд: обходы просыпаются каждые 5 с
+# (StandTicker), за месяц в минуту проходит двенадцать обходов (C28-111, 09.12.2026).
+KEU_PACE_SECONDS="${KEU_PACE_SECONDS:-5}"
 
 # Шкала времени стенда: длины суток и месяца в окружении контроллера и его
 # пересоздание. Пустые значения — настоящее время. Пятый аргумент — шаг фоновых
@@ -417,7 +423,7 @@ keu_apps_time() {
 
 cmd_keu() {
   load_stack
-  keu_stand_time "$KEU_DAY_SECONDS" "$KEU_MONTH_SECONDS" "Сжимаем время стенда (месяц ${KEU_MONTH_SECONDS} с)" coopback-before-keu.log
+  keu_stand_time "$KEU_DAY_SECONDS" "$KEU_MONTH_SECONDS" "Сжимаем время стенда (месяц ${KEU_MONTH_SECONDS} с)" coopback-before-keu.log "$KEU_PACE_SECONDS"
   api_tests_env
   export BLACKBOX_STAND_MONTH_SECONDS="$KEU_MONTH_SECONDS"
   local failed=0
@@ -465,7 +471,7 @@ cmd_keu() {
 cmd_standtime() {
   load_stack
   case "${1:-}" in
-    compress) keu_stand_time "$KEU_DAY_SECONDS" "$KEU_MONTH_SECONDS" "Сжимаем время стенда (месяц ${KEU_MONTH_SECONDS} с)" coopback-before-standtime.log ;;
+    compress) keu_stand_time "$KEU_DAY_SECONDS" "$KEU_MONTH_SECONDS" "Сжимаем время стенда (месяц ${KEU_MONTH_SECONDS} с)" coopback-before-standtime.log "$KEU_PACE_SECONDS" ;;
     real) keu_stand_time "" "" "Возвращаем настоящее время стенда" coopback-standtime.log ;;
     *) echo "использование: $0 standtime <compress|real>" >&2; exit 2 ;;
   esac

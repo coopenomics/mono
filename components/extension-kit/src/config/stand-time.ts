@@ -94,6 +94,45 @@ export function isStandWorkerTurn(productionPaceSeconds: number, now: Date = new
 }
 
 /**
+ * Как часто просыпается крон фонового обхода, который ведёт {@link StandTicker}:
+ * `@Cron(CronExpression.EVERY_5_SECONDS)`. Шаг обходов стенда короче минуты
+ * имеет смысл только с таким кроном (C28-111, 09.12.2026).
+ */
+export const STAND_TICK_SECONDS = 5;
+
+/**
+ * Черёд фонового обхода с секундным шагом (C28-111, 09.12.2026). Крон обхода
+ * просыпается каждые {@link STAND_TICK_SECONDS} секунд; обход работает на
+ * первом пробуждении в каждом окне своего шага: в работе окно — шаг
+ * приложения, при сжатом времени — шаг стенда (`STAND_WORKER_PACE_SECONDS`).
+ * Опоздавшее пробуждение окно не теряет: срабатывает первое пробуждение в нём,
+ * а не только то, что пришлось на его начало.
+ *
+ * Шаг задаётся числом (шаг приложения в работе) либо функцией, если у
+ * приложения своя шкала поверх шкалы стенда. `isStandWorkerTurn` с минутным
+ * кроном остаётся для выпущенных приложений.
+ */
+export class StandTicker {
+  private lastWindow: number | null = null;
+
+  constructor(private readonly pace: number | (() => number)) {}
+
+  /** Шаг окна, секунд. */
+  paceSeconds(): number {
+    const seconds = typeof this.pace === 'function' ? this.pace() : standWorkerPaceSeconds(this.pace);
+    return Math.max(STAND_TICK_SECONDS, Math.floor(seconds));
+  }
+
+  /** Черёд обхода: первое пробуждение в новом окне шага. */
+  due(now: Date = new Date()): boolean {
+    const window = Math.floor(now.getTime() / (this.paceSeconds() * 1000));
+    if (window === this.lastWindow) return false;
+    this.lastWindow = window;
+    return true;
+  }
+}
+
+/**
  * Номер расчётного периода «месяц», в который попадает момент. В работе —
  * календарный месяц в часовом поясе кооператива (год × 12 + месяц). При
  * заданной длине месяца стенда — номер отрезка этой длины от начала эпохи:
