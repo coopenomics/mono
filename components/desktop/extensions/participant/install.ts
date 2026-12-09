@@ -246,6 +246,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               title: t('participant.install.contactsTitle'),
               icon: 'fa-solid fa-info',
               requires: 'Cooperative:read',
+              // Контакты кооператива открыты гостю (09.12.2026).
+              guest: true,
             },
           },
           {

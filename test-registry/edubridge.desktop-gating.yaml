@@ -165,3 +165,17 @@ cases:
     test: components/controller/tests/unit/edubridge/edubridge-rights.guard.test.ts
     api: components/api-tests/src/rights/matrix.test.ts
     status: written
+
+  # 2026-12-09: каталог курсов — гостевая страница (`guest: true`): председатель
+  # выбирает её стартовой страницей для гостей, гость открывает её без входа.
+  - id: edu.desk.ui.guest-catalog
+    level: ui
+    kind: happy
+    scenario: >
+      председатель назначает стартовой страницей гостя каталог курсов; гость
+      без входа открывает главную кооператива
+    expect: >
+      открывается каталог курсов; в форме «Стартовые страницы» для гостя
+      предложены только страницы, открытые без входа
+    test: ~
+    status: missing   # сценарий harness не написан

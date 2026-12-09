@@ -231,6 +231,12 @@ describe('app-kit dev — связка исходников пакетов mono'
     expect(p.linkConfig.text).toContain("import app from '../../vite.config.ts';");
     expect(p.linkConfig.text).toContain('["@coopenomics/ui-kit"]');
     expect(p.linkConfig.text).toContain("server.watcher.emit('change'");
+    // Путь пакета с версией в конфиг не вшит: после переустановки зависимостей
+    // конфиг находит пакет заново (09.12.2026).
+    expect(p.linkConfig.text).not.toContain('ui-kit@1');
+    expect(p.linkConfig.text).toContain("realpathSync(join(FRONT, 'node_modules', name))");
+    // Файлы связки — без кеша браузера, иначе перезагрузка брала старый код.
+    expect(p.linkConfig.text).toContain("'no-cache'");
   });
 
   it('[apps.dev-mode.link.side.01] без --link — фронт как прежде: ни связок, ни своего конфига Vite', () => {

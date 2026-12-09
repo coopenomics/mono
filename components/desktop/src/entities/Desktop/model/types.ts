@@ -24,6 +24,8 @@ interface RouteMeta {
   requires?: string;
   conditions?: string;
   hidden?: boolean;
+  /** Страница открыта без входа: гостю видна, председатель выбирает её стартовой для гостей. */
+  guest?: boolean;
   action?: string; // Имя действия вместо перехода на страницу
   /** Страница-список хранится между переходами (KeptRouterView). */
   keepAlive?: boolean;

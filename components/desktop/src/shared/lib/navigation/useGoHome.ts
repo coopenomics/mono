@@ -21,6 +21,9 @@ export function useGoHome(): () => void {
         return;
       }
     }
+    // Гость — на стартовую страницу кооператива из настроек председателя:
+    // стол выбирается заново, сохранённый выбор прежнего входа не в счёт.
+    if (!session.isAuth) desktops.selectDefaultWorkspace(true);
     void desktops.goToDefaultPage(router);
   };
 }

@@ -464,9 +464,22 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
-      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, badge: null, workspace: 'greetings' },
-      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, badge: null, workspace: 'greetings' },
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, guest: false, badge: null, workspace: 'greetings' },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, guest: false, badge: null, workspace: 'greetings' },
     ]);
+  });
+
+  // 09.12.2026: гостевая страница — признак `guest: true`; иное значение — не гостевая.
+  it('happy: гостевая страница приложения — признак guest; не true — страница не гостевая', () => {
+    const workspace = {
+      name: 'market',
+      title: 'Стол заказчика',
+      pages: [
+        { name: 'catalog', path: 'catalog', title: 'Каталог', guest: true },
+        { name: 'cart', path: 'cart', title: 'Корзина', guest: 'yes' },
+      ],
+    };
+    expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages.map((page) => page.guest)).toEqual([true, false]);
   });
 
   it('happy: страница совета внутри приложения для пайщиков — свой уровень доступа', () => {

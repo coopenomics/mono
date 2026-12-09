@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { DomainError, HttpJwtAuthGuard } from '@coopenomics/extension-kit';
+import { DomainError, HttpJwtAuthGuard, OptionalHttpJwtAuthGuard } from '@coopenomics/extension-kit';
 import {
   DOCUMENT_PORT,
   INTEGRATION_SETTINGS_PORT,
@@ -59,7 +59,10 @@ const SERVICE_REGEX = /^[a-z][a-z0-9_]{0,31}$/;
  * `X-Install-Script-Sha256` / `X-Package-Version` пробрасываются —
  * desktop сверяет sha256 перед eval.
  *
- * Защищён HTTP JWT — пайщик должен быть залогинен в свой кооператив.
+ * Защищён HTTP JWT — пайщик должен быть залогинен в свой кооператив. Гостю
+ * открыты два чтения (09.12.2026): список фронтов и их сценарии установки —
+ * по ним стол показывает гостевые страницы приложений (`guest` в описателе).
+ * Остальные ручки требуют входа, гард стоит у каждой.
  * Orchestrator наружу не торчит (docker-сеть), admin-ключи в браузер
  * не утекают.
  *
@@ -72,7 +75,6 @@ const SERVICE_REGEX = /^[a-z][a-z0-9_]{0,31}$/;
  *   `GET /v1/apps-catalog/installed-frontends`  → 200 {items: [...]}
  */
 @Controller('v1/apps-catalog')
-@UseGuards(HttpJwtAuthGuard)
 export class AppsCatalogInstallScriptController {
   constructor(
     private readonly catalog: AppsCatalogHttpService,
@@ -94,6 +96,7 @@ export class AppsCatalogInstallScriptController {
    * выключены на узле. Выключенное приложение остаётся в кэше и в подписке,
    * но на стол не попадает — как выключенное встроенное расширение.
    */
+  @UseGuards(OptionalHttpJwtAuthGuard)
   @Get('installed-frontends')
   async installedFrontends(
     @Req() req?: { user?: { username?: unknown; role?: unknown; status?: unknown } },
@@ -131,6 +134,7 @@ export class AppsCatalogInstallScriptController {
    *
    * @throws DomainError `APPS_CATALOG_PROXY_APP_SESSION_NO_MEMBER` — запрос без пайщика.
    */
+  @UseGuards(HttpJwtAuthGuard)
   @Post('app-session/:scope/:name')
   async appSession(
     @Param('scope') scope: string,
@@ -164,6 +168,7 @@ export class AppsCatalogInstallScriptController {
    * @throws DomainError `APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND` — документа с таким хэшем ядро не формировало.
    * @throws DomainError `APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN` — пайщик в документе не назван и не входит в совет.
    */
+  @UseGuards(HttpJwtAuthGuard)
   @Get('app-document/:hash')
   @Header('Cache-Control', 'no-store')
   async appDocument(
@@ -188,6 +193,7 @@ export class AppsCatalogInstallScriptController {
    * пакета сразу. Ответ «да» — только при праве рамки `documents.sign` и
    * шаблоне, который пакет объявил своим; иначе стол показывает окно.
    */
+  @UseGuards(HttpJwtAuthGuard)
   @Get('app-document/:hash/silent-sign/:scope/:name')
   @Header('Cache-Control', 'no-store')
   async appDocumentSilentSign(
@@ -212,6 +218,7 @@ export class AppsCatalogInstallScriptController {
    * @throws DomainError `APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID` — подписи или оригинал не сошлись.
    * @throws DomainError `APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN` — пайщик в документе не назван и не входит в совет.
    */
+  @UseGuards(HttpJwtAuthGuard)
   @Post('app-document/:hash/countersign')
   @Header('Cache-Control', 'no-store')
   async appDocumentCountersign(
@@ -245,6 +252,7 @@ export class AppsCatalogInstallScriptController {
    *
    * @throws DomainError `APPS_CATALOG_PROXY_MEMBER_TRANSACT_*` — см. {@link MemberTransactService.describe}.
    */
+  @UseGuards(HttpJwtAuthGuard)
   @Post('app-transact/:scope/:name')
   @Header('Cache-Control', 'no-store')
   async appTransact(
@@ -274,6 +282,7 @@ export class AppsCatalogInstallScriptController {
    *
    * @throws DomainError `APPS_CATALOG_PROXY_APP_EMBED_UNAVAILABLE` — клиента службы пакету не дать.
    */
+  @UseGuards(HttpJwtAuthGuard)
   @Get('app-embed/:scope/:name/:service')
   @Header('Cache-Control', 'no-store')
   async appEmbed(
@@ -305,6 +314,7 @@ export class AppsCatalogInstallScriptController {
     return typeof url === 'string' && /^https?:\/\/[^\s]+$/.test(url) ? url : null;
   }
 
+  @UseGuards(OptionalHttpJwtAuthGuard)
   @Get('install/:scope/:name')
   @Header('Content-Type', 'application/javascript; charset=utf-8')
   @Header('Cache-Control', 'no-store')
