@@ -1,6 +1,6 @@
 {
   "name": "@coopenomics/cleos",
-  "version": "3.2.5",
+  "version": "3.2.6",
   "private": true,
   "description": "Обёртка над кошельком cleos для EOSIO блокчейна",
   "scripts": {
