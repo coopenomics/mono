@@ -22,6 +22,21 @@ const isServer = typeof window === 'undefined';
  * вход, и 403, когда прав нет. Решение принимает этот же гвард на сервере, по
  * данным SSR-middleware (cookie сессии → аккаунт и стол).
  */
+/**
+ * Гость открыл главную раньше, чем стол подключил приложения: стартовая
+ * страница гостя может жить в приложении (каталог «Стола заказов»), и гард
+ * увёл его на запасную. После подключения приложений стол ведёт гостя на
+ * стартовую страницу ещё раз (09.12.2026).
+ */
+let guestLandingPending = false;
+
+/** Гость открывал главную; отметка снимается при чтении. */
+export function takeGuestLanding(): boolean {
+  const pending = guestLandingPending;
+  guestLandingPending = false;
+  return pending;
+}
+
 export interface ServerResponseLike {
   statusCode?: number;
 }
@@ -84,7 +99,10 @@ export function setupNavigationGuard(router: Router, serverResponse?: ServerResp
         }
         return;
       } else {
-        desktops.selectDefaultWorkspace();
+        // Сохранённый выбор прежнего захода не в счёт: гость попадает на
+        // стартовую страницу из настроек председателя (09.12.2026).
+        desktops.selectDefaultWorkspace(true);
+        guestLandingPending = true;
         const defaultRoute = desktops.getDefaultPageRoute();
         if (defaultRoute) {
           next(defaultRoute);

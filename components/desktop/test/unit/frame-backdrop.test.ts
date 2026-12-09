@@ -8,9 +8,27 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BRIDGE_MARK, parseBridgeRequest } from 'src/widgets/IsolatedAppFrame/model/bridge';
-import { frameBackdrop, resetPooledFrames, setFrameBackdrop } from 'src/widgets/IsolatedAppFrame/model/frame-pool';
+import {
+  frameBackdrop,
+  frameClip,
+  frameLayout,
+  frameOpened,
+  isFrameFull,
+  resetPooledFrames,
+  setFrameBackdrop,
+  setFrameFull,
+} from 'src/widgets/IsolatedAppFrame/model/frame-pool';
 
-const { installFrameBackdrop, QUASAR_DIALOG_BODY_CLASS, QUASAR_DIALOG_BACKDROP_SELECTOR } = await import(
+const {
+  installFrameBackdrop,
+  installFullFrame,
+  isFrameLayout,
+  placeFramePage,
+  frameScrollElement,
+  FRAME_PAGE_ATTR,
+  QUASAR_DIALOG_BODY_CLASS,
+  QUASAR_DIALOG_BACKDROP_SELECTOR,
+} = await import(
   '@coopenomics/ui-kit/lib/frameBridge'
 );
 
@@ -144,5 +162,111 @@ describe('apps.frame-backdrop — затемнение вокруг рамки',
     expect(frameBackdrop()).toBe('@voskhod/marketplace');
     resetPooledFrames();
     expect(frameBackdrop()).toBeNull();
+  });
+
+  // ── Рамка во весь экран (09.12.2026) ───────────────────────────────────────
+  // Растягивание рамки на время окна давало рывок: браузер показывал старый
+  // кадр рамки в новом размере. Рамка теперь всегда во весь экран, стол
+  // обрезает её по месту страницы; окно снимает обрезку, размер не меняется.
+  const BOX = { top: 64, left: 280, width: 1160, height: 836 };
+
+  /** Документ рамки для размещения страницы: корень #app, голова, окно 1440×900. */
+  function placeDocument() {
+    const root = { attrs: new Map<string, string>(), classes: new Set<string>(), scrollTop: 0 };
+    const rootEl = {
+      setAttribute: (name: string, value: string) => root.attrs.set(name, value),
+      classList: { add: (name: string) => root.classes.add(name) },
+    };
+    const styles = new Map<string, { id: string; textContent: string }>();
+    const doc = {
+      head: { appendChild: (el: { id: string; textContent: string }) => styles.set(el.id, el) },
+      body: { children: [] },
+      defaultView: { innerWidth: 1440, innerHeight: 900 },
+      createElement: () => ({ id: '', textContent: '' }),
+      getElementById: (id: string) => (id === 'app' ? rootEl : (styles.get(id) ?? null)),
+      querySelector: (selector: string) => (selector === `[${FRAME_PAGE_ATTR}]` && root.attrs.has(FRAME_PAGE_ATTR) ? rootEl : null),
+      scrollingElement: { scrollTop: 0 },
+    } as unknown as Document;
+    const css = () => [...styles.values()].map((style) => style.textContent).join('\n');
+    return { doc, root, rootEl, css };
+  }
+
+  it('happy: [apps.frame-backdrop.happy.04] рамка во весь экран — окно снимает обрезку и затемнение стола, закрытие возвращает обрезку', () => {
+    setFrameFull('@voskhod/marketplace', true);
+    expect(isFrameFull('@voskhod/marketplace')).toBe(true);
+    expect(frameClip(BOX)).toBe('inset(64px calc(100% - 1440px) calc(100% - 900px) 280px)');
+    expect(frameLayout(BOX, { width: 1440, height: 900 })).toEqual({ ...BOX, viewportWidth: 1440, viewportHeight: 900 });
+    setFrameBackdrop('@voskhod/marketplace', true);
+    expect(frameOpened()).toBe('@voskhod/marketplace');
+    expect(frameBackdrop()).toBe('@voskhod/marketplace');
+    setFrameBackdrop('@voskhod/marketplace', false);
+    expect(frameOpened()).toBeNull();
+    expect(frameBackdrop()).toBeNull();
+  });
+
+  it('side: [apps.frame-backdrop.side.04] рамка размером со страницу — окно затемняет по-старому; выход снимает признак во весь экран', () => {
+    setFrameBackdrop('@voskhod/chatcoop', true);
+    expect(frameOpened()).toBeNull();
+    expect(frameBackdrop()).toBe('@voskhod/chatcoop');
+    setFrameFull('@voskhod/marketplace', true);
+    setFrameFull('@voskhod/marketplace', true);
+    setFrameFull('@voskhod/marketplace', false);
+    expect(isFrameFull('@voskhod/marketplace')).toBe(false);
+    setFrameFull('@voskhod/marketplace', true);
+    resetPooledFrames();
+    expect(isFrameFull('@voskhod/marketplace')).toBe(false);
+    expect(frameOpened()).toBeNull();
+  });
+
+  it('break: [apps.frame-backdrop.break.02] init — только булев признак fullFrame; прежняя команда expand — неизвестна; место без чисел — не место', () => {
+    const request = (method: string, params: unknown) => parseBridgeRequest({ coopBridge: BRIDGE_MARK, id: 6, method, params });
+    expect(request('init', { fullFrame: true })).toEqual({ id: 6, method: 'init', params: { fullFrame: true } });
+    for (const fullFrame of ['true', 1, undefined, null]) expect(request('init', { fullFrame, other: 1 })).toEqual({ id: 6, method: 'init', params: {} });
+    expect(request('expand', { step: 'measure' })).toMatchObject({ refusal: 'unknownMethod' });
+    expect(isFrameLayout({ ...BOX, viewportWidth: 1440, viewportHeight: 900 })).toBe(true);
+    for (const reply of [null, {}, { ...BOX, viewportWidth: 1440 }, { ...BOX, top: '1', viewportWidth: 1440, viewportHeight: 900 }, { ...BOX, left: Number.NaN, viewportWidth: 1440, viewportHeight: 900 }]) {
+      expect(isFrameLayout(reply)).toBe(false);
+    }
+  });
+
+  it('side: [apps.frame-backdrop.side.05] клиент — страница на месте рамки с собственной прокруткой; новое место по layout; обрезка возвращается после затемнения окна', async () => {
+    const { doc, root, rootEl, css } = placeDocument();
+    expect(frameScrollElement(doc)).toBe((doc as unknown as { scrollingElement: unknown }).scrollingElement);
+    const listeners: Array<(layout: unknown) => void> = [];
+    installFullFrame({ on: ((_: string, handler: (layout: unknown) => void) => (listeners.push(handler), () => undefined)) as never }, { ...BOX, viewportWidth: 1440, viewportHeight: 900 }, doc);
+    expect(root.attrs.has(FRAME_PAGE_ATTR)).toBe(true);
+    expect(root.classes.has('scroll-y')).toBe(true);
+    expect(frameScrollElement(doc)).toBe(rootEl);
+    expect(css()).toContain('position: fixed !important; top: 64px; left: 280px; width: 1160px; height: 836px;');
+    expect(css()).toContain('--coop-frame-top: 64px; --coop-frame-left: 280px; --coop-frame-right: 0px; --coop-frame-bottom: 0px; --coop-frame-height: 836px;');
+    expect(css()).toContain('min-height: 836px !important');
+    // Меню стола закрыли — место страницы шире.
+    listeners.forEach((handler) => handler({ ...BOX, left: 0, width: 1440, viewportWidth: 1440, viewportHeight: 900 }));
+    expect(css()).toContain('left: 0px; width: 1440px;');
+    listeners.forEach((handler) => handler({ top: 'x' }));
+    expect(css()).toContain('left: 0px; width: 1440px;');
+    // Корня страницы нет — размещать нечего, рамка остаётся как есть.
+    const empty = { ...doc, getElementById: () => null, body: { children: [] } } as unknown as Document;
+    expect(placeFramePage(empty, { ...BOX, viewportWidth: 1440, viewportHeight: 900 })).toBe(false);
+
+    vi.useFakeTimers();
+    try {
+      const { doc: frameDoc, toggle, startLeave } = fakeDocument();
+      const bridge = { backdrop: vi.fn().mockResolvedValue(undefined) };
+      installFrameBackdrop(bridge, frameDoc);
+      toggle(true);
+      startLeave();
+      // Затемнение окна гаснет 300 мс — обрезка рамки ещё снята.
+      expect(bridge.backdrop.mock.calls).toEqual([[true]]);
+      // Новое окно до конца затемнения — обрезка так и остаётся снятой.
+      toggle(true);
+      startLeave();
+      await vi.advanceTimersByTimeAsync(299);
+      expect(bridge.backdrop.mock.calls).toEqual([[true]]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(bridge.backdrop.mock.calls).toEqual([[true], [false]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -43,7 +43,7 @@ form.full-width(@submit.prevent='submit')
       .col-md-6.col-sm-12
         q-select(
           v-model='formData.non_authorized_default_workspace'
-          :options='workspaceOptions'
+          :options='guestWorkspaceOptions'
           :label='$t("chairman.defaultPagesForm.guestDesktopLabel")'
           :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
           dense
@@ -60,7 +60,7 @@ form.full-width(@submit.prevent='submit')
       .col-md-6.col-sm-12
         q-select(
           v-model='formData.non_authorized_default_route'
-          :options='getRouteOptions(formData.non_authorized_default_workspace)'
+          :options='getRouteOptions(formData.non_authorized_default_workspace, true)'
           :label='$t("chairman.defaultPagesForm.guestPageLabel")'
           :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
           dense
@@ -139,13 +139,29 @@ const workspaceOptions = computed(() => {
   }))
 })
 
+/** Страница стола для выбора стартовой: именованная и без параметров в пути. */
+const isSelectablePage = (child: any): boolean =>
+  Boolean(child.name) && typeof child.name === 'string' && !child.path?.includes(':')
+
+/**
+ * Столы для гостей (09.12.2026): только те, где есть страница, открытая без
+ * входа (`meta.guest`) — её объявляет ядро или приложение. Прежде гостю можно
+ * было назначить любую страницу, и гость попадал на служебную.
+ */
+const guestWorkspaceOptions = computed(() =>
+  workspaceOptions.value.filter((option) => {
+    const menu = desktopStore.workspaceMenus.find((m) => m.workspaceName === option.value)
+    return (menu?.mainRoute?.children ?? []).some((child: any) => isSelectablePage(child) && child.meta?.guest)
+  }),
+)
+
 // Проверка наличия изменений
 const hasChanges = computed(() => {
   return JSON.stringify(formData.value) !== JSON.stringify(originalData.value)
 })
 
 // Получить опции маршрутов для выбранного рабочего стола
-const getRouteOptions = (workspaceName: string) => {
+const getRouteOptions = (workspaceName: string, guestOnly = false) => {
   if (!workspaceName) return []
 
   // Получаем маршруты из workspace меню desktop store
@@ -156,7 +172,7 @@ const getRouteOptions = (workspaceName: string) => {
   if (workspaceMenu?.mainRoute?.children) {
     // Фильтруем только маршруты с определенными именами (не динамические с параметрами)
     routes = workspaceMenu.mainRoute.children
-      .filter((child: any) => child.name && typeof child.name === 'string' && !child.path?.includes(':'))
+      .filter((child: any) => isSelectablePage(child) && (!guestOnly || child.meta?.guest))
       .map((child: any) => ({
         value: child.name,
         label: child.meta?.title || child.name

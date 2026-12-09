@@ -239,8 +239,15 @@ export const useDesktopStore = defineStore(namespace, () => {
     // Страница объявляет требование `requires` и видна, только если право
     // выдано бэкендом. Страница без `requires` скрыта (иначе пустой набор
     // прав открыл бы её всем).
+    // Гостевая страница (`meta.guest`) открыта без входа: прав у гостя нет.
+    if (isGuestPage(meta)) return true;
     const requires = (meta as any)?.requires as string | undefined;
     return requires ? grantsFor(workspaceName).includes(requires) : false;
+  }
+
+  /** Гостевая страница для гостя: приложение или ядро объявили её открытой без входа. */
+  function isGuestPage(meta: RouteMeta | undefined): boolean {
+    return Boolean((meta as { guest?: boolean } | undefined)?.guest) && !useSessionStore().isAuth;
   }
 
   // Виден ли стол в переключателе: есть хотя бы один пункт меню, доступный по правам.
@@ -299,6 +306,7 @@ export const useDesktopStore = defineStore(namespace, () => {
     matchedRouteNames: Array<string | symbol | null | undefined>,
     meta: RouteMeta | undefined,
   ): boolean {
+    if (isGuestPage(meta)) return true;
     const requires = (meta as any)?.requires as string | undefined;
     if (!requires) return true;
     return grantsFor(workspaceNameFromRoute(matchedRouteNames)).includes(requires);
@@ -726,11 +734,21 @@ export const useDesktopStore = defineStore(namespace, () => {
       return { name: gate.name, params: { coopname: info.coopname } };
     }
 
-    const firstVisible = children.find((c) =>
-      isPageVisible(c.meta as RouteMeta, activeWorkspaceName.value as string),
+    // Скрытые страницы (`meta.hidden`) — служебные: подтверждение выхода по
+    // ссылке из письма, карточка записи. Стартовой они не бывают: гость без
+    // доступного стола попадал на «Не удалось подтвердить выход» (09.12.2026).
+    const firstVisible = children.find(
+      (c) =>
+        !(c.meta as RouteMeta | undefined)?.hidden &&
+        isPageVisible(c.meta as RouteMeta, activeWorkspaceName.value as string),
     );
     if (firstVisible?.name) {
       return { name: firstVisible.name as string, params: { coopname: info.coopname } };
+    }
+
+    // Гостю открыть нечего — вход в кабинет, а не пустой экран.
+    if (!session.isAuth) {
+      return { name: 'signin', params: { coopname: info.coopname } };
     }
 
     return null;

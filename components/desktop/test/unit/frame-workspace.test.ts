@@ -33,7 +33,7 @@ describe('адрес стола приложения в рамке', () => {
         pages: [{ name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description' }],
       },
     } as never);
-    const route = (config as { routes: Array<{ path: string; children?: Array<{ path: string }> }> }).routes[0];
+    const route = (config as unknown as { routes: Array<{ path: string; children?: Array<{ path: string }> }> }).routes[0];
     expect(route.path).toBe('/:coopname/greetings');
     expect(route.children?.[0].path).toBe('templates');
   });
@@ -52,7 +52,7 @@ describe('адрес стола приложения в рамке', () => {
         ],
       },
     } as never);
-    const route = (config as { routes: Array<{ children?: Array<{ meta: { requires: string } }> }> }).routes[0];
+    const route = (config as unknown as { routes: Array<{ children?: Array<{ meta: { requires: string } }> }> }).routes[0];
     expect(route.children?.map((child) => child.meta.requires)).toEqual(['App:use', 'App:council']);
   });
 
@@ -104,7 +104,47 @@ describe('адрес стола приложения в рамке', () => {
       ...base,
       workspace: { name: 'exampleapp', title: 'Пример', icon: 'extension', access: 'members', pages: [] },
     } as never);
-    const route = (config as { routes: Array<{ path: string }> }).routes[0];
+    const route = (config as unknown as { routes: Array<{ path: string }> }).routes[0];
     expect(route.path).toBe('exampleapp');
+  });
+
+  // 09.12.2026: гостевые страницы — каталог «Стола заказов» открыт без входа и
+  // выбирается председателем стартовой страницей для гостей.
+  it('happy: гостевая страница открыта без входа, остальные страницы стола требуют входа', () => {
+    const [config] = frameWorkspace('@voskhod/marketplace', {
+      ...base,
+      workspace: {
+        name: 'market',
+        title: 'Стол заказчика',
+        icon: 'storefront',
+        access: 'members',
+        pages: [
+          { name: 'catalog', path: 'catalog', title: 'Каталог', icon: 'store', hidden: false, menu: null, access: null, requires: 'Order:create', guest: true },
+          { name: 'cart', path: 'cart', title: 'Корзина', icon: 'shopping_cart', hidden: false, menu: null, access: null, requires: 'Order:create', guest: false },
+        ],
+      },
+    } as never);
+    const route = (config as unknown as { routes: Array<{ meta: { requiresAuth: boolean }; children?: Array<{ meta: { requiresAuth: boolean; guest?: boolean; requires: string } }> }> }).routes[0];
+    expect(route.meta.requiresAuth).toBe(false);
+    expect(route.children?.map((child) => [child.meta.requiresAuth, child.meta.guest ?? false])).toEqual([[false, true], [true, false]]);
+    // Пайщику гостевая страница по-прежнему видна по праву приложения.
+    expect(route.children?.[0].meta.requires).toBe('Order:create');
+  });
+
+  it('break: стол без гостевых страниц требует входа целиком', () => {
+    const [config] = frameWorkspace('@voskhod/ku', {
+      ...base,
+      workspace: {
+        name: 'ku',
+        title: 'Кооперативный участок',
+        icon: 'holiday_village',
+        access: 'members',
+        pages: [{ name: 'branches', path: 'branches', title: 'Участки', icon: 'list', hidden: false, menu: null, access: null, guest: false }],
+      },
+    } as never);
+    const route = (config as unknown as { routes: Array<{ meta: { requiresAuth: boolean }; children?: Array<{ meta: { requiresAuth: boolean; guest?: boolean } }> }> }).routes[0];
+    expect(route.meta.requiresAuth).toBe(true);
+    expect(route.children?.[0].meta.requiresAuth).toBe(true);
+    expect(route.children?.[0].meta.guest).toBeUndefined();
   });
 });

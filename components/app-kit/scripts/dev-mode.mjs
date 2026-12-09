@@ -73,22 +73,32 @@ export function linkPlan(frontendDir, names, monoRoot = MONO_ROOT) {
  * исходниками связанных пакетов. Vite не следит за node_modules, поэтому
  * сохранение файла пакета передаётся ему событием изменения: модуль
  * пересобирается, рамка обновляется без перезагрузки стола.
+ *
+ * Папки связки конфиг находит сам при каждом запуске Vite (09.12.2026): путь
+ * пакета в node_modules содержит версию и меняется при переустановке
+ * зависимостей, вшитый путь оставлял наблюдение на несуществующей папке.
+ * Файлы связки Vite отдаёт без кеша браузера: из node_modules он отдаёт их
+ * с пометкой immutable на год, и перезагрузка страницы брала старый код.
  */
 export function linkViteConfig(frontendDir, links) {
   const appConfig = APP_VITE_CONFIGS.find((file) => existsSync(join(frontendDir, file)));
   const names = JSON.stringify(links.map((link) => link.name));
-  const dirs = JSON.stringify(links.map((link) => link.target));
   return [
     '// Создан app-kit dev --link: конфиг Vite приложения и наблюдение за',
     '// исходниками пакетов mono, подключёнными поверх пакетов из npm.',
     '// Только для режима разработки; в git и в выпуск не попадает.',
-    "import { watch } from 'node:fs';",
+    "import { realpathSync, watch } from 'node:fs';",
     "import { join } from 'node:path';",
+    "import { fileURLToPath } from 'node:url';",
     "import { mergeConfig } from 'vite';",
     appConfig ? `import app from '../../${appConfig}';` : 'const app = {};',
     '',
     `const LINKED = ${names};`,
-    `const LINKED_DIRS = ${dirs};`,
+    '// Папки связки — по установленным пакетам на момент запуска Vite.',
+    "const FRONT = fileURLToPath(new URL('../../', import.meta.url));",
+    "const LINKED_DIRS = LINKED.map((name) => join(realpathSync(join(FRONT, 'node_modules', name)), 'src'));",
+    '// Адреса файлов связки: путь пакета без версии.',
+    'const LINKED_URLS = LINKED.map((name) => `/node_modules/${name}/src/`);',
     '',
     'const linkWatch = {',
     "  name: 'app-kit-dev-link',",
@@ -98,6 +108,14 @@ export function linkViteConfig(frontendDir, links) {
     "        if (file) server.watcher.emit('change', join(dir, String(file)));",
     '      });',
     '    }',
+    '    // Связка — без кеша браузера: правка видна после обычной перезагрузки.',
+    '    server.middlewares.use((req, res, next) => {',
+    '      if (LINKED_URLS.some((part) => String(req.url).includes(part))) {',
+    '        const setHeader = res.setHeader.bind(res);',
+    "        res.setHeader = (key, value) => setHeader(key, String(key).toLowerCase() === 'cache-control' ? 'no-cache' : value);",
+    '      }',
+    '      next();',
+    '    });',
     '  },',
     '};',
     '',
@@ -323,10 +341,31 @@ export async function runDev(appDir, { stand, secret, nodeImage, user, link = []
   if (started?.frontend_base) {
     const probe = `${stand}${String(started.frontend_base).replace(/^\/backend/, '')}index.html`;
     let reattaching = false;
+    // Переустановка зависимостей фронта меняет путь связанного пакета (в нём
+    // версия): контейнер фронта монтировал исходники на старое место, и правка
+    // пакета до рамки не доходила (09.12.2026). Сторож сверяет путь и
+    // подключает приложение заново — контейнер получает новое монтирование.
+    const linkTargets = () => {
+      try {
+        return linkPlan(plan.body.frontend.sourceDir, link).map((item) => item.target).join('|');
+      } catch {
+        return null;
+      }
+    };
+    let linkedTo = link.length > 0 && plan.body.frontend ? linkTargets() : null;
     // timing: schedule — проверка регистрации раз в 15 с, ответ стенда — ничтожная нагрузка
     setInterval(async () => {
       if (stopping || reattaching) return;
       try {
+        const now = linkedTo === null ? null : linkTargets();
+        if (now && now !== linkedTo) {
+          reattaching = true;
+          linkedTo = now;
+          log('зависимости фронта переустановлены — подключаю связку к новому пакету');
+          const again = await standRequest(stand, secret, 'POST', base, devPlan(appDir, { nodeImage, user, link }).body);
+          if (plan.body.backend) log(backendLine(again?.backend));
+          return;
+        }
         const res = await fetch(probe, { method: 'GET' });
         if (res.status !== 404) return;
         reattaching = true;
