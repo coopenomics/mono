@@ -69,8 +69,12 @@ wait_for() {
   echo "✓ $label"
 }
 
+# Стендовые поправки провайдера: адрес API Hostkey — на петлю контейнера.
+PROVIDER_OVERRIDE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/provider.blackbox.yml"
+
 provider_compose() {
-  (cd "$PROVIDER_DIR" && docker compose -p provider -f docker-compose.dev-stack.yml --env-file .env.dev-stack "$@")
+  (cd "$PROVIDER_DIR" && docker compose -p provider -f docker-compose.dev-stack.yml \
+    -f "$PROVIDER_OVERRIDE" --env-file .env.dev-stack "$@")
 }
 
 provider_ready() {
