@@ -1,6 +1,8 @@
 <template lang="pug">
 //- Шапка левого меню открывает единое окно столов и страниц — то же, что ⌘K.
 button.ws-switcher(type='button', aria-haspopup='dialog', @click='palette.open()')
+  //- Кружок-подсказка: столов несколько, окно смены стола ещё не открывали.
+  span.ws-switcher__dot(v-if='showHint', aria-hidden='true')
   span.ws-switcher__body
     span.ws-switcher__icon
       span.ws-switcher__icon-svg(v-html='logoSvg')
@@ -38,6 +40,9 @@ const workspaces = computed(() =>
   desktop.workspaceMenus.filter((ws) => desktop.isWorkspaceVisible(ws)),
 );
 
+/** Кружок на кнопке — пока окно смены стола ни разу не открывали, а выбирать есть из чего. */
+const showHint = computed(() => !palette.hintSeen && workspaces.value.length > 1);
+
 /**
  * «ПК «ВОСХОД»» — собрано из системных vars:
  *   vars.short_abbr (например, «ПК») + vars.name («Восход») в угловых кавычках.
@@ -70,6 +75,7 @@ onMounted(() => {
 
 <style scoped>
 .ws-switcher {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -180,5 +186,16 @@ onMounted(() => {
 }
 .ws-switcher:hover .ws-switcher__footer {
   color: var(--p-primary);
+}
+
+.ws-switcher__dot {
+  position: absolute;
+  top: var(--p-2);
+  right: var(--p-2);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--p-surface);
+  border-radius: var(--p-r-pill);
+  background: var(--p-primary);
 }
 </style>

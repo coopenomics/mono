@@ -30,6 +30,11 @@ declare module 'vue-router' {
     hidden?: boolean;
     /** Экран в оболочке AuthSplit: layout не рисует общую шапку и футер. */
     authSplit?: boolean;
+    /**
+     * Страница-список хранится между переходами (KeptRouterView, 09.12.2026):
+     * возврат с записи — к тем же вкладке, отбору, строкам и прокрутке.
+     */
+    keepAlive?: boolean;
     // Канон авторизации столов: требуемое право (capability «Resource:action»)
     // и признак страницы-шлюза стола. Смысл и правила — IWorkspaceRouteMeta
     // в shared/lib/types/workspace.ts (там же, где их объявляют расширения).

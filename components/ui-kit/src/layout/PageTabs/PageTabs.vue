@@ -4,7 +4,9 @@
     отступов страницы (см. проп hoist). Выключенный телепорт рендерит ту же
     разметку на месте — вложенным вкладкам внутри страницы поднимать нечего.
   -->
-  <Teleport defer to="#page-tabs-host" :disabled="!hoist || !hostReady">
+  <!-- Сохранённая за кадром страница (KeepAlive) полосу не показывает: телепорт
+       иначе оставил бы её над следующей страницей. -->
+  <Teleport v-if="pageActive" defer to="#page-tabs-host" :disabled="!hoist || !hostReady">
     <!-- Атрибуты страницы (класс, data-*) кладём на саму полосу: корень
          компонента — телепорт, и Vue их туда не наследует. -->
     <nav ref="navRef" class="tabbar" v-bind="$attrs">
@@ -69,6 +71,7 @@ import { useTabsScroll } from '../../lib/useTabsScroll';
 import { TabsScrollArrow } from '../TabsScrollArrow';
 import { useHoistedTabsHeight } from './useHoistedTabsHeight';
 import { PAGE_TABS_HOST } from './PageTabs.types';
+import { usePageActive } from '../../lib/usePageActive';
 import type { PageTabsProps, PageTab } from './PageTabs.types';
 
 defineOptions({ inheritAttrs: false });
@@ -86,6 +89,7 @@ const router = useRouter();
 // известен до первого рендера: телепорт нельзя включать позже монтирования —
 // цель к тому моменту уже запомнена пустой (см. PAGE_TABS_HOST).
 const hostReady = inject(PAGE_TABS_HOST, false);
+const pageActive = usePageActive();
 
 // Высота поднятой полосы уходит в переменную документа: страница под ней
 // укорачивается ровно на столько, сколько полоса заняла (см. модуль).

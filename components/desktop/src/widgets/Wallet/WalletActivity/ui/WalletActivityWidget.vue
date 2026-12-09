@@ -1,8 +1,8 @@
 <template lang="pug">
-//- Под карточками кошельков (решение владельца 04.11.2026). Зоны сверху вниз:
-//- «В обработке» — что ещё не исполнено: заявки до решения совета, выплаты у
-//- кассира, неоплаченные пополнения; «Движения» — история по всем кошелькам
-//- пайщика, отбор по одному — нажатием на его карточку выше. Строка открывает
+//- Под карточками кошельков (решение владельца 04.11.2026): «В обработке» —
+//- что ещё не исполнено: заявки до решения совета, выплаты у кассира,
+//- неоплаченные пополнения. История движений — по кошельку, в правой панели по
+//- нажатию на его карточку (09.12.2026). Строка открывает
 //- справа сумму, ход процесса и реквизиты неоплаченного взноса. Документов
 //- процесса в панели нет (решение владельца 05.11.2026): свои документы
 //- пайщик смотрит в разделе «Документы», где отбор по владельцу.
@@ -30,38 +30,41 @@
       template(#cell-state='{ row }')
         BaseBadge(:variant='STATE_VARIANTS[row.state]') {{ $t(`wallet.walletActivity.state.${row.state}`) }}
 
-  section.wallet-activity__section
-    .wallet-activity__head
-      .wallet-activity__title {{ $t('wallet.walletActivity.movementsTitle') }}
-      .wallet-activity__filter(v-if='walletMovementsFilter')
-        span.t-muted {{ $t('wallet.walletActivity.filterActive', { wallet: filterTitle }) }}
-        BaseButton(variant='secondary', size='sm', @click='clearFilter')
-          template(#icon-left)
-            q-icon(name='close', size='16px')
-          | {{ $t('wallet.walletActivity.filterReset') }}
+  //- История движений — по одному кошельку, в правой панели: её открывает
+  //- нажатие на карточку кошелька (слово владельца 09.12.2026). Строка истории
+  //- открывает подробности второй панелью поверх.
+  DetailsDrawer(v-model='historyOpen', :title='$t("wallet.walletActivity.historyTitle")', :width='520')
+    //- Шапка — сам кошелёк: название, назначение и остаток крупно с подписью;
+    //- ниже лента движений по образцу выплат поставщику: операция и дата
+    //- слева, сумма со знаком справа (канон «Лента коротких записей с суммой»).
+    .wallet-history__head(v-if='walletHistoryHead')
+      .wallet-history__name {{ walletHistoryHead.title }}
+      .wallet-history__desc(v-if='walletHistoryHead.subtitle') {{ walletHistoryHead.subtitle }}
+      .t-eyebrow.wallet-history__eyebrow {{ $t('wallet.walletActivity.balanceLabel') }}
+      .wallet-history__balance
+        | {{ walletHistoryHead.balance }}
+        span.wallet-history__ccy {{ walletHistoryHead.symbol }}
 
-    BaseTable(
-      v-if='firstLoad || movements.length',
-      :columns='movementColumns',
-      :rows='movements',
-      row-key='global_sequence',
-      :loading='firstLoad',
-      min-width='640px',
-      clickable-rows,
-      @row-click='openMovement'
-    )
-      template(#cell-created='{ row }')
-        span.t-mono {{ formatDateToLocalTimezone(row.created_at, 'DD.MM.YYYY HH:mm') }}
-      //- Строка — дата, операция и сумма со знаком. Что произошло с деньгами,
-      //- откуда и куда они перемещены, — в правой панели по нажатию на строку;
-      //- в строке и при наведении подробности не показываются (решение
-      //- владельца 06.11.2026).
-      template(#cell-operation='{ row }')
-        span {{ row.operation_name }}
-      template(#cell-quantity='{ row }')
-        span.t-mono.wallet-activity__sum(:class='`wallet-activity__amount--${String(row.direction).toLowerCase()}`')
+    .t-eyebrow.wallet-history__eyebrow {{ $t('wallet.walletActivity.historyListTitle') }}
+    .wallet-history__list(v-if='historyFirstLoad')
+      .wallet-history__item(v-for='n in 4', :key='n')
+        .wallet-history__main
+          span.skel.skel--text.wallet-history__skel
+          span.skel.skel--text.wallet-history__skel--short
+    .wallet-history__list(v-else-if='movements.length')
+      button.wallet-history__item(
+        v-for='row in movements',
+        :key='row.global_sequence',
+        type='button',
+        @click='openMovement(row)'
+      )
+        .wallet-history__main
+          .wallet-history__op {{ row.operation_name }}
+          .wallet-history__date {{ formatDateToLocalTimezone(row.created_at, 'DD.MM.YYYY HH:mm') }}
+        .wallet-history__sum(:class='`wallet-history__sum--${String(row.direction).toLowerCase()}`')
           q-icon(v-if='isMove(row)', name='swap_horiz', size='16px')
           | {{ signed(row) }}
+        q-icon.wallet-history__chevron(name='chevron_right', size='18px')
 
     EmptyState(
       v-else,
@@ -84,7 +87,7 @@
       .wallet-activity__drawer-heading(v-if='drawer.heading') {{ drawer.heading }}
       .wallet-activity__drawer-amount
         .t-muted {{ drawer.amountLabel }}
-        .wallet-activity__drawer-sum {{ drawer.amount }}
+        .wallet-activity__drawer-sum(:class='drawer.tone ? `wallet-history__sum--${drawer.tone}` : ""') {{ drawer.amount }}
         .t-muted(v-if='drawer.effect') {{ drawer.effect }}
         BaseBadge.wallet-activity__drawer-badge(v-if='drawer.state', :variant='STATE_VARIANTS[drawer.state]') {{ $t(`wallet.walletActivity.state.${drawer.state}`) }}
       .wallet-activity__drawer-group
@@ -118,7 +121,6 @@ import { computed, ref, watch } from 'vue';
 import { Ledger2, Ledger2Contract, SovietContract } from 'cooptypes';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert } from 'src/shared/api';
-import { useFirstLoad } from 'src/shared/lib/composables';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { formatAsset2Digits } from 'src/shared/lib/utils';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
@@ -136,6 +138,8 @@ import {
   loadMyWalletMovements,
   paymentMethodLabel,
   useWalletStore,
+  closeWalletHistory,
+  walletHistoryHead,
   walletMovementsFilter,
   type IWalletMovement,
   type IWalletPendingItem,
@@ -168,17 +172,22 @@ const { info } = useSystemStore();
 const session = useSessionStore();
 const walletStore = useWalletStore();
 
-const loading = ref(true);
-const firstLoad = useFirstLoad(loading);
+const loading = ref(false);
+/** Первая страница истории открытого кошелька ещё загружается: каркас ленты. Дочитка по ленте — без каркаса. */
+const historyFirstLoad = ref(false);
 const movements = ref<IWalletMovement[]>([]);
 const page = ref(1);
 const totalPages = ref(0);
 const hasMore = computed(() => page.value < totalPages.value);
 const pending = ref<IWalletPendingItem[]>([]);
 
-const filterTitle = computed(() =>
-  walletMovementsFilter.value ? (Ledger2.getWalletHumanName(walletMovementsFilter.value) ?? walletMovementsFilter.value) : ''
-);
+/** Панель истории открыта, пока выбран кошелёк; закрытие панели снимает выбор. */
+const historyOpen = computed({
+  get: () => walletMovementsFilter.value !== null,
+  set: (open: boolean) => {
+    if (!open) closeWalletHistory();
+  },
+});
 
 const pendingColumns = computed<BaseTableColumn<IWalletPendingItem>[]>(() => [
   { key: 'created', label: t('wallet.walletActivity.column.date'), width: '160px', nowrap: true },
@@ -188,11 +197,6 @@ const pendingColumns = computed<BaseTableColumn<IWalletPendingItem>[]>(() => [
   { key: 'state', label: t('wallet.walletActivity.column.state'), width: '200px', nowrap: true },
 ]);
 
-const movementColumns = computed<BaseTableColumn<IWalletMovement>[]>(() => [
-  { key: 'created', label: t('wallet.walletActivity.column.date'), width: '160px', nowrap: true },
-  { key: 'operation', label: t('wallet.walletActivity.column.operation') },
-  { key: 'quantity', label: t('wallet.walletActivity.column.amount'), width: '170px', numeric: true },
-]);
 
 /** Сумма со знаком относительно кошельков пайщика; перенос и шаг процесса — без знака. */
 function signed(row: IWalletMovement): string {
@@ -286,10 +290,6 @@ function stepsOf(row: IWalletPendingItem): DrawerSteps | undefined {
   return { items, active, completed: keys.slice(0, keys.indexOf(active)) };
 }
 
-function clearFilter(): void {
-  walletMovementsFilter.value = null;
-}
-
 // Панель строки: сводка для пайщика, ход процесса, реквизиты неоплаченного взноса.
 interface DrawerSteps {
   items: StepperStep[];
@@ -310,6 +310,8 @@ interface DrawerView {
   effect?: string;
   route?: RouteEnd[];
   destination?: string | null;
+  /** Направление движения — цвет суммы, как в ленте кошелька. */
+  tone?: string;
 }
 const drawer = ref<DrawerView | null>(null);
 const drawerOpen = computed({
@@ -330,6 +332,7 @@ function openMovement(row: IWalletMovement): void {
     effect: effectOf(row),
     at: row.created_at,
     route: routeOf(row),
+    tone: String(row.direction).toLowerCase(),
   };
 }
 
@@ -365,17 +368,21 @@ async function loadPaymentOrder(hash: string): Promise<void> {
 
 async function loadPage(next: number): Promise<void> {
   const username = session.username;
-  if (!username) return;
+  const wallet = walletMovementsFilter.value;
+  if (!username || !wallet) return;
   loading.value = true;
   try {
     const result = await loadMyWalletMovements({
       coopname: info.coopname,
       username,
-      wallet_name: walletMovementsFilter.value ?? undefined,
+      wallet_name: wallet,
       page: next,
       limit: PAGE,
     });
+    // Пока грузилось, пайщик мог открыть другой кошелёк — чужой ответ не показываем.
+    if (walletMovementsFilter.value !== wallet) return;
     movements.value = next === 1 ? result.items : [...movements.value, ...result.items];
+    historyFirstLoad.value = false;
     page.value = result.currentPage;
     totalPages.value = result.totalPages;
   } catch (e) {
@@ -403,7 +410,14 @@ function loadMore(): void {
   void loadPage(page.value + 1);
 }
 
-watch(walletMovementsFilter, () => void loadPage(1));
+// Открыт другой кошелёк — прежняя история не показывается, пока грузится новая.
+watch(walletMovementsFilter, () => {
+  movements.value = [];
+  historyFirstLoad.value = walletMovementsFilter.value !== null;
+  page.value = 1;
+  totalPages.value = 0;
+  void loadPage(1);
+});
 watch(() => session.username, (username) => username && void reload(), { immediate: true });
 
 // История живёт по ленте: остатки кошельков пайщика, решения совета, платежи.
@@ -418,6 +432,130 @@ useLiveReload(
 </script>
 
 <style scoped lang="scss">
+.wallet-history__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1);
+  padding-bottom: var(--p-5);
+  margin-bottom: var(--p-5);
+  border-bottom: 1px solid var(--p-line);
+}
+
+.wallet-history__name {
+  font-size: var(--p-fs-h3);
+  font-weight: 600;
+  line-height: var(--p-lh-h3);
+  color: var(--p-ink);
+}
+
+.wallet-history__desc {
+  color: var(--p-ink-2);
+  font-size: var(--p-fs-body-sm);
+  line-height: var(--p-lh-body-sm);
+}
+
+.wallet-history__eyebrow {
+  margin-top: var(--p-3);
+  color: var(--p-ink-3);
+}
+
+.wallet-history__balance {
+  font-size: var(--p-fs-h2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.wallet-history__ccy {
+  margin-left: var(--p-2);
+  font-size: var(--p-fs-body-sm);
+  font-weight: 500;
+  color: var(--p-ink-3);
+}
+
+.wallet-history__list {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--p-2);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
+}
+
+.wallet-history__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--p-3);
+  width: 100%;
+  padding: var(--p-3) var(--p-4);
+  border: 0;
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--p-dur-base);
+}
+
+.wallet-history__item:last-child {
+  border-bottom: 0;
+}
+
+.wallet-history__item:hover {
+  background: var(--p-surface-2);
+}
+
+.wallet-history__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wallet-history__op {
+  color: var(--p-ink);
+  font-weight: 500;
+  line-height: var(--p-lh-body-sm);
+}
+
+.wallet-history__date {
+  color: var(--p-ink-3);
+  font-size: var(--p-fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet-history__sum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--p-ink);
+}
+
+.wallet-history__sum--in {
+  color: var(--p-pos);
+}
+
+.wallet-history__sum--process {
+  color: var(--p-ink-3);
+}
+
+.wallet-history__chevron {
+  color: var(--p-ink-3);
+}
+
+.wallet-history__skel {
+  width: 70%;
+}
+
+.wallet-history__skel--short {
+  width: 35%;
+}
+
 .wallet-activity {
   display: flex;
   flex-direction: column;
@@ -462,27 +600,6 @@ useLiveReload(
   font-size: var(--p-fs-body-sm);
 }
 
-.wallet-activity__amount--in {
-  color: var(--p-pos);
-}
-
-.wallet-activity__amount--out,
-.wallet-activity__amount--move {
-  color: var(--p-ink);
-}
-
-.wallet-activity__amount--process {
-  color: var(--p-ink-3);
-}
-
-.wallet-activity__sum {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--p-1);
-}
-
-
-
 .wallet-activity__route {
   display: flex;
   flex-direction: column;
@@ -495,14 +612,15 @@ useLiveReload(
   display: flex;
   align-items: flex-start;
   gap: var(--p-3);
-  padding: var(--p-3);
+  padding: var(--p-3) var(--p-4);
   border: 1px solid var(--p-line);
-  border-radius: var(--p-r-sm);
-  background: var(--p-surface-2);
+  border-radius: var(--p-r-md);
+  background: var(--p-surface);
 }
 
+/* Значок кошелька — акцентом, одним цветом без плитки (канон значков). */
 .wallet-activity__route-icon {
-  color: var(--p-ink-2);
+  color: var(--p-primary);
   margin-top: 2px;
 }
 

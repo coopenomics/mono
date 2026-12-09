@@ -76,4 +76,14 @@ describe('кошельки приложения каталога из маниф
     const raw = JSON.parse(descriptorOf(undefined));
     expect(() => parseFrameDescriptor(JSON.stringify({ ...raw, walletCards: 'w.mkt.share' }))).toThrow(/walletCards/);
   });
+
+  it('break: [apps.frame.break.54] описание карточки длиннее 80 знаков либо пустая подпись — app-kit отказывает и называет карточку, поле и предел', () => {
+    // Стенд 5, 09.12.2026: описание в 95 знаков — стол отклонил описатель, и
+    // «Стол заказов» пропал из меню без видимой ошибки.
+    expect(() => descriptorOf([{ wallet: 'w.mkt.secure', title: 'Обеспечительная часть', description: 'о'.repeat(81) }])).toThrow(
+      /walletCards\[0\] \(w\.mkt\.secure\)\.description: 81 знаков, предел 80/,
+    );
+    expect(() => descriptorOf([{ wallet: 'w.mkt.share', title: '   ' }])).toThrow(/walletCards\[0\] \(w\.mkt\.share\)\.title: пусто/);
+    expect(() => descriptorOf([{ wallet: 'w.mkt.share', title: 'Паевой', description: 'о'.repeat(80) }])).not.toThrow();
+  });
 });

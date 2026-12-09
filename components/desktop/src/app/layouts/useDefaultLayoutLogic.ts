@@ -1,4 +1,4 @@
-import { computed, onMounted, watch, ref } from 'vue';
+import { computed, nextTick, onMounted, watch, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRoute } from 'vue-router';
 import { useWindowSize } from 'vue-window-size';
@@ -73,6 +73,19 @@ export function useDefaultLayoutLogic() {
     },
   );
 
+  /**
+   * Стол выбран в навигаторе (слово владельца 09.12.2026): на телефоне меню
+   * нового стола открывается, когда переход на его первую страницу завершён, —
+   * иначе пайщик видит первую страницу и не знает, что у стола есть другие.
+   * Открытие идёт после закрытия меню сменой адреса (`nextTick`), поэтому
+   * обычные переходы меню по-прежнему закрывают. На компьютере меню и так видно.
+   */
+  const revealMenuAfterSwitch = async (navigation: Promise<unknown>) => {
+    await navigation.catch(() => undefined);
+    await nextTick();
+    if (isMobile.value) desktop.setLeftDrawerOpen(true);
+  };
+
   const toggleLeftDrawer = () => {
     desktop.toggleLeftDrawer();
   };
@@ -92,5 +105,6 @@ export function useDefaultLayoutLogic() {
     footerText,
     toggleLeftDrawer,
     toggleRightDrawer,
+    revealMenuAfterSwitch,
   };
 }

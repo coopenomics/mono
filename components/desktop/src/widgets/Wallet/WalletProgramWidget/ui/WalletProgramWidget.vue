@@ -12,7 +12,9 @@
     :subtitle='$t("wallet.walletProgramWidget.minBalanceSubtitle")',
     :balance='minimumBalance.amount',
     :symbol='minimumBalance.symbol',
-    :balance-label='$t("wallet.walletProgramWidget.reservedLabel")'
+    clickable,
+    @click='openMinimumHistory',
+    @keyup.enter='openMinimumHistory'
   )
 
   WalletCard(
@@ -26,9 +28,8 @@
     :symbol='entry.symbol',
     :locked-balance='entry.locked',
     clickable,
-    :selected='walletMovementsFilter === entry.key',
-    @click='toggleWalletMovementsFilter(entry.key)',
-    @keyup.enter='toggleWalletMovementsFilter(entry.key)'
+    @click='openEntryHistory(entry)',
+    @keyup.enter='openEntryHistory(entry)'
   )
 
 EmptyState(
@@ -42,7 +43,7 @@ EmptyState(
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { toggleWalletMovementsFilter, useWalletStore, walletMovementsFilter } from 'src/entities/Wallet';
+import { openWalletHistory, useWalletStore } from 'src/entities/Wallet';
 import type { IUserWalletData } from 'src/entities/Wallet';
 import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
@@ -52,6 +53,7 @@ import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import type { WalletProgram } from 'src/shared/ui/domain/WalletCard';
 import { EmptyState } from '@coopenomics/ui-kit';
 import { splitAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
+import { t } from 'src/shared/i18n';
 
 interface WalletCardEntry {
   key: string;
@@ -69,8 +71,11 @@ interface MinimumBalance {
   symbol: string;
 }
 
+/** Кошелёк минимального паевого взноса: его история — та же панель, что у остальных. */
+const MIN_SHARE_WALLET = 'w.reg.minshr';
+
 const walletStore = useWalletStore();
-// Нажатие на карточку отбирает историю движений под кошельками по этому кошельку.
+// Нажатие на карточку открывает справа историю движений этого кошелька.
 const session = useSessionStore();
 const desktop = useDesktopStore();
 const { info } = useSystemStore();
@@ -126,6 +131,21 @@ const minimumBalance = computed<MinimumBalance | undefined>(() => {
   const split = splitAsset2Digits(`${raw} ${info.symbols.root_govern_symbol}`);
   return { amount: split.amount, symbol: split.symbol };
 });
+
+/** Панель истории кошелька: шапка повторяет карточку — название, назначение, остаток. */
+function openEntryHistory(entry: WalletCardEntry): void {
+  openWalletHistory(entry.key, { title: entry.title, subtitle: entry.subtitle, balance: entry.balance, symbol: entry.symbol });
+}
+
+function openMinimumHistory(): void {
+  if (!minimumBalance.value) return;
+  openWalletHistory(MIN_SHARE_WALLET, {
+    title: t('wallet.walletProgramWidget.minBalanceTitle'),
+    subtitle: t('wallet.walletProgramWidget.minBalanceSubtitle'),
+    balance: minimumBalance.value.amount,
+    symbol: minimumBalance.value.symbol,
+  });
+}
 </script>
 
 <style lang="scss" scoped>

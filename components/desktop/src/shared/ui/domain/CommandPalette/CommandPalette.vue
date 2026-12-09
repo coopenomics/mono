@@ -961,6 +961,20 @@ function onHide(): void {
 
 /* На узком экране колонка одна: без запроса — столы, с запросом — результаты. */
 @media (max-width: 720px) {
+  /* Телефон: окно по видимой высоте экрана, списки прокручиваются касанием
+     (слово владельца 09.12.2026 — список столов не прокручивался). */
+  .command-palette {
+    width: 100vw;
+    height: calc(100dvh - var(--p-6));
+    margin-top: 0;
+    border-radius: 0 0 var(--p-r-md) var(--p-r-md);
+  }
+  .command-palette__desks,
+  .command-palette__pane {
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
   .command-palette__desks {
     flex: 1 1 auto;
     width: auto;

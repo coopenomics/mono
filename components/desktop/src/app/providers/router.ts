@@ -40,13 +40,26 @@ export default route(function () {
   // чужой стол» при рабочей ссылке без решётки.
   normalizeEntryUrl();
 
+  // Прокрутка страниц-списков при переходе с них (слово владельца 09.12.2026).
+  const keptScroll = new Map<string, { top: number }>();
+
   const Router = createRouter({
     history: getHistoryMode()(env.VUE_ROUTER_BASE),
     routes, // Базовые маршруты
     scrollBehavior(to, from, savedPosition) {
-      return savedPosition || { top: 0 };
+      if (savedPosition) return savedPosition;
+      // Страница-список, сохранённая между переходами (meta.keepAlive): возврат
+      // к ней — на то же место прокрутки, даже кнопкой «Назад» страницы.
+      const kept = to.meta?.keepAlive && to.name ? keptScroll.get(String(to.name)) : undefined;
+      return kept ?? { top: 0 };
     },
   });
+
+  if (typeof window !== 'undefined') {
+    Router.beforeEach((to, from) => {
+      if (from.meta?.keepAlive && from.name) keptScroll.set(String(from.name), { top: window.scrollY });
+    });
+  }
 
   // Переход на страницу, код которой ещё не загружен: полоса вдоль верхнего
   // края и курсор «идёт загрузка» (ui-kit pageLoading, 487-42). Быстрый

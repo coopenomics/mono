@@ -1,7 +1,7 @@
 {
   "initInstalledExtensions": {
     "walletCardsRegistry": {
-      "shareWalletDescription": "Цифровой кошелёк",
+      "shareWalletDescription": "Внесённые паевые взносы для участия в программах кооператива",
       "shareWalletLabel": "Главный паевой кошелёк"
     }
   }

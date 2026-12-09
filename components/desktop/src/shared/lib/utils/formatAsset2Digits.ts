@@ -1,6 +1,7 @@
 import { floorDecimalString } from './floorDecimalString';
 import { decimalSeparator } from '@coopenomics/i18n';
 import { currentLocale, uiLocale } from 'src/shared/i18n';
+import { currencySign } from '@coopenomics/ui-kit';
 
 /**
  * Ноль в том же виде, что любая сумма: десятичный знак по языку интерфейса
@@ -44,8 +45,9 @@ export const formatAsset2Digits = (value: string | null | undefined): string => 
   const intGrouped = new Intl.NumberFormat(uiLocale()).format(BigInt(intStr));
   const formattedNumber = `${negative ? '-' : ''}${intGrouped}${decimalSeparator(currentLocale())}${decStr}`;
 
+  // Код токена из цепи — знаком валюты: RUB → ₽, USD → $ (formatMoney в ui-kit).
   return currencySymbol
-    ? `${formattedNumber} ${currencySymbol}`
+    ? `${formattedNumber} ${currencySign(currencySymbol, uiLocale())}`
     : formattedNumber;
 };
 
@@ -56,7 +58,7 @@ export const formatAsset2Digits = (value: string | null | undefined): string => 
  */
 export const splitAsset2Digits = (value: string | null | undefined): { amount: string; symbol: string } => {
   const [number = '', symbol = ''] = (value ?? '').trim().split(' ');
-  return { amount: formatAsset2Digits(number || '0'), symbol };
+  return { amount: formatAsset2Digits(number || '0'), symbol: currencySign(symbol, uiLocale()) };
 };
 
 /**
