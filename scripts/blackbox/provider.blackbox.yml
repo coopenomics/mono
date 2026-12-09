@@ -1,0 +1,11 @@
+# Провайдер на стенде blackbox (scripts/blackbox/billing-e2e.sh, provider_compose).
+#
+# Hostkey стенду не нужен: заказы серверов выключены (HOSTKEY_TERMINATION_DRY_RUN,
+# SEMAPHORE_API_URL в никуда). Но при старте провайдер сверяет цены пресетов с
+# прайсом Hostkey, и с раннера GitHub его API не отвечает: по 45 с на пресет,
+# старт провайдера растягивался с 1 до 4 минут (blackbox 09.12.2026, C28-111).
+# Адрес API Hostkey — на петлю контейнера: отказ сразу, цена — запасная.
+services:
+  backend:
+    extra_hosts:
+      - "invapi.hostkey.ru:127.0.0.1"

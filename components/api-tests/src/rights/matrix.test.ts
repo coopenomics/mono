@@ -134,7 +134,7 @@ describe('матрица прав', () => {
       tokens.set(r.name, who ? await login(who) : null)
     }
     const schema = await SchemaModel.load(tokens.get('chairman')!)
-    ops = schema.operations().filter(o => !o.hasUpload)
+    ops = schema.operations().filter(o => !o.hasUpload).filter(o => inScope(o.name))
     declared = new Map(declaredOps().map(d => [d.name, d]))
     // Запросы раньше мутаций: мутация с чужими аргументами может поменять
     // стенд, а чтения должны видеть его таким, каким его оставили сценарии.
@@ -152,7 +152,8 @@ describe('матрица прав', () => {
 
   it('матрица снята: вызовы валидны по схеме', () => {
     const invalid = Object.entries(matrix).filter(([, row]) => Object.values(row).some(c => c.outcome === 'invalid')).map(([op]) => op)
-    expect(ops.length).toBeGreaterThan(400)
+    // Полная матрица — больше 400 операций; набор Образования сверяет только свои.
+    expect(ops.length).toBeGreaterThan(ONLY.length > 0 ? 50 : 400)
     // Невалидный вызов — дефект генератора аргументов: право не проверено.
     expect(invalid.length / ops.length).toBeLessThan(0.05)
   })
@@ -199,6 +200,23 @@ function candidate(): Record<string, Record<string, 'deny' | 'pass' | null>> {
     for (const role of ROLES) out[op][role.name] = coarse(row[role.name].outcome)
   }
   return out
+}
+
+/**
+ * Операции набора blackbox (C28-111, 09.12.2026): у каждого набора свой стенд,
+ * и права на операции приложения видны только на стенде, где его сценарии
+ * настроили программу. RIGHTS_ONLY_PREFIXES — сверять только эти приставки,
+ * RIGHTS_SKIP_PREFIXES — сверять всё, кроме них; пусто — все операции.
+ */
+function prefixes(name: string): string[] {
+  return (process.env[name] ?? '').split(',').map(p => p.trim()).filter(Boolean)
+}
+const ONLY = prefixes('RIGHTS_ONLY_PREFIXES')
+const SKIP = prefixes('RIGHTS_SKIP_PREFIXES')
+function inScope(op: string): boolean {
+  if (ONLY.length > 0 && !ONLY.some(p => op.startsWith(p)))
+    return false
+  return !SKIP.some(p => op.startsWith(p))
 }
 
 function snapshotDrift(): string[] {

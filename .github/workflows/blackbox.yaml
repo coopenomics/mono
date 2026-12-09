@@ -27,6 +27,11 @@ on:
     branches: [ci/blackbox, 'ci/blackbox-fast-*', ci/blackbox-nightly]
   # Ручной запуск — с выбором набора (слово владельца 29.11.2026): всё вместе
   # либо отдельный блок, например только каталог приложений с провайдером.
+  #
+  # Наборы (C28-111, слово владельца 09.12.2026): ядро гоняется всегда, набор
+  # приложения — когда изменение его касается. Каждый набор — своя задача со
+  # своим стендом, наборы идут параллельно (scripts/blackbox/stack.sh,
+  # BLACKBOX_SUITE). Выбор по изменённым файлам — scripts/blackbox/select-suites.mjs.
   workflow_dispatch:
     inputs:
       suite:
@@ -34,10 +39,16 @@ on:
         required: false
         default: all
         type: choice
-        # all — основной стенд и задание «каталог и биллинг»; core — только
-        # основной стенд; catalog — только каталог приложений на связке двух
-        # кооперативов с провайдером; billing — только оплата подписок и бак AXON.
-        options: [all, core, catalog, billing]
+        # all — все наборы и задание «каталог и биллинг»; auto — ядро и наборы,
+        # которые задевают изменения с base (выпуск в testnet); core,
+        # marketplace, edubridge, capital — один набор; catalog — только
+        # каталог приложений на связке двух кооперативов с провайдером;
+        # billing — только оплата подписок и бак AXON.
+        options: [all, auto, core, marketplace, edubridge, capital, catalog, billing]
+      base:
+        description: С чем сравнивать для auto (по умолчанию — последний тег выпуска v*)
+        required: false
+        default: ''
 
 # Прогоны не отменяют друг друга: полигоны ci/tests и ci/blackbox общие для
 # нескольких агентов, и отмена прежнего прогона новым пушем обрывала чужую
@@ -48,8 +59,114 @@ permissions:
   actions: read
 
 jobs:
+  # Какие наборы гнать: список для матрицы задачи blackbox и признак задачи
+  # каталога. Тест выбора наборов идёт здесь же — он дешёвый.
+  plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    outputs:
+      suites: ${{ steps.select.outputs.suites }}
+      catalog: ${{ steps.select.outputs.catalog }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Наборы
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          SUITE: ${{ inputs.suite || 'all' }}
+          BASE: ${{ inputs.base }}
+          REF: ${{ github.ref_name }}
+        run: |
+          npm install --prefix scripts/blackbox --no-save --no-package-lock --silent yaml@2
+          node --test scripts/blackbox/select-suites.test.mjs
+          ALL='["core","marketplace","edubridge","capital"]'
+          catalog=false
+          case "$SUITE" in
+            all) suites="$ALL"; catalog=true ;;
+            auto)
+              if [ -n "$BASE" ]; then suites="$(node scripts/blackbox/select-suites.mjs --json --base "$BASE")"
+              else suites="$(node scripts/blackbox/select-suites.mjs --json)"; fi ;;
+            core | marketplace | edubridge | capital) suites="[\"$SUITE\"]" ;;
+            catalog | billing) suites='[]'; catalog=true ;;
+          esac
+          # Полигоны: ci/blackbox и ночной — все наборы и каталог; быстрые
+          # ci/blackbox-fast-* — все наборы без каталога.
+          if [ "$EVENT" = push ]; then
+            suites="$ALL"
+            case "$REF" in ci/blackbox | ci/blackbox-nightly) catalog=true ;; *) catalog=false ;; esac
+          fi
+          echo "наборы: $suites; каталог: $catalog"
+          echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          echo "catalog=$catalog" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Наборы blackbox"
+            echo
+            echo "Наборы: \`$suites\`, каталог и биллинг: \`$catalog\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Образы приложений ядра (scripts/blackbox/core-apps.list) — один раз на весь
+  # запуск, с кешем слоёв docker между запусками (C28-111, 09.12.2026). Наборы
+  # берут готовые образы и те же клоны приложений: коммиты у всех наборов одни.
+  # Задача упала — наборы собирают образы сами, как раньше.
+  app-images:
+    needs: plan
+    if: needs.plan.outputs.suites != '[]'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      CORE_APPS_DIR: ${{ github.workspace }}/_core_apps
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Клоны приложений ядра
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+        run: bash scripts/blackbox/clone-core-apps.sh
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Кеш слоёв GitHub (type=gha) нужен buildx внутри шага run: адрес и ключ
+      # кеша шагам run по умолчанию не видны.
+      - uses: crazy-max/ghaction-github-runtime@v3
+
+      - name: Образы приложений — сборка с кешем слоёв
+        run: |
+          mkdir -p _app_images
+          for d in "$CORE_APPS_DIR"/*/; do
+            n="$(basename "$d")"
+            [ -f "$d/backend/Dockerfile" ] || continue
+            echo "▸ образ $n @ $(cat "$d/.blackbox-rev")"
+            docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+              --cache-from "type=gha,scope=blackbox-app-$n" \
+              --cache-to "type=gha,mode=max,scope=blackbox-app-$n" \
+              -t "blackbox-app/$n:latest" --load "$d/backend"
+          done
+          docker save $(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^blackbox-app/') | gzip -1 > _app_images/images.tar.gz
+          tar czf _app_images/apps.tar.gz --exclude=node_modules --exclude=dist -C "$CORE_APPS_DIR" .
+          ls -la _app_images
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-images-${{ github.run_id }}
+          path: _app_images
+          retention-days: 1
+
+  # Наборы не ждут задачу app-images: стенд поднимается параллельно со сборкой
+  # образов, артефакт ждёт только шаг перед выпуском приложений.
   blackbox:
-    if: (inputs.suite || 'all') == 'all' || inputs.suite == 'core'
+    needs: plan
+    if: needs.plan.outputs.suites != '[]'
+    name: blackbox (${{ matrix.suite }})
+    strategy:
+      # Падение одного набора не останавливает остальные: у каждого свой стенд.
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
     # 22.04 — как на dev-машинах: node_modules с нативными модулями ставятся на
     # хосте и монтируются в контейнер node:22-slim (bookworm, glibc 2.36).
     # Собранное под glibc 2.39 (24.04) в нём могло бы не загрузиться.
@@ -58,6 +175,8 @@ jobs:
     timeout-minutes: 210
 
     env:
+      # Набор этой задачи: фазы stack.sh отбирают свои тесты (C28-111).
+      BLACKBOX_SUITE: ${{ matrix.suite }}
       COMPOSE_FILE: ${{ github.workspace }}/docker-compose.yaml:${{ github.workspace }}/scripts/blackbox/docker-compose.blackbox.yml
       BLACKBOX_OUT: ${{ github.workspace }}/.blackbox
       # Режим сборки контрактов тот же, что у dev-стендов и релизов dev/testnet.
@@ -153,6 +272,43 @@ jobs:
         id: app
         timeout-minutes: 20
         run: bash scripts/blackbox/stack.sh app
+
+      # Готовые образы и клоны приложений задачи app-images (C28-111): выпуск
+      # в каталог стенда берёт образ без docker build. Нет артефакта — образы
+      # собирает шаг выпуска.
+      - name: Приложения ядра — ждём образы задачи app-images
+        id: wait_images
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: app-images-${{ github.run_id }}
+        run: |
+          api="repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          # timing: timeout — образы собирает соседняя задача этого же запуска
+          until gh api "$api/artifacts" --jq '.artifacts[].name' | grep -qx "$NAME"; do
+            state="$(gh api "$api/jobs" --jq '.jobs[] | select(.name == "app-images") | .status + "/" + (.conclusion // "")')"
+            case "$state" in completed/success | "") ;; completed/*) echo "• app-images: $state — образы собирает шаг выпуска"; exit 1 ;; esac
+            sleep 15
+          done
+
+      - name: Приложения ядра — готовые образы и клоны
+        id: app_images
+        if: steps.wait_images.outcome == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: app-images-${{ github.run_id }}
+          path: _app_images
+
+      - name: Приложения ядра — загрузить образы
+        if: steps.app_images.outcome == 'success'
+        continue-on-error: true
+        run: |
+          mkdir -p "$CORE_APPS_DIR"
+          tar xzf _app_images/apps.tar.gz -C "$CORE_APPS_DIR"
+          gunzip -c _app_images/images.tar.gz | docker load
+          rm -rf _app_images
 
       # Приложения ядра на voskhod (scripts/blackbox/core-apps.list): «Робот
       # совета» принимает решения о приёме пайщика и решения Стола заказов, без
@@ -291,7 +447,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: blackbox-${{ github.run_id }}
+          name: blackbox-${{ github.run_id }}-${{ matrix.suite }}
           path: .blackbox
           # Каталог скрытый, а upload-artifact@v4 скрытое по умолчанию пропускает.
           include-hidden-files: true
@@ -314,9 +470,8 @@ jobs:
   # рядом с основным стендом: ночной запуск полного контура ждёт оба.
   # Быстрые полигоны ci/blackbox-fast-* и набор карты кооператора их не гоняют.
   catalog:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.suite != 'core') ||
-      (github.event_name == 'push' && (github.ref_name == 'ci/blackbox' || github.ref_name == 'ci/blackbox-nightly'))
+    needs: plan
+    if: needs.plan.outputs.catalog == 'true'
     uses: ./.github/workflows/billing-e2e.yaml
     secrets: inherit
     with:

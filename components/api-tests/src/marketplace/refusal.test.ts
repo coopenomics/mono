@@ -13,6 +13,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { CHAIRMAN, ROLES, caseName, ensureShareFunds, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import type { Who } from '../core'
 import { KRG, acceptToCoop, getOrder, pickOffer, placeOrder } from './flow'
+import { freshSupplier } from './offer.helpers'
 
 const QUOTE = 'query($i:MarketplaceCancelOrderInput!){ marketplaceOrderRefusalQuote(input:$i){ retained returned free } }'
 const READY = 'mutation($d:MarketplaceReadyIssueInput!){ marketplaceReadyIssue(data:$d){ id status storage_hours storage_until } }'
@@ -101,7 +102,10 @@ describe('отказ от получения — показ удержания �
   })
 
   it(caseName('mkt.supply.side.66', 'модератор задаёт срок хранения при одобрении и правке; ноль часов — отказ; заказ фиксирует срок карточки'), async () => {
-    const created = await gql<any>(st, CREATE_OFFER, {
+    // Свой поставщик: у поставщика засева лимит «10 предложений в час» выбран
+    // засевом и соседними наборами, когда наборы идут сразу после засева (C28-111).
+    const own = await freshSupplier('mkstor')
+    const created = await gql<any>(own.token, CREATE_OFFER, {
       i: {
         category_id: 1,
         product_name: `Тест срока хранения ${Date.now()}`,
