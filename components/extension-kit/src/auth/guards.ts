@@ -89,12 +89,6 @@ export class OptionalGqlJwtAuthGuard extends AuthGuard('jwt') {
   }
 }
 
-/** В запросе есть заголовок Authorization: клиент представился, это не гость. */
-function hasAuthorizationHeader(headers: Record<string, unknown> | undefined): boolean {
-  const value = headers?.authorization ?? headers?.Authorization;
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
 /**
  * Необязательная проверка входа для HTTP-ручек (09.12.2026): ручка открыта и
  * гостю, и пайщику. Без заголовка Authorization — гость, `request.user`
