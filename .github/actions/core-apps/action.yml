@@ -69,15 +69,9 @@ runs:
         export GIT_SSH_COMMAND="ssh -F /dev/null -i $k -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/gitea-known-hosts -o StrictHostKeyChecking=yes"
         git clone --depth 1 --branch "$CATALOG_REF" ssh://git@git.coopenomics.world:222/C9S/apps-catalog.git _catalog
         echo "каталог: $CATALOG_REF @ $(git -C _catalog rev-parse --short HEAD)"
-        mkdir -p "$CORE_APPS_DIR"
-        clone() {
-          local repo="$1" ref="${2:-dev}"
-          [ -d "$CORE_APPS_DIR/$repo" ] && return 0
-          git clone --depth 1 --branch "$ref" "ssh://git@git.coopenomics.world:222/C9S/${repo}.git" "$CORE_APPS_DIR/$repo"
-          echo "$repo: $ref @ $(git -C "$CORE_APPS_DIR/$repo" rev-parse --short HEAD)"
-        }
-        while read -r repo ref; do clone "$repo" "$ref"; done < <(grep -vE '^\s*(#|$)' scripts/blackbox/core-apps.list)
-        for e in $EXTRA; do clone "${e%%:*}" "$([ "$e" != "${e#*:}" ] && echo "${e#*:}")"; done
+        # Приложения: готовые клоны задачи app-images (те же коммиты, что у
+        # собранных образов) не трогаются, недостающие клонируются (C28-111).
+        bash scripts/blackbox/clone-core-apps.sh
         rm -f "$k"
 
     - name: Каталог приложений — базы, Nexus, catalog-delivery, catalog-operator
