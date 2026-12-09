@@ -8,6 +8,8 @@ import {
   standNextPeriodStart,
   standPeriodKey,
   standWorkerPaceSeconds,
+  StandTicker,
+  STAND_TICK_SECONDS,
 } from '@coopenomics/extension-kit';
 
 /**
@@ -94,5 +96,48 @@ describe('шкала времени стенда', () => {
     expect(standNextPeriodStart(new Date('2026-12-31T22:30:00Z'), 'Europe/Moscow')).toEqual(new Date('2027-01-31T21:00:00Z'));
     env({ NODE_ENV: 'development', STAND_DAY_SECONDS: '60', STAND_MONTH_SECONDS: '600' });
     expect(standNextPeriodStart(new Date('2026-11-02T05:40:19Z'), 'Europe/Moscow')).toEqual(new Date('2026-11-02T05:50:00Z'));
+  });
+  // C28-111 (09.12.2026): крон обхода просыпается каждые 5 с; черёд — первое
+  // пробуждение в окне шага, опоздание окна не теряет.
+  describe('черёд обхода с секундным шагом (StandTicker)', () => {
+    const at = (iso: string): Date => new Date(iso);
+
+    it('в работе — раз в шаг приложения, хоть крон и просыпается каждые 5 с', () => {
+      env({ NODE_ENV: 'production', STAND_DAY_SECONDS: '6', STAND_MONTH_SECONDS: '60', STAND_WORKER_PACE_SECONDS: '5' });
+      const ticker = new StandTicker(3600);
+      expect(ticker.paceSeconds()).toBe(3600);
+      expect(ticker.due(at('2026-11-01T10:00:00Z'))).toBe(true);
+      expect(ticker.due(at('2026-11-01T10:00:05Z'))).toBe(false);
+      expect(ticker.due(at('2026-11-01T10:59:55Z'))).toBe(false);
+      expect(ticker.due(at('2026-11-01T11:00:00Z'))).toBe(true);
+    });
+
+    it('на стенде — шаг стенда 5 с: каждое пробуждение крона', () => {
+      env({ NODE_ENV: 'development', STAND_DAY_SECONDS: '6', STAND_MONTH_SECONDS: '60', STAND_WORKER_PACE_SECONDS: '5' });
+      const ticker = new StandTicker(3600);
+      expect(ticker.paceSeconds()).toBe(STAND_TICK_SECONDS);
+      expect(ticker.due(at('2026-11-01T10:00:00Z'))).toBe(true);
+      expect(ticker.due(at('2026-11-01T10:00:05Z'))).toBe(true);
+      expect(ticker.due(at('2026-11-01T10:00:10Z'))).toBe(true);
+    });
+
+    it('опоздавшее пробуждение окно не теряет; второе в том же окне — не черёд', () => {
+      env({ NODE_ENV: 'development', STAND_DAY_SECONDS: '60', STAND_WORKER_PACE_SECONDS: '60' });
+      const ticker = new StandTicker(3600);
+      expect(ticker.due(at('2026-11-01T10:00:07Z'))).toBe(true);
+      expect(ticker.due(at('2026-11-01T10:00:12Z'))).toBe(false);
+      expect(ticker.due(at('2026-11-01T10:01:09Z'))).toBe(true);
+    });
+
+    it('шаг короче пробуждения крона не делается: меньше 5 с — 5 с', () => {
+      env({ NODE_ENV: 'development', STAND_DAY_SECONDS: '6', STAND_WORKER_PACE_SECONDS: '1' });
+      expect(new StandTicker(600).paceSeconds()).toBe(STAND_TICK_SECONDS);
+      expect(new StandTicker(() => 2).paceSeconds()).toBe(STAND_TICK_SECONDS);
+    });
+
+    it('своя шкала приложения — функцией', () => {
+      env({ NODE_ENV: 'production' });
+      expect(new StandTicker(() => 600).paceSeconds()).toBe(600);
+    });
   });
 });

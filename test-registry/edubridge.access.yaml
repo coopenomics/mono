@@ -196,3 +196,11 @@ cases:
     external: unreachable
     external_reason: "перемотка времени и рассинхрон с цепью: срок подписки должен истечь, а её запись в цепи — отсутствовать либо цепь — молчать во время прохода очереди"
     status: passing
+  - id: edu.access.side.ticker
+    level: backend
+    kind: side
+    scenario: "Очереди «Образования» (истечение подписок, отложенные заявления преподавателя) просыпаются каждые 5 с; черёд — первое пробуждение в окне шага (C28-111)."
+    expect: "В работе очередь ходит раз в десять минут, как прежде; на стенде — с шагом стенда, вплоть до 5 с; опоздавшее пробуждение окно не теряет; два прохода не накладываются."
+    test: components/controller/tests/unit/extension-kit/stand-time.test.ts
+    api: components/api-tests/src/edubridge/guarantee-term.test.ts
+    status: written
