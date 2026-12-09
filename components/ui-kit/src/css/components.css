@@ -470,7 +470,8 @@ body {
 
 /* В узкой группе (окно кошелька, телефон) колонка значка съедала ширину:
    подпись ломалась по слогам (слово владельца 08.12.2026). Значок и название —
-   одной строкой; подпись, сумма и действия — ниже, во всю ширину карточки. */
+   одной строкой; подпись, сумма и действия — ниже, во всю ширину карточки.
+   На телефоне так раскладываются все карточки кошельков (09.12.2026). */
 .wallet--stacked {
   align-items: center;
   row-gap: var(--p-2);
@@ -483,6 +484,23 @@ body {
 .wallet--stacked .wallet__amount,
 .wallet--stacked .wallet__actions {
   grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .wallet {
+    align-items: center;
+    row-gap: var(--p-2);
+    padding: var(--p-3) var(--p-4);
+  }
+  .wallet .wallet__body,
+  .wallet .wallet__main {
+    display: contents;
+  }
+  .wallet .wallet__sub,
+  .wallet .wallet__amount,
+  .wallet .wallet__actions {
+    grid-column: 1 / -1;
+  }
+  .wallet .wallet__amount { flex: 1 0 100%; }
 }
 
 /* Сетка карточек кошельков — по две в ряд: карточки широкие и невысокие, а не
@@ -796,6 +814,18 @@ body {
 /* Стрелки уже отбивают полосу от краёв — двойной отступ у самих вкладок лишний */
 .tabbar__arrow + .tabbar__tabs {
   padding-left: var(--p-2);
+}
+/* Телефон (слово владельца 09.12.2026): стрелки и поля по 32px съедали полосу —
+   на экране помещалась одна вкладка. Вкладки листаются пальцем, поля 12px,
+   крайняя вкладка обрезана краем экрана — видно, что полосу можно листать. */
+@media (max-width: 600px) {
+  .tabbar__arrow {
+    display: none;
+  }
+  .tabbar__tabs,
+  .tabbar__arrow + .tabbar__tabs {
+    padding: 0 var(--p-3);
+  }
 }
 
 .tab {

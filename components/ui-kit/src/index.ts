@@ -23,6 +23,8 @@ export {
 } from './lib/pageLoading';
 export { lazyPage } from './lib/lazyPage';
 export { useTabsScroll } from './lib/useTabsScroll';
+export { usePageActive } from './lib/usePageActive';
+export { currencySign, formatMoney, type FormatMoneyOptions } from './lib/formatMoney';
 export { avatarInitials, generateInitials, type AvatarInitials } from './lib/initials';
 export { useConfirm, useConfirmState, type ConfirmOptions } from './lib/useConfirm';
 export { useDismissibleBanner } from './lib/useDismissibleBanner';

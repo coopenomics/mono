@@ -73,7 +73,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             path: 'catalog',
             name: 'extstore-showcase',
             component: markRaw(ExtensionsShowcase),
-            meta: { title: t('apps.install.catalogTitle'), icon: 'storefront', requires: READ, requiresAuth: true },
+            // Со страницы приложения — к тому же месту каталога.
+            meta: { title: t('apps.install.catalogTitle'), icon: 'storefront', requires: READ, requiresAuth: true, keepAlive: true },
           },
           {
             path: 'installed',

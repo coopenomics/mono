@@ -12,6 +12,7 @@ q-header.app-q-header(:bordered='false', :reveal='isMobile')
   //- например, — кнопка открывала бы пустоту.
   AppHeader(
     :show-menu-button='loggedIn && showDrawer',
+    :menu-hint='menuHint',
     @toggle-menu="emit('toggle-left-drawer')"
   )
     template(v-if='!loggedIn && coopTitle', #brand)
@@ -87,7 +88,7 @@ import { NotificationCenter } from 'src/widgets/NotificationCenter';
 import logoSvg from 'src/assets/logo.svg?raw';
 import { t } from 'src/shared/i18n';
 
-defineProps({
+const props = defineProps({
   showDrawer: {
     type: Boolean,
     required: true,
@@ -111,6 +112,9 @@ const isClient = computed(() => Boolean(process.env.CLIENT));
 const loggedIn = computed(
   () => session.isRegistrationComplete && session.isAuth,
 );
+
+/** Кружок на бургере — телефон, меню стола ещё ни разу не открывали. */
+const menuHint = computed(() => isClient.value && isMobile.value && loggedIn.value && props.showDrawer && !desktopStore.menuHintSeen);
 
 // Заголовок страницы в шапке — ОДНА крошка: имя текущей страницы («Описание
 // компонента», «Задача компонента»). Полная цепочка («Проекты › Компонент ›

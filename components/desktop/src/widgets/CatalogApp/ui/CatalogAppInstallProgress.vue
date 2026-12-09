@@ -36,6 +36,11 @@ BaseCard(:title="isUpdate ? $t('catalogApp.progress.titleUpdate') : $t('catalogA
       @click='retry'
     ) {{ $t('catalogApp.update.retry') }}
     p.catalog-app-progress__note(v-if='!canManage') {{ $t('catalogApp.update.chairmanOnly') }}
+  //- Стол не подключил фронт: причина из загрузчика, а не бегунок без конца
+  //- (стенд 5, 09.12.2026: приложение пропало из меню без объяснения).
+  BaseBanner.catalog-app-progress__failure(v-else-if='deskFailure', variant='warn')
+    div {{ $t('catalogApp.progress.deskFailed', { reason: deskFailure }) }}
+    div {{ $t('catalogApp.progress.deskFailedNote') }}
   p.catalog-app-progress__note(v-else-if='!done') {{ waitsConsent ? $t('catalogApp.progress.noteConsent') : $t('catalogApp.progress.note') }}
   template(v-if='done', #footer)
     BaseButton(variant='primary', type='button', @click='openDesk') {{ $t('catalogApp.progress.openDesk') }}
@@ -71,7 +76,7 @@ function phasedStep(key: string, isDone: boolean, process: [string, string], res
 const subscribed = computed(() => isLiveSubscription(props.app.subscription));
 const frontendReady = computed(() => subscribed.value && props.app.installed);
 /** Стол пакета зарегистрирован на рабочем столе — его видно в меню. */
-const { deskReady } = useCatalogAppDesk(toRef(props, 'app'));
+const { deskReady, deskFailure } = useCatalogAppDesk(toRef(props, 'app'));
 const DESK = computed(() =>
   phasedStep(
     'desk',
@@ -156,7 +161,7 @@ const done = computed(() => deskReady.value);
  */
 const failure = computed(() => firstInstallFailure(props.app));
 /** Узел работает над текущим шагом; согласие председателя и неудача — ожидание, не работа. */
-const working = computed(() => !done.value && !waitsConsent.value && !failure.value);
+const working = computed(() => !done.value && !waitsConsent.value && !failure.value && !deskFailure.value);
 
 // Повтор — по праву `Apps:manage`, как «Повторить сейчас» на экране обновления.
 const canManage = computed(() => desktop.hasGrant('apps', 'Apps:manage'));
@@ -219,7 +224,7 @@ const openDesk = () => {
   );
   if (!ws) return;
   desktop.selectWorkspace(ws.name);
-  desktop.goToDefaultPage(router);
+  void desktop.goToDefaultPage(router);
 };
 </script>
 

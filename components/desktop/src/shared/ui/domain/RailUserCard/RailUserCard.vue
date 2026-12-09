@@ -19,12 +19,12 @@
     .rail__balance-label {{ balanceLabel ?? $t('ui.railUserCard.availableLabel') }}
     .rail__balance-val
       b {{ balance }}
-      span.ccy(v-if='symbol') {{ symbol }}
+      span.ccy(v-if='symbol') {{ sign }}
     .rail__balance-locked(v-if='lockedBalance !== undefined')
       q-icon(name='lock')
       | {{ lockedLabel ?? $t('ui.railUserCard.blockedLabel') }}:&nbsp;
       b {{ lockedBalance }}
-      span.ccy(v-if='symbol') &nbsp;{{ symbol }}
+      span.ccy(v-if='symbol') &nbsp;{{ sign }}
 
   .rail__actions
     slot(name='actions')
@@ -61,13 +61,17 @@ button.rail__signout(
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { RailUserCardProps } from './RailUserCard.types';
-import { t } from 'src/shared/i18n';
+import { t, uiLocale } from 'src/shared/i18n';
+import { currencySign } from '@coopenomics/ui-kit';
 
 const props = withDefaults(defineProps<RailUserCardProps>(), {
   collapsed: false,
   showSignout: false,
   lockable: false,
 });
+
+/** Код токена из цепи — знаком валюты: RUB → ₽, USD → $. */
+const sign = computed(() => currencySign(props.symbol, uiLocale()));
 
 const emit = defineEmits<{
   'primary-action': [];

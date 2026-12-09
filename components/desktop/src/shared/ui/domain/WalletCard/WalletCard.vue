@@ -28,8 +28,8 @@
         <div class="wallet__metric">
           <div class="wallet__metric-val">
             <template v-if="loading">—</template>
-            <template v-else-if="empty">0,00<span class="ccy">{{ symbol }}</span></template>
-            <template v-else>{{ balance }}<span class="ccy">{{ symbol }}</span></template>
+            <template v-else-if="empty">0,00<span class="ccy">{{ sign }}</span></template>
+            <template v-else>{{ balance }}<span class="ccy">{{ sign }}</span></template>
           </div>
           <!-- Пустая строка снимает подпись: у суммы без условия («сейчас») подпись не нужна. -->
           <!-- Подпись под суммой — только заданная страницей: «Доступно» по
@@ -41,7 +41,7 @@
         <div v-if="lockedBalance !== undefined" class="wallet__locked-line">
           <q-icon name="lock" />
           {{ lockedLabel ?? $t('ui.walletCard.blockedLabel') }}: <b>{{ lockedBalance }}</b>
-          <span class="ccy">&nbsp;{{ symbol }}</span>
+          <span class="ccy">&nbsp;{{ sign }}</span>
         </div>
       </div>
 
@@ -59,7 +59,8 @@
 import { computed } from 'vue';
 import type { CSSProperties } from 'vue';
 import type { WalletCardProps, WalletProgram } from './WalletCard.types';
-import { t } from 'src/shared/i18n';
+import { t, uiLocale } from 'src/shared/i18n';
+import { currencySign } from '@coopenomics/ui-kit';
 
 const props = withDefaults(defineProps<WalletCardProps>(), {
   clickable: false,
@@ -69,6 +70,9 @@ const props = withDefaults(defineProps<WalletCardProps>(), {
   stacked: false,
   empty: false,
 });
+
+/** Код токена из цепи — знаком валюты: RUB → ₽, USD → $ (formatMoney в ui-kit). */
+const sign = computed(() => currencySign(props.symbol, uiLocale()));
 
 const DEFAULT_TITLES: Record<WalletProgram, string> = {
   blagorost: t('ui.walletCard.blagorostName'),
