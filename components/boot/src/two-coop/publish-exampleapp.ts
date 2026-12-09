@@ -27,7 +27,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import process from 'node:process'
 import { CHAIRMAN, gqlAs, loginAs } from '../tests/marketplace/chainHelpers'
@@ -84,6 +84,21 @@ export async function publishExampleApp(opts: PublishExampleAppOptions = {}): Pr
  *
  * @returns версия выпуска
  */
+/**
+ * Готовый образ приложения `blackbox-app/<папка приложения>:latest`, если его
+ * загрузила задача app-images; иначе `undefined` — выпуск соберёт образ сам.
+ */
+function prebuiltImage(packageDir: string): string | undefined {
+  const ref = `blackbox-app/${basename(resolve(packageDir))}:latest`
+  try {
+    execFileSync('docker', ['image', 'inspect', ref], { stdio: 'ignore' })
+    return ref
+  }
+  catch {
+    return undefined
+  }
+}
+
 export async function publishApp(packageDir: string, opts: PublishExampleAppOptions = {}): Promise<string> {
   if (!CHAIN_ID)
     throw new Error('укажите CHAIN_ID')
@@ -150,6 +165,9 @@ export async function publishApp(packageDir: string, opts: PublishExampleAppOpti
     stdio: 'inherit',
     env: {
       ...process.env,
+      // Образ, собранный задачей app-images один раз на весь запуск blackbox
+      // (C28-111): выпуск берёт его готовым, без docker build в каждом наборе.
+      IMAGE_SOURCE: prebuiltImage(packageDir),
       CATALOG_URL,
       // Цикл выше выходит только с выпущенным ключом; null тип не исключает.
       CATALOG_PUBLISHER_TOKEN: publisherToken ?? undefined,

@@ -5,15 +5,16 @@
  * Мутация с транзакцией отвечает после разбора её блока узлом. Здесь чтение
  * цепи заморожено: транзакция уходит в цепь, блок не разбирается. Мутация
  * обязана ответить по истечении предела ожидания (BLOCKCHAIN_WRITE_WAIT_DELTA_MS,
- * 3 с), а не повиснуть; запись появляется в зеркале узла, когда чтение
- * возобновлено.
+ * в работе 3 с, на стенде blackbox 20 с), а не повиснуть; узел пишет запись в
+ * зеркало, когда чтение возобновлено.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
 import { CHAIN_READER, CHAIRMAN, FAULTS_ENABLED, availableShare, awaitNodeSynced, caseName, freshMember, gql, login, pauseService, resumeService, tokenOf, waitFor } from '../core'
 import { mirroredAvailable } from '../platform/platform-a.helpers'
 
-const WRITE_WAIT_MS = 3_000
+// Предел стенда (scripts/blackbox/stack.sh, WRITE_WAIT_MS); в работе — 3 с.
+const WRITE_WAIT_MS = Number(process.env.BLACKBOX_WRITE_WAIT_MS || 3_000)
 const AMOUNT = 777
 
 describe.skipIf(!FAULTS_ENABLED)('sync.write-wait-delta: блок транзакции не разобран за предел', () => {

@@ -22,7 +22,41 @@ const CHAIRMAN = 'ant'
  * заготовки больше не проходят.
  */
 export async function processDecision(blockchain: Blockchain, decisionId: number) {
-  const voteActions = await Promise.all(VOTERS.map(async (voter) => {
+  // «Робот совета» (приложение autoboard стенда) голосует ключами членов совета
+  // и утверждает решения сам, параллельно тесту. Поэтому голоса и утверждение
+  // берутся по строке решения: недостающие голоса, утверждение — если его ещё
+  // нет; решения нет — робот его уже исполнил. Отказ цепи из-за того, что робот
+  // успел между чтением строки и транзакцией, — повтор по новому чтению (C28-111).
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await processDecisionOnce(blockchain, decisionId)
+      return
+    }
+    catch (e) {
+      if (attempt >= 3 || !/уже голосовал|не найдено|not found|уже утвержд|already/i.test(String(e)))
+        throw e
+    }
+  }
+}
+
+async function decisionRow(blockchain: Blockchain, decisionId: number): Promise<SovietContract.Tables.Decisions.IDecision | undefined> {
+  const rows = await blockchain.getTableRows(
+    SovietContract.contractName.production,
+    COOP,
+    SovietContract.Tables.Decisions.tableName,
+    1,
+    String(decisionId),
+    String(decisionId),
+  )
+  return (rows as SovietContract.Tables.Decisions.IDecision[]).find(r => Number(r.id) === decisionId)
+}
+
+async function processDecisionOnce(blockchain: Blockchain, decisionId: number) {
+  const row = await decisionRow(blockchain, decisionId)
+  if (!row)
+    return
+  const voters = VOTERS.filter(v => !row.votes_for.includes(v))
+  const voteActions = await Promise.all(voters.map(async (voter) => {
     const voteData = await signVote(COOP, voter, decisionId)
     return {
       account: SovietContract.contractName.production,
@@ -50,16 +84,18 @@ export async function processDecision(blockchain: Blockchain, decisionId: number
     {
       actions: [
         ...voteActions,
-        {
-          account: SovietContract.contractName.production,
-          name: SovietContract.Actions.Decisions.Authorize.actionName,
-          // soviet::authorize и soviet::exec требуют require_auth(coopname) —
-          // подпись председателя их не удовлетворяет (в отличие от votefor,
-          // который принимает и пайщика, и кооператив). С actor: 'ant' вызов
-          // падал «missing authority of voskhod».
-          authorization: [{ actor: COOP, permission: 'active' }],
-          data: authData,
-        },
+        ...(row.authorized
+          ? []
+          : [{
+              account: SovietContract.contractName.production,
+              name: SovietContract.Actions.Decisions.Authorize.actionName,
+              // soviet::authorize и soviet::exec требуют require_auth(coopname) —
+              // подпись председателя их не удовлетворяет (в отличие от votefor,
+              // который принимает и пайщика, и кооператив). С actor: 'ant' вызов
+              // падал «missing authority of voskhod».
+              authorization: [{ actor: COOP, permission: 'active' }],
+              data: authData,
+            }]),
         {
           account: SovietContract.contractName.production,
           name: SovietContract.Actions.Decisions.Exec.actionName,
