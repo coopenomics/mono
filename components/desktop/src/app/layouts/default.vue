@@ -64,7 +64,8 @@ q-layout(view='lHh LpR fff')
     #page-tabs-host.page-tabs-host
     q-page
       WindowLoader(v-if='desktop?.isWorkspaceChanging')
-      router-view(v-else)
+      //- Страницы-списки (meta.keepAlive) хранятся между переходами.
+      KeptRouterView(v-else)
 
   //- Окна приложений каталога живут здесь, вне страниц: смена стола их не
   //- пересоздаёт, возврат к приложению мгновенный (487-46, 04.12.2026).
@@ -118,6 +119,7 @@ import { WindowLoader } from 'src/shared/ui/Loader';
 import { FramePoolHost } from 'src/widgets/IsolatedAppFrame';
 import { PAGE_TABS_HOST } from '@coopenomics/ui-kit';
 import { AUTH_LEGAL_TEXT } from 'src/shared/ui/layout/AuthSplit';
+import { KeptRouterView } from 'src/shared/ui/layout/KeptRouterView';
 import { Zeus } from '@coopenomics/sdk';
 
 // Каркас объявляет, что место для поднятой полосы вкладок здесь есть. Страницы
@@ -147,6 +149,7 @@ const {
   isMobile,
   toggleLeftDrawer,
   toggleRightDrawer,
+  revealMenuAfterSwitch,
 } = useDefaultLayoutLogic();
 
 const isAuthSplit = computed(() => route.meta.authSplit === true);
@@ -304,7 +307,8 @@ function onSelectWorkspace(workspaceName: string): void {
   // Переходим на реальную первую страницу стола И снимаем лоадер — ровно как
   // WorkspaceSwitcher. Прямой push на mainRoute.name вёл на родительский
   // layout-роут без компонента → серый экран, а лоадер оставался висеть.
-  desktop.goToDefaultPage(router);
+  // Телефон: меню нового стола открывается, когда переход на его первую страницу завершён.
+  void revealMenuAfterSwitch(desktop.goToDefaultPage(router));
 }
 
 function onSelectPage(workspaceName: string, pageName: string): void {

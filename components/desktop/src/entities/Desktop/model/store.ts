@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
-import { computed, defineComponent, h, markRaw, ref } from 'vue';
+import { computed, defineComponent, h, markRaw, ref, watch } from 'vue';
+import { LocalStorage } from 'quasar';
 import { RouteRecordRaw, RouterView, type RouteMeta, type Router } from 'vue-router';
 import type {
   IBackNavigationButton,
@@ -52,10 +53,26 @@ function safeLocalStorageSetItem(key: string, value: string): void {
   }
 }
 
+/** Ключ LocalStorage: пайщик открывал меню стола на телефоне. */
+const MENU_HINT_SEEN_KEY = 'desk:menu-hint-seen';
+/** Ширина, ниже которой меню стола спрятано (как у раскладки стола). */
+const MOBILE_WIDTH = 768;
+
 export const useDesktopStore = defineStore(namespace, () => {
   const currentDesktop = ref<IDesktopWithNavigation>();
   const isWorkspaceChanging = ref<boolean>(false);
   const leftDrawerOpen = ref<boolean>(true);
+  /**
+   * Пайщик на телефоне уже открывал меню стола: кружок на кнопке меню в шапке
+   * больше не горит (слово владельца 09.12.2026). На узком экране меню
+   * спрятано, и без подсказки новый пайщик не знает, что у стола есть страницы.
+   */
+  const menuHintSeen = ref<boolean>(LocalStorage.getItem(MENU_HINT_SEEN_KEY) === true);
+  watch(leftDrawerOpen, (open) => {
+    if (!open || menuHintSeen.value || window.innerWidth >= MOBILE_WIDTH) return;
+    menuHintSeen.value = true;
+    LocalStorage.set(MENU_HINT_SEEN_KEY, true);
+  });
   // Транзиентное переопределение заголовка шапки: detail-страница задаёт
   // динамическое имя (например название собрания), затем очищает при уходе.
   // Имеет приоритет над route.meta.title. Не персистентно.
@@ -758,12 +775,13 @@ export const useDesktopStore = defineStore(namespace, () => {
   }
 
   // Перейти на страницу по умолчанию выбранного стола.
-  function goToDefaultPage(router: Router): void {
+  /** Переход на первую страницу стола; обещание завершается вместе с переходом. */
+  function goToDefaultPage(router: Router): Promise<void> {
     const defaultPageRoute = getDefaultPageRoute();
 
     if (!defaultPageRoute) {
       isWorkspaceChanging.value = false;
-      return;
+      return Promise.resolve();
     }
 
     // Маршрута нет — `router.push` бросает исключение сразу, ещё до обещания,
@@ -771,16 +789,20 @@ export const useDesktopStore = defineStore(namespace, () => {
     // перезагрузки страницы (C28-103: 26.11 и 02.12, ВОСХОД). Проверяем заранее.
     if (!router.hasRoute(defaultPageRoute.name)) {
       reportUnavailableWorkspace(defaultPageRoute.name);
-      return;
+      return Promise.resolve();
     }
 
     try {
       // Крутилку снимаем, когда переход завершён (или отменён), а не по таймеру.
-      void router.push(defaultPageRoute).finally(() => {
-        isWorkspaceChanging.value = false;
-      });
+      return router
+        .push(defaultPageRoute)
+        .then(() => undefined)
+        .finally(() => {
+          isWorkspaceChanging.value = false;
+        });
     } catch (error) {
       reportUnavailableWorkspace(defaultPageRoute.name, error);
+      return Promise.resolve();
     }
   }
 
@@ -790,6 +812,7 @@ export const useDesktopStore = defineStore(namespace, () => {
     applyServerDesktop,
     isWorkspaceChanging,
     leftDrawerOpen,
+    menuHintSeen,
     loadDesktop,
     setRoutes,
     workspaceMenus,

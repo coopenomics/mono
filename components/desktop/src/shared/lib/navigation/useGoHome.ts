@@ -17,10 +17,10 @@ export function useGoHome(): () => void {
       const hasParticipant = desktops.currentDesktop?.workspaces.some((ws) => ws.name === 'participant');
       if (hasParticipant) {
         desktops.selectWorkspace('participant');
-        desktops.goToDefaultPage(router);
+        void desktops.goToDefaultPage(router);
         return;
       }
     }
-    desktops.goToDefaultPage(router);
+    void desktops.goToDefaultPage(router);
   };
 }

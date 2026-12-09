@@ -16,9 +16,10 @@
     :stack-label='stackLabel',
     :readonly='readonly',
     :disable='disabled',
+    :autofocus='autofocus',
     :name='name',
     :for='resolvedId',
-    :suffix='symbol',
+    :suffix='sign',
     input-class='amount-input__native',
     @update:model-value='onInput',
     @focus='onFocus',
@@ -33,12 +34,14 @@
   .amount-input__balance(v-if='showBalance && balance != null')
     span.amount-input__balance-label {{ $t('ui.amountInput.balanceLabel') }}
     span.amount-input__balance-value {{ formatNumber(toNumber(balance)) }}
-    span.amount-input__balance-symbol(v-if='symbol') {{ symbol }}
+    span.amount-input__balance-symbol(v-if='symbol') {{ sign }}
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import type { AmountInputProps } from './AmountInput.types';
+import { currencySign } from '@coopenomics/ui-kit';
+import { uiLocale } from 'src/shared/i18n';
 
 const props = withDefaults(defineProps<AmountInputProps>(), {
   precision: 2,
@@ -47,6 +50,9 @@ const props = withDefaults(defineProps<AmountInputProps>(), {
   disabled: false,
   readonly: false,
 });
+
+/** Код токена из цепи — знаком валюты: RUB → ₽, USD → $. */
+const sign = computed(() => currencySign(props.symbol, uiLocale()));
 
 const emit = defineEmits<{
   'update:modelValue': [value: number | null];

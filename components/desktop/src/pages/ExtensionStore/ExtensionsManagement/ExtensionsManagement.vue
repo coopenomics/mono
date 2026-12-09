@@ -5,7 +5,7 @@
 //- оболочкой со своей кнопкой «Назад».
 .catalog-shell
   .catalog-shell__content
-    router-view
+    KeptRouterView
   //- Кошелёк членских взносов у оператора — в шапке всех страниц стола
   //- (28.11.2026): подписки оплачиваются из него, остаток виден сразу.
   Teleport(to='#header-actions-host', defer)
@@ -14,6 +14,7 @@
 
 <script lang="ts" setup>
 import { OperatorWalletButton } from 'src/widgets/CatalogApp';
+import { KeptRouterView } from 'src/shared/ui/layout';
 </script>
 
 <style scoped lang="scss">

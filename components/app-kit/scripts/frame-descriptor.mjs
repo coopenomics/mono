@@ -15,9 +15,43 @@ import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Пределы карточек кошельков — те же, что проверяет стол
+ * (desktop/src/widgets/IsolatedAppFrame/model/descriptor.ts). Стол отклоняет
+ * описатель с неверной карточкой целиком, и приложение пропадает из меню без
+ * видимой ошибки (стенд 5, 09.12.2026: описание в 95 знаков). Проверка здесь
+ * останавливает режим разработки и выпуск с понятным сообщением.
+ */
+const WALLET_CARDS_MAX = 12;
+const WALLET_TEXT_MAX = 80;
+
+/** Ошибки карточек кошельков манифеста; пустой список — карточки годятся. */
+export function walletCardErrors(cards) {
+  if (cards === undefined) return [];
+  if (!Array.isArray(cards)) return ['coopenomics.frontend.walletCards — не список'];
+  const errors = [];
+  if (cards.length > WALLET_CARDS_MAX) errors.push(`walletCards: ${cards.length} карточек, предел ${WALLET_CARDS_MAX}`);
+  cards.forEach((card, index) => {
+    const where = `walletCards[${index}]${typeof card?.wallet === 'string' ? ` (${card.wallet})` : ''}`;
+    if (typeof card?.wallet !== 'string' || card.wallet.trim() === '') errors.push(`${where}: нет имени кошелька wallet`);
+    for (const field of ['title', 'description']) {
+      const value = card?.[field];
+      if (value === undefined && field === 'description') continue;
+      const text = typeof value === 'string' ? value.trim() : '';
+      if (text.length === 0) errors.push(`${where}.${field}: пусто`);
+      else if (text.length > WALLET_TEXT_MAX) errors.push(`${where}.${field}: ${text.length} знаков, предел ${WALLET_TEXT_MAX}`);
+    }
+  });
+  return errors;
+}
+
 /** Описатель без файлов сборки: столы, страницы, операции, места на экранах стола. */
 export function frameDescriptor(pkg) {
   const frontend = pkg.coopenomics?.frontend ?? {};
+  const cardErrors = walletCardErrors(frontend.walletCards);
+  if (cardErrors.length > 0) {
+    throw new Error(`Карточки кошельков манифеста не примет стол:\n  - ${cardErrors.join('\n  - ')}`);
+  }
   const short = pkg.name.includes('/') ? pkg.name.split('/')[1] : pkg.name;
   // Стол рамки: страницы передаются как есть, вместе с правом страницы `requires`.
   const frameWorkspace = (workspace) => ({

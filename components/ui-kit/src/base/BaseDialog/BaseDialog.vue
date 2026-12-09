@@ -81,6 +81,12 @@ const maxWidthBySize: Record<BaseDialogSize, string> = {
    */
   max-height: calc(100vh - 2 * var(--p-6, 24px));
 }
+/* Телефон: поля окна 12px (quasar-canon.css) — высота считается от них. */
+@media (max-width: 600px) {
+  .base-dialog {
+    max-height: calc(100vh - 2 * var(--p-3, 12px));
+  }
+}
 /* Maximized: контейнер растягивается на весь экран, контент скроллится. */
 .base-dialog--maximized {
   width: 100%;

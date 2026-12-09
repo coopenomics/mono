@@ -9,22 +9,23 @@ div
 
       q-input(standout="bg-teal text-white" hint="100 RUB" :label="$t('union.addCooperativeForm.initialIndividualLabel')" v-model="data.params.initial" type="number" :min="0" :rules="[val => notEmpty(val)]")
         template(#append)
-          span.text-overline {{currency}}
+          span.text-overline {{ currencyLabel }}
 
       q-input(standout="bg-teal text-white" :hint="$t('union.addCooperativeForm.minimumIndividualHint')" v-model="data.params.minimum" type="number" :min="0" :rules="[val => notEmpty(val)]")
         template(#append)
-          span.text-overline {{currency}}
+          span.text-overline {{ currencyLabel }}
 
       q-input(standout="bg-teal text-white" hint="1000 RUB" :label="$t('union.addCooperativeForm.initialOrgLabel')" v-model="data.params.org_initial" type="number" :min="0" :rules="[val => notEmpty(val)]")
         template(#append)
-          span.text-overline {{currency}}
+          span.text-overline {{ currencyLabel }}
 
       q-input(standout="bg-teal text-white" hint="3000 RUB" :label="$t('union.addCooperativeForm.minimumOrgLabel')" v-model="data.params.org_minimum" type="number" :min="0"  :rules="[val => notEmpty(val)]")
         template(#append)
-          span.text-overline {{currency}}
+          span.text-overline {{ currencyLabel }}
 
 </template>
 <script lang="ts" setup>
+import { currencySign } from '@coopenomics/ui-kit';
 import { computed, ref, watch } from 'vue';
 import { useAddCooperative } from '../model';
 import { Form } from 'src/shared/ui/Form';
@@ -35,12 +36,14 @@ import { RegistratorContract } from 'cooptypes';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import type { IDocument } from 'src/shared/lib/types/document';
 import { env } from 'src/shared/config';
-import { t } from 'src/shared/i18n';
+import { t, uiLocale } from 'src/shared/i18n';
 
 const emit = defineEmits(['finish'])
 
 const {addCooperative} = useAddCooperative()
 const currency = computed(() => env.CURRENCY)
+/** Код токена — знаком валюты: RUB → ₽ (formatMoney в ui-kit). */
+const currencyLabel = computed(() => currencySign(currency.value, uiLocale()));
 const isSubmitting = ref(false)
 
 const props = defineProps({

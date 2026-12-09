@@ -5,6 +5,7 @@ export * from './AuthCard';
 export * from './CommandPalette';
 export * from './ContactSheet';
 export * from './CodeBlock';
+export * from './DialogLead';
 export * from './DocumentPreview';
 export * from './DocumentRow';
 export * from './DocumentSignSheet';

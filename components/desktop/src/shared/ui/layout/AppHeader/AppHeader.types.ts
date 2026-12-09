@@ -12,4 +12,6 @@ export interface AppHeaderProps {
   breadcrumbs?: AppHeaderCrumb[];
   /** Показывать кнопку-бургер слева (по умолчанию — да) */
   showMenuButton?: boolean;
+  /** Кружок-подсказка на бургере: у стола есть меню, его ещё не открывали. */
+  menuHint?: boolean;
 }

@@ -455,3 +455,37 @@ cases:
     status: written
     external: unreachable
     external_reason: "у стенда внешнего слоя нет каталога приложений и оркестратора с приложениями"
+
+  # ── Страница приложения при автоприёме (09.12.2026) ─────────────────────
+  - id: apps.consent.happy.32
+    level: ui
+    kind: happy
+    scenario: >
+      автоприём новых прав включён, председатель согласие давал, новая версия
+      запрашивает действие цепи сверх согласованного
+    expect: >
+      страница приложения не показывает «Разрешить и обновить»: узел примет
+      права сам при установке версии
+    test: components/desktop/test/unit/catalog-app-awaits-consent.test.ts
+    status: written
+
+  - id: apps.consent.break.23
+    level: ui
+    kind: break
+    scenario: >
+      автоприём новых прав выключен, версия запрашивает права сверх согласованных
+    expect: >
+      страница показывает запрос новых прав и кнопку председателя
+    test: components/desktop/test/unit/catalog-app-awaits-consent.test.ts
+    status: written
+
+  - id: apps.consent.side.23
+    level: ui
+    kind: side
+    scenario: >
+      первая установка: согласия председателя ещё нет, признак автоприёма включён
+    expect: >
+      страница ждёт согласия председателя — автоприём действует только после
+      первого согласия
+    test: components/desktop/test/unit/catalog-app-awaits-consent.test.ts
+    status: written

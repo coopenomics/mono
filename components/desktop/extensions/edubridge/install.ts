@@ -142,9 +142,9 @@ function teacherWorkspace(): IWorkspaceConfig {
  * и материалы на ответственном хранении — показываются, когда на них есть средства.
  */
 export const walletCards: DesktopWalletCard[] = [
-  { wallet_name: 'w.edu.member', label: t('edubridge.install.walletMemberLabel'), description: t('edubridge.install.walletDescription'), accent: 'wallet', icon: 'school' },
-  { wallet_name: 'w.edu.share', label: t('edubridge.install.walletTeacherShareLabel'), description: t('edubridge.install.walletDescription'), accent: 'wallet', icon: 'co_present', hideWhenEmpty: true },
-  { wallet_name: 'w.edu.hold', label: t('edubridge.install.walletTeacherHoldLabel'), description: t('edubridge.install.walletDescription'), accent: 'wallet', icon: 'inventory_2', hideWhenEmpty: true },
+  { wallet_name: 'w.edu.member', label: t('edubridge.install.walletMemberLabel'), description: t('edubridge.install.walletMemberDescription'), accent: 'wallet', icon: 'school' },
+  { wallet_name: 'w.edu.share', label: t('edubridge.install.walletTeacherShareLabel'), description: t('edubridge.install.walletTeacherShareDescription'), accent: 'wallet', icon: 'co_present', hideWhenEmpty: true },
+  { wallet_name: 'w.edu.hold', label: t('edubridge.install.walletTeacherHoldLabel'), description: t('edubridge.install.walletTeacherHoldDescription'), accent: 'wallet', icon: 'inventory_2', hideWhenEmpty: true },
 ];
 
 export default async function (): Promise<IWorkspaceConfig[]> {

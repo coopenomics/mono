@@ -55,7 +55,7 @@ export function useEnterDesktop() {
     }
     if (!goToReturnAfterAuth(router)) {
       desktops.selectDefaultWorkspace(true);
-      desktops.goToDefaultPage(router);
+      void desktops.goToDefaultPage(router);
     }
     if (session.loadComplete) {
       desktops.setWorkspaceChanging(false);

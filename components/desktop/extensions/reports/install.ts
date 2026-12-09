@@ -51,6 +51,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
+              // С процесса на всю страницу — к тому же месту реестра.
+              keepAlive: true,
             },
             children: [],
           },

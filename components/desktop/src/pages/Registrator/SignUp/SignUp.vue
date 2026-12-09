@@ -202,7 +202,7 @@ const goToCabinet = (): void => {
   if (goToReturnAfterAuth(router)) return;
   const target = desktops.getDefaultPageRoute();
   if (target && target.name !== 'signup') {
-    desktops.goToDefaultPage(router);
+    void desktops.goToDefaultPage(router);
     return;
   }
   // Стол не загрузился — идём на маршрут для принятых напрямую.
