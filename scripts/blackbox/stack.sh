@@ -209,6 +209,28 @@ cmd_seed() {
   node scripts/blackbox/seed.mjs
 }
 
+# Наборы blackbox (C28-111, 09.12.2026): задача CI на набор, у каждой свой
+# стенд, наборы идут параллельно. BLACKBOX_SUITE:
+#   all         — все фазы на одном стенде (прежний прогон, ручной запуск);
+#   core        — ядро: всё, что не входит в наборы приложений ниже, отказы
+#                 стенда, матрица прав, тесты приложений с программами;
+#   marketplace — Стол заказов: его наборы boot и api-tests, фаза keu;
+#   edubridge   — Образование;
+#   capital     — Благорост.
+# Засев Стола заказов и установка приложений ядра идут во всех наборах: наборы
+# ядра (CoopID, документы, отказы цепи) тоже зовут операции Стола заказов.
+BLACKBOX_SUITE="${BLACKBOX_SUITE:-all}"
+case "$BLACKBOX_SUITE" in
+  all | core | marketplace | edubridge | capital) ;;
+  *) echo "BLACKBOX_SUITE=$BLACKBOX_SUITE: ждали all, core, marketplace, edubridge или capital" >&2; exit 2 ;;
+esac
+
+# Фаза идёт в наборе: all — всегда, иначе только в своём.
+suite_runs() { [ "$BLACKBOX_SUITE" = all ] || [ "$BLACKBOX_SUITE" = "$1" ]; }
+
+# Фаза не нужна набору — пишем об этом и выходим без ошибки.
+suite_skip() { echo "• $1: в наборе $BLACKBOX_SUITE не идёт"; }
+
 cmd_tests() {
   load_stack
   CHAIN_ID="$(chain_id)"
@@ -225,8 +247,19 @@ cmd_tests() {
   # его гоняет свой сценарий scripts/blackbox/billing-e2e.sh, здесь его нет.
   # Тесты каталога приложений требуют каталог, провайдер и узел partner1 — их
   # гоняет задание каталога (scripts/blackbox/two-coop-e2e.sh), здесь их нет.
+  # Набор отбирает файлы по имени: marketplace-* и branch-reserve — Стол
+  # заказов, capital* — Благорост, остальное — ядро. У Образования тестов boot нет.
+  local sel=()
+  case "$BLACKBOX_SUITE" in
+    core) sel=(--exclude 'src/tests/{marketplace-*,branch-reserve,capital*}.test.ts') ;;
+    marketplace) sel=(src/tests/marketplace- src/tests/branch-reserve) ;;
+    capital) sel=(src/tests/capital) ;;
+    edubridge) suite_skip "тесты boot"; return 0 ;;
+  esac
   pnpm exec vitest run \
     --exclude 'src/tests/{billing-tank,catalog-key,catalog-apps-two-coop,catalog-app-rights-two-coop}.test.ts' \
+    "${sel[@]}" \
+    --passWithNoTests \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit.xml" \
     ${BLACKBOX_TESTS:-}
@@ -274,10 +307,19 @@ cmd_apitests() {
   ( controller_autoreg_on )
   api_tests_env
   cd components/api-tests
+  # Набор отбирает папки: src/marketplace, src/edubridge, src/capital — свои
+  # наборы, остальные папки — ядро.
+  local sel=()
+  case "$BLACKBOX_SUITE" in
+    core) sel=(--exclude 'src/{marketplace,edubridge,capital}/**') ;;
+    marketplace | edubridge | capital) sel=("src/$BLACKBOX_SUITE/") ;;
+  esac
   pnpm exec vitest run \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit-api.xml" \
     --exclude 'src/{rights,faults}/**' \
+    "${sel[@]}" \
+    --passWithNoTests \
     ${BLACKBOX_API_TESTS:-}
 }
 
@@ -289,6 +331,7 @@ cmd_apitests() {
 # шлюз оркестратора voskhod: он отдаёт и операции ядра, и операции приложений.
 # Остальные файлы e2e/ копируются ради общих помощников приложения.
 cmd_apps_programs() {
+  suite_runs core || { suite_skip "тесты приложений с программами"; return 0; }
   api_tests_env
   local target=components/api-tests/src/apps d name
   rm -rf "$target"
@@ -422,6 +465,7 @@ keu_apps_time() {
 }
 
 cmd_keu() {
+  suite_runs marketplace || { suite_skip "фаза keu (первое число на сжатом времени)"; return 0; }
   load_stack
   keu_stand_time "$KEU_DAY_SECONDS" "$KEU_MONTH_SECONDS" "Сжимаем время стенда (месяц ${KEU_MONTH_SECONDS} с)" coopback-before-keu.log "$KEU_PACE_SECONDS"
   api_tests_env
@@ -478,6 +522,7 @@ cmd_standtime() {
 }
 
 cmd_rights() {
+  suite_runs core || { suite_skip "матрица прав"; return 0; }
   api_tests_env
   export RIGHTS_OUT="$OUT/rights"
   mkdir -p "$RIGHTS_OUT"
@@ -493,6 +538,7 @@ cmd_rights() {
 # она зовёт мутации с чужими аргументами, после неё сценарии Стола заказов
 # (а остановка цепи готовит выдачу заказа) уже не собрать.
 cmd_faults() {
+  suite_runs core || { suite_skip "отказы стенда"; return 0; }
   api_tests_env
   export BLACKBOX_FAULTS=1
   export BLACKBOX_ROOT="$ROOT"
@@ -559,12 +605,14 @@ cmd_collect() {
 }
 
 # Таблица времени шагов текущей задачи из API GitHub — общая для обеих сводок.
+# Задача — по имени раннера: в матрице наборов (C28-111) первая задача прогона —
+# выбор наборов, а не эта.
 summary_phases() {
   echo "## $1"
   echo
   if [ -n "${GITHUB_RUN_ID:-}" ] && command -v gh >/dev/null; then
     gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT:-1}/jobs" \
-      --jq '.jobs[0].steps[] | select(.started_at and .completed_at) | [.name, .conclusion, .started_at, .completed_at] | @tsv' \
+      --jq '[.jobs[] | select(.runner_name == $ENV.RUNNER_NAME)][0] // .jobs[0] | .steps[] | select(.started_at and .completed_at) | [.name, .conclusion, .started_at, .completed_at] | @tsv' \
       | python3 -c '
 import sys, datetime as d
 p = lambda s: d.datetime.fromisoformat(s.replace("Z", "+00:00"))
