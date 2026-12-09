@@ -109,9 +109,57 @@ jobs:
             echo "Наборы: \`$suites\`, каталог и биллинг: \`$catalog\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  blackbox:
+  # Образы приложений ядра (scripts/blackbox/core-apps.list) — один раз на весь
+  # запуск, с кешем слоёв docker между запусками (C28-111, 09.12.2026). Наборы
+  # берут готовые образы и те же клоны приложений: коммиты у всех наборов одни.
+  # Задача упала — наборы собирают образы сами, как раньше.
+  app-images:
     needs: plan
     if: needs.plan.outputs.suites != '[]'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      CORE_APPS_DIR: ${{ github.workspace }}/_core_apps
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Клоны приложений ядра
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+        run: bash scripts/blackbox/clone-core-apps.sh
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Кеш слоёв GitHub (type=gha) нужен buildx внутри шага run: адрес и ключ
+      # кеша шагам run по умолчанию не видны.
+      - uses: crazy-max/ghaction-github-runtime@v3
+
+      - name: Образы приложений — сборка с кешем слоёв
+        run: |
+          mkdir -p _app_images
+          for d in "$CORE_APPS_DIR"/*/; do
+            n="$(basename "$d")"
+            [ -f "$d/backend/Dockerfile" ] || continue
+            echo "▸ образ $n @ $(cat "$d/.blackbox-rev")"
+            docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+              --cache-from "type=gha,scope=blackbox-app-$n" \
+              --cache-to "type=gha,mode=max,scope=blackbox-app-$n" \
+              -t "blackbox-app/$n:latest" --load "$d/backend"
+          done
+          docker save $(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^blackbox-app/') | gzip -1 > _app_images/images.tar.gz
+          tar czf _app_images/apps.tar.gz --exclude=node_modules --exclude=dist -C "$CORE_APPS_DIR" .
+          ls -la _app_images
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-images-${{ github.run_id }}
+          path: _app_images
+          retention-days: 1
+
+  blackbox:
+    needs: [plan, app-images]
+    # Без образов задачи app-images наборы идут дальше и собирают образы сами.
+    if: ${{ !cancelled() && needs.plan.outputs.suites != '[]' }}
     name: blackbox (${{ matrix.suite }})
     strategy:
       # Падение одного набора не останавливает остальные: у каждого свой стенд.
@@ -223,6 +271,26 @@ jobs:
         id: app
         timeout-minutes: 20
         run: bash scripts/blackbox/stack.sh app
+
+      # Готовые образы и клоны приложений задачи app-images (C28-111): выпуск
+      # в каталог стенда берёт образ без docker build. Нет артефакта — образы
+      # собирает шаг выпуска.
+      - name: Приложения ядра — готовые образы и клоны
+        id: app_images
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: app-images-${{ github.run_id }}
+          path: _app_images
+
+      - name: Приложения ядра — загрузить образы
+        if: steps.app_images.outcome == 'success'
+        continue-on-error: true
+        run: |
+          mkdir -p "$CORE_APPS_DIR"
+          tar xzf _app_images/apps.tar.gz -C "$CORE_APPS_DIR"
+          gunzip -c _app_images/images.tar.gz | docker load
+          rm -rf _app_images
 
       # Приложения ядра на voskhod (scripts/blackbox/core-apps.list): «Робот
       # совета» принимает решения о приёме пайщика и решения Стола заказов, без
