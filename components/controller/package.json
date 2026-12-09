@@ -1,6 +1,6 @@
 {
   "name": "@coopenomics/controller",
-  "version": "3.2.3",
+  "version": "3.2.4",
   "description": "Бэкенд GraphQL API кооператива на NestJS",
   "private": true,
   "main": "src/index.ts",
