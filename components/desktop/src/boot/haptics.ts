@@ -44,6 +44,10 @@ export default boot(() => {
 
   try {
     if (!('vibrate' in navigator)) return;
+    // Браузер разрешает вибрацию только после касания страницы: вызов до него
+    // отклоняется и пишет предупреждение в консоль (09.12.2026).
+    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (activation && !activation.hasBeenActive) return;
     if (isPageReload()) {
       navigator.vibrate(RELOAD_VIBRATION_MS);
     }

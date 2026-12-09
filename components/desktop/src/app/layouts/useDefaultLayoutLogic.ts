@@ -37,6 +37,12 @@ export function useDefaultLayoutLogic() {
   const loggedIn = computed(
     () => isRegistrationComplete.value && session.isAuth,
   );
+  /**
+   * Окна приложений: у вошедшего пайщика и у гостя — гостевые страницы
+   * приложений (каталог «Стола заказов») открыты без входа (09.12.2026).
+   * Пайщику с незавершённой регистрацией окна не показываются, как прежде.
+   */
+  const framesVisible = computed(() => loggedIn.value || !session.isAuth);
   const showDrawer = computed(
     () => route.params.coopname === system.info.coopname,
   );
@@ -99,6 +105,7 @@ export function useDefaultLayoutLogic() {
     rightDrawerOpen,
     isMobile,
     loggedIn,
+    framesVisible,
     isRegistrationComplete,
     showDrawer,
     headerClass,

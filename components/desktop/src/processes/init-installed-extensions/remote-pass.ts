@@ -19,7 +19,9 @@ export async function runRemotePass(router: Router): Promise<void> {
   const session = useSessionStore();
   // Права на столы приложений по роли пайщика: совет и председатель видят
   // столы своего уровня доступа (описатель фронта, workspace.access).
-  const grants = frameGrantsFor({ chairman: session.isChairman, council: session.isMember });
+  // Гость прав пайщика не получает: ему видны только гостевые страницы
+  // (`guest` в описателе), иначе страницы пайщиков открылись бы без входа.
+  const grants = session.isAuth ? frameGrantsFor({ chairman: session.isChairman, council: session.isMember }) : [];
   try {
     const coopname = (store as any).currentCoopname ?? '';
     const packages = await installRemoteExtensions(coopname, router);

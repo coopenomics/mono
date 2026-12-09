@@ -1,0 +1,68 @@
+feature: platform.guest-pages
+title: Гостевые страницы — каталог приложения открыт без входа и выбирается стартовой страницей для гостей
+
+# Слово владельца 09.12.2026: председатель назначил стартовой страницей гостя
+# каталог «Стола заказов», а гость попадал на служебную страницу подтверждения
+# выхода. Приложение объявляет страницы, открытые без входа (`guest: true` в
+# описателе), ядро отдаёт гостю список приложений и сценарии их установки,
+# стол показывает гостю только гостевые страницы, форма «Стартовые страницы»
+# предлагает гостю только их. Скрытая служебная страница стартовой не бывает.
+
+sources:
+  backend:
+    - components/controller/src/extensions/apps-catalog-proxy/application/controllers/install-script.controller.ts
+    - components/controller/src/application/auth/guards/optional-http-jwt-auth.guard.ts
+  ui:
+    - components/desktop/src/widgets/IsolatedAppFrame/model/descriptor.ts
+    - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts
+    - components/desktop/src/processes/init-installed-extensions/remote-pass.ts
+    - components/desktop/src/processes/init-installed-extensions/remote-loader.ts
+    - components/desktop/src/processes/navigation-guard-setup/index.ts
+    - components/desktop/extensions/chairman/features/UpdateSettings/ui/DefaultPagesForm.vue
+
+cases:
+  - id: platform.guest.happy.1
+    level: ui
+    kind: happy
+    scenario: >
+      Стол приложения с гостевой страницей и страницей пайщика
+    expect: >
+      Гостевая страница открыта без входа и помечена признаком guest, страница
+      пайщика требует входа; пайщику гостевая страница видна по праву
+      приложения
+    test: components/desktop/test/unit/frame-workspace.test.ts
+    status: written
+
+  - id: platform.guest.break.1
+    level: ui
+    kind: break
+    scenario: >
+      Стол приложения без гостевых страниц
+    expect: >
+      Стол и его страницы требуют входа, признака guest нет
+    test: components/desktop/test/unit/frame-workspace.test.ts
+    status: written
+
+  - id: platform.guest.side.1
+    level: ui
+    kind: side
+    scenario: >
+      Описатель фронта со страницей guest: true и страницей с иным значением
+      признака
+    expect: >
+      Первая страница гостевая, вторая нет
+    test: components/desktop/test/unit/isolated-app-frame.test.ts
+    status: written
+
+  - id: platform.guest.break.2
+    level: backend
+    kind: break
+    scenario: >
+      Ручки приложений каталога в ядре
+    expect: >
+      Гостю открыты только список фронтов и сценарий установки; остальные
+      ручки (токен приложения, документы, транзакции, встраивание) требуют
+      входа, проверка стоит у каждой ручки, на классе её нет
+    test: components/controller/tests/unit/apps-catalog-proxy/install-script-guards.test.ts
+    api: components/api-tests/src/platform/apps.guest-pages.test.ts
+    status: written

@@ -9,9 +9,16 @@ title: Страницы-списки хранятся между переход�
 # перечня. Телепорты сохранённой страницы (полоса вкладок, кнопки шапки) за
 # кадром не показываются, кнопки шапки возвращаются при возврате страницы.
 
+sources:
+  ui:
+    - components/desktop/src/shared/ui/layout/KeptRouterView/**
+    - components/desktop/src/shared/hooks/useHeaderActions.ts
+    - components/ui-kit/src/lib/usePageActive.ts
+    - components/ui-kit/src/layout/PageTabs/PageTabs.vue
+
 cases:
   - id: platform.kept.happy.1
-    level: unit
+    level: ui
     kind: happy
     scenario: >
       Маршруты стола: часть страниц отмечена признаком meta.keepAlive
@@ -22,7 +29,7 @@ cases:
     status: written
 
   - id: platform.kept.side.1
-    level: unit
+    level: ui
     kind: side
     scenario: >
       Отмеченный маршрут без компонента (раздел-родитель) либо компонент без
@@ -33,7 +40,7 @@ cases:
     status: written
 
   - id: platform.kept.break.1
-    level: unit
+    level: ui
     kind: break
     scenario: >
       Сохранённая страница скрыта, затем снова на экране

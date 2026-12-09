@@ -33,9 +33,10 @@ const shown = computed(() => props.visible ?? pageLoadingVisible.value);
 <style scoped>
 .page-loading-bar {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  /* В рамке во весь экран — по месту страницы (переменные задаёт мост рамки). */
+  top: var(--coop-frame-top, 0px);
+  left: var(--coop-frame-left, 0px);
+  right: var(--coop-frame-right, 0px);
   height: 2px;
   overflow: hidden;
   z-index: 9000;

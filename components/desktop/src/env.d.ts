@@ -28,6 +28,8 @@ declare module 'vue-router' {
     icon: string;
     requiresAuth?: boolean;
     hidden?: boolean;
+    /** Страница открыта без входа: гостю видна, председатель выбирает её стартовой для гостей. */
+    guest?: boolean;
     /** Экран в оболочке AuthSplit: layout не рисует общую шапку и футер. */
     authSplit?: boolean;
     /**

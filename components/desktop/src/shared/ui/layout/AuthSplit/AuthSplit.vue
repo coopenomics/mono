@@ -9,7 +9,9 @@
     //- водяной знак внизу панели снят по слову владельца 21.11.2026.
     .auth-split__pane-scroll
       .auth-split__pane-head
-        .auth-split__brand
+        //- Знак с названием ведёт на главную кооператива: гостю стол откроет
+        //- стартовую страницу из настроек председателя (09.12.2026).
+        router-link.auth-split__brand(:to='{ name: "index" }', :aria-label='eyebrow || undefined')
           span.auth-split__brand-logo(v-html='logoSvg', aria-hidden='true')
           span.auth-split__eyebrow(v-if='eyebrow') {{ eyebrow }}
         h1.auth-split__title {{ title }}
@@ -139,6 +141,12 @@ function stepClass(key: string): Record<string, boolean> {
   display: flex;
   align-items: center;
   gap: var(--p-3, 12px);
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .auth-split__brand-logo {
   width: 32px;

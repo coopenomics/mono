@@ -33,6 +33,17 @@ const state = reactive({
   backdrop: null as string | null,
   /** Счётчик нажатий на затемнение стола: окно владельца затемнения закрывает свой диалог. */
   backdropClicks: 0,
+  /**
+   * Рамки во весь экран (09.12.2026): приложение сообщило в `init`, что
+   * держит страницу на месте рамки само. Стол показывает такую рамку во весь
+   * экран и обрезает её по месту страницы; размер рамки не меняется никогда.
+   */
+  full: [] as string[],
+  /**
+   * Приложение рамки во весь экран, у которого открыто окно: стол снимает
+   * обрезку, окно встаёт поверх шапки и меню, экран затемняет сама рамка.
+   */
+  opened: null as string | null,
 });
 
 /** Окна набора в порядке первого открытия: порядок не меняется, окна не пересоздаются. */
@@ -69,6 +80,8 @@ export function hidePooledFrame(packageId: string, anchor: HTMLElement): void {
 export function resetPooledFrames(): void {
   state.frames.splice(0, state.frames.length);
   state.backdrop = null;
+  state.full.splice(0, state.full.length);
+  state.opened = null;
 }
 
 /**
@@ -80,6 +93,65 @@ export function resetPooledFrames(): void {
 export function setFrameBackdrop(packageId: string, on: boolean): void {
   if (on) state.backdrop = packageId;
   else if (state.backdrop === packageId) state.backdrop = null;
+  // Рамка во весь экран: открытое окно снимает обрезку, закрытое — возвращает.
+  if (on && state.full.includes(packageId)) state.opened = packageId;
+  else if (!on && state.opened === packageId) state.opened = null;
+}
+
+/** Приложение держит страницу на месте рамки само (`init` с `fullFrame`). */
+export function setFrameFull(packageId: string, on: boolean): void {
+  const at = state.full.indexOf(packageId);
+  if (on && at < 0) state.full.push(packageId);
+  if (!on && at >= 0) state.full.splice(at, 1);
+}
+
+/** Рамка приложения во весь экран. */
+export function isFrameFull(packageId: string): boolean {
+  return state.full.includes(packageId);
+}
+
+/** Приложение рамки во весь экран с открытым окном; `null` — окон нет. */
+export function frameOpened(): string | null {
+  return state.opened;
+}
+
+/** Место страницы приложения на экране и размер экрана — событие `layout` рамке. */
+export interface FrameLayout {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+/**
+ * Размер экрана для рамки во весь экран — без полосы прокрутки стола: рамка
+ * с `inset: 0` занимает именно его, ширина окна браузера шире на полосу.
+ */
+export function frameViewport(): { width: number; height: number } {
+  const root = document.documentElement;
+  return { width: root.clientWidth || window.innerWidth, height: root.clientHeight || window.innerHeight };
+}
+
+/** Место страницы для рамки: положение метки и размер экрана. */
+export function frameLayout(
+  box: { top: number; left: number; width: number; height: number },
+  viewport: { width: number; height: number },
+): FrameLayout {
+  return { ...box, viewportWidth: viewport.width, viewportHeight: viewport.height };
+}
+
+/**
+ * Обрезка рамки во весь экран по месту страницы: `inset()` от краёв самой
+ * рамки. Правый и нижний края — в процентах от рамки: рамку держит блок макета, он
+ * бывает уже окна браузера на полосу прокрутки. Нажатия вне места страницы
+ * доходят до стола.
+ */
+export function frameClip(box: { top: number; left: number; width: number; height: number }): string {
+  const right = `calc(100% - ${box.left + box.width}px)`;
+  const bottom = `calc(100% - ${box.top + box.height}px)`;
+  return `inset(${box.top}px ${right} ${bottom} ${box.left}px)`;
 }
 
 /** Приложение, вокруг окна которого стол держит затемнение; `null` — затемнения нет. */

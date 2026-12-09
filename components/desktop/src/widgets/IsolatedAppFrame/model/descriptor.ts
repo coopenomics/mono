@@ -71,6 +71,12 @@ export interface FramePage {
    */
   requires: string | null;
   /**
+   * Страница открыта без входа (09.12.2026): приложение объявляет её гостевой,
+   * председатель может выбрать её стартовой для гостей. Вошедшему пайщику
+   * стол показывает её по `requires` и уровню доступа, как прежде.
+   */
+  guest: boolean;
+  /**
    * Число у пункта меню страницы (487-46): сколько дел ждёт пайщика. Стол
    * спрашивает его у бэкенда приложения запросом и перечитывает по ленте
    * изменений; `null` — числа нет.
@@ -299,7 +305,7 @@ function descriptorError(message: string): Error {
 
 /** Одна страница приложения; отказ — имя, путь или заголовок вне формата. */
 function framePage(item: unknown): FramePage {
-  const { name, path, title, icon, hidden, menu, access, branch, requires, badge } = (item ?? {}) as Record<string, unknown>;
+  const { name, path, title, icon, hidden, menu, access, branch, requires, badge, guest } = (item ?? {}) as Record<string, unknown>;
   const pageName = matching(name, PAGE_NAME_REGEX);
   // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
   if (pageName === null) throw descriptorError('имя страницы вне формата');
@@ -318,6 +324,7 @@ function framePage(item: unknown): FramePage {
     access: access === undefined ? null : frameAccess(access),
     branch: branch === undefined ? null : frameBranchPage(branch, pageName, pagePath),
     requires: requires === undefined ? null : pageGrant(requires, pageName),
+    guest: guest === true,
     // i18n-ignore: диагностика загрузчика фронтов, пишется в консоль
     badge: badge === undefined ? null : surfaceQuery(badge, `число страницы ${pageName}`),
     workspace: '',

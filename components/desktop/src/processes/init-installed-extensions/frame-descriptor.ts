@@ -102,6 +102,9 @@ function workspaceConfig(
   const requires = FRAME_ACCESS_GRANT[access];
   const frame = frameComponent(packageId, descriptor, workspace, allPages, src);
   const firstPage = pages.find((page) => !page.hidden);
+  // Стол с гостевой страницей открывается без входа: страницы пайщика внутри
+  // него закрыты своими правами и требованием входа (09.12.2026).
+  const hasGuestPages = pages.some((page) => page.guest);
   // Многостраничное приложение стол берёт как есть, поэтому его адрес — под
   // кооперативом, как у встроенных (`/:coopname/<имя>`): без кооператива в
   // адресе стол скрывает левое меню столов (487-42, слово владельца
@@ -113,7 +116,7 @@ function workspaceConfig(
         name,
         component: frame,
         redirect: { name: `${name}-${firstPage.name}` },
-        meta: { title, icon, requires, requiresAuth: true },
+        meta: { title, icon, requires, requiresAuth: !hasGuestPages },
         children: pages.map((page) => ({
           path: page.path,
           name: `${name}-${page.name}`,
@@ -123,7 +126,8 @@ function workspaceConfig(
             icon: page.icon,
             // Страница со своим правом или уровнем доступа скрыта от тех, кому он не дан.
             requires: pageRequires(page, requires),
-            requiresAuth: true,
+            requiresAuth: !page.guest,
+            ...(page.guest ? { guest: true } : {}),
             ...(page.hidden ? { hidden: true } : {}),
             ...(page.menu ? { menuKey: `${name}-${page.menu}` } : {}),
           },

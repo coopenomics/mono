@@ -35,6 +35,12 @@
  *  - `backdrop`     — в рамке открыто окно или боковая панель: стол затемняет
  *                     всё вокруг рамки тем же цветом. Клиент сообщает сам
  *                     (`installFrameBackdrop`), приложению ничего писать не надо;
+ *  - рамка во весь экран (09.12.2026): клиент сообщает в `init` признак
+ *                     `fullFrame`, стол показывает рамку во весь экран,
+ *                     обрезанную по месту страницы, и сообщает место событием
+ *                     `layout`; клиент держит страницу на этом месте
+ *                     (`placeFramePage`). Окно приложения встаёт поверх шапки
+ *                     и меню стола без изменения размера рамки;
  *  - `loading`      — в рамке грузится страница: стол показывает свою полосу
  *                     загрузки вдоль верхнего края области приложения, под шапкой
  *                     (`installFramePageLoading`).
@@ -92,6 +98,12 @@ export interface FrameInit {
    * версии поля не передаёт — приложение обязано пережить его отсутствие.
    */
   cooperative?: FrameCooperative;
+  /**
+   * Место страницы на экране (09.12.2026): стол показывает рамку во весь
+   * экран и обрезает её по этому месту. Стол прежней версии поля не передаёт —
+   * рамка остаётся размером со страницу.
+   */
+  layout?: FrameLayout;
 }
 
 /** Реквизиты кооператива в ответе `init`. */
@@ -170,7 +182,7 @@ export function isDeclinedByMember(error: unknown): boolean {
 }
 
 type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
-type EventName = 'route' | 'action' | 'changed' | 'theme' | 'backdrop-click';
+type EventName = 'route' | 'action' | 'changed' | 'theme' | 'backdrop-click' | 'layout';
 
 export class FrameBridge {
   private nextId = 1;
@@ -189,8 +201,11 @@ export class FrameBridge {
   }
 
   /** Познакомиться со столом. Вызывается первым: до ответа стол рамку не знает. */
-  init(): Promise<FrameInit> {
-    return this.request('init', {}) as Promise<FrameInit>;
+  async init(): Promise<FrameInit> {
+    // Признак `fullFrame`: клиент держит страницу на месте рамки сам.
+    const init = (await this.request('init', { fullFrame: true })) as FrameInit;
+    if (isFrameLayout(init.layout) && this.target === window.parent) installFullFrame(this, init.layout);
+    return init;
   }
 
   /** Запрос к бэкенду приложения. Ошибка GraphQL — исключение с текстом и кодом отказа. */
@@ -374,6 +389,7 @@ export class FrameBridge {
   on(event: 'changed', handler: (change: { table: string }) => void): () => void;
   on(event: 'theme', handler: (theme: FrameInit['theme']) => void): () => void;
   on(event: 'backdrop-click', handler: () => void): () => void;
+  on(event: 'layout', handler: (layout: FrameLayout) => void): () => void;
   on(event: EventName, handler: (data: never) => void): () => void {
     const set = this.listeners.get(event) ?? new Set();
     set.add(handler as (data: unknown) => void);
@@ -551,6 +567,96 @@ html.${FRAME_DIM_ROOT_CLASS} .q-dialog__backdrop { background: transparent !impo
 html.${FRAME_DIM_ROOT_CLASS}.${FRAME_DIM_ON_CLASS} .q-dialog__backdrop { background: var(--p-overlay) !important; }
 `;
 
+/** Место страницы на экране и размер экрана — ответ `init` и событие `layout`. */
+export interface FrameLayout {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+/** Место страницы от стола: все поля — конечные числа. */
+export function isFrameLayout(value: unknown): value is FrameLayout {
+  if (!value || typeof value !== 'object') return false;
+  const box = value as Record<string, unknown>;
+  return ['top', 'left', 'width', 'height', 'viewportWidth', 'viewportHeight'].every(
+    (key) => typeof box[key] === 'number' && Number.isFinite(box[key]),
+  );
+}
+
+/** Отметка корня страницы приложения: его располагает рамка во весь экран. */
+export const FRAME_PAGE_ATTR = 'data-coop-frame-page';
+const FRAME_PLACE_STYLE_ID = 'coop-frame-place';
+/** Затемнение диалога Quasar гаснет 300 мс: обрезка рамки возвращается после этого. */
+const FRAME_COLLAPSE_MS = 300;
+/** Рамка во весь экран включена: окна закрываются с возвратом обрезки после затемнения. */
+let fullFrameOn = false;
+
+/** Корень страницы приложения: `#app`, иначе первый узел body, кроме узлов Quasar и сценариев. */
+function framePageRoot(doc: Document): Element | null {
+  const byId = doc.getElementById('app') ?? doc.getElementById('q-app');
+  if (byId) return byId;
+  return (
+    Array.from(doc.body.children).find(
+      (el) => el.tagName !== 'SCRIPT' && !/^q-(portal|notify|loading)/.test(el.id) && !el.classList.contains('q-dialog'),
+    ) ?? null
+  );
+}
+
+/**
+ * Страница приложения на месте рамки (09.12.2026). Рамка во весь экран, стол
+ * обрезает её по месту страницы. Корень страницы встаёт на это место и сам
+ * прокручивается: документ не прокручивается, закреплённые блоки (`sticky`)
+ * и бесконечная подгрузка Quasar (класс `scroll-y`) работают от корня. Фон
+ * документа прозрачен: под открытым окном видны шапка и меню стола. Высота
+ * корня приложения и макета Quasar — высота места страницы, а не экрана
+ * (`100vh` в рамке во весь экран — весь экран).
+ */
+export function placeFramePage(doc: Document, layout: FrameLayout): boolean {
+  const root = framePageRoot(doc);
+  if (!root || !doc.head) return false;
+  root.setAttribute(FRAME_PAGE_ATTR, '');
+  root.classList.add('scroll-y');
+  // Отступы справа и снизу — от своего окна: рамка бывает уже экрана стола.
+  const view = doc.defaultView;
+  const right = Math.max(0, (view?.innerWidth || layout.viewportWidth) - layout.left - layout.width);
+  const bottom = Math.max(0, (view?.innerHeight || layout.viewportHeight) - layout.top - layout.height);
+  let style = doc.getElementById(FRAME_PLACE_STYLE_ID);
+  if (!style) {
+    style = doc.createElement('style');
+    style.id = FRAME_PLACE_STYLE_ID;
+    doc.head.appendChild(style);
+  }
+  style.textContent = `html, html[class], body { background: transparent !important; overflow: hidden !important; scrollbar-gutter: auto !important; }
+:root { --coop-frame-top: ${layout.top}px; --coop-frame-left: ${layout.left}px; --coop-frame-right: ${right}px; --coop-frame-bottom: ${bottom}px; --coop-frame-height: ${layout.height}px; }
+[${FRAME_PAGE_ATTR}] { position: fixed !important; top: ${layout.top}px; left: ${layout.left}px; width: ${layout.width}px; height: ${layout.height}px; margin: 0 !important; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; background: var(--p-canvas); }
+[${FRAME_PAGE_ATTR}] > *, [${FRAME_PAGE_ATTR}] .q-layout, [${FRAME_PAGE_ATTR}] .q-page { min-height: ${layout.height}px !important; }`;
+  return true;
+}
+
+/** Рамка во весь экран: страница на месте, перестановка по событию `layout`. */
+export function installFullFrame(
+  bridge: Pick<FrameBridge, 'on'>,
+  layout: FrameLayout,
+  doc: Document = document,
+): void {
+  if (!placeFramePage(doc, layout)) return;
+  fullFrameOn = true;
+  bridge.on('layout', (next) => {
+    if (isFrameLayout(next)) placeFramePage(doc, next);
+  });
+}
+
+/**
+ * Элемент прокрутки страницы приложения: корень страницы в рамке во весь
+ * экран, иначе документ. Запоминание и возврат прокрутки — через него.
+ */
+export function frameScrollElement(doc: Document = document): Element | null {
+  return doc.querySelector(`[${FRAME_PAGE_ATTR}]`) ?? doc.scrollingElement;
+}
+
 export function installFrameBackdrop(
   bridge: Pick<FrameBridge, 'backdrop'> & Partial<Pick<FrameBridge, 'on'>>,
   doc: Document = document,
@@ -567,20 +673,37 @@ export function installFrameBackdrop(
     root?.classList?.toggle(FRAME_DIM_ON_CLASS, on);
   };
   let shown = false;
+  let collapseTimer: ReturnType<typeof setTimeout> | null = null;
+  const release = (): void => {
+    bridge.backdrop(false).catch(() => undefined);
+  };
+  // Рамка темнеет по ответу стола: стол к этому моменту уже начал своё
+  // затемнение или снял обрезку рамки во весь экран. Старый стол команды не
+  // знает — рамка темнеет сама.
+  const follow = (): void => {
+    if (shown) dim(true);
+  };
   const sync = (): void => {
     const open = frameDialogOpen(doc);
     if (open === shown) return;
     shown = open;
     if (!open) {
       dim(false);
-      bridge.backdrop(false).catch(() => undefined);
+      if (!fullFrameOn) return release();
+      // timing: animation — обрезка рамки во весь экран возвращается, когда затемнение окна погасло
+      collapseTimer = setTimeout(() => {
+        collapseTimer = null;
+        release();
+      }, FRAME_COLLAPSE_MS);
       return;
     }
-    // Рамка темнеет по ответу стола: стол к этому моменту уже начал своё
-    // затемнение. Старый стол команды не знает — рамка темнеет сама.
-    const follow = (): void => {
-      if (shown) dim(true);
-    };
+    // Новое окно, пока затемнение прежнего гаснет: обрезка ещё снята.
+    if (collapseTimer) {
+      clearTimeout(collapseTimer);
+      collapseTimer = null;
+      dim(true);
+      return;
+    }
     bridge.backdrop(true).then(follow, follow);
   };
   const observer = new MutationObserver(sync);
@@ -597,6 +720,7 @@ export function installFrameBackdrop(
   return () => {
     observer.disconnect();
     off?.();
+    if (collapseTimer) clearTimeout(collapseTimer);
   };
 }
 

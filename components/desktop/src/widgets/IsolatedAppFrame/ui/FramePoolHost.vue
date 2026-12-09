@@ -11,20 +11,30 @@
   .frame-pool__item(
     v-for='frame in frames',
     :key='frame.packageId',
-    :class="{ 'frame-pool__item--hidden': !boxes[frame.packageId], 'frame-pool__item--raised': backdropShown && frame.packageId === backdropOwner }",
+    :class="{ 'frame-pool__item--hidden': !boxes[frame.packageId], 'frame-pool__item--raised': (backdropShown && frame.packageId === backdropOwner) || openedFrame === frame.packageId, 'frame-pool__item--full': isFrameFull(frame.packageId) }",
     :style='styleOf(frame.packageId)'
   )
     IsolatedAppFrame(
       v-bind='frame.view',
       pooled,
-      :hidden='!boxes[frame.packageId]'
+      :hidden='!boxes[frame.packageId]',
+      :layout-box='boxes[frame.packageId] ?? lastBoxes[frame.packageId] ?? null'
     )
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
-import { anchorBox, frameBackdrop, pooledFrames, pressFrameBackdrop, resetPooledFrames } from '../model/frame-pool';
+import {
+  anchorBox,
+  frameBackdrop,
+  frameClip,
+  frameOpened,
+  isFrameFull,
+  pooledFrames,
+  pressFrameBackdrop,
+  resetPooledFrames,
+} from '../model/frame-pool';
 import IsolatedAppFrame from './IsolatedAppFrame.vue';
 
 type Box = NonNullable<ReturnType<typeof anchorBox>>;
@@ -37,11 +47,28 @@ const boxes = reactive<Record<string, Box | undefined>>({});
 const lastBoxes: Record<string, Box> = {};
 /** Затемнение — только вокруг видимого окна: скрытое окно стол не затемняет. */
 const backdropOwner = computed(() => frameBackdrop());
-const backdropShown = computed(() => Boolean(backdropOwner.value && boxes[backdropOwner.value]));
+/** Рамка во весь экран затемняет экран сама: затемнение стола при ней не показывается. */
+const backdropShown = computed(
+  () => Boolean(backdropOwner.value && boxes[backdropOwner.value]) && !isFrameFull(backdropOwner.value ?? ''),
+);
+/** Рамка во весь экран с открытым окном: без обрезки, поверх шапки и меню (09.12.2026). */
+const openedFrame = computed(() => frameOpened());
 
 function styleOf(packageId: string): Record<string, string> {
   const box = boxes[packageId] ?? lastBoxes[packageId];
   if (!box) return {};
+  // Рамка во весь экран: размер постоянный, место страницы — обрезкой и
+  // переменными для каркаса и полосы загрузки. Открытое окно — без обрезки.
+  if (isFrameFull(packageId)) {
+    const vars = {
+      '--frame-top': `${box.top}px`,
+      '--frame-left': `${box.left}px`,
+      '--frame-width': `${box.width}px`,
+      '--frame-height': `${box.height}px`,
+    };
+    if (openedFrame.value === packageId) return vars;
+    return { ...vars, clipPath: frameClip(box) };
+  }
   return { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` };
 }
 
@@ -119,6 +146,20 @@ onBeforeUnmount(() => {
 
 .frame-pool__item--raised {
   z-index: 5001;
+}
+
+/*
+ * Рамка во весь экран (09.12.2026): размер рамки не меняется никогда, стол
+ * обрезает её по месту страницы. Открытое окно приложения снимает обрезку —
+ * окно встаёт поверх шапки и меню, рамка не перерисовывается. Фон рамки
+ * прозрачен: страницу и её фон рисует приложение на месте страницы.
+ */
+.frame-pool__item--full {
+  inset: 0;
+}
+
+.frame-pool__item--full :deep(.isolated-frame__view) {
+  background: transparent;
 }
 
 /* Та же длительность, что у затемнения окна Quasar в рамке (300 мс): оба слоя темнеют и светлеют вместе. */

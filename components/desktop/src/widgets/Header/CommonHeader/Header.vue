@@ -15,10 +15,17 @@ q-header.app-q-header(:bordered='false', :reveal='isMobile')
     :menu-hint='menuHint',
     @toggle-menu="emit('toggle-left-drawer')"
   )
+    //- Логотип с названием ведёт гостя на стартовую страницу кооператива
+    //- (слово владельца 09.12.2026); название не выделяется, как кнопка.
     template(v-if='!loggedIn && coopTitle', #brand)
-      span.app-q-header__logo
-        span.app-q-header__logo-svg(v-html='logoSvg', aria-hidden='true')
-      b {{ coopTitle }}
+      a.app-q-header__home(
+        href='#',
+        :aria-label='coopTitle',
+        @click.prevent='goHome'
+      )
+        span.app-q-header__logo
+          span.app-q-header__logo-svg(v-html='logoSvg', aria-hidden='true')
+        b {{ coopTitle }}
 
     template(v-if='loggedIn', #crumb)
       BackButton
@@ -86,6 +93,7 @@ import { ThemeToggle } from 'src/shared/ui/layout';
 import { BackButton } from 'src/widgets/Header/BackButton';
 import { NotificationCenter } from 'src/widgets/NotificationCenter';
 import logoSvg from 'src/assets/logo.svg?raw';
+import { useGoHome } from 'src/shared/lib/navigation/useGoHome';
 import { t } from 'src/shared/i18n';
 
 const props = defineProps({
@@ -106,6 +114,7 @@ const systemStore = useSystemStore();
 const { isMobile } = useWindowSize();
 const { headerActions } = useHeaderActionsReader();
 const desktopStore = useDesktopStore();
+const goHome = useGoHome();
 
 const isClient = computed(() => Boolean(process.env.CLIENT));
 
@@ -176,6 +185,17 @@ function login(): void {
    кабинете (WorkspaceSwitcher): inline-SVG через v-html в зелёном квадрате,
    logo.svg на fill:currentColor наследует color. Зелёный одинаков в обеих
    темах, поэтому переключение темы не требуется. */
+.app-q-header__home {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .app-q-header__logo {
   flex: 0 0 28px;
   width: 28px;

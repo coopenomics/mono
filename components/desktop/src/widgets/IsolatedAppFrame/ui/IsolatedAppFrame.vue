@@ -5,7 +5,7 @@
 //- адресу версии (src, 487-39) либо одна страница строкой (srcdoc). Рамка
 //- вкладки участка и окна поверх стола стоит вне макета страницы — корнем
 //- у неё обычный блок (487-46).
-component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pooled }")
+component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pooled, 'isolated-frame--full': fullFrame }")
   //- Страница приложения грузится (команда моста `loading`): полоса вдоль
   //- верхнего края области приложения, под шапкой стола (04.12.2026).
   PageLoadingBar(:visible='frameBusy', contained)
@@ -28,7 +28,7 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   //- моста `embed` (решение владельца 02.12.2026). Адрес клиента назвало ядро,
   //- рамка выбрала только службу и маршрут внутри клиента. Клиент работает на
   //- своём происхождении: хранилище, камера и микрофон — как в прежнем столе.
-  iframe.isolated-frame__view(
+  iframe.isolated-frame__view.isolated-frame__embed(
     v-if='embedSrc',
     :class="{ 'isolated-frame__view--pending': !embedLoaded }",
     :src='embedSrc',
@@ -150,7 +150,16 @@ import {
   type BridgeAction,
   type BridgeRequest,
 } from '../model/bridge';
-import { frameBackdrop, frameBackdropClicks, hiddenFrameRefuses, setFrameBackdrop } from '../model/frame-pool';
+import {
+  frameBackdrop,
+  frameBackdropClicks,
+  frameLayout,
+  frameViewport,
+  hiddenFrameRefuses,
+  isFrameFull,
+  setFrameBackdrop,
+  setFrameFull,
+} from '../model/frame-pool';
 
 const props = defineProps<{
   /** Пакет каталога, `@scope/name`. */
@@ -189,10 +198,24 @@ const props = defineProps<{
    * заголовок шапки сняты до показа.
    */
   hidden?: boolean;
+  /**
+   * Место страницы приложения на экране — положение метки набора окон
+   * (09.12.2026). Рамка во весь экран сообщает его приложению событием
+   * `layout`, приложение держит страницу на этом месте.
+   */
+  layoutBox?: { top: number; left: number; width: number; height: number } | null;
 }>();
 
 /** Рамка окна поверх стола сообщает, что дело сделано (команда `close`). */
 const emit = defineEmits<{ close: [] }>();
+
+/** Рамка во весь экран: окно набора, приложение держит страницу на месте само. */
+const fullFrame = computed(() => Boolean(props.pooled) && isFrameFull(props.packageId));
+
+/** Место страницы для приложения; `null` — метки нет (окно скрыто). */
+function currentLayout() {
+  return props.layoutBox ? frameLayout(props.layoutBox, frameViewport()) : null;
+}
 
 /** Страница стола — `q-page` макета; рамка вне маршрута стоит вне макета. */
 const rootTag = computed(() => (props.fixedPage || props.pooled ? 'div' : QPage));
@@ -253,12 +276,14 @@ watch([frameSrc, frameHtml], () => {
 const framedHtml = computed(() => withFramePolicy(frameHtml.value, themeForFrame().tokens));
 
 async function runGraphql(params: Record<string, unknown>): Promise<unknown> {
-  const token = await ensureAppToken();
+  // Гость на гостевой странице спрашивает приложение без токена: открытые
+  // гостю запросы приложение пропускает само (09.12.2026).
+  const token = session.isAuth ? await ensureAppToken() : '';
   try {
     const res = await axios.post(
       `${env.BACKEND_URL}/v1/graphql`,
       { query: params.query, variables: params.variables },
-      { headers: { Authorization: `Bearer ${token}` } },
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
     return res.data;
   } catch {
@@ -274,13 +299,15 @@ async function runCore(params: Record<string, unknown>): Promise<unknown> {
   if (!isAllowedCoreRequest(String(params.query), allowedCoreOperations.value)) {
     throw new Error(t('isolatedApp.error.coreOperationDenied'));
   }
+  // Гость на гостевой странице спрашивает ядро без токена: открытые гостю
+  // чтения (сведения о кооперативе) ядро отдаёт, остальное отклоняет само.
   const memberToken = await resolveAccessToken();
-  if (!memberToken) throw new Error(t('isolatedApp.error.noSession'));
+  if (!memberToken && session.isAuth) throw new Error(t('isolatedApp.error.noSession'));
   try {
     const res = await axios.post(
       `${env.BACKEND_URL}/v1/graphql`,
       { query: params.query, variables: params.variables },
-      { headers: { Authorization: `Bearer ${memberToken}` } },
+      { headers: memberToken ? { Authorization: `Bearer ${memberToken}` } : {} },
     );
     return res.data;
   } catch {
@@ -809,9 +836,20 @@ function frameCooperative() {
   };
 }
 
-/** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
-const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
-  init: () => ({
+// Место страницы изменилось (меню стола, размер окна браузера): рамка во весь
+// экран переставляет страницу приложения (09.12.2026).
+watch(
+  () => props.layoutBox,
+  () => {
+    const layout = fullFrame.value ? currentLayout() : null;
+    if (layout) post(bridgeEvent(BridgeEvent.LAYOUT, layout));
+  },
+  { deep: true },
+);
+
+/** Ответ рамке на `init`: кто пайщик, кооператив, тема, страница. */
+function initReply() {
+  return {
     packageId: props.packageId,
     username: session.username,
     coopname: system.info.coopname,
@@ -829,7 +867,18 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
     // Реквизиты кооператива для текстов приложения: «Кооперативный участок»
     // пишет название кооператива в вопросы собрания (08.12.2026).
     cooperative: frameCooperative(),
-  }),
+  };
+}
+
+/** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
+const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
+  init: (params) => {
+    // Приложение держит страницу на месте рамки само: окно набора стоит во
+    // весь экран, обрезанное по месту страницы (09.12.2026).
+    const full = Boolean(params.fullFrame) && Boolean(props.pooled) && Boolean(props.layoutBox);
+    if (props.pooled) setFrameFull(props.packageId, full);
+    return { ...initReply(), ...(full ? { layout: currentLayout() } : {}) };
+  },
   graphql: runGraphql,
   core: runCore,
   grants: refreshGrants,
@@ -1023,6 +1072,39 @@ onBeforeUnmount(() => {
 
 .isolated-frame__skeleton {
   padding: var(--p-6);
+}
+
+/*
+ * Рамка во весь экран (09.12.2026): окно набора занимает весь экран, стол
+ * обрезает его по месту страницы. Каркас загрузки, полоса загрузки и клиент
+ * внешней службы стоят на месте страницы (переменные места задаёт набор окон),
+ * сама рамка приложения — во весь экран.
+ */
+.isolated-frame--full {
+  position: relative;
+}
+
+.isolated-frame--full .isolated-frame__view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.isolated-frame--full .isolated-frame__skeleton,
+.isolated-frame--full .isolated-frame__embed,
+.isolated-frame--full > :deep(.page-loading-bar--contained) {
+  position: absolute;
+  top: var(--frame-top, 0px);
+  left: var(--frame-left, 0px);
+  width: var(--frame-width, 100%);
+  right: auto;
+}
+
+.isolated-frame--full .isolated-frame__skeleton,
+.isolated-frame--full .isolated-frame__embed {
+  height: var(--frame-height, 100%);
 }
 
 /* Рамка грузится скрытой и без места в потоке: каркас стоит на её месте. */
