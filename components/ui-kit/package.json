@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/ui-kit",
   "type": "module",
-  "version": "3.2.3",
+  "version": "3.2.5",
   "description": "Набор интерфейса Цифрового Кооператива: канон вёрстки стола и приложений каталога — обёртки Quasar, шапка и вкладки страницы, стили канона",
   "author": "Alex Ant <dacom.dark.sun@gmail.com>",
   "license": "MIT",
