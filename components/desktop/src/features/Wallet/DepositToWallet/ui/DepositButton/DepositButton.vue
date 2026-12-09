@@ -33,25 +33,29 @@ BaseDialog(
   size='md',
   @update:model-value='(v) => !v && clear()'
 )
-  Form(
-    :handler-submit='handlerSubmit',
-    :is-submitting='isSubmitting',
-    :button-cancel-txt='$t("wallet.depositButton.cancel")',
-    :button-submit-txt='$t("wallet.depositButton.confirm")',
-    @cancel='clear'
-  )
-    //- Окно открылось — курсор сразу в сумме (слово владельца 09.12.2026).
-    q-input(
+  //- Что произойдёт с деньгами — одной фразой, подробности свёрнуты
+  //- (слово владельца 09.12.2026). Курсор сразу в сумме.
+  .deposit-dialog
+    DialogLead(
+      icon='account_balance_wallet',
+      :text='$t("wallet.depositButton.lead")',
+      :details-label='$t("wallet.depositButton.detailsLabel")'
+    )
+      ul
+        li {{ $t('wallet.depositButton.detailsPrograms') }}
+        li {{ $t('wallet.depositButton.detailsOwn') }}
+        li {{ $t('wallet.depositButton.detailsReturn') }}
+    AmountInput(
       v-model='quantity',
       autofocus,
-      standout='bg-teal text-white',
-      :placeholder='$t("wallet.depositButton.amountPlaceholder")',
-      type='number',
-      :min='0',
-      :rules='[(val) => val > 0 || $t("wallet.depositButton.amountPositiveError")]'
+      :label='$t("wallet.depositButton.amountLabel")',
+      :symbol='currency',
+      :error='amountError'
     )
-      template(#append)
-        span.text-overline {{ currency }}
+
+  template(#footer)
+    BaseButton(variant='ghost', type='button', :disabled='isSubmitting', @click='clear') {{ $t('common.action.cancel') }}
+    BaseButton(variant='primary', type='button', :loading='isSubmitting', :disabled='!canSubmit', @click='handlerSubmit') {{ $t('wallet.depositButton.confirm') }}
 
 BaseDialog(
   v-else,
@@ -103,7 +107,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 const emit = defineEmits<{ deposited: [] }>();
 import { ref, computed } from 'vue';
-import { Form } from 'src/shared/ui/Form';
+import { AmountInput, DialogLead } from 'src/shared/ui/domain';
 import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { useWalletStore } from 'src/entities/Wallet';
 import type { ILoadUserWallet } from 'src/entities/Wallet/model';
@@ -134,6 +138,14 @@ const openDialog = (): void => {
   showDialog.value = true;
 };
 const isSubmitting = ref(false);
+/** Сумма введена и больше нуля — взнос можно оформить. */
+const canSubmit = computed(() => Number(quantity.value) > 0 && !isSubmitting.value);
+/** Ошибку показываем, только когда пайщик ввёл ноль или отрицательное, а не на пустом поле. */
+const amountError = computed(() =>
+  quantity.value !== undefined && quantity.value !== null && quantity.value !== '' && !(Number(quantity.value) > 0)
+    ? t('wallet.depositButton.amountPositiveError')
+    : undefined,
+);
 const paymentOrder = ref();
 // Форма провайдера сообщила об оплате, а кооператив ещё не зачислил взнос.
 const waitingConfirmation = ref(false);
@@ -156,6 +168,7 @@ const clear = (): void => {
 };
 
 const handlerSubmit = async (): Promise<void> => {
+  if (!canSubmit.value) return;
   isSubmitting.value = true;
   try {
     paymentOrder.value = await createDeposit({
@@ -217,4 +230,10 @@ const paymentSuccess = (): void => {
   emit('deposited');
 };
 </script>
-<style scoped></style>
+<style scoped lang="scss">
+.deposit-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-5);
+}
+</style>

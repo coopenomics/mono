@@ -22,6 +22,8 @@ export interface AmountInputProps {
   balance?: number | string;
   disabled?: boolean;
   readonly?: boolean;
+  /** Курсор в поле сразу при появлении — окно ввода суммы. */
+  autofocus?: boolean;
   /** Подпись под полем «Баланс: …» */
   showBalance?: boolean;
   name?: string;

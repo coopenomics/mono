@@ -892,9 +892,10 @@
       "tasksRouteTitle": "Задачи",
       "templateRouteTitle": "Шаблон",
       "trackerRouteTitle": "Время",
-      "walletLabel": "Благорост",
+      "walletLabel": "Паевой кошелёк Благороста",
       "shareTransferRouteTitle": "Трансляции",
-      "contributionsRouteTitle": "Мои взносы"
+      "contributionsRouteTitle": "Мои взносы",
+      "walletDescription": "Паевые взносы в программу «Благорост»"
     },
     "invitationDetailsWidget": {
       "blagorostReceivedLabel": "Получено по Благоросту",

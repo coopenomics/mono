@@ -17,10 +17,12 @@ CreateDialog(
       :rules='[(val) => val > 0 || $t("capital.createProjectInvestDialog.positiveAmountError")]'
     )
       template(#append)
-        span.text-overline {{ currency }}
+        span.text-overline {{ currencyLabel }}
 </template>
 
 <script setup lang="ts">
+import { currencySign } from '@coopenomics/ui-kit';
+import { uiLocale } from 'src/shared/i18n';
 import { ref, computed, watch } from 'vue';
 import { CreateDialog } from 'src/shared/ui/CreateDialog';
 import { useCreateProjectInvest } from '../../model';
@@ -77,6 +79,8 @@ const handleSubmit = async (): Promise<void> => {
 };
 
 const currency = computed(() => governSymbol.value);
+/** Код токена — знаком валюты: RUB → ₽ (formatMoney в ui-kit). */
+const currencyLabel = computed(() => currencySign(currency.value, uiLocale()));
 
 // Инициализация данных для инвестирования при изменении проекта
 watch(() => props.project, () => {

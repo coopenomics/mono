@@ -42,8 +42,16 @@ export function neededRights(rights: CatalogAppRights | undefined): CatalogAppRi
   };
 }
 
-/** Приложение ждёт согласия председателя на права ядра. */
+/**
+ * Приложение ждёт согласия председателя на права ядра. Автоприём новых прав
+ * включён и первое согласие дано — узел расширяет согласие сам при установке
+ * версии (`AppRightsConsentService.admit`), председателя не спрашивают (487-37,
+ * слово владельца 28.11.2026, повторено 09.12.2026). Без этой проверки
+ * страница приложения показывала «Разрешить и обновить», хотя узел не ждал ответа.
+ * Первая установка (согласия ещё нет) по-прежнему ждёт председателя.
+ */
 export const awaitsConsent = (rights: CatalogAppRights | undefined): boolean => {
+  if (rights?.autoAccept && rights.consentedBy) return false;
   const needed = neededRights(rights);
   return needed.ports.length + needed.chainActions.length > 0;
 };

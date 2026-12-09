@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { currencySign } from '@coopenomics/ui-kit';
 import { RegistratorContract } from 'cooptypes';
 import { useCooperativeStore } from 'src/entities/Cooperative';
 import { useSessionStore } from 'src/entities/Session';
@@ -8,10 +9,12 @@ import { formatToAsset } from 'src/shared/lib/utils/formatToAsset';
 import { ref, watch, computed } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { env } from 'src/shared/config';
-import { t } from 'src/shared/i18n';
+import { t, uiLocale } from 'src/shared/i18n';
 
 const { info } = useSystemStore();
 const currency = computed(() => env.CURRENCY);
+/** Код токена — знаком валюты: RUB → ₽ (formatMoney в ui-kit). */
+const currencyLabel = computed(() => currencySign(currency.value, uiLocale()));
 const coop = useCooperativeStore();
 // realtime: нет источника — форма взносов при вступлении: поля заполняются из карточки кооператива, живое перечитывание затёрло бы ввод; меняет их только этот экран.
 coop.loadPublicCooperativeData(info.coopname);
@@ -84,7 +87,7 @@ watch(
         :label="$t('cooperative.changeRegisterPayments.initialIndividualLabel')"
       )
         template(#append)
-          span.text-overline {{ currency }}
+          span.text-overline {{ currencyLabel }}
 
       q-input(
         outlined
@@ -94,7 +97,7 @@ watch(
         :label="$t('cooperative.changeRegisterPayments.minimumIndividualLabel')"
       )
         template(#append)
-          span.text-overline {{ currency }}
+          span.text-overline {{ currencyLabel }}
 
     q-card.surface-card(flat bordered)
       .section-title {{ $t('cooperative.changeRegisterPayments.orgSectionTitle') }}
@@ -107,7 +110,7 @@ watch(
         :label="$t('cooperative.changeRegisterPayments.initialOrgLabel')"
       )
         template(#append)
-          span.text-overline {{ currency }}
+          span.text-overline {{ currencyLabel }}
       q-input(
         outlined
         color="primary"
@@ -116,7 +119,7 @@ watch(
         :label="$t('cooperative.changeRegisterPayments.minimumOrgLabel')"
       )
         template(#append)
-          span.text-overline {{ currency }}
+          span.text-overline {{ currencyLabel }}
 
   .action-row.q-pa-md
     q-btn(

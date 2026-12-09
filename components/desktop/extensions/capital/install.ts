@@ -538,6 +538,7 @@ export const walletCards: DesktopWalletCard[] = [
   {
     wallet_name: 'w.cap.blago',
     label: t('capital.install.walletLabel'),
+    description: t('capital.install.walletDescription'),
     accent: 'blagorost',
     icon: 'savings',
   },

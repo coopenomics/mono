@@ -8,6 +8,8 @@ header.topbar(role='banner')
     @click="emit('toggle-menu')"
   )
     q-icon(name='menu')
+    //- Кружок-подсказка: у стола есть меню, его ещё не открывали (телефон).
+    span.topbar__menu-dot(v-if='menuHint', aria-hidden='true')
 
   //- Бренд: логотип + название (используется на экранах без авторизации,
   //- когда нет иерархии страниц и нет крошки). Опциональный slot —
@@ -56,6 +58,7 @@ import type { AppHeaderProps } from './AppHeader.types';
 
 withDefaults(defineProps<AppHeaderProps>(), {
   showMenuButton: true,
+  menuHint: false,
 });
 
 const emit = defineEmits<{
@@ -69,3 +72,20 @@ const hasRight = computed(
   () => !!(slots.right || slots.notifications || slots.theme || slots.profile),
 );
 </script>
+
+<style scoped lang="scss">
+.icon-btn {
+  position: relative;
+}
+
+.topbar__menu-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--p-surface);
+  border-radius: var(--p-r-pill);
+  background: var(--p-primary);
+}
+</style>

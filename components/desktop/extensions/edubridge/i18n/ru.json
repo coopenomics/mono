@@ -852,11 +852,13 @@
       "teacherRouteTitle": "Преподаватель",
       "teacherWorkspaceTitle": "Стол преподавателя",
       "teachersRouteTitle": "Преподаватели",
-      "walletDescription": "Образование",
-      "walletMemberLabel": "Кошелёк программы",
+      "walletMemberLabel": "Членский взнос на курсы",
       "walletTeacherShareLabel": "Паевой взнос преподавателя",
-      "walletTeacherHoldLabel": "Материалы на хранении",
-      "reportsRouteTitle": "Отчёты"
+      "walletTeacherHoldLabel": "Материалы преподавателя на хранении",
+      "reportsRouteTitle": "Отчёты",
+      "walletMemberDescription": "Оплачивает доступ к курсам программы «Образование»",
+      "walletTeacherShareDescription": "За принятые материалы курса, переводится на главный паевой по заявлению",
+      "walletTeacherHoldDescription": "Числятся за преподавателем до конца гарантийного срока курса"
     },
     "learner": {
       "recipient": {

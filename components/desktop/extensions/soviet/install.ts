@@ -68,6 +68,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               title: t('soviet.install.agendaTitle'),
               icon: 'fa-solid fa-check-to-slot',
               requires: 'Agenda:read',
+              // С вопроса повестки пайщик возвращается к тому же месту списка.
+              keepAlive: true,
             },
           },
           {
@@ -91,6 +93,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               title: t('soviet.install.participantsRegistryTitle'),
               icon: 'fa-solid fa-users',
               requires: 'Participant:read:all',
+              // Со страницы пайщика — к той же странице реестра и отбору.
+              keepAlive: true,
             },
           },
           {

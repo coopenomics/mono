@@ -16,6 +16,7 @@
       'base-table--sticky': stickyHeader,
       'base-table--skeleton': skeleton,
       'base-table--selectable': selectionMode !== 'none',
+      'base-table--mobile-cards': mobileCards,
     }"
     :table-row-class-fn="rowClassFn"
     :sort-method="serverSort ? keepServerOrder : undefined"
@@ -30,6 +31,7 @@
       <q-td
         :props="cellProps"
         :class="{ 'col-num': col.numeric, 'col-nowrap': col.nowrap }"
+        :data-label="col.label"
       >
         <!-- Каркас рисуется внутри той же ячейки: колонка уже нужной ширины,
              поэтому при подстановке данных строка не меняет геометрию. -->
@@ -75,6 +77,9 @@ import { useFirstLoad } from '../../lib/useFirstLoad';
 const props = withDefaults(defineProps<BaseTableProps<T>>(), {
   skeletonRows: 6,
   selection: 'none',
+  // Карточки на телефоне — для всех реестров (слово владельца 09.12.2026):
+  // прокрутка вбок на узком экране ломала текстовые колонки по букве.
+  mobileCards: true,
 });
 
 const emit = defineEmits<{
@@ -339,6 +344,88 @@ const tableStyle = computed(() => ({
 
   &__skel {
     width: 100%;
+  }
+}
+
+// Строки карточками на телефоне (`mobileCards`, по умолчанию; слово владельца 09.12.2026):
+// колонки фиксированной ширины в сумме шире экрана, и текстовой колонке
+// оставался ноль — «Назначение» ломалось по букве в строку. На узком экране
+// шапка прячется, строка становится карточкой, ячейка — строкой «подпись —
+// значение»; содержимое ячеек то же, что в таблице.
+@media (max-width: 600px) {
+  .base-table--mobile-cards {
+    :deep(.q-table) {
+      min-width: 0;
+      table-layout: auto;
+    }
+
+    :deep(thead) {
+      display: none;
+    }
+
+    :deep(tbody),
+    :deep(tbody tr) {
+      display: block;
+      height: auto;
+    }
+
+    :deep(tbody tr) {
+      padding: var(--p-3) var(--p-4);
+      border-bottom: 1px solid var(--p-line);
+    }
+
+    :deep(tbody tr:last-child) {
+      border-bottom: 0;
+    }
+
+    :deep(tbody td) {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--p-3);
+      width: auto !important;
+      height: auto;
+      padding: var(--p-1) 0;
+      border: 0;
+      text-align: right;
+      white-space: normal;
+    }
+
+    // Галочка выбора — без подписи слева, в начале карточки.
+    :deep(tbody td.q-table--col-auto-width) {
+      justify-content: flex-start;
+    }
+
+    :deep(tbody td.q-table--col-auto-width::before) {
+      content: none;
+    }
+
+    // Подпись колонки. Quasar держит на `td::before` подложку подсветки строки
+    // (абсолютное положение, серый фон) — без сброса подпись ложилась поверх
+    // значения, а подложка торчала серым прямоугольником (стенд 5, 09.12.2026).
+    :deep(tbody td::before) {
+      content: attr(data-label);
+      // !important: правило подсветки Quasar при наведении сильнее по весу селектора.
+      position: static !important;
+      inset: auto;
+      flex: 0 0 auto;
+      max-width: 45%;
+      background: none !important;
+      opacity: 1;
+      color: var(--p-ink-3);
+      font-size: var(--p-fs-meta);
+      font-family: inherit;
+      text-align: left;
+    }
+
+    // Подсветка строки на телефоне — фоном карточки, а не подложкой ячеек.
+    :deep(tbody tr.base-table__row--click:active) {
+      background: var(--p-surface-2);
+    }
+
+    :deep(tbody td > *) {
+      min-width: 0;
+    }
   }
 }
 </style>

@@ -1041,6 +1041,19 @@ cases:
     test: components/desktop/test/unit/wallet-cards-registry.test.ts
     status: written
 
+  - id: apps.frame.break.54
+    level: ui
+    kind: break
+    scenario: >
+      Подпись или описание карточки кошелька в манифесте длиннее 80 знаков
+      либо пусты
+    expect: >
+      app-kit отказывается собрать описатель и называет карточку, поле и предел:
+      режим разработки и выпуск останавливаются, приложение не пропадает из
+      меню стола молча
+    test: components/desktop/test/unit/wallet-cards-registry.test.ts
+    status: written
+
   - id: apps.frame.side.55
     level: ui
     kind: side

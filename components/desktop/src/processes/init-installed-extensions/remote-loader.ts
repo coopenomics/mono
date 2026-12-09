@@ -14,6 +14,7 @@
 // файл-сценарий `install.js` стол отвергает, пакет не подключается.
 // Падение одного пакета не валит остальные.
 
+import { reactive } from 'vue';
 import axios from 'axios';
 import type { Router } from 'vue-router';
 import { env } from 'src/shared/config';
@@ -271,6 +272,15 @@ export interface RemotePackageWorkspaces {
  *
  * Падение одного пакета не должно валить остальные (try/catch per item).
  */
+/**
+ * Причина, по которой стол не подключил фронт пакета каталога: описатель
+ * составлен неверно, файл не загрузился. Без неё приложение пропадало из меню
+ * молча — ошибка была только в консоли браузера (стенд 5, 09.12.2026:
+ * описание карточки кошелька длиннее предела). Экран установки приложения
+ * показывает причину на шаге «Стол добавляется в меню».
+ */
+export const remoteLoadFailures = reactive(new Map<string, string>());
+
 export async function installRemoteExtensions(
   coopname: string,
   router: Router,
@@ -298,6 +308,7 @@ export async function installRemoteExtensions(
       installedRemoteConfigs.set(key, cfgs);
       lastRemoteConfigs.set(desc.packageId, cfgs);
       all.push({ packageId: desc.packageId, configs: cfgs, grants: desc.grants });
+      remoteLoadFailures.delete(desc.packageId);
       console.log(
         `[remote-loader] установлен ${desc.packageId}${desc.version ? '@' + desc.version : ''} (${cfgs.length} workspace[ов])`,
       );
@@ -306,6 +317,7 @@ export async function installRemoteExtensions(
         `[remote-loader] не удалось установить ${desc.packageId}:`,
         err,
       );
+      remoteLoadFailures.set(desc.packageId, err instanceof Error ? err.message : String(err));
       // Прежняя версия остаётся на столе; новую подключит следующий проход.
       const previous = lastRemoteConfigs.get(desc.packageId);
       if (previous) all.push({ packageId: desc.packageId, configs: previous, grants: desc.grants });

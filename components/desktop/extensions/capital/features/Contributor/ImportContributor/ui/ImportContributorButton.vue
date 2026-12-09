@@ -42,7 +42,7 @@ div
         outlined
       )
         template(#append)
-          span.text-grey-7 {{ info.symbols.root_govern_symbol }}
+          span.text-grey-7 {{ currencySign(info.symbols.root_govern_symbol, uiLocale()) }}
 
       q-input(
         v-model='formData.contributor_contract_number'
@@ -80,6 +80,8 @@ div
 </template>
 
 <script setup lang="ts">
+import { currencySign } from '@coopenomics/ui-kit';
+import { uiLocale } from 'src/shared/i18n';
 import { ref } from 'vue';
 import { useImportContributor } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';

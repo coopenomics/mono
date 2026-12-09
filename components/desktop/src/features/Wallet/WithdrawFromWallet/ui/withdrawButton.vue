@@ -28,45 +28,36 @@ BaseDialog(
   size='md',
   @update:model-value='(v) => !v && clear()'
 )
-  Form(
-    :disabled='!isFormValid',
-    :handler-submit='handlerSubmit',
-    :is-submitting='isSubmitting',
-    :button-cancel-txt='$t("wallet.withdrawButton.cancel")',
-    :button-submit-txt='$t("wallet.withdrawButton.confirm")',
-    @cancel='clear'
-  )
-    InfoCard(
-      :text='$t("wallet.withdrawButton.description")'
+  //- Возврат идёт через совет: одной фразой — что произойдёт, порядок
+  //- рассмотрения свёрнут под «Как проходит возврат» (слово владельца 09.12.2026).
+  .withdraw-dialog
+    DialogLead(
+      icon='account_balance',
+      :text='$t("wallet.withdrawButton.lead")',
+      :details-label='$t("wallet.withdrawButton.detailsLabel")'
+    )
+      ul
+        li {{ $t('wallet.withdrawButton.detailsStatement') }}
+        li {{ $t('wallet.withdrawButton.detailsCouncil') }}
+        li {{ $t('wallet.withdrawButton.detailsPayout') }}
+    AmountInput(
+      v-model='quantity',
+      autofocus,
+      :label='$t("wallet.withdrawButton.amountLabel")',
+      :symbol='currency',
+      :hint='availableHint',
+      :error='amountError'
+    )
+    PaymentMethodSelect(
+      v-model='selectedMethodId',
+      :username='session.username',
+      :label='$t("wallet.withdrawButton.methodLabel")',
+      required
     )
 
-    div
-      q-input(
-        v-model.number='quantity',
-        standout='bg-teal text-white',
-        type='number',
-        :min='1',
-        :label='$t("wallet.withdrawButton.amountLabel")',
-        :hint='availableHint',
-        :rules='quantityRules'
-      )
-        template(#append)
-          span.text-overline {{ currency }}
-
-    div
-      q-select(
-        v-model='selectedMethod',
-        :options='methodOptions',
-        standout='bg-teal text-white',
-        :label='$t("wallet.withdrawButton.methodLabel")',
-        option-label='label',
-        option-value='value',
-        :rules='[(val) => !!val || $t("wallet.withdrawButton.methodPlaceholder")]',
-        :loading='loadingMethods'
-      )
-        template(v-slot:no-option)
-          q-item
-            q-item-section.text-grey {{ $t('wallet.withdrawButton.methodsEmpty') }}
+  template(#footer)
+    BaseButton(variant='ghost', type='button', :disabled='isSubmitting', @click='clear') {{ $t('common.action.cancel') }}
+    BaseButton(variant='primary', type='button', :loading='isSubmitting', :disabled='!isFormValid', @click='handlerSubmit') {{ $t('wallet.withdrawButton.confirm') }}
 </template>
 <script setup lang="ts">import { t } from 'src/shared/i18n';
 
@@ -82,26 +73,21 @@ withDefaults(defineProps<Props>(), {
 });
 import { ref, computed, watch } from 'vue';
 import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
+import { AmountInput, DialogLead, PaymentMethodSelect } from 'src/shared/ui/domain';
 import { env } from 'src/shared/config';
-import { paymentMethodDescription, paymentMethodLabel, useWalletStore } from 'src/entities/Wallet';
+import { useWalletStore } from 'src/entities/Wallet';
+import { formatAsset2Digits } from 'src/shared/lib/utils';
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session';
 import { useReturnByMoney, useWithdrawDialog } from '../model';
-import type { IPaymentMethodData } from 'src/entities/Wallet/model/types';
-import InfoCard from 'src/shared/ui/InfoCard.vue';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 
 const currency = computed(() => env.CURRENCY);
 const { showDialog } = useWithdrawDialog();
 const quantity = ref();
-const selectedMethod = ref<{
-  label: string;
-  value: string;
-  description?: string;
-} | null>(null);
+/** Реквизиты для получения — идентификатор способа из `PaymentMethodSelect`. */
+const selectedMethodId = ref<string | null>(null);
 const isSubmitting = ref(false);
-const loadingMethods = ref(false);
 
 const walletStore = useWalletStore();
 const { info } = useSystemStore();
@@ -119,45 +105,29 @@ const availableToReturn = computed<number | null>(() => {
   return Number.isFinite(amount) ? amount : null;
 });
 
+/** Подсказка под полем суммы: сколько можно вернуть — одной строкой, без кнопки и отдельного баланса. */
 const availableHint = computed(() =>
   availableToReturn.value === null
     ? undefined
-    : t('wallet.withdrawButton.availableAmountLabel', { amount: availableToReturn.value, currency: currency.value }),
+    : t('wallet.withdrawButton.availableHint', { amount: formatAsset2Digits(`${availableToReturn.value.toFixed(4)} ${currency.value}`) }),
 );
 
-// Правила валидации для суммы
-const quantityRules = [
-  (val: number) => val > 0 || t('wallet.withdrawButton.amountPositiveError'),
-  (val: number) =>
-    availableToReturn.value === null ||
-    val <= availableToReturn.value ||
-    t('wallet.withdrawButton.amountExceedsBalanceError'),
-];
-
-// Опции методов платежа
-const methodOptions = computed(() => {
-  return walletStore.methods.map((method: IPaymentMethodData) => ({
-    label: paymentMethodLabel(method),
-    value: method.method_id.toString(),
-    description: paymentMethodDescription(method),
-  }));
+/** Ошибка суммы — когда пайщик что-то ввёл: ноль или больше остатка. На пустом поле молчим. */
+const amountError = computed(() => {
+  const value = quantity.value;
+  if (value === undefined || value === null || value === '') return undefined;
+  if (!(Number(value) > 0)) return t('wallet.withdrawButton.amountPositiveError');
+  if (availableToReturn.value !== null && Number(value) > availableToReturn.value) return t('wallet.withdrawButton.amountExceedsBalanceError');
+  return undefined;
 });
 
-// Проверка валидности формы
-const isFormValid = computed(() => {
-  return (
-    quantity.value >= 0 &&
-    quantity.value > 0 &&
-    (availableToReturn.value === null || quantity.value <= availableToReturn.value) &&
-    selectedMethod.value !== null &&
-    !isSubmitting.value
-  );
-});
+const isFormValid = computed(
+  () => Number(quantity.value) > 0 && !amountError.value && selectedMethodId.value !== null && !isSubmitting.value,
+);
 
-// Загрузка методов платежа при открытии диалога
+// Остаток паевого кошелька — при открытии окна: от него зависит предел суммы.
 watch(showDialog, async (newValue) => {
   if (newValue) {
-    loadingMethods.value = true;
     try {
       await walletStore.loadUserWallet({
         coopname: info.coopname,
@@ -166,8 +136,6 @@ watch(showDialog, async (newValue) => {
     } catch (error) {
       console.error('Ошибка загрузки методов платежа:', error);
       FailAlert(t('wallet.withdrawButton.methodsLoadError'));
-    } finally {
-      loadingMethods.value = false;
     }
   }
 });
@@ -176,21 +144,18 @@ const clear = (): void => {
   showDialog.value = false;
   isSubmitting.value = false;
   quantity.value = null;
-  selectedMethod.value = null;
+  selectedMethodId.value = null;
 };
 
 const handlerSubmit = async (): Promise<void> => {
-  if (!selectedMethod.value) {
-    FailAlert(t('wallet.withdrawButton.methodRequiredError'));
-    return;
-  }
+  if (!isFormValid.value || !selectedMethodId.value) return;
 
   isSubmitting.value = true;
   try {
     await processReturnByMoney({
       quantity: quantity.value,
       symbol: env.CURRENCY as string,
-      method_id: selectedMethod.value.value,
+      method_id: selectedMethodId.value,
     });
     SuccessAlert(t('wallet.withdrawButton.submitSuccess'));
     clear();
@@ -202,4 +167,10 @@ const handlerSubmit = async (): Promise<void> => {
 };
 </script>
 
-<style scoped></style>
+<style scoped lang="scss">
+.withdraw-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-5);
+}
+</style>

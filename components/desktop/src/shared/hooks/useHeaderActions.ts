@@ -1,4 +1,4 @@
-import { ref, onBeforeUnmount, type Component, markRaw } from 'vue';
+import { ref, onActivated, onBeforeUnmount, onDeactivated, type Component, markRaw } from 'vue';
 
 export interface HeaderAction {
   id: string;
@@ -17,8 +17,11 @@ const headerActions = ref<HeaderAction[]>([]);
  */
 export function createHeaderActionsScope() {
   const registeredActions = ref<string[]>([]);
+  /** Кнопки области по имени: сохранённая за кадром страница возвращает их в шапку. */
+  const ownActions = new Map<string, HeaderAction>();
 
   const registerAction = (action: HeaderAction) => {
+    ownActions.set(action.id, action);
     const existingIndex = headerActions.value.findIndex((a) => a.id === action.id);
     const actionWithMarkRaw = { ...action, component: markRaw(action.component) };
     if (existingIndex > -1) {
@@ -33,6 +36,7 @@ export function createHeaderActionsScope() {
   };
 
   const unregisterAction = (actionId: string) => {
+    ownActions.delete(actionId);
     const index = headerActions.value.findIndex((a) => a.id === actionId);
     if (index > -1) headerActions.value.splice(index, 1);
     const registeredIndex = registeredActions.value.indexOf(actionId);
@@ -43,6 +47,7 @@ export function createHeaderActionsScope() {
   const clearActions = () => {
     headerActions.value.splice(0, headerActions.value.length);
     registeredActions.value = [];
+    ownActions.clear();
   };
 
   /** Снять только кнопки этой области. */
@@ -50,12 +55,32 @@ export function createHeaderActionsScope() {
     for (const id of [...registeredActions.value]) unregisterAction(id);
   };
 
-  return { registerAction, unregisterAction, clearActions, disposeOwn };
+  /**
+   * Страница скрыта и сохранена (KeepAlive, 09.12.2026): её кнопки снимаются с
+   * шапки, но область их помнит и `resume` возвращает их в шапку.
+   */
+  const suspend = () => {
+    for (const id of [...registeredActions.value]) {
+      const index = headerActions.value.findIndex((a) => a.id === id);
+      if (index > -1) headerActions.value.splice(index, 1);
+    }
+    registeredActions.value = [];
+  };
+
+  /** Страница снова на экране: её кнопки возвращаются в шапку. */
+  const resume = () => {
+    for (const action of [...ownActions.values()]) registerAction(action);
+  };
+
+  return { registerAction, unregisterAction, clearActions, disposeOwn, suspend, resume };
 }
 
 export const useHeaderActions = () => {
   const scope = createHeaderActionsScope();
   onBeforeUnmount(scope.disposeOwn);
+  // Страница-список, сохранённая между переходами: кнопки шапки — только пока она на экране.
+  onDeactivated(scope.suspend);
+  onActivated(scope.resume);
   return {
     headerActions: headerActions.value,
     registerAction: scope.registerAction,

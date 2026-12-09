@@ -25,6 +25,8 @@ interface RouteMeta {
   conditions?: string;
   hidden?: boolean;
   action?: string; // Имя действия вместо перехода на страницу
+  /** Страница-список хранится между переходами (KeptRouterView). */
+  keepAlive?: boolean;
 }
 
 export interface IRoute {
