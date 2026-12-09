@@ -116,6 +116,11 @@ EOF
   # Короткие сутки гарантийного срока «Образования»: сценарии «срок вышел»
   # проходят за минуты. То же значение читают наборы (api_tests_env).
   set_env "$ctl_env" EDUBRIDGE_GUARANTEE_DAY_SECONDS "$GUARANTEE_DAY_SECONDS"
+  # Ответ мутации ждёт разбора блока своей транзакции не дольше этого предела.
+  # Набор, который пишет в цепь без пауз (Благорост на своём стенде, C28-111),
+  # обгонял индексер раннера: за 3 с блок не разбирался, ответ уходил без
+  # данных цепи. Стенду — 20 с; в работе предел прежний.
+  set_env "$ctl_env" BLOCKCHAIN_WRITE_WAIT_DELTA_MS 20000
   # Сжатое время стенда (extension-kit): задано снаружи — прогон первого числа
   # (списание обеспечительной части, итог месяца участка) идёт по этой шкале, и
   # набор marketplace/period-cycle ждёт его. По умолчанию время настоящее.
@@ -249,15 +254,16 @@ cmd_tests() {
   # гоняет задание каталога (scripts/blackbox/two-coop-e2e.sh), здесь их нет.
   # Набор отбирает файлы по имени: marketplace-* и branch-reserve — Стол
   # заказов, capital* — Благорост, остальное — ядро. У Образования тестов boot нет.
-  local sel=()
+  # Исключение — одной маской: CLI берёт у --exclude одно значение.
+  local skip='billing-tank,catalog-key,catalog-apps-two-coop,catalog-app-rights-two-coop' sel=()
   case "$BLACKBOX_SUITE" in
-    core) sel=(--exclude 'src/tests/{marketplace-*,branch-reserve,capital*}.test.ts') ;;
+    core) skip="$skip,marketplace-*,branch-reserve,capital*" ;;
     marketplace) sel=(src/tests/marketplace- src/tests/branch-reserve) ;;
     capital) sel=(src/tests/capital) ;;
     edubridge) suite_skip "тесты boot"; return 0 ;;
   esac
   pnpm exec vitest run \
-    --exclude 'src/tests/{billing-tank,catalog-key,catalog-apps-two-coop,catalog-app-rights-two-coop}.test.ts' \
+    --exclude "src/tests/{$skip}.test.ts" \
     "${sel[@]}" \
     --passWithNoTests \
     --reporter=default --reporter=junit \
@@ -270,7 +276,9 @@ cmd_tests() {
 # зовёт мутации от лица каждой роли с чужими аргументами.
 # Длина суток гарантийного срока «Образования» на стенде, секунд (в работе — 86400).
 # Сюита документации (ui-docs.yaml) задаёт короче: путь взноса преподавателя до выплаты за один прогон.
-GUARANTEE_DAY_SECONDS="${GUARANTEE_DAY_SECONDS:-30}"
+# Меньше 240 с нельзя: наборы считают срок группы от полуночи UTC, и к концу
+# суток он превысил бы предел 365 суток гарантии (C28-111, 09.12.2026).
+GUARANTEE_DAY_SECONDS="${GUARANTEE_DAY_SECONDS:-300}"
 # Шаг очередей «Образования» в фазе API-тестов, секунд: крон очереди просыпается
 # каждые 5 с (StandTicker), сценарии не ждут десятиминутного хода (C28-111).
 EDUBRIDGE_WORKER_PACE_SECONDS="${EDUBRIDGE_WORKER_PACE_SECONDS:-5}"
@@ -309,15 +317,16 @@ cmd_apitests() {
   cd components/api-tests
   # Набор отбирает папки: src/marketplace, src/edubridge, src/capital — свои
   # наборы, остальные папки — ядро.
-  local sel=()
+  # Исключение — одной маской: CLI берёт у --exclude одно значение.
+  local skip='rights,faults' sel=()
   case "$BLACKBOX_SUITE" in
-    core) sel=(--exclude 'src/{marketplace,edubridge,capital}/**') ;;
+    core) skip="$skip,marketplace,edubridge,capital" ;;
     marketplace | edubridge | capital) sel=("src/$BLACKBOX_SUITE/") ;;
   esac
   pnpm exec vitest run \
     --reporter=default --reporter=junit \
     --outputFile.junit="$OUT/junit-api.xml" \
-    --exclude 'src/{rights,faults}/**' \
+    --exclude "src/{$skip}/**" \
     "${sel[@]}" \
     --passWithNoTests \
     ${BLACKBOX_API_TESTS:-}
@@ -521,8 +530,18 @@ cmd_standtime() {
   esac
 }
 
+# Матрица прав по наборам (C28-111): права на операции Образования, расходов и
+# платежей председатель и совет получают, когда сценарии Образования настроили
+# программу, — эти операции сверяет набор edubridge, остальные — ядро.
+RIGHTS_EDUBRIDGE_PREFIXES='edubridge,expense,payment'
+
 cmd_rights() {
-  suite_runs core || { suite_skip "матрица прав"; return 0; }
+  case "$BLACKBOX_SUITE" in
+    all) ;;
+    core) export RIGHTS_SKIP_PREFIXES="$RIGHTS_EDUBRIDGE_PREFIXES" ;;
+    edubridge) export RIGHTS_ONLY_PREFIXES="$RIGHTS_EDUBRIDGE_PREFIXES" ;;
+    *) suite_skip "матрица прав"; return 0 ;;
+  esac
   api_tests_env
   export RIGHTS_OUT="$OUT/rights"
   mkdir -p "$RIGHTS_OUT"
