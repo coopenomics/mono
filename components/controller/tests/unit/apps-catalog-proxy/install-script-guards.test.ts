@@ -9,9 +9,8 @@
  */
 import 'reflect-metadata';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { HttpJwtAuthGuard } from '@coopenomics/extension-kit';
+import { HttpJwtAuthGuard, OptionalHttpJwtAuthGuard } from '@coopenomics/extension-kit';
 import { AppsCatalogInstallScriptController } from '~/extensions/apps-catalog-proxy/application/controllers/install-script.controller';
-import { OptionalHttpJwtAuthGuard } from '~/application/auth/guards/optional-http-jwt-auth.guard';
 
 const GUEST_READS = ['installedFrontends', 'execute'];
 
