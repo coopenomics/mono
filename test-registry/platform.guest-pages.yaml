@@ -11,7 +11,7 @@ title: Гостевые страницы — каталог приложения
 sources:
   backend:
     - components/controller/src/extensions/apps-catalog-proxy/application/controllers/install-script.controller.ts
-    - components/controller/src/application/auth/guards/optional-http-jwt-auth.guard.ts
+    - components/extension-kit/src/auth/guards.ts
   ui:
     - components/desktop/src/widgets/IsolatedAppFrame/model/descriptor.ts
     - components/desktop/src/processes/init-installed-extensions/frame-descriptor.ts

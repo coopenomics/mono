@@ -13,8 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { DomainError, HttpJwtAuthGuard } from '@coopenomics/extension-kit';
-import { OptionalHttpJwtAuthGuard } from '~/application/auth/guards/optional-http-jwt-auth.guard';
+import { DomainError, HttpJwtAuthGuard, OptionalHttpJwtAuthGuard } from '@coopenomics/extension-kit';
 import {
   DOCUMENT_PORT,
   INTEGRATION_SETTINGS_PORT,
