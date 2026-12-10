@@ -117,6 +117,7 @@ import { BaseButton, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { MigrationExplainer } from 'src/features/Security/SetPassword';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { env } from 'src/shared/config';
+import { useAppFrames } from 'src/entities/AppVersion';
 import { cardcoopEntryApi } from 'src/entities/CardcoopEntry';
 import { looksLikeWif } from 'src/shared/lib/utils/looksLikeWif';
 import { OtpInput } from 'src/shared/ui/domain/OtpInput';
@@ -151,6 +152,7 @@ const secret = ref('');
 const cardcoopEntryAvailable = ref(false);
 // realtime: нет источника — форма входа открыта гостю, лента доступна только вошедшему пайщику; доступность входа по карте читается один раз.
 onMounted(async () => {
+  if (!useAppFrames().current['@voskhod/cardcoop']) return;
   cardcoopEntryAvailable.value = await cardcoopEntryApi.isAvailable();
 });
 
