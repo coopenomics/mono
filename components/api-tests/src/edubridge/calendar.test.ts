@@ -17,7 +17,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, amount, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf } from '../core'
+import { CHAIRMAN, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf } from '../core'
 import {
   CANCEL_LESSON,
   CREATE_ASSIGNMENT,
@@ -51,7 +51,7 @@ import {
 const RATE = '900.0000 RUB'
 const BRIEF = `query($h:String!){ edubridgeContributionBrief(rid_hash:$h){
   amount course_title group_title lesson_number lesson_topic duration_minutes learners_count hourly_rate } }`
-const CREATE_GROUP = 'mutation($d:EduCreateGroupInput!){ edubridgeCreateGroup(data:$d){ id status starts_at } }'
+const CREATE_GROUP = 'mutation($d:EdubridgeCreateGroupInput!){ edubridgeCreateGroup(data:$d){ id status starts_at } }'
 const FINISH_GROUP = 'mutation($id:ID!){ edubridgeFinishGroup(group_id:$id){ id status } }'
 const MY_CONTRIBUTIONS = 'query{ edubridgeMyContributions{ id rid_hash } }'
 const MY_LESSONS_CHARGE = 'query{ edubridgeMyLessons{ id group_id expected_amount contribution_id } }'

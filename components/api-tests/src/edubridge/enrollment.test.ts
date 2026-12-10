@@ -13,7 +13,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, amount, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf } from '../core'
+import { CHAIRMAN, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf } from '../core'
 import {
   ADD_LEARNER,
   CANCEL_ENROLLMENT,
@@ -103,7 +103,7 @@ describe('Образование: ученик — оферта, обучающ�
     expect(after.teacher.source).toBe('GATE_REQUIRED')
 
     const grants = await deskGrants(token)
-    expect(grants).toEqual(expect.arrayContaining(['EduLearner:read:own', 'EduLearner:manage:own', 'EduEnrollment:read:own', 'EduEnrollment:create:own']))
+    expect(grants).toEqual(expect.arrayContaining(['EdubridgeLearner:read:own', 'EdubridgeLearner:manage:own', 'EdubridgeEnrollment:read:own', 'EdubridgeEnrollment:create:own']))
     expect(grants).not.toContain('Onboarding:learner')
     expect((await gql<any>(token, MY_LEARNERS)).edubridgeMyLearners).toEqual([])
   })

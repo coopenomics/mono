@@ -264,7 +264,7 @@ cases:
       объявленная таблица — таблица сущности образования, поле владельца —
       её колонка, стол слушает только объявленное сервером; расхождение
       роняет тест, а не выключает молча живое обновление экрана
-    test: components/controller/tests/unit/edubridge/live-feed.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/live-feed.test.ts
     api: components/api-tests/src/edubridge/links.test.ts
     status: passing
 

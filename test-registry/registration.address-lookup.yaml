@@ -10,6 +10,9 @@ title: "Анкета вступления — подсказки адреса и
 # адреса регистрация запрещена (отказ ACCOUNT_ADDRESS_NOT_VERIFIED).
 # Поставщика нет, он не ответил или исчерпал лимит сервиса — адрес
 # принимается как введён.
+#
+# 10.12.2026 (487-44): в apps-catalog-proxy.ports.ts добавлены обратные порты
+# «Стола образования» (@voskhod/edubridge); проверка адресов не менялась.
 sources:
   backend:
     - components/controller/src/application/address-lookup/**

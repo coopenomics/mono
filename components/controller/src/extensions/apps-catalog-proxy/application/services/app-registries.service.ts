@@ -8,8 +8,10 @@ import {
   ONBOARDING_COMPLETED_EVENT,
   ONBOARDING_STEP_REGISTRY_PORT,
   REGISTRATION_REGISTRY_PORT,
+  ROLE_ASSIGNMENTS_PORT,
   type IChainChangesPort,
   type IDocumentDeclarationPort,
+  type InnerAssignableRole,
   type InnerChainChangesTable,
   type InnerDocumentApproval,
   type InnerDocumentKind,
@@ -20,8 +22,10 @@ import {
   type InnerOnboardingCompletedPayload,
   type InnerOnboardingStep,
   type InnerProgramRegistration,
+  type InnerRolePermission,
   type IOnboardingStepRegistryPort,
   type IRegistrationRegistryPort,
+  type IRoleAssignmentsPort,
 } from '@coopenomics/innercoop';
 import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
@@ -43,6 +47,8 @@ export interface AppRegistries {
   programs: Declared<InnerProgramRegistration>[];
   /** Таблицы цепи, по которым стол приложения обновляется живьём. */
   chainTables: InnerChainChangesTable[];
+  /** Назначаемые роли приложения на странице управления доступом (487-44). */
+  assignableRoles: InnerAssignableRole[];
 }
 
 const ACCOUNT_TYPES: ReadonlySet<string> = new Set(Object.values(InnerAccountType));
@@ -124,6 +130,31 @@ function program(item: unknown): Declared<InnerProgramRegistration> | null {
   };
 }
 
+const ROLE_ACCESS: ReadonlySet<string> = new Set(['read', 'write']);
+const RIGHT_TOKEN = /^[A-Za-z][A-Za-z0-9:_-]{1,80}$/;
+
+function rolePermission(item: unknown): InnerRolePermission | null {
+  const v = fields(item);
+  if (!(str(v.title, 256) && oneOf(v.access, ROLE_ACCESS))) return null;
+  const rights = list(v.rights).filter((r): r is string => typeof r === 'string' && RIGHT_TOKEN.test(r));
+  if (rights.length === 0) return null;
+  return { title: v.title, access: v.access as 'read' | 'write', rights };
+}
+
+function assignableRole(item: unknown): InnerAssignableRole | null {
+  const v = fields(item);
+  if (!(key(v.key) && str(v.title, 128) && str(v.description, 512))) return null;
+  const permissions = list(v.permissions).map(rolePermission).filter(present);
+  if (permissions.length === 0) return null;
+  return {
+    key: v.key,
+    title: v.title,
+    description: v.description,
+    permissions,
+    ...(optStr(v.appTitle, 128) ? { appTitle: optStr(v.appTitle, 128) } : {}),
+  };
+}
+
 function chainTable(item: unknown): InnerChainChangesTable | null {
   const v = fields(item);
   const name = (x: unknown): x is string => typeof x === 'string' && CHAIN_NAME.test(x);
@@ -152,6 +183,7 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
     agreements: list(v.agreements).map(agreement).filter(present),
     programs: list(v.programs).map(program).filter(present),
     chainTables: list(v.chainTables).map(chainTable).filter(present),
+    assignableRoles: list(v.assignableRoles).map(assignableRole).filter(present),
   };
   const empty = Object.values(parsed).every((items) => items.length === 0);
   return empty ? null : parsed;
@@ -185,6 +217,7 @@ export class AppRegistriesService implements OnModuleInit {
     @Inject(REGISTRATION_REGISTRY_PORT) private readonly registration: IRegistrationRegistryPort,
     @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository,
     @Optional() @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort | null = null,
+    @Optional() @Inject(ROLE_ASSIGNMENTS_PORT) private readonly roleAssignments: IRoleAssignmentsPort | null = null,
   ) {}
 
   /** Запуск ядра: объявления установленных наследников — снова в реестры. */
@@ -249,6 +282,8 @@ export class AppRegistriesService implements OnModuleInit {
     }
     // Объявление таблицы в ленте не снимается: сигнал без подписчика ничего не меняет.
     if (registries.chainTables.length > 0) this.chainChanges?.declareTables(registries.chainTables);
+    this.roleAssignments?.undeclare?.(extension);
+    if (registries.assignableRoles.length > 0) this.roleAssignments?.declare(extension, registries.assignableRoles);
     await this.offer(extension, registries);
   }
 
@@ -268,6 +303,7 @@ export class AppRegistriesService implements OnModuleInit {
   private async withdrawExtension(extension: string, registries: AppRegistries | null): Promise<void> {
     this.steps.unregisterStepsByExtension(extension);
     await this.documents.unregisterByExtension(extension);
+    this.roleAssignments?.undeclare?.(extension);
     this.unregisterOffer(extension, registries);
   }
 

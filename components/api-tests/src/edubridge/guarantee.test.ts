@@ -14,7 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, amount, caseName, expectCode, freshMember, gql, gqlError, login, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tokenOf, waitFor } from '../core'
 import {
   CANCEL_ENROLLMENT,
   GUARANTEE_STATEMENT,

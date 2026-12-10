@@ -14,7 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, amount, caseName, expectCode, freshMember, gql, gqlError, login, registerCandidate, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, registerCandidate, tokenOf, waitFor } from '../core'
 import { blank, templates } from '../documents/docs-reports.helpers'
 import {
   CANCEL_ENROLLMENT,
@@ -41,12 +41,12 @@ const MEMBER_CARD = `query($u:String!){ edubridgeMemberCard(username:$u){
   username display_name learners{ id display_name recipient_type recipient_value } enrollments{ id status access_state } tasks{ ${TASK_FIELDS} }
 } }`
 const MEMBERS = 'query($s:String){ edubridgeMembers(search:$s){ username display_name learners_count active_enrollments attention_count } }'
-const QUEUE = `query($f:EduQueueFilterInput){ edubridgeQueue(filter:$f){ ${TASK_FIELDS} } }`
-const RETRY_TASK = `mutation($d:EduRetryTaskInput!){ edubridgeRetryTask(data:$d){ ${TASK_FIELDS} } }`
+const QUEUE = `query($f:EdubridgeQueueFilterInput){ edubridgeQueue(filter:$f){ ${TASK_FIELDS} } }`
+const RETRY_TASK = `mutation($d:EdubridgeRetryTaskInput!){ edubridgeRetryTask(data:$d){ ${TASK_FIELDS} } }`
 const CONNECTOR_FIELDS = 'carrier enabled configured health last_check_at last_check_message credential_fields{ key label secret is_set }'
 const CONNECTORS = `query{ edubridgeConnectors{ ${CONNECTOR_FIELDS} } }`
-const SET_CREDENTIALS = `mutation($d:EduSetConnectorCredentialsInput!){ edubridgeSetConnectorCredentials(data:$d){ ${CONNECTOR_FIELDS} } }`
-const CHECK_CONNECTOR = `mutation($c:EduAccessCarrier!){ edubridgeCheckConnector(carrier:$c){ ${CONNECTOR_FIELDS} } }`
+const SET_CREDENTIALS = `mutation($d:EdubridgeSetConnectorCredentialsInput!){ edubridgeSetConnectorCredentials(data:$d){ ${CONNECTOR_FIELDS} } }`
+const CHECK_CONNECTOR = `mutation($c:EdubridgeAccessCarrier!){ edubridgeCheckConnector(carrier:$c){ ${CONNECTOR_FIELDS} } }`
 const ATTENTION = 'query{ edubridgeAttention{ learners teachers } }'
 const TEACHER_APPROVALS = 'query($u:String!){ edubridgeTeacherApprovals(username:$u){ approval_hash username action title created_at } }'
 const EXTENSIONS = 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name enabled config } }'

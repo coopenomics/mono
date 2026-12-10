@@ -9,11 +9,11 @@
  */
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, caseName, expectCode, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { CREATE_COURSE, UPDATE_COURSE, courseInput, createSection, educationOff, educationOn } from './edubridge.helpers'
 
 const COURSE_CARD = 'query($id:ID!){ edubridgeCourse(id:$id){ id direction carrier external_ref image_url } }'
-const PLATFORM_COURSES = 'query($c:EduAccessCarrier!){ edubridgePlatformCourses(carrier:$c){ id name groups{ id name } } }'
+const PLATFORM_COURSES = 'query($c:EdubridgeAccessCarrier!){ edubridgePlatformCourses(carrier:$c){ id name groups{ id name } } }'
 
 /** Прозрачная точка PNG — наименьший настоящий файл изображения. */
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='

@@ -46,10 +46,10 @@
 | [`agreementCatalog`](#port-agreementcatalog) | `getAgreementById` | Справочник соглашений кооператива. |
 | [`branch`](#port-branch) | `getBranch`, `getBranches` | Кооперативные участки из цепи. |
 | [`cooperativeLogo`](#port-cooperativelogo) | `getLogoUrl`, `remove`, `upload` | Логотип кооператива для витрины и документов. |
-| [`council`](#port-council) | `ensureProgram`, `getCoagreement`, `getPrograms` | Программы ЦПП кооператива и соглашения о них. |
+| [`council`](#port-council) | `ensureProgram`, `getCoagreement`, `getDecisions`, `getPrograms` | Программы ЦПП кооператива, соглашения о них и решения совета. |
 | [`documentApproval`](#port-documentapproval) | `isStepApproved` | Утверждена ли советом редакция документа шага онбординга. |
 | [`documentData`](#port-documentdata) | `saveData` | Данные документа для генератора по номеру шаблона (порт документов, метод `saveData`). |
-| [`expenseChassis`](#port-expensechassis) | `attachPlanToProposal`, `listPlans`, `snapshotRequisites`, `validateRequisites` | Шасси расходов: планы участков, реквизиты, привязка к предложению совета. |
+| [`expenseChassis`](#port-expensechassis) | `attachPlanToProposal`, `listPlans`, `listProposalsByOwner`, `snapshotRequisites`, `validateRequisites` | Шасси расходов: планы участков, сметы программ, реквизиты, привязка к предложению совета. |
 | [`ledger2History`](#port-ledger2history) | `getAccounts`, `getHistory`, `getWallets` | История ledger2: счета, кошельки, операции. |
 | [`organization`](#port-organization) | `findByUsername` | Реквизиты организации-пайщика. |
 | [`paymentDesk`](#port-paymentdesk) | `confirmers`, `createSystemOutgoingPayment`, `declinePayoutRequest`, `dropPayoutRequest`, `getPayments`, `getPayoutRequest`, `registerPayoutRequest`, `releasePayoutRequest`, `setPaymentStatus` | Касса кооператива: платежи и заявки на выплату. |
@@ -63,7 +63,12 @@
 | [`userWallet`](#port-userwallet) | `findByUsername`, `findByWallet`, `findByWalletAndUsername` | Кошельки программ пайщика. |
 | [`verification`](#port-verification) | `checkRequired` | Обязательная верификация личности перед действием. |
 | [`fileStorage`](#port-filestorage) | `put`, `getReadUrl`, `delete`, `head` | Фотографии предложений и гарантийных возвратов. |
-| [`extensionRow`](#port-extensionrow) | `findByName`, `patchConfig`, `ensure`, `migrate` | Настройки и отметки подключения советом — строка `market` реестра расширений узла. |
+| [`extensionRow`](#port-extensionrow) | `findByName`, `patchConfig`, `ensure`, `migrate` | Настройки и отметки подключения советом — своя строка реестра расширений узла. |
+| [`roleAssignments`](#port-roleassignments) | `rolesOf`, `holdersOf` | Назначаемые роли приложения: роли пайщика и список держателей роли. |
+| [`walletWithdraw`](#port-walletwithdraw) | `createWithdraw` | Возврат паевого взноса из кошелька программы (заявка и платёж в ядре). |
+| [`payment`](#port-payment) | `findByHash`, `findPayoutRequestByHash` | Состояние платежа и заявки на выплату шлюза по хэшу. |
+| [`chairmanApprovals`](#port-chairmanapprovals) | `list` | Одобрения председателя по документам программы. |
+| [`decisionDeclineReason`](#port-decisiondeclinereason) | `getDeclineReason` | Пояснение председателя к отклонению решения совета. |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
 
 ### `document` { #port-document }
@@ -236,9 +241,9 @@
 
 ### `council` { #port-council }
 
-Методы: `ensureProgram`, `getCoagreement`, `getPrograms`.
+Методы: `ensureProgram`, `getCoagreement`, `getDecisions`, `getPrograms`.
 
-Программы ЦПП кооператива и соглашения о них.
+Программы ЦПП кооператива, соглашения о них и решения совета.
 
 ### `documentApproval` { #port-documentapproval }
 
@@ -254,9 +259,9 @@
 
 ### `expenseChassis` { #port-expensechassis }
 
-Методы: `attachPlanToProposal`, `listPlans`, `snapshotRequisites`, `validateRequisites`.
+Методы: `attachPlanToProposal`, `listPlans`, `listProposalsByOwner`, `snapshotRequisites`, `validateRequisites`.
 
-Шасси расходов: планы участков, реквизиты, привязка к предложению совета.
+Шасси расходов: планы участков, сметы программ, реквизиты, привязка к предложению совета.
 
 ### `ledger2History` { #port-ledger2history }
 
@@ -340,7 +345,37 @@
 
 Методы: `findByName`, `patchConfig`, `ensure`, `migrate`.
 
-Настройки и отметки подключения советом — строка `market` реестра расширений узла.
+Настройки и отметки подключения советом — своя строка реестра расширений узла.
+
+### `roleAssignments` { #port-roleassignments }
+
+Методы: `rolesOf`, `holdersOf`.
+
+Назначаемые роли приложения: роли пайщика и список держателей роли.
+
+### `walletWithdraw` { #port-walletwithdraw }
+
+Методы: `createWithdraw`.
+
+Возврат паевого взноса из кошелька программы (заявка и платёж в ядре).
+
+### `payment` { #port-payment }
+
+Методы: `findByHash`, `findPayoutRequestByHash`.
+
+Состояние платежа и заявки на выплату шлюза по хэшу.
+
+### `chairmanApprovals` { #port-chairmanapprovals }
+
+Методы: `list`.
+
+Одобрения председателя по документам программы.
+
+### `decisionDeclineReason` { #port-decisiondeclinereason }
+
+Методы: `getDeclineReason`.
+
+Пояснение председателя к отклонению решения совета.
 
 ## Письма приложений
 
@@ -384,6 +419,10 @@
 | `garantiynaya-pretenziya-postavschiku` | Гарантийная претензия поставщику | `@voskhod/marketplace` |
 | `vyplata-postavschiku-podtverzhdena-kassirom` | Выплата поставщику подтверждена кассиром | `@voskhod/marketplace` |
 | `kassir-otkazal-v-vyplate-postavschiku` | Кассир отказал в выплате поставщику | `@voskhod/marketplace` |
+| `srok-dostupa-k-kursu-zakanchivaetsya` | Срок доступа к курсу заканчивается | `@voskhod/edubridge` |
+| `dostup-k-kursu-otkryt` | Доступ к курсу открыт | `@voskhod/edubridge` |
+| `vydacha-dostupa-trebuet-vmeshatelstva` | Выдача доступа требует вмешательства | `@voskhod/edubridge` |
+| `sovet-prinyal-zayavlenie-o-vznose-rid` | Совет принял заявление о взносе результатом работы | `@voskhod/edubridge` |
 
 ## Наследники снятых расширений
 
@@ -396,6 +435,7 @@
 | `trustee` | `@voskhod/ku` | «Кооперативный участок». |
 | `cardcoop` | `@voskhod/cardcoop` | «Карта кооператора». |
 | `market` | `@voskhod/marketplace` | «Стол заказов». |
+| `edubridge` | `@voskhod/edubridge` | «Стол образования». |
 
 ## Порты приложений для ядра
 
@@ -405,8 +445,14 @@
 |---|---|---|---|
 | [`address-lookup`](#provides-address-lookup) | `countries`, `suggestAddress`, `verifyAddress` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «адреса»: имя стоит в манифесте поставщика (`coopenomics.provides`). |
 | [`app-settings`](#provides-app-settings) | `form`, `save` | [catalog-app-settings.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/catalog-app-settings.service.ts) | Настройки приложения: форма по JSON-схеме и сохранение значений (01.12.2026, 487-48). |
-| [`marketplace-desktop-grants`](#provides-marketplace-desktop-grants) | `extensionName`, `resolveGrants` | [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [edubridge-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/access/edubridge-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts) | Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). |
-| [`marketplace-offer`](#provides-marketplace-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts), [edubridge-udata-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/registration/edubridge-udata-parameters.adapter.ts) | Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). |
+| [`edubridge-capital-narrowing`](#provides-edubridge-capital-narrowing) | `extensionName`, `filterGrants` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования» для сужения прав столов «Благороста» (487-44). |
+| [`edubridge-desktop-grants`](#provides-edubridge-desktop-grants) | `extensionName`, `resolveGrants` | [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts) | Имя порта приложения «Стол образования» с правами страниц его столов (487-44). |
+| [`edubridge-exit-blockers`](#provides-edubridge-exit-blockers) | `registerExitBlockers`, `unregisterExitBlockersByExtension` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования», через который ядро спрашивает препятствия выхода преподавателя и возврат по подпискам ученика (487-44). |
+| [`edubridge-global-search`](#provides-edubridge-global-search) | `extensionName`, `key`, `title`, `icon`, `order`, `search` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования» для единого поиска по ученикам и преподавателям (487-44). |
+| [`edubridge-offer`](#provides-edubridge-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts) | Порт приложения «Стол образования», через который ядро готовит параметры оферт ученика и преподавателя при вступлении (487-44). |
+| [`edubridge-process-content`](#provides-edubridge-process-content) | `content` | — | Имя порта содержания процессов «Стола образования» (487-44). |
+| [`marketplace-desktop-grants`](#provides-marketplace-desktop-grants) | `extensionName`, `resolveGrants` | [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts) | Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). |
+| [`marketplace-offer`](#provides-marketplace-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts) | Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). |
 | [`marketplace-process-content`](#provides-marketplace-process-content) | `content` | [app-port-marketplace-process-content.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-process-content.ts) | Содержание процессов «Стола заказов» в отчётах ядра после выноса в приложение каталога (05.12.2026, 487-46). |
 | [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [component-matrix-announcement.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/component-matrix-announcement.service.ts), [generation.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/services/generation.service.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
 | [`organization-lookup`](#provides-organization-lookup) | `countries`, `findByInn`, `findEntrepreneurByInn` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. |
@@ -429,13 +475,61 @@
 
 Адаптер ядра: [catalog-app-settings.service.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/catalog-app-settings.service.ts). Пользуются в ядре: только адаптер.
 
+### `edubridge-capital-narrowing` { #provides-edubridge-capital-narrowing }
+
+Контракт: `IDesktopGrantsFilterHook` в [desktop-grants-filter.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/desktop-grants-filter.hook.ts). Методы: `extensionName`, `filterGrants`.
+
+Порт приложения «Стол образования» для сужения прав столов «Благороста» (487-44).
+
+Адаптер ядра: —. Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts).
+
+### `edubridge-desktop-grants` { #provides-edubridge-desktop-grants }
+
+Контракт: `IDesktopGrantsHook` в [desktop-grants.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/desktop-grants.hook.ts). Методы: `extensionName`, `resolveGrants`.
+
+Имя порта приложения «Стол образования» с правами страниц его столов (487-44). Права зависят от пайщика (ученик, преподаватель, администратор, владелец), поэтому ядро спрашивает приложение обратным вызовом.
+
+Адаптер ядра: —. Пользуются в ядре: [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts).
+
+### `edubridge-exit-blockers` { #provides-edubridge-exit-blockers }
+
+Контракт: `IMemberExitRegistryPort` в [member-exit.port.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/core-ports/member-exit.port.ts). Методы: `registerExitBlockers`, `unregisterExitBlockersByExtension`.
+
+Порт приложения «Стол образования», через который ядро спрашивает препятствия выхода преподавателя и возврат по подпискам ученика (487-44).
+
+Адаптер ядра: —. Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts).
+
+### `edubridge-global-search` { #provides-edubridge-global-search }
+
+Контракт: `IGlobalSearchHook` в [global-search.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/global-search.hook.ts). Методы: `extensionName`, `key`, `title`, `icon`, `order`, `search`.
+
+Порт приложения «Стол образования» для единого поиска по ученикам и преподавателям (487-44).
+
+Адаптер ядра: —. Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts).
+
+### `edubridge-offer` { #provides-edubridge-offer }
+
+Контракт: `IProgramDocumentParametersHook` в [registration-document-parameters.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/registration-document-parameters.hook.ts). Методы: `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist`.
+
+Порт приложения «Стол образования», через который ядро готовит параметры оферт ученика и преподавателя при вступлении (487-44).
+
+Адаптер ядра: —. Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts).
+
+### `edubridge-process-content` { #provides-edubridge-process-content }
+
+Контракт: `IMarketplaceProcessContentAppPort` в [process-content.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/process-content.hook.ts). Методы: `content`.
+
+Имя порта содержания процессов «Стола образования» (487-44).
+
+Адаптер ядра: —. Пользуются в ядре: только адаптер.
+
 ### `marketplace-desktop-grants` { #provides-marketplace-desktop-grants }
 
 Контракт: `IDesktopGrantsHook` в [desktop-grants.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/desktop-grants.hook.ts). Методы: `extensionName`, `resolveGrants`.
 
 Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). Права зависят от пайщика (поставщик, председатель участка, подписал ли оферту), поэтому манифест их не перечисляет: ядро спрашивает приложение.
 
-Адаптер ядра: [app-port-marketplace-desktop-grants.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts). Пользуются в ядре: [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [edubridge-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/access/edubridge-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts).
+Адаптер ядра: [app-port-marketplace-desktop-grants.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-desktop-grants.ts). Пользуются в ядре: [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [capital-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/application/access/capital-rights.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts).
 
 ### `marketplace-offer` { #provides-marketplace-offer }
 
@@ -443,7 +537,7 @@
 
 Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). Приложение объявляет его в `coopenomics.provides` с методом `generateMarketplaceOfferParameters`.
 
-Адаптер ядра: [app-port-marketplace-offer.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts). Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts), [edubridge-udata-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/edubridge/application/registration/edubridge-udata-parameters.adapter.ts).
+Адаптер ядра: [app-port-marketplace-offer.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-offer.ts). Пользуются в ядре: [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [udata-document-parameters.adapter.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/capital/infrastructure/adapters/udata-document-parameters.adapter.ts).
 
 ### `marketplace-process-content` { #provides-marketplace-process-content }
 

@@ -44,6 +44,15 @@ import {
   USER_WALLET_PORT,
   VERIFICATION_PORT,
   FILE_STORAGE_PORT,
+  ROLE_ASSIGNMENTS_PORT,
+  WALLET_WITHDRAW_PORT,
+  PAYMENT_PORT,
+  CHAIRMAN_APPROVALS_PORT,
+  DECISION_DECLINE_REASON_PORT,
+  MEMBER_EXIT_REGISTRY_PORT,
+  GLOBAL_SEARCH_REGISTRY_PORT,
+  DESKTOP_GRANTS_FILTER_REGISTRY_PORT,
+  REGISTRATION_OFFER_FILTER_REGISTRY_PORT,
 } from '@coopenomics/innercoop';
 
 /**
@@ -113,9 +122,21 @@ export const appsCatalogProxyPorts = {
     USER_WALLET_PORT,
     VERIFICATION_PORT,
     FILE_STORAGE_PORT,
+    // «Стол образования» в своём контейнере (487-44): роли, возврат, платежи,
+    // проверки выхода, единый поиск и сужающие политики для Благороста.
+    ROLE_ASSIGNMENTS_PORT,
+    WALLET_WITHDRAW_PORT,
+    PAYMENT_PORT,
+    MEMBER_EXIT_REGISTRY_PORT,
+    GLOBAL_SEARCH_REGISTRY_PORT,
+    DESKTOP_GRANTS_FILTER_REGISTRY_PORT,
+    REGISTRATION_OFFER_FILTER_REGISTRY_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,
+    // Одобрения председателя и причина отклонения решения совета («Стол образования», 487-44).
+    CHAIRMAN_APPROVALS_PORT,
+    DECISION_DECLINE_REASON_PORT,
     // Живое обновление столов каталога по ленте ядра (487-37).
     CHAIN_CHANGES_PORT,
     // Анкета по ИНН у приложения каталога через посредника оркестратора (01.12.2026).

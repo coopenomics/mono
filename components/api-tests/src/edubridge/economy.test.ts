@@ -11,7 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COUNCIL, amount, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf } from '../core'
 import {
   COURSE,
   CREATE_ASSIGNMENT,
@@ -32,9 +32,9 @@ import {
 } from './edubridge.helpers'
 
 const FEE_FIELDS = 'hours_per_month cost_month markup_month fee_month course_months fee_course_base course_discount_amount fee_course cost_course max_course_discount_percent markup_percent'
-const FEE_PREVIEW = `query($d:EduCourseEconomyInput!){ edubridgeCourseFeePreview(data:$d){ ${FEE_FIELDS} } }`
+const FEE_PREVIEW = `query($d:EdubridgeCourseEconomyInput!){ edubridgeCourseFeePreview(data:$d){ ${FEE_FIELDS} } }`
 const SETTINGS = 'query{ edubridgeEconomySettings{ markup_percent max_course_discount_percent } }'
-const SET_SETTINGS = 'mutation($d:EduSetEconomySettingsInput!){ edubridgeSetEconomySettings(data:$d){ markup_percent max_course_discount_percent } }'
+const SET_SETTINGS = 'mutation($d:EdubridgeSetEconomySettingsInput!){ edubridgeSetEconomySettings(data:$d){ markup_percent max_course_discount_percent } }'
 const COURSE_ECONOMY = `query($id:ID!){ edubridgeCourseEconomy(course_id:$id){
   plan{ ${FEE_FIELDS} } teachers{ username hourly_rate hours_per_month cost_month } actual_cost_month actual_hours_per_month over_fee
 } }`

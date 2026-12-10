@@ -12,7 +12,7 @@
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, STUB_URL, amount, caseName, expectCode, freshMember, gql, gqlError, login, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, STUB_URL, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
 import {
   CANCEL_ENROLLMENT,
   COURSE,
@@ -35,14 +35,14 @@ const UPDATE_EXTENSION = 'mutation($d:ExtensionInput!){ updateExtension(data:$d)
 const TASK_FIELDS = 'id enrollment_id kind carrier status attempts last_error last_result done_at'
 const MEMBER_CARD = `query($u:String!){ edubridgeMemberCard(username:$u){ tasks{ ${TASK_FIELDS} } } }`
 const LEARNER_ACCOUNTS = 'query($u:String!){ edubridgeMemberCard(username:$u){ learner_accounts{ learner_id carriers active_enrollments removed_at } } }'
-const MARK_REMOVED = 'mutation($d:EduMarkLearnerRemovedInput!){ edubridgeMarkLearnerRemoved(data:$d){ learner_id carriers active_enrollments removed_at } }'
-const RETRY_TASK = `mutation($d:EduRetryTaskInput!){ edubridgeRetryTask(data:$d){ ${TASK_FIELDS} } }`
+const MARK_REMOVED = 'mutation($d:EdubridgeMarkLearnerRemovedInput!){ edubridgeMarkLearnerRemoved(data:$d){ learner_id carriers active_enrollments removed_at } }'
+const RETRY_TASK = `mutation($d:EdubridgeRetryTaskInput!){ edubridgeRetryTask(data:$d){ ${TASK_FIELDS} } }`
 const CONNECTOR_FIELDS = 'carrier configured health last_check_at last_check_message'
 const CONNECTORS = `query{ edubridgeConnectors{ ${CONNECTOR_FIELDS} } }`
-const SET_CREDENTIALS = `mutation($d:EduSetConnectorCredentialsInput!){ edubridgeSetConnectorCredentials(data:$d){ ${CONNECTOR_FIELDS} } }`
-const CHECK_CONNECTOR = `mutation($c:EduAccessCarrier!){ edubridgeCheckConnector(carrier:$c){ ${CONNECTOR_FIELDS} } }`
-const PLATFORM_COURSES = 'query($c:EduAccessCarrier!){ edubridgePlatformCourses(carrier:$c){ id name groups{ id name } } }'
-const ADD_LEARNER = 'mutation($d:EduLearnerInput!){ edubridgeAddLearner(data:$d){ id recipient_value } }'
+const SET_CREDENTIALS = `mutation($d:EdubridgeSetConnectorCredentialsInput!){ edubridgeSetConnectorCredentials(data:$d){ ${CONNECTOR_FIELDS} } }`
+const CHECK_CONNECTOR = `mutation($c:EdubridgeAccessCarrier!){ edubridgeCheckConnector(carrier:$c){ ${CONNECTOR_FIELDS} } }`
+const PLATFORM_COURSES = 'query($c:EdubridgeAccessCarrier!){ edubridgePlatformCourses(carrier:$c){ id name groups{ id name } } }'
+const ADD_LEARNER = 'mutation($d:EdubridgeLearnerInput!){ edubridgeAddLearner(data:$d){ id recipient_value } }'
 const COURSE_SEEN = 'query($id:ID!){ edubridgeCourse(id:$id){ id external_ref external_title_seen } }'
 
 const SS = '/skillspace'

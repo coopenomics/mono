@@ -48,3 +48,8 @@ export interface IDesktopGrantsFilterRegistryPort {
 }
 
 export const DESKTOP_GRANTS_FILTER_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.DesktopGrantsFilterRegistry');
+
+/**
+ * Порт приложения «Стол образования» для сужения прав столов «Благороста» (487-44).
+ */
+export const EDUBRIDGE_CAPITAL_NARROWING_APP_PORT_NAME = 'edubridge-capital-narrowing';

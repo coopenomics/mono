@@ -3055,3 +3055,16 @@ cases:
     external: unreachable
     external_reason: "объявления в реестрах ядра — работа узла при установке; стенд внешнего слоя их не видит"
 
+  - id: apps.edubridge.ports.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      @voskhod/edubridge вызывает свои удалённые порты (roleAssignments, walletWithdraw, payment, chairmanApprovals, decisionDeclineReason) и общие порты с корзиной edubridge:images и записью расширения edubridge
+    expect: >
+      ядро пропускает вызовы @voskhod/edubridge, применяет область edubridge и отклоняет доступ чужих пакетов и чужих имён расширений
+    test: components/controller/tests/unit/apps-catalog-proxy/edubridge-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "проверка границ удалённых портов на границе API узла; сквозные сценарии образования проверяют реальные вызовы через шлюз"
+
+

@@ -74,3 +74,9 @@ export interface IGlobalSearchRegistryPort {
 }
 
 export const GLOBAL_SEARCH_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.GlobalSearchRegistry');
+
+/**
+ * Порт приложения «Стол образования» для единого поиска по ученикам и
+ * преподавателям (487-44).
+ */
+export const EDUBRIDGE_GLOBAL_SEARCH_APP_PORT_NAME = 'edubridge-global-search';

@@ -36,6 +36,8 @@ export interface InnerAssignableRole {
   description: string;
   /** Полномочия роли по пунктам: вместе они называют все права роли из таблицы приложения. */
   permissions: readonly InnerRolePermission[];
+  /** Название приложения для отображения в списке ролей; для встроенных расширений берётся из AppRegistry. */
+  appTitle?: string;
 }
 
 /**
@@ -54,6 +56,9 @@ export interface InnerAttachedRole {
 export interface IRoleAssignmentsPort {
   /** Объявить назначаемые роли приложения. Зовётся один раз при запуске. */
   declare(extensionName: string, roles: readonly InnerAssignableRole[]): void;
+
+  /** Снять объявленные роли приложения — при снятии приложения каталога. */
+  undeclare?(extensionName: string): void;
 
   /**
    * Присоединить полномочия приложения к ролям, объявленным другими

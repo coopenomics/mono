@@ -52,3 +52,9 @@ export interface IMemberExitRegistryPort {
 }
 
 export const MEMBER_EXIT_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.MemberExitRegistry');
+
+/**
+ * Порт приложения «Стол образования», через который ядро спрашивает препятствия
+ * выхода преподавателя и возврат по подпискам ученика (487-44).
+ */
+export const EDUBRIDGE_EXIT_BLOCKERS_APP_PORT_NAME = 'edubridge-exit-blockers';

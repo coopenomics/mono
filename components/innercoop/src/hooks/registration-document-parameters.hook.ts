@@ -79,3 +79,9 @@ export const REGISTRATION_DOCUMENT_PARAMETERS_REGISTRY_PORT = Symbol.for('Innerc
  * его в `coopenomics.provides` с методом `generateMarketplaceOfferParameters`.
  */
 export const MARKETPLACE_OFFER_APP_PORT_NAME = 'marketplace-offer';
+
+/**
+ * Порт приложения «Стол образования», через который ядро готовит параметры
+ * оферт ученика и преподавателя при вступлении (487-44).
+ */
+export const EDUBRIDGE_OFFER_APP_PORT_NAME = 'edubridge-offer';

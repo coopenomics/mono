@@ -56,7 +56,6 @@ export const AREA_PATHS = {
     'components/boot/src/tests/branch-reserve*',
   ],
   edubridge: [
-    'components/controller/src/extensions/edubridge/**',
     'components/contracts/cpp/edubridge/**',
     'components/contracts/cpp/lib/core/edubridge/**',
     'components/cooptypes/src/contracts/edubridge/**',
