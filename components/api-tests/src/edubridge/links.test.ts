@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, caseName, freshMember, gql, login, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, caseName, freshMember, gqlGateway as gql, login, tokenOf, waitFor } from '../core'
 import { inbox } from '../documents/docs-reports.helpers'
 import { chainChangesOf, quietWindow, settleSubscriptions, signalsOf, waitSignal, wsAs } from '../platform/platform-a.helpers'
 import {

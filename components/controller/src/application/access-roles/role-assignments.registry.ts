@@ -50,11 +50,18 @@ export class RoleAssignmentsRegistry implements IRoleAssignmentsPort, OnApplicat
         throw new Error(`Ключ «${role.key}» занят ролью узла: приложение «${extensionName}» объявить его назначаемой ролью не может`);
       }
       const known = this.declared.get(role.key);
-      if (known) {
+      if (known && known.extensionName !== extensionName) {
         // i18n-ignore: ошибка разработчика — узел не запускается, пайщик этот текст не видит
         throw new Error(`Ключ назначаемой роли «${role.key}» объявлен дважды: приложениями «${known.extensionName}» и «${extensionName}»`);
       }
       this.declared.set(role.key, { ...role, extensionName });
+    }
+  }
+
+  /** Снять роли приложения при удалении приложения каталога. */
+  undeclare(extensionName: string): void {
+    for (const [key, role] of this.declared) {
+      if (role.extensionName === extensionName) this.declared.delete(key);
     }
   }
 

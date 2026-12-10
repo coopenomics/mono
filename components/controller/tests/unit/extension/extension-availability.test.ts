@@ -44,10 +44,12 @@ describe('Доступность расширений по сети', () => {
       expect((AppRegistry as Record<string, unknown>).cardcoop).toBeUndefined();
     });
 
-    it('Образовательный мост открыт везде, включая основную сеть (решение владельца 15.10.2026)', () => {
-      expect(AppRegistry.edubridge.availability).toBe(ExtensionAvailability.EVERYWHERE);
-      expect(isExtensionAvailable(AppRegistry.edubridge.availability, true)).toBe(true);
-      expect(isExtensionAvailable(AppRegistry.edubridge.availability, false)).toBe(true);
+    // «Стол образования» (487-44) вынесен в приложение каталога @voskhod/edubridge:
+    // сеть выпуска ведёт каталог, во встроенных расширениях ядра записи нет.
+    it('Стола образования во встроенных расширениях больше нет — сеть выпуска решает каталог', () => {
+      expect((AppRegistry as Record<string, unknown>).edubridge).toBeUndefined();
+      expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, true)).toBe(true);
+      expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, false)).toBe(true);
     });
 
     // Стол заказов открыт везде (решение владельца 22.11.2026). С 03.12.2026

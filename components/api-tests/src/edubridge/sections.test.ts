@@ -11,7 +11,7 @@
  */
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, caseName, expectCode, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import {
   CATALOG_PAGE,
   COURSE,
@@ -24,11 +24,11 @@ import {
   publishCourse,
 } from './edubridge.helpers'
 
-const SECTIONS = `query($f:EduSectionsFilterInput){ edubridgeSections(filter:$f){ id title sort_order archived levels{ id section_id title sort_order archived } } }`
-const SAVE_LEVEL = 'mutation($d:EduSaveLevelInput!){ edubridgeSaveLevel(data:$d){ id section_id title sort_order archived } }'
-const REORDER_LEVELS = 'mutation($d:EduReorderInput!){ edubridgeReorderLevels(data:$d){ id levels{ id title sort_order } } }'
-const ARCHIVE_SECTION = 'mutation($d:EduArchiveInput!){ edubridgeArchiveSection(data:$d){ id archived } }'
-const ARCHIVE_LEVEL = 'mutation($d:EduArchiveInput!){ edubridgeArchiveLevel(data:$d){ id archived } }'
+const SECTIONS = `query($f:EdubridgeSectionsFilterInput){ edubridgeSections(filter:$f){ id title sort_order archived levels{ id section_id title sort_order archived } } }`
+const SAVE_LEVEL = 'mutation($d:EdubridgeSaveLevelInput!){ edubridgeSaveLevel(data:$d){ id section_id title sort_order archived } }'
+const REORDER_LEVELS = 'mutation($d:EdubridgeReorderInput!){ edubridgeReorderLevels(data:$d){ id levels{ id title sort_order } } }'
+const ARCHIVE_SECTION = 'mutation($d:EdubridgeArchiveInput!){ edubridgeArchiveSection(data:$d){ id archived } }'
+const ARCHIVE_LEVEL = 'mutation($d:EdubridgeArchiveInput!){ edubridgeArchiveLevel(data:$d){ id archived } }'
 const COURSE_LINKS = 'query($id:ID!){ edubridgeCourse(id:$id){ id section_id section_title level_id level_title } }'
 
 const unique = (prefix: string) => `${prefix} ${crypto.randomBytes(5).toString('hex')}`

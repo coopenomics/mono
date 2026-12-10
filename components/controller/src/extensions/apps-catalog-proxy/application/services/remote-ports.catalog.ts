@@ -3,6 +3,7 @@ import { CAPITAL_PROJECT_ROOMS_METHODS } from './capital-project-rooms.remote';
 import { COOP_CREDENTIAL_METHODS } from './coop-credential.remote';
 import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
 import { MARKETPLACE_REMOTE_PORTS } from './marketplace.remote';
+import { EDUBRIDGE_REMOTE_PORTS } from './edubridge.remote';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -150,6 +151,12 @@ export const REMOTE_PORTS = {
    * `marketplace.remote.ts`.
    */
   ...MARKETPLACE_REMOTE_PORTS,
+  /**
+   * Порты «Стола образования» (487-44): назначаемые роли, возврат из кошелька,
+   * платежи шлюза, одобрения председателя и пояснение отказа решения совета.
+   * Закреплены за пакетом `@voskhod/edubridge` — `edubridge.remote.ts`.
+   */
+  ...EDUBRIDGE_REMOTE_PORTS,
 } as const;
 
 /** Порт реестра доверенностей. */
@@ -216,6 +223,13 @@ export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet
     Workflows.MarketplaceSupplierClaimIssued.id,
     Workflows.MarketplaceSupplierPaymentConfirmed.id,
     Workflows.MarketplaceSupplierPaymentDeclined.id,
+  ]),
+  // Письма «Стола образования» — выдача и продление доступа, решение совета по взносу РИД (487-44).
+  '@voskhod/edubridge': new Set([
+    Workflows.EdubridgeAccessExpiring.id,
+    Workflows.EdubridgeAccessGranted.id,
+    Workflows.EdubridgeAccessNeedsAttention.id,
+    Workflows.EdubridgeRidCouncilApproved.id,
   ]),
 };
 

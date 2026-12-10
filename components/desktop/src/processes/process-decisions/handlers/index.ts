@@ -14,6 +14,7 @@ import { useGenerateMembershipExitDecision } from 'src/features/Membership/Gener
 import { t } from 'src/shared/i18n';
 import { InvestPropertyDecisionInfo } from 'src/widgets/Marketplace/InvestPropertyDecisionInfo';
 import { BranchAidDecisionInfo } from 'src/widgets/Marketplace/BranchAidDecisionInfo';
+import { RidDecisionInfo } from 'src/widgets/Edubridge/RidDecisionInfo';
 
 /** Поля метаданных заявления, которые фабрика документов проставляет сама. */
 const META_SERVICE_KEYS = new Set([
@@ -337,6 +338,64 @@ export function registerBaseDecisionHandlers() {
     },
     // Основание, участок, получатель и сумма — в карточке вопроса (слово владельца 08.11.2026).
     infoComponent: BranchAidDecisionInfo,
+  });
+
+  // Обработчики решений совета по заявлениям ЦПП «Образование» (487-44).
+  decisionFactory.registerHandler('eduacptrid', {
+    generateHandler: async ({ decision_id, row }) => {
+      if (!row.table?.statement?.meta) {
+        throw new Error(t('processDecisions.error.eduacptridMetaMissing'));
+      }
+      const statementMeta = JSON.parse(
+        row.table.statement.meta,
+      ) as Registry.EducationRidStatement.Action;
+      if (!statementMeta.rid_hash || !statementMeta.amount) {
+        throw new Error(t('processDecisions.error.eduacptridMetaInvalid'));
+      }
+      const { info } = useSystemStore();
+      const protocolAction: Registry.EducationRidDecision.Action = {
+        registry_id: Registry.EducationRidDecision.registry_id,
+        coopname: info.coopname,
+        username: String(row.table.username),
+        lang: 'ru',
+        decision_id,
+        rid_hash: statementMeta.rid_hash,
+        amount: statementMeta.amount,
+        rid_type: statementMeta.rid_type,
+      };
+      return await new DigitalDocument().generate(protocolAction, {
+        lang: 'ru',
+      });
+    },
+    infoComponent: RidDecisionInfo,
+  });
+
+  decisionFactory.registerHandler('eduguarantee', {
+    generateHandler: async ({ decision_id, row }) => {
+      if (!row.table?.statement?.meta) {
+        throw new Error(t('processDecisions.error.eduguaranteeMetaMissing'));
+      }
+      const statementMeta = JSON.parse(
+        row.table.statement.meta,
+      ) as Registry.EducationGuaranteeStatement.Action;
+      if (!statementMeta.claim_hash || !statementMeta.amount) {
+        throw new Error(t('processDecisions.error.eduguaranteeMetaInvalid'));
+      }
+      const { info } = useSystemStore();
+      const protocolAction: Registry.EducationGuaranteeDecision.Action = {
+        registry_id: Registry.EducationGuaranteeDecision.registry_id,
+        coopname: info.coopname,
+        username: String(row.table.username),
+        lang: 'ru',
+        decision_id,
+        claim_hash: statementMeta.claim_hash,
+        course_title: statementMeta.course_title,
+        amount: statementMeta.amount,
+      };
+      return await new DigitalDocument().generate(protocolAction, {
+        lang: 'ru',
+      });
+    },
   });
 
   // Обработчик для DecisionOfParticipantExit (решение о выходе пайщика)

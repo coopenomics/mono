@@ -84,7 +84,7 @@ cases:
     kind: side
     scenario: Носитель доступа не соответствует направлению (онлайн-платформа + Telegram, очное + GetCourse и т.п.).
     expect: BadRequest; допустимые пары — ONLINE_PLATFORM→Skillspace/GetCourse, CLOSED_COMMUNITY→Telegram/VK, ONSITE→очно.
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/catalog.test.ts
     status: written
   - id: edu.catalog.side.04
@@ -92,7 +92,7 @@ cases:
     kind: side
     scenario: Площадка (Skillspace/GetCourse) без идентификатора курса; очный курс с лишним идентификатором.
     expect: Площадка без идентификатора — BadRequest; у очного и сообществ идентификатор не сохраняется.
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/catalog.test.ts
     status: written
   - id: edu.catalog.side.05
@@ -100,7 +100,7 @@ cases:
     kind: side
     scenario: В преподаватели курса записан пайщик без договора УХД; несколько преподавателей с договорами.
     expect: Без договора — BadRequest с учётным именем; с договорами — все сохраняются; edubridgeTeacherOptions отдаёт только пайщиков с договором.
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written
   - id: edu.catalog.happy.03
@@ -115,7 +115,7 @@ cases:
     kind: side
     scenario: "Привязка к Skillspace: в external_ref не UUID курса (числовой номер из адреса конструктора, UUID модуля с опечаткой, группа не UUID); список курсов площадки для конструктора."
     expect: "BadRequest с подсказкой про реестр школы; edubridgePlatformCourses отдаёт курсы школы с их группами (для GetCourse/очного — пусто). Прецедент 2026-09-02: владелец вписал UUID из адреса конструктора модуля, выдача ушла в needs_attention."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/catalog.test.ts
     status: written
   - id: edu.catalog.side.07
@@ -123,7 +123,7 @@ cases:
     kind: side
     scenario: "Обложка курса в мутации: base64 декодируется и кладётся в bucket, в курсе остаётся ключ; без поля image обложка не меняется; null убирает и удаляет старый объект; bucket_key чужого курса и пустой base64 — отказ до bucket'а; отказ bucket'а по MIME → 400 с его текстом."
     expect: "Изображение уходит в FILE_STORAGE_PORT (edubridge:images), URL считается лениво резолвером image_url."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/catalog.test.ts
     status: written
   - id: edu.catalog.ui.02
@@ -145,7 +145,7 @@ cases:
     kind: side
     scenario: "Курс заводится без уровня (раздел «Духовные практики», уровень пуст); каталог собирает фильтр по разделам, где у части курсов уровня нет."
     expect: "Курс сохраняется с пустым уровнем; в фильтре уровней раздела пустого пункта нет, курсы без уровня видны в разделе."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
   - id: edu.catalog.side.09
@@ -153,7 +153,7 @@ cases:
     kind: side
     scenario: "Каталог открыт на всех разделах, ученик выбирает уровень; уровни с одним названием есть в нескольких разделах."
     expect: "Отбор по названию уровня без раздела возвращает опубликованные курсы этого уровня из всех разделов; курсы других уровней не попадают; регистр названия не важен."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: written
   - id: edu.catalog.ui.04

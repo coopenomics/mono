@@ -21,7 +21,7 @@ import path from 'node:path'
 import process from 'node:process'
 import type { Who } from '../../core/auth'
 import { tokenOf } from '../../core/auth'
-import { gql, gqlRaw } from '../../core/client'
+import { gqlGateway as gql, gqlGatewayRaw as gqlRaw } from '../../core/client'
 import { REPO_ROOT } from '../../core/env'
 import { CHAIRMAN } from '../../core/roles'
 import { waitFor } from '../../core/wait'
@@ -83,8 +83,8 @@ const COURSE_COVER = path.join(REPO_ROOT, 'components/docs-harness/fixtures/cove
 /** Телефон СБП преподавателя для возврата паевого взноса. */
 const TEACHER_SBP_PHONE = '+79990002041'
 
-const SECTIONS = 'query($f:EduSectionsFilterInput){ edubridgeSections(filter:$f){ id title levels{ id title } } }'
-const SAVE_LEVEL = 'mutation($d:EduSaveLevelInput!){ edubridgeSaveLevel(data:$d){ id title } }'
+const SECTIONS = 'query($f:EdubridgeSectionsFilterInput){ edubridgeSections(filter:$f){ id title levels{ id title } } }'
+const SAVE_LEVEL = 'mutation($d:EdubridgeSaveLevelInput!){ edubridgeSaveLevel(data:$d){ id title } }'
 
 /** Пайщик из фикстуры docs-harness. */
 function fixture(name: string): Who {

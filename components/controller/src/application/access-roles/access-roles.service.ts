@@ -50,10 +50,16 @@ export class AccessRolesService {
     return Promise.all(roles.map((role) => this.present(role, active, installed)));
   }
 
-  /** Приложения кооператива: роль неустановленного приложения не показывается и не назначается. */
+  /** Приложения кооператива: встроенные расширения и установленные приложения каталога с объявленными ролями. */
   private async installedApps(): Promise<Set<string>> {
     const apps = await this.extensions.getCombinedAppList({ is_installed: true, is_available: true, enabled: true });
-    return new Set(apps.map((app) => app.name));
+    const names = new Set(apps.map((app) => app.name));
+    // Приложение каталога объявляет роли при установке (AppRegistriesService) и
+    // снимает при удалении: наличие appTitle отличает его от встроенных расширений.
+    for (const role of this.registry.list()) {
+      if (role.appTitle) names.add(role.extensionName);
+    }
+    return names;
   }
 
   /** Назначить роль пайщику. Повторное назначение ничего не меняет. */
@@ -104,7 +110,8 @@ export class AccessRolesService {
   }
 
   private appTitle(extensionName: string): string {
-    return AppRegistry[extensionName]?.title ?? extensionName;
+    const declaredTitle = this.registry.list().find((r) => r.extensionName === extensionName && r.appTitle)?.appTitle;
+    return declaredTitle ?? AppRegistry[extensionName]?.title ?? extensionName;
   }
 
   private async present(

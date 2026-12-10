@@ -9,7 +9,7 @@
 import { Registry } from '@coopenomics/docs-templates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf, waitFor } from '../core'
 import { blank, templates } from '../documents/docs-reports.helpers'
 import {
   CLOSE_ASSIGNMENT,

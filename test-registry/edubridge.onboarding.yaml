@@ -40,7 +40,7 @@ cases:
     kind: happy
     scenario: Регистрация витрины вступления.
     expect: Две оферты (3002, 3004; agreement_type ≤ 12 символов, не дефолтные) и две программы с правильными agreement_ids.
-    test: components/controller/tests/unit/edubridge/registration.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/registration.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.onb.happy.02
@@ -48,7 +48,7 @@ cases:
     kind: happy
     scenario: Факты ролей по подписям программ и таблице администраторов.
     expect: learner/teacher/admin по источникам; программы не открыты → false; сбой порта → false + предупреждение.
-    test: components/controller/tests/unit/edubridge/registration.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/registration.test.ts
     api: components/api-tests/src/edubridge/rights.test.ts
     status: passing
   - id: edu.onb.happy.03

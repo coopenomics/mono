@@ -16,7 +16,7 @@
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, amount, caseName, expectCode, freshMember, gql, gqlError, latestMail, login, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, latestMail, login, tokenOf, waitFor } from '../core'
 import { exitDocuments, exitReturnPreview } from '../membership/exit-documents.helpers'
 import { addSbpMethod } from '../payments/payments.helpers'
 import {

@@ -17,7 +17,7 @@
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, amount, caseName, expectCode, freshMember, gql, gqlError, login, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tokenOf, waitFor } from '../core'
 import { exitReturnPreview } from '../membership/exit-documents.helpers'
 import { addSbpMethod } from '../payments/payments.helpers'
 import {
@@ -68,8 +68,8 @@ import {
   subscribe,
 } from './edubridge.helpers'
 
-const WITHDRAW_STATEMENT = 'mutation($d:EduShareWithdrawStatementInput!){ edubridgeShareWithdrawStatement(data:$d){ full_title html hash meta binary } }'
-const REQUEST_RETURN = 'mutation($d:EduRequestShareReturnInput!){ edubridgeRequestShareReturn(data:$d){ accepted_total program_share available last_accepted_at } }'
+const WITHDRAW_STATEMENT = 'mutation($d:EdubridgeShareWithdrawStatementInput!){ edubridgeShareWithdrawStatement(data:$d){ full_title html hash meta binary } }'
+const REQUEST_RETURN = 'mutation($d:EdubridgeRequestShareReturnInput!){ edubridgeRequestShareReturn(data:$d){ accepted_total program_share available last_accepted_at } }'
 const RETURN_STATEMENT = 'mutation($d:ReturnByMoneyGenerateDocumentInput!){ generateReturnByMoneyStatementDocument(data:$d){ full_title html hash meta binary } }'
 
 /** Ставка преподавателя: час занятия одного обучающегося стоит столько. */

@@ -1,6 +1,5 @@
 import type { DesktopWalletCard } from 'src/shared/lib/types/desktop-wallet';
 import { walletCards as capitalWalletCards } from '../../../extensions/capital/install';
-import { walletCards as edubridgeWalletCards } from '../../../extensions/edubridge/install';
 import { appWalletCards } from './app-wallet-cards';
 import { t } from 'src/shared/i18n';
 
@@ -43,7 +42,6 @@ const CORE_WALLET_CARDS: DesktopWalletCard[] = [
  */
 const WALLET_CARDS_BY_EXTENSION: Record<string, DesktopWalletCard[]> = {
   capital: capitalWalletCards,
-  edubridge: edubridgeWalletCards,
 };
 
 /**

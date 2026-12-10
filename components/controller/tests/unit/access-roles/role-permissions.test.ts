@@ -10,7 +10,6 @@
 import { rightsByRole, type AppRights } from '@coopenomics/extension-kit';
 import { ReportsRights } from '~/extensions/reports/application/access/reports-rights';
 import { ExpensesRights } from '~/extensions/expenses/application/access/expenses-rights';
-import { EdubridgeRights } from '~/extensions/edubridge/application/access/edubridge-rights';
 import { CapitalRights } from '~/extensions/capital/application/access/capital-rights';
 import { makeGuard } from '../rights/core-rights.harness';
 
@@ -20,7 +19,6 @@ const APPS: [string, AppRights<any, any>][] = [
   ['ядро (стол совета)', makeGuard().rights],
   ['стол бухгалтера', new ReportsRights(fakes, fakes)],
   ['расходы', new ExpensesRights(fakes, fakes)],
-  ['образование', new EdubridgeRights(fakes, {} as any, fakes)],
   ['Благорост', new CapitalRights(fakes, fakes)],
 ];
 
