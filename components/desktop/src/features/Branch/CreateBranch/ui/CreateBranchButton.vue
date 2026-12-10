@@ -1,17 +1,12 @@
 <template lang="pug">
-//- Canon header-кнопка: на мобильном — только иконка + tooltip,
-//- на десктопе — иконка + лейбл.
-q-btn(
-  @click='show = true',
-  :color='isMobile ? "accent" : "primary"',
-  :flat='isMobile',
-  :dense='isMobile',
-  :size='isMobile ? "sm" : undefined',
-  no-wrap
+BaseButton(
+  variant='primary',
+  size='sm',
+  @click='show = true'
 )
-  q-icon(name='fa-solid fa-plus')
-  span.q-ml-sm(v-if='!isMobile') {{ $t('branch.createBranchButton.addLabel') }}
-  q-tooltip(v-if='isMobile') {{ $t('branch.createBranchButton.addLabel') }}
+  template(#icon-left)
+    q-icon(name='add', size='18px')
+  | {{ $t('branch.createBranchButton.addLabel') }}
 
 BaseDialog(
   v-model='show',
@@ -87,7 +82,7 @@ BaseDialog(
 </template>
 
 <script lang="ts" setup>
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { UserSearchSelector } from 'src/shared/ui';
 import { ref } from 'vue';
@@ -100,14 +95,12 @@ import {
 import { notEmpty } from 'src/shared/lib/utils';
 import { validEmail } from 'src/shared/lib/utils/validEmailRule';
 import { notEmptyPhone } from 'src/shared/lib/utils';
-import { useWindowSize } from 'src/shared/hooks';
 import { t } from 'src/shared/i18n';
 
 const show = ref(false);
 const isSubmitting = ref(false);
 const isLoading = ref(false);
 const { createBranchInput, createBranch } = useCreateBranch();
-const { isMobile } = useWindowSize();
 
 const create = async () => {
   try {

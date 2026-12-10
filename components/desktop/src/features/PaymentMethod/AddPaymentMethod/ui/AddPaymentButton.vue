@@ -1,15 +1,12 @@
 <template lang="pug">
-q-btn(
-  @click='showDialog = true',
-  :color='micro ? "accent" : "primary"',
-  :flat='micro',
-  :dense='micro',
-  :size='micro ? "sm" : undefined',
-  no-wrap
+BaseButton(
+  variant='primary',
+  size='sm',
+  @click='showDialog = true'
 )
-  q-icon(name='fa-solid fa-plus')
-  span.q-ml-sm(v-if='!micro') {{ $t('common.action.add') }}
-  q-tooltip(v-if='micro') {{ $t('paymentMethod.addPaymentButton.buttonLabel') }}
+  template(#icon-left)
+    q-icon(name='add', size='18px')
+  | {{ $t('paymentMethod.addPaymentButton.buttonLabel') }}
 
 BaseDialog(
   v-model='showDialog',
@@ -109,7 +106,7 @@ BaseDialog(
 import { computed, ref } from 'vue';
 import { useAddPaymentMethod } from '../model';
 import { FailAlert } from 'src/shared/api';
-import { BaseDialog, BaseInput } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
 

@@ -3,7 +3,7 @@ div
   router-view(v-if='route.name !== "user-meets" && route.name !== "meets"')
   template(v-else)
     Teleport(v-if='canCreateMeet', to='#header-actions-host', defer)
-      CreateMeetButton(:is-chairman='session.isChairman', :micro='isMobile')
+      CreateMeetButton(:is-chairman='session.isChairman')
     .meet-list-page
       MeetCardsList(:meets='meets', :loading='loading')
 </template>
@@ -15,7 +15,6 @@ import { MeetCardsList } from 'src/widgets/Meets/MeetCardsList';
 import { CreateMeetButton } from 'src/features/Meet/CreateMeet';
 import { useMeetStore, MEET_LIVE_TABLES, useMeetBoundaryReload } from 'src/entities/Meet';
 import { useSessionStore } from 'src/entities/Session';
-import { useWindowSize } from 'src/shared/hooks';
 import { FailAlert } from 'src/shared/api';
 import { useLiveReload } from 'src/shared/lib/realtime';
 
@@ -23,7 +22,6 @@ const route = useRoute();
 const coopname = computed(() => route.params.coopname as string);
 const meetStore = useMeetStore();
 const session = useSessionStore();
-const { isMobile } = useWindowSize();
 
 // Данные напрямую из стора
 const meets = computed(() => meetStore.meets);

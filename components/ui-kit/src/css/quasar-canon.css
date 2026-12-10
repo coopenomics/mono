@@ -63,6 +63,13 @@
 }
 
 /* ===== Button (q-btn) ===== */
+/* На сенсорных экранах всплывающие подсказки q-tooltip часто залипают после касания
+   и перекрывают контент (замечание владельца 10.12.2026): отключаем их на touch-устройствах. */
+@media (hover: none), (pointer: coarse) {
+  .q-tooltip {
+    display: none !important;
+  }
+}
 .q-btn {
   text-transform: none;
   font-size: var(--p-fs-body-sm);

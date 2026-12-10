@@ -1,25 +1,20 @@
 <template lang="pug">
-//- Canon header-кнопка: на мобильном — только иконка + tooltip.
-q-btn(
-  @click='showDialog = true',
-  :color='isMobile ? "accent" : "primary"',
-  :flat='isMobile',
-  :dense='isMobile',
-  :size='isMobile ? "sm" : undefined',
-  no-wrap
+BaseButton(
+  variant='primary',
+  size='sm',
+  @click='showDialog = true'
 )
-  q-icon(name='fa-solid fa-user-plus')
-  span.q-ml-sm(v-if='!isMobile') {{ $t('common.action.add') }}
-  q-tooltip(v-if='isMobile') {{ $t('user.addUserButton.tooltip') }}
+  template(#icon-left)
+    q-icon(name='person_add', size='18px')
+  | {{ $t('common.action.add') }}
 
 AddUserDialog(v-model='showDialog')
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { AddUserDialog } from '../AddUserDialog';
-import { useWindowSize } from 'src/shared/hooks';
 
-const { isMobile } = useWindowSize();
 const showDialog = ref(false);
 </script>

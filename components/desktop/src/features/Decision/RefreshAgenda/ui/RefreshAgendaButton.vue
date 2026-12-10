@@ -5,15 +5,14 @@
 //- документов по ~50 КБ, суммарно за 200 КБ). Перекачивать это по кругу в
 //- открытой вкладке незачем — пайщик обновляет список тогда, когда ему нужно.
 BaseButton(
-  variant='ghost',
-  :icon-only='true',
+  variant='secondary',
+  size='sm',
   :loading='agendaStore.refreshing',
-  :aria-label='$t("decision.refreshAgendaButton.label")',
   @click='onRefresh'
 )
   template(#icon-left)
-    q-icon(name='refresh', size='20px')
-    q-tooltip {{ $t('decision.refreshAgendaButton.label') }}
+    q-icon(name='refresh', size='18px')
+  | {{ $t('decision.refreshAgendaButton.label') }}
 </template>
 
 <script setup lang="ts">
