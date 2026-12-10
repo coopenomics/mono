@@ -66,6 +66,9 @@ import { useRouter } from 'vue-router';
 import { AuthV2ErrorCode, PASSWORD_POLICY_HINT, passwordPolicyErrors } from '@coopenomics/auth';
 import { useRecoverAccess } from 'src/features/User/RecoverAccess';
 import { useDesktopStore } from 'src/entities/Desktop/model';
+import { goToReturnAfterAuth } from 'src/shared/lib/navigation';
+import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
+import { clearAppSessionTokens } from 'src/widgets/IsolatedAppFrame/model/app-session';
 import { loadUserContext } from 'src/processes/init-wallet/loadUserContext';
 import { useSessionStore } from 'src/entities/Session';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
@@ -193,10 +196,20 @@ async function enterDesktop(): Promise<void> {
   // (владелец 04.09.2026, «форма зависает»).
   session.loadComplete = true;
 
+  clearAppSessionTokens();
   try {
     await desktops.loadDesktop();
   } catch (e) {
     console.warn('[BOOTRACE] не удалось перезагрузить стол после восстановления:', e);
+  }
+  try {
+    await runRemotePass(router);
+  } catch (e) {
+    console.warn('[BOOTRACE] не удалось обновить столы приложений после восстановления:', e);
+  }
+  if (goToReturnAfterAuth(router)) {
+    desktops.setWorkspaceChanging(false);
+    return;
   }
   desktops.selectDefaultWorkspace(true);
 

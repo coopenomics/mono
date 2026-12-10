@@ -21,14 +21,11 @@ import { useSessionStore } from 'src/entities/Session';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { SignIn } from 'src/widgets/Registrator/SignIn';
 import { AuthActions } from 'src/widgets/Registrator/AuthActions';
-import { useSystemStore } from 'src/entities/System/model';
 import { signInViewOf } from '../model/signInView';
 
 const router = useRouter();
 const session = useSessionStore();
 const store = useRegistratorStore().state;
-
-const system = useSystemStore();
 
 const view = computed(() =>
   signInViewOf({
@@ -44,7 +41,7 @@ const view = computed(() =>
 // принимается один раз при открытии, а не по каждой смене сессии.
 onMounted(() => {
   if (view.value === 'enter') {
-    void router.replace({ name: 'index', params: { coopname: system.info.coopname } });
+    void router.replace({ name: 'index' });
   }
 });
 

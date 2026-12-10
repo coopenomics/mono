@@ -25,6 +25,11 @@ interface AppToken {
 
 const tokens = new Map<string, AppToken>();
 
+/** Сбросить кэш токенов приложений (после входа, регистрации или смены статуса пайщика). */
+export function clearAppSessionTokens(): void {
+  tokens.clear();
+}
+
 /** Токен пайщика для бэкенда приложения пакета. */
 export async function appSessionToken(packageId: string): Promise<string> {
   const coords = packageCoords(packageId);

@@ -44,7 +44,7 @@ export const FRAME_CAPABILITY_PORTS: readonly string[] = [YANDEX_MAPS_FRAME_CAPA
 const YANDEX_MAPS_SOURCES = {
   script: ["'unsafe-eval'", 'https://api-maps.yandex.ru', 'https://*.api-maps.yandex.ru', 'https://suggest-maps.yandex.ru', 'https://*.maps.yandex.net', 'https://yandex.ru', 'https://yastatic.net'],
   style: ['blob:'],
-  img: ['https://*.maps.yandex.net', 'https://api-maps.yandex.ru', 'https://*.api-maps.yandex.ru', 'https://yandex.ru'],
+  img: ['https://*.maps.yandex.net', 'https://api-maps.yandex.ru', 'https://*.api-maps.yandex.ru', 'https://yandex.ru', 'https://yastatic.net'],
   connect: ['https://api-maps.yandex.ru', 'https://*.api-maps.yandex.ru', 'https://suggest-maps.yandex.ru', 'https://*.maps.yandex.net', 'https://yandex.ru', 'https://*.taxi.yandex.net'],
   frame: ['https://api-maps.yandex.ru'],
 } as const;

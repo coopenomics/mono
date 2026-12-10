@@ -464,8 +464,8 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages).toEqual([
-      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, guest: false, badge: null, workspace: 'greetings' },
-      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, guest: false, badge: null, workspace: 'greetings' },
+      { name: 'templates', path: 'templates', title: 'Шаблоны', icon: 'description', hidden: false, menu: null, access: null, branch: null, requires: null, guest: false, gate: false, badge: null, workspace: 'greetings' },
+      { name: 'template', path: 'templates/:id', title: 'Шаблон', icon: 'extension', hidden: true, menu: 'templates', access: null, branch: null, requires: null, guest: false, gate: false, badge: null, workspace: 'greetings' },
     ]);
   });
 
@@ -480,6 +480,19 @@ describe('описатель фронта', () => {
       ],
     };
     expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages.map((page) => page.guest)).toEqual([true, false]);
+  });
+
+  // 10.12.2026: страница-шлюз — признак `gate: true`; иное значение — не шлюз.
+  it('happy: страница-шлюз приложения — признак gate; не true — не шлюз', () => {
+    const workspace = {
+      name: 'market',
+      title: 'Стол заказчика',
+      pages: [
+        { name: 'onboarding', path: 'onboarding', title: 'Подключение', gate: true },
+        { name: 'catalog', path: 'catalog', title: 'Каталог', gate: 'yes' },
+      ],
+    };
+    expect(parseFrameDescriptor(descriptor({ workspace }))?.workspace.pages.map((page) => page.gate)).toEqual([true, false]);
   });
 
   it('happy: страница совета внутри приложения для пайщиков — свой уровень доступа', () => {

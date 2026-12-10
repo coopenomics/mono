@@ -127,8 +127,23 @@ export class RemotePortsService {
     if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
     // чужой токен приложения и поддельный дают null, как неверный токен пайщика.
+    // Роль и состояние читаем из актуальной записи пользователя: после приёма
+    // советом или смены роли токен, выданный до события, не должен держать
+    // прежний статус (напр. `registered`) до истечения 10-минутного срока.
     if (port === 'accessToken' && method === 'identify' && AppSessionService.isAppSession(args[0])) {
-      return this.sessions.verify(args[0], grant.packageId);
+      const verified = this.sessions.verify(args[0], grant.packageId);
+      if (!verified) return null;
+      const directory = this.targets.userDirectory as { findByUsername?: (u: string) => Promise<{ role?: unknown; status?: unknown } | null> } | undefined;
+      if (typeof directory?.findByUsername === 'function') {
+        const fresh = await directory.findByUsername(verified.username);
+        if (!fresh) return null;
+        return {
+          username: verified.username,
+          role: String(fresh.role ?? verified.role),
+          status: String(fresh.status ?? verified.status),
+        };
+      }
+      return verified;
     }
     const target = this.targets[port as RemotePortName] as Record<string, (...a: unknown[]) => unknown>;
     return target[method](...args);

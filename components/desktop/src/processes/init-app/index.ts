@@ -221,6 +221,15 @@ export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
   await useInitExtensionsProcess(router);
   bootrace(`initExtensions done (routes=${router.getRoutes().length})`);
 
+  // Если начальный переход успел попасть в NotFound до регистрации маршрутов
+  // приложений каталога, перенаправляем на исходный адрес уже с подключёнными маршрутами.
+  if (!isServer && router.currentRoute.value.name === 'NotFound') {
+    const initialPath = window.location.pathname + window.location.search;
+    if (router.resolve(initialPath).name !== 'NotFound') {
+      await router.replace(initialPath);
+    }
+  }
+
   // Столы, меню и гранты дальше живут по ленте изменений (подключение
   // расширения, смена роли, подписи, участие в программах).
   if (!isServer) registerDesktopLive(router);

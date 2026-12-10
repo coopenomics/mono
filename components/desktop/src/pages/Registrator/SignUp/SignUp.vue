@@ -94,6 +94,8 @@ import { Zeus } from '@coopenomics/sdk';
 import { updateOpenReplayUser } from 'src/shared/config';
 import { t } from 'src/shared/i18n';
 import { goToReturnAfterAuth } from 'src/shared/lib/navigation';
+import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
+import { clearAppSessionTokens } from 'src/widgets/IsolatedAppFrame/model/app-session';
 
 const session = useSessionStore();
 const router = useRouter();
@@ -210,7 +212,7 @@ const goToCabinet = (): void => {
   void router.push(
     authorized
       ? { name: authorized, params: { coopname: info.coopname } }
-      : { name: 'index', params: { coopname: info.coopname } },
+      : { name: 'index' },
   );
 };
 
@@ -359,7 +361,10 @@ const enterCabinet = async (): Promise<void> => {
 
     // Столы и гранты с бэка (DesktopWorkspace.grants): без них grant-gated
     // кнопки тоже появятся только после F5, когда init-app вызовет loadDesktop.
+    clearAppSessionTokens();
     await desktops.loadDesktop();
+    if (isUnmounted) return;
+    await runRemotePass(router);
     if (isUnmounted) return;
 
     // Стол пересчитываем по новой роли, сохранённый выбор игнорируем.
