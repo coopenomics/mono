@@ -3,7 +3,7 @@
 // кассир подтвердил платёж (сценарий admin/payments).
 
 import { env, loginAs } from '../../../lib/harness.mjs';
-import { EDU, loadFixture, openPage, settleAfterLogin, row } from '../../../lib/edu.mjs';
+import { EDU, loadFixture, openAppPage, openPage, settleAfterLogin, row } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -19,8 +19,8 @@ export const meta = {
 export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture(EDU.TEACHER));
   await settleAfterLogin(page);
-  await openPage(page, EDU.teacher('settlement'), 'Паевой взнос по программе');
-  await expect(row(page, 'Выплачено'), 'возврат не стал «Выплачено»: кассир не подтвердил платёж').toBeVisible({ timeout: 120000 });
+  const frame = await openAppPage(page, EDU.teacher('settlement'), 'Паевой взнос по программе');
+  await expect(row(frame, 'Выплачено'), 'возврат не стал «Выплачено»: кассир не подтвердил платёж').toBeVisible({ timeout: 120000 });
   await page.waitForTimeout(800);
   await shot(page, '04-paid', 'Выплата состоялась: возврат в выписке — «Выплачено», паевой взнос по программе обнулён. Зачисление по принятому результату остаётся в истории.');
 

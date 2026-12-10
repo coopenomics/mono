@@ -1,7 +1,7 @@
 // Сценарий: карточка курса — описание, программа, преподаватель, доступ.
 
 import { loginAs } from '../../../lib/harness.mjs';
-import { EDU, loadFixture, openPage, settleAfterLogin } from '../../../lib/edu.mjs';
+import { EDU, loadFixture, openAppPage, settleAfterLogin, waitText } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -17,9 +17,9 @@ export const meta = {
 export default async ({ page, shot }) => {
   await loginAs(page, loadFixture(EDU.PARENT));
   await settleAfterLogin(page);
-  await openPage(page, EDU.member('catalog'), EDU.COURSE_TITLE);
-  await page.locator(`text=${EDU.COURSE_TITLE}`).first().click();
-  await page.waitForSelector('text=О курсе', { timeout: 30000 });
+  const frame = await openAppPage(page, EDU.member('catalog'), EDU.COURSE_TITLE);
+  await frame.locator(`text=${EDU.COURSE_TITLE}`).first().click();
+  await waitText(frame, 'О курсе', 30000);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);
   await shot(page, '01-course', 'Карточка курса: взнос в месяц, начало занятий и длительность программы, описание, учебная программа и преподаватель. Кнопка «Получить доступ» ведёт к оформлению подписки.');

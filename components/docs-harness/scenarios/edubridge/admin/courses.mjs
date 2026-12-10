@@ -1,7 +1,7 @@
 // Сценарий: реестр курсов на столе администратора.
 
 import { loginAsChairman } from '../../../lib/harness.mjs';
-import { EDU, openPage, settleAfterLogin } from '../../../lib/edu.mjs';
+import { EDU, openAppPage, settleAfterLogin } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -16,6 +16,6 @@ export const meta = {
 export default async ({ page, context, shot }) => {
   await loginAsChairman(page, context);
   await settleAfterLogin(page);
-  await openPage(page, EDU.admin('courses'), EDU.COURSE_TITLE);
+  await openAppPage(page, EDU.admin('courses'), EDU.COURSE_TITLE);
   await shot(page, '01-courses', 'Реестр курсов кооператива: карточка курса показывает раздел, взнос в месяц, преподавателя и состояние публикации. Опубликованные курсы видны в каталоге всем посетителям.');
 };
