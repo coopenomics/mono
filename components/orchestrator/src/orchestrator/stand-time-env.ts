@@ -10,7 +10,14 @@
  * Узел с `NODE_ENV=production` шкалу не передаёт: в тестовой и основной сети
  * время настоящее, extension-kit там шкалу и не читает.
  */
-export const STAND_TIME_ENV = ['STAND_DAY_SECONDS', 'STAND_MONTH_SECONDS', 'STAND_WORKER_PACE_SECONDS'] as const;
+export const STAND_TIME_ENV = [
+  'STAND_DAY_SECONDS',
+  'STAND_MONTH_SECONDS',
+  'STAND_WORKER_PACE_SECONDS',
+  'EDUBRIDGE_GUARANTEE_DAY_SECONDS',
+  'EDUBRIDGE_MONTH_SECONDS',
+  'EDUBRIDGE_WORKER_PACE_SECONDS',
+] as const;
 
 export function standTimeEnv(source: NodeJS.ProcessEnv): Record<string, string> {
   if (source.NODE_ENV === 'production') return {};

@@ -2,7 +2,7 @@
 // отбор по преподавателю и курсу, перенос и отмена запланированного занятия.
 
 import { loginAsChairman } from '../../../lib/harness.mjs';
-import { EDU, openPage, settleAfterLogin, pick } from '../../../lib/edu.mjs';
+import { EDU, openAppPage, settleAfterLogin, pick } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -17,13 +17,13 @@ export const meta = {
 export default async ({ page, context, shot, expect }) => {
   await loginAsChairman(page, context);
   await settleAfterLogin(page);
-  await openPage(page, EDU.admin('calendar'), 'Преподаватель');
+  const frame = await openAppPage(page, EDU.admin('calendar'), 'Преподаватель');
   await page.waitForTimeout(1500);
   await shot(page, '01-calendar', 'Календарь школы: занятия всех курсов кооператива по месяцам. Сверху отбор по преподавателю и курсу и сводка — запланировано, проведено, просрочено.');
 
-  await pick(page, 'Курс', EDU.COURSE_TITLE).catch(() => {});
+  await pick(frame, 'Курс', EDU.COURSE_TITLE).catch(() => {});
   await page.waitForTimeout(1200);
-  const chip = page.locator('.edu-cal__chip').first();
+  const chip = frame.locator('.edu-cal__chip').first();
   await expect(chip, 'в календаре школы нет занятий').toBeVisible({ timeout: 20000 });
   await chip.click();
   await page.waitForTimeout(1500);

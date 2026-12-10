@@ -1,7 +1,7 @@
 // Сценарий: ученики на столе администратора.
 
 import { loginAsChairman } from '../../../lib/harness.mjs';
-import { EDU, openPage, settleAfterLogin, row } from '../../../lib/edu.mjs';
+import { EDU, openAppPage, settleAfterLogin, row } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -16,9 +16,9 @@ export const meta = {
 export default async ({ page, context, shot }) => {
   await loginAsChairman(page, context);
   await settleAfterLogin(page);
-  await openPage(page, EDU.admin('members'), 'Громова');
+  const frame = await openAppPage(page, EDU.admin('members'), 'Громова');
   await shot(page, '01-members', 'Ученики, их обучающиеся, подписки и выдача доступа. Красная метка — доступ не выдан.');
-  await row(page, 'Громова').click();
+  await row(frame, 'Громова').click();
   await page.waitForTimeout(1200);
   await shot(page, '02-card', 'Карточка ученика: учётное имя, обучающиеся, подписки с оплаченным сроком и состоянием доступа, задачи выдачи доступа.');
 };
