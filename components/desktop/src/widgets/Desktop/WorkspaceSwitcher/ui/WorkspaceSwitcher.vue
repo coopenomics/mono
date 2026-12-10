@@ -40,8 +40,10 @@ const workspaces = computed(() =>
   desktop.workspaceMenus.filter((ws) => desktop.isWorkspaceVisible(ws)),
 );
 
+const mounted = ref(false);
+
 /** Кружок на кнопке — пока окно смены стола ни разу не открывали, а выбирать есть из чего. */
-const showHint = computed(() => !palette.hintSeen && workspaces.value.length > 1);
+const showHint = computed(() => mounted.value && !palette.hintSeen && workspaces.value.length > 1);
 
 /**
  * «ПК «ВОСХОД»» — собрано из системных vars:
@@ -69,6 +71,7 @@ const currentTitle = computed<string>(() => {
 // текст на сервере и в браузере дал бы расхождение при гидрации.
 const modKey = ref<string>('⌘');
 onMounted(() => {
+  mounted.value = true;
   if (!/Mac|iPhone|iPad/i.test(navigator.platform)) modKey.value = 'Ctrl';
 });
 </script>

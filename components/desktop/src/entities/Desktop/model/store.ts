@@ -58,6 +58,24 @@ const MENU_HINT_SEEN_KEY = 'desk:menu-hint-seen';
 /** Ширина, ниже которой меню стола спрятано (как у раскладки стола). */
 const MOBILE_WIDTH = 768;
 
+function readMenuHintSeen(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return LocalStorage.getItem(MENU_HINT_SEEN_KEY) === true;
+  } catch {
+    return false;
+  }
+}
+
+function saveMenuHintSeen(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    LocalStorage.set(MENU_HINT_SEEN_KEY, true);
+  } catch {
+    // localStorage недоступен в приватном режиме
+  }
+}
+
 export const useDesktopStore = defineStore(namespace, () => {
   const currentDesktop = ref<IDesktopWithNavigation>();
   const isWorkspaceChanging = ref<boolean>(false);
@@ -66,12 +84,21 @@ export const useDesktopStore = defineStore(namespace, () => {
    * Пайщик на телефоне уже открывал меню стола: кружок на кнопке меню в шапке
    * больше не горит (слово владельца 09.12.2026). На узком экране меню
    * спрятано, и без подсказки новый пайщик не знает, что у стола есть страницы.
+   *
+   * Приватный ref + computed наружу: Pinia не сериализует computed в
+   * __INITIAL_STATE__ при SSR и не перезаписывает значение из localStorage
+   * обратно в false при гидрации в браузере.
    */
-  const menuHintSeen = ref<boolean>(LocalStorage.getItem(MENU_HINT_SEEN_KEY) === true);
+  const _menuHintSeen = ref<boolean>(readMenuHintSeen());
+  const menuHintSeen = computed(() => _menuHintSeen.value);
+  function markMenuHintSeen(): void {
+    if (_menuHintSeen.value) return;
+    _menuHintSeen.value = true;
+    saveMenuHintSeen();
+  }
   watch(leftDrawerOpen, (open) => {
-    if (!open || menuHintSeen.value || window.innerWidth >= MOBILE_WIDTH) return;
-    menuHintSeen.value = true;
-    LocalStorage.set(MENU_HINT_SEEN_KEY, true);
+    if (!open || _menuHintSeen.value || typeof window === 'undefined' || window.innerWidth >= MOBILE_WIDTH) return;
+    markMenuHintSeen();
   });
   // Транзиентное переопределение заголовка шапки: detail-страница задаёт
   // динамическое имя (например название собрания), затем очищает при уходе.
@@ -615,6 +642,9 @@ export const useDesktopStore = defineStore(namespace, () => {
 
   // Методы для управления левым drawer
   function toggleLeftDrawer() {
+    if (typeof window !== 'undefined' && window.innerWidth < MOBILE_WIDTH) {
+      markMenuHintSeen();
+    }
     leftDrawerOpen.value = !leftDrawerOpen.value;
   }
 
