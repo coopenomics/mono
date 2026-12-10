@@ -80,7 +80,7 @@ q-header.app-q-header(:bordered='false', :reveal='isMobile')
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import config from 'src/app/config';
@@ -117,13 +117,24 @@ const desktopStore = useDesktopStore();
 const goHome = useGoHome();
 
 const isClient = computed(() => Boolean(process.env.CLIENT));
+const mounted = ref(false);
+onMounted(() => {
+  mounted.value = true;
+});
 
 const loggedIn = computed(
   () => session.isRegistrationComplete && session.isAuth,
 );
 
 /** Кружок на бургере — телефон, меню стола ещё ни разу не открывали. */
-const menuHint = computed(() => isClient.value && isMobile.value && loggedIn.value && props.showDrawer && !desktopStore.menuHintSeen);
+const menuHint = computed(
+  () =>
+    mounted.value &&
+    isMobile.value &&
+    loggedIn.value &&
+    props.showDrawer &&
+    !desktopStore.menuHintSeen,
+);
 
 // Заголовок страницы в шапке — ОДНА крошка: имя текущей страницы («Описание
 // компонента», «Задача компонента»). Полная цепочка («Проекты › Компонент ›
