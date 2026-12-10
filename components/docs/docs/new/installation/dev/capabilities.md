@@ -57,7 +57,7 @@
 | [`coopAuthorities`](#port-coopauthorities) | `listLapsedAuthorities` | Полномочия кооператива с истёкшим сроком (порт доверенностей ядра). |
 | [`programAgreement`](#port-programagreement) | `findProgramSignature`, `signProgramAgreement` | Подпись соглашения о программе ЦПП. |
 | [`sovietRobot`](#port-sovietrobot) | `isEnabled`, `requestDecision` | «Робот совета»: решения совета по запросу; без приложения робота — ручной путь. |
-| [`userAvatar`](#port-useravatar) | `getAvatarUrl` | Аватар пайщика. |
+| [`userAvatar`](#port-useravatar) | `getAvatarUrl`, `getAvatarUrls` | Аватар пайщика. |
 | [`userCertificate`](#port-usercertificate) | `getCertificateByUsername` | Сертификат пайщика: ФИО и реквизиты для документов. |
 | [`userData`](#port-userdata) | `get`, `save` | Данные пайщика по ключу (настройки поставщика, адреса). |
 | [`userWallet`](#port-userwallet) | `findByUsername`, `findByWallet`, `findByWalletAndUsername` | Кошельки программ пайщика. |
@@ -307,7 +307,7 @@
 
 ### `userAvatar` { #port-useravatar }
 
-Методы: `getAvatarUrl`.
+Методы: `getAvatarUrl`, `getAvatarUrls`.
 
 Аватар пайщика.
 

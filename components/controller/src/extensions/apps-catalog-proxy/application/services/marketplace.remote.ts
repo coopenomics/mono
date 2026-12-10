@@ -99,7 +99,7 @@ export const MARKETPLACE_REMOTE_PORTS = {
   /** «Робот совета»: решения совета по запросу; без приложения робота — ручной путь. */
   sovietRobot: ['isEnabled', 'requestDecision'],
   /** Аватар пайщика. */
-  userAvatar: ['getAvatarUrl'],
+  userAvatar: ['getAvatarUrl', 'getAvatarUrls'],
   /** Сертификат пайщика: ФИО и реквизиты для документов. */
   userCertificate: ['getCertificateByUsername'],
   /** Данные пайщика по ключу (настройки поставщика, адреса). */
@@ -258,6 +258,14 @@ function coopAuthoritiesTarget(powersOfAttorney: IPowersOfAttorneyPort) {
   return { listLapsedAuthorities: (coopname: string) => powersOfAttorney.listLapsedAuthorities(coopname) };
 }
 
+/** Аватары пайщиков: `Map` не сериализуется в JSON — отдаём объект, клиент собирает `Map` обратно. */
+function userAvatarTarget(port: IUserAvatarPort) {
+  return {
+    getAvatarUrl: (username: string) => port.getAvatarUrl(username),
+    getAvatarUrls: async (usernames: string[]) => Object.fromEntries(await port.getAvatarUrls(usernames)),
+  };
+}
+
 type PutOptions = Parameters<ReturnType<IFileStoragePort['getBucket']>['put']>[2];
 
 /** Хранилище по правилам ядра; тело файла приходит строкой base64. */
@@ -329,7 +337,7 @@ export class MarketplaceRemote {
       coopAuthorities: coopAuthoritiesTarget(powersOfAttorney),
       programAgreement,
       sovietRobot,
-      userAvatar,
+      userAvatar: userAvatarTarget(userAvatar),
       userCertificate,
       userData,
       userWallet,

@@ -166,7 +166,7 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   coopAuthorities: ['listLapsedAuthorities'],
   programAgreement: ['findProgramSignature', 'signProgramAgreement'],
   sovietRobot: ['isEnabled', 'requestDecision'],
-  userAvatar: ['getAvatarUrl'],
+  userAvatar: ['getAvatarUrl', 'getAvatarUrls'],
   userCertificate: ['getCertificateByUsername'],
   userData: ['get', 'save'],
   userWallet: ['findByUsername', 'findByWallet', 'findByWalletAndUsername'],
@@ -271,6 +271,12 @@ export function remotePort(client: CorePortsClient, port: RemotePortName): objec
       : (...args: unknown[]) => client.call(port, method, args);
   }
   if (port === 'chain') target.initialize = () => undefined;
+  if (port === 'userAvatar') {
+    target.getAvatarUrls = async (usernames: unknown) => {
+      const res = (await client.call('userAvatar', 'getAvatarUrls', [usernames])) as Record<string, string> | null;
+      return new Map(Object.entries(res ?? {}));
+    };
+  }
   return Object.freeze(target);
 }
 
