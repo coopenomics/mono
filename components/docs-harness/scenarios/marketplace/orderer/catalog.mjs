@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs } from '../../../lib/harness.mjs';
+import { closeFrameDialog, openMarketPage, signDesktopAgreements } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -58,16 +59,14 @@ export default async ({ page, shot, expect }) => {
     { timeout: 30000 },
   ).catch(() => {});
   await page.waitForTimeout(1500);
-  await signAllAgreements(page);
+  await signDesktopAgreements(page);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3000);
-  await cleanViteOverlays(page);
-  await signAllAgreements(page);
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  const frame = await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, null, { timeout: 60000 });
   await page.waitForTimeout(1500);
+  await signDesktopAgreements(page);
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -75,17 +74,17 @@ export default async ({ page, shot, expect }) => {
     '01-catalog-with-offer',
     'Каталог витрины глазами заказчицы. Сверху — выбранный пункт выдачи, его можно сменить. Карточка предложения показывает категорию, цену для заказчика, доступный остаток и поставщика; кнопка «В корзину» начинает оформление заказа.',
     {
-      expect: async (p) => {
+      expect: async () => {
         // Каталог обязан содержать одобренное предложение: пустая витрина
         // здесь означала бы, что модерация не довела товар до заказчика.
-        await expect(p.locator('text=Опубликовано').first()).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('text=В корзину').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Опубликовано').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=В корзину').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
   // Карточка предложения: полное описание, фотографии, цена и остаток.
-  await page.locator("text=Мёд цветочный").first().click();
+  await frame.locator("text=Мёд цветочный").first().click();
   await page.waitForURL(/\/market\/offer\//, { timeout: 20000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
@@ -96,15 +95,15 @@ export default async ({ page, shot, expect }) => {
     "02-offer-detail",
     "Карточка предложения открывается по клику из каталога: фотографии, полное описание, цена за единицу с учётом целевого членского взноса, поставщик и условия поставки на выбранный пункт выдачи.",
     {
-      expect: async (p) => {
-        await p.locator("text=Мёд цветочный").first().waitFor({ state: "visible", timeout: 20000 });
+      expect: async () => {
+        await frame.locator("text=Мёд цветочный").first().waitFor({ state: "visible", timeout: 20000 });
       },
     },
   );
 
   // Диалог количества: показываем, но в корзину НЕ кладём — состояние корзины
   // принадлежит сценарию order-create, лишняя позиция сломала бы его суммы.
-  await page.locator('button:has-text("В корзину")').first().click();
+  await frame.locator('button:has-text("В корзину")').first().click();
   await page.waitForTimeout(1500);
 
   await shot(
@@ -112,12 +111,11 @@ export default async ({ page, shot, expect }) => {
     "03-quantity-dialog",
     "Кнопка «В корзину» открывает выбор количества. Количество указывается в единицах товара (кг, литры, штуки); итоговая сумма пересчитывается сразу. «Добавить» кладёт позицию в корзину.",
     {
-      expect: async (p) => {
-        await p.locator(".q-dialog").first().waitFor({ state: "visible", timeout: 10000 });
+      expect: async () => {
+        await frame.locator(".q-dialog").first().waitFor({ state: "visible", timeout: 10000 });
       },
     },
   );
 
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(500);
+  await closeFrameDialog(page, frame);
 };

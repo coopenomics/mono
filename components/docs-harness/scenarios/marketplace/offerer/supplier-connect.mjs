@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -31,12 +32,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/onboarding`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/onboarding`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -45,7 +47,8 @@ export default async ({ page, shot, expect }) => {
     'Страница подключения на столе поставщика: её видит пайщик, ещё не допущенный в реестр поставщиков. На этой странице поставщик подаёт заявку администратору; после одобрения открываются все разделы стола.',
     {
       expect: async (p) => {
-        await expect(p.locator('text=/[Пп]оставщик/').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=/[Пп]оставщик/').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );

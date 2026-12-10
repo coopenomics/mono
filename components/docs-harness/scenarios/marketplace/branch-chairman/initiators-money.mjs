@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { closeFrameDialog, confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,23 +29,23 @@ export const meta = {
   cases: ['mkt.order.invest.ui.01', 'mkt.order.invest.ui.02', 'mkt.order.invest.ui.03'],
 };
 
-async function openTab(page, label) {
-  await page.locator(`.page-tabs button:has-text("${label}"), [role="tab"]:has-text("${label}"), button:has-text("${label}")`).first().click();
+async function openTab(page, frame, label) {
+  await frame.locator(`.page-tabs button:has-text("${label}"), [role="tab"]:has-text("${label}"), button:has-text("${label}")`).first().click();
   await page.waitForTimeout(800);
 }
 
 async function openPage(page) {
-  const target = `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/initiators`;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    if (attempt > 0) await page.goto('about:blank');
-    await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await pickBranchIfAsked(page);
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-    await page.waitForTimeout(2500);
-    await dismissOnboardingDialogs(page);
-    if (page.url().includes('market-pvz/initiators') && !(await page.locator('text=Недостаточно прав доступа').count())) break;
-  }
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/initiators`,
+    null,
+    { timeout: 90000 },
+  );
+  await pickBranchIfAsked(page);
+  await page.waitForTimeout(1500);
+  await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
+  return frame;
 }
 
 export default async ({ page, shot, expect }) => {
@@ -52,13 +53,13 @@ export default async ({ page, shot, expect }) => {
   await page.addInitScript(() => localStorage.setItem('harness:noBranchOverlay', '1'));
   await loginAs(page, fixture);
   await dismissOnboardingDialogs(page);
-  await openPage(page);
+  const frame = await openPage(page);
 
   // Договор участия: без него страница показывает только договор — текст на
   // странице, кнопка подписи в прилипшем подвале.
-  const sign = page.locator('.doc-sign__foot button:has-text("Подписать договор")').first();
+  const sign = frame.locator('.doc-sign__foot button:has-text("Подписать договор")').first();
   if (await sign.count()) {
-    await page.locator('.doc-sign__text').first().waitFor({ state: 'visible', timeout: 60000 });
+    await frame.locator('.doc-sign__text').first().waitFor({ state: 'visible', timeout: 60000 });
     await page.waitForTimeout(1000);
     await shot(
       page,
@@ -66,7 +67,8 @@ export default async ({ page, shot, expect }) => {
       'Без договора участия страница показывает сам договор: текст сформирован заранее и читается на странице, кнопка «Подписать договор» прилипла к низу экрана. Договор подписывается один раз и действует для всех кооперативных участков.',
     );
     await sign.click();
-    await page.locator('text=Мои взносы').first().waitFor({ state: 'visible', timeout: 120000 });
+    await confirmDesktopSign(page, { firstTimeout: 15000 });
+    await frame.locator('text=Мои взносы').first().waitFor({ state: 'visible', timeout: 120000 });
     await page.waitForTimeout(1500);
   }
 
@@ -76,13 +78,14 @@ export default async ({ page, shot, expect }) => {
     'Раздел «Мои взносы». Пока взносов в участок нет, вместо нулевых плиток — одно пустое состояние; внести паевой взнос — кнопками «Внести имуществом» и «Внести деньгами» в строке разделов. Со взносами здесь четыре карточки по пути денег — внесено в участок, использовано участком, возмещено, доступно для возмещения; ниже история. Пока страница загружается, на месте карточек стоит скелетон.',
     {
       expect: async (p) => {
-        await expect(p.locator('text=Взносов в участок пока нет').or(p.locator('text=Доступно для возмещения')).first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Взносов в участок пока нет').or(frame.locator('text=Доступно для возмещения')).first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
 
-  await page.locator('button:has-text("Внести деньгами")').first().click();
-  const moneyDialog = page.locator('.q-dialog').last();
+  await frame.locator('button:has-text("Внести деньгами")').first().click();
+  const moneyDialog = frame.locator('.q-dialog').last();
   await moneyDialog.locator('input').first().fill('100');
   await page.waitForTimeout(500);
   await shot(
@@ -91,15 +94,16 @@ export default async ({ page, shot, expect }) => {
     'Окно паевого взноса деньгами: сумма паевого взноса переводится с главного паевого кошелька на кошелёк договора участия по выбранному участку. Заявление формируется и подписывается при нажатии «Внести деньгами».',
   );
   await moneyDialog.locator('button[type="submit"]').last().click();
+  await confirmDesktopSign(page, { firstTimeout: 15000 });
   // Взнос проходит, если на главном паевом кошельке хватает средств; иначе
   // кооператив отказывает текстом — история тогда остаётся прежней.
-  await page.locator('text=Паевой взнос внесён').or(page.locator('text=Не удалось внести паевой взнос')).first()
+  await frame.locator('text=Паевой взнос внесён').or(frame.locator('text=Не удалось внести паевой взнос')).first()
     .waitFor({ state: 'visible', timeout: 120000 });
-  await page.keyboard.press('Escape');
+  await closeFrameDialog(page, frame);
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
-  const row = page.locator('.initiators__section:has-text("История") tbody tr').first();
+  const row = frame.locator('.initiators__section:has-text("История") tbody tr').first();
   if (await row.count()) {
     await shot(
       page,
@@ -113,18 +117,18 @@ export default async ({ page, shot, expect }) => {
       '06-history-drawer',
       'Запись истории в панели справа: сумма крупно, дата, номер операции учёта и документ процесса из реестра документов — заявление о трансляции паевого взноса в договор участия.',
     );
-    await page.keyboard.press('Escape');
+    await closeFrameDialog(page, frame);
     await page.waitForTimeout(400);
   }
 
-  await openTab(page, 'Взносы участка');
+  await openTab(page, frame, 'Взносы участка');
   await shot(
     page,
     '07-initiators',
     'Раздел «Взносы участка» у председателя участка — общие паевые взносы всех инициаторов: четыре карточки итогов — внесено инициаторами, оплачено из их средств, возмещено инициаторам, осталось возместить — и ниже строки инициаторов с состоянием возмещения. Строка открывает инициатора справа. У участка без инициаторов вместо нулевых плиток — одно пустое состояние.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Осталось возместить').or(p.locator('text=Инициаторов пока нет')).first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=Осталось возместить').or(frame.locator('text=Инициаторов пока нет')).first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

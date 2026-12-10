@@ -10,6 +10,7 @@
 // не принимает; ручной ввод оператора понимает логин пайщика — его и вводим.
 
 import { cleanViteOverlays } from './harness.mjs';
+import { marketFrame } from './marketplace-frame.mjs';
 
 /** Подписи кнопок листа выбора по виду дела (marketplace.universalScannerHost). */
 const MATTER_LABEL = {
@@ -18,19 +19,21 @@ const MATTER_LABEL = {
   return: 'Гарантийный возврат',
 };
 
-/** Кнопка общего сканера в шапке страницы стола ПВЗ. */
+/** Кнопка общего сканера в шапке страницы стола ПВЗ (рисуется столом через bridge.setActions). */
 export function scanButton(page) {
   return page.locator('#header-actions-host button:has-text("Сканировать")').first();
 }
 
 /**
- * Открывает окно сканера и ждёт поле ручного ввода. Окно ищется по своему
- * содержимому: обёртка q-portal нулевого размера и «скрыта» всегда.
+ * Открывает окно сканера и ждёт поле ручного ввода. Кнопка «Сканировать»
+ * находится в шапке стола (`page`), а сам диалог UniversalScannerHost — внутри
+ * изолированной рамки приложения (`frame`).
  */
 export async function openScanner(page) {
   await scanButton(page).waitFor({ state: 'visible', timeout: 60000 });
   await scanButton(page).click();
-  const dialog = page
+  const frame = marketFrame(page);
+  const dialog = frame
     .locator('.q-dialog__inner:visible')
     .filter({ hasText: 'Или введите код вручную' })
     .first();
@@ -57,7 +60,8 @@ export async function submitCode(page, dialog, code) {
  * поэтому звать после закрытия окна. Выбирает дело `matter`.
  */
 export async function pickMatterIfAsked(page, matter) {
-  const choice = page
+  const frame = marketFrame(page);
+  const choice = frame
     .locator('.q-dialog__inner:visible')
     .filter({ hasText: 'Пайщик на пункте выдачи' })
     .first();

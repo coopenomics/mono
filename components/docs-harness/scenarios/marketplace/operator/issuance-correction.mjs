@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, confirmIdentityIfAsked, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { scanButton, scanOnPvz } from '../../../lib/marketplace-scan.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -97,13 +98,15 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`,
+    null,
+    { timeout: 60000 },
+  );
   await scanButton(page).waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   // Открываем выдачу тем же штатным путём, что и обычный сценарий: по коду
@@ -111,7 +114,7 @@ export default async ({ page, shot, expect }) => {
   await scanOnPvz(page, RECEIVER_CODE, { matter: 'issuance' });
   await confirmIdentityIfAsked(page, { shot });
 
-  const dialog = page.locator('[id^="q-portal--dialog--"]').filter({ hasText: 'Открытие выдачи пайщику' }).first();
+  const dialog = frame.locator('[id^="q-portal--dialog--"]').filter({ hasText: 'Открытие выдачи пайщику' }).first();
   await expect(dialog.locator('text=Открытие выдачи пайщику').first()).toBeVisible({ timeout: 20000 });
 
   const qtyInput = dialog.locator('.act-lines__cell input[type="number"]').first();
@@ -278,8 +281,8 @@ export default async ({ page, shot, expect }) => {
     'Диалог закрыт без подписи: правка факта сама по себе ничего не меняет — пока акт не подписан, заказ остаётся в прежнем состоянии.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
-        await expect(p.locator('text=Открытие выдачи пайщику')).toHaveCount(0, { timeout: 15000 });
+      expect: async () => {
+        await expect(frame.locator('text=Открытие выдачи пайщику')).toHaveCount(0, { timeout: 15000 });
       },
     },
   );

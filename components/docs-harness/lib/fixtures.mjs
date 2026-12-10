@@ -234,6 +234,10 @@ export function fixturesOfScenario(scenario, meta = {}) {
 export function runSeedPhase(phase, { log = () => {}, echo = false, group = 'marketplace' } = {}) {
   const ports = harnessPorts();
   const pg = readEnvFile(path.join(REPO_ROOT, 'components/controller/.env'));
+  const rootEnv = readEnvFile(path.join(REPO_ROOT, '.env'));
+  const gatewayUrl =
+    process.env.GATEWAY_URL
+    || (rootEnv.ORCHESTRATOR_HOST_PORT ? `http://127.0.0.1:${rootEnv.ORCHESTRATOR_HOST_PORT}/v1/graphql` : null);
   const env = {
     ...process.env,
     POSTGRES_HOST: '127.0.0.1',
@@ -242,9 +246,10 @@ export function runSeedPhase(phase, { log = () => {}, echo = false, group = 'mar
     POSTGRES_PASSWORD: pg.POSTGRES_PASSWORD || 'postgres!23!23',
     POSTGRES_DATABASE: pg.POSTGRES_DATABASE || 'voskhod',
     CHAIN_URL: `http://127.0.0.1:${ports.chain}`,
-    // Операции Стола заказов отдаёт приложение каталога (487-46): при поднятом
-    // шлюзе узла (GATEWAY_URL) засев идёт через него, как стол в работе.
-    CONTROLLER_GRAPHQL_URL: process.env.GATEWAY_URL || `http://127.0.0.1:${ports.controller}/v1/graphql`,
+    API_URL: process.env.API_URL || `http://127.0.0.1:${ports.controller}/v1/graphql`,
+    ...(gatewayUrl ? { GATEWAY_URL: gatewayUrl } : {}),
+    // Операции приложений каталога (Стол заказов, Образование) отдаёт шлюз узла (GATEWAY_URL).
+    CONTROLLER_GRAPHQL_URL: gatewayUrl || `http://127.0.0.1:${ports.controller}/v1/graphql`,
   };
   log(`seed-фаза ${phase}...`);
   const r = spawnSync('pnpm', seedCommand(group, phase), { cwd: REPO_ROOT, env, encoding: 'utf8' });
