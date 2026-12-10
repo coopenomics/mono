@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,13 +46,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('orderer2'));
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Мои заказы', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    'Мои заказы',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -59,18 +60,18 @@ export default async ({ page, shot, expect }) => {
     '01-no-orders',
     'Раздел «Мои заказы» у пайщика, который ещё ничего не заказывал: вместо таблицы — пояснение и переход в каталог. Фильтр-табы по стадиям заказа на месте, но все они пусты.',
     {
-      expect: async (p) => {
+      expect: async () => {
         // Раздел обязан открыться: пустой список — не повод для отказа в
         // правах. Если бы гейт заказчика не был пройден, здесь была бы
         // страница «Недостаточно прав доступа», и кадр это поймает.
-        await expect(p.locator('text=Мои заказы').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Мои заказы').first()).toBeVisible({ timeout: 20000 });
         // Пустое состояние объясняет, что делать дальше, а не просто пустует.
-        await expect(p.locator('text=У вас пока нет заказов').first()).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('text=Перейдите в каталог').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=У вас пока нет заказов').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Перейдите в каталог').first()).toBeVisible({ timeout: 20000 });
         // Карточек заказа нет. Проверяем по подписи суммы в карточке, а не по
         // слову «Получен»: оно есть в названии таба «Получены» и совпало бы
         // даже на пустом списке.
-        await expect(p.locator('text=СУММА')).toHaveCount(0);
+        await expect(frame.locator('text=СУММА')).toHaveCount(0);
       },
     },
   );

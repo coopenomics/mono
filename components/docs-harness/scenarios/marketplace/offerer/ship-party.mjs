@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -33,12 +34,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/ship-party`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/ship-party`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -47,7 +49,8 @@ export default async ({ page, shot, expect }) => {
     'QR партии на столе поставщика. Поставщик показывает его оператору при передаче имущества на кооперативный участок: сканирование открывает приёмку именно этой партии, без ручного поиска.',
     {
       expect: async (p) => {
-        await expect(p.locator('canvas, svg, img[src*="data:"]').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('canvas, svg, img[src*="data:"]').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );

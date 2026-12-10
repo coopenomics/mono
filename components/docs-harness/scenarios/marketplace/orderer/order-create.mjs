@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -65,11 +66,12 @@ export default async ({ page, shot, expect }) => {
   await pickBranchIfAsked(page);
 
   // --- Каталог -------------------------------------------------------------
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=В корзину', { timeout: 60000 });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`,
+    'В корзину',
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(1200);
   await cleanViteOverlays(page);
 
@@ -84,7 +86,7 @@ export default async ({ page, shot, expect }) => {
   // Заказываем именно предложение поставщика из сценария offer-create: вся
   // цепочка дальше (сводный заказ, партия, приёмка, выдача) ищет его по имени.
   // Первая карточка каталога — не обязательно оно: рядом витрина из фазы 06.
-  const juiceCard = page.locator('.mp-catalog-offer-card').filter({ hasText: 'Яблочный сок' }).first();
+  const juiceCard = frame.locator('.mp-catalog-offer-card').filter({ hasText: 'Яблочный сок' }).first();
   await expect(juiceCard, 'в каталоге нет предложения «Яблочный сок» — сценарий offer-create не опубликовал его').toBeVisible({ timeout: 20000 });
   await juiceCard.getByText('В корзину').first().click();
   await page.waitForTimeout(2000);
@@ -92,7 +94,7 @@ export default async ({ page, shot, expect }) => {
 
   // Количество — управляемое поле: fill() без blur оставляет модель на единице,
   // и заказ уходит на одну штуку при внешне правильном экране.
-  const cartDialog = page
+  const cartDialog = frame
     .locator('[id^="q-portal--dialog--"]')
     .filter({ hasText: 'Добавить в корзину' })
     .first();
@@ -127,17 +129,18 @@ export default async ({ page, shot, expect }) => {
     },
   );
 
-  await page.locator('button:has-text("Добавить в корзину")').first().click();
+  await frame.locator('button:has-text("Добавить в корзину")').first().click();
   await page.waitForTimeout(3000);
   await cleanViteOverlays(page);
 
   // --- Корзина -------------------------------------------------------------
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/cart`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const cartFrame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/cart`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -145,32 +148,34 @@ export default async ({ page, shot, expect }) => {
     '03-cart',
     'Корзина: выбранный товар, количество и итоговая сумма. Отсюда заказчица переходит к оформлению заказа.',
     {
-      expect: async (p) => {
+      expect: async () => {
         // Пустая корзина здесь означала бы, что «В корзину» ничего не добавила.
-        await expect(p.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
+        await expect(cartFrame.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
   // --- Оформление ----------------------------------------------------------
-  await page.locator('button:has-text("Оформить заказ")').first().click();
-  await page.waitForTimeout(8000);
+  await cartFrame.locator('button:has-text("Оформить заказ")').first().click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(6000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
 
   await shot(
     page,
     '04-confirmation',
-    'Подтверждение заказа: состав, пункт выдачи и сумма. После подтверждения заказ передаётся поставщику и появляется в «Моих заказах».',
+    'Подтверждение заказа: состав, пункт выдачи и сумма. После подтверждения заказ передаётся поставщику и отображается в «Моих заказах».',
   );
 
   // --- Мои заказы ----------------------------------------------------------
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const ordersFrame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -178,8 +183,8 @@ export default async ({ page, shot, expect }) => {
     '05-my-orders',
     'Раздел «Мои заказы»: оформленный заказ со статусом ожидания решения поставщика.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(ordersFrame.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

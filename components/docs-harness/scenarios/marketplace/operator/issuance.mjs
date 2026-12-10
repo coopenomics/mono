@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -28,9 +29,8 @@ export default async ({ page, shot }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3500);
+  await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, null, { timeout: 60000 });
+  await page.waitForTimeout(2000);
   await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
 

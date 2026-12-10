@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,16 +46,17 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/writeoffs`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/writeoffs`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   // Утверждённое советом списание обязано ждать здесь подтверждения склада.
-  const confirmBtn = page.locator('button:has-text("Подтвердить списание")').first();
+  const confirmBtn = frame.locator('button:has-text("Подтвердить списание")').first();
   await confirmBtn.waitFor({ state: 'visible', timeout: 60000 });
 
   await shot(
@@ -65,7 +67,7 @@ export default async ({ page, shot, expect }) => {
 
   await confirmBtn.click();
 
-  const dialog = page.locator('.q-dialog').filter({ hasText: 'Подтверждение списания со склада' }).first();
+  const dialog = frame.locator('.q-dialog').filter({ hasText: 'Подтверждение списания со склада' }).first();
   await dialog.waitFor({ state: 'visible', timeout: 30000 });
   await dialog.locator('.confirm-writeoff__doc').waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForTimeout(800);
@@ -78,9 +80,10 @@ export default async ({ page, shot, expect }) => {
   );
 
   await dialog.locator('button:has-text("Подписать и списать")').last().click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 }).catch(() => {});
 
   // Списание проводится на цепи попозиционно — ждём дольше обычного.
-  await page.locator('text=Нет списаний на подтверждение').first()
+  await frame.locator('text=Нет списаний на подтверждение').first()
     .waitFor({ state: 'visible', timeout: 180000 });
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
@@ -90,12 +93,12 @@ export default async ({ page, shot, expect }) => {
     '03-executed',
     'Имущество списано: подтверждать на участке больше нечего. Позиция снята со склада, проект списания перенесён в архив исполненным.',
     {
-      expect: async (p) => {
+      expect: async () => {
         // Проверяем результат, а не факт подписи: очередь подтверждений на
         // участке обязана опустеть, а действие — исчезнуть.
-        await expect(p.locator('text=Нет списаний на подтверждение').first())
+        await expect(frame.locator('text=Нет списаний на подтверждение').first())
           .toBeVisible({ timeout: 20000 });
-        await expect(p.locator('button:has-text("Подтвердить списание")')).toHaveCount(0);
+        await expect(frame.locator('button:has-text("Подтвердить списание")')).toHaveCount(0);
       },
     },
   );

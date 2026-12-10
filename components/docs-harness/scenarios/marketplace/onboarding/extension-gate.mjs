@@ -21,6 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
 import { freshGateFixture } from '../../../lib/fixtures.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -39,7 +40,7 @@ export const meta = {
   prepare: ['marketplace:01-l1-accept', 'marketplace:02-branches'],
 };
 
-export default async ({ page, shot, expect, env: e }) => {
+export default async ({ page, shot, expect }) => {
   const username = freshGateFixture({ log: (m) => console.log(`  ${m}`) });
   const fixture = loadFixture(username);
   await loginAs(page, fixture);
@@ -47,12 +48,8 @@ export default async ({ page, shot, expect, env: e }) => {
   await cleanViteOverlays(page);
 
   // --- 01. Каталог до подключения: стол закрыт ------------------------------
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, null, { timeout: 60000 });
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -77,8 +74,14 @@ export default async ({ page, shot, expect, env: e }) => {
   // Диалог выбора участка платформа показывает заново на каждом заходе, пока
   // выбор не сохранён, — закрываем его и здесь, иначе он перехватит клики.
   await pickBranchIfAsked(page);
-  await page.waitForSelector('text=Выберите пункт выдачи заказов', { timeout: 90000 });
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/onboarding/member-cpp`,
+    'Выберите пункт выдачи заказов',
+    { timeout: 90000 },
+  );
+  await pickBranchIfAsked(page, { timeout: 4000 });
+  await page.waitForTimeout(1200);
   await cleanViteOverlays(page);
 
   await shot(
@@ -88,14 +91,9 @@ export default async ({ page, shot, expect, env: e }) => {
   );
 
   // --- 03. Подключение: выбор ПВЗ + согласие с офертой ----------------------
-  // Кликаем в основном содержимом страницы, а не в портале диалога: имя
-  // участка встречается и там, и там.
   await pickBranchIfAsked(page, { timeout: 4000 });
-  const content = page.locator('main, .q-page').first();
+  const content = frame.locator('main, .q-page').first();
   const pvz = content.locator('text=Красногорск').first();
-  // force: диалог платформы может успеть перерисоваться поверх страницы между
-  // проверкой и кликом; ждать его исчезновения бесполезно — он возвращается
-  // при каждом заходе, пока выбор участка не сохранён.
   if (await pvz.isVisible().catch(() => false)) await pvz.click({ force: true });
   else await content.locator('.q-item, [role="listitem"]').first().click({ force: true });
   await page.waitForTimeout(800);
@@ -106,17 +104,14 @@ export default async ({ page, shot, expect, env: e }) => {
   await cleanViteOverlays(page);
 
   await content.locator('button:has-text("Продолжить")').first().click({ force: true });
-  await page.waitForTimeout(6000);
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 });
+  await page.waitForTimeout(5000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
 
   // --- 04. Каталог после подключения ---------------------------------------
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, null, { timeout: 60000 });
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(

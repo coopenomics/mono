@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SHOT_SCALE, SHOT_VIEWPORT, cleanViteOverlays, env, loginAs, pickBranchIfAsked, signReceiptIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { makeSolidPng } from '../../../lib/png.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -58,49 +59,58 @@ export default async ({ page, shot, expect }) => {
   const signed = await signReceiptIfAsked(page);
   expect(signed, 'оверлей «Подписать и получить» не появился: акт выдачи со склада не дошёл до пайщика').toBe(true);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Мои заказы', { timeout: 90000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    'Мои заказы',
+    { timeout: 90000 },
+  );
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
-  // После подписи пайщика выдачу закрывает стол ПВЗ: вторую подпись акта он
-  // ставит сам, но только пока открыт у оператора. В цепочке первого заказа
-  // стол открывает сценарий issuance-finalize; здесь открываем его во втором
-  // окне и ждём, пока заказ станет полученным.
+  // После подписи пайщика выдачу закрывает оператор кнопкой «Закрыть» на экране
+  // выдачи (99D-38, фоновой подписи больше нет). Открываем стол ПВЗ во втором
+  // окне, нажимаем «Закрыть» и ждём, пока заказ станет полученным.
   const operatorContext = await page.context().browser().newContext({
     viewport: SHOT_VIEWPORT,
     deviceScaleFactor: SHOT_SCALE,
     locale: 'ru-RU',
-    // Время на кадрах — московское, как у кооператива: в CI браузер иначе живёт в UTC.
     timezoneId: 'Europe/Moscow',
   });
   try {
     const operatorPage = await operatorContext.newPage();
     await loginAs(operatorPage, loadFixture('chairkrg'));
     await pickBranchIfAsked(operatorPage);
-    await operatorPage.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60000,
-    });
-    await operatorPage.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+    const opFrame = await openMarketPage(
+      operatorPage,
+      `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`,
+      null,
+      { timeout: 60000 },
+    );
+    const closeBtn = opFrame.locator('button:has-text("Закрыть")').first();
+    if (await closeBtn.waitFor({ state: 'visible', timeout: 25000 }).then(() => true).catch(() => false)) {
+      await closeBtn.click();
+      await confirmDesktopSign(operatorPage, { max: 4, firstTimeout: 15000 }).catch(() => {});
+      await operatorPage.waitForTimeout(3000);
+    }
     let received = false;
     for (let i = 0; i < 18 && !received; i++) {
-      await page.waitForTimeout(8000);
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-      received = await page.getByText('Получен', { exact: true }).first().isVisible().catch(() => false);
+      await page.waitForTimeout(5000);
+      await openMarketPage(
+        page,
+        `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+        'Мои заказы',
+        { timeout: 60000 },
+      );
+      received = await frame.getByText('Получен', { exact: true }).first().isVisible().catch(() => false);
     }
     expect(received, 'заказ со склада не стал полученным: стол ПВЗ не закрыл выдачу после подписи пайщика').toBe(true);
   } finally {
     await operatorContext.close();
   }
 
-  await page.getByText('Яблочный сок').first().click({ force: true });
-  await page.waitForSelector('text=Факт выдачи', { timeout: 30000 });
+  await frame.getByText('Яблочный сок').first().click({ force: true });
+  await frame.locator('text=Факт выдачи').first().waitFor({ state: 'visible', timeout: 30000 });
   await page.waitForTimeout(2500);
   await cleanViteOverlays(page);
 
@@ -109,17 +119,17 @@ export default async ({ page, shot, expect }) => {
     '01-order-detail',
     'Карточка полученного заказа второго пайщика: имущество куплено из остатка кооператива, поэтому цена и срок гарантийного возврата — те, что назначил председатель при публикации.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Факт выдачи').first()).toBeVisible({ timeout: 15000 });
+      expect: async () => {
+        await expect(frame.locator('text=Факт выдачи').first()).toBeVisible({ timeout: 15000 });
         // Срок гарантии назначен при публикации остатка и ещё не истёк.
-        await expect(p.locator('text=Гарантийный возврат доступен').first()).toBeVisible({ timeout: 15000 });
+        await expect(frame.locator('text=Гарантийный возврат доступен').first()).toBeVisible({ timeout: 15000 });
       },
     },
   );
 
-  await page.locator('button:has-text("Подать заявление на возврат")').first().click({ timeout: 20000 });
+  await frame.locator('button:has-text("Подать заявление на возврат")').first().click({ timeout: 20000 });
 
-  const dialog = page.locator('.mp-takeover').first();
+  const dialog = frame.locator('.mp-takeover').first();
   await dialog.waitFor({ state: 'visible', timeout: 20000 });
   const confirmBtn = dialog.locator('.mp-takeover__confirm');
 
@@ -158,8 +168,9 @@ export default async ({ page, shot, expect }) => {
   );
 
   await confirmBtn.click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 10000 }).catch(() => {});
 
-  await page.locator('text=Заявление на возврат').first().waitFor({ state: 'visible', timeout: 90000 });
+  await frame.locator('text=Заявление на возврат').first().waitFor({ state: 'visible', timeout: 90000 });
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
@@ -169,9 +180,9 @@ export default async ({ page, shot, expect }) => {
     'Заявление подано и ждёт решения председателя участка. Принятое, оно вернёт имущество кооперативу — обратно в тот же обезличенный остаток, откуда оно и было продано.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
-        await expect(p.locator('text=Заявление на возврат').first()).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('text=Гарантийный возврат доступен')).toHaveCount(0);
+      expect: async () => {
+        await expect(frame.locator('text=Заявление на возврат').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Гарантийный возврат доступен')).toHaveCount(0);
       },
     },
   );

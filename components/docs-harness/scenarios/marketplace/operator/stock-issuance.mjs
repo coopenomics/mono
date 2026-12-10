@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, confirmIdentityIfAsked, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { scanButton, scanOnPvz } from '../../../lib/marketplace-scan.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,13 +46,15 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`,
+    null,
+    { timeout: 60000 },
+  );
   await scanButton(page).waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -63,7 +66,7 @@ export default async ({ page, shot, expect }) => {
   await scanOnPvz(page, RECEIVER_CODE, { matter: 'issuance' });
   await confirmIdentityIfAsked(page, { shot });
 
-  const dialog = page.locator('[id^="q-portal--dialog--"]').filter({ hasText: 'Открытие выдачи пайщику' }).first();
+  const dialog = frame.locator('[id^="q-portal--dialog--"]').filter({ hasText: 'Открытие выдачи пайщику' }).first();
 
   await shot(
     page,
@@ -79,7 +82,8 @@ export default async ({ page, shot, expect }) => {
   );
 
   await dialog.locator('button:has-text("Отправить пайщику на подпись")').first().click();
-  await page.waitForTimeout(12000);
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(10000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
 
@@ -89,9 +93,9 @@ export default async ({ page, shot, expect }) => {
     'Акт выдачи подписан: имущество выдано второму пайщику, а остаток кооператива на складе уменьшился на выданное.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
+      expect: async () => {
         // Диалог обязан закрыться — иначе подпись не ушла на сервер.
-        await expect(p.locator('text=Открытие выдачи пайщику')).toHaveCount(0, { timeout: 20000 });
+        await expect(frame.locator('text=Открытие выдачи пайщику')).toHaveCount(0, { timeout: 20000 });
       },
     },
   );

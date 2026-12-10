@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -32,12 +33,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/orders`,
+    null,
+    { timeout: 60000 },
+  );
   await pickBranchIfAsked(page);
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
@@ -46,8 +48,8 @@ export default async ({ page, shot, expect }) => {
     '01-orders-history',
     'История заказов участка на столе ПВЗ: все заказы, привязанные к этому кооперативному участку, со статусами. Карточка заказа открывается по клику — оператор видит состав, суммы и путь заказа.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=/[Зз]аказ/').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=/[Зз]аказ/').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

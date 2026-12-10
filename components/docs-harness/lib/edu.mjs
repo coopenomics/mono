@@ -39,22 +39,62 @@ export async function openPage(page, url, waitText, { timeout = 60000 } = {}) {
   await cleanViteOverlays(page);
 }
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /**
  * Страница приложения каталога: стол рисует её в изолированной рамке
  * (widgets/IsolatedAppFrame, iframe.isolated-frame__view или __doc), поэтому
- * текст ожидания ищется внутри рамки. Возвращает frameLocator рамки — по нему
- * сценарий находит строки и кнопки приложения.
+ * текст ожидания ищется внутри видимой рамки (скрытые рамки пула имеют
+ * visibility: hidden и отсекаются селектором :visible). Возвращает frameLocator
+ * рамки — по нему сценарий находит строки и кнопки приложения.
  */
 export async function openAppPage(page, url, waitText, { timeout = 90000 } = {}) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await dismissOnboardingDialogs(page);
-  const frame = page.frameLocator('iframe.isolated-frame__view, iframe.isolated-frame__doc').first();
+  const frameSel = 'iframe.isolated-frame__view:visible, iframe.isolated-frame__doc:visible';
+  await page.locator(frameSel).first().waitFor({ state: 'visible', timeout });
+  const frame = page.frameLocator(frameSel).first();
   await frame.locator('body *').first().waitFor({ timeout });
   if (waitText) await frame.locator(`text=${waitText}`).first().waitFor({ timeout });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(900);
   await cleanViteOverlays(page);
   return frame;
+}
+
+/** Видимая рамка приложения каталога на уже открытой странице. */
+export function activeAppFrame(page) {
+  return page.frameLocator('iframe.isolated-frame__view:visible, iframe.isolated-frame__doc:visible').first();
+}
+
+/** Ожидание появления текста в странице или рамке. */
+export function waitText(scope, text, timeout = 30000) {
+  return scope.locator(`text=${text}`).first().waitFor({ state: 'visible', timeout });
+}
+
+/** Ожидание исчезновения текста в странице или рамке. */
+export function waitHidden(scope, text, timeout = 30000) {
+  return scope.locator(`text=${text}`).first().waitFor({ state: 'hidden', timeout }).catch(() => {});
+}
+
+/**
+ * Подтверждение окон «Подпишите документ» на столе ядра (IsolatedAppFrame),
+ * когда приложение каталога подписывает документ ядра через команду моста `sign`.
+ */
+export async function confirmDesktopSign(page, { max = 6, firstTimeout = 10000, nextTimeout = 6000 } = {}) {
+  let signed = 0;
+  for (let i = 0; i < max; i += 1) {
+    const dialog = page.locator('.q-dialog:has(.sign-sheet)').last();
+    const visible = await dialog.waitFor({ state: 'visible', timeout: i === 0 ? firstTimeout : nextTimeout }).then(() => true).catch(() => false);
+    if (!visible) break;
+    const btn = dialog.locator('button:has-text("Подписать")').last();
+    await btn.waitFor({ state: 'visible', timeout: 15000 });
+    await btn.click();
+    await dialog.waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {});
+    signed += 1;
+    await page.waitForTimeout(600);
+  }
+  return signed;
 }
 
 /** Адрес страницы приложения каталога в разделе «Приложения»: описание, установка, настройки. */
@@ -120,7 +160,16 @@ export function row(page, text) {
   return page.locator('tbody tr').filter({ hasText: text }).first();
 }
 
-export async function closeDialog(page) {
+export async function closeDialog(page, frame = null) {
+  if (frame) {
+    const closeBtn = frame.locator('.q-dialog button[aria-label="Закрыть"], .q-dialog button:has(i:text-is("close"))').last();
+    if (await closeBtn.isVisible().catch(() => false)) {
+      await closeBtn.click();
+      await page.waitForTimeout(600);
+      return;
+    }
+    await frame.locator('.q-dialog').last().press('Escape').catch(() => {});
+  }
   await page.keyboard.press('Escape');
   await page.waitForTimeout(600);
 }

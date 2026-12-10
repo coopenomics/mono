@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,16 +48,16 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('orderer2'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=В корзину', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`,
+    'В корзину',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
-  const stockCard = page
+  const stockCard = frame
     .locator('.mp-catalog-offer-card')
     .filter({ hasText: COOP_STOCK_LABEL })
     .first();
@@ -78,7 +79,7 @@ export default async ({ page, shot, expect }) => {
   await page.waitForTimeout(2500);
   await cleanViteOverlays(page);
 
-  const cartDialog = page
+  const cartDialog = frame
     .locator('[id^="q-portal--dialog--"]')
     .filter({ hasText: 'Добавить в корзину' })
     .first();
@@ -94,12 +95,13 @@ export default async ({ page, shot, expect }) => {
   await page.waitForTimeout(3000);
   await cleanViteOverlays(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/cart`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const cartFrame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/cart`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -108,14 +110,15 @@ export default async ({ page, shot, expect }) => {
     'Корзина второго заказчика: позиция остатка с новой ценой — той, которую председатель назначил при публикации, а не ценой исходного предложения поставщика.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
-        await expect(p.locator('button:has-text("Оформить заказ")').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(cartFrame.locator('button:has-text("Оформить заказ")').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
-  await page.locator('button:has-text("Оформить заказ")').first().click();
-  await page.waitForTimeout(10000);
+  await cartFrame.locator('button:has-text("Оформить заказ")').first().click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(8000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
 
@@ -126,12 +129,13 @@ export default async ({ page, shot, expect }) => {
     { preserveNotifications: true },
   );
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const ordersFrame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -140,10 +144,10 @@ export default async ({ page, shot, expect }) => {
     'Заказ второго пайщика в его разделе «Мои заказы»: имущество то же самое, но заказ новый и принадлежит другому пайщику.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
-        // Заказ обязан появиться: пустой список означал бы, что оформление
+      expect: async () => {
+        // Заказ обязан отображаться: пустой список означал бы, что оформление
         // молча отбилось сервером.
-        await expect(p.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
+        await expect(ordersFrame.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

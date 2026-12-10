@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage, overlayFrame } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -66,8 +67,9 @@ export default async ({ page, shot, expect }) => {
   await pickBranchIfAsked(page);
 
   // После «Подписать и отправить пайщику» на столе ПВЗ у заказчицы всплывает
-  // persistent-оверлей: акт с фактом выдачи и кнопка «Подписать и получить».
-  const receiveBtn = page.locator('button:has-text("Подписать и получить")').first();
+  // persistent-оверлей (.app-overlay iframe): акт с фактом выдачи и кнопка «Подписать и получить».
+  const gateFrame = overlayFrame(page);
+  const receiveBtn = gateFrame.locator('button:has-text("Подписать и получить")').first();
   let gateShown = await receiveBtn.waitFor({ state: 'visible', timeout: 30000 })
     .then(() => true)
     .catch(() => false);
@@ -84,7 +86,7 @@ export default async ({ page, shot, expect }) => {
       .catch(() => false);
   }
   // Выдача открыта сценарием issuance-open — акт обязан ждать подписи.
-  expect(gateShown, 'оверлей «Подписать и получить» не появился: акт выдачи не дошёл до заказчицы').toBe(true);
+  expect(gateShown, 'оверлей «Подписать и получить» не открылся: акт выдачи не дошёл до заказчицы').toBe(true);
 
   if (gateShown) {
     await page.waitForTimeout(1000);
@@ -95,6 +97,7 @@ export default async ({ page, shot, expect }) => {
     );
 
     await receiveBtn.click();
+    await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 });
     await page.waitForTimeout(1500);
     for (let i = 0; i < 4; i++) {
       const dlgSign = page.locator('.q-dialog button:has-text("Подписать")').last();
@@ -107,13 +110,13 @@ export default async ({ page, shot, expect }) => {
     await cleanViteOverlays(page);
   }
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Мои заказы', { timeout: 90000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    'Мои заказы',
+    { timeout: 90000 },
+  );
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -121,14 +124,14 @@ export default async ({ page, shot, expect }) => {
     '02-order-received',
     'Заказ после подписи акта: состояние «Акт подписан — выдаётся», на карточке количество, сумма и пункт выдачи. Выдачу закрывает оператор на участке, после этого заказ переходит в «Получен». Табы показывают заказы по стадиям — от ожидания поставщика до полученных.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Акт подписан').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=Акт подписан').first()).toBeVisible({ timeout: 20000 });
         // Сумму не сверяем числом: она зависит от количества в заказе и от
         // размера членского взноса. Проверяем, что карточка заказа на месте и
         // сумма вообще показана.
-        const card = p.locator('text=Яблочный сок').first();
+        const card = frame.locator('text=Яблочный сок').first();
         await expect(card).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('text=₽').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=₽').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

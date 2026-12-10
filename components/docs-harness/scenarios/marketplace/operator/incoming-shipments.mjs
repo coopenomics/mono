@@ -5,6 +5,7 @@
 // marketplaceWhoAmI.branches.
 
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, signOnboardingAgreements } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,11 +35,12 @@ export default async ({ page, shot }) => {
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/reception`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/reception`,
+    null,
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(3500);
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);

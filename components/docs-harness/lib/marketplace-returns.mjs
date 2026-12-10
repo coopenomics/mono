@@ -7,6 +7,7 @@
 // подписи кадров сценарий задаёт свои.
 
 import { cleanViteOverlays, env } from './harness.mjs';
+import { confirmDesktopSign, openMarketPage, waitFrameBody } from './marketplace-frame.mjs';
 
 /**
  * Проводит первое заявление в ленте участка через обе ступени до приёма.
@@ -17,42 +18,42 @@ import { cleanViteOverlays, env } from './harness.mjs';
  *   привязано к смыслу конкретного сценария, поэтому задаётся снаружи.
  */
 export async function acceptFirstReturnClaim({ page, shot, expect }, { texts, captions }) {
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/returns`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForFunction(() => document.body.innerText.includes('заявлени'), { timeout: 90000 });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/returns`,
+    null,
+    { timeout: 60000 },
+  );
+  await waitFrameBody(frame, (t) => t.includes('заявлени'), { timeout: 90000 });
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   // Заявление пайщика подано предыдущим сценарием — в ленте участка оно
   // обязано быть, иначе принимать нечего.
-  const claimRow = page.locator('.return-row').first();
+  const claimRow = frame.locator('.return-row').first();
   await claimRow.waitFor({ state: 'visible', timeout: 30000 });
 
   await shot(page, '01-claims-list', captions.list);
 
   await claimRow.click();
-  await page
-    .waitForFunction(
-      () =>
-        document.body.innerText.includes('Хронология') || document.body.innerText.includes('Обращение'),
-      { timeout: 30000 }
-    )
-    .catch(() => {});
+  await waitFrameBody(
+    frame,
+    (t) => t.includes('Хронология') || t.includes('Обращение'),
+    { timeout: 30000 },
+  ).catch(() => {});
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(page, '02-claim-detail', captions.detail);
 
   // ── Ступень 1: удалённое решение ────────────────────────────────────────
-  await page.locator('button:has-text("Принять решение")').first().click({ timeout: 20000 });
+  await frame.locator('button:has-text("Принять решение")').first().click({ timeout: 20000 });
 
   // Диалоги двух ступеней различаем по заголовку, а не по `.first()`: на
   // переходе между ними в разметке недолго живут оба, и безымянный селектор
   // может поймать закрывающийся.
-  const remoteDialog = page.locator('.mp-takeover').filter({ hasText: 'Удалённое решение' }).first();
+  const remoteDialog = frame.locator('.mp-takeover').filter({ hasText: 'Удалённое решение' }).first();
   await remoteDialog.waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(600);
 
@@ -64,10 +65,11 @@ export async function acceptFirstReturnClaim({ page, shot, expect }, { texts, ca
   await shot(page, '03-remote-decision', captions.remoteDecision);
 
   await remoteDialog.locator('.mp-takeover__confirm').click();
+  await confirmDesktopSign(page, { firstTimeout: 6000 }).catch(() => {});
 
   // После приглашения заявление переходит в «Приглашение на участок», и на
   // карточке появляется второе действие — «Приём имущества» (очный осмотр).
-  const onSiteBtn = page.locator('button:has-text("Приём имущества")').first();
+  const onSiteBtn = frame.locator('button:has-text("Приём имущества")').first();
   await onSiteBtn.waitFor({ state: 'visible', timeout: 90000 });
   await page.waitForTimeout(1200);
   await cleanViteOverlays(page);
@@ -77,7 +79,7 @@ export async function acceptFirstReturnClaim({ page, shot, expect }, { texts, ca
   // ── Ступень 2: очный осмотр и приём ─────────────────────────────────────
   await onSiteBtn.click();
 
-  const onSiteDialog = page.locator('.mp-takeover').filter({ hasText: 'Очный осмотр по заявлению' }).first();
+  const onSiteDialog = frame.locator('.mp-takeover').filter({ hasText: 'Очный осмотр по заявлению' }).first();
   await onSiteDialog.waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(600);
 
@@ -90,20 +92,21 @@ export async function acceptFirstReturnClaim({ page, shot, expect }, { texts, ca
   await shot(page, '05-onsite-inspection', captions.onsiteInspection);
 
   await onSiteDialog.locator('.mp-takeover__confirm').click();
+  await confirmDesktopSign(page, { firstTimeout: 6000 }).catch(() => {});
 
   // Приём возврата — движение средств на цепи плюс зачисление имущества на
   // склад, ждём дольше обычного.
-  await page.locator('text=Восстановлено пайщику').first().waitFor({ state: 'visible', timeout: 120000 });
+  await frame.locator('text=Восстановлено пайщику').first().waitFor({ state: 'visible', timeout: 120000 });
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(page, '06-return-accepted', captions.accepted, {
-    expect: async (p) => {
+    expect: async () => {
       // Деньги вернулись — это и есть результат приёма, а не сам факт клика.
-      await expect(p.locator('text=Восстановлено пайщику').first()).toBeVisible({ timeout: 20000 });
+      await expect(frame.locator('text=Восстановлено пайщику').first()).toBeVisible({ timeout: 20000 });
       // Решение окончательное — действий по заявлению больше нет.
-      await expect(p.locator('button:has-text("Приём имущества")')).toHaveCount(0);
-      await expect(p.locator('button:has-text("Принять решение")')).toHaveCount(0);
+      await expect(frame.locator('button:has-text("Приём имущества")')).toHaveCount(0);
+      await expect(frame.locator('button:has-text("Принять решение")')).toHaveCount(0);
     },
   });
 }

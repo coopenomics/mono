@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { OVERLAY_FRAME_SEL, confirmDesktopSign, openMarketPage, waitOverlayFrame } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -51,24 +52,21 @@ export default async ({ page, shot, expect }) => {
   // актов с 01.11.2026, прежняя подпись «Подписать поставку»). Со старой
   // подписью сценарий молча пропускал подпись, и приёмка вставала на
   // «Ждёт подписи поставщика».
-  const signBtn = page.locator('button:has-text("Подписать акты")').first();
-  let gateShown = await signBtn.waitFor({ state: 'visible', timeout: 30000 })
-    .then(() => true)
-    .catch(() => false);
+  let gateFrame = await waitOverlayFrame(page, 'Подписать акты', { timeout: 30000 }).catch(() => null);
   // Оверлей поднимает лента изменений стола: на столе пайщика (первая страница
   // после входа) он может не успеть — открываем стол поставщика и ждём ещё.
   // Без подписи оверлей закрывает собой любую страницу, и кадр партии не снять.
-  if (!gateShown) {
-    await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/supply-prep`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60000,
-    });
-    gateShown = await signBtn.waitFor({ state: 'visible', timeout: 45000 })
-      .then(() => true)
-      .catch(() => false);
+  if (!gateFrame) {
+    await openMarketPage(
+      page,
+      `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/supply-prep`,
+      null,
+      { timeout: 60000 },
+    );
+    gateFrame = await waitOverlayFrame(page, 'Подписать акты', { timeout: 45000 }).catch(() => null);
   }
 
-  if (gateShown) {
+  if (gateFrame) {
     await page.waitForTimeout(1000);
     await shot(
       page,
@@ -76,15 +74,9 @@ export default async ({ page, shot, expect }) => {
       'Акт приёма-передачи на подписи у поставщика: состав по факту приёмки — количество и цена уже с корректировками оператора (недовес, уценка). Поставщик видит, что именно принимает кооператив, до своей подписи; несогласие означает возврат акта оператору на пересборку.',
     );
 
-    await signBtn.click();
-    await page.waitForTimeout(1500);
-    // ЭЦП-диалог документа: жмём «Подписать», пока он предлагается.
-    for (let i = 0; i < 4; i++) {
-      const dlgSign = page.locator('.q-dialog button:has-text("Подписать")').last();
-      if (!(await dlgSign.count())) break;
-      await dlgSign.click({ force: true }).catch(() => {});
-      await page.waitForTimeout(2500);
-    }
+    await gateFrame.locator('button:has-text("Подписать акты")').first().click();
+    await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 });
+    await page.locator(OVERLAY_FRAME_SEL).waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {});
     await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
     await page.waitForTimeout(2000);
     await cleanViteOverlays(page);
@@ -96,13 +88,15 @@ export default async ({ page, shot, expect }) => {
     );
   }
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/supply-prep`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/supply-prep`,
+    null,
+    { timeout: 60000 },
+  );
   // Страница — таблица партий: заголовка «Сформированные партии» больше нет,
   // ждём строку партии на участок.
-  await page.locator('tbody tr').filter({ hasText: 'Красногорск' }).first().waitFor({ state: 'visible', timeout: 60000 });
+  await frame.locator('tbody tr').filter({ hasText: 'Красногорск' }).first().waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(2500);
   await cleanViteOverlays(page);
@@ -115,10 +109,11 @@ export default async ({ page, shot, expect }) => {
       expect: async (p) => {
         // Партия обязана быть в таблице: её пропажа здесь означала бы, что
         // поставщик теряет след отгруженного имущества.
-        await expect(p.locator('text=Красногорск').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Красногорск').first()).toBeVisible({ timeout: 20000 });
         // Проверяем состояние партии, а не сумму: колонки с суммой в этой
         // таблице нет — показаны цикл, участок, вариант доставки и статус.
-        await expect(p.locator('text=Идёт приёмка').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Идёт приёмка').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
