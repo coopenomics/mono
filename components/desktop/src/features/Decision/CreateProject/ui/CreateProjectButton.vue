@@ -1,17 +1,12 @@
 <template lang="pug">
-//- Canon header-кнопка: на мобильном — только иконка + tooltip,
-//- на десктопе — иконка + лейбл.
-q-btn(
-  @click='show = true',
-  :color='isMobile ? "accent" : "primary"',
-  :flat='isMobile',
-  :dense='isMobile',
-  :size='isMobile ? "sm" : undefined',
-  no-wrap
+BaseButton(
+  variant='primary',
+  size='sm',
+  @click='show = true'
 )
-  q-icon(name='fa-solid fa-plus')
-  span.q-ml-sm(v-if='!isMobile') {{ $t('decision.createProjectButton.submit') }}
-  q-tooltip(v-if='isMobile') {{ $t('decision.createProjectButton.title') }}
+  template(#icon-left)
+    q-icon(name='add', size='18px')
+  | {{ $t('decision.createProjectButton.submit') }}
 
 BaseDialog(
   v-model='show',
@@ -64,7 +59,7 @@ BaseDialog(
 </template>
 
 <script lang="ts" setup>
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { ref } from 'vue';
 import { useCreateProjectOfFreeDecision } from '../model';
@@ -77,10 +72,7 @@ import { notEmpty } from 'src/shared/lib/utils';
 import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { useAgendaStore } from 'src/entities/Agenda/model';
-import { useWindowSize } from 'src/shared/hooks';
 import { t } from 'src/shared/i18n';
-
-const { isMobile } = useWindowSize();
 const show = ref(false);
 const isSubmitting = ref(false);
 const isLoading = ref(false);

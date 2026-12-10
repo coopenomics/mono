@@ -10,7 +10,7 @@
       "success": "Собрание успешно закрыто"
     },
     "createMeetButton": {
-      "label": "Созвать собрание",
+      "label": "Собрание",
       "success": "Собрание успешно создано"
     },
     "createMeetForm": {

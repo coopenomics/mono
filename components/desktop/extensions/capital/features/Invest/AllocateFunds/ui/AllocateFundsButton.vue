@@ -2,16 +2,12 @@
 span
   BaseButton(
     variant='primary',
-    :size='isMobile ? "sm" : "md"',
-    :icon-only='isMobile',
-    :aria-label='$t("capital.allocateFundsButton.label")',
+    size='sm',
     @click='open = true'
   )
     template(#icon-left)
       q-icon(name='savings', size='18px')
-    template(v-if='!isMobile', #default)
-      | {{ $t('capital.allocateFundsButton.label') }}
-    q-tooltip(v-if='isMobile') {{ $t('capital.allocateFundsButton.label') }}
+    | {{ $t('capital.allocateFundsButton.label') }}
 
   AllocateFundsDialog(
     v-model='open',
@@ -23,7 +19,6 @@ span
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useWindowSize } from 'src/shared/hooks';
 import { BaseButton } from '@coopenomics/ui-kit';
 import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { useProjectStore } from 'app/extensions/capital/entities/Project/model';
@@ -33,7 +28,6 @@ import AllocateFundsDialog from './AllocateFundsDialog.vue';
 
 const projectStore = useProjectStore();
 const configStore = useConfigStore();
-const { isMobile } = useWindowSize();
 
 const open = ref(false);
 

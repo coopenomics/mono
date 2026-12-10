@@ -3,30 +3,23 @@
 router-view(v-if='!isExpensesRoot')
 q-page.program-expenses-page(v-else)
   //- Действия страницы — в топбар через canon Teleport в слот-host шапки.
-  //- На мобильном — micro-вариант (иконка + tooltip).
   Teleport(to='#header-actions-host', defer)
-    q-btn(
-      @click='openCreate',
-      :color='isMobile ? "accent" : "primary"',
-      :flat='isMobile',
-      :dense='isMobile',
-      :size='isMobile ? "sm" : undefined',
-      no-wrap
+    BaseButton(
+      variant='primary',
+      size='sm',
+      @click='openCreate'
     )
-      q-icon(name='add')
-      span.q-ml-sm(v-if='!isMobile') {{ $t('capital.programExpensesPage.createLabel') }}
-      q-tooltip(v-if='isMobile') {{ $t('capital.programExpensesPage.createLabel') }}
-    q-btn(
-      @click='openTopup',
-      color='primary',
-      flat,
-      :dense='isMobile',
-      :size='isMobile ? "sm" : undefined',
-      no-wrap
+      template(#icon-left)
+        q-icon(name='add', size='18px')
+      | {{ $t('capital.programExpensesPage.createLabel') }}
+    BaseButton(
+      variant='secondary',
+      size='sm',
+      @click='openTopup'
     )
-      q-icon(name='account_balance_wallet')
-      span.q-ml-sm(v-if='!isMobile') {{ $t('capital.programExpensesPage.replenishLabel') }}
-      q-tooltip(v-if='isMobile') {{ $t('capital.programExpensesPage.replenishLabel') }}
+      template(#icon-left)
+        q-icon(name='account_balance_wallet', size='18px')
+      | {{ $t('capital.programExpensesPage.replenishLabel') }}
 
   .pools.row.q-col-gutter-md
     .col-12.col-md-6
@@ -77,7 +70,7 @@ import { useLiveReload, liveTable } from 'src/shared/lib/realtime';
 import { CAPITAL_LIVE_TABLES } from 'app/extensions/capital/shared/lib/live';
 import { useRouter, useRoute } from 'vue-router';
 import { useSystemStore } from 'src/entities/System/model';
-import { useWindowSize } from 'src/shared/hooks';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { WalletCard } from 'src/shared/ui/domain/WalletCard';
 import { ExpenseProposalList } from 'src/shared/ui/domain/ExpenseProposalList';
 import type { ExpenseProposalListRow } from 'src/shared/ui/domain/ExpenseProposalList';
@@ -94,7 +87,6 @@ const configStore = useConfigStore();
 const ledger2Store = useLedger2Store();
 const router = useRouter();
 const route = useRoute();
-const { isMobile } = useWindowSize();
 
 const isExpensesRoot = computed(() => route.name === 'capital-program-expenses');
 

@@ -1,27 +1,19 @@
 <template lang="pug">
-//- Canon header-кнопка: на мобильном — только иконка + tooltip.
-q-btn(
-  @click='onClick',
-  :color='isMobile ? "accent" : "primary"',
-  :flat='isMobile',
-  :dense='isMobile',
-  :size='isMobile ? "sm" : undefined',
-  no-caps,
-  no-wrap,
-  unelevated
+BaseButton(
+  variant='primary',
+  size='sm',
+  @click='onClick'
 )
-  q-icon(name='fa-solid fa-arrow-right-arrow-left', :size='isMobile ? "14px" : "15px"')
-  span.q-ml-sm(v-if='!isMobile') {{ $t('reports.transferWalletsButton.label') }}
-  q-tooltip {{ $t('reports.transferWalletsButton.tooltip') }}
+  template(#icon-left)
+    q-icon(name='swap_horiz', size='18px')
+  | {{ $t('reports.transferWalletsButton.label') }}
 </template>
 
 <script setup lang="ts">
-import { useWindowSize } from 'src/shared/hooks'
+import { BaseButton } from '@coopenomics/ui-kit';
 
 defineProps<{
   /** Колбэк, который дёрнется при клике. */
-  onClick: () => void
-}>()
-
-const { isMobile } = useWindowSize()
+  onClick: () => void;
+}>();
 </script>

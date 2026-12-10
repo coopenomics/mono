@@ -1,18 +1,14 @@
 <template lang="pug">
 div
-  //- Canon header-кнопка: на мобильном — иконка-only + tooltip.
-  q-btn(
-    @click='showDialog = true',
-    :color='isMobile ? "accent" : "primary"',
-    :flat='isMobile',
-    :dense='isMobile',
-    :size='isMobile ? "sm" : undefined',
+  BaseButton(
+    variant='primary',
+    size='sm',
     :loading='loading',
-    icon='add',
-    :label='isMobile ? undefined : $t("common.action.add")',
-    no-wrap
+    @click='showDialog = true'
   )
-    q-tooltip(v-if='isMobile') {{ $t('capital.importContributorButton.buttonLabel') }}
+    template(#icon-left)
+      q-icon(name='add', size='18px')
+    | {{ $t('common.action.add') }}
 
   BaseDialog(
     v-model='showDialog',
@@ -85,15 +81,13 @@ import { uiLocale } from 'src/shared/i18n';
 import { ref } from 'vue';
 import { useImportContributor } from '../model';
 import { FailAlert, SuccessAlert } from 'src/shared/api/alerts';
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { useSystemStore } from 'src/entities/System/model';
-import { useWindowSize } from 'src/shared/hooks';
 import { t } from '../../../../i18n';
 
 const { importContributor } = useImportContributor();
 const { info } = useSystemStore();
-const { isMobile } = useWindowSize();
 
 const showDialog = ref(false);
 const isSubmitting = ref(false);

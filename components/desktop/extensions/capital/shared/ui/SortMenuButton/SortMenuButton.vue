@@ -3,18 +3,14 @@
 //- icon-only не рендерит слот по умолчанию, и вложенный туда q-menu не
 //- создавался — кнопка молча ничего не открывала
 .sort-menu-button
-  //- Header-кнопка иконкой: подпись съедала место, а значок сортировки узнаваем сам
   BaseButton(
-    variant='ghost',
-    :size='isMobile ? "sm" : "md"',
-    icon-only,
-    :aria-label='$t("capital.sortMenuButton.ariaLabel")',
+    variant='secondary',
+    size='sm',
     :style='style'
   )
     template(#icon-left)
-      q-icon(name='sort', size='20px')
-
-  q-tooltip {{ $t('capital.sortMenuButton.title') }}
+      q-icon(name='sort', size='18px')
+    | {{ $t('capital.sortMenuButton.title') }}
 
   q-menu(anchor='bottom right', self='top right')
     q-list(dense, style='min-width: 220px')
@@ -63,9 +59,6 @@ import {
   type ICapitalListSort,
 } from 'app/extensions/capital/shared/lib/listPreferences';
 import { BaseButton } from '@coopenomics/ui-kit';
-import { useWindowSize } from 'src/shared/hooks';
-
-const { isMobile } = useWindowSize();
 
 const props = withDefaults(
   defineProps<{

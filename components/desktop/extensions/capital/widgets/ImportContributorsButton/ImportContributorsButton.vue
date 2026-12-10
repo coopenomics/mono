@@ -1,17 +1,13 @@
 <template lang="pug">
 div
-  //- Canon header-кнопка: на мобильном — иконка-only + tooltip.
-  q-btn(
-    @click='showDialog = true',
-    :color='isMobile ? "accent" : "primary"',
-    :flat='isMobile',
-    :dense='isMobile',
-    :size='isMobile ? "sm" : undefined',
-    icon='file_upload',
-    :label='isMobile ? undefined : $t("capital.importContributorsButton.triggerLabel")',
-    no-wrap
+  BaseButton(
+    variant='secondary',
+    size='sm',
+    @click='showDialog = true'
   )
-    q-tooltip(v-if='isMobile') {{ $t('capital.importContributorsButton.triggerTooltip') }}
+    template(#icon-left)
+      q-icon(name='upload_file', size='18px')
+    | {{ $t('capital.importContributorsButton.triggerLabel') }}
 
   BaseDialog(
     v-model='showDialog',
@@ -157,11 +153,9 @@ import { ref, computed, onMounted } from 'vue';
 import { FailAlert, NotifyAlert, SuccessAlert } from 'src/shared/api/alerts';
 import { useConfigStore } from 'app/extensions/capital/entities/Config/model';
 import { useSystemStore } from 'src/entities/System/model';
-import { BaseDialog } from '@coopenomics/ui-kit';
-import { useWindowSize } from 'src/shared/hooks';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { t } from '../../i18n';
 
-const { isMobile } = useWindowSize();
 
 // Определение колонок для предварительного просмотра
 const previewColumns: QTableProps['columns'] = [

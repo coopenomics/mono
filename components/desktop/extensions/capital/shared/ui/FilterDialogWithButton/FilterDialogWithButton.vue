@@ -1,24 +1,21 @@
 <template lang="pug">
 div
-  //- Header-кнопка иконкой: подпись съедала место, а значок фильтра узнаваем сам
-  q-btn(
-    :size='isMobile ? "sm" : "md"',
-    flat,
-    :dense='isMobile',
-    icon='filter_list',
-    :stretch='stretch',
-    :style='style',
-    no-wrap,
-    :aria-label='$t("capital.filterDialogWithButton.ariaLabel")',
-    @click='handleClick'
-  )
+  .filter-btn-wrap
+    BaseButton(
+      variant='secondary',
+      size='sm',
+      :style='style',
+      @click='handleClick'
+    )
+      template(#icon-left)
+        q-icon(name='filter_list', size='18px')
+      | {{ $t('capital.filterDialogWithButton.title') }}
     q-badge(
-      v-if='hasActiveFilters'
-      color='red'
-      floating
+      v-if='hasActiveFilters',
+      color='red',
+      floating,
       rounded
     )
-    q-tooltip {{ $t('capital.filterDialogWithButton.title') }}
 
   //- Диалог фильтров
   FilterDialog(
@@ -31,14 +28,13 @@ div
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { FilterDialog } from 'app/extensions/capital/features/FilterDialog';
 import {
   useListPreferences,
   type CapitalListScope,
 } from 'app/extensions/capital/shared/lib/listPreferences';
-import { useWindowSize } from 'src/shared/hooks';
 
-const { isMobile } = useWindowSize();
 
 const props = withDefaults(
   defineProps<{
@@ -63,3 +59,10 @@ const handleClick = () => {
   filterDialogRef.value?.openDialog();
 };
 </script>
+
+<style scoped>
+.filter-btn-wrap {
+  position: relative;
+  display: inline-flex;
+}
+</style>

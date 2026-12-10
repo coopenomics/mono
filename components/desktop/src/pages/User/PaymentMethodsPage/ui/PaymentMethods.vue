@@ -2,9 +2,9 @@
 PaymentMethodsCard(:username='username')
 
 //- Действие страницы — кнопка добавления реквизитов — через canon Teleport
-//- в слот-host шапки. На мобильном — micro-вариант (иконка + tooltip).
+//- в слот-host шапки.
 Teleport(to='#header-actions-host', defer)
-  AddPaymentButton(:username='username', :micro='isMobile')
+  AddPaymentButton(:username='username')
 </template>
 
 <script lang="ts" setup>
@@ -12,9 +12,7 @@ import { PaymentMethodsCard } from 'src/widgets/User/PaymentMethods';
 import { AddPaymentButton } from 'src/features/PaymentMethod/AddPaymentMethod';
 import { computed } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
-import { useWindowSize } from 'src/shared/hooks';
 
 const session = useSessionStore();
 const username = computed(() => session.username);
-const { isMobile } = useWindowSize();
 </script>

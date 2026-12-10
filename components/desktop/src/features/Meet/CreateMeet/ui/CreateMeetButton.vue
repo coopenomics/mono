@@ -1,15 +1,12 @@
 <template lang="pug">
-q-btn(
-  @click='showCreateMeetDialog = true',
-  :color='micro ? "accent" : "primary"',
-  :flat='micro',
-  :dense='micro',
-  :size='micro ? "sm" : undefined',
-  no-wrap
+BaseButton(
+  variant='primary',
+  size='sm',
+  @click='showCreateMeetDialog = true'
 )
-  q-icon(name='fa-solid fa-plus')
-  span.q-ml-sm(v-if='!micro') {{ $t('meet.createMeetButton.label') }}
-  q-tooltip(v-if='micro') {{ $t('meet.createMeetButton.label') }}
+  template(#icon-left)
+    q-icon(name='add', size='18px')
+  | {{ $t('meet.createMeetButton.label') }}
 
 CreateMeetForm(
   v-model='showCreateMeetDialog',
@@ -21,6 +18,7 @@ CreateMeetForm(
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { CreateMeetForm } from './index';
 import { createMeetWithAgenda } from '../model';
 import { useSessionStore } from 'src/entities/Session';
