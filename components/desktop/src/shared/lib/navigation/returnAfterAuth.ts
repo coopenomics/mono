@@ -29,8 +29,12 @@ export function goToReturnAfterAuth(router: Router): boolean {
     if (redirectUrl.startsWith('#')) {
       void router.push(redirectUrl.substring(1));
     } else {
-      const url = new URL(redirectUrl);
-      void router.push(url.pathname + url.search);
+      const url = new URL(redirectUrl, window.location.origin);
+      if (url.origin === window.location.origin) {
+        void router.push(url.pathname + url.search);
+      } else {
+        window.location.href = redirectUrl;
+      }
     }
   } catch (e) {
     console.error('Error parsing URL, using direct navigation', e);

@@ -115,6 +115,20 @@ describe('порт accessToken.identify: токен приложения', () =>
     await expect(service.call(grant(PKG), 'voskhod', 'accessToken', 'identify', ['Bearer eyJ.jwt.sig'])).resolves.toMatchObject({ username: 'by-jwt' });
     expect(accessToken.identify).toHaveBeenCalledWith('Bearer eyJ.jwt.sig');
   });
+
+  it('fresh: статус и роль обновляются из userDirectory, если пайщика приняли после выдачи токена приложения', async () => {
+    const { sessions } = build();
+    const { token } = await sessions.issue(PKG, { username: 'newmember', role: 'user', status: 'registered' });
+    const accessToken = { identify: jest.fn() };
+    const userDirectory = { findByUsername: jest.fn(async () => ({ username: 'newmember', role: 'user', status: 'active' })) };
+    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, userDirectory as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    await expect(service.call(grant(PKG), 'voskhod', 'accessToken', 'identify', [`Bearer ${token}`])).resolves.toEqual({
+      username: 'newmember',
+      role: 'user',
+      status: 'active',
+    });
+    expect(userDirectory.findByUsername).toHaveBeenCalledWith('newmember');
+  });
 });
 
 describe('выдача токена приложения столу', () => {

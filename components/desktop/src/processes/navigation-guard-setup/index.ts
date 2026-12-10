@@ -147,7 +147,7 @@ export function setupNavigationGuard(router: Router, serverResponse?: ServerResp
       !session.isFullyActive &&
       !(typeof to.path === 'string' && to.path.includes('/auth/'))
     ) {
-      next({ name: 'index', params: { coopname: systemStore.info.coopname }, query: to.query });
+      next({ name: 'index', query: to.query });
       return;
     }
 
@@ -180,7 +180,8 @@ export function setupNavigationGuard(router: Router, serverResponse?: ServerResp
     const wsName = desktops.workspaceNameFromRoute(matchedNames);
     const gate = wsName ? desktops.gateRouteFor(wsName) : null;
     if (gate && gate.name !== to.name) {
-      next({ name: gate.name, params: to.params, query: to.query });
+      const gateParams = to.params.coopname ? { coopname: to.params.coopname } : {};
+      next({ name: gate.name, params: gateParams, query: to.query });
       return;
     }
 

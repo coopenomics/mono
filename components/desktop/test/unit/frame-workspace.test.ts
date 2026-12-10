@@ -139,12 +139,30 @@ describe('адрес стола приложения в рамке', () => {
         title: 'Кооперативный участок',
         icon: 'holiday_village',
         access: 'members',
-        pages: [{ name: 'branches', path: 'branches', title: 'Участки', icon: 'list', hidden: false, menu: null, access: null, guest: false }],
+        pages: [{ name: 'branches', path: 'branches', title: 'Участки', icon: 'list', hidden: false, menu: null, access: null, guest: false, gate: false }],
       },
     } as never);
     const route = (config as unknown as { routes: Array<{ meta: { requiresAuth: boolean }; children?: Array<{ meta: { requiresAuth: boolean; guest?: boolean } }> }> }).routes[0];
     expect(route.meta.requiresAuth).toBe(true);
     expect(route.children?.[0].meta.requiresAuth).toBe(true);
     expect(route.children?.[0].meta.guest).toBeUndefined();
+  });
+
+  it('happy: страница-шлюз приложения получает meta.gate=true в маршруте стола', () => {
+    const [config] = frameWorkspace('@voskhod/marketplace', {
+      ...base,
+      workspace: {
+        name: 'market',
+        title: 'Стол заказчика',
+        icon: 'storefront',
+        access: 'members',
+        pages: [
+          { name: 'onboarding', path: 'onboarding/member-cpp', title: 'Подключение', icon: 'handshake', hidden: false, menu: null, access: null, requires: 'Onboarding:orderer', guest: false, gate: true },
+          { name: 'catalog', path: 'catalog', title: 'Каталог', icon: 'store', hidden: false, menu: null, access: null, requires: 'Order:create', guest: true, gate: false },
+        ],
+      },
+    } as never);
+    const route = (config as unknown as { routes: Array<{ children?: Array<{ meta: { gate?: boolean } }> }> }).routes[0];
+    expect(route.children?.map((child) => child.meta.gate)).toEqual([true, undefined]);
   });
 });

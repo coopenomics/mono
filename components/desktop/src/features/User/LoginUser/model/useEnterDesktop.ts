@@ -1,6 +1,8 @@
 import { watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { goToReturnAfterAuth } from 'src/shared/lib/navigation';
+import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
+import { clearAppSessionTokens } from 'src/widgets/IsolatedAppFrame/model/app-session';
 import { useSessionStore } from 'src/entities/Session';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
@@ -48,10 +50,18 @@ export function useEnterDesktop() {
     // loadComplete в любом исходе (успех, сбой, свой таймаут) — ждём факта,
     // а не опрашиваем флаг по таймеру.
     await untilLoadComplete();
+    clearAppSessionTokens();
     try {
       await desktops.loadDesktop();
     } catch (e) {
       console.warn('[BOOTRACE] не удалось перезагрузить стол после входа:', e);
+    }
+    // Столы приложений каталога загружались гостем с пустыми правами: без
+    // повторного прохода после входа возврат на страницу приложения упирался в 403.
+    try {
+      await runRemotePass(router);
+    } catch (e) {
+      console.warn('[BOOTRACE] не удалось обновить столы приложений после входа:', e);
     }
     if (!goToReturnAfterAuth(router)) {
       desktops.selectDefaultWorkspace(true);

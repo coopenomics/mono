@@ -126,6 +126,7 @@ import type { FramePage } from '../model/descriptor';
 import { isAllowedCoreRequest } from '../model/core-operations';
 import { appSessionToken } from '../model/app-session';
 import { runRemotePass } from 'src/processes/init-installed-extensions/remote-pass';
+import { rememberReturnAfterAuth } from 'src/shared/lib/navigation';
 import type { ISignedDocument2 } from 'src/entities/Document/model';
 import BridgeActionButton from './BridgeActionButton.vue';
 import FrameScanDialog from './FrameScanDialog.vue';
@@ -519,8 +520,19 @@ function currentPage(): { page: string; params: Record<string, string>; query: R
   return { page: page.name, params, query: currentQuery() };
 }
 
-/** Переход на страницу стола ядра из перечня: рамка покидает экран, ответ — `null`. */
-async function navigateDesktop(name: string): Promise<null> {
+/**
+ * Переход на страницу стола ядра из перечня: рамка покидает экран, ответ — `null`.
+ * Для `signin`/`signup` запоминаем текущий адрес (с параметрами действия приложения
+ * из `returnQuery`), чтобы после входа или регистрации вернуть человека к начатому.
+ */
+async function navigateDesktop(name: string, returnQuery?: Record<string, string>): Promise<null> {
+  if (name === 'signin' || name === 'signup') {
+    const mergedQuery = { ...currentQuery(), ...(returnQuery ?? {}) };
+    const returnHref = route.name
+      ? router.resolve({ name: route.name, params: route.params, query: mergedQuery }).href
+      : route.fullPath;
+    rememberReturnAfterAuth(returnHref);
+  }
   try {
     await router.push({ name, params: { coopname: route.params.coopname } });
   } catch {
@@ -531,7 +543,9 @@ async function navigateDesktop(name: string): Promise<null> {
 
 async function navigate(params: Record<string, unknown>): Promise<unknown> {
   const target = navigateTarget(props.pages ?? [], String(params.page));
-  if (target && 'desktop' in target) return navigateDesktop(target.desktop);
+  if (target && 'desktop' in target) {
+    return navigateDesktop(target.desktop, params.query as Record<string, string> | undefined);
+  }
   const page = target?.page;
   if (!props.workspace || !page) throw new Error(t('isolatedApp.error.unknownPage', { page: String(params.page) }));
   try {
