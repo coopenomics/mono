@@ -247,7 +247,7 @@ namespace operations {
   namespace billing {
     inline constexpr eosio::name CONVERT    = "o.bil.fund"_n;  ///< Трансляция паевого взноса в членский на биллинг-кошелёк пайщика (Dr 80 / Cr 86, TRANSFER SHARE_FUND_PAY[username] → BILLING_FUND_PAY[username], оба USER_SHARED в леджере оператора).
     inline constexpr eosio::name PAY        = "o.bil.pay"_n;   ///< Оплата time-подписки членскими взносами (TRANSFER BILLING_FUND_PAY → INFRA_FEES, без Dr/Cr — реклассификация внутри 86).
-    inline constexpr eosio::name CONVERT_TO_AXON = "o.bil.axn"_n;   ///< Epic 13 v5.1: конвертация членского взноса в AXON (BURN BILLING_FUND_PAY[username], без Dr/Cr — реклассификация внутри 86). Бездокументарно; реальный AXON эмитируется eosio::injection; повтор payment_hash отклоняется on-chain (anti-replay контракта billing).
+    inline constexpr eosio::name CONVERT_TO_AXON = "o.bil.axn"_n;   ///< Epic 13 v5.1: конвертация членского взноса в AXON (TRANSFER BILLING_FUND_PAY[username] → BILLING_AXON_USED, без Dr/Cr — реклассификация внутри 86). Бездокументарно; реальный AXON эмитируется eosio::injection; повтор payment_hash отклоняется on-chain (anti-replay контракта billing).
   }
 
   // migration (только из migrate.cpp)
@@ -262,7 +262,7 @@ namespace operations {
     inline constexpr eosio::name MIN_SHARE        = "o.mig.minshr"_n;   ///< Перенос: минимальный паевой взнос (Dr 51 / Cr 80, ISSUE MIN_SHARE_FUND).
     inline constexpr eosio::name SHARE            = "o.mig.share"_n;    ///< Перенос: остаток паевых деньгами (Dr 51 / Cr 80, ISSUE SHARE_FUND_PAY).
     inline constexpr eosio::name ENTRY            = "o.mig.entry"_n;    ///< Перенос: вступительные (Dr 51 / Cr 86, ISSUE ENTRANCE_FEES).
-    inline constexpr eosio::name SPENT            = "o.mig.spent"_n;    ///< Списание с фонда обеспечения хозяйственной деятельности расходов, произведённых до цифрового учёта (BURN с w.sov.expns, без Dr/Cr). Сумма внесена миграцией 10.05.2026 остатком кошелька фонда, хотя уже потрачена; счета миграции сведены с бухгалтером и не меняются — операция только закрывает кошелёк и оставляет след расхода в истории фонда. Разовая, из ledger2::migrate (задача 99D-26, решение владельца 05.11.2026).
+    inline constexpr eosio::name SPENT            = "o.mig.spent"_n;    ///< Перевод с фонда обеспечения хозяйственной деятельности расходов, произведённых до цифрового учёта (TRANSFER w.sov.expns → w.sov.expusd, без Dr/Cr — внутри 86). Сумма внесена миграцией 10.05.2026 остатком кошелька фонда, хотя уже потрачена; счета миграции сведены с бухгалтером и не меняются — операция закрывает транзитный кошелёк фонда и переносит остаток в нерасходуемый учётный кошелёк w.sov.expusd. Разовая, из ledger2::migrate (задача 99D-26).
     inline constexpr eosio::name SECURE_ORDER     = "o.mig.mktsec"_n;   ///< Перенос обеспечительной части невыданных заказов из общего пула w.mkt.fee на кошелёк пайщика w.mkt.secure (TRANSFER, без Dr/Cr — оба на 80); из marketplace::migrate.
     inline constexpr eosio::name SUPPLIER_PAYABLE = "o.mig.topay"_n;    ///< Перенос открытых обязательств перед поставщиками на кошелёк к оплате (ISSUE w.mkt.topay, без Dr/Cr — Кт 76 уже проведён приёмкой). Разовый, из marketplace::migrate (задача 99D-16).
   }
@@ -1319,15 +1319,14 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
     "Оплата подписки за инфраструктуру членскими взносами пайщика" },
 
   // 27. Биллинг — конвертация членского взноса в AXON (Epic 13 v5.1).
-  // BURN с BILLING_FUND_PAY (USER_SHARED, разрез по кооперативу-пайщику) — фиксация
-  // расхода членских взносов на инфраструктуру/ресурсы. Без destination —
-  // реальный токен AXON эмитируется eosio::injection из фонда eosio.saving
+  // TRANSFER BILLING_FUND_PAY (USER_SHARED, разрез по кооперативу-пайщику) →
+  // BILLING_AXON_USED (COOPERATIVE, нерасходуемый учётный кошелёк счёта 86).
+  // Реальный токен AXON эмитируется eosio::injection из фонда eosio.saving
   // отдельным inline-action'ом billing::converttoaxn (L1 eosio.token-уровень).
-  // Без бухпроводки — реклассификация внутри 86 (членский взнос потрачен на
-  // инфраструктуру); по аналогии с o.bil.pay, но списание уже не на разрез 86,
-  // а на расходную статью (трансформируется в Dr 91 при финальной сверке).
-  { operations::billing::CONVERT_TO_AXON, processes::billing::PAY, WalletOp::BURN,
-    ledger2_wallets::BILLING_FUND_PAY, eosio::name{},
+  // Без бухпроводки — реклассификация внутри 86, при этом сумма кошельков
+  // счёта 86 остаётся равной сальдо счёта.
+  { operations::billing::CONVERT_TO_AXON, processes::billing::PAY, WalletOp::TRANSFER,
+    ledger2_wallets::BILLING_FUND_PAY, ledger2_wallets::BILLING_AXON_USED,
     0, 0,
     "Конвертация членского взноса в AXON для оплаты инфраструктуры" },
 
@@ -1366,12 +1365,13 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
     "Перенос обеспечительной части невыданных заказов на кошелёк пайщика" },
 
   // 19. Миграция: хозяйственные расходы, произведённые до цифрового учёта, —
-  //     списание с кошелька фонда обеспечения хозяйственной деятельности (BURN
-  //     w.sov.expns, без Dr/Cr). Деньги потрачены вне цифры, счета миграции
-  //     10.05.2026 сведены с бухгалтером — проводки нет, как у закрытия
-  //     подотчёта (o.sov.exprpt). Разовая, из ledger2::migrate (задача 99D-26).
-  { operations::migration::SPENT, processes::migration::TRANSIT, WalletOp::BURN,
-    ledger2_wallets::SOV_EXPENSES, eosio::name{},
+  //     перевод с кошелька фонда обеспечения хозяйственной деятельности на
+  //     нерасходуемый учётный кошелёк (TRANSFER w.sov.expns → w.sov.expusd,
+  //     без Dr/Cr — оба на 86). Деньги потрачены вне цифры, счета миграции
+  //     10.05.2026 сведены с бухгалтером — проводки нет, но сумма остаётся
+  //     видна в разбивке счёта 86. Разовая, из ledger2::migrate (задача 99D-26).
+  { operations::migration::SPENT, processes::migration::TRANSIT, WalletOp::TRANSFER,
+    ledger2_wallets::SOV_EXPENSES, ledger2_wallets::SOV_EXPENSES_USED,
     0, 0,
     "Хозяйственные расходы, произведённые до цифрового учёта" },
 };

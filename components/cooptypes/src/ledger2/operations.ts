@@ -690,7 +690,7 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
     human_name: 'Оплата подписки за инфраструктуру членскими взносами пайщика' },
 
   { code: 'o.bil.axn',     process_type: 'p.bil.pay',     contract: 'billing',
-    name: 'CONVERT_TO_AXON', wallet_op: 'BURN', wallet_from: 'w.wal.bill', wallet_to: null,
+    name: 'CONVERT_TO_AXON', wallet_op: 'TRANSFER', wallet_from: 'w.wal.bill', wallet_to: 'w.bil.axon',
     debit: null, credit: null,
     human_name: 'Конвертация членского взноса в AXON для оплаты инфраструктуры' },
 
@@ -749,8 +749,8 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
   // Обеспечительная часть невыданных заказов — из общего пула на кошелёк пайщика под заказы (разовый перенос из marketplace::migrate, 05.11.2026).
   { code: 'o.mig.mktsec', process_type: 'p.mig.trans', contract: 'migration', name: 'SECURE_ORDER', wallet_op: 'TRANSFER', wallet_from: 'w.mkt.fee', wallet_to: 'w.mkt.secure', debit: 86, credit: 80, human_name: 'Перенос обеспечительной части невыданных заказов на кошелёк пайщика' },
   { code: 'o.mig.topay', process_type: 'p.mig.trans', contract: 'migration', name: 'SUPPLIER_PAYABLE', wallet_op: 'ISSUE', wallet_from: null, wallet_to: 'w.mkt.topay', debit: null, credit: null, human_name: 'Перенос открытых обязательств перед поставщиками на кошелёк к оплате' },
-  // Хозяйственные расходы до цифрового учёта: остаток миграции 10.05.2026 на кошельке фонда сжигается без проводки (99D-26).
-  { code: 'o.mig.spent', process_type: 'p.mig.trans', contract: 'migration', name: 'SPENT', wallet_op: 'BURN', wallet_from: 'w.sov.expns', wallet_to: null, debit: null, credit: null, human_name: 'Хозяйственные расходы, произведённые до цифрового учёта' },
+  // Хозяйственные расходы до цифрового учёта: остаток миграции 10.05.2026 переносится с кошелька фонда на нерасходуемый учётный кошелёк без проводки (99D-26).
+  { code: 'o.mig.spent', process_type: 'p.mig.trans', contract: 'migration', name: 'SPENT', wallet_op: 'TRANSFER', wallet_from: 'w.sov.expns', wallet_to: 'w.sov.expusd', debit: null, credit: null, human_name: 'Хозяйственные расходы, произведённые до цифрового учёта' },
 
   // adjustment (ручные корректировки председателя — динамические параметры,
   // не идут через ledger2::apply; см. operations.hpp `OPERATION_ADJUSTMENT_REGISTRY`).

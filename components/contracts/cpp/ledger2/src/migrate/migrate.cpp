@@ -271,4 +271,71 @@ void ledger2::migrate() {
       }
     }
   }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // Восстановление аналитики счёта 86 после прежних BURN без проводки
+  // (o.mig.spent и o.bil.axn, решение владельца 11.12.2026).
+  //
+  // До перевода o.mig.spent и o.bil.axn на TRANSFER они сжигали кошельки
+  // w.sov.expns и w.wal.bill без дебета счёта 86, из-за чего сумма кошельков
+  // счёта 86 стала меньше сальдо счёта 86:
+  //   • на voskhod: 127 500 ₽ (o.mig.spent от 06.11.2026) → w.sov.expusd;
+  //   • остаток разницы (все прошлые o.bil.axn до обновления) → w.bil.axon.
+  //
+  // Расчёт идёт напрямую из состояния счёта 86 и кошельков на цепи: если
+  // разрыва нет (gap <= 0), кооператив пропускается. Идемпотентно: после
+  // первого прогона сумма кошельков счёта 86 равна сальдо счёта 86 (gap == 0).
+  {
+    const eosio::name EXPUSD  = ledger2_wallets::SOV_EXPENSES_USED; // w.sov.expusd
+    const eosio::name BILAXON = ledger2_wallets::BILLING_AXON_USED; // w.bil.axon
+
+    for (auto c = coops.begin(); c != coops.end(); ++c) {
+      if (!c->is_coop() || !c->status.has_value() || c->status.value() != "active"_n) continue;
+      const eosio::name coopname = c->username;
+
+      accounts2_index accounts(get_self(), coopname.value);
+      auto acc86 = accounts.find(ledger2_accounts::TARGET_RECEIPTS);
+      if (acc86 == accounts.end() || acc86->balance.amount <= 0) continue;
+
+      const eosio::symbol sym = acc86->balance.symbol;
+      wallets2_index wallets(get_self(), coopname.value);
+      eosio::asset sum86(0, sym);
+      for (auto w = wallets.begin(); w != wallets.end(); ++w) {
+        if (ledger2_get_wallet_account(w->id) != ledger2_accounts::TARGET_RECEIPTS) continue;
+        if (w->available.symbol == sym) sum86 += w->available;
+        if (w->blocked.symbol == sym)   sum86 += w->blocked;
+      }
+
+      eosio::asset gap = acc86->balance - sum86;
+      if (gap.amount <= 0) continue;
+
+      auto credit_wallet = [&](eosio::name wid, const eosio::asset& amount) {
+        if (amount.amount <= 0) return;
+        auto it = wallets.find(wid.value);
+        if (it == wallets.end()) {
+          wallets.emplace(RamPayer::of(wallets), [&](auto& w) {
+            w.id        = wid;
+            w.name      = std::string(ledger2_get_wallet_human_name(wid));
+            w.available = amount;
+            w.blocked   = eosio::asset(0, sym);
+          });
+        } else {
+          wallets.modify(it, RamPayer::of(wallets), [&](auto& w) { w.available += amount; });
+        }
+      };
+
+      // На voskhod 127 500.0000 RUB были сожжены o.mig.spent до перевода на TRANSFER.
+      if (coopname == "voskhod"_n && wallets.find(EXPUSD.value) == wallets.end()) {
+        const eosio::asset mig_spent(1275000000LL, sym);
+        const eosio::asset to_expusd = (gap >= mig_spent) ? mig_spent : gap;
+        credit_wallet(EXPUSD, to_expusd);
+        gap -= to_expusd;
+      }
+
+      // Весь оставшийся разрыв по счёту 86 — исторические конвертации o.bil.axn.
+      if (gap.amount > 0) {
+        credit_wallet(BILAXON, gap);
+      }
+    }
+  }
 }

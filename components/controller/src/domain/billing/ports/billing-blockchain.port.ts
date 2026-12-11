@@ -33,8 +33,9 @@ export interface BillingPayBlockchainDomainInterface {
 
 /**
  * Параметры докупки пакета документооборота — действие `billing::converttoaxn`
- * (operation `o.bil.axn`): BURN членского с `w.wal.bill[username]` в леджере
- * оператора + инъекция AXON на счёт кооператива-пайщика (10₽ = 1 AXON).
+ * (operation `o.bil.axn`): TRANSFER членского с `w.wal.bill[username]` на
+ * нерасходуемый учётный кошелёк `w.bil.axon` в леджере оператора + инъекция
+ * AXON на счёт кооператива-пайщика (10₽ = 1 AXON).
  * Подписывает ведущий сети (в контрактах — `network_lead()`); идемпотентно по `paymentHash`
  * (журнал PG хаба).
  */
