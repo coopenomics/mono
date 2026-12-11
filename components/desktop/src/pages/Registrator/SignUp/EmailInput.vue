@@ -80,6 +80,7 @@ import { useCreateUser } from 'src/features/User/CreateUser';
 import { debounce } from 'quasar';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { env } from 'src/shared/config';
+import { useAppFrames } from 'src/entities/AppVersion';
 import { cardcoopEntryApi } from 'src/entities/CardcoopEntry';
 import { Zeus } from '@coopenomics/sdk';
 import { BaseInput, BaseButton } from '@coopenomics/ui-kit';
@@ -224,6 +225,7 @@ onMounted(async () => {
   // сразу, даже если он когда-то был подтверждён: с тех пор его мог занять другой.
   syncFromField();
   void runEmailCheck();
+  if (!useAppFrames().current['@voskhod/cardcoop']) return;
   cardcoopEntryAvailable.value = await cardcoopEntryApi.isAvailable();
 });
 

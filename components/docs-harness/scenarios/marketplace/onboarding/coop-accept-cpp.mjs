@@ -97,7 +97,7 @@ export default async ({ page, context, shot, env, expect }) => {
     'ЦПП «Стол заказов» подключена: совет утвердил Положение и шаблон оферты, оферта зарегистрирована. Страница подключения закрылась, у председателя открылся стол администратора — первым делом реестр заказов.',
     {
       expect: async (p) => {
-        await expect(ordersFrame.locator('text=Реестр заказов').first()).toBeVisible({ timeout: 30000 });
+        await expect(p.locator('header, .q-header').locator('text=Реестр заказов').first()).toBeVisible({ timeout: 30000 });
         await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },

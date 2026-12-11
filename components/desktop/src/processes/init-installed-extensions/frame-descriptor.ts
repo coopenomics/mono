@@ -128,6 +128,7 @@ function workspaceConfig(
             requires: pageRequires(page, requires),
             requiresAuth: !page.guest,
             ...(page.guest ? { guest: true } : {}),
+            ...(page.gate ? { gate: true } : {}),
             ...(page.hidden ? { hidden: true } : {}),
             ...(page.menu ? { menuKey: `${name}-${page.menu}` } : {}),
           },

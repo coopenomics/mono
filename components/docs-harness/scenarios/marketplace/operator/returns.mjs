@@ -10,7 +10,7 @@
 // Фикстура: chairkrg / Иванов Пётр Сергеевич — председатель Красногорск.
 
 import { cleanViteOverlays, env, loginAs, dismissOnboardingDialogs , pickBranchIfAsked } from '../../../lib/harness.mjs';
-import { openMarketPage, waitFrameBody } from '../../../lib/marketplace-frame.mjs';
+import { headerAction, openMarketPage, waitFrameBody } from '../../../lib/marketplace-frame.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +65,7 @@ export default async ({ page, shot, expect }) => {
       expect: async (p) => {
         // Экран обязан открыться именно как раздел возвратов, а не отказом:
         // кнопка «Сканировать» рисуется в шапке стола ядра (#header-actions-host).
-        await expect(p.locator('#header-actions-host button:has-text("Сканировать")').first()).toBeVisible({ timeout: 20000 });
+        await expect(headerAction(p, 'Сканировать')).toBeVisible({ timeout: 20000 });
       },
     },
   );

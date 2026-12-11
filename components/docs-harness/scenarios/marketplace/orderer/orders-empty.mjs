@@ -60,11 +60,11 @@ export default async ({ page, shot, expect }) => {
     '01-no-orders',
     'Раздел «Мои заказы» у пайщика, который ещё ничего не заказывал: вместо таблицы — пояснение и переход в каталог. Фильтр-табы по стадиям заказа на месте, но все они пусты.',
     {
-      expect: async () => {
+      expect: async (p) => {
         // Раздел обязан открыться: пустой список — не повод для отказа в
         // правах. Если бы гейт заказчика не был пройден, здесь была бы
         // страница «Недостаточно прав доступа», и кадр это поймает.
-        await expect(frame.locator('text=Мои заказы').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('header, .q-header').locator('text=Мои заказы').first()).toBeVisible({ timeout: 20000 });
         // Пустое состояние объясняет, что делать дальше, а не просто пустует.
         await expect(frame.locator('text=У вас пока нет заказов').first()).toBeVisible({ timeout: 20000 });
         await expect(frame.locator('text=Перейдите в каталог').first()).toBeVisible({ timeout: 20000 });

@@ -55,7 +55,7 @@ export default async ({ page, shot, expect, context }) => {
       expect: async (p) => {
         // Раздел обязан открыться председателю: отказ в правах здесь означал бы
         // расхождение маршрута с матрицей доступа.
-        await expect(frame.locator('text=Списания скоропорта').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('header, .q-header').locator('text=Списания скоропорта').first()).toBeVisible({ timeout: 20000 });
         await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },

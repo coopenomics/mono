@@ -24,9 +24,11 @@ export function overlayFrame(page) {
   return page.frameLocator(OVERLAY_FRAME_SEL).last();
 }
 
-/** Кнопка действия приложения в шапке стола (#header-actions-host). */
+/** Кнопка действия приложения в шапке стола (BridgeActionButton в .topbar__actions или Teleport в #header-actions-host). */
 export function headerAction(page, text) {
-  return page.locator(`#header-actions-host button:has-text("${text}")`).first();
+  return page.locator(
+    `.topbar__actions button:has-text("${text}"), header button:has-text("${text}"), .q-header button:has-text("${text}"), #header-actions-host button:has-text("${text}")`,
+  ).first();
 }
 
 /** Ожидание появления текста (строки или RegExp) внутри рамки. */
@@ -55,7 +57,9 @@ export async function waitFrameBody(frame, predicate, { timeout = 30000, interva
 
 /**
  * Переход на страницу Стола заказов и ожидание отрисовки видимой рамки.
- * Возвращает frameLocator рамки.
+ * Возвращает frameLocator рамки. Заголовки страниц рисует шапка стола ядра
+ * (`header, .q-header`), а содержимое — рамка (`frame`), поэтому `waitForText`
+ * принимается из любого из них.
  */
 export async function openMarketPage(page, url, waitForText = null, { timeout = 90000 } = {}) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -63,7 +67,20 @@ export async function openMarketPage(page, url, waitForText = null, { timeout = 
   await page.locator(FRAME_SEL).first().waitFor({ state: 'visible', timeout });
   const frame = marketFrame(page);
   await frame.locator('body *').first().waitFor({ timeout });
-  if (waitForText) await waitFrameText(frame, waitForText, timeout);
+  if (waitForText) {
+    const inFrame = waitForText instanceof RegExp
+      ? frame.getByText(waitForText).first()
+      : frame.locator(`text=${waitForText}`).first();
+    const inHeader = waitForText instanceof RegExp
+      ? page.locator('header, .q-header').getByText(waitForText).first()
+      : page.locator('header, .q-header').locator(`text=${waitForText}`).first();
+    await Promise.any([
+      inFrame.waitFor({ state: 'visible', timeout }),
+      inHeader.waitFor({ state: 'visible', timeout }),
+    ]).catch(() => {
+      throw new Error(`openMarketPage: не дождался текста «${waitForText}» ни в рамке, ни в шапке за ${timeout} мс`);
+    });
+  }
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(900);
   await cleanViteOverlays(page);
