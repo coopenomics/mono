@@ -24,22 +24,7 @@ import * as path from 'path';
 
 const SRC_ROOT = path.resolve(__dirname, '../../../src');
 
-const OFF_CHAIN_BASE_ENTITIES = new Set([
-  'comment',
-  'cycle',
-  'issue',
-  'story',
-  'time-entry',
-  // Метрики и меры результата (кооператив ведёт их у себя): создаются с
-  // `block_num: 0`, действия контракта под них нет, delta-маппера и синкера
-  // тоже — из цепи они не приезжают, откатывать форком нечего. `block_num`
-  // унаследован от базы вместе с остальными служебными полями.
-  'component-metric',
-  'metric-contribution',
-  'issue-metric-binding',
-  'measure',
-  'timer-session',
-]);
+const OFF_CHAIN_BASE_ENTITIES = new Set<string>([]);
 
 function extractEntityClassName(filePath: string): string | null {
   const content = fs.readFileSync(filePath, 'utf-8');
