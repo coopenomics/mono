@@ -1,3 +1,9 @@
+# v3.2.11 — 11.12.2026
+
+**Исправления**
+
+- Не сужать Благорост без включённой capital_integration и перевести api-tests edubridge на installed-frontends и catalogAppSettings — чтобы все наборы blackbox проходили после выноса образования (487-44)
+
 # v3.2.10 — 11.12.2026
 
 **Исправления**
