@@ -12,11 +12,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CHAIRMAN, COOP, COUNCIL, FAULTS_ENABLED, caseName, gql, tokenOf, waitFor } from '../core'
 import { templates } from '../documents/docs-reports.helpers'
 
-const EXTENSION = 'reports'
+const EXTENSION = 'capital'
+const PACKAGE_ID = '@voskhod/capital'
 const GENERATOR_FORM = 'generator_cover_letter'
 
-const CATALOG = 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name is_installed enabled config } }'
-const UPDATE = 'mutation($d:ExtensionInput!){ updateExtension(data:$d){ name enabled } }'
+const SET_ENABLED = 'mutation($d:SetCatalogAppEnabledInput!){ setCatalogAppEnabled(data:$d) }'
 const CONFIG = `query($t:AccountType!,$c:String!){ getRegistrationConfig(account_type:$t, coopname:$c){
   intake_forms{ id }
   programs{ key intake_forms{ id } }
@@ -34,7 +34,7 @@ interface Snapshot {
 describe.skipIf(!FAULTS_ENABLED)('расширение остановлено и запущено снова: декларации документов и анкет', () => {
   let chairman = ''
   let council = ''
-  let extension: any
+  let toggled = false
   let before: Snapshot
   let stopped: Snapshot
   let restarted: Snapshot
@@ -54,19 +54,17 @@ describe.skipIf(!FAULTS_ENABLED)('расширение остановлено и
     [...s.templates].filter(([, owner]) => owner === name).map(([id]) => id).sort((a, b) => a - b)
 
   async function setEnabled(enabled: boolean): Promise<void> {
-    await gql(chairman, UPDATE, { d: { name: EXTENSION, enabled, config: extension.config ?? {} } })
+    await gql(chairman, SET_ENABLED, { d: { packageId: PACKAGE_ID, enabled } })
   }
 
   beforeAll(async () => {
     chairman = await tokenOf(CHAIRMAN)
     council = await tokenOf(COUNCIL)
-    const catalog = (await gql<any>(chairman, CATALOG, { d: {} })).getExtensions as any[]
-    extension = catalog.find(e => e.name === EXTENSION)
-    expect(extension?.is_installed && extension?.enabled, 'Благорост установлен и включён на стенде').toBe(true)
     before = await snapshot()
     expect(declaredBy(before, EXTENSION).length, 'Благорост объявил свои документы').toBeGreaterThan(0)
     expect(before.programForms, 'анкета Генератора объявлена').toContain(GENERATOR_FORM)
 
+    toggled = true
     await setEnabled(false)
     stopped = await waitFor(async () => {
       const s = await snapshot()
@@ -81,7 +79,7 @@ describe.skipIf(!FAULTS_ENABLED)('расширение остановлено и
   }, 600_000)
 
   afterAll(async () => {
-    if (extension)
+    if (toggled)
       await setEnabled(true)
   })
 

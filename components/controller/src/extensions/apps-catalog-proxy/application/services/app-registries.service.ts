@@ -19,6 +19,8 @@ import {
   type InnerOnboardingGenerator,
   type InnerAgreementRegistration,
   type InnerDocumentDeclaration,
+  type InnerIntakeFormRegistration,
+  type InnerIntakeJsonSchema,
   type InnerOnboardingCompletedPayload,
   type InnerOnboardingStep,
   type InnerProgramRegistration,
@@ -43,8 +45,9 @@ type Declared<T> = Omit<T, 'extension_name'>;
 export interface AppRegistries {
   onboardingSteps: Declared<InnerOnboardingStep>[];
   documents: Declared<InnerDocumentDeclaration>[];
-  agreements: Declared<Omit<InnerAgreementRegistration, 'resolve_doc_data_hash'>>[];
+  agreements: Array<Declared<Omit<InnerAgreementRegistration, 'resolve_doc_data_hash'>> & { doc_data_hash_config_key?: string }>;
   programs: Declared<InnerProgramRegistration>[];
+  intakeForms: Declared<InnerIntakeFormRegistration>[];
   /** Таблицы цепи, по которым стол приложения обновляется живьём. */
   chainTables: InnerChainChangesTable[];
   /** Назначаемые роли приложения на странице управления доступом (487-44). */
@@ -109,6 +112,21 @@ function agreement(item: unknown): AppRegistries['agreements'][number] | null {
     title: v.title as string,
     checkbox_text: v.checkbox_text as string,
     link_text: v.link_text as string,
+    applicable_account_types: accountTypes(v.applicable_account_types),
+    order: v.order as number,
+    ...(key(v.doc_data_hash_config_key) ? { doc_data_hash_config_key: v.doc_data_hash_config_key } : {}),
+  };
+}
+
+function intakeForm(item: unknown): Declared<InnerIntakeFormRegistration> | null {
+  const v = fields(item);
+  const schema = v.schema && typeof v.schema === 'object' && !Array.isArray(v.schema) ? (v.schema as InnerIntakeJsonSchema) : null;
+  if (!(key(v.id) && str(v.title, 256) && int(v.order) && schema)) return null;
+  return {
+    id: v.id as string,
+    title: v.title,
+    ...(optStr(v.description, 2048) ? { description: optStr(v.description, 2048) } : {}),
+    schema,
     applicable_account_types: accountTypes(v.applicable_account_types),
     order: v.order as number,
   };
@@ -183,6 +201,7 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
     documents: list(v.documents).map(document).filter(present),
     agreements: list(v.agreements).map(agreement).filter(present),
     programs: list(v.programs).map(program).filter(present),
+    intakeForms: list(v.intakeForms).map(intakeForm).filter(present),
     chainTables: list(v.chainTables).map(chainTable).filter(present),
     assignableRoles: list(v.assignableRoles).map(assignableRole).filter(present),
   };
@@ -254,12 +273,21 @@ export class AppRegistriesService implements OnModuleInit {
     await this.grants.update({ packageId }, { registries });
   }
 
-  /** Снятие приложения: его объявления убираются из реестров. Вызывается до стирания заявки. */
+  /** Снятие или остановка приложения: его объявления убираются из реестров. */
   async withdraw(packageId: string): Promise<void> {
     const extension = heirExtensionOf(packageId);
     if (!extension) return;
     const grant = await this.grants.findOne({ packageId });
     await this.withdrawExtension(extension, parseAppRegistries(grant?.registries));
+  }
+
+  /** Повторное включение приложения: его объявления возвращаются в реестры без дублей. */
+  async restore(packageId: string): Promise<void> {
+    const extension = heirExtensionOf(packageId);
+    if (!extension) return;
+    const grant = await this.grants.findOne({ packageId });
+    const registries = parseAppRegistries(grant?.registries);
+    if (registries) await this.apply(extension, registries);
   }
 
   /** Совет прошёл все шаги подключения: оферта и программа — во вступление. */
@@ -288,16 +316,30 @@ export class AppRegistriesService implements OnModuleInit {
     await this.offer(extension, registries);
   }
 
-  /** Оферта и программа во вступлении — только после всех шагов подключения советом. */
+  /** Оферта, анкеты и программы во вступлении — только после всех шагов подключения советом. */
   private async offer(extension: string, registries: AppRegistries): Promise<void> {
     this.unregisterOffer(extension, registries);
     if (!(await this.onboardingDone(extension, registries))) return;
-    for (const a of registries.agreements) this.registration.registerAgreement({ ...a, extension_name: extension });
+    for (const { doc_data_hash_config_key: hashKey, ...a } of registries.agreements) {
+      this.registration.registerAgreement({
+        ...a,
+        extension_name: extension,
+        ...(hashKey ? { resolve_doc_data_hash: () => this.resolveConfigHash(extension, hashKey) } : {}),
+      });
+    }
+    for (const f of registries.intakeForms) this.registration.registerIntakeForm({ ...f, extension_name: extension });
     for (const p of registries.programs) this.registration.registerProgram({ ...p, extension_name: extension });
+  }
+
+  private async resolveConfigHash(extension: string, configKey: string): Promise<string | undefined> {
+    const row = await this.extensions.findByName(extension);
+    const val = (row?.config as Record<string, unknown> | undefined)?.[configKey];
+    return typeof val === 'string' && val.length > 0 ? val : undefined;
   }
 
   private unregisterOffer(extension: string, registries: AppRegistries | null): void {
     for (const a of registries?.agreements ?? []) this.registration.unregisterAgreement(a.id, extension);
+    for (const f of registries?.intakeForms ?? []) this.registration.unregisterIntakeForm(f.id, extension);
     for (const p of registries?.programs ?? []) this.registration.unregisterProgram(p.key, extension);
   }
 

@@ -11,7 +11,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tableRows, tokenOf } from '../core'
+import { BACKEND_URL, CHAIRMAN, COOP, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tableRows, tokenOf } from '../core'
 import { ensureCapitalProgram } from './cap-results.helpers'
 
 const ROLE = 'blagorost-transfer'
@@ -35,8 +35,12 @@ async function chainBalance(username: string, wallet: string): Promise<number> {
 }
 
 async function capitalGrants(token: string): Promise<string[]> {
-  const desk = (await gql<any>(token, DESKTOP)).getDesktop
-  return desk.workspaces.find((w: any) => w.name === 'capital')?.grants ?? []
+  const res = await fetch(`${BACKEND_URL}/v1/apps-catalog/installed-frontends`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error(`installed-frontends HTTP ${res.status}`)
+  const body = (await res.json()) as { items?: Array<{ packageId: string; grants?: string[] }> }
+  return body.items?.find(i => i.packageId === '@voskhod/capital')?.grants ?? []
 }
 
 /** Пайщик с остатком в Благоросте: импорт председателем. */
