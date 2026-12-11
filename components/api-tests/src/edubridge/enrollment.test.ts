@@ -103,7 +103,7 @@ describe('Образование: ученик — оферта, обучающ�
     expect(after.teacher.source).toBe('GATE_REQUIRED')
 
     const grants = await deskGrants(token)
-    expect(grants).toEqual(expect.arrayContaining(['EdubridgeLearner:read:own', 'EdubridgeLearner:manage:own', 'EdubridgeEnrollment:read:own', 'EdubridgeEnrollment:create:own']))
+    expect(grants).toEqual(expect.arrayContaining(['EduLearner:read:own', 'EduLearner:manage:own', 'EduEnrollment:read:own', 'EduEnrollment:create:own']))
     expect(grants).not.toContain('Onboarding:learner')
     expect((await gql<any>(token, MY_LEARNERS)).edubridgeMyLearners).toEqual([])
   })

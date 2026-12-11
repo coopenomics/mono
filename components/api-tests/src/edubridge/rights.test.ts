@@ -47,14 +47,14 @@ const REVOKE = 'mutation($d:RoleAssignmentInput!){ revokeRole(data:$d){ key } }'
 const EDU_ADMIN = 'edu-admin'
 
 /** Права страниц ученика и преподавателя — их открывает подключение, а не должность. */
-const LEARNER_DESK = ['EdubridgeLearner:read:own', 'EdubridgeLearner:manage:own', 'EdubridgeEnrollment:read:own', 'EdubridgeEnrollment:create:own']
-const TEACHER_DESK = ['EdubridgeAssignment:read:own', 'EdubridgeContribution:read:own', 'EdubridgeContribution:create:own', 'EduTeacherWallet:read:own', 'EduTeacherWallet:manage:own']
+const LEARNER_DESK = ['EduLearner:read:own', 'EduLearner:manage:own', 'EduEnrollment:read:own', 'EduEnrollment:create:own']
+const TEACHER_DESK = ['EduAssignment:read:own', 'EduContribution:read:own', 'EduContribution:create:own', 'EduTeacherWallet:read:own', 'EduTeacherWallet:manage:own']
 /** Чтение стола администратора: член совета, администратор и председатель. */
-const STAFF_READ = ['EdubridgeCourse:read', 'EduRegistry:read', 'EduQueue:read', 'EdubridgeAssignment:read:all', 'EdubridgeContribution:read:all', 'EduEconomy:read']
+const STAFF_READ = ['EduCourse:read', 'EduRegistry:read', 'EduQueue:read', 'EduAssignment:read:all', 'EduContribution:read:all', 'EduEconomy:read']
 /** Ведение программы: администратор и председатель. */
-const ADMIN_WRITE = ['EdubridgeCourse:manage', 'EduQueue:manage', 'EdubridgeAssignment:manage']
+const ADMIN_WRITE = ['EduCourse:manage', 'EduQueue:manage', 'EduAssignment:manage']
 /** Только у председателя. */
-const OWNER_ONLY = ['EduEconomy:manage', 'EdubridgeContribution:decide', 'EduContacts:read', 'EduConnector:manage', 'EduSettings:manage']
+const OWNER_ONLY = ['EduEconomy:manage', 'EduContribution:decide', 'EduContacts:read', 'EduConnector:manage', 'EduSettings:manage']
 
 describe('Образование: права гостя, пайщика, совета и председателя', () => {
   let chairman = ''
@@ -141,7 +141,7 @@ describe('Образование: права гостя, пайщика, сов�
     expect(grants).toContain('Onboarding:teacher')
     for (const right of TEACHER_DESK) expect(grants, right).not.toContain(right)
     // Управление назначениями всех преподавателей у председателя есть — это стол администратора.
-    expect(grants).toEqual(expect.arrayContaining(['EdubridgeAssignment:read:all', 'EdubridgeAssignment:manage']))
+    expect(grants).toEqual(expect.arrayContaining(['EduAssignment:read:all', 'EduAssignment:manage']))
   })
 
   it(caseName('edu.gating.side.07', 'председатель без оферты ученика страниц ученика не получает'), async () => {
@@ -161,7 +161,7 @@ describe('Образование: права гостя, пайщика, сов�
     expect(board).toEqual(expect.arrayContaining(STAFF_READ))
     for (const right of [...ADMIN_WRITE, ...OWNER_ONLY]) expect(board, right).not.toContain(right)
     // Охват «все» в «свои» для стола не разворачивается.
-    expect(board).not.toContain('EdubridgeAssignment:read:own')
+    expect(board).not.toContain('EduAssignment:read:own')
 
     expect(await gqlError(council, COURSES)).toBeNull()
     expect(await gqlError(council, COURSE, { id: draft.id })).toBeNull()
