@@ -1,109 +1,146 @@
 <template lang="pug">
-.q-pa-md
-  .ndfl-page
-    PageHint(storage-key='reports:ndfl:banner-dismissed')
-      | {{ $t('reports.ndflPage.bannerLine1') }}
-      | {{ $t('reports.ndflPage.bannerLine2') }}
-      | {{ $t('reports.ndflPage.bannerLine3') }}
-      | {{ $t('reports.ndflPage.bannerLine4') }}
-      | {{ $t('reports.ndflPage.bannerLine5') }}
-      | {{ $t('reports.ndflPage.bannerLine6') }}
+.ndfl-page
+  PageHint(storage-key='reports:ndfl:banner-dismissed')
+    | {{ $t('reports.ndflPage.bannerLine1') }}
+    | {{ $t('reports.ndflPage.bannerLine2') }}
+    | {{ $t('reports.ndflPage.bannerLine3') }}
+    | {{ $t('reports.ndflPage.bannerLine4') }}
+    | {{ $t('reports.ndflPage.bannerLine5') }}
+    | {{ $t('reports.ndflPage.bannerLine6') }}
 
-    .ndfl-card
-      .ndfl-card__stat
-        .ndfl-card__label {{ $t('reports.ndflPage.cardLabel') }}
-        .ndfl-card__value
-          span.ndfl-card__amount {{ withheldDisplay }}
-        .ndfl-card__caption
-          template(v-if='hasInPayment')
-            | {{ $t('reports.ndflPage.inPaymentCaption', { amount: inPaymentDisplay }) }}
-          template(v-else)
-            | {{ $t('reports.ndflPage.cardCaption') }}
-      BaseButton.ndfl-card__action(
-        v-if='canPayTax',
-        variant='secondary',
-        size='sm',
-        :disabled='stateLoading || availableAmount <= 0',
-        @click='openPayDialog'
-      )
-        template(#icon-left)
-          q-icon(name='account_balance', size='16px')
-        | {{ $t('reports.ndflPage.sendToPayLabel') }}
+  .ndfl-page__stats
+    WalletCard(
+      program='wallet'
+      icon='account_balance'
+      title='К перечислению'
+      subtitle='Доступно к отправке в бюджет'
+      :balance='availableParts.amount'
+      :symbol='availableParts.symbol'
+      :loading='stateFirstLoad'
+    )
+      template(#actions v-if='canPayTax')
+        span.ndfl-page__pay-wrap
+          BaseButton(
+            :variant='availableAmount > 0 ? "primary" : "secondary"'
+            size='sm'
+            :disabled='stateLoading || availableAmount <= 0'
+            @click='openPayDialog'
+          ) {{ $t('reports.ndflPage.sendToPayLabel') }}
+          q-tooltip(v-if='!stateLoading && availableAmount <= 0')
+            | Нет удержанного налога к перечислению
 
-    h2.ndfl-page__section-title {{ $t('reports.ndflPage.sectionTitle') }}
-
-    TableSkeleton(
-      v-if='paymentsLoading && !payments.length',
-      :columns='skeletonColumns',
-      :rows='4',
-      min-width='900px'
+    WalletCard(
+      program='wallet'
+      icon='schedule'
+      title='В оплате у кассира'
+      subtitle='Отправлено на перечисление'
+      :balance='inPaymentParts.amount'
+      :symbol='inPaymentParts.symbol'
+      :loading='stateFirstLoad'
     )
 
-    .table-wrap(v-else-if='payments.length')
-      .table-scroll
-        table.table
-          thead
-            tr
-              th.col-date {{ $t('reports.ndflPage.column.sentAt') }}
-              th.col-num {{ $t('reports.ndflPage.column.amount') }}
-              th.col-period {{ $t('reports.ndflPage.column.period') }}
-              th {{ $t('reports.ndflPage.column.status') }}
-              th.col-date {{ $t('reports.ndflPage.column.paidAt') }}
-              th.col-chevron
-          tbody
-            template(v-for='row in payments', :key='row.hash')
-              tr.data-row(@click='toggleRow(row.hash)')
-                td.col-date {{ formatDateTime(row.created_at) }}
-                td.col-num {{ formatAmount(row.amount) }}
-                td.col-period {{ periodLabel(row) }}
-                td
-                  BaseBadge(:variant='statusVariant(row.status)') {{ statusLabel(row.status) }}
-                td.col-date {{ formatDateTime(row.completed_at) }}
-                td.col-chevron
-                  q-icon(:name='expanded.has(row.hash) ? "expand_less" : "expand_more"', size='20px')
-              tr.expand-row(v-if='expanded.has(row.hash)')
-                td(colspan='6')
-                  .ndfl-details
-                    .banner.banner--neg(v-if='row.message')
-                      .banner__icon
-                        q-icon(name='block', size='sm')
-                      .banner__body
-                        .t-sm.t-muted {{ $t('reports.ndflPage.cashierFailedLabel') }}
-                        div {{ row.message }}
-                    DataRow(:label='$t("reports.ndflPage.paymentPurposeLabel")', :value='row.memo', copyable)
-                    DataRow(
-                      v-if='row.recipient_name',
-                      :label='$t("reports.ndflPage.recipientLabel")',
-                      :value='row.recipient_name',
-                      copyable
-                    )
-                    DataRow(
-                      v-for='requisite in row.requisite_rows || []',
-                      :key='requisite.label',
-                      :label='requisite.label',
-                      :value='requisite.value',
-                      copyable,
-                      mono
-                    )
-                    AttachPaymentProofPanel(:payment-hash='row.hash', readonly)
-
-      .table-foot
-        span {{ rangeLabel }}
-        BaseButton(
-          v-if='hasMore',
-          variant='ghost',
-          size='sm',
-          :loading='paymentsLoading',
-          @click='loadMore'
-        ) {{ $t('reports.ndflPage.loadMoreLabel') }}
-
-    EmptyState(
-      v-else,
-      :title='$t("reports.ndflPage.emptyTitle")',
-      :body='$t("reports.ndflPage.emptyBody")'
+    WalletCard(
+      program='wallet'
+      icon='receipt_long'
+      title='Всего удержано'
+      subtitle='С выплат физическим лицам'
+      :balance='withheldParts.amount'
+      :symbol='withheldParts.symbol'
+      :loading='stateFirstLoad'
     )
-      template(#icon)
-        q-icon(name='account_balance', size='48px')
+
+  BaseTable(
+    v-if='paymentsFirstLoad || payments.length'
+    :columns='columns'
+    :rows='payments'
+    row-key='hash'
+    :loading='paymentsFirstLoad'
+    :skeleton-rows='4'
+    min-width='700px'
+    clickable-rows
+    @row-click='openPayment'
+  )
+    template(#cell-created_at='{ row }')
+      span.ndfl-page__date {{ formatDateTime(row.created_at) }}
+    template(#cell-period='{ row }')
+      span.ndfl-page__period {{ periodLabel(row) }}
+    template(#cell-status='{ row }')
+      BaseBadge(:variant='statusVariant(row.status)') {{ statusLabel(row.status) }}
+    template(#cell-completed_at='{ row }')
+      span.ndfl-page__date {{ formatDateTime(row.completed_at) }}
+    template(#cell-amount='{ row }')
+      span.ndfl-page__amount {{ formatAmount(row.amount) }}
+
+  .ndfl-page__more(v-if='hasMore')
+    BaseButton(
+      variant='secondary'
+      size='sm'
+      :loading='paymentsLoading'
+      @click='loadMore'
+    ) {{ $t('reports.ndflPage.loadMoreLabel') }}
+
+  EmptyState(
+    v-if='!paymentsFirstLoad && !payments.length',
+    :title='$t("reports.ndflPage.emptyTitle")',
+    :body='$t("reports.ndflPage.emptyBody")'
+  )
+    template(#icon)
+      q-icon(name='account_balance', size='22px')
+
+  //- Подробности перечисления НДФЛ в правой панели.
+  DetailsDrawer(
+    :model-value='!!selectedPayment'
+    :title='selectedPayment ? periodLabel(selectedPayment) : ""'
+    :width='640'
+    @update:model-value='(open) => { if (!open) selectedHash = null }'
+  )
+    template(v-if='selectedPayment')
+      BaseCard(variant='flat')
+        .ndfl-drawer__hero
+          .ndfl-drawer__hero-info
+            BaseBadge(:variant='statusVariant(selectedPayment.status)') {{ statusLabel(selectedPayment.status) }}
+            .ndfl-drawer__hero-meta
+              span {{ $t('reports.ndflPage.column.sentAt') }}: {{ formatDateTime(selectedPayment.created_at) }}
+              template(v-if='selectedPayment.completed_at')
+                span ·
+                span {{ $t('reports.ndflPage.column.paidAt') }}: {{ formatDateTime(selectedPayment.completed_at) }}
+          .ndfl-drawer__hero-money
+            .ndfl-drawer__eyebrow {{ $t('reports.ndflPage.column.amount') }}
+            .ndfl-drawer__amount {{ formatAmount(selectedPayment.amount) }}
+
+      .banner.banner--neg.q-mt-md(v-if='selectedPayment.message')
+        .banner__icon
+          q-icon(name='block', size='sm')
+        .banner__body
+          .t-sm.t-muted {{ $t('reports.ndflPage.cashierFailedLabel') }}
+          div {{ selectedPayment.message }}
+
+      section.ndfl-drawer__section
+        DataRow(
+          align='vertical'
+          :label='$t("reports.ndflPage.paymentPurposeLabel")'
+          :value='selectedPayment.memo'
+          copyable
+        )
+        DataRow(
+          v-if='selectedPayment.recipient_name'
+          align='spread'
+          :label='$t("reports.ndflPage.recipientLabel")'
+          :value='selectedPayment.recipient_name'
+          copyable
+        )
+        DataRow(
+          v-for='requisite in selectedPayment.requisite_rows || []'
+          :key='requisite.label'
+          align='spread'
+          :label='requisite.label'
+          :value='requisite.value'
+          copyable
+          mono
+        )
+
+      section.ndfl-drawer__section
+        AttachPaymentProofPanel(:payment-hash='selectedPayment.hash', readonly)
 
   BaseDialog(v-model='payDialogOpen', :title='$t("reports.ndflPage.payDialogTitle")', size='sm')
     p.ndfl-page__dialog-hint
@@ -136,11 +173,12 @@ import { NDFL_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live';
 import { useReportsRights } from 'app/extensions/reports/shared/lib/rights';
 import { uiLocale } from 'src/shared/i18n';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseDialog, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
-import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
-import { AmountInput, DataRow, PageHint } from 'src/shared/ui/domain';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseTableColumn } from '@coopenomics/ui-kit';
+import { AmountInput, DataRow, DetailsDrawer, PageHint, WalletCard } from 'src/shared/ui/domain';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import { AttachPaymentProofPanel } from 'src/features/Payment/AttachPaymentProof';
-import { formatAsset2Digits } from 'src/shared/lib/utils/formatAsset2Digits';
+import { formatAsset2Digits, splitAsset2Digits } from 'src/shared/lib/utils';
 import { paymentStatusLabel, paymentStatusVariant } from 'src/shared/lib/payment';
 import {
   getWithheldTaxPayments,
@@ -163,8 +201,10 @@ import { t } from '../../../i18n';
 
 const PAGE_LIMIT = 20;
 
-const stateLoading = ref(false);
-const paymentsLoading = ref(false);
+const stateLoading = ref(true);
+const stateFirstLoad = useFirstLoad(stateLoading);
+const paymentsLoading = ref(true);
+const paymentsFirstLoad = useFirstLoad(paymentsLoading);
 const paying = ref(false);
 const payDialogOpen = ref(false);
 
@@ -176,38 +216,34 @@ const draftAmount = ref(0);
 const payments = ref<IWithheldTaxPayment[]>([]);
 const currentPage = ref(1);
 const totalPages = ref(1);
-const totalCount = ref(0);
-const expanded = ref(new Set<string>());
+const selectedHash = ref<string | null>(null);
+const selectedPayment = computed(() =>
+  payments.value.find((p) => p.hash === selectedHash.value) ?? null,
+);
 
-const skeletonColumns = computed<TableSkeletonColumn[]>(() => [
-  { label: t('reports.ndflPage.column.sentAt'), class: 'col-date', cell: 'text', cellWidth: '140px' },
-  { label: t('reports.ndflPage.column.amount'), class: 'col-num', cell: 'text', cellWidth: '120px' },
-  { label: t('reports.ndflPage.column.period'), class: 'col-period', cell: 'text', cellWidth: '180px' },
-  { label: t('reports.ndflPage.column.status'), cell: 'badge' },
-  { label: t('reports.ndflPage.column.paidAt'), class: 'col-date', cell: 'text', cellWidth: '140px' },
-  { label: '', class: 'col-chevron', cell: 'text', cellWidth: '40px' },
-]);
+const columns: BaseTableColumn<IWithheldTaxPayment>[] = [
+  { key: 'created_at', label: t('reports.ndflPage.column.sentAt'), width: '155px', nowrap: true },
+  { key: 'period', label: t('reports.ndflPage.column.period') },
+  { key: 'status', label: t('reports.ndflPage.column.status'), width: '140px', nowrap: true },
+  { key: 'completed_at', label: t('reports.ndflPage.column.paidAt'), width: '155px', nowrap: true },
+  { key: 'amount', label: t('reports.ndflPage.column.amount'), align: 'right', numeric: true, nowrap: true, width: '150px' },
+];
 
 function assetToNumber(asset: string): number {
   const parsed = Number.parseFloat((asset || '').split(' ')[0] ?? '0');
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-const withheldDisplay = computed(() => formatAsset2Digits(withheld.value || '0.0000 RUB'));
-const inPaymentDisplay = computed(() => formatAsset2Digits(inPayment.value || '0.0000 RUB'));
 const availableDisplay = computed(() => formatAsset2Digits(available.value || '0.0000 RUB'));
+const availableParts = computed(() => splitAsset2Digits(available.value || '0.0000 RUB'));
+const inPaymentParts = computed(() => splitAsset2Digits(inPayment.value || '0.0000 RUB'));
+const withheldParts = computed(() => splitAsset2Digits(withheld.value || '0.0000 RUB'));
 const availableAmount = computed(() => assetToNumber(available.value));
-const hasInPayment = computed(() => assetToNumber(inPayment.value) > 0);
 const canPay = computed(
   () => draftAmount.value > 0 && draftAmount.value <= availableAmount.value,
 );
 
 const hasMore = computed(() => currentPage.value < totalPages.value);
-
-const rangeLabel = computed(() => {
-  const shown = payments.value.length;
-  return shown ? t('reports.ndflPage.rangeLabel', { shown, total: totalCount.value }) : t('reports.ndflPage.rangeEmptyLabel', { total: totalCount.value });
-});
 
 function formatAmount(asset?: string | null): string {
   if (!asset) return '—';
@@ -235,11 +271,8 @@ function statusVariant(status: string) {
   return paymentStatusVariant(status);
 }
 
-function toggleRow(hash: string): void {
-  const next = new Set(expanded.value);
-  if (next.has(hash)) next.delete(hash);
-  else next.add(hash);
-  expanded.value = next;
+function openPayment(row: IWithheldTaxPayment): void {
+  selectedHash.value = row.hash;
 }
 
 async function loadState(): Promise<void> {
@@ -264,7 +297,6 @@ async function loadPayments(page = 1): Promise<void> {
     payments.value = page === 1 ? incoming : [...payments.value, ...incoming];
     currentPage.value = result.currentPage ?? page;
     totalPages.value = result.totalPages ?? 1;
-    totalCount.value = result.totalCount ?? payments.value.length;
   } catch (e) {
     FailAlert(e, t('reports.ndflPage.loadPaymentsError'));
   } finally {
@@ -315,7 +347,26 @@ useLiveReload(NDFL_LIVE_TABLES, () => Promise.all([loadState(), loadPayments(1)]
   width: 100%;
   display: flex;
   flex-direction: column;
+  gap: var(--p-5);
+  padding: var(--p-6);
+
+  @media (max-width: 768px) {
+    padding: var(--p-4);
+  }
+}
+
+.ndfl-page__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--p-4);
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ndfl-page__pay-wrap {
+  display: inline-flex;
 }
 
 .ndfl-page__section-title {
@@ -324,6 +375,81 @@ useLiveReload(NDFL_LIVE_TABLES, () => Promise.all([loadState(), loadPayments(1)]
   line-height: var(--p-lh-h3, 1.3);
   font-weight: 600;
   color: var(--p-ink);
+}
+
+.ndfl-page__date {
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ndfl-page__period {
+  font-weight: 500;
+  color: var(--p-ink);
+}
+
+.ndfl-page__amount {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.ndfl-page__more {
+  display: flex;
+  justify-content: center;
+}
+
+.ndfl-drawer__hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-5);
+  flex-wrap: wrap;
+}
+
+.ndfl-drawer__hero-info {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--p-2);
+}
+
+.ndfl-drawer__hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-2);
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ndfl-drawer__hero-money {
+  text-align: right;
+  flex: none;
+}
+
+.ndfl-drawer__eyebrow {
+  font-size: var(--p-fs-eyebrow);
+  color: var(--p-ink-3);
+  margin-bottom: var(--p-1);
+}
+
+.ndfl-drawer__amount {
+  font-size: var(--p-fs-h1);
+  line-height: var(--p-lh-h1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.ndfl-drawer__section {
+  margin-top: var(--p-5);
+  padding-top: var(--p-4);
+  border-top: 1px solid var(--p-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2);
 }
 
 .ndfl-card {
