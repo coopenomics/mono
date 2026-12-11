@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loginAs, env, cleanViteOverlays } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -60,12 +61,13 @@ export default async ({ page, shot }) => {
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
   await signAllAgreements(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/my-offers`, {
-    waitUntil: 'domcontentloaded',
-  });
-  await page.waitForSelector('text=Мои предложения', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/my-offers`,
+    'Мои предложения',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(600);
   await cleanViteOverlays(page);
 
   await shot(
@@ -74,7 +76,7 @@ export default async ({ page, shot }) => {
     'Стол поставщика «Мои предложения»: 4 stat-карточки в шапке (всего / активных / на модерации / отклонены), поиск по названию и фильтр по статусу. Карточки CatalogOfferCard со статусом-чипом (Опубликовано / На модерации / Отклонено / Снято).',
   );
 
-  const pendingBtn = page.locator('button:has-text("На модерации")').first();
+  const pendingBtn = frame.locator('button:has-text("На модерации")').first();
   if (await pendingBtn.isVisible().catch(() => false)) {
     await pendingBtn.click().catch(() => {});
     await page.waitForTimeout(700);

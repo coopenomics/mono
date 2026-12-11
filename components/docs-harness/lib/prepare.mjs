@@ -36,6 +36,10 @@ function readRootEnv() {
   if (out.COOPBACK_HOST_PORT && !out.CONTROLLER_GRAPHQL_URL) {
     out.CONTROLLER_GRAPHQL_URL = `http://127.0.0.1:${out.COOPBACK_HOST_PORT}/v1/graphql`;
   }
+  // Операции приложений каталога (edubridge, marketplace) отдаёт шлюз оркестратора (487-44, 487-46).
+  if (out.ORCHESTRATOR_HOST_PORT && !out.GATEWAY_URL) {
+    out.GATEWAY_URL = `http://127.0.0.1:${out.ORCHESTRATOR_HOST_PORT}/v1/graphql`;
+  }
   // Засев «Образования» живёт в api-tests: там адрес контроллера зовётся API_URL.
   if (out.CONTROLLER_GRAPHQL_URL && !out.API_URL) out.API_URL = out.CONTROLLER_GRAPHQL_URL;
   // Операции приложений каталога (edubridge, marketplace) отдаёт шлюз оркестратора (487-44).
@@ -89,7 +93,13 @@ export function seedEntry(group) {
  */
 export function runPrepare(specs, { log = () => {} } = {}) {
   if (!Array.isArray(specs) || specs.length === 0) return [];
-  const env = { ...process.env, ...readRootEnv() };
+  const rootEnv = readRootEnv();
+  const gatewayUrl = process.env.GATEWAY_URL || rootEnv.GATEWAY_URL;
+  const env = {
+    ...process.env,
+    ...rootEnv,
+    ...(gatewayUrl ? { GATEWAY_URL: gatewayUrl, CONTROLLER_GRAPHQL_URL: gatewayUrl } : {}),
+  };
   const done = [];
 
   for (const spec of specs) {

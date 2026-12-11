@@ -24,3 +24,16 @@ export function mayReadAppDocument(caller: { username?: unknown; role?: unknown 
   if (typeof username !== 'string' || username.length === 0) return false;
   return namedIn(meta, username, META_DEPTH);
 }
+
+/**
+ * Кооперативный участок, названный в метаданных документа (например, заявление
+ * на гарантийный возврат): его председатель и доверенные лица имеют право
+ * читать и со-подписывать документ у стойки участка.
+ */
+export function documentBranchOf(meta: unknown): { coopname: string; braname: string } | null {
+  if (!meta || typeof meta !== 'object') return null;
+  const record = meta as Record<string, unknown>;
+  const coopname = typeof record.coopname === 'string' && record.coopname.length > 0 ? record.coopname : null;
+  const braname = typeof record.braname === 'string' && record.braname.length > 0 ? record.braname : null;
+  return coopname && braname ? { coopname, braname } : null;
+}

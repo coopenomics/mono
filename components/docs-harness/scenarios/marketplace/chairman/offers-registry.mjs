@@ -7,6 +7,7 @@
 // Фикстура: председатель кооператива (ant).
 
 import { loginAsChairman, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 export const meta = {
   title: 'Реестр предложений',
@@ -24,11 +25,13 @@ export default async ({ page, shot, expect, env, context }) => {
   await loginAsChairman(page, context);
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/offers`, {
-    waitUntil: 'domcontentloaded',
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/offers`,
+    null,
+    { timeout: 60000 },
+  );
   await pickBranchIfAsked(page);
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);
 
   await shot(
@@ -39,7 +42,8 @@ export default async ({ page, shot, expect, env, context }) => {
       expect: async (p) => {
         // Витрина фазы 06 обязана быть видна и администратору: пустой реестр
         // означал бы, что список фильтруется неверно.
-        await expect(p.locator('text=Мёд цветочный').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Мёд цветочный').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );

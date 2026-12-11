@@ -21,6 +21,7 @@ import {
   loginAsChairman,
   pickBranchIfAsked,
 } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -46,36 +47,39 @@ export const meta = {
   ],
 };
 
-/** Открывает список категорий в форме предложения и возвращает его состав. */
+/** Открывает список категорий в форме предложения и возвращает его состав и рамку. */
 async function readOfferFormCategories(p) {
-  await p.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/create-offer`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await p.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  const sFrame = await openMarketPage(
+    p,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/create-offer`,
+    null,
+    { timeout: 60000 },
+  );
   await p.waitForTimeout(1500);
   await cleanViteOverlays(p);
 
-  await p.locator('.q-field:has-text("Категория")').first().click();
-  const options = p.locator('.q-menu .q-item, .q-menu [role="option"]');
+  await sFrame.locator('.q-field:has-text("Категория")').first().click();
+  const options = sFrame.locator('.q-menu .q-item, .q-menu [role="option"]');
   await options.first().waitFor({ state: 'visible', timeout: 20000 });
-  return (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  const list = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  return { categories: list, sFrame };
 }
 
 export default async ({ page, context, shot, expect }) => {
   await loginAsChairman(page, context);
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/category-whitelist`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Доступные категории', { timeout: 60000 });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/category-whitelist`,
+    'Доступные категории',
+    { timeout: 60000 },
+  );
   await pickBranchIfAsked(page);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(900);
 
-  const firstRow = page.locator('tbody tr').first();
+  const firstRow = frame.locator('tbody tr').first();
   await firstRow.waitFor({ state: 'visible', timeout: 20000 });
   // Первая колонка таблицы — название категории.
   const disabledCategory = (await firstRow.locator('td').first().innerText()).trim();
@@ -93,8 +97,8 @@ export default async ({ page, context, shot, expect }) => {
     '01-category-off',
     `Председатель выключил категорию «${disabledCategory}»: каталог перестал быть открытым. Ниже — что после этого видит поставщик в своей форме.`,
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Открыт весь каталог')).toHaveCount(0, { timeout: 10000 });
+      expect: async () => {
+        await expect(frame.locator('text=Открыт весь каталог')).toHaveCount(0, { timeout: 10000 });
       },
     },
   );
@@ -111,17 +115,19 @@ export default async ({ page, context, shot, expect }) => {
     const supplierPage = await supplierContext.newPage();
     await loginAs(supplierPage, loadFixture('ivanpetrov'));
     await pickBranchIfAsked(supplierPage);
-    categories = await readOfferFormCategories(supplierPage);
+    const res = await readOfferFormCategories(supplierPage);
+    categories = res.categories;
+    const sFrame = res.sFrame;
 
     await shot(
       supplierPage,
       '02-offer-form-categories',
       `Список категорий в форме предложения поставщика: выключенной категории «${disabledCategory}» в нём нет — опубликовать в ней предложение невозможно.`,
       {
-        expect: async (p) => {
+        expect: async () => {
           // Список обязан быть непустым: иначе отсутствие выключенной
           // категории ничего не доказывает — не отрисовался бы весь справочник.
-          await expect(p.locator('.q-menu .q-item, .q-menu [role="option"]').first())
+          await expect(sFrame.locator('.q-menu .q-item, .q-menu [role="option"]').first())
             .toBeVisible({ timeout: 10000 });
         },
       },
@@ -137,5 +143,5 @@ export default async ({ page, context, shot, expect }) => {
   // предложение, и урезанный справочник сломал бы следующий сценарий.
   await toggle.click({ force: true });
   await page.waitForTimeout(2500);
-  await expect(page.locator('text=Открыт весь каталог').first()).toBeVisible({ timeout: 15000 });
+  await expect(frame.locator('text=Открыт весь каталог').first()).toBeVisible({ timeout: 15000 });
 };

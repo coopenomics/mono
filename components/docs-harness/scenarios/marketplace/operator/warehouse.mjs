@@ -4,6 +4,7 @@
 // summary count by status. Backend: Warehouse: ['read:own-KU'].
 
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, signOnboardingAgreements } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,9 +47,13 @@ export default async ({ page, shot }) => {
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(2000);
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
@@ -60,33 +65,19 @@ export default async ({ page, shot }) => {
   );
 
   // Ввести код КУ и обновить — показать промаркированные наклейки магистрали II
-  const filled = await page.evaluate(() => {
-    const inputs = Array.from(document.querySelectorAll('input'));
-    const target = inputs.find((i) => {
-      const field = i.closest('.q-field');
-      return field && /код кооперативного участка/i.test(field.textContent || '');
-    });
-    if (!target) return false;
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-    setter.call(target, 'krg');
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    target.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  });
-  if (filled) {
+  const kuInput = frame.locator('.q-field', { hasText: /код кооперативного участка/i }).locator('input').first();
+  if (await kuInput.isVisible().catch(() => false)) {
+    await kuInput.fill('krg');
     await page.waitForTimeout(400);
-    await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('.q-btn'));
-      const b = btns.find((x) => /обновить/i.test((x.textContent || '').trim()));
-      if (b) b.click();
-    });
+    const refreshBtn = frame.locator('.q-btn', { hasText: /обновить/i }).first();
+    if (await refreshBtn.isVisible().catch(() => false)) await refreshBtn.click();
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(2000);
     await cleanViteOverlays(page);
     await shot(
       page,
       '02-warehouse-loaded',
-      `Склад КУ «krg» после запроса: таблица наклеек с штрих-кодом, товаром, заказчиком, единицами, состоянием и датой маркировки.`,
+      `Склад КУ «krg» после запроса: таблица наклеек с штрих-кодом, имуществом, заказчиком, единицами, состоянием и датой маркировки.`,
     );
   }
 };

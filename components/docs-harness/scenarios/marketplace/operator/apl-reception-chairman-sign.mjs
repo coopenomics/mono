@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,12 +48,12 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/reception`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Ожидаемые поставки', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/reception`,
+    'Ожидаемые поставки',
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(2500);
   await cleanViteOverlays(page);
 
@@ -62,8 +63,9 @@ export default async ({ page, shot, expect }) => {
     'Акт приёмки после подписи поставщика: на карточке видно время приёмки и время подписи поставщика, статус — «Ждёт оприходования». Имущество ещё не на складе участка.',
     {
       expect: async (p) => {
-        await expect(p.locator('text=Ждёт оприходования').first()).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('text=Поставщик подписал').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Ждёт оприходования').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Поставщик подписал').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
@@ -71,7 +73,7 @@ export default async ({ page, shot, expect }) => {
   // Действие на карточке подписано как «Оприходовать» (до 17.11.2026 — «Подписать
   // оператором»: подпись оператора и есть оприходование имущества); смешивать
   // text= и CSS в одном селекторе нельзя — Playwright такой список не разбирает.
-  await page.getByText('Оприходовать', { exact: true }).first().click();
+  await frame.getByText('Оприходовать', { exact: true }).first().click();
   await page.waitForTimeout(5000);
   await cleanViteOverlays(page);
 
@@ -85,7 +87,7 @@ export default async ({ page, shot, expect }) => {
   // При включённом адресном хранении (Эпик 19) диалог двухшаговый:
   // «Сверка» → «Продолжить» → «Оприходование» → «Подписать и оприходовать».
   // Без адресного хранения шаг один, и кнопка называется просто «Подписать».
-  const nextBtn = page.locator('.q-dialog button:has-text("Продолжить")').last();
+  const nextBtn = frame.locator('.q-dialog button:has-text("Продолжить")').last();
   if (await nextBtn.count()) {
     await nextBtn.click();
     await page.waitForTimeout(2000);
@@ -96,7 +98,8 @@ export default async ({ page, shot, expect }) => {
       'Шаг «Оприходование»: принятое имущество можно сразу разложить по местам — в бокс или ячейку склада. Указание места не обязательно: неразложенное останется в колонке «Поступило» стола раскладки, откуда его можно разместить позже.',
     );
   }
-  await page.locator('.q-dialog button:has-text("Подписать")').last().click();
+  await frame.locator('.q-dialog button:has-text("Подписать")').last().click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 });
   await page.waitForTimeout(10000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
@@ -107,9 +110,9 @@ export default async ({ page, shot, expect }) => {
     'Приёмка завершена: акт подписан обеими сторонами, имущество оприходовано на склад участка и готово к выдаче заказчикам.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
+      expect: async () => {
         // Ожидание подписи оператора обязано исчезнуть.
-        await expect(p.locator('text=Ждёт оприходования')).toHaveCount(0, { timeout: 20000 });
+        await expect(frame.locator('text=Ждёт оприходования')).toHaveCount(0, { timeout: 20000 });
       },
     },
   );

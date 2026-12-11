@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage, signDesktopAgreements } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -70,7 +71,7 @@ export default async ({ page, shot }) => {
   await pickBranchIfAsked(page);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await signAllAgreements(page);
+  await signDesktopAgreements(page);
 
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.evaluate(() => {
@@ -81,11 +82,8 @@ export default async ({ page, shot }) => {
 
   for (const route of ROUTES) {
     const url = `${env.APP_PREFIX}/${env.COOPNAME}${route.path}`;
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    // Ждём пока SPA-подгрузки прекратятся (GraphQL/REST + chain-rpc).
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-    // Дополнительный буфер на анимации/спиннеры.
-    await page.waitForTimeout(2500);
+    await openMarketPage(page, url, null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
     await cleanViteOverlays(page);
     await shot(page, route.name, `${route.caption} (URL: \`/${env.COOPNAME}${route.path}\`)`);
   }

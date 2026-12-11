@@ -10,6 +10,7 @@
 // Фикстура: chairkrg / Иванов Пётр Сергеевич — председатель Красногорск.
 
 import { cleanViteOverlays, env, loginAs, dismissOnboardingDialogs , pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { headerAction, openMarketPage, waitFrameBody } from '../../../lib/marketplace-frame.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,13 +46,15 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/returns`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForFunction(() => document.body.innerText.includes('заявлени'), { timeout: 90000 });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/returns`,
+    null,
+    { timeout: 60000 },
+  );
+  await waitFrameBody(frame, (t) => t.includes('заявлени'), { timeout: 90000 });
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -60,8 +63,9 @@ export default async ({ page, shot, expect }) => {
     'Гарантийные возвраты участка. Порядок такой: сначала удалённое решение по заявлению пайщика, затем очный осмотр имущества и приём возврата на пункте выдачи. Пайщик показывает QR из своей заявки — оператор читает его сканером в шапке.',
     {
       expect: async (p) => {
-        // Экран обязан открыться именно как раздел возвратов, а не отказом.
-        await expect(p.locator('text=Сканировать').first()).toBeVisible({ timeout: 20000 });
+        // Экран обязан открыться именно как раздел возвратов, а не отказом:
+        // кнопка «Сканировать» рисуется в шапке стола ядра (#header-actions-host).
+        await expect(headerAction(p, 'Сканировать')).toBeVisible({ timeout: 20000 });
       },
     },
   );
