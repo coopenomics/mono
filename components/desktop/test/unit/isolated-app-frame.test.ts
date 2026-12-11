@@ -539,8 +539,8 @@ describe('описатель фронта', () => {
     ['имена страниц повторяются', [{ name: 'a', path: 'a', title: 'A' }, { name: 'a', path: 'b', title: 'B' }]],
     ['все страницы скрыты', [{ name: 'a', path: 'a', title: 'A', hidden: true }]],
     ['пустой список страниц', []],
-    // Предел 24 страницы стола (487-46: стол администратора «Стола заказов» — 18).
-    ['двадцать пять страниц', Array.from({ length: 25 }, (_v, i) => ({ name: `p${i}`, path: `p${i}`, title: 'P' }))],
+    // Предел 120 страниц стола (487-45: «Благорост» — 88 маршрутов).
+    ['сто двадцать одна страница', Array.from({ length: 121 }, (_v, i) => ({ name: `p${i}`, path: `p${i}`, title: 'P' }))],
   ])('break: %s — описатель отклонён', (_title, pages) => {
     expect(() => parseFrameDescriptor(descriptor({ workspace: { name: 'greetings', title: 'Рассылки', pages } }))).toThrow(/описатель фронта/);
   });
