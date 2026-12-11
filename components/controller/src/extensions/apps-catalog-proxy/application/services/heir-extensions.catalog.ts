@@ -17,6 +17,8 @@
 export interface HeirExtension {
   /** Пакеты каталога — наследники расширения. */
   heirs: readonly string[];
+  /** Разрешить запрос публичных прав стола для неавторизованного гостя (например, каталог курсов). */
+  allowGuestGrants?: boolean;
 }
 
 /** Перечень по имени расширения ядра. */
@@ -32,7 +34,7 @@ export const HEIR_EXTENSIONS: Readonly<Record<string, HeirExtension>> = {
   /** «Стол заказов». */
   market: { heirs: ['@voskhod/marketplace'] },
   /** «Стол образования». */
-  edubridge: { heirs: ['@voskhod/edubridge'] },
+  edubridge: { heirs: ['@voskhod/edubridge'], allowGuestGrants: true },
 };
 
 /** Имя расширения, наследником которого назван пакет; `null` — пакет не наследник. */

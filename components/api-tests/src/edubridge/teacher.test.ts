@@ -48,7 +48,7 @@ const RATE = '900.0000 RUB'
 /** Ставка ещё не назначена администратором. */
 const NO_RATE = '0.0000 RUB'
 /** Права стола преподавателя: назначения, взносы результатами, расчёт. */
-const TEACHER_DESK = ['EdubridgeAssignment:read:own', 'EdubridgeContribution:read:own', 'EdubridgeContribution:create:own', 'EduTeacherWallet:read:own']
+const TEACHER_DESK = ['EduAssignment:read:own', 'EduContribution:read:own', 'EduContribution:create:own', 'EduTeacherWallet:read:own']
 
 describe('Образование: преподаватель — профиль, оферта, договор, допуск к курсу', () => {
   let chairman = ''

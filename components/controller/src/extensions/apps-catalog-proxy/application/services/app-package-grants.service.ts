@@ -57,10 +57,10 @@ export class AppPackageGrantsService {
    * расширения, гость, поставщика нет или он отказал.
    */
   async grantsFor(packageId: string, requester: AppPackageGrantsRequester): Promise<string[]> {
-    if (!requester.username) return [];
     const granted: string[] = [];
     for (const [extensionName, data] of Object.entries(this.legacy)) {
       if (!data.heirs.includes(packageId)) continue;
+      if (!requester.username && !data.allowGuestGrants) continue;
       const hook = this.hooks.get(extensionName);
       if (!hook) continue;
       try {
