@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -36,31 +37,35 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   // Список «Мои заказы» — строки OrderCard (`.order-row`, с 10.11.2026). В сюите
   // marketplace-keu у пайщицы один заказ, и его обеспечительная часть списана
   // фазой mktkeu:01-common. Заказов нет — сценарий падает: молчаливый выход
   // оставлял страницу без кадра.
-  const card = page.locator('.order-row').first();
+  const card = frame.locator('.order-row').first();
   await expect(card, 'в «Моих заказах» нет ни одного заказа').toBeVisible({ timeout: 30000 });
   await card.click();
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
-  const block = page.locator('.order-secure-part').first();
+  const block = frame.locator('.order-secure-part').first();
   await block.scrollIntoViewIfNeeded().catch(() => {});
   await shot(
     page,
     '01-secure-part',
     'Блок обеспечительной части паевого взноса в карточке заказа. После списания первого числа три строки: сколько стало членским взносом участка, сколько вернулось пайщику на свободный паевой Стола заказов и по какой ставке участок списал за месяц. До списания — сумма, состояние и дата списания.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Обеспечительная часть паевого взноса').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=Обеспечительная часть паевого взноса').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

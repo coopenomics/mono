@@ -3,6 +3,7 @@
 // используя harness:noBranchOverlay чтобы обойти выбор кооп. участка.
 
 import { cleanViteOverlays, env, loginAsChairman, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 export const meta = {
   title: 'Стол председателя: разделы Стола заказов',
@@ -42,12 +43,8 @@ export default async ({ page, shot, context }) => {
   // Tour по marketplace разделам
   for (const route of ROUTES) {
     const url = `${env.APP_PREFIX}/${env.COOPNAME}${route.path}`;
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    // networkidle перед кадром: без него страница успевает начать следующую
-    // навигацию во время съёмки, и Playwright падает на «Unable to capture
-    // screenshot» — выглядит как поломка сценария, а это гонка.
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-    await page.waitForTimeout(2500);
+    await openMarketPage(page, url, null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
     await pickBranchIfAsked(page, { timeout: 3000 });
     await cleanViteOverlays(page);
     await shot(page, route.name, `${route.caption}.`);

@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, signOnboardingAgreements } from '../../../lib/harness.mjs';
+import { closeFrameDialog, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { scanButton } from '../../../lib/marketplace-scan.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,8 +33,8 @@ export const meta = {
   fixtures: ['chairkrg'],
 };
 
-/** Окно, открытое поверх страницы: портал q-dialog нулевого размера не годится. */
-const visibleDialog = (page) => page.locator('.q-dialog__inner:visible').first();
+/** Окно, открытое поверх страницы внутри рамки: портал q-dialog нулевого размера не годится. */
+const visibleDialog = (scope) => scope.locator('.q-dialog__inner:visible').first();
 
 export default async ({ page, shot, expect }) => {
   await page.addInitScript(() => localStorage.setItem('harness:noBranchOverlay', '1'));
@@ -41,16 +42,17 @@ export default async ({ page, shot, expect }) => {
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/warehouse`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/warehouse`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
 
-  const firstRow = page.locator('tr.base-table__row--click').first();
+  const firstRow = frame.locator('tr.base-table__row--click').first();
   await shot(
     page,
     '01-property-tab',
@@ -64,7 +66,7 @@ export default async ({ page, shot, expect }) => {
 
   // Карточка позиции — правая панель поверх склада.
   await firstRow.click();
-  const card = page.locator('.inv-item').first();
+  const card = frame.locator('.inv-item').first();
   await card.waitFor({ state: 'visible', timeout: 30000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
@@ -86,19 +88,19 @@ export default async ({ page, shot, expect }) => {
     '03-item-history',
     'Раздел «История» карточки: шаги позиции по времени — приёмка на склад, размещение, маркировка — с исполнителем и местом.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Принято на склад').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=Принято на склад').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
-  await page.keyboard.press('Escape');
+  await closeFrameDialog(page, frame);
   await card.waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
 
-  // «Сканировать» в шапке склада: этикетка открывает карточку своей позиции.
+  // «Сканировать» в шапке склада (page): этикетка открывает окно сканера внутри рамки (frame).
   await scanButton(page).click();
-  await visibleDialog(page).waitFor({ state: 'visible', timeout: 20000 });
+  await visibleDialog(frame).waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(1200);
   await cleanViteOverlays(page);
 
@@ -108,5 +110,5 @@ export default async ({ page, shot, expect }) => {
     'Окно «Сканировать» на складе: камера, USB-сканер или ввод кода вручную. Привязанная этикетка открывает карточку своей позиции, неизвестная — отказ с кодом этикетки.',
   );
 
-  await page.keyboard.press('Escape');
+  await closeFrameDialog(page, frame);
 };

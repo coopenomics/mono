@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loginAs, env, cleanViteOverlays , loginAsChairman } from '../../../lib/harness.mjs';
+import { openMarketPage, waitFrameBody } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,16 +44,19 @@ export const meta = {
 export default async ({ page, shot, expect, context }) => {
   await loginAsChairman(page, context);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForFunction(
-    () => document.body.innerText.includes('Реестр всех заказов кооператива'),
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/orders`,
+    null,
+    { timeout: 60000 },
+  );
+  await waitFrameBody(
+    frame,
+    (t) => t.includes('Реестр всех заказов кооператива'),
     { timeout: 90000 },
   );
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -60,8 +64,8 @@ export default async ({ page, shot, expect, context }) => {
     '01-orders-registry',
     'Реестр всех заказов кооператива с текущими статусами. Фильтры по стадиям повторяют жизненный цикл заказа: ожидает сборки партии, ждёт акцепта поставщика, в работе, получен. Открыв заказ, председатель видит документы, операции и проводки процесса.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

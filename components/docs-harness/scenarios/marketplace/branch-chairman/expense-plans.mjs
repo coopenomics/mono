@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { closeFrameDialog, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -42,16 +43,15 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await dismissOnboardingDialogs(page);
 
-  const target = `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/economy?tab=expenses`;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    if (attempt > 0) await page.goto('about:blank');
-    await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await pickBranchIfAsked(page);
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-    await page.waitForTimeout(2500);
-    await dismissOnboardingDialogs(page);
-    if (page.url().includes('market-pvz/economy') && !(await page.locator('text=Недостаточно прав доступа').count())) break;
-  }
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/economy?tab=expenses`,
+    null,
+    { timeout: 90000 },
+  );
+  await pickBranchIfAsked(page);
+  await page.waitForTimeout(1500);
+  await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
 
   await shot(
@@ -60,13 +60,14 @@ export default async ({ page, shot, expect }) => {
     'Вкладка «Плановые расходы»: «Резерв плановых расходов» — неоплаченные расходы до конца месяца и накопленные доли квартальных и годовых платежей; «Доступно для расходов» — кошелёк участка и свободные средства инициаторов. «Оплатить» горит у записи, на которую хватает денег; иначе под кнопкой — «Недостаточно средств».',
     {
       expect: async (p) => {
-        await expect(p.locator('text=Доступно для расходов').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Доступно для расходов').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
 
-  await page.locator('button:has-text("Добавить расход")').first().click();
-  const dialog = page.locator('.q-dialog').last();
+  await frame.locator('button:has-text("Добавить расход")').first().click();
+  const dialog = frame.locator('.q-dialog').last();
   await expect(dialog.locator('text=Новый плановый расход').first()).toBeVisible({ timeout: 20000 });
   await dialog.getByLabel('Назначение расхода', { exact: true }).fill('Электроэнергия пункта выдачи');
   await dialog.getByLabel('Сумма платежа', { exact: true }).fill('3000');
@@ -89,5 +90,5 @@ export default async ({ page, shot, expect }) => {
   await page.waitForTimeout(800);
   await shot(page, '03-advance', 'Способ оплаты — аванс под отчёт: себе или другому пайщику, на выбранный способ получения средств. Пайщик отчитывается чеками.');
 
-  await page.keyboard.press('Escape');
+  await closeFrameDialog(page, frame);
 };

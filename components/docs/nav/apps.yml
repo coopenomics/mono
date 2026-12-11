@@ -1,0 +1,147 @@
+# Слой «Приложения» — меню для docs.blago.coop (/apps/...).
+# Единый источник навигации: C9S/coopenomics/newsite/build.sh читает этот файл
+# напрямую при сборке сайта.
+site_name: apps
+nav:
+  - Обзор слоя: index.md
+
+  - Стол заказов:
+    - Введение: marketplace/index.md
+    - Подключение:
+      - Установка приложения: marketplace/connection/install-market.md
+      - Подключение кооперативом: marketplace/connection/coop-accept-cpp.md
+      - Выбор ПВЗ пайщиком: marketplace/connection/member-pick-cpp.md
+    - Стол заказчика:
+      - marketplace/orderer/index.md
+      - Подключение к столу: marketplace/orderer/connect.md
+      - Каталог: marketplace/orderer/catalog.md
+      - Корзина и оформление заказа: marketplace/orderer/cart-order.md
+      - Мои заказы: marketplace/orderer/my-orders.md
+      - Получение на пункте выдачи: marketplace/orderer/receive.md
+      - Гарантийный возврат: marketplace/orderer/returns.md
+      - Обеспечительная часть паевого взноса: marketplace/orderer/order-secure-part-charged.md
+      - Заказ до получения: marketplace/orderer/order-no-return-yet.md
+      - Пустой каталог: marketplace/orderer/catalog-empty.md
+      - Нет заказов: marketplace/orderer/orders-empty.md
+      - Стол заказчика целиком: marketplace/orderer/marketplace-tour.md
+    - Стол поставщика:
+      - marketplace/offerer/index.md
+      - Подключение поставщика: marketplace/offerer/connect.md
+      - Мои предложения: marketplace/offerer/offers.md
+      - Создание предложения: marketplace/offerer/offer-create.md
+      - Входящие заказы: marketplace/offerer/incoming-orders.md
+      - Подготовка отгрузки: marketplace/offerer/shipment.md
+      - Подпись акта приёма-передачи: marketplace/offerer/reception-sign.md
+      - Гарантийные возвраты: marketplace/offerer/claims.md
+      - Выплаты: marketplace/offerer/payments.md
+    - Стол оператора ПВЗ:
+      - marketplace/operator/index.md
+      - Ожидаемые поставки: marketplace/operator/reception.md
+      - Приёмка партии: marketplace/operator/reception-flow.md
+      - Склад участка: marketplace/operator/warehouse.md
+      - Боксы и типы боксов: marketplace/operator/containers.md
+      - Выдача заказов: marketplace/operator/issuance.md
+      - Остатки: marketplace/operator/stock.md
+      - Гарантийные возвраты: marketplace/operator/returns.md
+      - Списание на участке: marketplace/operator/writeoffs.md
+      - Экономика участка: marketplace/operator/economy.md
+      - Плановые расходы участка: marketplace/branch-chairman/expense-plans.md
+      - Итоги месяцев участка: marketplace/branch-chairman/economy-keu.md
+      - Инициаторы участка: marketplace/branch-chairman/initiators-money.md
+      - Взнос имуществом в участок: marketplace/branch-chairman/initiators-property.md
+      - История заказов: marketplace/operator/orders-history.md
+      - Поставки на чужом пункте: marketplace/operator/incoming-shipments-foreign.md
+    - Стол администратора:
+      - marketplace/admin/index.md
+      - Реестр заказов: marketplace/admin/orders-registry.md
+      - Реестр поставщиков: marketplace/admin/suppliers-registry.md
+      - Реестр предложений: marketplace/admin/offers-registry.md
+      - Модерация: marketplace/admin/moderation.md
+      - Экономика: marketplace/admin/economy.md
+      - Доступные категории: marketplace/admin/categories.md
+      - Пункты выдачи заказов: marketplace/admin/issuance-points.md
+      - Списания скоропорта: marketplace/admin/writeoffs.md
+      - Экосистема: marketplace/chairman/ecosystem.md
+      - Стол администратора целиком: marketplace/chairman/market-tour.md
+    - Стол совета:
+      - Выплаты поставщикам: marketplace/board/payouts-readonly.md
+      - Склад кооператива: marketplace/board/warehouse-readonly.md
+    - Стол председателя кооператива: marketplace/chairman/dashboard.md
+    - Заключение: marketplace/conclusion.md
+
+  - Благорост:
+    - blagorost/index.md
+    - Адаптация: blagorost/adaptation.md
+    - Профиль: blagorost/profile.md
+    - Кошельки: blagorost/wallets.md
+    - Мастерская: blagorost/projects-list.md
+    - Получение допуска: blagorost/clearance.md
+    - Жизненный цикл компонента: blagorost/lifecycle.md
+    - Задачи и план работ: blagorost/tasks.md
+    - Моё время: blagorost/commits.md
+    - Голосование: blagorost/voting.md
+    - blagorost/results.md
+    - Создание проекта и компонента: blagorost/project-create.md
+    - Назначение мастера и план: blagorost/master-and-plan.md
+    - Артефакты: blagorost/artifacts.md
+    - Результат интеллектуальной деятельности: blagorost/intellectual-property.md
+    - Инвестирование: blagorost/investments.md
+
+  - Образование:
+    - edubridge/index.md
+    - Подключение:
+      - Установка приложения: edubridge/admin/install.md
+      - Подключение ЦПП советом: edubridge/admin/configure.md
+      - Подключение площадки: edubridge/admin/platform-setup.md
+    - Стол администратора:
+      - edubridge/admin/index.md
+      - Разделы и уровни: edubridge/admin/sections.md
+      - Курсы: edubridge/admin/courses.md
+      - Добавление курса: edubridge/admin/course-create.md
+      - Страница курса: edubridge/admin/course.md
+      - Группа курса: edubridge/admin/group.md
+      - Календарь школы: edubridge/admin/calendar.md
+      - Площадки: edubridge/admin/platforms.md
+      - Преподаватели: edubridge/admin/teachers.md
+      - Ученики: edubridge/admin/members.md
+      - Взносы преподавателей: edubridge/admin/contributions.md
+      - Экономика программы: edubridge/admin/economy.md
+      - Выплаты: edubridge/admin/payments.md
+    - Стол ученика:
+      - edubridge/member/index.md
+      - Каталог курсов: edubridge/member/catalog.md
+      - Карточка курса: edubridge/member/course.md
+      - Подключение ученика: edubridge/member/onboarding.md
+      - Обучающиеся: edubridge/member/learners.md
+      - Получение доступа к курсу: edubridge/member/subscribe.md
+      - Мои подписки: edubridge/member/subscriptions.md
+    - Стол преподавателя:
+      - edubridge/teacher/index.md
+      - Подключение преподавателя: edubridge/teacher/onboarding.md
+      - Профиль: edubridge/teacher/profile.md
+      - Назначения: edubridge/teacher/assignments.md
+      - Календарь: edubridge/teacher/lessons.md
+      - Отчёты: edubridge/teacher/reports.md
+      - Расчёты: edubridge/teacher/settlement.md
+
+  - Кооперативный участок:
+    - ku/index.md
+    - Подключение:
+      - Установка приложения: ku/admin/install.md
+    - Учреждение участка:
+      - Собрания: ku/member/meetings.md
+      - Участие в собрании: ku/member/meeting-join.md
+      - Открытие голосования: ku/member/meeting-vote.md
+      - Бюллетень участника: ku/member/meeting-ballot.md
+      - Протокол и заявление в совет: ku/member/meeting-protocol.md
+      - Решение совета: ku/member/meeting-council.md
+    - Доверенные лица:
+      - Заявка пайщика: ku/member/trusted.md
+      - Одобрение председателем участка: ku/branch-chairman/trusted.md
+
+  - Робот совета:
+    - robot/index.md
+    - Установка приложения: robot/admin/install.md
+    - Действия автоматизации: robot/admin/registry.md
+    - Журнал робота: robot/admin/journal.md
+    - Состояние робота: robot/admin/state.md

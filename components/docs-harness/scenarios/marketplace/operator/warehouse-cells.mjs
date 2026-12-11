@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -38,17 +39,18 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse`,
+    null,
+    { timeout: 60000 },
+  );
   await pickBranchIfAsked(page);
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   // ── Сетка ──
-  const emptyGrid = await page.locator('text=Сетка склада не заведена').count();
+  const emptyGrid = await frame.locator('text=Сетка склада не заведена').count();
   if (emptyGrid) {
     await shot(
       page,
@@ -56,20 +58,20 @@ export default async ({ page, shot, expect }) => {
       'Раскладка и маркировка: слева поступившее имущество (колонка «Поступило»), справа — место под координатную сетку склада. Пока сетка не заведена, имущество просто числится на складе без адреса. Кнопка «Завести стартовую сетку» создаёт три секции по три яруса.',
     );
     // Стартовая сетка — три секции по три яруса (A-01…C-03); дальше карта растёт плюсами.
-    await page.locator('button:has-text("Завести стартовую сетку")').first().click();
+    await frame.locator('button:has-text("Завести стартовую сетку")').first().click();
     await page.waitForTimeout(2500);
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   }
 
   // Достраиваем сетку плюсами по краям, чтобы карта была не 1×1:
   // ещё одна секция и ещё один ярус (если карта совсем свежая).
-  const addSection = page.locator('button[aria-label="Добавить секцию"]').first();
+  const addSection = frame.locator('button[aria-label="Добавить секцию"]').first();
   if (await addSection.count()) {
-    const cells = await page.locator('.place__grid-wrap [class*="cell"]').count();
+    const cells = await frame.locator('.place__grid-wrap [class*="cell"]').count();
     if (cells <= 2) {
       await addSection.click();
       await page.waitForTimeout(1500);
-      const addLevel = page.locator('button[aria-label*="Добавить ярус"]').first();
+      const addLevel = frame.locator('button[aria-label*="Добавить ярус"]').first();
       if (await addLevel.count()) {
         await addLevel.click();
         await page.waitForTimeout(1500);
@@ -82,16 +84,16 @@ export default async ({ page, shot, expect }) => {
     '02-grid',
     'Координатная сетка склада: секции по горизонтали (A, B…), ярусы по вертикали, у каждой ячейки адрес вида A-01. Сетка достраивается плюсами по краям карты — под реальную геометрию помещения.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=A-01').first()).toBeVisible({ timeout: 15000 });
+      expect: async () => {
+        await expect(frame.locator('text=A-01').first()).toBeVisible({ timeout: 15000 });
       },
     },
   );
 
   // ── Перекладка позиции в ячейку (перетаскиванием) ──
-  const card = page.locator('[draggable="true"]').first();
+  const card = frame.locator('[draggable="true"]').first();
   if (await card.count()) {
-    const cellTarget = page.locator('.place__grid-wrap :text("A-01")').first();
+    const cellTarget = frame.locator('.place__grid-wrap :text("A-01")').first();
     try {
       await card.dragTo(cellTarget, { timeout: 10000 });
       await page.waitForTimeout(2000);

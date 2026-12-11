@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { headerAction, openMarketPage, waitFrameText } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -43,13 +44,14 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('ivanpetrov'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/supply-prep`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('button:has-text("Сформировать партию")', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/supply-prep`,
+    null,
+    { timeout: 60000 },
+  );
+  await headerAction(page, 'Сформировать партию').waitFor({ state: 'visible', timeout: 60000 });
+  await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -58,8 +60,8 @@ export default async ({ page, shot, expect }) => {
     'Подготовка отгрузки до формирования партии. Принятые заказы уже готовы к отгрузке; партия собирается кнопкой «Сформировать партию» в шапке — там выбирается способ доставки и кооперативный участок.',
   );
 
-  await page.locator('button:has-text("Сформировать партию")').first().click();
-  await page.waitForSelector('text=Что грузим в партию', { timeout: 20000 });
+  await headerAction(page, 'Сформировать партию').click();
+  await waitFrameText(frame, 'Что грузим в партию', 20000);
   await page.waitForTimeout(1200);
 
   await shot(
@@ -69,9 +71,9 @@ export default async ({ page, shot, expect }) => {
   );
 
   // Переносим весь доступный объём: партия без заказов не формируется.
-  await page.locator('text=Переместить всё').first().click();
+  await frame.locator('text=Переместить всё').first().click();
   await page.waitForTimeout(1200);
-  await expect(page.locator('text=В партии (1)').first()).toBeVisible({ timeout: 10000 });
+  await expect(frame.locator('text=В партии (1)').first()).toBeVisible({ timeout: 10000 });
 
   await shot(
     page,
@@ -80,7 +82,7 @@ export default async ({ page, shot, expect }) => {
   );
 
   // Кнопка в подвале диалога — не та, что открывала диалог в шапке.
-  await page.locator('button:has-text("Сформировать партию")').last().click();
+  await frame.locator('.q-dialog button:has-text("Сформировать партию")').last().click();
   await page.waitForTimeout(7000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
@@ -92,7 +94,8 @@ export default async ({ page, shot, expect }) => {
     {
       expect: async (p) => {
         // Пустое состояние обязано исчезнуть — иначе партия не создалась.
-        await expect(p.locator('text=Партии ещё не сформированы')).toHaveCount(0, { timeout: 20000 });
+        await expect(frame.locator('text=Партии ещё не сформированы')).toHaveCount(0, { timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
