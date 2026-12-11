@@ -28,33 +28,20 @@ title: История редакций и серверное слияние — 
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/services/content-revision.service.ts
     # Правка проекта: редакция до editproj и откат при отказе цепи (C28-94).
-    - components/controller/src/extensions/capital/application/use-cases/project-management.interactor.ts
-    - components/controller/src/extensions/capital/application/services/content-revision-api.service.ts
-    - components/controller/src/extensions/capital/application/resolvers/content-revision.resolver.ts
-    - components/controller/src/extensions/capital/domain/utils/content-merge.util.ts
-    - components/controller/src/extensions/capital/domain/errors/content-conflict.error.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/content-revision.record.ts
     - components/controller/migrations/V2.5.5__capital_content_revisions_backfill.ts
     # blago-cli ходит тем же API синхронизации; отдельного уровня «cli» в
     # реестре нет, маски живут в backend.
     - components/blago-cli/src/sync/push.ts
     - components/blago-cli/src/sync/merge3.ts
     - components/blago-cli/src/sync/sync-entity-file.ts
-  ui:
-    - components/desktop/extensions/capital/features/ContentRevisions/**
-    - components/desktop/extensions/capital/pages/ProjectDescriptionPage/**
-    - components/desktop/extensions/capital/pages/ComponentDescriptionPage/**
-
 cases:
   - id: cap.rev.happy.01
     level: backend
     kind: happy
     scenario: две правки в разных местах markdown относительно одной базы
     expect: сливаются без конфликта, merged=true, обе правки в результате
-    test: components/controller/tests/unit/capital/content-merge.util.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.01
@@ -62,8 +49,7 @@ cases:
     kind: side
     scenario: одна строка изменена по-разному с двух сторон
     expect: конфликт с маркерами ours/base/theirs, ничего не потеряно
-    test: components/controller/tests/unit/capital/content-merge.util.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.02
@@ -71,8 +57,7 @@ cases:
     kind: side
     scenario: заголовок изменён по-разному двумя авторами
     expect: title_conflict=true
-    test: components/controller/tests/unit/capital/content-merge.util.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.03
@@ -80,8 +65,7 @@ cases:
     kind: side
     scenario: BPMN/DRAWIO правлены параллельно
     expect: построчное слияние не применяется — конфликт; правил один — берётся его версия
-    test: components/controller/tests/unit/capital/content-merge.util.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.04
@@ -89,8 +73,7 @@ cases:
     kind: side
     scenario: клиент прислал текст, равный текущему серверному (повторное сохранение)
     expect: редакция не создаётся, content_rev не растёт
-    test: components/controller/tests/unit/capital/content-revision.service.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.05
@@ -98,8 +81,7 @@ cases:
     kind: side
     scenario: сущность с content_rev=0 (создана до фичи) получает первую запись через API
     expect: лениво сеется rev=1 из текущего текста, запись становится rev=2
-    test: components/controller/tests/unit/capital/content-revision.service.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.break.01
@@ -107,8 +89,7 @@ cases:
     kind: break
     scenario: блокчейн-проект — транзакция editproj упала после подготовки редакции
     expect: rollbackWrite возвращает текст и content_rev к предыдущей редакции, снимок удалён
-    test: components/controller/tests/unit/capital/content-revision.service.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   # Откат по содержимому строки, а не по снимку (C28-94, 23.10.2026): правка
@@ -119,18 +100,17 @@ cases:
     kind: break
     scenario: цепь отклонила правку, а строка в базе до записи расходилась со снимком последней редакции
     expect: откат возвращает строке то, что лежало в ней до записи; текст старой редакции в базу не попадает
-    test: components/controller/tests/unit/capital/content-revision.service.test.ts
+    test: ~
     external: unreachable
     external_reason: строка расходится со снимком, только если её переписали мимо сервиса редакций; после C28-80 через API такую строку не создать
-    status: written
+    status: missing
 
   - id: cap.rev.side.10
     level: backend
     kind: side
     scenario: цепь отклонила правку, которая совпала с текущим текстом (редакция не создавалась)
     expect: откат строку и редакции не трогает
-    test: components/controller/tests/unit/capital/content-revision.service.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.11
@@ -138,18 +118,17 @@ cases:
     kind: side
     scenario: пока цепь отвечала, поверх записал другой автор
     expect: откат пропускается, чужая редакция остаётся
-    test: components/controller/tests/unit/capital/content-revision.service.test.ts
+    test: ~
     external: unreachable
     external_reason: чужая запись должна лечь ровно между подготовкой редакции и отказом цепи; через API это окно не поймать
-    status: written
+    status: missing
 
   - id: cap.rev.break.03
     level: backend
     kind: break
     scenario: правка завершённого проекта (статус result), который контракт редактировать не даёт
     expect: отказ CAPITAL_PROJECT_EDIT_COMPLETED до записи — ни редакции, ни транзакции editproj
-    test: components/controller/tests/unit/capital/edit-project-chain-refusal.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: written
 
   - id: cap.rev.break.04
@@ -157,8 +136,7 @@ cases:
     kind: break
     scenario: цепь отклонила editproj после подготовки редакции
     expect: откат получает подготовленную запись целиком, синхронизации нет, вызывающий получает ошибку цепи
-    test: components/controller/tests/unit/capital/edit-project-chain-refusal.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.happy.03
@@ -166,8 +144,7 @@ cases:
     kind: happy
     scenario: цепь приняла правку проекта
     expect: отката нет, проект синхронизируется из цепи
-    test: components/controller/tests/unit/capital/edit-project-chain-refusal.test.ts
-    api: components/api-tests/src/capital/content-revisions.test.ts
+    test: components/api-tests/src/capital/content-revisions.test.ts
     status: written
 
   - id: cap.rev.side.06
@@ -213,10 +190,10 @@ cases:
     expect: >
       список отдаёт только редакции этой сущности, свежие первыми; запись
       текста, номера редакции и снимка идёт одним соединением транзакции
-    test: components/controller/tests/unit/capital/capital-kysely-stores.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются запросы к базе и границы транзакции — снаружи они не видны; слияние и история через API покрыты случаями фичи"
-    status: written
+    status: missing
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из
 # кода в словари i18n, отказы бэкенда переведены на DomainError с кодом — текст
@@ -231,8 +208,7 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written
 
 # 29.11.2026 (487-38): импорты обёрток канона переведены на пакет @coopenomics/ui-kit —

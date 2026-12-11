@@ -12,10 +12,10 @@ title: Журнал событий проекта и задачи
 # sys.ext.side.07 реестра system.extensions).
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/resolvers/log.resolver.ts
-    - components/controller/src/extensions/capital/application/use-cases/log.interactor.ts
-    - components/controller/src/extensions/capital/application/services/log.service.ts
-    - components/controller/src/extensions/capital/application/services/mutation-log-mapper.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/resolvers/log.resolver.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/use-cases/log.interactor.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/log.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/mutation-log-mapper.service.ts
 
 cases:
   - id: cap.log.happy.01
@@ -88,6 +88,5 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written

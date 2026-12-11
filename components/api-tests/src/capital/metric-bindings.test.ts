@@ -12,16 +12,16 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { COOP, ROLES, caseName, expectCode, freshMember, gql, gqlError, tokenOf } from '../core'
+import { COOP, ROLES, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { createIssue, createLocalProject, tag } from './cap-access.helpers'
 
 const BINDING = '_id issue_hash metric_hash delta'
-const SET = `mutation($d:SetIssueMetricBindingsInput!){ capitalSetIssueMetricBindings(data:$d){ ${BINDING} } }`
-const GET = `query($d:GetIssueMetricBindingsInput!){ capitalIssueMetricBindings(data:$d){ ${BINDING} } }`
-const CREATE_METRIC = 'mutation($d:CreateComponentMetricInput!){ capitalCreateComponentMetric(data:$d){ metric_hash project_hash fact } }'
-const ARCHIVE_METRIC = 'mutation($d:ArchiveComponentMetricInput!){ capitalArchiveComponentMetric(data:$d){ metric_hash status } }'
-const COMPONENT_METRICS = 'query($d:GetComponentMetricsInput!){ capitalComponentMetrics(data:$d){ metric_hash fact status } }'
-const UPDATE_ISSUE = 'mutation($d:UpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash status } }'
+const SET = `mutation($d:CapitalSetIssueMetricBindingsInput!){ capitalSetIssueMetricBindings(data:$d){ ${BINDING} } }`
+const GET = `query($d:CapitalGetIssueMetricBindingsInput!){ capitalIssueMetricBindings(data:$d){ ${BINDING} } }`
+const CREATE_METRIC = 'mutation($d:CapitalCreateComponentMetricInput!){ capitalCreateComponentMetric(data:$d){ metric_hash project_hash fact } }'
+const ARCHIVE_METRIC = 'mutation($d:CapitalArchiveComponentMetricInput!){ capitalArchiveComponentMetric(data:$d){ metric_hash status } }'
+const COMPONENT_METRICS = 'query($d:CapitalGetComponentMetricsInput!){ capitalComponentMetrics(data:$d){ metric_hash fact status } }'
+const UPDATE_ISSUE = 'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash status } }'
 
 let owner: Who
 let token = ''

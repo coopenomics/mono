@@ -30,18 +30,18 @@ title: Приоритеты проектов, компонентов и зада
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/domain/enums/project-priority.enum.ts
-    - components/controller/src/extensions/capital/application/dto/project_management/set-project-priority.input.dto.ts
-    - components/controller/src/extensions/capital/application/services/project-permissions.service.ts
-    - components/controller/src/extensions/capital/application/services/issue-permissions.service.ts
-    - components/controller/src/extensions/capital/application/services/permissions.service.ts
-    - components/controller/src/extensions/capital/application/services/project-management.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/enums/project-priority.enum.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/project_management/set-project-priority.input.dto.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/project-permissions.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/issue-permissions.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/permissions.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/project-management.service.ts
   ui:
-    - components/desktop/extensions/capital/features/Project/SetPriority/**
-    - components/desktop/extensions/capital/features/Issue/UpdateIssue/ui/UpdatePriority/**
-    - components/desktop/extensions/capital/shared/ui/PriorityControl/**
-    - components/desktop/extensions/capital/shared/lib/issuePriority.ts
-    - components/desktop/extensions/capital/shared/lib/listSort.ts
+    - C9S/app-capital:frontend/src/extensions/capital/features/Project/SetPriority/**
+    - C9S/app-capital:frontend/src/extensions/capital/features/Issue/UpdateIssue/ui/UpdatePriority/**
+    - C9S/app-capital:frontend/src/extensions/capital/shared/ui/PriorityControl/**
+    - C9S/app-capital:frontend/src/extensions/capital/shared/lib/issuePriority.ts
+    - C9S/app-capital:frontend/src/extensions/capital/shared/lib/listSort.ts
 
 cases:
   - id: cap.prio.happy.01
@@ -49,8 +49,7 @@ cases:
     kind: happy
     scenario: председатель ставит приоритет проекту и компоненту; мастер родительского проекта — компоненту
     expect: canSetProjectPriority=true, мутация пишет приоритет по нормализованному (lowercase) хэшу
-    test: components/controller/tests/unit/capital/project-priority.test.ts
-    api: components/api-tests/src/capital/priorities.test.ts
+    test: components/api-tests/src/capital/priorities.test.ts
     status: written
 
   - id: cap.prio.break.01
@@ -58,8 +57,7 @@ cases:
     kind: break
     scenario: приоритет верхнеуровневого проекта пытается менять его мастер или член совета; приоритет компонента — мастер самого компонента
     expect: отказ — право есть только у председателя (проект) и мастера родителя (компонент)
-    test: components/controller/tests/unit/capital/project-priority.test.ts
-    api: components/api-tests/src/capital/priorities.test.ts
+    test: components/api-tests/src/capital/priorities.test.ts
     status: written
 
   - id: cap.prio.break.02
@@ -67,8 +65,7 @@ cases:
     kind: break
     scenario: мутация capitalSetProjectPriority без права can_set_priority
     expect: ошибка «Недостаточно прав», interactor.setPriority не вызывается
-    test: components/controller/tests/unit/capital/project-priority.test.ts
-    api: components/api-tests/src/capital/priorities.test.ts
+    test: components/api-tests/src/capital/priorities.test.ts
     status: written
 
   - id: cap.prio.side.01
@@ -76,8 +73,7 @@ cases:
     kind: side
     scenario: приоритет задачи меняет председатель (не мастер) и мастер родительского проекта компонента задачи
     expect: оба проходят валидацию; исполнитель задачи — отказ
-    test: components/controller/tests/unit/capital/project-priority.test.ts
-    api: components/api-tests/src/capital/priorities.test.ts
+    test: components/api-tests/src/capital/priorities.test.ts
     status: written
 
   - id: cap.prio.side.02
@@ -85,8 +81,7 @@ cases:
     kind: side
     scenario: гость (без имени пользователя) запрашивает право на приоритет
     expect: canSetProjectPriority=false
-    test: components/controller/tests/unit/capital/project-priority.test.ts
-    api: components/api-tests/src/capital/priorities.test.ts
+    test: components/api-tests/src/capital/priorities.test.ts
     status: written
 
   - id: cap.prio.ui.01
@@ -129,10 +124,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из
 # кода в словари i18n, отказы бэкенда переведены на DomainError с кодом — текст

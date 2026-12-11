@@ -405,3 +405,4 @@ cases:
 # участок» — POWERS_OF_ATTORNEY_PORT отдаёт реестр доверенностей ядра, приложениям открыты
 # порты APP_POWERS_OF_ATTORNEY_PORT и APP_BRANCH_CARD_PORT. Реестр доверенностей читает совет
 # (PowerOfAttorney:read:all) и держатель (read:own). Роли платформы не менялись.
+# 487-45: вынос Благороста (@voskhod/capital) в приложение каталога (11.12.2026)

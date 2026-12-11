@@ -19,7 +19,7 @@ import crypto from 'node:crypto'
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
 import { tableRows, transact } from '../core/chain'
-import { gql, gqlRaw } from '../core/client'
+import { gqlGateway as gql, gqlGatewayRaw as gqlRaw } from '../core/client'
 import { COOP } from '../core/env'
 import { CHAIRMAN } from '../core/roles'
 import { waitFor } from '../core/wait'
@@ -127,7 +127,7 @@ export async function registerContributor(who: Who): Promise<void> {
   await completeCapitalRegistration(who, 'Пайщик внешнего теста')
   const chairmanToken = await tokenOf(CHAIRMAN)
   const c = await gql<any>(chairmanToken,
-    'query($d:GetContributorInput!){ capitalContributor(data:$d){ contributor_hash status } }',
+    'query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ contributor_hash status } }',
     { d: { username: who.account } })
   const contributorHash = c.capitalContributor?.contributor_hash
   if (!contributorHash)
@@ -141,7 +141,7 @@ const PROJECT_FIELDS = `project_hash parent_hash title description invite master
 /** Проект глазами `who` — с его правами (null, если проект ему не виден). */
 export async function projectAs(who: Who, hash: string): Promise<any | null> {
   const d = await gql<any>(await tokenOf(who),
-    `query($d:GetProjectInput!){ capitalProject(data:$d){ ${PROJECT_FIELDS} } }`,
+    `query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ ${PROJECT_FIELDS} } }`,
     { d: { hash } })
   return d.capitalProject
 }
@@ -173,7 +173,7 @@ export interface ProjectOptions {
 export async function createChainProject(title: string, opts: ProjectOptions = {}): Promise<string> {
   const hash = randomHash()
   await gql(await tokenOf(CHAIRMAN),
-    'mutation($d:CreateProjectInput!){ capitalCreateProject(data:$d){ __typename } }',
+    'mutation($d:CapitalCreateProjectInput!){ capitalCreateProject(data:$d){ __typename } }',
     {
       d: {
         coopname: COOP,
@@ -194,7 +194,7 @@ export async function createChainProject(title: string, opts: ProjectOptions = {
 /** Ведущий проекта — председатель через API. */
 export async function setMaster(projectHash: string, master: Who): Promise<void> {
   await gql(await tokenOf(CHAIRMAN),
-    'mutation($d:SetMasterInput!){ capitalSetMaster(data:$d){ __typename } }',
+    'mutation($d:CapitalSetMasterInput!){ capitalSetMaster(data:$d){ __typename } }',
     { d: { coopname: COOP, project_hash: projectHash, master: master.account } })
   await waitFor(async () => (await projectAs(CHAIRMAN, projectHash))?.master === master.account ? true : null,
     { timeoutMs: 60_000, intervalMs: 1_000, label: `ведущий ${master.account} в зеркале` })
@@ -203,7 +203,7 @@ export async function setMaster(projectHash: string, master: Who): Promise<void>
 /** Соавтор проекта — председатель через API. */
 export async function addAuthor(projectHash: string, author: Who): Promise<void> {
   await gql(await tokenOf(CHAIRMAN),
-    'mutation($d:AddAuthorInput!){ capitalAddAuthor(data:$d){ project_hash } }',
+    'mutation($d:CapitalAddAuthorInput!){ capitalAddAuthor(data:$d){ project_hash } }',
     { d: { coopname: COOP, project_hash: projectHash, author: author.account } })
 }
 
@@ -243,7 +243,7 @@ export async function admitted(who: Who, projectHashes: string[]): Promise<Who> 
 /** Личный проект (или компонент личного проекта) пайщика — без цепи. */
 export async function createLocalProject(owner: Who, title: string, opts: ProjectOptions = {}): Promise<any> {
   const d = await gql<any>(await tokenOf(owner),
-    `mutation($d:CreateProjectInput!){ capitalCreateLocalProject(data:$d){ ${PROJECT_FIELDS} } }`,
+    `mutation($d:CapitalCreateProjectInput!){ capitalCreateLocalProject(data:$d){ ${PROJECT_FIELDS} } }`,
     {
       d: {
         coopname: COOP,
@@ -263,14 +263,14 @@ export const ISSUE_FIELDS = 'issue_hash title description priority project_hash 
 
 export async function createIssue(who: Who, input: { title: string, project_hash?: string, description?: string, creators?: string[] }): Promise<any> {
   const d = await gql<any>(await tokenOf(who),
-    `mutation($d:CreateIssueInput!){ capitalCreateIssue(data:$d){ ${ISSUE_FIELDS} } }`,
+    `mutation($d:CapitalCreateIssueInput!){ capitalCreateIssue(data:$d){ ${ISSUE_FIELDS} } }`,
     { d: { coopname: COOP, ...input } })
   return d.capitalCreateIssue
 }
 
 export async function createStory(who: Who, input: { title: string, project_hash?: string, issue_hash?: string, description?: string }): Promise<any> {
   const d = await gql<any>(await tokenOf(who),
-    'mutation($d:CreateStoryInput!){ capitalCreateStory(data:$d){ story_hash title project_hash issue_hash description } }',
+    'mutation($d:CapitalCreateStoryInput!){ capitalCreateStory(data:$d){ story_hash title project_hash issue_hash description } }',
     { d: { coopname: COOP, story_hash: randomHash(), ...input } })
   return d.capitalCreateStory
 }
@@ -291,7 +291,7 @@ export async function storiesAs(who: Who, filter: Record<string, unknown>) {
 
 export async function storyAs(who: Who, storyHash: string): Promise<any | null> {
   const d = await gql<any>(await tokenOf(who),
-    'query($d:GetCapitalStoryByHashInput!){ capitalStory(data:$d){ story_hash } }',
+    'query($d:CapitalGetCapitalStoryByHashInput!){ capitalStory(data:$d){ story_hash } }',
     { d: { story_hash: storyHash } })
   return d.capitalStory
 }
@@ -330,19 +330,19 @@ export async function myFavorites(who: Who): Promise<any[]> {
 
 export async function deleteIssueAsChairman(issueHash: string): Promise<void> {
   await gql(await tokenOf(CHAIRMAN),
-    'mutation($d:DeleteCapitalIssueByHashInput!){ capitalDeleteIssue(data:$d) }',
+    'mutation($d:CapitalDeleteCapitalIssueByHashInput!){ capitalDeleteIssue(data:$d) }',
     { d: { issue_hash: issueHash } })
 }
 
 export async function deleteStoryAs(who: Who, storyHash: string): Promise<void> {
   await gql(await tokenOf(who),
-    'mutation($d:DeleteCapitalStoryByHashInput!){ capitalDeleteStory(data:$d) }',
+    'mutation($d:CapitalDeleteCapitalStoryByHashInput!){ capitalDeleteStory(data:$d) }',
     { d: { story_hash: storyHash } })
 }
 
 export async function deleteProjectAsChairman(projectHash: string): Promise<void> {
   await gql(await tokenOf(CHAIRMAN),
-    'mutation($d:DeleteProjectInput!){ capitalDeleteProject(data:$d){ __typename } }',
+    'mutation($d:CapitalDeleteProjectInput!){ capitalDeleteProject(data:$d){ __typename } }',
     { d: { coopname: COOP, project_hash: projectHash } })
 }
 

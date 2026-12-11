@@ -11,16 +11,16 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, caseName, expectCode, freshMember, gql, gqlError, login, signDocument, tableRows, tokenOf } from '../core'
+import { CHAIRMAN, COOP, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tableRows, tokenOf } from '../core'
 import { ensureCapitalProgram } from './cap-results.helpers'
 
 const ROLE = 'blagorost-transfer'
-const IMPORT = 'mutation($d:ImportContributorInput!){ capitalImportContributor(data:$d){ __typename } }'
+const IMPORT = 'mutation($d:CapitalImportContributorInput!){ capitalImportContributor(data:$d){ __typename } }'
 const ASSIGN = 'mutation($d:RoleAssignmentInput!){ assignRole(data:$d){ key } }'
 const REVOKE = 'mutation($d:RoleAssignmentInput!){ revokeRole(data:$d){ key } }'
 const DESKTOP = 'query{ getDesktop{ workspaces{ name grants } } }'
 const STATE = 'query($d:CapitalShareTransferStateInput!){ capitalShareTransferState(data:$d){ username blagorost_balance } }'
-const GENERATE = 'mutation($d:ShareTransferStatementGenerateDocumentInput!){ capitalGenerateCapitalizationToMainWalletConvertStatement(data:$d){ full_title html hash meta binary } }'
+const GENERATE = 'mutation($d:CapitalShareTransferStatementGenerateDocumentInput!){ capitalGenerateCapitalizationToMainWalletConvertStatement(data:$d){ full_title html hash meta binary } }'
 const TRANSFER = 'mutation($d:CapitalTransferShareInput!){ capitalTransferShare(data:$d){ username blagorost_balance } }'
 const HISTORY = 'query($f:CapitalShareTransferFilter){ capitalShareTransfers(filter:$f, options:{ page:1, limit:20, sortOrder:"DESC" }){ totalCount items{ username amount statement_hash transaction_id } } }'
 

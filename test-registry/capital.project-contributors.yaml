@@ -69,20 +69,6 @@ title: Список участников проекта и компонента
 sources:
   contract:
     - components/contracts/cpp/capital/app/project_managment/add_author/**
-  backend:
-    - components/controller/src/extensions/capital/application/resolvers/segments.resolver.ts
-    - components/controller/src/extensions/capital/application/services/segments.service.ts
-    - components/controller/src/extensions/capital/application/use-cases/segments.interactor.ts
-    - components/controller/src/extensions/capital/application/use-cases/project-management.interactor.ts
-    - components/controller/src/extensions/capital/application/syncers/segment-sync.service.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/segment.kysely-repository.ts
-  ui:
-    - components/desktop/extensions/capital/widgets/ProjectInfoSelectorWidget/ProjectContributorsList.vue
-    - components/desktop/extensions/capital/pages/ProjectContributorsPage/**
-    - components/desktop/extensions/capital/pages/ComponentContributorsPage/**
-    - components/desktop/extensions/capital/features/Project/AddAuthor/**
-    - components/desktop/extensions/capital/entities/Segment/**
-
 cases:
   # ── Уровень контракта ─────────────────────────────────────────────────────
 
@@ -186,8 +172,7 @@ cases:
       Прежде добавление обновляло только сам проект, а доля попадала в базу
       лишь очередным сообщением от парсера — до тех пор список оставался
       без нового соавтора
-    test: components/controller/tests/unit/capital/add-author-segment-sync.test.ts
-    api: components/api-tests/src/capital/project-contributors.test.ts
+    test: components/api-tests/src/capital/project-contributors.test.ts
     status: passing
 
   - id: cap.contrib.side.06
@@ -200,10 +185,10 @@ cases:
       добавление соавтора всё равно считается успешным — проект обновлён,
       доля дойдёт до базы сообщением от парсера. Падение здесь означало бы
       отказ уже совершённого действия
-    test: components/controller/tests/unit/capital/add-author-segment-sync.test.ts
+    test: ~
     external: unreachable
     external_reason: "задержка чтения доли из цепи сразу после записи — гонка внутри узла, снаружи не ставится"
-    status: passing
+    status: missing
 
   # ── Уровень интерфейса ────────────────────────────────────────────────────
 
@@ -423,8 +408,7 @@ cases:
       Фильтр по чужому имени без проекта по-прежнему получает отказ
       (cap.resdesk.break.03). До 10.09.2026 отказ приходил каждому рядовому
       участнику, открывшему страницу, и падал в журнал ошибок
-    test: components/controller/tests/unit/capital/segments-role.test.ts
-    api: components/api-tests/src/capital/project-contributors.test.ts
+    test: components/api-tests/src/capital/project-contributors.test.ts
     status: passing
 
   - id: cap.contrib.break.18
@@ -440,8 +424,7 @@ cases:
       кто угодно с улицы. Правило — общее для роли `user` в RolesGuard
       (extension-kit); свои доли по имени кандидат по-прежнему получает
       через самообход
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/capital/project-contributors.test.ts
+    test: components/api-tests/src/capital/project-contributors.test.ts
     status: passing
   - id: capital.pc.side.fact-01
     level: backend
@@ -466,10 +449,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из
 # кода в словари i18n, отказы бэкенда переведены на DomainError с кодом — текст
@@ -488,8 +471,7 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written
 
 # 29.11.2026 (487-38): импорты обёрток канона переведены на пакет @coopenomics/ui-kit —

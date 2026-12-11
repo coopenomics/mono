@@ -31,16 +31,7 @@ sources:
   contract:
     - components/contracts/cpp/capital/p.cap.rid.standard.yaml
     - components/contracts/cpp/capital/app/result_submission/**
-  backend:
-    - components/controller/src/extensions/capital/application/services/result-submission.service.ts
-    - components/controller/src/extensions/capital/application/use-cases/result-submission.interactor.ts
-    - components/controller/src/extensions/capital/application/resolvers/result-submission.resolver.ts
-    - components/controller/src/extensions/capital/application/dto/result_submission/**
-    - components/controller/src/extensions/capital/domain/enums/result-status.enum.ts
   ui:
-    - components/desktop/extensions/capital/features/Result/**
-    - components/desktop/extensions/capital/features/Project/ConvertSegment/**
-    - components/desktop/extensions/capital/widgets/ResultSubmissionActionsWidget/**
 
 # Правка 25.09.2026 (C28-80): признак «доля завершена» читается из базы —
 # конструктор доли его терял, и стол всегда видел долю незавершённой.
@@ -235,8 +226,7 @@ cases:
     expect: >
       в домен уходят суммы из сегмента (intellectual_cost, debt_amount) и
       result_hash из БД, а не из клиентского ввода
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.23
@@ -244,8 +234,7 @@ cases:
     kind: side
     scenario: pushResult с чужим data.username
     expect: отказ «Вы можете вносить результаты только для себя»
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.24
@@ -253,8 +242,7 @@ cases:
     kind: side
     scenario: pushResult, когда результат по проекту и пользователю ещё не создан
     expect: отказ с указанием сначала сгенерировать заявление
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.25
@@ -262,8 +250,7 @@ cases:
     kind: side
     scenario: pushResult с doc_hash, которого нет в репозитории документов
     expect: отказ — подписан документ, который сервер не генерировал
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.26
@@ -273,8 +260,7 @@ cases:
     expect: >
       отказ с перечислением расхождений по полям и указанием на возможную
       подмену документа
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.27
@@ -282,20 +268,20 @@ cases:
     kind: side
     scenario: pushResult при отсутствующем сегменте пользователя по проекту
     expect: отказ с именем пользователя и хэшем проекта
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "результат заводится только по сегменту проекта из цепи; запрос без результата отклоняется раньше этой проверки (cap.rid.side.24)"
-    status: passing
+    status: missing
 
   - id: cap.rid.side.28
     level: backend
     kind: side
     scenario: pushResult по проекту, не заведённому в блокчейне
     expect: assertBlockchainProject отклоняет до обращения к цепи
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
+    test: ~
     external: unreachable
     external_reason: "результат заводится только по сегменту проекта из цепи; запрос без результата отклоняется раньше этой проверки (cap.rid.side.24)"
-    status: passing
+    status: missing
 
   - id: cap.rid.side.29
     level: backend
@@ -305,10 +291,10 @@ cases:
       отказ «сегмент не синхронизирован с блокчейном» до обращения к цепи.
       Прежде подставлялось '0' — не валидный ассет, запрос падал на разборе ABI
       вместо внятного отказа
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "сегмент или результат с пустыми полями — рассинхронизация зеркала; через API такую строку не завести"
-    status: passing
+    status: missing
 
   # Случай cap.rid.side.30 (молчаливый пропуск события result.updated) снят:
   # событие и перечитывание результата ради него удалены из pushResult.
@@ -322,8 +308,7 @@ cases:
     expect: >
       username в доменный вход берётся из сессии, а не из DTO (в DTO поля нет);
       цепь отвергнет чужой result_hash по result.username == username
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.32
@@ -331,8 +316,7 @@ cases:
     kind: side
     scenario: signActAsContributor по result_hash, которого нет в БД
     expect: отказ «Результат с хэшем … не найден или не содержит project_hash»
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.33
@@ -340,8 +324,7 @@ cases:
     kind: side
     scenario: signActAsContributor с актом, подписанным не тем пользователем
     expect: assertDocumentSignatures вызывается со списком [username из сессии] и отклоняет
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.34
@@ -351,8 +334,7 @@ cases:
     expect: >
       chairman в доменный вход подставляется из currentUser, в DTO поля нет;
       цепь сверит его с реальным председателем совета
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.35
@@ -360,8 +342,7 @@ cases:
     kind: side
     scenario: signActAsChairman с актом без подписи участника
     expect: assertDocumentSignatures вызывается с [result.username, chairman] и отклоняет
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.36
@@ -369,8 +350,7 @@ cases:
     kind: side
     scenario: signActAsChairman по результату без username
     expect: отказ «Результат с хэшем … не найден или не содержит username»
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.37
@@ -380,10 +360,10 @@ cases:
     expect: >
       отказ до обращения к цепи; прежде project_hash подставлялся пустой
       строкой и синхронизация сегмента молча уходила в никуда
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
+    test: ~
     external: unreachable
     external_reason: "сегмент или результат с пустыми полями — рассинхронизация зеркала; через API такую строку не завести"
-    status: passing
+    status: missing
 
   - id: cap.rid.side.38
     level: backend
@@ -395,8 +375,7 @@ cases:
       отказ: владельца акта определяет result.username, а не поле запроса.
       Прежде сверялось data.username, не влияющее на содержимое документа,
       и чужие суммы с долей попадали в сгенерированный акт
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.39
@@ -406,8 +385,7 @@ cases:
     expect: >
       отказ по каждому из полей component_name, project_name, total_amount,
       percent_of_result, result_hash
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.40
@@ -415,8 +393,7 @@ cases:
     kind: side
     scenario: generateResultContributionAct — вычисление result_act_hash
     expect: sha256(result_hash + decision_id), детерминирован при тех же входных
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.41
@@ -428,18 +405,17 @@ cases:
     expect: >
       отказ со сверкой statement.meta и текущих данных — решение совета не
       выпускается на устаревшие цифры
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "после внесения результата цепь долю и сумму сегмента не меняет; расхождение с заявлением через API не создать"
-    status: passing
+    status: missing
 
   - id: cap.rid.side.42
     level: backend
     kind: side
     scenario: generateResultContributionStatement при project.fact.total ≤ 0
     expect: отказ «Сумма проекта не может быть меньше или равна 0» — иначе доля неисчислима
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.43
@@ -447,10 +423,10 @@ cases:
     kind: side
     scenario: generateResultContributionStatement без segment.share_percent
     expect: отказ — доля участника не выводится
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "сегмент или результат с пустыми полями — рассинхронизация зеркала; через API такую строку не завести"
-    status: passing
+    status: missing
 
   # Ветви ниже вскрыты мутационным прогоном: guard'ы «не найдено» в генерации
   # документов отрабатывали, но ни один тест их не проверял — порча условия
@@ -461,8 +437,7 @@ cases:
     kind: side
     scenario: generateResultContributionStatement по несуществующему проекту или проекту без родителя
     expect: отказ с хэшем проекта; название проекта берётся у родителя и обязательно
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.49
@@ -472,8 +447,7 @@ cases:
     expect: >
       отказ; сегмент ищется по проекту из запроса и пайщику из сессии, а не по
       присланному имени
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.50
@@ -483,8 +457,7 @@ cases:
     expect: >
       отказ с хэшем результата; сегмент для сверки ищется по данным результата,
       а не по данным запроса
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.51
@@ -494,8 +467,7 @@ cases:
       generateResultContributionAct, когда отсутствует сам результат, заявление
       или мета-данные заявления либо решения
     expect: отказ на каждом из трёх звеньев до обращения к генератору документов
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.52
@@ -509,10 +481,10 @@ cases:
       отказ по каждому полю до обращения к генератору документов; сейчас guard'ы
       написаны, но порча любого из условий не роняет ни один тест
       (выявлено мутационным прогоном, покрытая часть сервиса 91.3%)
-    test: components/controller/tests/unit/capital/result-submission.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "сегмент или результат с пустыми полями — рассинхронизация зеркала; через API такую строку не завести"
-    status: passing
+    status: missing
 
   - id: cap.rid.side.53
     level: backend
@@ -523,8 +495,7 @@ cases:
       как при поиске проекта строкой выше. Прежде цепь конвертацию принимала
       (checksum256 регистр не различает), а markAsCompleted искал по исходному
       регистру и не находил — пайщик получал ошибку на успешной операции
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.92
@@ -535,8 +506,7 @@ cases:
       доля отдаётся с is_completed=true — признак читается из базы (до
       25.09.2026 конструктор доли его терял, и доля всегда выглядела
       незавершённой)
-    test: components/controller/tests/unit/capital/segment-mapper-context.test.ts
-    api: components/api-tests/src/capital/result-submission.test.ts
+    test: components/api-tests/src/capital/result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.54
@@ -557,10 +527,10 @@ cases:
     kind: break
     scenario: pushResult — цепь приняла, но синхронизация сегмента вернула пусто
     expect: исключение с хэшем проекта и именем пользователя, а не молчаливый null
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
+    test: ~
     external: unreachable
     external_reason: "сбой синхронизации сегмента после принятой цепью транзакции через API не вызвать"
-    status: passing
+    status: missing
 
   - id: cap.rid.break.02
     level: backend
@@ -575,10 +545,10 @@ cases:
       при present=false ставит ровно то же самое — status=FINALIZED,
       is_completed=true (segment.entity.ts:268). Потери состояния нет.
       Неудачен только текст ошибки: пайщик считает, что конвертация не прошла
-    test: components/controller/tests/unit/capital/result-submission.interactor.test.ts
+    test: ~
     external: unreachable
     external_reason: "сбой синхронизации сегмента после принятой цепью транзакции через API не вызвать"
-    status: passing
+    status: missing
 
   # ── Уровень UI ────────────────────────────────────────────────────────────
 
@@ -696,10 +666,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из
 # кода в словари i18n, отказы бэкенда переведены на DomainError с кодом — текст
@@ -714,8 +684,7 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written
 
   # 19.10.2026: предел сборки документов — 60 в минуту на пайщика (общая

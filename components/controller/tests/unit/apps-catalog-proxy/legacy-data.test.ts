@@ -16,18 +16,20 @@ import {
   heirExtensionOf,
 } from '~/extensions/apps-catalog-proxy/application/services/heir-extensions.catalog';
 
-/** Расширения, снятые из ядра, и их наследники на 06.12.2026. */
+/** Расширения, снятые из ядра, и их наследники. */
 const HEIRS: Record<string, string> = {
   chatcoop: '@voskhod/chatcoop',
   robot: '@voskhod/autoboard',
   trustee: '@voskhod/ku',
   cardcoop: '@voskhod/cardcoop',
   market: '@voskhod/marketplace',
+  edubridge: '@voskhod/edubridge',
+  capital: '@voskhod/capital',
 };
 
 describe('перенос данных снят из ядра (задача 12)', () => {
-  it('[apps.legacy.removed.break.01] break: в каталоге портов ядра нет ни одного порта legacyData.*', () => {
-    expect(Object.keys(REMOTE_PORTS).filter((port) => port.startsWith('legacyData.'))).toEqual([]);
+  it('[apps.legacy.removed.break.01] break: в каталоге портов ядра из портов legacyData.* оставлен только legacyData.capital', () => {
+    expect(Object.keys(REMOTE_PORTS).filter((port) => port.startsWith('legacyData.'))).toEqual(['legacyData.capital']);
   });
 
   it('[apps.legacy.removed.happy.01] happy: у каждого снятого расширения назван наследник, и наследник указывает обратно на своё расширение', () => {

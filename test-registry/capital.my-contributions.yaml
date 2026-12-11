@@ -9,14 +9,14 @@ title: Мои взносы — история паевых взносов пай
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/services/contributions-history.service.ts
-    - components/controller/src/extensions/capital/application/resolvers/contributions-history.resolver.ts
-    - components/controller/src/extensions/capital/application/dto/contributions/**
-    - components/controller/src/extensions/capital/domain/enums/contribution-kind.enum.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/contributions-history.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/resolvers/contributions-history.resolver.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/contributions/**
+    - C9S/app-capital:backend/src/extensions/capital/domain/enums/contribution-kind.enum.ts
   ui:
-    - components/desktop/extensions/capital/pages/MyContributionsPage/**
-    - components/desktop/extensions/capital/widgets/ContributionsFeedWidget/**
-    - components/desktop/extensions/capital/entities/Contribution/**
+    - C9S/app-capital:frontend/src/extensions/capital/pages/MyContributionsPage/**
+    - C9S/app-capital:frontend/src/extensions/capital/widgets/ContributionsFeedWidget/**
+    - C9S/app-capital:frontend/src/extensions/capital/entities/Contribution/**
 
 cases:
   - id: cap.mycontr.be.01
@@ -27,10 +27,10 @@ cases:
       книга учёта опрашивается только по операциям взносов этого пайщика, новые
       первыми; каждая операция становится взносом своего вида (деньги,
       имущество, результат, перенесённый) с суммой, датой и процессом
-    test: components/controller/tests/unit/capital/contributions-history.test.ts
+    test: ~
     external: unreachable
     external_reason: "книга учёта подменена в модульном тесте; путь через API проверяется на стенде прогоном взносов"
-    status: written
+    status: missing
 
   - id: cap.mycontr.be.02
     level: backend

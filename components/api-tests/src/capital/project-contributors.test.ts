@@ -8,7 +8,7 @@ import crypto from 'node:crypto'
 import ecc from 'eosjs-ecc'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, caseName, gql, gqlError, randomAccount, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, caseName, gqlGateway as gql, gqlGatewayError as gqlError, randomAccount, tokenOf, waitFor } from '../core'
 import {
   capitalMember,
   clearance,
@@ -19,7 +19,7 @@ import {
   setMasterInChain,
 } from './cap-results.helpers'
 
-const ADD_AUTHOR = `mutation($d:AddAuthorInput!){ capitalAddAuthor(data:$d){ project_hash } }`
+const ADD_AUTHOR = `mutation($d:CapitalAddAuthorInput!){ capitalAddAuthor(data:$d){ project_hash } }`
 const SEGMENTS = `query($f:CapitalSegmentFilter){ capitalSegments(filter:$f){ totalCount items{ username project_hash } } }`
 const CONTRIBUTORS = `query($f:CapitalContributorFilter){ capitalContributors(filter:$f){ totalCount items{ username } } }`
 

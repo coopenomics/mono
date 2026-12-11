@@ -1,7 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { InnercoopBridgeModule } from './innercoop-bridge.module';
 import { ChairmanExtensionModule } from './chairman/chairman-extension.module';
-import { CapitalExtensionModule } from './capital/capital-extension.module';
 import { PowerupExtensionModule } from './powerup/powerup-extension.module';
 import { YookassaExtensionModule } from './yookassa/yookassa-extension.module';
 import { SberpollExtensionModule } from './sberpoll/sberpoll-extension.module';
@@ -23,7 +22,6 @@ export class ExtensionsModule {
       imports: [
         BuiltinExtensionModule,
         ChairmanExtensionModule,
-        CapitalExtensionModule,
         PowerupExtensionModule,
         YookassaExtensionModule,
         SberpollExtensionModule,
@@ -41,7 +39,6 @@ export class ExtensionsModule {
       exports: [
         BuiltinExtensionModule,
         ChairmanExtensionModule,
-        CapitalExtensionModule,
         PowerupExtensionModule,
         YookassaExtensionModule,
         SberpollExtensionModule,

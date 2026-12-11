@@ -13,7 +13,7 @@
  */
 import type { Who } from '../core'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlError, login, tokenOf, transact } from '../core'
+import { CHAIRMAN, COOP, caseName, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf, transact } from '../core'
 import { COOP_SIGNER } from '../core/wallet'
 import {
   EDIT_PROJECT,
@@ -44,8 +44,8 @@ function withLine(text: string, index: number, line: string): string {
   return lines.join('\n')
 }
 
-const CREATE_STORY = 'mutation($d:CreateStoryInput!){ capitalCreateStory(data:$d){ story_hash title description content_format content_rev } }'
-const UPDATE_STORY = 'mutation($d:UpdateStoryInput!){ capitalUpdateStory(data:$d){ story_hash title description content_format content_rev } }'
+const CREATE_STORY = 'mutation($d:CapitalCreateStoryInput!){ capitalCreateStory(data:$d){ story_hash title description content_format content_rev } }'
+const UPDATE_STORY = 'mutation($d:CapitalUpdateStoryInput!){ capitalUpdateStory(data:$d){ story_hash title description content_format content_rev } }'
 
 let token = ''
 let who: Who

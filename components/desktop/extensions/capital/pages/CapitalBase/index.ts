@@ -1,1 +1,0 @@
-export { CapitalBase } from './ui';

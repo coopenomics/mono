@@ -52,6 +52,14 @@ describe('Доступность расширений по сети', () => {
       expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, false)).toBe(true);
     });
 
+    // «Благорост» (487-45) вынесен в приложение каталога @voskhod/capital:
+    // сеть выпуска ведёт каталог, во встроенных расширениях ядра записи нет.
+    it('Благороста во встроенных расширениях больше нет — сеть выпуска решает каталог', () => {
+      expect((AppRegistry as Record<string, unknown>).capital).toBeUndefined();
+      expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, true)).toBe(true);
+      expect(isExtensionAvailable(ExtensionAvailability.EVERYWHERE, false)).toBe(true);
+    });
+
     // Стол заказов открыт везде (решение владельца 22.11.2026). С 03.12.2026
     // (487-46) это приложение каталога @voskhod/marketplace: его выпуск в
     // основную сеть ведёт каталог, а во встроенных расширениях ядра записи нет.

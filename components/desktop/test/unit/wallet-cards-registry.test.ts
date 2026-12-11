@@ -1,12 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { devFrameDescriptor } from '../../../app-kit/scripts/frame-descriptor.mjs';
 import { parseFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
-
-// Объявления кошельков капитала тянут страницы .vue; реестр читает только их карточки.
-vi.mock('../../extensions/capital/install', () => ({ walletCards: [] }));
-
-const { collectWalletCards } = await import('src/processes/init-installed-extensions/wallet-cards-registry');
-const { setAppWalletCards } = await import('src/processes/init-installed-extensions/app-wallet-cards');
+import { collectWalletCards } from 'src/processes/init-installed-extensions/wallet-cards-registry';
+import { setAppWalletCards } from 'src/processes/init-installed-extensions/app-wallet-cards';
 
 /**
  * Кошельки приложения каталога на столе пайщика (05.12.2026, 487-51).

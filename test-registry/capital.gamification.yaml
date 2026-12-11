@@ -32,11 +32,6 @@ sources:
   contract:
     - components/contracts/cpp/capital/domain/core/gamification/**
     - components/contracts/cpp/capital/app/invests_managment/invest_in_program/invest_to_program/createpinv.cpp
-  backend:
-    - components/controller/src/extensions/capital/infrastructure/services/gamification-scheduler.service.ts
-  ui:
-    - components/desktop/extensions/capital/widgets/ContributorGamificationWidget/**
-
 cases:
   # ── Уровень контракта ─────────────────────────────────────────────────────
 
@@ -141,8 +136,7 @@ cases:
       ежесуточное обновление энергии участников кооператива
     expect: >
       действие цепи вызывается только для участников с активным договором УХД
-    test: components/controller/tests/unit/capital/gamification-scheduler.service.test.ts
-    api: components/api-tests/src/capital/gamification.test.ts
+    test: components/api-tests/src/capital/gamification.test.ts
     status: passing
 
   - id: cap.gam.break.02
@@ -155,8 +149,7 @@ cases:
       планировщик его пропускает. Прежде он брал всех, кроме явно неактивных, и
       каждые сутки получал от цепи ассерт «Договор УХД с пайщиком не активен» на
       одном и том же человеке (11 одинаковых ошибок за неделю 11–18.09.2026)
-    test: components/controller/tests/unit/capital/gamification-scheduler.service.test.ts
-    api: components/api-tests/src/capital/gamification.test.ts
+    test: components/api-tests/src/capital/gamification.test.ts
     status: passing
 
   - id: cap.gam.side.09
@@ -164,20 +157,20 @@ cases:
     kind: side
     scenario: участник другого кооператива в общей выборке
     expect: не обновляется — планировщик работает только по своему кооперативу
-    test: components/controller/tests/unit/capital/gamification-scheduler.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "на стенде один кооператив; участника другого кооператива в выборку не завести"
-    status: passing
+    status: missing
 
   - id: cap.gam.side.10
     level: backend
     kind: side
     scenario: цепь отклонила обновление одного участника
     expect: остальные участники обновляются, цикл не прерывается
-    test: components/controller/tests/unit/capital/gamification-scheduler.service.test.ts
+    test: ~
     external: unreachable
     external_reason: "отказ цепи по одному участнику не вызвать: участников без активного договора планировщик пропускает сам (cap.gam.break.02)"
-    status: passing
+    status: missing
 
   # ── Уровень UI ────────────────────────────────────────────────────────────
 

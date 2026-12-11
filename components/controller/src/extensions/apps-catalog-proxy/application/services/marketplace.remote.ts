@@ -68,12 +68,12 @@ export const MARKETPLACE_REMOTE_PORTS = {
   cooperativeLogo: ['getLogoUrl', 'remove', 'upload'],
   /** Программы ЦПП кооператива, соглашения о них и решения совета. */
   council: ['ensureProgram', 'getCoagreement', 'getDecisions', 'getPrograms'],
-  /** Утверждена ли советом редакция документа шага онбординга. */
-  documentApproval: ['isStepApproved'],
+  /** Утверждена ли советом редакция документа шага онбординга и предложение шага. */
+  documentApproval: ['isStepApproved', 'proposeOnboardingStep'],
   /** Данные документа для генератора по номеру шаблона (порт документов, метод `saveData`). */
   documentData: ['saveData'],
   /** Шасси расходов: планы участков, сметы программ, реквизиты, привязка к предложению совета. */
-  expenseChassis: ['attachPlanToProposal', 'listPlans', 'listProposalsByOwner', 'snapshotRequisites', 'validateRequisites'],
+  expenseChassis: ['attachPlanToProposal', 'listPlans', 'listProposalsByOwner', 'readProposalByHash', 'snapshotRequisites', 'validateRequisites'],
   /** История ledger2: счета, кошельки, операции. */
   ledger2History: ['getAccounts', 'getHistory', 'getWallets'],
   /** Реквизиты организации-пайщика. */
@@ -168,10 +168,14 @@ export const MARKETPLACE_EXTENSION_ROW = 'market';
 /** Имя строки «Стола образования» в реестре расширений узла (487-44). */
 export const EDUBRIDGE_EXTENSION_ROW = 'edubridge';
 
+/** Имя строки «Благороста» в реестре расширений узла (487-45). */
+export const CAPITAL_EXTENSION_ROW = 'capital';
+
 /** Строка реестра расширений, разрешённая каждому пакету. */
-const EXTENSION_ROW_BY_PACKAGE: Readonly<Record<string, string>> = {
+export const EXTENSION_ROW_BY_PACKAGE: Readonly<Record<string, string>> = {
   '@voskhod/marketplace': MARKETPLACE_EXTENSION_ROW,
   '@voskhod/edubridge': EDUBRIDGE_EXTENSION_ROW,
+  '@voskhod/capital': CAPITAL_EXTENSION_ROW,
 };
 
 /** Пакеты, которым ядро отвечает на порты «Стола заказов». */
@@ -191,10 +195,26 @@ export const EDUBRIDGE_SHARED_REMOTE_PORTS: ReadonlySet<MarketplaceRemotePortNam
   'extensionRow',
 ]);
 
+/** Общие порты программ, открытые также «Благоросту» (487-45). */
+export const CAPITAL_SHARED_REMOTE_PORTS: ReadonlySet<MarketplaceRemotePortName> = new Set([
+  'council',
+  'documentApproval',
+  'documentData',
+  'expenseChassis',
+  'ledger2History',
+  'programAgreement',
+  'userAvatar',
+  'userCertificate',
+  'userData',
+  'userWallet',
+  'extensionRow',
+]);
+
 /** Вправе ли пакет вызывать указанный порт. */
 function isPackageAllowedForPort(packageId: string, port: MarketplaceRemotePortName): boolean {
   if (MARKETPLACE_REMOTE_PACKAGES.has(packageId)) return true;
-  return packageId === '@voskhod/edubridge' && EDUBRIDGE_SHARED_REMOTE_PORTS.has(port);
+  if (packageId === '@voskhod/edubridge' && EDUBRIDGE_SHARED_REMOTE_PORTS.has(port)) return true;
+  return packageId === '@voskhod/capital' && CAPITAL_SHARED_REMOTE_PORTS.has(port);
 }
 
 export function isMarketplaceRemotePort(port: string): port is MarketplaceRemotePortName {

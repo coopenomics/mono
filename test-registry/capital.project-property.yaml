@@ -20,19 +20,8 @@ title: Имущественный взнос в проект — предлож�
 # «Благорост» (capital.program-property). Взнос имуществом в проект не менялся.
 
 sources:
-  backend:
-    - components/controller/src/extensions/capital/application/resolvers/property-management.resolver.ts
-    - components/controller/src/extensions/capital/application/services/property-management.service.ts
-    - components/controller/src/extensions/capital/application/use-cases/property-management.interactor.ts
-    - components/controller/src/extensions/capital/application/syncers/project-property-sync.service.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/project-property.record.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/project-property.kysely-repository.ts
-    - components/controller/src/extensions/capital/infrastructure/mappers/project-property.mapper.ts
   contract:
     - components/contracts/cpp/capital/app/property_management/contribute_property_in_project/**
-  ui:
-    - components/desktop/extensions/capital/features/PropertyInvest/**
-
 cases:
   - id: cap.prop.happy.01
     level: backend
@@ -107,10 +96,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
   # Права по таблице прав Благороста (C28-87, кусок 4, 05.10.2026): операции
   # стоят под общим гардом каркаса вместо `@AuthRoles`; прежние списки ролей и
@@ -121,8 +110,7 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written
 
   # 19.10.2026: предел сборки документов — 60 в минуту на пайщика (общая

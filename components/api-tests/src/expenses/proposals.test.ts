@@ -15,7 +15,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, freshMember, gql, gqlError, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, freshMember, gql, gqlError, gqlGateway, tokenOf, waitFor } from '../core'
 import { ensureCapitalInitialized, fundProgramPool } from '../capital/cap-metrics.helpers'
 import {
   CREATE_PROPOSAL,
@@ -501,7 +501,7 @@ describe('expenses: служебная записка на расход', () => 
     // Пул расходов программы пополняется из средств программы «Благорост».
     await ensureCapitalInitialized()
     await fundProgramPool(freshMember({ prefix: 'expinv' }), 5_000)
-    await gql(chairman, 'mutation($d:CapitalTopupProgramExpenseInput!){ capitalTopupProgramExpensePool(data:$d){ __typename } }',
+    await gqlGateway(chairman, 'mutation($d:CapitalTopupProgramExpenseInput!){ capitalTopupProgramExpensePool(data:$d){ __typename } }',
       { d: { coopname: COOP, amount: '3000.0000 RUB' } })
 
     const state = async () => (await gql<any>(chairman, GET, { h: draft.proposal_hash })).expenseProposal

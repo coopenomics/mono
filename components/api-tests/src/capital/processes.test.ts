@@ -11,19 +11,19 @@
  * параллельные ветви → сборка».
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COUNCIL, ROLES, caseName, expectAuthDenied, expectCode, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, ROLES, caseName, expectAuthDenied, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { createLocalProject, issuesAs, tag } from './cap-access.helpers'
 
 const TEMPLATE_FIELDS = 'id coopname project_hash title description status created_by steps{ id title description estimate is_start position{ x y } } edges{ id source target }'
 const INSTANCE_FIELDS = 'id coopname template_id project_hash status started_by cycle completed_at step_states{ step_id status issue_hash completed_at }'
 
-const CREATE = `mutation($d:CreateProcessTemplateInput!){ capitalCreateProcessTemplate(data:$d){ ${TEMPLATE_FIELDS} } }`
-const UPDATE = `mutation($d:UpdateProcessTemplateInput!){ capitalUpdateProcessTemplate(data:$d){ ${TEMPLATE_FIELDS} } }`
+const CREATE = `mutation($d:CapitalCreateProcessTemplateInput!){ capitalCreateProcessTemplate(data:$d){ ${TEMPLATE_FIELDS} } }`
+const UPDATE = `mutation($d:CapitalUpdateProcessTemplateInput!){ capitalUpdateProcessTemplate(data:$d){ ${TEMPLATE_FIELDS} } }`
 const DELETE = 'mutation($id:String!){ capitalDeleteProcessTemplate(id:$id) }'
 const TEMPLATES = `query($p:String){ capitalGetProcessTemplates(project_hash:$p){ ${TEMPLATE_FIELDS} } }`
 const TEMPLATE = `query($id:String!){ capitalGetProcessTemplate(id:$id){ ${TEMPLATE_FIELDS} } }`
-const START = `mutation($d:StartProcessInput!){ capitalStartProcess(data:$d){ ${INSTANCE_FIELDS} } }`
-const COMPLETE = `mutation($d:CompleteProcessStepInput!){ capitalCompleteProcessStep(data:$d){ ${INSTANCE_FIELDS} } }`
+const START = `mutation($d:CapitalStartProcessInput!){ capitalStartProcess(data:$d){ ${INSTANCE_FIELDS} } }`
+const COMPLETE = `mutation($d:CapitalCompleteProcessStepInput!){ capitalCompleteProcessStep(data:$d){ ${INSTANCE_FIELDS} } }`
 const INSTANCES = `query($p:String!){ capitalGetProcessInstances(project_hash:$p){ ${INSTANCE_FIELDS} } }`
 const INSTANCE = `query($id:String!){ capitalGetProcessInstance(id:$id){ ${INSTANCE_FIELDS} } }`
 

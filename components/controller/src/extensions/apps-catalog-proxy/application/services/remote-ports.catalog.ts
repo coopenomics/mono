@@ -4,6 +4,8 @@ import { COOP_CREDENTIAL_METHODS } from './coop-credential.remote';
 import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
 import { MARKETPLACE_REMOTE_PORTS } from './marketplace.remote';
 import { EDUBRIDGE_REMOTE_PORTS } from './edubridge.remote';
+import { CAPITAL_REMOTE_PORTS } from './capital.remote';
+import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 
 /**
  * Каталог портов ядра, открытых приложениям каталога по сети (487-17).
@@ -41,7 +43,7 @@ export const REMOTE_PORTS = {
    * идентификатору учётки CoopID — «Карта кооператора» сопоставляет
    * уведомление сети с пайщиком (487-41).
    */
-  userDirectory: ['findByRoles', 'findBySubject'],
+  userDirectory: ['findByRoles', 'findBySubject', 'findByUsername'],
   /**
    * Сигнал живого обновления экранов приложения (487-39, слово владельца
    * 30.11.2026): «таблица изменилась», без данных строки. Стол передаёт его
@@ -85,6 +87,8 @@ export const REMOTE_PORTS = {
   'integration.cardcoop_client': ['get'],
   /** Ключ и адрес геокодера — координаты пунктов выдачи «Стола заказов» (487-46). */
   'integration.geocoder': ['get'],
+  /** Токен GitHub — синхронизация коммитов и репозиториев «Благороста» (487-45). */
+  'integration.github': ['get'],
   /**
    * Яндекс Карты в рамке приложения (04.12.2026, 487-46): ядро открывает
    * странице рамки домены JS API Яндекс Карт, стол передаёт ей ключ карт
@@ -157,6 +161,18 @@ export const REMOTE_PORTS = {
    * Закреплены за пакетом `@voskhod/edubridge` — `edubridge.remote.ts`.
    */
   ...EDUBRIDGE_REMOTE_PORTS,
+  /**
+   * Порты «Благороста» (487-45): кандидаты, программные кошельки, журнал
+   * мутаций, ожидание дельты цепи, свободные решения и правила отслеживания.
+   * Закреплены за пакетом `@voskhod/capital` — `capital.remote.ts`.
+   */
+  ...CAPITAL_REMOTE_PORTS,
+  /**
+   * Перенос данных снятого расширения «Благорост» (487-45): 34 таблицы
+   * `capital_*` и конфиг строки `capital` с перешифровкой токена GitHub.
+   * Только для пакета-наследника `@voskhod/capital`.
+   */
+  'legacyData.capital': LEGACY_DATA_METHODS,
 } as const;
 
 /** Порт реестра доверенностей. */
@@ -230,6 +246,11 @@ export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet
     Workflows.EdubridgeAccessGranted.id,
     Workflows.EdubridgeAccessNeedsAttention.id,
     Workflows.EdubridgeRidCouncilApproved.id,
+  ]),
+  // Письма «Благороста» — одобрение и приёмка имущественного паевого взноса (487-45).
+  '@voskhod/capital': new Set([
+    Workflows.CapitalPropertyStatementApproved.id,
+    Workflows.CapitalPropertyAccepted.id,
   ]),
 };
 

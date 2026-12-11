@@ -16,7 +16,7 @@
  */
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIN_URL, CHAIRMAN, COOP, COUNCIL, ROLES, caseName, gql, gqlError, randomHash, tableRows, tokenOf, waitFor } from '../core'
+import { CHAIN_URL, CHAIRMAN, COOP, COUNCIL, ROLES, caseName, gql, gqlError, gqlGateway, randomHash, tableRows, tokenOf, waitFor } from '../core'
 import { ADD_METHOD, randomPhone } from '../payments/payments.helpers'
 import { quietWindow } from '../platform/platform-a.helpers'
 import {
@@ -130,7 +130,7 @@ describe('документы: фабрика утверждений редакц
     // прежним ключом market — по ним и видно, что приложение установлено.
     for (const id of [1100, 1102, MARKET_FORM])
       expect(byId.get(id)?.extension_name, `документ Стола заказов ${id}`).toBe('market')
-    if (installed.has('capital')) {
+    if (installed.has('capital') || byId.has(994)) {
       for (const id of [994, 996, 998, 1000, 1001])
         expect(byId.get(id)?.extension_name, `документ Капитала ${id}`).toBe('capital')
     }
@@ -456,9 +456,8 @@ describe('документы: фабрика утверждений редакц
   it(caseName('doc.appr.happy.20', 'бланк оферты ЦПП для совета: с хэшем параметров программы они подставлены, поля пайщика — прочерк; без хэша прочерк и на параметрах'), async () => {
     const DASH = '______'
     const dashes = (html: string): number => html.split(DASH).length - 1
-    const ext = await gql<any>(chair, 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name config } }', { d: {} })
-    const capital = (ext.getExtensions as any[]).find(e => e.name === 'capital')
-    const hash = String(capital?.config?.capital_program_doc_data_hash ?? '').trim()
+    const onboarding = await gqlGateway<any>(chair, 'query{ capitalGetOnboardingState{ capital_program_doc_data_hash } }')
+    const hash = String(onboarding?.capitalGetOnboardingState?.capital_program_doc_data_hash ?? '').trim()
     expect(hash, 'параметры программы Благороста сохранены при подключении приложения').toMatch(HEX64)
 
     const WITH_HASH = `query($c:String!,$r:Int!,$e:DocumentTemplateEdition!,$h:String){

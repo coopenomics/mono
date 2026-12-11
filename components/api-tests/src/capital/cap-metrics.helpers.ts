@@ -13,8 +13,8 @@ import crypto from 'node:crypto'
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
 import { tableRows, transact } from '../core/chain'
-import { gql } from '../core/client'
-import { API_URL, COOP } from '../core/env'
+import { gqlGateway as gql } from '../core/client'
+import { COOP, GATEWAY_URL } from '../core/env'
 import { registerCandidate } from '../core/participants'
 import { COOP_SIGNER, deposit, rub } from '../core/wallet'
 import { randomHash } from '../core/chain'
@@ -48,7 +48,7 @@ export async function gqlErrorFull(token: string | null, query: string, variable
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token)
     headers.Authorization = `Bearer ${token}`
-  const res = await fetch(API_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
+  const res = await fetch(GATEWAY_URL, { method: 'POST', headers, body: JSON.stringify({ query, variables }) })
   const payload: any = await res.json()
   const e = payload?.errors?.[0]
   if (!e)
@@ -61,13 +61,13 @@ export async function gqlErrorFull(token: string | null, query: string, variable
 const PROJECT_FIELDS = 'project_hash title description invite content_rev status origin present fact{ program_invest_pool invest_pool total_received_investments }'
 
 export async function getProject(token: string, hash: string): Promise<any | null> {
-  const d = await gql<any>(token, `query($d:GetProjectInput!){ capitalProject(data:$d){ ${PROJECT_FIELDS} } }`, { d: { hash } })
+  const d = await gql<any>(token, `query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ ${PROJECT_FIELDS} } }`, { d: { hash } })
   return d.capitalProject
 }
 
 
 
-export const EDIT_PROJECT = 'mutation($d:EditProjectInput!){ capitalEditProject(data:$d){ __typename } }'
+export const EDIT_PROJECT = 'mutation($d:CapitalEditProjectInput!){ capitalEditProject(data:$d){ __typename } }'
 
 export function editProjectInput(hash: string, p: { title: string, description: string, invite?: string, base_rev?: number }) {
   return {
@@ -168,7 +168,7 @@ export async function registerContributorInChain(who: Who): Promise<string> {
 export async function registerContributorViaApi(who: Who): Promise<string> {
   await completeCapitalRegistration(who, 'Участник внешнего теста')
   const token = await tokenOf(who)
-  const c = await gql<any>(token, 'query($d:GetContributorInput!){ capitalContributor(data:$d){ contributor_hash } }', { d: { username: who.account } })
+  const c = await gql<any>(token, 'query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ contributor_hash } }', { d: { username: who.account } })
   return String(c.capitalContributor.contributor_hash).toLowerCase()
 }
 

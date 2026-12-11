@@ -45,7 +45,7 @@ describe('ExtensionDomainListingService.assertInstallable', () => {
 
   it('расширение, открытое везде, ставится и в основной сети', () => {
     chainConfig.is_mainnet = true;
-    expect(() => service.assertInstallable('capital')).not.toThrow();
+    expect(() => service.assertInstallable('reports')).not.toThrow();
   });
 
   it('закрытое расширение не ставится даже на тестовом контуре', () => {
@@ -80,10 +80,10 @@ describe('ext.avail.side.04: закрытие расширения в реест
   });
 
   // До 03.12.2026 случай проверялся на Столе заказов; он вынесен в каталог
-  // (487-46), открытое везде встроенное расширение — capital.
+  // (487-46), открытое везде встроенное расширение — reports.
   it('на открытом контуре то же расширение ставится', () => {
     chainConfig.is_mainnet = false;
 
-    expect(() => service.assertInstallable('capital')).not.toThrow();
+    expect(() => service.assertInstallable('reports')).not.toThrow();
   });
 });

@@ -31,21 +31,15 @@
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue';
 import { useExtensionStore } from 'src/entities/Extension/model';
-import { useSystemStore } from 'src/entities/System/model';
 import { useCatalogAppStore } from 'src/entities/CatalogApp';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { CatalogAppCard, ExtensionCard } from 'src/widgets/ExtensionCard';
 import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 
 const extStore = useExtensionStore();
-const systemStore = useSystemStore();
 const catalog = useCatalogAppStore();
 
-const builtins = computed(() =>
-  extStore.extensions.filter(
-    (extension) => extension.name !== 'capital' || systemStore.info.coopname === 'voskhod',
-  ),
-);
+const builtins = computed(() => extStore.extensions);
 
 // Каталог живёт по ленте изменений: установка, удаление и включение
 // расширений (таблица узла extensions) приходят сигналом. Подписки на

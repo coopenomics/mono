@@ -13,7 +13,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { COOP, ROLES, caseName, expectCode, gql, gqlError, gqlRaw, tokenOf } from '../core'
+import { COOP, ROLES, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, tokenOf } from '../core'
 import { createIssue, createLocalProject, tag } from './cap-access.helpers'
 import { capitalMember, ensureCapitalProgram } from './cap-results.helpers'
 

@@ -11,7 +11,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COOP_SIGNER, amount, caseName, chainDoc, freshMember, gql, gqlError, randomHash, tokenOf, transact, waitFor } from '../core'
+import { CHAIRMAN, COOP, COOP_SIGNER, amount, caseName, chainDoc, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, randomHash, tokenOf, transact, waitFor } from '../core'
 import { fundProgramPool } from './cap-metrics.helpers'
 import {
   addAuthorOnChain,
@@ -29,7 +29,7 @@ import {
 const ALLOCATE = 'mutation($d:CapitalAllocateFundsInput!){ capitalAllocateFunds(data:$d){ __typename } }'
 const DEALLOCATE = 'mutation($d:CapitalDeallocateFundsInput!){ capitalDeallocateFunds(data:$d){ __typename } }'
 const LIMIT = 'query($d:CapitalDeallocationLimitInput!){ capitalDeallocationLimit(data:$d){ max_amount program_invest_pool unspent outstanding_debt is_allowed_by_status } }'
-const PROJECT = `query($d:GetProjectInput!){ capitalProject(data:$d){ status fact{
+const PROJECT = `query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ status fact{
   program_invest_pool invest_pool total_received_investments used_expense_pool
   creators_base_pool authors_base_pool coordinators_base_pool } } }`
 const SEGMENTS = `query($f:CapitalSegmentFilter,$o:PaginationInput){ capitalSegments(filter:$f, options:$o){ items{
@@ -142,7 +142,7 @@ describe('Благорост — предел возврата средств п
   // До 02.10.2026 зеркало ссуд не писалось вовсе: сумма из цепи («5033.0000 RUB») не ложилась
   // в числовую колонку, вставка падала (C28-85, находка 59).
   it(caseName('cap.debt.happy.01', 'ссуды участников компонента видны в списке ссуд'), async () => {
-    const DEBTS = 'query($f:DebtFilter,$o:PaginationInput){ capitalDebts(filter:$f, options:$o){ totalCount items{ debt_hash username project_hash present amount } } }'
+    const DEBTS = 'query($f:CapitalDebtFilter,$o:PaginationInput){ capitalDebts(filter:$f, options:$o){ totalCount items{ debt_hash username project_hash present amount } } }'
     // Зеркало пишется разбором цепи: ссуды выданы предыдущими шагами.
     const d = await waitFor(async () => {
       const r = await gql<any>(chairman, DEBTS, { f: { projectHash: component }, o: { page: 1, limit: 20 } })

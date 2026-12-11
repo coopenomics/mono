@@ -12,7 +12,7 @@ import {
   type IRoleAssignmentsPort,
   type IWalletWithdrawPort,
 } from '@coopenomics/innercoop';
-import { EDUBRIDGE_EXTENSION_ROW } from './marketplace.remote';
+import { EXTENSION_ROW_BY_PACKAGE } from './marketplace.remote';
 
 /**
  * Порты ядра для «Стола образования» в своём контейнере (487-44).
@@ -43,13 +43,14 @@ export function isEdubridgeRemotePort(port: string): port is EdubridgeRemotePort
   return Object.prototype.hasOwnProperty.call(EDUBRIDGE_REMOTE_PORTS, port);
 }
 
-/** Назначаемые роли: пакет читает только своё расширение `edubridge`. */
-function roleAssignmentsTarget(roleAssignments: IRoleAssignmentsPort) {
+/** Назначаемые роли: пакет читает только своё расширение. */
+function roleAssignmentsTarget(roleAssignments: IRoleAssignmentsPort, packageId: string) {
+  const expected = EXTENSION_ROW_BY_PACKAGE[packageId];
   const own = (extensionName: unknown): string => {
-    if (extensionName !== EDUBRIDGE_EXTENSION_ROW) {
+    if (!expected || extensionName !== expected) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_EXTENSION_ROW_FORBIDDEN', { extension: String(extensionName) });
     }
-    return EDUBRIDGE_EXTENSION_ROW;
+    return expected;
   };
   return {
     rolesOf: (extensionName: unknown, username: string) => roleAssignments.rolesOf(own(extensionName), username),
@@ -59,17 +60,16 @@ function roleAssignmentsTarget(roleAssignments: IRoleAssignmentsPort) {
 
 @Injectable()
 export class EdubridgeRemote {
-  private readonly targets: Record<EdubridgeRemotePortName, object>;
+  private readonly targets: Record<Exclude<EdubridgeRemotePortName, 'roleAssignments'>, object>;
 
   constructor(
-    @Inject(ROLE_ASSIGNMENTS_PORT) roleAssignments: IRoleAssignmentsPort,
+    @Inject(ROLE_ASSIGNMENTS_PORT) private readonly roleAssignments: IRoleAssignmentsPort,
     @Inject(WALLET_WITHDRAW_PORT) walletWithdraw: IWalletWithdrawPort,
     @Inject(PAYMENT_PORT) payment: IPaymentPort,
     @Optional() @Inject(CHAIRMAN_APPROVALS_PORT) chairmanApprovals: IChairmanApprovalsPort | null = null,
     @Optional() @Inject(DECISION_DECLINE_REASON_PORT) decisionDeclineReason: IDecisionDeclineReasonPort | null = null,
   ) {
     this.targets = {
-      roleAssignments: roleAssignmentsTarget(roleAssignments),
       walletWithdraw,
       payment,
       chairmanApprovals: chairmanApprovals ?? { list: async () => [] },
@@ -78,6 +78,13 @@ export class EdubridgeRemote {
   }
 
   async call(packageId: string, port: EdubridgeRemotePortName, method: string, args: unknown[]): Promise<unknown> {
+    if (port === 'roleAssignments') {
+      if (!EXTENSION_ROW_BY_PACKAGE[packageId]) {
+        throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_PACKAGE_ONLY', { package_id: packageId, port });
+      }
+      const target = roleAssignmentsTarget(this.roleAssignments, packageId) as Record<string, (...a: unknown[]) => unknown>;
+      return target[method](...args);
+    }
     if (!EDUBRIDGE_REMOTE_PACKAGES.has(packageId)) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_PACKAGE_ONLY', { package_id: packageId, port });
     }

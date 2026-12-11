@@ -1,1 +1,0 @@
-export { default as ResultPreviewCard } from './ResultPreviewCard.vue';

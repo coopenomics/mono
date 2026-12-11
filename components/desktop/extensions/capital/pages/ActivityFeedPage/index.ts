@@ -1,1 +1,0 @@
-export { ActivityFeedPage } from './ui';

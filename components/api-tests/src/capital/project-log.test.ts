@@ -9,14 +9,14 @@
  * Мир теста: проект в цепи с компонентом и задачей, заведённые председателем.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, ROLES, caseName, expectAuthDenied, gql, gqlError, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, ROLES, caseName, expectAuthDenied, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf, waitFor } from '../core'
 import { createChainProject, createIssue, tag } from './cap-access.helpers'
 
 const LOG = '_id coopname project_hash entity_type entity_id event_type initiator actor_name title message reference_id created_at'
-const PROJECT_LOGS = `query($d:GetCapitalLogsInput!){ getCapitalProjectLogs(data:$d){ totalCount totalPages currentPage items{ ${LOG} } } }`
-const ISSUE_LOGS = `query($d:GetCapitalIssueLogsInput!,$o:PaginationInput){ getCapitalIssueLogs(data:$d, options:$o){ totalCount items{ ${LOG} } } }`
-const UPDATE_ISSUE = 'mutation($d:UpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash status } }'
-const SET_MASTER = 'mutation($d:SetMasterInput!){ capitalSetMaster(data:$d){ __typename } }'
+const PROJECT_LOGS = `query($d:CapitalGetCapitalLogsInput!){ capitalGetProjectLogs(data:$d){ totalCount totalPages currentPage items{ ${LOG} } } }`
+const ISSUE_LOGS = `query($d:CapitalGetCapitalIssueLogsInput!,$o:PaginationInput){ capitalGetIssueLogs(data:$d, options:$o){ totalCount items{ ${LOG} } } }`
+const UPDATE_ISSUE = 'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash status } }'
+const SET_MASTER = 'mutation($d:CapitalSetMasterInput!){ capitalSetMaster(data:$d){ __typename } }'
 
 let chairman = ''
 let T = ''
@@ -26,7 +26,7 @@ let issue: any
 
 async function projectLogs(filter: Record<string, unknown>, pagination: Record<string, unknown> = { page: 1, limit: 100 }) {
   const d = await gql<any>(chairman, PROJECT_LOGS, { d: { filter: { project_hash: project, ...filter }, pagination } })
-  return d.getCapitalProjectLogs as { totalCount: number, totalPages: number, currentPage: number, items: any[] }
+  return d.capitalGetProjectLogs as { totalCount: number, totalPages: number, currentPage: number, items: any[] }
 }
 
 beforeAll(async () => {
@@ -82,7 +82,7 @@ describe('Благорост — журнал событий проекта', ()
 
   it(caseName('cap.log.happy.02', 'журнал задачи — события только этой задачи'), async () => {
     const d = await gql<any>(chairman, ISSUE_LOGS, { d: { issue_hash: issue.issue_hash }, o: { page: 1, limit: 50 } })
-    const items = d.getCapitalIssueLogs.items as any[]
+    const items = d.capitalGetIssueLogs.items as any[]
     // Создание задачи в её журнале есть, хотя хеш задаче выдаёт сервер (находка 65).
     expect(items.map(l => l.event_type)).toEqual(expect.arrayContaining(['ISSUE_CREATED', 'ISSUE_UPDATED']))
     expect(items.every(l => l.entity_type === 'ISSUE')).toBe(true)
@@ -96,7 +96,7 @@ describe('Благорост — журнал событий проекта', ()
     expect(String(updated.entity_id).toLowerCase()).toBe(String(issue.issue_hash).toLowerCase())
 
     const d = await gql<any>(chairman, ISSUE_LOGS, { d: { issue_hash: issue.issue_hash }, o: { page: 1, limit: 50 } })
-    const created = (d.getCapitalIssueLogs.items as any[]).find(l => l.event_type === 'ISSUE_CREATED')
+    const created = (d.capitalGetIssueLogs.items as any[]).find(l => l.event_type === 'ISSUE_CREATED')
     expect(created, 'создание задачи в журнале задачи').toBeTruthy()
     expect(String(created.entity_id).toLowerCase()).toBe(String(issue.issue_hash).toLowerCase())
   })

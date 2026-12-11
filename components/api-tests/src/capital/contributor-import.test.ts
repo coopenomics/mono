@@ -10,17 +10,17 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlError, tableRows, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, caseName, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, tableRows, tokenOf, waitFor } from '../core'
 import { registerContributorInChain } from './cap-metrics.helpers'
 import { CAPITAL, amount, completeCapitalRegistration, ensureCapitalProgram } from './cap-results.helpers'
 
-const IMPORT = 'mutation($d:ImportContributorInput!){ capitalImportContributor(data:$d){ __typename } }'
+const IMPORT = 'mutation($d:CapitalImportContributorInput!){ capitalImportContributor(data:$d){ __typename } }'
 const FIELDS = 'username status blockchain_status display_name contributed_as_investor present'
 
 let chairman = ''
 
 async function contributor(username: string): Promise<any | null> {
-  const d = await gql<any>(chairman, `query($d:GetContributorInput!){ capitalContributor(data:$d){ ${FIELDS} } }`, { d: { username } })
+  const d = await gql<any>(chairman, `query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ ${FIELDS} } }`, { d: { username } })
   return d.capitalContributor
 }
 
@@ -90,7 +90,7 @@ describe('Благорост: участник в зеркале вместе с
     const c = await contributor(who.account)
     expect(c.blockchain_status).toBe(chain.status)
     expect(amount(c.contributed_as_investor)).toBe(300)
-    const d = await gql<any>(chairman, 'query($d:GetContributorInput!){ capitalContributor(data:$d){ about storage_agreement_hash } }', { d: { username: who.account } })
+    const d = await gql<any>(chairman, 'query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ about storage_agreement_hash } }', { d: { username: who.account } })
     expect(d.capitalContributor.about).toBe('Импортированный пайщик внешнего слоя')
     expect(d.capitalContributor.storage_agreement_hash).toBeTruthy()
   })

@@ -18,8 +18,8 @@ title: Благорост — кто управляет проектом и за
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/resolvers/project-management.resolver.ts
-    - components/controller/src/extensions/capital/application/resolvers/generation.resolver.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/resolvers/project-management.resolver.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/resolvers/generation.resolver.ts
 
 cases:
   - id: cap.roles.happy.01
@@ -76,8 +76,7 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written
 
   # 19.10.2026: предел сборки документов — 60 в минуту на пайщика (общая

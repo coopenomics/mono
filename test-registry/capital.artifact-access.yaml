@@ -51,17 +51,17 @@ title: Кто читает документы проекта и его пере�
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/domain/services/access-policy.service.ts
-    - components/controller/src/extensions/capital/application/services/permissions.service.ts
-    - components/controller/src/extensions/capital/application/services/permissions-lookup-cache.ts
-    - components/controller/src/extensions/capital/application/services/project-permissions.service.ts
-    - components/controller/src/extensions/capital/application/services/issue-permissions.service.ts
-    - components/controller/src/extensions/capital/application/services/generation.service.ts
-    - components/controller/src/extensions/capital/application/services/project-management.service.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/issue.kysely-repository.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/story.kysely-repository.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/project.kysely-repository.ts
-    - components/controller/src/extensions/capital/infrastructure/inter/capital-inter-project-capital-clearance.adapter.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/services/access-policy.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/permissions.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/permissions-lookup-cache.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/project-permissions.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/issue-permissions.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/generation.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/project-management.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/issue.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/story.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/project.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/inter/capital-inter-project-capital-clearance.adapter.ts
 
 cases:
   # ── Таблица ролей и действий ──────────────────────────────────────────────
@@ -71,8 +71,7 @@ cases:
     kind: happy
     scenario: ведущий проекта запрашивает документы и переписку своего проекта
     expect: доступно и то, и другое
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.happy.02
@@ -80,8 +79,7 @@ cases:
     kind: happy
     scenario: пайщик с подтверждённым допуском запрашивает документы проекта
     expect: документы доступны
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.side.01
@@ -89,18 +87,17 @@ cases:
     kind: side
     scenario: пайщик с допуском запрашивает переписку проекта
     expect: отказ — допуск к работам переписку не открывает
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
-    status: passing
+    status: missing
 
   - id: cap.access.side.02
     level: backend
     kind: side
     scenario: соавтор проекта запрашивает документы и переписку
     expect: документы доступны, переписка — нет
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.side.03
@@ -108,18 +105,17 @@ cases:
     kind: side
     scenario: член совета без допуска запрашивает переписку чужого проекта
     expect: доступно — совет видит всё
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
-    status: passing
+    status: missing
 
   - id: cap.access.break.01
     level: backend
     kind: break
     scenario: посторонний пайщик запрашивает документы и переписку проекта
     expect: отказ по обоим
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   # ── Каскад по иерархии ────────────────────────────────────────────────────
@@ -129,18 +125,17 @@ cases:
     kind: side
     scenario: ведущий проекта запрашивает переписку компонента этого проекта
     expect: доступно — роль на проекте распространяется на компоненты
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
-    status: passing
+    status: missing
 
   - id: cap.access.side.05
     level: backend
     kind: side
     scenario: пайщик с допуском к проекту запрашивает документы и переписку компонента
     expect: документы доступны, переписка — нет
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.break.02
@@ -148,10 +143,10 @@ cases:
     kind: break
     scenario: запрос переписки по несуществующему проекту от ведущего другого проекта
     expect: отказ, а не пустой ответ «как будто проект есть и пуст»
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
-    status: passing
+    status: missing
 
   # ── Общие списки без указания проекта (синхронизация рабочей копии) ───────
 
@@ -160,8 +155,7 @@ cases:
     kind: happy
     scenario: председатель запрашивает общий список задач и требований кооператива
     expect: ограничения не ставится, виден весь кооператив
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.side.06
@@ -169,8 +163,7 @@ cases:
     kind: side
     scenario: ведущий запрашивает общий список без указания проекта
     expect: область сужается до его проектов и их компонентов
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.side.07
@@ -178,18 +171,17 @@ cases:
     kind: side
     scenario: область доступа к переписке для пайщика с допуском
     expect: пустая — по этой роли переписка не открывается
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "переписку проекта отдаёт приложение каталога «Стол связи» (C9S/app-chatcoop): оно спрашивает ядро портом capitalProjectRooms; на стенде CI приложение не установлено, у API ядра входа к этому решению нет (487-42, 02.12.2026)"
-    status: passing
+    status: missing
 
   - id: cap.access.break.03
     level: backend
     kind: break
     scenario: запрос общего списка без авторизации
     expect: пустая область, а не «ограничения нет»
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
-    api: components/api-tests/src/capital/artifact-access.test.ts
+    test: components/api-tests/src/capital/artifact-access.test.ts
     status: passing
 
   - id: cap.access.break.04
@@ -225,10 +217,10 @@ cases:
     expect: >
       проект, допуск и участие читаются по одному разу на весь список, а не
       заново на каждую задачу
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "число чтений и память расчёта прав — внутренние свойства, снаружи не наблюдаются"
-    status: passing
+    status: missing
 
   - id: cap.access.break.08
     level: backend
@@ -237,10 +229,10 @@ cases:
     expect: >
       ошибка не запоминается — следующий запрос в том же расчёте читает
       заново, а не получает залипший отказ
-    test: components/controller/tests/unit/capital/artifact-and-communication-access.test.ts
+    test: ~
     external: unreachable
     external_reason: "число чтений и память расчёта прав — внутренние свойства, снаружи не наблюдаются"
-    status: passing
+    status: missing
 
   - id: cap.artacc.show.01
     level: backend
@@ -269,10 +261,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из
 # кода в словари i18n, отказы бэкенда переведены на DomainError с кодом — текст

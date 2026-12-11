@@ -10,7 +10,7 @@
  */
 import process from 'node:process'
 import { tokenOf } from '../../core/auth'
-import { gql } from '../../core/client'
+import { gql, gqlGateway } from '../../core/client'
 import { COOP } from '../../core/env'
 import { CHAIRMAN } from '../../core/roles'
 import { signDocument } from '../../core/documents'
@@ -21,9 +21,9 @@ import { ensureCapitalInitialized } from '../../capital/cap-metrics.helpers'
 const log = (...a: unknown[]) => console.error('[seed-chairman]', ...a)
 
 const DOC = 'full_title html hash meta binary'
-const GEN_REG = `mutation($d:GenerateCapitalRegistrationDocumentsInputDTO!){ capitalGenerateRegistrationDocuments(data:$d){
+const GEN_REG = `mutation($d:CapitalGenerateCapitalRegistrationDocumentsInputDTO!){ capitalGenerateRegistrationDocuments(data:$d){
   generation_contract{ ${DOC} } storage_agreement{ ${DOC} } blagorost_agreement{ ${DOC} } generator_offer{ ${DOC} } } }`
-const COMPLETE_REG = 'mutation($d:CompleteCapitalRegistrationInputDTO!){ capitalCompleteRegistration(data:$d){ __typename } }'
+const COMPLETE_REG = 'mutation($d:CapitalCompleteCapitalRegistrationInputDTO!){ capitalCompleteRegistration(data:$d){ __typename } }'
 const LIST = `query($f:ApprovalFilter,$o:PaginationInput){ chairmanApprovals(filter:$f, options:$o){ items{ approval_hash status } } }`
 
 async function pending(): Promise<any[]> {
@@ -41,9 +41,9 @@ async function phase01(): Promise<void> {
   await ensureCapitalInitialized()
   const who = freshMember({ prefix: 'chap', firstName: 'Роман', lastName: 'Белоусов', middleName: 'Игоревич' })
   const token = await tokenOf(who)
-  const docs = (await gql<any>(token, GEN_REG, { d: { coopname: COOP, username: who.account } })).capitalGenerateRegistrationDocuments
+  const docs = (await gqlGateway<any>(token, GEN_REG, { d: { coopname: COOP, username: who.account } })).capitalGenerateRegistrationDocuments
   const sign = async (d: any) => d ? signDocument(who.wif, d, who.account, 1) : undefined
-  await gql(token, COMPLETE_REG, {
+  await gqlGateway(token, COMPLETE_REG, {
     d: {
       coopname: COOP,
       username: who.account,

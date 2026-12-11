@@ -35,6 +35,8 @@ export const HEIR_EXTENSIONS: Readonly<Record<string, HeirExtension>> = {
   market: { heirs: ['@voskhod/marketplace'] },
   /** «Стол образования». */
   edubridge: { heirs: ['@voskhod/edubridge'], allowGuestGrants: true },
+  /** «Благорост». */
+  capital: { heirs: ['@voskhod/capital'] },
 };
 
 /** Имя расширения, наследником которого назван пакет; `null` — пакет не наследник. */

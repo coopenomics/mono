@@ -428,7 +428,7 @@ describe('перенос данных снят из ядра и ключи вн�
   it('break: порт данных не заявлен — отказ тот же «порт неизвестен»: снятый порт не различает пакеты', async () => {
     const h = portsHarness();
     expect(await code(() => h.ports.call(grant(), 'romashka', 'legacyData.chatcoop', 'describe', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
-    expect(await code(() => h.ports.call(grant({ ports: ['legacyData.capital'] }), 'romashka', 'legacyData.capital', 'describe', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(await code(() => h.ports.call(grant({ ports: ['legacyData.unknown'] }), 'romashka', 'legacyData.unknown', 'describe', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
   });
 
   it('happy: порт integration.matrix отдаёт настройку службы по имени пакета заявки', async () => {
@@ -438,16 +438,16 @@ describe('перенос данных снят из ядра и ключи вн�
     expect(h.integrations.get).toHaveBeenCalledWith(PKG, 'matrix');
   });
 
-  it('break: служба не заявлена — отказ NOT_GRANTED; служба вне каталога портов (github) — отказ UNKNOWN; ключи не читаются', async () => {
+  it('break: служба не заявлена — отказ NOT_GRANTED; служба вне каталога портов (unknown) — отказ UNKNOWN; ключи не читаются', async () => {
     const h = portsHarness();
     expect(await code(() => h.ports.call(grant(), 'romashka', 'integration.matrix', 'get', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED');
-    expect(await code(() => h.ports.call(grant({ ports: ['integration.github'] }), 'romashka', 'integration.github', 'get', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
+    expect(await code(() => h.ports.call(grant({ ports: ['integration.unknown'] }), 'romashka', 'integration.unknown', 'get', []))).toBe('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN');
     expect(h.integrations.get).not.toHaveBeenCalled();
   });
 
   it('happy: порты служб проходят в заявку; снятый порт данных старой версии приложения заявка отбрасывает', async () => {
     const { grants, store } = grantsHarness();
-    await grants.issue(PKG, { ports: ['legacyData.chatcoop', 'integration.livekit', 'integration.github'], chainActions: [] });
+    await grants.issue(PKG, { ports: ['legacyData.chatcoop', 'integration.livekit', 'integration.unknown'], chainActions: [] });
     expect(store.rows.get(PKG)!.ports).toEqual(['integration.livekit']);
   });
 });

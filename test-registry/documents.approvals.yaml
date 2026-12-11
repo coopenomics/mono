@@ -71,7 +71,6 @@ sources:
     - components/controller/src/infrastructure/generator/effective-template-block.resolver.ts
     - components/controller/src/infrastructure/generator/controller-chain-data.source.ts
     - components/controller/src/infrastructure/database/kysely/repositories/draft-registry.kysely-repository.ts
-    - components/controller/src/extensions/capital/application/onboarding/register-capital-documents.ts
     - components/controller/src/extensions/marketplace/application/onboarding/register-marketplace-documents.ts
     - components/innercoop/src/core-ports/document-approval.port.ts
     - components/innercoop/src/core-ports/document-declaration.port.ts
@@ -81,7 +80,6 @@ sources:
   ui:
     - components/desktop/src/pages/Cooperative/DocumentTemplates/**
     - components/desktop/src/pages/Cooperative/ListOfDocuments/ListOfDocumentsPage.vue
-    - components/desktop/extensions/capital/features/Onboarding/model/composable.ts
     - components/desktop/src/pages/Marketplace/OnboardingCoopAcceptCpp/api/index.ts
 
 cases:

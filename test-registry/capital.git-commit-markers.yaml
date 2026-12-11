@@ -18,23 +18,23 @@ title: Привязка Git-коммитов к задачам — все вет
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/services/git-commit-markers-sync.service.ts
-    - components/controller/src/extensions/capital/application/services/git-linked-commit-patch-id-backfill.service.ts
-    - components/controller/src/extensions/capital/application/services/capital-development-repository-git-sync.service.ts
-    - components/controller/src/extensions/capital/application/utils/git-patch-id.ts
-    - components/controller/src/extensions/capital/infrastructure/services/github-sync-scheduler.service.ts
-    - components/controller/src/extensions/capital/infrastructure/services/github.service.ts
-    - components/controller/src/extensions/capital/application/services/git.service.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/issue-linked-git-commit.kysely-repository.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/issue-linked-git-commit.record.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/issue-linked-git-commit-sha.record.ts
-    - components/controller/src/extensions/capital/domain/repositories/issue-linked-git-commit.repository.ts
-    - components/controller/src/extensions/capital/domain/repositories/github-branch-commit-sync-state.repository.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/github-branch-commit-sync-state.kysely-repository.ts
-    - components/controller/src/extensions/capital/application/dto/generation/issue.dto.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/git-commit-markers-sync.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/git-linked-commit-patch-id-backfill.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/capital-development-repository-git-sync.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/utils/git-patch-id.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/services/github-sync-scheduler.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/services/github.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/git.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/issue-linked-git-commit.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/entities/issue-linked-git-commit.record.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/entities/issue-linked-git-commit-sha.record.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/repositories/issue-linked-git-commit.repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/repositories/github-branch-commit-sync-state.repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/github-branch-commit-sync-state.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/generation/issue.dto.ts
   ui:
-    - components/desktop/extensions/capital/widgets/IssueLinkedGitCommitsWidget/**
-    - components/desktop/extensions/capital/pages/IssueCommitsPage/**
+    - C9S/app-capital:frontend/src/extensions/capital/widgets/IssueLinkedGitCommitsWidget/**
+    - C9S/app-capital:frontend/src/extensions/capital/pages/IssueCommitsPage/**
 
 cases:
   - id: cap.gitmark.happy.01
@@ -42,8 +42,7 @@ cases:
     kind: happy
     scenario: маркированный коммит фича-ветки индексируется сразу
     expect: строка создана с patch_id, first_seen_branch = ветка, in_default_branch = false
-    test: components/controller/tests/unit/capital/git-commit-markers-sync.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: passing
 
   - id: cap.gitmark.happy.02
@@ -62,8 +61,7 @@ cases:
     kind: side
     scenario: тот же SHA приходит второй раз (merge фича-ветки в базовую без переписывания)
     expect: строка не дублируется; привязка помечается канонической (in_default_branch = true)
-    test: components/controller/tests/unit/capital/git-commit-markers-sync.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: passing
 
   - id: cap.gitmark.side.02
@@ -71,8 +69,7 @@ cases:
     kind: side
     scenario: новый SHA с той же правкой (rebase/amend уже учтённого коммита)
     expect: SHA-алиас к существующей строке, вторая строка не создаётся, consumed не трогается
-    test: components/controller/tests/unit/capital/git-commit-markers-sync.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: passing
 
   - id: cap.gitmark.side.03
@@ -80,8 +77,7 @@ cases:
     kind: side
     scenario: merge-коммит с маркерами в сообщении
     expect: пропускается (FR5), ничего не пишется
-    test: components/controller/tests/unit/capital/git-commit-markers-sync.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: passing
 
   - id: cap.gitmark.side.05
@@ -89,8 +85,7 @@ cases:
     kind: side
     scenario: первый заход на небазовую ветку
     expect: индексируются только коммиты впереди базовой (compare), не вся история репозитория
-    test: components/controller/tests/unit/capital/git-commit-markers-sync.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: passing
 
   - id: cap.gitmark.side.06
@@ -98,18 +93,17 @@ cases:
     kind: side
     scenario: patch_id стабилен при сдвиге номеров строк, дрейфе контекста и хвостовых пробелах; различает содержимое, файл и знак правки; пустой дифф даёт null (фолбэк на SHA)
     expect: одинаковая правка — один идентификатор, разная — разные
-    test: components/controller/tests/unit/capital/git-patch-id.test.ts
+    test: ~
     external: unreachable
     external_reason: "свойства хеша правки (сдвиг строк, дрейф контекста, хвостовые пробелы) — чистая функция; снаружи видно только её следствие, алиас переписанного коммита (cap.gitmark.side.02)"
-    status: passing
+    status: missing
 
   - id: cap.gitmark.side.07
     level: backend
     kind: side
     scenario: в репозитории проекта нет ветки из настройки «Ветка GitHub для синхронизации» (у mono `dev`, у отдельного продукта только `main`)
     expect: обходится ветка репозитория по умолчанию; если и её нет — репозиторий пропускается, а не синкается вслепую
-    test: components/controller/tests/unit/capital/github-sync-scheduler.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
   - id: cap.gitmark.side.08
@@ -117,8 +111,7 @@ cases:
     kind: side
     scenario: тик по репозиторию с сотнями веток
     expect: HEAD каждой ветки берётся из листинга веток; отдельный запрос на ветку не делается (иначе один кооператив выбирает часовой лимит GitHub API целиком)
-    test: components/controller/tests/unit/capital/github-sync-scheduler.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
   - id: cap.gitmark.side.09
@@ -126,8 +119,7 @@ cases:
     kind: side
     scenario: у ветки нет общей истории с базовой (gh-pages, осиротевшая ветка) — GitHub отвергает сравнение «No common ancestor»
     expect: курсор ветки ставится на её вершину, на следующих проходах ветка пропускается без запроса и без предупреждения; временный сбой GitHub курсор не ставит
-    test: components/controller/tests/unit/capital/git-commit-markers-sync.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
   - id: cap.gitmark.break.02
@@ -135,8 +127,7 @@ cases:
     kind: break
     scenario: листинг веток не удался (лимит GitHub API, сеть)
     expect: тик деградирует до настроенной ветки и сам запрашивает её HEAD; ошибка не роняет опрос остальных репозиториев
-    test: components/controller/tests/unit/capital/github-sync-scheduler.service.test.ts
-    api: components/api-tests/src/capital/git-commit-markers.test.ts
+    test: components/api-tests/src/capital/git-commit-markers.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
 
   - id: cap.gitmark.break.01
@@ -164,10 +155,10 @@ cases:
     expect: >
       известный коммит второй раз не записывается; псевдоним нового коммита
       ссылается на ключ, который вернула база при вставке
-    test: components/controller/tests/unit/capital/capital-kysely-stores.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются запросы к базе — снаружи они не видны; привязка коммитов к задачам через API покрыта случаями фичи"
-    status: written
+    status: missing
 
   - id: cap.gitmark.side.11
     level: backend
@@ -182,10 +173,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из
 # кода в словари i18n, отказы бэкенда переведены на DomainError с кодом — текст

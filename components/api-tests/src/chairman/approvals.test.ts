@@ -13,7 +13,7 @@
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, caseName, expectAuthDenied, expectCode, freshMember, gql, gqlError, login, signDocument, tokenOf } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, caseName, expectAuthDenied, expectCode, freshMember, gql, gqlError, gqlGateway, login, signDocument, tokenOf } from '../core'
 
 
 const DOC = 'full_title html hash meta binary'
@@ -22,9 +22,9 @@ const APPROVAL = `_id id coopname username approval_hash status callback_contrac
   document{ hash rawDocument{ ${DOC} } document{ ${SIGNED} } }
   approved_document{ hash document{ ${SIGNED} } }`
 
-const GEN_REG = `mutation($d:GenerateCapitalRegistrationDocumentsInputDTO!){ capitalGenerateRegistrationDocuments(data:$d){
+const GEN_REG = `mutation($d:CapitalGenerateCapitalRegistrationDocumentsInputDTO!){ capitalGenerateRegistrationDocuments(data:$d){
   generation_contract{ ${DOC} } storage_agreement{ ${DOC} } blagorost_agreement{ ${DOC} } generator_offer{ ${DOC} } } }`
-const COMPLETE_REG = 'mutation($d:CompleteCapitalRegistrationInputDTO!){ capitalCompleteRegistration(data:$d){ __typename } }'
+const COMPLETE_REG = 'mutation($d:CapitalCompleteCapitalRegistrationInputDTO!){ capitalCompleteRegistration(data:$d){ __typename } }'
 const LIST = `query($f:ApprovalFilter,$o:PaginationInput){ chairmanApprovals(filter:$f, options:$o){ totalCount items{ ${APPROVAL} } } }`
 const ONE = `query($id:String!){ chairmanApproval(id:$id){ ${APPROVAL} } }`
 const CONFIRM = `mutation($d:ConfirmApproveInput!){ chairmanConfirmApprove(data:$d){ ${APPROVAL} } }`
@@ -37,10 +37,10 @@ const WRITE_WAIT_MS = 3_000
 
 /** Регистрация пайщика в Благоросте тем же путём, что страница регистрации рабочего стола. */
 async function registerInCapital(who: Who, token: string): Promise<void> {
-  const docs = (await gql<any>(token, GEN_REG, { d: { coopname: COOP, username: who.account } })).capitalGenerateRegistrationDocuments
+  const docs = (await gqlGateway<any>(token, GEN_REG, { d: { coopname: COOP, username: who.account } })).capitalGenerateRegistrationDocuments
   expect(docs.storage_agreement, 'соглашение о хранении сгенерировано').toBeTruthy()
   const sign = async (d: any) => d ? signDocument(who.wif, d, who.account, 1) : undefined
-  await gql(token, COMPLETE_REG, {
+  await gqlGateway(token, COMPLETE_REG, {
     d: {
       coopname: COOP,
       username: who.account,
@@ -166,7 +166,7 @@ describe('одобрения председателя', () => {
     const [a] = await approvalsOf(chairToken, who.account, ['PENDING'])
     expect(a?.present, 'одобрение ждёт решения в цепи').toBe(true)
     const contributorStatus = async (): Promise<string | null> => {
-      const d = await gql<any>(chairToken, 'query($d:GetContributorInput!){ capitalContributor(data:$d){ status } }', { d: { username: who.account } })
+      const d = await gqlGateway<any>(chairToken, 'query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ status } }', { d: { username: who.account } })
       return d.capitalContributor?.status ?? null
     }
     const before = await contributorStatus()

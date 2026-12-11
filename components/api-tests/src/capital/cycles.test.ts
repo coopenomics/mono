@@ -5,11 +5,11 @@
  * читают все пайщики; список фильтруется по названию и статусу.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COUNCIL, ROLES, caseName, expectAuthDenied, expectCode, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, ROLES, caseName, expectAuthDenied, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import { tag } from './cap-access.helpers'
 
 const CYCLE = '_id name start_date end_date status present'
-const CREATE = `mutation($d:CreateCycleInput!){ capitalCreateCycle(data:$d){ ${CYCLE} } }`
+const CREATE = `mutation($d:CapitalCreateCycleInput!){ capitalCreateCycle(data:$d){ ${CYCLE} } }`
 const LIST = `query($f:CapitalCycleFilter,$o:PaginationInput){ capitalCycles(filter:$f, options:$o){ totalCount currentPage totalPages items{ ${CYCLE} } } }`
 
 let chairmanToken = ''

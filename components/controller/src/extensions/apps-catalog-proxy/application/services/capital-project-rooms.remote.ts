@@ -9,6 +9,8 @@ import {
   type IChatCoopMatrixUserLinkedForCapitalProjectRoomsPayload,
   type IProjectCapitalClearancePort,
 } from '@coopenomics/innercoop';
+import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
+import { AppPortCapitalProjectClearance } from './app-port-capital-project-clearance';
 
 /** Имя порта ядра в манифесте приложения. */
 export const CAPITAL_PROJECT_ROOMS_PORT = 'capitalProjectRooms';
@@ -42,10 +44,19 @@ const ROOM_KEEPERS: readonly string[] = ['@voskhod/chatcoop'];
  */
 @Injectable()
 export class CapitalProjectRoomsRemote {
+  private readonly remoteClearance?: IProjectCapitalClearancePort;
+
   constructor(
     private readonly events: EventEmitter2,
     @Optional() @Inject(PROJECT_CAPITAL_CLEARANCE_PORT) private readonly clearance?: IProjectCapitalClearancePort,
-  ) {}
+    @Optional() catalog?: AppsCatalogHttpService,
+  ) {
+    this.remoteClearance = catalog ? new AppPortCapitalProjectClearance(catalog) : undefined;
+  }
+
+  private get effectiveClearance(): IProjectCapitalClearancePort | undefined {
+    return this.clearance ?? this.remoteClearance;
+  }
 
   /**
    * @throws DomainError `APPS_CATALOG_PROXY_CAPITAL_ROOMS_NOT_KEEPER` — пакет не ведёт комнаты проектов.
@@ -57,7 +68,7 @@ export class CapitalProjectRoomsRemote {
     }
     if (method === 'listUsernamesWithConfirmedProjectClearance') {
       const projectHash = this.projectHash(packageId, args[0]);
-      return this.clearance ? this.clearance.listUsernamesWithConfirmedProjectClearance(projectHash) : [];
+      return this.effectiveClearance ? this.effectiveClearance.listUsernamesWithConfirmedProjectClearance(projectHash) : [];
     }
     if (method === 'canReadProjectCommunication') return this.canRead(packageId, args[0]);
     if (method === 'roomAssigned') return this.roomAssigned(packageId, args[0]);
@@ -70,8 +81,8 @@ export class CapitalProjectRoomsRemote {
       throw invalid(packageId, 'canReadProjectCommunication');
     }
     const hash = this.projectHash(packageId, projectHash);
-    if (!this.clearance) return false;
-    return this.clearance.canReadProjectCommunication({ username, role: role as string | undefined, projectHash: hash });
+    if (!this.effectiveClearance) return false;
+    return this.effectiveClearance.canReadProjectCommunication({ username, role: role as string | undefined, projectHash: hash });
   }
 
   private roomAssigned(packageId: string, input: unknown): null {

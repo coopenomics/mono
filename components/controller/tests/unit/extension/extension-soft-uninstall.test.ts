@@ -31,9 +31,9 @@ import { ExtensionDomainListingService } from '~/domain/extension/services/exten
 import { recordingKysely, type ScriptedResult } from '../helpers/kysely-recorder';
 
 const row = (overrides: Record<string, unknown> = {}) => ({
-  name: 'capital',
+  name: 'reports',
   enabled: false,
-  config: { onboarding_blagorost_provision_done: true, voting_period_in_days: 3 },
+  config: { onboarding_reports_done: true, voting_period_in_days: 3 },
   created_at: new Date('2026-11-01T00:00:00Z'),
   updated_at: new Date('2026-11-24T00:00:00Z'),
   schema_version: 4,
@@ -50,17 +50,17 @@ describe('ext.soft.happy.01: удаление ставит отметку и в�
   it('deleteByName — UPDATE с uninstalled_at и enabled = false, не DELETE', async () => {
     const { repo, queries } = repository([{ rows: [row()] }]);
 
-    await expect(repo.deleteByName('capital')).resolves.toBe(true);
+    await expect(repo.deleteByName('reports')).resolves.toBe(true);
 
     expect(queries[0].sql).not.toMatch(/^delete/i);
     expect(queries[0].sql).toContain('update "extensions" set "uninstalled_at" = now(), "enabled" = $1');
     expect(queries[0].sql).toMatch(/where "name" = \$\d and "uninstalled_at" is null/);
-    expect(queries[0].parameters).toEqual(expect.arrayContaining([false, 'capital']));
+    expect(queries[0].parameters).toEqual(expect.arrayContaining([false, 'reports']));
   });
 
   it('повторное удаление уже удалённого ничего не меняет и отвечает false', async () => {
     const { repo } = repository([{ rows: [] }]);
-    await expect(repo.deleteByName('capital')).resolves.toBe(false);
+    await expect(repo.deleteByName('reports')).resolves.toBe(false);
   });
 });
 
@@ -68,10 +68,10 @@ describe('ext.soft.side.01: для чтений и правок через ка�
   it('findByName, find, update и patchConfig ищут только установленные', async () => {
     const { repo, queries } = repository([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }]);
 
-    await expect(repo.findByName('capital')).resolves.toBeNull();
+    await expect(repo.findByName('reports')).resolves.toBeNull();
     await expect(repo.find()).resolves.toEqual([]);
-    await expect(repo.update({ name: 'capital', enabled: true })).rejects.toThrow();
-    await expect(repo.patchConfig('capital', { voting_period_in_days: 5 } as never)).rejects.toThrow();
+    await expect(repo.update({ name: 'reports', enabled: true })).rejects.toThrow();
+    await expect(repo.patchConfig('reports', { voting_period_in_days: 5 } as never)).rejects.toThrow();
 
     for (const q of queries) expect(q.sql).toContain('"uninstalled_at" is null');
   });
@@ -79,10 +79,10 @@ describe('ext.soft.side.01: для чтений и правок через ка�
   it('findUninstalledByName отдаёт удалённую запись с её config', async () => {
     const { repo, queries } = repository([{ rows: [row()] }]);
 
-    const saved = await repo.findUninstalledByName('capital');
+    const saved = await repo.findUninstalledByName('reports');
 
     expect(queries[0].sql).toContain('"uninstalled_at" is not null');
-    expect(saved?.config).toMatchObject({ onboarding_blagorost_provision_done: true });
+    expect(saved?.config).toMatchObject({ onboarding_reports_done: true });
   });
 });
 
@@ -90,7 +90,7 @@ describe('ext.soft.happy.02: повторная установка продол�
   it('create при конфликте снимает отметку и сливает config: сохранённый || пришедший', async () => {
     const { repo, queries } = repository([{ rows: [row({ uninstalled_at: null, enabled: true })] }]);
 
-    await repo.create({ name: 'capital', enabled: true, config: { voting_period_in_days: 7 } as never });
+    await repo.create({ name: 'reports', enabled: true, config: { voting_period_in_days: 7 } as never });
 
     const sql = queries[0].sql;
     expect(sql).toContain('insert into "extensions"');
@@ -108,7 +108,7 @@ describe('ext.soft.side.02: доустановка по умолчанию не 
   function interactor(installed: string[], uninstalled: string[]) {
     const installApp = jest.fn(async (app: { name: string }) => app);
     const domain = {
-      getDefaultApps: () => [{ name: 'capital' }, { name: 'powerup' }, { name: 'chairman' }],
+      getDefaultApps: () => [{ name: 'reports' }, { name: 'powerup' }, { name: 'chairman' }],
       getAppByName: async (name: string) => (installed.includes(name) ? ({ name } as never) : null),
       getUninstalledAppByName: async (name: string) => (uninstalled.includes(name) ? ({ name } as never) : null),
       installApp,
@@ -118,7 +118,7 @@ describe('ext.soft.side.02: доустановка по умолчанию не 
   }
 
   it('ставится только то, чего нет ни установленным, ни удалённым', async () => {
-    const { sut, installApp } = interactor(['chairman'], ['capital']);
+    const { sut, installApp } = interactor(['chairman'], ['reports']);
 
     await sut.installDefaultApps();
 
@@ -129,16 +129,16 @@ describe('ext.soft.side.02: доустановка по умолчанию не 
 
 describe('ext.soft.happy.03: шаг установки показывает прежние настройки удалённого расширения', () => {
   it('каталог отдаёт удалённое неустановленным, но с сохранённым config', async () => {
-    const saved = new ExtensionDomainEntity('capital', false, { voting_period_in_days: 3 } as never, new Date(), new Date(), 4);
+    const saved = new ExtensionDomainEntity('reports', false, { voting_period_in_days: 3 } as never, new Date(), new Date(), 4);
     const domain = {
       getAppByName: async () => null,
       getUninstalledAppByName: async () => saved,
     };
     const service = new ExtensionDomainListingService(domain as never);
 
-    const dto = await service.getCombinedApp('capital');
+    const dto = await service.getCombinedApp('reports');
 
-    expect(dto).toMatchObject({ name: 'capital', is_installed: false, enabled: false });
+    expect(dto).toMatchObject({ name: 'reports', is_installed: false, enabled: false });
     expect(dto?.config).toMatchObject({ voting_period_in_days: 3 });
   });
 
@@ -146,7 +146,7 @@ describe('ext.soft.happy.03: шаг установки показывает пр
     const domain = { getAppByName: async () => null, getUninstalledAppByName: async () => null };
     const service = new ExtensionDomainListingService(domain as never);
 
-    const dto = await service.getCombinedApp('capital');
+    const dto = await service.getCombinedApp('reports');
 
     expect(dto).toMatchObject({ is_installed: false });
     expect(dto?.config).toEqual({});

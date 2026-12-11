@@ -53,6 +53,12 @@ import {
   GLOBAL_SEARCH_REGISTRY_PORT,
   DESKTOP_GRANTS_FILTER_REGISTRY_PORT,
   REGISTRATION_OFFER_FILTER_REGISTRY_PORT,
+  CANDIDATE_PORT,
+  PROGRAM_WALLET_PORT,
+  MUTATION_LOG_PORT,
+  FREE_DECISION_PORT,
+  DECISION_TRACKING_PORT,
+  CHAIN_DELTA_WAIT_PORT,
 } from '@coopenomics/innercoop';
 
 /**
@@ -131,9 +137,18 @@ export const appsCatalogProxyPorts = {
     GLOBAL_SEARCH_REGISTRY_PORT,
     DESKTOP_GRANTS_FILTER_REGISTRY_PORT,
     REGISTRATION_OFFER_FILTER_REGISTRY_PORT,
+    // «Благорост» в своём контейнере (487-45): кандидаты, программные кошельки,
+    // журнал мутаций, свободные решения и правила отслеживания решений.
+    CANDIDATE_PORT,
+    PROGRAM_WALLET_PORT,
+    MUTATION_LOG_PORT,
+    FREE_DECISION_PORT,
+    DECISION_TRACKING_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,
+    // Ожидание дельты цепи парсером после транзакции («Благорост», 487-45).
+    CHAIN_DELTA_WAIT_PORT,
     // Одобрения председателя и причина отклонения решения совета («Стол образования», 487-44).
     CHAIRMAN_APPROVALS_PORT,
     DECISION_DECLINE_REASON_PORT,

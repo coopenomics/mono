@@ -9,7 +9,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { COUNCIL, caseName, freshMember, gqlError, tokenOf, waitFor } from '../core'
+import { COUNCIL, caseName, freshMember, gqlGatewayError as gqlError, tokenOf, waitFor } from '../core'
 import {
   capitalMember,
   clearance,
