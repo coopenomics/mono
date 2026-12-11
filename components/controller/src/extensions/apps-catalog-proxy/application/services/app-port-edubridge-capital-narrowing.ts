@@ -28,7 +28,7 @@ export const EDUBRIDGE_CAPITAL_NARROWING_PORT = 'edubridge-capital-narrowing';
 const CAPITAL_EXTENSION_NAME = 'capital';
 const EDUBRIDGE_PACKAGE_ID = '@voskhod/edubridge';
 const FILTER_TIMEOUT_MS = 3000;
-const TTL_MS = 10_000;
+const TTL_MS = 1_000;
 
 export class AppPortEdubridgeCapitalNarrowing implements IDesktopGrantsFilterHook, IRegistrationOfferFilterHook {
   readonly extensionName = EDUBRIDGE_EXTENSION_ROW;
@@ -50,7 +50,7 @@ export class AppPortEdubridgeCapitalNarrowing implements IDesktopGrantsFilterHoo
         this.extensions.findByName(EDUBRIDGE_EXTENSION_ROW),
       ]);
       const cfg = (row?.config ?? {}) as { capital_integration?: boolean };
-      this.narrowOffers = Boolean(grant) && cfg.capital_integration !== false;
+      this.narrowOffers = Boolean(grant) && Boolean(row?.enabled) && Boolean(cfg.capital_integration);
     } catch {
       this.narrowOffers = false;
     } finally {

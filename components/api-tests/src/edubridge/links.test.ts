@@ -85,8 +85,8 @@ describe('Образование: связки с ядром — одобрен�
     await signOffer(learner, learnerToken, 'PARENT')
     const section = await createSection(chairman)
 
-    const COURSES = { code: EXTENSION, table: 'edubridge_courses' }
-    const LEARNERS = { code: EXTENSION, table: 'edubridge_learners' }
+    const COURSES = { code: '@voskhod/edubridge', table: 'edubridge_courses' }
+    const LEARNERS = { code: '@voskhod/edubridge', table: 'edubridge_learners' }
     const conns = [await wsAs(learnerToken), await wsAs(token), await wsAs(chairman)]
     try {
       const [own, stranger, staff] = conns.map(c => chainChangesOf(c, [COURSES, LEARNERS]))

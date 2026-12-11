@@ -32,6 +32,7 @@ import {
   onboardTeacher,
   pendingContractApproval,
   publishCourse,
+  saveEdubridgeSettings,
   signOffer,
   subscribe,
 } from './edubridge.helpers'
@@ -281,19 +282,11 @@ describe('Образование: стол администратора, выд�
   })
 
   describe('сужение Благороста', () => {
-    let extension: any
     const setIntegration = async (enabled: boolean) => {
-      await gql(chairman, UPDATE_EXTENSION, { d: { name: EXTENSION, enabled: true, config: { ...(extension.config ?? {}), capital_integration: enabled } } })
-      // Расширение перезапускается после ответа; настройка читается с задержкой до десяти секунд.
-      await waitFor(async () => {
-        const ext = ((await gql<any>(chairman, EXTENSIONS, { d: {} })).getExtensions as any[]).find(e => e.name === EXTENSION)
-        return ext?.enabled && ext.config?.capital_integration === enabled && (await gqlError(chairman, ATTENTION)) === null ? true : null
-      }, { timeoutMs: 120_000, intervalMs: 2_000, label: `связка с Благоростом ${enabled ? 'включена' : 'выключена'}` })
+      await saveEdubridgeSettings(chairman, { capital_integration: enabled })
+      await waitFor(async () => ((await gqlError(chairman, ATTENTION)) === null ? true : null),
+        { timeoutMs: 60_000, intervalMs: 1_000, label: `связка с Благоростом ${enabled ? 'включена' : 'выключена'}` })
     }
-
-    beforeAll(async () => {
-      extension = ((await gql<any>(chairman, EXTENSIONS, { d: {} })).getExtensions as any[]).find(e => e.name === EXTENSION)
-    })
 
     afterAll(async () => {
       await setIntegration(false)

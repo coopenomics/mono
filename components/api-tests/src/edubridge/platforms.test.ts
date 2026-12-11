@@ -26,6 +26,7 @@ import {
   educationOn,
   enrollmentOf,
   fundShare,
+  saveEdubridgeSettings,
   signOffer,
   subscribe,
 } from './edubridge.helpers'
@@ -118,14 +119,11 @@ describe('Образование: выдача доступа на площад�
     await stubReset()
     await healthyPlatforms()
 
-    const ext = ((await gql<any>(chairman, EXTENSIONS, { d: {} })).getExtensions as any[]).find(e => e.name === EXTENSION)
-    originalConfig = ext.config ?? {}
-    await gql(chairman, UPDATE_EXTENSION, {
-      d: {
-        name: EXTENSION,
-        enabled: true,
-        config: { ...originalConfig, skillspace_api_base: `${STUB_URL}${SS}`, getcourse_api_base: `${STUB_URL}/getcourse/{account}`, outbox_interval_sec: 5 },
-      },
+    originalConfig = { skillspace_api_base: '', getcourse_api_base: '', outbox_interval_sec: 60 }
+    await saveEdubridgeSettings(chairman, {
+      skillspace_api_base: `${STUB_URL}${SS}`,
+      getcourse_api_base: `${STUB_URL}/getcourse/{account}`,
+      outbox_interval_sec: 5,
     })
     await gql(chairman, SET_CREDENTIALS, { d: { carrier: 'SKILLSPACE', values: [{ key: 'api_key', value: SS_KEY }] } })
     await gql(chairman, SET_CREDENTIALS, { d: { carrier: 'GETCOURSE', values: [{ key: 'account', value: GC_ACCOUNT }, { key: 'api_key', value: GC_KEY }] } })
