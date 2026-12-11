@@ -9,9 +9,7 @@
   "license": "MIT",
   "keywords": [],
   "sideEffects": false,
-  "scripts": {
-    "publish": "pnpm gh-pages --nojekyll -d site --repo git@github.com:coopenomics/mono.git"
-  },
+  "scripts": {},
   "dependencies": {
     "gh-pages": "^6.1.1"
   }
