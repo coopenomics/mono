@@ -31,10 +31,6 @@ import { powerupMigrations } from './powerup/powerup.migrations';
 import { builtinPorts } from './builtin/builtin.ports';
 import { capitalPorts } from './capital/capital.ports';
 import { chairmanPorts } from './chairman/chairman.ports';
-import { EdubridgeExtensionModule, EdubridgeExtension } from './edubridge/edubridge-extension.module';
-import { Schema as EdubridgeSchema } from './edubridge/types';
-import { edubridgeDatabaseMigrations } from './edubridge/edubridge.database-migrations';
-import { edubridgePorts } from './edubridge/edubridge.ports';
 import { participantPorts } from './participant/participant.ports';
 import { powerupPorts } from './powerup/powerup.ports';
 import { qrpayPorts } from './qrpay/qrpay.ports';
@@ -56,7 +52,7 @@ import {
   registerExtensionDatabaseMigrations,
   type IRegistryExtension,
 } from '@coopenomics/extension-kit';
-import { t, t as i18nT } from '~/i18n';
+import { t } from '~/i18n';
 
 // Форма записи реестра, enum доступности и её вычисление живут в @coopenomics/extension-kit —
 // расширению нужен этот контракт, чтобы типизировать свою запись. Здесь остаётся сам реестр:
@@ -415,42 +411,9 @@ export const AppRegistry: INamedExtension = {
       return !!this.desktops && this.desktops.length > 0;
     },
   },
-  edubridge: {
-    is_internal: true,
-    // Открыто и в основной сети: образовательная платформа выпущена в продакшн
-    // (решение владельца 15.10.2026). Стол заказов остаётся только на тестовом контуре.
-    availability: ExtensionAvailability.EVERYWHERE,
-    // Три стола по PRD: администратора (владелец и администратор в одном рабочем
-    // месте), ученика (каталог — витрина гостю, обучающиеся и доступ),
-    // преподавателя. Заголовки в меню стола берутся ОТСЮДА, install.ts десктопа
-    // их не переопределяет. Каждый `name` ОБЯЗАН совпадать с workspace из
-    // desktop `extensions/edubridge/install.ts`. Видимость — канон грантов
-    // (EdubridgeDesktopGrantsProvider): гость видит каталог, до принятия ЦПП
-    // советом у председателя только Extension:configure.
-    desktops: [
-      { name: 'edubridge', title: i18nT('app.extensionsRegistry.edubridge.windowTitleAdmin'), icon: 'admin_panel_settings' },
-      { name: 'edubridge-member', title: i18nT('app.extensionsRegistry.edubridge.windowTitleMember'), icon: 'local_library' },
-      { name: 'edubridge-teacher', title: i18nT('app.extensionsRegistry.edubridge.windowTitleTeacher'), icon: 'co_present' },
-    ],
-    title: i18nT('app.extensionsRegistry.edubridge.title'),
-    description: i18nT('app.extensionsRegistry.edubridge.description'),
-    image: 'https://i.ibb.co/84SRvtR3/Chat-GPT-Image-15-2025-11-33-17.png',
-    class: EdubridgeExtensionModule,
-    extensionClass: EdubridgeExtension,
-    databaseMigrations: edubridgeDatabaseMigrations,
-    ports: edubridgePorts,
-    schema: EdubridgeSchema,
-    configPolicy: {
-      'connectors.skillspace_api_key': { secret: true, suppliedBy: ExtensionConfigSuppliedBy.COOPERATIVE },
-      'connectors.getcourse_api_key': { secret: true, suppliedBy: ExtensionConfigSuppliedBy.COOPERATIVE },
-    },
-    tags: [i18nT('app.extensionsRegistry.edubridge.tagDesk'), i18nT('app.extensionsRegistry.edubridge.tagEducation')],
-    readme: getReadmeContent('./edubridge'),
-    instructions: getInstructionsContent('./edubridge'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
+  // «Стол образования» (edubridge) вынесен из ядра в приложение каталога
+  // @voskhod/edubridge (487-44): свой контейнер, своя база, три стола в
+  // изолированной рамке. Встроенного расширения больше нет.
 };
 
 /**

@@ -1,7 +1,7 @@
 // Сценарий: профиль преподавателя — договор, ставка, курсы, рассказ о себе.
 
 import { loginAs } from '../../../lib/harness.mjs';
-import { EDU, loadFixture, openPage, settleAfterLogin, closeDialog } from '../../../lib/edu.mjs';
+import { EDU, loadFixture, openAppPage, settleAfterLogin, closeDialog } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -17,15 +17,15 @@ export const meta = {
 export default async ({ page, shot }) => {
   await loginAs(page, loadFixture(EDU.TEACHER));
   await settleAfterLogin(page);
-  await openPage(page, EDU.teacher('profile'), 'Договор участия');
+  const frame = await openAppPage(page, EDU.teacher('profile'), 'Договор участия');
   await shot(page, '01-profile', 'Профиль преподавателя: договор участия с номером и датами подписей, ставка за час, курсы, которые преподаватель ведёт, и рассказ о себе.');
 
-  const edit = page.locator('button:has-text("Изменить"), button:has-text("Рассказать о себе")').first();
+  const edit = frame.locator('button:has-text("Изменить"), button:has-text("Рассказать о себе")').first();
   if (await edit.isVisible().catch(() => false)) {
     await edit.click();
-    await page.waitForSelector('.q-dialog textarea', { timeout: 15000 });
+    await frame.locator('.q-dialog textarea').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(500);
     await shot(page, '02-about', 'Рассказ о себе правится в окне: предметы, опыт, образование. Его видят администратор и ученики на карточке курса.');
-    await closeDialog(page);
+    await closeDialog(page, frame);
   }
 };

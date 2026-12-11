@@ -11,7 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, amount, caseName, docMeta, expectCode, freshMember, gql, gqlError, login, signDocument, tokenOf } from '../core'
+import { CHAIRMAN, COOP, amount, caseName, docMeta, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tokenOf } from '../core'
 import { exitReturnPreview } from '../membership/exit-documents.helpers'
 import {
   CANCEL_ENROLLMENT,
@@ -41,8 +41,8 @@ import {
 const FUND = 'query{ edubridgeProgramFund{ fund_balance wallets{ id available } } }'
 const CANCEL_UNDERFILLED = 'mutation($id:ID!){ edubridgeCancelGroupUnderfilled(group_id:$id) }'
 const COURSE_GROUP_IDS = 'query($id:ID!){ edubridgeCourseGroups(course_id:$id){ id status } }'
-const RETRY_CLOSE = 'mutation($d:EduRetryEnrollmentCloseInput!){ edubridgeRetryEnrollmentClose(data:$d){ id status } }'
-const CONVERT_STATEMENT = 'mutation($d:EduQuoteInput!){ edubridgeConvertStatement(data:$d){ full_title html hash meta binary } }'
+const RETRY_CLOSE = 'mutation($d:EdubridgeRetryEnrollmentCloseInput!){ edubridgeRetryEnrollmentClose(data:$d){ id status } }'
+const CONVERT_STATEMENT = 'mutation($d:EdubridgeQuoteInput!){ edubridgeConvertStatement(data:$d){ full_title html hash meta binary } }'
 const GENERATE_ANNULMENT = `mutation($d:ProgramAgreementsAnnulmentGenerateDocumentInput!,$o:GenerateDocumentOptionsInput){
   generateProgramAgreementsAnnulment(data:$d, options:$o){ full_title html hash meta }
 }`

@@ -38,6 +38,10 @@ function readRootEnv() {
   }
   // Засев «Образования» живёт в api-tests: там адрес контроллера зовётся API_URL.
   if (out.CONTROLLER_GRAPHQL_URL && !out.API_URL) out.API_URL = out.CONTROLLER_GRAPHQL_URL;
+  // Операции приложений каталога (edubridge, marketplace) отдаёт шлюз оркестратора (487-44).
+  if (out.ORCHESTRATOR_HOST_PORT && !out.GATEWAY_URL) {
+    out.GATEWAY_URL = `http://127.0.0.1:${out.ORCHESTRATOR_HOST_PORT}/v1/graphql`;
+  }
   return out;
 }
 

@@ -18,7 +18,7 @@ import { Registry } from '@coopenomics/docs-templates'
 // (src/seed/edubridge), который идёт обычным esno.
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
-import { ApiError, gql, gqlError, gqlRaw, type GqlError } from '../core/client'
+import { ApiError, gqlGateway as gql, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, type GqlError } from '../core/client'
 import { declineDecisionOnChain } from '../core/council'
 import { signDocument } from '../core/documents'
 import { COOP } from '../core/env'
@@ -147,16 +147,7 @@ const OFFERS_STATE = 'query{ edubridgeOnboardingState{ parent{ kind requires_gat
  */
 export async function educationOn(): Promise<void> {
   const chairman = await tokenOf(CHAIRMAN)
-  const ext = await extensionRow(chairman)
-  if (!ext)
-    throw new Error('расширения edubridge нет в каталоге приложений стенда')
-  if (!ext.is_installed)
-    await gql(chairman, INSTALL, { d: { name: EXTENSION, enabled: true, config: { capital_integration: false } } })
-  else if (!ext.enabled)
-    await gql(chairman, UPDATE, { d: { name: EXTENSION, enabled: true, config: ext.config ?? {} } })
-
   await passOnboarding(chairman)
-  // После последнего решения расширение перезапускается и открывает программы.
   await waitFor(async () => {
     const s = (await gql<any>(chairman, OFFERS_STATE)).edubridgeOnboardingState
     return s.parent.source !== 'NOT_CONFIGURED' && s.teacher.source !== 'NOT_CONFIGURED' ? true : null
@@ -164,26 +155,17 @@ export async function educationOn(): Promise<void> {
   await approveForms(chairman)
 }
 
-/** Расширение выключено: его программы и шаблоны соседним наборам не видны. */
-export async function educationOff(config?: Record<string, unknown>): Promise<void> {
-  const chairman = await tokenOf(CHAIRMAN)
-  const ext = await extensionRow(chairman)
-  if (!ext?.is_installed || !ext.enabled)
-    return
-  // Настройки, которые набор менял на время своей работы, возвращаются тем же
-  // вызовом, что и выключение: отдельная правка настроек перезапустила бы
-  // расширение, и перезапуск мог бы обогнать выключение.
-  await gql(chairman, UPDATE, { d: { name: EXTENSION, enabled: false, config: config ?? ext.config ?? {} } })
-  await waitFor(async () => ((await templates(chairman)).some(t => t.extension_name === EXTENSION) ? null : true),
-    { timeoutMs: 60_000, intervalMs: 1_000, label: 'шаблоны выключенного «Образования» сняты с реестра' })
+/** Приложение каталога остаётся установленным на узле; выключать встроенное расширение не требуется. */
+export async function educationOff(_config?: Record<string, unknown>): Promise<void> {
+  // Настройки и жизненный цикл @voskhod/edubridge ведёт оркестратор каталога.
 }
 
 // ── Права стола ────────────────────────────────────────────────────────────
 
-/** Права пайщика на столах расширения — то, по чему рабочий стол показывает страницы. */
+/** Права пайщика на столах приложения — то, по чему рабочий стол показывает страницы. */
 export async function deskGrants(token: string | null): Promise<string[]> {
   const d = await gql<any>(token, 'query{ getDesktop{ workspaces{ name extension_name grants } } }')
-  const own = (d.getDesktop.workspaces as any[]).filter(w => w.extension_name === EXTENSION)
+  const own = (d.getDesktop.workspaces as any[]).filter(w => w.extension_name === EXTENSION || w.extension_name === '@voskhod/edubridge')
   return [...new Set(own.flatMap(w => (w.grants ?? []) as string[]))].sort()
 }
 
@@ -197,7 +179,7 @@ const OFFER_REGISTRY: Record<OfferKind, number> = {
 }
 
 const GENERATE = 'mutation($i:GenerateAnyDocumentInput!){ generateDocument(input:$i){ full_title html hash meta binary } }'
-export const SIGN_OFFER = `mutation($i:EduSignOfferInput!){ edubridgeSignOffer(input:$i){
+export const SIGN_OFFER = `mutation($i:EdubridgeSignOfferInput!){ edubridgeSignOffer(input:$i){
   parent{ kind requires_gate source signed_at } teacher{ kind requires_gate source signed_at }
 } }`
 
@@ -250,12 +232,12 @@ export async function fundShare(who: Who, token: string, sum: number): Promise<v
 // ── Курс ───────────────────────────────────────────────────────────────────
 
 export const COURSE_FIELDS = 'id title status fee_month starts_at guarantee_days lessons_per_month lessons_total lesson_minutes program_months minutes_per_month minutes_total teacher_usernames section_id'
-export const SAVE_SECTION = 'mutation($d:EduSaveSectionInput!){ edubridgeSaveSection(data:$d){ id title } }'
-export const CREATE_COURSE = `mutation($d:EduCourseInput!){ edubridgeCreateCourse(data:$d){ ${COURSE_FIELDS} } }`
-export const UPDATE_COURSE = `mutation($d:EduUpdateCourseInput!){ edubridgeUpdateCourse(data:$d){ ${COURSE_FIELDS} } }`
-export const SET_COURSE_STATUS = `mutation($d:EduSetCourseStatusInput!){ edubridgeSetCourseStatus(data:$d){ ${COURSE_FIELDS} } }`
+export const SAVE_SECTION = 'mutation($d:EdubridgeSaveSectionInput!){ edubridgeSaveSection(data:$d){ id title } }'
+export const CREATE_COURSE = `mutation($d:EdubridgeCourseInput!){ edubridgeCreateCourse(data:$d){ ${COURSE_FIELDS} } }`
+export const UPDATE_COURSE = `mutation($d:EdubridgeUpdateCourseInput!){ edubridgeUpdateCourse(data:$d){ ${COURSE_FIELDS} } }`
+export const SET_COURSE_STATUS = `mutation($d:EdubridgeSetCourseStatusInput!){ edubridgeSetCourseStatus(data:$d){ ${COURSE_FIELDS} } }`
 export const COURSE = `query($id:ID!){ edubridgeCourse(id:$id){ ${COURSE_FIELDS} } }`
-export const CATALOG_PAGE = 'query($f:EduCatalogFilterInput){ edubridgeCatalog(filter:$f){ totalCount items{ id title fee_month section_id } } }'
+export const CATALOG_PAGE = 'query($f:EdubridgeCatalogFilterInput){ edubridgeCatalog(filter:$f){ totalCount items{ id title fee_month section_id } } }'
 export const CATALOG_COURSE = 'query($id:ID!){ edubridgeCatalogCourse(id:$id){ id title fee_month } }'
 
 /** Плановая ставка часа курсов набора. */
@@ -313,7 +295,7 @@ export async function createSection(token: string): Promise<string> {
 }
 
 const STARTED_GROUPS = 'query($id:ID!){ edubridgeCourseGroups(course_id:$id){ id status enrollment_open starts_at } }'
-const REOPEN_GROUP = 'mutation($d:EduUpdateGroupInput!){ edubridgeUpdateGroup(data:$d){ id enrollment_open } }'
+const REOPEN_GROUP = 'mutation($d:EdubridgeUpdateGroupInput!){ edubridgeUpdateGroup(data:$d){ id enrollment_open } }'
 
 /**
  * Набор в группу закрывается сам с дня начала занятий. Наборам нужен идущий
@@ -347,18 +329,18 @@ export async function publishCourse(token: string, sectionId: string, startsInDa
 // ── Обучающиеся и подписки ─────────────────────────────────────────────────
 
 export const LEARNER_FIELDS = 'id display_name recipient_type recipient_value is_self'
-export const ADD_LEARNER = `mutation($d:EduLearnerInput!){ edubridgeAddLearner(data:$d){ ${LEARNER_FIELDS} } }`
-export const UPDATE_LEARNER = `mutation($d:EduUpdateLearnerInput!){ edubridgeUpdateLearner(data:$d){ ${LEARNER_FIELDS} } }`
+export const ADD_LEARNER = `mutation($d:EdubridgeLearnerInput!){ edubridgeAddLearner(data:$d){ ${LEARNER_FIELDS} } }`
+export const UPDATE_LEARNER = `mutation($d:EdubridgeUpdateLearnerInput!){ edubridgeUpdateLearner(data:$d){ ${LEARNER_FIELDS} } }`
 export const REMOVE_LEARNER = 'mutation($id:ID!){ edubridgeRemoveLearner(id:$id) }'
 export const MY_LEARNERS = `query{ edubridgeMyLearners{ ${LEARNER_FIELDS} } }`
 
 export const ENROLLMENT_FIELDS = 'id learner_id course_id course_title period paid_until status access_state sub_hash paid_amount refunded_amount refund_reason cancelled_at close_pending'
 export const MY_ENROLLMENTS = `query{ edubridgeMyEnrollments{ ${ENROLLMENT_FIELDS} } }`
-export const QUOTE = `query($d:EduQuoteInput!){ edubridgeQuote(data:$d){
+export const QUOTE = `query($d:EdubridgeQuoteInput!){ edubridgeQuote(data:$d){
   amount months base_amount discount_amount from_program to_convert available enough shortfall is_extension paid_until sub_hash group_id
 } }`
-export const CONVERT_STATEMENT = 'mutation($d:EduQuoteInput!){ edubridgeConvertStatement(data:$d){ full_title html hash meta binary } }'
-export const SUBSCRIBE = `mutation($d:EduSubscribeInput!){ edubridgeSubscribe(data:$d){ ${ENROLLMENT_FIELDS} } }`
+export const CONVERT_STATEMENT = 'mutation($d:EdubridgeQuoteInput!){ edubridgeConvertStatement(data:$d){ full_title html hash meta binary } }'
+export const SUBSCRIBE = `mutation($d:EdubridgeSubscribeInput!){ edubridgeSubscribe(data:$d){ ${ENROLLMENT_FIELDS} } }`
 export const REFUND_PREVIEW = 'query($id:ID!){ edubridgeRefundPreview(enrollment_id:$id){ reason refund withheld minutes_paid minutes_used to_share } }'
 export const CANCEL_ENROLLMENT = `mutation($id:ID!){ edubridgeCancelEnrollment(enrollment_id:$id){ ${ENROLLMENT_FIELDS} } }`
 export const RETURN_BALANCE = 'query{ edubridgeReturnBalance{ available refunds total subscriptions } }'
@@ -395,16 +377,16 @@ export async function enrollmentOf(token: string, id: string): Promise<any | und
 // ── Преподаватель ──────────────────────────────────────────────────────────
 
 export const CONTRACT_FIELDS = 'contract_hash contract_number status decline_reason signed_at approved_at hourly_rate'
-export const SAVE_PROFILE = 'mutation($d:EduTeacherProfileInput!){ edubridgeSaveTeacherProfile(data:$d){ about hourly_rate rate_locked } }'
+export const SAVE_PROFILE = 'mutation($d:EdubridgeTeacherProfileInput!){ edubridgeSaveTeacherProfile(data:$d){ about hourly_rate rate_locked } }'
 export const MY_PROFILE = 'query{ edubridgeMyTeacherProfile{ about hourly_rate rate_locked } }'
 export const MY_CONTRACT = `query{ edubridgeMyContract{ ${CONTRACT_FIELDS} } }`
-export const SIGN_CONTRACT = `mutation($d:EduSignContractInput!){ edubridgeSignContract(data:$d){ ${CONTRACT_FIELDS} } }`
+export const SIGN_CONTRACT = `mutation($d:EdubridgeSignContractInput!){ edubridgeSignContract(data:$d){ ${CONTRACT_FIELDS} } }`
 export const ASSIGNMENT_FIELDS = 'id teacher_username course_id course_title period_from period_to minutes_per_month hourly_rate status'
 export const MY_ASSIGNMENTS = `query{ edubridgeMyAssignments{ ${ASSIGNMENT_FIELDS} } }`
-export const CREATE_ASSIGNMENT = `mutation($d:EduAssignmentInput!){ edubridgeCreateAssignment(data:$d){ ${ASSIGNMENT_FIELDS} } }`
+export const CREATE_ASSIGNMENT = `mutation($d:EdubridgeAssignmentInput!){ edubridgeCreateAssignment(data:$d){ ${ASSIGNMENT_FIELDS} } }`
 export const CLOSE_ASSIGNMENT = `mutation($id:ID!){ edubridgeCloseAssignment(id:$id){ ${ASSIGNMENT_FIELDS} } }`
-export const SET_ASSIGNMENT_RATE = `mutation($d:EduSetAssignmentRateInput!){ edubridgeSetAssignmentRate(data:$d){ ${ASSIGNMENT_FIELDS} } }`
-export const SET_TEACHER_RATE = 'mutation($d:EduSetTeacherRateInput!){ edubridgeSetTeacherRate(data:$d) }'
+export const SET_ASSIGNMENT_RATE = `mutation($d:EdubridgeSetAssignmentRateInput!){ edubridgeSetAssignmentRate(data:$d){ ${ASSIGNMENT_FIELDS} } }`
+export const SET_TEACHER_RATE = 'mutation($d:EdubridgeSetTeacherRateInput!){ edubridgeSetTeacherRate(data:$d) }'
 export const TEACHERS = 'query{ edubridgeTeachers{ username about hourly_rate contract_number contract_status assignments_active assignments_total } }'
 
 /** Договор участия в хозяйственной деятельности с подписью преподавателя. */
@@ -482,8 +464,8 @@ export async function onboardTeacher(who: Who, token: string, hourlyRate = PLANN
 
 export const CLAIM_FIELDS = 'id number status reason links amount created_at decided_at'
 export const MY_GUARANTEES = `query{ edubridgeMyGuarantees{ enrollment_id available guarantee_until amount claim{ ${CLAIM_FIELDS} } } }`
-export const GUARANTEE_STATEMENT = 'mutation($d:EduGuaranteeStatementInput!){ edubridgeGuaranteeStatement(data:$d){ full_title html hash meta binary } }'
-export const SUBMIT_GUARANTEE = `mutation($d:EduSubmitGuaranteeClaimInput!){ edubridgeSubmitGuaranteeClaim(data:$d){ ${CLAIM_FIELDS} } }`
+export const GUARANTEE_STATEMENT = 'mutation($d:EdubridgeGuaranteeStatementInput!){ edubridgeGuaranteeStatement(data:$d){ full_title html hash meta binary } }'
+export const SUBMIT_GUARANTEE = `mutation($d:EdubridgeSubmitGuaranteeClaimInput!){ edubridgeSubmitGuaranteeClaim(data:$d){ ${CLAIM_FIELDS} } }`
 
 export async function guaranteeOf(token: string, enrollmentId: string): Promise<any | undefined> {
   const d = await gql<any>(token, MY_GUARANTEES)
@@ -579,24 +561,24 @@ const DOC = 'full_title html hash meta binary'
 const SIGNED = 'version hash doc_hash meta_hash meta signatures{ id signer public_key signature signed_at signed_hash meta }'
 export const LESSON_FIELDS = 'id course_id course_title group_id group_title lesson_number teacher_username assignment_id status origin held_at ends_at report_until overdue reported_at duration_minutes materials topic contribution_id learners_count guarantee_until'
 export const CONTRIBUTION_FIELDS = 'id teacher_username assignment_id rid_hash rid_type amount status description links hold_until storage_act_hash statement_hash act_hash council_decision_id council_outcome decision_hash decline_reason decided_at'
-export const REPORT_LESSON = `mutation($d:EduLessonReportInput!){ edubridgeReportLesson(data:$d){ ${LESSON_FIELDS} } }`
+export const REPORT_LESSON = `mutation($d:EdubridgeLessonReportInput!){ edubridgeReportLesson(data:$d){ ${LESSON_FIELDS} } }`
 export const MY_LESSONS = `query{ edubridgeMyLessons{ ${LESSON_FIELDS} } }`
 export const GROUP_LESSONS = `query($id:ID!){ edubridgeGroupLessons(group_id:$id){ ${LESSON_FIELDS} } }`
-export const LESSON_CALENDAR = `query($f:EduLessonCalendarFilter){ edubridgeLessonCalendar(filter:$f){ ${LESSON_FIELDS} } }`
-export const PLAN_LESSON = `mutation($d:EduPlanLessonInput!){ edubridgePlanLesson(data:$d){ ${LESSON_FIELDS} } }`
-export const MOVE_LESSON = `mutation($d:EduMoveLessonInput!){ edubridgeMoveLesson(data:$d){ ${LESSON_FIELDS} } }`
+export const LESSON_CALENDAR = `query($f:EdubridgeLessonCalendarFilter){ edubridgeLessonCalendar(filter:$f){ ${LESSON_FIELDS} } }`
+export const PLAN_LESSON = `mutation($d:EdubridgePlanLessonInput!){ edubridgePlanLesson(data:$d){ ${LESSON_FIELDS} } }`
+export const MOVE_LESSON = `mutation($d:EdubridgeMoveLessonInput!){ edubridgeMoveLesson(data:$d){ ${LESSON_FIELDS} } }`
 export const CANCEL_LESSON = `mutation($id:ID!){ edubridgeCancelLesson(lesson_id:$id){ ${LESSON_FIELDS} } }`
-export const SET_GROUP_SCHEDULE = `mutation($d:EduSetGroupScheduleInput!){ edubridgeSetGroupSchedule(data:$d){ id schedule report_days schedule_slots{ weekday time minutes assignment_id } } }`
+export const SET_GROUP_SCHEDULE = `mutation($d:EdubridgeSetGroupScheduleInput!){ edubridgeSetGroupSchedule(data:$d){ id schedule report_days schedule_slots{ weekday time minutes assignment_id } } }`
 export const MY_CONTRIBUTIONS = `query{ edubridgeMyContributions{ ${CONTRIBUTION_FIELDS} } }`
 export const ALL_CONTRIBUTIONS = `query{ edubridgeContributions{ ${CONTRIBUTION_FIELDS} } }`
 export const RID_STORAGE_ACT = `mutation($id:ID!){ edubridgeRidStorageAct(contribution_id:$id){ ${DOC} } }`
-export const HOLD_CONTRIBUTION = `mutation($d:EduHoldContributionInput!){ edubridgeHoldContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
-export const REWORK_CONTRIBUTION = `mutation($d:EduReworkContributionInput!){ edubridgeReworkContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
-export const CLOSE_CONTRIBUTION = `mutation($d:EduCloseContributionInput!){ edubridgeCloseContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
+export const HOLD_CONTRIBUTION = `mutation($d:EdubridgeHoldContributionInput!){ edubridgeHoldContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
+export const REWORK_CONTRIBUTION = `mutation($d:EdubridgeReworkContributionInput!){ edubridgeReworkContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
+export const CLOSE_CONTRIBUTION = `mutation($d:EdubridgeCloseContributionInput!){ edubridgeCloseContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
 export const RID_STATEMENT = `mutation($id:ID!){ edubridgeRidStatement(contribution_id:$id){ ${DOC} } }`
-export const SUBMIT_CONTRIBUTION = `mutation($d:EduSubmitContributionInput!){ edubridgeSubmitContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
+export const SUBMIT_CONTRIBUTION = `mutation($d:EdubridgeSubmitContributionInput!){ edubridgeSubmitContribution(data:$d){ ${CONTRIBUTION_FIELDS} } }`
 export const RID_ACT = `mutation($id:ID!){ edubridgeRidAct(contribution_id:$id){ ${DOC} } }`
-export const SIGN_ACT = `mutation($d:EduSignActInput!){ edubridgeSignAct(data:$d){ ${CONTRIBUTION_FIELDS} } }`
+export const SIGN_ACT = `mutation($d:EdubridgeSignActInput!){ edubridgeSignAct(data:$d){ ${CONTRIBUTION_FIELDS} } }`
 export const SETTLEMENT = 'query{ edubridgeMySettlement{ accepted_total program_share available last_accepted_at } }'
 
 export async function contributionOf(token: string, id: string): Promise<any | undefined> {

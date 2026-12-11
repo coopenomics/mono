@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 398.
+Всего экспортов: 404.
 
 ## ACCESS_TOKEN_PORT
 
@@ -294,6 +294,36 @@
 `const` · core-ports
 
 - `Symbol.for('Innercoop.CorePort.Document')`
+
+## EDUBRIDGE_CAPITAL_NARROWING_APP_PORT_NAME
+
+`const` · hooks
+
+
+## EDUBRIDGE_DESKTOP_GRANTS_APP_PORT_NAME
+
+`const` · hooks
+
+
+## EDUBRIDGE_EXIT_BLOCKERS_APP_PORT_NAME
+
+`const` · core-ports
+
+
+## EDUBRIDGE_GLOBAL_SEARCH_APP_PORT_NAME
+
+`const` · hooks
+
+
+## EDUBRIDGE_OFFER_APP_PORT_NAME
+
+`const` · hooks
+
+
+## EDUBRIDGE_PROCESS_CONTENT_APP_PORT_NAME
+
+`const` · hooks
+
 
 ## EXPENSE_CHASSIS_PORT
 
@@ -1043,6 +1073,7 @@
 - `title: string`
 - `description: string`
 - `permissions: readonly InnerRolePermission[]`
+- `appTitle?: string`
 
 ## InnerAttachedRole
 
@@ -2931,6 +2962,7 @@
 `interface` · core-ports
 
 - `declare(extensionName: string, roles: readonly InnerAssignableRole[]): void`
+- `undeclare?(extensionName: string): void`
 - `attach(extensionName: string, roles: readonly InnerAttachedRole[]): void`
 - `rolesOf(extensionName: string, username: string): Promise<string[]>`
 - `holdersOf(extensionName: string, role: string): Promise<string[]>`

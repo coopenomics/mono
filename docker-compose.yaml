@@ -257,6 +257,9 @@ services:
       STAND_DAY_SECONDS: ${STAND_DAY_SECONDS:-}
       STAND_MONTH_SECONDS: ${STAND_MONTH_SECONDS:-}
       STAND_WORKER_PACE_SECONDS: ${STAND_WORKER_PACE_SECONDS:-}
+      EDUBRIDGE_GUARANTEE_DAY_SECONDS: ${EDUBRIDGE_GUARANTEE_DAY_SECONDS:-}
+      EDUBRIDGE_MONTH_SECONDS: ${EDUBRIDGE_MONTH_SECONDS:-}
+      EDUBRIDGE_WORKER_PACE_SECONDS: ${EDUBRIDGE_WORKER_PACE_SECONDS:-}
       # E12-2: кэш фронт-частей. install.js активного релиза качается из
       # catalog-operator (admin API key контура — те же env-имена, что у coopback),
       # сверяется по sha256 и складывается в volume; coopback раздаёт его

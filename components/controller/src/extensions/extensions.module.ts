@@ -11,7 +11,6 @@ import { ParticipantExtensionModule } from './participant/participant-extension.
 import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module';
-import { EdubridgeExtensionModule } from './edubridge/edubridge-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
 
 @Module({})
@@ -34,7 +33,6 @@ export class ExtensionsModule {
         ReportsExtensionModule,
         AppsCatalogProxyModule,
         AppsExtensionModule,
-        EdubridgeExtensionModule,
         ExpensesExtensionModule,
       ],
       providers: [],
@@ -53,7 +51,6 @@ export class ExtensionsModule {
         ReportsExtensionModule,
         AppsCatalogProxyModule,
         AppsExtensionModule,
-        EdubridgeExtensionModule,
         ExpensesExtensionModule,
       ],
     };
