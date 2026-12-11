@@ -25,42 +25,6 @@ export type CapitalProjectPriority = "high" | "low" | "medium" | "urgent";
 
 export type CapitalStoriesContentFormatEnum = "BPMN" | "DRAWIO" | "MARKDOWN" | "MERMAID";
 
-export type EdubridgeAccessTasksCarrierEnum = "getcourse" | "onsite" | "skillspace" | "telegram" | "vk";
-
-export type EdubridgeAccessTasksKindEnum = "grant" | "revoke";
-
-export type EdubridgeAccessTasksStatusEnum = "done" | "failed" | "needs_attention" | "pending" | "running";
-
-export type EdubridgeConnectorBindingsCarrierEnum = "getcourse" | "onsite" | "skillspace" | "telegram" | "vk";
-
-export type EdubridgeConnectorBindingsHealthEnum = "failing" | "license_limit" | "ok" | "unknown";
-
-export type EdubridgeContributionsCouncilOutcomeEnum = "declined" | "expired";
-
-export type EdubridgeContributionsRidTypeEnum = "assessment_material" | "course_program" | "lesson_recording" | "methodical_material" | "other";
-
-export type EdubridgeContributionsStatusEnum = "accepted" | "act_signed" | "closed" | "council_approved" | "declined" | "draft" | "held" | "returned" | "submitted";
-
-export type EdubridgeCoursesCarrierEnum = "getcourse" | "onsite" | "skillspace" | "telegram" | "vk";
-
-export type EdubridgeCoursesDirectionEnum = "closed_community" | "online_platform" | "onsite";
-
-export type EdubridgeCoursesStatusEnum = "archived" | "draft" | "published";
-
-export type EdubridgeEnrollmentsAccessStateEnum = "granted" | "needs_attention" | "none" | "pending" | "revoked";
-
-export type EdubridgeEnrollmentsPeriodEnum = "course" | "month" | "year";
-
-export type EdubridgeEnrollmentsStatusEnum = "active" | "cancelled" | "expired" | "pending" | "revoked";
-
-export type EdubridgeLearnersRecipientTypeEnum = "email" | "onsite" | "telegram";
-
-export type EdubridgeReturnRequestsStatusEnum = "approved" | "declined" | "pending";
-
-export type EdubridgeTeacherAssignmentsStatusEnum = "active" | "closed";
-
-export type EdubridgeTeacherContractsStatusEnum = "active" | "declined" | "pending_approval" | "terminated";
-
 export type ExpenseFilesKindEnum = "CLOSING_DOC" | "PAYMENT_PROOF" | "REPORT_FILE" | "RETURN_PROOF";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
@@ -1032,22 +996,6 @@ export interface DraftTranslations {
   present: Generated<boolean>;
   value: Json;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 export interface EntityVersions {
   block_num: number | null;
