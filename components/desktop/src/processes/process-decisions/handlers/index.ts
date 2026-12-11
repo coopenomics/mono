@@ -433,7 +433,9 @@ export function registerBaseDecisionHandlers() {
       if (!row.table?.statement?.meta) {
         throw new Error(t('processDecisions.error.createresultMetaMissing'));
       }
-      const meta = JSON.parse(row.table.statement.meta) as { result_hash: string };
+      const meta = JSON.parse(row.table.statement.meta) as Partial<Registry.ResultContributionStatement.Action> & {
+        result_hash: string;
+      };
       const { info } = useSystemStore();
       const protocolAction: Registry.ResultContributionDecision.Action = {
         registry_id: Registry.ResultContributionDecision.registry_id,
@@ -442,6 +444,10 @@ export function registerBaseDecisionHandlers() {
         lang: 'ru',
         decision_id,
         result_hash: meta.result_hash,
+        project_name: meta.project_name ?? '',
+        component_name: meta.component_name ?? '',
+        percent_of_result: meta.percent_of_result ?? '',
+        total_amount: meta.total_amount ?? '',
       };
       return await new DigitalDocument().generate(protocolAction, { lang: 'ru' });
     },

@@ -162,24 +162,20 @@ export class RemotePortsService {
    */
   private packageScoped(packageId: string, coopname: string, port: string, method: string, args: unknown[]): unknown {
     if (port === CAPITAL_PROJECT_ROOMS_PORT) return this.capitalRooms.call(packageId, method, args);
-    // Реестр доверенностей: кооператив — узла, типы доверенностей — пакета заявки.
     if (port === POWERS_OF_ATTORNEY_REMOTE_PORT) return this.callPowersOfAttorney(packageId, coopname, method, args);
     if (port === BRANCH_CARD_REMOTE_PORT) return this.callBranchCard(packageId, coopname, method, args);
-    // Ключ заверения и анкета пайщика: круг пакетов сверяют сами порты.
     if (port === COOP_CREDENTIAL_REMOTE_PORT) return this.coopCredential.call(packageId, method, args);
     if (port === MEMBER_IDENTITY_PORT) return this.memberIdentity.call(packageId, method, args);
-    // Порты «Стола заказов» и общие порты программ: круг пакетов сверяет `marketplace.remote.ts`.
+    return this.extensionScoped(packageId, port, method, args);
+  }
+
+  private extensionScoped(packageId: string, port: string, method: string, args: unknown[]): unknown {
     if (isMarketplaceRemotePort(port)) return this.marketplace?.call(packageId, port, method, args);
-    // Порты «Стола образования»: круг пакетов сверяет `edubridge.remote.ts`.
     if (isEdubridgeRemotePort(port)) return this.edubridge?.call(packageId, port, method, args);
-    // Порты «Благороста»: круг пакетов сверяет `capital.remote.ts`.
     if (isCapitalRemotePort(port)) return this.capital?.call(packageId, port, method, args);
-    // Данные снятого расширения для наследника (487-45).
     if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
       return this.legacyData?.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
     }
-    // Ключи внешней службы: пакет из списка разрешённых служб получает
-    // настройку, остальные — `null`, как при ненастроенной службе.
     if (port.startsWith(INTEGRATION_PORT_PREFIX)) {
       return this.integrations.get(packageId, port.slice(INTEGRATION_PORT_PREFIX.length));
     }

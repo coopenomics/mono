@@ -85,18 +85,21 @@ export class LegacyDataService {
 
   private resealConfig(packageId: string, extension: string, data: LegacyExtensionData, config: unknown): unknown {
     const fields = data.sealedConfig ?? [];
-    if (fields.length === 0 || !config || typeof config !== 'object' || Array.isArray(config)) return config;
-    const out: Record<string, unknown> = { ...(config as Record<string, unknown>) };
+    if (fields.length === 0 || !isPlainRecord(config)) return config;
+    const out: Record<string, unknown> = { ...config };
     for (const field of fields) {
-      const value = out[field];
-      if (typeof value !== 'string' || value.length === 0 || !looksLikeCoreAes(value)) continue;
-      try {
-        out[field] = this.cipher.resealForApp(value, packageId);
-      } catch {
-        throw DomainError.internal('APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE', { extension, table: 'extensions', column: field });
-      }
+      out[field] = this.resealConfigValue(packageId, extension, field, out[field]);
     }
     return out;
+  }
+
+  private resealConfigValue(packageId: string, extension: string, field: string, value: unknown): unknown {
+    if (typeof value !== 'string' || !looksLikeCoreAes(value)) return value;
+    try {
+      return this.cipher.resealForApp(value, packageId);
+    } catch {
+      throw DomainError.internal('APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE', { extension, table: 'extensions', column: field });
+    }
   }
 
   private dataOf(packageId: string, extension: string): LegacyExtensionData {
@@ -158,6 +161,10 @@ export class LegacyDataService {
       next: rows.length === size ? rows[rows.length - 1].key : null,
     };
   }
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function keyColumns(data: LegacyExtensionData, table: string): readonly string[] {
