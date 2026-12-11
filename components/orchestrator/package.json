@@ -1,6 +1,6 @@
 {
   "name": "@coopenomics/orchestrator",
-  "version": "3.2.7",
+  "version": "3.2.8",
   "description": "Per-tenant сервис: Apollo Federation Gateway + orchestrator расширений (docker compose + on-chain auto-update). Epic 10.",
   "private": true,
   "main": "dist/main.js",
