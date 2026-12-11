@@ -32,7 +32,7 @@ test('маска реестра тестов относит файл к набо
 
 test('Образование и Благорост — свои наборы', () => {
   const { suites } = selectSuites([
-    'components/controller/src/extensions/edubridge/application/workers/edubridge-hold.worker.ts',
+    'components/contracts/cpp/edubridge/src/edubridge.cpp',
     'components/api-tests/src/capital/projects.test.ts',
   ], registry);
   assert.deepEqual(suites, ['core', 'edubridge', 'capital']);
