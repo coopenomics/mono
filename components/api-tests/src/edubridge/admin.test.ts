@@ -14,7 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, registerCandidate, tokenOf, waitFor } from '../core'
+import { BACKEND_URL, CHAIRMAN, COOP, COUNCIL, ROLES, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, registerCandidate, tokenOf, waitFor } from '../core'
 import { blank, templates } from '../documents/docs-reports.helpers'
 import {
   CANCEL_ENROLLMENT,
@@ -36,6 +36,15 @@ import {
   signOffer,
   subscribe,
 } from './edubridge.helpers'
+
+async function capitalDeskGrants(token: string | null): Promise<string[]> {
+  const res = await fetch(`${BACKEND_URL}/v1/apps-catalog/installed-frontends`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new Error(`installed-frontends HTTP ${res.status}`)
+  const body = (await res.json()) as { items?: Array<{ packageId: string; grants?: string[] }> }
+  return [...new Set(body.items?.find(i => i.packageId === '@voskhod/capital')?.grants ?? [])].sort()
+}
 
 const TASK_FIELDS = 'id enrollment_id kind carrier status attempts last_error done_at'
 const MEMBER_CARD = `query($u:String!){ edubridgeMemberCard(username:$u){
@@ -75,10 +84,7 @@ describe('Образование: стол администратора, выд�
     ((await gql<any>(null, REGISTRATION, { t: 'individual', c: COOP })).getRegistrationConfig.programs as any[])
       .filter(p => !only || only.test(String(p.key)))
       .flatMap(p => (p.intake_forms as any[]).map(f => String(f.id)))
-  const capitalGrants = async (t: string | null): Promise<string[]> =>
-    ((await gql<any>(t, DESKTOP)).getDesktop.workspaces as any[])
-      .filter(w => w.extension_name === 'capital' || w.extension_name === '@voskhod/capital')
-      .flatMap(w => (w.grants ?? []) as string[])
+  const capitalGrants = async (t: string | null): Promise<string[]> => capitalDeskGrants(t)
 
   beforeAll(async () => {
     await educationOn()
@@ -366,9 +372,7 @@ describe('Связка с Благоростом выключена: сужен�
       return list.some(k => /GENERATION|CAPITALIZATION/.test(k)) ? list : null
     }, { timeoutMs: 60_000, intervalMs: 2_000, label: 'программы Благороста в витрине вступления' })
     expect(keys.some(k => /GENERATION|CAPITALIZATION/.test(k))).toBe(true)
-    const councilDesks = ((await gql<any>(await tokenOf(COUNCIL), DESKTOP)).getDesktop.workspaces as any[])
-    expect(councilDesks.filter(w => w.extension_name === 'capital' || w.extension_name === '@voskhod/capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
-    const memberDesks = ((await gql<any>(await tokenOf(ROLES.member()), DESKTOP)).getDesktop.workspaces as any[])
-    expect(memberDesks.filter(w => w.extension_name === 'capital' || w.extension_name === '@voskhod/capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
+    expect((await capitalDeskGrants(await tokenOf(COUNCIL))).length).toBeGreaterThan(0)
+    expect((await capitalDeskGrants(await tokenOf(ROLES.member()))).length).toBeGreaterThan(0)
   })
 })

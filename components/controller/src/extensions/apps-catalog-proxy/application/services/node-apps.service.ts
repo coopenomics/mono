@@ -33,6 +33,7 @@ import {
   type OrchestratorInstallProgress,
 } from '../../infrastructure/apps-catalog-http.service';
 import type { AppRightsConsentRecord } from '../../infrastructure/records/app-rights-consent.record';
+import { AppRegistriesService } from './app-registries.service';
 import { CatalogAppsStateService } from './catalog-apps-state.service';
 import { AppRightsConsentService, AUTO_ACCEPT_DEFAULT } from './app-rights-consent.service';
 import type { AppPortDeclaration } from './app-port-grants.service';
@@ -158,6 +159,7 @@ export class NodeAppsService {
     private readonly consents: AppRightsConsentService,
     @Inject(CHAIN_PORT) private readonly chain: IChainPort,
     @Optional() @Inject(PROVIDER_APPS_PORT) private readonly providerApps?: IProviderAppsPort,
+    @Optional() private readonly registries?: AppRegistriesService,
   ) {}
 
   private get coopname(): string {
@@ -443,6 +445,8 @@ export class NodeAppsService {
       throw new ServiceUnavailableException(t('appsCatalogProxy.catalog.orchestratorUnavailable'));
     }
     const row = await this.state.setEnabled(packageId, enabled);
+    if (enabled) await this.registries?.restore(packageId);
+    else await this.registries?.withdraw(packageId);
     return row.enabled;
   }
 
