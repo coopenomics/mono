@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/innercoop",
   "type": "module",
-  "version": "3.1.0",
+  "version": "3.2.9",
   "description": "Порты и DI-токены внутренней связи в контуре одного кооператива: ядро ↔ расширение и расширение ↔ расширение, без прямых зависимостей",
   "author": "Alex Ant <dacom.dark.sun@gmail.com>",
   "license": "MIT",
