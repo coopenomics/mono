@@ -23,6 +23,7 @@ const HEIRS: Record<string, string> = {
   trustee: '@voskhod/ku',
   cardcoop: '@voskhod/cardcoop',
   market: '@voskhod/marketplace',
+  edubridge: '@voskhod/edubridge',
 };
 
 describe('перенос данных снят из ядра (задача 12)', () => {
