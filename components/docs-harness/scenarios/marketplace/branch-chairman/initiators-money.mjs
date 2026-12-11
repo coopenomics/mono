@@ -97,7 +97,8 @@ export default async ({ page, shot, expect }) => {
   await confirmDesktopSign(page, { firstTimeout: 15000 });
   // Взнос проходит, если на главном паевом кошельке хватает средств; иначе
   // кооператив отказывает текстом — история тогда остаётся прежней.
-  await frame.locator('text=Паевой взнос внесён').or(frame.locator('text=Не удалось внести паевой взнос')).first()
+  // Тост рисует стол ядра (.q-notification на `page`), не рамка приложения.
+  await page.locator('text=Паевой взнос внесён').or(page.locator('text=Не удалось внести паевой взнос')).first()
     .waitFor({ state: 'visible', timeout: 120000 });
   await closeFrameDialog(page, frame);
   await page.waitForTimeout(1500);

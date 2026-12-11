@@ -21,7 +21,9 @@ const MATTER_LABEL = {
 
 /** Кнопка общего сканера в шапке страницы стола ПВЗ (рисуется столом через bridge.setActions). */
 export function scanButton(page) {
-  return page.locator('#header-actions-host button:has-text("Сканировать")').first();
+  return page.locator(
+    '.topbar__actions button:has-text("Сканировать"), header button:has-text("Сканировать"), .q-header button:has-text("Сканировать"), #header-actions-host button:has-text("Сканировать")',
+  ).first();
 }
 
 /**

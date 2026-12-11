@@ -37,7 +37,7 @@ export const meta = {
   // Конкретный пайщик определяется в рантайме — см. freshGateFixture().
   feature: 'marketplace.onboarding',
   cases: ['mkt.onb.happy.03'],
-  prepare: ['marketplace:01-l1-accept', 'marketplace:02-branches'],
+  prepare: ['marketplace:01-l1-accept', 'marketplace:02-branches', 'marketplace:02b-ku-details'],
 };
 
 export default async ({ page, shot, expect }) => {
