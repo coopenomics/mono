@@ -8,12 +8,12 @@
  * и приглашения (25.09.2026, C28-80).
  */
 import { describe, expect, it } from 'vitest'
-import { CHAIRMAN, caseName, gql, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, caseName, gqlGateway as gql, tokenOf, waitFor } from '../core'
 
 import { capitalMember, clearance, ensureCapitalProgram, setMasterInChain, startProject } from './cap-results.helpers'
 import { createChainProject } from './cap-access.helpers'
 
-const PROJECT = 'query($d:GetProjectInput!){ capitalProject(data:$d){ description invite status } }'
+const PROJECT = 'query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ description invite status } }'
 
 describe('Благорост: тексты проекта переживают действия цепи', () => {
   it(caseName('cap.texts.side.01', 'мастер назначен и проект запущен в цепи — описание и приглашение в базе прежние'), async () => {

@@ -63,7 +63,6 @@ export const AREA_PATHS = {
     'components/api-tests/src/edubridge/**',
   ],
   capital: [
-    'components/controller/src/extensions/capital/**',
     'components/contracts/cpp/capital/**',
     'components/cooptypes/src/contracts/capital/**',
     'components/notifications/src/workflows/capital-*/**',

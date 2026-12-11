@@ -10,15 +10,15 @@ title: Циклы разработки — именованные отрезки
 # уходу с TypeORM, C28-81).
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/dto/generation/create-cycle-input.dto.ts
-    - components/controller/src/extensions/capital/application/dto/generation/cycle.dto.ts
-    - components/controller/src/extensions/capital/application/dto/generation/cycle-filter.input.ts
-    - components/controller/src/extensions/capital/domain/entities/cycle.entity.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/cycle.record.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/cycle.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/generation/create-cycle-input.dto.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/generation/cycle.dto.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/generation/cycle-filter.input.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/entities/cycle.entity.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/entities/cycle.record.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/cycle.kysely-repository.ts
   ui:
-    - components/desktop/extensions/capital/features/Cycle/**
-    - components/desktop/extensions/capital/entities/Cycle/**
+    - C9S/app-capital:frontend/src/extensions/capital/features/Cycle/**
+    - C9S/app-capital:frontend/src/extensions/capital/entities/Cycle/**
 
 cases:
   - id: cap.cycle.happy.01
@@ -77,7 +77,7 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing

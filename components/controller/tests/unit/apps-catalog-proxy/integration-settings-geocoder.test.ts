@@ -28,6 +28,6 @@ describe('геокодер для «Стола заказов» в контей�
     expect(adapter.get('marketplace', 'geocoder')).toBeNull();
     expect(adapter.get('chatcoop', 'matrix')).toBeNull();
     expect(adapter.get('cardcoop', 'cardcoop_client')).toBeNull();
-    expect(adapter.get('capital', 'github')).not.toBeUndefined();
+    expect(adapter.get('@voskhod/capital', 'github')).not.toBeUndefined();
   });
 });

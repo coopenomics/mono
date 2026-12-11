@@ -1,7 +1,12 @@
 import { Registry, decisionTypesRegistry } from '@coopenomics/docs-templates';
+import { Mutations } from '@coopenomics/sdk';
+import { client } from 'src/shared/api/client';
 import { decisionFactory, type IGenerateDecisionData } from 'src/shared/lib/decision-factory';
 import { DigitalDocument, type IGeneratedDocument } from 'src/shared/lib/document';
 import { useSystemStore } from 'src/entities/System/model';
+import { useSessionStore } from 'src/entities/Session';
+import { proposalHeaderOf } from 'src/shared/lib/expenses';
+import { ExpenseProposalDecisionInfo } from 'src/shared/ui/domain/ExpenseProposalDecisionInfo';
 import { useGenerateFreeDecision } from 'src/features/FreeDecision/GenerateDecision';
 import {
   ParticipantIntakeInfo,
@@ -396,6 +401,85 @@ export function registerBaseDecisionHandlers() {
         lang: 'ru',
       });
     },
+  });
+
+  // Обработчики решений совета по заявлениям ЦПП «Благорост» и шасси расходов (487-45).
+  decisionFactory.registerHandler('createpgprp', {
+    generateHandler: async ({ decision_id, row }) => {
+      if (!row.table?.statement?.meta) {
+        throw new Error(t('processDecisions.error.createpgprpMetaMissing'));
+      }
+      const meta = JSON.parse(row.table.statement.meta) as Registry.CapitalizationPropertyInvestStatement.Action;
+      const protocolAction: Registry.CapitalizationPropertyInvestDecision.Action = {
+        registry_id: Registry.CapitalizationPropertyInvestDecision.registry_id,
+        coopname: meta.coopname,
+        username: meta.username,
+        lang: 'ru',
+        decision_id,
+        property_hash: meta.property_hash,
+        property_form: meta.property_form,
+        property_name: meta.property_name,
+        property_description: meta.property_description,
+        property_quantity: meta.property_quantity,
+        property_unit: meta.property_unit,
+        property_amount: meta.property_amount,
+      };
+      return await new DigitalDocument().generate(protocolAction, { lang: 'ru' });
+    },
+  });
+
+  decisionFactory.registerHandler('createresult', {
+    generateHandler: async ({ decision_id, username, row }) => {
+      if (!row.table?.statement?.meta) {
+        throw new Error(t('processDecisions.error.createresultMetaMissing'));
+      }
+      const meta = JSON.parse(row.table.statement.meta) as { result_hash: string };
+      const { info } = useSystemStore();
+      const protocolAction: Registry.ResultContributionDecision.Action = {
+        registry_id: Registry.ResultContributionDecision.registry_id,
+        coopname: info.coopname,
+        username,
+        lang: 'ru',
+        decision_id,
+        result_hash: meta.result_hash,
+      };
+      return await new DigitalDocument().generate(protocolAction, { lang: 'ru' });
+    },
+  });
+
+  decisionFactory.registerHandler('createexp', {
+    generateHandler: async ({ decision_id, row }) => {
+      if (!row.table?.statement?.meta) {
+        throw new Error(t('processDecisions.error.createexpMetaMissing'));
+      }
+      const parsedDocumentMeta = JSON.parse(
+        row.table.statement.meta,
+      ) as Registry.ExpenseProposalStatement.Action;
+      if (!parsedDocumentMeta.proposal_hash || !parsedDocumentMeta.items?.length) {
+        throw new Error(t('processDecisions.error.createexpMetaInvalid'));
+      }
+      const { info } = useSystemStore();
+      const session = useSessionStore();
+      const generated = await client.Mutation(
+        Mutations.Expense.GenerateExpenseProposalDecisionDocument.mutation,
+        {
+          variables: {
+            data: {
+              coopname: info.coopname,
+              username: session.username,
+              proposal_hash: parsedDocumentMeta.proposal_hash,
+              decision_id,
+              proposal: parsedDocumentMeta.proposal,
+              items: parsedDocumentMeta.items,
+              resolution: { kind: 'approve' },
+            } as any,
+          },
+        },
+      );
+      return (generated as any).generateExpenseProposalDecisionDocument;
+    },
+    infoComponent: ExpenseProposalDecisionInfo,
+    titleDetail: (agenda) => proposalHeaderOf(agenda.table?.statement?.meta)?.description,
   });
 
   // Обработчик для DecisionOfParticipantExit (решение о выходе пайщика)

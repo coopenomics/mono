@@ -23,6 +23,8 @@ import { CapitalProjectRoomsRemote } from './application/services/capital-projec
 import { CoopCredentialRemote } from './application/services/coop-credential.remote';
 import { MarketplaceRemote } from './application/services/marketplace.remote';
 import { EdubridgeRemote } from './application/services/edubridge.remote';
+import { CapitalRemote } from './application/services/capital.remote';
+import { LegacyDataService } from './application/services/legacy-data.service';
 import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { AppPackageGrantsService, heirExtensionsProvider } from './application/services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from './application/services/app-frame-capabilities.service';
@@ -60,6 +62,8 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     CoopCredentialRemote,
     MarketplaceRemote,
     EdubridgeRemote,
+    CapitalRemote,
+    LegacyDataService,
     AppHooksRegistrar,
     AppPackageGrantsService,
     AppFrameCapabilitiesService,

@@ -76,7 +76,9 @@ describe('Образование: стол администратора, выд�
       .filter(p => !only || only.test(String(p.key)))
       .flatMap(p => (p.intake_forms as any[]).map(f => String(f.id)))
   const capitalGrants = async (t: string | null): Promise<string[]> =>
-    ((await gql<any>(t, DESKTOP)).getDesktop.workspaces as any[]).filter(w => w.extension_name === 'capital').flatMap(w => (w.grants ?? []) as string[])
+    ((await gql<any>(t, DESKTOP)).getDesktop.workspaces as any[])
+      .filter(w => w.extension_name === 'capital' || w.extension_name === '@voskhod/capital')
+      .flatMap(w => (w.grants ?? []) as string[])
 
   beforeAll(async () => {
     await educationOn()
@@ -365,8 +367,8 @@ describe('Связка с Благоростом выключена: сужен�
     }, { timeoutMs: 60_000, intervalMs: 2_000, label: 'программы Благороста в витрине вступления' })
     expect(keys.some(k => /GENERATION|CAPITALIZATION/.test(k))).toBe(true)
     const councilDesks = ((await gql<any>(await tokenOf(COUNCIL), DESKTOP)).getDesktop.workspaces as any[])
-    expect(councilDesks.filter(w => w.extension_name === 'capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
+    expect(councilDesks.filter(w => w.extension_name === 'capital' || w.extension_name === '@voskhod/capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
     const memberDesks = ((await gql<any>(await tokenOf(ROLES.member()), DESKTOP)).getDesktop.workspaces as any[])
-    expect(memberDesks.filter(w => w.extension_name === 'capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
+    expect(memberDesks.filter(w => w.extension_name === 'capital' || w.extension_name === '@voskhod/capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
   })
 })

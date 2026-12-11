@@ -13,7 +13,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COUNCIL, ROLES, caseName, freshMember, gqlRaw, tokenOf } from '../core'
+import { CHAIRMAN, COUNCIL, ROLES, caseName, freshMember, gqlGatewayRaw as gqlRaw, tokenOf } from '../core'
 import { classify } from '../rights/classify'
 import {
   ISSUE_FIELDS,
@@ -39,19 +39,19 @@ let issue: any
 
 async function setPriority(who: Who | null, hash: string, priority: string) {
   return gqlRaw<any>(who ? await tokenOf(who) : null,
-    'mutation($d:SetCapitalProjectPriorityInput!){ capitalSetProjectPriority(data:$d){ project_hash priority } }',
+    'mutation($d:CapitalSetCapitalProjectPriorityInput!){ capitalSetProjectPriority(data:$d){ project_hash priority } }',
     { d: { project_hash: hash, priority } })
 }
 
 async function setIssuePriority(who: Who, issueHash: string, priority: string) {
   return gqlRaw<any>(await tokenOf(who),
-    `mutation($d:UpdateIssueInput!){ capitalUpdateIssue(data:$d){ ${ISSUE_FIELDS} } }`,
+    `mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ ${ISSUE_FIELDS} } }`,
     { d: { issue_hash: issueHash, priority } })
 }
 
 async function issuePriority(issueHash: string): Promise<string> {
   const r = await gqlRaw<any>(await tokenOf(CHAIRMAN),
-    'query($d:GetCapitalIssueByHashInput!){ capitalIssue(data:$d){ priority } }',
+    'query($d:CapitalGetCapitalIssueByHashInput!){ capitalIssue(data:$d){ priority } }',
     { d: { issue_hash: issueHash } })
   return r.data.capitalIssue.priority
 }

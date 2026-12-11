@@ -11,10 +11,8 @@ import { BuiltinExtensionModule, BuiltinExtension, Schema as BuiltinSchema } fro
 import { ChairmanExtensionModule, ChairmanExtension, Schema as ChairmanSchema } from './chairman/chairman-extension.module';
 import { ParticipantExtensionModule } from './participant/participant-extension.module';
 import { Schema as ParticipantSchema } from './participant/types';
-import { CapitalExtensionModule, CapitalExtension, Schema as CapitalSchema } from './capital/capital-extension.module';
 import { ReportsExtensionModule } from './reports/reports-extension.module';
 
-import { capitalDatabaseMigrations } from './capital/capital.database-migrations';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
@@ -29,7 +27,6 @@ import { appsPorts } from './apps-catalog-proxy/apps.ports';
 import { powerupMigrations } from './powerup/powerup.migrations';
 
 import { builtinPorts } from './builtin/builtin.ports';
-import { capitalPorts } from './capital/capital.ports';
 import { chairmanPorts } from './chairman/chairman.ports';
 import { participantPorts } from './participant/participant.ports';
 import { powerupPorts } from './powerup/powerup.ports';
@@ -135,31 +132,6 @@ export const AppRegistry: INamedExtension = {
     tags: [t('app.extensionsRegistry.cashier.tagDesk'), t('app.extensionsRegistry.cashier.tagPayments')],
     readme: getReadmeContent('./cashier'),
     instructions: getInstructionsContent('./cashier'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
-  capital: {
-    is_internal: true,
-    availability: ExtensionAvailability.EVERYWHERE,
-    desktops: [
-      {
-        name: 'capital',
-        title: t('app.extensionsRegistry.capital.windowTitle'),
-        icon: 'fa-solid fa-seedling',
-      },
-    ],
-    title: t('app.extensionsRegistry.capital.title'),
-    description: t('app.extensionsRegistry.capital.description'),
-    image: 'https://i.ibb.co/HRW1nFY/Chat-GPT-Image-10-2025-20-40-57.png',
-    class: CapitalExtensionModule,
-    extensionClass: CapitalExtension,
-    databaseMigrations: capitalDatabaseMigrations,
-    ports: capitalPorts,
-    schema: CapitalSchema,
-    tags: [t('app.extensionsRegistry.capital.tagDesk'), t('app.extensionsRegistry.capital.tagManagement')],
-    readme: getReadmeContent('./capital'),
-    instructions: getInstructionsContent('./capital'),
     get is_desktop() {
       return !!this.desktops && this.desktops.length > 0;
     },

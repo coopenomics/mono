@@ -32,6 +32,9 @@ import { AppPortEdubridgeProcessContent, EDUBRIDGE_CONTENT_PROCESS_TYPES } from 
 import { AppPortEdubridgeExitBlockers } from './app-port-edubridge-exit-blockers';
 import { AppPortEdubridgeGlobalSearch } from './app-port-edubridge-global-search';
 import { AppPortEdubridgeCapitalNarrowing } from './app-port-edubridge-capital-narrowing';
+import { AppPortCapitalDesktopGrants } from './app-port-capital-desktop-grants';
+import { AppPortCapitalDocumentParameters } from './app-port-capital-document-parameters';
+import { AppPortCapitalProcessContent, CAPITAL_CONTENT_PROCESS_TYPES } from './app-port-capital-process-content';
 import { AppPackageGrantsService } from './app-package-grants.service';
 import { t } from '../../i18n';
 
@@ -92,5 +95,12 @@ export class AppHooksRegistrar implements OnModuleInit {
     this.grantsFilters?.register(capitalNarrowing);
     this.offerFilters?.register(capitalNarrowing);
     void capitalNarrowing.refreshOfferPolicy();
+
+    // «Благорост» (@voskhod/capital, 487-45)
+    this.parameters.registerProgramHook(new AppPortCapitalDocumentParameters(this.catalog));
+    const capitalGrants = new AppPortCapitalDesktopGrants(this.catalog);
+    this.grants.register(capitalGrants);
+    this.packageGrants.register(capitalGrants);
+    processContentRegistry.register(CAPITAL_CONTENT_PROCESS_TYPES, new AppPortCapitalProcessContent(this.catalog));
   }
 }

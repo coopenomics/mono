@@ -8,6 +8,7 @@
 # Приложение добавляется после снятия его расширения из ядра: иначе шлюз
 # получит одни и те же поля от ядра и от приложения.
 app-autoboard
+app-capital
 app-cardcoop
 app-chatcoop
 app-dadata

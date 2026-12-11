@@ -20,7 +20,6 @@ sources:
     - components/controller/src/extensions/reports/application/resolvers/registries.resolver.ts
     - components/controller/src/extensions/marketplace/application/services/marketplace-process-content.service.ts
     - components/controller/src/extensions/expenses/application/services/expense-process-content.service.ts
-    - components/controller/src/extensions/capital/application/services/capital-process-content.service.ts
     - components/controller/src/extensions/edubridge/application/services/edubridge-process-content.service.ts
   ui:
     - components/desktop/src/widgets/Process/ProcessContentCard/ProcessContentCard.vue

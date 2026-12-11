@@ -15,8 +15,8 @@ title: Коммит часов участника Благороста
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/use-cases/generation.interactor.ts
-    - components/controller/src/extensions/capital/application/syncers/commit-sync.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/use-cases/generation.interactor.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/syncers/commit-sync.service.ts
 
 cases:
   - id: cap.commit.side.01
@@ -28,8 +28,7 @@ cases:
     expect: >
       у коммита одна строка в зеркале, с данными цепи и снимком задач, чьи
       часы в него вошли
-    test: components/controller/tests/unit/capital/commit-row-before-transact.test.ts
-    api: components/api-tests/src/capital/commits.test.ts
+    test: components/api-tests/src/capital/commits.test.ts
     status: passing
 
   - id: cap.commit.side.02
@@ -40,6 +39,5 @@ cases:
     expect: >
       строки коммита в зеркале не остаётся, часы не списаны, повтор упирается
       в тот же отказ цепи
-    test: components/controller/tests/unit/capital/commit-row-before-transact.test.ts
-    api: components/api-tests/src/capital/commits.test.ts
+    test: components/api-tests/src/capital/commits.test.ts
     status: passing

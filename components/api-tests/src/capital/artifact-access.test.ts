@@ -20,7 +20,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
 import { CHAIRMAN, COUNCIL, ROLES, caseName, freshMember, tokenOf } from '../core'
-import { gqlError } from '../core/client'
+import { gqlGatewayError as gqlError } from '../core/client'
 import { classify } from '../rights/classify'
 import {
   addAuthor,

@@ -8,7 +8,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { COOP, caseName, gql, gqlError, tokenOf, waitFor } from '../core'
+import { COOP, caseName, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf, waitFor } from '../core'
 import { createIssue } from './cap-access.helpers'
 import {
   capitalMember,
@@ -19,7 +19,7 @@ import {
   startProject,
 } from './cap-results.helpers'
 
-const COMMIT = `mutation($d:CreateCommitInput!){ capitalCreateCommit(data:$d){
+const COMMIT = `mutation($d:CapitalCreateCommitInput!){ capitalCreateCommit(data:$d){
   commit_hash status blockchain_status present data
 } }`
 const COMMITS = `query($f:CapitalCommitFilter){ capitalCommits(filter:$f){ totalCount items{ commit_hash } } }`
@@ -33,7 +33,7 @@ let idle = ''
 /** Мастер проекта виден зеркалу — задачи в проекте заводит он. */
 async function masterSeen(hash: string): Promise<void> {
   await waitFor(async () => {
-    const d = await gql<any>(token, 'query($d:GetProjectInput!){ capitalProject(data:$d){ master } }', { d: { hash } })
+    const d = await gql<any>(token, 'query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ master } }', { d: { hash } })
     return d.capitalProject?.master === member.account ? true : null
   }, { timeoutMs: 60_000, intervalMs: 1_000, label: `мастер проекта ${hash.slice(0, 8)} в зеркале` })
 }
@@ -43,7 +43,7 @@ async function doneIssueWithHours(project: string, hours: number): Promise<void>
   const issue = await createIssue(member, { title: `Задача коммита ${tag}`, project_hash: project, creators: [member.account] })
   await gql(token, 'mutation($d:CapitalAddWorklogInput!){ capitalAddWorklog(data:$d){ hours } }',
     { d: { coopname: COOP, username: member.account, issue_hash: issue.issue_hash, hours } })
-  await gql(token, 'mutation($d:UpdateIssueInput!){ capitalUpdateIssue(data:$d){ status } }',
+  await gql(token, 'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ status } }',
     { d: { issue_hash: issue.issue_hash, status: 'DONE' } })
 }
 

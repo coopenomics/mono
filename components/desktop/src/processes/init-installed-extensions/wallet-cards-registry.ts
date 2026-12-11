@@ -1,5 +1,4 @@
 import type { DesktopWalletCard } from 'src/shared/lib/types/desktop-wallet';
-import { walletCards as capitalWalletCards } from '../../../extensions/capital/install';
 import { appWalletCards } from './app-wallet-cards';
 import { t } from 'src/shared/i18n';
 
@@ -40,9 +39,7 @@ const CORE_WALLET_CARDS: DesktopWalletCard[] = [
  * «Стол заказов» 05.12.2026 их потерял — реестр искал расширение `market`,
  * а меню несло имя пакета.
  */
-const WALLET_CARDS_BY_EXTENSION: Record<string, DesktopWalletCard[]> = {
-  capital: capitalWalletCards,
-};
+const WALLET_CARDS_BY_EXTENSION: Record<string, DesktopWalletCard[]> = {};
 
 /**
  * Собрать карточки кошельков для рендера на столе пайщика по набору

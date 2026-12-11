@@ -11,7 +11,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, ROLES, amount, caseName, expectCode, gql, gqlError, tableRows, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, ROLES, amount, caseName, expectCode, gqlGateway as gql, gqlGatewayError as gqlError, tableRows, tokenOf, waitFor } from '../core'
 import { approveAsChairman, tag, waitApprovalVisible } from './cap-access.helpers'
 import {
   capitalMember,
@@ -24,8 +24,8 @@ import {
   startProject,
 } from './cap-results.helpers'
 
-const CREATE = 'mutation($d:CreateProjectPropertyInput!){ capitalCreateProjectProperty(data:$d){ __typename } }'
-const PROJECT = 'query($d:GetProjectInput!){ capitalProject(data:$d){ status fact{ property_base_pool } } }'
+const CREATE = 'mutation($d:CapitalCreateProjectPropertyInput!){ capitalCreateProjectProperty(data:$d){ __typename } }'
+const PROJECT = 'query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ status fact{ property_base_pool } } }'
 const SEGMENT = 'query($f:CapitalSegmentFilter){ capitalSegment(filter:$f){ username is_propertor property_base } }'
 const DECLINE = 'mutation($d:DeclineApproveInput!){ chairmanDeclineApprove(data:$d){ approval_hash } }'
 

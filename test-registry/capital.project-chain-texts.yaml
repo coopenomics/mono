@@ -28,9 +28,6 @@ sources:
     - components/contracts/cpp/capital/app/contract_managment/migrate/migrate.cpp
   backend:
     - components/extension-kit/src/blockchain/chain-text-digest.ts
-    - components/controller/src/extensions/capital/domain/utils/chain-text-digest.ts
-    - components/controller/src/extensions/capital/application/syncers/project-sync.service.ts
-    - components/controller/src/extensions/capital/domain/entities/project.entity.ts
 
 cases:
   - id: cap.texts.happy.01
@@ -64,8 +61,7 @@ cases:
     kind: side
     scenario: приходит дельта проекта, где в цепи хеш
     expect: описание и приглашение в базе остаются прежними
-    test: components/controller/tests/unit/capital/chain-text-digest.test.ts
-    api: components/api-tests/src/capital/project-chain-texts.test.ts
+    test: components/api-tests/src/capital/project-chain-texts.test.ts
     status: passing
 
   - id: cap.texts.side.02
@@ -73,20 +69,20 @@ cases:
     kind: side
     scenario: приходит дельта строки, записанной до выноса текстов
     expect: текст из цепи копируется в базу, как раньше
-    test: components/controller/tests/unit/capital/chain-text-digest.test.ts
+    test: ~
     external: unreachable
     external_reason: "строки без вынесенных текстов и расхождение хеша текста — наследие и рассинхронизация зеркала; через API не создать"
-    status: passing
+    status: missing
 
   - id: cap.texts.side.03
     level: backend
     kind: side
     scenario: текст в базе не даёт хеш, который лежит в цепи
     expect: расхождение по полю попадает в журнал ошибок
-    test: components/controller/tests/unit/capital/chain-text-digest.test.ts
+    test: ~
     external: unreachable
     external_reason: "строки без вынесенных текстов и расхождение хеша текста — наследие и рассинхронизация зеркала; через API не создать"
-    status: passing
+    status: missing
 
   - id: cap.texts.side.04
     level: contract

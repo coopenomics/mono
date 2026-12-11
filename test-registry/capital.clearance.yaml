@@ -13,8 +13,8 @@ title: Допуск пайщика к проекту Благороста
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/use-cases/clearance-management.interactor.ts
-    - components/controller/src/extensions/capital/application/syncers/appendix-sync.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/use-cases/clearance-management.interactor.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/syncers/appendix-sync.service.ts
 
 cases:
   - id: cap.clr.side.01
@@ -26,8 +26,7 @@ cases:
     expect: >
       у пайщика подтверждённый допуск к проекту; строка приложения заведена по
       действию заявки, одобрение её находит
-    test: components/controller/tests/unit/capital/clearance-direct-chain.test.ts
-    api: components/api-tests/src/capital/clearance.test.ts
+    test: components/api-tests/src/capital/clearance.test.ts
     status: passing
 
   - id: cap.clr.side.02
@@ -36,6 +35,5 @@ cases:
     scenario: >
       Заявка подана через API либо её строка уже пришла дельтой.
     expect: строка приложения не перезаписывается действием заявки
-    test: components/controller/tests/unit/capital/clearance-direct-chain.test.ts
-    api: components/api-tests/src/capital/clearance.test.ts
+    test: components/api-tests/src/capital/clearance.test.ts
     status: passing

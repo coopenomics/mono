@@ -12,7 +12,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP_SIGNER, caseName, freshMember, gql, tokenOf, transact, waitFor } from '../core'
+import { CHAIRMAN, COOP_SIGNER, caseName, freshMember, gqlGateway as gql, tokenOf, transact, waitFor } from '../core'
 import { COOP } from '../core/env'
 import {
   addFavoriteAs,
@@ -121,7 +121,7 @@ describe('Благорост — избранное: добавление и ч�
 
     // Наименование берётся у цели при каждом чтении, а не запоминается при добавлении.
     await gql(await tokenOf(F),
-      'mutation($d:UpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash } }',
+      'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash } }',
       { d: { issue_hash: issue.issue_hash, title: `Задача ${T} (переименована)` } })
     list = await myFavorites(F)
     expect(list.find(f => f.target_hash === issue.issue_hash)?.title).toBe(`Задача ${T} (переименована)`)

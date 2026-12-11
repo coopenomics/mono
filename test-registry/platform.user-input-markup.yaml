@@ -58,7 +58,6 @@ sources:
     - components/controller/src/application/meet/dto/agenda-general-meet-question.dto.ts
     - components/controller/src/application/free-decision/dto/create-project-free-decision.dto.ts
     - components/controller/src/application/onboarding/dto/complete-extension-onboarding-step.input.ts
-    - components/controller/src/extensions/capital/application/dto/onboarding.dto.ts
     - components/controller/src/extensions/chairman/application/dto/onboarding.dto.ts
 
 cases:

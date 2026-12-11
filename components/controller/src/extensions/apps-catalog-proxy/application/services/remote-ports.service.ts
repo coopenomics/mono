@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
   ACCESS_TOKEN_PORT,
@@ -49,6 +49,9 @@ import { COOP_CREDENTIAL_REMOTE_PORT, CoopCredentialRemote } from './coop-creden
 import { MEMBER_IDENTITY_PORT, MemberIdentityRemote } from './member-identity.remote';
 import { MarketplaceRemote, isMarketplaceRemotePort } from './marketplace.remote';
 import { EdubridgeRemote, isEdubridgeRemotePort } from './edubridge.remote';
+import { CapitalRemote, isCapitalRemotePort } from './capital.remote';
+import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
+import { LegacyDataService } from './legacy-data.service';
 
 /**
  * Вызов порта ядра от имени приложения каталога (487-17).
@@ -95,8 +98,10 @@ export class RemotePortsService {
     @Inject(EXTENSION_CONFIG_PORT) extensionConfig: IExtensionConfigPort,
     @Inject(APP_POWERS_OF_ATTORNEY_PORT) private readonly powersOfAttorney: IAppPowersOfAttorneyPort,
     @Inject(APP_BRANCH_CARD_PORT) private readonly branchCard: IAppBranchCardPort,
-    private readonly marketplace: MarketplaceRemote,
-    private readonly edubridge: EdubridgeRemote,
+    @Optional() private readonly marketplace?: MarketplaceRemote,
+    @Optional() private readonly edubridge?: EdubridgeRemote,
+    @Optional() private readonly capital?: CapitalRemote,
+    @Optional() private readonly legacyData?: LegacyDataService,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
     // портов не пропустит `get`, а объект-цель отдаёт один метод.
@@ -164,9 +169,15 @@ export class RemotePortsService {
     if (port === COOP_CREDENTIAL_REMOTE_PORT) return this.coopCredential.call(packageId, method, args);
     if (port === MEMBER_IDENTITY_PORT) return this.memberIdentity.call(packageId, method, args);
     // Порты «Стола заказов» и общие порты программ: круг пакетов сверяет `marketplace.remote.ts`.
-    if (isMarketplaceRemotePort(port)) return this.marketplace.call(packageId, port, method, args);
+    if (isMarketplaceRemotePort(port)) return this.marketplace?.call(packageId, port, method, args);
     // Порты «Стола образования»: круг пакетов сверяет `edubridge.remote.ts`.
-    if (isEdubridgeRemotePort(port)) return this.edubridge.call(packageId, port, method, args);
+    if (isEdubridgeRemotePort(port)) return this.edubridge?.call(packageId, port, method, args);
+    // Порты «Благороста»: круг пакетов сверяет `capital.remote.ts`.
+    if (isCapitalRemotePort(port)) return this.capital?.call(packageId, port, method, args);
+    // Данные снятого расширения для наследника (487-45).
+    if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
+      return this.legacyData?.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
+    }
     // Ключи внешней службы: пакет из списка разрешённых служб получает
     // настройку, остальные — `null`, как при ненастроенной службе.
     if (port.startsWith(INTEGRATION_PORT_PREFIX)) {

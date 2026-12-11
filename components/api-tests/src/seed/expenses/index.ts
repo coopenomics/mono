@@ -14,7 +14,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { tokenOf } from '../../core/auth'
-import { gql } from '../../core/client'
+import { gql, gqlGateway } from '../../core/client'
 import { COOP, REPO_ROOT } from '../../core/env'
 import { CHAIRMAN, COUNCIL, fixture } from '../../core/roles'
 import { freshMember } from '../../core/participants'
@@ -45,7 +45,7 @@ async function phase01(): Promise<void> {
   const investor = freshMember({ prefix: 'expi', firstName: 'Олег', lastName: 'Кравцов', middleName: 'Петрович' })
   await fundProgramPool(investor, 30_000)
   // Пул расходов программы пополняется из средств программы «Благорост».
-  await gql(await tokenOf(CHAIRMAN), TOPUP, { d: { coopname: COOP, amount: '10000.0000 RUB' } })
+  await gqlGateway(await tokenOf(CHAIRMAN), TOPUP, { d: { coopname: COOP, amount: '10000.0000 RUB' } })
   const holder = fixture(HOLDER)
   const methodId = await addSbpMethod(holder, '+79161234567')
   const draft: Draft = {

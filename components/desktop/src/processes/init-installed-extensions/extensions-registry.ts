@@ -1,7 +1,6 @@
 import type { IWorkspaceConfig } from 'src/shared/lib/types/workspace';
 
 // Импортируем все функции установки расширений
-import capitalInstall from '../../../extensions/capital/install';
 import cashierInstall from '../../../extensions/cashier/install';
 import chairmanInstall from '../../../extensions/chairman/install';
 // Стол «Приложения» (26.10.2026): каталог, установленные, подписки и подключение.
@@ -22,7 +21,6 @@ import appsAdminInstall from '../../../extensions/developer/admin/install';
  * Ключ - имя расширения, значение - функция установки
  */
 export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]>> = {
-  capital: capitalInstall,
   cashier: cashierInstall,
   chairman: chairmanInstall,
   apps: appsInstall,

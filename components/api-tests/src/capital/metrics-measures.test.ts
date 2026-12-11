@@ -11,7 +11,7 @@
  */
 import type { Who } from '../core'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlError, login, tokenOf } from '../core'
+import { CHAIRMAN, COOP, caseName, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf } from '../core'
 import {
   runTag,
 } from './cap-metrics.helpers'
@@ -20,14 +20,14 @@ import { createLocalProject } from './cap-access.helpers'
 const METRIC_FIELDS = 'metric_hash measure_hash project_hash title unit series_mode target_value fact status created_by'
 const MEASURE_FIELDS = 'measure_hash coopname title unit series_mode status created_by'
 
-const CREATE_METRIC = `mutation($d:CreateComponentMetricInput!){ capitalCreateComponentMetric(data:$d){ ${METRIC_FIELDS} } }`
-const UPDATE_METRIC = `mutation($d:UpdateComponentMetricInput!){ capitalUpdateComponentMetric(data:$d){ ${METRIC_FIELDS} } }`
-const UPDATE_MEASURE = `mutation($d:UpdateMeasureInput!){ capitalUpdateMeasure(data:$d){ ${MEASURE_FIELDS} } }`
-const MEASURES = `query($d:GetMeasuresInput!){ capitalMeasures(data:$d){ ${MEASURE_FIELDS} } }`
-const COMPONENT_METRICS = `query($d:GetComponentMetricsInput!){ capitalComponentMetrics(data:$d){ ${METRIC_FIELDS} } }`
-const LOG_CONTRIBUTION = 'mutation($d:LogMetricContributionInput!){ capitalLogMetricContribution(data:$d){ contribution_hash delta occurred_at } }'
-const SERIES = 'query($d:GetMetricSeriesInput!){ capitalMetricSeries(data:$d){ metric_hash fact series_mode points{ period_start period_end delta cumulative } } }'
-const HISTORY = 'query($d:GetMetricSuperpositionHistoryInput!){ capitalMetricSuperpositionHistory(data:$d){ from to frames{ at fact_sum items{ metric_hash fact recent_velocity amplitude } } } }'
+const CREATE_METRIC = `mutation($d:CapitalCreateComponentMetricInput!){ capitalCreateComponentMetric(data:$d){ ${METRIC_FIELDS} } }`
+const UPDATE_METRIC = `mutation($d:CapitalUpdateComponentMetricInput!){ capitalUpdateComponentMetric(data:$d){ ${METRIC_FIELDS} } }`
+const UPDATE_MEASURE = `mutation($d:CapitalUpdateMeasureInput!){ capitalUpdateMeasure(data:$d){ ${MEASURE_FIELDS} } }`
+const MEASURES = `query($d:CapitalGetMeasuresInput!){ capitalMeasures(data:$d){ ${MEASURE_FIELDS} } }`
+const COMPONENT_METRICS = `query($d:CapitalGetComponentMetricsInput!){ capitalComponentMetrics(data:$d){ ${METRIC_FIELDS} } }`
+const LOG_CONTRIBUTION = 'mutation($d:CapitalLogMetricContributionInput!){ capitalLogMetricContribution(data:$d){ contribution_hash delta occurred_at } }'
+const SERIES = 'query($d:CapitalGetMetricSeriesInput!){ capitalMetricSeries(data:$d){ metric_hash fact series_mode points{ period_start period_end delta cumulative } } }'
+const HISTORY = 'query($d:CapitalGetMetricSuperpositionHistoryInput!){ capitalMetricSuperpositionHistory(data:$d){ from to frames{ at fact_sum items{ metric_hash fact recent_velocity amplitude } } } }'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

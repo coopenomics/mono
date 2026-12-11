@@ -30,10 +30,6 @@ title: Автоматическая регистрация долей держа
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/services/program-share-registration.service.ts
-    - components/controller/src/extensions/capital/application/listeners/program-share-registration-on-project-delta.listener.ts
-    - components/controller/src/extensions/capital/application/listeners/program-share-registration-on-user-wallet-delta.listener.ts
-    - components/controller/src/extensions/capital/infrastructure/services/program-share-registration-scheduler.service.ts
     - scripts/blackbox/stack.sh
 
 cases:
@@ -68,7 +64,7 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing

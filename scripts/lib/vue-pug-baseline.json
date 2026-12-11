@@ -1,5 +1,4 @@
 [
-  "components/desktop/extensions/capital/shared/ui/PendingClearanceButton/ui/PendingClearanceButton.vue",
   "components/desktop/src/app/layouts/AuthLayout.vue",
   "components/desktop/src/features/User/CollectPassport/ui/CollectPassportDialog.vue",
   "components/desktop/src/features/User/LoginUser/ui/LoginForm/LoginForm.vue",

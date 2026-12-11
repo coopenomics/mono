@@ -10,7 +10,7 @@
  * Проверяемое — только ответы API: карточка компонента и предел возврата.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, amount, caseName, expectAuthDenied, expectCode, freshMember, gql, gqlError, tokenOf } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, amount, caseName, expectAuthDenied, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, tokenOf } from '../core'
 import {
   chainFreePool,
   ensureCapitalInitialized,
@@ -149,7 +149,7 @@ describe('Благорост — направление средств прог�
     const applicant = await registerApplicant()
     const list = await gqlError(applicant.token, 'query{ capitalInvests{ totalCount } }')
     expect(list?.code).toBe('KIT_RIGHT_SCOPE_OWN')
-    const one = await gqlError(applicant.token, 'query($d:GetInvestInput!){ capitalInvest(data:$d){ invest_hash } }', { d: { _id: '000000000000000000000000' } })
+    const one = await gqlError(applicant.token, 'query($d:CapitalGetInvestInput!){ capitalInvest(data:$d){ invest_hash } }', { d: { _id: '000000000000000000000000' } })
     expect(one?.code).toBe('KIT_INSUFFICIENT_RIGHTS')
 
     // Принятый пайщик реестр видит — правило режет именно статус, а не роль.

@@ -15,12 +15,12 @@
  */
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, caseName, gql, gqlError, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, caseName, gqlGateway as gql, gqlGatewayError as gqlError, stubRequests, stubReset, stubRoute, tokenOf, waitFor } from '../core'
 import { createIssue, createLocalProject, tag } from './cap-access.helpers'
 
 const COMMITS = 'github_sha html_url branch in_default_branch username commit_message consumed'
-const ISSUE = `query($d:GetCapitalIssueByHashInput!){ capitalIssue(data:$d){ issue_hash linked_git_commits{ ${COMMITS} } } }`
-const SET_REPO = 'mutation($d:SetCapitalProjectDevelopmentRepositoryUrlInput!){ capitalSetProjectDevelopmentRepositoryUrl(data:$d){ project_hash development_repository_url } }'
+const ISSUE = `query($d:CapitalGetCapitalIssueByHashInput!){ capitalIssue(data:$d){ issue_hash linked_git_commits{ ${COMMITS} } } }`
+const SET_REPO = 'mutation($d:CapitalSetCapitalProjectDevelopmentRepositoryUrlInput!){ capitalSetProjectDevelopmentRepositoryUrl(data:$d){ project_hash development_repository_url } }'
 const EXTENSIONS = 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name enabled config } }'
 const UPDATE_EXTENSION = 'mutation($d:ExtensionInput!){ updateExtension(data:$d){ name enabled config } }'
 

@@ -12,20 +12,20 @@ title: Процессы проекта — шаблоны шагов и их и�
 # сценарий внешнего слоя — карта готовности к уходу с TypeORM (C28-81).
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/resolvers/process.resolver.ts
-    - components/controller/src/extensions/capital/application/services/process.service.ts
-    - components/controller/src/extensions/capital/application/dto/process/**
-    - components/controller/src/extensions/capital/domain/entities/process-template.entity.ts
-    - components/controller/src/extensions/capital/domain/entities/process-instance.entity.ts
-    - components/controller/src/extensions/capital/domain/repositories/process.repository.ts
-    - components/controller/src/extensions/capital/domain/enums/process-status.enum.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/process-template.entity.ts
-    - components/controller/src/extensions/capital/infrastructure/entities/process-instance.entity.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/process-template.kysely-repository.ts
-    - components/controller/src/extensions/capital/infrastructure/repositories/process-instance.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/resolvers/process.resolver.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/process.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/process/**
+    - C9S/app-capital:backend/src/extensions/capital/domain/entities/process-template.entity.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/entities/process-instance.entity.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/repositories/process.repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/enums/process-status.enum.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/entities/process-template.entity.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/entities/process-instance.entity.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/process-template.kysely-repository.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/repositories/process-instance.kysely-repository.ts
   ui:
-    - components/desktop/extensions/capital/entities/Process/**
-    - components/desktop/extensions/capital/pages/ProcessesPage/**
+    - C9S/app-capital:frontend/src/extensions/capital/entities/Process/**
+    - C9S/app-capital:frontend/src/extensions/capital/pages/ProcessesPage/**
 
 cases:
   - id: cap.proc.happy.01
@@ -177,10 +177,10 @@ cases:
     expect: >
       правка идёт по ключу шаблона, шаги уходят в базу как json, в ответ
       отдаётся перечитанный шаблон
-    test: components/controller/tests/unit/capital/capital-kysely-stores.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяется текст запроса к базе — снаружи он не виден; ведение шаблонов через API покрыто случаями фичи"
-    status: written
+    status: missing
 
   - id: cap.proc.side.11
     level: backend
@@ -195,10 +195,10 @@ cases:
       хэши ищутся в нижнем регистре, удалённые в цепи проекты не отдаются;
       устаревшая дельта запись не затирает, прежнее состояние перед изменением
       уходит в версии
-    test: components/controller/tests/unit/capital/capital-chain-mirrors.test.ts
+    test: ~
     external: unreachable
     external_reason: "проверяются условия запросов к базе и порядок работы с версиями — снаружи они не видны; поведение фичи через API покрыто её случаями во внешнем слое"
-    status: written
+    status: missing
 
 # 2026-10-05 (7DD-22): удаление шаблона процесса спрашивает подтверждение общим
 # окном приложения (useConfirm) вместо системного. Сценарии фичи и её проверки
@@ -212,6 +212,5 @@ cases:
     kind: side
     scenario: операции раздела зовут кандидат, пайщик, член совета и председатель с чужим именем в запросе и со своим
     expect: "исход прежнего правила операции: по роли проходит названный в таблице прав, на своё имя — каждый вошедший, остальным отказ KIT_INSUFFICIENT_RIGHTS либо KIT_RIGHT_SCOPE_OWN"
-    test: components/controller/tests/unit/capital/capital-rights.test.ts
-    api: components/api-tests/src/rights/matrix.test.ts
+    test: components/api-tests/src/rights/matrix.test.ts
     status: written

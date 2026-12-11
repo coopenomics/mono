@@ -10,7 +10,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, DEFAULT_WIF, caseName, docMeta, freshMember, gql, gqlError, signDocument, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, DEFAULT_WIF, caseName, docMeta, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, signDocument, tokenOf, waitFor } from '../core'
 import {
   CONVERT_SEGMENT,
   GEN_ACT,

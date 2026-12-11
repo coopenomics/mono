@@ -13,7 +13,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, freshMember, gqlRaw, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, freshMember, gqlGatewayRaw as gqlRaw, tokenOf, waitFor } from '../core'
 import {
   admitted,
   createChainProject,
@@ -39,15 +39,15 @@ async function call(who: Who, query: string, data: Record<string, unknown>) {
 }
 
 const setMaster = (who: Who, master: Who) =>
-  call(who, 'mutation($d:SetMasterInput!){ capitalSetMaster(data:$d){ __typename } }', { coopname: COOP, project_hash: P, master: master.account })
+  call(who, 'mutation($d:CapitalSetMasterInput!){ capitalSetMaster(data:$d){ __typename } }', { coopname: COOP, project_hash: P, master: master.account })
 const addAuthor = (who: Who, who2: Who) =>
-  call(who, 'mutation($d:AddAuthorInput!){ capitalAddAuthor(data:$d){ project_hash } }', { coopname: COOP, project_hash: P, author: who2.account })
+  call(who, 'mutation($d:CapitalAddAuthorInput!){ capitalAddAuthor(data:$d){ project_hash } }', { coopname: COOP, project_hash: P, author: who2.account })
 const startProject = (who: Who) =>
-  call(who, 'mutation($d:StartProjectInput!){ capitalStartProject(data:$d){ project_hash } }', { coopname: COOP, project_hash: P })
+  call(who, 'mutation($d:CapitalStartProjectInput!){ capitalStartProject(data:$d){ project_hash } }', { coopname: COOP, project_hash: P })
 const deleteIssue = (who: Who, issueHash: string) =>
-  call(who, 'mutation($d:DeleteCapitalIssueByHashInput!){ capitalDeleteIssue(data:$d) }', { issue_hash: issueHash })
+  call(who, 'mutation($d:CapitalDeleteCapitalIssueByHashInput!){ capitalDeleteIssue(data:$d) }', { issue_hash: issueHash })
 const deleteProject = (who: Who, hash: string) =>
-  call(who, 'mutation($d:DeleteProjectInput!){ capitalDeleteProject(data:$d){ __typename } }', { coopname: COOP, project_hash: hash })
+  call(who, 'mutation($d:CapitalDeleteProjectInput!){ capitalDeleteProject(data:$d){ __typename } }', { coopname: COOP, project_hash: hash })
 
 beforeAll(async () => {
   await ensureCapitalChainReady()

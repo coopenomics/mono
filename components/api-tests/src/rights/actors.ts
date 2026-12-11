@@ -66,8 +66,8 @@ const MAKERS: { name: string, make: () => Promise<Who> }[] = [
       await ensureCapitalChainReady()
       const who = freshMember({ prefix: 'mxcap' })
       await completeCapitalRegistration(who, 'Участник Благороста для матрицы прав')
-      const c = await gql<any>(await tokenOf(CHAIRMAN),
-        'query($d:GetContributorInput!){ capitalContributor(data:$d){ contributor_hash } }',
+      const c = await gqlGateway<any>(await tokenOf(CHAIRMAN),
+        'query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ contributor_hash } }',
         { d: { username: who.account } })
       await approveAsChairman(String(c.capitalContributor.contributor_hash).toLowerCase())
       return who

@@ -11,7 +11,7 @@
  * Проверяемое — время обновления энергии в карточке участника.
  */
 import { describe, expect, it } from 'vitest'
-import { CHAIRMAN, caseName, freshMember, gql, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, caseName, freshMember, gqlGateway as gql, tokenOf, waitFor } from '../core'
 import { COOP } from '../core/env'
 import {
   ensureCapitalInitialized,
@@ -19,7 +19,7 @@ import {
 } from './cap-metrics.helpers'
 import { chairmanApprove } from './cap-results.helpers'
 
-const CONTRIBUTOR = 'query($d:GetContributorInput!){ capitalContributor(data:$d){ username coopname blockchain_status energy last_energy_update } }'
+const CONTRIBUTOR = 'query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ username coopname blockchain_status energy last_energy_update } }'
 
 describe('Благорост — ежесуточное обновление энергии участников', () => {
   it(caseName('cap.gam.happy.02', 'планировщик обновляет энергию участника с активным договором УХД и пропускает участника без него'), async () => {

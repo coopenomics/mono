@@ -18,9 +18,7 @@
  * осознанно вписан в исключения ниже.
  */
 import type { InnerDocumentDeclaration } from '@coopenomics/innercoop';
-import { registerCapitalDocuments } from '~/extensions/capital/application/onboarding/register-capital-documents';
 import { CORE_DOCUMENT_DECLARATIONS } from '~/domain/document-approval/constants/core-document-declarations';
-import { CapitalOnboardingEventsService } from '~/extensions/capital/application/services/onboarding-events.service';
 import { ChairmanOnboardingEventsService } from '~/extensions/chairman/application/services/onboarding-events.service';
 import { ExtensionOnboardingEventsService } from '~/domain/onboarding/services/extension-onboarding-events.service';
 import { OnboardingStepsRegistryService } from '~/domain/onboarding/services/onboarding-steps-registry.service';
@@ -41,19 +39,6 @@ function makeRepoStub(name: string) {
   };
 }
 
-async function declarationsOf(
-  register: (port: any) => Promise<void>
-): Promise<InnerDocumentDeclaration[]> {
-  const declared: InnerDocumentDeclaration[] = [];
-  await register({
-    unregisterByExtension: jest.fn(async () => undefined),
-    registerDocuments: jest.fn(async (docs: InnerDocumentDeclaration[]) => {
-      declared.push(...docs);
-    }),
-  });
-  return declared;
-}
-
 /** Пакеты, утверждение которых закрывает шаг подключения: у них есть поле реквизитов протокола. */
 const stepBundles = (declarations: InnerDocumentDeclaration[]): string[] => [
   ...new Set(
@@ -67,26 +52,6 @@ const trackedEvent = (extension: string, step: string) =>
   ({ result: { metadata: { onboarding_step: step, extension }, decision_id: '1', vars_field: step } } as any);
 
 describe('ключи подключения: пакет документов узнаётся приёмником решения', () => {
-  it('capital: каждое утверждение закрывает свой шаг', async () => {
-    const bundles = stepBundles(await declarationsOf(registerCapitalDocuments));
-    expect(bundles.length).toBe(5);
-
-    for (const bundle of bundles) {
-      const repo = makeRepoStub('capital');
-      const service = new CapitalOnboardingEventsService(
-        repo as any,
-        undefined as any,
-        undefined as any,
-        makeLoggerStub(),
-        { emit: jest.fn() } as any
-      );
-
-      await service.handleDecisionTracked(trackedEvent('capital', bundle));
-
-      expect({ bundle, flags: repo.patchConfig.mock.calls.length }).toEqual({ bundle, flags: 1 });
-    }
-  });
-
   it('chairman: каждое утверждение документа ядра закрывает свой шаг', async () => {
     // Оферту о присоединении к платформе (50) утверждает только совет оператора,
     // шага подключения кооператива за ней нет.

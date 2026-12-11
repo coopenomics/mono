@@ -23,11 +23,6 @@ sources:
     - components/innercoop/src/hooks/registration-offer-filter.hook.ts
     - components/controller/src/application/desktop/extension-grants-filter.registry.ts
     - components/controller/src/domain/registration/services/extension-offer-filter.registry.ts
-    - components/controller/src/extensions/capital/application/desktop/**
-  ui:
-    - components/desktop/extensions/capital/install.ts
-    - components/desktop/extensions/capital/routes/projectTreeChildren.ts
-
 cases:
   - id: ext.narrow.happy.01
     level: backend

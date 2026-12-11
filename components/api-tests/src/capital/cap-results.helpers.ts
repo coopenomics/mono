@@ -19,7 +19,7 @@ import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
 import { tableRows, transact } from '../core/chain'
 import type { GqlError } from '../core/client'
-import { ApiError, gql, gqlRaw } from '../core/client'
+import { ApiError, gqlGateway as gql, gqlGatewayRaw as gqlRaw } from '../core/client'
 import { CHAIN_URL, COOP, DEFAULT_WIF, REPO_ROOT } from '../core/env'
 import { freshMember } from '../core/participants'
 import { CHAIRMAN } from '../core/roles'
@@ -126,7 +126,7 @@ export async function approveStatement(resultHash: string, generated: any, signe
 export const CONTRIBUTOR_FIELDS = 'username status contributor_hash contributed_as_investor block_num'
 
 export async function contributorOf(token: string, username: string): Promise<any | null> {
-  const d = await gql<any>(token, `query($d:GetContributorInput!){ capitalContributor(data:$d){ ${CONTRIBUTOR_FIELDS} } }`, { d: { username } })
+  const d = await gql<any>(token, `query($d:CapitalGetContributorInput!){ capitalContributor(data:$d){ ${CONTRIBUTOR_FIELDS} } }`, { d: { username } })
   return d.capitalContributor
 }
 
@@ -163,7 +163,7 @@ export async function capitalMember(prefix = 'cap'): Promise<Who> {
  */
 export async function completeCapitalRegistration(who: Who, about = 'Участник внешнего слоя тестов'): Promise<void> {
   const token = await tokenOf(who)
-  const gen = await gqlPaced<any>(token, `mutation($d:GenerateCapitalRegistrationDocumentsInputDTO!){
+  const gen = await gqlPaced<any>(token, `mutation($d:CapitalGenerateCapitalRegistrationDocumentsInputDTO!){
     capitalGenerateRegistrationDocuments(data:$d){
       ${REG_DOCS.map(k => `${k}{ ${GENERATED} }`).join(' ')}
     }
@@ -174,7 +174,7 @@ export async function completeCapitalRegistration(who: Who, about = 'Участ�
     if (bundle[key])
       signed[key] = await signDocument(who.wif, bundle[key], who.account)
   }
-  await gqlPaced(token, `mutation($d:CompleteCapitalRegistrationInputDTO!){ capitalCompleteRegistration(data:$d){ transaction } }`, {
+  await gqlPaced(token, `mutation($d:CapitalCompleteCapitalRegistrationInputDTO!){ capitalCompleteRegistration(data:$d){ transaction } }`, {
     d: { coopname: COOP, username: who.account, ...signed, about, rate_per_hour: '1000', hours_per_day: 8 },
   })
 }
@@ -194,11 +194,11 @@ export async function capitalWallets(token: string, username: string): Promise<{
 /** Паевой взнос в программу «Благорост» — заявление, подпись, отправка, как на столе. */
 export async function programInvest(who: Who, token: string, sum: number): Promise<void> {
   const value = `${sum.toFixed(4)} RUB`
-  const gen = await gqlPaced<any>(token, `mutation($d:ProgramCapitalizationMoneyInvestStatementGenerateDocumentInput!){
+  const gen = await gqlPaced<any>(token, `mutation($d:CapitalProgramCapitalizationMoneyInvestStatementGenerateDocumentInput!){
     capitalGenerateProgramMoneyInvestStatement(data:$d){ full_title html hash meta binary }
   }`, { d: { coopname: COOP, username: who.account, amount: value } })
   const statement = await signDocument(who.wif, gen.capitalGenerateProgramMoneyInvestStatement, who.account)
-  await gql(token, `mutation($d:CreateProgramInvestInput!){ capitalCreateProgramInvest(data:$d){ transaction } }`, {
+  await gql(token, `mutation($d:CapitalCreateProgramInvestInput!){ capitalCreateProgramInvest(data:$d){ transaction } }`, {
     d: { coopname: COOP, username: who.account, amount: value, statement },
   })
 }
@@ -226,7 +226,7 @@ export async function createProject(title: string, parent = ZERO_HASH): Promise<
   await coop('createproj', { project_hash: hash, parent_hash: parent, title, description: '', invite: '', meta: '', data: '' })
   const token = await tokenOf(CHAIRMAN)
   await waitFor(async () => {
-    const d = await gql<any>(token, 'query($d:GetProjectInput!){ capitalProject(data:$d){ project_hash } }', { d: { hash } })
+    const d = await gql<any>(token, 'query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ project_hash } }', { d: { hash } })
     return d.capitalProject ? true : null
   }, { timeoutMs: 120_000, intervalMs: 1_000, label: `проект ${hash.slice(0, 8)} в зеркале` })
   return hash
@@ -385,23 +385,23 @@ export const RESULT_FIELDS = `result_hash status username project_hash total_amo
   act{ hash rawDocument{ full_title html hash meta binary } document{ version hash doc_hash meta_hash meta signatures{ id signer public_key signature signed_at signed_hash meta } } }`
 
 export async function resultOf(token: string, project: string, username: string): Promise<any | null> {
-  const d = await gql<any>(token, `query($f:ResultFilter){ capitalResults(filter:$f){ items{ ${RESULT_FIELDS} } } }`, { f: { projectHash: project, username } })
+  const d = await gql<any>(token, `query($f:CapitalResultFilter){ capitalResults(filter:$f){ items{ ${RESULT_FIELDS} } } }`, { f: { projectHash: project, username } })
   return (d.capitalResults.items as any[]).find(r => r.project_hash === project && r.username === username) ?? null
 }
 
 /** Обновление доли пайщиком через API — здесь же контроллер собирает документ результата. */
 export async function refreshSegment(who: Who, project: string): Promise<any> {
-  const d = await gql<any>(await tokenOf(who), `mutation($d:RefreshSegmentInput!){ capitalRefreshSegment(data:$d){ ${SEGMENT_FIELDS} } }`,
+  const d = await gql<any>(await tokenOf(who), `mutation($d:CapitalRefreshSegmentInput!){ capitalRefreshSegment(data:$d){ ${SEGMENT_FIELDS} } }`,
     { d: { coopname: COOP, project_hash: project, username: who.account } })
   return d.capitalRefreshSegment
 }
 
-export const GEN_STATEMENT = `mutation($d:ResultContributionStatementGenerateInput!){ capitalGenerateResultContributionStatement(data:$d){ ${GENERATED} } }`
-export const GEN_DECISION = `mutation($d:ResultContributionDecisionGenerateInput!){ capitalGenerateResultContributionDecision(data:$d){ ${GENERATED} } }`
-export const GEN_ACT = `mutation($d:ResultContributionActGenerateInput!){ capitalGenerateResultContributionAct(data:$d){ ${GENERATED} } }`
-export const PUSH_RESULT = `mutation($d:PushResultInput!){ capitalPushResult(data:$d){ ${SEGMENT_FIELDS} } }`
-export const SIGN_ACT_CONTRIBUTOR = `mutation($d:SignActAsContributorInput!){ capitalSignActAsContributor(data:$d){ ${SEGMENT_FIELDS} } }`
-export const SIGN_ACT_CHAIRMAN = `mutation($d:SignActAsChairmanInput!){ capitalSignActAsChairman(data:$d){ ${SEGMENT_FIELDS} } }`
-export const CONVERT_SEGMENT = `mutation($d:ConvertSegmentInput!){ capitalConvertSegment(data:$d){ ${SEGMENT_FIELDS} } }`
+export const GEN_STATEMENT = `mutation($d:CapitalResultContributionStatementGenerateInput!){ capitalGenerateResultContributionStatement(data:$d){ ${GENERATED} } }`
+export const GEN_DECISION = `mutation($d:CapitalResultContributionDecisionGenerateInput!){ capitalGenerateResultContributionDecision(data:$d){ ${GENERATED} } }`
+export const GEN_ACT = `mutation($d:CapitalResultContributionActGenerateInput!){ capitalGenerateResultContributionAct(data:$d){ ${GENERATED} } }`
+export const PUSH_RESULT = `mutation($d:CapitalPushResultInput!){ capitalPushResult(data:$d){ ${SEGMENT_FIELDS} } }`
+export const SIGN_ACT_CONTRIBUTOR = `mutation($d:CapitalSignActAsContributorInput!){ capitalSignActAsContributor(data:$d){ ${SEGMENT_FIELDS} } }`
+export const SIGN_ACT_CHAIRMAN = `mutation($d:CapitalSignActAsChairmanInput!){ capitalSignActAsChairman(data:$d){ ${SEGMENT_FIELDS} } }`
+export const CONVERT_SEGMENT = `mutation($d:CapitalConvertSegmentInput!){ capitalConvertSegment(data:$d){ ${SEGMENT_FIELDS} } }`
 
 export { randomHash }

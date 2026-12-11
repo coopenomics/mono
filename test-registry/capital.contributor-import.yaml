@@ -68,14 +68,6 @@ sources:
     - components/contracts/cpp/capital/app/participation_management/import_contributor/importcontr.cpp
     - components/contracts/cpp/capital/app/participation_management/register_contributor/regcontrib.cpp
     - components/contracts/cpp/wallet/src/agreement/importagree.cpp
-  backend:
-    - components/controller/src/extensions/capital/application/use-cases/participation-management.interactor.ts
-    - components/controller/src/extensions/capital/application/syncers/contributor-sync.service.ts
-    - components/controller/src/extensions/capital/domain/entities/contributor.entity.ts
-    - components/controller/src/extensions/capital/infrastructure/blockchain/adapters/capital-blockchain.adapter.ts
-  ui:
-    - components/desktop/extensions/capital/features/Contributor/ImportContributor/**
-
 cases:
   # ── Уровень контракта ─────────────────────────────────────────────────────
 
@@ -147,8 +139,7 @@ cases:
     scenario: >
       Импорт участника, который уже заведён в реестре контроллера.
     expect: отказ до обращения к цепи
-    test: components/controller/tests/unit/capital/contributor-row-before-transact.test.ts
-    api: components/api-tests/src/capital/contributor-import.test.ts
+    test: components/api-tests/src/capital/contributor-import.test.ts
     status: passing
 
   - id: cap.cimp.side.04
@@ -159,8 +150,7 @@ cases:
     expect: >
       ни записи участника, ни параметров бумажных документов в реестре
       контроллера не остаётся
-    test: components/controller/tests/unit/capital/contributor-row-before-transact.test.ts
-    api: components/api-tests/src/capital/contributor-import.test.ts
+    test: components/api-tests/src/capital/contributor-import.test.ts
     status: passing
 
   - id: cap.cimp.side.07
@@ -172,8 +162,7 @@ cases:
     expect: >
       участник уже в зеркале со статусом из цепи, суммой взноса и именем —
       строка заведена до транзакции, дельта своего блока ложится в неё
-    test: components/controller/tests/unit/capital/contributor-row-before-transact.test.ts
-    api: components/api-tests/src/capital/contributor-import.test.ts
+    test: components/api-tests/src/capital/contributor-import.test.ts
     status: passing
 
   - id: cap.cimp.side.08
@@ -184,8 +173,7 @@ cases:
       регистрации вкладчика).
     expect: >
       участник появляется в зеркале, имя дописывается из аккаунта пайщика
-    test: components/controller/tests/unit/capital/contributor-row-before-transact.test.ts
-    api: components/api-tests/src/capital/contributor-import.test.ts
+    test: components/api-tests/src/capital/contributor-import.test.ts
     status: passing
 
   - id: cap.cimp.side.09
@@ -197,8 +185,7 @@ cases:
     expect: >
       сохраняется строка, перечитанная после транзакции: данные цепи из дельты
       своего блока не затираются объектом, прочитанным до неё
-    test: components/controller/tests/unit/capital/contributor-row-before-transact.test.ts
-    api: components/api-tests/src/capital/contributor-import.test.ts
+    test: components/api-tests/src/capital/contributor-import.test.ts
     status: passing
 
   # ── Уровень UI ────────────────────────────────────────────────────────────

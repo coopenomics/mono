@@ -170,10 +170,9 @@ import { AppBranchCardPortService } from '~/application/branch/services/app-bran
 import { ChairmanInnercoopApprovalsAdapter } from './chairman/infrastructure/innercoop/chairman-innercoop-approvals.adapter';
 import { ChainDeltaWaiterService } from '~/infrastructure/blockchain/chain-delta-waiter.service';
 import { ChainChangesService } from '~/infrastructure/blockchain/chain-changes.service';
-import { CapitalExtensionModule } from './capital/capital-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
 import { Ledger2Module } from '~/application/ledger2/ledger2.module';
-import { CapitalInnercoopProjectCapitalClearanceAdapter } from './capital/infrastructure/innercoop/capital-innercoop-project-capital-clearance.adapter';
+import { AppPortCapitalProjectClearance } from './apps-catalog-proxy/application/services/app-port-capital-project-clearance';
 import { ExpensesInnercoopExpenseChassisAdapter } from './expenses/infrastructure/innercoop/expenses-innercoop-expense-chassis.adapter';
 import { Ledger2InnercoopHistoryAdapter } from '~/application/ledger2/infrastructure/innercoop/ledger2-innercoop-history.adapter';
 import { AccountingRegistryInnercoopAdapter } from '~/application/ledger2/infrastructure/innercoop/accounting-registry.adapter';
@@ -195,7 +194,6 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
   imports: [
     // Каталог провайдера подключения — для порта тарифа (D расширению powerup).
     ProviderModule,
-    CapitalExtensionModule,
     AppsCatalogProxyModule,
     // Одобрения председателя другим столам — через порт одобрений.
     ChairmanExtensionModule,
@@ -322,7 +320,8 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     },
     {
       provide: PROJECT_CAPITAL_CLEARANCE_PORT,
-      useExisting: CapitalInnercoopProjectCapitalClearanceAdapter,
+      inject: [AppsCatalogHttpService],
+      useFactory: (catalog: AppsCatalogHttpService) => new AppPortCapitalProjectClearance(catalog),
     },
     {
       provide: EXPENSE_CHASSIS_PORT,

@@ -24,8 +24,6 @@ sources:
     - components/controller/src/domain/registration/services/agreement-configuration.service.ts
     - components/controller/src/domain/registration/services/extension-offer-filter.registry.ts
     - components/controller/src/application/registration/dto/candidate-intake.dto.ts
-    - components/controller/src/extensions/capital/application/registration/generator-intake.schema.ts
-    - components/controller/src/extensions/capital/application/registration/register-capital-in-agreement-registry.ts
   ui:
     - components/desktop/src/pages/Registrator/SignUp/IntakeStep.vue
     - components/desktop/src/shared/lib/intake-schema/**
@@ -129,8 +127,7 @@ cases:
     kind: side
     scenario: сопроводительное письмо «Генератора» на границах длины (минимум−1, минимум, максимум, максимум+1, пробелы по краям)
     expect: проходят только значения в границах после обрезки пробелов; сообщения по-русски
-    test: components/controller/tests/unit/capital/generator-intake-schema.test.ts
-    api: components/api-tests/src/registration/intake-forms.test.ts
+    test: components/api-tests/src/registration/intake-forms.test.ts
     status: written
 
   - id: reg.intake.side.14
@@ -138,8 +135,7 @@ cases:
     kind: side
     scenario: необязательная ссылка на резюме в анкете «Генератора» — пусто, ссылка на сайт, не ссылка (адрес без протокола, текст, javascript:, ftp:, mailto:), слишком длинная
     expect: пустое поле не мешает; ссылка http/https принимается обрезанной; остальное — замечание «нужна ссылка вида https://…» или о длине
-    test: components/controller/tests/unit/capital/generator-intake-schema.test.ts
-    api: components/api-tests/src/registration/intake-forms.test.ts
+    test: components/api-tests/src/registration/intake-forms.test.ts
     status: written
 
   - id: reg.intake.side.09
@@ -147,8 +143,7 @@ cases:
     kind: side
     scenario: capital регистрирует программы при завершённом и незавершённом L1
     expect: анкета письма объявлена только при завершённом L1 и привязана только к «Генератору»
-    test: components/controller/tests/unit/capital/capital-plugin-register.test.ts
-    api: components/api-tests/src/registration/intake-forms.test.ts
+    test: components/api-tests/src/registration/intake-forms.test.ts
     status: written
 
   - id: reg.intake.side.10

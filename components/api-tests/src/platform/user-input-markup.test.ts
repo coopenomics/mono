@@ -8,7 +8,7 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlGatewayRaw, gqlRaw, login, randomAccount, tokenOf } from '../core'
+import { CHAIRMAN, COOP, caseName, freshMember, gql, gqlGateway, gqlGatewayRaw, gqlRaw, login, randomAccount, tokenOf } from '../core'
 import type { AccountKind } from './platform-b.helpers'
 import { ADD_METHOD, GET_METHODS, UPDATE_BANK } from '../payments/payments.helpers'
 import {
@@ -153,18 +153,18 @@ describe('platform.user-input-markup: разметка в анкете и в о�
 
     async function localProject(description: string, invite = '') {
       const hash = crypto.randomBytes(32).toString('hex')
-      const d = await gql<any>(token, `mutation($d:CreateProjectInput!){ capitalCreateLocalProject(data:$d){ project_hash description invite } }`, {
+      const d = await gqlGateway<any>(token, `mutation($d:CapitalCreateProjectInput!){ capitalCreateLocalProject(data:$d){ project_hash description invite } }`, {
         d: { coopname: COOP, project_hash: hash, parent_hash: '', title: 'Проверка очистки описания', description, invite, meta: '', data: '' },
       })
-      const read = await gql<any>(token, `query($d:GetProjectInput!){ capitalProject(data:$d){ description invite } }`, { d: { hash } })
+      const read = await gqlGateway<any>(token, `query($d:CapitalGetProjectInput!){ capitalProject(data:$d){ description invite } }`, { d: { hash } })
       return { created: d.capitalCreateLocalProject, read: read.capitalProject }
     }
 
     async function freeIssue(description: string) {
-      const d = await gql<any>(token, `mutation($d:CreateIssueInput!){ capitalCreateIssue(data:$d){ issue_hash description } }`, {
+      const d = await gqlGateway<any>(token, `mutation($d:CapitalCreateIssueInput!){ capitalCreateIssue(data:$d){ issue_hash description } }`, {
         d: { coopname: COOP, title: 'Проверка очистки описания задачи', description },
       })
-      const read = await gql<any>(token, `query($d:GetCapitalIssueByHashInput!){ capitalIssue(data:$d){ description } }`, {
+      const read = await gqlGateway<any>(token, `query($d:CapitalGetCapitalIssueByHashInput!){ capitalIssue(data:$d){ description } }`, {
         d: { issue_hash: d.capitalCreateIssue.issue_hash },
       })
       return read.capitalIssue.description as string
@@ -271,7 +271,7 @@ describe('platform.user-input-markup: разметка в анкете и в о�
       refused(await gqlRaw(chairman, 'mutation($d:CreateProjectFreeDecisionInput!){ createProjectOfFreeDecision(data:$d){ id } }', {
         d: { question: 'Вопрос', decision: text },
       }), 'свободное решение')
-      refused(await gqlRaw(chairman, 'mutation($d:CapitalOnboardingStepInput!){ completeCapitalOnboardingStep(data:$d){ __typename } }', {
+      refused(await gqlGatewayRaw(chairman, 'mutation($d:CapitalOnboardingStepInput!){ capitalCompleteOnboardingStep(data:$d){ __typename } }', {
         d: { step: 'blagorost_program', question: 'Утвердить программу', decision: text },
       }), 'онбординг Благороста')
       refused(await gqlRaw(chairman, 'mutation($d:ChairmanOnboardingAgendaInput!){ completeChairmanAgendaStep(data:$d){ __typename } }', {

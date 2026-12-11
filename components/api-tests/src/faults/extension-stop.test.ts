@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CHAIRMAN, COOP, COUNCIL, FAULTS_ENABLED, caseName, gql, tokenOf, waitFor } from '../core'
 import { templates } from '../documents/docs-reports.helpers'
 
-const EXTENSION = 'capital'
+const EXTENSION = 'reports'
 const GENERATOR_FORM = 'generator_cover_letter'
 
 const CATALOG = 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name is_installed enabled config } }'

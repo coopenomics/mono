@@ -33,16 +33,16 @@ title: >-
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/dto/segments/segment.dto.ts
-    - components/controller/src/extensions/capital/infrastructure/mappers/segment.mapper.ts
-    - components/controller/src/extensions/capital/domain/entities/segment.entity.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/dto/segments/segment.dto.ts
+    - C9S/app-capital:backend/src/extensions/capital/infrastructure/mappers/segment.mapper.ts
+    - C9S/app-capital:backend/src/extensions/capital/domain/entities/segment.entity.ts
   ui:
-    - components/desktop/extensions/capital/pages/ProjectsResultsPage/**
-    - components/desktop/extensions/capital/pages/ProjectsVotingPage/**
-    - components/desktop/extensions/capital/widgets/ContributorResultsListWidget/**
-    - components/desktop/extensions/capital/widgets/ResultSubmissionActionsWidget/**
-    - components/desktop/extensions/capital/widgets/ProjectVotingSegmentsWidget/**
-    - components/desktop/extensions/capital/shared/lib/segmentStatus.ts
+    - C9S/app-capital:frontend/src/extensions/capital/pages/ProjectsResultsPage/**
+    - C9S/app-capital:frontend/src/extensions/capital/pages/ProjectsVotingPage/**
+    - C9S/app-capital:frontend/src/extensions/capital/widgets/ContributorResultsListWidget/**
+    - C9S/app-capital:frontend/src/extensions/capital/widgets/ResultSubmissionActionsWidget/**
+    - C9S/app-capital:frontend/src/extensions/capital/widgets/ProjectVotingSegmentsWidget/**
+    - C9S/app-capital:frontend/src/extensions/capital/shared/lib/segmentStatus.ts
 
 cases:
   # ── Уровень интерфейса: что требуется от пайщика ──────────────────────────
@@ -389,8 +389,7 @@ cases:
       каждая доля приходит с названием компонента, названием проекта, статусом
       проекта и признаком отданного голоса — строку списка можно построить
       одним запросом
-    test: components/controller/tests/unit/capital/segment-mapper-context.test.ts
-    api: components/api-tests/src/capital/results-desk.test.ts
+    test: components/api-tests/src/capital/results-desk.test.ts
     status: passing
 
   - id: cap.resdesk.side.09
@@ -400,8 +399,7 @@ cases:
     expect: >
       название проекта заполнено, название и хэш родителя пустые — по ним
       и отличается компонент от проекта верхнего уровня
-    test: components/controller/tests/unit/capital/segment-mapper-context.test.ts
-    api: components/api-tests/src/capital/results-desk.test.ts
+    test: components/api-tests/src/capital/results-desk.test.ts
     status: passing
 
   - id: cap.resdesk.side.10
@@ -422,8 +420,7 @@ cases:
     expect: >
       признак голоса приходит отрицательным, а не пустым: поле обязательное,
       и пустое значение уронило бы ответ целиком
-    test: components/controller/tests/unit/capital/segment-mapper-context.test.ts
-    api: components/api-tests/src/capital/results-desk.test.ts
+    test: components/api-tests/src/capital/results-desk.test.ts
     status: passing
 
   - id: cap.resdesk.side.16
@@ -451,8 +448,7 @@ cases:
       ПРОЕКТУ ролью не ограничен: на нём стоят рабочие виджеты (голосование,
       состав участников, подача результата) и они нужны любому участнику
       проекта. Решение владельца, зафиксировано 2026-08-20
-    test: components/controller/tests/unit/capital/segments-role.test.ts
-    api: components/api-tests/src/capital/results-desk.test.ts
+    test: components/api-tests/src/capital/results-desk.test.ts
     status: passing
 
   - id: cap.res.ui.01

@@ -20,13 +20,13 @@ title: Подключение ЦПП «Генератор» и «Благоро�
 
 sources:
   backend:
-    - components/controller/src/extensions/capital/application/onboarding/capital-l1.ts
-    - components/controller/src/extensions/capital/application/services/onboarding.service.ts
-    - components/controller/src/extensions/capital/application/services/onboarding-events.service.ts
-    - components/controller/src/extensions/capital/application/registration/register-capital-in-agreement-registry.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/onboarding/capital-l1.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/onboarding.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/services/onboarding-events.service.ts
+    - C9S/app-capital:backend/src/extensions/capital/application/registration/register-capital-in-agreement-registry.ts
   ui:
-    - components/desktop/extensions/capital/features/Onboarding/**
-    - components/desktop/extensions/capital/pages/CapitalBase/**
+    - C9S/app-capital:frontend/src/extensions/capital/features/Onboarding/**
+    - C9S/app-capital:frontend/src/extensions/capital/pages/CapitalBase/**
 
 cases:
   - id: cap.l1.side.01
@@ -34,28 +34,28 @@ cases:
     kind: side
     scenario: "Все решения совета есть (в том числе перенесены из прежних протоколов), параметры положений не заданы."
     expect: "Подключение не завершено: оферты во вступлении не регистрируются, события завершения нет."
-    test: components/controller/tests/unit/capital/capital-onboarding-reconcile.test.ts
+    test: ~
     external: unreachable
     external_reason: "состояние до завершения подключения Благороста есть только до засева стенда: засев принимает решения совета и сохраняет параметры положений; повторное сохранение параметров сменило бы данные положений для соседних наборов"
-    status: passing
+    status: missing
   - id: cap.l1.happy.01
     level: backend
     kind: happy
     scenario: "Решения совета приняты, председатель сохраняет параметры положений последними."
     expect: "Сохранение параметров завершает подключение (ONBOARDING_COMPLETED) — расширение перезапускается и предлагает программы; повторное сохранение параметров завершения не повторяет."
-    test: components/controller/tests/unit/capital/capital-onboarding-reconcile.test.ts
+    test: ~
     external: unreachable
     external_reason: "состояние до завершения подключения Благороста есть только до засева стенда: засев принимает решения совета и сохраняет параметры положений; повторное сохранение параметров сменило бы данные положений для соседних наборов"
-    status: passing
+    status: missing
   - id: cap.l1.side.02
     level: backend
     kind: side
     scenario: "Последнее решение совета приходит, параметров нет; оферты регистрируются только при заданных параметрах."
     expect: "Событие завершения не шлётся; registerCapitalInAgreementRegistry без параметров возвращает false и ничего не регистрирует."
-    test: components/controller/tests/unit/capital/capital-plugin-register.test.ts
+    test: ~
     external: unreachable
     external_reason: "состояние до завершения подключения Благороста есть только до засева стенда: засев принимает решения совета и сохраняет параметры положений; повторное сохранение параметров сменило бы данные положений для соседних наборов"
-    status: passing
+    status: missing
   - id: cap.l1.ui.01
     level: ui
     kind: side
