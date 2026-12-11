@@ -94,12 +94,18 @@ export default async ({ page, shot, expect }) => {
     'Окно паевого взноса деньгами: сумма паевого взноса переводится с главного паевого кошелька на кошелёк договора участия по выбранному участку. Заявление формируется и подписывается при нажатии «Внести деньгами».',
   );
   await moneyDialog.locator('button[type="submit"]').last().click();
-  await confirmDesktopSign(page, { firstTimeout: 15000 });
-  // Взнос проходит, если на главном паевом кошельке хватает средств; иначе
-  // кооператив отказывает текстом — история тогда остаётся прежней.
-  // Тост рисует стол ядра (.q-notification на `page`), не рамка приложения.
-  await page.locator('text=Паевой взнос внесён').or(page.locator('text=Не удалось внести паевой взнос')).first()
-    .waitFor({ state: 'visible', timeout: 120000 });
+  // При нулевом балансе бэкенд сразу возвращает ошибку (тост на `page`) без
+  // открытия окна подписи — не ждём sign-sheet 15 с, иначе тост успеет закрыться.
+  const toast = page.locator('text=Паевой взнос внесён').or(page.locator('text=Не удалось внести паевой взнос')).first();
+  const signSheet = page.locator('.q-dialog:has(.sign-sheet)').last();
+  const firstEvent = await Promise.race([
+    signSheet.waitFor({ state: 'visible', timeout: 30000 }).then(() => 'sign'),
+    toast.waitFor({ state: 'visible', timeout: 30000 }).then(() => 'toast'),
+  ]);
+  if (firstEvent === 'sign') {
+    await confirmDesktopSign(page, { firstTimeout: 10000 });
+    await toast.waitFor({ state: 'visible', timeout: 120000 });
+  }
   await closeFrameDialog(page, frame);
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);

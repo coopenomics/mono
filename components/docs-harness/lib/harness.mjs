@@ -82,6 +82,9 @@ const IGNORED_PAGE_ERRORS = [
   // пытается читать localStorage хоста. Браузер это запрещает — исключение
   // прилетает из чужого кода и к Столу заказов отношения не имеет.
   /Failed to read the 'localStorage' property from 'Window'/i,
+  // Печать этикеток из изолированной рамки (origin "null") в headless Chromium
+  // блокируется песочницей на window.print — к логике приложения не относится.
+  /Failed to read a named property 'print' from 'Window'/i,
 ];
 
 export async function openBrowser({ storageState } = {}) {

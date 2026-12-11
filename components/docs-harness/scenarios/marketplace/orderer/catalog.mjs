@@ -62,7 +62,7 @@ export default async ({ page, shot, expect }) => {
   await signDesktopAgreements(page);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 
-  const frame = await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, null, { timeout: 60000 });
+  const frame = await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, 'Мёд цветочный', { timeout: 60000 });
   await page.waitForTimeout(1500);
   await signDesktopAgreements(page);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
@@ -72,20 +72,21 @@ export default async ({ page, shot, expect }) => {
   await shot(
     page,
     '01-catalog-with-offer',
-    'Каталог витрины глазами заказчицы. Сверху — выбранный пункт выдачи, его можно сменить. Карточка предложения показывает категорию, цену для заказчика, доступный остаток и поставщика; кнопка «В корзину» начинает оформление заказа.',
+    'Каталог витрины глазами заказчицы. Сверху — выбранный пункт выдачи, его можно сменить. Карточка предложения показывает фотографию, цену для заказчика, доступный остаток и поставщика; нажатие открывает карточку имущества.',
     {
       expect: async () => {
-        // Каталог обязан содержать одобренное предложение: пустая витрина
-        // здесь означала бы, что модерация не довела товар до заказчика.
-        await expect(frame.locator('text=Опубликовано').first()).toBeVisible({ timeout: 20000 });
-        await expect(frame.locator('text=В корзину').first()).toBeVisible({ timeout: 20000 });
+        // Каталог обязан содержать одобренные предложения: пустая витрина
+        // здесь означала бы, что модерация не довела предложения до заказчика.
+        await expect(frame.locator('.mp-catalog-offer-card').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Мёд цветочный').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
-  // Карточка предложения: полное описание, фотографии, цена и остаток.
+  // Карточка предложения: полное описание, фотографии, цена, остаток и кнопка «В корзину».
   await frame.locator("text=Мёд цветочный").first().click();
   await page.waitForURL(/\/market\/offer\//, { timeout: 20000 });
+  await frame.locator('.buy-box__add').first().waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
@@ -93,29 +94,35 @@ export default async ({ page, shot, expect }) => {
   await shot(
     page,
     "02-offer-detail",
-    "Карточка предложения открывается по клику из каталога: фотографии, полное описание, цена за единицу с учётом целевого членского взноса, поставщик и условия поставки на выбранный пункт выдачи.",
+    "Карточка предложения открывается по клику из каталога: фотографии, полное описание, цена за единицу с учётом целевого членского взноса, поставщик и блок добавления в корзину.",
     {
       expect: async () => {
         await frame.locator("text=Мёд цветочный").first().waitFor({ state: "visible", timeout: 20000 });
+        await expect(frame.locator('.buy-box__add').first()).toBeVisible({ timeout: 15000 });
       },
     },
   );
 
-  // Диалог количества: показываем, но в корзину НЕ кладём — состояние корзины
-  // принадлежит сценарию order-create, лишняя позиция сломала бы его суммы.
-  await frame.locator('button:has-text("В корзину")').first().click();
-  await page.waitForTimeout(1500);
+  // Добавление в корзину на странице карточки (без модального окна, 09.12.2026):
+  // после нажатия «В корзину» отображается счётчик «− N +»; снимаем позицию
+  // обратно, чтобы не оставить лишнюю строку в корзине для order-create.
+  await frame.locator('.buy-box__add').first().click();
+  await frame.locator('.buy-box__stepper').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForTimeout(1200);
 
   await shot(
     page,
     "03-quantity-dialog",
-    "Кнопка «В корзину» открывает выбор количества. Количество указывается в единицах товара (кг, литры, штуки); итоговая сумма пересчитывается сразу. «Добавить» кладёт позицию в корзину.",
+    "После нажатия «В корзину» прямо на карточке открывается счётчик количества «− N +» и кнопка перехода в корзину. Итоговая сумма пересчитывается сразу.",
     {
       expect: async () => {
-        await frame.locator(".q-dialog").first().waitFor({ state: "visible", timeout: 10000 });
+        await expect(frame.locator('.buy-box__stepper').first()).toBeVisible({ timeout: 10000 });
       },
     },
   );
 
-  await closeFrameDialog(page, frame);
+  // Убираем позицию из корзины («−» на единице удаляет строку).
+  await frame.locator('.buy-box__step').first().click();
+  await frame.locator('.buy-box__add').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(800);
 };

@@ -51,7 +51,7 @@ export default async ({ page, shot, expect }) => {
   const frame = await openMarketPage(
     page,
     `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`,
-    'В корзину',
+    COOP_STOCK_LABEL,
     { timeout: 60000 },
   );
   await page.waitForTimeout(1500);
@@ -75,25 +75,20 @@ export default async ({ page, shot, expect }) => {
     },
   );
 
-  await stockCard.getByText('В корзину').first().click();
-  await page.waitForTimeout(2500);
+  await stockCard.click();
+  await page.waitForURL(/\/market\/offer\//, { timeout: 20000 });
+  await frame.locator('.buy-box__add').first().waitFor({ state: 'visible', timeout: 20000 });
+  await frame.locator('.buy-box__add').first().click();
+  await frame.locator('.buy-box__stepper').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
-
-  const cartDialog = frame
-    .locator('[id^="q-portal--dialog--"]')
-    .filter({ hasText: 'Добавить в корзину' })
-    .first();
 
   await shot(
     page,
     '02-quantity-dialog',
-    'Диалог количества для остатка: доступно ровно столько, сколько лежит на складе участка — больше остатка взять нельзя.',
+    'Блок выбора количества для остатка на карточке: доступно ровно столько, сколько лежит на складе участка — больше остатка взять нельзя.',
     { preserveNotifications: true },
   );
-
-  await cartDialog.locator('button:has-text("Добавить в корзину")').first().click();
-  await page.waitForTimeout(3000);
-  await cleanViteOverlays(page);
 
   const cartFrame = await openMarketPage(
     page,
