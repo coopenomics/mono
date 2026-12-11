@@ -15,6 +15,7 @@
  * Идемпотентны: робот уже в нужном состоянии либо не установлен — no-op.
  */
 import { Client, Mutations, Queries } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
@@ -23,7 +24,9 @@ const log = (...a: unknown[]) => console.error('[seed-marketplace:08]', ...a)
 
 const CHAIRMAN = 'ant'
 const CHAIRMAN_EMAIL = 'ivanov@example.com'
+const ROBOT_PACKAGE = '@voskhod/autoboard'
 const EXTENSION = 'robot'
+const SET_APP_ENABLED = 'mutation($d:SetCatalogAppEnabledInput!){ setCatalogAppEnabled(data:$d) }'
 
 async function setRobot(enabled: boolean): Promise<void> {
   const wif = config.private_keys[0]
@@ -40,8 +43,18 @@ async function setRobot(enabled: boolean): Promise<void> {
     wif,
     username: CHAIRMAN,
   })
-  await loginChairman(client, CHAIRMAN_EMAIL, wif)
+  const token = await loginChairman(client, CHAIRMAN_EMAIL, wif)
 
+  // Робот совета — приложение каталога @voskhod/autoboard (487-49): остановка и
+  // запуск его контейнера через setCatalogAppEnabled мгновенно включают или
+  // выключают автоголосование совета.
+  try {
+    await appGraphql(token, SET_APP_ENABLED, { d: { packageId: ROBOT_PACKAGE, enabled } })
+    log(enabled ? `робот совета (${ROBOT_PACKAGE}) включён` : `робот совета (${ROBOT_PACKAGE}) выключен: решения совета принимаются вручную`)
+    return
+  } catch (e: any) {
+    log(`setCatalogAppEnabled для ${ROBOT_PACKAGE} не сработал (${e?.message ?? e}), пробую встроенное расширение ${EXTENSION}`)
+  }
 
   const listed = await client.Query(Queries.Extensions.GetExtensions.query, {
     variables: { data: { name: EXTENSION } },
