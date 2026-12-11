@@ -49,7 +49,8 @@ struct ledger2_wallets {
   // wallet — паевой фонд + возвраты + ЦК
   static constexpr eosio::name SHARE_FUND_PAY       = "w.wal.share"_n;   ///< Паевой взнос пайщика (USER_SHARED)
   static constexpr eosio::name CK_MEMBER            = "w.wal.member"_n;  ///< ЦК — членская часть пайщика (USER_SHARED)
-  static constexpr eosio::name BILLING_FUND_PAY     = "w.wal.bill"_n;    ///< ЦК — биллинг пайщика (USER_SHARED). Решение @ant 2026-06-11: биллинг живёт в леджере оператора (_provider), где каждый кооператив-пайщик — обычный username, поэтому L3-разрез по пайщику. o.bil.fund зачисляет share[username]→bill[username], o.bil.pay списывает bill[username]→sov.infra оператора, o.bil.axn — BURN bill[username] + инъекция AXON кооперативу.
+  static constexpr eosio::name BILLING_FUND_PAY     = "w.wal.bill"_n;    ///< ЦК — биллинг пайщика (USER_SHARED). Решение @ant 2026-06-11: биллинг живёт в леджере оператора (_provider), где каждый кооператив-пайщик — обычный username, поэтому L3-разрез по пайщику. o.bil.fund зачисляет share[username]→bill[username], o.bil.pay списывает bill[username]→sov.infra оператора, o.bil.axn переводит bill[username]→w.bil.axon + инъекция AXON кооперативу.
+  static constexpr eosio::name BILLING_AXON_USED    = "w.bil.axon"_n;    ///< Членские взносы, направленные в AXON (COOPERATIVE, счёт 86). Нерасходуемый учётный кошелёк: принимает сумму каждой конвертации o.bil.axn (TRANSFER с w.wal.bill без проводки — внутри 86), чтобы сумма кошельков счёта 86 всегда совпадала с сальдо счёта.
   static constexpr eosio::name WITHDRAWALS_SINK     = "w.wal.wthdrw"_n;  ///< DEPRECATED 2026-05-21: исторический sink возвратов. Оставлен в реестре для исторических L2-балансов (накопленные возвраты до перехода). Не использовать в новых операциях.
   static constexpr eosio::name WITHDRAW_PENDING     = "w.wal.wpend"_n;   ///< Резерв паевого под заявку на возврат (COOPERATIVE-пул). o.wal.wthreq переводит сюда с w.wal.share, o.wal.wthdec возвращает обратно, o.wal.wthcpl сжигает отсюда. Заменил механику blocked/BLOCK/UNBLOCK 2026-05-24.
 
@@ -62,6 +63,7 @@ struct ledger2_wallets {
   static constexpr eosio::name INFRA_FEES           = "w.sov.infra"_n;   ///< Членские взносы за инфраструктуру кооп. платформы (COOPERATIVE)
   static constexpr eosio::name DELEGATE_FEES        = "w.sov.delgte"_n;  ///< Делегатские членские взносы (цель CONVERT_TO_AXN, COOPERATIVE)
   static constexpr eosio::name SOV_EXPENSES         = "w.sov.expns"_n;   ///< Фонд обеспечения хозяйственной деятельности (COOPERATIVE, счёт 86). Только транзит: любой хозяйственный расход — участка, программы или самого кооператива — переводится из своего пула на кошелёк фонда (o.brn.tofund / o.edu.tofund / o.sov.tofund) и той же транзакцией списывается с фонда (Дт 86 / Кт 51) или выдаётся авансом. Остаток фонда между транзакциями — ноль, оборот — расходы по факту. Задачи 99D-25, 99D-26 (решение владельца 05.11.2026: фонд — транзит, деньги лежат в пулах).
+  static constexpr eosio::name SOV_EXPENSES_USED    = "w.sov.expusd"_n;  ///< Использованные целевые средства до цифрового учёта (COOPERATIVE, счёт 86). Нерасходуемый учётный кошелёк по аналогии с w.sov.mnused: хранит перенесённый при миграции остаток целевых средств, уже потраченных до цифрового учёта (o.mig.spent, TRANSFER с w.sov.expns без проводки), чтобы сумма кошельков счёта 86 совпадала с сальдо счёта.
   static constexpr eosio::name SOV_BUDGET           = "w.sov.budget"_n;  ///< Пул расходов кооператива (COOPERATIVE, счёт 86): средства самого кооператива (не участка и не программы) на хозяйственные расходы — источник шасси расходов для служебных записок председателя совета. Выплата идёт транзитом через фонд обеспечения хозяйственной деятельности (o.sov.tofund), возврат аванса — обратно (o.sov.fmfund). Задача 99D-26.
   static constexpr eosio::name MIN_SHARE_USED       = "w.sov.mnused"_n;  ///< Использованные минимальные паевые взносы (Cr 80 source, перешедшие в 08; COOPERATIVE)
   static constexpr eosio::name NDFL_WITHHELD        = "w.sov.ndfl"_n;   ///< Удержанный НДФЛ к перечислению в бюджет (COOPERATIVE, счёт 68). Кошелёк общекооперативный: в него стекаются удержания ЛЮБОЙ программы, выплатившей доход физлицу (сегодня — материальная помощь доверенному, o.brn.aidtax), а гасит его бухгалтерия единым налоговым платежом (o.sov.taxpay, BURN, Дт 68 / Кт 51). Поэтому кошелёк не принадлежит программе-источнику и назван по кооперативу, а не по участку. Остаток = долг кооператива перед бюджетом; он же ограничивает сумму платежа — перечислить больше удержанного налоговый агент не вправе. Деньги при удержании с расчётного счёта НЕ уходят: кооператив просто выплатил получателю меньше.
@@ -150,7 +152,7 @@ struct Ledger2WalletMeta {
   uint64_t         account;
 };
 
-inline constexpr std::array<Ledger2WalletMeta, 49> LEDGER2_WALLET_REGISTRY = {{
+inline constexpr std::array<Ledger2WalletMeta, 51> LEDGER2_WALLET_REGISTRY = {{
   // USER_SHARED (20) — L3-разрез по пайщику (у w.brn.common — по braname КУ)
   { ledger2_wallets::MIN_SHARE_FUND,        "Минимальный паевой взнос",                                 WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::SHARE_FUND_PAY,        "Паевой взнос пайщика",                                     WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
@@ -193,8 +195,10 @@ inline constexpr std::array<Ledger2WalletMeta, 49> LEDGER2_WALLET_REGISTRY = {{
   { ledger2_wallets::WITHDRAWALS_SINK,  "Возвраты паевых взносов пайщикам (deprecated, не используется в новых операциях)", WalletKind::COOPERATIVE, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::WITHDRAW_PENDING,  "Резерв паевого под заявку на возврат",                     WalletKind::COOPERATIVE, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::INFRA_FEES,        "Членские взносы за инфраструктуру кооп. платформы",        WalletKind::COOPERATIVE, ledger2_accounts::TARGET_RECEIPTS },
+  { ledger2_wallets::BILLING_AXON_USED, "Членские взносы, направленные в AXON",                     WalletKind::COOPERATIVE, ledger2_accounts::TARGET_RECEIPTS },
   { ledger2_wallets::DELEGATE_FEES,     "Делегатские членские взносы",                              WalletKind::COOPERATIVE, ledger2_accounts::TARGET_RECEIPTS },
   { ledger2_wallets::SOV_EXPENSES,      "Фонд обеспечения хозяйственной деятельности",   WalletKind::COOPERATIVE, ledger2_accounts::TARGET_RECEIPTS },
+  { ledger2_wallets::SOV_EXPENSES_USED, "Использованные целевые средства (до цифрового учёта)",     WalletKind::COOPERATIVE, ledger2_accounts::TARGET_RECEIPTS },
   { ledger2_wallets::SOV_BUDGET,        "Пул расходов кооператива",                                 WalletKind::COOPERATIVE, ledger2_accounts::TARGET_RECEIPTS },
   { ledger2_wallets::MIN_SHARE_USED,    "Использованные минимальные паевые взносы",                 WalletKind::COOPERATIVE, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::LOAN_ISSUED,       "Выданные пайщикам беспроцентные займы",                    WalletKind::COOPERATIVE, ledger2_accounts::FINANCIAL_INVESTMENTS },

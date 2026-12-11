@@ -315,6 +315,12 @@ exports[`ledger2 wallets registry (generated from C++) > LEDGER2_WALLET_REGISTRY
   },
   {
     "account": 86000,
+    "human_name": "Членские взносы, направленные в AXON",
+    "kind": "COOPERATIVE",
+    "name": "w.bil.axon",
+  },
+  {
+    "account": 86000,
     "human_name": "Делегатские членские взносы",
     "kind": "COOPERATIVE",
     "name": "w.sov.delgte",
@@ -324,6 +330,12 @@ exports[`ledger2 wallets registry (generated from C++) > LEDGER2_WALLET_REGISTRY
     "human_name": "Фонд обеспечения хозяйственной деятельности",
     "kind": "COOPERATIVE",
     "name": "w.sov.expns",
+  },
+  {
+    "account": 86000,
+    "human_name": "Использованные целевые средства (до цифрового учёта)",
+    "kind": "COOPERATIVE",
+    "name": "w.sov.expusd",
   },
   {
     "account": 86000,
