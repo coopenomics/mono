@@ -24,6 +24,13 @@ export default {
     await qr.connect();
     await qr.startTransaction();
     try {
+      const exists: Array<{ reg: string | null }> = await qr.query(`SELECT to_regclass('public.capital_projects') AS reg`);
+      if (!exists[0]?.reg) {
+        await qr.commitTransaction();
+        logger.info('capital_projects отсутствует — миграция V2.3.6 пропущена (Благорост вынесен в приложение каталога)');
+        return true;
+      }
+
       await qr.query(`
         DO $$ BEGIN
           CREATE TYPE capital_project_origin AS ENUM ('blockchain', 'local');

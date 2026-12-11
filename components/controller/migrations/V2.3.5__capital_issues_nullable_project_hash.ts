@@ -24,6 +24,13 @@ export default {
     await qr.connect();
     await qr.startTransaction();
     try {
+      const exists: Array<{ reg: string | null }> = await qr.query(`SELECT to_regclass('public.capital_issues') AS reg`);
+      if (!exists[0]?.reg) {
+        await qr.commitTransaction();
+        logger.info('capital_issues отсутствует — миграция V2.3.5 пропущена (Благорост вынесен в приложение каталога)');
+        return true;
+      }
+
       const fks: Array<{ constraint_name: string }> = await qr.query(`
         SELECT tc.constraint_name
         FROM information_schema.table_constraints tc

@@ -22,6 +22,19 @@ export default {
     await qr.connect();
     await qr.startTransaction();
     try {
+      const hasAny: Array<{ reg: string | null }> = await qr.query(`
+        SELECT COALESCE(
+          to_regclass('public.capital_projects'),
+          to_regclass('public.capital_issues'),
+          to_regclass('public.capital_stories')
+        ) AS reg
+      `);
+      if (!hasAny[0]?.reg) {
+        await qr.commitTransaction();
+        logger.info('таблицы Благороста отсутствуют — миграция V2.5.5 пропущена (Благорост вынесен в приложение каталога)');
+        return true;
+      }
+
       await qr.query(`
         CREATE TABLE IF NOT EXISTS capital_content_revisions (
           _id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

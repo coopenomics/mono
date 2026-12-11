@@ -147,8 +147,8 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   branch: ['getBranch', 'getBranches'],
   cooperativeLogo: ['getLogoUrl', 'remove', 'upload'],
   council: ['ensureProgram', 'getCoagreement', 'getDecisions', 'getPrograms'],
-  documentApproval: ['isStepApproved'],
-  expenseChassis: ['attachPlanToProposal', 'listPlans', 'listProposalsByOwner', 'snapshotRequisites', 'validateRequisites'],
+  documentApproval: ['isStepApproved', 'proposeOnboardingStep'],
+  expenseChassis: ['attachPlanToProposal', 'listPlans', 'listProposalsByOwner', 'readProposalByHash', 'snapshotRequisites', 'validateRequisites'],
   ledger2History: ['getAccounts', 'getHistory', 'getWallets'],
   organization: ['findByUsername'],
   paymentDesk: [
