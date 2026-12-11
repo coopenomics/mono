@@ -9,14 +9,14 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COUNCIL, amount, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COUNCIL, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf, waitFor } from '../core'
 import type { Draft } from '../expenses/expenses.helpers'
 import { hash64, signedStatement } from '../expenses/expenses.helpers'
 import { NO_RIGHTS, addLearner, createSection, educationOff, educationOn, fundShare, publishCourse, signOffer, subscribe } from './edubridge.helpers'
 
 const FUND = `query{ edubridgeProgramFund{ fund_balance members_balance wallets{ id name available }
   movements{ id at title amount username display_name direction } } }`
-const CREATE_EXPENSE = 'mutation($d:EduCreateExpenseInput!){ edubridgeCreateExpense(data:$d) }'
+const CREATE_EXPENSE = 'mutation($d:EdubridgeCreateExpenseInput!){ edubridgeCreateExpense(data:$d) }'
 const EXPENSES = `query($o:PaginationInput){ edubridgeExpenses(options:$o){ totalCount items{
   expense_hash creator creator_name status total_planned total_actual
   items{ item_hash mechanics recipient_type recipient recipient_name description planned_amount actual_amount status }

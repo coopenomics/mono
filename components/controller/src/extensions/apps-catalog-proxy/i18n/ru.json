@@ -44,6 +44,10 @@
         "votefor": "голос «за» по решениям совета",
         "voteagainst": "голос «против» по решениям совета"
       }
+    },
+    "edubridgeSearch": {
+      "membersGroup": "Ученики",
+      "teachersGroup": "Преподаватели"
     }
   },
   "errors": {

@@ -31,6 +31,8 @@ export const HEIR_EXTENSIONS: Readonly<Record<string, HeirExtension>> = {
   cardcoop: { heirs: ['@voskhod/cardcoop'] },
   /** «Стол заказов». */
   market: { heirs: ['@voskhod/marketplace'] },
+  /** «Стол образования». */
+  edubridge: { heirs: ['@voskhod/edubridge'] },
 };
 
 /** Имя расширения, наследником которого назван пакет; `null` — пакет не наследник. */

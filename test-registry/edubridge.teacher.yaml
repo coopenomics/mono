@@ -113,7 +113,7 @@ cases:
     kind: happy
     scenario: Стол администратора открывает список преподавателей кооператива.
     expect: Каждый подписавший договор виден с именем и фотографией из ядра, номером договора и числом назначений — всего и действующих.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written
   - id: edu.teach.side.06
@@ -121,7 +121,7 @@ cases:
     kind: side
     scenario: Закрытое назначение; пайщик без сертификата и без фотографии; ни одного подписанного договора.
     expect: Закрытое в действующие не идёт; вместо имени пусто, фотографии нет; список пуст.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: written
   - id: edu.teach.break.01
@@ -129,7 +129,7 @@ cases:
     kind: break
     scenario: Взнос без подписанного ДУХД; отчёт по занятию при снятом допуске к курсу.
     expect: "BadRequest с объяснением: нужен действующий договор; допуск к курсу снят."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.01
@@ -137,7 +137,7 @@ cases:
     kind: happy
     scenario: Подача взноса РИД.
     expect: submitrid в цепь, проект решения совета опубликован, правило отслеживания с rid_hash, статус SUBMITTED.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.02
@@ -145,7 +145,7 @@ cases:
     kind: happy
     scenario: Совет принял решение; преподаватель подписал акт.
     expect: COUNCIL_APPROVED с номером решения → acceptrid с протоколом 3009 и актом → ACCEPTED; акт до решения недоступен; чужие решения игнорируются.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.03
@@ -153,7 +153,7 @@ cases:
     kind: happy
     scenario: Отказ совета по взносу исполняется обратным вызовом контракта.
     expect: onriddecl → returnrid с причиной совета, взнос RETURNED (на доработке), причина сохранена; запись материалов в цепи жива, расчёт с обучающимися не меняется; председатель отдельно ничего не оформляет.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.04
@@ -161,7 +161,7 @@ cases:
     kind: happy
     scenario: Расчёт преподавателя.
     expect: Сумма принятых взносов, паевой взнос по программе и доступное в главном кошельке; кошелька программы ещё нет — паевой взнос по программе нулевой.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.wth-01
@@ -169,7 +169,7 @@ cases:
     kind: happy
     scenario: "Преподаватель называет сумму и подписывает разом заявление о трансляции паевого взноса в Цифровой Кошелёк (3015) и заявление о возврате деньгами (900)."
     expect: "Трансляция уходит на сумму заявления, заявка на возврат создана; в ответе обновлённый расчёт."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.break.wth-01
@@ -177,7 +177,7 @@ cases:
     kind: break
     scenario: Сумма трансляции больше паевого взноса по программе, нулевая, отрицательная, нечисловая, пустая либо в чужой валюте.
     expect: Отказ с причиной; заявление не формируется, в цепь ничего не уходит.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.break.wth-02
@@ -185,7 +185,7 @@ cases:
     kind: break
     scenario: "Заявление о трансляции либо заявление о возврате подписано на другую сумму, чем названа в заявке."
     expect: Отказ «сформируйте заявление заново»; в цепь ничего не уходит.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.side.wth-01
@@ -193,7 +193,7 @@ cases:
     kind: side
     scenario: Цепь отказала в трансляции — остаток кошелька программы изменился между проверкой и отправкой.
     expect: Отказ цепи доходит до преподавателя как есть.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     external: unreachable
     external_reason: "гонка внутри узла: остаток кошелька программы должен измениться между проверкой суммы и отправкой перевода"
     status: passing
@@ -202,7 +202,7 @@ cases:
     kind: happy
     scenario: Заявление о трансляции паевого взноса (3015) объявлено в реестре шаблонов кооператива; действие wthshare уходит в цепь с заявлением.
     expect: Бланк на утверждение совета в связке форм образования; meta заявления — строкой JSON.
-    test: components/controller/tests/unit/edubridge/document-declarations.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/document-declarations.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: passing
   - id: edu.teach.break.wth-04
@@ -210,7 +210,7 @@ cases:
     kind: break
     scenario: Пайщик с подписанной офертой преподавателя, но без действующего договора открывает расчёт и просит заявление о трансляции паевого взноса.
     expect: Оба запроса отклонены как не хватающие прав — стол преподавателя закрыт до договора.
-    test: components/controller/tests/unit/edubridge/edubridge-access.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/edubridge-access.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written   # прогон — CI на полигоне ci/tests
   - id: edu.teach.happy.wth-05
@@ -247,7 +247,7 @@ cases:
     kind: side
     scenario: "Акт двухподписный — преподаватель подписал (ACT_SIGNED), председатель ставит вторую подпись на том же документе в запросах одобрений."
     expect: "Перегенерации акта нет; после второй подписи результат принят, запрос одобрения закрыт."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.05
@@ -262,7 +262,7 @@ cases:
     kind: side
     scenario: "Договор УХД двухподписный через одобрение председателя: преподаватель подписывает (signcontract в цепь, PENDING_APPROVAL), пока председатель не подписал — отчёт по занятию и взнос недоступны, хотя допуск к курсу уже есть; коллбэк apprvcontr → ACTIVE, dclinecontr → DECLINED с причиной и повторная подпись; действующий договор повторно не подписывается; документ без подписи преподавателя в цепь не уходит."
     expect: "Статусы переводит только слушатель коллбэков совета; повторная подпись отклонённого договора создаёт новую запись в цепи."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written
   - id: edu.teach.side.03
@@ -270,7 +270,7 @@ cases:
     kind: side
     scenario: "Допуск к курсу без документа: назначение создаётся действующим, в цепь ничего не уходит, преподаватель попадает в список «Курс ведут»; снятие допуска закрывает назначение и убирает преподавателя из курса; несуществующее назначение — отказ."
     expect: "Подписи преподавателя и одобрения председателя допуск не требует; действий приложения к договору у расширения нет; снятый допуск сверка по курсу заново не выдаёт."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teach.side.04
@@ -278,7 +278,7 @@ cases:
     kind: side
     scenario: "Документ (договор, заявление РИД) уходит в контракт через адаптер цепи: meta-объект сериализуется в строку JSON, строковая meta не трогается, отсутствующая → «{}»; без ключа кооператива в хранилище транзакция не отправляется; действия для приложения к договору у адаптера нет."
     expect: "В таблице approvals совета meta документа — валидный JSON; синхронизатор одобрений записывает запрос, и он виден на столе председателя (инцидент 02.09.2026: «[object Object]» → запрос не доходил)."
-    test: components/controller/tests/unit/edubridge/chain.adapter.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/chain.adapter.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written
   - id: edu.teach.contract.01
@@ -309,7 +309,7 @@ cases:
     kind: happy
     scenario: Преподаватель отчитывается о проведённом занятии материалами.
     expect: "Взнос считает контракт: ставка преподавателя за занятие по каждой подписке с оплаченным доступом; заявление держится гарантийный срок курса."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.break.04
@@ -317,7 +317,7 @@ cases:
     kind: break
     scenario: Повторный отчёт по занятию, отчёт по отменённому занятию и по занятию, которого нет в календаре.
     expect: Отказ в каждом случае — отчёт принимается только по запланированному занятию календаря, по одному разу.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
   - id: edu.teach.side.07
@@ -325,7 +325,7 @@ cases:
     kind: side
     scenario: "Гарантийный срок группы вышел, все подписки его закрыли: преподавателю заводится взнос за занятия периода."
     expect: "Один взнос на все занятия гарантийного срока по допуску; сумму называет контракт; материалы принимаются одним актом с перечнем занятий; повторный проход очереди второй взнос не заводит."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/guarantee-term.test.ts
     status: written
   - id: edu.teach.happy.08
@@ -333,7 +333,7 @@ cases:
     kind: happy
     scenario: Преподаватель подписывает акт передачи материалов занятия на ответственное хранение.
     expect: В цепь уходит holdrid с датой окончания гарантийного срока, взнос переходит в состояние «на ответственном хранении», акт сохранён.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.break.05
@@ -341,7 +341,7 @@ cases:
     kind: break
     scenario: Повторная передача тех же материалов; заявление по материалам, не принятым на хранение.
     expect: Отказ в обоих случаях — хранение открывается один раз и предшествует заявлению.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.side.10
@@ -349,7 +349,7 @@ cases:
     kind: side
     scenario: "Курс с нулевым гарантийным сроком — срок хранения в прошлом."
     expect: Материалы принимаются на ответственное хранение, заявление уходит в совет сразу.
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.happy.10
@@ -357,7 +357,7 @@ cases:
     kind: happy
     scenario: Расширение объявляет свои документы в реестре шаблонов кооператива.
     expect: Объявлены положение, обе оферты, договор участия, бланки (включая акт хранения 3012) и протокол совета; шаблоны-двойники не объявляются, прежние декларации снимаются.
-    test: components/controller/tests/unit/edubridge/document-declarations.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/document-declarations.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.teach.happy.09
@@ -380,7 +380,7 @@ cases:
     kind: side
     scenario: "Совет отклоняет вопрос о приёме взноса; отдельной операции отказа у председателя нет."
     expect: "Отказ совета сам возвращает материалы преподавателю с основанием совета (returnrid), взнос RETURNED, протокола нет; расчёт без приёма не закрывается (recallrid не вызывается); возможный возврат обучающемуся по подписке не меняется."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.break.08
@@ -388,7 +388,7 @@ cases:
     kind: break
     scenario: "Сбой после submitrid: проект решения совета не создан."
     expect: "Статус SUBMITTED и подписанное заявление сохранены сразу; очередь доводит взнос до совета без повторной подачи в цепь."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     external: unreachable
     external_reason: "сбой после подачи заявления в цепь (проект решения совета не создан) снаружи не создать: остановка цепи роняет и саму подачу"
     status: passing
@@ -397,7 +397,7 @@ cases:
     kind: break
     scenario: "Цепь отвечает «уже подано» на повторный submitrid."
     expect: "Подача продолжается с проекта решения; иная ошибка цепи статус не меняет."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     external: unreachable
     external_reason: "ответ цепи «уже подано» на повторную подачу возникает только после сбоя посреди подачи — снаружи такого состояния не получить"
     status: passing
@@ -406,7 +406,7 @@ cases:
     kind: side
     scenario: "Гарантийный срок идёт либо хотя бы одна подписка группы его не закрыла (заявление по гарантийным условиям на рассмотрении совета)."
     expect: "Взнос за занятия периода не заводится: сумма ещё не окончательна."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     external: unreachable
     external_reason: "отдельным случаем снаружи не выделяется: проверяется набором guarantee-term в составе случая edu.enroll.side.27"
     status: written
@@ -415,7 +415,7 @@ cases:
     kind: break
     scenario: "Отчёт до конца занятия и по занятию другого преподавателя; просроченный отчёт; перенос и отмена проведённого занятия."
     expect: "Отчёт до конца занятия и по чужому занятию отклоняется; просроченный принимается, календарь лишь помечает просрочку; проведённое занятие не переносится и не отменяется."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
   - id: edu.teach.side.30
@@ -423,7 +423,7 @@ cases:
     kind: side
     scenario: "Занятия группы отчитываются в любой очерёдности: третье по номеру раньше первого; номер и длительность уходят в цепь из календаря, окно расчёта закрывается тем же проходом."
     expect: "Оба отчёта приняты, порядок не проверяется; openlesson получает number и minutes, после расчёта по подпискам вызван closecharge."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written
   - id: edu.teach.side.31
@@ -431,7 +431,7 @@ cases:
     kind: side
     scenario: "Двухчасовое занятие календаря: длительность в отчёте не называется, уходит в цепь из календаря."
     expect: "openlesson получает minutes 120; занятие занимает два занятия программы — считает контракт."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written
   - id: edu.teach.side.14
@@ -439,7 +439,7 @@ cases:
     kind: side
     scenario: "Взнос возвращён на доработку; преподаватель правит материалы и подаёт его повторно."
     expect: "Тот же взнос и хэш, сумма прежняя, расчёта с обучающимися нет; новый отчёт по занятию отклоняется; дальше — акт хранения, заявление, вопрос в повестке совета."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
   - id: edu.teach.happy.11
@@ -447,7 +447,7 @@ cases:
     kind: happy
     scenario: "Прекращение договора УХД: выход преподавателя из кооператива либо соглашение сторон."
     expect: "termcontract в цепь, статус «прекращён»; договор подписывается заново, ставку администратор назначает заново."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: passing
   - id: edu.teach.side.15
@@ -455,7 +455,7 @@ cases:
     kind: side
     scenario: "Прекращение договора при действующих назначениях либо незакрытых взносах; без основания; повторно."
     expect: "Отказ до обращения к цепи; прекращённый и отсутствующий договор в цепь не идут."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: passing
   - id: edu.teach.side.16
@@ -463,7 +463,7 @@ cases:
     kind: side
     scenario: "Заявление о выходе из кооператива подано преподавателем."
     expect: "Подписки закрываются, договор УХД прекращается; сбой прекращения выход не роняет."
-    test: components/controller/tests/unit/edubridge/membership-exit.listener.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/membership-exit.listener.test.ts
     api: components/api-tests/src/edubridge/exit.test.ts
     status: passing
   - id: edu.teach.side.17
@@ -471,7 +471,7 @@ cases:
     kind: side
     scenario: "Материалы на хранении без подписанного заявления держат выход."
     expect: "Причина называет действие преподавателя — подписать заявление, а не ожидание."
-    test: components/controller/tests/unit/edubridge/exit-blockers.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/exit-blockers.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.contract.07
@@ -500,7 +500,7 @@ cases:
     kind: side
     scenario: "Назначение на курс преподавателя, чья ставка в договоре выше плановой ставки курса; администратор называет ставку на курсе сам; правит ставку действующего допуска."
     expect: "Допуск создаётся со ставкой на курсе, равной плановой; названная ниже договорной — действует она; названная либо исправленная выше плановой — отказ, допуск не сохраняется."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teach.contract.10
@@ -515,7 +515,7 @@ cases:
     kind: side
     scenario: "Совет отклонил вопрос о приёме результата либо не принял решение в срок."
     expect: "Подача запоминает номер вопроса в повестке; исход совета помечает заявление, обратный вызов контракта возвращает взнос на доработку (RETURNED, материалы у преподавателя, протокола нет); без приёма его закрывает только председатель с основанием (CLOSED), преподаватель и член совета права не имеют."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.side.20
@@ -523,7 +523,7 @@ cases:
     kind: side
     scenario: "Действия совета declinedec и cancelexprd доходят до расширения."
     expect: "Слушатель передаёт кооператив, номер вопроса (в том числе нулевой) и исход; действие без номера пропускается."
-    test: components/controller/tests/unit/edubridge/council-outcome.listener.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/council-outcome.listener.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: passing
   - id: edu.teach.break.09
@@ -531,7 +531,7 @@ cases:
     kind: break
     scenario: "Повестка совета недоступна в момент подачи заявления."
     expect: "Подача проходит, номер вопроса не запоминается, пометки исхода не будет."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     external: unreachable
     external_reason: "повестка совета недоступна в момент подачи заявления — отказ чтения внутри узла, снаружи его не создать"
     status: passing
@@ -540,7 +540,7 @@ cases:
     kind: side
     scenario: "Отчёт о занятии в гарантийный срок группы."
     expect: "Отчёт сохраняется и закрывает занятие; взноса и документов с суммой нет; следующее занятие отчитывается сразу, повторный отчёт по тому же занятию отклоняется; без обучающихся с оплаченным доступом отчёт отзывается."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
   - id: edu.teacher.happy.sync-01
@@ -548,7 +548,7 @@ cases:
     kind: happy
     scenario: "Администратор сохраняет курс с преподавателем в «Курс ведут»; при запуске расширение сверяет уже заполненные курсы."
     expect: "Преподаватель сразу получает действующий допуск: расписание курса, период от начала занятий на весь срок программы, ожидаемый результат по учебной программе; уже допущенному — ничего, повторная сверка ничего не создаёт."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teacher.side.sync-01
@@ -556,7 +556,7 @@ cases:
     kind: side
     scenario: "Преподавателя убрали из курса."
     expect: "Действующий допуск снимается; уже снятый повторно не сохраняется; возвращённый в курс получает новый допуск."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teacher.break.sync-01
@@ -564,7 +564,7 @@ cases:
     kind: side
     scenario: "В курс добавлен преподаватель, чья ставка в договоре выше плановой ставки курса."
     expect: "Курс сохраняется, допуск выдаётся: ставку преподавателя на курсе ограничивает допуск — она равна плановой."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teacher.ui.sign-01
@@ -578,7 +578,7 @@ cases:
     kind: happy
     scenario: "Первый шаг подключения: преподаватель без договора рассказывает о себе; позже правит рассказ."
     expect: "Профиль сохраняется, рассказ обрезается по краям; ставку преподаватель не задаёт — названная им не сохраняется; договор подписывается без ставки."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teach.break.profile-01
@@ -586,7 +586,7 @@ cases:
     kind: break
     scenario: "Пустой рассказ о себе; преподаватель называет ставку при назначенной администратором."
     expect: "Пустой рассказ отклоняется; ставка остаётся назначенной администратором."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teach.side.profile-01
@@ -594,7 +594,7 @@ cases:
     kind: side
     scenario: "Преподаватель с договором, но без записи профиля; прекращённый договор; список преподавателей у администратора."
     expect: "Рассказ пуст, ставка — из договора и закреплена; прекращённый договор ставку не держит; в списке преподавателей приходит рассказ о себе либо пустая строка."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: passing
   - id: edu.teacher.ui.profile-01
@@ -608,7 +608,7 @@ cases:
     kind: side
     scenario: "Просмотр договора преподавателя в карточке: после подписи председателя; у договора без сохранённого документа; документ чужого договора."
     expect: "Подпись председателя кладёт в запись документ с двумя подписями; договор без сохранённого документа отдаёт пусто без обращения к реестру; документ с чужим хэшем и пустой документ запись не меняют."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: passing
   - id: edu.teach.break.10
@@ -616,7 +616,7 @@ cases:
     kind: break
     scenario: "Администратор допускает к курсу пайщика без договора участия в хозяйственной деятельности, с отклонённым либо прекращённым договором."
     expect: "Отказ тем же основанием, что и в форме курса; допуск не создаётся, в список «Курс ведут» пайщик не попадает. Договор на подписи у председателя допуску не мешает."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: passing
   - id: edu.teach.side.23
@@ -624,7 +624,7 @@ cases:
     kind: side
     scenario: "Председатель подписывает либо отклоняет договор преподавателя — другого пайщика: в обратном вызове совета стоит имя председателя."
     expect: "Договор находится по hash: статус и документ ложатся в запись преподавателя; контракт публикует документ на имя преподавателя."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher-contract.test.ts
     status: written
   - id: edu.teach.side.24
@@ -632,7 +632,7 @@ cases:
     kind: side
     scenario: "Отчёт о занятии сверх оплаченных занятий подписки; оплаченного доступа нет вовсе."
     expect: "Каждое оплаченное занятие даёт взнос по ставке преподавателя; сверх оплаченных и без оплаченного доступа отчёт не принимается."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/course-rules.test.ts
     status: written
   - id: edu.teach.side.25
@@ -640,7 +640,7 @@ cases:
     kind: side
     scenario: "Курс с фиксированным взносом преподавателя за занятие, в группе несколько обучающихся."
     expect: "Сумма занятия одна при любом числе обучающихся; оплаченные занятия расходуются у каждого одинаково, остаток оплаты занятия поступает программе."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/groups.test.ts
     status: written
   - id: edu.teach.break.rate-01
@@ -648,7 +648,7 @@ cases:
     kind: break
     scenario: "Администратор добавляет в курс преподавателя с договором, которому ставка за час ещё не назначена: прямым допуском и списком «Курс ведут»."
     expect: "Отказ с именем преподавателя: сначала назначается ставка в карточке преподавателя; курс и допуск не сохраняются."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written
   - id: edu.teach.side.26
@@ -656,7 +656,7 @@ cases:
     kind: side
     scenario: "Группа с коротким гарантийным сроком: трое обучающихся, два занятия отчитаны до конца срока."
     expect: "Отчёты сохранены без взноса и документов; занятия отмечены проведёнными по каждой подписке."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/guarantee-term.test.ts
     status: written
   - id: edu.teach.side.27
@@ -664,7 +664,7 @@ cases:
     kind: side
     scenario: "Взнос за занятия гарантийного срока: акт хранения и заявление после срока."
     expect: "Материалы всех занятий периода приняты одним актом на сумму взноса; заявление уходит совету сразу."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/guarantee-term.test.ts
     status: written
   - id: edu.teach.side.28
@@ -672,7 +672,7 @@ cases:
     kind: side
     scenario: "Занятие после гарантийного срока в группе, где одному ученику совет отказал по гарантии."
     expect: "Взнос заводится сразу; ученик с отказом совета продолжает учиться и входит в расчёт."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/guarantee-term.test.ts
     status: written
   - id: edu.teach.side.29
@@ -680,7 +680,7 @@ cases:
     kind: side
     scenario: "Администратор допускает преподавателя к курсу, к которому тот уже допущен: на те же дни, окном внахлёст, следующим окном, после снятия прежнего допуска."
     expect: "Допуск с пересекающимся периодом отклоняется с кодом EDUBRIDGE_ASSIGNMENT_PERIOD_OVERLAP, границы периода включительно. Следующее окно, другой курс и окно после снятого допуска принимаются."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/teacher.test.ts
     status: written
 
@@ -689,7 +689,7 @@ cases:
     kind: happy
     scenario: "Совет открывает вопрос о приёме паевого взноса результатом работы: стол запрашивает сведения о взносе по ключу из заявления (решение владельца 13.10.2026)."
     expect: "Узел отдаёт курс, группу, занятие с темой и длительностью, преподавателя, число обучающихся с оплаченным доступом, материалы и сумму взноса."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -698,7 +698,7 @@ cases:
     kind: side
     scenario: "Сведения о взносе запрошены по неизвестному ключу, по ключу взноса другого кооператива либо по взносу вне журнала занятий."
     expect: "Неизвестный ключ и чужой кооператив дают пустой ответ; у взноса без занятия курс берётся по допуску, занятие и группа пусты."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -722,7 +722,7 @@ cases:
     kind: happy
     scenario: "Преподаватель открывает «Отчёты»: у занятия без отчёта видна сумма взноса до отчёта (решение владельца 14.10.2026)."
     expect: "Показ суммы повторяет арифметику контракта: ставка допуска за минуты с отсечением, не больше стоимости занятия по окну; за каждого обучающегося с оплаченным доступом либо одна сумма на занятие, не больше оплаты всех обучающихся."
-    test: components/controller/tests/unit/edubridge/lesson-charge.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/lesson-charge.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -731,7 +731,7 @@ cases:
     kind: side
     scenario: "Показ суммы за занятие без обучающихся, без ставки допуска либо без стоимости окна."
     expect: "Сумма не показывается: посчитать нечем."
-    test: components/controller/tests/unit/edubridge/lesson-charge.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/lesson-charge.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -740,7 +740,7 @@ cases:
     kind: happy
     scenario: "Администратор открывает реестр преподавателей: у каждого видно, какие его документы ждут подписи председателя (решение владельца 14.10.2026)."
     expect: "Узел раскладывает документы на подписи председателя по преподавателям и отдаёт их названия; без расширения председателя список пуст, отказа нет."
-    test: components/controller/tests/unit/edubridge/approvals.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/approvals.service.test.ts
     api: components/api-tests/src/edubridge/calendar.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -750,7 +750,7 @@ cases:
     kind: side
     scenario: "Преподаватель отчитался о занятии в гарантийный срок группы; в реестре отчётов он видит, до какого момента идёт срок (просьба владельца 22.10.2026)."
     expect: "У занятия — конец гарантийного срока: начало занятий группы плюс дни гарантии; без гарантии или до начала занятий — пусто. Стол пишет «Гарантийный срок до ДД.ММ.ГГГГ, ЧЧ:ММ», после конца срока — «Гарантийный срок окончен»."
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/guarantee-term.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -788,7 +788,7 @@ cases:
     kind: happy
     scenario: Совет отклонил отчёт преподавателя большинством «против», председатель написал пояснение
     expect: в «Причине отклонения» отчёта — пояснение председателя (читается по номеру вопроса в повестке); основание возврата материалов на доработку — с ним же
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     status: written
     external: unreachable
     external_reason: на стенде нужен совет с большинством голосов «против» по живому отчёту преподавателя — внешний сценарий голосования совета в наборе отсутствует
@@ -798,7 +798,7 @@ cases:
     kind: side
     scenario: Совет отклонил отчёт без пояснения председателя
     expect: в «Причине отклонения» — основание из цепи («большинство голосов против», «истёк срок»)
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     status: written
     external: unreachable
     external_reason: то же — внешнего сценария голосования совета против отчёта нет
@@ -830,7 +830,7 @@ cases:
     kind: happy
     scenario: Взнос одного занятия возвращён на доработку; преподаватель правит тему и материалы и подаёт повторно
     expect: тот же взнос и хэш, статус DRAFT, сумма прежняя, документы и номера прошлой попытки сняты; занятие в цепи не открывается и с подписок не списывается; дальше — holdrid с тем же хэшем и submitrid
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
 
@@ -839,7 +839,7 @@ cases:
     kind: happy
     scenario: Группа завершена, подписок не осталось; взнос на доработке подаётся повторно
     expect: повторная подача проходит — состояние группы и подписки не читаются
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     status: written
     external: unreachable
     external_reason: завершённая группа с взносом на доработке получается только после полного срока программы группы; сценария такой длины в наборе нет
@@ -849,7 +849,7 @@ cases:
     kind: happy
     scenario: Взнос за занятия гарантийного срока возвращён на доработку; преподаватель правит материалы одного занятия из двух
     expect: взнос DRAFT с прежней суммой и названием, перечень материалов собран заново по занятиям; holdrid с тем же хэшем
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     status: written
     external: unreachable
     external_reason: взнос за гарантийный срок, отклонённый советом, требует прожить гарантийный срок группы и провести два решения совета; внешний сценарий гарантийного срока заканчивается заведением взноса
@@ -859,7 +859,7 @@ cases:
     kind: side
     scenario: Повторная подача взноса не на доработке, чужого взноса, с чужим занятием, с пустыми материалами, при прекращённом договоре
     expect: каждый случай — отказ со своим кодом, взнос остаётся RETURNED
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
 
@@ -868,7 +868,7 @@ cases:
     kind: side
     scenario: Новый отчёт по занятию взноса на доработке
     expect: отклоняется как уже поданный — второго взноса и второго расчёта занятия нет
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
 
@@ -877,7 +877,7 @@ cases:
     kind: happy
     scenario: Председатель закрывает расчёт по взносу на доработке без приёма и называет основание
     expect: recallrid с основанием, взнос CLOSED, запись курса сверена с цепью; повторная подача и второе закрытие отклоняются
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
 
@@ -886,7 +886,7 @@ cases:
     kind: side
     scenario: Закрытие без приёма взноса на хранении и у совета; без основания; отказ цепи
     expect: отклоняется; по сроку и само закрытие не происходит; отказ цепи оставляет взнос RETURNED
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     api: components/api-tests/src/edubridge/lessons.test.ts
     status: written
 
@@ -895,7 +895,7 @@ cases:
     kind: side
     scenario: Цепь отказала в возврате на доработку
     expect: взнос остаётся на рассмотрении; повторный обратный вызов доводит возврат до конца
-    test: components/controller/tests/unit/edubridge/teacher.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/teacher.service.test.ts
     status: written
     external: unreachable
     external_reason: отказ цепи на returnrid снаружи не создать — остановка узла цепи роняет весь стенд
@@ -905,7 +905,7 @@ cases:
     kind: side
     scenario: Преподаватель с взносом на доработке выходит из кооператива
     expect: выход держится, причина называет оба способа закрыть расчёт — повторная подача либо закрытие председателем; закрытый, принятый и прежний отклонённый взносы выход не держат
-    test: components/controller/tests/unit/edubridge/exit-blockers.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/exit-blockers.test.ts
     status: written
     external: unreachable
     external_reason: внешний сценарий выхода преподавателя с незакрытым взносом в наборе не заведён; проверка причины — модульная

@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, amount, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf } from '../core'
+import { CHAIRMAN, amount, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf } from '../core'
 import {
   CANCEL_ENROLLMENT,
   COURSE,
@@ -43,8 +43,8 @@ import {
 const GROUP_FIELDS = 'id course_id title status enrollment_open starts_at fee_month planned_hourly_rate pay_per_learner lessons_total program_months minutes_total guarantee_days learners_active lessons_held'
 const COURSE_GROUPS = `query($id:ID!){ edubridgeCourseGroups(course_id:$id){ ${GROUP_FIELDS} } }`
 const OPEN_GROUPS = `query($id:ID!){ edubridgeOpenGroups(course_id:$id){ ${GROUP_FIELDS} } }`
-const CREATE_GROUP = `mutation($d:EduCreateGroupInput!){ edubridgeCreateGroup(data:$d){ ${GROUP_FIELDS} } }`
-const UPDATE_GROUP = `mutation($d:EduUpdateGroupInput!){ edubridgeUpdateGroup(data:$d){ ${GROUP_FIELDS} } }`
+const CREATE_GROUP = `mutation($d:EdubridgeCreateGroupInput!){ edubridgeCreateGroup(data:$d){ ${GROUP_FIELDS} } }`
+const UPDATE_GROUP = `mutation($d:EdubridgeUpdateGroupInput!){ edubridgeUpdateGroup(data:$d){ ${GROUP_FIELDS} } }`
 const MY_ENROLLMENT_GROUPS = 'query{ edubridgeMyEnrollments{ id group_id status } }'
 
 /** Ставка преподавателя за час на одного обучающегося; плановая ставка курсов набора — 1000. */

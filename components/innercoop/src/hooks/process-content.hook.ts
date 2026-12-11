@@ -15,6 +15,9 @@
  */
 export const MARKETPLACE_PROCESS_CONTENT_APP_PORT_NAME = 'marketplace-process-content';
 
+/** Имя порта содержания процессов «Стола образования» (487-44). */
+export const EDUBRIDGE_PROCESS_CONTENT_APP_PORT_NAME = 'edubridge-process-content';
+
 /** Методы порта, открытые посреднику. */
 export const MARKETPLACE_PROCESS_CONTENT_APP_PORT_METHODS = ['content'] as const;
 

@@ -42,6 +42,13 @@ export const REMOTE_PORT_TOKENS = {
   documentData: Symbol.for('Innercoop.AppRemote.DocumentData'),
   fileStorage: Symbol.for('Innercoop.AppRemote.FileStorage'),
   extensionRow: Symbol.for('Innercoop.AppRemote.ExtensionRow'),
+  // Порты «Стола образования» (487-44): назначаемые роли, возврат из кошелька,
+  // состояние платежа, одобрения председателя и причина отказа решения совета.
+  roleAssignments: Symbol.for('Innercoop.CorePort.RoleAssignments'),
+  walletWithdraw: Symbol.for('Innercoop.CorePort.WalletWithdraw'),
+  payment: Symbol.for('Innercoop.CorePort.Payment'),
+  chairmanApprovals: Symbol.for('Innercoop.CrossPlugin.ChairmanApprovals'),
+  decisionDeclineReason: Symbol.for('Innercoop.CorePort.DecisionDeclineReason'),
 } as const;
 
 /** Изменение строки таблицы приложения для живого обновления экранов — без данных строки. */
@@ -139,9 +146,9 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   agreementCatalog: ['getAgreementById'],
   branch: ['getBranch', 'getBranches'],
   cooperativeLogo: ['getLogoUrl', 'remove', 'upload'],
-  council: ['ensureProgram', 'getCoagreement', 'getPrograms'],
+  council: ['ensureProgram', 'getCoagreement', 'getDecisions', 'getPrograms'],
   documentApproval: ['isStepApproved'],
-  expenseChassis: ['attachPlanToProposal', 'listPlans', 'snapshotRequisites', 'validateRequisites'],
+  expenseChassis: ['attachPlanToProposal', 'listPlans', 'listProposalsByOwner', 'snapshotRequisites', 'validateRequisites'],
   ledger2History: ['getAccounts', 'getHistory', 'getWallets'],
   organization: ['findByUsername'],
   paymentDesk: [
@@ -159,7 +166,7 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   coopAuthorities: ['listLapsedAuthorities'],
   programAgreement: ['findProgramSignature', 'signProgramAgreement'],
   sovietRobot: ['isEnabled', 'requestDecision'],
-  userAvatar: ['getAvatarUrl'],
+  userAvatar: ['getAvatarUrl', 'getAvatarUrls'],
   userCertificate: ['getCertificateByUsername'],
   userData: ['get', 'save'],
   userWallet: ['findByUsername', 'findByWallet', 'findByWalletAndUsername'],
@@ -170,6 +177,12 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   fileStorage: ['put', 'getReadUrl', 'delete', 'head'],
   // Строка своего расширения в таблице extensions (состояние подключения советом).
   extensionRow: ['findByName', 'patchConfig', 'ensure', 'migrate'],
+  // Порты «Стола образования» (487-44).
+  roleAssignments: ['rolesOf', 'holdersOf'],
+  walletWithdraw: ['createWithdraw'],
+  payment: ['findByHash', 'findPayoutRequestByHash'],
+  chairmanApprovals: ['list'],
+  decisionDeclineReason: ['getDeclineReason'],
 };
 
 const PAYMENT_DATES = ['expired_at', 'completed_at', 'failed_at', 'created_at', 'updated_at'] as const;
@@ -199,6 +212,10 @@ export const REMOTE_PORT_DATES: Partial<Record<RemotePortName, Readonly<Record<s
     patchConfig: ['created_at', 'updated_at'],
     ensure: ['created_at', 'updated_at'],
     migrate: ['created_at', 'updated_at'],
+  },
+  payment: {
+    findByHash: PAYMENT_DATES,
+    findPayoutRequestByHash: PAYOUT_DATES,
   },
 };
 
@@ -254,6 +271,12 @@ export function remotePort(client: CorePortsClient, port: RemotePortName): objec
       : (...args: unknown[]) => client.call(port, method, args);
   }
   if (port === 'chain') target.initialize = () => undefined;
+  if (port === 'userAvatar') {
+    target.getAvatarUrls = async (usernames: unknown) => {
+      const res = (await client.call('userAvatar', 'getAvatarUrls', [usernames])) as Record<string, string> | null;
+      return new Map(Object.entries(res ?? {}));
+    };
+  }
   return Object.freeze(target);
 }
 

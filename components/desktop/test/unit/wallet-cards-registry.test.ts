@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { devFrameDescriptor } from '../../../app-kit/scripts/frame-descriptor.mjs';
 import { parseFrameDescriptor } from 'src/widgets/IsolatedAppFrame/model/descriptor';
 
-// Объявления кошельков капитала и образования тянут страницы .vue; реестр
-// читает только их карточки, в этих случаях — пустые.
+// Объявления кошельков капитала тянут страницы .vue; реестр читает только их карточки.
 vi.mock('../../extensions/capital/install', () => ({ walletCards: [] }));
-vi.mock('../../extensions/edubridge/install', () => ({ walletCards: [] }));
 
 const { collectWalletCards } = await import('src/processes/init-installed-extensions/wallet-cards-registry');
 const { setAppWalletCards } = await import('src/processes/init-installed-extensions/app-wallet-cards');

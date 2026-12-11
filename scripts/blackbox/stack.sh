@@ -114,8 +114,10 @@ EOF
   # Адрес чата в примере окружения боевой — без подмены стенд стучался бы
   # входом администратора на настоящий сервер.
   # Короткие сутки гарантийного срока «Образования»: сценарии «срок вышел»
-  # проходят за минуты. То же значение читают наборы (api_tests_env).
+  # проходят за минуты. То же значение читают наборы (api_tests_env) и
+  # оркестратор, который передаёт его контейнеру @voskhod/edubridge (487-44).
   set_env "$ctl_env" EDUBRIDGE_GUARANTEE_DAY_SECONDS "$GUARANTEE_DAY_SECONDS"
+  set_env .env EDUBRIDGE_GUARANTEE_DAY_SECONDS "$GUARANTEE_DAY_SECONDS"
   # Ответ мутации ждёт разбора блока своей транзакции не дольше этого предела.
   # Набор, который пишет в цепь без пауз (Благорост на своём стенде, C28-111),
   # обгонял индексер раннера: за 3 с блок не разбирался, ответ уходил без
@@ -131,9 +133,11 @@ EOF
   # Ход очереди отложенных заявлений, секунд; пусто — раз в десять минут.
   if [ -n "${EDUBRIDGE_WORKER_PACE_SECONDS:-}" ]; then
     set_env "$ctl_env" EDUBRIDGE_WORKER_PACE_SECONDS "$EDUBRIDGE_WORKER_PACE_SECONDS"
+    set_env .env EDUBRIDGE_WORKER_PACE_SECONDS "$EDUBRIDGE_WORKER_PACE_SECONDS"
   fi
   # Месяцы на полигоне календарные: наборы сверяют оплаченный период с календарём.
   set_env "$ctl_env" EDUBRIDGE_MONTH_SECONDS 0
+  set_env .env EDUBRIDGE_MONTH_SECONDS 0
   set_env "$ctl_env" GEOCODER_PROVIDER yandex
   set_env "$ctl_env" GEOCODER_API_KEY blackbox-geocoder-key
   set_env "$ctl_env" GEOCODER_BASE_URL "http://stub:8090/geocoder"

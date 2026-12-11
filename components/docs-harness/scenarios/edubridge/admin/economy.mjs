@@ -3,7 +3,7 @@
 
 import crypto from 'node:crypto';
 import { loginAsChairman } from '../../../lib/harness.mjs';
-import { EDU, openPage, settleAfterLogin, fill, pick } from '../../../lib/edu.mjs';
+import { EDU, confirmDesktopSign, openAppPage, settleAfterLogin, fill, pick, waitText } from '../../../lib/edu.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -47,10 +47,10 @@ async function fillIn(dialog, label, value) {
  * средства. Карточка — общий WalletCard: подпись `.wallet__title` вместе с
  * иконкой подсказки, сумма — в соседней колонке `.wallet__metric-val`.
  */
-async function fundBalance(page) {
-  const card = page
+async function fundBalance(frame) {
+  const card = frame
     .locator('.wallet')
-    .filter({ has: page.locator('.wallet__title', { hasText: 'Кошелёк программы' }) })
+    .filter({ has: frame.locator('.wallet__title', { hasText: 'Кошелёк программы' }) })
     .first();
   const text = await card.locator('.wallet__metric-val').first().innerText({ timeout: 15000 }).catch(() => '');
   // Форматтер сумм ставит узкие пробелы между разрядами — убираем любые.
@@ -61,19 +61,19 @@ async function fundBalance(page) {
 export default async ({ page, context, shot }) => {
   await loginAsChairman(page, context);
   await settleAfterLogin(page);
-  await openPage(page, EDU.admin('economy'), 'Кошелёк программы');
+  const frame = await openAppPage(page, EDU.admin('economy'), 'Кошелёк программы');
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await shot(page, '01-money', 'Деньги программы по пути взноса ученика: кошельки учеников, удержано по гарантии, кошелёк программы, резерв выплат преподавателям. Ниже — движения.');
-  const free = await fundBalance(page);
+  const free = await fundBalance(frame);
 
-  const settings = page.locator('text=Настройки').first();
+  const settings = frame.locator('text=Настройки').first();
   if (await settings.isVisible().catch(() => false)) {
     await settings.click();
     await page.waitForTimeout(1000);
     await shot(page, '02-settings', 'Настройки: целевой членский взнос в процентах — часть взноса ученика на ведение программы, издержки и возвраты по Положению. Один на все курсы кооператива.');
   }
-  const expenses = page.locator('text=Расходы').first();
+  const expenses = frame.locator('text=Расходы').first();
   if (!(await expenses.isVisible().catch(() => false))) return;
   await expenses.click();
   await page.waitForTimeout(1000);
@@ -85,21 +85,21 @@ export default async ({ page, context, shot }) => {
     console.log(`    кошелёк программы ${free} — расход не подаётся`);
     return;
   }
-  await page.locator('button:has-text("Подать расход")').first().click();
-  await page.waitForSelector('text=Цель расходов', { timeout: 15000 });
-  await fill(page, 'Цель расходов', 'Учебные пособия для курса подготовки к ОГЭ');
+  await frame.locator('button:has-text("Подать расход")').first().click();
+  await waitText(frame, 'Цель расходов', 15000);
+  await fill(frame, 'Цель расходов', 'Учебные пособия для курса подготовки к ОГЭ');
   const due = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
-  await fill(page, 'Срок исполнения', due);
+  await fill(frame, 'Срок исполнения', due);
   // Первую позицию форма заводит сама; лишняя пустая позиция блокирует подачу.
-  await page.waitForSelector('text=Позиция №1', { timeout: 15000 });
+  await waitText(frame, 'Позиция №1', 15000);
   // Для организации форма сама ставит «Оплата по счету» и блокирует поле.
-  await pick(page, 'Тип получателя', 'Организация/ИП');
+  await pick(frame, 'Тип получателя', 'Организация/ИП');
   // Организация — из реестра контрагентов (99D-35): на чистом стенде он пуст,
   // контрагента заводим кнопкой «Добавить» в поле «Получатель — организация».
   // Сохранённый контрагент выбирается в позиции сам, реквизиты берутся из его
   // карточки — отдельного поля реквизитов у организации нет.
-  await page.locator('.cp-select button:has-text("Добавить")').first().click();
-  const cpDialog = page.locator('.q-dialog').filter({ hasText: 'Новый контрагент' }).last();
+  await frame.locator('.cp-select button:has-text("Добавить")').first().click();
+  const cpDialog = frame.locator('.q-dialog').filter({ hasText: 'Новый контрагент' }).last();
   await cpDialog.locator('text=Новый контрагент').first().waitFor({ state: 'visible', timeout: 20000 });
   await fillIn(cpDialog, 'ИНН', '7707083893');
   await page.waitForTimeout(1500);
@@ -114,13 +114,14 @@ export default async ({ page, context, shot }) => {
   await cpDialog.locator('button:has-text("Сохранить")').first().click();
   await cpDialog.waitFor({ state: 'hidden', timeout: 30000 });
   await page.waitForTimeout(800);
-  await fill(page, 'Сумма (план)', String(amount));
-  await fill(page, 'Что оплачиваем', 'Сборники заданий ОГЭ по математике, 20 экземпляров');
-  await fill(page, 'Назначение платежа', 'Оплата по счёту № 5 от 14.10.2026 за учебные пособия');
+  await fill(frame, 'Сумма (план)', String(amount));
+  await fill(frame, 'Что оплачиваем', 'Сборники заданий ОГЭ по математике, 20 экземпляров');
+  await fill(frame, 'Назначение платежа', 'Оплата по счёту № 5 от 14.10.2026 за учебные пособия');
   await page.waitForTimeout(500);
   await shot(page, '04-expense-form', 'Служебная записка на расход: цель и срок, позиции — получатель, способ оплаты, сумма, реквизиты и назначение платежа. Способ оплаты: оплата по счёту организации либо аванс пайщику под отчёт.');
-  await page.locator('button:has-text("Подать на одобрение")').last().click();
+  await frame.locator('button:has-text("Подать на одобрение")').last().click();
+  await confirmDesktopSign(page, { max: 2, firstTimeout: 10000, nextTimeout: 4000 });
   await page.waitForSelector('text=Расход подан', { timeout: 90000 });
   await page.waitForTimeout(2000);
-  await shot(page, '05-expense-submitted', 'Расход подан: заявление подписано, вопрос поставлен в повестку совета. Средства кошелька программы выделены под расход.');
+  await shot(page, '05-expense-submitted', 'Расход подан: заявление подписано, вопрос внесён в повестку совета. Средства кошелька программы выделены под расход.');
 };

@@ -30,7 +30,7 @@ cases:
     expect: >
       запись встаёт в конец порядка; то же название в другом регистре и с
       пробелами — прежняя запись, дубля нет; уровень ищется внутри своего раздела
-    test: components/controller/tests/unit/edubridge/sections.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/sections.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
 
@@ -39,7 +39,7 @@ cases:
     kind: break
     scenario: Переименование в занятое название, пустое название.
     expect: отказ с объяснением
-    test: components/controller/tests/unit/edubridge/sections.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/sections.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
 
@@ -48,7 +48,7 @@ cases:
     kind: happy
     scenario: Администратор меняет порядок уровней раздела.
     expect: последовательность уровней — по присланному списку; список не всех уровней — отказ
-    test: components/controller/tests/unit/edubridge/sections.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/sections.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
 
@@ -59,7 +59,7 @@ cases:
     expect: >
       архивное скрыто, пока не попросили; каталог получает только разделы и
       уровни с опубликованными курсами
-    test: components/controller/tests/unit/edubridge/sections.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/sections.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
 
@@ -70,7 +70,7 @@ cases:
     expect: >
       отказ, курс не сохраняется; архивное, уже стоящее у курса, при правке
       курса остаётся
-    test: components/controller/tests/unit/edubridge/sections.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/sections.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
 
@@ -79,7 +79,7 @@ cases:
     kind: happy
     scenario: Курс сохраняется с разделом и уровнем.
     expect: курс хранит ссылки на справочник, а не строки; уровень необязателен
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/sections.test.ts
     status: passing
 
@@ -90,7 +90,7 @@ cases:
     expect: >
       при запуске пары переносятся в справочник, курсы получают ссылки,
       повторный перенос ничего не создаёт
-    test: components/controller/tests/unit/edubridge/sections.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/sections.service.test.ts
     external: unreachable
     external_reason: "наследие прежних версий: раздел и уровень строками у курса через API не задать — форма курса принимает только ссылки на справочник, перенос идёт при запуске расширения по старым записям базы"
     status: passing

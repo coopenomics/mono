@@ -333,7 +333,7 @@ cases:
     kind: happy
     scenario: председатель назначает пайщику роль администратора образования
     expect: роль объявило приложение образования; администратор читает стол администратора и ведёт курсы, группы, разделы, допуски преподавателей и очередь; член совета тот же стол только читает; собственных операций назначения администраторов у образования нет — прежние назначения перенесены в общие
-    test: components/controller/tests/unit/edubridge/edubridge-rights.guard.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/edubridge-rights.guard.test.ts
     api: components/api-tests/src/edubridge/rights.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
@@ -342,7 +342,7 @@ cases:
     kind: side
     scenario: администратор образования или член совета меняет ставку часа, целевой членский взнос, подаёт расход программы, отклоняет взнос результатом работы
     expect: отказ — деньги программы и отклонение взноса у председателя
-    test: components/controller/tests/unit/edubridge/edubridge-rights.guard.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/edubridge-rights.guard.test.ts
     api: components/api-tests/src/edubridge/rights.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 

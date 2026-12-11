@@ -55,3 +55,10 @@ export const DESKTOP_GRANTS_REGISTRY_PORT = Symbol.for('Innercoop.CorePort.Deskt
  * ли оферту), поэтому манифест их не перечисляет: ядро спрашивает приложение.
  */
 export const MARKETPLACE_DESKTOP_GRANTS_APP_PORT_NAME = 'marketplace-desktop-grants';
+
+/**
+ * Имя порта приложения «Стол образования» с правами страниц его столов (487-44).
+ * Права зависят от пайщика (ученик, преподаватель, администратор, владелец),
+ * поэтому ядро спрашивает приложение обратным вызовом.
+ */
+export const EDUBRIDGE_DESKTOP_GRANTS_APP_PORT_NAME = 'edubridge-desktop-grants';

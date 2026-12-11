@@ -13,7 +13,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, caseName, expectCode, freshMember, gql, gqlError, login, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, tokenOf, waitFor } from '../core'
 import {
   COURSE,
   CREATE_ASSIGNMENT,
@@ -48,7 +48,7 @@ const RATE = '900.0000 RUB'
 /** Ставка ещё не назначена администратором. */
 const NO_RATE = '0.0000 RUB'
 /** Права стола преподавателя: назначения, взносы результатами, расчёт. */
-const TEACHER_DESK = ['EduAssignment:read:own', 'EduContribution:read:own', 'EduContribution:create:own', 'EduTeacherWallet:read:own']
+const TEACHER_DESK = ['EdubridgeAssignment:read:own', 'EdubridgeContribution:read:own', 'EdubridgeContribution:create:own', 'EduTeacherWallet:read:own']
 
 describe('Образование: преподаватель — профиль, оферта, договор, допуск к курсу', () => {
   let chairman = ''
@@ -105,7 +105,7 @@ describe('Образование: преподаватель — профиль,
   })
 
   it(caseName('edu.teach.break.wth-04', 'стол преподавателя закрыт — расчёт не открыть, заявление о трансляции паевого взноса не сформировать'), async () => {
-    const statement = 'mutation($d:EduShareWithdrawStatementInput!){ edubridgeShareWithdrawStatement(data:$d){ hash } }'
+    const statement = 'mutation($d:EdubridgeShareWithdrawStatementInput!){ edubridgeShareWithdrawStatement(data:$d){ hash } }'
     expectCode(await gqlError(token, 'query{ edubridgeMySettlement{ program_share available } }'), NO_RIGHTS)
     expectCode(await gqlError(token, statement, { d: { amount: '1.0000 RUB' } }), NO_RIGHTS)
   })

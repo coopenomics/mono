@@ -54,7 +54,7 @@ cases:
     kind: happy
     scenario: Карточка пайщика запрошена администратором и владельцем.
     expect: Администратор получает recipient_value = null, владелец — контакт.
-    test: components/controller/tests/unit/edubridge/admin.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/admin.service.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.admin.happy.02
@@ -62,7 +62,7 @@ cases:
     kind: happy
     scenario: Состояние площадок.
     expect: Ключи в ответе отсутствуют, только configured/health/last_check.
-    test: components/controller/tests/unit/edubridge/admin.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/admin.service.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.admin.side.13
@@ -70,7 +70,7 @@ cases:
     kind: side
     scenario: "«Проверить» площадку с верными ключами, в каталоге ещё нет курсов (инцидент 23.09.2026: статус «Работает» и «У курса не задан идентификатор курса Skillspace»)."
     expect: "Проверка идёт одним чтением с ключами (ping), курс-проба не участвует; в результат пишется итог площадки."
-    test: components/controller/tests/unit/edubridge/admin.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/admin.service.test.ts
     api: components/api-tests/src/edubridge/platforms.test.ts
     status: passing
   - id: edu.admin.side.14
@@ -78,7 +78,7 @@ cases:
     kind: side
     scenario: "«Проверить» площадку с неверным ключом."
     expect: "Площадка помечается сбоящей, в результат пишется сообщение площадки."
-    test: components/controller/tests/unit/edubridge/admin.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/admin.service.test.ts
     api: components/api-tests/src/edubridge/platforms.test.ts
     status: passing
   - id: edu.admin.happy.03
@@ -86,7 +86,7 @@ cases:
     kind: happy
     scenario: Повтор задачи из очереди.
     expect: Задача снова pending, счётчик попыток сохраняется.
-    test: components/controller/tests/unit/edubridge/admin.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/admin.service.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.admin.break.01
@@ -116,7 +116,7 @@ cases:
     kind: side
     scenario: "ФИО пайщика для столов (EdubridgeNamesService): физлицо — «Фамилия Имя Отчество», организация — короткое наименование, без сертификата — пусто; пачка имён одним запросом на уникальное имя, ошибка порта не роняет; реестр пайщиков ищет по фрагменту ФИО или учётного имени без учёта регистра."
     expect: "display_name в строках реестра, карточке, администраторах и преподавателях; поиск реестра по ФИО."
-    test: components/controller/tests/unit/edubridge/names.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/names.service.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: written
   - id: edu.admin.ui.03
@@ -131,7 +131,7 @@ cases:
     kind: side
     scenario: "Ключи площадок в привязке коннектора (EdubridgeConnectorCredentialsStore): сохранение шифрует SECRET_CIPHER_PORT, пустое значение оставляет прежнее; чтение расшифровывает, до первого сохранения берёт прежние настройки расширения; повреждённый шифротекст → пусто и лог; площадка без полей считается настроенной. Сервис: чужие поля отвергаются, после смены ключей здоровье сбрасывается, проверка ненастроенной площадки — отказ без обращения к площадке; наружу только флаги «задано»."
     expect: "Ключи не выходят из бэкенда; коннекторы получают их через CONNECTOR_CREDENTIALS_SOURCE по кооперативу."
-    test: components/controller/tests/unit/edubridge/connector-credentials.store.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/connector-credentials.store.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: written
   - id: edu.admin.side.15
@@ -139,7 +139,7 @@ cases:
     kind: side
     scenario: "Карточка преподавателя: договор УХД, ждущий подписи председателя (одобрение apprvcontr), берётся у председателя через порт одобрений; расширения председателя нет."
     expect: "В ответе только документы этого преподавателя в состоянии «ждёт», с человеческим названием; без расширения председателя — пустой список, а не отказ."
-    test: components/controller/tests/unit/edubridge/approvals.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/approvals.service.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.admin.ui.05
@@ -154,7 +154,7 @@ cases:
     kind: side
     scenario: "Сводка дел для пунктов меню: документы преподавателей на подписи председателя и задачи выдачи доступа в состояниях «требует внимания»/«сбой»; запрашивает пользователь без прав администратора."
     expect: "Администратор получает оба числа; ученик и преподаватель — нули, чужие данные не считаются и не запрашиваются."
-    test: components/controller/tests/unit/edubridge/attention.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/attention.service.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: passing
   - id: edu.admin.ui.06
@@ -169,7 +169,7 @@ cases:
     kind: side
     scenario: "Администратор удаляет курс: без подписок и занятий; с подписками; с проведёнными занятиями."
     expect: "Курс без подписок и занятий стирается вместе с допусками и обложкой; при подписках либо занятиях — отказ с предложением снять курс с публикации."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/course-rules.test.ts
     status: written
   - id: edu.admin.break.02
@@ -177,7 +177,7 @@ cases:
     kind: break
     scenario: "Администратор меняет плановую ставку курса при действующих подписках."
     expect: "Правка проходит и действует для новых групп; идущая группа продлевается по прежнему взносу."
-    test: components/controller/tests/unit/edubridge/course.service.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/course.service.test.ts
     api: components/api-tests/src/edubridge/course-rules.test.ts
     status: written
   - id: edu.admin.side.18
@@ -185,7 +185,7 @@ cases:
     kind: side
     scenario: "Администратор ищет в окне столов и страниц ученика, его обучающегося либо преподавателя; тот же запрос делает ученик."
     expect: "Группы «Ученики» и «Преподаватели» возвращают находки только тому, у кого есть право на соответствующую страницу. Пайщик и его обучающийся ведут в карточку ученика, преподаватель — на свою страницу. Без права группа пуста, данные не читаются."
-    test: components/controller/tests/unit/edubridge/search.provider.test.ts
+    test: C9S/app-edubridge:backend/tests/edubridge/search.provider.test.ts
     api: components/api-tests/src/edubridge/admin.test.ts
     status: written
 
