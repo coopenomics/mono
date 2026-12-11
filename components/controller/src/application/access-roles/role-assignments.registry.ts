@@ -44,7 +44,13 @@ export class RoleAssignmentsRegistry implements IRoleAssignmentsPort, OnApplicat
   constructor(@Inject(ROLE_ASSIGNMENT_REPOSITORY) private readonly assignments: RoleAssignmentRepository) {}
 
   declare(extensionName: string, roles: readonly InnerAssignableRole[]): void {
+    const seen = new Set<string>();
     for (const role of roles) {
+      if (seen.has(role.key)) {
+        // i18n-ignore: ошибка разработчика — узел не запускается, пайщик этот текст не видит
+        throw new Error(`Ключ назначаемой роли «${role.key}» объявлен дважды в приложении «${extensionName}»`);
+      }
+      seen.add(role.key);
       if (NODE_ROLE_KEYS.has(role.key)) {
         // i18n-ignore: ошибка разработчика — узел не запускается, пайщик этот текст не видит
         throw new Error(`Ключ «${role.key}» занят ролью узла: приложение «${extensionName}» объявить его назначаемой ролью не может`);

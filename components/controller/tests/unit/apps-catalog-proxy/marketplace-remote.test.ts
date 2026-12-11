@@ -76,6 +76,7 @@ function harness() {
     chain as any,
     {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
     marketplace,
+    {} as any,
   );
   return { ports, marketplace, document, ledger2History, paymentDesk, powersOfAttorney, userWallet, chain, fileStorage, bucket, extensions };
 }
