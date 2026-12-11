@@ -169,8 +169,8 @@ export async function deskGrants(token: string | null): Promise<string[]> {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
   if (!res.ok) throw new Error(`installed-frontends HTTP ${res.status}`)
-  const items = (await res.json()) as Array<{ packageId: string; grants?: string[] }>
-  const app = items.find(i => i.packageId === EDUBRIDGE_PACKAGE)
+  const body = (await res.json()) as { items?: Array<{ packageId: string; grants?: string[] }> }
+  const app = (body.items ?? []).find(i => i.packageId === EDUBRIDGE_PACKAGE)
   return [...new Set(app?.grants ?? [])].sort()
 }
 

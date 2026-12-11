@@ -131,6 +131,7 @@ function program(item: unknown): Declared<InnerProgramRegistration> | null {
 }
 
 const ROLE_ACCESS: ReadonlySet<string> = new Set(['read', 'write']);
+const ROLE_KEY = /^[a-z][a-z0-9_-]{0,63}$/i;
 const RIGHT_TOKEN = /^[A-Za-z][A-Za-z0-9:_-]{1,80}$/;
 
 function rolePermission(item: unknown): InnerRolePermission | null {
@@ -143,7 +144,7 @@ function rolePermission(item: unknown): InnerRolePermission | null {
 
 function assignableRole(item: unknown): InnerAssignableRole | null {
   const v = fields(item);
-  if (!(key(v.key) && str(v.title, 128) && str(v.description, 512))) return null;
+  if (!(typeof v.key === 'string' && ROLE_KEY.test(v.key) && str(v.title, 128) && str(v.description, 512))) return null;
   const permissions = list(v.permissions).map(rolePermission).filter(present);
   if (permissions.length === 0) return null;
   return {
