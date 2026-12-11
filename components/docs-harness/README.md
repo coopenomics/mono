@@ -42,26 +42,22 @@ scenario.mjs ──run.mjs──► shots/<s>/*.png + manifest.json
 
        ┌─────────────────────────────┘
        ▼
-   mkdocs.yml: nav: …                 (один раз на новый раздел — руками)
+   components/docs/nav/{platform,apps}.yml  (один раз на новый раздел — руками)
        │
        ▼
-   mkdocs build / mkdocs serve
+   C9S/coopenomics/newsite/build.sh
        │
        ▼
-   site/  ← готовая статика (MkDocs сам копирует всё из docs/, включая assets/)
+   site-preview/  ← готовая статика docs.blago.coop
 ```
 
-Полный пример сборки на сервере:
+Полный пример локальной сборки и предпросмотра:
 ```bash
-python3 -m venv /tmp/mkdocs-venv
-/tmp/mkdocs-venv/bin/pip install mkdocs-material mkdocs-macros-plugin mkdocs-section-index 'pymdown-extensions>10'
-cd components/docs
-/tmp/mkdocs-venv/bin/mkdocs serve          # http://127.0.0.1:8000 с live reload
-# или
-/tmp/mkdocs-venv/bin/mkdocs build          # site/ — статика для gh-pages
+MONO_DIR=/путь/к/mono bash /путь/к/coopenomics-docs/newsite/build.sh
+python3 -m http.server 8000 --directory /путь/к/coopenomics-docs/site-preview
 ```
 
-MkDocs **сам** переносит всё из `docs/` в `site/` (включая `assets/`), специально конфигурить копирование изображений не надо — абсолютные пути `/assets/new/…/*.png` в MD работают без доп. настроек.
+Скрипт `newsite/build.sh` забирает страницы из `components/docs/docs/new/`, картинки из `components/docs/docs/assets/` и меню из `components/docs/nav/{platform,apps}.yml` — абсолютные пути `/assets/new/…/*.png` работают на `docs.blago.coop` без доп. настроек.
 
 ## Прогон в CI (workflow `ui-docs`)
 
