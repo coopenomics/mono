@@ -26,13 +26,13 @@ export default async function (): Promise<IWorkspaceConfig[]> {
     workspace: 'reports',
     extension_name: 'reports',
     title: t('reports.install.title'),
-    icon: 'fa-solid fa-file-invoice',
+    icon: 'description',
     defaultRoute: 'reports-processes',
     routes: [
       {
         meta: {
           title: t('reports.install.title'),
-          icon: 'fa-solid fa-file-invoice',
+          icon: 'description',
           requires: 'Report:read',
         },
         path: '/:coopname/reports',
@@ -47,7 +47,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ProcessesPage),
             meta: {
               title: t('reports.install.route.processesTitle'),
-              icon: 'fa-solid fa-diagram-project',
+              icon: 'account_tree',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -64,7 +64,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ProcessPage),
             meta: {
               title: t('reports.install.route.processTitle'),
-              icon: 'fa-solid fa-diagram-project',
+              icon: 'account_tree',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -79,7 +79,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(OperationsPage),
             meta: {
               title: t('reports.install.route.operationsTitle'),
-              icon: 'fa-solid fa-list-ul',
+              icon: 'receipt_long',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -92,7 +92,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(PostingsPage),
             meta: {
               title: t('reports.install.route.postingsTitle'),
-              icon: 'fa-solid fa-arrows-split-up-and-left',
+              icon: 'compare_arrows',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -105,7 +105,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(WalletsPage),
             meta: {
               title: t('reports.install.route.walletsTitle'),
-              icon: 'fa-solid fa-wallet',
+              icon: 'account_balance_wallet',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -120,7 +120,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(CoopWalletsPage),
                 meta: {
                   title: t('reports.install.route.walletsCoopTitle'),
-                  icon: 'fa-solid fa-building',
+                  icon: 'apartment',
                   requires: 'Registry:read',
                   agreements: agreementsBase,
                   requiresAuth: true,
@@ -133,7 +133,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(ParticipantWalletsPage),
                 meta: {
                   title: t('reports.install.route.walletsParticipantsTitle'),
-                  icon: 'fa-solid fa-users',
+                  icon: 'groups',
                   requires: 'Registry:read',
                   agreements: agreementsBase,
                   requiresAuth: true,
@@ -148,7 +148,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(AccountsPage),
             meta: {
               title: t('reports.install.route.accountsTitle'),
-              icon: 'fa-solid fa-sitemap',
+              icon: 'list_alt',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -163,7 +163,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(FundsPage),
             meta: {
               title: t('reports.install.route.fundsTitle'),
-              icon: 'fa-solid fa-piggy-bank',
+              icon: 'savings',
               requires: 'Registry:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -176,7 +176,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(DocumentsPage),
             meta: {
               title: t('reports.install.route.documentsTitle'),
-              icon: 'fa-solid fa-file-invoice',
+              icon: 'description',
               requires: 'Report:read',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -191,7 +191,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(DocumentsCalendarPage),
                 meta: {
                   title: t('reports.install.route.documentsCalendarTitle'),
-                  icon: 'fa-solid fa-calendar-days',
+                  icon: 'calendar_month',
                   requires: 'ReportCalendar:read',
                   agreements: agreementsBase,
                   requiresAuth: true,
@@ -204,7 +204,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(DocumentsFormsPage),
                 meta: {
                   title: t('reports.install.route.documentsFormsTitle'),
-                  icon: 'fa-solid fa-list',
+                  icon: 'assignment',
                   requires: 'Report:read',
                   agreements: agreementsBase,
                   requiresAuth: true,
@@ -217,7 +217,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(DocumentsArchivePage),
                 meta: {
                   title: t('reports.install.route.documentsArchiveTitle'),
-                  icon: 'fa-solid fa-box-archive',
+                  icon: 'inventory_2',
                   requires: 'Report:read',
                   agreements: agreementsBase,
                   requiresAuth: true,
@@ -248,7 +248,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(SettingsPage),
             meta: {
               title: t('reports.install.route.settingsTitle'),
-              icon: 'fa-solid fa-gear',
+              icon: 'settings',
               requires: 'ReportRequisites:manage',
               agreements: agreementsBase,
               requiresAuth: true,

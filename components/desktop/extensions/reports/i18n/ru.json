@@ -5,7 +5,9 @@
       "tooltipLabel": "{name} (клик — копировать)"
     },
     "accountsPage": {
+      "activeShort": "А",
       "allOperationsLabel": "Все операции",
+      "allPostingsLabel": "Все проводки",
       "balanceLabel": "Сальдо",
       "column": {
         "account": "Счёт",
@@ -23,14 +25,23 @@
       "creditLabel": "Кредит",
       "debitLabel": "Дебет",
       "emptyLabel": "План счетов не найден",
+      "passiveShort": "П",
+      "postingsEmptyBody": "По этому счёту пока не было проводок.",
       "postingsEmptyLabel": "Проводок нет",
       "postingsHistoryTitle": "История проводок",
-      "walletsTitle": "Кошельки счёта",
       "status": {
         "active": "Активный",
         "passive": "Пассивный"
       },
-      "toAccountOperationsLabel": "К операциям счёта"
+      "tabs": {
+        "postings": "Проводки",
+        "wallets": "Субсчета (кошельки)"
+      },
+      "toAccountOperationsLabel": "К операциям счёта",
+      "totalTurnoversLabel": "Итого обороты",
+      "walletsEmptyBody": "К этому счёту не привязаны кошельки кооператива.",
+      "walletsEmptyLabel": "Субсчетов нет",
+      "walletsTitle": "Кошельки счёта"
     },
     "buhotchEditor": {
       "addressLabel": "Адрес места нахождения",
@@ -110,18 +121,21 @@
         "amount": "Сумма",
         "date": "Дата",
         "memo": "Примечание",
-        "name": "Наименование",
+        "name": "Кошелёк",
         "walletFrom": "Из",
         "walletTo": "В"
       },
       "copyError": "Не удалось скопировать",
-      "copyHintLabel": "Клик — копировать",
+      "copyHintLabel": "Скопировать код кошелька",
       "copySuccess": "Скопировано",
       "emptyLabel": "Кошельки не найдены",
+      "movementsEmptyBody": "По этому кошельку пока не было операций.",
       "movementsEmptyLabel": "Движений нет",
       "movementsTitle": "Движения по кошельку",
-      "toOperationsLabel": "К операциям",
-      "transferFromLabel": "Перевести с этого кошелька"
+      "toOperationsLabel": "Все операции",
+      "totalLabel": "Итого",
+      "transferFromLabel": "Перевести с этого кошелька",
+      "walletCodeLabel": "Код кошелька"
     },
     "fundsPage": {
       "accountLabel": "Счёт",
@@ -387,12 +401,16 @@
       "copyError": "Не удалось скопировать",
       "copyHintLabel": "Клик — копировать",
       "copySuccess": "Скопировано",
+      "correctionBadge": "Корректировка",
       "correctionsOnlyLabel": "Только корректировки",
       "dateDoneLabel": "Готово",
       "dateFromLabel": "С даты",
       "dateToLabel": "По дату",
+      "emptyBody": "Измените параметры поиска или сбросьте фильтры.",
       "emptyLabel": "Операции не найдены",
-      "openProcessLabel": "Открыть процесс в реестре процессов",
+      "openProcessLabel": "Открыть процесс",
+      "pagerLabel": "Операции",
+      "processMeta": "процесс {hash}",
       "operationType": {
         "rollback": "Откат операции",
         "walletTransfer": "Перевод между кошельками"
@@ -410,16 +428,26 @@
     "participantWalletsPage": {
       "column": {
         "available": "Доступно",
-        "name": "ФИО / Наименование"
+        "name": "Пайщик"
       },
-      "emptyLabel": "Нет пайщиков (status=accepted)",
+      "emptyBody": "Измените поисковый запрос или сбросьте фильтр.",
+      "emptyLabel": "Пайщики не найдены",
       "loadError": "Не удалось загрузить кошельки пайщиков",
+      "notParticipating": "Не участвует",
+      "operationsEmptyBody": "У этого пайщика пока нет операций в учётной книге.",
+      "operationsEmptyLabel": "Операций нет",
       "operationsLabel": "Операции",
-      "sumByProgramLabel": "Σ по программе",
-      "toOperationsLabel": "К операциям пайщика",
-      "totalLabel": "Итого"
+      "programsTab": "По программам",
+      "resetLabel": "Сбросить",
+      "searchLabel": "Поиск по ФИО или логину",
+      "sumByProgramLabel": "Итого по программам",
+      "toOperationsLabel": "Все операции",
+      "totalBalanceLabel": "Всего на кошельках",
+      "totalLabel": "Итого",
+      "usernameLabel": "Учётное имя"
     },
     "postingsPage": {
+      "accountFilterLabel": "Счёт",
       "amountLabel": "Сумма",
       "chip": {
         "account": "Счёт {account}{accountSuffix}",
@@ -444,11 +472,14 @@
       "dateDoneLabel": "Готово",
       "dateFromLabel": "С даты",
       "dateToLabel": "По дату",
+      "emptyBody": "Измените параметры поиска или сбросьте фильтры.",
       "emptyLabel": "Проводки не найдены",
-      "openProcessLabel": "Открыть процесс в реестре процессов",
+      "openProcessLabel": "Открыть процесс",
+      "pagerLabel": "Проводки",
       "participantLabel": "Пайщик: {name}",
+      "processMeta": "процесс {hash}",
       "resetLabel": "Сбросить",
-      "searchLabel": "Поиск (№ проводки / операции / процесса)"
+      "searchLabel": "Поиск (№ проводки / процесса)"
     },
     "processesPage": {
       "chip": {
@@ -457,25 +488,28 @@
       },
       "column": {
         "amount": "Сумма",
-        "createdAt": "Создан",
+        "createdAt": "Дата",
         "lastEvent": "Последнее событие",
-        "participant": "Пайщик или участок",
-        "processType": "Тип процесса"
+        "participant": "Участник",
+        "processType": "Процесс"
       },
       "copyError": "Не удалось скопировать",
-      "copyFullHashHintLabel": "Клик — копировать полный хэш",
+      "copyFullHashHintLabel": "Скопировать хэш процесса",
       "copySuccess": "Скопировано",
+      "emptyBody": "Измените параметры поиска или сбросьте фильтры.",
       "emptyLabel": "Процессы не найдены",
       "kuLabel": "КУ",
       "kuTooltip": "Кооперативный участок",
+      "pagerLabel": "Процессы",
       "processIdLabel": "ID процесса",
       "processTypeFilterLabel": "Тип процесса",
       "resetLabel": "Сбросить",
-      "searchLabel": "Поиск (пайщик)",
+      "searchLabel": "Поиск по пайщику или участку",
       "subjectType": {
         "branch": "Участок",
         "participant": "Пайщик"
       },
+      "updatedPrefix": "обн.",
       "openFullPageButton": "На всю страницу"
     },
     "reportEditorDialog": {
@@ -762,7 +796,10 @@
       "date": "Дата",
       "number": "№ операции",
       "code": "Код операции",
-      "memo": "Назначение"
+      "memo": "Назначение",
+      "fallbackTitle": "Операция учёта",
+      "technicalTitle": "Технические реквизиты",
+      "processHash": "Хэш процесса"
     }
   }
 }

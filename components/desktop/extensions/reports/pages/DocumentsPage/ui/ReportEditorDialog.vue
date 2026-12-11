@@ -23,11 +23,11 @@ q-dialog(
       q-btn.q-ml-xs(
         v-if='$q.screen.lt.md'
         flat dense
-        icon='fa-solid fa-sliders'
+        icon='tune'
         @click='showActionsPanel = true'
       )
         q-tooltip {{ $t('reports.reportEditorDialog.actionsLabel') }}
-      q-btn(flat dense icon='fa-solid fa-xmark' @click='close')
+      q-btn(flat dense icon='close' @click='close')
         q-tooltip {{ $t('common.action.close') }}
 
     //- Баннер ошибок генерации
@@ -47,7 +47,7 @@ q-dialog(
         //- нельзя, форма отчёта вообще не рендерится, чтобы не вводить в
         //- заблуждение (пустые значения в подписанте/классификаторах).
         .stub-requisites(v-if='!readinessLoading && notReady')
-          q-icon(name='fa-solid fa-circle-info' size='56px' color='orange')
+          q-icon(name='info' size='56px' color='orange')
           .text-h6.q-mt-md.q-mb-sm {{ $t('reports.reportEditorDialog.requisitesRequiredTitle') }}
           .text-body2.t-muted.q-mb-md
             | {{ $t('reports.reportEditorDialog.requisitesRequiredText', { reportTitle }) }}
@@ -59,12 +59,12 @@ q-dialog(
               dense
               color='orange-1'
               text-color='orange-10'
-              icon='fa-solid fa-triangle-exclamation'
+              icon='warning'
             ) {{ m.label }}
           q-btn(
             v-if='!readonly'
             color='primary'
-            icon='fa-solid fa-pen-to-square'
+            icon='edit'
             :label='$t("reports.reportEditorDialog.goToRequisitesLabel")'
             @click='goToRequisites'
             no-caps
@@ -108,7 +108,7 @@ q-dialog(
           )
 
         .stub-other(v-else-if='!isLoading && !reportType')
-          q-icon(name='fa-solid fa-triangle-exclamation' size='48px' color='warning')
+          q-icon(name='warning' size='48px' color='warning')
           .text-subtitle1.q-mt-md {{ $t('reports.reportEditorDialog.reportTypeMissingTitle') }}
 
       //- Backdrop за панелью действий (только на mobile, закрывает панель по тапу).
@@ -125,7 +125,7 @@ q-dialog(
         q-btn.mobile-close.q-mb-sm(
           v-if='$q.screen.lt.md'
           flat dense
-          icon='fa-solid fa-chevron-right'
+          icon='chevron_right'
           :label='$t("reports.reportEditorDialog.hideLabel")'
           align='between'
           @click='showActionsPanel = false'
@@ -142,7 +142,7 @@ q-dialog(
 
         template(v-if='!notReady && !readonly')
           .validation-badge.q-mb-sm(:class='{ ok: isValid, bad: !isValid }')
-            q-icon(:name='isValid ? "fa-solid fa-check" : "fa-solid fa-triangle-exclamation"')
+            q-icon(:name='isValid ? "check" : "warning"')
             span(v-if='isValid') {{ $t('reports.reportEditorDialog.formValidLabel') }}
             span(v-else) {{ $t('reports.reportEditorDialog.errorsCountLabel', { count: errorsCount }) }}
 
@@ -156,7 +156,7 @@ q-dialog(
           )
             q-item(v-for='err in fieldErrorEntries' :key='err.key' dense)
               q-item-section(avatar top)
-                q-icon(name='fa-solid fa-circle-exclamation' color='negative' size='14px')
+                q-icon(name='error' color='negative' size='14px')
               q-item-section
                 q-item-label.text-caption.text-weight-medium {{ err.label }}
                 q-item-label(caption) {{ err.message }}
@@ -165,7 +165,7 @@ q-dialog(
 
           q-btn.q-mb-sm(
             color='primary'
-            icon='fa-solid fa-paper-plane'
+            icon='send'
             :label='$t("reports.reportEditorDialog.downloadForSubmitLabel")'
             :disable='!canGenerate'
             :loading='isGenerating'
@@ -175,7 +175,7 @@ q-dialog(
             q-tooltip {{ $t('reports.reportEditorDialog.downloadForSubmitHint') }}
           q-btn.q-mb-sm(
             color='grey-7'
-            icon='fa-solid fa-file-pdf'
+            icon='picture_as_pdf'
             :label='$t("reports.reportEditorDialog.downloadForViewLabel")'
             :disable='!canGenerate || !hasPdfPaperView'
             :loading='pdfLoading'
@@ -190,7 +190,7 @@ q-dialog(
           q-btn.q-mb-sm(
             outline
             color='grey-8'
-            icon='fa-solid fa-rotate'
+            icon='refresh'
             :label='$t("reports.reportEditorDialog.regenerateLabel")'
             :disable='isLoading'
             @click='regenerate'
@@ -202,7 +202,7 @@ q-dialog(
             v-if='hasDraft'
             flat
             color='negative'
-            icon='fa-solid fa-trash'
+            icon='delete'
             :label='$t("reports.reportEditorDialog.deleteDraftLabel")'
             @click='clearDraft'
             no-caps
@@ -219,17 +219,17 @@ q-dialog(
         //-   null                     → две кнопки: «Не надо сдавать» + «Отметить сданным»
 
         .mark-hint.q-mb-sm(v-if='isRealSubmitted')
-          q-icon(name='fa-solid fa-circle-check' color='positive' size='14px')
+          q-icon(name='check_circle' color='positive' size='14px')
           |  {{ $t('reports.reportEditorDialog.alreadySubmittedText') }}
 
         template(v-else-if='currentMark === "NOT_REQUIRED"')
           .mark-hint.q-mb-sm
-            q-icon(name='fa-solid fa-circle-xmark' color='grey-7' size='14px')
+            q-icon(name='cancel' color='grey-7' size='14px')
             |  {{ $t('reports.reportEditorDialog.markedNotRequiredText') }}
           q-btn(
             v-if='!readonly'
             color='grey-7'
-            icon='fa-solid fa-rotate-left'
+            icon='undo'
             :label='$t("reports.reportEditorDialog.unmarkLabel")'
             :loading='markLoading'
             @click='clearMark'
@@ -239,12 +239,12 @@ q-dialog(
 
         template(v-else-if='currentMark === "SUBMITTED_EXTERNALLY"')
           .mark-hint.q-mb-sm
-            q-icon(name='fa-solid fa-circle-check' color='positive' size='14px')
+            q-icon(name='check_circle' color='positive' size='14px')
             |  {{ $t('reports.reportEditorDialog.markedSubmittedOffPlatformText') }}
           q-btn(
             v-if='!readonly'
             color='grey-7'
-            icon='fa-solid fa-rotate-left'
+            icon='undo'
             :label='$t("reports.reportEditorDialog.unmarkLabel")'
             :loading='markLoading'
             @click='clearMark'
@@ -256,7 +256,7 @@ q-dialog(
           q-btn.q-mb-sm(
             outline
             color='positive'
-            icon='fa-solid fa-circle-check'
+            icon='check_circle'
             :label='$t("reports.reportEditorDialog.markSubmittedLabel")'
             :loading='markLoading'
             @click='markSubmittedExternally'
@@ -266,7 +266,7 @@ q-dialog(
           q-btn(
             outline
             color='grey-8'
-            icon='fa-solid fa-ban'
+            icon='block'
             :label='$t("reports.reportEditorDialog.markNotRequiredLabel")'
             :loading='markLoading'
             @click='markNotRequired'
@@ -279,7 +279,7 @@ q-dialog(
         q-btn(
           flat
           color='grey-8'
-          icon='fa-solid fa-xmark'
+          icon='close'
           :label='$t("common.action.close")'
           @click='close'
           no-caps

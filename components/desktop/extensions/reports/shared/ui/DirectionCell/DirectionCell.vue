@@ -1,32 +1,22 @@
 <template lang="pug">
-.row.items-center.no-wrap.q-gutter-xs
-  q-icon(
-    v-if='direction === "in"'
-    name='fa-solid fa-arrow-down'
-    color='positive'
-    size='xs'
-  )
-  q-icon(
-    v-else-if='direction === "out"'
-    name='fa-solid fa-arrow-up'
-    color='negative'
-    size='xs'
-  )
-  q-icon.direction-cell__move(
-    v-else
-    name='fa-solid fa-right-left'
-    size='xs'
-  )
-  span.text-caption {{ label }}
+.direction-cell(:class='`direction-cell--${direction}`')
+  q-icon.direction-cell__icon(:name='iconName' size='16px')
+  span.direction-cell__label {{ label }}
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { t } from '../../../i18n';
+import { t } from '../../../i18n'
 
 const props = defineProps<{
   direction: 'in' | 'out' | 'move'
 }>()
+
+const iconName = computed(() => {
+  if (props.direction === 'in') return 'south_west'
+  if (props.direction === 'out') return 'north_east'
+  return 'swap_horiz'
+})
 
 const label = computed(() => {
   if (props.direction === 'in') return t('reports.directionCell.direction.incoming')
@@ -36,7 +26,24 @@ const label = computed(() => {
 </script>
 
 <style scoped lang="scss">
-.direction-cell__move {
+.direction-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-1);
+  white-space: nowrap;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
+}
+
+.direction-cell--in .direction-cell__icon {
+  color: var(--p-pos);
+}
+
+.direction-cell--out .direction-cell__icon {
+  color: var(--p-neg);
+}
+
+.direction-cell--move .direction-cell__icon {
   color: var(--p-ink-3);
 }
 </style>
