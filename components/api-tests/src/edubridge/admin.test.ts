@@ -354,19 +354,19 @@ describe('Образование: стол администратора, выд�
   }, 300_000)
 })
 
-describe('Образование выключено: сужение Благороста молчит', () => {
-  it(caseName('edu.gating.side.09', 'при выключенном образовании программы Благороста предлагаются при вступлении, его столы открыты как были'), async () => {
+describe('Связка с Благоростом выключена: сужение Благороста молчит', () => {
+  it(caseName('edu.gating.side.09', 'при выключенной связке с Благоростом его программы предлагаются при вступлении, а столы открыты как были'), async () => {
     const chairman = await tokenOf(CHAIRMAN)
     const ext = ((await gql<any>(chairman, EXTENSIONS, { d: {} })).getExtensions as any[]).find(e => e.name === EXTENSION)
-    expect(ext?.enabled, 'образование выключено после набора').toBe(false)
+    expect(ext, 'встроенного расширения edubridge в ядре нет').toBeUndefined()
     const keys = await waitFor(async () => {
       const list = ((await gql<any>(null, REGISTRATION, { t: 'individual', c: COOP })).getRegistrationConfig.programs as any[]).map(p => String(p.key))
       return list.some(k => /GENERATION|CAPITALIZATION/.test(k)) ? list : null
     }, { timeoutMs: 60_000, intervalMs: 2_000, label: 'программы Благороста в витрине вступления' })
-    expect(keys).not.toContain('EDUCATION')
-    expect(keys).not.toContain('EDUCATION_TEACHING')
-    const desks = ((await gql<any>(await tokenOf(COUNCIL), DESKTOP)).getDesktop.workspaces as any[])
-    expect(desks.filter(w => w.extension_name === 'capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
-    expect(desks.filter(w => w.extension_name === EXTENSION)).toEqual([])
+    expect(keys.some(k => /GENERATION|CAPITALIZATION/.test(k))).toBe(true)
+    const councilDesks = ((await gql<any>(await tokenOf(COUNCIL), DESKTOP)).getDesktop.workspaces as any[])
+    expect(councilDesks.filter(w => w.extension_name === 'capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
+    const memberDesks = ((await gql<any>(await tokenOf(ROLES.member()), DESKTOP)).getDesktop.workspaces as any[])
+    expect(memberDesks.filter(w => w.extension_name === 'capital').flatMap(w => w.grants ?? []).length).toBeGreaterThan(0)
   })
 })
