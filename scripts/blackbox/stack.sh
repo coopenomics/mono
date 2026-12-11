@@ -551,9 +551,7 @@ RIGHTS_EDUBRIDGE_PREFIXES='edubridge'
 
 cmd_rights() {
   case "$BLACKBOX_SUITE" in
-    all) ;;
-    core) export RIGHTS_SKIP_PREFIXES="$RIGHTS_EDUBRIDGE_PREFIXES" ;;
-    edubridge) export RIGHTS_ONLY_PREFIXES="$RIGHTS_EDUBRIDGE_PREFIXES" ;;
+    all|core) ;;
     *) suite_skip "матрица прав"; return 0 ;;
   esac
   api_tests_env

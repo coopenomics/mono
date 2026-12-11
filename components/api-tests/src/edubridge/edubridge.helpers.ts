@@ -21,7 +21,7 @@ import { tokenOf } from '../core/auth'
 import { ApiError, gqlGateway as gql, gqlGatewayError as gqlError, gqlGatewayRaw as gqlRaw, type GqlError } from '../core/client'
 import { declineDecisionOnChain } from '../core/council'
 import { signDocument } from '../core/documents'
-import { COOP } from '../core/env'
+import { BACKEND_URL, COOP } from '../core/env'
 import { CHAIRMAN } from '../core/roles'
 import { waitFor } from '../core/wait'
 import { amount, deposit } from '../core/wallet'
@@ -29,6 +29,7 @@ import type { AgendaRow, TemplateRow } from '../documents/docs-reports.helpers'
 import { agendaAll, agendaByHash, authorizeFreeDecision, blank, propose, templates, vote, waitTemplate } from '../documents/docs-reports.helpers'
 
 export const EXTENSION = 'edubridge'
+export const EDUBRIDGE_PACKAGE = '@voskhod/edubridge'
 
 const R = Registry
 
@@ -164,9 +165,23 @@ export async function educationOff(_config?: Record<string, unknown>): Promise<v
 
 /** Права пайщика на столах приложения — то, по чему рабочий стол показывает страницы. */
 export async function deskGrants(token: string | null): Promise<string[]> {
-  const d = await gql<any>(token, 'query{ getDesktop{ workspaces{ name extension_name grants } } }')
-  const own = (d.getDesktop.workspaces as any[]).filter(w => w.extension_name === EXTENSION || w.extension_name === '@voskhod/edubridge')
-  return [...new Set(own.flatMap(w => (w.grants ?? []) as string[]))].sort()
+  const res = await fetch(`${BACKEND_URL}/v1/apps-catalog/installed-frontends`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new Error(`installed-frontends HTTP ${res.status}`)
+  const items = (await res.json()) as Array<{ packageId: string; grants?: string[] }>
+  const app = items.find(i => i.packageId === EDUBRIDGE_PACKAGE)
+  return [...new Set(app?.grants ?? [])].sort()
+}
+
+/** Сохранить настройки приложения каталога @voskhod/edubridge. */
+export async function saveEdubridgeSettings(token: string, values: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const res = await gql<any>(
+    token,
+    'mutation($d:SaveCatalogAppSettingsInput!){ saveCatalogAppSettings(data:$d){ values } }',
+    { d: { packageId: EDUBRIDGE_PACKAGE, values } },
+  )
+  return (res.saveCatalogAppSettings?.values ?? {}) as Record<string, unknown>
 }
 
 // ── Оферты пайщика ─────────────────────────────────────────────────────────
