@@ -6,12 +6,9 @@
 //- вкладки участка и окна поверх стола стоит вне макета страницы — корнем
 //- у неё обычный блок (487-46).
 component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pooled, 'isolated-frame--full': fullFrame }")
-  //- Страница приложения грузится (команда моста `loading`): полоса вдоль
-  //- верхнего края области приложения, под шапкой стола (04.12.2026).
+  //- Страница приложения грузится (первый запуск рамки, embed либо команда
+  //- моста `loading`): полоса вдоль верхнего края области приложения, под шапкой стола.
   PageLoadingBar(:visible='frameBusy', contained)
-  //- Каркас загрузки стоит, пока страница приложения не в теме стола
-  //- (model/frame-reveal.ts): без этого тёмная тема стола белела вспышкой.
-  CardListSkeleton.isolated-frame__skeleton(v-if='!painted || (embedSrc && !embedLoaded)')
   //- Рамка приложения живёт и под клиентом службы: команды моста идут дальше.
   iframe.isolated-frame__view(
     ref='frameEl',
@@ -100,7 +97,6 @@ import {
   BaseBanner,
   BaseButton,
   BaseDialog,
-  CardListSkeleton,
   DECLINED_BY_MEMBER,
   PAGE_LOADING_DELAY_MS,
   PageLoadingBar,
@@ -986,14 +982,16 @@ function markOpen(open: boolean): void {
 
 /** Окно скрыто: окна подписи, операции и камеры закрываются, шапка чужого стола очищается. */
 /**
- * Полоса загрузки в области приложения: рамка сообщает «идёт загрузка»,
- * полоса показывается, если загрузка дольше задержки (быстрый переход —
- * без полосы, как на страницах стола).
+ * Полоса загрузки в области приложения: работает непрерывно с момента открытия
+ * рамки до её готовности (`!painted`), при загрузке `embed` и по команде моста
+ * `loading`. Показывается, если загрузка длится дольше задержки (быстрый
+ * переход из кэша — без полосы, как на страницах стола).
  */
+const bridgeBusy = ref(false);
 const frameBusy = ref(false);
 let frameBusyTimer: ReturnType<typeof setTimeout> | null = null;
 
-function frameLoading(on: boolean): void {
+function setBarBusy(on: boolean): void {
   if (on) {
     if (frameBusy.value || frameBusyTimer !== null) return;
     // timing: ui — полоса только для загрузки длиннее задержки, быстрые переходы её не показывают
@@ -1006,6 +1004,16 @@ function frameLoading(on: boolean): void {
   if (frameBusyTimer !== null) clearTimeout(frameBusyTimer);
   frameBusyTimer = null;
   frameBusy.value = false;
+}
+
+const frameLoadingActive = computed(
+  () => !props.hidden && (!painted.value || Boolean(embedSrc.value && !embedLoaded.value) || bridgeBusy.value),
+);
+
+watch(frameLoadingActive, (on) => setBarBusy(on), { immediate: true });
+
+function frameLoading(on: boolean): void {
+  bridgeBusy.value = on;
 }
 
 function onHidden(): void {
@@ -1051,6 +1059,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   reveal.dispose();
   frameLoading(false);
+  setBarBusy(false);
   if (props.pooled) setFrameBackdrop(props.packageId, false);
   markOpen(false);
   window.removeEventListener('message', onMessage);
@@ -1084,15 +1093,11 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-.isolated-frame__skeleton {
-  padding: var(--p-6);
-}
-
 /*
  * Рамка во весь экран (09.12.2026): окно набора занимает весь экран, стол
- * обрезает его по месту страницы. Каркас загрузки, полоса загрузки и клиент
- * внешней службы стоят на месте страницы (переменные места задаёт набор окон),
- * сама рамка приложения — во весь экран.
+ * обрезает его по месту страницы. Полоса загрузки и клиент внешней службы
+ * стоят на месте страницы (переменные места задаёт набор окон), сама рамка
+ * приложения — во весь экран.
  */
 .isolated-frame--full {
   position: relative;
@@ -1106,7 +1111,6 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-.isolated-frame--full .isolated-frame__skeleton,
 .isolated-frame--full .isolated-frame__embed,
 .isolated-frame--full > :deep(.page-loading-bar--contained) {
   position: absolute;
@@ -1116,7 +1120,6 @@ onBeforeUnmount(() => {
   right: auto;
 }
 
-.isolated-frame--full .isolated-frame__skeleton,
 .isolated-frame--full .isolated-frame__embed {
   height: var(--frame-height, 100%);
 }
