@@ -30,6 +30,13 @@ export default {
     await qr.connect();
     await qr.startTransaction();
     try {
+      const exists: Array<{ reg: string | null }> = await qr.query(`SELECT to_regclass('public.capital_measures') AS reg`);
+      if (!exists[0]?.reg) {
+        await qr.commitTransaction();
+        logger.info('capital_measures отсутствует — миграция V2.3.7 пропущена (Благорост вынесен в приложение каталога)');
+        return true;
+      }
+
       const removed: Array<{ measure_hash: string }> = await qr.query(`
         DELETE FROM capital_measures m
         WHERE m.created_by = 'system'
