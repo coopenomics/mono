@@ -72,7 +72,7 @@
 | [`decisionDeclineReason`](#port-decisiondeclinereason) | `getDeclineReason` | Пояснение председателя к отклонению решения совета. |
 | [`candidate`](#port-candidate) | `getCandidates`, `findByUsername` | Кандидаты во вступлении: список и поиск по имени аккаунта. |
 | [`programWallet`](#port-programwallet) | `getProgramWallet` | Программный кошелёк ЦПП пайщика по ключу программы. |
-| [`mutationLog`](#port-mutationlog) | `findAll`, `findById` | Журнал мутаций кооператива: чтение списка и записи по id. |
+| [`mutationLog`](#port-mutationlog) | `findAll`, `findById`, `create` | Журнал мутаций кооператива: чтение списка и записи по id. |
 | [`chainDeltaWait`](#port-chaindeltawait) | `afterTransact` | Ожидание обработки дельты цепи парсером после транзакции. |
 | [`freeDecision`](#port-freedecision) | `createProjectOfFreeDecision`, `generateProjectOfFreeDecisionDocument`, `publishProjectOfFreeDecision` | Свободные решения совета: создание проекта, генерация документа и публикация. |
 | [`decisionTracking`](#port-decisiontracking) | `registerTrackingRule` | Регистрация правила отслеживания решения совета для онбординга. |
@@ -405,7 +405,7 @@
 
 ### `mutationLog` { #port-mutationlog }
 
-Методы: `findAll`, `findById`.
+Методы: `findAll`, `findById`, `create`.
 
 Журнал мутаций кооператива: чтение списка и записи по id.
 

@@ -34,4 +34,8 @@ export class MutationLogInnercoopAdapter implements IMutationLogPort {
   async findById(id: string): Promise<InnerMutationLogEntry | null> {
     return this.mutationLogRepository.findById(id);
   }
+
+  async create(log: Record<string, unknown>): Promise<InnerMutationLogEntry> {
+    return this.mutationLogRepository.create(log as any);
+  }
 }

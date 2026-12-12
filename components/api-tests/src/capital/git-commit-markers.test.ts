@@ -21,8 +21,9 @@ import { createIssue, createLocalProject, tag } from './cap-access.helpers'
 const COMMITS = 'github_sha html_url branch in_default_branch username commit_message consumed'
 const ISSUE = `query($d:CapitalGetCapitalIssueByHashInput!){ capitalIssue(data:$d){ issue_hash linked_git_commits{ ${COMMITS} } } }`
 const SET_REPO = 'mutation($d:CapitalSetCapitalProjectDevelopmentRepositoryUrlInput!){ capitalSetProjectDevelopmentRepositoryUrl(data:$d){ project_hash development_repository_url } }'
-const EXTENSIONS = 'query($d:GetExtensionsInput){ getExtensions(data:$d){ name enabled config } }'
-const UPDATE_EXTENSION = 'mutation($d:ExtensionInput!){ updateExtension(data:$d){ name enabled config } }'
+const APP_SETTINGS = 'query($p:String!){ catalogAppSettings(packageId:$p){ values } }'
+const SAVE_APP_SETTINGS = 'mutation($d:SaveCatalogAppSettingsInput!){ saveCatalogAppSettings(data:$d){ values } }'
+const CAPITAL_PACKAGE = '@voskhod/capital'
 
 const OWNER = 'blackbox-org'
 const API = '/github/repos'
@@ -86,23 +87,22 @@ async function branches(r: Repo, heads: Record<string, string>): Promise<void> {
 }
 
 async function capitalConfig(): Promise<Record<string, unknown>> {
-  const d = await gql<any>(chairman, EXTENSIONS, { d: { name: 'capital' } })
-  return d.getExtensions[0].config
+  const d = await gql<any>(chairman, APP_SETTINGS, { p: CAPITAL_PACKAGE })
+  return (d.catalogAppSettings?.values ?? {}) as Record<string, unknown>
 }
 
 /** Опрос по расписанию: интервал в минутах; ноль — выключен. Смена настройки перезапускает опрос сразу. */
 async function polling(minutes: number): Promise<void> {
-  await gql(chairman, UPDATE_EXTENSION, {
+  await gql(chairman, SAVE_APP_SETTINGS, {
     d: {
-      name: 'capital',
-      enabled: true,
-      config: {
+      packageId: CAPITAL_PACKAGE,
+      values: {
         ...originalConfig,
         github_sync_branch: 'dev',
         github_sync_all_branches: true,
         github_sync_branch_filter: '*',
         github_sync_poll_interval_minutes: minutes,
-        github_api_token_encrypted: '',
+        github_api_token: '',
       },
     },
   })
@@ -119,8 +119,8 @@ afterAll(async () => {
   for (const project of projects)
     await gqlError(chairman, SET_REPO, { d: { project_hash: project, development_repository_url: null } })
   if (originalConfig) {
-    await gqlError(chairman, UPDATE_EXTENSION, {
-      d: { name: 'capital', enabled: true, config: { ...originalConfig, github_sync_poll_interval_minutes: 0, github_api_token_encrypted: '' } },
+    await gqlError(chairman, SAVE_APP_SETTINGS, {
+      d: { packageId: CAPITAL_PACKAGE, values: { ...originalConfig, github_sync_poll_interval_minutes: 0, github_api_token: '' } },
     })
   }
   await stubReset()
