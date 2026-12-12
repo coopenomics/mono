@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -49,19 +50,19 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/stock`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
   // Ждём баннер вкладки, а не подпись над списком: подпись живёт внутри
   // блока позиций и при пустом остатке не рендерится вовсе — ожидание по ней
   // упирается в таймаут вместо внятного «остатка нет».
-  await page.waitForSelector('text=Обезличенный остаток кооператива', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/stock`,
+    'Обезличенный остаток кооператива',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
-  const rows = page.locator('tbody tr');
+  const rows = frame.locator('tbody tr');
   const rowsBefore = await rows.count();
 
   await shot(
@@ -86,11 +87,11 @@ export default async ({ page, shot, expect }) => {
   await page.waitForTimeout(1200);
   await cleanViteOverlays(page);
 
-  await page.locator('button:has-text("Опубликовать (")').first().click();
-  await page.waitForSelector('text=Публикация остатка в каталог', { timeout: 20000 });
+  await frame.locator('button:has-text("Опубликовать (")').first().click();
+  await frame.locator('text=Публикация остатка в каталог').first().waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(1000);
 
-  const dialog = page
+  const dialog = frame
     .locator('[id^="q-portal--dialog--"]')
     .filter({ hasText: 'Публикация остатка в каталог' })
     .first();
@@ -112,7 +113,8 @@ export default async ({ page, shot, expect }) => {
   );
 
   await dialog.locator('button:has-text("Опубликовать")').last().click();
-  await page.waitForTimeout(8000);
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(6000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
 
@@ -122,10 +124,10 @@ export default async ({ page, shot, expect }) => {
     'Позиция опубликована: она стала предложением кооператива с мгновенной выдачей со склада и видна пайщикам в каталоге наравне с предложениями поставщиков.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
+      expect: async () => {
         // Состояние позиции обязано смениться на «На витрине»: без этого
         // заказать её пайщик не сможет.
-        await expect(p.locator('text=На витрине').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=На витрине').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

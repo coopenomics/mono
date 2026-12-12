@@ -1,108 +1,163 @@
 <template lang="pug">
-div.participant-wallets-page
-  q-card(flat)
-    q-table.full-height.pw-table(
-      flat
-      :grid='isMobile'
-      :rows='rows'
-      :columns='columns'
-      row-key='username'
-      :pagination='pagination'
-      :loading='loading'
-      :no-data-label='$t("reports.participantWalletsPage.emptyLabel")'
+//- Реестр кошельков пайщиков.
+//- Зоны страницы: поиск по пайщику (единый FilterBar) → таблица остатков по
+//- программам и итогу (без замочков и техкодов) → правая панель пайщика
+//- (сумма крупно, разбивка по программам, последние операции).
+.participant-wallets-page
+  FilterBar(
+    :search='searchQuery'
+    :search-placeholder='$t("reports.participantWalletsPage.searchLabel")'
+    hide-reset
+    @update:search='(v) => (searchQuery = v)'
+  )
+
+  BaseTable(
+    v-if='firstLoad || filteredRows.length'
+    :columns='columns'
+    :rows='filteredRows'
+    row-key='username'
+    :loading='firstLoad'
+    :skeleton-rows='8'
+    :min-width='tableMinWidth'
+    sticky-header
+    clickable-rows
+    @row-click='openParticipant'
+  )
+    template(#cell-name='{ row }')
+      .participant-wallets-page__name {{ row.name || '—' }}
+      .participant-wallets-page__username {{ row.username }}
+
+    template(
+      v-for='prog in data.programs'
+      :key='prog.id'
+      #[`cell-prog_${prog.id}`]='{ row }'
     )
-      template(#header='props')
-        q-tr(:props='props')
-          q-th(v-for='col in props.cols' :key='col.name' :props='props')
-            template(v-if='col.name.startsWith("prog_")')
-              .prog-title {{ col.label }}
-              .prog-type.caption-muted {{ programTypeFor(col.name) }}
-            template(v-else)
-              | {{ col.label }}
+      span(:class='cellTextClass(data.matrix[row.username]?.[prog.id])')
+        | {{ formatCell(data.matrix[row.username]?.[prog.id]) }}
 
-      template(#body='props')
-        q-tr(:key='`pw_${props.row.username}`' :props='props')
-          q-td.col-user(auto-width)
-            .name {{ props.row.name || '—' }}
-            .username.caption-muted {{ props.row.username }}
+    template(#cell-total='{ row }')
+      span.participant-wallets-page__total(:class='{ "participant-wallets-page__muted": totalFor(row.username).available === 0 }')
+        | {{ formatAsset2Digits(`${totalFor(row.username).available} RUB`) }}
 
-          q-td.text-right(
-            v-for='prog in data.programs'
-            :key='`${props.row.username}_${prog.id}`'
-            :class='cellClass(data.matrix[props.row.username]?.[prog.id])'
-          )
-            WalletCell(:cell='data.matrix[props.row.username]?.[prog.id]')
+    template(#footer v-if='!firstLoad && filteredRows.length')
+      .participant-wallets-page__footer
+        span.participant-wallets-page__footer-label {{ $t('reports.participantWalletsPage.sumByProgramLabel') }}
+        span.participant-wallets-page__footer-sum {{ formatAsset2Digits(`${grandTotal.available} RUB`) }}
 
-          q-td.text-right
-            WalletCell(:cell='totalFor(props.row.username)' bold)
+  EmptyState(
+    v-else
+    :title='$t("reports.participantWalletsPage.emptyLabel")'
+    :body='searchQuery ? $t("reports.participantWalletsPage.emptyBody") : undefined'
+  )
+    template(#icon)
+      q-icon(name='groups' size='22px')
+    template(#action v-if='searchQuery')
+      BaseButton(variant='secondary' size='sm' @click='searchQuery = ""')
+        | {{ $t('reports.participantWalletsPage.resetLabel') }}
 
-          q-td.text-right(auto-width)
-            q-btn(
-              flat dense round size='sm' color='primary'
-              icon='fa-solid fa-arrow-right'
-              :to='{ name: "reports-operations", query: { username: props.row.username } }'
+  //- Правая панель пайщика: общий остаток, разбивка по программам, операции.
+  DetailsDrawer(
+    :model-value='!!selectedParticipant'
+    :title='selectedParticipant ? (selectedParticipant.name || selectedParticipant.username) : ""'
+    :width='640'
+    @update:model-value='(open) => { if (!open) selectedUsername = null }'
+  )
+    template(#actions v-if='selectedParticipant')
+      BaseButton(variant='secondary' size='sm' @click='goToParticipantOperations(selectedParticipant.username)')
+        template(#icon-left)
+          q-icon(name='receipt_long' size='16px')
+        | {{ $t('reports.participantWalletsPage.toOperationsLabel') }}
+
+    template(v-if='selectedParticipant')
+      BaseCard.participant-wallets-page__hero(variant='flat')
+        .participant-wallets-page__hero-row
+          .participant-wallets-page__hero-info
+            DataRow(
+              align='vertical'
+              :label='$t("reports.participantWalletsPage.usernameLabel")'
+              :value='selectedParticipant.username'
+              mono
+              copyable
             )
-              q-tooltip {{ $t('reports.participantWalletsPage.toOperationsLabel') }}
+          .participant-wallets-page__hero-money
+            .participant-wallets-page__eyebrow {{ $t('reports.participantWalletsPage.totalBalanceLabel') }}
+            .participant-wallets-page__hero-sum
+              | {{ formatAsset2Digits(`${totalFor(selectedParticipant.username).available} RUB`) }}
 
-      template(#bottom-row)
-        q-tr.row-totals
-          q-td.text-weight-bold {{ $t('reports.participantWalletsPage.sumByProgramLabel') }}
-          q-td.text-right(
-            v-for='prog in data.programs'
-            :key='`total_${prog.id}`'
+      q-tabs.q-mt-md(v-model='drawerTab' dense align='left' no-caps)
+        q-tab(name='programs' :label='$t("reports.participantWalletsPage.programsTab")')
+        q-tab(name='operations' :label='$t("reports.participantWalletsPage.operationsLabel")')
+      q-separator
+
+      .participant-wallets-page__drawer-body
+        template(v-if='drawerTab === "programs"')
+          .participant-wallets-page__program-list
+            DataRow(
+              v-for='prog in data.programs'
+              :key='prog.id'
+              align='spread'
+              :label='prog.title'
+              :value='programRowValue(selectedParticipant.username, prog.id)'
+            )
+        template(v-else)
+          .participant-wallets-page__ops(v-if='opsLoading || participantOps.length')
+            template(v-if='opsLoading && !participantOps.length')
+              q-skeleton.participant-wallets-page__skel(v-for='n in 4' :key='n' type='rect' height='52px')
+            button.participant-wallets-page__op-row(
+              v-for='op in participantOps'
+              :key='op.globalSequence'
+              type='button'
+              @click='openOperation(op)'
+            )
+              .participant-wallets-page__op-main
+                .participant-wallets-page__op-title {{ operationTitle(op) }}
+                .participant-wallets-page__op-meta {{ formatDate(op.createdAt) }} · № {{ op.globalSequence }}
+              .participant-wallets-page__op-amount {{ op.quantity ? formatAsset2Digits(op.quantity) : '—' }}
+          EmptyState(
+            v-else
+            :title='$t("reports.participantWalletsPage.operationsEmptyLabel")'
+            :body='$t("reports.participantWalletsPage.operationsEmptyBody")'
           )
-            WalletCell(:cell='data.totals[prog.id]' bold)
-          q-td.text-right
-            WalletCell(:cell='grandTotal' bold)
-          q-td
 
-      template(#item='props')
-        .col-12
-          q-card.q-pa-md.q-mb-sm
-            .row.items-center.q-gutter-x-md
-              .col
-                .text-body1 {{ props.row.name || '—' }}
-                .text-caption.caption-muted {{ props.row.username }}
-              .col-auto
-                q-btn(
-                  flat dense size='sm' color='primary'
-                  icon='fa-solid fa-arrow-right'
-                  :label='$t("reports.participantWalletsPage.operationsLabel")'
-                  :to='{ name: "reports-operations", query: { username: props.row.username } }'
-                )
-            .row.q-mt-sm(v-for='prog in data.programs' :key='`m_${props.row.username}_${prog.id}`')
-              .col-6.text-caption.caption-muted {{ prog.title }}
-              .col-6.text-right
-                WalletCell(:cell='data.matrix[props.row.username]?.[prog.id]')
-            .row.q-mt-sm
-              .col-6.text-weight-bold {{ $t('reports.participantWalletsPage.totalLabel') }}
-              .col-6.text-right
-                WalletCell(:cell='totalFor(props.row.username)' bold)
+  OperationDetailsDrawer(
+    :coopname='info.coopname'
+    :operation='openedOperation'
+    @close='openedOperation = null'
+  )
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { PARTICIPANT_WALLETS_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
-import { uiLocale } from 'src/shared/i18n';
-import { QIcon, QTooltip } from 'quasar'
+import { uiLocale } from 'src/shared/i18n'
 import { FailAlert } from 'src/shared/api'
 import { useSystemStore } from 'src/entities/System/model'
-import { useWindowSize } from 'src/shared/hooks'
 import { formatAsset2Digits } from 'src/shared/lib/utils'
-import { loadDeskParticipants, type IDeskParticipant } from 'app/extensions/reports/shared/lib/registries'
+import { useFirstLoad } from 'src/shared/lib/composables'
+import { loadDeskParticipants, useDeskRegistries, type IDeskParticipant } from 'app/extensions/reports/shared/lib/registries'
+import type { ILedger2Operation } from 'src/entities/Ledger2'
+import { BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import type { BaseTableColumn } from '@coopenomics/ui-kit'
+import { DataRow, DetailsDrawer, FilterBar } from 'src/shared/ui/domain'
+import { OperationDetailsDrawer, type OperationRef } from '../../../shared/ui'
+import { Ledger2 } from 'cooptypes'
 import {
   loadProgramsAndWallets,
   type IProgramsAndWallets,
   type IWalletCell,
 } from './participant-wallets-api'
-import { t as i18nT } from '../../../i18n';
+import { t as i18nT } from '../../../i18n'
 
 const { info } = useSystemStore()
-const { isMobile } = useWindowSize()
+const router = useRouter()
+const registries = useDeskRegistries()
 
-const loading = ref(false)
-const pagination = ref({ rowsPerPage: 0 })
+const loading = ref(true)
+const firstLoad = useFirstLoad(loading)
+const searchQuery = ref('')
+
 const data = ref<IProgramsAndWallets>({
   programs: [],
   matrix: {},
@@ -110,10 +165,15 @@ const data = ref<IProgramsAndWallets>({
 })
 const rows = ref<IDeskParticipant[]>([])
 
-function programTypeFor(colName: string): string {
-  const id = Number(colName.replace('prog_', ''))
-  return data.value.programs.find((p) => p.id === id)?.program_type ?? ''
-}
+const filteredRows = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return rows.value
+  return rows.value.filter(
+    (r) =>
+      (r.name ?? '').toLowerCase().includes(q) ||
+      r.username.toLowerCase().includes(q),
+  )
+})
 
 function totalFor(username: string): IWalletCell {
   const row = data.value.matrix[username]
@@ -127,89 +187,147 @@ function totalFor(username: string): IWalletCell {
 
 const grandTotal = computed<IWalletCell>(() => {
   let a = 0
-  for (const c of Object.values(data.value.totals)) {
-    a += c.available
+  for (const r of filteredRows.value) {
+    a += totalFor(r.username).available
   }
   return { available: a }
 })
 
-function cellClass(cell?: IWalletCell): string {
-  if (!cell) return 'cell-empty'
-  if (cell.available === 0) return 'cell-zero'
-  return 'cell-has-value'
+/** Сокращаем длинные префиксы «ЦПП » в шапке матрицы, чтобы колонки не выталкивали «Итого». */
+function shortProgramLabel(title: string): string {
+  return title.replace(/^ЦПП\s+/i, '').trim()
 }
 
-// Колонки собираем динамически: одна колонка на активную программу плюс
-// фиксированные «Пайщик / Итого / действия». sortable=true везде где поле
-// сводится к числу — q-table сортирует по возвращаемому field()-у.
-const columns = computed(() => {
-  const progCols = data.value.programs.map((prog) => ({
-    name: `prog_${prog.id}`,
-    align: 'right' as const,
-    label: prog.title,
-    field: (row: IDeskParticipant) => {
-      const c = data.value.matrix[row.username]?.[prog.id]
-      return c ? c.available : 0
-    },
+/** Ширина колонки программы по длине заголовка + место под стрелку сортировки, чтобы текст не обрезался. */
+function programColWidth(title: string): number {
+  const label = shortProgramLabel(title)
+  return Math.max(135, label.length * 10 + 52)
+}
+
+/** Минимальная ширина таблицы равна сумме всех колонок: при узком окне или увеличении масштаба включается горизонтальная прокрутка внутри таблицы. */
+const tableMinWidth = computed(() => {
+  const progsWidth = data.value.programs.reduce((sum, p) => sum + programColWidth(p.title), 0)
+  return `${220 + progsWidth + 145}px`
+})
+
+const columns = computed<BaseTableColumn<IDeskParticipant>[]>(() => {
+  const progCols: BaseTableColumn<IDeskParticipant>[] = data.value.programs.map((prog) => ({
+    key: `prog_${prog.id}`,
+    label: shortProgramLabel(prog.title),
+    align: 'right',
+    numeric: true,
+    nowrap: true,
+    width: `${programColWidth(prog.title)}px`,
+    field: (row) => data.value.matrix[row.username]?.[prog.id]?.available ?? -1,
     sortable: true,
   }))
   return [
     {
-      name: 'name',
-      align: 'left' as const,
+      key: 'name',
       label: i18nT('reports.participantWalletsPage.column.name'),
-      field: (row: IDeskParticipant) => row.name || row.username,
+      width: '220px',
+      field: (row) => row.name || row.username,
       sortable: true,
     },
     ...progCols,
     {
-      name: 'total',
-      align: 'right' as const,
+      key: 'total',
       label: i18nT('reports.participantWalletsPage.totalLabel'),
-      field: (row: IDeskParticipant) => {
-        const t = totalFor(row.username)
-        return t.available
-      },
+      align: 'right',
+      numeric: true,
+      nowrap: true,
+      width: '145px',
+      field: (row) => totalFor(row.username).available,
       sortable: true,
-    },
-    {
-      name: 'actions',
-      align: 'right' as const,
-      label: '',
-      field: 'username',
-      sortable: false,
     },
   ]
 })
 
-// Inline-рендер ячейки «доступно». Вынесен в h-function, чтобы не таскать ещё
-// одну SFC. Иконка lock-open + q-tooltip «Доступно».
-const WalletCell = {
-  name: 'WalletCell',
-  props: {
-    cell: { type: Object as () => IWalletCell | undefined, default: undefined },
-    bold: { type: Boolean, default: false },
-  },
-  setup(props: { cell?: IWalletCell; bold?: boolean }) {
-    return () => {
-      const c = props.cell
-      if (!c) {
-        return h('div', { class: 'cell-dash' }, '—')
-      }
-      const valueClass = c.available > 0 ? 'value-avail' : 'value-zero'
-      return h('div', { class: 'wallet-cell' }, [
-        h(
-          'div',
-          { class: ['cell-line', valueClass, props.bold ? 'bold' : ''].join(' ') },
-          [
-            h(QIcon, { name: 'fa-solid fa-lock-open', size: '12px', class: 'cell-icon' }),
-            h('span', { class: 'cell-value' }, formatAsset2Digits(`${c.available} RUB`)),
-            h(QTooltip, { anchor: 'top middle', self: 'bottom middle', delay: 200 }, () => i18nT('reports.participantWalletsPage.column.available')),
-          ],
-        ),
-      ])
+function formatCell(cell?: IWalletCell): string {
+  if (!cell) return '—'
+  return formatAsset2Digits(`${cell.available} RUB`)
+}
+
+function cellTextClass(cell?: IWalletCell): string {
+  if (!cell || cell.available === 0) return 'participant-wallets-page__muted'
+  return 'participant-wallets-page__value'
+}
+
+function programRowValue(username: string, progId: number): string {
+  const cell = data.value.matrix[username]?.[progId]
+  if (!cell) return i18nT('reports.participantWalletsPage.notParticipating')
+  return formatAsset2Digits(`${cell.available} RUB`)
+}
+
+// Правая панель пайщика
+const selectedUsername = ref<string | null>(null)
+const selectedParticipant = computed(() =>
+  rows.value.find((r) => r.username === selectedUsername.value) ?? null,
+)
+const drawerTab = ref<'programs' | 'operations'>('programs')
+const participantOps = ref<ILedger2Operation[]>([])
+const opsLoading = ref(false)
+
+const openedOperation = ref<OperationRef | null>(null)
+
+function openOperation(op: ILedger2Operation): void {
+  openedOperation.value = {
+    globalSequence: String(op.globalSequence),
+    processHash: op.processHash,
+    operationCode: op.operationCode,
+    memo: op.memo,
+    quantity: op.quantity,
+    createdAt: op.createdAt,
+    action: op.action,
+  }
+}
+
+function operationTitle(op: ILedger2Operation): string {
+  if (op.operationCode) return Ledger2.getOperationHumanName(op.operationCode) ?? op.operationCode
+  if (op.action === 'walmove') return Ledger2.getOperationHumanName('o.adj.walmove') ?? 'Перевод между кошельками'
+  if (op.action === 'revert') return Ledger2.getOperationHumanName('o.adj.rev') ?? 'Откат операции'
+  return 'Операция учёта'
+}
+
+function formatDate(d: string | Date): string {
+  return new Date(d).toLocaleString(uiLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+async function openParticipant(row: IDeskParticipant): Promise<void> {
+  selectedUsername.value = row.username
+  drawerTab.value = 'programs'
+  participantOps.value = []
+  opsLoading.value = true
+  try {
+    const resp = await registries.loadHistory({
+      coopname: info.coopname,
+      username: row.username,
+      actionNames: ['apply', 'walmove', 'revert'],
+      page: 1,
+      limit: 25,
+      sortOrder: 'DESC',
+    })
+    if (selectedUsername.value === row.username) {
+      participantOps.value = resp?.items ?? []
     }
-  },
+  } catch (e) {
+    FailAlert(e)
+  } finally {
+    if (selectedUsername.value === row.username) {
+      opsLoading.value = false
+    }
+  }
+}
+
+function goToParticipantOperations(username: string): void {
+  selectedUsername.value = null
+  void router.push({ name: 'reports-operations', query: { username } })
 }
 
 async function reload(): Promise<void> {
@@ -220,7 +338,6 @@ async function reload(): Promise<void> {
       loadDeskParticipants(true),
     ])
     data.value = walletsData
-    // Принятые пайщики приходят с именем для показа; сортировка по имени для читаемости.
     rows.value = participants
       .slice()
       .sort((a, b) => (a.name || a.username).toLowerCase().localeCompare((b.name || b.username).toLowerCase(), uiLocale()))
@@ -234,103 +351,164 @@ async function reload(): Promise<void> {
 defineExpose({ reload })
 
 onMounted(() => void reload())
-
-// Кошельки пайщиков живут по ленте: участие в программах, остатки и
-// статус пайщика.
 useLiveReload(PARTICIPANT_WALLETS_LIVE_TABLES, reload)
 </script>
 
 <style scoped lang="scss">
-// Канон-токены сами адаптируются к тёмной теме — без rgba-хардкода.
-.caption-muted {
+.participant-wallets-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
+}
+
+.participant-wallets-page__name {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+
+.participant-wallets-page__username {
+  margin-top: 2px;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
+  color: var(--p-ink-3);
+}
+
+.participant-wallets-page__value {
+  font-weight: 500;
+  color: var(--p-ink);
+}
+
+.participant-wallets-page__total {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.participant-wallets-page__muted {
+  font-weight: 400;
+  color: var(--p-ink-3);
+}
+
+.participant-wallets-page__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--p-1) var(--p-2);
+}
+
+.participant-wallets-page__footer-label {
+  font-weight: 600;
   color: var(--p-ink-2);
 }
 
-.pw-table {
-  :deep(thead th) {
-    font-weight: 600;
-    white-space: nowrap;
-    vertical-align: bottom;
-
-    .prog-title {
-      font-size: 13px;
-      line-height: 1.2;
-    }
-    .prog-type {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-  }
-
-  :deep(.row-totals) {
-    background: var(--p-surface-2);
-    font-weight: 600;
-
-    td {
-      border-top: 2px solid var(--p-line-2);
-    }
-  }
-
-  .col-user {
-    .name {
-      font-size: 14px;
-      font-weight: 500;
-      color: inherit;
-      line-height: 1.25;
-    }
-    .username {
-      font-size: 11px;
-      margin-top: 2px;
-      font-family: 'JetBrains Mono', 'Courier New', monospace;
-      letter-spacing: 0.02em;
-    }
-  }
-
-  .cell-zero :deep(.wallet-cell) {
-    opacity: 0.4;
-  }
+.participant-wallets-page__footer-sum {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
 }
-</style>
 
-<!--
-  «available» рендерится через render-функцию `WalletCell`,
-  у которой нет своего scoped-id. scoped + :deep до неё не доходит
-  стабильно, поэтому стили лежат в global-блоке. Класс `.wallet-cell`
-  достаточно специфичен — конфликтов с другими компонентами нет.
--->
-<style lang="scss">
-.wallet-cell {
+.participant-wallets-page__hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-5);
+  flex-wrap: wrap;
+}
+
+.participant-wallets-page__hero-info {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.participant-wallets-page__hero-money {
+  text-align: right;
+  flex: none;
+}
+
+.participant-wallets-page__eyebrow {
+  font-size: var(--p-fs-eyebrow);
+  color: var(--p-ink-3);
+  margin-bottom: var(--p-1);
+}
+
+.participant-wallets-page__hero-sum {
+  font-size: var(--p-fs-h1);
+  line-height: var(--p-lh-h1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.participant-wallets-page__drawer-body {
+  padding-top: var(--p-4);
+}
+
+.participant-wallets-page__program-list {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  gap: var(--p-2);
+}
+
+.participant-wallets-page__ops {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
+}
+
+.participant-wallets-page__skel {
+  margin: var(--p-2) var(--p-3);
+}
+
+.participant-wallets-page__op-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--p-4);
+  padding: var(--p-3) var(--p-4);
+  border: 0;
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--p-dur-fast, 120ms) ease;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--p-surface-2);
+  }
+}
+
+.participant-wallets-page__op-main {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
-  line-height: 1.3;
+  min-width: 0;
+}
 
-  .cell-line {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-variant-numeric: tabular-nums;
-    font-size: 14px;
-    font-weight: 500;
+.participant-wallets-page__op-title {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
 
-    &.value-avail { color: var(--p-pos); }
-    &.value-blocked { color: var(--p-warn); }
-    &.value-zero {
-      color: var(--p-ink-3);
-      font-weight: 400;
-    }
-    &.bold { font-weight: 700; }
-  }
+.participant-wallets-page__op-meta {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
 
-  .cell-icon {
-    flex-shrink: 0;
-    opacity: 0.85;
-  }
-
-  .cell-dash {
-    color: var(--p-ink-3);
-  }
+.participant-wallets-page__op-amount {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
 }
 </style>

@@ -9,6 +9,7 @@
 // Фикстура: chairman кооператива (ant) — роли admin/board/board_readonly.
 
 import { loginAsChairman, dismissOnboardingDialogs, cleanViteOverlays, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage, waitFrameText } from '../../../lib/marketplace-frame.mjs';
 
 export const meta = {
   title: 'Выплаты поставщикам — обзор совета',
@@ -24,12 +25,13 @@ export default async ({ page, context, shot, env, expect }) => {
   await pickBranchIfAsked(page);
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/payouts`, {
-    waitUntil: 'domcontentloaded',
-  });
-  await page.waitForSelector('text=Выплаты', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/payouts`,
+    'Выплаты',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(600);
   await pickBranchIfAsked(page);
   await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
@@ -40,14 +42,15 @@ export default async ({ page, context, shot, env, expect }) => {
     'Лента выплат поставщикам по всему кооперативу для совета: поиск, фильтр и таблица пакетов выплаты (дата, поставщик, сумма, состояние, назначение). Только чтение — выплаты подтверждает кассир кооператива.',
     {
       expect: async (p) => {
-        await expect(p.locator('text=Сидоров').first()).toBeVisible({ timeout: 120000 });
+        await expect(frame.locator('text=Сидоров').first()).toBeVisible({ timeout: 120000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
 
   // Окно пакета: поставщик, назначение, заказы пакета и платёж кооператива.
-  await page.locator('tr:has-text("Сидоров")').first().click();
-  await page.waitForSelector('text=Заказы в выплате', { timeout: 30000 });
+  await frame.locator('tr:has-text("Сидоров")').first().click();
+  await waitFrameText(frame, 'Заказы в выплате', 30000);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1000);
   await cleanViteOverlays(page);

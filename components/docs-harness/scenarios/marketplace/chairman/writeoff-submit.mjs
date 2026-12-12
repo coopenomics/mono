@@ -14,6 +14,7 @@
 
 import { runSeedPhase } from '../../../lib/fixtures.mjs';
 import { cleanViteOverlays, env, loginAsChairman } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, headerAction, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 /** Причина списания — обязательна, её увидит совет в Заявлении. */
 const WRITEOFF_REASON = 'Возвращённый по гарантии товар с подтверждённым дефектом — к дальнейшему обороту непригоден.';
@@ -43,31 +44,32 @@ export default async ({ page, shot, expect, context }) => {
 
   await loginAsChairman(page, context);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/writeoffs`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.locator('text=Списания скоропорта').first().waitFor({ state: 'visible', timeout: 90000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/writeoffs`,
+    'Списания скоропорта',
+    { timeout: 90000 },
+  );
   await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   // Вкладка «Кандидаты» открыта по умолчанию. Позиция на складе обязана быть —
   // её оставил принятый гарантийный возврат.
-  const firstCandidate = page.locator('.q-table tbody tr').first();
+  const firstCandidate = frame.locator('.q-table tbody tr').first();
   await firstCandidate.waitFor({ state: 'visible', timeout: 30000 });
 
   // Главное действие стола — кнопка «Отправить» в шапке. Пока ничего не
   // выделено, она закрыта: пустой проект в совет не уходит.
-  const submitBtn = page.locator('#header-actions-host button').filter({ hasText: 'Отправить' }).first();
+  const submitBtn = headerAction(page, 'Отправить');
 
   await shot(
     page,
     '01-candidates',
     'Кандидаты на списание — имущество на складах участков. «Просрочен» — первоочередные, «Без гарантии» — можно списать сразу, «Годен» — ещё в сроке. Пока ничего не выделено, кнопка «Отправить» в шапке закрыта.',
     {
-      expect: async () => {
+      expect: async (p) => {
         await expect(submitBtn).toBeDisabled({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
@@ -90,7 +92,7 @@ export default async ({ page, shot, expect, context }) => {
   await submitBtn.click({ timeout: 20000 });
 
   // Окно «Отправка списания в совет»: сначала причина, затем Заявление.
-  const dialog = page.locator('[id^="q-portal--dialog--"]').filter({ hasText: 'Причина списания' }).first();
+  const dialog = frame.locator('[id^="q-portal--dialog--"]').filter({ hasText: 'Причина списания' }).first();
   // Обёртка портала для Playwright «скрыта» всегда — ждём поле внутри окна.
   const reasonInput = dialog.locator('.q-field', { hasText: 'Причина списания' }).locator('input').first();
   await reasonInput.waitFor({ state: 'visible', timeout: 30000 });
@@ -105,7 +107,7 @@ export default async ({ page, shot, expect, context }) => {
 
   // «Далее» — последняя кнопка подвала окна; сервер формирует Заявление.
   await dialog.locator('button:has-text("Далее")').last().click();
-  const signDialog = page.locator('[id^="q-portal--dialog--"]').filter({ has: page.locator('.submit-council__doc') }).first();
+  const signDialog = frame.locator('[id^="q-portal--dialog--"]').filter({ has: frame.locator('.submit-council__doc') }).first();
   await signDialog.locator('.submit-council__doc').waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForTimeout(800);
   await cleanViteOverlays(page);
@@ -118,11 +120,12 @@ export default async ({ page, shot, expect, context }) => {
 
   // «Подписать» — последняя кнопка подвала окна с документом.
   await signDialog.locator('button').last().click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 });
 
   // После подписи стол сам переключается на вкладку «На повестке». Ждём строку
   // таблицы проектов со статусом, а не текст «На повестке»: так называется
   // ещё и вкладка, она есть на странице всегда.
-  const agendaRow = page.locator('tbody tr').filter({ hasText: 'На повестке' }).first();
+  const agendaRow = frame.locator('tbody tr').filter({ hasText: 'На повестке' }).first();
   await agendaRow.waitFor({ state: 'visible', timeout: 90000 });
   await page.waitForTimeout(2000);
   await cleanViteOverlays(page);

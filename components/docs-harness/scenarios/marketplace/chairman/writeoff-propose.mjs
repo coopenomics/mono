@@ -9,7 +9,8 @@
 //
 // Фикстура: председатель кооператива (ant, Иванов Иван Иванович).
 
-import { cleanViteOverlays, env, loginAsChairman, dismissOnboardingDialogs } from '../../../lib/harness.mjs';
+import { cleanViteOverlays, env, loginAsChairman } from '../../../lib/harness.mjs';
+import { openMarketPage, waitFrameBody } from '../../../lib/marketplace-frame.mjs';
 
 export const meta = {
   title: 'Стол председателя — списание скоропорта',
@@ -32,15 +33,17 @@ export const meta = {
 export default async ({ page, shot, expect, context }) => {
   await loginAsChairman(page, context);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/writeoffs`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForFunction(
-    () => document.body.innerText.includes('списани') || document.body.innerText.includes('Списани'),
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/writeoffs`,
+    null,
     { timeout: 90000 },
   );
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  await waitFrameBody(
+    frame,
+    (t) => t.includes('списани') || t.includes('Списани'),
+    { timeout: 90000 },
+  );
   await page.waitForTimeout(2500);
   await cleanViteOverlays(page);
 
@@ -52,7 +55,8 @@ export default async ({ page, shot, expect, context }) => {
       expect: async (p) => {
         // Раздел обязан открыться председателю: отказ в правах здесь означал бы
         // расхождение маршрута с матрицей доступа.
-        await expect(p.locator('text=Списания скоропорта').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('header, .q-header').locator('text=Списания скоропорта').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );

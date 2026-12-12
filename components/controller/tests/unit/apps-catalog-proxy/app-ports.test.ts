@@ -101,6 +101,8 @@ function portsHarness(wif: string | null = '5Kwif') {
     {} as any,
     // Порты «Стола заказов» проверяет свой тест (marketplace-remote.test.ts).
     {} as any,
+    // Порты «Стола образования» проверяет свой тест (edubridge-remote.test.ts).
+    {} as any,
   );
   return { extensionConfig, ports, document, cooperativeVars, accessToken, account, notification, userDirectory, chain, vault, chainChanges, integrations, capitalRooms };
 }

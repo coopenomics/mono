@@ -2,125 +2,79 @@
 .process-detail
   //- Шапки у карточки нет: процесс называет место, где она стоит, — строка
   //- реестра процессов либо шапка страницы сущности (заказа).
-  //- Место под сводку процесса. Реестр процессов кладёт в слот содержание
-  //- процесса; страница сущности (заказ) оставляет пустым — у неё своя шапка.
   slot(name='summary')
 
-  //- Загрузка: каркас на местах документов, операций и проводок. Спиннер
-  //- крутился у левого края под шапкой — по нему не видно ни что грузится, ни
-  //- сколько там будет содержимого (канон: скелетон, не спиннер).
+  //- Загрузка: каркас на местах документов, операций и проводок.
   template(v-if='loading')
-    BaseCard.q-mb-md(variant='flat', :title='$t("process.processDetailCard.documentsTitle")')
+    section.process-detail__section
+      h4.process-detail__title {{ $t('process.processDetailCard.documentsTitle') }}
       CardListSkeleton(:count='2')
 
-    .row.q-col-gutter-md
-      .col-12
-        BaseCard(variant='flat', :title='$t("process.processDetailCard.operationsTitle")')
-          TableSkeleton(:columns='OP_SKELETON_COLUMNS', :rows='4')
-      .col-12
-        BaseCard(variant='flat', :title='$t("process.processDetailCard.postingsTitle")')
-          TableSkeleton(:columns='PST_SKELETON_COLUMNS', :rows='3')
-  template(v-else)
-    //- Документы процесса (наименование / дата / подписанты). Открываются во
-    //- всплывающем окне без переадресации — агрегат уже загружен в getProcess.
     section.process-detail__section
-      div
-        h4.process-detail__title {{ $t('process.processDetailCard.documentsTitle') }}
-      div
-        .process-detail__empty(v-if='!documents.length') {{ $t('process.processDetailCard.documentsEmpty') }}
-        .column.q-gutter-xs(v-else)
-          DocumentRow(
-            v-for='d in documents'
-            :key='docHash(d)'
-            :document='toDocRow(d)'
-            @open='openDoc(d)'
-          )
+      h4.process-detail__title {{ $t('process.processDetailCard.operationsTitle') }}
+      BaseTable(:columns='opColumns', :rows='[]', row-key='globalSequence', loading, :skeleton-rows='3')
 
-    //- Операции и проводки — каждая на всю ширину, одна под другой: рядом в две
-    //- колонки обе таблицы обрезались по горизонтали, и ни номер операции, ни
-    //- пара счетов целиком не читались (особенно в оверлее заказа).
-    .row.q-col-gutter-md
-      //- Операции процесса (apply + корректировки)
-      .col-12
-        section.process-detail__section
-          div
-            h4.process-detail__title {{ $t('process.processDetailCard.operationsTitle') }}
-          div
-            .process-detail__empty(v-if='!operations.length') {{ $t('process.processDetailCard.operationsEmpty') }}
-            q-table(
-              v-else
-              flat dense
-              :rows='operations'
-              :columns='opColumns'
-              row-key='globalSequence'
-              :class='{ "process-detail__rows--clickable": !!onOpenOperation }'
-              @row-click='(_evt, row) => onOpenOperation?.(row)'
-              hide-pagination
-              :pagination='{ rowsPerPage: 0 }'
-            )
-              template(#body-cell-date='cp')
-                q-td(:props='cp') {{ formatDate(cp.row.createdAt) }}
-              template(#body-cell-op='cp')
-                q-td(:props='cp')
-                  EntityIdBadge(:rawId='cp.row.globalSequence' :copy-on-click='!onOpenOperation')
-              template(#body-cell-label='cp')
-                q-td(:props='cp')
-                  BaseChip(
-                    :color='processChipBg(processType)'
-                    :text-color='processChipText(processType)'
-                  ) {{ operationLabel(cp.row) }}
-              template(#body-cell-amount='cp')
-                q-td.text-right.font-monospace(:props='cp') {{ formatProcessAmount(cp.row.quantity) }}
+    section.process-detail__section
+      h4.process-detail__title {{ $t('process.processDetailCard.postingsTitle') }}
+      BaseTable(:columns='pstColumns', :rows='[]', row-key='key', loading, :skeleton-rows='3')
+  template(v-else)
+    //- Документы процесса (наименование / дата / подписанты).
+    section.process-detail__section
+      h4.process-detail__title {{ $t('process.processDetailCard.documentsTitle') }}
+      .process-detail__empty(v-if='!documents.length') {{ $t('process.processDetailCard.documentsEmpty') }}
+      .column.q-gutter-xs(v-else)
+        DocumentRow(
+          v-for='d in documents'
+          :key='docHash(d)'
+          :document='toDocRow(d)'
+          @open='openDoc(d)'
+        )
 
-      //- Проводки процесса (Дт → Кт парами)
-      .col-12
-        section.process-detail__section
-          div
-            h4.process-detail__title {{ $t('process.processDetailCard.postingsTitle') }}
-          div
-            .process-detail__empty(v-if='!postings.length') {{ $t('process.processDetailCard.postingsEmpty') }}
-            q-table(
-              v-else
-              flat dense
-              :rows='postings'
-              :columns='pstColumns'
-              row-key='key'
-              :class='{ "process-detail__rows--clickable": !!onOpenPosting }'
-              @row-click='(_evt, row) => onOpenPosting?.(row)'
-              hide-pagination
-              :pagination='{ rowsPerPage: 0 }'
-            )
-              template(#body-cell-date='cp')
-                q-td(:props='cp') {{ formatDate(cp.row.createdAt) }}
-              template(#body-cell-posting='cp')
-                q-td(:props='cp')
-                  EntityIdBadge(
-                    v-if='cp.row.debitGlobalSequence'
-                    :rawId='cp.row.debitGlobalSequence'
-                    :copy-on-click='!onOpenPosting'
-                  )
-                  span.text-grey-6(v-else) —
-              //- Суть проводки: та же операция, что в реестре проводок. Без неё
-              //- пара счетов в разное время ничего не говорит о процессе.
-              template(#body-cell-operation='cp')
-                q-td(:props='cp')
-                  BaseChip(
-                    v-if='cp.row.operationCode'
-                    :color='processChipBg(processType)'
-                    :text-color='processChipText(processType)'
-                  ) {{ operationLabel(cp.row) }}
-                  span.text-grey-6(v-else) —
-              template(#body-cell-debit='cp')
-                q-td.text-center(:props='cp')
-                  AccountCodeBadge(:account-code='accountCodeFromId(cp.row.debitAccountId)')
-              template(#body-cell-credit='cp')
-                q-td.text-center(:props='cp')
-                  AccountCodeBadge(:account-code='accountCodeFromId(cp.row.creditAccountId)')
-              template(#body-cell-amount='cp')
-                q-td.text-right.font-monospace(:props='cp') {{ formatProcessAmount(cp.row.quantity) }}
+    //- Операции процесса (apply + корректировки)
+    section.process-detail__section
+      h4.process-detail__title {{ $t('process.processDetailCard.operationsTitle') }}
+      .process-detail__empty(v-if='!operations.length') {{ $t('process.processDetailCard.operationsEmpty') }}
+      BaseTable(
+        v-else
+        :columns='opColumns'
+        :rows='operations'
+        row-key='globalSequence'
+        :clickable-rows='!!onOpenOperation'
+        @row-click='(row) => onOpenOperation?.(row)'
+      )
+        template(#cell-date='{ row }')
+          span.process-detail__date {{ formatDate(row.createdAt) }}
+        template(#cell-label='{ row }')
+          .process-detail__op-title {{ operationLabel(row) }}
+          .process-detail__op-id № {{ row.globalSequence }}
+        template(#cell-amount='{ row }')
+          span.process-detail__amount {{ formatProcessAmount(row.quantity) }}
 
-  //- Просмотр документа во всплывающем окне (без перехода в реестр документов
-  //- совета — у пользователя может не быть к нему доступа).
+    //- Проводки процесса (Дт → Кт парами)
+    section.process-detail__section
+      h4.process-detail__title {{ $t('process.processDetailCard.postingsTitle') }}
+      .process-detail__empty(v-if='!postings.length') {{ $t('process.processDetailCard.postingsEmpty') }}
+      BaseTable(
+        v-else
+        :columns='pstColumns'
+        :rows='postings'
+        row-key='key'
+        :clickable-rows='!!onOpenPosting'
+        @row-click='(row) => onOpenPosting?.(row)'
+      )
+        template(#cell-date='{ row }')
+          span.process-detail__date {{ formatDate(row.createdAt) }}
+        template(#cell-operation='{ row }')
+          .process-detail__op-title {{ row.operationCode ? operationLabel(row) : '—' }}
+          .process-detail__op-id(v-if='row.debitGlobalSequence') № {{ row.debitGlobalSequence }}
+        template(#cell-debit='{ row }')
+          AccountCodeBadge(:account-code='accountCodeFromId(row.debitAccountId)')
+        template(#cell-credit='{ row }')
+          AccountCodeBadge(:account-code='accountCodeFromId(row.creditAccountId)')
+        template(#cell-amount='{ row }')
+          span.process-detail__amount {{ formatProcessAmount(row.quantity) }}
+
+  //- Просмотр документа во всплывающем окне.
   DocumentViewerDialog(
     v-model='viewerOpen'
     :document-aggregate='viewerDoc'
@@ -133,51 +87,26 @@ import type { RegistrySource } from 'src/shared/lib/registry-source'
 import { onMounted, ref } from 'vue'
 import { Ledger2Contract, SovietContract } from 'cooptypes'
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime'
-import { uiLocale, t } from 'src/shared/i18n';
-import { copyToClipboard } from 'quasar'
-import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { EntityIdBadge } from 'src/shared/ui'
-import { BaseCard, BaseChip, CardListSkeleton, TableSkeleton } from '@coopenomics/ui-kit';
-import type { TableSkeletonColumn } from '@coopenomics/ui-kit';
+import { uiLocale, t } from 'src/shared/i18n'
+import { FailAlert } from 'src/shared/api'
+import { BaseTable, CardListSkeleton } from '@coopenomics/ui-kit'
+import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import { DocumentRow, type DocumentRowDoc } from 'src/shared/ui/domain/DocumentRow'
 import { DocumentViewerDialog } from 'src/shared/ui/domain/DocumentViewerDialog'
 import type { IDocumentAggregate } from 'src/entities/Document/model'
-import {
-  useProcessStore,
-  type IProcessDocument,
-} from 'src/entities/Process'
-import {
-  useLedger2Store,
-  type ILedger2Operation,
-  type ILedger2Posting,
-} from 'src/entities/Ledger2'
+import { useProcessStore, type IProcessDocument } from 'src/entities/Process'
+import { useLedger2Store, type ILedger2Operation, type ILedger2Posting } from 'src/entities/Ledger2'
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate'
 import { formatDocumentCreatedAt } from 'src/shared/lib/utils/dates'
-import {
-  processChipBg,
-  processChipText,
-  operationLabel,
-  accountCodeFromId,
-  formatProcessAmount,
-} from 'src/shared/lib/ledger2'
+import { operationLabel, accountCodeFromId, formatProcessAmount } from 'src/shared/lib/ledger2'
 import AccountCodeBadge from './AccountCodeBadge.vue'
 
 const props = defineProps<{
-  /** Кооператив, в чьём реестре ищем процесс. */
   coopname: string
-  /** Хэш процесса (для заказа marketplace = order_hash). */
   processHash: string
-  /** Тип процесса (p.mkt.supply и т.д.) — определяет цвет/подпись. */
   processType: string
-  /**
-   * Нажатие на строку операции. Реестр стола бухгалтера открывает по нему
-   * операцию в правой панели; без обработчика № операции копируется.
-   * Объявлен свойством, чтобы карточка знала о подписке (событие open-operation).
-   */
   onOpenOperation?: (operation: ILedger2Operation) => void
-  /** Нажатие на строку проводки — так же, как у операции (событие open-posting). */
   onOpenPosting?: (posting: ILedger2Posting) => void
-  /** Откуда брать процесс, операции и проводки: общие операции ядра либо операции стола бухгалтера. */
   source?: RegistrySource
 }>()
 
@@ -193,49 +122,31 @@ const viewerOpen = ref(false)
 const viewerDoc = ref<IDocumentAggregate | null>(null)
 const viewerTitle = ref('')
 
-const opColumns = [
-  { name: 'date', align: 'left' as const, label: t('process.processDetailCard.dateColumn'), field: 'createdAt' },
-  { name: 'op', align: 'left' as const, label: t('process.processDetailCard.opNumberColumn'), field: 'globalSequence' },
-  { name: 'label', align: 'left' as const, label: t('process.processDetailCard.operationColumn'), field: 'operationCode' },
-  { name: 'amount', align: 'right' as const, label: t('process.processDetailCard.amountColumn'), field: 'quantity' },
+const opColumns: BaseTableColumn<ILedger2Operation>[] = [
+  { key: 'date', label: t('process.processDetailCard.dateColumn'), width: '150px', nowrap: true },
+  { key: 'label', label: t('process.processDetailCard.operationColumn') },
+  { key: 'amount', label: t('process.processDetailCard.amountColumn'), align: 'right', numeric: true, nowrap: true, width: '140px' },
 ]
 
-const pstColumns = [
-  { name: 'date', align: 'left' as const, label: t('process.processDetailCard.dateColumn'), field: 'createdAt' },
-  { name: 'posting', align: 'left' as const, label: t('process.processDetailCard.postingNumberColumn'), field: 'debitGlobalSequence' },
-  { name: 'operation', align: 'left' as const, label: t('process.processDetailCard.operationColumn'), field: 'operationCode' },
-  { name: 'debit', align: 'center' as const, label: t('process.processDetailCard.debitColumn'), field: 'debitAccountId' },
-  { name: 'credit', align: 'center' as const, label: t('process.processDetailCard.creditColumn'), field: 'creditAccountId' },
-  { name: 'amount', align: 'right' as const, label: t('process.processDetailCard.amountColumn'), field: 'quantity' },
-]
-
-// Каркас повторяет шапки тех же таблиц: при подстановке данных заголовки и
-// колонки остаются на месте, содержимое просто заполняет готовую сетку.
-const OP_SKELETON_COLUMNS: TableSkeletonColumn[] = [
-  { label: t('process.processDetailCard.dateColumn'), width: '150px' },
-  { label: t('process.processDetailCard.opNumberColumn'), width: '120px', cell: 'badge' },
-  { label: t('process.processDetailCard.operationColumn'), cell: 'badge' },
-  { label: t('process.processDetailCard.amountColumn'), width: '120px', class: 'col-num' },
-]
-
-const PST_SKELETON_COLUMNS: TableSkeletonColumn[] = [
-  { label: t('process.processDetailCard.dateColumn'), width: '150px' },
-  { label: t('process.processDetailCard.postingNumberColumn'), width: '120px', cell: 'badge' },
-  { label: t('process.processDetailCard.operationColumn'), cell: 'badge' },
-  { label: t('process.processDetailCard.debitColumn'), width: '90px', cell: 'badge' },
-  { label: t('process.processDetailCard.creditColumn'), width: '90px', cell: 'badge' },
-  { label: t('process.processDetailCard.amountColumn'), width: '120px', class: 'col-num' },
+const pstColumns: BaseTableColumn<ILedger2Posting>[] = [
+  { key: 'date', label: t('process.processDetailCard.dateColumn'), width: '150px', nowrap: true },
+  { key: 'operation', label: t('process.processDetailCard.operationColumn') },
+  { key: 'debit', label: t('process.processDetailCard.debitColumn'), align: 'center', width: '80px', nowrap: true },
+  { key: 'credit', label: t('process.processDetailCard.creditColumn'), align: 'center', width: '80px', nowrap: true },
+  { key: 'amount', label: t('process.processDetailCard.amountColumn'), align: 'right', numeric: true, nowrap: true, width: '140px' },
 ]
 
 function formatDate(d: string | Date | null | undefined): string {
   if (!d) return '—'
   return new Date(d).toLocaleString(uiLocale(), {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
-// document.hash — хеш ПОДПИСАННОГО документа (по нему открывается документ);
-// rawDocument.hash = doc_hash не подходит.
 function docHash(d: IProcessDocument): string {
   const doc = d.document as any
   return doc?.hash || d.hash || ''
@@ -257,8 +168,6 @@ function toDocRow(d: IProcessDocument): DocumentRowDoc {
   }
 }
 
-// Документ уже загружен целиком в getProcess (document + raw) — открываем во
-// всплывающем окне через BaseDocument без догрузки и переадресации.
 function openDoc(d: IProcessDocument) {
   const doc = d.document as any
   viewerDoc.value = { document: d.document, rawDocument: d.raw } as unknown as IDocumentAggregate
@@ -266,22 +175,8 @@ function openDoc(d: IProcessDocument) {
   viewerOpen.value = true
 }
 
-
-async function copyText(text: string | null | undefined) {
-  if (!text) return
-  try {
-    await copyToClipboard(text)
-    SuccessAlert(t('process.processDetailCard.copied'))
-  } catch {
-    FailAlert(t('process.processDetailCard.copyFailed'))
-  }
-}
-// Утилита доступна для расширения (копирование произвольных значений детали).
-void copyText
-
 async function load(): Promise<void> {
   try {
-    // Документы + операции + проводки одного процесса грузим параллельно.
     const [view, history, post] = await Promise.all([
       processStore.loadProcess({ coopname: props.coopname, hash: props.processHash }, props.source),
       ledger2Store.loadHistory({
@@ -310,8 +205,6 @@ async function load(): Promise<void> {
 
 onMounted(load)
 
-// Процесс живёт по ленте: новый документ, решение совета, операция и проводка
-// учёта появляются в карточке сами.
 useLiveReload(
   [
     liveTable(Ledger2Contract, Ledger2Contract.Tables.Accounts),
@@ -340,11 +233,23 @@ useLiveReload(
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
 }
-.process-detail__rows--clickable :deep(tbody tr) {
-  cursor: pointer;
+.process-detail__date {
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
 }
-.font-monospace {
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
-  letter-spacing: 0.03em;
+.process-detail__op-title {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+.process-detail__op-id {
+  margin-top: 2px;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
+  color: var(--p-ink-3);
+}
+.process-detail__amount {
+  font-weight: 600;
+  color: var(--p-ink);
 }
 </style>

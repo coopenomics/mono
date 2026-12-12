@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loginAs, env, cleanViteOverlays } from '../../../lib/harness.mjs';
 import { freshGateFixture } from '../../../lib/fixtures.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -39,12 +40,12 @@ export default async ({ page, shot }) => {
   await loginAs(page, fixture);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/onboarding/member-cpp`, {
-    waitUntil: 'domcontentloaded',
-  });
-  await page.waitForSelector('text=Подключение к Столу заказов', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(1200);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/onboarding/member-cpp`,
+    'Подключение к Столу заказов',
+    { timeout: 60000 },
+  );
   await cleanViteOverlays(page);
 
   // 1. Initial state — либо gate OnboardingCPPGate, либо баннер «уже подключены»
@@ -55,7 +56,7 @@ export default async ({ page, shot }) => {
   );
 
   // 2. Если есть кнопка «Перейти к подписанию» — наводим (без клика, чтобы не редиректить)
-  const acceptBtn = page.locator('button:has-text("Перейти к подписанию")');
+  const acceptBtn = frame.locator('button:has-text("Перейти к подписанию")');
   if (await acceptBtn.isVisible().catch(() => false)) {
     await acceptBtn.hover();
     await page.waitForTimeout(400);

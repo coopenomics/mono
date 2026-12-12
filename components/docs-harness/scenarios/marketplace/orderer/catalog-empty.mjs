@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -48,14 +49,14 @@ export default async ({ page, shot, expect }) => {
   await pickBranchIfAsked(page);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   // Пока идёт загрузка, вместо пустого состояния показывается скелетон-сетка —
   // ждём именно текст пустого состояния, иначе снимем кадр не того состояния.
-  await page.locator('text=Ничего не найдено').first().waitFor({ state: 'visible', timeout: 60000 });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/catalog`,
+    'Ничего не найдено',
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
 
@@ -65,10 +66,10 @@ export default async ({ page, shot, expect }) => {
     'Витрина кооператива до модерации первого предложения: раздел открыт, фильтры по категориям на месте, вместо карточек — пояснение, что активных предложений пока нет.',
     {
       expect: async (p) => {
-        await expect(p.locator('text=Ничего не найдено').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Ничего не найдено').first()).toBeVisible({ timeout: 20000 });
         // Пояснение именно про пустой каталог, а не про неудачный фильтр:
         // категория не выбрана, значит показывать нечего вообще.
-        await expect(p.locator('text=В каталоге пока нет активных предложений').first())
+        await expect(frame.locator('text=В каталоге пока нет активных предложений').first())
           .toBeVisible({ timeout: 20000 });
         // Раздел открылся заказчику: если бы гейт стола не был пройден, здесь
         // была бы страница отказа в правах, а не пустое состояние.

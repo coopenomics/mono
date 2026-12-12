@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, signOnboardingAgreements } from '../../../lib/harness.mjs';
+import { closeFrameDialog, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -36,16 +37,17 @@ export default async ({ page, shot, expect }) => {
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/archive`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/archive`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
 
-  const firstRow = page.locator('tr.base-table__row--click').first();
+  const firstRow = frame.locator('tr.base-table__row--click').first();
   await shot(
     page,
     '01-archive',
@@ -58,7 +60,7 @@ export default async ({ page, shot, expect }) => {
   );
 
   await firstRow.click();
-  const card = page.locator('.inv-item').first();
+  const card = frame.locator('.inv-item').first();
   await card.waitFor({ state: 'visible', timeout: 30000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
@@ -73,11 +75,11 @@ export default async ({ page, shot, expect }) => {
     '02-archived-item-history',
     'Карточка выбывшей позиции: «История» от приёмки до выдачи — кто выдал и кому — либо до списания.',
     {
-      expect: async (p) => {
+      expect: async () => {
         await expect(card.locator('text=/Выдано|Списано/').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
-  await page.keyboard.press('Escape');
+  await closeFrameDialog(page, frame);
 };

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,8 +29,8 @@ export const meta = {
   cases: ['mkt.order.invest.ui.04', 'mkt.order.invest.ui.05'],
 };
 
-async function openTab(page, label) {
-  await page.locator(`.page-tabs button:has-text("${label}"), [role="tab"]:has-text("${label}"), button:has-text("${label}")`).first().click();
+async function openTab(page, frame, label) {
+  await frame.locator(`.page-tabs button:has-text("${label}"), [role="tab"]:has-text("${label}"), button:has-text("${label}")`).first().click();
   await page.waitForTimeout(800);
 }
 
@@ -39,28 +40,28 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await dismissOnboardingDialogs(page);
 
-  const target = `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/initiators`;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    if (attempt > 0) await page.goto('about:blank');
-    await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await pickBranchIfAsked(page);
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-    await page.waitForTimeout(2500);
-    await dismissOnboardingDialogs(page);
-    if (page.url().includes('market-pvz/initiators') && !(await page.locator('text=Недостаточно прав доступа').count())) break;
-  }
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/initiators`,
+    null,
+    { timeout: 90000 },
+  );
+  await pickBranchIfAsked(page);
+  await page.waitForTimeout(1500);
+  await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
 
-  const sign = page.locator('.doc-sign__foot button:has-text("Подписать договор")').first();
+  const sign = frame.locator('.doc-sign__foot button:has-text("Подписать договор")').first();
   if (await sign.count()) {
-    await page.locator('.doc-sign__text').first().waitFor({ state: 'visible', timeout: 60000 });
+    await frame.locator('.doc-sign__text').first().waitFor({ state: 'visible', timeout: 60000 });
     await sign.click();
-    await page.locator('text=Мои взносы').first().waitFor({ state: 'visible', timeout: 120000 });
+    await confirmDesktopSign(page, { firstTimeout: 15000 });
+    await frame.locator('text=Мои взносы').first().waitFor({ state: 'visible', timeout: 120000 });
   }
 
-  await openTab(page, 'Имущество');
-  await page.locator('button:has-text("Внести имуществом")').first().click();
-  const dialog = page.locator('.q-dialog').last();
+  await openTab(page, frame, 'Имущество');
+  await frame.locator('button:has-text("Внести имуществом")').first().click();
+  const dialog = frame.locator('.q-dialog').last();
   // Поля — по подписи, не по порядку: форма заявления о взносе имуществом
   // выросла до десяти полей (категория, ссылки на материалы, гарантийные
   // условия, срок гарантии), и порядковые номера разъехались. Подпись — точно:
@@ -68,7 +69,7 @@ export default async ({ page, shot, expect }) => {
   const field = (label) =>
     dialog
       .locator('label.q-field')
-      .filter({ has: page.locator('.q-field__label', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
+      .filter({ has: frame.locator('.q-field__label', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
       .locator('input, textarea')
       .first();
   const name = `Холодильная витрина ${Date.now().toString(36)}`;
@@ -87,8 +88,9 @@ export default async ({ page, shot, expect }) => {
     'Окно паевого взноса имуществом: наименование, категория, описание, гарантийные условия, количество, единица, цена приёма и срок гарантийных обязательств. Заявление одобряет председатель участка, решение о приёме принимает совет, затем акт подписывают вносящий и председатель участка.',
   );
   await dialog.locator('button[type="submit"]').last().click();
+  await confirmDesktopSign(page, { firstTimeout: 15000 });
 
-  const row = page.locator(`tbody tr:has-text("${name}")`).first();
+  const row = frame.locator(`tbody tr:has-text("${name}")`).first();
   await row.waitFor({ state: 'visible', timeout: 120000 });
   await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
@@ -98,14 +100,16 @@ export default async ({ page, shot, expect }) => {
     'Заявление в разделе «Имущество»: наименование, инициатор, цена приёма и этап «Заявление подано». Председатель участка одобряет или отклоняет его кнопками в строке; отказ требует причины.',
     {
       expect: async (p) => {
-        await expect(p.locator(`tbody tr:has-text("${name}")`).first()).toContainText('Заявление подано');
+        await expect(frame.locator(`tbody tr:has-text("${name}")`).first()).toContainText('Заявление подано');
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
 
   await row.locator('button:has-text("Одобрить")').first().click();
-  const confirm = page.locator('.q-dialog').last();
+  const confirm = frame.locator('.q-dialog').last();
   await confirm.locator('button:has-text("Одобрить")').last().click();
+  await confirmDesktopSign(page, { firstTimeout: 15000 });
   await row.locator('text=На решении совета').or(row.locator('text=Совет принял решение')).first()
     .waitFor({ state: 'visible', timeout: 120000 });
   await page.waitForTimeout(1000);
@@ -122,6 +126,7 @@ export default async ({ page, shot, expect }) => {
   if (!decided) return;
 
   await act.click();
+  await confirmDesktopSign(page, { firstTimeout: 15000 });
   // Вторую подпись ставит председатель совета в «Запросах одобрения» или на
   // этой же странице (решение владельца 08.11.2026); председатель участка
   // видит, что акт ждёт его подписи, — сценарий на этом заканчивается.

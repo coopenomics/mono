@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { openScanner, pickMatterIfAsked, scanButton, submitCode } from '../../../lib/marketplace-scan.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -61,12 +62,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/reception`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/reception`,
+    null,
+    { timeout: 60000 },
+  );
   await scanButton(page).waitFor({ state: 'visible', timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
@@ -77,7 +79,8 @@ export default async ({ page, shot, expect }) => {
     {
       expect: async (p) => {
         // Партия, собранная поставщиком, обязана дойти до участка.
-        await expect(p.locator('text=Ожидает приёмки').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Ожидает приёмки').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
@@ -98,7 +101,7 @@ export default async ({ page, shot, expect }) => {
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
 
-  await expect(page.locator('text=Приёмка имущества поставщика').first()).toBeVisible({ timeout: 15000 });
+  await expect(frame.locator('text=Приёмка имущества поставщика').first()).toBeVisible({ timeout: 15000 });
 
   // Правим факт: количество и цену. Поля управляемые — без blur модель
   // остаётся с прежним значением, и акт уйдёт на заказанных числах при
@@ -106,7 +109,7 @@ export default async ({ page, shot, expect }) => {
   // Таблица позиций окна (ActLinesTable): галка позиции, «Заказано» — текст,
   // числовые поля в строке — «Принять» и «Цена». Галка — тоже input
   // (скрытый checkbox), поэтому берём только числовые.
-  const factInputs = page.locator('.act-lines__cell input[type="number"]');
+  const factInputs = frame.locator('.act-lines__cell input[type="number"]');
   const qtyInput = factInputs.nth(0);
   const priceInput = factInputs.nth(1);
   await qtyInput.click();
@@ -125,17 +128,17 @@ export default async ({ page, shot, expect }) => {
     `Сверка с фактом: поставщик привёз ${FACT_QUANTITY} единиц вместо заказанных десяти, и принимают их по ${FACT_UNIT_PRICE} ₽ вместо 250 ₽. Оба расхождения оператор фиксирует здесь; снятая галка означала бы, что позицию не принимают вовсе.`,
     {
       preserveNotifications: true,
-      expect: async (p) => {
+      expect: async () => {
         // Значения обязаны быть в модели, а не только на экране: от них
         // считается и сумма акта, и возврат заказчику.
         expect(await qtyInput.inputValue()).toBe(String(FACT_QUANTITY));
         expect(await priceInput.inputValue()).toBe(String(FACT_UNIT_PRICE));
-        await expect(p.locator('text=Приёмка имущества поставщика').first()).toBeVisible({ timeout: 15000 });
+        await expect(frame.locator('text=Приёмка имущества поставщика').first()).toBeVisible({ timeout: 15000 });
       },
     },
   );
 
-  await page.locator('button:has-text("Отправить на подпись")').first().click();
+  await frame.locator('button:has-text("Отправить на подпись")').first().click();
   await page.waitForTimeout(8000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
@@ -146,9 +149,9 @@ export default async ({ page, shot, expect }) => {
     'Сверенные количества и цены отправлены поставщику на подпись. Поставщик подписывает акт приёма-передачи, а закрывающую подпись ставит председатель участка — только после этого имущество оприходуется на склад.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
+      expect: async () => {
         // Диалог приёмки обязан закрыться: иначе акты не создались.
-        await expect(p.locator('text=Приёмка имущества поставщика')).toHaveCount(0, { timeout: 20000 });
+        await expect(frame.locator('text=Приёмка имущества поставщика')).toHaveCount(0, { timeout: 20000 });
       },
     },
   );

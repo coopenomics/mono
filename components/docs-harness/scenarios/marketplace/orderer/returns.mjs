@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { makeSolidPng } from '../../../lib/png.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -86,17 +87,17 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('ekaterina'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Мои заказы', { timeout: 90000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    'Мои заказы',
+    { timeout: 90000 },
+  );
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
-  await page.getByText('Яблочный сок').first().click({ force: true });
-  await page.waitForSelector('text=Факт выдачи', { timeout: 30000 });
+  await frame.getByText('Яблочный сок').first().click({ force: true });
+  await frame.locator('text=Факт выдачи').first().waitFor({ state: 'visible', timeout: 30000 });
   await page.waitForTimeout(2500);
   await cleanViteOverlays(page);
 
@@ -105,24 +106,24 @@ export default async ({ page, shot, expect }) => {
     '01-order-detail',
     'Карточка полученного заказа: сумма, количество и цена за единицу, пункт выдачи, сверка «Заказ / Факт» и хронология — от оформления до получения. Здесь же блок гарантийного возврата.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Факт выдачи').first()).toBeVisible({ timeout: 15000 });
-        await expect(p.locator('text=Хронология').first()).toBeVisible({ timeout: 15000 });
+      expect: async () => {
+        await expect(frame.locator('text=Факт выдачи').first()).toBeVisible({ timeout: 15000 });
+        await expect(frame.locator('text=Хронология').first()).toBeVisible({ timeout: 15000 });
       },
     },
   );
 
   // Кадр блока возврата отличается от общего вида карточки: прокручиваем к
   // блоку гарантийного возврата, иначе два кадра выходят почти одинаковыми.
-  await page.locator('text=/[Гг]арантийн/').first().scrollIntoViewIfNeeded().catch(() => {});
+  await frame.locator('text=/[Гг]арантийн/').first().scrollIntoViewIfNeeded().catch(() => {});
   await page.waitForTimeout(600);
   await shot(
     page,
     '02-return-available',
     'Блок гарантийного возврата: срок задан председателем при одобрении предложения, он ещё не истёк — значит, заявление подать можно. Рядом с состоянием указана дата окончания гарантии.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Гарантийный возврат доступен').first()).toBeVisible({ timeout: 15000 });
+      expect: async () => {
+        await expect(frame.locator('text=Гарантийный возврат доступен').first()).toBeVisible({ timeout: 15000 });
       },
     },
   );
@@ -131,9 +132,9 @@ export default async ({ page, shot, expect }) => {
   // Заявление собирается мастером из трёх шагов: причина → фото → подпись.
   // Каждый шаг двигает одна и та же кнопка подтверждения в подвале диалога,
   // у неё меняется подпись, поэтому кликаем по классу, а не по тексту.
-  await page.locator('button:has-text("Подать заявление на возврат")').first().click({ timeout: 20000 });
+  await frame.locator('button:has-text("Подать заявление на возврат")').first().click({ timeout: 20000 });
 
-  const dialog = page.locator('.mp-takeover').first();
+  const dialog = frame.locator('.mp-takeover').first();
   await dialog.waitFor({ state: 'visible', timeout: 20000 });
   const confirmBtn = dialog.locator('.mp-takeover__confirm');
 
@@ -143,7 +144,7 @@ export default async ({ page, shot, expect }) => {
   // Возвращается ЧАСТЬ выданного, а не всё. Так проверяется больше:
   // у заказа остаётся невозвращённая доля, членский взнос по ней остаётся у
   // участка (иначе кошелёк участка обнуляется и экономику не на чем смотреть),
-  // а на складе появляется остаток кооператива — материал для перепредложения
+  // а на складе остаётся остаток кооператива — материал для перепредложения
   // и списания.
   const qtyInput = dialog.locator('input[type="number"]').first();
   await qtyInput.click();
@@ -198,10 +199,11 @@ export default async ({ page, shot, expect }) => {
   );
 
   await confirmBtn.click();
+  await confirmDesktopSign(page, { max: 4, firstTimeout: 10000 }).catch(() => {});
 
   // После подачи блок возврата в карточке меняет состояние: вместо действия
   // показывается сама заявка со статусом рассмотрения.
-  await page.locator('text=Заявление на возврат').first().waitFor({ state: 'visible', timeout: 90000 });
+  await frame.locator('text=Заявление на возврат').first().waitFor({ state: 'visible', timeout: 90000 });
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
@@ -210,11 +212,11 @@ export default async ({ page, shot, expect }) => {
     '06-claim-submitted',
     'Заявление подано и ждёт решения председателя кооперативного участка. Действие подачи из карточки исчезло — по одному заказу одновременно рассматривается только одно заявление.',
     {
-      expect: async (p) => {
-        // Заявка обязана появиться именно в карточке заказа: если бы подача не
+      expect: async () => {
+        // Заявка обязана отображаться именно в карточке заказа: если бы подача не
         // доехала до сервера, здесь осталось бы «Гарантийный возврат доступен».
-        await expect(p.locator('text=Заявление на возврат').first()).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('text=Гарантийный возврат доступен')).toHaveCount(0);
+        await expect(frame.locator('text=Заявление на возврат').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Гарантийный возврат доступен')).toHaveCount(0);
       },
     },
   );

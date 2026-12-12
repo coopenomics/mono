@@ -1,187 +1,149 @@
 <template lang="pug">
+//- Реестр операций стола бухгалтера.
+//- Зоны страницы: панель фильтров (поиск, период, корректировки, активные чипы) →
+//- таблица операций (дата · операция и мета · участник · сумма) → пагинация →
+//- правая панель OperationDetailsDrawer.
 .operations-page
-  //- Активные фильтры (чипы) + фильтры по датам
-  q-card(flat)
-    q-card-section
-      .row.q-gutter-sm.items-center.q-mb-sm(
-        v-if='filters.accountId !== null || filters.walletName || filters.processHash || filters.applyGlobalSequence || filters.username'
+  .operations-page__filters
+    .operations-page__filter-row
+      BaseInput.operations-page__search(
+        v-model='searchInput'
+        :placeholder='$t("reports.operationsPage.searchLabel")'
+        clearable
+        @clear='applyIdSearch'
+        @keyup.enter='applyIdSearch'
       )
-        q-chip(
-          v-if='filters.accountId !== null || filters.walletName'
-          removable
-          color='primary'
-          text-color='white'
-          icon='fa-solid fa-filter'
-          @remove='clearAccountFilter'
-        ) {{ accountFilterLabel }}
-        q-chip(
-          v-if='filters.applyGlobalSequence'
-          removable
-          color='primary'
-          text-color='white'
-          icon='fa-solid fa-hashtag'
-          @remove='clearIdFilter'
-          class='font-monospace'
-        ) {{ $t('reports.operationsPage.chip.operationNumber', { number: filters.applyGlobalSequence }) }}
-        q-chip(
-          v-if='filters.processHash'
-          removable
-          color='primary'
-          text-color='white'
-          icon='fa-solid fa-fingerprint'
-          @remove='clearIdFilter'
-          class='font-monospace'
-        ) {{ $t('reports.operationsPage.chip.process', { hash: filters.processHash.slice(0, 8) }) }}
-        q-chip(
-          v-if='filters.username'
-          removable
-          color='primary'
-          text-color='white'
-          icon='fa-solid fa-user'
-          @remove='clearUsernameFilter'
-        ) {{ $t('reports.operationsPage.chip.participant', { name: fioCache.get(filters.username) || filters.username }) }}
-      .row.q-gutter-sm.items-end
-        q-input.col-md-3.col-12(
-          v-model='searchInput'
-          :label='$t("reports.operationsPage.searchLabel")'
-          dense
-          outlined
-          clearable
-          @clear='applyIdSearch'
-          @keyup.enter='applyIdSearch'
-        )
-          template(#append)
-            q-icon.cursor-pointer(name='fa-solid fa-magnifying-glass' @click='applyIdSearch')
-        q-input.col-md-2.col-12(
-          v-model='filters.dateFrom'
-          :label='$t("reports.operationsPage.dateFromLabel")'
-          dense
-          outlined
-          clearable
-          mask='####-##-##'
-          @clear='reload'
-          @update:model-value='onDateFromInput'
-        )
-          template(#append)
-            q-icon.cursor-pointer(name='event')
-              q-popup-proxy(cover transition-show='scale' transition-hide='scale')
-                q-date(
-                  v-model='filters.dateFrom'
-                  mask='YYYY-MM-DD'
-                  today-btn
-                  @update:model-value='reload'
-                )
-                  .row.items-center.justify-end
-                    q-btn(v-close-popup flat :label='$t("reports.operationsPage.dateDoneLabel")' color='primary')
-        q-input.col-md-2.col-12(
-          v-model='filters.dateTo'
-          :label='$t("reports.operationsPage.dateToLabel")'
-          dense
-          outlined
-          clearable
-          mask='####-##-##'
-          @clear='reload'
-          @update:model-value='onDateToInput'
-        )
-          template(#append)
-            q-icon.cursor-pointer(name='event')
-              q-popup-proxy(cover transition-show='scale' transition-hide='scale')
-                q-date(
-                  v-model='filters.dateTo'
-                  mask='YYYY-MM-DD'
-                  today-btn
-                  @update:model-value='reload'
-                )
-                  .row.items-center.justify-end
-                    q-btn(v-close-popup flat :label='$t("reports.operationsPage.dateDoneLabel")' color='primary')
-        q-toggle.col-md-auto(
-          v-model='filters.adjustmentsOnly'
-          :label='$t("reports.operationsPage.correctionsOnlyLabel")'
-          color='warning'
-          @update:model-value='reload'
-        )
-        q-btn.col-md-auto(
-          v-if='hasAnyFilter'
-          flat
-          icon='fa-solid fa-rotate'
-          :label='$t("reports.operationsPage.resetLabel")'
-          @click='resetFilters'
-        )
+        template(#prepend)
+          q-icon(name='search' size='18px')
+      BaseInput.operations-page__date-input(
+        v-model='filters.dateFrom'
+        :placeholder='$t("reports.operationsPage.dateFromLabel")'
+        mask='####-##-##'
+        clearable
+        @clear='reload'
+        @update:model-value='onDateFromInput'
+      )
+        template(#append)
+          q-icon.cursor-pointer(name='event' size='18px')
+            q-popup-proxy(cover transition-show='scale' transition-hide='scale')
+              q-date(
+                v-model='filters.dateFrom'
+                mask='YYYY-MM-DD'
+                today-btn
+                @update:model-value='reload'
+              )
+                .row.items-center.justify-end
+                  BaseButton(v-close-popup variant='ghost' size='sm')
+                    | {{ $t('reports.operationsPage.dateDoneLabel') }}
+      BaseInput.operations-page__date-input(
+        v-model='filters.dateTo'
+        :placeholder='$t("reports.operationsPage.dateToLabel")'
+        mask='####-##-##'
+        clearable
+        @clear='reload'
+        @update:model-value='onDateToInput'
+      )
+        template(#append)
+          q-icon.cursor-pointer(name='event' size='18px')
+            q-popup-proxy(cover transition-show='scale' transition-hide='scale')
+              q-date(
+                v-model='filters.dateTo'
+                mask='YYYY-MM-DD'
+                today-btn
+                @update:model-value='reload'
+              )
+                .row.items-center.justify-end
+                  BaseButton(v-close-popup variant='ghost' size='sm')
+                    | {{ $t('reports.operationsPage.dateDoneLabel') }}
+      q-toggle.operations-page__toggle(
+        v-model='filters.adjustmentsOnly'
+        :label='$t("reports.operationsPage.correctionsOnlyLabel")'
+        color='primary'
+        dense
+        @update:model-value='reload'
+      )
+      BaseButton.operations-page__reset(
+        v-if='hasAnyFilter'
+        variant='ghost'
+        size='sm'
+        @click='resetFilters'
+      )
+        template(#icon-left)
+          q-icon(name='close' size='16px')
+        | {{ $t('reports.operationsPage.resetLabel') }}
 
-  //- Таблица операций (только apply)
-  q-card.q-mt-md(flat)
-    q-table.full-height(
-      flat
-      :grid='isMobile'
-      :rows='items'
-      :columns='columns'
-      row-key='globalSequence'
-      :loading='loading'
-      v-model:pagination='pagination'
-      :rows-per-page-options='[25, 50, 100, 200]'
-      :no-data-label='$t("reports.operationsPage.emptyLabel")'
-      @request='onRequest'
+    .operations-page__chips(
+      v-if='filters.accountId !== null || filters.walletName || filters.processHash || filters.applyGlobalSequence || filters.username'
     )
-      template(#body='props')
-        q-tr.cursor-pointer(
-          :key='`op_${props.row.globalSequence}`'
-          :ref='(el) => registerRowRef(props.row.globalSequence, el)'
-          :props='props'
-          @click='openDetails(props.row)'
-        )
-          q-td
-            EntityIdBadge(
-              :rawId='props.row.globalSequence'
-              @click='copyText(String(props.row.globalSequence))'
-            )
-              q-tooltip {{ $t('reports.operationsPage.copyHintLabel') }}
-          q-td
-            EntityIdBadge(
-              v-if='props.row.processHash'
-              :rawId='shortHash(props.row.processHash)'
-              @click='goToProcess(props.row.processHash)'
-            )
-              q-tooltip {{ $t('reports.operationsPage.openProcessLabel') }}
-            span.t-faint(v-else) —
-          q-td {{ formatDate(props.row.createdAt) }}
-          q-td
-            q-chip(
-              dense
-              square
-              :color='processChipBg(rowChipText(props.row))'
-              :text-color='processChipText(rowChipText(props.row))'
-            ) {{ rowLabel(props.row) }}
-          q-td.text-right.font-monospace.text-weight-bold {{ formatAmount(props.row.quantity) }}
-          q-td {{ fioCache.get(props.row.username ?? '') || props.row.username || '-' }}
+      BaseChip(v-if='filters.accountId !== null || filters.walletName' variant='accent' size='sm')
+        span {{ accountFilterLabel }}
+        button.operations-page__chip-remove(type='button' @click='clearAccountFilter')
+          q-icon(name='close' size='14px')
+      BaseChip(v-if='filters.applyGlobalSequence' variant='accent' size='sm')
+        span.t-mono {{ $t('reports.operationsPage.chip.operationNumber', { number: filters.applyGlobalSequence }) }}
+        button.operations-page__chip-remove(type='button' @click='clearIdFilter')
+          q-icon(name='close' size='14px')
+      BaseChip(v-if='filters.processHash' variant='accent' size='sm')
+        span.t-mono {{ $t('reports.operationsPage.chip.process', { hash: shortHash(filters.processHash) }) }}
+        button.operations-page__chip-remove(type='button' @click='clearIdFilter')
+          q-icon(name='close' size='14px')
+      BaseChip(v-if='filters.username' variant='accent' size='sm')
+        span {{ $t('reports.operationsPage.chip.participant', { name: fioCache.get(filters.username) || filters.username }) }}
+        button.operations-page__chip-remove(type='button' @click='clearUsernameFilter')
+          q-icon(name='close' size='14px')
 
-      template(#item='props')
-        .col-12
-          q-card.q-pa-md.q-mb-sm.cursor-pointer(@click='openDetails(props.row)')
-            .row.items-center.q-gutter-x-md
-              .col
-                .text-caption.t-faint {{ formatDate(props.row.createdAt) }}
-                .text-body2.text-weight-medium {{ actionLabel(props.row.operationCode) }}
-                .text-caption.t-faint.font-monospace {{ props.row.operationCode || '-' }}
-              .col-auto.text-right
-                .text-caption.t-faint {{ $t('reports.operationsPage.column.amount') }}
-                .text-body1.text-weight-bold.font-monospace {{ formatAmount(props.row.quantity) }}
-              .col-12.text-caption.t-muted
-                | {{ $t('reports.operationsPage.participantLabel', { name: fioCache.get(props.row.username ?? '') || props.row.username || '-' }) }}
-              .col-12.row.q-gutter-xs.q-mt-xs.items-center
-                .text-caption.t-muted {{ $t('reports.operationsPage.column.operationId') }}
-                EntityIdBadge(
-                  :rawId='props.row.globalSequence'
-                  @click='copyText(String(props.row.globalSequence))'
-                )
-                .text-caption.t-muted {{ $t('reports.operationsPage.column.processId') }}
-                EntityIdBadge(
-                  v-if='props.row.processHash'
-                  :rawId='shortHash(props.row.processHash)'
-                  @click='goToProcess(props.row.processHash)'
-                )
+  BaseTable(
+    v-if='firstLoad || items.length'
+    :columns='columns'
+    :rows='items'
+    row-key='globalSequence'
+    :loading='firstLoad'
+    :skeleton-rows='8'
+    min-width='760px'
+    clickable-rows
+    @row-click='openDetails'
+  )
+    template(#cell-createdAt='{ row }')
+      span.operations-page__date {{ formatDate(row.createdAt) }}
 
-  //- Операция целиком — в правой панели: содержание процесса, движения по
-  //- кошелькам, проводки (общая панель стола бухгалтера).
+    template(#cell-actionName='{ row }')
+      .operations-page__title-row
+        span.operations-page__title {{ rowLabel(row) }}
+        BaseBadge(v-if='isAdjustment(row)' variant='warn')
+          | {{ $t('reports.operationsPage.correctionBadge') }}
+      .operations-page__meta
+        span № {{ row.globalSequence }}
+        template(v-if='row.processHash')
+          span ·
+          span {{ $t('reports.operationsPage.processMeta', { hash: shortHash(row.processHash) }) }}
+
+    template(#cell-username='{ row }')
+      span.operations-page__subject {{ fioCache.get(row.username ?? '') || row.username || '—' }}
+
+    template(#cell-quantity='{ row }')
+      span.operations-page__amount(:class='{ "operations-page__amount--empty": !row.quantity }')
+        | {{ formatAmount(row.quantity) }}
+
+  EmptyState(
+    v-else
+    :title='$t("reports.operationsPage.emptyLabel")'
+    :body='hasAnyFilter ? $t("reports.operationsPage.emptyBody") : undefined'
+  )
+    template(#icon)
+      q-icon(name='receipt_long' size='22px')
+    template(#action v-if='hasAnyFilter')
+      BaseButton(variant='secondary' size='sm' @click='resetFilters')
+        | {{ $t('reports.operationsPage.resetLabel') }}
+
+  TablePager(
+    v-if='total > PAGE_SIZE'
+    :page='page'
+    :rows-per-page='PAGE_SIZE'
+    :rows-number='total'
+    :label='$t("reports.operationsPage.pagerLabel")'
+    @update:page='onPageChange'
+  )
+
   OperationDetailsDrawer(
     :coopname='info.coopname'
     :operation='selectedRow'
@@ -190,42 +152,35 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, nextTick, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { LEDGER_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { useDeskFioCache, useDeskRegistries } from 'app/extensions/reports/shared/lib/registries'
-import { uiLocale } from 'src/shared/i18n';
+import { uiLocale } from 'src/shared/i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useWindowSize } from 'src/shared/hooks'
 import { useSystemStore } from 'src/entities/System/model'
-import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { EntityIdBadge } from 'src/shared/ui'
-import { copyToClipboard } from 'quasar'
+import { FailAlert } from 'src/shared/api'
 import type { ILedger2Operation, ILedger2HistoryFilterInput } from 'src/entities/Ledger2'
 import { formatAsset2Digits } from 'src/shared/lib/utils'
+import { useFirstLoad } from 'src/shared/lib/composables'
+import { BaseBadge, BaseButton, BaseChip, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit'
+import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import { OperationDetailsDrawer } from '../../../shared/ui'
 import { Ledger2 } from 'cooptypes'
-import { t } from '../../../i18n';
+import { t } from '../../../i18n'
+
+const PAGE_SIZE = 50
 
 const { info } = useSystemStore()
-const { isMobile } = useWindowSize()
 const route = useRoute()
 const router = useRouter()
 const registries = useDeskRegistries()
 
-// Человекочитаемые названия операций — источник правды в
-// `cooptypes/src/ledger2/operations.ts` (LEDGER2_OPERATION_REGISTRY),
-// зеркалит C++-реестр `OPERATION_REGISTRY`. Никаких локальных копий.
 function actionLabel(code: string | null | undefined): string {
   if (!code) return '—'
   return Ledger2.getOperationHumanName(code) ?? code
 }
 
-/**
- * Заголовок строки реестра. У стандартных операций берём из operation_code,
- * у adjustment (walmove/revert) — operation_code в action.data не пишется,
- * поэтому используем `action`-name через тот же registry с маппингом.
- */
 function rowLabel(row: ILedger2Operation): string {
   if (row.operationCode) return actionLabel(row.operationCode)
   if (row.action === 'walmove') return Ledger2.getOperationHumanName('o.adj.walmove') ?? t('reports.operationsPage.operationType.walletTransfer')
@@ -233,44 +188,8 @@ function rowLabel(row: ILedger2Operation): string {
   return '—'
 }
 
-function rowChipText(row: ILedger2Operation): string {
-  return row.operationCode ?? (row.action === 'walmove' ? 'o.adj.walmove' : row.action === 'revert' ? 'o.adj.rev' : '—')
-}
-
-
-// Цветовая схема по контракту-источнику operation_code — пастельный chip +
-// accent-полоска. operation_code имеет формат `o.<contract>.<verb>`, контракт
-// лежит во втором сегменте (parts[1]).
-interface ProcessColorEntry {
-  accent: string  // CSS hex/color для border-left полоски шапки
-  chipBg: string  // Quasar-цвет для q-chip background (pastel)
-  chipText: string  // Quasar-цвет для q-chip text-color (deep)
-}
-const PROCESS_COLORS: Record<string, ProcessColorEntry> = {
-  reg: { accent: '#1976d2', chipBg: 'blue-1',        chipText: 'blue-9' },
-  wal: { accent: '#00796b', chipBg: 'teal-1',        chipText: 'teal-9' },
-  cap: { accent: '#5e35b1', chipBg: 'deep-purple-1', chipText: 'deep-purple-9' },
-  mkt: { accent: '#ef6c00', chipBg: 'orange-1',      chipText: 'orange-9' },
-  sov: { accent: '#5d4037', chipBg: 'brown-1',       chipText: 'brown-9' },
-  mig: { accent: '#616161', chipBg: 'grey-3',        chipText: 'grey-9' },
-  // adjustment (ручные корректировки председателя — выделяем янтарным,
-  // чтобы выглядели иначе чем штатные операции).
-  adj: { accent: '#ef6c00', chipBg: 'amber-2',       chipText: 'amber-10' },
-}
-const PROCESS_COLOR_DEFAULT: ProcessColorEntry = {
-  accent: '#9e9e9e', chipBg: 'grey-3', chipText: 'grey-9',
-}
-function processColorEntry(code: string | null | undefined): ProcessColorEntry {
-  if (!code) return PROCESS_COLOR_DEFAULT
-  const parts = code.split('.')
-  const contract = parts.length >= 3 ? parts[1] : parts[0]
-  return PROCESS_COLORS[contract ?? ''] ?? PROCESS_COLOR_DEFAULT
-}
-function processChipBg(code: string | null | undefined): string {
-  return processColorEntry(code).chipBg
-}
-function processChipText(code: string | null | undefined): string {
-  return processColorEntry(code).chipText
+function isAdjustment(row: ILedger2Operation): boolean {
+  return row.action === 'walmove' || row.action === 'revert'
 }
 
 function shortHash(hash: string | null | undefined): string {
@@ -278,57 +197,38 @@ function shortHash(hash: string | null | undefined): string {
   return hash.slice(0, 8)
 }
 
-// № процесса ведёт в реестр процессов (единая адресация: процесс агрегирует
-// документы + операции + проводки по этому хэшу).
-function goToProcess(hash: string | null | undefined) {
-  if (!hash) return
-  router.push({
-    name: 'reports-processes',
-    params: { coopname: info.coopname },
-    query: { process: hash },
-  })
-}
-
 function formatAmount(qty: string | null | undefined): string {
   if (!qty) return '—'
   return formatAsset2Digits(qty)
 }
 
-const loading = ref(false)
-const items = ref<ILedger2Operation[]>([])
-const rowRefs = new Map<string, HTMLElement | null>()
-
-// FIO-кэш: username → ФИО
-// Имена субъектов отдаёт операция стола бухгалтера — без личных данных пайщиков.
-const deskNames = useDeskFioCache()
-const fioCache = deskNames.fioCache
-
-// Дочерние операции для развёрнутого apply
-
-function registerRowRef(seq: string, el: unknown): void {
-  if (el && typeof (el as { $el?: HTMLElement }).$el !== 'undefined') {
-    rowRefs.set(String(seq), (el as { $el: HTMLElement }).$el)
-  } else if (el instanceof HTMLElement) {
-    rowRefs.set(String(seq), el)
-  } else if (el === null) {
-    rowRefs.delete(String(seq))
-  }
+function formatDate(d: string | Date): string {
+  return new Date(d).toLocaleString(uiLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
-const pagination = ref({ page: 1, rowsPerPage: 50, rowsNumber: 0 })
+const loading = ref(true)
+const firstLoad = useFirstLoad(loading)
+const items = ref<ILedger2Operation[]>([])
+const page = ref(1)
+const total = ref(0)
+
+const deskNames = useDeskFioCache()
+const fioCache = deskNames.fioCache
 
 const filters = reactive<{
   dateFrom: string
   dateTo: string
-  /** Бух.счёт (×1000): 51000/80000/86000 — для фильтра по debit/credit. */
   accountId: number | null
-  /** eosio::name кошелька (`w.<contract>.<waltype>`) — для фильтра по walletop. */
   walletName: string | null
   accountKind: 'wallet' | 'account' | null
   accountName: string
-  /** process_hash — все apply одной бизнес-операции (multi-effect ⇒ может быть несколько). */
   processHash: string | null
-  /** № операции = apply.global_sequence — точечная адресация одного apply (вместе с siblings). */
   applyGlobalSequence: string | null
   username: string | null
   adjustmentsOnly: boolean
@@ -347,34 +247,26 @@ const filters = reactive<{
 
 const searchInput = ref('')
 
-/**
- * Применяет search-input по process_hash к фильтру.
- * Backend ожидает полный hex (data->>'process_hash' = $); если введён короткий
- * фрагмент — нормализуем к lower-case полному hash через подстроку, иначе
- * apply ровно как ввёл (полное совпадение).
- */
-/**
- * Поля «С даты» / «По дату» свободно редактируемые (mask `####-##-##`),
- * но reload запускаем только когда дата полная — иначе фильтр срабатывает
- * на каждую цифру и мигает индикатор загрузки.
- */
+const columns: BaseTableColumn<ILedger2Operation>[] = [
+  { key: 'createdAt', label: t('reports.operationsPage.column.date'), width: '155px', nowrap: true },
+  { key: 'actionName', label: t('reports.operationsPage.column.operation') },
+  { key: 'username', label: t('reports.operationsPage.column.participant'), width: '220px' },
+  { key: 'quantity', label: t('reports.operationsPage.column.amount'), align: 'right', numeric: true, nowrap: true, width: '155px' },
+]
+
 function isCompleteOrEmptyDate(v: string | number | null): boolean {
   if (v === null || v === '') return true
   return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 }
 
 function onDateFromInput(value: string | number | null): void {
-  if (isCompleteOrEmptyDate(value)) reload()
-}
-function onDateToInput(value: string | number | null): void {
-  if (isCompleteOrEmptyDate(value)) reload()
+  if (isCompleteOrEmptyDate(value)) void reload()
 }
 
-/**
- * Универсальный поиск: input принимает либо `apply.global_sequence` (цифры),
- * либо `process_hash` (hex64). По формату определяет тип и кладёт в нужный
- * фильтр. Любая другая строка — игнор (валидация молчком, чип не появляется).
- */
+function onDateToInput(value: string | number | null): void {
+  if (isCompleteOrEmptyDate(value)) void reload()
+}
+
 async function applyIdSearch(): Promise<void> {
   const raw = (searchInput.value ?? '').trim()
   filters.applyGlobalSequence = null
@@ -392,22 +284,13 @@ async function applyIdSearch(): Promise<void> {
   if (filters.applyGlobalSequence) q.operation_id = filters.applyGlobalSequence
   if (filters.processHash) q.process_hash = filters.processHash
   await router.replace({ query: q })
-  reload()
+  await reload()
 }
-
-async function copyText(text: string) {
-  try {
-    await copyToClipboard(text)
-    SuccessAlert(t('reports.operationsPage.copySuccess'))
-  } catch {
-    FailAlert(t('reports.operationsPage.copyError'))
-  }
-}
-
 
 const accountFilterLabel = computed(() => {
   if (filters.accountKind === 'wallet' && filters.walletName) {
-    return t('reports.operationsPage.chip.wallet', { wallet: filters.walletName, accountSuffix: filters.accountName ? ` — ${filters.accountName}` : '' })
+    const label = filters.accountName || filters.walletName
+    return t('reports.operationsPage.chip.wallet', { wallet: label, accountSuffix: '' })
   }
   if (filters.accountId !== null) {
     const displayCode = Math.round(filters.accountId / 1000)
@@ -416,7 +299,7 @@ const accountFilterLabel = computed(() => {
   return ''
 })
 
-async function clearAccountFilter() {
+async function clearAccountFilter(): Promise<void> {
   filters.accountId = null
   filters.walletName = null
   filters.accountKind = null
@@ -426,10 +309,10 @@ async function clearAccountFilter() {
   delete q.wallet_id
   delete q.account_id
   await router.replace({ query: q })
-  reload()
+  await reload()
 }
 
-async function clearIdFilter() {
+async function clearIdFilter(): Promise<void> {
   filters.processHash = null
   filters.applyGlobalSequence = null
   searchInput.value = ''
@@ -437,45 +320,36 @@ async function clearIdFilter() {
   delete q.process_hash
   delete q.operation_id
   await router.replace({ query: q })
-  reload()
+  await reload()
 }
 
-async function clearUsernameFilter() {
+async function clearUsernameFilter(): Promise<void> {
   filters.username = null
   const q = { ...route.query }
   delete q.username
   await router.replace({ query: q })
-  reload()
+  await reload()
 }
 
-async function resolveWalletName(walletName: string) {
+async function resolveWalletName(walletName: string): Promise<void> {
   try {
     const wallets = await registries.loadWallets(info.coopname)
     const w = wallets.find((x) => x.id === walletName)
     if (w) filters.accountName = w.name
   } catch {
-    // молча — chip покажется без названия
+    // молча — покажется код
   }
 }
 
-async function resolveAccountName(id: number) {
+async function resolveAccountName(id: number): Promise<void> {
   try {
     const accounts = await registries.loadAccounts(info.coopname)
     const a = accounts.find((x) => x.id === id)
     if (a) filters.accountName = a.name
   } catch {
-    // молча — chip покажется без названия
+    // молча — покажется номер
   }
 }
-
-const columns = [
-  { name: 'operationId', align: 'left' as const, label: t('reports.operationsPage.column.operationId'), field: 'globalSequence' },
-  { name: 'processHash', align: 'left' as const, label: t('reports.operationsPage.column.processId'), field: 'processHash' },
-  { name: 'createdAt', align: 'left' as const, label: t('reports.operationsPage.column.date'), field: 'createdAt' },
-  { name: 'actionName', align: 'left' as const, label: t('reports.operationsPage.column.operation'), field: 'operationCode' },
-  { name: 'quantity', align: 'right' as const, label: t('reports.operationsPage.column.amount'), field: 'quantity' },
-  { name: 'username', align: 'left' as const, label: t('reports.operationsPage.column.participant'), field: 'username' },
-]
 
 const hasAnyFilter = computed(
   () =>
@@ -489,7 +363,7 @@ const hasAnyFilter = computed(
     filters.adjustmentsOnly,
 )
 
-async function resetFilters() {
+async function resetFilters(): Promise<void> {
   filters.dateFrom = ''
   filters.dateTo = ''
   filters.accountId = null
@@ -509,10 +383,9 @@ async function resetFilters() {
   delete q.operation_id
   delete q.username
   await router.replace({ query: q })
-  reload()
+  await reload()
 }
 
-// Операция в правой панели: строка реестра открывает панель на месте.
 const selectedSeq = ref<string | null>(null)
 const selectedRow = computed(() =>
   items.value.find((row) => String(row.globalSequence) === selectedSeq.value) ?? null,
@@ -526,36 +399,24 @@ function closeDetails(): void {
   selectedSeq.value = null
 }
 
-function formatDate(d: string | Date): string {
-  return new Date(d).toLocaleString(uiLocale(), {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  })
-}
-
 let lastRequestId = 0
 
-async function reload() {
-  pagination.value.page = 1
+async function reload(): Promise<void> {
+  page.value = 1
   await load()
 }
 
-async function load() {
+async function load(): Promise<void> {
   const myId = ++lastRequestId
   loading.value = true
   try {
     const input: ILedger2HistoryFilterInput = {
       coopname: info.coopname,
-      // Adjustment-операции (walmove/revert) — top-level actions, не «apply».
-      // По умолчанию показываем всё: стандартные apply + корректировки.
-      // При включённом «Только корректировки» — оставляем только их.
       actionNames: filters.adjustmentsOnly ? ['walmove', 'revert'] : ['apply', 'walmove', 'revert'],
-      page: pagination.value.page,
-      limit: pagination.value.rowsPerPage,
+      page: page.value,
+      limit: PAGE_SIZE,
       sortOrder: 'DESC',
     }
-    // operation_code в data adjustment-action нет (walmove/revert получают
-    // process_hash, но не operation_code как payload-поле). Поэтому фильтр
-    // «Только корректировки» работает через actionNames=[walmove,revert].
     if (filters.accountId !== null) input.accountId = filters.accountId
     if (filters.walletName) input.walletName = filters.walletName
     if (filters.processHash) input.processHash = filters.processHash
@@ -572,8 +433,8 @@ async function load() {
     if (myId !== lastRequestId) return
     if (resp) {
       items.value = resp.items
-      pagination.value.rowsNumber = resp.totalCount
-      enrichFio(resp.items)
+      total.value = resp.totalCount
+      void deskNames.enrichFio(resp.items.map((row) => row.username))
     }
   } catch (e) {
     if (myId === lastRequestId) FailAlert(e)
@@ -582,17 +443,9 @@ async function load() {
   }
 }
 
-function onRequest(props: { pagination: { page: number; rowsPerPage: number; rowsNumber?: number } }) {
-  pagination.value = {
-    page: props.pagination.page,
-    rowsPerPage: props.pagination.rowsPerPage,
-    rowsNumber: props.pagination.rowsNumber ?? pagination.value.rowsNumber,
-  }
-  load()
-}
-
-async function enrichFio(ops: ILedger2Operation[]) {
-  await deskNames.enrichFio(ops.map((row) => row.username))
+function onPageChange(nextPage: number): void {
+  page.value = nextPage
+  void load()
 }
 
 onMounted(async () => {
@@ -600,23 +453,18 @@ onMounted(async () => {
     if (route.query.account_id) {
       filters.accountId = Number(route.query.account_id)
       filters.accountKind = 'account'
-      resolveAccountName(filters.accountId)
+      void resolveAccountName(filters.accountId)
     } else if (route.query.wallet_name) {
       filters.walletName = String(route.query.wallet_name)
       filters.accountKind = 'wallet'
-      resolveWalletName(filters.walletName)
+      void resolveWalletName(filters.walletName)
     }
     if (route.query.process_hash) {
       filters.processHash = String(route.query.process_hash).toLowerCase()
       searchInput.value = filters.processHash
     }
     if (route.query.operation_id) {
-      // ?operation_id = № операции (apply.global_sequence). Фильтруем выборку
-      // по этому ID — на странице остаётся ровно одна (или строго ограниченная)
-      // строка, после load() она автоматически разворачивается.
       filters.applyGlobalSequence = String(route.query.operation_id)
-      // Если в input ещё пусто — кладём № операции, чтобы пользователь видел
-      // то, что отфильтровано, и мог редактировать поиск.
       if (!searchInput.value) searchInput.value = filters.applyGlobalSequence
     }
     if (route.query.username) {
@@ -625,32 +473,131 @@ onMounted(async () => {
     await load()
 
     if (filters.applyGlobalSequence) {
-      const seq = filters.applyGlobalSequence
-      const row = items.value.find((r) => String(r.globalSequence) === seq)
+      const row = items.value.find((r) => String(r.globalSequence) === filters.applyGlobalSequence)
       if (row) openDetails(row)
-      nextTick(() => {
-        rowRefs.get(seq)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      })
     }
   } catch (e) {
     FailAlert(e)
   }
 })
 
-// Журнал операций живёт по ленте: новая операция учёта перечитывает
-// показанную страницу с теми же фильтрами.
 useLiveReload(LEDGER_LIVE_TABLES, load)
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .operations-page {
-  padding: var(--p-6, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
+  padding: var(--p-6);
+
+  @media (max-width: 768px) {
+    padding: var(--p-4);
+  }
 }
-@media (max-width: 768px) {
-  .operations-page { padding: var(--p-4, 16px); }
+
+.operations-page__filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
+  padding: var(--p-3);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+
+  :deep(.q-field--with-bottom) {
+    padding-bottom: 0;
+  }
+  :deep(.q-field__bottom) {
+    display: none;
+  }
 }
-.font-monospace {
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
-  letter-spacing: 0.03em;
+
+.operations-page__filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-3);
+}
+
+.operations-page__search {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.operations-page__date-input {
+  flex: 0 1 160px;
+  min-width: 145px;
+}
+
+.operations-page__toggle {
+  color: var(--p-ink-2);
+  font-size: var(--p-fs-body-sm);
+}
+
+.operations-page__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-2);
+}
+
+.operations-page__chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-left: var(--p-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.operations-page__date {
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-page__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--p-2);
+}
+
+.operations-page__title {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+
+.operations-page__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-1);
+  margin-top: 2px;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
+  color: var(--p-ink-3);
+}
+
+.operations-page__subject {
+  color: var(--p-ink);
+}
+
+.operations-page__amount {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.operations-page__amount--empty {
+  font-weight: 400;
+  color: var(--p-ink-3);
 }
 </style>

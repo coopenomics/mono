@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SHOT_SCALE, SHOT_VIEWPORT, cleanViteOverlays, env, loginAs, loginAsChairman, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { headerAction, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const loadFixture = (username) =>
@@ -52,20 +53,22 @@ export default async ({ page, shot, expect }) => {
     timezoneId: 'Europe/Moscow',
   });
   const admin = await chairmanContext.newPage();
-  // Строка реестра типов: имя типа совпадает с подсказкой поля «Название» в
-  // окне, поэтому ищем именно в таблице, а не по всей странице.
-  const typeRow = admin.locator('tbody tr').filter({ hasText: 'Ящик 60×40×30' }).first();
+  let typeRow;
   try {
     await admin.addInitScript(() => { window.print = () => {}; });
     await loginAsChairman(admin, chairmanContext);
     await pickBranchIfAsked(admin);
-    await admin.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/containers`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 45000,
-    });
+    const adminFrame = await openMarketPage(
+      admin,
+      `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/containers`,
+      null,
+      { timeout: 60000 },
+    );
     await pickBranchIfAsked(admin);
-    await admin.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-    await admin.locator('text=Типы боксов').first().click();
+    // Строка реестра типов: имя типа совпадает с подсказкой поля «Название» в
+    // окне, поэтому ищем именно в таблице, а не по всей странице.
+    typeRow = adminFrame.locator('tbody tr').filter({ hasText: 'Ящик 60×40×30' }).first();
+    await adminFrame.locator('text=Типы боксов').first().click();
     await admin.waitForTimeout(1200);
     await cleanViteOverlays(admin);
 
@@ -77,13 +80,13 @@ export default async ({ page, shot, expect }) => {
         'Стол администратора, «Боксы кооператива», вкладка «Типы боксов» до заведения первого типа. Тип задаёт габариты и объём тары, а не отдельный бокс: коробки закупают одинаковыми партиями, а объём нужен агрегатом — по нему считается перевозка боксов между участками.',
       );
 
-      await admin.locator('button:has-text("Тип боксов")').first().click();
-      await admin.waitForSelector('.q-dialog', { timeout: 10000 });
-      await admin.locator('.q-dialog .q-field:has-text("Название") input').first().fill('Ящик 60×40×30');
-      await admin.locator('.q-dialog .q-field:has-text("Длина") input').first().fill('60');
-      await admin.locator('.q-dialog .q-field:has-text("Ширина") input').first().fill('40');
-      await admin.locator('.q-dialog .q-field:has-text("Высота") input').first().fill('30');
-      await admin.locator('.q-dialog .q-field:has-text("Предельный вес") input').first().fill('25');
+      await headerAction(admin, 'Тип боксов').click();
+      await adminFrame.locator('.q-dialog').first().waitFor({ state: 'visible', timeout: 10000 });
+      await adminFrame.locator('.q-dialog .q-field:has-text("Название") input').first().fill('Ящик 60×40×30');
+      await adminFrame.locator('.q-dialog .q-field:has-text("Длина") input').first().fill('60');
+      await adminFrame.locator('.q-dialog .q-field:has-text("Ширина") input').first().fill('40');
+      await adminFrame.locator('.q-dialog .q-field:has-text("Высота") input').first().fill('30');
+      await adminFrame.locator('.q-dialog .q-field:has-text("Предельный вес") input').first().fill('25');
       await admin.waitForTimeout(600);
 
       await shot(
@@ -92,7 +95,7 @@ export default async ({ page, shot, expect }) => {
         'Заведение типа боксов: название и габариты в сантиметрах — так тару меряют на месте. Полезный объём в кубометрах считается сам; предельный вес — необязательное ограничение.',
       );
 
-      await admin.locator('.q-dialog button:has-text("Завести")').last().click();
+      await adminFrame.locator('.q-dialog button:has-text("Завести")').last().click();
       await admin.waitForTimeout(2500);
       await admin.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     }
@@ -102,8 +105,9 @@ export default async ({ page, shot, expect }) => {
       '03-types-list',
       'Реестр типов боксов кооператива: габариты, объём и предельный вес. Дальше участки заводят боксы партиями выбранного типа.',
       {
-        expect: async () => {
+        expect: async (p) => {
           await expect(typeRow).toBeVisible({ timeout: 15000 });
+          await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
         },
       },
     );
@@ -116,29 +120,30 @@ export default async ({ page, shot, expect }) => {
     await chairmanContext.close();
   }
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/containers`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse/containers`,
+    null,
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
-  const hasBoxes = await page.locator('text=BX-0001').count();
+  const hasBoxes = await frame.locator('text=BX-0001').count();
   if (!hasBoxes) {
-    await page.locator('button:has-text("Завести боксы")').first().click();
-    await page.waitForSelector('.q-dialog', { timeout: 10000 });
+    await headerAction(page, 'Завести боксы').click();
+    await frame.locator('.q-dialog').first().waitFor({ state: 'visible', timeout: 10000 });
     // Тип боксов — из общего реестра кооператива; при одном типе он уже выбран.
-    const typeField = page.locator('.q-dialog .q-field:has-text("Тип боксов")').first();
+    const typeField = frame.locator('.q-dialog .q-field:has-text("Тип боксов")').first();
     if (await typeField.count()) {
       await typeField.click();
-      const opt = page.locator('.q-menu .q-item:has-text("Ящик 60×40×30")').first();
+      const opt = frame.locator('.q-menu .q-item:has-text("Ящик 60×40×30")').first();
       if (await opt.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)) await opt.click();
-      else await page.keyboard.press('Escape');
+      else await typeField.press('Escape');
       await page.waitForTimeout(300);
     }
-    await page.locator('.q-dialog .q-field:has-text("Сколько завести") input').first().fill('6');
-    await page.locator('.q-dialog .q-field:has-text("Подпись партии") input').first().fill('Молочная тара');
+    await frame.locator('.q-dialog .q-field:has-text("Сколько завести") input').first().fill('6');
+    await frame.locator('.q-dialog .q-field:has-text("Подпись партии") input').first().fill('Молочная тара');
     await page.waitForTimeout(600);
 
     await shot(
@@ -147,7 +152,7 @@ export default async ({ page, shot, expect }) => {
       'Партия боксов: тип, количество и подпись. Коды выдаются подряд (BX-0001, BX-0002…); сразу после заведения открывается лист QR-этикеток на печать — этикетки клеятся на тару.',
     );
 
-    await page.locator('.q-dialog button:has-text("Завести")').last().click();
+    await frame.locator('.q-dialog button:has-text("Завести")').last().click();
     await page.waitForTimeout(3000);
   }
 
@@ -157,7 +162,8 @@ export default async ({ page, shot, expect }) => {
     'Реестр боксов участка: код, тип, подпись партии и текущее место. Отмеченные боксы можно отправить на печать QR-этикеток повторно. При закрывающей подписи приёмки достаточно отсканировать бокс, чтобы принятое имущество легло на своё место.',
     {
       expect: async (p) => {
-        await expect(p.locator('text=BX-0001').first()).toBeVisible({ timeout: 15000 });
+        await expect(frame.locator('text=BX-0001').first()).toBeVisible({ timeout: 15000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );

@@ -10,12 +10,14 @@ q-form.settings-page(@submit.prevent='save' @validation-error='onValidationError
 
     q-card-section
       .row.q-col-gutter-sm
-        RequisiteField.col-md-6.col-12(
+        RequisiteField(
           v-for='f in orgFields'
           :key='f.key'
+          :class='f.key === "address" ? "col-12" : "col-md-6 col-12"'
           :id='`field-${f.key}`'
           :label='f.label'
           :value='getValue(f.key)'
+          :autogrow='f.key === "address"'
           read-only
         )
 
@@ -149,27 +151,27 @@ q-form.settings-page(@submit.prevent='save' @validation-error='onValidationError
   //- хоть одно поле красное, @submit не вызывается, летит @validation-error.
   .save-bar
     .save-bar-status(v-if='saveStatus === "saved"')
-      q-icon(name='fa-solid fa-circle-check' color='positive' size='16px')
+      q-icon(name='check_circle' color='positive' size='16px')
       span {{ $t('reports.settingsPage.saveSuccess') }}
     .save-bar-status.text-negative(v-else-if='saveStatus === "error"')
-      q-icon(name='fa-solid fa-triangle-exclamation' size='16px')
+      q-icon(name='warning' size='16px')
       span {{ $t('reports.settingsPage.saveError') }}
     q-space
-    q-btn(
+    BaseButton(
       type='submit'
-      color='primary'
-      icon='fa-solid fa-floppy-disk'
-      :label='$t("reports.settingsPage.saveButtonLabel")'
+      variant='primary'
       :loading='saveStatus === "saving"'
-      :disable='saveStatus === "saving"'
-      no-caps
-      unelevated
+      :disabled='saveStatus === "saving"'
     )
+      template(#icon-left)
+        q-icon(name='save' size='16px')
+      | {{ $t('reports.settingsPage.saveButtonLabel') }}
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
+import { BaseButton } from '@coopenomics/ui-kit'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useReportStore } from 'src/entities/Report'
 import type { IReportRequisitesView, IUpdateReportRequisitesInput } from 'src/entities/Report'
@@ -377,17 +379,19 @@ onMounted(async () => {
 .save-bar {
   position: sticky;
   bottom: 0;
-  left: 0;
-  right: 0;
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: var(--p-3, 12px);
-  margin-top: var(--p-4, 16px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-  background: var(--p-surface);
-  border-top: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px) var(--p-r-md, 12px) 0 0;
+  gap: var(--p-3);
+  margin: var(--p-5) calc(var(--p-6) * -1) calc(var(--p-6) * -1);
+  padding: var(--p-3) var(--p-6);
+  background: var(--p-canvas);
+  border-top: 1px solid var(--p-line-2);
+
+  @media (max-width: 768px) {
+    margin: var(--p-4) calc(var(--p-4) * -1) calc(var(--p-4) * -1);
+    padding: var(--p-3) var(--p-4);
+  }
 }
 
 .save-bar-status {

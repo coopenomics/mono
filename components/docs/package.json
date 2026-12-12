@@ -1,7 +1,7 @@
 {
   "name": "@coopenomics/docs",
   "type": "module",
-  "version": "3.2.13",
+  "version": "3.2.15",
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "description": "Документация для монорепозитория",
@@ -9,9 +9,7 @@
   "license": "MIT",
   "keywords": [],
   "sideEffects": false,
-  "scripts": {
-    "publish": "pnpm gh-pages --nojekyll -d site --repo git@github.com:coopenomics/mono.git"
-  },
+  "scripts": {},
   "dependencies": {
     "gh-pages": "^6.1.1"
   }

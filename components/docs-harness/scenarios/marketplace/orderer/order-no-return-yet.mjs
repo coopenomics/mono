@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -46,19 +47,19 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('ekaterina'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Мои заказы', { timeout: 90000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market/my-orders`,
+    'Мои заказы',
+    { timeout: 90000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
-  await page.getByText('Яблочный сок').first().click({ force: true });
+  await frame.getByText('Яблочный сок').first().click({ force: true });
   // Ждём саму карточку заказа (хронология есть у неё всегда), а не блок
   // возврата: до выдачи его на странице нет вовсе.
-  await page.locator('text=Хронология').first().waitFor({ state: 'visible', timeout: 60000 });
+  await frame.locator('text=Хронология').first().waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
@@ -67,17 +68,17 @@ export default async ({ page, shot, expect }) => {
     '01-order-not-received',
     'Карточка оформленного, но ещё не выданного заказа: сумма, пункт получения и хронология. Блока гарантийного возврата здесь нет совсем — возврат отсчитывается от факта выдачи, а его ещё не было. Пока заказ не собран, доступно только его отменить.',
     {
-      expect: async (p) => {
+      expect: async () => {
         // Проверяемое правило: подать заявление нельзя.
-        await expect(p.locator('button:has-text("Подать заявление на возврат")')).toHaveCount(0);
+        await expect(frame.locator('button:has-text("Подать заявление на возврат")')).toHaveCount(0);
         // До выдачи блока возврата нет вообще — ни «доступен», ни «не
         // предусмотрен», ни «срок истёк».
-        await expect(p.locator('text=Гарантийный возврат')).toHaveCount(0);
+        await expect(frame.locator('text=Гарантийный возврат')).toHaveCount(0);
         // Якорь, без которого проверка была бы пустой: заказ действительно
         // ещё не выдан. Факта выдачи в карточке нет, а сам заказ можно отменить —
         // после выдачи это действие исчезает.
-        await expect(p.locator('text=Факт выдачи')).toHaveCount(0);
-        await expect(p.locator('text=Отменить заказ').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Факт выдачи')).toHaveCount(0);
+        await expect(frame.locator('text=Отменить заказ').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

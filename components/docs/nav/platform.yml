@@ -1,0 +1,118 @@
+# Слой «Платформа» — меню для docs.blago.coop (/platform/...).
+# Единый источник навигации: C9S/coopenomics/newsite/build.sh читает этот файл
+# напрямую при сборке сайта.
+site_name: platform
+nav:
+  - Обзор слоя: index.md
+
+  - Начало работы:
+    - Облачная поставка: connection/index.md
+    - Установка кооперативом: installation/chairman.md
+    - Дашборд подключения: connection/dashboard.md
+    - Лицензия: installation/index.md
+
+  - Пайщику:
+    - Вступление в кооператив:
+      - registration/index.md
+      - Вступить в пайщики: registration/join.md
+      - Принять пайщика: registration/accept.md
+    - Вход в систему: auth/signin.md
+    - Кошелёк:
+      - Обзор: participant/wallet.md
+      - Паевой взнос: participant/wallet-topup.md
+      - Возврат взноса: participant/wallet-refund.md
+    - Удостоверение: participant/profile.md
+    - Карта кооператора: participant/cardcoop.md
+    - Реквизиты: participant/requisites.md
+    - Документы: participant/documents.md
+    - Платежи: participant/payments.md
+    - Собрания: participant/meetings.md
+    - Контакты: participant/contacts.md
+    - Настройки: participant/settings.md
+
+  - Кооперативу:
+    - Стол совета:
+      - Повестка совета: council/agenda.md
+      - Реестр пайщиков: council/participants.md
+      - Реестр документов: council/documents.md
+      - Реестр платежей: council/payments.md
+      - Реестр расходов: council/expenses.md
+      - Реестр собраний: council/meetings.md
+      - Реестр кооперативов: council/cooperatives.md
+      - Робот совета: council/robot.md
+    - Стол председателя:
+      - Онбординг: chairman/onboarding.md
+      - Запросы одобрений: chairman/approval-requests.md
+      - Управление доступом: chairman/access-roles.md
+      - Пресеты предложений: chairman/agenda-presets.md
+      - Журнал уведомлений: chairman/notifications-journal.md
+      - Каталог приложений: chairman/app-store.md
+      - Стартовые страницы: chairman/start-pages.md
+      - Члены совета: chairman/board-members.md
+      - Кооперативные участки: chairman/cooperative-branches.md
+      - Регистрационные взносы: chairman/registration-fees.md
+      - Ключ кооператива: chairman/cooperative-key.md
+      - Провайдер платежей: chairman/payment-provider.md
+      - Контакты кооператива: chairman/cooperative-contacts.md
+    - Стол бухгалтера:
+      - buh/index.md
+      - Реестр процессов: buh/processes.md
+      - Реестр операций: buh/operations.md
+      - Реестр проводок: buh/postings.md
+      - Реестр кошельков:
+        - Кошельки кооператива: buh/wallets-coop.md
+        - Кошельки пайщиков: buh/wallets-participants.md
+      - Реестр счетов: buh/accounts.md
+      - Отчётность:
+        - Календарь: buh/calendar.md
+        - Список форм: buh/forms.md
+        - Архив: buh/archive.md
+      - НДФЛ: buh/ndfl.md
+      - Реквизиты: buh/settings.md
+    - Стол кассира:
+      - cashier/index.md
+      - Реестр платежей: cashier/payments.md
+      - Расходы: cashier/expenses.md
+      - Авансы: cashier/advances.md
+      - Стол глазами совета: cashier/council-view.md
+    - Расходы:
+      - expenses/index.md
+      - Реестр расходов: expenses/registry.md
+      - Выплаты по записке: expenses/cashier.md
+      - Отчёт по авансу: expenses/advances.md
+      - Закрытие расхода: expenses/close.md
+    - Стол связи:
+      - chatcoop/index.md
+      - Установка: chatcoop/install.md
+      - Быстрый клиент: chatcoop/chat.md
+      - Мобильный клиент: chatcoop/mobile.md
+      - Календарь событий: chatcoop/calendar.md
+      - Транскрипции звонков: chatcoop/transcriptions.md
+      - Комнаты секретаря: chatcoop/secretary-rooms.md
+    - Общие собрания: meet/index.md
+
+  - Устройство платформы:
+    - Аккаунты: accounts/index.md
+    - Электронная подпись: signature/index.md
+    - Фабрика документов: factory/index.md
+    - Блокчейн:
+      - blockchain/index.md
+      - Роли сети: blockchain/roles.md
+    - Смарт-контракты: contracts/index.md
+    - Навигатор: navigator/index.md
+    - Вычислительные ресурсы:
+      - Аренда квот ресурсов: resources/quotas.md
+      - Монитор ресурсов: resources/monitor.md
+      - Настройки аренды ресурсов: resources/settings.md
+      - Лог ресурсов: resources/log.md
+
+  - Разработчикам:
+    - installation/dev.md
+    - Быстрый старт: installation/dev/quick-start.md
+    - Язык API: installation/dev/graphql.md
+    - SDK: installation/dev/sdk.md
+    - Аутентификация: installation/dev/auth.md
+    - Возможности для приложений: installation/dev/capabilities.md
+    - Режим разработки приложения: installation/dev/app-dev-mode.md
+    - Подробный старт: installation/dev/init.md
+    - Регистрация через API: registration/dev.md
