@@ -54,6 +54,9 @@ export class AppFrontendFilesController {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     // Модули сценариев рамка с непрозрачным происхождением грузит в режиме CORS.
     res.setHeader('Access-Control-Allow-Origin', '*');
+    // Рамка без allow-same-origin имеет непрозрачное происхождение (null):
+    // helmet по умолчанию задаёт same-origin, и Safari/WebKit блокирует шрифты значков.
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Политика действует по заголовку страницы: права рамки (карта) нужны
     // только документу, файлам сценариев и стилей хватает закрытой политики.
@@ -81,6 +84,7 @@ export class AppFrontendFilesController {
     res.setHeader('Cache-Control', found.cacheControl ?? 'no-cache');
     if (found.etag) res.setHeader('ETag', found.etag);
     res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Адрес ядра из настроек узла — тот же, по которому стол строит адрес рамки.
     const host = this.devSessions?.publicHost() ?? devHostOf(req);
