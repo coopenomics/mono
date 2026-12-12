@@ -79,7 +79,7 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     { provide: APP_RIGHTS, useExisting: DeveloperRights },
     RightsGuard,
   ],
-  exports: [AppsCatalogHttpService, CatalogAppsStateService, AppRightsConsentService, DeveloperExtension],
+  exports: [AppsCatalogHttpService, CatalogAppsStateService, AppRightsConsentService, AppRegistriesService, DeveloperExtension],
 })
 export class AppsCatalogProxyModule {
   constructor(private readonly developerExtension: DeveloperExtension) {}
