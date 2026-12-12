@@ -28,7 +28,7 @@ export const CAPITAL_REMOTE_PORTS = {
   /** Программный кошелёк ЦПП пайщика по ключу программы. */
   programWallet: ['getProgramWallet'],
   /** Журнал мутаций кооператива: чтение списка и записи по id. */
-  mutationLog: ['findAll', 'findById'],
+  mutationLog: ['findAll', 'findById', 'create'],
   /** Ожидание обработки дельты цепи парсером после транзакции. */
   chainDeltaWait: ['afterTransact'],
   /** Свободные решения совета: создание проекта, генерация документа и публикация. */
