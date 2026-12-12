@@ -851,7 +851,9 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
   async setAppRunning(packageId: string, running: boolean): Promise<void> {
     if (!this.orchestratorClient) return;
     const action = running ? 'start' : 'stop';
-    await this.orchestratorClient.post(`/v1/internal/extensions/${action}/${orchestratorPackagePath(packageId)}`);
+    await this.orchestratorClient.post(`/v1/internal/extensions/${action}/${orchestratorPackagePath(packageId)}`, undefined, {
+      timeout: 30_000,
+    });
   }
 
   /**
