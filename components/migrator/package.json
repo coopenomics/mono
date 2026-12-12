@@ -1,6 +1,6 @@
 {
   "name": "migrator",
-  "version": "3.2.17",
+  "version": "3.2.18",
   "description": "Утилита миграции данных между версиями",
   "private": true,
   "type": "module",
