@@ -1,3 +1,9 @@
+# v3.2.20 — 12.12.2026
+
+**Исправления**
+
+- Отдавать Cross-Origin-Resource-Policy: cross-origin для /v1/apps-frontend — чтобы Safari/WebKit в изолированной рамке без allow-same-origin не блокировал шрифты значков (.woff2/.woff) из-за заголовка helmet same-origin (487-45)
+
 # v3.2.19 — 12.12.2026
 
 **Исправления**
