@@ -84,12 +84,12 @@ function usage() {
     '',
     'Выпуск по веткам (CI репозитория выпускает в каталог контура ветки):',
     '  npx @coopenomics/app-kit cut [patch|minor|major|X.Y.Z]   версия и тег на dev',
-    '  npx @coopenomics/app-kit testnet                         dev → testnet: тестовый каталог',
-    '  npx @coopenomics/app-kit production                      testnet → main: боевой каталог',
+    '  npx @coopenomics/app-kit testnet [--wait]                dev → testnet: тестовый каталог',
+    '  npx @coopenomics/app-kit production [--wait]             testnet → main: боевой каталог (ворота: зелёный release.yml на testnet)',
     '',
     'Срочное исправление продакшна без накопленного в dev:',
     '  npx @coopenomics/app-kit hotfix <коммит> [<коммит> …]    ветка hotfix/vX.Y.Z от main: тестовый каталог',
-    '  npx @coopenomics/app-kit hotfix-production               исправление в main (боевой каталог) и обратно в dev',
+    '  npx @coopenomics/app-kit hotfix-production [--wait]      исправление в main (боевой каталог) и обратно в dev',
     '',
     'Команды с подставленными именем и адресом каталога показывает стол разработчика,',
     'страница «Выпуск из терминала».',
@@ -103,15 +103,18 @@ const VALUE_OPTIONS = ['catalog', 'stand', 'node-image', 'link'];
 function parseArgs(argv) {
   const positional = [];
   const options = {};
+  let wait = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const option = VALUE_OPTIONS.find((name) => arg === `--${name}` || arg.startsWith(`--${name}=`));
     if (option) options[option] = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : (argv[(i += 1)] ?? '');
+    else if (arg === '--wait') wait = true;
     else if (arg === '--help' || arg === '-h') positional.unshift('help');
     else positional.push(arg);
   }
   return {
     positional,
+    wait,
     catalog: (options.catalog ?? '').replace(/\/+$/, ''),
     stand: (options.stand ?? '').replace(/\/+$/, ''),
     nodeImage: options['node-image'] ?? '',
@@ -731,7 +734,8 @@ function cut(args) {
  * голове dev: невыпущенные коммиты в каталог не попадают), main — к testnet.
  * Пуш без --force: разошедшуюся ветку сервер не перепишет.
  */
-function promote(command) {
+async function promote(command, args) {
+  const { checkReleaseGate, parseGiteaRemote, waitForRelease } = await import('../scripts/release-gate.mjs');
   const source = RELEASE_BRANCHES[command];
   const target = TARGET_BRANCH[command];
   git(['fetch', '-q', '--tags', 'origin']);
@@ -740,18 +744,48 @@ function promote(command) {
     : `origin/${source}`;
   if (!from) fail('На dev нет тега выпуска: сначала npx @coopenomics/app-kit cut.');
   const sha = git(['rev-parse', '--verify', `${from}^{commit}`], { capture: true });
+  const remoteUrl = git(['remote', 'get-url', 'origin'], { capture: true, allowFail: true }) || '';
+  const remote = parseGiteaRemote(remoteUrl);
   const current = git(['rev-parse', '--verify', '--quiet', `origin/${target}`], { capture: true, allowFail: true });
   if (current === sha) {
     process.stdout.write(`${target} уже на ${from}: выпускать нечего.\n`);
+    if (args.wait) {
+      const waited = await waitForRelease({
+        remoteUrl,
+        branch: target,
+        sha,
+        onTick: (line) => process.stdout.write(`  ${line}\n`),
+      });
+      if (!waited.ok) fail(waited.message, 1);
+      process.stdout.write(`✓ Выпуск ${target} (${sha.slice(0, 9)}) зелёный: ${waited.run.html_url}\n`);
+    }
     return;
   }
   if (current && git(['merge-base', '--is-ancestor', current, sha], { capture: true, allowFail: true }) === null) {
     fail(`Ветка ${target} разошлась с ${from}: в ней есть коммиты, которых нет в ${source}. Перемотка невозможна.`);
   }
+  if (command === 'production') {
+    const gate = checkReleaseGate({ remoteUrl, branch: 'testnet', sha });
+    if (gate.warning) process.stderr.write(`${gate.warning}\n`);
+    if (!gate.ok) fail(gate.message, 3);
+    if (gate.run) process.stdout.write(`Ворота открыты: testnet release.yml #${gate.run.id} зелёный.\n`);
+  }
   git(['push', '-q', 'origin', `${sha}:refs/heads/${target}`]);
   const catalog = target === 'main' ? 'боевой каталог' : 'тестовый каталог';
   process.stdout.write(`${target} → ${from} (${sha.slice(0, 9)}). CI репозитория выпускает приложение в ${catalog}.\n`);
-  if (command === 'testnet') process.stdout.write('После проверки на тестовом контуре: npx @coopenomics/app-kit production\n');
+  if (remote) process.stdout.write(`Конвейер: ${remote.baseUrl}/${remote.owner}/${remote.repo}/actions\n`);
+  if (args.wait) {
+    const waited = await waitForRelease({
+      remoteUrl,
+      branch: target,
+      sha,
+      onTick: (line) => process.stdout.write(`  ${line}\n`),
+    });
+    if (!waited.ok) fail(waited.message, 1);
+    process.stdout.write(`✓ Выпуск ${target} (${sha.slice(0, 9)}) в ${catalog} завершён: ${waited.run.html_url}\n`);
+  } else if (command === 'testnet') {
+    process.stdout.write('После зелёного release.yml на testnet: npx @coopenomics/app-kit production\n');
+  }
 }
 
 // ── hotfix ────────────────────────────────────────────────────────────────
@@ -836,7 +870,8 @@ function hotfix(args) {
   );
 }
 
-function hotfixProduction() {
+async function hotfixProduction(args) {
+  const { checkReleaseGate, parseGiteaRemote, waitForRelease } = await import('../scripts/release-gate.mjs');
   if (git(['status', '--porcelain'], { capture: true })) fail('В рабочей копии есть незафиксированные правки: зафиксируйте их до выпуска.');
   git(['fetch', '-q', '--tags', '--prune', 'origin']);
   const branches = git(['branch', '-r', '--list', `origin/${HOTFIX_PREFIX}v*`], { capture: true })
@@ -851,6 +886,12 @@ function hotfixProduction() {
   if (git(['merge-base', '--is-ancestor', main, sha], { capture: true, allowFail: true }) === null) {
     fail(`В main записаны коммиты после ${branch}: перемотка невозможна — повторите hotfix от текущей main.`);
   }
+  const remoteUrl = git(['remote', 'get-url', 'origin'], { capture: true, allowFail: true }) || '';
+  const remote = parseGiteaRemote(remoteUrl);
+  const gate = checkReleaseGate({ remoteUrl, branch, sha });
+  if (gate.warning) process.stderr.write(`${gate.warning}\n`);
+  if (!gate.ok) fail(gate.message, 3);
+  if (gate.run) process.stdout.write(`Ворота открыты: ${branch} release.yml #${gate.run.id} зелёный.\n`);
   // Исправление — в dev первым: если вливание не удалось, продакшн не тронут.
   const home = git(['branch', '--show-current'], { capture: true }) || git(['rev-parse', 'HEAD'], { capture: true });
   git(['checkout', '-q', 'dev']);
@@ -878,6 +919,17 @@ function hotfixProduction() {
   }
   git(['checkout', '-q', home], { capture: true, allowFail: true });
   process.stdout.write(`main → ${tag} (${sha.slice(0, 9)}): CI выпускает исправление в боевой каталог. Исправление влито в dev, ветка ${branch} удалена.\n`);
+  if (remote) process.stdout.write(`Конвейер: ${remote.baseUrl}/${remote.owner}/${remote.repo}/actions\n`);
+  if (args.wait) {
+    const waited = await waitForRelease({
+      remoteUrl,
+      branch: 'main',
+      sha,
+      onTick: (line) => process.stdout.write(`  ${line}\n`),
+    });
+    if (!waited.ok) fail(waited.message, 1);
+    process.stdout.write(`✓ Выпуск main (${sha.slice(0, 9)}) в боевой каталог завершён: ${waited.run.html_url}\n`);
+  }
 }
 
 // ── dev ───────────────────────────────────────────────────────────────────
@@ -920,9 +972,9 @@ else if (command === 'check') {
   process.exit(r.status ?? 1);
 }
 else if (command === 'dev') await dev(args);
-else if (command === 'testnet' || command === 'production') promote(command);
+else if (command === 'testnet' || command === 'production') await promote(command, args);
 else if (command === 'hotfix') hotfix(args);
-else if (command === 'hotfix-production') hotfixProduction();
+else if (command === 'hotfix-production') await hotfixProduction(args);
 else {
   process.stdout.write(`${usage()}\n`);
   process.exit(command && command !== 'help' ? 2 : 0);
