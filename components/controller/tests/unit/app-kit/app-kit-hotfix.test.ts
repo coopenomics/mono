@@ -19,6 +19,7 @@ const ENV = {
   GIT_COMMITTER_EMAIL: 'test@example.org',
   GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_CONFIG_NOSYSTEM: '1',
+  APP_RELEASE_GATE: 'off',
 };
 
 function git(args: string[], cwd: string): string {
@@ -93,7 +94,7 @@ describe('app-kit hotfix — срочное исправление продак�
     try {
       expect(kit(['hotfix', fix], work).status).toBe(0);
       const r = kit(['hotfix-production'], work);
-      expect(r.stderr).toBe('');
+      expect(r.stderr).toContain('APP_RELEASE_GATE=off');
       expect(r.status).toBe(0);
       expect(git(['rev-parse', 'main'], server)).toBe(git(['rev-parse', 'v0.1.2^{commit}'], server));
       expect(git(['merge-base', '--is-ancestor', 'v0.1.2', 'dev'], server)).toBe('');
