@@ -1,103 +1,41 @@
-# 📚 @coopenomics/docs
+# @coopenomics/docs
 
-> Документация проекта «Цифровой Кооператив»
+Исходники документации платформы и приложений для объединённого сайта `docs.blago.coop`.
 
-## Описание
+Отдельного сайта внутри `mono` нет. Сайт `docs.blago.coop` собирает репозиторий `C9S/coopenomics` скриптом `newsite/build.sh`, объединяя:
+- тексты страниц из `docs/new/`;
+- скриншоты и изображения из `docs/assets/`;
+- макросы SDK и GraphQL из `main.py`;
+- навигацию слоёв «Платформа» и «Приложения» из `nav/platform.yml` и `nav/apps.yml`.
 
-`@coopenomics/docs` — компонент документации всей платформы. Использует [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) для генерации статического сайта из markdown-файлов. Включает руководства для пайщиков, администраторов и разработчиков, протоколы, API-документацию и глоссарий.
+## Структура
 
-Публикация на GitHub Pages выполняется через `gh-pages`.
+```text
+components/docs/
+├── nav/
+│   ├── platform.yml           # Меню слоя «Платформа» (/platform/...)
+│   └── apps.yml               # Меню слоя «Приложения» (/apps/...)
+├── docs/
+│   ├── new/                   # Страницы платформы и приложений
+│   ├── assets/                # Скриншоты и изображения
+│   ├── css/extra.css          # Дополнительные стили
+│   ├── js/metrika.js          # Счётчик
+│   └── graphql/               # Схема GraphQL
+├── main.py                    # Макросы mkdocs-macros-plugin
+└── sync-docs.sh               # Копирование справочников SDK и GraphQL
+```
 
-## Возможности
+## Добавление новой страницы
 
-- **MkDocs Material** — современная тема с тёмным/светлым режимом, навигацией, поиском и подсветкой кода
-- **Макросы** — поддержка `mkdocs-macros-plugin` через `main.py` для динамического контента
-- **Многоразделовая структура** — руководства для участников, администраторов, членов совета и разработчиков
-- **Автосинхронизация** — скрипт `sync-docs.sh` подтягивает документацию из компонентов `sdk` и `controller`
-- **GitHub Pages** — автоматическая публикация собранной документации
+1. Положите markdown-файл в `docs/new/<раздел>/` и скриншоты в `docs/assets/new/<раздел>/`.
+2. Добавьте пункт меню в `nav/platform.yml` (для ядра) или `nav/apps.yml` (для приложения).
+3. При пуше в `dev`, `testnet` или `main` воркфлоу `.github/workflows/docs-dispatch.yaml` запускает пересборку `docs.blago.coop`.
 
-## Предварительные требования
+## Локальный предпросмотр
 
-- **Python 3.8+**
-- **MkDocs и плагины** (см. раздел «Установка»)
-- **Node.js** (только для публикации на GitHub Pages)
-
-## Установка
-
-### Python-зависимости
+Запустите сборку `newsite` из клона `C9S/coopenomics`, указав путь к текущему `mono`:
 
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install mkdocs-material mkdocs-macros-plugin mkdocs-section-index mkdocs-blog pymdown-extensions
+MONO_DIR=/путь/к/mono bash /путь/к/coopenomics-docs/newsite/build.sh
+python3 -m http.server 8000 --directory /путь/к/coopenomics-docs/site-preview
 ```
-
-> Если используются дополнительные плагины, проверьте их наличие в `mkdocs.yml` и установите через `pip`.
-
-### Node.js-зависимости (для публикации)
-
-```bash
-pnpm install --filter @coopenomics/docs
-```
-
-## Скрипты
-
-| Скрипт | Описание |
-|--------|----------|
-| `mkdocs serve` | Локальный запуск сервера документации |
-| `mkdocs build` | Сборка статического сайта в директорию `site/` |
-| `./sync-docs.sh` | Синхронизация SDK и Controller документации |
-| `pnpm run publish` | Публикация на GitHub Pages через `gh-pages` |
-
-## Синхронизация документации
-
-Скрипт `sync-docs.sh` автоматически подтягивает и копирует документацию из связанных компонентов:
-
-1. Копирует сгенерированную документацию SDK в `docs/sdk/`
-2. Генерирует документацию контроллера и копирует в `docs/graphql/`
-
-```bash
-./sync-docs.sh
-```
-
-## Архитектура
-
-```
-├── mkdocs.yml                 # Конфигурация MkDocs
-├── main.py                    # Макросы для mkdocs-macros-plugin
-├── sync-docs.sh               # Скрипт синхронизации документации
-├── docs/                      # Исходные markdown-файлы
-│   ├── participants/          # Руководство для пайщиков
-│   │   ├── getting-started/   # Начало работы
-│   │   ├── financial-operations/ # Финансовые операции
-│   │   └── documents-and-applications/ # Документы
-│   ├── manual/                # Руководство администратора
-│   │   ├── about-mono/        # О платформе
-│   │   ├── participants/      # Управление участниками
-│   │   ├── documents/         # Документооборот
-│   │   ├── soviet/            # Управление советом
-│   │   └── admins/            # Администраторы
-│   ├── new/                   # Новые разделы документации
-│   ├── sdk/                   # Сгенерированная документация SDK
-│   ├── graphql/               # Сгенерированная документация API
-│   └── vocabulary.md          # Глоссарий терминов
-├── overrides/                 # Пользовательские шаблоны
-├── site/                      # Собранная статика (автогенерация)
-└── package.json
-```
-
-## Локальная разработка
-
-```bash
-# Активируйте виртуальное окружение Python
-source venv/bin/activate
-
-# Запустите dev-сервер
-mkdocs serve
-```
-
-Документация будет доступна в браузере (адрес указывается в выводе команды `mkdocs serve`).
-
-## Лицензия
-
-[MIT](../../LICENSE) — условия лицензий репозитория приведены в файле `LICENSE` в корне.

@@ -11,6 +11,7 @@
 // Фикстура: председатель кооператива (ant, Иванов Иван Иванович).
 
 import { loginAsChairman, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 export const meta = {
   title: 'Доступные категории кооператива',
@@ -29,10 +30,12 @@ export default async ({ page, shot, expect, env, context }) => {
   // клики уходят в него, а не в страницу.
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/category-whitelist`, {
-    waitUntil: 'domcontentloaded',
-  });
-  await page.waitForSelector('text=Доступные категории', { timeout: 60000 });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/category-whitelist`,
+    'Доступные категории',
+    { timeout: 60000 },
+  );
   // Диалог участка платформа поднимает уже после перехода на страницу —
   // закрываем его здесь, иначе он перехватит клики по таблице.
   await pickBranchIfAsked(page);
@@ -41,7 +44,7 @@ export default async ({ page, shot, expect, env, context }) => {
 
   // Реестр категорий обязан быть непустым: базовые категории заводит платформа,
   // и пустая таблица означала бы, что справочник не доехал, а не «их нет».
-  const rows = page.locator('tbody tr, .q-table tbody tr');
+  const rows = frame.locator('tbody tr, .q-table tbody tr');
   await expect(rows.first()).toBeVisible({ timeout: 15000 });
   const total = await rows.count();
   expect(total).toBeGreaterThan(0);
@@ -51,8 +54,8 @@ export default async ({ page, shot, expect, env, context }) => {
     '01-overview',
     'Страница «Доступные категории» Стола администратора. Пока не выключена ни одна категория, вверху написано «Открыт весь каталог» — пайщики могут публиковать предложения в любой категории. У базовых категорий вид «Базовая»: их нельзя удалить, только выключить тумблером справа.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Открыт весь каталог').first()).toBeVisible({ timeout: 10000 });
+      expect: async () => {
+        await expect(frame.locator('text=Открыт весь каталог').first()).toBeVisible({ timeout: 10000 });
       },
     },
   );
@@ -61,7 +64,7 @@ export default async ({ page, shot, expect, env, context }) => {
   // и существует. Проверяем именно смену состояния, а не факт клика.
   // Тумблер берём в строке таблицы: первым на странице идёт переключатель
   // темы в шапке, и клик по нему просто перекрашивает интерфейс.
-  const firstToggle = page.locator('tbody tr .q-toggle, .q-table tbody tr .q-toggle').first();
+  const firstToggle = frame.locator('tbody tr .q-toggle, .q-table tbody tr .q-toggle').first();
   // Диалог участка всплывает асинхронно и может подняться уже после первого
   // кадра — проверяем непосредственно перед взаимодействием с таблицей.
   await pickBranchIfAsked(page, { timeout: 4000 });
@@ -76,8 +79,8 @@ export default async ({ page, shot, expect, env, context }) => {
     '02-category-off',
     'После выключения категории каталог перестаёт быть открытым: подпись вверху меняется на ограниченный список, и опубликовать предложение в выключенной категории уже нельзя. Вернуть категорию можно тем же тумблером.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Открыт весь каталог')).toHaveCount(0, { timeout: 10000 });
+      expect: async () => {
+        await expect(frame.locator('text=Открыт весь каталог')).toHaveCount(0, { timeout: 10000 });
       },
     },
   );
@@ -86,5 +89,5 @@ export default async ({ page, shot, expect, env, context }) => {
   // каталогом — на нём дальше публикуется предложение поставщика.
   await firstToggle.click({ force: true });
   await page.waitForTimeout(2500);
-  await expect(page.locator('text=Открыт весь каталог').first()).toBeVisible({ timeout: 10000 });
+  await expect(frame.locator('text=Открыт весь каталог').first()).toBeVisible({ timeout: 10000 });
 };

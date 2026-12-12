@@ -1,70 +1,55 @@
 <template lang="pug">
+//- Список форм отчётности.
+//- Строка открывает редактор формы (если реквизиты заполнены) либо ведёт к
+//- незаполненным реквизитам.
 .documents-forms
-  .row.items-center.q-mb-md
-    .text-h6.col {{ $t('reports.documentsFormsPage.title') }}
-    q-btn(flat dense icon='fa-solid fa-rotate' @click='loadReports' :loading='reportStore.loading')
-      q-tooltip {{ $t('reports.documentsFormsPage.refreshLabel') }}
+  BaseTable(
+    v-if='firstLoad || visibleReports.length'
+    :columns='columns'
+    :rows='visibleReports'
+    row-key='type'
+    :loading='firstLoad'
+    :skeleton-rows='5'
+    min-width='760px'
+    clickable-rows
+    @row-click='onRowClick'
+  )
+    template(#cell-name='{ row }')
+      span.documents-forms__name {{ row.name }}
 
-  q-card(flat)
-    q-table(
-      :rows='visibleReports'
-      :columns='columns'
-      row-key='type'
-      flat
-      :loading='reportStore.loading'
-      hide-pagination
-      :pagination='{ rowsPerPage: 0 }'
-    )
-      template(#body-cell-period='props')
-        q-td(:props='props')
-          BaseBadge(:variant='periodVariant(props.row.period)') {{ periodLabel(props.row.period) }}
+    template(#cell-period='{ row }')
+      BaseBadge(variant='neutral') {{ periodLabel(row.period) }}
 
-      template(#body-cell-ready='props')
-        q-td(:props='props')
-          q-icon(
-            v-if='props.row.readyToGenerate'
-            name='fa-solid fa-check-circle'
-            color='positive'
-            size='20px'
-          )
-            q-tooltip {{ $t('reports.documentsFormsPage.requisitesFilledLabel') }}
-          q-icon(
-            v-else
-            name='fa-solid fa-triangle-exclamation'
-            color='warning'
-            size='20px'
-          )
-            q-tooltip {{ missingTooltip(props.row) }}
+    template(#cell-deadline='{ row }')
+      span.documents-forms__deadline {{ row.deadline }}
 
-      template(#body-cell-actions='props')
-        q-td(:props='props')
-          q-btn(
-            v-if='canDraft && props.row.readyToGenerate'
-            flat dense
-            icon='fa-solid fa-pen-to-square'
-            color='primary'
-            @click='openEditor(props.row)'
-          )
-            q-tooltip {{ $t('reports.documentsFormsPage.openEditorLabel') }}
-          //- Без права вести черновик отчёт открывается на просмотр.
-          BaseButton(
-            v-else-if='!canDraft && props.row.readyToGenerate'
-            variant='ghost'
-            size='sm'
-            icon-only
-            :aria-label='$t("reports.documentsFormsPage.viewReportLabel")'
-            @click='openEditor(props.row)'
-          )
-            q-icon(name='visibility', size='18px')
-            q-tooltip {{ $t('reports.documentsFormsPage.viewReportLabel') }}
-          q-btn(
-            v-else-if='canDraft'
-            flat dense
-            icon='fa-solid fa-gear'
-            color='warning'
-            :to='{ name: "reports-settings", query: { focus: firstMissing(props.row) } }'
-          )
-            q-tooltip {{ $t('reports.documentsFormsPage.fillRequisitesLabel') }}
+    template(#cell-ready='{ row }')
+      BaseBadge(v-if='row.readyToGenerate' variant='pos')
+        | {{ $t('reports.documentsFormsPage.requisitesFilledLabel') }}
+      BaseBadge(v-else variant='warn')
+        | {{ $t('reports.documentsFormsPage.requisitesIncompleteLabel') }}
+        q-tooltip {{ missingTooltip(row) }}
+
+    template(#cell-actions='{ row }')
+      BaseButton(
+        v-if='row.readyToGenerate'
+        variant='secondary'
+        size='sm'
+        @click.stop='openEditor(row)'
+      ) {{ canDraft ? $t('reports.documentsFormsPage.openEditorLabel') : $t('reports.documentsFormsPage.viewReportLabel') }}
+      BaseButton(
+        v-else-if='canDraft'
+        variant='secondary'
+        size='sm'
+        @click.stop='goToRequisites(row)'
+      ) {{ $t('reports.documentsFormsPage.fillRequisitesLabel') }}
+
+  EmptyState(
+    v-else
+    :title='$t("reports.documentsFormsPage.title")'
+  )
+    template(#icon)
+      q-icon(name='assignment' size='22px')
 
   ReportEditorDialog(
     :readonly='!canDraft'
@@ -80,9 +65,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { REPORT_DOCS_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { useReportsRights } from 'app/extensions/reports/shared/lib/rights'
+import { useFirstLoad } from 'src/shared/lib/composables'
 import { storeToRefs } from 'pinia'
 import { FailAlert } from 'src/shared/api'
 import {
@@ -90,15 +77,18 @@ import {
   type IAvailableReport,
   type IReportType,
 } from 'src/entities/Report'
-import { BaseBadge, BaseButton } from '@coopenomics/ui-kit';
-import type { BaseBadgeProps } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import ReportEditorDialog from './ReportEditorDialog.vue'
-import { t } from '../../../i18n';
+import { t } from '../../../i18n'
 
 const MVP_REPORT_TYPES = ['BUHOTCH', 'NDFL6', 'RSV', 'PSV', 'FSS4'] as IReportType[]
 
+const router = useRouter()
 const reportStore = useReportStore()
-const { reports } = storeToRefs(reportStore)
+const { reports, loading } = storeToRefs(reportStore)
+const firstLoad = useFirstLoad(loading)
+const { canDraft } = useReportsRights()
 
 const showEditor = ref(false)
 const editorReportType = ref<IReportType | null>(null)
@@ -109,23 +99,25 @@ const visibleReports = computed(() =>
   reports.value.filter((r) => MVP_REPORT_TYPES.includes(r.type as IReportType)),
 )
 
-const columns = [
-  { name: 'name', label: t('reports.documentsFormsPage.column.report'), field: 'name', align: 'left' as const, sortable: true },
-  { name: 'period', label: t('reports.documentsFormsPage.column.periodicity'), field: 'period', align: 'center' as const },
-  { name: 'deadline', label: t('reports.documentsFormsPage.column.deadline'), field: 'deadline', align: 'left' as const },
-  { name: 'ready', label: t('reports.documentsFormsPage.column.readiness'), field: 'readyToGenerate', align: 'center' as const },
-  { name: 'actions', label: '', field: 'type', align: 'right' as const },
+const columns: BaseTableColumn<IAvailableReport>[] = [
+  { key: 'name', label: t('reports.documentsFormsPage.column.report'), field: 'name', sortable: true },
+  { key: 'period', label: t('reports.documentsFormsPage.column.periodicity'), width: '140px', nowrap: true },
+  { key: 'deadline', label: t('reports.documentsFormsPage.column.deadline') },
+  { key: 'ready', label: t('reports.documentsFormsPage.column.readiness'), width: '230px', nowrap: true },
+  { key: 'actions', label: '', align: 'right', width: '175px', nowrap: true },
 ]
 
-function periodLabel(p: string) {
-  return ({ yearly: t('reports.documentsFormsPage.periodicity.yearly'), quarterly: t('reports.documentsFormsPage.periodicity.quarterly'), monthly: t('reports.documentsFormsPage.periodicity.monthly') }[p] ?? p)
+function periodLabel(p: string): string {
+  return (
+    {
+      yearly: t('reports.documentsFormsPage.periodicity.yearly'),
+      quarterly: t('reports.documentsFormsPage.periodicity.quarterly'),
+      monthly: t('reports.documentsFormsPage.periodicity.monthly'),
+    }[p] ?? p
+  )
 }
 
-function periodVariant(p: string): BaseBadgeProps['variant'] {
-  return ({ yearly: 'accent', quarterly: 'info', monthly: 'pos' }[p] ?? 'neutral') as BaseBadgeProps['variant']
-}
-
-function missingTooltip(r: IAvailableReport) {
+function missingTooltip(r: IAvailableReport): string {
   if (!r.missingFields || r.missingFields.length === 0) return t('reports.documentsFormsPage.requisitesIncompleteLabel')
   return t('reports.documentsFormsPage.missingFieldsLabel', { fields: r.missingFields.join(', ') })
 }
@@ -134,7 +126,7 @@ function firstMissing(r: IAvailableReport): string {
   return (r.missingFields && r.missingFields[0]) || ''
 }
 
-async function loadReports() {
+async function loadReports(): Promise<void> {
   try {
     await reportStore.loadReports()
   } catch (e) {
@@ -147,11 +139,8 @@ function defaultPeriodFor(p: string): number | null {
   return 1
 }
 
-const { canDraft } = useReportsRights()
-
-function openEditor(r: IAvailableReport) {
+function openEditor(r: IAvailableReport): void {
   editorReportType.value = r.type as IReportType
-  // yearly → предыдущий год (2026 → 2025), иначе текущий.
   editorYear.value = r.period === 'yearly'
     ? new Date().getFullYear() - 1
     : new Date().getFullYear()
@@ -159,16 +148,44 @@ function openEditor(r: IAvailableReport) {
   showEditor.value = true
 }
 
-async function onGenerated() {
+function goToRequisites(r: IAvailableReport): void {
+  void router.push({ name: 'reports-settings', query: { focus: firstMissing(r) } })
+}
+
+function onRowClick(r: IAvailableReport): void {
+  if (r.readyToGenerate) {
+    openEditor(r)
+  } else if (canDraft.value) {
+    goToRequisites(r)
+  }
+}
+
+async function onGenerated(): Promise<void> {
   await loadReports()
 }
 
-function onMarked() {
+function onMarked(): void {
   showEditor.value = false
 }
 
-onMounted(() => loadReports())
-
-// Формы отчётности живут по ленте: черновики и сформированные отчёты.
+onMounted(() => void loadReports())
 useLiveReload(REPORT_DOCS_LIVE_TABLES, loadReports)
 </script>
+
+<style scoped lang="scss">
+.documents-forms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
+}
+
+.documents-forms__name {
+  font-weight: 500;
+  color: var(--p-ink);
+}
+
+.documents-forms__deadline {
+  color: var(--p-ink-2);
+  font-size: var(--p-fs-body-sm);
+}
+</style>

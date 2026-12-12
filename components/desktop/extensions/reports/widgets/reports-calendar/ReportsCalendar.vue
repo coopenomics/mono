@@ -1,36 +1,52 @@
 <template lang="pug">
 .reports-calendar
   .calendar-header
-    .row.items-center.q-gutter-sm
+    .row.items-center.q-gutter-xs
       .text-subtitle2.col {{ $t('reports.reportsCalendar.title', { year }) }}
-      q-btn-group(flat dense)
-        q-btn(
-          flat dense
-          icon='chevron_left'
-          @click='changeYear(-1)'
+      .calendar-nav
+        BaseButton(
+          variant='ghost'
+          size='sm'
+          icon-only
           :aria-label='$t("reports.reportsCalendar.prevYearLabel")'
+          @click='changeYear(-1)'
         )
+          template(#icon-left)
+            q-icon(name='chevron_left' size='18px')
           q-tooltip {{ $t('reports.reportsCalendar.prevYearLabel') }}
-        q-btn(
-          flat dense
-          :label='String(year)'
+        BaseButton(
+          variant='ghost'
+          size='sm'
           @click='resetYear'
         )
+          span.t-mono {{ year }}
           q-tooltip {{ $t('reports.reportsCalendar.currentYearLabel') }}
-        q-btn(
-          flat dense
-          icon='chevron_right'
-          @click='changeYear(1)'
+        BaseButton(
+          variant='ghost'
+          size='sm'
+          icon-only
           :aria-label='$t("reports.reportsCalendar.nextYearLabel")'
+          @click='changeYear(1)'
         )
+          template(#icon-left)
+            q-icon(name='chevron_right' size='18px')
           q-tooltip {{ $t('reports.reportsCalendar.nextYearLabel') }}
-      q-btn(flat dense icon='refresh' @click='reload' :loading='loading')
+      BaseButton(
+        variant='ghost'
+        size='sm'
+        icon-only
+        :loading='manualRefreshing'
+        :aria-label='$t("reports.reportsCalendar.refreshLabel")'
+        @click='reload()'
+      )
+        template(#icon-left)
+          q-icon(name='refresh' size='18px')
         q-tooltip {{ $t('reports.reportsCalendar.refreshLabel') }}
 
-  q-inner-loading(:showing='loading')
-    q-spinner(size='40px' color='primary')
+  .calendar-skeleton(v-if='firstLoad && !rows.length')
+    q-skeleton(v-for='n in 5' :key='n' type='rect' height='48px')
 
-  .calendar-scroll(v-if='rows.length')
+  .calendar-scroll(v-else-if='rows.length')
     .calendar-grid
       .ch-corner
       .ch-month(v-for='(m, i) in MONTH_LABELS' :key='i') {{ m }}
@@ -61,6 +77,8 @@
 import { onMounted, ref, watch } from 'vue'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { REPORT_DOCS_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
+import { useFirstLoad } from 'src/shared/lib/composables'
+import { BaseButton } from '@coopenomics/ui-kit'
 import { FailAlert } from 'src/shared/api'
 import {
   useReportStore,
@@ -84,16 +102,22 @@ const emit = defineEmits<{
 
 const year = ref(new Date().getFullYear())
 const rows = ref<IReportCalendarRow[]>([])
-const loading = ref(false)
+const loading = ref(true)
+const firstLoad = useFirstLoad(loading)
+const manualRefreshing = ref(false)
 
-async function reload(): Promise<void> {
-  loading.value = true
+async function reload(silent = false): Promise<void> {
+  if (!silent) {
+    if (rows.value.length) manualRefreshing.value = true
+    loading.value = true
+  }
   try {
     rows.value = await reportStore.loadCalendar(year.value)
   } catch (e) {
-    FailAlert(e, t('reports.reportsCalendar.loadError'))
+    if (!silent) FailAlert(e, t('reports.reportsCalendar.loadError'))
   } finally {
     loading.value = false
+    manualRefreshing.value = false
   }
 }
 
@@ -141,9 +165,8 @@ function onEntryClick(row: IReportCalendarRow, entry: IReportCalendarPeriodEntry
 // ре-маунте страницы (переход между табами и обратно).
 defineExpose({ reload })
 
-// Календарь сдачи живёт по ленте: отметка о сдаче и сформированный отчёт
-// сразу меняют статус срока.
-useLiveReload(REPORT_DOCS_LIVE_TABLES, reload)
+// Календарь сдачи живёт по ленте: фоновое обновление проходит молча без спиннера.
+useLiveReload(REPORT_DOCS_LIVE_TABLES, () => reload(true))
 </script>
 
 <style scoped lang="scss">
@@ -155,6 +178,18 @@ useLiveReload(REPORT_DOCS_LIVE_TABLES, reload)
 
 .calendar-header {
   margin-bottom: var(--p-3, 12px);
+}
+
+.calendar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.calendar-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2);
 }
 
 // На мобильнике 5×12 не влезает по ширине — оборачиваем грид в горизонтальный

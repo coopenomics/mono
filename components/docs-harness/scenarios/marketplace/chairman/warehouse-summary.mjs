@@ -3,6 +3,7 @@
 // приход/расход/остаток по ku × sku. Доступ chairman/member.
 
 import { cleanViteOverlays, env, loginAsChairman } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 export const meta = {
   title: 'Стол председателя — сводный склад',
@@ -15,8 +16,12 @@ export default async ({ page, shot }) => {
   await loginAsChairman(page);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/warehouse-summary`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/warehouse-summary`,
+    null,
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(3000);
   await cleanViteOverlays(page);
 

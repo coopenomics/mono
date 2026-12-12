@@ -6,6 +6,7 @@ q-input(
   :placeholder='placeholder'
   :readonly='readOnly'
   :disable='readOnly'
+  :autogrow='autogrow'
   :mask='mask'
   :fill-mask='fillMask'
   :maxlength='maxLength'
@@ -31,6 +32,7 @@ const props = defineProps<{
   value: string
   placeholder?: string
   readOnly?: boolean
+  autogrow?: boolean
   /** Поле обязательно; пустое → «Обязательное поле» (после blur). */
   required?: boolean
   /** Quasar mask. `#` = цифра, нативно блокирует не-цифры на keypress. */

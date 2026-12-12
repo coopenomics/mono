@@ -228,12 +228,12 @@ function onClick() {
 
   // Overdue (не сдан + срок прошёл) — насыщенный красный fill, видно издалека.
   &.status-OVERDUE .cell-inner {
-    color: #fff;
+    color: var(--p-surface);
     background: var(--p-neg);
     font-weight: 600;
   }
   &.status-OVERDUE .ci-icon {
-    color: #fff;
+    color: var(--p-surface);
   }
 
   // Not required: нейтральный серый, чтобы не кричал. Клик всё ещё открывает

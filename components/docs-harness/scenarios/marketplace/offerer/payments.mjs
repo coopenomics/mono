@@ -10,6 +10,7 @@
 // Фикстура: sidorov — поставщик засева (ROLES.supplier в api-tests).
 
 import { cleanViteOverlays, dismissOnboardingDialogs, env, loginAs, signOnboardingAgreements } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,12 +39,13 @@ export default async ({ page, shot, expect }) => {
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/payments`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(3500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/payments`,
+    null,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(2000);
   await signOnboardingAgreements(page);
   await dismissOnboardingDialogs(page);
   await cleanViteOverlays(page);
@@ -55,7 +57,8 @@ export default async ({ page, shot, expect }) => {
     {
       expect: async (p) => {
         // Пустой список означал бы, что обход выплат не собрал пакет.
-        await expect(p.locator('.payout-card').first()).toBeVisible({ timeout: 120000 });
+        await expect(frame.locator('.payout-card').first()).toBeVisible({ timeout: 120000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );

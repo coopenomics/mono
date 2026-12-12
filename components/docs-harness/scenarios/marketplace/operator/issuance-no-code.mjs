@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 import { openScanner, scanButton, submitCode } from '../../../lib/marketplace-scan.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -49,12 +50,8 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await openMarketPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, null, { timeout: 60000 });
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(

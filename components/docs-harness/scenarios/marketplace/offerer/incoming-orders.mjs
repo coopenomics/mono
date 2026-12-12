@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loginAs, env, cleanViteOverlays, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -69,13 +70,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, fixture);
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/incoming-orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Входящие заказы', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-supplier/incoming-orders`,
+    'Входящие заказы',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -86,13 +87,14 @@ export default async ({ page, shot, expect }) => {
       expect: async (p) => {
         // Заказ, оформленный заказчицей, обязан быть виден поставщику:
         // пустой список здесь означал бы разрыв в цепочке.
-        await expect(p.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
-        await expect(p.locator('button:has-text("Принять заказ")').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
+        await expect(frame.locator('button:has-text("Принять заказ")').first()).toBeVisible({ timeout: 20000 });
+        await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
   );
 
-  await page.locator('button:has-text("Принять заказ")').first().click();
+  await frame.locator('button:has-text("Принять заказ")').first().click();
   await page.waitForTimeout(7000);
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await cleanViteOverlays(page);
@@ -103,10 +105,10 @@ export default async ({ page, shot, expect }) => {
     'После приёма заказ снимается с очереди ожидания и переходит в работу: следующий шаг поставщика — «Подготовка отгрузки». Средства заказчика остаются заблокированными до выдачи имущества на пункте выдачи.',
     {
       preserveNotifications: true,
-      expect: async (p) => {
+      expect: async () => {
         // Кнопка приёма обязана исчезнуть: её наличие означало бы, что
         // действие не доехало до сервера, а мы сняли «успех» вслепую.
-        await expect(p.locator('button:has-text("Принять заказ")')).toHaveCount(0, { timeout: 20000 });
+        await expect(frame.locator('button:has-text("Принять заказ")')).toHaveCount(0, { timeout: 20000 });
       },
     },
   );

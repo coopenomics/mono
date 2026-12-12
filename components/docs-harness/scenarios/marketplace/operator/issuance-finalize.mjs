@@ -12,6 +12,7 @@
 // Фикстура: chairkrg / Иванов Пётр Сергеевич — председатель Красногорск.
 
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { confirmDesktopSign, openMarketPage, waitFrameBody } from '../../../lib/marketplace-frame.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,13 +47,31 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/orders`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForFunction(() => document.body.innerText.length > 500, { timeout: 90000 });
+  // Закрывающая подпись оператора на экране выдачи (99D-38, фоновой подписи нет):
+  // если заказ ждёт закрытия после подписи пайщика, нажимаем «Закрыть» и подписываем.
+  const issFrame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`,
+    null,
+    { timeout: 60000 },
+  );
+  const closeBtn = issFrame.locator('button:has-text("Закрыть")').first();
+  if (await closeBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) {
+    await closeBtn.click();
+    await confirmDesktopSign(page, { max: 4, firstTimeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(5000);
+    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  }
+
+  const ordersFrame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/orders`,
+    null,
+    { timeout: 60000 },
+  );
+  await waitFrameBody(ordersFrame, (t) => t.length > 200, { timeout: 90000 });
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   await shot(
@@ -60,23 +79,25 @@ export default async ({ page, shot, expect }) => {
     '01-orders-history',
     'История заказов участка: что прошло через пункт выдачи. Выданный заказ остаётся здесь с итоговым составом и суммой — по нему видно, что именно получил пайщик.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(ordersFrame.locator('text=Яблочный сок').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForFunction(() => document.body.innerText.length > 500, { timeout: 90000 });
-  await page.waitForTimeout(2500);
+  const issFrame2 = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/issuance`,
+    null,
+    { timeout: 60000 },
+  );
+  await waitFrameBody(issFrame2, (t) => t.length > 100, { timeout: 90000 });
+  await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
   await shot(
     page,
     '02-issuance-empty',
-    'Поток выдач после завершения: заказ выдан и снят с очереди. Новые появятся здесь, когда имущество примут на участок и заказчики придут за ним.',
+    'Поток выдач после завершения: заказ выдан и снят с очереди. Новые заказы отображаются здесь, когда имущество примут на участок и заказчики обратятся за получением.',
   );
 };

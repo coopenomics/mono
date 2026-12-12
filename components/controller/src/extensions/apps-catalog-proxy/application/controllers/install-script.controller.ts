@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   Inject,
+  Optional,
   Param,
   Post,
   Body,
@@ -15,8 +16,10 @@ import {
 import type { Response } from 'express';
 import { DomainError, HttpJwtAuthGuard, OptionalHttpJwtAuthGuard } from '@coopenomics/extension-kit';
 import {
+  BRANCH_PORT,
   DOCUMENT_PORT,
   INTEGRATION_SETTINGS_PORT,
+  type IBranchPort,
   type IDocumentPort,
   type IIntegrationSettingsPort,
   type InnerGeneratedDocument,
@@ -30,7 +33,7 @@ import { AppSessionService } from '../services/app-session.service';
 import { AppPackageGrantsService } from '../services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from '../services/app-frame-capabilities.service';
 import { AppSilentSignService } from '../services/app-silent-sign.service';
-import { mayReadAppDocument } from '../services/app-document-access';
+import { documentBranchOf, mayReadAppDocument } from '../services/app-document-access';
 import { CatalogAppsStateService } from '../services/catalog-apps-state.service';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { MemberTransactService, type MemberTransactSummary } from '../services/member-transact.service';
@@ -89,7 +92,22 @@ export class AppsCatalogInstallScriptController {
     private readonly silentSign: AppSilentSignService,
     // Модульные тесты контроллера собирают его без режима разработки.
     private readonly devSessions?: AppDevSessionService,
+    @Optional() @Inject(BRANCH_PORT) private readonly branches?: IBranchPort,
   ) {}
+
+  /** Доступ к документу приложения: названный пайщик, совет или доверенный участка из meta.braname. */
+  private async mayReadDocument(
+    user: { username?: unknown; role?: unknown } | undefined,
+    meta: unknown,
+  ): Promise<boolean> {
+    if (mayReadAppDocument(user, meta)) return true;
+    const username = typeof user?.username === 'string' ? user.username : '';
+    const ref = username && this.branches ? documentBranchOf(meta) : null;
+    if (!ref) return false;
+    const branch = await this.branches!.getBranch(ref.coopname, ref.braname).catch(() => null);
+    if (!branch) return false;
+    return branch.trustee === username || (Array.isArray(branch.trusted) && branch.trusted.includes(username));
+  }
 
   /**
    * Фронты, которые рабочий стол грузит: получены оркестратором и не
@@ -182,7 +200,7 @@ export class AppsCatalogInstallScriptController {
     if (document === null) {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_DOCUMENT_NOT_FOUND', { hash });
     }
-    if (!mayReadAppDocument(req?.user, document.meta)) {
+    if (!(await this.mayReadDocument(req?.user, document.meta))) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN', { hash });
     }
     return document;
@@ -239,7 +257,7 @@ export class AppsCatalogInstallScriptController {
     if (document === null) {
       throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID', { hash });
     }
-    if (!mayReadAppDocument(req?.user, document.meta)) {
+    if (!(await this.mayReadDocument(req?.user, document.meta))) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_DOCUMENT_FORBIDDEN', { hash });
     }
     return { document, signed };

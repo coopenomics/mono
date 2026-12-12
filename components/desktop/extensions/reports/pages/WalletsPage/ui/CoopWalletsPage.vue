@@ -1,115 +1,96 @@
 <template lang="pug">
-div.coop-wallets-page
-  q-card(flat)
-    q-table.full-height(
-      flat
-      :grid='isMobile'
-      :rows='wallets'
-      :columns='columns'
-      row-key='id'
-      :pagination='pagination'
-      :loading='loading'
-      :no-data-label='$t("reports.coopWalletsPage.emptyLabel")'
-    )
-      template(#header='props')
-        q-tr(:props='props')
-          q-th(v-for='col in props.cols' :key='col.name' :props='props') {{ col.label }}
+//- Реестр кошельков кооператива.
+//- Зоны страницы: таблица кошельков (название и тихий код · счёт · доступно ·
+//- итог в подвале) → правая панель кошелька (остаток крупно, счёт, лента
+//- движений на русском с открытием OperationDetailsDrawer).
+.coop-wallets-page
+  BaseTable(
+    v-if='firstLoad || wallets.length'
+    :columns='columns'
+    :rows='wallets'
+    row-key='id'
+    :loading='firstLoad'
+    :skeleton-rows='8'
+    min-width='640px'
+    clickable-rows
+    @row-click='openWallet'
+  )
+    template(#cell-name='{ row }')
+      .coop-wallets-page__name {{ row.name }}
+      .coop-wallets-page__code {{ row.id }}
 
-      template(#body='props')
-        q-tr(:key='`wallet_${props.row.id}`' :props='props')
-          q-td(auto-width)
-            ExpandToggleButton(
-              :expanded='expanded.has(props.row.id)'
-              @click='toggleExpand(props.row.id)'
-            )
-          q-td
-            WalletIdCell(:wallet-name='props.row.id')
-          q-td {{ props.row.name }}
-          //- Кошелёк и есть субсчёт: счёт плана из реестра кошельков (задача 99D-24).
-          q-td
-            AccountIdCell(v-if='getWalletAccount(props.row.id)' :account-code='Math.round(getWalletAccount(props.row.id) / 1000)')
-            span.t-faint(v-else) —
-          q-td.text-right {{ formatAsset2Digits(props.row.available) }}
-          q-td.text-right(auto-width)
-            q-btn(
-              v-if='isChairman && transferEnabled'
-              flat dense round size='sm' color='primary'
-              icon='fa-solid fa-arrow-right-arrow-left'
-              @click='openTransferFor(props.row.id)'
-            )
-              q-tooltip {{ $t('reports.coopWalletsPage.transferFromLabel') }}
+    template(#cell-account='{ row }')
+      AccountIdCell(
+        v-if='getWalletAccount(row.id)'
+        :account-code='Math.round(getWalletAccount(row.id) / 1000)'
+      )
+      span.t-faint(v-else) —
 
-        q-tr.q-virtual-scroll--with-prev(
-          no-hover
-          v-if='expanded.has(props.row.id)'
-          :key='`exp_wal_${props.row.id}`'
-          :props='props'
+    template(#cell-available='{ row }')
+      span.coop-wallets-page__amount(:class='{ "coop-wallets-page__amount--zero": isZeroAmount(row.available) }')
+        | {{ formatAsset2Digits(row.available) }}
+
+    template(#footer v-if='!firstLoad && wallets.length')
+      .coop-wallets-page__footer
+        span.coop-wallets-page__footer-label {{ $t('reports.coopWalletsPage.totalLabel') }}
+        span.coop-wallets-page__footer-sum {{ formatAsset2Digits(totalAvailable) }}
+
+  EmptyState(
+    v-else
+    :title='$t("reports.coopWalletsPage.emptyLabel")'
+  )
+    template(#icon)
+      q-icon(name='account_balance_wallet' size='22px')
+
+  //- Правая панель кошелька кооператива.
+  DetailsDrawer(
+    :model-value='!!selectedWallet'
+    :title='selectedWallet ? selectedWallet.name : ""'
+    :width='640'
+    @update:model-value='(open) => { if (!open) selectedWalletId = null }'
+  )
+    template(#actions v-if='selectedWallet')
+      BaseButton.coop-wallets-page__header-btn(variant='secondary' size='sm' @click='goToWalletOperations(selectedWallet.id)')
+        | {{ $t('reports.coopWalletsPage.toOperationsLabel') }}
+
+    template(v-if='selectedWallet')
+      BaseCard.coop-wallets-page__hero(variant='flat')
+        .coop-wallets-page__hero-row
+          .coop-wallets-page__hero-info
+            .coop-wallets-page__hero-account(v-if='selectedAccountCode')
+              AccountIdCell(:account-code='selectedAccountCode' show-name)
+            DataRow(
+              align='vertical'
+              :label='$t("reports.coopWalletsPage.walletCodeLabel")'
+              :value='selectedWallet.id'
+              mono
+              copyable
+            )
+          .coop-wallets-page__hero-money
+            .coop-wallets-page__eyebrow {{ $t('reports.coopWalletsPage.availableLabel') }}
+            .coop-wallets-page__hero-sum {{ formatAsset2Digits(selectedWallet.available) }}
+
+      section.coop-wallets-page__section
+        h4.coop-wallets-page__section-title {{ $t('reports.coopWalletsPage.movementsTitle') }}
+        .coop-wallets-page__movements(v-if='movementsLoading || movements.length')
+          template(v-if='movementsLoading && !movements.length')
+            q-skeleton.coop-wallets-page__skel(v-for='n in 4' :key='n' type='rect' height='56px')
+          button.coop-wallets-page__movement-row(
+            v-for='row in movements'
+            :key='row.globalSequence'
+            type='button'
+            @click='openOperation(row)'
+          )
+            .coop-wallets-page__movement-main
+              .coop-wallets-page__movement-title {{ movementTitle(row, selectedWallet.id) }}
+              .coop-wallets-page__movement-meta {{ formatDate(row.createdAt) }} · № {{ row.globalSequence }}
+            .coop-wallets-page__movement-amount(:class='amountClass(row, selectedWallet.id)')
+              | {{ signedAmount(row, selectedWallet.id) }}
+        EmptyState(
+          v-else
+          :title='$t("reports.coopWalletsPage.movementsEmptyLabel")'
+          :body='$t("reports.coopWalletsPage.movementsEmptyBody")'
         )
-          q-td(colspan='100%')
-            .q-pa-sm
-              .row.items-center.q-mb-sm
-                .col
-                  .text-caption.caption-muted {{ $t('reports.coopWalletsPage.movementsTitle') }}
-                .col-auto
-                  q-btn(
-                    flat dense size='sm' color='primary'
-                    icon='fa-solid fa-arrow-right'
-                    :label='$t("reports.coopWalletsPage.toOperationsLabel")'
-                    :to='{ name: "reports-operations", query: { wallet_name: props.row.id } }'
-                  )
-              q-table(
-                flat dense
-                :rows='childOps.get(props.row.id) ?? []'
-                :columns='childColumns'
-                row-key='globalSequence'
-                hide-pagination
-                :pagination='{ rowsPerPage: 0 }'
-                :loading='childLoading.has(props.row.id)'
-                :no-data-label='$t("reports.coopWalletsPage.movementsEmptyLabel")'
-                class='movement-rows'
-                @row-click='(_evt, row) => openOperation(row)'
-              )
-                template(#body-cell-movementId='cp')
-                  q-td(:props='cp')
-                    EntityIdBadge(
-                      :rawId='cp.row.globalSequence'
-                      @click='copyText(String(cp.row.globalSequence))'
-                    )
-                      q-tooltip {{ $t('reports.coopWalletsPage.copyHintLabel') }}
-                template(#body-cell-direction='cp')
-                  q-td(:props='cp')
-                    DirectionCell(:direction='directionFor(cp.row, String(props.row.id))')
-                template(#body-cell-walletFrom='cp')
-                  q-td(:props='cp')
-                    WalletIdCell(:wallet-name='cp.row.walletFrom')
-                template(#body-cell-walletTo='cp')
-                  q-td(:props='cp')
-                    WalletIdCell(:wallet-name='cp.row.walletTo')
-                template(#body-cell-quantity='cp')
-                  q-td.text-right(:props='cp') {{ cp.row.quantity ? formatAsset2Digits(cp.row.quantity) : '—' }}
-                template(#body-cell-memo='cp')
-                  q-td.memo-cell(:props='cp') {{ cp.row.memo || '—' }}
-                template(#body-cell-createdAt='cp')
-                  q-td(:props='cp') {{ formatDate(cp.row.createdAt) }}
-
-      template(#item='props')
-        .col-12
-          q-card.q-pa-md.q-mb-sm
-            .row.items-center.q-gutter-x-md
-              .col
-                .text-body1 {{ props.row.name }}
-                .text-caption.caption-muted
-                  | ID:&nbsp;
-                  WalletIdCell(:wallet-name='props.row.id')
-              .col-auto
-                ExpandToggleButton(
-                  :expanded='expanded.has(props.row.id)'
-                  @click='toggleExpand(props.row.id)'
-                )
-            .row.q-mt-sm
-              .col-6
-                .text-caption.caption-muted {{ $t('reports.coopWalletsPage.availableLabel') }}
-                .text-body2.text-weight-medium {{ formatAsset2Digits(props.row.available) }}
 
   WalletTransferDialog(
     v-model='transferDialog.open'
@@ -118,7 +99,6 @@ div.coop-wallets-page
     @success='onTransferSuccess'
   )
 
-  //- Операция движения по кошельку в правой панели (общая панель стола бухгалтера).
   OperationDetailsDrawer(
     :coopname='info.coopname'
     :operation='openedOperation'
@@ -128,32 +108,58 @@ div.coop-wallets-page
 
 <script setup lang="ts">
 import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { LEDGER_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { useDeskRegistries } from 'app/extensions/reports/shared/lib/registries'
-import { uiLocale } from 'src/shared/i18n';
+import { uiLocale } from 'src/shared/i18n'
 import { storeToRefs } from 'pinia'
-import { copyToClipboard } from 'quasar'
-import { useWindowSize } from 'src/shared/hooks'
 import { useHeaderActions } from 'src/shared/hooks/useHeaderActions'
-import { formatAsset2Digits } from 'src/shared/lib/utils'
+import { addAssets, formatAsset2Digits } from 'src/shared/lib/utils'
+import { useFirstLoad } from 'src/shared/lib/composables'
 import { useSystemStore } from 'src/entities/System/model'
 import { useSessionStore } from 'src/entities/Session/model'
 import type { ILedger2Wallet, ILedger2Operation } from 'src/entities/Ledger2'
-import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton'
-import { EntityIdBadge } from 'src/shared/ui'
-import { getWalletAccount } from 'src/shared/lib/ledger2'
-import { AccountIdCell, DirectionCell, OperationDetailsDrawer, WalletIdCell, type OperationRef } from '../../../shared/ui'
+import { FailAlert } from 'src/shared/api'
+import { getWalletAccount, getWalletHumanName } from 'src/shared/lib/ledger2'
+import { BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import type { BaseTableColumn } from '@coopenomics/ui-kit'
+import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
+import { AccountIdCell, OperationDetailsDrawer, type OperationRef } from '../../../shared/ui'
 import WalletTransferDialog from './WalletTransferDialog.vue'
 import TransferWalletsButton from './TransferWalletsButton.vue'
-import { t } from '../../../i18n';
+import { t } from '../../../i18n'
 
 const { info } = useSystemStore()
+const router = useRouter()
+const registries = useDeskRegistries()
+const session = useSessionStore()
+const { isChairman } = storeToRefs(session)
 
-// Операция движения по кошельку в правой панели — без перехода в реестр операций.
+const transferEnabled = false
+const { registerAction, unregisterAction } = useHeaderActions()
+const HEADER_ACTION_ID = 'reports-wallets-coop-transfer'
+
+const loading = ref(true)
+const firstLoad = useFirstLoad(loading)
+const wallets = ref<ILedger2Wallet[]>([])
+
+const selectedWalletId = ref<string | null>(null)
+const selectedWallet = computed(() =>
+  wallets.value.find((w) => w.id === selectedWalletId.value) ?? null,
+)
+const selectedAccountCode = computed(() => {
+  if (!selectedWallet.value) return null
+  const acc = getWalletAccount(selectedWallet.value.id)
+  return acc ? Math.round(acc / 1000) : null
+})
+
+const movements = ref<ILedger2Operation[]>([])
+const movementsLoading = ref(false)
+
 const openedOperation = ref<OperationRef | null>(null)
-function openOperation(row: { parentApplyGlobalSequence?: string | null; globalSequence: string; processHash?: string | null; operationCode?: string | null; memo?: string | null; quantity?: string | null; createdAt?: string | Date | null }): void {
+
+function openOperation(row: ILedger2Operation): void {
   openedOperation.value = {
     globalSequence: String(row.parentApplyGlobalSequence ?? row.globalSequence),
     processHash: row.processHash,
@@ -163,29 +169,6 @@ function openOperation(row: { parentApplyGlobalSequence?: string | null; globalS
     createdAt: row.createdAt,
   }
 }
-const { isMobile } = useWindowSize()
-const registries = useDeskRegistries()
-const session = useSessionStore()
-const { isChairman } = storeToRefs(session)
-
-// Переводы между кошельками временно скрыты. Текущий UI открывал перевод
-// с любого кошелька, включая L3-кошельки пайщиков (w.wal.member) — это
-// неверно: переводы должны быть доступны только между кооперативными
-// кошельками. Вернём, когда определим допустимые пары источник→назначение.
-// Весь код перевода (диалог, обработчики, колонка) сохранён под этим флагом.
-const transferEnabled = false
-
-const { registerAction, unregisterAction } = useHeaderActions()
-const HEADER_ACTION_ID = 'reports-wallets-coop-transfer'
-
-const loading = ref(false)
-const pagination = ref({ rowsPerPage: 0 })
-const wallets = ref<ILedger2Wallet[]>([])
-
-// Идентификатор кошелька — eosio::name (строка `w.<contract>.<waltype>`).
-const expanded = ref(new Set<string>())
-const childOps = ref(new Map<string, ILedger2Operation[]>())
-const childLoading = ref(new Set<string>())
 
 const transferDialog = reactive<{ open: boolean; fromWallet: string | null }>({
   open: false,
@@ -197,64 +180,47 @@ function openTransferEmpty(): void {
   transferDialog.open = true
 }
 
-function openTransferFor(walletName: string): void {
-  transferDialog.fromWallet = walletName
-  transferDialog.open = true
-}
+const columns: BaseTableColumn<ILedger2Wallet>[] = [
+  { key: 'name', label: t('reports.coopWalletsPage.column.name'), field: 'name', sortable: true },
+  {
+    key: 'account',
+    label: t('reports.coopWalletsPage.column.account'),
+    align: 'center',
+    width: '90px',
+    nowrap: true,
+    field: (row) => getWalletAccount(row.id),
+    sortable: true,
+  },
+  {
+    key: 'available',
+    label: t('reports.coopWalletsPage.availableLabel'),
+    align: 'right',
+    numeric: true,
+    nowrap: true,
+    width: '170px',
+    field: (row) => parseFloat(row.available || '0') || 0,
+    sortable: true,
+  },
+]
 
-async function reloadWallets(): Promise<void> {
-  try {
-    wallets.value = await registries.loadWallets(info.coopname)
-  } catch (e) {
-    FailAlert(e)
-  }
-}
+const totalAvailable = computed(() =>
+  wallets.value.reduce((acc, w) => addAssets(acc, w.available || '0'), '0'),
+)
 
-async function onTransferSuccess(): Promise<void> {
-  // Перезагружаем кошельки и сбрасываем кэш развёрнутых движений.
-  childOps.value.clear()
-  expanded.value.clear()
-  await reloadWallets()
+function isZeroAmount(qty: string | null | undefined): boolean {
+  if (!qty) return true
+  return Math.abs(parseFloat(qty) || 0) < 0.005
 }
 
 function formatDate(d: string | Date): string {
   return new Date(d).toLocaleString(uiLocale(), {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
-
-async function copyText(text: string) {
-  try {
-    await copyToClipboard(text)
-    SuccessAlert(t('reports.coopWalletsPage.copySuccess'))
-  } catch {
-    FailAlert(t('reports.coopWalletsPage.copyError'))
-  }
-}
-
-const columns = computed<any[]>(() => {
-  const base: any[] = [
-    { name: 'expand', align: 'left', label: '', field: 'expand', sortable: false },
-    { name: 'id', align: 'left', label: 'ID', field: 'id', sortable: true },
-    { name: 'name', align: 'left', label: t('reports.coopWalletsPage.column.name'), field: 'name', sortable: true },
-    { name: 'account', align: 'left', label: t('reports.coopWalletsPage.column.account'), field: (row: ILedger2Wallet) => getWalletAccount(row.id), sortable: true },
-    { name: 'available', align: 'right', label: t('reports.coopWalletsPage.availableLabel'), field: 'available', sortable: true },
-  ]
-  if (isChairman.value && transferEnabled) {
-    base.push({ name: 'actions', align: 'right', label: '', field: 'actions', sortable: false })
-  }
-  return base
-})
-
-const childColumns: any[] = [
-  { name: 'movementId', align: 'left', label: '№', field: 'globalSequence' },
-  { name: 'createdAt', align: 'left', label: t('reports.coopWalletsPage.column.date'), field: 'createdAt' },
-  { name: 'direction', align: 'center', label: '', field: 'direction' },
-  { name: 'walletFrom', align: 'left', label: t('reports.coopWalletsPage.column.walletFrom'), field: 'walletFrom' },
-  { name: 'walletTo', align: 'left', label: t('reports.coopWalletsPage.column.walletTo'), field: 'walletTo' },
-  { name: 'quantity', align: 'right', label: t('reports.coopWalletsPage.column.amount'), field: 'quantity' },
-  { name: 'memo', align: 'left', label: t('reports.coopWalletsPage.column.memo'), field: 'memo' },
-]
 
 function directionFor(op: ILedger2Operation, walletName: string): 'in' | 'out' | 'move' {
   const from = op.walletFrom ?? null
@@ -266,27 +232,73 @@ function directionFor(op: ILedger2Operation, walletName: string): 'in' | 'out' |
   return 'move'
 }
 
-async function toggleExpand(id: string) {
-  if (expanded.value.has(id)) {
-    expanded.value.delete(id)
-    return
+/** Читаемое описание корреспонденции: откуда/куда на русском языке. */
+function movementTitle(op: ILedger2Operation, walletName: string): string {
+  const dir = directionFor(op, walletName)
+  const other = dir === 'in' ? op.walletFrom : op.walletTo
+  if (other) {
+    const label = getWalletHumanName(other) ?? other
+    return dir === 'in' ? `Из: ${label}` : `В: ${label}`
   }
-  expanded.value.add(id)
-  if (childOps.value.has(id)) return
-  childLoading.value.add(id)
+  return dir === 'in' ? 'Внешнее поступление' : 'Внешнее списание'
+}
+
+function signedAmount(op: ILedger2Operation, walletName: string): string {
+  if (!op.quantity) return '—'
+  const formatted = formatAsset2Digits(op.quantity)
+  const dir = directionFor(op, walletName)
+  if (dir === 'in') return `+${formatted}`
+  if (dir === 'out') return `−${formatted}`
+  return formatted
+}
+
+function amountClass(op: ILedger2Operation, walletName: string): string {
+  const dir = directionFor(op, walletName)
+  if (dir === 'in') return 'coop-wallets-page__in'
+  return 'coop-wallets-page__out'
+}
+
+async function openWallet(row: ILedger2Wallet): Promise<void> {
+  selectedWalletId.value = row.id
+  movements.value = []
+  movementsLoading.value = true
   try {
     const resp = await registries.loadHistory({
       coopname: info.coopname,
-      walletName: id,
+      walletName: row.id,
       actionNames: ['walletop'],
-      limit: 20,
+      limit: 25,
       sortOrder: 'DESC',
     })
-    childOps.value.set(id, resp?.items ?? [])
+    if (selectedWalletId.value === row.id) {
+      movements.value = resp?.items ?? []
+    }
   } catch (e) {
     FailAlert(e)
   } finally {
-    childLoading.value.delete(id)
+    if (selectedWalletId.value === row.id) {
+      movementsLoading.value = false
+    }
+  }
+}
+
+function goToWalletOperations(walletId: string): void {
+  selectedWalletId.value = null
+  void router.push({ name: 'reports-operations', query: { wallet_name: walletId } })
+}
+
+async function reloadWallets(): Promise<void> {
+  try {
+    wallets.value = await registries.loadWallets(info.coopname)
+  } catch (e) {
+    FailAlert(e)
+  }
+}
+
+async function onTransferSuccess(): Promise<void> {
+  await reloadWallets()
+  if (selectedWallet.value) {
+    await openWallet(selectedWallet.value)
   }
 }
 
@@ -300,9 +312,6 @@ onMounted(async () => {
     loading.value = false
   }
 
-  // Кнопка «Перевести» в шапке сайта — только председателю.
-  // Регистрируем после загрузки, чтобы не мигала на ходу.
-  // transferEnabled=false — переводы временно скрыты целиком (см. выше).
   if (isChairman.value && transferEnabled) {
     registerAction({
       id: HEADER_ACTION_ID,
@@ -317,27 +326,177 @@ onBeforeUnmount(() => {
   unregisterAction(HEADER_ACTION_ID)
 })
 
-// Кошельки кооператива живут по ленте: остатки обновляются на месте,
-// раскрытые строки остаются раскрытыми.
 useLiveReload(LEDGER_LIVE_TABLES, reloadWallets)
 </script>
 
 <style scoped lang="scss">
-/* Строка движения открывает операцию в правой панели. */
-.movement-rows :deep(tbody tr) {
-  cursor: pointer;
+.coop-wallets-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
 }
-.font-monospace {
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
-  letter-spacing: 0.03em;
+
+.coop-wallets-page__name {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
 }
-.memo-cell {
-  max-width: 240px;
-  white-space: normal;
-  word-break: break-word;
+
+.coop-wallets-page__code {
+  margin-top: 2px;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
+  color: var(--p-ink-3);
 }
-// Канон-токен --p-ink-2 сам адаптируется к тёмной теме.
-.caption-muted {
+
+.coop-wallets-page__amount {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.coop-wallets-page__amount--zero {
+  font-weight: 400;
+  color: var(--p-ink-3);
+}
+
+.coop-wallets-page__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--p-1) var(--p-2);
+}
+
+.coop-wallets-page__footer-label {
+  font-weight: 600;
   color: var(--p-ink-2);
+}
+
+.coop-wallets-page__footer-sum {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.coop-wallets-page__header-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.coop-wallets-page__hero-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--p-5);
+  flex-wrap: wrap;
+}
+
+.coop-wallets-page__hero-info {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
+}
+
+.coop-wallets-page__hero-money {
+  text-align: right;
+  flex: none;
+}
+
+.coop-wallets-page__eyebrow {
+  font-size: var(--p-fs-eyebrow);
+  color: var(--p-ink-3);
+  margin-bottom: var(--p-1);
+}
+
+.coop-wallets-page__hero-sum {
+  font-size: var(--p-fs-h1);
+  line-height: var(--p-lh-h1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.coop-wallets-page__section {
+  margin-top: var(--p-5);
+  padding-top: var(--p-4);
+  border-top: 1px solid var(--p-line);
+}
+
+.coop-wallets-page__section-title {
+  margin: 0 0 var(--p-3);
+  font-size: var(--p-fs-body);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.coop-wallets-page__movements {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
+}
+
+.coop-wallets-page__skel {
+  margin: var(--p-2) var(--p-3);
+}
+
+.coop-wallets-page__movement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--p-4);
+  padding: var(--p-3) var(--p-4);
+  border: 0;
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--p-dur-fast, 120ms) ease;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--p-surface-2);
+  }
+}
+
+.coop-wallets-page__movement-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.coop-wallets-page__movement-title {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+
+.coop-wallets-page__movement-meta {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-wallets-page__movement-amount {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-wallets-page__in {
+  color: var(--p-pos);
+}
+
+.coop-wallets-page__out {
+  color: var(--p-ink);
 }
 </style>

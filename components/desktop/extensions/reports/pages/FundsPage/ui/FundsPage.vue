@@ -10,7 +10,7 @@ div.funds-page
   PageHint(storage-key='reports:funds:banner-dismissed')
     | {{ $t('reports.fundsPage.hint') }}
 
-  .wallet-grid
+  .funds-page__stats
     WalletCard(
       v-for='c in stats',
       :key='c.key',
@@ -36,7 +36,7 @@ div.funds-page
     template(#cell-kind='{ row }')
       BaseChip(:variant='row.kind === ACCUM ? "info" : "neutral"' size='sm') {{ kindLabel(row.kind) }}
     template(#cell-wallet='{ row }')
-      WalletIdCell(:wallet-name='row.wallet')
+      WalletIdCell(:wallet-name='row.wallet' mode='code')
     template(#cell-percent='{ row }')
       span(v-if='row.kind === ACCUM') {{ percentLabel(row.percent) }}
       span.t-faint(v-else) —
@@ -383,6 +383,16 @@ useLiveReload(FUNDS_LIVE_TABLES, async () => {
 
   @media (max-width: 768px) {
     padding: var(--p-4);
+  }
+}
+
+.funds-page__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--p-4);
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
   }
 }
 

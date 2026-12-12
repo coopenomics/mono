@@ -28,6 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanViteOverlays, env, loginAs, pickBranchIfAsked } from '../../../lib/harness.mjs';
+import { closeFrameDialog, headerAction, openMarketPage } from '../../../lib/marketplace-frame.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -60,13 +61,13 @@ export default async ({ page, shot, expect }) => {
   await loginAs(page, loadFixture('chairkrg'));
   await pickBranchIfAsked(page);
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60000,
-  });
-  await page.waitForSelector('text=Раскладка и маркировка', { timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-pvz/warehouse`,
+    'Раскладка и маркировка',
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
 
   await shot(
@@ -74,14 +75,14 @@ export default async ({ page, shot, expect }) => {
     '01-warehouse-unlabeled',
     'Раскладка и маркировка: принятое имущество с количеством и заказчиком. Пометка «Без этикетки» означает, что позицию ещё не привязали к коду — при выдаче её придётся искать вручную.',
     {
-      expect: async (p) => {
-        await expect(p.locator('text=Без этикетки').first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator('text=Без этикетки').first()).toBeVisible({ timeout: 20000 });
       },
     },
   );
 
-  await page.locator('button:has-text("Печать этикеток")').first().click();
-  await page.waitForSelector('text=Сколько этикеток напечатать', { timeout: 20000 });
+  await headerAction(page, 'Печать этикеток').click();
+  await frame.locator('text=Сколько этикеток напечатать').first().waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(1000);
 
   await shot(
@@ -90,17 +91,13 @@ export default async ({ page, shot, expect }) => {
     'Печать этикеток: оператор указывает количество, распечатывает лист, разрезает и наклеивает этикетки на имущество. Коды этикеток выдаёт система — произвольный номер сканер не примет.',
   );
 
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(1200);
+  await closeFrameDialog(page, frame);
+  await page.waitForTimeout(600);
   await cleanViteOverlays(page);
 
   // Кнопка сканера у самой позиции — не универсальный сканер в шапке стола.
-  await page.locator('button[aria-label="Привязать этикетку сканером"]').first().click();
-  // Целимся в карточку диалога, а не в портал-контейнер: у внешнего
-  // `q-portal--dialog--N` нулевые метрики, и `:visible` на нём не срабатывает
-  // даже когда диалог на экране. Фильтр по видимости всё равно нужен —
-  // закрытый диалог печати остаётся в DOM, и `.first()` цепляется за него.
-  const bindDialog = page
+  await frame.locator('button[aria-label="Привязать этикетку сканером"]').first().click();
+  const bindDialog = frame
     .locator('.q-dialog__inner:visible')
     .filter({ hasText: 'Привязать этикетку' })
     .first();
@@ -125,8 +122,8 @@ export default async ({ page, shot, expect }) => {
     '04-label-bound',
     `Этикетка ${LABEL_CODE} привязана к позиции: пометка «Без этикетки» снята, при выдаче позиция находится по номеру за секунду.`,
     {
-      expect: async (p) => {
-        await expect(p.locator(`text=${LABEL_CODE}`).first()).toBeVisible({ timeout: 20000 });
+      expect: async () => {
+        await expect(frame.locator(`text=${LABEL_CODE}`).first()).toBeVisible({ timeout: 20000 });
       },
     },
   );

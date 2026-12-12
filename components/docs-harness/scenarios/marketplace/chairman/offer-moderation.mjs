@@ -6,6 +6,7 @@
 
 import { cleanViteOverlays, env, loginAsChairman } from '../../../lib/harness.mjs';
 import { runSeedPhase } from '../../../lib/fixtures.mjs';
+import { FRAME_SEL, marketFrame, openMarketPage, waitFrameText } from '../../../lib/marketplace-frame.mjs';
 
 /**
  * Гарантийный срок возврата, который председатель назначает предложению при
@@ -54,14 +55,14 @@ export default async ({ page, shot, expect }) => {
   await loginAsChairman(page);
   await page.evaluate(() => localStorage.setItem('harness:noBranchOverlay', '1'));
 
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/market-admin/moderation`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 45000,
-  });
+  const frame = await openMarketPage(
+    page,
+    `${env.APP_PREFIX}/${env.COOPNAME}/market-admin/moderation`,
+    null,
+    { timeout: 90000 },
+  );
   // Ждём заголовок страницы — надёжнее timeout'а на холодный Vite optimizeDeps.
-  await page.locator('text="Модерация предложений"').first()
-    .waitFor({ state: 'visible', timeout: 90000 })
-    .catch(() => {});
+  await waitFrameText(frame, 'Модерация предложений', 90000).catch(() => {});
   await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await cleanViteOverlays(page);
@@ -73,12 +74,12 @@ export default async ({ page, shot, expect }) => {
   );
 
   // Если в ленте есть хотя бы один offer — открыть диалог подтверждения и снять.
-  const firstApprove = page.locator('.q-card button:has-text("Одобрить")').first();
+  const firstApprove = frame.locator('.q-card button:has-text("Одобрить")').first();
   if (await firstApprove.count()) {
     await firstApprove.click();
     // Quasar Dialog имеет анимацию ~300ms; до конца transition её inner
     // получает actual visibility. Раньше ждали 700ms — мало для слабой машины.
-    await page.locator('.q-dialog__inner').first().waitFor({ state: 'visible', timeout: 10000 });
+    await frame.locator('.q-dialog__inner').first().waitFor({ state: 'visible', timeout: 10000 });
     await page.waitForTimeout(800);
 
     // Гарантийный срок возврата задаётся здесь и больше нигде: поле диалога
@@ -87,7 +88,7 @@ export default async ({ page, shot, expect }) => {
     // превращается в дату окончания гарантии на выдаче — поднять его задним
     // числом уже нельзя. Поэтому ставим 30 дней: без этого вся ветка
     // гарантийного возврата на стенде недостижима.
-    const warrantyInput = page.locator('.q-dialog__inner input').first();
+    const warrantyInput = frame.locator('.q-dialog__inner input').first();
     await warrantyInput.waitFor({ state: 'visible', timeout: 10000 });
     await warrantyInput.fill(String(WARRANTY_DAYS));
 
@@ -102,7 +103,7 @@ export default async ({ page, shot, expect }) => {
     // onOk callback в ChairmanModerationPage реально дойдёт до approveOffer и
     // mutation пойдёт в /v1/graphql. Это force-click чтобы обойти возможные
     // pointer-events overlay'и.
-    const okBtn = page.locator('.q-dialog__inner button:has-text("Одобрить")').first();
+    const okBtn = frame.locator('.q-dialog__inner button:has-text("Одобрить")').first();
     await okBtn.waitFor({ state: 'visible', timeout: 5000 });
     await okBtn.click({ force: true });
 
@@ -120,6 +121,9 @@ export default async ({ page, shot, expect }) => {
     // на нём обязана быть пустой, а дальше по цепочке каталог — полным.
   runSeedPhase('06b-approve-catalog', { log: (m) => console.log(`[offer-moderation] ${m}`) });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator(FRAME_SEL).first().waitFor({ state: 'visible', timeout: 60000 });
+    const frameAfter = marketFrame(page);
+    await frameAfter.locator('body *').first().waitFor({ timeout: 60000 });
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(2000);
     await cleanViteOverlays(page);
@@ -131,7 +135,8 @@ export default async ({ page, shot, expect }) => {
         expect: async (p) => {
           // Проверяем результат модерации, а не факт клика: очередь обязана
           // опустеть, иначе одобрение не доехало до сервера.
-          await expect(p.locator('text=Очередь модерации пуста').first()).toBeVisible({ timeout: 20000 });
+          await expect(frameAfter.locator('text=Очередь модерации пуста').first()).toBeVisible({ timeout: 20000 });
+          await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
         },
       },
     );

@@ -1,26 +1,52 @@
 <template lang="pug">
-span(v-if='!walletName').t-faint —
+span.t-faint(v-if='!walletName') —
+span.wallet-id-cell(v-else-if='mode === "code"')
+  span.wallet-id-cell__code {{ walletName }}
+  q-tooltip(v-if='humanName' anchor='top middle' self='bottom middle') {{ humanName }}
 span.wallet-id-cell(v-else)
-  EntityIdBadge(
-    :rawId='walletName'
-    copy-on-click
-  )
-  q-tooltip(v-if='tooltipText' anchor='top middle' self='bottom middle') {{ tooltipText }}
+  span.wallet-id-cell__name {{ humanName || walletName }}
+  q-tooltip(v-if='humanName' anchor='top middle' self='bottom middle')
+    span.t-mono {{ walletName }}
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { EntityIdBadge } from 'src/shared/ui'
 import { getWalletHumanName } from 'src/shared/lib/ledger2'
-import { t } from '../../../i18n';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   walletName: string | null | undefined
-}>()
-
-const tooltipText = computed(() => {
-  if (!props.walletName) return ''
-  const human = getWalletHumanName(props.walletName)
-  return human ? t('reports.walletIdCell.tooltipLabel', { name: human }) : t('reports.walletIdCell.copyHintLabel')
+  /**
+   * name (по умолчанию) — русское название кошелька, технический код в тултипе.
+   * code — технический код (когда название уже выведено в соседней колонке, например в Фондах).
+   */
+  mode?: 'name' | 'code'
+}>(), {
+  mode: 'name',
 })
+
+const humanName = computed(() => (props.walletName ? getWalletHumanName(props.walletName) : null))
 </script>
+
+<style scoped lang="scss">
+.wallet-id-cell {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.wallet-id-cell__name {
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+.wallet-id-cell__code {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--p-r-xs, 6px);
+  background: var(--p-surface-2);
+  color: var(--p-ink-2);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
+  font-weight: 500;
+  line-height: 1.4;
+}
+</style>

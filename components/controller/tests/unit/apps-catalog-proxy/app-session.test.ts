@@ -89,7 +89,7 @@ describe('токен приложения: выдача и опознание', 
 describe('порт accessToken.identify: токен приложения', () => {
   function ports(sessions: AppSessionService) {
     const accessToken = { identify: jest.fn(async () => ({ username: 'by-jwt', role: 'user', status: 'active' })) };
-    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, {} as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
     return { service, accessToken };
   }
   const grant = (packageId: string) => ({ packageId, ports: ['accessToken'], chainActions: [] }) as any;
@@ -121,7 +121,7 @@ describe('порт accessToken.identify: токен приложения', () =>
     const { token } = await sessions.issue(PKG, { username: 'newmember', role: 'user', status: 'registered' });
     const accessToken = { identify: jest.fn() };
     const userDirectory = { findByUsername: jest.fn(async () => ({ username: 'newmember', role: 'user', status: 'active' })) };
-    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, userDirectory as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const service = new RemotePortsService({} as any, {} as any, accessToken as any, {} as any, {} as any, userDirectory as any, {} as any, {} as any, sessions, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
     await expect(service.call(grant(PKG), 'voskhod', 'accessToken', 'identify', [`Bearer ${token}`])).resolves.toEqual({
       username: 'newmember',
       role: 'user',

@@ -1,131 +1,137 @@
 <template lang="pug">
+//- Реестр счетов (оборотно-сальдовая ведомость по счетам плана).
+//- Зоны страницы: таблица счетов (счёт + метка А/П · наименование · дебет ·
+//- кредит · сальдо · строка итого оборотов) → правая панель счёта (сальдо
+//- крупно, обороты, вкладки «Субсчета (кошельки)» и «Проводки»).
 .accounts-page
-  q-card(flat)
-    q-table.full-height(
-      flat
-      :grid='isMobile'
-      :rows='accounts'
-      :columns='columns'
-      row-key='id'
-      :pagination='pagination'
-      :loading='loading'
-      :no-data-label='$t("reports.accountsPage.emptyLabel")'
-    )
-      template(#header='props')
-        q-tr(:props='props')
-          q-th(v-for='col in props.cols' :key='col.name' :props='props') {{ col.label }}
+  BaseTable(
+    v-if='firstLoad || accounts.length'
+    :columns='columns'
+    :rows='accounts'
+    row-key='id'
+    :loading='firstLoad'
+    :skeleton-rows='6'
+    min-width='720px'
+    clickable-rows
+    @row-click='openAccount'
+  )
+    template(#cell-id='{ row }')
+      .accounts-page__code-cell
+        AccountIdCell(:account-code='displayCode(row.id)')
+        span.accounts-page__kind-tag
+          | {{ row.accountType === 0 ? $t('reports.accountsPage.activeShort') : $t('reports.accountsPage.passiveShort') }}
+          q-tooltip {{ row.accountType === 0 ? $t('reports.accountsPage.status.active') : $t('reports.accountsPage.status.passive') }}
 
-      template(#body='props')
-        q-tr(:key='`acc_${props.row.id}`' :props='props')
-          q-td(auto-width)
-            ExpandToggleButton(
-              :expanded='expanded.has(props.row.id)'
-              @click='toggleExpand(props.row.id)'
+    template(#cell-name='{ row }')
+      .accounts-page__name {{ row.name }}
+      .accounts-page__sub(v-if='walletsOfAccount(row.id).length')
+        | {{ walletsCountLabel(walletsOfAccount(row.id).length) }}
+
+    template(#cell-debit='{ row }')
+      span.accounts-page__turnover(:class='{ "accounts-page__zero": isZeroAmount(row.debitBalance) }')
+        | {{ formatAsset2Digits(row.debitBalance) }}
+
+    template(#cell-credit='{ row }')
+      span.accounts-page__turnover(:class='{ "accounts-page__zero": isZeroAmount(row.creditBalance) }')
+        | {{ formatAsset2Digits(row.creditBalance) }}
+
+    template(#cell-balance='{ row }')
+      span.accounts-page__balance(:class='{ "accounts-page__zero": isZeroAmount(row.balance) }')
+        | {{ formatAsset2Digits(row.balance) }}
+
+    template(#footer v-if='!firstLoad && accounts.length')
+      .accounts-page__footer
+        span.accounts-page__footer-label {{ $t('reports.accountsPage.totalTurnoversLabel') }}
+        .accounts-page__footer-sums
+          span.accounts-page__footer-pair
+            span.accounts-page__footer-eyebrow {{ $t('reports.accountsPage.debitLabel') }}:
+            span.accounts-page__footer-num {{ formatAsset2Digits(totalDebit) }}
+          span.accounts-page__footer-pair
+            span.accounts-page__footer-eyebrow {{ $t('reports.accountsPage.creditLabel') }}:
+            span.accounts-page__footer-num {{ formatAsset2Digits(totalCredit) }}
+
+  EmptyState(
+    v-else
+    :title='$t("reports.accountsPage.emptyLabel")'
+  )
+    template(#icon)
+      q-icon(name='list_alt' size='22px')
+
+  //- Правая панель счёта: сальдо, обороты, субсчета-кошельки и проводки.
+  DetailsDrawer(
+    :model-value='!!selectedAccount'
+    :title='selectedAccount ? `${displayCode(selectedAccount.id)} · ${selectedAccount.name}` : ""'
+    :width='640'
+    @update:model-value='(open) => { if (!open) selectedAccountId = null }'
+  )
+    template(#actions v-if='selectedAccount')
+      BaseButton.accounts-page__header-btn(variant='secondary' size='sm' @click='goToAccountPostings(selectedAccount.id)')
+        | {{ $t('reports.accountsPage.allPostingsLabel') }}
+
+    template(v-if='selectedAccount')
+      BaseCard.accounts-page__hero(variant='flat')
+        .accounts-page__hero-row
+          .accounts-page__hero-info
+            BaseBadge(variant='neutral')
+              | {{ selectedAccount.accountType === 0 ? $t('reports.accountsPage.status.active') : $t('reports.accountsPage.status.passive') }}
+            .accounts-page__hero-turnovers
+              span
+                span.t-muted {{ $t('reports.accountsPage.debitLabel') }}:
+                | &nbsp;
+                span.accounts-page__hero-num {{ formatAsset2Digits(selectedAccount.debitBalance) }}
+              span ·
+              span
+                span.t-muted {{ $t('reports.accountsPage.creditLabel') }}:
+                | &nbsp;
+                span.accounts-page__hero-num {{ formatAsset2Digits(selectedAccount.creditBalance) }}
+          .accounts-page__hero-money
+            .accounts-page__eyebrow {{ $t('reports.accountsPage.balanceLabel') }}
+            .accounts-page__hero-sum {{ formatAsset2Digits(selectedAccount.balance) }}
+
+      q-tabs.q-mt-md(v-model='drawerTab' dense align='left' no-caps)
+        q-tab(name='wallets' :label='$t("reports.accountsPage.tabs.wallets")')
+        q-tab(name='postings' :label='$t("reports.accountsPage.tabs.postings")')
+      q-separator
+
+      .accounts-page__drawer-body
+        template(v-if='drawerTab === "wallets"')
+          .accounts-page__wallet-list(v-if='selectedWallets.length')
+            .accounts-page__wallet-item(v-for='wallet in selectedWallets' :key='wallet.id')
+              .accounts-page__wallet-main
+                .accounts-page__wallet-name {{ wallet.name }}
+                .accounts-page__wallet-code {{ wallet.id }}
+              .accounts-page__wallet-sum(:class='{ "accounts-page__zero": isZeroAmount(wallet.available) }')
+                | {{ formatAsset2Digits(wallet.available) }}
+          EmptyState(
+            v-else
+            :title='$t("reports.accountsPage.walletsEmptyLabel")'
+            :body='$t("reports.accountsPage.walletsEmptyBody")'
+          )
+        template(v-else)
+          .accounts-page__postings(v-if='postingsLoading || accountPostings.length')
+            template(v-if='postingsLoading && !accountPostings.length')
+              q-skeleton.accounts-page__skel(v-for='n in 4' :key='n' type='rect' height='54px')
+            button.accounts-page__posting-row(
+              v-for='row in accountPostings'
+              :key='row.globalSequence'
+              type='button'
+              :disabled='!row.parentApplyGlobalSequence'
+              @click='openOperation(row)'
             )
-          q-td
-            AccountIdCell(:account-code='Math.round(props.row.id / 1000)')
-          q-td {{ props.row.name }}
-          q-td.text-right {{ formatAsset2Digits(props.row.debitBalance) }}
-          q-td.text-right {{ formatAsset2Digits(props.row.creditBalance) }}
-          q-td.text-right.text-weight-bold {{ formatAsset2Digits(props.row.balance) }}
-          q-td
-            span.text-weight-bold(
-              :class='props.row.accountType === 0 ? "account-type-active" : "account-type-passive"'
-            ) {{ props.row.accountType === 0 ? $t('reports.accountsPage.status.active') : $t('reports.accountsPage.status.passive') }}
+              .accounts-page__posting-main
+                .accounts-page__posting-title {{ postingTitle(row) }}
+                .accounts-page__posting-meta {{ formatDate(row.createdAt) }} · № {{ row.globalSequence }}
+              .accounts-page__posting-right
+                .accounts-page__posting-amount(:class='postingAmountClass(row, selectedAccount.accountType)')
+                  | {{ signedPostingAmount(row, selectedAccount.accountType) }}
+                .accounts-page__posting-side
+                  | {{ row.action === 'debit' ? $t('reports.accountsPage.debitLabel') : $t('reports.accountsPage.creditLabel') }}
+          EmptyState(
+            v-else
+            :title='$t("reports.accountsPage.postingsEmptyLabel")'
+            :body='$t("reports.accountsPage.postingsEmptyBody")'
+          )
 
-        q-tr.q-virtual-scroll--with-prev(
-          no-hover
-          v-if='expanded.has(props.row.id)'
-          :key='`exp_acc_${props.row.id}`'
-          :props='props'
-        )
-          q-td(colspan='100%')
-            .q-pa-sm
-              //- Кошелёк и есть субсчёт (задача 99D-24): счёт раскрывается по
-              //- кошелькам реестра, у которых указан этот счёт.
-              .accounts-page__wallets(v-if='walletsOfAccount(props.row.id).length')
-                .text-caption.t-faint.q-mb-xs {{ $t('reports.accountsPage.walletsTitle') }}
-                .accounts-page__wallet-row(v-for='wallet in walletsOfAccount(props.row.id)' :key='wallet.id')
-                  WalletIdCell(:wallet-name='wallet.id')
-                  span.accounts-page__wallet-name {{ wallet.name }}
-                  span.accounts-page__wallet-sum {{ formatAsset2Digits(wallet.available) }}
-              .row.items-center.q-mb-sm
-                .col
-                  .text-caption.t-faint {{ $t('reports.accountsPage.postingsHistoryTitle') }}
-                .col-auto
-                  q-btn(
-                    flat dense size='sm' color='primary'
-                    icon='fa-solid fa-arrow-right'
-                    :label='$t("reports.accountsPage.allOperationsLabel")'
-                    :to='{ name: "reports-operations", query: { account_id: props.row.id } }'
-                  )
-              q-table(
-                flat dense
-                :rows='childOps.get(props.row.id) ?? []'
-                :columns='childColumns'
-                row-key='globalSequence'
-                hide-pagination
-                :pagination='{ rowsPerPage: 0 }'
-                :loading='childLoading.has(props.row.id)'
-                :no-data-label='$t("reports.accountsPage.postingsEmptyLabel")'
-                class='movement-rows'
-                @row-click='(_evt, row) => openOperation(row)'
-              )
-                template(#body-cell-action='cp')
-                  q-td(:props='cp')
-                    span.text-weight-bold(
-                      :class='cp.row.action === "debit" ? "account-type-active" : "account-type-passive"'
-                    ) {{ cp.row.action === 'debit' ? $t('reports.accountsPage.debitLabel') : $t('reports.accountsPage.creditLabel') }}
-                template(#body-cell-postingId='cp')
-                  q-td(:props='cp')
-                    EntityIdBadge(
-                      :rawId='cp.row.globalSequence'
-                      @click='copyText(String(cp.row.globalSequence))'
-                    )
-                      q-tooltip {{ $t('reports.accountsPage.copyHintLabel') }}
-                template(#body-cell-processHash='cp')
-                  q-td(:props='cp')
-                    EntityIdBadge(
-                      v-if='cp.row.processHash'
-                      :rawId='shortHash(cp.row.processHash)'
-                      @click='copyFullHash(cp.row.processHash)'
-                    )
-                      q-tooltip {{ $t('reports.accountsPage.copyFullHashHintLabel') }}
-                    span.t-faint(v-else) —
-                template(#body-cell-quantity='cp')
-                  q-td.text-right(:props='cp') {{ cp.row.quantity ? formatAsset2Digits(cp.row.quantity) : '—' }}
-                template(#body-cell-createdAt='cp')
-                  q-td(:props='cp') {{ formatDate(cp.row.createdAt) }}
-
-      template(#item='props')
-        .col-12
-          q-card.q-pa-md.q-mb-sm
-            .row.items-center.q-gutter-x-md
-              .col
-                .text-h6.font-monospace {{ displayId(props.row.id) }}
-                .text-body2 {{ props.row.name }}
-                .text-caption.q-mt-xs.text-weight-bold(
-                  :class='props.row.accountType === 0 ? "account-type-active" : "account-type-passive"'
-                ) {{ props.row.accountType === 0 ? $t('reports.accountsPage.status.active') : $t('reports.accountsPage.status.passive') }}
-              .col-auto
-                q-btn(
-                  flat dense round size='sm' color='primary'
-                  icon='fa-solid fa-arrow-right'
-                  :to='{ name: "reports-operations", query: { account_id: props.row.id } }'
-                )
-                  q-tooltip {{ $t('reports.accountsPage.toAccountOperationsLabel') }}
-            .row.q-mt-sm
-              .col-4
-                .text-caption.t-faint {{ $t('reports.accountsPage.debitLabel') }}
-                .text-body2 {{ formatAsset2Digits(props.row.debitBalance) }}
-              .col-4
-                .text-caption.t-faint {{ $t('reports.accountsPage.creditLabel') }}
-                .text-body2 {{ formatAsset2Digits(props.row.creditBalance) }}
-              .col-4
-                .text-caption.t-faint {{ $t('reports.accountsPage.balanceLabel') }}
-                .text-body2.text-weight-bold {{ formatAsset2Digits(props.row.balance) }}
-
-  //- Операция проводки в правой панели (общая панель стола бухгалтера).
   OperationDetailsDrawer(
     :coopname='info.coopname'
     :operation='openedOperation'
@@ -134,28 +140,49 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { LEDGER_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { useDeskRegistries } from 'app/extensions/reports/shared/lib/registries'
-import { uiLocale } from 'src/shared/i18n';
-import { copyToClipboard } from 'quasar'
-import { useWindowSize } from 'src/shared/hooks'
-import { formatAsset2Digits } from 'src/shared/lib/utils'
+import { uiLocale } from 'src/shared/i18n'
+import { addAssets, formatAsset2Digits } from 'src/shared/lib/utils'
+import { useFirstLoad } from 'src/shared/lib/composables'
 import { useSystemStore } from 'src/entities/System/model'
 import type { ILedger2Account, ILedger2Operation, ILedger2Wallet } from 'src/entities/Ledger2'
-import { FailAlert, SuccessAlert } from 'src/shared/api'
-import { ExpandToggleButton } from 'src/shared/ui/ExpandToggleButton'
-import { EntityIdBadge } from 'src/shared/ui'
+import { FailAlert } from 'src/shared/api'
 import { getWalletAccount } from 'src/shared/lib/ledger2'
-import { AccountIdCell, OperationDetailsDrawer, WalletIdCell, type OperationRef } from '../../../shared/ui'
-import { t } from '../../../i18n';
+import { BaseBadge, BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import type { BaseTableColumn } from '@coopenomics/ui-kit'
+import { DetailsDrawer } from 'src/shared/ui/domain'
+import { AccountIdCell, OperationDetailsDrawer, type OperationRef } from '../../../shared/ui'
+import { Ledger2 } from 'cooptypes'
+import { t } from '../../../i18n'
 
 const { info } = useSystemStore()
+const router = useRouter()
+const registries = useDeskRegistries()
 
-// Операция проводки по счёту в правой панели — без перехода в реестр операций.
+const loading = ref(true)
+const firstLoad = useFirstLoad(loading)
+const accounts = ref<ILedger2Account[]>([])
+const wallets = ref<ILedger2Wallet[]>([])
+
+const selectedAccountId = ref<number | null>(null)
+const selectedAccount = computed(() =>
+  accounts.value.find((a) => a.id === selectedAccountId.value) ?? null,
+)
+const selectedWallets = computed(() =>
+  selectedAccount.value ? walletsOfAccount(selectedAccount.value.id) : [],
+)
+
+const drawerTab = ref<'wallets' | 'postings'>('wallets')
+const accountPostings = ref<ILedger2Operation[]>([])
+const postingsLoading = ref(false)
+
 const openedOperation = ref<OperationRef | null>(null)
-function openOperation(row: { parentApplyGlobalSequence?: string | null; processHash?: string | null; operationCode?: string | null; memo?: string | null; quantity?: string | null; createdAt?: string | Date | null }): void {
+
+function openOperation(row: ILedger2Operation): void {
   if (!row.parentApplyGlobalSequence) return
   openedOperation.value = {
     globalSequence: String(row.parentApplyGlobalSequence),
@@ -166,93 +193,134 @@ function openOperation(row: { parentApplyGlobalSequence?: string | null; process
     createdAt: row.createdAt,
   }
 }
-const { isMobile } = useWindowSize()
-const registries = useDeskRegistries()
 
-const loading = ref(false)
-const pagination = ref({ rowsPerPage: 0 })
-const accounts = ref<ILedger2Account[]>([])
+function displayCode(id: number): number {
+  return Math.round(id / 1000)
+}
 
-const expanded = ref(new Set<number>())
-const childOps = ref(new Map<number, ILedger2Operation[]>())
-const childLoading = ref(new Set<number>())
-
-function displayId(id: number): string {
-  return String(Math.round(id / 1000))
+function isZeroAmount(qty: string | null | undefined): boolean {
+  if (!qty) return true
+  return Math.abs(parseFloat(qty) || 0) < 0.005
 }
 
 function formatDate(d: string | Date): string {
   return new Date(d).toLocaleString(uiLocale(), {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
-function shortHash(hash: string | null | undefined): string {
-  if (!hash) return '—'
-  return hash.slice(0, 8)
+function walletsOfAccount(accountId: number): ILedger2Wallet[] {
+  return wallets.value.filter((w) => getWalletAccount(w.id) === accountId)
 }
 
-async function copyText(text: string) {
-  try {
-    await copyToClipboard(text)
-    SuccessAlert(t('reports.accountsPage.copySuccess'))
-  } catch {
-    FailAlert(t('reports.accountsPage.copyError'))
+function walletsCountLabel(count: number): string {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return `${count} субсчёт`
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} субсчёта`
+  return `${count} субсчетов`
+}
+
+function postingTitle(row: ILedger2Operation): string {
+  if (row.operationCode) return Ledger2.getOperationHumanName(row.operationCode) ?? row.operationCode
+  if (row.memo) {
+    return row.memo
+      .replace(/(?:,?\s*(?:от|с|для|по))?\s*username=[a-z1-5.]+$/i, '')
+      .trim()
   }
+  return 'Проводка по счёту'
 }
 
-async function copyFullHash(hash: string | null | undefined) {
-  if (!hash) return
-  await copyText(hash)
+/** Увеличивает ли проводка остаток счёта: на активном (0) — Дебет, на пассивном (1) — Кредит. */
+function isAccountIncrease(row: ILedger2Operation, accountType: number): boolean {
+  return accountType === 0 ? row.action === 'debit' : row.action === 'credit'
 }
 
-const columns: any[] = [
-  { name: 'expand', align: 'left', label: '', field: 'expand', sortable: false },
-  { name: 'id', align: 'left', label: t('reports.accountsPage.column.account'), field: 'id', sortable: true },
-  { name: 'name', align: 'left', label: t('reports.accountsPage.column.name'), field: 'name', sortable: true },
-  { name: 'debit', align: 'right', label: t('reports.accountsPage.debitLabel'), field: 'debitBalance', sortable: true },
-  { name: 'credit', align: 'right', label: t('reports.accountsPage.creditLabel'), field: 'creditBalance', sortable: true },
-  { name: 'balance', align: 'right', label: t('reports.accountsPage.balanceLabel'), field: 'balance', sortable: true },
-  { name: 'accountType', align: 'left', label: t('reports.accountsPage.column.type'), field: 'accountType', sortable: true },
+function signedPostingAmount(row: ILedger2Operation, accountType: number): string {
+  if (!row.quantity) return '—'
+  const formatted = formatAsset2Digits(row.quantity)
+  return isAccountIncrease(row, accountType) ? `+${formatted}` : `−${formatted}`
+}
+
+function postingAmountClass(row: ILedger2Operation, accountType: number): string {
+  return isAccountIncrease(row, accountType) ? 'accounts-page__posting-in' : 'accounts-page__posting-out'
+}
+
+const totalDebit = computed(() =>
+  accounts.value.reduce((acc, a) => addAssets(acc, a.debitBalance || '0'), '0'),
+)
+
+const totalCredit = computed(() =>
+  accounts.value.reduce((acc, a) => addAssets(acc, a.creditBalance || '0'), '0'),
+)
+
+const columns: BaseTableColumn<ILedger2Account>[] = [
+  { key: 'id', label: t('reports.accountsPage.column.account'), width: '105px', nowrap: true, field: 'id', sortable: true },
+  { key: 'name', label: t('reports.accountsPage.column.name'), field: 'name', sortable: true },
+  {
+    key: 'debit',
+    label: t('reports.accountsPage.debitLabel'),
+    align: 'right',
+    numeric: true,
+    nowrap: true,
+    width: '165px',
+    field: (row) => parseFloat(row.debitBalance || '0') || 0,
+    sortable: true,
+  },
+  {
+    key: 'credit',
+    label: t('reports.accountsPage.creditLabel'),
+    align: 'right',
+    numeric: true,
+    nowrap: true,
+    width: '165px',
+    field: (row) => parseFloat(row.creditBalance || '0') || 0,
+    sortable: true,
+  },
+  {
+    key: 'balance',
+    label: t('reports.accountsPage.balanceLabel'),
+    align: 'right',
+    numeric: true,
+    nowrap: true,
+    width: '165px',
+    field: (row) => parseFloat(row.balance || '0') || 0,
+    sortable: true,
+  },
 ]
 
-const childColumns: any[] = [
-  { name: 'postingId', align: 'left', label: t('reports.accountsPage.column.postingId'), field: 'globalSequence' },
-  { name: 'processHash', align: 'left', label: t('reports.accountsPage.column.processId'), field: 'processHash' },
-  { name: 'createdAt', align: 'left', label: t('reports.accountsPage.column.date'), field: 'createdAt' },
-  { name: 'action', align: 'left', label: t('reports.accountsPage.column.type'), field: 'action' },
-  { name: 'quantity', align: 'right', label: t('reports.accountsPage.column.amount'), field: 'quantity' },
-]
-
-async function toggleExpand(id: number) {
-  if (expanded.value.has(id)) {
-    expanded.value.delete(id)
-    return
-  }
-  expanded.value.add(id)
-  if (childOps.value.has(id)) return
-  childLoading.value.add(id)
+async function openAccount(row: ILedger2Account): Promise<void> {
+  selectedAccountId.value = row.id
+  drawerTab.value = walletsOfAccount(row.id).length ? 'wallets' : 'postings'
+  accountPostings.value = []
+  postingsLoading.value = true
   try {
     const resp = await registries.loadHistory({
       coopname: info.coopname,
-      accountId: id,
+      accountId: row.id,
       actionNames: ['debit', 'credit'],
-      limit: 20,
+      limit: 25,
       sortOrder: 'DESC',
     })
-    childOps.value.set(id, resp?.items ?? [])
+    if (selectedAccountId.value === row.id) {
+      accountPostings.value = resp?.items ?? []
+    }
   } catch (e) {
     FailAlert(e)
   } finally {
-    childLoading.value.delete(id)
+    if (selectedAccountId.value === row.id) {
+      postingsLoading.value = false
+    }
   }
 }
 
-// Кошельки кооператива — субсчета: раскрытый счёт показывает свои кошельки с остатками.
-const wallets = ref<ILedger2Wallet[]>([])
-
-function walletsOfAccount(accountId: number): ILedger2Wallet[] {
-  return wallets.value.filter((w) => getWalletAccount(w.id) === accountId)
+function goToAccountPostings(accountId: number): void {
+  selectedAccountId.value = null
+  void router.push({ name: 'reports-postings', query: { account_id: String(accountId) } })
 }
 
 async function loadAccounts(): Promise<void> {
@@ -272,49 +340,286 @@ async function loadAccounts(): Promise<void> {
 }
 
 onMounted(loadAccounts)
-
-// План счетов живёт по ленте: любая операция учёта меняет остатки.
 useLiveReload(LEDGER_LIVE_TABLES, loadAccounts)
 </script>
 
 <style scoped lang="scss">
-/* Строка истории проводок открывает операцию в правой панели. */
-.movement-rows :deep(tbody tr) {
-  cursor: pointer;
-}
 .accounts-page {
-  padding: var(--p-6, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
+  padding: var(--p-6);
+
   @media (max-width: 768px) {
-    padding: var(--p-4, 16px);
+    padding: var(--p-4);
   }
 }
-.font-monospace {
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
-  letter-spacing: 0.03em;
-}
-// Кошельки счёта — субсчета: имя, название, остаток в одну строку.
-.accounts-page__wallets {
-  margin-bottom: var(--p-3);
-}
-.accounts-page__wallet-row {
-  display: flex;
+
+.accounts-page__code-cell {
+  display: inline-flex;
   align-items: center;
-  gap: var(--p-3);
-  padding: var(--p-1) 0;
+  gap: var(--p-2);
 }
-.accounts-page__wallet-name {
-  flex: 1;
+
+.accounts-page__kind-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--p-ink-3);
+  cursor: help;
 }
-.accounts-page__wallet-sum {
-  font-variant-numeric: tabular-nums;
+
+.accounts-page__name {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
 }
-// Тип счёта (Активный/Пассивный) и сторона проводки (Дебет/Кредит):
-// различие словом + спокойный канон-контраст. Активный/Дебет — основной
-// ink, Пассивный/Кредит — приглушённый; оба theme-aware через токены.
-.account-type-active {
+
+.accounts-page__sub {
+  margin-top: 2px;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+
+.accounts-page__turnover {
+  color: var(--p-ink-2);
+}
+
+.accounts-page__balance {
+  font-weight: 600;
   color: var(--p-ink);
 }
-.account-type-passive {
+
+.accounts-page__zero {
+  font-weight: 400;
+  color: var(--p-ink-3);
+}
+
+.accounts-page__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--p-3);
+  width: 100%;
+  padding: var(--p-1) var(--p-2);
+}
+
+.accounts-page__footer-label {
+  font-weight: 600;
   color: var(--p-ink-2);
+}
+
+.accounts-page__footer-sums {
+  display: flex;
+  align-items: center;
+  gap: var(--p-5);
+}
+
+.accounts-page__footer-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-2);
+}
+
+.accounts-page__footer-eyebrow {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+
+.accounts-page__footer-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.accounts-page__header-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.accounts-page__hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-5);
+  flex-wrap: wrap;
+}
+
+.accounts-page__hero-info {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--p-3);
+}
+
+.accounts-page__hero-turnovers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--p-2);
+  font-size: var(--p-fs-body-sm);
+}
+
+.accounts-page__hero-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.accounts-page__hero-money {
+  text-align: right;
+  flex: none;
+}
+
+.accounts-page__eyebrow {
+  font-size: var(--p-fs-eyebrow);
+  color: var(--p-ink-3);
+  margin-bottom: var(--p-1);
+}
+
+.accounts-page__hero-sum {
+  font-size: var(--p-fs-h1);
+  line-height: var(--p-lh-h1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.accounts-page__drawer-body {
+  padding-top: var(--p-4);
+}
+
+.accounts-page__wallet-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
+}
+
+.accounts-page__wallet-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--p-4);
+  padding: var(--p-3) var(--p-4);
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.accounts-page__wallet-main {
+  min-width: 0;
+}
+
+.accounts-page__wallet-name {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+
+.accounts-page__wallet-code {
+  margin-top: 2px;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
+  color: var(--p-ink-3);
+}
+
+.accounts-page__wallet-sum {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+.accounts-page__postings {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
+}
+
+.accounts-page__skel {
+  margin: var(--p-2) var(--p-3);
+}
+
+.accounts-page__posting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--p-4);
+  padding: var(--p-3) var(--p-4);
+  border: 0;
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--p-dur-fast, 120ms) ease;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--p-surface-2);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.accounts-page__posting-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.accounts-page__posting-title {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+
+.accounts-page__posting-meta {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.accounts-page__posting-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.accounts-page__posting-amount {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.accounts-page__posting-in {
+  color: var(--p-pos);
+}
+
+.accounts-page__posting-out {
+  color: var(--p-ink);
+}
+
+.accounts-page__posting-side {
+  font-size: var(--p-fs-eyebrow);
+  color: var(--p-ink-3);
 }
 </style>
