@@ -46,14 +46,11 @@ REF_VERSION="$(git show "${REF_SHA}:lerna.json" \
 
 echo "Деплой: $REF → $TARGET (версия из lerna.json: v${REF_VERSION}, коммит ${REF_SHA:0:9})"
 
-# Ворота выпуска по blackbox (C28-111, слово владельца 09.12.2026): testnet —
-# зелёные ядро и наборы, которые задевают изменения с прошлого выпуска; main —
-# все наборы и каталог с биллингом на этом же коммите. Нет зелёного — ворота
-# запускают недостающее на теге выпуска и закрываются; повторите команду после
-# зелёного исхода. BLACKBOX_GATE=off — выпуск без ворот, только по слову владельца.
-if [ "${BLACKBOX_GATE:-on}" = off ]; then
-  echo "⚠ BLACKBOX_GATE=off: выпуск без ворот blackbox" >&2
-else
+# Ворота выпуска по blackbox (C28-111): по решению владельца 12.12.2026 по
+# умолчанию выключены — blackbox гоняется ночью (ci/blackbox-nightly), а
+# срочные выпуски и фиксы выходят без часового ожидания. Включить проверку
+# ворот на конкретном коммите: BLACKBOX_GATE=on pnpm run testnet (или main).
+if [ "${BLACKBOX_GATE:-off}" = on ]; then
   node scripts/blackbox/release-gate.mjs "$TARGET" "$REF_SHA" || exit $?
 fi
 
@@ -71,9 +68,7 @@ echo
 echo "Готово. origin/$TARGET = $REF (v${REF_VERSION})."
 echo "CI задеплоит: $ENV_LABEL (если в диапазоне есть релизный бамп lerna.json)."
 
-# Полный blackbox для production запускается сразу после testnet: пока
-# проверяют testnet, идут все наборы, и ворота main к выпуску уже открыты.
-if [ "$TARGET" = "testnet" ] && [ "${BLACKBOX_GATE:-on}" != off ]; then
+if [ "$TARGET" = "testnet" ] && [ "${BLACKBOX_GATE:-off}" = on ]; then
   echo
   node scripts/blackbox/release-gate.mjs main "$REF_SHA" || true
 fi
