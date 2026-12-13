@@ -6,6 +6,7 @@ import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 
 import { Queries, Zeus } from '@coopenomics/sdk'
+import { ChatCoopQueries } from '../lib/chatcoop-ops.js'
 import { resolveCoopname } from '../config/index.js'
 
 import {
@@ -404,10 +405,10 @@ export async function runRestore(ctx: AuthenticatedContext, userPath: string): P
         endOffset: number
       }[]
     }
-    const packQ = await ctx.client.Query(Queries.ChatCoop.GetTranscription.query, {
+    const packQ = await ctx.client.Query(ChatCoopQueries.GetTranscription.query, {
       variables: { data: { id: entry.entity_hash } },
     })
-    const pack = packQ[Queries.ChatCoop.GetTranscription.name] as TranscriptionRestorePack | null | undefined
+    const pack = packQ[ChatCoopQueries.GetTranscription.name] as TranscriptionRestorePack | null | undefined
     if (!pack?.transcription) {
       throw new Error(`Транскрипция «${entry.entity_hash}» не найдена на сервере.`)
     }
@@ -463,15 +464,15 @@ export async function runRestore(ctx: AuthenticatedContext, userPath: string): P
       kind: string
       bodyText: string
     }
-    const listRoomsKey = Queries.ChatCoop.ListProjectCommunicationRooms.name
-    const roomsQ = await ctx.client.Query(Queries.ChatCoop.ListProjectCommunicationRooms.query, {
+    const listRoomsKey = ChatCoopQueries.ListProjectCommunicationRooms.name
+    const roomsQ = await ctx.client.Query(ChatCoopQueries.ListProjectCommunicationRooms.query, {
       variables: { data: { projectHash: marker.hash } },
     })
     const rooms = (roomsQ as Record<string, CommRoomRow[]>)[listRoomsKey] ?? []
-    const getMsgKey = Queries.ChatCoop.GetRoomMessagesForUtcDate.name
+    const getMsgKey = ChatCoopQueries.GetRoomMessagesForUtcDate.name
     const sections = await Promise.all(
       rooms.map(async (room: CommRoomRow) => {
-        const mq = await ctx.client.Query(Queries.ChatCoop.GetRoomMessagesForUtcDate.query, {
+        const mq = await ctx.client.Query(ChatCoopQueries.GetRoomMessagesForUtcDate.query, {
           variables: { data: { matrixRoomId: room.matrixRoomId, utcDate } },
         })
         const linesRaw = (mq as Record<string, CommLineRow[]>)[getMsgKey] ?? []

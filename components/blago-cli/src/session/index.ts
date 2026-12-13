@@ -120,12 +120,74 @@ export async function loadSession(root: string, envName: string): Promise<BlagoS
   }
 }
 
+const CAPITAL_INPUT_TYPE_MAP: Record<string, string> = {
+  AddWorklogInput: 'CapitalAddWorklogInput',
+  CreateIssueInput: 'CapitalCreateIssueInput',
+  CreateStoryInput: 'CapitalCreateStoryInput',
+  DeleteCapitalIssueByHashInput: 'CapitalDeleteCapitalIssueByHashInput',
+  DeleteCapitalStoryByHashInput: 'CapitalDeleteCapitalStoryByHashInput',
+  EditProjectInput: 'CapitalEditProjectInput',
+  GetCapitalIssueByHashInput: 'CapitalGetCapitalIssueByHashInput',
+  GetCapitalStoryByHashInput: 'CapitalGetCapitalStoryByHashInput',
+  GetProjectInput: 'CapitalGetProjectInput',
+  UpdateIssueInput: 'CapitalUpdateIssueInput',
+  UpdateStoryInput: 'CapitalUpdateStoryInput',
+}
+
+function rewriteCapitalZeusTypes(value: unknown): unknown {
+  if (typeof value === 'string') {
+    const marker = '__$GRAPHQL__'
+    const idx = value.indexOf(marker)
+    if (idx !== -1) {
+      const prefix = value.slice(0, idx + marker.length)
+      const rest = value.slice(idx + marker.length)
+      const bang = rest.endsWith('!') ? '!' : ''
+      const typeName = bang ? rest.slice(0, -1) : rest
+      const mapped = CAPITAL_INPUT_TYPE_MAP[typeName]
+      if (mapped) {
+        return `${prefix}${mapped}${bang}`
+      }
+    }
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value.map(rewriteCapitalZeusTypes)
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = rewriteCapitalZeusTypes(v)
+    }
+    return out
+  }
+  return value
+}
+
 export function createClient(profile: BlagoRemoteProfile): Client {
-  return Client.create({
+  const client = Client.create({
     api_url: toGraphqlApiUrl(profile.api_url),
     chain_url: profile.chain_url,
     chain_id: profile.chain_id,
   })
+  const origQuery = Object.getOwnPropertyDescriptor(Client.prototype, 'Query')?.get
+  const origMutation = Object.getOwnPropertyDescriptor(Client.prototype, 'Mutation')?.get
+  if (origQuery) {
+    Object.defineProperty(client, 'Query', {
+      get() {
+        const fn = origQuery.call(client)
+        return (selector: unknown, opts?: unknown) => fn(rewriteCapitalZeusTypes(selector) as never, opts as never)
+      },
+    })
+  }
+  if (origMutation) {
+    Object.defineProperty(client, 'Mutation', {
+      get() {
+        const fn = origMutation.call(client)
+        return (selector: unknown, opts?: unknown) => fn(rewriteCapitalZeusTypes(selector) as never, opts as never)
+      },
+    })
+  }
+  return client
 }
 
 /** Введённый секрет похож на приватный ключ (WIF/PVT), а не на пароль. */

@@ -8,7 +8,8 @@ import * as fs from 'node:fs/promises'
 
 import * as path from 'node:path'
 
-import { Queries, Zeus } from '@coopenomics/sdk'
+import { Zeus } from '@coopenomics/sdk'
+import { ChatCoopQueries } from '../lib/chatcoop-ops.js'
 
 import { sha256Hex } from '../lib/hash.js'
 import { mapWithConcurrency } from '../lib/parallel.js'
@@ -187,10 +188,10 @@ function dateFromUnknown(value: unknown): Date | undefined {
 }
 
 async function listRooms(ctx: AuthenticatedContext, projectHash: string) {
-  const q = await ctx.client.Query(Queries.ChatCoop.ListProjectCommunicationRooms.query, {
+  const q = await ctx.client.Query(ChatCoopQueries.ListProjectCommunicationRooms.query, {
     variables: { data: { projectHash } },
   })
-  return q[Queries.ChatCoop.ListProjectCommunicationRooms.name] ?? []
+  return q[ChatCoopQueries.ListProjectCommunicationRooms.name] ?? []
 }
 
 /** Стабильная папка непроектной комнаты в `rooms/`. Системные — фиксированные, комнаты секретаря — slug + хвост id (уникальность). */
@@ -320,7 +321,7 @@ export async function pullProjectCommunicationArtifacts(
       const datesPerRoom = await mapWithConcurrency(rooms, async (room) => {
         const last = cursors.messageLastTsByRoom[room.matrixRoomId]
         const afterTs = last ?? 0
-        const datesQ = await ctx.client.Query(Queries.ChatCoop.ListUtcDatesWithNewRoomMessages.query, {
+        const datesQ = await ctx.client.Query(ChatCoopQueries.ListUtcDatesWithNewRoomMessages.query, {
           variables: {
             data: {
               matrixRoomId: room.matrixRoomId,
@@ -328,7 +329,7 @@ export async function pullProjectCommunicationArtifacts(
             },
           },
         })
-        return datesQ[Queries.ChatCoop.ListUtcDatesWithNewRoomMessages.name] ?? []
+        return datesQ[ChatCoopQueries.ListUtcDatesWithNewRoomMessages.name] ?? []
       })
       for (const dates of datesPerRoom) {
         for (const d of dates) {
@@ -340,10 +341,10 @@ export async function pullProjectCommunicationArtifacts(
       for (const utcDate of sortedDates) {
         const sections = await Promise.all(
           rooms.map(async (room) => {
-            const mq = await ctx.client.Query(Queries.ChatCoop.GetRoomMessagesForUtcDate.query, {
+            const mq = await ctx.client.Query(ChatCoopQueries.GetRoomMessagesForUtcDate.query, {
               variables: { data: { matrixRoomId: room.matrixRoomId, utcDate } },
             })
-            const linesRaw = mq[Queries.ChatCoop.GetRoomMessagesForUtcDate.name] ?? []
+            const linesRaw = mq[ChatCoopQueries.GetRoomMessagesForUtcDate.name] ?? []
             const lines: CommunicationDayLine[] = linesRaw.map(m => ({
               originServerTs: m.originServerTs,
               authorLabel: m.authorLabel,
@@ -381,10 +382,10 @@ export async function pullProjectCommunicationArtifacts(
       // на месте, а запрос за максимумом — чистая трата обращения к серверу на каждый pull.
       const roomsToAdvance = rooms.filter((_, i) => (datesPerRoom[i] ?? []).length > 0)
       const maxTsPerRoom = await mapWithConcurrency(roomsToAdvance, async (room) => {
-        const maxQ = await ctx.client.Query(Queries.ChatCoop.GetMaxOriginServerTsForRoom.query, {
+        const maxQ = await ctx.client.Query(ChatCoopQueries.GetMaxOriginServerTsForRoom.query, {
           variables: { data: { matrixRoomId: room.matrixRoomId } },
         })
-        return maxQ[Queries.ChatCoop.GetMaxOriginServerTsForRoom.name] as number | null | undefined
+        return maxQ[ChatCoopQueries.GetMaxOriginServerTsForRoom.name] as number | null | undefined
       })
       for (const [i, room] of roomsToAdvance.entries()) {
         const maxTs = maxTsPerRoom[i]
@@ -413,10 +414,10 @@ export async function pullProjectCommunicationArtifacts(
       }
       const byId = new Map<string, TranscriptionCandidate>()
       const listsPerRoom = await mapWithConcurrency(matrixIds, async (roomId) => {
-        const tq = await ctx.client.Query(Queries.ChatCoop.GetTranscriptions.query, {
+        const tq = await ctx.client.Query(ChatCoopQueries.GetTranscriptions.query, {
           variables: { data: { matrixRoomId: roomId, limit: CHATCOOP_TRANSCRIPTIONS_QUERY_LIMIT, offset: 0 } },
         })
-        return tq[Queries.ChatCoop.GetTranscriptions.name] ?? []
+        return tq[ChatCoopQueries.GetTranscriptions.name] ?? []
       })
       for (const list of listsPerRoom) {
         for (const t of list) {
@@ -441,10 +442,10 @@ export async function pullProjectCommunicationArtifacts(
       const newMeetings = allCompleted.filter(c => c.endedAt.getTime() > lowerBoundExclusive.getTime())
       let maxEnded: Date | null = null
       for (const c of newMeetings) {
-        const packQ = await ctx.client.Query(Queries.ChatCoop.GetTranscription.query, {
+        const packQ = await ctx.client.Query(ChatCoopQueries.GetTranscription.query, {
           variables: { data: { id: c.id } },
         })
-        const pack = packQ[Queries.ChatCoop.GetTranscription.name]
+        const pack = packQ[ChatCoopQueries.GetTranscription.name]
         if (!pack?.transcription || pack.transcription.status !== Zeus.TranscriptionStatus.COMPLETED) {
           continue
         }
@@ -557,8 +558,8 @@ export async function pullNonProjectCommunicationArtifacts(
   }
   else {
     try {
-      const q = await ctx.client.Query(Queries.ChatCoop.ListNonProjectCommunicationRooms.query, {})
-      const fetched = (q[Queries.ChatCoop.ListNonProjectCommunicationRooms.name] ?? []) as CachedNonProjectRoom[]
+      const q = await ctx.client.Query(ChatCoopQueries.ListNonProjectCommunicationRooms.query, {})
+      const fetched = (q[ChatCoopQueries.ListNonProjectCommunicationRooms.name] ?? []) as CachedNonProjectRoom[]
       rooms = fetched.map(r => ({
         matrixRoomId: r.matrixRoomId,
         displayLabel: r.displayLabel,
@@ -597,15 +598,15 @@ export async function pullNonProjectCommunicationArtifacts(
     try {
       const last = cursors.messageLastTsByRoom[room.matrixRoomId]
       const afterTs = last ?? 0
-      const datesQ = await ctx.client.Query(Queries.ChatCoop.ListUtcDatesWithNewRoomMessages.query, {
+      const datesQ = await ctx.client.Query(ChatCoopQueries.ListUtcDatesWithNewRoomMessages.query, {
         variables: { data: { matrixRoomId: room.matrixRoomId, afterOriginServerTsExclusive: afterTs } },
       })
-      const dates = (datesQ[Queries.ChatCoop.ListUtcDatesWithNewRoomMessages.name] ?? []).sort()
+      const dates = (datesQ[ChatCoopQueries.ListUtcDatesWithNewRoomMessages.name] ?? []).sort()
       for (const utcDate of dates) {
-        const mq = await ctx.client.Query(Queries.ChatCoop.GetRoomMessagesForUtcDate.query, {
+        const mq = await ctx.client.Query(ChatCoopQueries.GetRoomMessagesForUtcDate.query, {
           variables: { data: { matrixRoomId: room.matrixRoomId, utcDate } },
         })
-        const linesRaw = mq[Queries.ChatCoop.GetRoomMessagesForUtcDate.name] ?? []
+        const linesRaw = mq[ChatCoopQueries.GetRoomMessagesForUtcDate.name] ?? []
         const lines: CommunicationDayLine[] = linesRaw.map(m => ({
           originServerTs: m.originServerTs,
           authorLabel: m.authorLabel,
@@ -635,10 +636,10 @@ export async function pullNonProjectCommunicationArtifacts(
 
       // Курсор двигаем только если были новые сутки: иначе запрос за максимумом ничего не меняет.
       if (dates.length > 0) {
-        const maxQ = await ctx.client.Query(Queries.ChatCoop.GetMaxOriginServerTsForRoom.query, {
+        const maxQ = await ctx.client.Query(ChatCoopQueries.GetMaxOriginServerTsForRoom.query, {
           variables: { data: { matrixRoomId: room.matrixRoomId } },
         })
-        const maxTs = maxQ[Queries.ChatCoop.GetMaxOriginServerTsForRoom.name] as number | null | undefined
+        const maxTs = maxQ[ChatCoopQueries.GetMaxOriginServerTsForRoom.name] as number | null | undefined
         if (maxTs !== undefined && maxTs !== null && Number.isFinite(maxTs)) {
           cursors.messageLastTsByRoom[room.matrixRoomId] = maxTs
         }
@@ -660,10 +661,10 @@ export async function pullNonProjectCommunicationArtifacts(
         updatedAt: Date | undefined
       }
       const byId = new Map<string, TranscriptionCandidate>()
-      const tq = await ctx.client.Query(Queries.ChatCoop.GetTranscriptions.query, {
+      const tq = await ctx.client.Query(ChatCoopQueries.GetTranscriptions.query, {
         variables: { data: { matrixRoomId: room.matrixRoomId, limit: CHATCOOP_TRANSCRIPTIONS_QUERY_LIMIT, offset: 0 } },
       })
-      const list = tq[Queries.ChatCoop.GetTranscriptions.name] ?? []
+      const list = tq[ChatCoopQueries.GetTranscriptions.name] ?? []
       for (const t of list) {
         const end = dateFromUnknown(t.endedAt)
         if (t.status !== Zeus.TranscriptionStatus.COMPLETED || !end) {
@@ -684,10 +685,10 @@ export async function pullNonProjectCommunicationArtifacts(
       const newMeetings = allCompleted.filter(c => c.endedAt.getTime() > lowerBoundExclusive.getTime())
       let maxEnded: Date | null = null
       for (const c of newMeetings) {
-        const packQ = await ctx.client.Query(Queries.ChatCoop.GetTranscription.query, {
+        const packQ = await ctx.client.Query(ChatCoopQueries.GetTranscription.query, {
           variables: { data: { id: c.id } },
         })
-        const pack = packQ[Queries.ChatCoop.GetTranscription.name]
+        const pack = packQ[ChatCoopQueries.GetTranscription.name]
         if (!pack?.transcription || pack.transcription.status !== Zeus.TranscriptionStatus.COMPLETED) {
           continue
         }

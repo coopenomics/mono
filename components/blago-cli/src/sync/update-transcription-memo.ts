@@ -11,7 +11,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 
-import { Mutations } from '@coopenomics/sdk'
+import { ChatCoopMutations } from '../lib/chatcoop-ops.js'
 
 import type { AuthenticatedContext } from '../session/index.js'
 import { sha256Hex } from '../lib/hash.js'
@@ -174,8 +174,8 @@ export async function runUpdateTranscriptionMemo(
   const resolved = resolveTranscription(ctx.root, cwd, pathOrId, index)
   const memo = await readMemoText(cwd, resolved, options)
 
-  const mutationName = Mutations.ChatCoop.UpdateTranscriptionMemo.name
-  const response = await ctx.client.Mutation(Mutations.ChatCoop.UpdateTranscriptionMemo.mutation, {
+  const mutationName = ChatCoopMutations.UpdateTranscriptionMemo.name
+  const response = await ctx.client.Mutation(ChatCoopMutations.UpdateTranscriptionMemo.mutation, {
     variables: { data: { id: resolved.id, memo: memo.text } },
   })
   const row = response[mutationName] as { updatedAt?: unknown } | undefined
