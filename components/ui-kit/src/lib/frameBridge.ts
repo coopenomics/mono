@@ -184,6 +184,14 @@ export function isDeclinedByMember(error: unknown): boolean {
 type Pending = { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> | null };
 type EventName = 'route' | 'action' | 'changed' | 'theme' | 'backdrop-click' | 'layout';
 
+export interface FrameMenuSubItem {
+  key: string;
+  label: string;
+  page: string;
+  params?: Record<string, string>;
+  query?: Record<string, string>;
+}
+
 export class FrameBridge {
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
@@ -277,6 +285,14 @@ export class FrameBridge {
    */
   async setActions(actions: FrameAction[], title?: string | null): Promise<void> {
     await this.request('setActions', title ? { actions, title } : { actions });
+  }
+
+  /**
+   * Подпункты левого меню стола под страницей приложения (например, избранное).
+   * Пустой список снимает подпункты.
+   */
+  async setMenuSubItems(parent: string, items: FrameMenuSubItem[]): Promise<void> {
+    await this.request('setMenuSubItems', { parent, items });
   }
 
   /**

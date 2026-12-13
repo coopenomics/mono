@@ -92,6 +92,7 @@ export const BRIDGE_METHODS = [
   'requirePassport',
   'navigate',
   'setActions',
+  'setMenuSubItems',
   'watch',
   'embed',
   'openExternal',
@@ -286,6 +287,45 @@ function routeQuery(value: unknown): Record<string, string> | null {
   if (entries.length > ROUTE_QUERY_KEYS_MAX) return null;
   const valid = entries.every(([key, item]) => ROUTE_QUERY_NAME_REGEX.test(key) && typeof item === 'string' && item.length <= ROUTE_QUERY_VALUE_MAX);
   return valid ? (Object.fromEntries(entries) as Record<string, string>) : null;
+}
+
+/** Подпункт левого меню стола под страницей приложения (например, избранное). */
+export interface BridgeMenuSubItem {
+  key: string;
+  label: string;
+  page: string;
+  params?: Record<string, string>;
+  query?: Record<string, string>;
+}
+
+const MENU_SUB_ITEMS_MAX = 30;
+const MENU_SUB_ITEM_LABEL_MAX = 80;
+const MENU_SUB_ITEM_KEY_MAX = 120;
+
+function menuSubItemsParams(params: Record<string, unknown>): Record<string, unknown> | null {
+  const { parent, items } = params;
+  if (typeof parent !== 'string' || !BRIDGE_NAME_REGEX.test(parent)) return null;
+  if (!Array.isArray(items) || items.length > MENU_SUB_ITEMS_MAX) return null;
+  const clean: BridgeMenuSubItem[] = [];
+  for (const raw of items) {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+    const item = raw as Record<string, unknown>;
+    if (typeof item.key !== 'string' || !item.key.trim() || item.key.length > MENU_SUB_ITEM_KEY_MAX) return null;
+    if (typeof item.label !== 'string' || !item.label.trim() || item.label.length > MENU_SUB_ITEM_LABEL_MAX) return null;
+    if (typeof item.page !== 'string' || !BRIDGE_NAME_REGEX.test(item.page)) return null;
+    const itemParams = routeParams(item.params);
+    if (itemParams === null) return null;
+    const itemQuery = item.query === undefined ? undefined : routeQuery(item.query);
+    if (itemQuery === null) return null;
+    clean.push({
+      key: item.key,
+      label: item.label.trim(),
+      page: item.page,
+      ...(Object.keys(itemParams).length ? { params: itemParams } : {}),
+      ...(itemQuery && Object.keys(itemQuery).length ? { query: itemQuery } : {}),
+    });
+  }
+  return { parent, items: clean };
 }
 
 /**
@@ -612,6 +652,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   sign: signParams,
   navigate: navigateParams,
   setActions: actionsParams,
+  setMenuSubItems: menuSubItemsParams,
   watch: watchParams,
   embed: embedParams,
   openExternal: externalParams,

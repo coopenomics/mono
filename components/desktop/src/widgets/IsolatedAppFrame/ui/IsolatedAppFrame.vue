@@ -118,6 +118,8 @@ import { useSystemStore } from 'src/entities/System/model';
 import { t } from 'src/shared/i18n';
 import { useHeaderActions } from 'src/shared/hooks';
 import { registerLiveReload } from 'src/shared/lib/realtime';
+import { registerMenuSubItems, unregisterMenuSubItems } from 'src/shared/hooks/useMenuSubItems';
+import type { RailItem } from 'src/shared/ui/layout/AppDrawer';
 import type { FramePage } from '../model/descriptor';
 import { isAllowedCoreRequest } from '../model/core-operations';
 import { appSessionToken } from '../model/app-session';
@@ -145,6 +147,7 @@ import {
   parseBridgeRequest,
   withFramePolicy,
   type BridgeAction,
+  type BridgeMenuSubItem,
   type BridgeRequest,
 } from '../model/bridge';
 import {
@@ -880,6 +883,44 @@ function initReply() {
   };
 }
 
+const registeredSubItemParents = new Set<string>();
+
+/** Подпункты левого меню под страницей приложения (например, избранные объекты). */
+function setMenuSubItems(params: Record<string, unknown>): unknown {
+  const parentName = String(params.parent);
+  const target = navigateTarget(props.pages ?? [], parentName);
+  const parentPage = target && 'page' in target ? target.page : null;
+  if (!props.workspace || !parentPage) {
+    throw new Error(t('isolatedApp.error.unknownPage', { page: parentName }));
+  }
+  const parentRoute = routeName(parentPage);
+  const rawItems = (params.items as BridgeMenuSubItem[]) ?? [];
+  const coopname = String(route.params.coopname ?? system.info.coopname ?? '');
+  const railItems: RailItem[] = [];
+  for (const item of rawItems) {
+    const dest = navigateTarget(props.pages ?? [], item.page);
+    const destPage = dest && 'page' in dest ? dest.page : null;
+    if (!destPage) continue;
+    railItems.push({
+      key: item.key,
+      label: item.label,
+      route: {
+        name: routeName(destPage),
+        params: { ...(item.params ?? {}), coopname },
+        ...(item.query && Object.keys(item.query).length ? { query: item.query } : {}),
+      },
+    });
+  }
+  if (railItems.length) {
+    registerMenuSubItems(parentRoute, ref(railItems));
+    registeredSubItemParents.add(parentRoute);
+  } else {
+    unregisterMenuSubItems(parentRoute);
+    registeredSubItemParents.delete(parentRoute);
+  }
+  return { count: railItems.length };
+}
+
 /** Исполнители команд моста; команда вне перечня — запрос подписи документа. */
 const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, unknown>) => unknown>> = {
   init: (params) => {
@@ -894,6 +935,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   grants: refreshGrants,
   navigate,
   setActions,
+  setMenuSubItems,
   watch: watchTables,
   embed,
   openExternal,
@@ -1070,6 +1112,8 @@ onBeforeUnmount(() => {
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
+  for (const parentRoute of registeredSubItemParents) unregisterMenuSubItems(parentRoute);
+  registeredSubItemParents.clear();
   clearTitle();
   stopWatching();
   stopEmbedTimer();
