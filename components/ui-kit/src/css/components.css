@@ -10,6 +10,30 @@ html, body { margin: 0; padding: 0; }
    страница на её ширину прыгает вбок, а внизу проступает горизонтальная
    полоса (жалоба 2026-09-14). */
 html { scrollbar-gutter: stable; }
+
+/* Единая полоса прокрутки платформы (оболочка стола + все приложения):
+   зона захвата 10px для удобного клика мышью, видимый ползунок 6px с
+   мягким скруглением и прозрачным треком. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-line-2) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--p-line-2);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--p-ink-3);
+}
 /* Пока диалог открыт, странице ехать вбок незачем: прокрутка живёт внутри
    самого диалога. */
 body.q-body--prevent-scroll { overflow-x: hidden; }
