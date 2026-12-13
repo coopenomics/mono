@@ -156,10 +156,46 @@ export const EDUBRIDGE_BUCKETS: readonly InnerFileStorageBucketSpec[] = [
   },
 ];
 
+const CAPITAL_FILES_MIME = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/svg+xml',
+  'application/pdf',
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'application/json',
+  'application/xml',
+  'text/xml',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/octet-stream',
+] as const;
+
+/** Правила хранилища файлов-артефактов и комментариев «Благороста» (487-45). */
+export const CAPITAL_BUCKETS: readonly InnerFileStorageBucketSpec[] = [
+  {
+    name: 'capital:files',
+    maxBytes: 25 * MB,
+    allowedMime: CAPITAL_FILES_MIME,
+    metadataSchema: { ownerAccount: 'required', coopname: 'required' },
+    defaultUrlTtlSeconds: 3600,
+  },
+];
+
 /** Корзины хранилища, разрешённые каждому пакету. */
 const BUCKETS_BY_PACKAGE: Readonly<Record<string, readonly InnerFileStorageBucketSpec[]>> = {
   '@voskhod/marketplace': MARKETPLACE_BUCKETS,
   '@voskhod/edubridge': EDUBRIDGE_BUCKETS,
+  '@voskhod/capital': CAPITAL_BUCKETS,
 };
 
 /** Имя строки «Стола заказов» в реестре расширений узла. */
@@ -207,6 +243,7 @@ export const CAPITAL_SHARED_REMOTE_PORTS: ReadonlySet<MarketplaceRemotePortName>
   'userCertificate',
   'userData',
   'userWallet',
+  'fileStorage',
   'extensionRow',
 ]);
 
