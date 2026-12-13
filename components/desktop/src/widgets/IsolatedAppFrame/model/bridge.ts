@@ -191,7 +191,7 @@ const BRIDGE_NAME_REGEX = /^[a-z][a-z0-9-]{0,31}$/;
 /** Значение параметра адреса страницы: идентификатор без разделителей пути. */
 const ROUTE_PARAM_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
 /** Имя параметра адреса страницы. */
-const ROUTE_PARAM_NAME_REGEX = /^[a-z][a-zA-Z0-9]{0,31}$/;
+const ROUTE_PARAM_NAME_REGEX = /^[a-z][a-zA-Z0-9_]{0,31}$/;
 /** Значок Material Icons. */
 const ACTION_ICON_REGEX = /^[a-z0-9_]{1,40}$/;
 /** Предел числа кнопок действий в шапке и длины подписи. */
