@@ -123,6 +123,7 @@ export async function loadSession(root: string, envName: string): Promise<BlagoS
 const CAPITAL_INPUT_TYPE_MAP: Record<string, string> = {
   AddWorklogInput: 'CapitalAddWorklogInput',
   CreateIssueInput: 'CapitalCreateIssueInput',
+  CreateProjectInput: 'CapitalCreateProjectInput',
   CreateStoryInput: 'CapitalCreateStoryInput',
   DeleteCapitalIssueByHashInput: 'CapitalDeleteCapitalIssueByHashInput',
   DeleteCapitalStoryByHashInput: 'CapitalDeleteCapitalStoryByHashInput',

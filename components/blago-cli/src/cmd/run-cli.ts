@@ -25,6 +25,7 @@ import { blagoDir, findBlagoRoot, sessionPath } from '../config/paths.js'
 import { resolveBlagoStartDir } from '../config/start-dir.js'
 import { syncGlobalActiveWorkspaceAfterEnvUse } from '../config/sync-workspace-env.js'
 import { runCreateIssue } from '../create/run-create-issue.js'
+import { runCreateComponent, runCreateProject } from '../create/run-create-project.js'
 import { runCreateStory } from '../create/run-create-story.js'
 import { applySession, createClient, ensureAuthenticatedContext, loginInteractive, promptLine } from '../session/index.js'
 import {
@@ -151,7 +152,72 @@ export async function runCli(argv: string[]): Promise<void> {
   const createCmd = program
     .command('create')
     .description(
-      'Задача (issue) и требование (req): сразу мутация на сервере (нужны сеть и blago login); .md с id/hash с сервера, в индексе и staging.',
+      'Проект (project), компонент (component), задача (issue) и требование (req): сразу мутация на сервере (требуются сеть и blago login); .md с id/hash с сервера, в индексе и staging.',
+    )
+
+  createCmd
+    .command('project')
+    .description(
+      'Создать корневой проект на сервере (CreateProject / CreateLocalProject); файл project.md в индексе и staging',
+    )
+    .argument('<title>', 'название проекта')
+    .argument(
+      '[description]',
+      'необязательно: описание (markdown); если не задано, используется заголовок',
+    )
+    .option('--invite <text>', 'необязательно: текст приглашения в проект')
+    .option('--local', 'создать локальный (личный) проект вместо кооперативного on-chain проекта')
+    .action(
+      async (
+        title: string,
+        description: string | undefined,
+        opts: { invite?: string, local?: boolean },
+      ) => {
+        const root = requireRoot()
+        const cfg = await loadConfig(root)
+        const ctx = await ensureAuthenticatedContext(root, cfg)
+        const { relativePath } = await runCreateProject(ctx, title, {
+          description,
+          invite: opts.invite,
+          local: opts.local,
+        })
+        success(`Проект создан на сервере: ${relativePath} (добавлено в staging)`)
+      },
+    )
+
+  createCmd
+    .command('component')
+    .description(
+      'Создать компонент внутри корневого проекта на сервере (CreateProject / CreateLocalProject); файл component.md в индексе и staging',
+    )
+    .argument(
+      '<projectPathOrId>',
+      'id корневого проекта (число из project.md) или каталог / путь к project.md',
+    )
+    .argument('<title>', 'название компонента')
+    .argument(
+      '[description]',
+      'необязательно: описание (markdown); если не задано, используется заголовок',
+    )
+    .option('--invite <text>', 'необязательно: текст приглашения в компонент')
+    .option('--local', 'создать локальный компонент (только внутри локального проекта)')
+    .action(
+      async (
+        projectPathOrId: string,
+        title: string,
+        description: string | undefined,
+        opts: { invite?: string, local?: boolean },
+      ) => {
+        const root = requireRoot()
+        const cfg = await loadConfig(root)
+        const ctx = await ensureAuthenticatedContext(root, cfg)
+        const { relativePath } = await runCreateComponent(ctx, projectPathOrId, title, {
+          description,
+          invite: opts.invite,
+          local: opts.local,
+        })
+        success(`Компонент создан на сервере: ${relativePath} (добавлено в staging)`)
+      },
     )
 
   createCmd
