@@ -14,15 +14,17 @@ q-dialog(
   transition-hide='slide-right',
   @update:model-value='(v) => emit("update:modelValue", v)'
 )
-  .details-drawer(:style='drawerStyle', :class='{ "details-drawer--resizing": isResizing }', role='dialog', :aria-label='title')
+  .details-drawer(:style='drawerStyle', :class='{ "details-drawer--resizing": isResizing, "details-drawer--mobile": isMobile }', role='dialog', :aria-label='title')
     .details-drawer__resize-handle(
       v-if='resizable && !isMobile',
       role='separator',
       aria-orientation='vertical',
       @pointerdown='startResize'
     )
-    header.details-drawer__header(v-if='title || closable || hasActionsSlot')
-      h3.details-drawer__title(v-if='title') {{ title }}
+    header.details-drawer__header(v-if='title || closable || hasActionsSlot || hasHeaderLeftSlot')
+      .details-drawer__header-left(v-if='hasHeaderLeftSlot')
+        slot(name='header-left')
+      h3.details-drawer__title(v-else-if='title') {{ title }}
       span.details-drawer__spacer(v-else)
       .details-drawer__actions(v-if='hasActionsSlot')
         slot(name='actions')
@@ -65,6 +67,7 @@ const slots = useSlots();
 const $q = useQuasar();
 
 const isMobile = computed(() => $q.screen.xs);
+const hasHeaderLeftSlot = computed(() => !!slots['header-left']);
 const hasActionsSlot = computed(() => !!slots.actions);
 const hasFooterSlot = computed(() => !!slots.footer);
 
@@ -130,10 +133,22 @@ function close(): void {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: calc(100vh - 16px);
+  margin: 8px 8px 8px 0;
+  border-radius: var(--p-r-lg, 12px);
+  border: 1px solid var(--p-line);
+  overflow: hidden;
   background: var(--p-surface);
   color: var(--p-ink);
-  box-shadow: var(--p-elev-3);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.14), 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.details-drawer--mobile {
+  height: 100vh;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .details-drawer--resizing {
@@ -145,15 +160,35 @@ function close(): void {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 6px;
+  width: 8px;
   cursor: col-resize;
   z-index: 10;
-  transition: background 120ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.details-drawer__resize-handle:hover,
-.details-drawer--resizing .details-drawer__resize-handle {
-  background: color-mix(in srgb, var(--p-primary) 45%, transparent);
+.details-drawer__resize-handle::after {
+  content: '';
+  width: 3px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--p-line-strong, rgba(128, 128, 128, 0.35));
+  transition: background 140ms ease, height 140ms ease;
+}
+
+.details-drawer__resize-handle:hover::after,
+.details-drawer--resizing .details-drawer__resize-handle::after {
+  height: 48px;
+  background: var(--p-primary);
+}
+
+.details-drawer__header-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--p-2, 8px);
 }
 
 .details-drawer__header {
