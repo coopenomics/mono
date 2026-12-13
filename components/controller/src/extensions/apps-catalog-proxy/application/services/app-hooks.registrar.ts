@@ -34,6 +34,7 @@ import { AppPortEdubridgeGlobalSearch } from './app-port-edubridge-global-search
 import { AppPortEdubridgeCapitalNarrowing } from './app-port-edubridge-capital-narrowing';
 import { AppPortCapitalDesktopGrants } from './app-port-capital-desktop-grants';
 import { AppPortCapitalDocumentParameters } from './app-port-capital-document-parameters';
+import { AppPortCapitalGlobalSearch } from './app-port-capital-global-search';
 import { AppPortCapitalProcessContent, CAPITAL_CONTENT_PROCESS_TYPES } from './app-port-capital-process-content';
 import { AppPackageGrantsService } from './app-package-grants.service';
 import { t } from '../../i18n';
@@ -102,5 +103,31 @@ export class AppHooksRegistrar implements OnModuleInit {
     this.grants.register(capitalGrants);
     this.packageGrants.register(capitalGrants);
     processContentRegistry.register(CAPITAL_CONTENT_PROCESS_TYPES, new AppPortCapitalProcessContent(this.catalog));
+    if (this.globalSearch) {
+      this.globalSearch.register(
+        new AppPortCapitalGlobalSearch(
+          { key: 'capital-projects', title: t('appsCatalogProxy.capitalSearch.projectsGroup'), icon: 'work_outline', order: 30 },
+          this.catalog,
+        ),
+      );
+      this.globalSearch.register(
+        new AppPortCapitalGlobalSearch(
+          { key: 'capital-components', title: t('appsCatalogProxy.capitalSearch.componentsGroup'), icon: 'account_tree', order: 31 },
+          this.catalog,
+        ),
+      );
+      this.globalSearch.register(
+        new AppPortCapitalGlobalSearch(
+          { key: 'capital-issues', title: t('appsCatalogProxy.capitalSearch.issuesGroup'), icon: 'task_alt', order: 32 },
+          this.catalog,
+        ),
+      );
+      this.globalSearch.register(
+        new AppPortCapitalGlobalSearch(
+          { key: 'capital-artifacts', title: t('appsCatalogProxy.capitalSearch.artifactsGroup'), icon: 'description', order: 33 },
+          this.catalog,
+        ),
+      );
+    }
   }
 }

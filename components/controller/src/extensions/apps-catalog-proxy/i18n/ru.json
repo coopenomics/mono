@@ -48,6 +48,12 @@
     "edubridgeSearch": {
       "membersGroup": "Ученики",
       "teachersGroup": "Преподаватели"
+    },
+    "capitalSearch": {
+      "projectsGroup": "Проекты",
+      "componentsGroup": "Компоненты",
+      "issuesGroup": "Задачи",
+      "artifactsGroup": "Артефакты"
     }
   },
   "errors": {
