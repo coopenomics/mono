@@ -54,7 +54,7 @@ const props = withDefaults(defineProps<DetailsDrawerProps>(), {
   closable: true,
   clickOutsideClose: true,
   flush: false,
-  resizable: false,
+  resizable: true,
   minWidth: 360,
   maxWidth: 1100,
 });
