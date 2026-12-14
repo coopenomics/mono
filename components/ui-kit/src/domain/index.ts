@@ -6,3 +6,4 @@ export * from './DetailsDrawer';
 export * from './PageHint';
 export * from './BackLink';
 export * from './ConfirmDialog';
+export * from './DocumentPackSigner';
