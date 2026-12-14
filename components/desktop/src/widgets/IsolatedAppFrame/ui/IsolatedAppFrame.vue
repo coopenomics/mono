@@ -35,6 +35,22 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
     @load='onEmbedLoaded'
   )
 
+  //- Заглушка недоступности бэкенда конкретного приложения: закрывает только
+  //- область рамки, оставляя рабочими шапку, меню и переключение столов.
+  .isolated-frame__unavailable(v-if='appUnavailable')
+    .isolated-frame__unavailable-card
+      .isolated-frame__unavailable-icon
+        q-icon(name='engineering', size='28px')
+      .isolated-frame__unavailable-title {{ title }} временно недоступно
+      .isolated-frame__unavailable-body
+        | Сервер приложения перезапускается или на технических работах. Остальные разделы кооператива работают — экран восстановится автоматически.
+      BaseButton(
+        variant='secondary',
+        size='sm',
+        :loading='appRetrying',
+        @click='retryAppHealth'
+      ) Проверить сейчас
+
   //- Окно подписи рисует стол: текст документа получен от ядра, показан в
   //- рамке без сценариев, ключ пайщика приложению не передаётся.
   //- Зоны окна (слово владельца 08.12.2026): заголовок со значком пера «Подпишите документ»,
@@ -275,6 +291,102 @@ watch([frameSrc, frameHtml], () => {
 });
 const framedHtml = computed(() => withFramePolicy(frameHtml.value, themeForFrame().tokens));
 
+const SUBGRAPH_UNAVAILABLE_CODES = new Set([
+  'SUBGRAPH_UNAVAILABLE',
+  'FETCH_ERROR',
+  'DOWNSTREAM_SERVICE_ERROR',
+  'BAD_GATEWAY',
+  'SERVICE_UNAVAILABLE',
+]);
+const SUBGRAPH_UNAVAILABLE_RE =
+  /ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|socket hang up|fetch failed|502 Bad Gateway|503 Service Unavailable|504 Gateway/i;
+
+const appUnavailable = ref(false);
+const appRetrying = ref(false);
+let lastProbeQuery: { query: unknown; variables: unknown } | null = null;
+let probeTimer: ReturnType<typeof setInterval> | null = null;
+let lastWatchedTables: string[] = [];
+
+function isSubgraphUnavailableData(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  const errors = (payload as { errors?: unknown }).errors;
+  if (!Array.isArray(errors) || errors.length === 0) return false;
+  return errors.some((e) => {
+    if (!e || typeof e !== 'object') return false;
+    const err = e as { message?: unknown; extensions?: { code?: unknown } };
+    const code = typeof err.extensions?.code === 'string' ? err.extensions.code : '';
+    if (code && SUBGRAPH_UNAVAILABLE_CODES.has(code)) return true;
+    const msg = typeof err.message === 'string' ? err.message : '';
+    return SUBGRAPH_UNAVAILABLE_RE.test(msg);
+  });
+}
+
+function isSubgraphUnavailableAxios(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  const status = err.response?.status;
+  return status === 502 || status === 503 || status === 504;
+}
+
+function stopRecoveryProbe(): void {
+  if (probeTimer !== null) {
+    clearInterval(probeTimer);
+    probeTimer = null;
+  }
+}
+
+function markAppRecovered(): void {
+  const wasUnavailable = appUnavailable.value;
+  appUnavailable.value = false;
+  stopRecoveryProbe();
+  if (wasUnavailable) {
+    for (const table of lastWatchedTables) {
+      post(bridgeEvent(BridgeEvent.CHANGED, { table }));
+    }
+    if (!lastWatchedTables.length) {
+      post(bridgeEvent(BridgeEvent.CHANGED, { table: '*' }));
+    }
+  }
+}
+
+async function probeAppRecovery(): Promise<void> {
+  if (!appUnavailable.value || appRetrying.value) return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  appRetrying.value = true;
+  try {
+    const token = session.isAuth ? await ensureAppToken() : '';
+    const body = lastProbeQuery ?? { query: '{ __typename }' };
+    const res = await axios.post(
+      `${env.BACKEND_URL}/v1/graphql`,
+      body,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+    if (!isSubgraphUnavailableData(res.data)) {
+      markAppRecovered();
+    }
+  } catch {
+    // всё ещё недоступен — попробуем на следующем тике
+  } finally {
+    appRetrying.value = false;
+  }
+}
+
+function retryAppHealth(): void {
+  void probeAppRecovery();
+}
+
+function markAppUnavailable(params: Record<string, unknown>): void {
+  const q = String(params.query ?? '');
+  if (q && !/^\s*mutation\b/i.test(q)) {
+    lastProbeQuery = { query: params.query, variables: params.variables };
+  }
+  appUnavailable.value = true;
+  if (probeTimer === null) {
+    probeTimer = setInterval(() => {
+      void probeAppRecovery();
+    }, 5000);
+  }
+}
+
 async function runGraphql(params: Record<string, unknown>): Promise<unknown> {
   // Гость на гостевой странице спрашивает приложение без токена: открытые
   // гостю запросы приложение пропускает само (09.12.2026).
@@ -285,8 +397,16 @@ async function runGraphql(params: Record<string, unknown>): Promise<unknown> {
       { query: params.query, variables: params.variables },
       { headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
+    if (isSubgraphUnavailableData(res.data)) {
+      markAppUnavailable(params);
+    } else if (appUnavailable.value) {
+      markAppRecovered();
+    }
     return res.data;
-  } catch {
+  } catch (err) {
+    if (isSubgraphUnavailableAxios(err)) {
+      markAppUnavailable(params);
+    }
     throw new Error(t('isolatedApp.error.requestFailed'));
   }
 }
@@ -670,6 +790,7 @@ function watchTables(params: Record<string, unknown>): unknown {
   if (chain.some((table) => !allowed.includes(table))) throw new Error(t('isolatedApp.error.chainTableDenied'));
   stopWatching();
   const tables = [...(params.tables as string[]), ...chain];
+  lastWatchedTables = tables;
   watching = tables.map((table) =>
     registerLiveReload([liveTableRef(table, props.packageId)], () => post(bridgeEvent(BridgeEvent.CHANGED, { table }))),
   );
@@ -1099,6 +1220,7 @@ onMounted(() => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 });
 onBeforeUnmount(() => {
+  stopRecoveryProbe();
   reveal.dispose();
   frameLoading(false);
   setBarBusy(false);
@@ -1180,6 +1302,50 @@ onBeforeUnmount(() => {
   min-height: calc(100vh - var(--p-10) - var(--p-8));
   border: 0;
   background: var(--p-canvas);
+}
+
+.isolated-frame__unavailable {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--p-6);
+  background: var(--p-canvas);
+}
+
+.isolated-frame__unavailable-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--p-3);
+  max-width: 420px;
+  text-align: center;
+}
+
+.isolated-frame__unavailable-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--p-r-lg);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  color: var(--p-ink-3);
+}
+
+.isolated-frame__unavailable-title {
+  font-size: var(--p-fs-h4, 18px);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.isolated-frame__unavailable-body {
+  font-size: var(--p-fs-body-sm);
+  line-height: 1.5;
+  color: var(--p-ink-2);
 }
 
 
