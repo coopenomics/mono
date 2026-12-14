@@ -41,7 +41,7 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
     .isolated-frame__unavailable-card
       .isolated-frame__unavailable-icon
         q-icon(name='engineering', size='28px')
-      .isolated-frame__unavailable-title {{ title }} временно недоступно
+      .isolated-frame__unavailable-title Приложение «{{ title }}» временно недоступно
       .isolated-frame__unavailable-body
         | Сервер приложения перезапускается или на технических работах. Остальные разделы кооператива работают — экран восстановится автоматически.
       BaseButton(
@@ -1278,6 +1278,7 @@ onBeforeUnmount(() => {
 }
 
 .isolated-frame--full .isolated-frame__embed,
+.isolated-frame--full .isolated-frame__unavailable,
 .isolated-frame--full > :deep(.page-loading-bar--contained) {
   position: absolute;
   top: var(--frame-top, 0px);
@@ -1286,8 +1287,10 @@ onBeforeUnmount(() => {
   right: auto;
 }
 
-.isolated-frame--full .isolated-frame__embed {
+.isolated-frame--full .isolated-frame__embed,
+.isolated-frame--full .isolated-frame__unavailable {
   height: var(--frame-height, 100%);
+  bottom: auto;
 }
 
 /* Рамка грузится скрытой и без места в потоке: каркас стоит на её месте. */
