@@ -88,6 +88,7 @@
     "check:ledger2": "bash scripts/check.sh ledger2",
     "check:fact": "bash scripts/check.sh fact",
     "check:i18n": "bash scripts/check.sh i18n",
+    "check:ai-playbooks": "bash scripts/check.sh ai-playbooks",
     "typecheck:changed": "bash scripts/typecheck-changed.sh",
     "typecheck:all": "TYPECHECK_ALL=1 bash scripts/typecheck-changed.sh",
     "registry:audit": "node scripts/registry-audit.mjs",

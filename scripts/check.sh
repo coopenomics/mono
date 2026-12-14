@@ -114,6 +114,10 @@ gate_extension_boundaries() {
   node "$REPO_ROOT/scripts/check-extension-boundaries.mjs"
 }
 
+gate_ai_playbooks() {
+  node "$REPO_ROOT/scripts/check-ai-playbooks.mjs"
+}
+
 gate_ports_catalog() {
   node "$REPO_ROOT/scripts/generate-ports-catalog.mjs" --check
 }
@@ -222,6 +226,10 @@ case "$MODE" in
     run_gate "права на ролях" gate_legacy_rights
     run_gate "шаблоны только на pug" gate_vue_pug
     run_gate "версия фабрики документов" gate_docs_factory_version
+    run_gate "инструкции расширений для ИИ-помощника" gate_ai_playbooks
+    ;;
+  ai-playbooks)
+    run_gate "инструкции расширений для ИИ-помощника" gate_ai_playbooks
     ;;
   ledger2)
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -264,6 +272,7 @@ case "$MODE" in
     run_gate "права на ролях" gate_legacy_rights
     run_gate "шаблоны только на pug" gate_vue_pug
     run_gate "версия фабрики документов" gate_docs_factory_version
+    run_gate "инструкции расширений для ИИ-помощника" gate_ai_playbooks
     run_gate "TypeORM только вниз" gate_typeorm
     run_gate "канон: изменённые файлы" gate_changed
     run_gate "реестр тестов" gate_registry
