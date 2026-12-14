@@ -9,11 +9,13 @@ import type { IAiAssistantConfig } from '../../ai-assistant.config';
 import type {
   AiConfirmActionInputDTO,
   AiCreateSessionInputDTO,
+  AiInvokeMentionInputDTO,
   AiMessageDTO,
   AiPendingActionDTO,
   AiSendMessageInputDTO,
   AiSessionDTO,
   AiStreamEventDTO,
+  AiUserMemoryDTO,
 } from '../dto/ai-assistant.dto';
 import { AiQuotaService, type AiCallerUser, type AiRoleGroup } from './ai-quota.service';
 import { AiSchemaIndexService } from './ai-schema-index.service';
@@ -102,7 +104,24 @@ const AGENT_TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'save_user_memory',
+      description:
+        'Сохранить короткий полезный факт или предпочтение пользователя между сессиями (например: предпочитает краткие таблицы, адрес доставки на Столе заказов). Используй только по просьбе пользователя или при явном долговременном предпочтении.',
+      parameters: {
+        type: 'object',
+        properties: {
+          fact: { type: 'string', description: 'Короткий факт на русском языке (до 200 символов)' },
+        },
+        required: ['fact'],
+      },
+    },
+  },
 ];
+
+const MAX_USER_MEMORIES = 10;
 
 const MAX_TOOL_ITERATIONS = 8;
 const RECENT_MESSAGES_LIMIT = 12;
@@ -188,6 +207,101 @@ export class AiAgentService {
       .where('username', '=', username)
       .executeTakeFirst();
     return Number(res.numDeletedRows ?? 0) > 0;
+  }
+
+  async listUserMemories(username: string): Promise<AiUserMemoryDTO[]> {
+    const rows = await this.db
+      .selectFrom('ai_user_memory')
+      .select(['id', 'fact', 'updated_at'])
+      .where('username', '=', username)
+      .orderBy('updated_at', 'desc')
+      .limit(MAX_USER_MEMORIES)
+      .execute();
+    return rows.map((r) => ({
+      id: String(r.id),
+      fact: String(r.fact),
+      updatedAt: new Date(String(r.updated_at)),
+    }));
+  }
+
+  async saveUserMemory(username: string, rawFact: string): Promise<AiUserMemoryDTO> {
+    const fact = rawFact.trim().slice(0, 500);
+    if (!fact) {
+      throw DomainError.badRequest('AI_MEMORY_FACT_EMPTY');
+    }
+
+    const existing = await this.listUserMemories(username);
+    // Если достигнут лимит записей — удаляем самую старую
+    if (existing.length >= MAX_USER_MEMORIES) {
+      const oldest = existing[existing.length - 1];
+      await this.db.deleteFrom('ai_user_memory').where('id', '=', oldest.id).execute();
+    }
+
+    const row = await this.db
+      .insertInto('ai_user_memory')
+      .values({ username, fact })
+      .returning(['id', 'fact', 'updated_at'])
+      .executeTakeFirstOrThrow();
+
+    return {
+      id: String(row.id),
+      fact: String(row.fact),
+      updatedAt: new Date(String(row.updated_at)),
+    };
+  }
+
+  async deleteUserMemory(username: string, memoryId: string): Promise<boolean> {
+    const res = await this.db
+      .deleteFrom('ai_user_memory')
+      .where('id', '=', memoryId)
+      .where('username', '=', username)
+      .executeTakeFirst();
+    return Number(res.numDeletedRows ?? 0) > 0;
+  }
+
+  /**
+   * Контекстный вызов @ai по @упоминанию из внешних приложений (например, из комментариев Благороста).
+   * Находит или создаёт привязанную к сущности сессию и исполняет команду строго с JWT автора комментария.
+   */
+  async invokeMention(
+    user: AiCallerUser,
+    authHeader: string,
+    input: AiInvokeMentionInputDTO
+  ): Promise<AiMessageDTO> {
+    let session = await this.db
+      .selectFrom('ai_sessions')
+      .selectAll()
+      .where('username', '=', user.username)
+      .where('context_type', '=', input.contextType)
+      .where('context_id', '=', input.contextId)
+      .orderBy('updated_at', 'desc')
+      .executeTakeFirst();
+
+    if (!session) {
+      session = await this.db
+        .insertInto('ai_sessions')
+        .values({
+          username: user.username,
+          title: `@ai: ${input.contextType} #${input.contextId}`,
+          context_type: input.contextType,
+          context_id: input.contextId,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+    }
+
+    const pageContext = [
+      `entity=${input.contextType}:${input.contextId}`,
+      input.contextSnapshot ? `snapshot=${input.contextSnapshot.slice(0, 2000)}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
+
+    return this.sendMessage(user, authHeader, {
+      sessionId: String(session.id),
+      content: input.prompt,
+      pageContext,
+    });
   }
 
   async getMessages(username: string, sessionId: string): Promise<AiMessageDTO[]> {
@@ -305,13 +419,21 @@ export class AiAgentService {
       }
     }
 
-    // Динамический контекст — строго в хвосте, чтобы не сбрасывать KV-кэш префикса
+    // Динамический контекст и долговременная память пайщика — строго в хвосте, чтобы не сбрасывать KV-кэш префикса
+    const userMemories = await this.listUserMemories(user.username).catch(() => []);
+    const memoryBlock =
+      userMemories.length > 0
+        ? `[Память о пользователе:\n${userMemories.map((m) => `- ${m.fact}`).join('\n')}]`
+        : '';
     const dynamicMeta = [
       `[Контекст: дата=${new Date().toISOString().slice(0, 10)}, пользователь=${user.username}, роль=${roleGroup}${
         input.pageContext ? `, страница=${input.pageContext}` : ''
       }]`,
+      memoryBlock,
       userContent,
-    ].join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
     messages.push({ role: 'user', content: dynamicMeta });
 
     let totalInputTokens = 0;
@@ -433,6 +555,22 @@ export class AiAgentService {
                 actionId: pendingAction.actionId,
                 message: 'Карточка подтверждения отправлена пользователю. Попроси нажать кнопку «Подтвердить».',
               });
+            }
+          } else if (fnName === 'save_user_memory') {
+            const fact = String(parsedArgs.fact ?? '').trim();
+            const statusText = 'Сохраняю факт в долговременную память…';
+            toolTrace.push({ name: fnName, status: statusText });
+            this.emit(user.username, {
+              sessionId: input.sessionId,
+              type: 'tool_status',
+              toolName: fnName,
+              toolStatus: statusText,
+            });
+            try {
+              const saved = await this.saveUserMemory(user.username, fact);
+              toolOutput = JSON.stringify({ saved: true, id: saved.id, fact: saved.fact });
+            } catch (memErr: unknown) {
+              toolOutput = JSON.stringify({ error: memErr instanceof Error ? memErr.message : String(memErr) });
             }
           } else {
             toolOutput = JSON.stringify({ error: `Неизвестный инструмент: ${fnName}` });

@@ -159,6 +159,21 @@ export const aiAssistantApi = {
     return data.aiAssistantDeleteSession;
   },
 
+  async listUserMemories(): Promise<Array<{ id: string; fact: string; updatedAt: string }>> {
+    const data = await gqlRequest<{
+      aiAssistantUserMemories: Array<{ id: string; fact: string; updatedAt: string }>;
+    }>(`query { aiAssistantUserMemories { id fact updatedAt } }`);
+    return data.aiAssistantUserMemories;
+  },
+
+  async deleteUserMemory(memoryId: string): Promise<boolean> {
+    const data = await gqlRequest<{ aiAssistantDeleteUserMemory: boolean }>(
+      `mutation($memoryId: String!) { aiAssistantDeleteUserMemory(memoryId: $memoryId) }`,
+      { memoryId }
+    );
+    return data.aiAssistantDeleteUserMemory;
+  },
+
   async getMessages(sessionId: string): Promise<AiMessage[]> {
     const data = await gqlRequest<{ aiAssistantMessages: AiMessage[] }>(
       `query($sessionId: String!) {

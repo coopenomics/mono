@@ -253,6 +253,18 @@ export class AiVoiceTranscriptionDTO {
   costRub!: number;
 }
 
+@ObjectType('AiUserMemory')
+export class AiUserMemoryDTO {
+  @Field(() => String)
+  id!: string;
+
+  @Field(() => String)
+  fact!: string;
+
+  @Field(() => Date)
+  updatedAt!: Date;
+}
+
 @ObjectType('AiAdminConfig')
 export class AiAdminConfigDTO {
   @Field(() => Boolean)
@@ -344,4 +356,19 @@ export class AiTranscribeVoiceInputDTO {
 
   @Field(() => Float)
   durationSeconds!: number;
+}
+
+@InputType('AiInvokeMentionInput')
+export class AiInvokeMentionInputDTO {
+  @Field(() => String)
+  contextType!: string; // например: 'capital_issue'
+
+  @Field(() => String)
+  contextId!: string;
+
+  @Field(() => String)
+  prompt!: string;
+
+  @Field(() => String, { nullable: true })
+  contextSnapshot?: string;
 }

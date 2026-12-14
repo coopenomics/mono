@@ -15,6 +15,7 @@ import {
   AiAssistantAccessDTO,
   AiConfirmActionInputDTO,
   AiCreateSessionInputDTO,
+  AiInvokeMentionInputDTO,
   AiMessageDTO,
   AiSendMessageInputDTO,
   AiSessionDTO,
@@ -24,6 +25,7 @@ import {
   AiTranscribeVoiceInputDTO,
   AiUpdateConfigInputDTO,
   AiUsageSummaryDTO,
+  AiUserMemoryDTO,
   AiVoiceTranscriptionDTO,
 } from '../dto/ai-assistant.dto';
 import { AiAgentService, aiAssistantStreamTopic } from '../services/ai-agent.service';
@@ -100,6 +102,29 @@ export class AiAssistantResolver {
     return this.agentService.deleteSession(user.username, sessionId);
   }
 
+  @Query(() => [AiUserMemoryDTO], {
+    name: 'aiAssistantUserMemories',
+    description: 'Список сохранённых фактов долговременной памяти текущего пайщика.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('AiAssistant', 'use')
+  async aiAssistantUserMemories(@CurrentUser() user: AiCallerUser): Promise<AiUserMemoryDTO[]> {
+    return this.agentService.listUserMemories(user.username);
+  }
+
+  @Mutation(() => Boolean, {
+    name: 'aiAssistantDeleteUserMemory',
+    description: 'Удалить факт из долговременной памяти пайщика.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('AiAssistant', 'use')
+  async aiAssistantDeleteUserMemory(
+    @CurrentUser() user: AiCallerUser,
+    @Args('memoryId', { type: () => String }) memoryId: string
+  ): Promise<boolean> {
+    return this.agentService.deleteUserMemory(user.username, memoryId);
+  }
+
   @Mutation(() => AiMessageDTO, {
     name: 'aiAssistantSendMessage',
     description: 'Отправить сообщение агенту @ai с потоковой трансляцией ответа по WebSocket.',
@@ -141,6 +166,21 @@ export class AiAssistantResolver {
     @Args('input', { type: () => AiTranscribeVoiceInputDTO }) input: AiTranscribeVoiceInputDTO
   ): Promise<AiVoiceTranscriptionDTO> {
     return this.voiceService.transcribe(user, input);
+  }
+
+  @Mutation(() => AiMessageDTO, {
+    name: 'aiAssistantInvokeMention',
+    description: 'Вызвать @ai по @упоминанию из комментария к сущности (например, задачи Благороста) с JWT автора.',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('AiAssistant', 'use')
+  async aiAssistantInvokeMention(
+    @CurrentUser() user: AiCallerUser,
+    @Context() ctx: { req?: { headers?: Record<string, string | undefined> } },
+    @Args('input', { type: () => AiInvokeMentionInputDTO }) input: AiInvokeMentionInputDTO
+  ): Promise<AiMessageDTO> {
+    const authHeader = ctx?.req?.headers?.authorization ?? '';
+    return this.agentService.invokeMention(user, authHeader, input);
   }
 
   @Subscription(() => AiStreamEventDTO, {

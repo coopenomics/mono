@@ -43,10 +43,30 @@ DetailsDrawer(
         BaseButton(
           variant='ghost',
           size='sm',
+          title='Память @ai о вас',
+          @click='onToggleMemories'
+        )
+          q-icon(name='psychology', size='16px')
+        BaseButton(
+          variant='ghost',
+          size='sm',
           :title='aiStore.expanded ? "Свернуть панель" : "Развернуть окно"',
           @click='aiStore.expanded = !aiStore.expanded'
         )
           q-icon(:name='aiStore.expanded ? "close_fullscreen" : "open_in_full"', size='16px')
+
+    //- Выдвижная секция долговременной памяти пайщика
+    .ai-chat__memories(v-if='showMemories')
+      .row.items-center.justify-between.q-mb-xs
+        span.text-caption.text-weight-medium Долговременная память ({{ memories.length }}/10)
+        BaseButton(variant='ghost', size='sm', @click='showMemories = false')
+          q-icon(name='close', size='14px')
+      .text-caption.t-muted(v-if='memories.length === 0')
+        | Пока пусто. Попросите @ai запомнить ваши предпочтения.
+      .ai-memory-item(v-for='m in memories', :key='m.id')
+        span {{ m.fact }}
+        BaseButton(variant='ghost', size='sm', @click='onDeleteMemory(m.id)')
+          q-icon(name='close', size='14px')
 
     //- Индикатор остатка дневного лимита (если модель платная и задан лимит)
     .ai-chat__quota-bar(v-if='quotaLabel')
@@ -163,6 +183,20 @@ const aiStore = useAiAssistantStore();
 
 const draft = ref('');
 const messagesEl = ref<HTMLElement | null>(null);
+const showMemories = ref(false);
+const memories = ref<Array<{ id: string; fact: string; updatedAt: string }>>([]);
+
+async function onToggleMemories() {
+  showMemories.value = !showMemories.value;
+  if (showMemories.value) {
+    memories.value = await aiAssistantApi.listUserMemories();
+  }
+}
+
+async function onDeleteMemory(id: string) {
+  await aiAssistantApi.deleteUserMemory(id);
+  memories.value = memories.value.filter((m) => m.id !== id);
+}
 
 const recording = ref(false);
 const transcribing = ref(false);
@@ -358,6 +392,23 @@ onBeforeUnmount(() => {
   background: var(--p-surface-2);
   font-size: var(--p-fs-meta);
   color: var(--p-ink-2);
+}
+
+.ai-chat__memories {
+  padding: var(--p-2) var(--p-3);
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1);
+}
+.ai-memory-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2);
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink);
 }
 
 .ai-chat__messages {
