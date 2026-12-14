@@ -7,8 +7,8 @@
         WalletCard(
           program='wallet',
           icon='payments',
-          title='Расход за период',
-          :subtitle='analytics ? `${analytics.totalRequests.toLocaleString("ru-RU")} запросов` : ""',
+          :title='$t("aiAssistant.analytics.cardTotalTitle")',
+          :subtitle='analytics ? $t("aiAssistant.analytics.cardTotalSub", { count: analytics.totalRequests.toLocaleString(locale) }) : ""',
           :balance='analytics ? analytics.totalCostRub.toFixed(2) : "0.00"',
           symbol='₽',
           :loading='loading && !analytics'
@@ -17,8 +17,8 @@
         WalletCard(
           program='blagorost',
           icon='chat_bubble_outline',
-          title='Текстовые запросы',
-          :subtitle='analytics ? `${analytics.totalInputTokens.toLocaleString("ru-RU")} / ${analytics.totalOutputTokens.toLocaleString("ru-RU")} ток.` : ""',
+          :title='$t("aiAssistant.analytics.cardTextTitle")',
+          :subtitle='analytics ? $t("aiAssistant.analytics.cardTextSub", { input: analytics.totalInputTokens.toLocaleString(locale), output: analytics.totalOutputTokens.toLocaleString(locale) }) : ""',
           :balance='analytics ? analytics.totalTextCostRub.toFixed(2) : "0.00"',
           symbol='₽',
           :loading='loading && !analytics'
@@ -27,8 +27,8 @@
         WalletCard(
           program='generator',
           icon='mic',
-          title='Распознавание речи',
-          :subtitle='analytics ? `${analytics.totalAudioSeconds.toFixed(1)} сек аудио` : ""',
+          :title='$t("aiAssistant.analytics.cardVoiceTitle")',
+          :subtitle='analytics ? $t("aiAssistant.analytics.cardVoiceSub", { seconds: analytics.totalAudioSeconds.toFixed(1) }) : ""',
           :balance='analytics ? analytics.totalVoiceCostRub.toFixed(2) : "0.00"',
           symbol='₽',
           :loading='loading && !analytics'
@@ -65,40 +65,45 @@
 
     EmptyState(
       v-else-if='!loading',
-      title='За выбранный период данных нет',
-      body='Здесь отобразится расход каждого пайщика в рублях, токенах и секундах аудио.'
+      :title='$t("aiAssistant.analytics.emptyTitle")',
+      :body='$t("aiAssistant.analytics.emptyBody")'
     )
 
   //- Правая панель с деталями пайщика и журналом его обращений (канон DetailsDrawer)
   DetailsDrawer(
     v-model='drawerOpen',
-    :title='selectedUser?.displayName || ""',
-    :subtitle='periodLabel'
+    :title='selectedUser?.displayName || ""'
   )
     template(v-if='selectedUser')
       .ai-drawer-section
         .ai-drawer-head-badge
           BaseBadge(:variant='roleBadgeVariant(selectedUser.roleGroup)') {{ roleGroupLabel(selectedUser.roleGroup) }}
-        DataRow(label='Расход всего', :value='`${Number(selectedUser.costRub).toFixed(4)} ₽`', align='spread', mono)
-        DataRow(label='Текст (токены)', :value='`${Number(selectedUser.textCostRub).toFixed(4)} ₽`', align='spread', mono)
-        DataRow(label='Голос', :value='`${Number(selectedUser.voiceCostRub).toFixed(4)} ₽ (${Number(selectedUser.audioSeconds).toFixed(1)} сек)`', align='spread', mono)
-        DataRow(label='Запросов', :value='String(selectedUser.requestsCount)', align='spread', mono)
+          span.ai-drawer-period.t-mono {{ $t('aiAssistant.analytics.periodLabel', { period: periodLabel }) }}
+        DataRow(:label='$t("aiAssistant.analytics.drawerCostTotal")', :value='`${Number(selectedUser.costRub).toFixed(4)} ₽`', align='spread', mono)
+        DataRow(:label='$t("aiAssistant.analytics.drawerCostText")', :value='`${Number(selectedUser.textCostRub).toFixed(4)} ₽`', align='spread', mono)
         DataRow(
-          label='Токены (вход / выход)',
-          :value='`${selectedUser.inputTokens.toLocaleString("ru-RU")} / ${selectedUser.outputTokens.toLocaleString("ru-RU")}`',
+          :label='$t("aiAssistant.analytics.drawerCostVoice")',
+          :value='$t("aiAssistant.analytics.drawerVoiceValue", { cost: Number(selectedUser.voiceCostRub).toFixed(4), seconds: Number(selectedUser.audioSeconds).toFixed(1) })',
+          align='spread',
+          mono
+        )
+        DataRow(:label='$t("aiAssistant.analytics.drawerRequests")', :value='String(selectedUser.requestsCount)', align='spread', mono)
+        DataRow(
+          :label='$t("aiAssistant.analytics.drawerTokens")',
+          :value='`${selectedUser.inputTokens.toLocaleString(locale)} / ${selectedUser.outputTokens.toLocaleString(locale)}`',
           align='spread',
           mono
         )
 
       .ai-drawer-section
-        .ai-drawer-section__title Журнал обращений
+        .ai-drawer-section__title {{ $t('aiAssistant.analytics.drawerLogsTitle') }}
         .ai-drawer-loading(v-if='loadingLogs')
           q-spinner(size='18px', color='primary')
-          span Загружаю журнал…
+          span {{ $t('aiAssistant.analytics.drawerLoadingLogs') }}
         EmptyState(
           v-else-if='userMessages.length === 0',
-          title='Сообщений за период нет',
-          body='За выбранный период переписка с помощником не найдена.'
+          :title='$t("aiAssistant.analytics.drawerNoMessagesTitle")',
+          :body='$t("aiAssistant.analytics.drawerNoMessagesBody")'
         )
         .ai-log-list(v-else)
           .ai-log-item(
@@ -107,12 +112,12 @@
             :class='m.role === "user" ? "ai-log-item--user" : "ai-log-item--assistant"'
           )
             .ai-log-item__meta
-              span.ai-log-item__role {{ m.role === 'user' ? 'Пайщик' : 'Помощник' }}
+              span.ai-log-item__role {{ m.role === 'user' ? $t('aiAssistant.analytics.roleUser') : $t('aiAssistant.analytics.roleAssistant') }}
               span.ai-log-item__time.t-mono {{ formatTimestamp(m.createdAt) }}
             .ai-log-item__text(v-if='m.role === "user"') {{ m.content }}
             .ai-log-item__md(v-else, v-html='renderMarkdown(m.content)')
             .ai-log-item__foot.t-mono(v-if='m.role === "assistant" && (m.inputTokens > 0 || m.costRub > 0)')
-              | {{ m.inputTokens.toLocaleString('ru-RU') }} / {{ m.outputTokens.toLocaleString('ru-RU') }} ток. · {{ Number(m.costRub).toFixed(4) }} ₽
+              | {{ $t('aiAssistant.analytics.logFooter', { input: m.inputTokens.toLocaleString(locale), output: m.outputTokens.toLocaleString(locale), cost: Number(m.costRub).toFixed(4) }) }}
 </template>
 
 <script setup lang="ts">
@@ -131,24 +136,27 @@ import { WalletCard } from 'src/shared/ui/domain';
 import { FailAlert } from 'src/shared/api';
 import { useHeaderActions } from 'src/shared/hooks';
 import { aiAssistantApi, type AiMessage, type AiUsageSummary } from '../api/aiAssistantApi';
+import { t } from '../i18n';
+import { uiLocale } from 'src/shared/i18n';
 import { renderMarkdown } from '../lib/renderMarkdown';
 
 type UserRow = AiUsageSummary['byUsers'][number];
 type DateRangeModel = string | { from: string; to: string } | null;
 
 const { registerAction } = useHeaderActions();
+const locale = uiLocale();
 
-const analyticsColumns: BaseTableColumn<UserRow>[] = [
-  { key: 'displayName', label: 'Пайщик', field: 'displayName', sortable: true },
-  { key: 'roleGroup', label: 'Группа', field: 'roleGroup', nowrap: true },
-  { key: 'requestsCount', label: 'Запросов', field: 'requestsCount', numeric: true, sortable: true },
-  { key: 'inputTokens', label: 'Вход (ток.)', field: 'inputTokens', numeric: true },
-  { key: 'outputTokens', label: 'Выход (ток.)', field: 'outputTokens', numeric: true },
-  { key: 'audioSeconds', label: 'Голос (сек)', field: 'audioSeconds', numeric: true },
-  { key: 'textCostRub', label: 'Текст (₽)', field: 'textCostRub', numeric: true },
-  { key: 'voiceCostRub', label: 'Голос (₽)', field: 'voiceCostRub', numeric: true },
-  { key: 'costRub', label: 'Всего (₽)', field: 'costRub', numeric: true, sortable: true },
-];
+const analyticsColumns = computed<BaseTableColumn<UserRow>[]>(() => [
+  { key: 'displayName', label: t('aiAssistant.analytics.colMember'), field: 'displayName', sortable: true },
+  { key: 'roleGroup', label: t('aiAssistant.analytics.colGroup'), field: 'roleGroup', nowrap: true },
+  { key: 'requestsCount', label: t('aiAssistant.analytics.colRequests'), field: 'requestsCount', numeric: true, sortable: true },
+  { key: 'inputTokens', label: t('aiAssistant.analytics.colInputTokens'), field: 'inputTokens', numeric: true },
+  { key: 'outputTokens', label: t('aiAssistant.analytics.colOutputTokens'), field: 'outputTokens', numeric: true },
+  { key: 'audioSeconds', label: t('aiAssistant.analytics.colAudioSec'), field: 'audioSeconds', numeric: true },
+  { key: 'textCostRub', label: t('aiAssistant.analytics.colTextCost'), field: 'textCostRub', numeric: true },
+  { key: 'voiceCostRub', label: t('aiAssistant.analytics.colVoiceCost'), field: 'voiceCostRub', numeric: true },
+  { key: 'costRub', label: t('aiAssistant.analytics.colTotalCost'), field: 'costRub', numeric: true, sortable: true },
+]);
 
 function toIsoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -191,7 +199,7 @@ const periodLabel = computed(() => {
 
 function formatCount(value: unknown): string {
   const n = Number(value ?? 0);
-  return n > 0 ? n.toLocaleString('ru-RU') : '—';
+  return n > 0 ? n.toLocaleString(locale) : '—';
 }
 
 function formatRubCell(value: unknown): string {
@@ -202,7 +210,7 @@ function formatRubCell(value: unknown): string {
 function formatTimestamp(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('ru-RU', {
+  return d.toLocaleString(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -212,9 +220,9 @@ function formatTimestamp(iso: string): string {
 }
 
 function roleGroupLabel(group: string): string {
-  if (group === 'chairman') return 'Председатель';
-  if (group === 'council' || group === 'member') return 'Член совета';
-  return 'Пайщик';
+  if (group === 'chairman') return t('aiAssistant.analytics.groupChairman');
+  if (group === 'council' || group === 'member') return t('aiAssistant.analytics.groupCouncil');
+  return t('aiAssistant.analytics.groupParticipant');
 }
 
 function roleBadgeVariant(group: string): 'info' | 'pos' | 'neutral' {
@@ -250,33 +258,48 @@ function onCalendarChange(val: DateRangeModel) {
   }
 }
 
+let analyticsSeq = 0;
+let drawerSeq = 0;
+
 async function loadAnalytics() {
+  const seq = ++analyticsSeq;
   loading.value = true;
   try {
     const { from, to } = normalizedRange.value;
-    analytics.value = await aiAssistantApi.getAnalytics({ dateFrom: from, dateTo: to });
+    const res = await aiAssistantApi.getAnalytics({ dateFrom: from, dateTo: to });
+    if (seq !== analyticsSeq) return;
+    analytics.value = res;
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Не удалось загрузить аналитику');
+    if (seq !== analyticsSeq) return;
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.analytics.loadError'));
   } finally {
-    loading.value = false;
+    if (seq === analyticsSeq) {
+      loading.value = false;
+    }
   }
 }
 
 async function openUserDrawer(row: UserRow) {
+  const seq = ++drawerSeq;
   selectedUser.value = row;
   drawerOpen.value = true;
   loadingLogs.value = true;
   userMessages.value = [];
   try {
     const { from, to } = normalizedRange.value;
-    userMessages.value = await aiAssistantApi.getAdminUserMessages(row.username, {
+    const msgs = await aiAssistantApi.getAdminUserMessages(row.username, {
       dateFrom: from,
       dateTo: to,
     });
+    if (seq !== drawerSeq) return;
+    userMessages.value = msgs;
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Не удалось загрузить журнал сообщений');
+    if (seq !== drawerSeq) return;
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.analytics.loadLogsError'));
   } finally {
-    loadingLogs.value = false;
+    if (seq === drawerSeq) {
+      loadingLogs.value = false;
+    }
   }
 }
 
@@ -287,40 +310,51 @@ const PeriodPickerHeaderButton = defineComponent({
       h(
         BaseButton,
         { variant: 'secondary', size: 'sm' },
-        () => [
-          h(QIcon, { name: 'calendar_today', size: '15px' }),
-          h('span', { class: 'q-ml-xs t-mono' }, periodLabel.value),
-          h(QIcon, { name: 'expand_more', size: '16px', class: 'q-ml-xs' }),
-          h(
-            QMenu,
-            {
-              modelValue: periodMenuOpen.value,
-              'onUpdate:modelValue': (v: boolean) => {
-                periodMenuOpen.value = v;
+        {
+          default: () => [
+            h(QIcon, { name: 'calendar_today', size: '15px' }),
+            h('span', { class: 'q-ml-xs t-mono' }, periodLabel.value),
+            h(QIcon, { name: 'expand_more', size: '16px', class: 'q-ml-xs' }),
+          ],
+          menu: () =>
+            h(
+              QMenu,
+              {
+                modelValue: periodMenuOpen.value,
+                'onUpdate:modelValue': (v: boolean) => {
+                  periodMenuOpen.value = v;
+                },
+                anchor: 'bottom right',
+                self: 'top right',
+                offset: [0, 6],
               },
-              anchor: 'bottom right',
-              self: 'top right',
-              offset: [0, 6],
-            },
-            () =>
-              h('div', { class: 'q-pa-sm', style: 'min-width: 290px' }, [
-                h('div', { class: 'row q-gutter-xs q-mb-sm' }, [
-                  h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('today') }, () => 'Сегодня'),
-                  h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('7d') }, () => '7 дней'),
-                  h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('month') }, () => 'Месяц'),
-                  h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('30d') }, () => '30 дней'),
-                ]),
-                h(QDate, {
-                  modelValue: dateRange.value,
-                  'onUpdate:modelValue': onCalendarChange,
-                  range: true,
-                  minimal: true,
-                  flat: true,
-                  mask: 'YYYY-MM-DD',
-                }),
-              ])
-          ),
-        ]
+              () =>
+                h('div', { class: 'q-pa-sm', style: 'min-width: 290px' }, [
+                  h('div', { class: 'row q-gutter-xs q-mb-sm' }, [
+                    h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('today') }, () =>
+                      t('aiAssistant.analytics.presetToday')
+                    ),
+                    h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('7d') }, () =>
+                      t('aiAssistant.analytics.preset7d')
+                    ),
+                    h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('month') }, () =>
+                      t('aiAssistant.analytics.presetMonth')
+                    ),
+                    h(BaseButton, { variant: 'secondary', size: 'sm', onClick: () => applyPreset('30d') }, () =>
+                      t('aiAssistant.analytics.preset30d')
+                    ),
+                  ]),
+                  h(QDate, {
+                    modelValue: dateRange.value,
+                    'onUpdate:modelValue': onCalendarChange,
+                    range: true,
+                    minimal: true,
+                    flat: true,
+                    mask: 'YYYY-MM-DD',
+                  }),
+                ])
+            ),
+        }
       );
   },
 });
@@ -332,7 +366,7 @@ const RefreshAnalyticsButton = defineComponent({
       h(
         BaseButton,
         { variant: 'secondary', size: 'sm', loading: loading.value, onClick: loadAnalytics },
-        () => [h(QIcon, { name: 'refresh', size: '16px' }), h('span', { class: 'q-ml-xs' }, 'Обновить')]
+        () => [h(QIcon, { name: 'refresh', size: '16px' }), h('span', { class: 'q-ml-xs' }, t('aiAssistant.analytics.refreshBtn'))]
       );
   },
 });
@@ -380,7 +414,15 @@ onMounted(() => {
   margin-bottom: 0;
 }
 .ai-drawer-head-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2);
   margin-bottom: var(--p-3);
+}
+.ai-drawer-period {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-2);
 }
 .ai-drawer-section__title {
   font-size: var(--p-fs-eyebrow);

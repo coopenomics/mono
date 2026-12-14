@@ -3,7 +3,7 @@
 DetailsDrawer(
   v-if='!aiStore.expanded',
   v-model='aiStore.drawerOpen',
-  title='Персональный помощник',
+  :title='$t("aiAssistant.chat.drawerTitle")',
   :width='460',
   :min-width='380',
   :max-width='720',
@@ -32,7 +32,7 @@ DetailsDrawer(
               q-item-section(side)
                 button.ai-icon-btn.ai-icon-btn--xs(
                   type='button',
-                  title='Удалить диалог',
+                  :title='$t("aiAssistant.chat.deleteSession")',
                   @click.stop='aiStore.deleteSession(s.id)'
                 )
                   q-icon(name='delete_outline', size='14px')
@@ -40,20 +40,20 @@ DetailsDrawer(
       .ai-topbar__actions
         button.ai-icon-btn(
           type='button',
-          title='Новый диалог',
+          :title='$t("aiAssistant.chat.newSession")',
           @click='aiStore.createNewSession()'
         )
           q-icon(name='edit_square', size='16px')
         button.ai-icon-btn(
           type='button',
           :class='{ "ai-icon-btn--active": showMemories }',
-          title='Память помощника',
+          :title='$t("aiAssistant.chat.memoriesTitle")',
           @click='onToggleMemories'
         )
           q-icon(name='psychology', size='17px')
         button.ai-icon-btn(
           type='button',
-          title='Развернуть на весь экран',
+          :title='$t("aiAssistant.chat.expandFullscreen")',
           @click='aiStore.expanded = true'
         )
           q-icon(name='open_in_full', size='16px')
@@ -61,11 +61,11 @@ DetailsDrawer(
     //- Выдвижная панель памяти
     .ai-memories(v-if='showMemories')
       .ai-memories__head
-        span Память о вас ({{ memories.length }}/10)
+        span {{ $t('aiAssistant.chat.memoriesHeading', { count: memories.length }) }}
         button.ai-icon-btn.ai-icon-btn--xs(type='button', @click='showMemories = false')
           q-icon(name='close', size='14px')
       .ai-memories__empty(v-if='memories.length === 0')
-        | Попросите помощника запомнить ваши предпочтения — они сохранятся в этом списке.
+        | {{ $t('aiAssistant.chat.memoriesEmpty') }}
       .ai-memories__item(v-for='m in memories', :key='m.id')
         span {{ m.fact }}
         button.ai-icon-btn.ai-icon-btn--xs(type='button', @click='onDeleteMemory(m.id)')
@@ -76,8 +76,8 @@ DetailsDrawer(
       .ai-welcome(v-if='aiStore.messages.length === 0 && !aiStore.sending')
         .ai-welcome__badge
           q-icon(name='auto_awesome', size='22px')
-        .ai-welcome__title Чем помочь?
-        .ai-welcome__sub Спросите о пайщиках, документах, проектах или поручите действие с подтверждением.
+        .ai-welcome__title {{ $t('aiAssistant.chat.welcomeTitle') }}
+        .ai-welcome__sub {{ $t('aiAssistant.chat.welcomeSubtitle') }}
         .ai-welcome__prompts
           button.ai-prompt-chip(
             v-for='prompt in quickPrompts',
@@ -100,7 +100,7 @@ DetailsDrawer(
             details.ai-steps(v-if='msg.toolCalls && msg.toolCalls.length > 0')
               summary
                 q-icon(name='manage_search', size='14px')
-                span Действия помощника ({{ msg.toolCalls.length }})
+                span {{ $t('aiAssistant.chat.toolStepsSummary', { count: msg.toolCalls.length }) }}
               ul
                 li(v-for='(step, idx) in msg.toolCalls', :key='idx') {{ step.status }}
 
@@ -109,10 +109,17 @@ DetailsDrawer(
             //- Карточка подтверждения мутации
             .ai-action(v-if='msg.pendingAction')
               .ai-action__head
-                span.ai-action__title Предлагаемое действие
+                span.ai-action__title {{ $t('aiAssistant.action.proposedTitle') }}
                 BaseBadge(:variant='actionStatusVariant(msg.pendingAction.status)')
                   | {{ actionStatusLabel(msg.pendingAction.status) }}
               .ai-action__summary {{ msg.pendingAction.summary }}
+              .ai-action__params(v-if='actionStructuredParams(msg.pendingAction).length > 0')
+                .ai-action__param(
+                  v-for='param in actionStructuredParams(msg.pendingAction)',
+                  :key='param.label'
+                )
+                  span.ai-action__param-label {{ param.label }}:
+                  span.ai-action__param-val(:class='{ "t-mono": param.mono }') {{ param.value }}
               .ai-action__error(v-if='msg.pendingAction.error') {{ msg.pendingAction.error }}
               .ai-action__buttons(v-if='msg.pendingAction.status === "pending"')
                 BaseButton(
@@ -127,7 +134,7 @@ DetailsDrawer(
                   size='sm',
                   :disabled='confirmingActionId !== null',
                   @click='onConfirmAction(msg, false)'
-                ) Отмена
+                ) {{ $t('aiAssistant.action.cancel') }}
 
             .ai-turn__cost(v-if='msg.role === "assistant" && msg.costRub > 0')
               | {{ msg.costRub.toFixed(4) }} ₽
@@ -139,7 +146,7 @@ DetailsDrawer(
           .ai-turn__body
             .ai-thinking(v-if='aiStore.sending || aiStore.thinking')
               q-spinner(size='13px', color='primary')
-              span {{ aiStore.toolSteps.length ? aiStore.toolSteps[aiStore.toolSteps.length - 1] : 'Думает…' }}
+              span {{ aiStore.toolSteps.length ? aiStore.toolSteps[aiStore.toolSteps.length - 1] : $t('aiAssistant.chat.thinking') }}
             .ai-turn__text(v-if='aiStore.streamingText', v-html='renderMarkdown(aiStore.streamingText)')
 
       BaseBanner.q-mt-sm(v-if='aiStore.errorText', variant='neg') {{ aiStore.errorText }}
@@ -151,7 +158,7 @@ DetailsDrawer(
           ref='textareaEl',
           v-model='draft',
           rows='1',
-          placeholder='Напишите сообщение…',
+          :placeholder='$t("aiAssistant.chat.inputPlaceholder")',
           :disabled='aiStore.sending',
           @focus='composerFocused = true',
           @blur='composerFocused = false',
@@ -159,39 +166,39 @@ DetailsDrawer(
           @keydown.enter.exact.prevent='onSend'
         )
         .ai-composer__bar
-          span.ai-composer__meta {{ quotaLabel || 'Enter — отправить · Shift+Enter — перенос' }}
+          span.ai-composer__meta {{ quotaLabel || $t('aiAssistant.chat.inputHint') }}
           .ai-composer__btns
             button.ai-icon-btn(
               v-if='aiStore.access?.voiceEnabled',
               type='button',
               :class='{ "ai-icon-btn--rec": recording }',
-              :disabled='aiStore.sending || transcribing',
-              :title='recording ? "Остановить запись" : "Голосовой ввод"',
+              :disabled='aiStore.sending || transcribing || startingVoice',
+              :title='recording ? $t("aiAssistant.chat.stopRecording") : $t("aiAssistant.chat.voiceInput")',
               @click='onToggleVoice'
             )
               q-icon(:name='recording ? "stop" : "mic"', size='17px')
-              span.ai-rec-timer(v-if='recording') {{ recordSeconds }}с
+              span.ai-rec-timer(v-if='recording') {{ $t('aiAssistant.chat.secondsShort', { sec: recordSeconds }) }}
             button.ai-send-btn(
               type='button',
               :disabled='(!draft.trim() && !recording) || aiStore.sending || transcribing',
-              :title='recording ? "Остановить запись и отправить" : "Отправить"',
+              :title='recording ? $t("aiAssistant.chat.stopAndSend") : $t("aiAssistant.chat.send")',
               @click='onSend'
             )
               q-icon(name='arrow_upward', size='16px')
 
 //- Режим 2: Полноэкранный диалог (как ChatGPT / Claude / Linear)
 Teleport(to='body')
-  .ai-fullscreen(v-if='aiStore.drawerOpen && aiStore.expanded', @keydown.esc='onCloseAll')
+  .ai-fullscreen(v-if='aiStore.drawerOpen && aiStore.expanded', tabindex='-1', @keydown.esc='onCloseAll')
     //- Левая колонка истории диалогов
     aside.ai-fs-sidebar
       .ai-fs-sidebar__head
         .ai-fs-brand
           span.ai-fs-brand__icon
             q-icon(name='auto_awesome', size='16px')
-          span.ai-fs-brand__title Помощник
+          span.ai-fs-brand__title {{ $t('aiAssistant.chat.brandTitle') }}
         button.ai-icon-btn(
           type='button',
-          title='Новый диалог',
+          :title='$t("aiAssistant.chat.newSession")',
           @click='aiStore.createNewSession()'
         )
           q-icon(name='edit_square', size='16px')
@@ -206,7 +213,7 @@ Teleport(to='body')
           span.ai-fs-session__title {{ s.title }}
           button.ai-icon-btn.ai-icon-btn--xs.ai-fs-session__del(
             type='button',
-            title='Удалить диалог',
+            :title='$t("aiAssistant.chat.deleteSession")',
             @click.stop='aiStore.deleteSession(s.id)'
           )
             q-icon(name='delete_outline', size='14px')
@@ -218,7 +225,7 @@ Teleport(to='body')
           @click='onToggleMemories'
         )
           q-icon(name='psychology', size='16px')
-          span Память о вас
+          span {{ $t('aiAssistant.chat.memoriesSidebar') }}
 
     //- Основная область чата
     main.ai-fs-main
@@ -227,24 +234,24 @@ Teleport(to='body')
         .ai-fs-header__actions
           button.ai-icon-btn(
             type='button',
-            title='Свернуть в боковую панель',
+            :title='$t("aiAssistant.chat.collapseToDrawer")',
             @click='aiStore.expanded = false'
           )
             q-icon(name='close_fullscreen', size='17px')
           button.ai-icon-btn(
             type='button',
-            title='Закрыть',
+            :title='$t("aiAssistant.chat.close")',
             @click='onCloseAll'
           )
             q-icon(name='close', size='18px')
 
       .ai-memories.ai-memories--fs(v-if='showMemories')
         .ai-memories__head
-          span Память о вас ({{ memories.length }}/10)
+          span {{ $t('aiAssistant.chat.memoriesHeading', { count: memories.length }) }}
           button.ai-icon-btn.ai-icon-btn--xs(type='button', @click='showMemories = false')
             q-icon(name='close', size='14px')
         .ai-memories__empty(v-if='memories.length === 0')
-          | Попросите помощника запомнить ваши предпочтения — они сохранятся в этом списке.
+          | {{ $t('aiAssistant.chat.memoriesEmpty') }}
         .ai-memories__item(v-for='m in memories', :key='m.id')
           span {{ m.fact }}
           button.ai-icon-btn.ai-icon-btn--xs(type='button', @click='onDeleteMemory(m.id)')
@@ -255,8 +262,8 @@ Teleport(to='body')
           .ai-welcome.ai-welcome--fs(v-if='aiStore.messages.length === 0 && !aiStore.sending')
             .ai-welcome__badge
               q-icon(name='auto_awesome', size='24px')
-            .ai-welcome__title Чем помочь?
-            .ai-welcome__sub Спросите о пайщиках, документах, проектах или поручите действие с подтверждением.
+            .ai-welcome__title {{ $t('aiAssistant.chat.welcomeTitle') }}
+            .ai-welcome__sub {{ $t('aiAssistant.chat.welcomeSubtitle') }}
             .ai-welcome__prompts
               button.ai-prompt-chip(
                 v-for='prompt in quickPrompts',
@@ -279,7 +286,7 @@ Teleport(to='body')
                 details.ai-steps(v-if='msg.toolCalls && msg.toolCalls.length > 0')
                   summary
                     q-icon(name='manage_search', size='14px')
-                    span Действия помощника ({{ msg.toolCalls.length }})
+                    span {{ $t('aiAssistant.chat.toolStepsSummary', { count: msg.toolCalls.length }) }}
                   ul
                     li(v-for='(step, idx) in msg.toolCalls', :key='idx') {{ step.status }}
 
@@ -287,10 +294,17 @@ Teleport(to='body')
 
                 .ai-action(v-if='msg.pendingAction')
                   .ai-action__head
-                    span.ai-action__title Предлагаемое действие
+                    span.ai-action__title {{ $t('aiAssistant.action.proposedTitle') }}
                     BaseBadge(:variant='actionStatusVariant(msg.pendingAction.status)')
                       | {{ actionStatusLabel(msg.pendingAction.status) }}
                   .ai-action__summary {{ msg.pendingAction.summary }}
+                  .ai-action__params(v-if='actionStructuredParams(msg.pendingAction).length > 0')
+                    .ai-action__param(
+                      v-for='param in actionStructuredParams(msg.pendingAction)',
+                      :key='param.label'
+                    )
+                      span.ai-action__param-label {{ param.label }}:
+                      span.ai-action__param-val(:class='{ "t-mono": param.mono }') {{ param.value }}
                   .ai-action__error(v-if='msg.pendingAction.error') {{ msg.pendingAction.error }}
                   .ai-action__buttons(v-if='msg.pendingAction.status === "pending"')
                     BaseButton(
@@ -305,7 +319,7 @@ Teleport(to='body')
                       size='sm',
                       :disabled='confirmingActionId !== null',
                       @click='onConfirmAction(msg, false)'
-                    ) Отмена
+                    ) {{ $t('aiAssistant.action.cancel') }}
 
                 .ai-turn__cost(v-if='msg.role === "assistant" && msg.costRub > 0')
                   | {{ msg.costRub.toFixed(4) }} ₽
@@ -314,9 +328,9 @@ Teleport(to='body')
               .ai-turn__avatar
                 q-icon(name='auto_awesome', size='14px')
               .ai-turn__body
-                .ai-thinking(v-if='aiStore.thinking')
+                .ai-thinking(v-if='aiStore.sending || aiStore.thinking')
                   q-spinner(size='13px', color='primary')
-                  span {{ aiStore.toolSteps.length ? aiStore.toolSteps[aiStore.toolSteps.length - 1] : 'Думает…' }}
+                  span {{ aiStore.toolSteps.length ? aiStore.toolSteps[aiStore.toolSteps.length - 1] : $t('aiAssistant.chat.thinking') }}
                 .ai-turn__text(v-if='aiStore.streamingText', v-html='renderMarkdown(aiStore.streamingText)')
 
           BaseBanner.q-mt-sm(v-if='aiStore.errorText', variant='neg') {{ aiStore.errorText }}
@@ -328,7 +342,7 @@ Teleport(to='body')
               ref='fsTextareaEl',
               v-model='draft',
               rows='1',
-              placeholder='Напишите сообщение…',
+              :placeholder='$t("aiAssistant.chat.inputPlaceholder")',
               :disabled='aiStore.sending',
               @focus='composerFocused = true',
               @blur='composerFocused = false',
@@ -336,33 +350,40 @@ Teleport(to='body')
               @keydown.enter.exact.prevent='onSend'
             )
             .ai-composer__bar
-              span.ai-composer__meta {{ quotaLabel || 'Enter — отправить · Shift+Enter — перенос' }}
+              span.ai-composer__meta {{ quotaLabel || $t('aiAssistant.chat.inputHint') }}
               .ai-composer__btns
                 button.ai-icon-btn(
                   v-if='aiStore.access?.voiceEnabled',
                   type='button',
                   :class='{ "ai-icon-btn--rec": recording }',
-                  :disabled='aiStore.sending || transcribing',
-                  :title='recording ? "Остановить запись" : "Голосовой ввод"',
+                  :disabled='aiStore.sending || transcribing || startingVoice',
+                  :title='recording ? $t("aiAssistant.chat.stopRecording") : $t("aiAssistant.chat.voiceInput")',
                   @click='onToggleVoice'
                 )
                   q-icon(:name='recording ? "stop" : "mic"', size='17px')
-                  span.ai-rec-timer(v-if='recording') {{ recordSeconds }}с
+                  span.ai-rec-timer(v-if='recording') {{ $t('aiAssistant.chat.secondsShort', { sec: recordSeconds }) }}
                 button.ai-send-btn(
                   type='button',
                   :disabled='(!draft.trim() && !recording) || aiStore.sending || transcribing',
-                  :title='recording ? "Остановить запись и отправить" : "Отправить"',
+                  :title='recording ? $t("aiAssistant.chat.stopAndSend") : $t("aiAssistant.chat.send")',
                   @click='onSend'
                 )
                   q-icon(name='arrow_upward', size='16px')
 
 //- Универсальное окно подписи документа (канон IsolatedAppFrame)
-BaseDialog(v-model='signDialog', size='xl', canvas)
+BaseDialog(
+  v-model='signDialog',
+  size='xl',
+  canvas,
+  :close-on-backdrop='!signing',
+  :close-on-escape='!signing',
+  :hide-close-button='signing'
+)
   template(#head)
     .sign-head
       .sign-head__mark
         q-icon(name='draw', size='20px')
-      span.sign-head__title Подпишите документ
+      span.sign-head__title {{ $t('aiAssistant.sign.dialogTitle') }}
   .sign-sheet
     iframe.sign-sheet__page(
       v-if='pendingDocument',
@@ -373,7 +394,7 @@ BaseDialog(v-model='signDialog', size='xl', canvas)
     )
   BaseBanner.q-mt-md(v-if='signError', variant='neg') {{ signError }}
   template(#footer)
-    BaseButton(variant='primary', :loading='signing', @click='confirmSign') Подписать документ
+    BaseButton(variant='primary', :loading='signing', @click='confirmSign') {{ $t('aiAssistant.sign.submit') }}
 </template>
 
 <script setup lang="ts">
@@ -387,7 +408,8 @@ import {
   DECLINED_BY_MEMBER,
   DetailsDrawer,
 } from '@coopenomics/ui-kit';
-import { aiAssistantApi, type AiMessage } from '../api/aiAssistantApi';
+import { aiAssistantApi, type AiMessage, type AiPendingAction } from '../api/aiAssistantApi';
+import { t } from '../i18n';
 import { renderMarkdown } from '../lib/renderMarkdown';
 import { useAiAssistantStore } from '../model/useAiAssistantStore';
 import { useCreateProjectOfFreeDecision } from 'src/features/FreeDecision/CreateProject/model';
@@ -447,7 +469,7 @@ function rejectPendingSign() {
   pendingSign = null;
   pendingDocument.value = null;
   if (prev) {
-    prev.reject(Object.assign(new Error('Подпись отменена пайщиком'), { code: DECLINED_BY_MEMBER }));
+    prev.reject(Object.assign(new Error(t('aiAssistant.sign.cancelled')), { code: DECLINED_BY_MEMBER }));
   }
 }
 
@@ -468,50 +490,58 @@ function requestMemberSignature(doc: ZGeneratedDocument): Promise<Cooperative.Do
 }
 
 async function confirmSign() {
-  if (!pendingDocument.value || !pendingSign) return;
+  const currentDoc = pendingDocument.value;
+  const current = pendingSign;
+  if (!currentDoc || !current || signing.value) return;
   signing.value = true;
   signError.value = '';
   try {
-    const signed = await signDocument(pendingDocument.value, sessionStore.username);
-    const done = pendingSign;
-    pendingSign = null;
-    pendingDocument.value = null;
-    signDialog.value = false;
-    done.resolve(signed);
+    const signed = await signDocument(currentDoc, sessionStore.username);
+    if (pendingSign === current) {
+      pendingSign = null;
+      pendingDocument.value = null;
+      signDialog.value = false;
+    }
+    if (current) {
+      current.resolve(signed);
+    }
   } catch (e: unknown) {
-    signError.value = e instanceof Error ? e.message : 'Не удалось подписать документ';
+    signError.value = e instanceof Error ? e.message : t('aiAssistant.sign.failed');
   } finally {
     signing.value = false;
   }
 }
 
 const recording = ref(false);
+const startingVoice = ref(false);
 const transcribing = ref(false);
 const recordSeconds = ref(0);
 let mediaRecorder: MediaRecorder | null = null;
+let activeStream: MediaStream | null = null;
 let recordChunks: Blob[] = [];
 let recordTimer: ReturnType<typeof setInterval> | null = null;
 let recordStartedAt = 0;
 let sendAfterTranscribe = false;
+let discardRecording = false;
 
 const activeSessionTitle = computed(() => {
   const found = aiStore.sessions.find((s) => s.id === aiStore.activeSessionId);
-  return found?.title || 'Новый диалог';
+  return found?.title || t('aiAssistant.chat.newSession');
 });
 
 const quickPrompts = computed(() => {
   const role = aiStore.access?.roleGroup;
   if (role === 'chairman' || role === 'council') {
     return [
-      'Какие решения совета сейчас ждут голосования?',
-      'Покажи сводку по пайщикам кооператива',
-      'Какие программы активны в кооперативе?',
+      t('aiAssistant.chat.prompts.council1'),
+      t('aiAssistant.chat.prompts.council2'),
+      t('aiAssistant.chat.prompts.council3'),
     ];
   }
   return [
-    'Покажи мои паевые взносы и баланс кошелька',
-    'Какие документы и заявления я подписывал?',
-    'В каких программах кооператива я участвую?',
+    t('aiAssistant.chat.prompts.member1'),
+    t('aiAssistant.chat.prompts.member2'),
+    t('aiAssistant.chat.prompts.member3'),
   ];
 });
 
@@ -519,7 +549,10 @@ const quotaLabel = computed(() => {
   const a = aiStore.access;
   if (!a || a.isFreeModel) return '';
   if (a.dailyLimitRub && a.dailyLimitRub > 0) {
-    return `Лимит на день: ${(a.dailySpentRub ?? 0).toFixed(2)} / ${a.dailyLimitRub} ₽`;
+    return t('aiAssistant.chat.dailyQuota', {
+      spent: (a.dailySpentRub ?? 0).toFixed(2),
+      limit: a.dailyLimitRub,
+    });
   }
   return '';
 });
@@ -563,6 +596,61 @@ watch(
   }
 );
 
+function cancelVoiceRecording() {
+  discardRecording = true;
+  sendAfterTranscribe = false;
+  recording.value = false;
+  if (recordTimer) {
+    clearInterval(recordTimer);
+    recordTimer = null;
+  }
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    try {
+      mediaRecorder.stop();
+    } catch {
+      activeStream?.getTracks().forEach((tr) => tr.stop());
+      activeStream = null;
+      mediaRecorder = null;
+    }
+  } else {
+    activeStream?.getTracks().forEach((tr) => tr.stop());
+    activeStream = null;
+    mediaRecorder = null;
+  }
+  recordChunks = [];
+}
+
+watch(
+  () => aiStore.drawerOpen,
+  (open) => {
+    if (!open) {
+      cancelVoiceRecording();
+    }
+  }
+);
+
+watch(
+  () => [sessionStore.isAuth, sessionStore.username] as const,
+  ([isAuth, username], [prevAuth, prevUsername]) => {
+    if (isAuth === prevAuth && username === prevUsername) return;
+    cancelVoiceRecording();
+    rejectPendingSign();
+    signDialog.value = false;
+    signError.value = '';
+    signing.value = false;
+    memories.value = [];
+    showMemories.value = false;
+    draft.value = '';
+    confirmingActionId.value = null;
+    if (!isAuth || username !== prevUsername) {
+      aiStore.reset();
+      if (isAuth) {
+        void aiStore.loadAccess();
+      }
+    }
+  }
+);
+
 function onCloseAll() {
   aiStore.expanded = false;
   aiStore.closeChat();
@@ -596,7 +684,11 @@ async function onSend() {
   draft.value = '';
   void nextTick(() => autoResizeTextarea());
   const pageContext = `${route.path}${route.meta?.title ? ` (${String(route.meta.title)})` : ''}`;
-  await aiStore.sendMessage(text, pageContext);
+  const ok = await aiStore.sendMessage(text, pageContext);
+  if (!ok && !draft.value) {
+    draft.value = text;
+    void nextTick(() => autoResizeTextarea());
+  }
 }
 
 async function onConfirmAction(msg: AiMessage, approve: boolean) {
@@ -605,6 +697,7 @@ async function onConfirmAction(msg: AiMessage, approve: boolean) {
   if (!pa || !actionId || confirmingActionId.value) return;
   confirmingActionId.value = actionId;
   aiStore.errorText = null;
+  let clientExecuted = false;
   try {
     if (approve && pa.mutation === 'CLIENT:publish_free_decision') {
       const vars = (pa.variables ?? {}) as Record<string, unknown>;
@@ -635,12 +728,13 @@ async function onConfirmAction(msg: AiMessage, approve: boolean) {
         meta: normalizedTitle ? JSON.stringify({ title: normalizedTitle }) : '',
         username: sessionStore.username,
       });
+      clientExecuted = true;
     } else if (approve && pa.mutation === 'CLIENT:vote_council_decision') {
       const vars = (pa.variables ?? {}) as Record<string, unknown>;
       const decisionId = Number(vars.decision_id);
       const vote = String(vars.vote ?? 'for').toLowerCase();
       if (!Number.isFinite(decisionId) || decisionId <= 0) {
-        throw new Error('Не указан корректный номер вопроса повестки (decision_id)');
+        throw new Error(t('aiAssistant.action.invalidDecisionId'));
       }
       // Проверяем разблокировку ключа (поднимет системное окно PIN-кода, если ключ заперт)
       await globalStore.ensureSigningKey();
@@ -651,19 +745,20 @@ async function onConfirmAction(msg: AiMessage, approve: boolean) {
         const { voteForDecision } = useVoteForDecision();
         await voteForDecision(decisionId);
       }
+      clientExecuted = true;
     } else if (approve && pa.mutation === 'CLIENT:authorize_council_decision') {
       const vars = (pa.variables ?? {}) as Record<string, unknown>;
       const decisionId = Number(vars.decision_id);
       if (!Number.isFinite(decisionId) || decisionId <= 0) {
-        throw new Error('Не указан корректный номер вопроса повестки');
+        throw new Error(t('aiAssistant.action.invalidDecisionIdShort'));
       }
       const { decisions, loadDecisions, generateDecisionDocument } = useDecisionProcessor();
       if (!decisions.value.some((r) => Number(r.table?.id) === decisionId)) {
-        await loadDecisions();
+        await loadDecisions(systemStore.info.coopname);
       }
       const row = decisions.value.find((r) => Number(r.table?.id) === decisionId);
       if (!row) {
-        throw new Error(`Вопрос повестки #${decisionId} не найден`);
+        throw new Error(t('aiAssistant.action.decisionNotFound', { id: decisionId }));
       }
       const generatedDocument = await generateDecisionDocument(row);
       const signedDocument = await requestMemberSignature(generatedDocument as unknown as ZGeneratedDocument);
@@ -673,8 +768,19 @@ async function onConfirmAction(msg: AiMessage, approve: boolean) {
         decision_id: decisionId,
         document: signedDocument,
       });
+      clientExecuted = true;
     }
-    await aiStore.confirmAction(msg.id, actionId, approve);
+
+    const sessionId = msg.sessionId || aiStore.activeSessionId || '';
+    try {
+      await aiStore.confirmAction(sessionId, msg.id, actionId, approve);
+    } catch (confirmErr: unknown) {
+      if (clientExecuted) {
+        const errMsg = confirmErr instanceof Error ? confirmErr.message : String(confirmErr);
+        aiStore.markActionConfirmedLocally(sessionId, msg.id, actionId, errMsg);
+      }
+      throw confirmErr;
+    }
   } catch (err: unknown) {
     if ((err as { code?: string })?.code === DECLINED_BY_MEMBER) {
       return;
@@ -685,12 +791,60 @@ async function onConfirmAction(msg: AiMessage, approve: boolean) {
   }
 }
 
+function extractMutationOpName(mutation: string): string {
+  const match = /^\s*(?:mutation|query)?\s*(?:\w+\s*)?(?:\([^)]*\))?\s*\{\s*(\w+)/.exec(mutation);
+  return match?.[1] || mutation.slice(0, 80);
+}
+
+function actionStructuredParams(
+  pa: AiPendingAction
+): Array<{ label: string; value: string; mono?: boolean }> {
+  const vars = (pa.variables ?? {}) as Record<string, unknown>;
+  if (pa.mutation === 'CLIENT:vote_council_decision') {
+    const decisionId = vars.decision_id !== undefined ? `#${String(vars.decision_id)}` : '—';
+    const vote = String(vars.vote ?? 'for').toLowerCase();
+    return [
+      { label: t('aiAssistant.action.paramDecisionId'), value: decisionId, mono: true },
+      {
+        label: t('aiAssistant.action.paramVote'),
+        value: vote === 'against' ? t('aiAssistant.action.voteAgainst') : t('aiAssistant.action.voteFor'),
+      },
+    ];
+  }
+  if (pa.mutation === 'CLIENT:authorize_council_decision') {
+    const decisionId = vars.decision_id !== undefined ? `#${String(vars.decision_id)}` : '—';
+    return [{ label: t('aiAssistant.action.paramDecisionId'), value: decisionId, mono: true }];
+  }
+  if (pa.mutation === 'CLIENT:publish_free_decision') {
+    const rows: Array<{ label: string; value: string; mono?: boolean }> = [];
+    if (vars.title) rows.push({ label: t('aiAssistant.action.paramTitle'), value: String(vars.title) });
+    if (vars.question) rows.push({ label: t('aiAssistant.action.paramQuestion'), value: String(vars.question) });
+    if (vars.decision) rows.push({ label: t('aiAssistant.action.paramDecision'), value: String(vars.decision) });
+    return rows;
+  }
+  if (!pa.mutation.startsWith('CLIENT:')) {
+    const rows: Array<{ label: string; value: string; mono?: boolean }> = [
+      { label: t('aiAssistant.action.paramOperation'), value: extractMutationOpName(pa.mutation), mono: true },
+    ];
+    const entries = Object.entries(vars);
+    if (entries.length > 0) {
+      rows.push({
+        label: t('aiAssistant.action.paramVariables'),
+        value: JSON.stringify(vars),
+        mono: true,
+      });
+    }
+    return rows;
+  }
+  return [];
+}
+
 function actionConfirmLabel(mutation: string): string {
-  if (mutation === 'CLIENT:publish_free_decision') return 'Проверить и подписать';
-  if (mutation === 'CLIENT:vote_council_decision') return 'Подписать голос ЭЦП';
-  if (mutation === 'CLIENT:authorize_council_decision') return 'Проверить и утвердить';
-  if (mutation.startsWith('CLIENT:')) return 'Подписать ЭЦП';
-  return 'Подтвердить';
+  if (mutation === 'CLIENT:publish_free_decision') return t('aiAssistant.action.confirmPublishFreeDecision');
+  if (mutation === 'CLIENT:vote_council_decision') return t('aiAssistant.action.confirmVoteCouncil');
+  if (mutation === 'CLIENT:authorize_council_decision') return t('aiAssistant.action.confirmAuthorizeCouncil');
+  if (mutation.startsWith('CLIENT:')) return t('aiAssistant.action.confirmClientDefault');
+  return t('aiAssistant.action.confirmDefault');
 }
 
 function actionStatusVariant(status: string) {
@@ -701,10 +855,10 @@ function actionStatusVariant(status: string) {
 }
 
 function actionStatusLabel(status: string) {
-  if (status === 'confirmed') return 'Выполнено';
-  if (status === 'failed') return 'Ошибка';
-  if (status === 'cancelled') return 'Отменено';
-  return 'Ожидает подтверждения';
+  if (status === 'confirmed') return t('aiAssistant.action.statusConfirmed');
+  if (status === 'failed') return t('aiAssistant.action.statusFailed');
+  if (status === 'cancelled') return t('aiAssistant.action.statusCancelled');
+  return t('aiAssistant.action.statusPending');
 }
 
 async function onToggleVoice() {
@@ -713,11 +867,25 @@ async function onToggleVoice() {
     mediaRecorder?.stop();
     return;
   }
+  if (startingVoice.value || transcribing.value || aiStore.sending) return;
 
+  discardRecording = false;
+  startingVoice.value = true;
+  let stream: MediaStream | null = null;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
-    mediaRecorder = new MediaRecorder(stream, { mimeType });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (discardRecording || !aiStore.drawerOpen) {
+      stream.getTracks().forEach((tr) => tr.stop());
+      return;
+    }
+    activeStream = stream;
+    const supportedMime =
+      typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
+        ? ['audio/webm', 'audio/ogg', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
+        : undefined;
+    const recorder = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
+    const resolvedMime = supportedMime || recorder.mimeType || 'audio/webm';
+    mediaRecorder = recorder;
     recordChunks = [];
     recordSeconds.value = 0;
     recordStartedAt = Date.now();
@@ -729,24 +897,34 @@ async function onToggleVoice() {
       if (recordSeconds.value >= maxSec) mediaRecorder?.stop();
     }, 500);
 
-    mediaRecorder.ondataavailable = (e) => {
+    recorder.ondataavailable = (e) => {
       if (e.data.size > 0) recordChunks.push(e.data);
     };
 
-    mediaRecorder.onstop = async () => {
+    recorder.onstop = async () => {
       recording.value = false;
       if (recordTimer) {
         clearInterval(recordTimer);
         recordTimer = null;
       }
-      stream.getTracks().forEach((t) => t.stop());
+      stream?.getTracks().forEach((tr) => tr.stop());
+      activeStream = null;
+      mediaRecorder = null;
+
+      if (discardRecording) {
+        discardRecording = false;
+        sendAfterTranscribe = false;
+        recordChunks = [];
+        return;
+      }
 
       const duration = Math.max(1, (Date.now() - recordStartedAt) / 1000);
-      const blob = new Blob(recordChunks, { type: mimeType });
+      const blob = new Blob(recordChunks, { type: resolvedMime });
+      recordChunks = [];
       transcribing.value = true;
       try {
         const base64 = await blobToBase64(blob);
-        const res = await aiAssistantApi.transcribeVoice(base64, duration, mimeType);
+        const res = await aiAssistantApi.transcribeVoice(base64, duration, resolvedMime);
         if (res.text) {
           draft.value = draft.value ? `${draft.value} ${res.text}` : res.text;
           void nextTick(() => autoResizeTextarea());
@@ -765,9 +943,21 @@ async function onToggleVoice() {
       }
     };
 
-    mediaRecorder.start();
+    recorder.start();
   } catch (err: unknown) {
-    aiStore.errorText = err instanceof Error ? err.message : 'Нет доступа к микрофону';
+    if (stream) {
+      stream.getTracks().forEach((tr) => tr.stop());
+    }
+    activeStream = null;
+    mediaRecorder = null;
+    recording.value = false;
+    if (recordTimer) {
+      clearInterval(recordTimer);
+      recordTimer = null;
+    }
+    aiStore.errorText = err instanceof Error ? err.message : t('aiAssistant.chat.noMicAccess');
+  } finally {
+    startingVoice.value = false;
   }
 }
 
@@ -785,8 +975,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 onBeforeUnmount(() => {
-  if (recordTimer) clearInterval(recordTimer);
-  if (recording.value) mediaRecorder?.stop();
+  cancelVoiceRecording();
 });
 </script>
 
@@ -1108,7 +1297,32 @@ onBeforeUnmount(() => {
 .ai-action__summary {
   font-size: var(--p-fs-body-sm, 13px);
   color: var(--p-ink);
+  margin-bottom: var(--p-2);
+}
+.ai-action__params {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--p-2);
   margin-bottom: var(--p-3);
+  border-radius: var(--p-r-sm);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+}
+.ai-action__param {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-1);
+  font-size: var(--p-fs-meta);
+  line-height: 1.4;
+}
+.ai-action__param-label {
+  color: var(--p-ink-2);
+  font-weight: 500;
+}
+.ai-action__param-val {
+  color: var(--p-ink);
+  word-break: break-word;
 }
 .ai-action__error {
   font-size: var(--p-fs-meta);
@@ -1179,7 +1393,7 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: var(--p-r-pill);
   background: var(--p-primary);
-  color: var(--p-surface);
+  color: var(--p-ink-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1198,9 +1412,10 @@ onBeforeUnmount(() => {
 .ai-fullscreen {
   position: fixed;
   inset: 0;
-  z-index: 6000;
+  z-index: 5500;
   display: flex;
   background: var(--p-canvas);
+  outline: none;
 }
 .ai-fs-sidebar {
   width: 260px;

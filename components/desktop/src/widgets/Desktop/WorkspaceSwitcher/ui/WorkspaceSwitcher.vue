@@ -96,6 +96,9 @@ onMounted(() => {
   gap: var(--p-1);
   width: 100%;
 }
+.ws-switcher__below:empty {
+  display: none;
+}
 .ws-switcher {
   position: relative;
   display: flex;

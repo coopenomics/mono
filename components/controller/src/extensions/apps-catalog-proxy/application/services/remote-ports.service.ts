@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
   ACCESS_TOKEN_PORT,
@@ -102,6 +103,7 @@ export class RemotePortsService {
     @Optional() private readonly edubridge?: EdubridgeRemote,
     @Optional() private readonly capital?: CapitalRemote,
     @Optional() private readonly legacyData?: LegacyDataService,
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
     // портов не пропустит `get`, а объект-цель отдаёт один метод.
@@ -130,6 +132,7 @@ export class RemotePortsService {
       return this.transact(grant, coopname, args[0] as InnerChainAction | InnerChainAction[], args[1] !== false);
     }
     if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
+    if (port === 'aiAssistant' && method === 'invokeMention') return this.callAiAssistantMention(args[0]);
     const scoped = this.packageScoped(grant.packageId, coopname, port, method, args);
     if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
@@ -152,8 +155,38 @@ export class RemotePortsService {
       }
       return verified;
     }
-    const target = this.targets[port as RemotePortName] as Record<string, (...a: unknown[]) => unknown>;
+    const target = this.targets[port as RemotePortName] as Record<string, (..._a: unknown[]) => unknown>;
     return target[method](...args);
+  }
+
+  private async callAiAssistantMention(rawInput: unknown): Promise<{ reply: string }> {
+    let runner:
+      | {
+          invokeMentionForApp: (input: {
+            username: string;
+            contextType: string;
+            contextId: string;
+            contextSnapshot: string;
+            message: string;
+          }) => Promise<{ reply: string }>;
+        }
+      | undefined;
+    try {
+      runner = this.moduleRef?.get('AI_ASSISTANT_MENTION_RUNNER', { strict: false });
+    } catch {
+      runner = undefined;
+    }
+    if (!runner || typeof runner.invokeMentionForApp !== 'function') {
+      return { reply: '' };
+    }
+    const payload = (rawInput ?? {}) as Record<string, unknown>;
+    return runner.invokeMentionForApp({
+      username: String(payload.username ?? ''),
+      contextType: String(payload.contextType ?? ''),
+      contextId: String(payload.contextId ?? ''),
+      contextSnapshot: String(payload.contextSnapshot ?? ''),
+      message: String(payload.message ?? ''),
+    });
   }
 
   /**

@@ -1,5 +1,7 @@
+// i18n-ignore-file: технический сервис загрузки и индексации внешней документации
 import { Inject, Injectable } from '@nestjs/common';
 import { LOGGER_PORT, type ILoggerPort } from '@coopenomics/innercoop';
+import { assertSafeExternalUrl, readResponseTextWithLimit } from './ai-url-safety';
 
 export const DOCS_BASE_URL = 'https://docs.blago.coop';
 const DOCS_INDEX_URL = `${DOCS_BASE_URL}/search/search_index.json`;
@@ -49,12 +51,14 @@ export class AiDocsService {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
-        const res = await fetch(DOCS_INDEX_URL, { signal: controller.signal });
+        await assertSafeExternalUrl(DOCS_INDEX_URL);
+        const res = await fetch(DOCS_INDEX_URL, { signal: controller.signal, redirect: 'error' });
         if (!res.ok) {
           this.logger.warn(`Failed to fetch docs index: HTTP ${res.status}`);
           return this.cache;
         }
-        const json = (await res.json()) as {
+        const rawText = await readResponseTextWithLimit(res);
+        const json = JSON.parse(rawText) as {
           docs?: Array<{ location?: string; title?: string; text?: string }>;
         };
         const rawDocs = Array.isArray(json.docs) ? json.docs : [];

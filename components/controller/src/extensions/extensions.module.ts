@@ -52,7 +52,7 @@ export class ExtensionsModule {
         AppsCatalogProxyModule,
         AppsExtensionModule,
         ExpensesExtensionModule,
-        AiAssistantExtensionModule.forRoot(EXTENSION_AI_PLAYBOOKS),
+        AiAssistantExtensionModule,
       ],
     };
   }

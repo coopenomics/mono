@@ -285,7 +285,7 @@ case "$MODE" in
     fi
     ;;
   *)
-    echo "неизвестный режим: $MODE (ожидается all | boundaries | changed | registry | ledger2 | fact | i18n)" >&2
+    echo "неизвестный режим: $MODE (ожидается all | boundaries | changed | registry | ledger2 | fact | i18n | ai-playbooks)" >&2
     exit 2
     ;;
 esac

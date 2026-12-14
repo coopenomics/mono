@@ -2,55 +2,51 @@
 .ai-page
   .ai-page__content
     BaseBanner.q-mb-md(variant='info')
-      | Приложение бесплатное и работает по вашему API-ключу. Для работы в контуре РФ используйте СберCloud / Cloud.ru.
+      | {{ $t('aiAssistant.connection.infoBanner') }}
 
     //- Секция 1: Провайдер и API-ключ
     BaseCard.ai-section
       .ai-section__head
-        .ai-section__title Провайдер и ключ доступа
-        .ai-section__sub Выберите сервис моделей и укажите ваш API-ключ
+        .ai-section__title {{ $t('aiAssistant.connection.providerSectionTitle') }}
+        .ai-section__sub {{ $t('aiAssistant.connection.providerSectionSub') }}
 
       .ai-row
         .ai-row__label
-          .ai-row__name Провайдер
-          .ai-row__hint Cloud.ru работает в контуре РФ и подтягивает каталог моделей с ценами автоматически
+          .ai-row__name {{ $t('aiAssistant.connection.providerLabel') }}
+          .ai-row__hint {{ $t('aiAssistant.connection.providerHint') }}
         .ai-row__control
           BaseSelect(
             v-model='form.provider',
             :options='providerOptions',
-            option-label='label',
-            option-value='value',
-            emit-value,
-            map-options,
             @update:model-value='onProviderChange'
           )
 
       .ai-row(v-if='!isSberCloud')
         .ai-row__label
-          .ai-row__name Базовый URL API
-          .ai-row__hint Адрес OpenAI-совместимого сервера (например, vLLM, Ollama или OpenRouter)
+          .ai-row__name {{ $t('aiAssistant.connection.baseUrlLabel') }}
+          .ai-row__hint {{ $t('aiAssistant.connection.baseUrlHint') }}
         .ai-row__control
           BaseInput(v-model='form.base_url', placeholder='https://api.example.com/v1')
 
       .ai-row
         .ai-row__label
           .row.items-center.q-gutter-xs
-            span.ai-row__name API-ключ
-            BaseBadge(:variant='hasApiKey ? "pos" : "neutral"') {{ hasApiKey ? 'Задан' : 'Не задан' }}
-          .ai-row__hint Ключ хранится зашифрованным на сервере и не передаётся в браузер
+            span.ai-row__name {{ $t('aiAssistant.connection.apiKeyLabel') }}
+            BaseBadge(:variant='hasApiKey ? "pos" : "neutral"') {{ hasApiKey ? $t('aiAssistant.connection.apiKeySet') : $t('aiAssistant.connection.apiKeyUnset') }}
+          .ai-row__hint {{ $t('aiAssistant.connection.apiKeyHint') }}
         .ai-row__control
           BaseInput(
             v-model='form.api_key',
             type='password',
-            :placeholder='hasApiKey ? "Введите новый ключ для замены" : "Вставьте API-ключ"'
+            :placeholder='hasApiKey ? $t("aiAssistant.connection.apiKeyPlaceholderReplace") : $t("aiAssistant.connection.apiKeyPlaceholderNew")'
           )
 
     //- Секция 2: Текстовая модель
     BaseCard.ai-section
       .ai-section__head-row
         .ai-section__head
-          .ai-section__title Текстовая модель
-          .ai-section__sub Основная модель для ответов и работы с данными кооператива
+          .ai-section__title {{ $t('aiAssistant.connection.textModelSectionTitle') }}
+          .ai-section__sub {{ $t('aiAssistant.connection.textModelSectionSub') }}
         BaseButton(
           v-if='isSberCloud',
           variant='secondary',
@@ -59,28 +55,23 @@
           @click='loadModels'
         )
           q-icon(name='refresh', size='15px')
-          span.q-ml-xs Обновить каталог
+          span.q-ml-xs {{ $t('aiAssistant.connection.refreshCatalog') }}
 
       .ai-filters(v-if='isSberCloud')
-        q-toggle(v-model='onlyRuModels', dense, label='Только РФ')
-        q-toggle(v-model='onlyToolsModels', dense, label='Только с вызовом инструментов')
+        q-toggle(v-model='onlyRuModels', dense, :label='$t("aiAssistant.connection.onlyRuModels")')
+        q-toggle(v-model='onlyToolsModels', dense, :label='$t("aiAssistant.connection.onlyToolsModels")')
 
       .ai-row
         .ai-row__label
-          .ai-row__name Модель чата
+          .ai-row__name {{ $t('aiAssistant.connection.chatModelLabel') }}
           .ai-row__hint(v-if='isSberCloud && selectedChatModel')
-            | Контекст: {{ formatCtx(selectedChatModel.contextLength) || '—' }} ·
-            | {{ selectedChatModel.isFree ? 'Бесплатно' : `${selectedChatModel.promptCostRub} ₽ вход / ${selectedChatModel.generatedCostRub} ₽ выход за 1 млн токенов` }}
-          .ai-row__hint(v-else) Идентификатор модели у выбранного провайдера
+            | {{ $t('aiAssistant.connection.chatModelCtx', { ctx: formatCtx(selectedChatModel.contextLength) || '—', price: selectedChatModel.isFree ? $t('aiAssistant.connection.freePrice') : $t('aiAssistant.connection.paidChatPrice', { prompt: selectedChatModel.promptCostRub, gen: selectedChatModel.generatedCostRub }) }) }}
+          .ai-row__hint(v-else) {{ $t('aiAssistant.connection.chatModelHint') }}
         .ai-row__control
           BaseSelect(
             v-if='isSberCloud && chatModelOptions.length > 0',
             :model-value='form.model',
             :options='chatModelOptions',
-            option-label='label',
-            option-value='value',
-            emit-value,
-            map-options,
             @update:model-value='onChatModelSelect'
           )
           BaseInput(v-else, v-model='form.model', placeholder='GigaChat/GigaChat-4-708B-A41')
@@ -88,82 +79,78 @@
       template(v-if='!isSberCloud')
         .ai-row
           .ai-row__label
-            .ai-row__name Стоимость токенов (₽ / 1 млн)
-            .ai-row__hint Укажите 0 для бесплатных или локальных моделей
+            .ai-row__name {{ $t('aiAssistant.connection.tokenPriceLabel') }}
+            .ai-row__hint {{ $t('aiAssistant.connection.tokenPriceHint') }}
           .ai-row__control.ai-row__control--pair
-            BaseInput(v-model.number='form.price_input_per_1m_rub', type='number', label='Вход (₽)')
-            BaseInput(v-model.number='form.price_output_per_1m_rub', type='number', label='Выход (₽)')
+            BaseInput(v-model.number='form.price_input_per_1m_rub', type='number', :label='$t("aiAssistant.connection.inputPriceLabel")')
+            BaseInput(v-model.number='form.price_output_per_1m_rub', type='number', :label='$t("aiAssistant.connection.outputPriceLabel")')
 
     //- Секция 3: Голосовой ввод
     BaseCard.ai-section
       .ai-section__head-row
         .ai-section__head
-          .ai-section__title Голосовой ввод
-          .ai-section__sub Распознавание голосовых команд в чате на том же API-ключе
+          .ai-section__title {{ $t('aiAssistant.connection.voiceSectionTitle') }}
+          .ai-section__sub {{ $t('aiAssistant.connection.voiceSectionSub') }}
         q-toggle(v-model='form.voice_enabled')
 
       template(v-if='form.voice_enabled')
         .ai-row
           .ai-row__label
-            .ai-row__name Модель распознавания речи
+            .ai-row__name {{ $t('aiAssistant.connection.voiceModelLabel') }}
             .ai-row__hint(v-if='isSberCloud && selectedAudioModel')
-              | Стоимость: {{ selectedAudioModel.generatedCostRub }} ₽/сек (списывается из общего лимита в рублях)
-            .ai-row__hint(v-else) Модель транскрибации речи в текст
+              | {{ $t('aiAssistant.connection.voiceModelCost', { cost: selectedAudioModel.generatedCostRub }) }}
+            .ai-row__hint(v-else) {{ $t('aiAssistant.connection.voiceModelHint') }}
           .ai-row__control
             BaseSelect(
               v-if='isSberCloud && audioModelOptions.length > 0',
               :model-value='form.voice_model',
               :options='audioModelOptions',
-              option-label='label',
-              option-value='value',
-              emit-value,
-              map-options,
               @update:model-value='onVoiceModelSelect'
             )
             BaseInput(v-else, v-model='form.voice_model', placeholder='openai/whisper-large-v3')
 
         .ai-row
           .ai-row__label
-            .ai-row__name Макс. длительность записи
-            .ai-row__hint Ограничение длины одного голосового сообщения (в секундах)
+            .ai-row__name {{ $t('aiAssistant.connection.voiceMaxDurLabel') }}
+            .ai-row__hint {{ $t('aiAssistant.connection.voiceMaxDurHint') }}
           .ai-row__control
-            BaseInput(v-model.number='form.voice_max_duration_sec', type='number', suffix='сек')
+            BaseInput(v-model.number='form.voice_max_duration_sec', type='number', :suffix='$t("aiAssistant.connection.secSuffix")')
 
         template(v-if='!isSberCloud')
           .ai-row
             .ai-row__label
-              .ai-row__name Цена голоса (₽ / сек)
-              .ai-row__hint Тариф распознавания в рублях за секунду
+              .ai-row__name {{ $t('aiAssistant.connection.voicePriceLabel') }}
+              .ai-row__hint {{ $t('aiAssistant.connection.voicePriceHint') }}
             .ai-row__control
               BaseInput(v-model.number='form.voice_price_per_sec_rub', type='number', suffix='₽')
           .ai-row
             .ai-row__label
-              .ai-row__name URL голосовой модели
-              .ai-row__hint Оставьте пустым, чтобы использовать основной URL
+              .ai-row__name {{ $t('aiAssistant.connection.voiceUrlLabel') }}
+              .ai-row__hint {{ $t('aiAssistant.connection.voiceUrlHint') }}
             .ai-row__control
-              BaseInput(v-model='form.voice_base_url', placeholder='Опционально')
+              BaseInput(v-model='form.voice_base_url', :placeholder='$t("aiAssistant.connection.optionalPlaceholder")')
 
     //- Секция 4: Ограничение частоты
     BaseCard.ai-section
       .ai-row.ai-row--single
         .ai-row__label
-          .ai-row__name Защита от спама
-          .ai-row__hint Максимальное число запросов к помощнику в минуту от одного пайщика
+          .ai-row__name {{ $t('aiAssistant.connection.rateLimitTitle') }}
+          .ai-row__hint {{ $t('aiAssistant.connection.rateLimitHint') }}
         .ai-row__control
-          BaseInput(v-model.number='form.rate_limit_per_minute', type='number', suffix='запр/мин')
+          BaseInput(v-model.number='form.rate_limit_per_minute', type='number', :suffix='$t("aiAssistant.connection.rateLimitSuffix")')
 
     .q-mt-md(v-if='testResult')
       BaseBanner(:variant='testResult.ok ? "pos" : "neg"')
         template(v-if='testResult.ok')
-          | Подключение работает ({{ testResult.model }}, {{ testResult.latencyMs }} мс): {{ testResult.reply }}
+          | {{ $t('aiAssistant.connection.testOk', { model: testResult.model, latencyMs: testResult.latencyMs, reply: testResult.reply }) }}
         template(v-else)
-          | Ошибка подключения: {{ testResult.error }}
+          | {{ $t('aiAssistant.connection.testFail', { error: testResult.error }) }}
 
   //- Липкий нижний бар по канону
   .ai-sticky-bar
     .ai-sticky-bar__inner
-      BaseButton(variant='secondary', :loading='testing', @click='onTest') Проверить подключение
-      BaseButton(variant='primary', :loading='saving', @click='onSave') Сохранить
+      BaseButton(variant='secondary', :loading='testing', @click='onTest') {{ $t('aiAssistant.connection.testBtn') }}
+      BaseButton(variant='primary', :loading='saving', @click='onSave') {{ $t('aiAssistant.connection.saveBtn') }}
 </template>
 
 <script setup lang="ts">
@@ -183,13 +170,14 @@ import {
   type AiTestConnectionResult,
 } from '../api/aiAssistantApi';
 import { useAiAssistantStore } from '../model/useAiAssistantStore';
+import { t } from '../i18n';
 
 const aiStore = useAiAssistantStore();
 
-const providerOptions = [
-  { label: 'СберCloud / Cloud.ru (РФ)', value: 'sbercloud' },
-  { label: 'Произвольный OpenAI-совместимый API', value: 'openai_compatible' },
-];
+const providerOptions = computed(() => [
+  { label: t('aiAssistant.connection.providerSbercloud'), value: 'sbercloud' },
+  { label: t('aiAssistant.connection.providerOpenai'), value: 'openai_compatible' },
+]);
 
 const hasApiKey = ref(false);
 const saving = ref(false);
@@ -224,9 +212,10 @@ function formatCtx(ctx: number): string {
   return `${Math.round(ctx / 1000)}K`;
 }
 
-function toSafeNum(v: unknown, fallback = 0): number {
+function parseNonNegativeNum(v: unknown, fallback = 0): number | null {
+  if (v === '' || v === null || v === undefined) return fallback;
   const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
 const selectedChatModel = computed(() =>
@@ -244,7 +233,7 @@ const chatModelOptions = computed(() =>
     .filter((m) => (!onlyToolsModels.value ? true : m.functionCalling))
     .map((m) => {
       const priceStr = m.isFree
-        ? 'Бесплатно'
+        ? t('aiAssistant.connection.freePrice')
         : `${m.promptCostRub} / ${m.generatedCostRub} ₽`;
       const ctxStr = formatCtx(m.contextLength);
       return {
@@ -259,7 +248,7 @@ const audioModelOptions = computed(() =>
     .filter((m) => m.category === 'audio')
     .map((m) => ({
       value: m.id,
-      label: `${m.name} · ${m.generatedCostRub} ₽/сек`,
+      label: t('aiAssistant.connection.voiceOptionCost', { name: m.name, cost: m.generatedCostRub }),
     }))
 );
 
@@ -298,7 +287,7 @@ async function loadModels() {
       apiKey: form.api_key || undefined,
     });
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Не удалось загрузить каталог моделей');
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.connection.loadModelsError'));
   } finally {
     loadingModels.value = false;
   }
@@ -311,11 +300,33 @@ async function loadConfig() {
     Object.assign(form, data.config);
     form.api_key = '';
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Не удалось загрузить настройки');
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.connection.loadConfigError'));
   }
 }
 
 async function onSave() {
+  const priceInput = parseNonNegativeNum(form.price_input_per_1m_rub, 0);
+  const priceOutput = parseNonNegativeNum(form.price_output_per_1m_rub, 0);
+  const voicePrice = parseNonNegativeNum(form.voice_price_per_sec_rub, 0.0061);
+  const voiceMaxDurRaw = parseNonNegativeNum(form.voice_max_duration_sec, 120);
+  const rateLimitRaw = parseNonNegativeNum(form.rate_limit_per_minute, 20);
+
+  if (
+    priceInput === null ||
+    priceOutput === null ||
+    voicePrice === null ||
+    voiceMaxDurRaw === null ||
+    rateLimitRaw === null
+  ) {
+    FailAlert(t('aiAssistant.connection.invalidNumbers'));
+    return;
+  }
+
+  const voiceMaxDur = Math.min(600, Math.max(5, Math.round(voiceMaxDurRaw)));
+  const rateLimit = Math.min(120, Math.max(1, Math.round(rateLimitRaw)));
+  form.voice_max_duration_sec = voiceMaxDur;
+  form.rate_limit_per_minute = rateLimit;
+
   saving.value = true;
   try {
     const baseUrl = isSberCloud.value
@@ -326,21 +337,21 @@ async function onSave() {
       base_url: baseUrl,
       model: String(form.model || '').trim(),
       api_key: form.api_key,
-      price_input_per_1m_rub: toSafeNum(form.price_input_per_1m_rub),
-      price_output_per_1m_rub: toSafeNum(form.price_output_per_1m_rub),
+      price_input_per_1m_rub: priceInput,
+      price_output_per_1m_rub: priceOutput,
       voice_enabled: Boolean(form.voice_enabled),
       voice_base_url: isSberCloud.value ? '' : String(form.voice_base_url || '').trim(),
       voice_model: String(form.voice_model || '').trim(),
-      voice_price_per_sec_rub: toSafeNum(form.voice_price_per_sec_rub, 0.0061),
-      voice_max_duration_sec: Math.max(5, Math.round(toSafeNum(form.voice_max_duration_sec, 120))),
-      rate_limit_per_minute: Math.max(1, Math.round(toSafeNum(form.rate_limit_per_minute, 20))),
+      voice_price_per_sec_rub: voicePrice,
+      voice_max_duration_sec: voiceMaxDur,
+      rate_limit_per_minute: rateLimit,
     });
     hasApiKey.value = res.hasApiKey;
     form.api_key = '';
     await aiStore.loadAccess();
-    SuccessAlert('Настройки подключения сохранены');
+    SuccessAlert(t('aiAssistant.connection.saveSuccess'));
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Ошибка сохранения настроек');
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.connection.saveError'));
   } finally {
     saving.value = false;
   }
@@ -356,7 +367,7 @@ async function onTest() {
       apiKey: form.api_key || undefined,
     });
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Ошибка проверки подключения');
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.connection.testError'));
   } finally {
     testing.value = false;
   }
@@ -377,6 +388,7 @@ onMounted(async () => {
   min-height: 100%;
 }
 .ai-page__content {
+  flex: 1;
   width: 100%;
   padding: var(--p-5);
   display: flex;
@@ -447,6 +459,9 @@ onMounted(async () => {
 }
 
 .ai-sticky-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   border-top: 1px solid var(--p-line);
   background: var(--p-canvas);
 }

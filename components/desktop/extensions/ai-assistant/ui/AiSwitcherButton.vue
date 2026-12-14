@@ -2,13 +2,13 @@
 button.ai-switcher-btn(
   v-if='visible',
   type='button',
-  title='Открыть Персонального помощника',
+  :title='$t("aiAssistant.switcher.title")',
   @click='onOpen'
 )
   span.ai-switcher-btn__left
     span.ai-switcher-btn__icon
       q-icon(name='auto_awesome', size='15px')
-    span.ai-switcher-btn__label Помощник
+    span.ai-switcher-btn__label {{ $t('aiAssistant.switcher.label') }}
   q-icon.ai-switcher-btn__arrow(name='chevron_right', size='16px')
 </template>
 
@@ -25,18 +25,18 @@ const aiStore = useAiAssistantStore();
 const visible = computed(() => Boolean(session.isAuth && aiStore.access?.enabled && aiStore.access?.canUse));
 
 onMounted(() => {
-  if (session.isAuth) {
+  if (session.isAuth && !aiStore.accessLoaded) {
     void aiStore.loadAccess();
   }
 });
 
 watch(
-  () => session.isAuth,
-  (isAuth) => {
-    if (isAuth) {
-      void aiStore.loadAccess();
-    } else {
+  () => [session.isAuth, session.username] as const,
+  ([isAuth, username], [prevAuth, prevUsername]) => {
+    if (!isAuth) {
       aiStore.reset();
+    } else if (!prevAuth || username !== prevUsername || !aiStore.accessLoaded) {
+      void aiStore.loadAccess();
     }
   }
 );

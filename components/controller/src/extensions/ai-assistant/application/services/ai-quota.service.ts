@@ -29,6 +29,18 @@ export interface EffectiveQuota {
   monthlyGroupLimitRub: number; // 0 = без ограничения
 }
 
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function isValidYearMonth(value: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(value)) return false;
+  const [year, month] = value.split('-').map(Number);
+  return year >= 1970 && year <= 2100 && month >= 1 && month <= 12;
+}
+
 @Injectable()
 export class AiQuotaService {
   private readonly rateBuckets = new Map<string, number[]>();
@@ -40,6 +52,22 @@ export class AiQuotaService {
     private readonly configService: AiConfigService
   ) {}
 
+  async resolveCallerByUsername(username: string): Promise<AiCallerUser | null> {
+    const clean = username.trim();
+    if (!clean) return null;
+    try {
+      const account = await this.accounts.getAccount(clean);
+      if (!account?.provider_account) return null;
+      return {
+        username: clean,
+        role: account.provider_account.role,
+        status: account.provider_account.status,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   resolveRoleGroup(user: AiCallerUser): AiRoleGroup {
     if (user.role === 'chairman') return 'chairman';
     if (user.role === 'member') return 'council';
@@ -48,7 +76,6 @@ export class AiQuotaService {
 
   resolveEffectiveQuota(config: IAiAssistantConfig, user: AiCallerUser): EffectiveQuota {
     const roleGroup = this.resolveRoleGroup(user);
-    // Для не-совета требуется активный статус пайщика (как в memberRolesOf)
     if (roleGroup === 'participant' && user.status !== 'active') {
       return {
         allowed: false,
@@ -77,7 +104,6 @@ export class AiQuotaService {
       };
     }
 
-    // Председатель всегда имеет доступ, если расширение включено
     const allowed = roleGroup === 'chairman' ? true : groupRule.enabled;
     return {
       allowed,
@@ -89,10 +115,8 @@ export class AiQuotaService {
   }
 
   private getCurrentDateKeys(): { today: string; yearMonth: string } {
-    const now = new Date();
-    const today = now.toISOString().slice(0, 10);
-    const yearMonth = today.slice(0, 7);
-    return { today, yearMonth };
+    const today = new Date().toISOString().slice(0, 10);
+    return { today, yearMonth: today.slice(0, 7) };
   }
 
   async getSpentRub(username: string, roleGroup: AiRoleGroup): Promise<{
@@ -101,7 +125,6 @@ export class AiQuotaService {
     monthlyGroupRub: number;
   }> {
     const { today, yearMonth } = this.getCurrentDateKeys();
-
     const [dailyRow, monthlyUserRow, monthlyGroupRow] = await Promise.all([
       this.db
         .selectFrom('ai_usage_log')
@@ -168,6 +191,35 @@ export class AiQuotaService {
     };
   }
 
+  private enforceRateLimit(username: string, rateLimitPerMinute: number): void {
+    const now = Date.now();
+    const windowStart = now - 60_000;
+    if (this.rateBuckets.size > 500) {
+      for (const [k, list] of this.rateBuckets.entries()) {
+        if (list.every((ts) => ts < windowStart)) this.rateBuckets.delete(k);
+      }
+    }
+    const prev = (this.rateBuckets.get(username) ?? []).filter((ts) => ts >= windowStart);
+    if (prev.length >= rateLimitPerMinute) {
+      throw DomainError.forbidden('AI_ASSISTANT_RATE_LIMIT_EXCEEDED');
+    }
+    prev.push(now);
+    this.rateBuckets.set(username, prev);
+  }
+
+  private async enforceMoneyLimits(username: string, quota: EffectiveQuota): Promise<void> {
+    const spent = await this.getSpentRub(username, quota.roleGroup);
+    if (quota.dailyLimitRub > 0 && spent.dailyUserRub >= quota.dailyLimitRub) {
+      throw DomainError.forbidden('AI_ASSISTANT_DAILY_LIMIT_EXCEEDED');
+    }
+    if (quota.monthlyUserLimitRub > 0 && spent.monthlyUserRub >= quota.monthlyUserLimitRub) {
+      throw DomainError.forbidden('AI_ASSISTANT_MONTHLY_USER_LIMIT_EXCEEDED');
+    }
+    if (quota.monthlyGroupLimitRub > 0 && spent.monthlyGroupRub >= quota.monthlyGroupLimitRub) {
+      throw DomainError.forbidden('AI_ASSISTANT_MONTHLY_GROUP_LIMIT_EXCEEDED');
+    }
+  }
+
   /**
    * Проверка допуска, rate limit и рублёвых лимитов перед вызовом LLM или Whisper.
    */
@@ -185,38 +237,15 @@ export class AiQuotaService {
       throw DomainError.forbidden('AI_ASSISTANT_ACCESS_DENIED');
     }
 
-    // Rate limit (запросов в минуту) с очисткой устаревших бакетов
-    const now = Date.now();
-    const windowStart = now - 60_000;
-    if (this.rateBuckets.size > 500) {
-      for (const [k, list] of this.rateBuckets.entries()) {
-        if (list.every((ts) => ts < windowStart)) this.rateBuckets.delete(k);
-      }
-    }
-    const prev = (this.rateBuckets.get(user.username) ?? []).filter((ts) => ts >= windowStart);
-    if (prev.length >= config.rate_limit_per_minute) {
-      throw DomainError.forbidden('AI_ASSISTANT_RATE_LIMIT_EXCEEDED');
-    }
-    prev.push(now);
-    this.rateBuckets.set(user.username, prev);
+    this.enforceRateLimit(user.username, config.rate_limit_per_minute);
 
-    // Если стоимость равна 0 ₽ — денежные лимиты не блокируют работу
     const isFree =
       kind === 'text'
         ? config.price_input_per_1m_rub === 0 && config.price_output_per_1m_rub === 0
         : config.voice_price_per_sec_rub === 0;
 
     if (!isFree) {
-      const spent = await this.getSpentRub(user.username, quota.roleGroup);
-      if (quota.dailyLimitRub > 0 && spent.dailyUserRub >= quota.dailyLimitRub) {
-        throw DomainError.forbidden('AI_ASSISTANT_DAILY_LIMIT_EXCEEDED');
-      }
-      if (quota.monthlyUserLimitRub > 0 && spent.monthlyUserRub >= quota.monthlyUserLimitRub) {
-        throw DomainError.forbidden('AI_ASSISTANT_MONTHLY_USER_LIMIT_EXCEEDED');
-      }
-      if (quota.monthlyGroupLimitRub > 0 && spent.monthlyGroupRub >= quota.monthlyGroupLimitRub) {
-        throw DomainError.forbidden('AI_ASSISTANT_MONTHLY_GROUP_LIMIT_EXCEEDED');
-      }
+      await this.enforceMoneyLimits(user.username, quota);
     }
 
     return { config, roleGroup: quota.roleGroup };
@@ -259,69 +288,33 @@ export class AiQuotaService {
       .execute();
   }
 
-  async getAnalytics(filter?: AiAnalyticsFilterInputDTO): Promise<AiUsageSummaryDTO> {
+  private validateAnalyticsFilterDates(filter?: AiAnalyticsFilterInputDTO): void {
+    const invalidDate = Boolean(
+      (filter?.dateFrom && !isValidIsoDate(filter.dateFrom)) ||
+        (filter?.dateTo && !isValidIsoDate(filter.dateTo)) ||
+        (filter?.yearMonth && !isValidYearMonth(filter.yearMonth))
+    );
+    if (invalidDate) {
+      throw DomainError.badRequest('AI_ASSISTANT_INVALID_DATE');
+    }
+  }
+
+  private parseAnalyticsRange(filter?: AiAnalyticsFilterInputDTO): {
+    dateFrom?: string;
+    dateTo?: string;
+    yearMonth: string;
+  } {
+    this.validateAnalyticsFilterDates(filter);
     const { yearMonth: defaultMonth } = this.getCurrentDateKeys();
-    const dateFrom = filter?.dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(filter.dateFrom) ? filter.dateFrom : undefined;
-    const dateTo = filter?.dateTo && /^\d{4}-\d{2}-\d{2}$/.test(filter.dateTo) ? filter.dateTo : undefined;
+    const dateFrom = filter?.dateFrom || undefined;
+    const dateTo = filter?.dateTo || undefined;
     const yearMonth = filter?.yearMonth || (dateFrom ? dateFrom.slice(0, 7) : defaultMonth);
+    return { dateFrom, dateTo, yearMonth };
+  }
 
-    let userQuery = this.db
-      .selectFrom('ai_usage_log')
-      .select([
-        'username',
-        'role_group',
-        sql<number>`COALESCE(SUM(requests_count), 0)`.as('requests_count'),
-        sql<number>`COALESCE(SUM(input_tokens), 0)`.as('input_tokens'),
-        sql<number>`COALESCE(SUM(output_tokens), 0)`.as('output_tokens'),
-        sql<number>`COALESCE(SUM(audio_seconds), 0)`.as('audio_seconds'),
-        sql<number>`COALESCE(SUM(CASE WHEN audio_seconds = 0 THEN cost_rub ELSE 0 END), 0)`.as('text_cost_rub'),
-        sql<number>`COALESCE(SUM(CASE WHEN audio_seconds > 0 THEN cost_rub ELSE 0 END), 0)`.as('voice_cost_rub'),
-        sql<number>`COALESCE(SUM(cost_rub), 0)`.as('cost_rub'),
-      ]);
-
-    let dayQuery = this.db
-      .selectFrom('ai_usage_log')
-      .select([
-        sql<string>`TO_CHAR(date, 'YYYY-MM-DD')`.as('date_str'),
-        sql<number>`COALESCE(SUM(requests_count), 0)`.as('requests_count'),
-        sql<number>`COALESCE(SUM(input_tokens), 0)`.as('input_tokens'),
-        sql<number>`COALESCE(SUM(output_tokens), 0)`.as('output_tokens'),
-        sql<number>`COALESCE(SUM(audio_seconds), 0)`.as('audio_seconds'),
-        sql<number>`COALESCE(SUM(CASE WHEN audio_seconds = 0 THEN cost_rub ELSE 0 END), 0)`.as('text_cost_rub'),
-        sql<number>`COALESCE(SUM(CASE WHEN audio_seconds > 0 THEN cost_rub ELSE 0 END), 0)`.as('voice_cost_rub'),
-        sql<number>`COALESCE(SUM(cost_rub), 0)`.as('cost_rub'),
-      ]);
-
-    if (dateFrom || dateTo) {
-      if (dateFrom) {
-        userQuery = userQuery.where('date', '>=', dateFrom);
-        dayQuery = dayQuery.where('date', '>=', dateFrom);
-      }
-      if (dateTo) {
-        userQuery = userQuery.where('date', '<=', dateTo);
-        dayQuery = dayQuery.where('date', '<=', dateTo);
-      }
-    } else {
-      userQuery = userQuery.where('year_month', '=', yearMonth);
-      dayQuery = dayQuery.where('year_month', '=', yearMonth);
-    }
-
-    if (filter?.roleGroup) {
-      userQuery = userQuery.where('role_group', '=', filter.roleGroup);
-      dayQuery = dayQuery.where('role_group', '=', filter.roleGroup);
-    }
-    if (filter?.username) {
-      userQuery = userQuery.where('username', '=', filter.username);
-      dayQuery = dayQuery.where('username', '=', filter.username);
-    }
-
-    const [userRows, dayRows] = await Promise.all([
-      userQuery.groupBy(['username', 'role_group']).orderBy(sql`SUM(cost_rub)`, 'desc').execute(),
-      dayQuery.groupBy('date').orderBy('date', 'asc').execute(),
-    ]);
-
-    const byUsers: AiUsageUserRowDTO[] = await Promise.all(
-      userRows.map(async (r: Record<string, unknown>) => {
+  private async mapUserAnalyticsRows(userRows: Array<Record<string, unknown>>): Promise<AiUsageUserRowDTO[]> {
+    return Promise.all(
+      userRows.map(async (r) => {
         const uname = String(r.username);
         let displayName = uname;
         try {
@@ -343,8 +336,59 @@ export class AiQuotaService {
         };
       })
     );
+  }
 
-    const byDays: AiUsageDayRowDTO[] = dayRows.map((r: Record<string, unknown>) => ({
+  private applyAnalyticsFilters<Q extends { where: (...args: unknown[]) => Q }>(
+    query: Q,
+    range: { dateFrom?: string; dateTo?: string; yearMonth: string },
+    filter?: AiAnalyticsFilterInputDTO
+  ): Q {
+    let q = query;
+    if (range.dateFrom || range.dateTo) {
+      if (range.dateFrom) q = q.where('date', '>=', range.dateFrom);
+      if (range.dateTo) q = q.where('date', '<=', range.dateTo);
+    } else {
+      q = q.where('year_month', '=', range.yearMonth);
+    }
+    if (filter?.roleGroup) q = q.where('role_group', '=', filter.roleGroup);
+    if (filter?.username) q = q.where('username', '=', filter.username);
+    return q;
+  }
+
+  async getAnalytics(filter?: AiAnalyticsFilterInputDTO): Promise<AiUsageSummaryDTO> {
+    const range = this.parseAnalyticsRange(filter);
+
+    const baseUserQuery = this.db.selectFrom('ai_usage_log').select([
+      'username',
+      'role_group',
+      sql<number>`COALESCE(SUM(requests_count), 0)`.as('requests_count'),
+      sql<number>`COALESCE(SUM(input_tokens), 0)`.as('input_tokens'),
+      sql<number>`COALESCE(SUM(output_tokens), 0)`.as('output_tokens'),
+      sql<number>`COALESCE(SUM(audio_seconds), 0)`.as('audio_seconds'),
+      sql<number>`COALESCE(SUM(CASE WHEN audio_seconds = 0 THEN cost_rub ELSE 0 END), 0)`.as('text_cost_rub'),
+      sql<number>`COALESCE(SUM(CASE WHEN audio_seconds > 0 THEN cost_rub ELSE 0 END), 0)`.as('voice_cost_rub'),
+      sql<number>`COALESCE(SUM(cost_rub), 0)`.as('cost_rub'),
+    ]);
+
+    const baseDayQuery = this.db.selectFrom('ai_usage_log').select([
+      sql<string>`TO_CHAR(date, 'YYYY-MM-DD')`.as('date_str'),
+      sql<number>`COALESCE(SUM(requests_count), 0)`.as('requests_count'),
+      sql<number>`COALESCE(SUM(input_tokens), 0)`.as('input_tokens'),
+      sql<number>`COALESCE(SUM(output_tokens), 0)`.as('output_tokens'),
+      sql<number>`COALESCE(SUM(audio_seconds), 0)`.as('audio_seconds'),
+      sql<number>`COALESCE(SUM(cost_rub), 0)`.as('cost_rub'),
+    ]);
+
+    const userQuery = this.applyAnalyticsFilters(baseUserQuery as never, range, filter) as typeof baseUserQuery;
+    const dayQuery = this.applyAnalyticsFilters(baseDayQuery as never, range, filter) as typeof baseDayQuery;
+
+    const [userRows, dayRows] = await Promise.all([
+      userQuery.groupBy(['username', 'role_group']).orderBy(sql`SUM(cost_rub)`, 'desc').execute(),
+      dayQuery.groupBy('date').orderBy('date', 'asc').execute(),
+    ]);
+
+    const byUsers = await this.mapUserAnalyticsRows(userRows as Array<Record<string, unknown>>);
+    const byDays: AiUsageDayRowDTO[] = (dayRows as Array<Record<string, unknown>>).map((r) => ({
       date: String(r.date_str),
       requestsCount: Number(r.requests_count ?? 0),
       inputTokens: Number(r.input_tokens ?? 0),
@@ -353,23 +397,15 @@ export class AiQuotaService {
       costRub: Number(Number(r.cost_rub ?? 0).toFixed(4)),
     }));
 
-    const totalRequests = byUsers.reduce((acc, r) => acc + r.requestsCount, 0);
-    const totalInputTokens = byUsers.reduce((acc, r) => acc + r.inputTokens, 0);
-    const totalOutputTokens = byUsers.reduce((acc, r) => acc + r.outputTokens, 0);
-    const totalAudioSeconds = Number(byUsers.reduce((acc, r) => acc + r.audioSeconds, 0).toFixed(2));
-    const totalTextCostRub = Number(byUsers.reduce((acc, r) => acc + r.textCostRub, 0).toFixed(4));
-    const totalVoiceCostRub = Number(byUsers.reduce((acc, r) => acc + r.voiceCostRub, 0).toFixed(4));
-    const totalCostRub = Number(byUsers.reduce((acc, r) => acc + r.costRub, 0).toFixed(4));
-
     return {
-      yearMonth,
-      totalRequests,
-      totalInputTokens,
-      totalOutputTokens,
-      totalAudioSeconds,
-      totalTextCostRub,
-      totalVoiceCostRub,
-      totalCostRub,
+      yearMonth: range.yearMonth,
+      totalRequests: byUsers.reduce((acc, r) => acc + r.requestsCount, 0),
+      totalInputTokens: byUsers.reduce((acc, r) => acc + r.inputTokens, 0),
+      totalOutputTokens: byUsers.reduce((acc, r) => acc + r.outputTokens, 0),
+      totalAudioSeconds: Number(byUsers.reduce((acc, r) => acc + r.audioSeconds, 0).toFixed(2)),
+      totalTextCostRub: Number(byUsers.reduce((acc, r) => acc + r.textCostRub, 0).toFixed(4)),
+      totalVoiceCostRub: Number(byUsers.reduce((acc, r) => acc + r.voiceCostRub, 0).toFixed(4)),
+      totalCostRub: Number(byUsers.reduce((acc, r) => acc + r.costRub, 0).toFixed(4)),
       byUsers,
       byDays,
     };

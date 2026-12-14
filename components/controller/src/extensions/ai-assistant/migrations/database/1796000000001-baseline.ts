@@ -50,6 +50,7 @@ const UP: readonly string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS "IDX_ai_usage_log_month_group" ON "ai_usage_log" ("year_month", "role_group")`,
   `CREATE INDEX IF NOT EXISTS "IDX_ai_usage_log_user_date" ON "ai_usage_log" ("username", "date")`,
+  `CREATE INDEX IF NOT EXISTS idx_ai_usage_user_month ON ai_usage_log (username, year_month)`,
   `CREATE INDEX IF NOT EXISTS "IDX_ai_usage_log_created" ON "ai_usage_log" ("created_at" DESC)`,
 ];
 

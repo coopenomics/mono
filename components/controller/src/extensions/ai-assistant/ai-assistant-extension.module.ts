@@ -1,3 +1,4 @@
+import './i18n';
 import { type DynamicModule, Inject, Injectable, Module } from '@nestjs/common';
 import {
   APP_RIGHTS,
@@ -63,6 +64,7 @@ export class AiAssistantExtension extends BaseExtensionModule {
     AiSchemaIndexService,
     AiQuotaService,
     AiAgentService,
+    { provide: 'AI_ASSISTANT_MENTION_RUNNER', useExisting: AiAgentService },
     AiVoiceService,
     AiAssistantResolver,
     { provide: AI_PLAYBOOKS_TOKEN, useValue: [] },
@@ -75,6 +77,7 @@ export class AiAssistantExtension extends BaseExtensionModule {
     AiSchemaIndexService,
     AiQuotaService,
     AiAgentService,
+    'AI_ASSISTANT_MENTION_RUNNER',
     AiVoiceService,
   ],
 })

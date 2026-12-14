@@ -1,3 +1,4 @@
+// i18n-ignore-file: системные описания доменов GraphQL и валидатор AST для LLM
 import { Inject, Injectable } from '@nestjs/common';
 import { GraphQLSchemaHost } from '@nestjs/graphql';
 import {
@@ -8,12 +9,13 @@ import {
   isObjectType,
   parse,
   visit,
+  type DocumentNode,
   type GraphQLField,
   type GraphQLNamedType,
   type GraphQLType,
 } from 'graphql';
 import { LOGGER_PORT, type ILoggerPort } from '@coopenomics/innercoop';
-import appConfig from '~/config/config';
+import { stripPiiFromToolOutput } from './ai-output-formatter.service';
 
 export interface IndexedOperation {
   name: string;
@@ -26,15 +28,26 @@ export interface IndexedOperation {
 
 const DOMAIN_RULES: Array<{ domain: string; label: string; patterns: RegExp[]; councilOnly?: boolean }> = [
   {
+    domain: 'chairman',
+    label: 'Совет и председатель (решения, повестка, одобрения, участники совета)',
+    patterns: [
+      /^chairman/i,
+      /^soviet/i,
+      /^agenda/i,
+      /FreeDecision/i,
+      /Decision/i,
+      /Agenda/i,
+      /совет/i,
+      /председател/i,
+      /протокол/i,
+      /повестк/i,
+    ],
+    councilOnly: true,
+  },
+  {
     domain: 'capital',
     label: 'Благорост (проекты, компоненты, задачи, коммиты, результаты, голосования)',
     patterns: [/^capital/i, /blagorost/i, /благорост/i, /проект/i, /задач/i, /коммит/i, /результат/i],
-  },
-  {
-    domain: 'chairman',
-    label: 'Совет и председатель (решения, повестка, одобрения, участники совета)',
-    patterns: [/^chairman/i, /^soviet/i, /^agenda/i, /совет/i, /председател/i, /протокол/i, /повестк/i],
-    councilOnly: true,
   },
   {
     domain: 'expenses',
@@ -70,6 +83,106 @@ const DOMAIN_RULES: Array<{ domain: string; label: string; patterns: RegExp[]; c
 ];
 
 const MAX_RESULT_BYTES = 12_000;
+const MAX_AST_DEPTH = 8;
+const MAX_AST_FIELDS = 60;
+
+function isForbiddenServiceField(name: string): boolean {
+  return name.startsWith('aiAssistant') || name.startsWith('__') || name === '_service' || name === '_entities';
+}
+
+function tokenizeSearchTerms(rawSearch: string): string[] {
+  return rawSearch
+    .toLowerCase()
+    .split(/\s+/)
+    .map((s) => s.replace(/[^a-zа-яё0-9_]/gi, '').trim())
+    .filter((s) => s.length >= 2)
+    .map((s) => (s.length >= 6 ? s.slice(0, s.length - 2) : s));
+}
+
+function scoreOperation(op: IndexedOperation, terms: string[]): number {
+  if (terms.length === 0) return 1;
+  const nameLower = op.name.toLowerCase();
+  let score = 0;
+  for (const term of terms) {
+    if (nameLower.includes(term)) score += 3;
+    else if (op.searchText.includes(term)) score += 1;
+  }
+  return score;
+}
+
+function formatReferencedTypes(referencedTypes: Map<string, GraphQLNamedType>): string[] {
+  const typeDefs: string[] = [];
+  for (const t of referencedTypes.values()) {
+    if (isEnumType(t)) {
+      typeDefs.push(`enum ${t.name} { ${t.getValues().map((v) => v.name).join(' | ')} }`);
+    } else if (isInputObjectType(t)) {
+      const fields = Object.values(t.getFields())
+        .map((f) => `  ${f.name}: ${f.type.toString()}`)
+        .join('\n');
+      typeDefs.push(`input ${t.name} {\n${fields}\n}`);
+    } else if (isObjectType(t)) {
+      const fields = Object.values(t.getFields())
+        .slice(0, 35)
+        .map((f) => `  ${f.name}: ${f.type.toString()}`)
+        .join('\n');
+      typeDefs.push(`type ${t.name} {\n${fields}\n}`);
+    }
+  }
+  return typeDefs;
+}
+
+function isSupportedSchemaType(t: GraphQLNamedType): boolean {
+  return isInputObjectType(t) || isObjectType(t) || isEnumType(t);
+}
+
+function collectTypeRecursive(
+  t: GraphQLNamedType,
+  depth: number,
+  referencedTypes: Map<string, GraphQLNamedType>
+): void {
+  const maxDepth = isInputObjectType(t) ? 3 : 2;
+  if (!isSupportedSchemaType(t) || depth > maxDepth || t.name.startsWith('__') || referencedTypes.has(t.name)) {
+    return;
+  }
+  referencedTypes.set(t.name, t);
+  if (depth >= maxDepth || isEnumType(t)) return;
+  const fieldsObj = (t as { getFields(): Record<string, GraphQLField<unknown, unknown>> }).getFields();
+  for (const f of Object.values(fieldsObj)) {
+    const inner = getNamedType(f.type as GraphQLType);
+    if (inner) collectTypeRecursive(inner, depth + 1, referencedTypes);
+  }
+}
+
+function inspectAstLimits(ast: DocumentNode): {
+  forbiddenField: string | null;
+  maxDepth: number;
+  fieldCount: number;
+} {
+  let forbiddenField: string | null = null;
+  let currentDepth = 0;
+  let maxDepth = 0;
+  let fieldCount = 0;
+
+  visit(ast, {
+    Field: {
+      enter(node) {
+        currentDepth += 1;
+        fieldCount += 1;
+        if (currentDepth > maxDepth) maxDepth = currentDepth;
+        if (isForbiddenServiceField(node.name.value)) {
+          forbiddenField = node.name.value;
+          return false;
+        }
+        return undefined;
+      },
+      leave() {
+        currentDepth -= 1;
+      },
+    },
+  });
+
+  return { forbiddenField, maxDepth, fieldCount };
+}
 
 @Injectable()
 export class AiSchemaIndexService {
@@ -96,43 +209,34 @@ export class AiSchemaIndexService {
 
     const schema = this.getSchema();
     const ops: IndexedOperation[] = [];
-
-    const collect = (
-      fieldsMap: Record<string, GraphQLField<unknown, unknown>> | undefined,
-      kind: 'query' | 'mutation'
-    ) => {
-      if (!fieldsMap) return;
-      for (const [name, field] of Object.entries(fieldsMap)) {
-        // Исключаем собственные операции расширения, чтобы агент не вызывал сам себя
-        if (name.startsWith('aiAssistant') || name.startsWith('_')) continue;
-        const description = (field.description ?? '').trim();
-        const combined = `${name} ${description}`;
-        let domain = 'other';
-        let councilOnly = false;
-        for (const rule of DOMAIN_RULES) {
-          if (rule.patterns.some((p) => p.test(combined))) {
-            domain = rule.domain;
-            councilOnly = Boolean(rule.councilOnly);
-            break;
-          }
-        }
-        ops.push({
-          name,
-          kind,
-          domain,
-          description,
-          searchText: `${name} ${description} ${domain}`.toLowerCase(),
-          councilOnly,
-        });
-      }
-    };
-
-    collect(schema.getQueryType()?.getFields(), 'query');
-    collect(schema.getMutationType()?.getFields(), 'mutation');
+    this.collectFields(schema.getQueryType()?.getFields(), 'query', ops);
+    this.collectFields(schema.getMutationType()?.getFields(), 'mutation', ops);
 
     this.index = ops;
     this.logger.log(`AI GraphQL index built: ${ops.length} operations`);
     return ops;
+  }
+
+  private collectFields(
+    fieldsMap: Record<string, GraphQLField<unknown, unknown>> | undefined,
+    kind: 'query' | 'mutation',
+    ops: IndexedOperation[]
+  ): void {
+    if (!fieldsMap) return;
+    for (const [name, field] of Object.entries(fieldsMap)) {
+      if (isForbiddenServiceField(name) || name.startsWith('_')) continue;
+      const description = (field.description ?? '').trim();
+      const combined = `${name} ${description}`;
+      const matched = DOMAIN_RULES.find((rule) => rule.patterns.some((p) => p.test(combined)));
+      ops.push({
+        name,
+        kind,
+        domain: matched?.domain ?? 'other',
+        description,
+        searchText: `${name} ${description} ${matched?.domain ?? 'other'}`.toLowerCase(),
+        councilOnly: Boolean(matched?.councilOnly),
+      });
+    }
   }
 
   /**
@@ -151,12 +255,10 @@ export class AiSchemaIndexService {
       counts.set(op.domain, entry);
     }
 
-    const lines: string[] = [];
-    for (const [domain, c] of counts.entries()) {
+    return Array.from(counts.entries()).map(([domain, c]) => {
       const label = this.domainLabels.get(domain) ?? domain;
-      lines.push(`- ${domain}: ${label} (query: ${c.q}, mutation: ${c.m})`);
-    }
-    return lines.join('\n');
+      return `- ${domain}: ${label} (query: ${c.q}, mutation: ${c.m})`;
+    }).join('\n');
   }
 
   /**
@@ -171,35 +273,14 @@ export class AiSchemaIndexService {
   }): Array<{ name: string; kind: string; domain: string; description: string }> {
     const ops = this.ensureIndex();
     const isCouncil = params.roleGroup === 'chairman' || params.roleGroup === 'council';
-    const terms = (params.search ?? '')
-      .toLowerCase()
-      .split(/\s+/)
-      .map((s) => s.replace(/[^a-zа-яё0-9_]/gi, '').trim())
-      .filter((s) => s.length >= 2)
-      .map((s) => (s.length >= 6 ? s.slice(0, s.length - 2) : s));
+    const terms = tokenizeSearchTerms(params.search ?? '');
 
-    const scored: Array<{ op: IndexedOperation; score: number }> = [];
-
-    for (const op of ops) {
-      if (op.councilOnly && !isCouncil) continue;
-      if (params.kind && op.kind !== params.kind) continue;
-      if (params.domain && op.domain !== params.domain) continue;
-
-      if (terms.length === 0) {
-        scored.push({ op, score: 1 });
-        continue;
-      }
-
-      let score = 0;
-      const nameLower = op.name.toLowerCase();
-      for (const term of terms) {
-        if (nameLower.includes(term)) score += 3;
-        else if (op.searchText.includes(term)) score += 1;
-      }
-      if (score > 0) {
-        scored.push({ op, score });
-      }
-    }
+    const scored = ops
+      .filter((op) => !(op.councilOnly && !isCouncil))
+      .filter((op) => !params.kind || op.kind === params.kind)
+      .filter((op) => !params.domain || op.domain === params.domain)
+      .map((op) => ({ op, score: scoreOperation(op, terms) }))
+      .filter((entry) => entry.score > 0);
 
     scored.sort((a, b) => b.score - a.score || a.op.name.localeCompare(b.op.name));
     const max = Math.min(params.limit ?? 10, 20);
@@ -214,74 +295,73 @@ export class AiSchemaIndexService {
   /**
    * Мета-инструмент 2: детальная сигнатура выбранных операций (аргументы + типы до глубины 2).
    */
-  getOperationDetails(names: string[]): string {
+  getOperationDetails(
+    names: string[],
+    roleGroup: 'chairman' | 'council' | 'participant' = 'chairman'
+  ): string {
     const schema = this.getSchema();
     const queryFields = schema.getQueryType()?.getFields() ?? {};
     const mutationFields = schema.getMutationType()?.getFields() ?? {};
+    const indexedByName = new Map(this.ensureIndex().map((o) => [o.name, o]));
+    const isCouncil = roleGroup === 'chairman' || roleGroup === 'council';
 
     const referencedTypes = new Map<string, GraphQLNamedType>();
-    const blocks: string[] = [];
+    const blocks = names.slice(0, 5).map((rawName) =>
+      this.describeSingleOperation(rawName.trim(), {
+        queryFields,
+        mutationFields,
+        indexedByName,
+        isCouncil,
+        referencedTypes,
+      })
+    );
 
-    const collectType = (t: GraphQLNamedType, depth: number) => {
-      const maxDepth = isInputObjectType(t) ? 3 : 2;
-      if (depth > maxDepth) return;
-      if (t.name.startsWith('__')) return;
-      if (referencedTypes.has(t.name)) return;
-      if (isInputObjectType(t) || isObjectType(t) || isEnumType(t)) {
-        referencedTypes.set(t.name, t);
-        if (depth < maxDepth && (isInputObjectType(t) || isObjectType(t))) {
-          for (const f of Object.values(t.getFields())) {
-            const inner = getNamedType(f.type as GraphQLType);
-            if (inner) collectType(inner, depth + 1);
-          }
-        }
-      }
-    };
-
-    for (const rawName of names.slice(0, 5)) {
-      const name = rawName.trim();
-      const qField = queryFields[name];
-      const mField = mutationFields[name];
-      const field = qField ?? mField;
-      const kind = qField ? 'query' : mField ? 'mutation' : null;
-      if (!field || !kind) {
-        blocks.push(`# Операция "${name}" не найдена в схеме.`);
-        continue;
-      }
-
-      const argsStr = field.args
-        .map((a) => {
-          const argNamed = getNamedType(a.type);
-          if (argNamed) collectType(argNamed, 0);
-          return `${a.name}: ${a.type.toString()}`;
-        })
-        .join(', ');
-      const retNamed = getNamedType(field.type);
-      if (retNamed) collectType(retNamed, 0);
-
-      const desc = field.description ? `# ${field.description.replace(/\n+/g, ' ')}\n` : '';
-      blocks.push(`${desc}${kind} ${name}(${argsStr}): ${field.type.toString()}`);
-    }
-
-    const typeDefs: string[] = [];
-    for (const t of referencedTypes.values()) {
-      if (isEnumType(t)) {
-        typeDefs.push(`enum ${t.name} { ${t.getValues().map((v) => v.name).join(' | ')} }`);
-      } else if (isInputObjectType(t)) {
-        const fields = Object.values(t.getFields())
-          .map((f) => `  ${f.name}: ${f.type.toString()}`)
-          .join('\n');
-        typeDefs.push(`input ${t.name} {\n${fields}\n}`);
-      } else if (isObjectType(t)) {
-        const fields = Object.values(t.getFields())
-          .slice(0, 35)
-          .map((f) => `  ${f.name}: ${f.type.toString()}`)
-          .join('\n');
-        typeDefs.push(`type ${t.name} {\n${fields}\n}`);
-      }
-    }
-
+    const typeDefs = formatReferencedTypes(referencedTypes);
     return [...blocks, '', ...typeDefs].join('\n');
+  }
+
+  private describeSingleOperation(
+    name: string,
+    ctx: {
+      queryFields: Record<string, GraphQLField<unknown, unknown>>;
+      mutationFields: Record<string, GraphQLField<unknown, unknown>>;
+      indexedByName: Map<string, IndexedOperation>;
+      isCouncil: boolean;
+      referencedTypes: Map<string, GraphQLNamedType>;
+    }
+  ): string {
+    const indexed = ctx.indexedByName.get(name);
+    if (isForbiddenServiceField(name) || (indexed?.councilOnly && !ctx.isCouncil)) {
+      return `# Операция "${name}" недоступна.`;
+    }
+    const qField = ctx.queryFields[name];
+    const mField = ctx.mutationFields[name];
+    const field = qField ?? mField;
+    const kind = qField ? 'query' : mField ? 'mutation' : null;
+    if (!field || !kind) {
+      return `# Операция "${name}" не найдена в схеме.`;
+    }
+    return this.formatOperationSignature(name, kind, field, ctx.referencedTypes);
+  }
+
+  private formatOperationSignature(
+    name: string,
+    kind: 'query' | 'mutation',
+    field: GraphQLField<unknown, unknown>,
+    referencedTypes: Map<string, GraphQLNamedType>
+  ): string {
+    const argsStr = field.args
+      .map((a) => {
+        const argNamed = getNamedType(a.type);
+        if (argNamed) collectTypeRecursive(argNamed, 0, referencedTypes);
+        return `${a.name}: ${a.type.toString()}`;
+      })
+      .join(', ');
+    const retNamed = getNamedType(field.type);
+    if (retNamed) collectTypeRecursive(retNamed, 0, referencedTypes);
+
+    const desc = field.description ? `# ${field.description.replace(/\n+/g, ' ')}\n` : '';
+    return `${desc}${kind} ${name}(${argsStr}): ${field.type.toString()}`;
   }
 
   /**
@@ -307,14 +387,14 @@ export class AiSchemaIndexService {
   describeQueryDocument(source: string): string {
     try {
       const ast = parse(source);
-      const rootNames: string[] = [];
-      for (const def of ast.definitions) {
-        if (def.kind === 'OperationDefinition') {
-          for (const sel of def.selectionSet.selections) {
-            if (sel.kind === 'Field') rootNames.push(sel.name.value);
-          }
-        }
-      }
+      const ops = ast.definitions.filter((d) => d.kind === 'OperationDefinition');
+      const rootNames = ops.flatMap((op) =>
+        op.kind === 'OperationDefinition'
+          ? op.selectionSet.selections
+              .filter((sel) => sel.kind === 'Field')
+              .map((sel) => (sel.kind === 'Field' ? sel.name.value : ''))
+          : []
+      );
       const descs = this.getHumanDescriptions(rootNames);
       if (descs.length > 0) return descs.slice(0, 2).join(', ');
     } catch {
@@ -324,9 +404,23 @@ export class AiSchemaIndexService {
   }
 
   /**
-   * Валидация AST: проверяет, что запрос синтаксически корректен, содержит ровно одну
-   * операцию нужного типа и не обращается к служебным или собственным полям aiAssistant*.
+   * Валидация AST: проверяет синтаксис, тип и глубину операции, количество полей
+   * и отсутствие обращений к служебным или собственным полям aiAssistant*.
    */
+  private validateAstLimits(ast: DocumentNode): { ok: boolean; error?: string } {
+    const limits = inspectAstLimits(ast);
+    if (limits.forbiddenField) {
+      return { ok: false, error: `Обращение к служебному полю "${limits.forbiddenField}" запрещено.` };
+    }
+    if (limits.maxDepth > MAX_AST_DEPTH) {
+      return { ok: false, error: `Превышена глубина GraphQL-запроса (максимум ${MAX_AST_DEPTH} уровней).` };
+    }
+    if (limits.fieldCount > MAX_AST_FIELDS) {
+      return { ok: false, error: `Превышено количество полей в запросе (максимум ${MAX_AST_FIELDS}).` };
+    }
+    return { ok: true };
+  }
+
   validateAst(source: string, expectedOperation: 'query' | 'mutation'): { ok: boolean; error?: string } {
     try {
       const ast = parse(source);
@@ -336,28 +430,12 @@ export class AiSchemaIndexService {
       }
       const op = ops[0];
       if (op.kind !== 'OperationDefinition' || op.operation !== expectedOperation) {
-        return {
-          ok: false,
-          error: `Ожидалась операция типа "${expectedOperation}", получено "${op.kind === 'OperationDefinition' ? op.operation : op.kind}".`,
-        };
+        return { ok: false, error: `Ожидалась операция типа "${expectedOperation}".` };
       }
-
-      let forbiddenField: string | null = null;
-      visit(ast, {
-        Field(node) {
-          const name = node.name.value;
-          if (name.startsWith('aiAssistant') || name.startsWith('_')) {
-            forbiddenField = name;
-            return false;
-          }
-          return undefined;
-        },
-      });
-      if (forbiddenField) {
-        return { ok: false, error: `Обращение к служебному полю "${forbiddenField}" запрещено.` };
+      if (expectedOperation === 'mutation' && op.selectionSet.selections.length !== 1) {
+        return { ok: false, error: 'Мутация должна содержать ровно одно корневое действие.' };
       }
-
-      return { ok: true };
+      return this.validateAstLimits(ast);
     } catch (err: unknown) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
@@ -366,7 +444,6 @@ export class AiSchemaIndexService {
   /**
    * Выполнение GraphQL-запроса/мутации через локальный HTTP-контур controller
    * со СТРОГИМ пробросом Authorization-заголовка текущего пользователя.
-   * Это гарантирует прохождение всех NestJS Guards, RightsGuard и @auth директив.
    */
   async executeAsUser(params: {
     document: string;
@@ -379,9 +456,7 @@ export class AiSchemaIndexService {
       return { errors: [{ message: check.error }] };
     }
 
-    const port = appConfig.port || 2998;
-    const url = `http://127.0.0.1:${port}/v1/graphql`;
-
+    const url = `http://127.0.0.1:${process.env.PORT || 2998}/v1/graphql`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30_000);
     try {
@@ -396,31 +471,39 @@ export class AiSchemaIndexService {
           variables: params.variables ?? {},
         }),
         signal: controller.signal,
+        redirect: 'error',
       });
 
       const rawText = await response.text();
-      let parsed: { data?: unknown; errors?: unknown };
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        return { errors: [{ message: `HTTP ${response.status}: ${rawText.slice(0, 400)}` }] };
-      }
-
-      const serialized = JSON.stringify(parsed);
-      if (serialized.length > MAX_RESULT_BYTES) {
-        return {
-          data: serialized.slice(0, MAX_RESULT_BYTES) + '… [обрезано]',
-          errors: parsed.errors,
-          truncated: true,
-        };
-      }
-      return parsed;
+      return this.parseAndSanitizeGraphqlResponse(response.status, rawText);
     } catch (err: unknown) {
-      return {
-        errors: [{ message: err instanceof Error ? err.message : String(err) }],
-      };
+      return { errors: [{ message: err instanceof Error ? err.message : String(err) }] };
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private parseAndSanitizeGraphqlResponse(
+    status: number,
+    rawText: string
+  ): { data?: unknown; errors?: unknown; truncated?: boolean } {
+    let parsed: { data?: unknown; errors?: unknown };
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      return { errors: [{ message: `HTTP ${status}: ${rawText.slice(0, 400)}` }] };
+    }
+
+    const sanitizedData = parsed.data !== undefined ? stripPiiFromToolOutput(parsed.data) : undefined;
+    const sanitized = { data: sanitizedData, errors: parsed.errors };
+    const serialized = JSON.stringify(sanitized);
+    if (serialized.length > MAX_RESULT_BYTES) {
+      return {
+        data: serialized.slice(0, MAX_RESULT_BYTES) + '… [обрезано]',
+        errors: parsed.errors,
+        truncated: true,
+      };
+    }
+    return sanitized;
   }
 }

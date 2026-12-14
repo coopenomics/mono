@@ -57,7 +57,6 @@ import { defaultConfig as yookassaDefaultConfig } from './yookassa/yookassa-exte
 import {
   ExtensionAvailability,
   ExtensionConfigSuppliedBy,
-  isExtensionAvailable,
   registerExtensionDatabaseMigrations,
   type IRegistryExtension,
 } from '@coopenomics/extension-kit';
@@ -401,13 +400,13 @@ export const AppRegistry: INamedExtension = {
     desktops: [
       {
         name: AI_ASSISTANT_EXTENSION_NAME,
-        title: 'Настройки персонального помощника',
+        title: 'Настройки персонального помощника', // i18n-ignore: метаданные реестра расширений
         icon: 'auto_awesome',
       },
     ],
-    title: 'Персональный помощник',
+    title: 'Персональный помощник', // i18n-ignore: метаданные реестра расширений
     description:
-      'Встроенный ИИ-помощник для пайщиков и совета: работает по вашему API-ключу (СберCloud / Cloud.ru, 152-ФЗ), с лимитами в рублях и голосовым вводом.',
+      'Встроенный ИИ-помощник для пайщиков и совета: работает по вашему API-ключу (СберCloud / Cloud.ru, 152-ФЗ), с лимитами в рублях и голосовым вводом.', // i18n-ignore: метаданные реестра расширений
     image: 'https://i.ibb.co/7np8Bpm/DALL-E-Futuristic-Robot-Art-Nouveau.webp',
     class: AiAssistantExtensionModule,
     extensionClass: AiAssistantExtension,
@@ -416,7 +415,7 @@ export const AppRegistry: INamedExtension = {
     defaults: { enabled: false, config: defaultAiAssistantConfig },
     schema: AiAssistantConfigSchema,
     configPolicy: aiAssistantConfigPolicy,
-    tags: ['ИИ', 'Помощник', 'Управление'],
+    tags: ['ИИ', 'Помощник', 'Управление'], // i18n-ignore: метаданные реестра расширений
     readme: getReadmeContent('./ai-assistant'),
     instructions: getInstructionsContent('./ai-assistant'),
     get is_desktop() {

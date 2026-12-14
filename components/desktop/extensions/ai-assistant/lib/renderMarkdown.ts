@@ -13,29 +13,46 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
+let slotSeq = 0;
+
+function formatEmphasis(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>');
+}
+
 function renderInline(escaped: string): string {
-  // Сначала защищаем инлайн-код, чтобы внутри него не срабатывали * и _
+  const nonce = `${(++slotSeq).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+  // Сначала защищаем инлайн-код, чтобы внутри него не срабатывали ссылки, * и _
   const codeSlots: string[] = [];
   let out = escaped.replace(/`([^`]+)`/g, (_m, code: string) => {
     const idx = codeSlots.length;
     codeSlots.push(`<code>${code}</code>`);
-    return `\u0000CODE${idx}\u0000`;
+    return `@@SLOT${nonce}C${idx}@@`;
   });
 
-  // Безопасные ссылки (только http/https и относительные пути)
+  // Безопасные ссылки (только http/https и относительные пути без //) выносим в слоты до **/__/~~
+  const linkSlots: string[] = [];
   out = out.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)"'<>]+|\/[^\s)"'<>]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+    /\[([^\]]+)\]\((https?:\/\/[^\s)"'<>]+|\/(?!\/)[^\s)"'<>]*)\)/g,
+    (_m, label: string, url: string) => {
+      const idx = linkSlots.length;
+      linkSlots.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${formatEmphasis(label)}</a>`);
+      return `@@SLOT${nonce}L${idx}@@`;
+    }
   );
 
-  // Жирный и курсив
-  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  out = out.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-  out = out.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
-  out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  // Жирный, курсив и зачёркивание
+  out = formatEmphasis(out);
 
-  // Возвращаем инлайн-код
-  out = out.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx: string) => codeSlots[Number(idx)] ?? '');
+  // Возвращаем ссылки и инлайн-код
+  const linkRe = new RegExp(`@@SLOT${nonce}L(\\d+)@@`, 'g');
+  const codeRe = new RegExp(`@@SLOT${nonce}C(\\d+)@@`, 'g');
+  out = out.replace(linkRe, (_m, idx: string) => linkSlots[Number(idx)] ?? '');
+  out = out.replace(codeRe, (_m, idx: string) => codeSlots[Number(idx)] ?? '');
   return out;
 }
 

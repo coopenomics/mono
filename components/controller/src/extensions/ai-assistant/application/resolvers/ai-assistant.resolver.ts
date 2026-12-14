@@ -1,6 +1,5 @@
 import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver, Subscription } from '@nestjs/graphql';
-import type { PubSub } from 'graphql-subscriptions';
 import {
   CurrentUser,
   DomainError,
@@ -8,7 +7,7 @@ import {
   RequireRight,
   RightsGuard,
 } from '@coopenomics/extension-kit';
-import { PUB_SUB } from '~/infrastructure/pubsub/pubsub.module';
+import { REALTIME_CHANNEL_PORT, type IRealtimeChannelPort } from '@coopenomics/innercoop';
 import {
   AiAdminConfigDTO,
   AiAnalyticsFilterInputDTO,
@@ -41,8 +40,15 @@ export class AiAssistantResolver {
     private readonly quotaService: AiQuotaService,
     private readonly agentService: AiAgentService,
     private readonly voiceService: AiVoiceService,
-    @Inject(PUB_SUB) private readonly pubSub: PubSub
+    @Inject(REALTIME_CHANNEL_PORT) private readonly realtime: IRealtimeChannelPort
   ) {}
+
+  private async assertEnabled(): Promise<void> {
+    const { enabled } = await this.configService.getResolved();
+    if (!enabled) {
+      throw DomainError.forbidden('AI_ASSISTANT_DISABLED');
+    }
+  }
 
   @Query(() => AiAssistantAccessDTO, {
     name: 'aiAssistantAccess',
@@ -60,6 +66,7 @@ export class AiAssistantResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('AiAssistant', 'use')
   async aiAssistantSessions(@CurrentUser() user: AiCallerUser): Promise<AiSessionDTO[]> {
+    await this.assertEnabled();
     return this.agentService.listSessions(user.username);
   }
 
@@ -73,6 +80,7 @@ export class AiAssistantResolver {
     @CurrentUser() user: AiCallerUser,
     @Args('sessionId', { type: () => String }) sessionId: string
   ): Promise<AiMessageDTO[]> {
+    await this.assertEnabled();
     return this.agentService.getMessages(user.username, sessionId);
   }
 
@@ -87,6 +95,7 @@ export class AiAssistantResolver {
     @Args('input', { type: () => AiCreateSessionInputDTO, nullable: true })
     input?: AiCreateSessionInputDTO
   ): Promise<AiSessionDTO> {
+    await this.assertEnabled();
     return this.agentService.createSession(user.username, input);
   }
 
@@ -100,6 +109,7 @@ export class AiAssistantResolver {
     @CurrentUser() user: AiCallerUser,
     @Args('sessionId', { type: () => String }) sessionId: string
   ): Promise<boolean> {
+    await this.assertEnabled();
     return this.agentService.deleteSession(user.username, sessionId);
   }
 
@@ -110,6 +120,7 @@ export class AiAssistantResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('AiAssistant', 'use')
   async aiAssistantUserMemories(@CurrentUser() user: AiCallerUser): Promise<AiUserMemoryDTO[]> {
+    await this.assertEnabled();
     return this.agentService.listUserMemories(user.username);
   }
 
@@ -123,6 +134,7 @@ export class AiAssistantResolver {
     @CurrentUser() user: AiCallerUser,
     @Args('memoryId', { type: () => String }) memoryId: string
   ): Promise<boolean> {
+    await this.assertEnabled();
     return this.agentService.deleteUserMemory(user.username, memoryId);
   }
 
@@ -199,7 +211,7 @@ export class AiAssistantResolver {
     if (!access.canUse) {
       throw DomainError.forbidden('AI_ASSISTANT_ACCESS_DENIED');
     }
-    return this.pubSub.asyncIterator(aiAssistantStreamTopic(user.username));
+    return this.realtime.asyncIterator(aiAssistantStreamTopic(user.username));
   }
 
   // ==================== Администрирование (Председатель) ====================

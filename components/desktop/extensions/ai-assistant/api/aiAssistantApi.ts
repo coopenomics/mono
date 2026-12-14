@@ -1,5 +1,7 @@
 import { env } from 'src/shared/config';
 import { resolveAccessToken } from 'src/shared/api/access-token';
+import { currentLocale } from 'src/shared/i18n';
+import { t } from '../i18n';
 
 export interface AiAssistantAccess {
   enabled: boolean;
@@ -118,27 +120,47 @@ export interface AiUsageSummary {
   }>;
 }
 
-async function gqlRequest<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+async function gqlRequest<T>(
+  query: string,
+  variables?: Record<string, unknown>,
+  timeoutMs = 30_000
+): Promise<T> {
   const token = await resolveAccessToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Accept-Language': currentLocale(),
+  };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${env.BACKEND_URL}/v1/graphql`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ query, variables }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
-  }
+  try {
+    const res = await fetch(`${env.BACKEND_URL}/v1/graphql`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ query, variables }),
+      signal: controller.signal,
+    });
 
-  const json = await res.json();
-  if (json.errors?.length) {
-    throw new Error(json.errors[0]?.message || 'GraphQL error');
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const json = await res.json();
+    if (json.errors?.length) {
+      throw new Error(json.errors[0]?.message || 'GraphQL error');
+    }
+    return json.data as T;
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(t('aiAssistant.api.requestTimeout'));
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return json.data as T;
 }
 
 export const aiAssistantApi = {
@@ -217,7 +239,8 @@ export const aiAssistantApi = {
           pendingAction { actionId mutation variables summary status result error }
         }
       }`,
-      { input: { sessionId, content, pageContext } }
+      { input: { sessionId, content, pageContext } },
+      180_000
     );
     return data.aiAssistantSendMessage;
   },
@@ -337,7 +360,9 @@ export const aiAssistantApi = {
     const token = await resolveAccessToken();
     if (!token || typeof window === 'undefined') return () => {};
 
-    const wsUrl = `${env.BACKEND_URL.replace(/^http/, 'ws')}/v1/graphql`;
+    const url = new URL('/v1/graphql', env.BACKEND_URL || window.location.origin);
+    url.protocol = url.protocol.replace(/^http/, 'ws');
+    const wsUrl = url.toString();
     const ws = new WebSocket(wsUrl, 'graphql-transport-ws');
     const subId = `ai-sub-${Date.now()}`;
 

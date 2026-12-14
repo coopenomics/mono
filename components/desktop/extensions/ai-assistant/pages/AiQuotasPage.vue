@@ -2,12 +2,12 @@
 .ai-page
   .ai-page__content
     BaseBanner(variant='info')
-      | Лимиты задаются в рублях и действуют на общий расход (текст + голос). Если текстовая модель бесплатная (0 ₽), списывается только распознавание речи. Значение 0 в поле лимита означает безлимит для включённой группы.
+      | {{ $t('aiAssistant.quotas.infoBanner') }}
 
     BaseCard
       .ai-section__head
-        .ai-section__title Групповые лимиты
-        .ai-section__sub Управляйте доступом и бюджетом в рублях для каждой группы кооператива
+        .ai-section__title {{ $t('aiAssistant.quotas.sectionTitle') }}
+        .ai-section__sub {{ $t('aiAssistant.quotas.sectionSub') }}
 
       .ai-quota-row(
         v-for='grp in groupDefs',
@@ -28,22 +28,22 @@
           BaseInput(
             v-model.number='form.group_quotas[grp.key].monthly_group_limit_rub',
             type='number',
-            label='Месяц на группу (₽)'
+            :label='$t("aiAssistant.quotas.monthlyGroupLabel")'
           )
           BaseInput(
             v-model.number='form.group_quotas[grp.key].daily_user_limit_rub',
             type='number',
-            label='День на человека (₽)'
+            :label='$t("aiAssistant.quotas.dailyUserLabel")'
           )
         .ai-quota-row__disabled(v-else)
-          BaseBadge(variant='neutral') Доступ отключён
+          BaseBadge(variant='neutral') {{ $t('aiAssistant.quotas.accessDisabled') }}
 
     .ai-actions-bar
-      BaseButton(variant='primary', :loading='saving', @click='onSave') Сохранить лимиты
+      BaseButton(variant='primary', :loading='saving', @click='onSave') {{ $t('aiAssistant.quotas.saveBtn') }}
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
   BaseBadge,
   BaseBanner,
@@ -53,15 +53,28 @@ import {
 } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { aiAssistantApi } from '../api/aiAssistantApi';
+import { t } from '../i18n';
 import { useAiAssistantStore } from '../model/useAiAssistantStore';
 
 const aiStore = useAiAssistantStore();
 
-const groupDefs = [
-  { key: 'participants', title: 'Пайщики', hint: 'Все активные пайщики кооператива (например, для Стола заказов)' },
-  { key: 'council', title: 'Члены совета', hint: 'Участники совета кооператива' },
-  { key: 'chairman', title: 'Председатель', hint: 'Всегда имеет доступ к помощнику' },
-] as const;
+const groupDefs = computed(() => [
+  {
+    key: 'participants' as const,
+    title: t('aiAssistant.quotas.groups.participantsTitle'),
+    hint: t('aiAssistant.quotas.groups.participantsHint'),
+  },
+  {
+    key: 'council' as const,
+    title: t('aiAssistant.quotas.groups.councilTitle'),
+    hint: t('aiAssistant.quotas.groups.councilHint'),
+  },
+  {
+    key: 'chairman' as const,
+    title: t('aiAssistant.quotas.groups.chairmanTitle'),
+    hint: t('aiAssistant.quotas.groups.chairmanHint'),
+  },
+]);
 
 const saving = ref(false);
 
@@ -73,9 +86,10 @@ const form = reactive({
   },
 });
 
-function toSafeNum(v: unknown, fallback = 0): number {
+function parseNonNegativeNum(v: unknown, fallback = 0): number | null {
+  if (v === '' || v === null || v === undefined) return fallback;
   const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
 async function loadConfig() {
@@ -85,36 +99,55 @@ async function loadConfig() {
       Object.assign(form.group_quotas, data.config.group_quotas);
     }
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Не удалось загрузить лимиты');
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.quotas.loadError'));
   }
 }
 
 async function onSave() {
+  const pMonthly = parseNonNegativeNum(form.group_quotas.participants.monthly_group_limit_rub, 0);
+  const pDaily = parseNonNegativeNum(form.group_quotas.participants.daily_user_limit_rub, 0);
+  const cMonthly = parseNonNegativeNum(form.group_quotas.council.monthly_group_limit_rub, 0);
+  const cDaily = parseNonNegativeNum(form.group_quotas.council.daily_user_limit_rub, 0);
+  const chMonthly = parseNonNegativeNum(form.group_quotas.chairman.monthly_group_limit_rub, 0);
+  const chDaily = parseNonNegativeNum(form.group_quotas.chairman.daily_user_limit_rub, 0);
+
+  if (
+    pMonthly === null ||
+    pDaily === null ||
+    cMonthly === null ||
+    cDaily === null ||
+    chMonthly === null ||
+    chDaily === null
+  ) {
+    FailAlert(t('aiAssistant.quotas.negativeLimit'));
+    return;
+  }
+
   saving.value = true;
   try {
     await aiAssistantApi.updateConfig({
       group_quotas: {
         participants: {
           enabled: Boolean(form.group_quotas.participants.enabled),
-          monthly_group_limit_rub: toSafeNum(form.group_quotas.participants.monthly_group_limit_rub),
-          daily_user_limit_rub: toSafeNum(form.group_quotas.participants.daily_user_limit_rub),
+          monthly_group_limit_rub: pMonthly,
+          daily_user_limit_rub: pDaily,
         },
         council: {
           enabled: Boolean(form.group_quotas.council.enabled),
-          monthly_group_limit_rub: toSafeNum(form.group_quotas.council.monthly_group_limit_rub),
-          daily_user_limit_rub: toSafeNum(form.group_quotas.council.daily_user_limit_rub),
+          monthly_group_limit_rub: cMonthly,
+          daily_user_limit_rub: cDaily,
         },
         chairman: {
           enabled: true,
-          monthly_group_limit_rub: toSafeNum(form.group_quotas.chairman.monthly_group_limit_rub),
-          daily_user_limit_rub: toSafeNum(form.group_quotas.chairman.daily_user_limit_rub),
+          monthly_group_limit_rub: chMonthly,
+          daily_user_limit_rub: chDaily,
         },
       },
     });
     await aiStore.loadAccess();
-    SuccessAlert('Групповые лимиты сохранены');
+    SuccessAlert(t('aiAssistant.quotas.saveSuccess'));
   } catch (err: unknown) {
-    FailAlert(err instanceof Error ? err.message : 'Ошибка сохранения лимитов');
+    FailAlert(err instanceof Error ? err.message : t('aiAssistant.quotas.saveError'));
   } finally {
     saving.value = false;
   }

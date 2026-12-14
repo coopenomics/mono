@@ -173,6 +173,8 @@ export const REMOTE_PORTS = {
    * Только для пакета-наследника `@voskhod/capital`.
    */
   'legacyData.capital': LEGACY_DATA_METHODS,
+  /** Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only). */
+  aiAssistant: ['invokeMention'],
 } as const;
 
 /** Порт реестра доверенностей. */

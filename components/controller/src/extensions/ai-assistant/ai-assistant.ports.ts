@@ -1,4 +1,10 @@
-import { ACCOUNT_PORT, DESKTOP_GRANTS_REGISTRY_PORT, LOGGER_PORT } from '@coopenomics/innercoop';
+import {
+  ACCOUNT_PORT,
+  DESKTOP_GRANTS_REGISTRY_PORT,
+  LOGGER_PORT,
+  REALTIME_CHANNEL_PORT,
+  SECRET_CIPHER_PORT,
+} from '@coopenomics/innercoop';
 
 export interface IAiPlaybook {
   readonly id: string;
@@ -14,6 +20,8 @@ export const aiAssistantPorts = {
     ACCOUNT_PORT,
     DESKTOP_GRANTS_REGISTRY_PORT,
     LOGGER_PORT,
+    REALTIME_CHANNEL_PORT,
+    SECRET_CIPHER_PORT,
   ],
   optional: [],
 };

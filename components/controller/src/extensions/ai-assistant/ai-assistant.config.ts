@@ -1,3 +1,4 @@
+// i18n-ignore-file: схема настроек расширения (метаданные полей формы для администратора)
 import { z } from 'zod';
 import {
   describeConfigField,

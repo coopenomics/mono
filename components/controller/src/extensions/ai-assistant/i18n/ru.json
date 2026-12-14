@@ -1,0 +1,32 @@
+{
+  "aiAssistant": {
+    "title": "Персональный помощник"
+  },
+  "errors": {
+    "AI_ASSISTANT_WS_AUTH_REQUIRED": "Для подписки на события помощника необходима авторизация",
+    "AI_ASSISTANT_ACCESS_DENIED": "Доступ к ИИ-помощнику для вашей учётной записи закрыт",
+    "AI_ASSISTANT_DISABLED": "Расширение «Персональный помощник» отключено администратором кооператива",
+    "AI_ASSISTANT_INVALID_UUID": "Неверный идентификатор {field}",
+    "AI_ASSISTANT_MEMORY_FACT_EMPTY": "Текст факта для сохранения в памяти пуст",
+    "AI_ASSISTANT_SESSION_NOT_FOUND": "Сессия диалога не найдена",
+    "AI_ASSISTANT_MESSAGE_EMPTY": "Сообщение не должно быть пустым",
+    "AI_ASSISTANT_MESSAGE_TOO_LONG": "Сообщение превышает допустимую длину 16 000 символов",
+    "AI_ASSISTANT_CONCURRENT_REQUEST": "Предыдущий запрос ещё обрабатывается. Дождитесь ответа и повторите попытку",
+    "AI_ASSISTANT_AGENT_ERROR": "Не удалось выполнить запрос к модели. Повторите попытку позже",
+    "AI_ASSISTANT_PENDING_ACTION_NOT_FOUND": "Предложенное действие не найдено",
+    "AI_ASSISTANT_PENDING_ACTION_ALREADY_PROCESSED": "Предложенное действие уже обработано",
+    "AI_ASSISTANT_NOT_INSTALLED": "Расширение «Персональный помощник» не установлено на узле",
+    "AI_ASSISTANT_INVALID_CONFIG": "Неверные настройки помощника: {details}",
+    "AI_ASSISTANT_INVALID_URL": "Недопустимый внешний адрес API: разрешены только публичные адреса HTTPS",
+    "AI_ASSISTANT_INVALID_DATE": "Неверный формат или значение календарной даты",
+    "AI_ASSISTANT_RATE_LIMIT_EXCEEDED": "Превышен минутный лимит обращений к помощнику. Подождите минуту",
+    "AI_ASSISTANT_DAILY_LIMIT_EXCEEDED": "Исчерпан дневной рублёвый лимит обращений к помощнику",
+    "AI_ASSISTANT_MONTHLY_USER_LIMIT_EXCEEDED": "Исчерпан персональный месячный рублёвый лимит обращений к помощнику",
+    "AI_ASSISTANT_MONTHLY_GROUP_LIMIT_EXCEEDED": "Исчерпан групповой месячный рублёвый лимит обращений к помощнику",
+    "AI_ASSISTANT_VOICE_DISABLED": "Голосовой ввод отключён в настройках помощника",
+    "AI_ASSISTANT_VOICE_TOO_LONG": "Голосовое сообщение превышает допустимую длительность",
+    "AI_ASSISTANT_VOICE_INVALID_SIZE": "Голосовой файл пуст или превышает допустимый размер 25 МБ",
+    "AI_ASSISTANT_VOICE_UNSUPPORTED_MIME": "Неподдерживаемый формат аудиофайла для распознавания речи",
+    "AI_ASSISTANT_VOICE_ERROR": "Провайдер распознавания речи вернул ошибку (HTTP {status})"
+  }
+}
