@@ -11,12 +11,15 @@ button.ws-switcher(type='button', aria-haspopup='dialog', @click='palette.open()
       span.ws-switcher__title-box
         span.ws-switcher__title(:title='currentTitle') {{ currentTitle }}
   //- Нижняя строка называет действие словами — чтобы в шапке читалась кнопка
-  //- выбора стола, а не заголовок.
+  //- выбора стола, а не заголовок. Справа могут располагаться кнопки расширений (например, @ai).
   span.ws-switcher__footer
-    span {{ workspaces.length > 1 ? t('desktop.workspaceSwitcher.switchLabel') : t('desktop.workspaceSwitcher.searchLabel') }}
-    span.ws-switcher__keys(aria-hidden='true')
-      span.kbd {{ modKey }}
-      span.kbd K
+    span.ws-switcher__footer-main
+      span {{ workspaces.length > 1 ? t('desktop.workspaceSwitcher.switchLabel') : t('desktop.workspaceSwitcher.searchLabel') }}
+      span.ws-switcher__keys(aria-hidden='true')
+        span.kbd {{ modKey }}
+        span.kbd K
+    span.ws-switcher__footer-actions(v-if='switcherActions.length > 0', @click.stop)
+      component(v-for='entry in switcherActions', :key='entry.id', :is='entry.component')
 </template>
 
 <script setup lang="ts">
@@ -26,6 +29,9 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useCommandPaletteStore } from 'src/entities/CommandPalette/model';
 import logoSvg from 'src/assets/logo.svg?raw';
 import { t } from 'src/shared/i18n';
+import { getWorkspaceSwitcherActions } from 'src/shared/lib/overlays/workspace-switcher-actions';
+
+const switcherActions = getWorkspaceSwitcherActions();
 
 const desktop = useDesktopStore();
 const system = useSystemStore();
@@ -174,6 +180,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--p-2);
   padding: calc(var(--p-1) * 1.5) var(--p-2) calc(var(--p-1) * 1.5) var(--p-3);
   border-top: 1px solid var(--p-line);
   background: var(--p-surface-2);
@@ -182,6 +189,20 @@ onMounted(() => {
   font-weight: 500;
   color: var(--p-ink-2);
   transition: color 0.15s ease;
+}
+.ws-switcher__footer-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2);
+  flex: 1;
+  min-width: 0;
+}
+.ws-switcher__footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-1);
+  flex-shrink: 0;
 }
 .ws-switcher__keys {
   display: inline-flex;
