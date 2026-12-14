@@ -1,7 +1,7 @@
 // i18n-ignore-file: unit-тесты безопасности ИИ-помощника
-import { assertSafeExternalUrl } from './ai-url-safety';
+import { assertSafeExternalUrl, isPrivateOrReservedIp } from './ai-url-safety';
 import { AiOutputFormatterService, stripPiiFromToolOutput } from './ai-output-formatter.service';
-import { AiSchemaIndexService } from './ai-schema-index.service';
+import { AiSchemaIndexService, resolveOperationDomain } from './ai-schema-index.service';
 
 describe('ai-assistant security & data integrity', () => {
   describe('assertSafeExternalUrl (SSRF)', () => {
@@ -12,6 +12,23 @@ describe('ai-assistant security & data integrity', () => {
       await expect(assertSafeExternalUrl('https://10.0.0.5/v1')).rejects.toThrow();
       await expect(assertSafeExternalUrl('https://192.168.1.10/v1')).rejects.toThrow();
       await expect(assertSafeExternalUrl('https://core-ports:8090/v1')).rejects.toThrow();
+      await expect(assertSafeExternalUrl('https://[0:0:0:0:0:ffff:127.0.0.1]/v1')).rejects.toThrow();
+      await expect(assertSafeExternalUrl('https://[::127.0.0.1]/v1')).rejects.toThrow();
+    });
+
+    it('detects private, mapped, compatible, ULA, link-local and multicast IPv6 addresses', () => {
+      expect(isPrivateOrReservedIp('0:0:0:0:0:ffff:127.0.0.1')).toBe(true);
+      expect(isPrivateOrReservedIp('::127.0.0.1')).toBe(true);
+      expect(isPrivateOrReservedIp('::ffff:7f00:1')).toBe(true);
+      expect(isPrivateOrReservedIp('::ffff:10.0.0.5')).toBe(true);
+      expect(isPrivateOrReservedIp('::1')).toBe(true);
+      expect(isPrivateOrReservedIp('::')).toBe(true);
+      expect(isPrivateOrReservedIp('fc00::1')).toBe(true);
+      expect(isPrivateOrReservedIp('fd12:3456::1')).toBe(true);
+      expect(isPrivateOrReservedIp('fe80::1')).toBe(true);
+      expect(isPrivateOrReservedIp('ff02::1')).toBe(true);
+      expect(isPrivateOrReservedIp('2606:4700:4700::1111')).toBe(false);
+      expect(isPrivateOrReservedIp('::ffff:8.8.8.8')).toBe(false);
     });
   });
 
@@ -29,7 +46,32 @@ describe('ai-assistant security & data integrity', () => {
         balance: '50000.0000 RUB',
         nested: {
           full_address: 'Москва, ул. Пушкина, 1',
+          fact_address: 'Москва, ул. Лермонтова, 2',
           id: 42,
+        },
+        passportDetails: {
+          series: '4510',
+          number: '123456',
+          issued_by: 'ОВД Тверского района',
+          issued_at: '2015-05-10',
+          code: '770-001',
+        },
+        orgDetails: {
+          ogrn: '1027700132195',
+          kpp: '770701001',
+          short_name: 'ПК ВОСХОД',
+          full_name: 'Потребительский кооператив ВОСХОД',
+        },
+        bank: {
+          card_number: '2200700012345678',
+          account_number: '40702810900000012345',
+          bik: '044525225',
+          corr: '30101810400000000225',
+        },
+        document: {
+          html: '<p>Секрет</p>',
+          meta: { raw: true },
+          binary: 'JVBERi0xLjQ=',
         },
       };
       const result = stripPiiFromToolOutput(input) as Record<string, any>;
@@ -44,6 +86,23 @@ describe('ai-assistant security & data integrity', () => {
       expect(result.passport).toBe('[скрыто]');
       expect(result.inn).toBe('[скрыто]');
       expect(result.nested.full_address).toBe('[скрыто]');
+      expect(result.nested.fact_address).toBe('[скрыто]');
+      expect(result.passportDetails.series).toBe('[скрыто]');
+      expect(result.passportDetails.number).toBe('[скрыто]');
+      expect(result.passportDetails.issued_by).toBe('[скрыто]');
+      expect(result.passportDetails.issued_at).toBe('[скрыто]');
+      expect(result.passportDetails.code).toBe('[скрыто]');
+      expect(result.orgDetails.ogrn).toBe('[скрыто]');
+      expect(result.orgDetails.kpp).toBe('[скрыто]');
+      expect(result.orgDetails.short_name).toBe('[скрыто]');
+      expect(result.orgDetails.full_name).toBe('[скрыто]');
+      expect(result.bank.card_number).toBe('[скрыто]');
+      expect(result.bank.account_number).toBe('[скрыто]');
+      expect(result.bank.bik).toBe('[скрыто]');
+      expect(result.bank.corr).toBe('[скрыто]');
+      expect(result.document.html).toBe('[скрыто]');
+      expect(result.document.meta).toBe('[скрыто]');
+      expect(result.document.binary).toBe('[скрыто]');
     });
   });
 
@@ -90,6 +149,33 @@ describe('ai-assistant security & data integrity', () => {
     it('blocks excessive AST nesting depth', () => {
       const deep = 'query { a { b { c { d { e { f { g { h { i { j } } } } } } } } } }';
       expect(schemaService.validateAst(deep, 'query').ok).toBe(false);
+    });
+
+    it('blocks GraphQL field aliases', () => {
+      expect(schemaService.validateAst('query { a: getAgenda { _id } }', 'query').ok).toBe(false);
+      expect(schemaService.validateAst('query { getAgenda { secretSeries: series } }', 'query').ok).toBe(false);
+    });
+
+    it('blocks GraphQL fragments and non-Field mutation selections', () => {
+      expect(
+        schemaService.validateAst(
+          'query { getAgenda { ...AgendaFields } } fragment AgendaFields on Agenda { _id }',
+          'query'
+        ).ok
+      ).toBe(false);
+      expect(schemaService.validateAst('query { getAgenda { ... on Agenda { _id } } }', 'query').ok).toBe(false);
+      expect(schemaService.validateAst('mutation { ... on Mutation { opOne(id: 1) } }', 'mutation').ok).toBe(false);
+    });
+  });
+
+  describe('DOMAIN_RULES classification', () => {
+    it('classifies expenseAdvancesByCooperative under expenses rather than chairman even with council description', () => {
+      const res = resolveOperationDomain(
+        'expenseAdvancesByCooperative',
+        'Авансы кооператива по решениям совета и председателя'
+      );
+      expect(res.domain).toBe('expenses');
+      expect(res.councilOnly).toBe(false);
     });
   });
 });

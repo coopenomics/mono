@@ -7,6 +7,7 @@
     "AI_ASSISTANT_ACCESS_DENIED": "Доступ к ИИ-помощнику для вашей учётной записи закрыт",
     "AI_ASSISTANT_DISABLED": "Расширение «Персональный помощник» отключено администратором кооператива",
     "AI_ASSISTANT_INVALID_UUID": "Неверный идентификатор {field}",
+    "AI_ASSISTANT_INVALID_CONTEXT_TYPE": "Недопустимый тип контекста сессии",
     "AI_ASSISTANT_MEMORY_FACT_EMPTY": "Текст факта для сохранения в памяти пуст",
     "AI_ASSISTANT_SESSION_NOT_FOUND": "Сессия диалога не найдена",
     "AI_ASSISTANT_MESSAGE_EMPTY": "Сообщение не должно быть пустым",

@@ -44,6 +44,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useLiveReload } from 'src/shared/lib/realtime';
 import {
   BaseBadge,
   BaseBanner,
@@ -152,6 +153,12 @@ async function onSave() {
     saving.value = false;
   }
 }
+
+useLiveReload([{ code: 'core', table: 'extensions' }], () => {
+  if (!saving.value) {
+    void loadConfig();
+  }
+});
 
 onMounted(() => {
   void loadConfig();

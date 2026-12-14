@@ -23,34 +23,80 @@ function isPrivateIpv4(ip: string): boolean {
   return !valid || isPrivateIpv4Octets(parts[0], parts[1]);
 }
 
-function extractMappedIpv4(lower: string): string | null {
-  if (!lower.startsWith('::ffff:')) return null;
-  const tail = lower.slice(7);
-  if (net.isIPv4(tail)) return tail;
-  const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(tail);
-  if (!hexMatch) return null;
-  const hi = parseInt(hexMatch[1], 16);
-  const lo = parseInt(hexMatch[2], 16);
-  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+function expandEmbeddedIpv4(ip: string): string | null {
+  const lastColon = ip.lastIndexOf(':');
+  if (lastColon === -1) return null;
+  const ipv4Part = ip.slice(lastColon + 1);
+  if (!net.isIPv4(ipv4Part)) return null;
+  const octets = ipv4Part.split('.').map(Number);
+  const hi = (octets[0] << 8) | octets[1];
+  const lo = (octets[2] << 8) | octets[3];
+  return `${ip.slice(0, lastColon)}:${hi.toString(16)}:${lo.toString(16)}`;
+}
+
+function expandIpv6Segments(normalized: string): string[] | null {
+  const halves = normalized.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - left.length - right.length;
+  if ((halves.length === 1 && missing !== 0) || missing < 0) return null;
+  const full = [...left, ...Array<string>(Math.max(0, missing)).fill('0'), ...right];
+  return full.length === 8 ? full : null;
+}
+
+function parseIpv6Groups(rawIp: string): number[] | null {
+  const withoutZone = rawIp.toLowerCase().split('%')[0];
+  const normalized = withoutZone.includes('.') ? expandEmbeddedIpv4(withoutZone) : withoutZone;
+  if (!normalized) return null;
+
+  const full = expandIpv6Segments(normalized);
+  if (!full || full.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) return null;
+  return full.map((part) => parseInt(part, 16));
+}
+
+function isIpv4MappedPrefix(groups: number[]): boolean {
+  return groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
 }
 
 function isPrivateIpv6(ip: string): boolean {
-  const lower = ip.toLowerCase().split('%')[0];
-  if (lower === '::' || lower === '::1') return true;
-  const mapped = extractMappedIpv4(lower);
-  if (mapped) return isPrivateIpv4(mapped);
-  const firstHextet = parseInt(lower.split(':')[0] || '0', 16);
-  if ((firstHextet & 0xfe00) === 0xfc00) return true; // fc00::/7
-  if ((firstHextet & 0xffc0) === 0xfe80) return true; // fe80::/10
-  if ((firstHextet & 0xff00) === 0xff00) return true; // ff00::/8
+  const groups = parseIpv6Groups(ip);
+  if (!groups) return true;
+
+  // ::, ::1 и ::/96 (IPv4-compatible IPv6)
+  if (groups.slice(0, 6).every((g) => g === 0)) return true;
+
+  // ::ffff:0:0/96 (IPv4-mapped IPv6)
+  if (isIpv4MappedPrefix(groups)) {
+    const a = (groups[6] >> 8) & 0xff;
+    const b = groups[6] & 0xff;
+    return isPrivateIpv4Octets(a, b);
+  }
+
+  if ((groups[0] & 0xfe00) === 0xfc00) return true; // fc00::/7
+  if ((groups[0] & 0xffc0) === 0xfe80) return true; // fe80::/10
+  if ((groups[0] & 0xff00) === 0xff00) return true; // ff00::/8
   return false;
 }
 
 export function isPrivateOrReservedIp(ip: string): boolean {
-  const ver = net.isIP(ip);
-  if (ver === 4) return isPrivateIpv4(ip);
-  if (ver === 6) return isPrivateIpv6(ip);
+  const clean = ip.split('%')[0];
+  const ver = net.isIP(clean);
+  if (ver === 4) return isPrivateIpv4(clean);
+  if (ver === 6) return isPrivateIpv6(clean);
   return true;
+}
+
+/**
+ * Синхронная проверка синтаксиса внешнего HTTPS URL (для Zod-схемы конфигурации).
+ */
+export function isSafeExternalUrlSyntax(rawUrl: string): boolean {
+  try {
+    const { hostname } = validateUrlSyntax(rawUrl);
+    return net.isIP(hostname) === 0 || !isPrivateOrReservedIp(hostname);
+  } catch {
+    return false;
+  }
 }
 
 function validateUrlSyntax(rawUrl: string): { url: URL; hostname: string } {

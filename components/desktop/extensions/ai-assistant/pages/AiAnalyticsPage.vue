@@ -41,7 +41,7 @@
       :columns='analyticsColumns',
       :loading='loading',
       clickable-rows,
-      row-key='username',
+      :row-key='(r) => `${r.username}:${r.roleGroup}`',
       @row-click='openUserDrawer'
     )
       template(#cell-displayName='{ row }')
@@ -123,6 +123,7 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, onMounted, ref } from 'vue';
 import { QDate, QIcon, QMenu } from 'quasar';
+import { useLiveReload } from 'src/shared/lib/realtime';
 import {
   BaseBadge,
   BaseButton,
@@ -369,6 +370,10 @@ const RefreshAnalyticsButton = defineComponent({
         () => [h(QIcon, { name: 'refresh', size: '16px' }), h('span', { class: 'q-ml-xs' }, t('aiAssistant.analytics.refreshBtn'))]
       );
   },
+});
+
+useLiveReload([{ code: 'core', table: 'extensions' }], () => {
+  void loadAnalytics();
 });
 
 onMounted(() => {

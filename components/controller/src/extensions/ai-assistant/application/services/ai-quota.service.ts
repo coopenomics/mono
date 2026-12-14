@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
 import { DomainError, KYSELY } from '@coopenomics/extension-kit';
-import { ACCOUNT_PORT, type IAccountPort } from '@coopenomics/innercoop';
+import { ACCOUNT_PORT, MonoAccountStatus, type IAccountPort } from '@coopenomics/innercoop';
 import type { IAiAssistantConfig } from '../../ai-assistant.config';
 import type {
   AiAnalyticsFilterInputDTO,
@@ -18,7 +18,7 @@ export type AiRoleGroup = 'chairman' | 'council' | 'participant';
 export interface AiCallerUser {
   username: string;
   role?: string;
-  status?: string;
+  status?: MonoAccountStatus;
 }
 
 export interface EffectiveQuota {
@@ -76,7 +76,7 @@ export class AiQuotaService {
 
   resolveEffectiveQuota(config: IAiAssistantConfig, user: AiCallerUser): EffectiveQuota {
     const roleGroup = this.resolveRoleGroup(user);
-    if (roleGroup === 'participant' && user.status !== 'active') {
+    if (roleGroup === 'participant' && user.status !== MonoAccountStatus.Active) {
       return {
         allowed: false,
         roleGroup,

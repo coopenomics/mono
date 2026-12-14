@@ -58,21 +58,67 @@ export class AiConfigService {
     this.logger.setContext(AiConfigService.name);
   }
 
-  private decryptApiKey(stored: string): string {
+  private normalizeUrl(url?: string): string {
+    return (url ?? '').trim().replace(/\/+$/, '');
+  }
+
+  private unwrapBoundSecret(raw: string, baseUrl: string, voiceBaseUrl: string): string {
+    if (!raw.startsWith('{"k":')) return raw;
+    try {
+      const parsed = JSON.parse(raw) as { k?: string; b?: string; v?: string };
+      if (parsed.b !== this.normalizeUrl(baseUrl) || parsed.v !== this.normalizeUrl(voiceBaseUrl)) {
+        this.logger.warn('AI api_key ignored because base_url or voice_base_url changed');
+        return '';
+      }
+      return typeof parsed.k === 'string' ? parsed.k : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private decryptApiKey(stored: string, baseUrl: string, voiceBaseUrl: string): string {
     const trimmed = stored.trim();
     if (!trimmed) return '';
     if (!trimmed.startsWith('enc:')) return trimmed;
     try {
-      return this.cipher.decrypt(trimmed.slice(4));
+      const raw = this.cipher.decrypt(trimmed.slice(4));
+      return this.unwrapBoundSecret(raw, baseUrl, voiceBaseUrl);
     } catch (err: unknown) {
       this.logger.warn(`Failed to decrypt AI api_key: ${err instanceof Error ? err.message : String(err)}`);
       return '';
     }
   }
 
-  private encryptApiKey(plain: string): string {
+  private encryptApiKey(plain: string, baseUrl: string, voiceBaseUrl: string): string {
     const trimmed = plain.trim();
-    return trimmed ? `enc:${this.cipher.encrypt(trimmed)}` : '';
+    if (!trimmed) return '';
+    const payload = JSON.stringify({
+      k: trimmed,
+      b: this.normalizeUrl(baseUrl),
+      v: this.normalizeUrl(voiceBaseUrl),
+    });
+    return `enc:${this.cipher.encrypt(payload)}`;
+  }
+
+  private async ensureStoredKeyEncrypted(cfg: IAiAssistantConfig): Promise<IAiAssistantConfig> {
+    const trimmed = cfg.api_key.trim();
+    if (!trimmed || trimmed.startsWith('enc:')) return cfg;
+    const encryptedConfig: IAiAssistantConfig = {
+      ...cfg,
+      api_key: this.encryptApiKey(trimmed, cfg.base_url, cfg.voice_base_url),
+    };
+    await this.extensionRepository.update({
+      name: AI_ASSISTANT_EXTENSION_NAME,
+      config: encryptedConfig,
+    });
+    return encryptedConfig;
+  }
+
+  async ensureApiKeyEncrypted(): Promise<void> {
+    const ext = await this.extensionRepository.findByName(AI_ASSISTANT_EXTENSION_NAME);
+    if (!ext) return;
+    const cfg = this.parseStoredConfig(ext.config);
+    await this.ensureStoredKeyEncrypted(cfg);
   }
 
   private parseStoredConfig(raw: unknown): IAiAssistantConfig {
@@ -85,19 +131,20 @@ export class AiConfigService {
     if (!ext || !ext.enabled) {
       return { enabled: false, config: defaultAiAssistantConfig };
     }
-    const cfg = this.parseStoredConfig(ext.config);
+    const cfg = await this.ensureStoredKeyEncrypted(this.parseStoredConfig(ext.config));
     return {
       enabled: true,
       config: {
         ...cfg,
-        api_key: this.decryptApiKey(cfg.api_key),
+        api_key: this.decryptApiKey(cfg.api_key, cfg.base_url, cfg.voice_base_url),
       },
     };
   }
 
   async getAdminConfig(): Promise<AiAdminConfigDTO> {
     const ext = await this.extensionRepository.findByName(AI_ASSISTANT_EXTENSION_NAME);
-    const cfg = this.parseStoredConfig(ext?.config);
+    const parsed = this.parseStoredConfig(ext?.config);
+    const cfg = ext ? await this.ensureStoredKeyEncrypted(parsed) : parsed;
     const hasApiKey = Boolean(cfg.api_key && cfg.api_key.trim().length > 0);
     // Никогда не отдаём реальный API-ключ на фронтенд
     return {
@@ -112,15 +159,15 @@ export class AiConfigService {
     if (rawKey.length > 0 && rawKey !== EXTENSION_SECRET_SET) {
       return rawKey;
     }
-    const nextBaseUrl = typeof patch.base_url === 'string' ? patch.base_url.trim() : baseCfg.base_url;
-    const nextVoiceUrl = typeof patch.voice_base_url === 'string' ? patch.voice_base_url.trim() : baseCfg.voice_base_url;
-    const baseUrlChanged = nextBaseUrl.replace(/\/+$/, '') !== baseCfg.base_url.replace(/\/+$/, '');
-    const voiceUrlChanged = nextVoiceUrl.replace(/\/+$/, '') !== (baseCfg.voice_base_url || '').replace(/\/+$/, '');
+    const nextBaseUrl = typeof patch.base_url === 'string' ? patch.base_url : baseCfg.base_url;
+    const nextVoiceUrl = typeof patch.voice_base_url === 'string' ? patch.voice_base_url : baseCfg.voice_base_url;
+    const baseUrlChanged = this.normalizeUrl(nextBaseUrl) !== this.normalizeUrl(baseCfg.base_url);
+    const voiceUrlChanged = this.normalizeUrl(nextVoiceUrl) !== this.normalizeUrl(baseCfg.voice_base_url);
     // При смене URL без передачи нового ключа сбрасываем старый секрет
     if (baseUrlChanged || voiceUrlChanged) {
       return '';
     }
-    return this.decryptApiKey(baseCfg.api_key);
+    return this.decryptApiKey(baseCfg.api_key, baseCfg.base_url, baseCfg.voice_base_url);
   }
 
   private async syncSbercloudPricing(config: IAiAssistantConfig, plainApiKey: string): Promise<void> {
@@ -167,7 +214,7 @@ export class AiConfigService {
     }
 
     await this.syncSbercloudPricing(finalConfig, plainApiKey);
-    finalConfig.api_key = this.encryptApiKey(plainApiKey);
+    finalConfig.api_key = this.encryptApiKey(plainApiKey, finalConfig.base_url, finalConfig.voice_base_url);
 
     await this.extensionRepository.update({
       name: AI_ASSISTANT_EXTENSION_NAME,
@@ -182,9 +229,10 @@ export class AiConfigService {
     apiKey: string;
   }> {
     const ext = await this.extensionRepository.findByName(AI_ASSISTANT_EXTENSION_NAME);
-    const config = this.parseStoredConfig(ext?.config);
-    const savedBaseUrl = config.base_url.replace(/\/+$/, '');
-    const requestedBaseUrl = input?.baseUrl?.trim().replace(/\/+$/, '');
+    const parsed = this.parseStoredConfig(ext?.config);
+    const config = ext ? await this.ensureStoredKeyEncrypted(parsed) : parsed;
+    const savedBaseUrl = this.normalizeUrl(config.base_url);
+    const requestedBaseUrl = this.normalizeUrl(input?.baseUrl);
     const baseUrl = requestedBaseUrl || savedBaseUrl;
     const model = input?.model?.trim() || config.model;
 
@@ -194,7 +242,7 @@ export class AiConfigService {
       incomingKey && incomingKey !== EXTENSION_SECRET_SET
         ? incomingKey
         : useSavedKey
-          ? this.decryptApiKey(config.api_key)
+          ? this.decryptApiKey(config.api_key, config.base_url, config.voice_base_url)
           : '';
 
     return { baseUrl, model, apiKey };
@@ -254,6 +302,7 @@ export class AiConfigService {
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
     const controller = new AbortController();
+    // timing: timeout — предел ожидания списка моделей LLM-провайдера
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
       await assertSafeExternalUrl(baseUrl);
@@ -264,6 +313,7 @@ export class AiConfigService {
         redirect: 'error',
       });
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
         this.logger.warn(`AI listModels failed HTTP ${response.status}`);
         return [];
       }
@@ -312,6 +362,7 @@ export class AiConfigService {
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
     const controller = new AbortController();
+    // timing: timeout — предел ожидания тестового запроса к LLM-провайдеру
     const timeout = setTimeout(() => controller.abort(), 20_000);
     try {
       const response = await fetch(`${baseUrl}/chat/completions`, {

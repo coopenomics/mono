@@ -43,10 +43,14 @@ export class AiAssistantResolver {
     @Inject(REALTIME_CHANNEL_PORT) private readonly realtime: IRealtimeChannelPort
   ) {}
 
-  private async assertEnabled(): Promise<void> {
-    const { enabled } = await this.configService.getResolved();
+  private async assertCanUse(user: AiCallerUser): Promise<void> {
+    const { enabled, config } = await this.configService.getResolved();
     if (!enabled) {
       throw DomainError.forbidden('AI_ASSISTANT_DISABLED');
+    }
+    const quota = this.quotaService.resolveEffectiveQuota(config, user);
+    if (!quota.allowed) {
+      throw DomainError.forbidden('AI_ASSISTANT_ACCESS_DENIED');
     }
   }
 
@@ -66,7 +70,7 @@ export class AiAssistantResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('AiAssistant', 'use')
   async aiAssistantSessions(@CurrentUser() user: AiCallerUser): Promise<AiSessionDTO[]> {
-    await this.assertEnabled();
+    await this.assertCanUse(user);
     return this.agentService.listSessions(user.username);
   }
 
@@ -80,7 +84,7 @@ export class AiAssistantResolver {
     @CurrentUser() user: AiCallerUser,
     @Args('sessionId', { type: () => String }) sessionId: string
   ): Promise<AiMessageDTO[]> {
-    await this.assertEnabled();
+    await this.assertCanUse(user);
     return this.agentService.getMessages(user.username, sessionId);
   }
 
@@ -95,7 +99,7 @@ export class AiAssistantResolver {
     @Args('input', { type: () => AiCreateSessionInputDTO, nullable: true })
     input?: AiCreateSessionInputDTO
   ): Promise<AiSessionDTO> {
-    await this.assertEnabled();
+    await this.assertCanUse(user);
     return this.agentService.createSession(user.username, input);
   }
 
@@ -109,7 +113,7 @@ export class AiAssistantResolver {
     @CurrentUser() user: AiCallerUser,
     @Args('sessionId', { type: () => String }) sessionId: string
   ): Promise<boolean> {
-    await this.assertEnabled();
+    await this.assertCanUse(user);
     return this.agentService.deleteSession(user.username, sessionId);
   }
 
@@ -120,7 +124,7 @@ export class AiAssistantResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('AiAssistant', 'use')
   async aiAssistantUserMemories(@CurrentUser() user: AiCallerUser): Promise<AiUserMemoryDTO[]> {
-    await this.assertEnabled();
+    await this.assertCanUse(user);
     return this.agentService.listUserMemories(user.username);
   }
 
@@ -134,7 +138,7 @@ export class AiAssistantResolver {
     @CurrentUser() user: AiCallerUser,
     @Args('memoryId', { type: () => String }) memoryId: string
   ): Promise<boolean> {
-    await this.assertEnabled();
+    await this.assertCanUse(user);
     return this.agentService.deleteUserMemory(user.username, memoryId);
   }
 

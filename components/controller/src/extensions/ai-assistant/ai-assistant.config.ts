@@ -5,6 +5,7 @@ import {
   ExtensionConfigSuppliedBy,
   type ExtensionConfigPolicy,
 } from '@coopenomics/extension-kit';
+import { isSafeExternalUrlSyntax } from './application/services/ai-url-safety';
 
 export const AI_ASSISTANT_EXTENSION_NAME = 'ai-assistant';
 
@@ -38,6 +39,9 @@ export const AiAssistantConfigSchema = z.object({
   base_url: z
     .string()
     .default(DEFAULT_SBERCLOUD_BASE_URL)
+    .refine((val) => isSafeExternalUrlSyntax(val.trim()), {
+      message: 'Базовый URL API должен использовать HTTPS и указывать на внешний адрес.',
+    })
     .describe(
       describeConfigField({
         label: 'Базовый URL API',
@@ -97,6 +101,9 @@ export const AiAssistantConfigSchema = z.object({
   voice_base_url: z
     .string()
     .default('')
+    .refine((val) => !val.trim() || isSafeExternalUrlSyntax(val.trim()), {
+      message: 'URL голосовой модели должен использовать HTTPS и указывать на внешний адрес.',
+    })
     .describe(
       describeConfigField({
         label: 'URL для голосовой модели (опционально)',

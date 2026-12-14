@@ -37,13 +37,15 @@ export class AiAssistantExtension extends BaseExtensionModule {
     @Inject(EXTENSION_REPOSITORY)
     private readonly extensionRepository: ExtensionDomainRepository<IAiAssistantConfig>,
     @Inject(LOGGER_PORT)
-    private readonly logger: ILoggerPort
+    private readonly logger: ILoggerPort,
+    private readonly configService: AiConfigService
   ) {
     super();
     this.logger.setContext(AiAssistantExtension.name);
   }
 
   async initialize(): Promise<void> {
+    await this.configService.ensureApiKeyEncrypted();
     const ext = await this.extensionRepository.findByName(this.name);
     if (ext) {
       this.extension = ext;

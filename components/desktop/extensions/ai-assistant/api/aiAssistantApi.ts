@@ -120,6 +120,20 @@ export interface AiUsageSummary {
   }>;
 }
 
+function createGraphqlError(gqlErr: { message?: string; extensions?: Record<string, unknown> } | undefined): Error {
+  const err = new Error(gqlErr?.message || 'GraphQL error') as Error & {
+    extensions?: Record<string, unknown>;
+    code?: unknown;
+  };
+  if (gqlErr?.extensions) {
+    err.extensions = gqlErr.extensions;
+    if (gqlErr.extensions.code !== undefined) {
+      err.code = gqlErr.extensions.code;
+    }
+  }
+  return err;
+}
+
 async function gqlRequest<T>(
   query: string,
   variables?: Record<string, unknown>,
@@ -133,6 +147,7 @@ async function gqlRequest<T>(
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const controller = new AbortController();
+  // timing: timeout — предел ожидания ответа GraphQL-запроса
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -150,7 +165,7 @@ async function gqlRequest<T>(
 
     const json = await res.json();
     if (json.errors?.length) {
-      throw new Error(json.errors[0]?.message || 'GraphQL error');
+      throw createGraphqlError(json.errors[0]);
     }
     return json.data as T;
   } catch (err: unknown) {
@@ -161,6 +176,124 @@ async function gqlRequest<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+function buildWsUrl(): string {
+  const base = (env.BACKEND_URL || '').replace(/\/+$/, '');
+  const apiUrl = `${base}/v1/graphql`;
+  const absolute = /^https?:\/\//.test(apiUrl)
+    ? apiUrl
+    : typeof window !== 'undefined' && window.location
+      ? new URL(apiUrl, window.location.origin).toString()
+      : apiUrl;
+  return absolute.replace(/^http/, 'ws');
+}
+
+function closeWsSafely(ws: WebSocket): void {
+  try {
+    ws.close();
+  } catch {
+    // ignore
+  }
+}
+
+function sendWsSubscribe(ws: WebSocket, subId: string): void {
+  ws.send(
+    JSON.stringify({
+      id: subId,
+      type: 'subscribe',
+      payload: {
+        query: `subscription {
+          aiAssistantEvents {
+            sessionId type text toolName toolStatus messageId error
+            pendingAction { actionId mutation variables summary status result error }
+          }
+        }`,
+      },
+    })
+  );
+}
+
+function createWsCleanup(ws: WebSocket, subId: string): () => void {
+  return () => {
+    try {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ id: subId, type: 'complete' }));
+      }
+      ws.close();
+    } catch {
+      // ignore
+    }
+  };
+}
+
+interface WsHandshakeContext {
+  ws: WebSocket;
+  token: string;
+  subId: string;
+  onEvent: (ev: AiStreamEvent) => void;
+  onDisconnect?: () => void;
+}
+
+function handleWsFrame(
+  rawData: unknown,
+  ctx: WsHandshakeContext,
+  onAck: () => void,
+  onFailure: () => void
+): void {
+  try {
+    const msg = JSON.parse(String(rawData));
+    if (msg.type === 'connection_ack') {
+      sendWsSubscribe(ctx.ws, ctx.subId);
+      onAck();
+    } else if (msg.type === 'next' && msg.payload?.data?.aiAssistantEvents) {
+      ctx.onEvent(msg.payload.data.aiAssistantEvents as AiStreamEvent);
+    } else if (msg.type === 'error') {
+      onFailure();
+    }
+  } catch {
+    // ignore malformed ws frames
+  }
+}
+
+function awaitWsConnection(ctx: WsHandshakeContext): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    let disconnected = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const closeAndFail = () => {
+      clearTimeout(timer);
+      closeWsSafely(ctx.ws);
+      done();
+      if (!disconnected) {
+        disconnected = true;
+        ctx.onDisconnect?.();
+      }
+    };
+    // timing: timeout — предел ожидания connection_ack при установке WebSocket-подписки
+    const timer = setTimeout(closeAndFail, 3000);
+
+    ctx.ws.onopen = () => {
+      ctx.ws.send(JSON.stringify({ type: 'connection_init', payload: { authorization: `Bearer ${ctx.token}` } }));
+    };
+    ctx.ws.onmessage = (evt) => {
+      handleWsFrame(
+        evt.data,
+        ctx,
+        () => {
+          clearTimeout(timer);
+          done();
+        },
+        closeAndFail
+      );
+    };
+    ctx.ws.onerror = closeAndFail;
+    ctx.ws.onclose = closeAndFail;
+  });
 }
 
 export const aiAssistantApi = {
@@ -360,80 +493,9 @@ export const aiAssistantApi = {
     const token = await resolveAccessToken();
     if (!token || typeof window === 'undefined') return () => {};
 
-    const url = new URL('/v1/graphql', env.BACKEND_URL || window.location.origin);
-    url.protocol = url.protocol.replace(/^http/, 'ws');
-    const wsUrl = url.toString();
-    const ws = new WebSocket(wsUrl, 'graphql-transport-ws');
+    const ws = new WebSocket(buildWsUrl(), 'graphql-transport-ws');
     const subId = `ai-sub-${Date.now()}`;
-
-    await new Promise<void>((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (!settled) {
-          settled = true;
-          resolve();
-        }
-      };
-      const timer = setTimeout(done, 3000);
-
-      ws.onopen = () => {
-        ws.send(
-          JSON.stringify({
-            type: 'connection_init',
-            payload: { authorization: `Bearer ${token}` },
-          })
-        );
-      };
-
-      ws.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(String(evt.data));
-          if (msg.type === 'connection_ack') {
-            ws.send(
-              JSON.stringify({
-                id: subId,
-                type: 'subscribe',
-                payload: {
-                  query: `subscription {
-                    aiAssistantEvents {
-                      sessionId type text toolName toolStatus messageId error
-                      pendingAction { actionId mutation variables summary status result error }
-                    }
-                  }`,
-                },
-              })
-            );
-            clearTimeout(timer);
-            done();
-          } else if (msg.type === 'next' && msg.payload?.data?.aiAssistantEvents) {
-            onEvent(msg.payload.data.aiAssistantEvents as AiStreamEvent);
-          }
-        } catch {
-          // ignore malformed ws frames
-        }
-      };
-
-      ws.onerror = () => {
-        clearTimeout(timer);
-        done();
-        onDisconnect?.();
-      };
-      ws.onclose = () => {
-        clearTimeout(timer);
-        done();
-        onDisconnect?.();
-      };
-    });
-
-    return () => {
-      try {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ id: subId, type: 'complete' }));
-        }
-        ws.close();
-      } catch {
-        // ignore
-      }
-    };
+    await awaitWsConnection({ ws, token, subId, onEvent, onDisconnect });
+    return createWsCleanup(ws, subId);
   },
 };

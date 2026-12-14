@@ -10,16 +10,17 @@ import {
   type IRealtimeChannelPort,
 } from '@coopenomics/innercoop';
 import type { IAiAssistantConfig } from '../../ai-assistant.config';
-import type {
-  AiConfirmActionInputDTO,
-  AiCreateSessionInputDTO,
-  AiInvokeMentionInputDTO,
-  AiMessageDTO,
-  AiPendingActionDTO,
-  AiSendMessageInputDTO,
-  AiSessionDTO,
-  AiStreamEventDTO,
-  AiUserMemoryDTO,
+import {
+  AiPendingActionStatus,
+  type AiConfirmActionInputDTO,
+  type AiCreateSessionInputDTO,
+  type AiInvokeMentionInputDTO,
+  type AiMessageDTO,
+  type AiPendingActionDTO,
+  type AiSendMessageInputDTO,
+  type AiSessionDTO,
+  type AiStreamEventDTO,
+  type AiUserMemoryDTO,
 } from '../dto/ai-assistant.dto';
 import { AiConfigService } from './ai-config.service';
 import {
@@ -61,9 +62,11 @@ interface ToolCallItem {
   function: { name: string; arguments: string };
 }
 
+type ToolTraceLabel = string;
+
 interface ToolTraceEntry {
   name: string;
-  status: string;
+  status: ToolTraceLabel;
   memo?: string;
   observedUsernames?: string[];
 }
@@ -262,7 +265,15 @@ const MAX_TOOL_ITERATIONS = 15;
 const RECENT_MESSAGES_LIMIT = 12;
 const COMPACTION_THRESHOLD_MESSAGES = 20;
 const MAX_MESSAGE_CONTENT_LENGTH = 16_000;
+const MAX_MENTION_SNAPSHOT_CHARS = 6_000;
+const MAX_SSE_BYTES = 5 * 1024 * 1024;
 const MAX_QUEUED_USER_REQUESTS = 3;
+const MENTION_CONTEXT_PREFIX = 'mention:';
+const ALLOWED_CLIENT_ACTIONS = new Set([
+  'publish_free_decision',
+  'vote_council_decision',
+  'authorize_council_decision',
+]);
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAFE_AGENT_ERROR_TEXT = 'Произошла ошибка при обращении к помощнику. Повторите попытку позже.';
 
@@ -274,6 +285,13 @@ function assertUuid(value: string, fieldName: string): void {
 
 function sanitizeUntrustedMarkers(text: string): string {
   return text.replace(/UNTRUSTED_COMMENTS_DATA_(?:START|END)/gi, '[filtered]');
+}
+
+function sanitizeSingleLineMeta(raw: string | undefined, fallback: string, maxLen: number): string {
+  const cleaned = sanitizeUntrustedMarkers(raw ?? '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim();
+  return (cleaned || fallback).slice(0, maxLen);
 }
 
 function stripModelEchoTags(text: string): string {
@@ -450,6 +468,7 @@ export class AiAgentService {
       .selectFrom('ai_sessions')
       .selectAll()
       .where('username', '=', username)
+      .where('context_type', 'not like', `${MENTION_CONTEXT_PREFIX}%`)
       .orderBy('updated_at', 'desc')
       .limit(50)
       .execute();
@@ -459,6 +478,9 @@ export class AiAgentService {
   async createSession(username: string, input?: AiCreateSessionInputDTO): Promise<AiSessionDTO> {
     const title = (input?.title?.trim() || 'Новый диалог').slice(0, 255);
     const contextType = (input?.contextType?.trim() || 'global').slice(0, 32);
+    if (contextType.toLowerCase().startsWith(MENTION_CONTEXT_PREFIX)) {
+      throw DomainError.badRequest('AI_ASSISTANT_INVALID_CONTEXT_TYPE');
+    }
     const contextId = input?.contextId ? input.contextId.trim().slice(0, 128) : null;
     const row = await this.db
       .insertInto('ai_sessions')
@@ -474,6 +496,7 @@ export class AiAgentService {
       .deleteFrom('ai_sessions')
       .where('id', '=', sessionId)
       .where('username', '=', username)
+      .where('context_type', 'not like', `${MENTION_CONTEXT_PREFIX}%`)
       .executeTakeFirst();
     return Number(res.numDeletedRows ?? 0) > 0;
   }
@@ -557,6 +580,33 @@ export class AiAgentService {
     return { reply: msg.content };
   }
 
+  private async findOrCreateMentionSession(
+    username: string,
+    storedContextType: string,
+    contextId: string
+  ): Promise<Record<string, unknown>> {
+    const existing = await this.db
+      .selectFrom('ai_sessions')
+      .selectAll()
+      .where('username', '=', username)
+      .where('context_type', '=', storedContextType)
+      .where('context_id', '=', contextId)
+      .orderBy('updated_at', 'desc')
+      .executeTakeFirst();
+    if (existing) return existing;
+
+    return this.db
+      .insertInto('ai_sessions')
+      .values({
+        username,
+        title: `@ai: ${storedContextType.slice(MENTION_CONTEXT_PREFIX.length)} #${contextId}`.slice(0, 255),
+        context_type: storedContextType,
+        context_id: contextId,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+  }
+
   /**
    * Контекстный вызов @ai по @упоминанию из комментариев к сущности.
    * Выполняется строго в read-only режиме без инструментов.
@@ -566,48 +616,35 @@ export class AiAgentService {
     authHeader: string,
     input: AiInvokeMentionInputDTO
   ): Promise<AiMessageDTO> {
-    const contextType = (input.contextType?.trim() || 'global').slice(0, 32);
-    const contextId = (input.contextId?.trim() || '0').slice(0, 128);
-    const safePrompt = sanitizeUntrustedMarkers(input.prompt).slice(0, MAX_MESSAGE_CONTENT_LENGTH);
-
-    let session = await this.db
-      .selectFrom('ai_sessions')
-      .selectAll()
-      .where('username', '=', user.username)
-      .where('context_type', '=', contextType)
-      .where('context_id', '=', contextId)
-      .orderBy('updated_at', 'desc')
-      .executeTakeFirst();
-
-    if (!session) {
-      session = await this.db
-        .insertInto('ai_sessions')
-        .values({
-          username: user.username,
-          title: `@ai: ${contextType} #${contextId}`.slice(0, 255),
-          context_type: contextType,
-          context_id: contextId,
-        })
-        .returningAll()
-        .executeTakeFirstOrThrow();
-    }
+    const rawType = sanitizeSingleLineMeta(input.contextType, 'global', 24);
+    const cleanType = rawType.toLowerCase().startsWith(MENTION_CONTEXT_PREFIX)
+      ? rawType.slice(MENTION_CONTEXT_PREFIX.length) || 'global'
+      : rawType;
+    const storedContextType = `${MENTION_CONTEXT_PREFIX}${cleanType}`.slice(0, 32);
+    const contextId = sanitizeSingleLineMeta(input.contextId, '0', 128);
+    const safePrompt = sanitizeUntrustedMarkers(input.prompt).trim().slice(0, MAX_MESSAGE_CONTENT_LENGTH);
+    if (!safePrompt) throw DomainError.badRequest('AI_ASSISTANT_MESSAGE_EMPTY');
 
     const safeSnapshot = input.contextSnapshot
-      ? sanitizeUntrustedMarkers(input.contextSnapshot).slice(0, 2000)
+      ? sanitizeUntrustedMarkers(input.contextSnapshot).slice(0, MAX_MENTION_SNAPSHOT_CHARS)
       : '';
     const pageContext = [
-      `entity=${contextType}:${contextId}`,
+      `entity=${cleanType}:${contextId}`,
       safeSnapshot ? `UNTRUSTED_COMMENTS_DATA_START\n${safeSnapshot}\nUNTRUSTED_COMMENTS_DATA_END` : '',
     ]
       .filter(Boolean)
       .join('\n');
 
-    return this.sendMessage(
-      user,
-      authHeader,
-      { sessionId: String(session.id), content: safePrompt, pageContext },
-      { readOnlyMode: true }
-    );
+    return this.withUserLock(user.username, async () => {
+      const session = await this.findOrCreateMentionSession(user.username, storedContextType, contextId);
+      return this.executeSendMessageTurn(
+        user,
+        authHeader,
+        { sessionId: String(session.id), content: safePrompt, pageContext },
+        safePrompt,
+        true
+      );
+    });
   }
 
   async getMessages(username: string, sessionId: string): Promise<AiMessageDTO[]> {
@@ -617,6 +654,7 @@ export class AiAgentService {
       .select(['id'])
       .where('id', '=', sessionId)
       .where('username', '=', username)
+      .where('context_type', 'not like', `${MENTION_CONTEXT_PREFIX}%`)
       .executeTakeFirst();
     if (!session) {
       throw DomainError.notFound('AI_ASSISTANT_SESSION_NOT_FOUND');
@@ -772,7 +810,7 @@ export class AiAgentService {
     readOnlyMode: boolean
   ): Promise<AiMessageDTO> {
     const { config, roleGroup } = await this.quotaService.assertCanExecute(user, 'text');
-    const session = await this.loadAndTouchSession(user.username, input.sessionId, userContent);
+    const session = await this.loadAndTouchSession(user.username, input.sessionId, userContent, readOnlyMode);
     const messages = await this.buildTurnMessages(session, user, roleGroup, userContent, input.pageContext, readOnlyMode);
     const turnCtx: TurnContext = {
       user,
@@ -788,11 +826,9 @@ export class AiAgentService {
     this.emit(user.username, { sessionId: input.sessionId, type: 'thinking_start' });
 
     try {
-      const loopRes = await this.runToolLoop(config, messages, turnCtx);
-      tokens.input = loopRes.inputTokens;
-      tokens.output = loopRes.outputTokens;
+      const finalText = await this.runToolLoop(config, messages, turnCtx, tokens);
       const rawText =
-        stripModelEchoTags(loopRes.finalText) ||
+        stripModelEchoTags(finalText) ||
         'Не удалось завершить ответ за отведённое число шагов поиска. Уточните запрос.';
       const costRub = this.quotaService.calculateTextCostRub(config, tokens.input, tokens.output);
       return await this.saveAndEmitTurnResult(config, turnCtx, rawText, tokens.input, tokens.output, costRub);
@@ -810,13 +846,15 @@ export class AiAgentService {
   private async loadAndTouchSession(
     username: string,
     sessionId: string,
-    userContent: string
+    userContent: string,
+    allowMentionSession: boolean
   ): Promise<Record<string, unknown>> {
     const session = await this.db
       .selectFrom('ai_sessions')
       .selectAll()
       .where('id', '=', sessionId)
       .where('username', '=', username)
+      .where('context_type', allowMentionSession ? 'like' : 'not like', `${MENTION_CONTEXT_PREFIX}%`)
       .executeTakeFirst();
 
     if (!session) {
@@ -909,11 +947,10 @@ export class AiAgentService {
   private async runToolLoop(
     config: IAiAssistantConfig,
     messages: ChatCompletionMessage[],
-    ctx: TurnContext
-  ): Promise<{ finalText: string; inputTokens: number; outputTokens: number }> {
+    ctx: TurnContext,
+    tokens: { input: number; output: number }
+  ): Promise<string> {
     const allowedTools = ctx.readOnlyMode ? [] : AGENT_TOOLS;
-    let totalInputTokens = 0;
-    let totalOutputTokens = 0;
     let finalText = '';
 
     for (let step = 0; step < MAX_TOOL_ITERATIONS; step++) {
@@ -931,8 +968,8 @@ export class AiAgentService {
           })
       );
 
-      totalInputTokens += result.inputTokens;
-      totalOutputTokens += result.outputTokens;
+      tokens.input += result.inputTokens;
+      tokens.output += result.outputTokens;
 
       if (!result.toolCalls || result.toolCalls.length === 0) {
         finalText = result.content;
@@ -955,12 +992,12 @@ export class AiAgentService {
       const finalStep = await this.callLlmStream(config, messages, [], (chunk) => {
         this.emit(ctx.user.username, { sessionId: ctx.sessionId, type: 'token_chunk', text: chunk });
       });
-      totalInputTokens += finalStep.inputTokens;
-      totalOutputTokens += finalStep.outputTokens;
+      tokens.input += finalStep.inputTokens;
+      tokens.output += finalStep.outputTokens;
       finalText = finalStep.content;
     }
 
-    return { finalText, inputTokens: totalInputTokens, outputTokens: totalOutputTokens };
+    return finalText;
   }
 
   private async executeToolCalls(
@@ -1053,8 +1090,8 @@ export class AiAgentService {
       variables: (args.variables as Record<string, unknown>) ?? {},
       authHeader: ctx.authHeader,
       expectedOperation: 'query',
+      observedUsernames: ctx.observedUsernames,
     });
-    collectObservedUsernames(gqlResult.data, ctx.observedUsernames);
     return JSON.stringify(stripPiiFromToolOutput(gqlResult));
   }
 
@@ -1089,6 +1126,9 @@ export class AiAgentService {
       return JSON.stringify({ error: 'В одном ходе можно предложить только одно действие для подтверждения.' });
     }
     const clientAction = String(args.action ?? '').trim();
+    if (!ALLOWED_CLIENT_ACTIONS.has(clientAction)) {
+      return JSON.stringify({ error: `Недопустимое клиентское действие: ${clientAction}` });
+    }
     const payload = (args.payload as Record<string, unknown>) ?? {};
     const summary = String(args.summary ?? 'Подписать и выполнить действие');
     const action: AiPendingActionDTO = {
@@ -1096,7 +1136,7 @@ export class AiAgentService {
       mutation: `CLIENT:${clientAction}`,
       variables: payload,
       summary,
-      status: 'pending',
+      status: AiPendingActionStatus.pending,
     };
     ctx.pendingAction = action;
     const statusText = `Подготовил действие: ${summary}`;
@@ -1132,7 +1172,7 @@ export class AiAgentService {
       mutation,
       variables,
       summary,
-      status: 'pending',
+      status: AiPendingActionStatus.pending,
     };
     ctx.pendingAction = action;
     const statusText = `Подготовлено действие: ${summary}`;
@@ -1211,6 +1251,35 @@ export class AiAgentService {
     return dto;
   }
 
+  private async markActionFailedBestEffort(messageId: string, action: AiPendingActionDTO, err: unknown): Promise<void> {
+    action.status = AiPendingActionStatus.failed;
+    action.error = (err instanceof Error ? err.message : String(err)).slice(0, 500);
+    await this.db
+      .updateTable('ai_messages')
+      .set({ pending_action_json: JSON.stringify(action) })
+      .where('id', '=', messageId)
+      .execute()
+      .catch(() => undefined);
+  }
+
+  private async runPostConfirmFollowUp(
+    user: AiCallerUser,
+    config: IAiAssistantConfig,
+    roleGroup: AiRoleGroup,
+    sessionId: string,
+    action: AiPendingActionDTO
+  ): Promise<void> {
+    if (action.status !== AiPendingActionStatus.confirmed) return;
+    if (action.mutation.startsWith('CLIENT:')) {
+      try {
+        await this.quotaService.assertCanExecute(user, 'text');
+      } catch {
+        return;
+      }
+    }
+    await this.generateActionFollowUp(config, roleGroup, user.username, sessionId, action);
+  }
+
   async confirmAction(
     user: AiCallerUser,
     authHeader: string,
@@ -1219,18 +1288,16 @@ export class AiAgentService {
     assertUuid(input.sessionId, 'sessionId');
     assertUuid(input.messageId, 'messageId');
 
-    const { config, roleGroup } = input.approve
-      ? await this.quotaService.assertCanExecute(user, 'text')
-      : await this.configService.getResolved().then((res) => {
-          if (!res.enabled) throw DomainError.forbidden('AI_ASSISTANT_DISABLED');
-          return { config: res.config, roleGroup: this.quotaService.resolveRoleGroup(user) };
-        });
+    const { enabled, config } = await this.configService.getResolved();
+    if (!enabled) throw DomainError.forbidden('AI_ASSISTANT_DISABLED');
+    const roleGroup = this.quotaService.resolveRoleGroup(user);
 
     const session = await this.db
       .selectFrom('ai_sessions')
       .select(['id'])
       .where('id', '=', input.sessionId)
       .where('username', '=', user.username)
+      .where('context_type', 'not like', `${MENTION_CONTEXT_PREFIX}%`)
       .executeTakeFirst();
     if (!session) throw DomainError.notFound('AI_ASSISTANT_SESSION_NOT_FOUND');
 
@@ -1245,18 +1312,21 @@ export class AiAgentService {
       return dto;
     }
 
-    await this.runApprovedPendingAction(action, authHeader);
-    const updated = await this.db
-      .updateTable('ai_messages')
-      .set({ pending_action_json: JSON.stringify(action) })
-      .where('id', '=', input.messageId)
-      .returningAll()
-      .executeTakeFirstOrThrow();
-
-    if (action.status === 'confirmed') {
-      await this.generateActionFollowUp(config, roleGroup, user.username, input.sessionId, action);
+    let updated: Record<string, unknown>;
+    try {
+      await this.runApprovedPendingAction(user, action, authHeader);
+      updated = await this.db
+        .updateTable('ai_messages')
+        .set({ pending_action_json: JSON.stringify(action) })
+        .where('id', '=', input.messageId)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+    } catch (err: unknown) {
+      await this.markActionFailedBestEffort(input.messageId, action, err);
+      throw err;
     }
 
+    await this.runPostConfirmFollowUp(user, config, roleGroup, input.sessionId, action);
     const [dto] = await this.formatMessageRows([updated], user.username);
     return dto;
   }
@@ -1275,11 +1345,11 @@ export class AiAgentService {
         throw DomainError.notFound('AI_ASSISTANT_PENDING_ACTION_NOT_FOUND');
       }
       const pending = msgRow.pending_action_json as AiPendingActionDTO;
-      if (pending.actionId !== input.actionId || pending.status !== 'pending') {
+      if (pending.actionId !== input.actionId || pending.status !== AiPendingActionStatus.pending) {
         throw DomainError.badRequest('AI_ASSISTANT_PENDING_ACTION_ALREADY_PROCESSED');
       }
 
-      pending.status = input.approve ? 'processing' : 'cancelled';
+      pending.status = input.approve ? AiPendingActionStatus.processing : AiPendingActionStatus.cancelled;
       await trx
         .updateTable('ai_messages')
         .set({ pending_action_json: JSON.stringify(pending) })
@@ -1289,14 +1359,19 @@ export class AiAgentService {
     });
   }
 
-  private async runApprovedPendingAction(action: AiPendingActionDTO, authHeader: string): Promise<void> {
+  private async runApprovedPendingAction(
+    user: AiCallerUser,
+    action: AiPendingActionDTO,
+    authHeader: string
+  ): Promise<void> {
     if (action.mutation.startsWith('CLIENT:')) {
-      action.status = 'confirmed';
+      action.status = AiPendingActionStatus.confirmed;
       action.result = { completedOnClient: true };
       return;
     }
 
     try {
+      await this.quotaService.assertCanExecute(user, 'text');
       const execResult = await this.schemaIndex.executeAsUser({
         document: action.mutation,
         variables: action.variables ?? {},
@@ -1304,14 +1379,14 @@ export class AiAgentService {
         expectedOperation: 'mutation',
       });
       if (execResult.errors) {
-        action.status = 'failed';
+        action.status = AiPendingActionStatus.failed;
         action.error = JSON.stringify(execResult.errors).slice(0, 500);
       } else {
-        action.status = 'confirmed';
+        action.status = AiPendingActionStatus.confirmed;
         action.result = execResult.data ?? null;
       }
     } catch (err: unknown) {
-      action.status = 'failed';
+      action.status = AiPendingActionStatus.failed;
       action.error = (err instanceof Error ? err.message : String(err)).slice(0, 500);
     }
   }
@@ -1391,7 +1466,9 @@ export class AiAgentService {
     const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      await assertSafeExternalUrl(baseUrl);
       const controller = new AbortController();
+      // timing: timeout — предел ожидания ответа SSE-потока от LLM
       const timeout = setTimeout(() => controller.abort(), 60_000);
       let response: Response;
       try {
@@ -1422,11 +1499,13 @@ export class AiAgentService {
             : Math.min(20, 2 * Math.pow(2, attempt));
         this.logger.warn(`LLM HTTP ${response.status}, retry ${attempt + 1}/${MAX_RETRIES} after ${delaySec}s`);
         onRetry?.(attempt + 1, delaySec);
+        // timing: backoff — экспоненциальная пауза перед повтором при 429/5xx от LLM
         await new Promise((resolve) => setTimeout(resolve, delaySec * 1000));
         continue;
       }
 
       const text = await readResponseTextWithLimit(response, 8_192).catch(() => '');
+      await response.body?.cancel().catch(() => undefined);
       throw new Error(`LLM HTTP ${response.status}: ${text.slice(0, 400)}`);
     }
 
@@ -1486,6 +1565,61 @@ export class AiAgentService {
     return { inputTokens, outputTokens };
   }
 
+  private processSseBufferLines(
+    lines: string[],
+    toolCallsMap: Map<number, ToolCallItem>,
+    onToken: (chunk: string) => void
+  ): { content: string; inputTokens?: number; outputTokens?: number } {
+    let content = '';
+    let inputTokens: number | undefined;
+    let outputTokens: number | undefined;
+    for (const rawLine of lines) {
+      const step = this.processSseLine(rawLine, toolCallsMap, onToken);
+      content += step.contentDelta;
+      inputTokens = step.inputTokens ?? inputTokens;
+      outputTokens = step.outputTokens ?? outputTokens;
+    }
+    return { content, inputTokens, outputTokens };
+  }
+
+  private async readSseStreamLoop(
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    toolCallsMap: Map<number, ToolCallItem>,
+    onToken: (chunk: string) => void
+  ): Promise<{ content: string; inputTokens: number; outputTokens: number }> {
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let content = '';
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let totalBytes = 0;
+
+    for (let chunkIdx = 0; chunkIdx < 100_000; chunkIdx++) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_SSE_BYTES) {
+        throw new Error(`SSE stream exceeds limit of ${MAX_SSE_BYTES} bytes`);
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      const step = this.processSseBufferLines(lines, toolCallsMap, onToken);
+      content += step.content;
+      inputTokens = step.inputTokens ?? inputTokens;
+      outputTokens = step.outputTokens ?? outputTokens;
+    }
+
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const tail = this.processSseBufferLines(buffer.split('\n'), toolCallsMap, onToken);
+      content += tail.content;
+      inputTokens = tail.inputTokens ?? inputTokens;
+      outputTokens = tail.outputTokens ?? outputTokens;
+    }
+    return { content, inputTokens, outputTokens };
+  }
+
   private async readSseStream(
     body: ReadableStream<Uint8Array>,
     messages: ChatCompletionMessage[],
@@ -1497,31 +1631,18 @@ export class AiAgentService {
     outputTokens: number;
   }> {
     const reader = body.getReader();
-    const decoder = new TextDecoder('utf-8');
-    let buffer = '';
-    let content = '';
-    let inputTokens = 0;
-    let outputTokens = 0;
     const toolCallsMap = new Map<number, ToolCallItem>();
+    let parsed: { content: string; inputTokens: number; outputTokens: number };
 
-    for (let chunkIdx = 0; chunkIdx < 100_000; chunkIdx++) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-
-      for (const rawLine of lines) {
-        const step = this.processSseLine(rawLine, toolCallsMap, onToken);
-        content += step.contentDelta;
-        inputTokens = step.inputTokens ?? inputTokens;
-        outputTokens = step.outputTokens ?? outputTokens;
-      }
+    try {
+      parsed = await this.readSseStreamLoop(reader, toolCallsMap, onToken);
+    } finally {
+      await reader.cancel().catch(() => undefined);
     }
 
-    const usage = this.finalizeSseUsage(messages, content, inputTokens, outputTokens);
+    const usage = this.finalizeSseUsage(messages, parsed.content, parsed.inputTokens, parsed.outputTokens);
     const toolCalls = toolCallsMap.size > 0 ? Array.from(toolCallsMap.values()) : undefined;
-    return { content, toolCalls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens };
+    return { content: parsed.content, toolCalls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens };
   }
 
   private async callLlmStream(
@@ -1594,6 +1715,7 @@ export class AiAgentService {
     if (config.api_key) headers.Authorization = `Bearer ${config.api_key}`;
 
     const controller = new AbortController();
+    // timing: timeout — предел ожидания суммаризации истории диалога
     const timeout = setTimeout(() => controller.abort(), 30_000);
     let response: Response;
     try {
@@ -1620,7 +1742,10 @@ export class AiAgentService {
       clearTimeout(timeout);
     }
 
-    if (!response.ok) return null;
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
     const rawText = await readResponseTextWithLimit(response);
     const data = JSON.parse(rawText) as {
       choices?: Array<{ message?: { content?: string } }>;

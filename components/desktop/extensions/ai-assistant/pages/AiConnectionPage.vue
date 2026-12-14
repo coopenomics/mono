@@ -155,6 +155,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useLiveReload } from 'src/shared/lib/realtime';
 import {
   BaseBadge,
   BaseBanner,
@@ -304,48 +305,50 @@ async function loadConfig() {
   }
 }
 
-async function onSave() {
+function buildValidatedConfigPayload(): Record<string, unknown> | null {
   const priceInput = parseNonNegativeNum(form.price_input_per_1m_rub, 0);
   const priceOutput = parseNonNegativeNum(form.price_output_per_1m_rub, 0);
   const voicePrice = parseNonNegativeNum(form.voice_price_per_sec_rub, 0.0061);
   const voiceMaxDurRaw = parseNonNegativeNum(form.voice_max_duration_sec, 120);
   const rateLimitRaw = parseNonNegativeNum(form.rate_limit_per_minute, 20);
 
-  if (
-    priceInput === null ||
-    priceOutput === null ||
-    voicePrice === null ||
-    voiceMaxDurRaw === null ||
-    rateLimitRaw === null
-  ) {
+  if ([priceInput, priceOutput, voicePrice, voiceMaxDurRaw, rateLimitRaw].some((v) => v === null)) {
     FailAlert(t('aiAssistant.connection.invalidNumbers'));
-    return;
+    return null;
   }
 
-  const voiceMaxDur = Math.min(600, Math.max(5, Math.round(voiceMaxDurRaw)));
-  const rateLimit = Math.min(120, Math.max(1, Math.round(rateLimitRaw)));
+  const voiceMaxDur = Math.min(600, Math.max(5, Math.round(voiceMaxDurRaw!)));
+  const rateLimit = Math.min(120, Math.max(1, Math.round(rateLimitRaw!)));
   form.voice_max_duration_sec = voiceMaxDur;
   form.rate_limit_per_minute = rateLimit;
 
+  const baseUrl = isSberCloud.value
+    ? 'https://foundation-models.api.cloud.ru/v1'
+    : String(form.base_url || '').trim();
+
+  return {
+    provider: form.provider,
+    base_url: baseUrl,
+    model: String(form.model || '').trim(),
+    api_key: form.api_key,
+    price_input_per_1m_rub: priceInput,
+    price_output_per_1m_rub: priceOutput,
+    voice_enabled: Boolean(form.voice_enabled),
+    voice_base_url: isSberCloud.value ? '' : String(form.voice_base_url || '').trim(),
+    voice_model: String(form.voice_model || '').trim(),
+    voice_price_per_sec_rub: voicePrice,
+    voice_max_duration_sec: voiceMaxDur,
+    rate_limit_per_minute: rateLimit,
+  };
+}
+
+async function onSave() {
+  const payload = buildValidatedConfigPayload();
+  if (!payload) return;
+
   saving.value = true;
   try {
-    const baseUrl = isSberCloud.value
-      ? 'https://foundation-models.api.cloud.ru/v1'
-      : String(form.base_url || '').trim();
-    const res = await aiAssistantApi.updateConfig({
-      provider: form.provider,
-      base_url: baseUrl,
-      model: String(form.model || '').trim(),
-      api_key: form.api_key,
-      price_input_per_1m_rub: priceInput,
-      price_output_per_1m_rub: priceOutput,
-      voice_enabled: Boolean(form.voice_enabled),
-      voice_base_url: isSberCloud.value ? '' : String(form.voice_base_url || '').trim(),
-      voice_model: String(form.voice_model || '').trim(),
-      voice_price_per_sec_rub: voicePrice,
-      voice_max_duration_sec: voiceMaxDur,
-      rate_limit_per_minute: rateLimit,
-    });
+    const res = await aiAssistantApi.updateConfig(payload);
     hasApiKey.value = res.hasApiKey;
     form.api_key = '';
     await aiStore.loadAccess();
@@ -372,6 +375,12 @@ async function onTest() {
     testing.value = false;
   }
 }
+
+useLiveReload([{ code: 'core', table: 'extensions' }], () => {
+  if (!saving.value) {
+    void loadConfig();
+  }
+});
 
 onMounted(async () => {
   await loadConfig();

@@ -53,12 +53,18 @@
     size='sm'
   )
     .ai-dialog-form
-      BaseSelect(
-        v-model='draft.username',
-        :options='memberOptions',
-        :searchable='true',
-        :disabled='editingUsername !== null',
+      BaseInput(
+        v-if='editingUsername !== null',
+        :model-value='editingMemberDisplay',
+        disabled,
         :label='$t("aiAssistant.personalRules.memberLabel")'
+      )
+      UserSearchSelector(
+        v-else,
+        v-model='draft.username',
+        :label='$t("aiAssistant.personalRules.memberLabel")',
+        outlined,
+        @update:display-name='onMemberDisplayName'
       )
       .row.q-col-gutter-md
         .col-6
@@ -87,15 +93,16 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue';
 import { QIcon } from 'quasar';
+import { useLiveReload } from 'src/shared/lib/realtime';
 import {
   BaseButton,
   BaseDialog,
   BaseInput,
-  BaseSelect,
   BaseTable,
   EmptyState,
   type BaseTableColumn,
 } from '@coopenomics/ui-kit';
+import { UserSearchSelector } from 'src/shared/ui';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useHeaderActions } from 'src/shared/hooks';
 import { useConfirm } from 'src/shared/lib/composables';
@@ -132,6 +139,7 @@ const loading = ref(true);
 const saving = ref(false);
 const dialogOpen = ref(false);
 const editingUsername = ref<string | null>(null);
+const selectedDisplayName = ref('');
 const overrides = ref<UserOverrideRow[]>([]);
 const memberNames = ref<Record<string, string>>({});
 
@@ -160,13 +168,16 @@ function formatAccountFio(acc: IAccount): string {
   return acc.username;
 }
 
-const memberOptions = computed(() => {
-  const list = Object.entries(memberNames.value).map(([username, label]) => ({ value: username, label }));
-  if (editingUsername.value && !memberNames.value[editingUsername.value]) {
-    list.push({ value: editingUsername.value, label: editingUsername.value });
-  }
-  return list.sort((a, b) => a.label.localeCompare(b.label));
+const editingMemberDisplay = computed(() => {
+  const username = editingUsername.value;
+  if (!username) return '';
+  const name = memberNames.value[username];
+  return name && name !== username ? `${name} (${username})` : username;
 });
+
+function onMemberDisplayName(name: string) {
+  selectedDisplayName.value = name;
+}
 
 const tableRows = computed<OverrideTableRow[]>(() =>
   overrides.value.map((row) => ({
@@ -183,6 +194,7 @@ function parseNonNegativeNum(v: unknown, fallback = 0): number | null {
 
 function openAddDialog() {
   editingUsername.value = null;
+  selectedDisplayName.value = '';
   draft.username = '';
   draft.daily_limit_rub = 100;
   draft.monthly_limit_rub = 1000;
@@ -191,6 +203,7 @@ function openAddDialog() {
 
 function openEditDialog(row: OverrideTableRow) {
   editingUsername.value = row.username;
+  selectedDisplayName.value = row.displayName;
   draft.username = row.username;
   draft.daily_limit_rub = row.daily_limit_rub;
   draft.monthly_limit_rub = row.monthly_limit_rub;
@@ -209,17 +222,17 @@ const AddRuleHeaderButton = defineComponent({
   },
 });
 
-async function loadMembers() {
-  try {
-    const res = await accountApi.getAccounts({ options: { page: 1, limit: 200 } });
-    const map: Record<string, string> = {};
-    for (const acc of res.items ?? []) {
-      map[acc.username] = formatAccountFio(acc);
+async function resolveOverrideMemberNames(list: UserOverrideRow[]) {
+  const unknown = list.map((u) => u.username).filter((u) => u && !memberNames.value[u]);
+  if (unknown.length === 0) return;
+  const results = await Promise.allSettled(unknown.map((u) => accountApi.getAccount(u)));
+  const next = { ...memberNames.value };
+  results.forEach((res) => {
+    if (res.status === 'fulfilled' && res.value) {
+      next[res.value.username] = formatAccountFio(res.value);
     }
-    memberNames.value = map;
-  } catch {
-    // Если реестр не загрузился, таблица покажет исходные идентификаторы
-  }
+  });
+  memberNames.value = next;
 }
 
 async function loadConfig() {
@@ -227,6 +240,7 @@ async function loadConfig() {
   try {
     const data = await aiAssistantApi.getAdminConfig();
     overrides.value = Array.isArray(data.config.user_overrides) ? data.config.user_overrides : [];
+    void resolveOverrideMemberNames(overrides.value);
   } catch (err: unknown) {
     FailAlert(err instanceof Error ? err.message : t('aiAssistant.personalRules.loadError'));
   } finally {
@@ -275,6 +289,9 @@ async function onConfirmSave() {
     : t('aiAssistant.personalRules.addedSuccess');
   const ok = await persistOverrides(nextList, successText);
   if (ok) {
+    if (selectedDisplayName.value) {
+      memberNames.value = { ...memberNames.value, [username]: selectedDisplayName.value };
+    }
     dialogOpen.value = false;
   }
 }
@@ -302,13 +319,19 @@ async function onRemoveOverride(row: OverrideTableRow) {
   await persistOverrides(nextList, t('aiAssistant.personalRules.deletedSuccess'));
 }
 
+useLiveReload([{ code: 'core', table: 'extensions' }], () => {
+  if (!saving.value && !dialogOpen.value) {
+    void loadConfig();
+  }
+});
+
 onMounted(() => {
   registerAction({
     id: 'ai-personal-rules-add',
     component: AddRuleHeaderButton,
     order: 0,
   });
-  void Promise.all([loadConfig(), loadMembers()]);
+  void loadConfig();
 });
 </script>
 

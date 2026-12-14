@@ -335,3 +335,7 @@ cases:
 # приложением каталога @voskhod/marketplace (репозиторий C9S/app-marketplace, там же его
 # тесты; случаи реестра ссылаются на них путём C9S/app-marketplace:…). Данные приложение
 # переносит портом legacyData.market; правила доступности расширений не менялись.
+
+# 14.12.2026: в AppRegistry добавлено встроенное расширение «Персональный помощник»
+# (ai-assistant, availability EVERYWHERE, defaults enabled=false) — правила
+# доступности расширений в сетях не менялись.

@@ -49,11 +49,13 @@ export class AiDocsService {
 
     this.loadingPromise = (async () => {
       const controller = new AbortController();
+      // timing: timeout — предел ожидания загрузки индекса документации
       const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
         await assertSafeExternalUrl(DOCS_INDEX_URL);
         const res = await fetch(DOCS_INDEX_URL, { signal: controller.signal, redirect: 'error' });
         if (!res.ok) {
+          await res.body?.cancel().catch(() => undefined);
           this.logger.warn(`Failed to fetch docs index: HTTP ${res.status}`);
           return this.cache;
         }

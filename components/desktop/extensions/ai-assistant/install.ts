@@ -14,10 +14,7 @@ import AiPersonalRulesPage from './pages/AiPersonalRulesPage.vue';
 import AiAnalyticsPage from './pages/AiAnalyticsPage.vue';
 import { useAiAssistantStore } from './model/useAiAssistantStore';
 
-export default async function (): Promise<IWorkspaceConfig[]> {
-  registerWorkspaceSwitcherAction('ai-assistant-btn', AiSwitcherButton);
-  registerGlobalOverlay('ai-assistant-chat', AiChatOverlay);
-
+function syncInitialAccess(): void {
   // Сразу обновляем состояние доступа (важно при установке расширения без перезагрузки вкладки)
   try {
     if (typeof window !== 'undefined' && useSessionStore().isAuth) {
@@ -26,6 +23,101 @@ export default async function (): Promise<IWorkspaceConfig[]> {
   } catch {
     // Pinia может быть ещё не активна на SSR
   }
+}
+
+function buildCommands(): IWorkspaceConfig['commands'] {
+  return [
+    {
+      id: 'ai-assistant.connection',
+      title: t('aiAssistant.install.connectionCmdTitle'),
+      icon: 'hub',
+      // i18n-ignore: ключевые слова поиска команды
+      keywords: ['ai', 'ии', 'помощник', 'ключ', 'модель'],
+      requires: 'AiAssistant:admin',
+      route: { name: 'ai-assistant-connection' },
+    },
+    {
+      id: 'ai-assistant.quotas',
+      title: t('aiAssistant.install.quotasCmdTitle'),
+      icon: 'groups',
+      // i18n-ignore: ключевые слова поиска команды
+      keywords: ['ai', 'ии', 'лимиты', 'группы', 'доступ'],
+      requires: 'AiAssistant:admin',
+      route: { name: 'ai-assistant-quotas' },
+    },
+    {
+      id: 'ai-assistant.personal-rules',
+      title: t('aiAssistant.install.personalRulesCmdTitle'),
+      icon: 'person_outline',
+      // i18n-ignore: ключевые слова поиска команды
+      keywords: ['ai', 'ии', 'персональные', 'правила', 'пайщик'],
+      requires: 'AiAssistant:admin',
+      route: { name: 'ai-assistant-personal-rules' },
+    },
+    {
+      id: 'ai-assistant.analytics',
+      title: t('aiAssistant.install.analyticsCmdTitle'),
+      icon: 'analytics',
+      // i18n-ignore: ключевые слова поиска команды
+      keywords: ['ai', 'ии', 'аналитика', 'расходы'],
+      requires: 'AiAssistant:admin',
+      route: { name: 'ai-assistant-analytics' },
+    },
+  ];
+}
+
+function buildRoutes(): IWorkspaceConfig['routes'] {
+  const pageMeta = (titleKey: string, icon: string) => ({
+    title: t(titleKey),
+    icon,
+    requires: 'AiAssistant:admin',
+    agreements: agreementsBase,
+    requiresAuth: true,
+  });
+
+  return [
+    {
+      meta: {
+        title: t('aiAssistant.install.metaTitle'),
+        icon: 'auto_awesome',
+        requires: 'AiAssistant:admin',
+      },
+      path: '/:coopname/ai-assistant',
+      name: 'ai-assistant',
+      children: [
+        {
+          path: 'connection',
+          name: 'ai-assistant-connection',
+          component: markRaw(AiConnectionPage),
+          meta: pageMeta('aiAssistant.install.connectionTitle', 'hub'),
+        },
+        {
+          path: 'quotas',
+          name: 'ai-assistant-quotas',
+          component: markRaw(AiQuotasPage),
+          meta: pageMeta('aiAssistant.install.quotasTitle', 'groups'),
+        },
+        {
+          path: 'personal-rules',
+          name: 'ai-assistant-personal-rules',
+          component: markRaw(AiPersonalRulesPage),
+          meta: pageMeta('aiAssistant.install.personalRulesTitle', 'person_outline'),
+        },
+        {
+          path: 'analytics',
+          name: 'ai-assistant-analytics',
+          component: markRaw(AiAnalyticsPage),
+          meta: pageMeta('aiAssistant.install.analyticsTitle', 'analytics'),
+        },
+      ],
+    },
+  ];
+}
+
+export default async function (): Promise<IWorkspaceConfig[]> {
+  registerWorkspaceSwitcherAction('ai-assistant-btn', AiSwitcherButton);
+  registerGlobalOverlay('ai-assistant-chat', AiChatOverlay);
+  syncInitialAccess();
 
   return [
     {
@@ -34,105 +126,8 @@ export default async function (): Promise<IWorkspaceConfig[]> {
       title: t('aiAssistant.install.workspaceTitle'),
       icon: 'auto_awesome',
       defaultRoute: 'ai-assistant-connection',
-      commands: [
-        {
-          id: 'ai-assistant.connection',
-          title: t('aiAssistant.install.connectionCmdTitle'),
-          icon: 'hub',
-          // i18n-ignore: ключевые слова поиска команды
-          keywords: ['ai', 'ии', 'помощник', 'ключ', 'модель'],
-          requires: 'AiAssistant:admin',
-          route: { name: 'ai-assistant-connection' },
-        },
-        {
-          id: 'ai-assistant.quotas',
-          title: t('aiAssistant.install.quotasCmdTitle'),
-          icon: 'groups',
-          // i18n-ignore: ключевые слова поиска команды
-          keywords: ['ai', 'ии', 'лимиты', 'группы', 'доступ'],
-          requires: 'AiAssistant:admin',
-          route: { name: 'ai-assistant-quotas' },
-        },
-        {
-          id: 'ai-assistant.personal-rules',
-          title: t('aiAssistant.install.personalRulesCmdTitle'),
-          icon: 'person_outline',
-          // i18n-ignore: ключевые слова поиска команды
-          keywords: ['ai', 'ии', 'персональные', 'правила', 'пайщик'],
-          requires: 'AiAssistant:admin',
-          route: { name: 'ai-assistant-personal-rules' },
-        },
-        {
-          id: 'ai-assistant.analytics',
-          title: t('aiAssistant.install.analyticsCmdTitle'),
-          icon: 'analytics',
-          // i18n-ignore: ключевые слова поиска команды
-          keywords: ['ai', 'ии', 'аналитика', 'расходы'],
-          requires: 'AiAssistant:admin',
-          route: { name: 'ai-assistant-analytics' },
-        },
-      ],
-      routes: [
-        {
-          meta: {
-            title: t('aiAssistant.install.metaTitle'),
-            icon: 'auto_awesome',
-            requires: 'AiAssistant:admin',
-          },
-          path: '/:coopname/ai-assistant',
-          name: 'ai-assistant',
-          children: [
-            {
-              path: 'connection',
-              name: 'ai-assistant-connection',
-              component: markRaw(AiConnectionPage),
-              meta: {
-                title: t('aiAssistant.install.connectionTitle'),
-                icon: 'hub',
-                requires: 'AiAssistant:admin',
-                agreements: agreementsBase,
-                requiresAuth: true,
-              },
-            },
-            {
-              path: 'quotas',
-              name: 'ai-assistant-quotas',
-              component: markRaw(AiQuotasPage),
-              meta: {
-                title: t('aiAssistant.install.quotasTitle'),
-                icon: 'groups',
-                requires: 'AiAssistant:admin',
-                agreements: agreementsBase,
-                requiresAuth: true,
-              },
-            },
-            {
-              path: 'personal-rules',
-              name: 'ai-assistant-personal-rules',
-              component: markRaw(AiPersonalRulesPage),
-              meta: {
-                title: t('aiAssistant.install.personalRulesTitle'),
-                icon: 'person_outline',
-                requires: 'AiAssistant:admin',
-                agreements: agreementsBase,
-                requiresAuth: true,
-              },
-            },
-            {
-              path: 'analytics',
-              name: 'ai-assistant-analytics',
-              component: markRaw(AiAnalyticsPage),
-              meta: {
-                title: t('aiAssistant.install.analyticsTitle'),
-                icon: 'analytics',
-                requires: 'AiAssistant:admin',
-                agreements: agreementsBase,
-                requiresAuth: true,
-              },
-            },
-          ],
-        },
-      ],
+      commands: buildCommands(),
+      routes: buildRoutes(),
     },
   ];
 }

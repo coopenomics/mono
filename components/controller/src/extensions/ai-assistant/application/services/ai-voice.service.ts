@@ -3,6 +3,7 @@ import { DomainError } from '@coopenomics/extension-kit';
 import { LOGGER_PORT, type ILoggerPort } from '@coopenomics/innercoop';
 import type { IAiAssistantConfig } from '../../ai-assistant.config';
 import type { AiTranscribeVoiceInputDTO, AiVoiceTranscriptionDTO } from '../dto/ai-assistant.dto';
+import { AiConfigService } from './ai-config.service';
 import { AiQuotaService, type AiCallerUser } from './ai-quota.service';
 import { assertSafeExternalUrl, readResponseTextWithLimit } from './ai-url-safety';
 
@@ -17,10 +18,12 @@ const ALLOWED_VOICE_MIME_EXT: Record<string, string> = {
 };
 
 const MAX_VOICE_BYTES = 25 * 1024 * 1024;
+const MAX_VOICE_BASE64_LEN = Math.ceil((MAX_VOICE_BYTES * 4) / 3) + 16;
 
 @Injectable()
 export class AiVoiceService {
   constructor(
+    private readonly configService: AiConfigService,
     private readonly quotaService: AiQuotaService,
     @Inject(LOGGER_PORT) private readonly logger: ILoggerPort
   ) {
@@ -31,15 +34,19 @@ export class AiVoiceService {
     user: AiCallerUser,
     input: AiTranscribeVoiceInputDTO
   ): Promise<AiVoiceTranscriptionDTO> {
+    const { enabled, config: resolvedConfig } = await this.configService.getResolved();
+    if (!enabled) {
+      throw DomainError.forbidden('AI_ASSISTANT_DISABLED');
+    }
+    const { mimeType, ext, buffer } = this.validateVoiceInput(resolvedConfig, input);
     const { config, roleGroup } = await this.quotaService.assertCanExecute(user, 'voice');
-    const { mimeType, ext, buffer } = this.validateVoiceInput(config, input);
 
     const baseUrl = (config.voice_base_url?.trim() || config.base_url).replace(/\/+$/, '');
     await assertSafeExternalUrl(baseUrl);
 
     const model = config.voice_model.trim();
     const rawBody = await this.callWhisperApi({ baseUrl, apiKey: config.api_key, model, mimeType, ext, buffer });
-    const { text, duration } = this.parseWhisperResponse(rawBody, input.durationSeconds);
+    const { text, duration } = this.parseWhisperResponse(rawBody, input.durationSeconds, buffer.length);
     const costRub = this.quotaService.calculateVoiceCostRub(config, duration);
 
     await this.quotaService.recordUsage({
@@ -49,6 +56,10 @@ export class AiVoiceService {
       audioSeconds: duration,
       costRub,
     });
+
+    if (duration > config.voice_max_duration_sec) {
+      throw DomainError.badRequest('AI_ASSISTANT_VOICE_TOO_LONG');
+    }
 
     return {
       text,
@@ -74,6 +85,10 @@ export class AiVoiceService {
     const ext = ALLOWED_VOICE_MIME_EXT[normalizedMime];
     if (!ext) {
       throw DomainError.badRequest('AI_ASSISTANT_VOICE_UNSUPPORTED_MIME');
+    }
+
+    if (input.audioBase64.length > MAX_VOICE_BASE64_LEN) {
+      throw DomainError.badRequest('AI_ASSISTANT_VOICE_INVALID_SIZE');
     }
 
     const buffer = Buffer.from(input.audioBase64, 'base64');
@@ -105,8 +120,10 @@ export class AiVoiceService {
     }
 
     const controller = new AbortController();
+    // timing: timeout — предел ожидания распознавания речи Whisper
     const timeout = setTimeout(() => controller.abort(), 45_000);
     try {
+      await assertSafeExternalUrl(params.baseUrl);
       const response = await fetch(`${params.baseUrl}/audio/transcriptions`, {
         method: 'POST',
         headers,
@@ -117,6 +134,7 @@ export class AiVoiceService {
 
       if (!response.ok) {
         const errText = await readResponseTextWithLimit(response, 8_192).catch(() => '');
+        await response.body?.cancel().catch(() => undefined);
         this.logger.warn(`Whisper transcription failed HTTP ${response.status}: ${errText.slice(0, 300)}`);
         throw DomainError.internal('AI_ASSISTANT_VOICE_ERROR', { status: response.status });
       }
@@ -129,9 +147,11 @@ export class AiVoiceService {
 
   private parseWhisperResponse(
     rawBody: string,
-    declaredDurationSeconds: number
+    declaredDurationSeconds: number,
+    bufferLength: number
   ): { text: string; duration: number } {
-    const fallbackDuration = Math.max(1, Number(declaredDurationSeconds || 1));
+    const estimatedDuration = Math.max(1, Math.ceil(bufferLength / 16_000));
+    const fallbackDuration = Math.max(1, Number(declaredDurationSeconds || 1), estimatedDuration);
     const trimmed = rawBody.trim();
     if (!trimmed.startsWith('{')) {
       return { text: trimmed, duration: fallbackDuration };

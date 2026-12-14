@@ -110,8 +110,8 @@ DetailsDrawer(
             .ai-action(v-if='msg.pendingAction')
               .ai-action__head
                 span.ai-action__title {{ $t('aiAssistant.action.proposedTitle') }}
-                BaseBadge(:variant='actionStatusVariant(msg.pendingAction.status)')
-                  | {{ actionStatusLabel(msg.pendingAction.status) }}
+                BaseBadge(:variant='actionStatusVariant(effectiveActionStatus(msg.pendingAction))')
+                  | {{ actionStatusLabel(effectiveActionStatus(msg.pendingAction)) }}
               .ai-action__summary {{ msg.pendingAction.summary }}
               .ai-action__params(v-if='actionStructuredParams(msg.pendingAction).length > 0')
                 .ai-action__param(
@@ -121,7 +121,7 @@ DetailsDrawer(
                   span.ai-action__param-label {{ param.label }}:
                   span.ai-action__param-val(:class='{ "t-mono": param.mono }') {{ param.value }}
               .ai-action__error(v-if='msg.pendingAction.error') {{ msg.pendingAction.error }}
-              .ai-action__buttons(v-if='msg.pendingAction.status === "pending"')
+              .ai-action__buttons(v-if='effectiveActionStatus(msg.pendingAction) === "pending"')
                 BaseButton(
                   variant='primary',
                   size='sm',
@@ -188,7 +188,7 @@ DetailsDrawer(
 
 //- Режим 2: Полноэкранный диалог (как ChatGPT / Claude / Linear)
 Teleport(to='body')
-  .ai-fullscreen(v-if='aiStore.drawerOpen && aiStore.expanded', tabindex='-1', @keydown.esc='onCloseAll')
+  .ai-fullscreen(v-if='aiStore.drawerOpen && aiStore.expanded', tabindex='-1')
     //- Левая колонка истории диалогов
     aside.ai-fs-sidebar
       .ai-fs-sidebar__head
@@ -295,8 +295,8 @@ Teleport(to='body')
                 .ai-action(v-if='msg.pendingAction')
                   .ai-action__head
                     span.ai-action__title {{ $t('aiAssistant.action.proposedTitle') }}
-                    BaseBadge(:variant='actionStatusVariant(msg.pendingAction.status)')
-                      | {{ actionStatusLabel(msg.pendingAction.status) }}
+                    BaseBadge(:variant='actionStatusVariant(effectiveActionStatus(msg.pendingAction))')
+                      | {{ actionStatusLabel(effectiveActionStatus(msg.pendingAction)) }}
                   .ai-action__summary {{ msg.pendingAction.summary }}
                   .ai-action__params(v-if='actionStructuredParams(msg.pendingAction).length > 0')
                     .ai-action__param(
@@ -306,7 +306,7 @@ Teleport(to='body')
                       span.ai-action__param-label {{ param.label }}:
                       span.ai-action__param-val(:class='{ "t-mono": param.mono }') {{ param.value }}
                   .ai-action__error(v-if='msg.pendingAction.error') {{ msg.pendingAction.error }}
-                  .ai-action__buttons(v-if='msg.pendingAction.status === "pending"')
+                  .ai-action__buttons(v-if='effectiveActionStatus(msg.pendingAction) === "pending"')
                     BaseButton(
                       variant='primary',
                       size='sm',
@@ -377,6 +377,7 @@ BaseDialog(
   canvas,
   :close-on-backdrop='!signing',
   :close-on-escape='!signing',
+  :close-on-route-change='!signing',
   :hide-close-button='signing'
 )
   template(#head)
@@ -398,7 +399,7 @@ BaseDialog(
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   BaseBadge,
@@ -522,7 +523,61 @@ let recordChunks: Blob[] = [];
 let recordTimer: ReturnType<typeof setInterval> | null = null;
 let recordStartedAt = 0;
 let sendAfterTranscribe = false;
-let discardRecording = false;
+let voiceSessionToken = 0;
+let invalidateActiveVoice: (() => void) | null = null;
+
+interface FreeDecisionDraftCacheEntry {
+  projectId: string | number;
+  generatedDocument: ZGeneratedDocument;
+}
+const freeDecisionDraftCache = new Map<string, FreeDecisionDraftCacheEntry>();
+const CLIENT_DONE_MAX = 50;
+const clientDoneIds = ref<Set<string>>(new Set());
+
+function clientDoneStorageKey(username: string): string {
+  return `ai_client_done:${username}`;
+}
+
+function readClientDoneIds(username: string): string[] {
+  if (!username || typeof sessionStorage === 'undefined') return [];
+  try {
+    const raw = sessionStorage.getItem(clientDoneStorageKey(username));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function markClientActionDone(actionId: string): void {
+  const username = sessionStore.username;
+  if (!username || !actionId) return;
+  const next = [...readClientDoneIds(username).filter((id) => id !== actionId), actionId].slice(-CLIENT_DONE_MAX);
+  clientDoneIds.value = new Set(next);
+  try {
+    sessionStorage.setItem(clientDoneStorageKey(username), JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function isClientActionDone(pa: AiPendingAction): boolean {
+  return pa.mutation.startsWith('CLIENT:') && clientDoneIds.value.has(pa.actionId);
+}
+
+function effectiveActionStatus(pa: AiPendingAction): AiPendingAction['status'] {
+  if (pa.status === 'pending' && isClientActionDone(pa)) return 'confirmed';
+  return pa.status;
+}
+
+watch(
+  () => sessionStore.username,
+  (username) => {
+    clientDoneIds.value = new Set(username ? readClientDoneIds(username) : []);
+  },
+  { immediate: true }
+);
 
 const activeSessionTitle = computed(() => {
   const found = aiStore.sessions.find((s) => s.id === aiStore.activeSessionId);
@@ -575,6 +630,7 @@ function scrollToBottom(withDelay = false) {
       requestAnimationFrame(apply);
     }
     if (withDelay) {
+      // timing: ui — прокрутка ленты после завершения анимации открытия панели
       setTimeout(apply, 160);
     }
   });
@@ -597,7 +653,9 @@ watch(
 );
 
 function cancelVoiceRecording() {
-  discardRecording = true;
+  voiceSessionToken += 1;
+  invalidateActiveVoice?.();
+  invalidateActiveVoice = null;
   sendAfterTranscribe = false;
   recording.value = false;
   if (recordTimer) {
@@ -634,6 +692,9 @@ watch(
   ([isAuth, username], [prevAuth, prevUsername]) => {
     if (isAuth === prevAuth && username === prevUsername) return;
     cancelVoiceRecording();
+    transcribing.value = false;
+    startingVoice.value = false;
+    freeDecisionDraftCache.clear();
     rejectPendingSign();
     signDialog.value = false;
     signError.value = '';
@@ -658,14 +719,28 @@ function onCloseAll() {
 
 async function onToggleMemories() {
   showMemories.value = !showMemories.value;
-  if (showMemories.value) {
-    memories.value = await aiAssistantApi.listUserMemories();
+  if (!showMemories.value) return;
+  const epoch = aiStore.storeEpoch;
+  try {
+    const list = await aiAssistantApi.listUserMemories();
+    if (epoch !== aiStore.storeEpoch) return;
+    memories.value = list;
+  } catch (err: unknown) {
+    if (epoch !== aiStore.storeEpoch) return;
+    aiStore.errorText = err instanceof Error ? err.message : String(err);
   }
 }
 
 async function onDeleteMemory(id: string) {
-  await aiAssistantApi.deleteUserMemory(id);
-  memories.value = memories.value.filter((m) => m.id !== id);
+  const epoch = aiStore.storeEpoch;
+  try {
+    await aiAssistantApi.deleteUserMemory(id);
+    if (epoch !== aiStore.storeEpoch) return;
+    memories.value = memories.value.filter((m) => m.id !== id);
+  } catch (err: unknown) {
+    if (epoch !== aiStore.storeEpoch) return;
+    aiStore.errorText = err instanceof Error ? err.message : String(err);
+  }
 }
 
 async function onQuickPrompt(text: string) {
@@ -681,113 +756,193 @@ async function onSend() {
   }
   const text = draft.value.trim();
   if (!text || aiStore.sending || transcribing.value) return;
+  const epoch = aiStore.storeEpoch;
   draft.value = '';
   void nextTick(() => autoResizeTextarea());
   const pageContext = `${route.path}${route.meta?.title ? ` (${String(route.meta.title)})` : ''}`;
   const ok = await aiStore.sendMessage(text, pageContext);
+  if (epoch !== aiStore.storeEpoch) return;
   if (!ok && !draft.value) {
     draft.value = text;
     void nextTick(() => autoResizeTextarea());
   }
 }
 
+async function getOrCreateFreeDecisionDraft(
+  actionId: string,
+  vars: Record<string, unknown>,
+  title: string,
+  normalizedTitle: string | undefined,
+  epoch: number
+): Promise<FreeDecisionDraftCacheEntry | null> {
+  const existing = freeDecisionDraftCache.get(actionId);
+  if (existing) return existing;
+
+  const { createProjectInput, createProjectOfFreeDecision, generateProjectDocumentOfFreeDecision } =
+    useCreateProjectOfFreeDecision();
+  createProjectInput.value = {
+    title,
+    question: String(vars.question ?? ''),
+    decision: String(vars.decision ?? ''),
+  };
+  const createdProject = await createProjectOfFreeDecision();
+  if (epoch !== aiStore.storeEpoch) return null;
+
+  const generatedDocument = await generateProjectDocumentOfFreeDecision({
+    coopname: systemStore.info.coopname,
+    project_id: createdProject.id,
+    username: sessionStore.username,
+    title: normalizedTitle,
+  });
+  if (epoch !== aiStore.storeEpoch) return null;
+
+  const entry: FreeDecisionDraftCacheEntry = {
+    projectId: createdProject.id,
+    generatedDocument: generatedDocument as unknown as ZGeneratedDocument,
+  };
+  freeDecisionDraftCache.set(actionId, entry);
+  return entry;
+}
+
+async function executePublishFreeDecision(pa: AiPendingAction, actionId: string, epoch: number): Promise<void> {
+  const vars = (pa.variables ?? {}) as Record<string, unknown>;
+  const title = String(vars.title ?? '').trim();
+  const normalizedTitle = title ? title.substring(0, 200) : undefined;
+  const cached = await getOrCreateFreeDecisionDraft(actionId, vars, title, normalizedTitle, epoch);
+  if (!cached) return;
+
+  const signedDocument = await requestMemberSignature(cached.generatedDocument);
+  if (epoch !== aiStore.storeEpoch) return;
+
+  const { publishProjectOfFreeDecision } = useCreateProjectOfFreeDecision();
+  await publishProjectOfFreeDecision({
+    coopname: systemStore.info.coopname,
+    document: signedDocument,
+    meta: normalizedTitle ? JSON.stringify({ title: normalizedTitle }) : '',
+    username: sessionStore.username,
+  });
+  freeDecisionDraftCache.delete(actionId);
+}
+
+async function executeVoteCouncilDecision(pa: AiPendingAction, epoch: number): Promise<void> {
+  const vars = (pa.variables ?? {}) as Record<string, unknown>;
+  const decisionId = Number(vars.decision_id);
+  const vote = String(vars.vote ?? 'for').toLowerCase();
+  if (!Number.isFinite(decisionId) || decisionId <= 0) {
+    throw new Error(t('aiAssistant.action.invalidDecisionId'));
+  }
+  if (!sessionStore.session) {
+    throw new Error(t('aiAssistant.action.sessionMissing'));
+  }
+  await globalStore.ensureSigningKey();
+  if (epoch !== aiStore.storeEpoch) return;
+  const txResult =
+    vote === 'against'
+      ? await useVoteAgainstDecision().voteAgainstDecision(decisionId)
+      : await useVoteForDecision().voteForDecision(decisionId);
+  if (epoch !== aiStore.storeEpoch) return;
+  if (!txResult) {
+    throw new Error(t('aiAssistant.action.txFailed'));
+  }
+}
+
+async function executeAuthorizeCouncilDecision(pa: AiPendingAction, epoch: number): Promise<void> {
+  const vars = (pa.variables ?? {}) as Record<string, unknown>;
+  const decisionId = Number(vars.decision_id);
+  if (!Number.isFinite(decisionId) || decisionId <= 0) {
+    throw new Error(t('aiAssistant.action.invalidDecisionIdShort'));
+  }
+  const { decisions, loadDecisions, generateDecisionDocument } = useDecisionProcessor();
+  await loadDecisions(systemStore.info.coopname);
+  if (epoch !== aiStore.storeEpoch) return;
+  const row = decisions.value.find((r) => Number(r.table?.id) === decisionId);
+  if (!row) {
+    throw new Error(t('aiAssistant.action.decisionNotFound', { id: decisionId }));
+  }
+  const generatedDocument = await generateDecisionDocument(row);
+  if (epoch !== aiStore.storeEpoch) return;
+  const signedDocument = await requestMemberSignature(generatedDocument as unknown as ZGeneratedDocument);
+  if (epoch !== aiStore.storeEpoch) return;
+  await authorizeDecisionApi.authorizeDecision({
+    coopname: systemStore.info.coopname,
+    chairman: sessionStore.username,
+    decision_id: decisionId,
+    document: signedDocument,
+  });
+}
+
+async function executeClientAction(pa: AiPendingAction, actionId: string, epoch: number): Promise<boolean> {
+  if (pa.mutation === 'CLIENT:publish_free_decision') {
+    await executePublishFreeDecision(pa, actionId, epoch);
+    return epoch === aiStore.storeEpoch;
+  }
+  if (pa.mutation === 'CLIENT:vote_council_decision') {
+    await executeVoteCouncilDecision(pa, epoch);
+    return epoch === aiStore.storeEpoch;
+  }
+  if (pa.mutation === 'CLIENT:authorize_council_decision') {
+    await executeAuthorizeCouncilDecision(pa, epoch);
+    return epoch === aiStore.storeEpoch;
+  }
+  return false;
+}
+
+async function syncConfirmedAction(
+  msg: AiMessage,
+  actionId: string,
+  approve: boolean,
+  clientExecuted: boolean,
+  epoch: number
+): Promise<void> {
+  const sessionId = msg.sessionId || aiStore.activeSessionId || '';
+  try {
+    await aiStore.confirmAction(sessionId, msg.id, actionId, approve);
+  } catch (confirmErr: unknown) {
+    if (epoch !== aiStore.storeEpoch) return;
+    if (clientExecuted) {
+      const errMsg = confirmErr instanceof Error ? confirmErr.message : String(confirmErr);
+      aiStore.markActionConfirmedLocally(sessionId, msg.id, actionId, errMsg);
+    }
+    throw confirmErr;
+  }
+}
+
+async function runConfirmFlow(
+  msg: AiMessage,
+  pa: AiPendingAction,
+  actionId: string,
+  approve: boolean,
+  epoch: number
+): Promise<void> {
+  if (approve && isClientActionDone(pa)) {
+    await syncConfirmedAction(msg, actionId, true, true, epoch);
+    return;
+  }
+  let clientExecuted = false;
+  if (approve) {
+    clientExecuted = await executeClientAction(pa, actionId, epoch);
+    if (epoch !== aiStore.storeEpoch) return;
+    if (clientExecuted) markClientActionDone(actionId);
+  }
+  await syncConfirmedAction(msg, actionId, approve, clientExecuted, epoch);
+}
+
 async function onConfirmAction(msg: AiMessage, approve: boolean) {
   const pa = msg.pendingAction;
   const actionId = pa?.actionId;
   if (!pa || !actionId || confirmingActionId.value) return;
+
+  const epoch = aiStore.storeEpoch;
   confirmingActionId.value = actionId;
   aiStore.errorText = null;
-  let clientExecuted = false;
   try {
-    if (approve && pa.mutation === 'CLIENT:publish_free_decision') {
-      const vars = (pa.variables ?? {}) as Record<string, unknown>;
-      const title = String(vars.title ?? '').trim();
-      const normalizedTitle = title ? title.substring(0, 200) : undefined;
-      const {
-        createProjectInput,
-        createProjectOfFreeDecision,
-        generateProjectDocumentOfFreeDecision,
-        publishProjectOfFreeDecision,
-      } = useCreateProjectOfFreeDecision();
-      createProjectInput.value = {
-        title,
-        question: String(vars.question ?? ''),
-        decision: String(vars.decision ?? ''),
-      };
-      const createdProject = await createProjectOfFreeDecision();
-      const generatedDocument = await generateProjectDocumentOfFreeDecision({
-        coopname: systemStore.info.coopname,
-        project_id: createdProject.id,
-        username: sessionStore.username,
-        title: normalizedTitle,
-      });
-      const signedDocument = await requestMemberSignature(generatedDocument as unknown as ZGeneratedDocument);
-      await publishProjectOfFreeDecision({
-        coopname: systemStore.info.coopname,
-        document: signedDocument,
-        meta: normalizedTitle ? JSON.stringify({ title: normalizedTitle }) : '',
-        username: sessionStore.username,
-      });
-      clientExecuted = true;
-    } else if (approve && pa.mutation === 'CLIENT:vote_council_decision') {
-      const vars = (pa.variables ?? {}) as Record<string, unknown>;
-      const decisionId = Number(vars.decision_id);
-      const vote = String(vars.vote ?? 'for').toLowerCase();
-      if (!Number.isFinite(decisionId) || decisionId <= 0) {
-        throw new Error(t('aiAssistant.action.invalidDecisionId'));
-      }
-      // Проверяем разблокировку ключа (поднимет системное окно PIN-кода, если ключ заперт)
-      await globalStore.ensureSigningKey();
-      if (vote === 'against') {
-        const { voteAgainstDecision } = useVoteAgainstDecision();
-        await voteAgainstDecision(decisionId);
-      } else {
-        const { voteForDecision } = useVoteForDecision();
-        await voteForDecision(decisionId);
-      }
-      clientExecuted = true;
-    } else if (approve && pa.mutation === 'CLIENT:authorize_council_decision') {
-      const vars = (pa.variables ?? {}) as Record<string, unknown>;
-      const decisionId = Number(vars.decision_id);
-      if (!Number.isFinite(decisionId) || decisionId <= 0) {
-        throw new Error(t('aiAssistant.action.invalidDecisionIdShort'));
-      }
-      const { decisions, loadDecisions, generateDecisionDocument } = useDecisionProcessor();
-      if (!decisions.value.some((r) => Number(r.table?.id) === decisionId)) {
-        await loadDecisions(systemStore.info.coopname);
-      }
-      const row = decisions.value.find((r) => Number(r.table?.id) === decisionId);
-      if (!row) {
-        throw new Error(t('aiAssistant.action.decisionNotFound', { id: decisionId }));
-      }
-      const generatedDocument = await generateDecisionDocument(row);
-      const signedDocument = await requestMemberSignature(generatedDocument as unknown as ZGeneratedDocument);
-      await authorizeDecisionApi.authorizeDecision({
-        coopname: systemStore.info.coopname,
-        chairman: sessionStore.username,
-        decision_id: decisionId,
-        document: signedDocument,
-      });
-      clientExecuted = true;
-    }
-
-    const sessionId = msg.sessionId || aiStore.activeSessionId || '';
-    try {
-      await aiStore.confirmAction(sessionId, msg.id, actionId, approve);
-    } catch (confirmErr: unknown) {
-      if (clientExecuted) {
-        const errMsg = confirmErr instanceof Error ? confirmErr.message : String(confirmErr);
-        aiStore.markActionConfirmedLocally(sessionId, msg.id, actionId, errMsg);
-      }
-      throw confirmErr;
-    }
+    await runConfirmFlow(msg, pa, actionId, approve, epoch);
   } catch (err: unknown) {
-    if ((err as { code?: string })?.code === DECLINED_BY_MEMBER) {
-      return;
-    }
+    if (epoch !== aiStore.storeEpoch) return;
+    if ((err as { code?: string })?.code === DECLINED_BY_MEMBER) return;
     aiStore.errorText = err instanceof Error ? err.message : String(err);
   } finally {
-    confirmingActionId.value = null;
+    if (epoch === aiStore.storeEpoch) confirmingActionId.value = null;
   }
 }
 
@@ -796,46 +951,47 @@ function extractMutationOpName(mutation: string): string {
   return match?.[1] || mutation.slice(0, 80);
 }
 
-function actionStructuredParams(
-  pa: AiPendingAction
-): Array<{ label: string; value: string; mono?: boolean }> {
-  const vars = (pa.variables ?? {}) as Record<string, unknown>;
-  if (pa.mutation === 'CLIENT:vote_council_decision') {
-    const decisionId = vars.decision_id !== undefined ? `#${String(vars.decision_id)}` : '—';
-    const vote = String(vars.vote ?? 'for').toLowerCase();
-    return [
-      { label: t('aiAssistant.action.paramDecisionId'), value: decisionId, mono: true },
-      {
-        label: t('aiAssistant.action.paramVote'),
-        value: vote === 'against' ? t('aiAssistant.action.voteAgainst') : t('aiAssistant.action.voteFor'),
-      },
-    ];
+type ActionParamRow = { label: string; value: string; mono?: boolean };
+
+function formatVoteCouncilParams(vars: Record<string, unknown>): ActionParamRow[] {
+  const decisionId = vars.decision_id !== undefined ? `#${String(vars.decision_id)}` : '—';
+  const vote = String(vars.vote ?? 'for').toLowerCase();
+  return [
+    { label: t('aiAssistant.action.paramDecisionId'), value: decisionId, mono: true },
+    {
+      label: t('aiAssistant.action.paramVote'),
+      value: vote === 'against' ? t('aiAssistant.action.voteAgainst') : t('aiAssistant.action.voteFor'),
+    },
+  ];
+}
+
+function formatFreeDecisionParams(vars: Record<string, unknown>): ActionParamRow[] {
+  const rows: ActionParamRow[] = [];
+  if (vars.title) rows.push({ label: t('aiAssistant.action.paramTitle'), value: String(vars.title) });
+  if (vars.question) rows.push({ label: t('aiAssistant.action.paramQuestion'), value: String(vars.question) });
+  if (vars.decision) rows.push({ label: t('aiAssistant.action.paramDecision'), value: String(vars.decision) });
+  return rows;
+}
+
+function formatGqlMutationParams(pa: AiPendingAction, vars: Record<string, unknown>): ActionParamRow[] {
+  const rows: ActionParamRow[] = [
+    { label: t('aiAssistant.action.paramOperation'), value: extractMutationOpName(pa.mutation), mono: true },
+  ];
+  if (Object.keys(vars).length > 0) {
+    rows.push({ label: t('aiAssistant.action.paramVariables'), value: JSON.stringify(vars), mono: true });
   }
+  return rows;
+}
+
+function actionStructuredParams(pa: AiPendingAction): ActionParamRow[] {
+  const vars = (pa.variables ?? {}) as Record<string, unknown>;
+  if (pa.mutation === 'CLIENT:vote_council_decision') return formatVoteCouncilParams(vars);
   if (pa.mutation === 'CLIENT:authorize_council_decision') {
     const decisionId = vars.decision_id !== undefined ? `#${String(vars.decision_id)}` : '—';
     return [{ label: t('aiAssistant.action.paramDecisionId'), value: decisionId, mono: true }];
   }
-  if (pa.mutation === 'CLIENT:publish_free_decision') {
-    const rows: Array<{ label: string; value: string; mono?: boolean }> = [];
-    if (vars.title) rows.push({ label: t('aiAssistant.action.paramTitle'), value: String(vars.title) });
-    if (vars.question) rows.push({ label: t('aiAssistant.action.paramQuestion'), value: String(vars.question) });
-    if (vars.decision) rows.push({ label: t('aiAssistant.action.paramDecision'), value: String(vars.decision) });
-    return rows;
-  }
-  if (!pa.mutation.startsWith('CLIENT:')) {
-    const rows: Array<{ label: string; value: string; mono?: boolean }> = [
-      { label: t('aiAssistant.action.paramOperation'), value: extractMutationOpName(pa.mutation), mono: true },
-    ];
-    const entries = Object.entries(vars);
-    if (entries.length > 0) {
-      rows.push({
-        label: t('aiAssistant.action.paramVariables'),
-        value: JSON.stringify(vars),
-        mono: true,
-      });
-    }
-    return rows;
-  }
+  if (pa.mutation === 'CLIENT:publish_free_decision') return formatFreeDecisionParams(vars);
+  if (!pa.mutation.startsWith('CLIENT:')) return formatGqlMutationParams(pa, vars);
   return [];
 }
 
@@ -861,6 +1017,120 @@ function actionStatusLabel(status: string) {
   return t('aiAssistant.action.statusPending');
 }
 
+function pickSupportedAudioMime(): string | undefined {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined;
+  }
+  return ['audio/webm', 'audio/ogg', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
+}
+
+function appendTranscribedText(text: string): void {
+  if (!text) return;
+  draft.value = draft.value ? `${draft.value} ${text}` : text;
+  void nextTick(() => autoResizeTextarea());
+}
+
+async function runVoiceTranscription(
+  blob: Blob,
+  duration: number,
+  resolvedMime: string,
+  epoch: number,
+  isSessionActive: () => boolean
+): Promise<boolean> {
+  const base64 = await blobToBase64(blob);
+  if (epoch !== aiStore.storeEpoch || !isSessionActive()) return false;
+  const res = await aiAssistantApi.transcribeVoice(base64, duration, resolvedMime);
+  if (epoch !== aiStore.storeEpoch || !isSessionActive()) return false;
+  appendTranscribedText(res.text);
+  return sendAfterTranscribe;
+}
+
+async function transcribeVoice(
+  blob: Blob,
+  duration: number,
+  resolvedMime: string,
+  isSessionActive: () => boolean
+): Promise<void> {
+  if (blob.size === 0 || !isSessionActive()) {
+    sendAfterTranscribe = false;
+    return;
+  }
+  const epoch = aiStore.storeEpoch;
+  transcribing.value = true;
+  let shouldSend = false;
+  try {
+    shouldSend = await runVoiceTranscription(blob, duration, resolvedMime, epoch, isSessionActive);
+  } catch (err: unknown) {
+    if (epoch === aiStore.storeEpoch) {
+      aiStore.errorText = err instanceof Error ? err.message : String(err);
+    }
+  } finally {
+    sendAfterTranscribe = false;
+    if (epoch === aiStore.storeEpoch) transcribing.value = false;
+  }
+  if (shouldSend && epoch === aiStore.storeEpoch && draft.value.trim()) {
+    await onSend();
+  }
+}
+
+function setupRecorderSession(
+  stream: MediaStream,
+  maxSec: number,
+  isSessionActive: () => boolean
+): void {
+  const supportedMime = pickSupportedAudioMime();
+  const recorder = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
+  const resolvedMime = supportedMime || recorder.mimeType || 'audio/webm';
+  mediaRecorder = recorder;
+  recordChunks = [];
+  recordSeconds.value = 0;
+  recordStartedAt = Date.now();
+  recording.value = true;
+
+  // timing: ui — обновление счётчика длительности записи голоса
+  recordTimer = setInterval(() => {
+    recordSeconds.value = Math.floor((Date.now() - recordStartedAt) / 1000);
+    if (recordSeconds.value >= maxSec) mediaRecorder?.stop();
+  }, 500);
+
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) recordChunks.push(e.data);
+  };
+  recorder.onstop = async () => {
+    recording.value = false;
+    if (recordTimer) {
+      clearInterval(recordTimer);
+      recordTimer = null;
+    }
+    stream.getTracks().forEach((tr) => tr.stop());
+    activeStream = null;
+    mediaRecorder = null;
+
+    const chunks = recordChunks;
+    recordChunks = [];
+    if (!isSessionActive()) {
+      sendAfterTranscribe = false;
+      return;
+    }
+    const duration = Math.min(maxSec, Math.max(1, (Date.now() - recordStartedAt) / 1000));
+    const blob = new Blob(chunks, { type: resolvedMime });
+    await transcribeVoice(blob, duration, resolvedMime, isSessionActive);
+  };
+  recorder.start();
+}
+
+function cleanupFailedVoiceStart(stream: MediaStream | null, err: unknown): void {
+  if (stream) stream.getTracks().forEach((tr) => tr.stop());
+  activeStream = null;
+  mediaRecorder = null;
+  recording.value = false;
+  if (recordTimer) {
+    clearInterval(recordTimer);
+    recordTimer = null;
+  }
+  aiStore.errorText = err instanceof Error ? err.message : t('aiAssistant.chat.noMicAccess');
+}
+
 async function onToggleVoice() {
   if (recording.value) {
     sendAfterTranscribe = false;
@@ -869,93 +1139,26 @@ async function onToggleVoice() {
   }
   if (startingVoice.value || transcribing.value || aiStore.sending) return;
 
-  discardRecording = false;
+  const sessionToken = ++voiceSessionToken;
+  let discarded = false;
+  invalidateActiveVoice = () => {
+    discarded = true;
+  };
+  const isSessionActive = () => !discarded && sessionToken === voiceSessionToken;
+
   startingVoice.value = true;
   let stream: MediaStream | null = null;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (discardRecording || !aiStore.drawerOpen) {
+    if (!isSessionActive() || !aiStore.drawerOpen) {
       stream.getTracks().forEach((tr) => tr.stop());
       return;
     }
     activeStream = stream;
-    const supportedMime =
-      typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
-        ? ['audio/webm', 'audio/ogg', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
-        : undefined;
-    const recorder = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
-    const resolvedMime = supportedMime || recorder.mimeType || 'audio/webm';
-    mediaRecorder = recorder;
-    recordChunks = [];
-    recordSeconds.value = 0;
-    recordStartedAt = Date.now();
-    recording.value = true;
-
     const maxSec = aiStore.access?.voiceMaxDurationSec || 120;
-    recordTimer = setInterval(() => {
-      recordSeconds.value = Math.floor((Date.now() - recordStartedAt) / 1000);
-      if (recordSeconds.value >= maxSec) mediaRecorder?.stop();
-    }, 500);
-
-    recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) recordChunks.push(e.data);
-    };
-
-    recorder.onstop = async () => {
-      recording.value = false;
-      if (recordTimer) {
-        clearInterval(recordTimer);
-        recordTimer = null;
-      }
-      stream?.getTracks().forEach((tr) => tr.stop());
-      activeStream = null;
-      mediaRecorder = null;
-
-      if (discardRecording) {
-        discardRecording = false;
-        sendAfterTranscribe = false;
-        recordChunks = [];
-        return;
-      }
-
-      const duration = Math.max(1, (Date.now() - recordStartedAt) / 1000);
-      const blob = new Blob(recordChunks, { type: resolvedMime });
-      recordChunks = [];
-      transcribing.value = true;
-      try {
-        const base64 = await blobToBase64(blob);
-        const res = await aiAssistantApi.transcribeVoice(base64, duration, resolvedMime);
-        if (res.text) {
-          draft.value = draft.value ? `${draft.value} ${res.text}` : res.text;
-          void nextTick(() => autoResizeTextarea());
-        }
-      } catch (err: unknown) {
-        sendAfterTranscribe = false;
-        aiStore.errorText = err instanceof Error ? err.message : String(err);
-      } finally {
-        transcribing.value = false;
-      }
-      if (sendAfterTranscribe) {
-        sendAfterTranscribe = false;
-        if (draft.value.trim()) {
-          await onSend();
-        }
-      }
-    };
-
-    recorder.start();
+    setupRecorderSession(stream, maxSec, isSessionActive);
   } catch (err: unknown) {
-    if (stream) {
-      stream.getTracks().forEach((tr) => tr.stop());
-    }
-    activeStream = null;
-    mediaRecorder = null;
-    recording.value = false;
-    if (recordTimer) {
-      clearInterval(recordTimer);
-      recordTimer = null;
-    }
-    aiStore.errorText = err instanceof Error ? err.message : t('aiAssistant.chat.noMicAccess');
+    cleanupFailedVoiceStart(stream, err);
   } finally {
     startingVoice.value = false;
   }
@@ -974,7 +1177,18 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+function onWindowKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && aiStore.drawerOpen && aiStore.expanded && !signDialog.value) {
+    onCloseAll();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onWindowKeydown);
+});
+
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onWindowKeydown);
   cancelVoiceRecording();
 });
 </script>

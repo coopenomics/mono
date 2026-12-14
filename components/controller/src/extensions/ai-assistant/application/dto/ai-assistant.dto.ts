@@ -1,5 +1,18 @@
-import { Field, Float, InputType, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import GraphQLJSON from 'graphql-type-json';
+
+export enum AiPendingActionStatus {
+  pending = 'pending',
+  processing = 'processing',
+  confirmed = 'confirmed',
+  cancelled = 'cancelled',
+  failed = 'failed',
+}
+
+registerEnumType(AiPendingActionStatus, {
+  name: 'AiPendingActionStatus',
+  description: 'Статус предложенного ИИ-помощником действия',
+});
 
 @ObjectType('AiAssistantAccess')
 export class AiAssistantAccessDTO {
@@ -69,8 +82,8 @@ export class AiPendingActionDTO {
   @Field(() => String)
   summary!: string;
 
-  @Field(() => String)
-  status!: string; // 'pending' | 'confirmed' | 'cancelled' | 'failed'
+  @Field(() => AiPendingActionStatus)
+  status!: AiPendingActionStatus;
 
   @Field(() => GraphQLJSON, { nullable: true })
   result?: unknown;

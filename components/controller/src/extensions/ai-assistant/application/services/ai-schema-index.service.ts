@@ -15,7 +15,7 @@ import {
   type GraphQLType,
 } from 'graphql';
 import { LOGGER_PORT, type ILoggerPort } from '@coopenomics/innercoop';
-import { stripPiiFromToolOutput } from './ai-output-formatter.service';
+import { collectObservedUsernames, stripPiiFromToolOutput } from './ai-output-formatter.service';
 
 export interface IndexedOperation {
   name: string;
@@ -26,61 +26,77 @@ export interface IndexedOperation {
   councilOnly: boolean;
 }
 
-const DOMAIN_RULES: Array<{ domain: string; label: string; patterns: RegExp[]; councilOnly?: boolean }> = [
+const DOMAIN_RULES: Array<{
+  domain: string;
+  label: string;
+  namePatterns: RegExp[];
+  patterns: RegExp[];
+  councilOnly?: boolean;
+}> = [
   {
     domain: 'chairman',
     label: 'Совет и председатель (решения, повестка, одобрения, участники совета)',
-    patterns: [
-      /^chairman/i,
-      /^soviet/i,
-      /^agenda/i,
-      /FreeDecision/i,
-      /Decision/i,
-      /Agenda/i,
-      /совет/i,
-      /председател/i,
-      /протокол/i,
-      /повестк/i,
-    ],
+    namePatterns: [/^chairman/i, /^soviet/i, /^agenda/i, /FreeDecision/i, /Decision/i, /Agenda/i],
+    patterns: [/совет/i, /председател/i, /протокол/i, /повестк/i],
     councilOnly: true,
   },
   {
     domain: 'capital',
     label: 'Благорост (проекты, компоненты, задачи, коммиты, результаты, голосования)',
-    patterns: [/^capital/i, /blagorost/i, /благорост/i, /проект/i, /задач/i, /коммит/i, /результат/i],
+    namePatterns: [/^capital/i, /blagorost/i],
+    patterns: [/благорост/i, /проект/i, /задач/i, /коммит/i, /результат/i],
   },
   {
     domain: 'expenses',
     label: 'Расходы и касса (планы расходов, служебные записки, авансы, контрагенты)',
-    patterns: [/^expense/i, /расход/i, /аванс/i, /контрагент/i, /касс/i],
+    namePatterns: [/^expense/i],
+    patterns: [/расход/i, /аванс/i, /контрагент/i, /касс/i],
   },
   {
     domain: 'reports',
     label: 'Отчётность и реестры (бухгалтерская, налоговая отчётность)',
-    patterns: [/^reports/i, /отч[её]т/i, /фнс/i, /баланс/i],
+    namePatterns: [/^reports/i],
+    patterns: [/отч[её]т/i, /фнс/i, /баланс/i],
     councilOnly: true,
   },
   {
     domain: 'wallet',
     label: 'Кошелёк и платежи (паевые взносы, возвраты, способы оплаты)',
-    patterns: [/wallet/i, /payment/i, /withdraw/i, /deposit/i, /взнос/i, /кошел[её]к/i, /плат[её]ж/i],
+    namePatterns: [/^wallet/i, /^payment/i, /^withdraw/i, /^deposit/i, /wallet/i, /payment/i, /withdraw/i, /deposit/i],
+    patterns: [/взнос/i, /кошел[её]к/i, /плат[её]ж/i],
   },
   {
     domain: 'documents',
     label: 'Документы и заявления (генерация, подписи, соглашения)',
-    patterns: [/^document/i, /agreement/i, /statement/i, /документ/i, /заявлен/i, /соглашен/i],
+    namePatterns: [/^document/i, /agreement/i, /statement/i],
+    patterns: [/документ/i, /заявлен/i, /соглашен/i],
   },
   {
     domain: 'apps',
     label: 'Каталог приложений и расширения узла',
-    patterns: [/^apps/i, /extension/i, /catalog/i, /приложен/i, /расширен/i],
+    namePatterns: [/^apps/i, /extension/i, /catalog/i],
+    patterns: [/приложен/i, /расширен/i],
   },
   {
     domain: 'accounts',
     label: 'Пайщики, учётные записи, участки и организация',
-    patterns: [/account/i, /participant/i, /member/i, /branch/i, /cooperative/i, /organization/i, /пайщик/i, /участк/i, /кооператив/i],
+    namePatterns: [/^participant/i, /^meet/i, /account/i, /participant/i, /member/i, /branch/i, /cooperative/i, /organization/i],
+    patterns: [/пайщик/i, /участк/i, /кооператив/i],
   },
 ];
+
+export function resolveOperationDomain(
+  name: string,
+  description: string
+): { domain: string; councilOnly: boolean } {
+  const matched =
+    DOMAIN_RULES.find((rule) => rule.namePatterns.some((p) => p.test(name))) ??
+    DOMAIN_RULES.find((rule) => rule.patterns.some((p) => p.test(description)));
+  return {
+    domain: matched?.domain ?? 'other',
+    councilOnly: Boolean(matched?.councilOnly),
+  };
+}
 
 const MAX_RESULT_BYTES = 12_000;
 const MAX_AST_DEPTH = 8;
@@ -155,10 +171,14 @@ function collectTypeRecursive(
 
 function inspectAstLimits(ast: DocumentNode): {
   forbiddenField: string | null;
+  hasAlias: boolean;
+  hasFragment: boolean;
   maxDepth: number;
   fieldCount: number;
 } {
   let forbiddenField: string | null = null;
+  let hasAlias = false;
+  let hasFragment = false;
   let currentDepth = 0;
   let maxDepth = 0;
   let fieldCount = 0;
@@ -169,6 +189,10 @@ function inspectAstLimits(ast: DocumentNode): {
         currentDepth += 1;
         fieldCount += 1;
         if (currentDepth > maxDepth) maxDepth = currentDepth;
+        if (node.alias) {
+          hasAlias = true;
+          return false;
+        }
         if (isForbiddenServiceField(node.name.value)) {
           forbiddenField = node.name.value;
           return false;
@@ -179,9 +203,21 @@ function inspectAstLimits(ast: DocumentNode): {
         currentDepth -= 1;
       },
     },
+    FragmentDefinition() {
+      hasFragment = true;
+      return false;
+    },
+    FragmentSpread() {
+      hasFragment = true;
+      return false;
+    },
+    InlineFragment() {
+      hasFragment = true;
+      return false;
+    },
   });
 
-  return { forbiddenField, maxDepth, fieldCount };
+  return { forbiddenField, hasAlias, hasFragment, maxDepth, fieldCount };
 }
 
 @Injectable()
@@ -226,15 +262,14 @@ export class AiSchemaIndexService {
     for (const [name, field] of Object.entries(fieldsMap)) {
       if (isForbiddenServiceField(name) || name.startsWith('_')) continue;
       const description = (field.description ?? '').trim();
-      const combined = `${name} ${description}`;
-      const matched = DOMAIN_RULES.find((rule) => rule.patterns.some((p) => p.test(combined)));
+      const { domain, councilOnly } = resolveOperationDomain(name, description);
       ops.push({
         name,
         kind,
-        domain: matched?.domain ?? 'other',
+        domain,
         description,
-        searchText: `${name} ${description} ${matched?.domain ?? 'other'}`.toLowerCase(),
-        councilOnly: Boolean(matched?.councilOnly),
+        searchText: `${name} ${description} ${domain}`.toLowerCase(),
+        councilOnly,
       });
     }
   }
@@ -409,6 +444,12 @@ export class AiSchemaIndexService {
    */
   private validateAstLimits(ast: DocumentNode): { ok: boolean; error?: string } {
     const limits = inspectAstLimits(ast);
+    if (limits.hasFragment) {
+      return { ok: false, error: 'Фрагменты в GraphQL-запросах запрещены.' };
+    }
+    if (limits.hasAlias) {
+      return { ok: false, error: 'Псевдонимы полей (aliases) в GraphQL-запросах запрещены.' };
+    }
     if (limits.forbiddenField) {
       return { ok: false, error: `Обращение к служебному полю "${limits.forbiddenField}" запрещено.` };
     }
@@ -425,14 +466,17 @@ export class AiSchemaIndexService {
     try {
       const ast = parse(source);
       const ops = ast.definitions.filter((d) => d.kind === 'OperationDefinition');
-      if (ops.length !== 1) {
+      if (ast.definitions.length !== 1 || ops.length !== 1) {
         return { ok: false, error: 'Документ должен содержать ровно одну GraphQL-операцию.' };
       }
       const op = ops[0];
       if (op.kind !== 'OperationDefinition' || op.operation !== expectedOperation) {
         return { ok: false, error: `Ожидалась операция типа "${expectedOperation}".` };
       }
-      if (expectedOperation === 'mutation' && op.selectionSet.selections.length !== 1) {
+      if (
+        expectedOperation === 'mutation' &&
+        (op.selectionSet.selections.length !== 1 || op.selectionSet.selections[0].kind !== 'Field')
+      ) {
         return { ok: false, error: 'Мутация должна содержать ровно одно корневое действие.' };
       }
       return this.validateAstLimits(ast);
@@ -450,6 +494,7 @@ export class AiSchemaIndexService {
     variables?: Record<string, unknown>;
     authHeader: string;
     expectedOperation: 'query' | 'mutation';
+    observedUsernames?: Set<string>;
   }): Promise<{ data?: unknown; errors?: unknown; truncated?: boolean }> {
     const check = this.validateAst(params.document, params.expectedOperation);
     if (!check.ok) {
@@ -458,6 +503,7 @@ export class AiSchemaIndexService {
 
     const url = `http://127.0.0.1:${process.env.PORT || 2998}/v1/graphql`;
     const controller = new AbortController();
+    // timing: timeout — предел ожидания локального GraphQL-запроса
     const timeout = setTimeout(() => controller.abort(), 30_000);
     try {
       const response = await fetch(url, {
@@ -475,7 +521,7 @@ export class AiSchemaIndexService {
       });
 
       const rawText = await response.text();
-      return this.parseAndSanitizeGraphqlResponse(response.status, rawText);
+      return this.parseAndSanitizeGraphqlResponse(response.status, rawText, params.observedUsernames);
     } catch (err: unknown) {
       return { errors: [{ message: err instanceof Error ? err.message : String(err) }] };
     } finally {
@@ -485,7 +531,8 @@ export class AiSchemaIndexService {
 
   private parseAndSanitizeGraphqlResponse(
     status: number,
-    rawText: string
+    rawText: string,
+    observedUsernames?: Set<string>
   ): { data?: unknown; errors?: unknown; truncated?: boolean } {
     let parsed: { data?: unknown; errors?: unknown };
     try {
@@ -494,13 +541,17 @@ export class AiSchemaIndexService {
       return { errors: [{ message: `HTTP ${status}: ${rawText.slice(0, 400)}` }] };
     }
 
+    if (observedUsernames && parsed.data !== undefined) {
+      collectObservedUsernames(parsed.data, observedUsernames);
+    }
     const sanitizedData = parsed.data !== undefined ? stripPiiFromToolOutput(parsed.data) : undefined;
-    const sanitized = { data: sanitizedData, errors: parsed.errors };
+    const sanitizedErrors = parsed.errors !== undefined ? stripPiiFromToolOutput(parsed.errors) : undefined;
+    const sanitized = { data: sanitizedData, errors: sanitizedErrors };
     const serialized = JSON.stringify(sanitized);
     if (serialized.length > MAX_RESULT_BYTES) {
       return {
         data: serialized.slice(0, MAX_RESULT_BYTES) + '… [обрезано]',
-        errors: parsed.errors,
+        errors: sanitizedErrors,
         truncated: true,
       };
     }
