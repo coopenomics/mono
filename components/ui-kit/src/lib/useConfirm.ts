@@ -30,7 +30,11 @@ const EMPTY: ConfirmOptions = { title: '' };
  * «вы уверены?» больше не нужно, и ни одно разрушительное действие не уходит
  * мимо подтверждения по забывчивости.
  */
-const state = reactive<ConfirmState>({ open: false, options: { ...EMPTY }, resolve: null });
+const CONFIRM_STATE_KEY = '__coopenomics_ui_kit_confirm_state__';
+const g = globalThis as Record<string, ConfirmState | undefined>;
+const state: ConfirmState =
+  g[CONFIRM_STATE_KEY] ??
+  (g[CONFIRM_STATE_KEY] = reactive<ConfirmState>({ open: false, options: { ...EMPTY }, resolve: null }));
 
 /** Состояние для оверлея-хоста; страницы им не пользуются. */
 export function useConfirmState() {
