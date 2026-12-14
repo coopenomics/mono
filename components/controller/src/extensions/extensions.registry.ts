@@ -16,6 +16,18 @@ import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
+import {
+  AiAssistantExtension,
+  AiAssistantExtensionModule,
+} from './ai-assistant/ai-assistant-extension.module';
+import {
+  AI_ASSISTANT_EXTENSION_NAME,
+  AiAssistantConfigSchema,
+  aiAssistantConfigPolicy,
+  defaultAiAssistantConfig,
+} from './ai-assistant/ai-assistant.config';
+import { aiAssistantDatabaseMigrations } from './ai-assistant/ai-assistant.database-migrations';
+import { aiAssistantPorts } from './ai-assistant/ai-assistant.ports';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { DeveloperExtension, Schema as DeveloperSchema } from './apps-catalog-proxy/developer-extension';
 import { appsCatalogProxyDatabaseMigrations } from './apps-catalog-proxy/apps-catalog-proxy.database-migrations';
@@ -379,6 +391,34 @@ export const AppRegistry: INamedExtension = {
     tags: [t('app.extensionsRegistry.reports.tagAccounting'), t('app.extensionsRegistry.reports.tagReporting'), t('app.extensionsRegistry.reports.tagFns')],
     readme: getReadmeContent('./reports'),
     instructions: getInstructionsContent('./reports'),
+    get is_desktop() {
+      return !!this.desktops && this.desktops.length > 0;
+    },
+  },
+  [AI_ASSISTANT_EXTENSION_NAME]: {
+    is_internal: true,
+    availability: ExtensionAvailability.EVERYWHERE,
+    desktops: [
+      {
+        name: AI_ASSISTANT_EXTENSION_NAME,
+        title: 'Персональный помощник (@ai)',
+        icon: 'auto_awesome',
+      },
+    ],
+    title: 'Персональный помощник v1 (@ai)',
+    description:
+      'Встроенный ИИ-помощник с подключением по вашему API-ключу (СберCloud / Cloud.ru и любой OpenAI-совместимый провайдер), бюджетами в рублях и голосовым вводом.',
+    image: 'https://i.ibb.co/7np8Bpm/DALL-E-Futuristic-Robot-Art-Nouveau.webp',
+    class: AiAssistantExtensionModule,
+    extensionClass: AiAssistantExtension,
+    databaseMigrations: aiAssistantDatabaseMigrations,
+    ports: aiAssistantPorts,
+    defaults: { enabled: false, config: defaultAiAssistantConfig },
+    schema: AiAssistantConfigSchema,
+    configPolicy: aiAssistantConfigPolicy,
+    tags: ['ИИ', 'Помощник', 'Управление'],
+    readme: getReadmeContent('./ai-assistant'),
+    instructions: getInstructionsContent('./ai-assistant'),
     get is_desktop() {
       return !!this.desktops && this.desktops.length > 0;
     },
