@@ -21,8 +21,9 @@ import {
   type IRegistrationOfferFilterRegistryPort,
 } from '@coopenomics/innercoop';
 import { AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
-import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
+import { APP_PORT_GRANT_STORE, CATALOG_APP_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
+import { CatalogAppRecord } from '../../infrastructure/records/catalog-app.record';
 import { AppPortMarketplaceDesktopGrants } from './app-port-marketplace-desktop-grants';
 import { AppPortMarketplaceOffer } from './app-port-marketplace-offer';
 import { AppPortMarketplaceProcessContent, MARKETPLACE_CONTENT_PROCESS_TYPES } from './app-port-marketplace-process-content';
@@ -55,6 +56,7 @@ export class AppHooksRegistrar implements OnModuleInit {
     private readonly catalog: AppsCatalogHttpService,
     private readonly packageGrants: AppPackageGrantsService,
     @Inject(APP_PORT_GRANT_STORE) private readonly grantStore: TableStore<AppPortGrantRecord>,
+    @Inject(CATALOG_APP_STORE) private readonly catalogAppStore: TableStore<CatalogAppRecord>,
     @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository,
     @Optional() @Inject(MEMBER_EXIT_REGISTRY_PORT) private readonly memberExit: IMemberExitRegistryPort | null = null,
     @Optional() @Inject(GLOBAL_SEARCH_REGISTRY_PORT) private readonly globalSearch: IGlobalSearchRegistryPort | null = null,
@@ -92,7 +94,12 @@ export class AppHooksRegistrar implements OnModuleInit {
         ),
       );
     }
-    const capitalNarrowing = new AppPortEdubridgeCapitalNarrowing(this.catalog, this.grantStore, this.extensions);
+    const capitalNarrowing = new AppPortEdubridgeCapitalNarrowing(
+      this.catalog,
+      this.grantStore,
+      this.extensions,
+      this.catalogAppStore,
+    );
     this.grantsFilters?.register(capitalNarrowing);
     this.offerFilters?.register(capitalNarrowing);
     void capitalNarrowing.refreshOfferPolicy();

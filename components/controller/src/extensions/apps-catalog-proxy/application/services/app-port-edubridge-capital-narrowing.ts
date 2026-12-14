@@ -22,6 +22,7 @@ import type {
 } from '@coopenomics/innercoop';
 import { AppPortNotConnectedError, type AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
 import type { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
+import type { CatalogAppRecord } from '../../infrastructure/records/catalog-app.record';
 import { EDUBRIDGE_EXTENSION_ROW } from './marketplace.remote';
 
 export const EDUBRIDGE_CAPITAL_NARROWING_PORT = 'edubridge-capital-narrowing';
@@ -40,17 +41,25 @@ export class AppPortEdubridgeCapitalNarrowing implements IDesktopGrantsFilterHoo
     private readonly catalog: Pick<AppsCatalogHttpService, 'callAppPort'>,
     private readonly grants: TableStore<AppPortGrantRecord>,
     private readonly extensions: ExtensionDomainRepository,
+    private readonly catalogApps: TableStore<CatalogAppRecord>,
   ) {}
 
   async refreshOfferPolicy(): Promise<boolean> {
     if (Date.now() - this.checkedAt < TTL_MS) return this.narrowOffers;
     try {
-      const [grant, row] = await Promise.all([
+      const [grant, row, catalogApp] = await Promise.all([
         this.grants.findOne({ packageId: EDUBRIDGE_PACKAGE_ID }),
         this.extensions.findByName(EDUBRIDGE_EXTENSION_ROW),
+        this.catalogApps.findOne({ packageId: EDUBRIDGE_PACKAGE_ID }),
       ]);
       const cfg = (row?.config ?? {}) as { capital_integration?: boolean };
-      this.narrowOffers = Boolean(grant) && Boolean(row?.enabled) && Boolean(cfg.capital_integration);
+      // Сужение работает только пока приложение реально установлено, активно
+      // в каталоге и включена интеграция с Благоростом.
+      this.narrowOffers =
+        Boolean(catalogApp?.enabled) &&
+        Boolean(grant) &&
+        Boolean(row?.enabled) &&
+        Boolean(cfg.capital_integration);
     } catch {
       this.narrowOffers = false;
     } finally {
@@ -61,6 +70,7 @@ export class AppPortEdubridgeCapitalNarrowing implements IDesktopGrantsFilterHoo
 
   async filterGrants(target: InnerDesktopGrantsFilterTarget, ctx: InnerDesktopGrantsContext): Promise<readonly string[]> {
     if (target.extensionName !== CAPITAL_EXTENSION_NAME) return target.grants;
+    if (!(await this.refreshOfferPolicy())) return target.grants;
     try {
       const res = await this.catalog.callAppPort<unknown>(
         EDUBRIDGE_CAPITAL_NARROWING_PORT,
