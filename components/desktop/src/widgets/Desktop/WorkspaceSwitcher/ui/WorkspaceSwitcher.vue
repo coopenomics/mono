@@ -1,25 +1,26 @@
 <template lang="pug">
-//- Шапка левого меню открывает единое окно столов и страниц — то же, что ⌘K.
-button.ws-switcher(type='button', aria-haspopup='dialog', @click='palette.open()')
-  //- Кружок-подсказка: столов несколько, окно смены стола ещё не открывали.
-  span.ws-switcher__dot(v-if='showHint', aria-hidden='true')
-  span.ws-switcher__body
-    span.ws-switcher__icon
-      span.ws-switcher__icon-svg(v-html='logoSvg')
-    span.ws-switcher__text
-      span.ws-switcher__caption(:title='coopBrand') {{ coopBrand }}
-      span.ws-switcher__title-box
-        span.ws-switcher__title(:title='currentTitle') {{ currentTitle }}
-  //- Нижняя строка называет действие словами — чтобы в шапке читалась кнопка
-  //- выбора стола, а не заголовок. Справа могут располагаться кнопки расширений (например, @ai).
-  span.ws-switcher__footer
-    span.ws-switcher__footer-main
+.ws-switcher-container
+  //- Шапка левого меню открывает единое окно столов и страниц — то же, что ⌘K.
+  button.ws-switcher(type='button', aria-haspopup='dialog', @click='palette.open()')
+    //- Кружок-подсказка: столов несколько, окно смены стола ещё не открывали.
+    span.ws-switcher__dot(v-if='showHint', aria-hidden='true')
+    span.ws-switcher__body
+      span.ws-switcher__icon
+        span.ws-switcher__icon-svg(v-html='logoSvg')
+      span.ws-switcher__text
+        span.ws-switcher__caption(:title='coopBrand') {{ coopBrand }}
+        span.ws-switcher__title-box
+          span.ws-switcher__title(:title='currentTitle') {{ currentTitle }}
+    //- Нижняя строка называет действие словами — чтобы в шапке читалась кнопка
+    //- выбора стола, а не заголовок.
+    span.ws-switcher__footer
       span {{ workspaces.length > 1 ? t('desktop.workspaceSwitcher.switchLabel') : t('desktop.workspaceSwitcher.searchLabel') }}
       span.ws-switcher__keys(aria-hidden='true')
         span.kbd {{ modKey }}
         span.kbd K
-    span.ws-switcher__footer-actions(v-if='switcherActions.length > 0', @click.stop)
-      component(v-for='entry in switcherActions', :key='entry.id', :is='entry.component')
+  //- Кнопки расширений (например, @ai) размещаются отдельной строкой под кнопкой смены стола.
+  .ws-switcher__below(v-if='switcherActions.length > 0')
+    component(v-for='entry in switcherActions', :key='entry.id', :is='entry.component')
 </template>
 
 <script setup lang="ts">
@@ -83,6 +84,18 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.ws-switcher-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2);
+  width: 100%;
+}
+.ws-switcher__below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1);
+  width: 100%;
+}
 .ws-switcher {
   position: relative;
   display: flex;
@@ -180,7 +193,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--p-2);
   padding: calc(var(--p-1) * 1.5) var(--p-2) calc(var(--p-1) * 1.5) var(--p-3);
   border-top: 1px solid var(--p-line);
   background: var(--p-surface-2);
@@ -189,20 +201,6 @@ onMounted(() => {
   font-weight: 500;
   color: var(--p-ink-2);
   transition: color 0.15s ease;
-}
-.ws-switcher__footer-main {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--p-2);
-  flex: 1;
-  min-width: 0;
-}
-.ws-switcher__footer-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--p-1);
-  flex-shrink: 0;
 }
 .ws-switcher__keys {
   display: inline-flex;

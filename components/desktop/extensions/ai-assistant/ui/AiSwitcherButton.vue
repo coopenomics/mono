@@ -3,10 +3,12 @@ button.ai-switcher-btn(
   v-if='visible',
   type='button',
   title='Открыть @ai (Персональный помощник)',
-  @click.stop='onOpen'
+  @click='onOpen'
 )
-  q-icon(name='auto_awesome', size='14px')
-  span @ai
+  span.ai-switcher-btn__left
+    q-icon(name='auto_awesome', size='16px')
+    span Спросить @ai
+  q-icon.ai-switcher-btn__arrow(name='chevron_right', size='16px')
 </template>
 
 <script setup lang="ts">
@@ -44,22 +46,32 @@ function onOpen() {
 
 <style scoped>
 .ai-switcher-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--p-1);
-  padding: 3px var(--p-2);
-  border-radius: var(--p-r-pill);
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--p-2) var(--p-3);
+  border-radius: var(--p-r-sm);
   border: 1px solid var(--p-primary-line);
   background: var(--p-primary-soft);
   color: var(--p-primary);
-  font-size: var(--p-fs-meta);
+  font-size: var(--p-fs-body-sm, 13px);
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .ai-switcher-btn:hover {
   background: var(--p-primary);
+  border-color: var(--p-primary);
   color: var(--p-surface);
+}
+.ai-switcher-btn__left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-2);
+}
+.ai-switcher-btn__arrow {
+  opacity: 0.7;
 }
 </style>
