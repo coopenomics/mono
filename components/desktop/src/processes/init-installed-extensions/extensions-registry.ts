@@ -15,7 +15,6 @@ import reportsInstall from '../../../extensions/reports/install';
 // ядра (meta.requires в install.ts).
 import developerInstall from '../../../extensions/developer/install';
 import appsAdminInstall from '../../../extensions/developer/admin/install';
-import aiAssistantInstall from '../../../extensions/ai-assistant/install';
 
 /**
  * Единый регистр всех доступных расширений
@@ -32,7 +31,6 @@ export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]
   reports: reportsInstall,
   developer: developerInstall,
   appsadmin: appsAdminInstall,
-  'ai-assistant': aiAssistantInstall,
 };
 
 /**

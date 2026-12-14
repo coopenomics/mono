@@ -1,26 +1,22 @@
 <template lang="pug">
-.ws-switcher-container
-  //- Шапка левого меню открывает единое окно столов и страниц — то же, что ⌘K.
-  button.ws-switcher(type='button', aria-haspopup='dialog', @click='palette.open()')
-    //- Кружок-подсказка: столов несколько, окно смены стола ещё не открывали.
-    span.ws-switcher__dot(v-if='showHint', aria-hidden='true')
-    span.ws-switcher__body
-      span.ws-switcher__icon
-        span.ws-switcher__icon-svg(v-html='logoSvg')
-      span.ws-switcher__text
-        span.ws-switcher__caption(:title='coopBrand') {{ coopBrand }}
-        span.ws-switcher__title-box
-          span.ws-switcher__title(:title='currentTitle') {{ currentTitle }}
-    //- Нижняя строка называет действие словами — чтобы в шапке читалась кнопка
-    //- выбора стола, а не заголовок.
-    span.ws-switcher__footer
-      span {{ workspaces.length > 1 ? t('desktop.workspaceSwitcher.switchLabel') : t('desktop.workspaceSwitcher.searchLabel') }}
-      span.ws-switcher__keys(aria-hidden='true')
-        span.kbd {{ modKey }}
-        span.kbd K
-  //- Кнопки расширений (например, @ai) размещаются отдельной строкой под кнопкой смены стола.
-  .ws-switcher__below(v-if='switcherActions.length > 0')
-    component(v-for='entry in switcherActions', :key='entry.id', :is='entry.component')
+//- Шапка левого меню открывает единое окно столов и страниц — то же, что ⌘K.
+button.ws-switcher(type='button', aria-haspopup='dialog', @click='palette.open()')
+  //- Кружок-подсказка: столов несколько, окно смены стола ещё не открывали.
+  span.ws-switcher__dot(v-if='showHint', aria-hidden='true')
+  span.ws-switcher__body
+    span.ws-switcher__icon
+      span.ws-switcher__icon-svg(v-html='logoSvg')
+    span.ws-switcher__text
+      span.ws-switcher__caption(:title='coopBrand') {{ coopBrand }}
+      span.ws-switcher__title-box
+        span.ws-switcher__title(:title='currentTitle') {{ currentTitle }}
+  //- Нижняя строка называет действие словами — чтобы в шапке читалась кнопка
+  //- выбора стола, а не заголовок.
+  span.ws-switcher__footer
+    span {{ workspaces.length > 1 ? t('desktop.workspaceSwitcher.switchLabel') : t('desktop.workspaceSwitcher.searchLabel') }}
+    span.ws-switcher__keys(aria-hidden='true')
+      span.kbd {{ modKey }}
+      span.kbd K
 </template>
 
 <script setup lang="ts">
@@ -30,9 +26,6 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useCommandPaletteStore } from 'src/entities/CommandPalette/model';
 import logoSvg from 'src/assets/logo.svg?raw';
 import { t } from 'src/shared/i18n';
-import { getWorkspaceSwitcherActions } from 'src/shared/lib/overlays/workspace-switcher-actions';
-
-const switcherActions = getWorkspaceSwitcherActions();
 
 const desktop = useDesktopStore();
 const system = useSystemStore();
@@ -84,18 +77,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.ws-switcher-container {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-2);
-  width: 100%;
-}
-.ws-switcher__below {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-  width: 100%;
-}
 .ws-switcher {
   position: relative;
   display: flex;

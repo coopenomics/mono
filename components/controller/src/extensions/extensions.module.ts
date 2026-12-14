@@ -11,7 +11,6 @@ import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
-import { AiAssistantExtensionModule } from './ai-assistant/ai-assistant-extension.module';
 
 @Module({})
 export class ExtensionsModule {
@@ -33,7 +32,6 @@ export class ExtensionsModule {
         AppsCatalogProxyModule,
         AppsExtensionModule,
         ExpensesExtensionModule,
-        AiAssistantExtensionModule,
       ],
       providers: [],
       // Экспортируем все модули расширений, чтобы их провайдеры были доступны
@@ -51,7 +49,6 @@ export class ExtensionsModule {
         AppsCatalogProxyModule,
         AppsExtensionModule,
         ExpensesExtensionModule,
-        AiAssistantExtensionModule,
       ],
     };
   }
