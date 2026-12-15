@@ -12,8 +12,8 @@
     WalletCard(
       program='wallet'
       icon='account_balance'
-      title='К перечислению'
-      subtitle='Доступно к отправке в бюджет'
+      :title='$t("reports.ndflPage.toPayTitle")'
+      :subtitle='$t("reports.ndflPage.toPaySubtitle")'
       :balance='availableParts.amount'
       :symbol='availableParts.symbol'
       :loading='stateFirstLoad'
@@ -27,13 +27,13 @@
             @click='openPayDialog'
           ) {{ $t('reports.ndflPage.sendToPayLabel') }}
           q-tooltip(v-if='!stateLoading && availableAmount <= 0')
-            | Нет удержанного налога к перечислению
+            | {{ $t('reports.ndflPage.noTaxToPayHint') }}
 
     WalletCard(
       program='wallet'
       icon='schedule'
-      title='В оплате у кассира'
-      subtitle='Отправлено на перечисление'
+      :title='$t("reports.ndflPage.inPaymentTitle")'
+      :subtitle='$t("reports.ndflPage.inPaymentSubtitle")'
       :balance='inPaymentParts.amount'
       :symbol='inPaymentParts.symbol'
       :loading='stateFirstLoad'
@@ -42,8 +42,8 @@
     WalletCard(
       program='wallet'
       icon='receipt_long'
-      title='Всего удержано'
-      subtitle='С выплат физическим лицам'
+      :title='$t("reports.ndflPage.totalWithheldTitle")'
+      :subtitle='$t("reports.ndflPage.totalWithheldSubtitle")'
       :balance='withheldParts.amount'
       :symbol='withheldParts.symbol'
       :loading='stateFirstLoad'

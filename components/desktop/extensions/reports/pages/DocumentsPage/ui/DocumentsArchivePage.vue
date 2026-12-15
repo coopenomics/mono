@@ -67,7 +67,7 @@
   EmptyState(
     v-else
     :title='$t("reports.documentsArchivePage.title")'
-    body='Сформированные отчёты и XML-файлы сохраняются в этом архиве.'
+    :body='$t("reports.documentsArchivePage.emptyBody")'
   )
     template(#icon)
       q-icon(name='inventory_2' size='22px')
@@ -185,6 +185,7 @@ function onYearChange(val: string | number | null): void {
   const str = val == null ? '' : String(val).trim()
   archiveFilter.year = str ? Number(str) : null
   if (yearTimer) clearTimeout(yearTimer)
+  // timing: debounce — задержка фильтрации архива при вводе года
   yearTimer = setTimeout(() => {
     page.value = 1
     void loadArchive()

@@ -258,8 +258,8 @@ const searchInput = ref('')
 
 const accountOptions = computed<BaseSelectOption[]>(() =>
   Ledger2.LEDGER2_ACCOUNT_REGISTRY.map((acc) => ({
-    value: acc.id * 1000,
-    label: `${acc.id} · ${acc.name}`,
+    value: acc.code * 1000,
+    label: `${acc.code} · ${acc.name}`,
   })),
 )
 

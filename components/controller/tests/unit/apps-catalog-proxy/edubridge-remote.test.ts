@@ -93,6 +93,7 @@ describe('порты и обратные вызовы «Стола образо�
       connected,
       { findOne: jest.fn(async () => ({ packageId: '@voskhod/edubridge' })) } as never,
       { findByName: jest.fn(async () => ({ enabled: true, config: { capital_integration: true } })) } as never,
+      { findOne: jest.fn(async () => ({ packageId: '@voskhod/edubridge', enabled: true })) } as never,
     );
     await narrowing.refreshOfferPolicy();
     expect(narrowing.filterPrograms([{ key: 'CAPITAL', extension_name: 'capital' } as never, { key: 'EDU', extension_name: 'edubridge' } as never])).toEqual(['EDU']);

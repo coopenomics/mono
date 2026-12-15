@@ -203,8 +203,9 @@ function isZeroAmount(qty: string | null | undefined): boolean {
   return Math.abs(parseFloat(qty) || 0) < 0.005
 }
 
-function formatDate(d: string | Date): string {
-  return new Date(d).toLocaleString(uiLocale(), {
+function formatDate(d: unknown): string {
+  if (!d) return '—'
+  return new Date(d as string | number | Date).toLocaleString(uiLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -220,9 +221,9 @@ function walletsOfAccount(accountId: number): ILedger2Wallet[] {
 function walletsCountLabel(count: number): string {
   const mod10 = count % 10
   const mod100 = count % 100
-  if (mod10 === 1 && mod100 !== 11) return `${count} субсчёт`
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} субсчёта`
-  return `${count} субсчетов`
+  if (mod10 === 1 && mod100 !== 11) return t('reports.accountsPage.subaccountOne', { count })
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return t('reports.accountsPage.subaccountFew', { count })
+  return t('reports.accountsPage.subaccountMany', { count })
 }
 
 function postingTitle(row: ILedger2Operation): string {
@@ -232,7 +233,7 @@ function postingTitle(row: ILedger2Operation): string {
       .replace(/(?:,?\s*(?:от|с|для|по))?\s*username=[a-z1-5.]+$/i, '')
       .trim()
   }
-  return 'Проводка по счёту'
+  return t('reports.accountsPage.defaultPostingTitle')
 }
 
 /** Увеличивает ли проводка остаток счёта: на активном (0) — Дебет, на пассивном (1) — Кредит. */

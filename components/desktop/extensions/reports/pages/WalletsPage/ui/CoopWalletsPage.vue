@@ -212,8 +212,9 @@ function isZeroAmount(qty: string | null | undefined): boolean {
   return Math.abs(parseFloat(qty) || 0) < 0.005
 }
 
-function formatDate(d: string | Date): string {
-  return new Date(d).toLocaleString(uiLocale(), {
+function formatDate(d: unknown): string {
+  if (!d) return '—'
+  return new Date(d as string | number | Date).toLocaleString(uiLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -238,9 +239,13 @@ function movementTitle(op: ILedger2Operation, walletName: string): string {
   const other = dir === 'in' ? op.walletFrom : op.walletTo
   if (other) {
     const label = getWalletHumanName(other) ?? other
-    return dir === 'in' ? `Из: ${label}` : `В: ${label}`
+    return dir === 'in'
+      ? t('reports.coopWalletsPage.fromWallet', { label })
+      : t('reports.coopWalletsPage.toWallet', { label })
   }
-  return dir === 'in' ? 'Внешнее поступление' : 'Внешнее списание'
+  return dir === 'in'
+    ? t('reports.coopWalletsPage.externalInflow')
+    : t('reports.coopWalletsPage.externalOutflow')
 }
 
 function signedAmount(op: ILedger2Operation, walletName: string): string {

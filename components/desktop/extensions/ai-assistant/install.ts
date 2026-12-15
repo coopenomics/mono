@@ -67,7 +67,7 @@ function buildCommands(): IWorkspaceConfig['commands'] {
 }
 
 function buildRoutes(): IWorkspaceConfig['routes'] {
-  const pageMeta = (titleKey: string, icon: string) => ({
+  const pageMeta = (titleKey: Parameters<typeof t>[0], icon: string) => ({
     title: t(titleKey),
     icon,
     requires: 'AiAssistant:admin',

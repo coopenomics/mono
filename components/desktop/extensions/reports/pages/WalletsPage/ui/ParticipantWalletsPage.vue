@@ -284,13 +284,14 @@ function openOperation(op: ILedger2Operation): void {
 
 function operationTitle(op: ILedger2Operation): string {
   if (op.operationCode) return Ledger2.getOperationHumanName(op.operationCode) ?? op.operationCode
-  if (op.action === 'walmove') return Ledger2.getOperationHumanName('o.adj.walmove') ?? 'Перевод между кошельками'
-  if (op.action === 'revert') return Ledger2.getOperationHumanName('o.adj.rev') ?? 'Откат операции'
-  return 'Операция учёта'
+  if (op.action === 'walmove') return Ledger2.getOperationHumanName('o.adj.walmove') ?? i18nT('reports.participantWalletsPage.walletTransferTitle')
+  if (op.action === 'revert') return Ledger2.getOperationHumanName('o.adj.rev') ?? i18nT('reports.participantWalletsPage.operationRevertTitle')
+  return i18nT('reports.participantWalletsPage.defaultOperationTitle')
 }
 
-function formatDate(d: string | Date): string {
-  return new Date(d).toLocaleString(uiLocale(), {
+function formatDate(d: unknown): string {
+  if (!d) return '—'
+  return new Date(d as string | number | Date).toLocaleString(uiLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
