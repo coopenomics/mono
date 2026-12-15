@@ -136,7 +136,7 @@ void capital::pushrslt(name coopname, name username, checksum256 project_hash, c
   // Обновляем сегмент
   Capital::Segments::update_segment_after_result_contribution(coopname, project_hash, username,
                                                                        debt_amount);
-  // Отправляем результат на одобрение председателем
-  Capital::Results::send_result_for_approval(coopname, username, result_hash, statement);
+  // Отправляем результат сразу в совет на принятие решения (без промежуточного одобрения председателем)
+  Capital::Results::send_result_to_soviet(coopname, username, result_hash, statement);
   
 }
