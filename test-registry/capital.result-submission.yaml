@@ -82,23 +82,23 @@ cases:
   - id: cap.rid.side.05
     level: contract
     kind: side
-    scenario: signact2 вызывает не председатель совета
-    expect: отказ «Только председатель может принять имущество»
+    scenario: подтверждение одобрения акта-2 (soviet::confirmapprv → signact2) вызывает не председатель совета
+    expect: отказ «Только председатель ...»
     test: components/boot/src/tests/capital-result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.06
     level: contract
     kind: side
-    scenario: signact2 при статусе результата, отличном от ACT1
-    expect: отказ «Неверный статус. Первый акт должен быть подписан»
+    scenario: прямой вызов capital::signact2 в обход контракта совета (_soviet)
+    expect: отказ по авторизации (missing authority of soviet)
     test: components/boot/src/tests/capital-result-submission.test.ts
     status: passing
 
   - id: cap.rid.side.08
     level: contract
     kind: side
-    scenario: signact2 с актом, где нет подписи участника (только председателя)
+    scenario: подтверждение акта-2 через soviet::confirmapprv без подписи участника (только председателя)
     expect: verify_document_or_fail требует обе подписи — {result.username, chairman}
     test: components/boot/src/tests/capital-result-submission.test.ts
     status: passing
