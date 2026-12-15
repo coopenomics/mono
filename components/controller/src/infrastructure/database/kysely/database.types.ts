@@ -60,6 +60,56 @@ export interface Agreements {
   version: number;
 }
 
+export interface AiMessages {
+  audio_seconds: Generated<number>;
+  content: Generated<string>;
+  cost_rub: Generated<number>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  input_tokens: Generated<number>;
+  model: string | null;
+  output_tokens: Generated<number>;
+  pending_action_json: Json | null;
+  role: string;
+  session_id: string;
+  tool_calls_json: Json | null;
+}
+
+export interface AiSessions {
+  context_id: string | null;
+  context_type: Generated<string>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  summary: string | null;
+  summary_upto_message_id: string | null;
+  title: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  username: string;
+}
+
+export interface AiUsageLog {
+  audio_seconds: Generated<number>;
+  cost_rub: Generated<number>;
+  created_at: Generated<Timestamp>;
+  date: Generated<Timestamp>;
+  id: Generated<Int8>;
+  input_tokens: Generated<number>;
+  model: string;
+  output_tokens: Generated<number>;
+  requests_count: Generated<number>;
+  role_group: string;
+  username: string;
+  year_month: string;
+}
+
+export interface AiUserMemory {
+  created_at: Generated<Timestamp>;
+  fact: string;
+  id: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  username: string;
+}
+
 export interface AppsBusOutbox {
   block_num: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -1068,6 +1118,10 @@ export interface WebPushSubscriptions {
 
 export interface DB {
   agreements: Agreements;
+  ai_messages: AiMessages;
+  ai_sessions: AiSessions;
+  ai_usage_log: AiUsageLog;
+  ai_user_memory: AiUserMemory;
   apps_bus_outbox: AppsBusOutbox;
   apps_catalog_apps: AppsCatalogApps;
   apps_port_grants: AppsPortGrants;

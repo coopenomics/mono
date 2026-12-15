@@ -41,15 +41,15 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
     .isolated-frame__unavailable-card
       .isolated-frame__unavailable-icon
         q-icon(name='engineering', size='28px')
-      .isolated-frame__unavailable-title Приложение «{{ title }}» временно недоступно
+      .isolated-frame__unavailable-title {{ $t('isolatedApp.unavailableTitle', { app: title }) }}
       .isolated-frame__unavailable-body
-        | Сервер приложения перезапускается или на технических работах. Остальные разделы кооператива работают — экран восстановится автоматически.
+        | {{ $t('isolatedApp.unavailableBody') }}
       BaseButton(
         variant='secondary',
         size='sm',
         :loading='appRetrying',
         @click='retryAppHealth'
-      ) Проверить сейчас
+      ) {{ $t('isolatedApp.unavailableRetry') }}
 
   //- Окно подписи рисует стол: текст документа получен от ядра, показан в
   //- рамке без сценариев, ключ пайщика приложению не передаётся.
@@ -381,6 +381,7 @@ function markAppUnavailable(params: Record<string, unknown>): void {
   }
   appUnavailable.value = true;
   if (probeTimer === null) {
+    // timing: backoff — периодическая проверка восстановления сервера приложения
     probeTimer = setInterval(() => {
       void probeAppRecovery();
     }, 5000);

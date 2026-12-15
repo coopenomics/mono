@@ -31,7 +31,7 @@ const EMPTY: ConfirmOptions = { title: '' };
  * мимо подтверждения по забывчивости.
  */
 const CONFIRM_STATE_KEY = '__coopenomics_ui_kit_confirm_state__';
-const g = globalThis as Record<string, ConfirmState | undefined>;
+const g = globalThis as unknown as Record<string, ConfirmState | undefined>;
 const state: ConfirmState =
   g[CONFIRM_STATE_KEY] ??
   (g[CONFIRM_STATE_KEY] = reactive<ConfirmState>({ open: false, options: { ...EMPTY }, resolve: null }));

@@ -251,7 +251,8 @@ async function openChatFn(state: AiStoreState, ctx: AiStoreCtx): Promise<void> {
   if (ctx.openChatPromise) return ctx.openChatPromise;
   const epoch = state.storeEpoch.value;
   void ensureWsConnectedFn(state, ctx);
-  const task = (async () => {
+  let task: Promise<void> | null = null;
+  task = (async () => {
     try {
       await loadSessionsFn(state, ctx);
       if (epoch !== state.storeEpoch.value) return;

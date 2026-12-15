@@ -212,9 +212,9 @@ function shortHash(hash: string | null | undefined): string {
   return hash.slice(0, 8)
 }
 
-function formatDate(d: string | Date | null | undefined): string {
+function formatDate(d: unknown): string {
   if (!d) return '—'
-  return new Date(d).toLocaleString(uiLocale(), {
+  return new Date(d as string | number | Date).toLocaleString(uiLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

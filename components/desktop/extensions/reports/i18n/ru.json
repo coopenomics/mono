@@ -41,7 +41,11 @@
       "totalTurnoversLabel": "Итого обороты",
       "walletsEmptyBody": "К этому счёту не привязаны кошельки кооператива.",
       "walletsEmptyLabel": "Субсчетов нет",
-      "walletsTitle": "Кошельки счёта"
+      "walletsTitle": "Кошельки счёта",
+      "subaccountOne": "{count} субсчёт",
+      "subaccountFew": "{count} субсчёта",
+      "subaccountMany": "{count} субсчетов",
+      "defaultPostingTitle": "Проводка по счёту"
     },
     "buhotchEditor": {
       "addressLabel": "Адрес места нахождения",
@@ -135,7 +139,11 @@
       "toOperationsLabel": "Все операции",
       "totalLabel": "Итого",
       "transferFromLabel": "Перевести с этого кошелька",
-      "walletCodeLabel": "Код кошелька"
+      "walletCodeLabel": "Код кошелька",
+      "fromWallet": "Из: {label}",
+      "toWallet": "В: {label}",
+      "externalInflow": "Внешнее поступление",
+      "externalOutflow": "Внешнее списание"
     },
     "fundsPage": {
       "accountLabel": "Счёт",
@@ -241,7 +249,8 @@
       "reportTypeFilterLabel": "Тип отчёта",
       "title": "Архив сгенерированных отчётов",
       "validLabel": "Валиден",
-      "yearFilterLabel": "Год"
+      "yearFilterLabel": "Год",
+      "emptyBody": "Сформированные отчёты и XML-файлы сохраняются в этом архиве."
     },
     "documentsFormsPage": {
       "column": {
@@ -376,7 +385,14 @@
       "sectionTitle": "Перечисления",
       "sendError": "Не удалось отправить налог на оплату",
       "sendSuccess": "Отправлено на оплату: {amount}. Заявка передана кассиру.",
-      "sendToPayLabel": "Отправить на оплату"
+      "sendToPayLabel": "Отправить на оплату",
+      "toPayTitle": "К перечислению",
+      "toPaySubtitle": "Доступно к отправке в бюджет",
+      "noTaxToPayHint": "Нет удержанного налога к перечислению",
+      "inPaymentTitle": "В оплате у кассира",
+      "inPaymentSubtitle": "Отправлено на перечисление",
+      "totalWithheldTitle": "Всего удержано",
+      "totalWithheldSubtitle": "С выплат физическим лицам"
     },
     "operationsPage": {
       "chip": {
@@ -444,7 +460,10 @@
       "toOperationsLabel": "Все операции",
       "totalBalanceLabel": "Всего на кошельках",
       "totalLabel": "Итого",
-      "usernameLabel": "Учётное имя"
+      "usernameLabel": "Учётное имя",
+      "walletTransferTitle": "Перевод между кошельками",
+      "operationRevertTitle": "Откат операции",
+      "defaultOperationTitle": "Операция учёта"
     },
     "postingsPage": {
       "accountFilterLabel": "Счёт",
