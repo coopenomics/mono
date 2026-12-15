@@ -27,7 +27,6 @@ const MEASURES = `query($d:CapitalGetMeasuresInput!){ capitalMeasures(data:$d){ 
 const COMPONENT_METRICS = `query($d:CapitalGetComponentMetricsInput!){ capitalComponentMetrics(data:$d){ ${METRIC_FIELDS} } }`
 const LOG_CONTRIBUTION = 'mutation($d:CapitalLogMetricContributionInput!){ capitalLogMetricContribution(data:$d){ contribution_hash delta occurred_at } }'
 const SERIES = 'query($d:CapitalGetMetricSeriesInput!){ capitalMetricSeries(data:$d){ metric_hash fact series_mode points{ period_start period_end delta cumulative } } }'
-const HISTORY = 'query($d:CapitalGetMetricSuperpositionHistoryInput!){ capitalMetricSuperpositionHistory(data:$d){ from to frames{ at fact_sum items{ metric_hash fact recent_velocity amplitude } } } }'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -244,44 +243,6 @@ describe('Благорост — меры кооператива и дневно
       expect(Date.parse(last.period_end), 'последний бар обязан закончиться ровно на границе').toBe(midnight.getTime())
       expect(points.filter((p: any) => Date.parse(p.period_start) >= midnight.getTime()), 'бара на пустые будущие сутки быть не должно').toHaveLength(0)
       expect(points.every((p: any) => p.delta === 0), 'сегодняшний вклад в окно до полуночи не входит').toBe(true)
-    })
-
-    it(caseName('cap.mm.side.09', 'история резонанса — кадры по дням, последний упирается в текущий момент'), async () => {
-      const before = Date.now()
-      const r = await gql<any>(token, HISTORY, { d: { project_hash: seriesProject } })
-      const after = Date.now()
-      const h = r.capitalMetricSuperpositionHistory
-      const frames = h.frames
-      expect(frames).toHaveLength(30)
-
-      const last = frames.at(-1)
-      expect(last.at, 'последний кадр — момент запроса').toBe(h.to)
-      expect(Date.parse(last.at)).toBeGreaterThanOrEqual(before - 1000)
-      expect(Date.parse(last.at), 'а не конец незавершённых суток').toBeLessThanOrEqual(after + 1000)
-
-      for (let i = 0; i < frames.length - 1; i++) {
-        const at = new Date(frames[i].at)
-        expect(at.getUTCHours() + at.getUTCMinutes() + at.getUTCSeconds() + at.getUTCMilliseconds(), `кадр ${i} — граница суток`).toBe(0)
-        if (i > 0)
-          expect(Date.parse(frames[i].at) - Date.parse(frames[i - 1].at), 'кадры идут по дням').toBe(DAY_MS)
-      }
-    })
-
-    it(caseName('cap.mm.side.10', 'вклад позже кадра истории не входит в его факт и фазоры'), async () => {
-      const r = await gql<any>(token, HISTORY, { d: { project_hash: seriesProject } })
-      const frames = r.capitalMetricSuperpositionHistory.frames
-      // Предпоследний кадр — начало текущих суток: сегодняшний вклад позже него.
-      const beforeContribution = frames.at(-2).items.find((i: any) => i.metric_hash === metricHash)
-      const current = frames.at(-1).items.find((i: any) => i.metric_hash === metricHash)
-
-      expect(beforeContribution, 'цель компонента присутствует в кадре').toBeTruthy()
-      expect(beforeContribution.fact, 'вклад позже кадра не входит в факт').toBe(0)
-      expect(beforeContribution.recent_velocity).toBe(0)
-      expect(beforeContribution.amplitude, 'и не раскачивает фазор кадра').toBe(0)
-      expect(frames.at(-2).fact_sum).toBe(0)
-
-      expect(current.fact, 'в текущий кадр вклад входит').toBe(DELTA)
-      expect(current.amplitude).toBeGreaterThan(0)
     })
   })
 })

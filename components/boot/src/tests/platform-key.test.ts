@@ -132,7 +132,12 @@ async function memberOfCoop(): Promise<string> {
   const rows = (await (await rpc()).get_table_rows({ code: 'soviet', scope: COOP, table: 'participants', limit: 100, json: true })).rows
   const accepted = rows.filter((r: any) => r.status === 'accepted').map((r: any) => r.username)
   expect(accepted.length, 'в кооперативе есть действующий пайщик').toBeGreaterThan(0)
-  return accepted[accepted.length - 1]
+  for (const username of [...accepted].reverse()) {
+    const perms = await permissions(username)
+    if (perms.active?.required_auth?.keys?.length > 0)
+      return username
+  }
+  throw new Error('в кооперативе нет действующего пайщика с active-ключом')
 }
 
 describe('ключ установки: registrator::setplatform', () => {

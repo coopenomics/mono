@@ -203,23 +203,8 @@ cases:
     external_reason: "застой метрики на дни и неделю: время стенда через API не перемотать"
     status: missing
 
-  - id: cap.mm.side.09
-    level: backend
-    kind: side
-    scenario: история резонанса за окно по умолчанию
-    expect: >
-      кадры идут по дням, последний упирается в текущий момент, а не в конец
-      незавершённых суток
-    test: components/api-tests/src/capital/metrics-measures.test.ts
-    status: passing
-
-  - id: cap.mm.side.10
-    level: backend
-    kind: side
-    scenario: вклад в метрику датирован позже запрошенного кадра истории
-    expect: в факт и фазоры кадра он не входит
-    test: components/api-tests/src/capital/metrics-measures.test.ts
-    status: passing
+  # cap.mm.side.09 и cap.mm.side.10 (история резонанса capitalMetricSuperpositionHistory)
+  # удалены после удаления метрики резонанса в C9S/app-capital коммитом a7f1ba8 (487-45).
 
   # ── Интерфейс ─────────────────────────────────────────────────────────────
 
