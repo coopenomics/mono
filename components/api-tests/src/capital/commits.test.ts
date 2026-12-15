@@ -27,8 +27,9 @@ const COMMITS = `query($f:CapitalCommitFilter){ capitalCommits(filter:$f){ total
 const tag = Date.now().toString(36)
 let member: Who
 let token = ''
+let outsider: Who
+let outsiderToken = ''
 let active = ''
-let idle = ''
 
 /** Мастер проекта виден зеркалу — задачи в проекте заводит он. */
 async function masterSeen(hash: string): Promise<void> {
@@ -39,10 +40,15 @@ async function masterSeen(hash: string): Promise<void> {
 }
 
 /** Выполненная задача с часами участника — из неё берётся время коммита. */
-async function doneIssueWithHours(project: string, hours: number): Promise<void> {
-  const issue = await createIssue(member, { title: `Задача коммита ${tag}`, project_hash: project, creators: [member.account] })
-  await gql(token, 'mutation($d:CapitalAddWorklogInput!){ capitalAddWorklog(data:$d){ hours } }',
-    { d: { coopname: COOP, username: member.account, issue_hash: issue.issue_hash, hours } })
+async function doneIssueWithHours(
+  project: string,
+  hours: number,
+  worker: Who = member,
+  workerToken: string = token,
+): Promise<void> {
+  const issue = await createIssue(member, { title: `Задача коммита ${tag}`, project_hash: project, creators: [worker.account] })
+  await gql(workerToken, 'mutation($d:CapitalAddWorklogInput!){ capitalAddWorklog(data:$d){ hours } }',
+    { d: { coopname: COOP, username: worker.account, issue_hash: issue.issue_hash, hours } })
   await gql(token, 'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ status } }',
     { d: { issue_hash: issue.issue_hash, status: 'DONE' } })
 }
@@ -57,18 +63,16 @@ describe('Благорост: коммит часов через API', () => {
     await ensureCapitalProgram()
     member = await capitalMember('cmt')
     token = await tokenOf(member)
+    // Участник без допуска к активному проекту: контроллер пропустит коммит по
+    // доступным часам, а контракт capital::createcmmt откажет (нет приложения).
+    outsider = await capitalMember('cmto')
+    outsiderToken = await tokenOf(outsider)
 
     active = await createProject(`Проект коммитов ${tag}`)
     await clearance(member, active)
     await setMasterInChain(active, member)
     await startProject(active)
     await masterSeen(active)
-
-    // Проект не запущен: контракт откажет в коммите, контроллер — нет.
-    idle = await createProject(`Незапущенный проект коммитов ${tag}`)
-    await clearance(member, idle)
-    await setMasterInChain(idle, member)
-    await masterSeen(idle)
   })
 
   it(caseName('cap.commit.side.01', 'коммит сразу после ответа в зеркале с данными цепи — одна строка на хэш, снимок задач сохранён'), async () => {
@@ -86,14 +90,14 @@ describe('Благорост: коммит часов через API', () => {
   })
 
   it(caseName('cap.commit.side.02', 'цепь отказала в коммите — строки в зеркале не остаётся, часы не списаны'), async () => {
-    await doneIssueWithHours(idle, 2)
-    const input = { coopname: COOP, username: member.account, project_hash: idle, commit_hours: 2, description: `Отказ ${tag}`, meta: '{}' }
-    const refused = await gqlError(token, COMMIT, { d: input })
+    await doneIssueWithHours(active, 2, outsider, outsiderToken)
+    const input = { coopname: COOP, username: outsider.account, project_hash: active, commit_hours: 2, description: `Отказ ${tag}`, meta: '{}' }
+    const refused = await gqlError(outsiderToken, COMMIT, { d: input })
     expect(refused).not.toBeNull()
-    expect((await commitsOf({ project_hash: idle, username: member.account })).totalCount).toBe(0)
+    expect((await commitsOf({ project_hash: active, username: outsider.account })).totalCount).toBe(0)
 
     // Часы остались: повтор упирается в тот же отказ цепи, а не в «нет времени».
-    const again = await gqlError(token, COMMIT, { d: input })
+    const again = await gqlError(outsiderToken, COMMIT, { d: input })
     expect(again?.code).not.toBe('CAPITAL_NO_AVAILABLE_COMMIT_TIME')
     expect(again?.message).toBe(refused?.message)
   })
