@@ -20,6 +20,7 @@ import { t } from 'src/shared/i18n';
 import { InvestPropertyDecisionInfo } from 'src/widgets/Marketplace/InvestPropertyDecisionInfo';
 import { BranchAidDecisionInfo } from 'src/widgets/Marketplace/BranchAidDecisionInfo';
 import { RidDecisionInfo } from 'src/widgets/Edubridge/RidDecisionInfo';
+import { ProcessDecisionInfo } from 'src/widgets/Questions/ui/ProcessDecisionInfo';
 
 /** Поля метаданных заявления, которые фабрика документов проставляет сама. */
 const META_SERVICE_KEYS = new Set([
@@ -426,6 +427,15 @@ export function registerBaseDecisionHandlers() {
       };
       return await new DigitalDocument().generate(protocolAction, { lang: 'ru' });
     },
+    infoComponent: ProcessDecisionInfo,
+    titleDetail: (agenda) => {
+      try {
+        const meta = JSON.parse(agenda.table?.statement?.meta || '{}') as Partial<Registry.CapitalizationPropertyInvestStatement.Action>;
+        return meta.property_name || null;
+      } catch {
+        return null;
+      }
+    },
   });
 
   decisionFactory.registerHandler('createresult', {
@@ -450,6 +460,15 @@ export function registerBaseDecisionHandlers() {
         total_amount: meta.total_amount ?? '',
       };
       return await new DigitalDocument().generate(protocolAction, { lang: 'ru' });
+    },
+    infoComponent: ProcessDecisionInfo,
+    titleDetail: (agenda) => {
+      try {
+        const meta = JSON.parse(agenda.table?.statement?.meta || '{}') as Partial<Registry.ResultContributionStatement.Action>;
+        return [meta.project_name, meta.component_name].filter(Boolean).join(' · ') || null;
+      } catch {
+        return null;
+      }
     },
   });
 
