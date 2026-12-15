@@ -146,8 +146,8 @@ export class DocumentValidationService {
       return { found: false, matches: false };
     }
 
-    // Сверяем хеши
-    const matches = original.hash === doc_hash;
+    // Сверяем хеши без учёта регистра: база хранит хеш в верхнем регистре, а цепь возвращает в нижнем.
+    const matches = original.hash.toUpperCase() === doc_hash.toUpperCase();
 
     return { found: true, matches };
   }
