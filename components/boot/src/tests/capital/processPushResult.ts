@@ -7,7 +7,6 @@ import { processLastDecision } from '../soviet/processLastDecision'
 import { fakeDocument } from '../shared/fakeDocument'
 import type Blockchain from '../../blockchain'
 import { getSegment } from './getSegment'
-import { processApprove } from './processApprove'
 
 /**
  * Функция для внесения результата в кооператив
@@ -88,12 +87,7 @@ export async function processPushResult(
   expect(createdResult).toBeDefined()
   expect(createdResult.status).toBe('created')
 
-  // 2. Одобряем результат через processApprove (soviet контракт)
-  console.log(`\n✅ Одобрение результата ${resultHash} через soviet`)
-  await processApprove(blockchain, coopname, resultHash)
-  console.log('✅ Результат одобрен советом')
-
-  // 3. Процессим решение совета
+  // 2. Процессим решение совета (pushrslt сразу выносит вопрос в повестку совета)
   await processLastDecision(blockchain, coopname)
   console.log('✅ Решение совета принято')
 

@@ -8,15 +8,13 @@
  *
  *   1) `capital::pushrslt` — заявление на внесение результата;
  *      создаёт запись в таблице `results` (статус `created`),
- *      сегмент: ready → statement.
- *   2) `soviet::confirmapprv` (председатель) — одобрение результата
- *      (запускает процедуру совета).
- *   3) `soviet::voteFor + authorize + exec` (председатель) —
+ *      сегмент: ready → statement, вопрос сразу выносится в повестку совета.
+ *   2) `soviet::voteFor + authorize + exec` (совет) —
  *      обработка решения совета; результат: authorized,
- *      сегмент: statement → approved → authorized.
- *   4) `capital::signact1` — пайщик подписывает Акт №1
+ *      сегмент: statement → authorized.
+ *   3) `capital::signact1` — пайщик подписывает Акт №1
  *      (приёма-передачи РИД); сегмент: authorized → act1.
- *   5) `capital::signact2` — председатель подписывает Акт №2;
+ *   4) `capital::signact2` — председатель подписывает Акт №2;
  *      сегмент: act1 → contributed.
  *
  * После фазы:
@@ -34,7 +32,6 @@ import { createHash, randomBytes } from 'node:crypto'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
 import { setDocumentSignatures } from '../../../utils/setDocumentSignatures'
-import { fakeDocument } from '../../../tests/shared/fakeDocument'
 import { signProtocol } from '../../../tests/shared/signProtocol'
 import { signVote } from '../../../tests/shared/signVote'
 
@@ -92,25 +89,6 @@ async function pushResult(
         statement,
         debt_hashes: [],
       } as CapitalContract.Actions.PushResult.IPushResult,
-    }],
-  }, { blocksBehind: 3, expireSeconds: 30 })
-}
-
-async function sovietApprove(blockchain: Blockchain, approvalHash: string) {
-  log(`soviet::confirmapprv ${CHAIRMAN} → ${approvalHash.slice(0, 12)}...`)
-  const approvedDoc = JSON.parse(JSON.stringify(fakeDocument))
-  approvedDoc.signatures[0].signer = CHAIRMAN
-  await blockchain.api.transact({
-    actions: [{
-      account: SovietContract.contractName.production,
-      name: SovietContract.Actions.Approves.ConfirmApprove.actionName,
-      authorization: [{ actor: COOPNAME, permission: 'active' }],
-      data: {
-        coopname: COOPNAME,
-        username: CHAIRMAN,
-        approval_hash: approvalHash,
-        approved_document: approvedDoc,
-      } as SovietContract.Actions.Approves.ConfirmApprove.IConfirmApprove,
     }],
   }, { blocksBehind: 3, expireSeconds: 30 })
 }
@@ -241,7 +219,6 @@ async function contributeForUser(blockchain: Blockchain, username: string, amoun
   const resultHash = randomSha256()
   const statement = setDocumentSignatures([username])
   await pushResult(blockchain, username, amount, resultHash, statement)
-  await sovietApprove(blockchain, resultHash)
   await processLastDecision(blockchain)
   await signAct1(blockchain, username, resultHash, statement)
   const act2 = setDocumentSignatures([username, CHAIRMAN])

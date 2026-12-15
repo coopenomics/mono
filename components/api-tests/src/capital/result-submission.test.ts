@@ -25,7 +25,6 @@ import {
   clearance,
   commitHours,
   createProject,
-  approveStatement,
   authorizeDecision,
   generateResultDecision,
   voteForDecision,
@@ -337,7 +336,6 @@ describe('Благорост: приём РИД — путь результат�
   })
 
   it(caseName('cap.rid.side.40', 'хэш акта — sha256 от хэша результата и номера решения совета'), async () => {
-    await approveStatement(aliceResult, aliceStatementDoc, aliceSignedStatement)
     const decision = await waitFor(async () => (await decisionFor(aliceResult)) ?? null,
       { timeoutMs: 60_000, intervalMs: 1_000, label: 'повестка совета по результату' })
     decisionId = Number(decision.id)
@@ -420,7 +418,6 @@ describe('Благорост: приём РИД — путь результат�
     const statement = await signDocument(bob.wif, bobStatementDoc, bob.account)
     await gql(bobToken, PUSH_RESULT, { d: { username: bob.account, project_hash: component, statement } })
 
-    await approveStatement(bobResult, bobStatementDoc, statement)
     const decision = await waitFor(async () => (await decisionFor(bobResult)) ?? null,
       { timeoutMs: 60_000, intervalMs: 1_000, label: 'повестка совета по результату участника' })
     // Совет утверждает протокол, собранный не генератором: полей решения о

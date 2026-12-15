@@ -25,7 +25,6 @@ import { processStartVoting } from './capital/processStartVoting'
 import { createVoteDistribution, submitVote } from './capital/submitVote'
 import { processCompleteVoting } from './capital/processCompleteVoting'
 import { processCalculateVotes } from './capital/processCalculateVotes'
-import { processApprove } from './capital/processApprove'
 import { processLastDecision } from './soviet/processLastDecision'
 import { fakeDocument } from './shared/fakeDocument'
 import { waitForProcessNaming } from './shared/processNaming'
@@ -215,7 +214,6 @@ describe('Благорост — подача результата и акты �
 
   it('совет авторизует оба результата', async () => {
     for (const who of [alice, bob]) {
-      await processApprove(bc, COOP, resultHashes[who])
       await processLastDecision(bc, COOP)
       const result = await getResultRow(resultHashes[who])
       expect(result.status, `результат ${who} обязан стать авторизованным`).toBe('authorized')

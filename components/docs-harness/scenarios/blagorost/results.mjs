@@ -8,7 +8,7 @@
 //
 // prepare:
 //   01..12 — стандартный пайплайн до состояния «голосование рассчитано» (RESULT)
-//   13-push-result — pushresult + soviet approve+vote+exec + signact1 + signact2
+//   13-push-result — pushresult + soviet vote+exec + signact1 + signact2
 //                    для каждого сегмента; статусы CONTRIBUTED, можно конвертировать.
 //
 // Без фазы 14 (convertsegm) — иначе сегменты уйдут в FINALIZED и кнопка
