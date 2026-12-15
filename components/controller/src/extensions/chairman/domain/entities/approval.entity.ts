@@ -86,6 +86,11 @@ export class ApprovalDomainEntity extends BaseDomainEntity<IApprovalDatabaseData
   }
 
   updateFromBlockchain(blockchainData: IApprovalBlockchainData, blockNum: number, present = true): void {
+    const nextId = Number(blockchainData.id);
+    const isNewApprovalRecord =
+      present &&
+      (this.id !== nextId || this.callback_action_approve !== blockchainData.callback_action_approve);
+
     // Обновляем базовые поля через метод базового класса
     this.updateBase({
       block_num: blockNum,
@@ -94,9 +99,15 @@ export class ApprovalDomainEntity extends BaseDomainEntity<IApprovalDatabaseData
 
     // Обновляем специфичные поля из блокчейна
     Object.assign(this, blockchainData);
+    this.id = nextId;
     this.created_at = new Date(blockchainData.created_at);
 
-    // Статус не обновляется из блокчейна (он меняется только через мутации)
+    // Если в цепи создана новая запись одобрения с тем же approval_hash (новый id или другой callback),
+    // она снова ждёт решения председателя, а не наследует статус прежней закрытой записи.
+    if (isNewApprovalRecord) {
+      this.status = ApprovalStatus.PENDING;
+      this.approved_document = undefined;
+    }
 
     // Нормализация hash полей
     if (this.approval_hash) this.approval_hash = this.approval_hash.toLowerCase();
