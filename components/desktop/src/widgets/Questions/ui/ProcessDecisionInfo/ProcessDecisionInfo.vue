@@ -69,7 +69,7 @@ const PROCESS_BY_DECISION_TYPE: Record<string, { processType: string; hashKey: s
 };
 
 const CAPITAL_PACKAGE = '@voskhod/capital';
-const CAPITAL_RESULTS_QUERY = `query CapitalResultText($filter: ResultFilterInputDTO, $options: PaginationInputDTO) {
+const CAPITAL_RESULTS_QUERY = `query CapitalResultText($filter: CapitalResultFilter, $options: PaginationInput) {
   capitalResults(filter: $filter, options: $options) {
     items {
       result_hash
