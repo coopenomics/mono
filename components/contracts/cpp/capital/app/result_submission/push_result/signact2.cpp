@@ -16,10 +16,10 @@
  * @ingroup public_actions
  * @ingroup public_capital_actions
 
- * @note Авторизация требуется от аккаунта: @p coopname
+ * @note Авторизация требуется от аккаунта: @p _soviet
  */
 void capital::signact2(eosio::name coopname, eosio::name chairman, checksum256 result_hash, document2 act) {
-  require_auth(coopname);
+  require_auth(_soviet);
 
   auto soviet = get_board_by_type_or_fail(coopname, "soviet"_n);
   auto real_chairman = soviet.get_chairman();

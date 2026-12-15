@@ -236,12 +236,12 @@ describe('Благорост — подача результата и акты �
     ).rejects.toThrow()
   }, 600_000)
 
-  it('cap.rid.side.06: акт-2 до подписания акта-1 отклоняется', async () => {
+  it('cap.rid.side.06: прямой вызов акт-2 (не через совет) отклоняется', async () => {
     await expect(
       send(CapitalContract.Actions.SignAct2.actionName, {
         coopname: COOP, chairman: 'ant', result_hash: resultHashes[alice], act: signedByAll(alice, 'ant'),
       }),
-    ).rejects.toThrow(/Первый акт должен быть подписан/i)
+    ).rejects.toThrow(/missing authority|Первый акт должен быть подписан/i)
   }, 600_000)
 
   it('акт-1 подписан обоими участниками', async () => {
@@ -258,17 +258,47 @@ describe('Благорост — подача результата и акты �
 
   it('cap.rid.side.05: акт-2 не председателем совета отклоняется', async () => {
     await expect(
-      send(CapitalContract.Actions.SignAct2.actionName, {
-        coopname: COOP, chairman: bob, result_hash: resultHashes[alice], act: signedByAll(alice, bob),
-      }),
-    ).rejects.toThrow(/Только председатель может принять имущество/i)
+      bc.api.transact(
+        {
+          actions: [
+            {
+              account: SovietContract.contractName.production,
+              name: SovietContract.Actions.Approves.ConfirmApprove.actionName,
+              authorization: [{ actor: COOP, permission: 'active' }],
+              data: {
+                coopname: COOP,
+                username: bob,
+                approval_hash: resultHashes[alice],
+                approved_document: signedByAll(alice, bob),
+              },
+            },
+          ],
+        },
+        { blocksBehind: 3, expireSeconds: 30 },
+      ),
+    ).rejects.toThrow(/Только председатель/i)
   }, 600_000)
 
   it('cap.rid.side.08: акт-2 без подписи участника отклоняется', async () => {
     await expect(
-      send(CapitalContract.Actions.SignAct2.actionName, {
-        coopname: COOP, chairman: 'ant', result_hash: resultHashes[alice], act: signedByAll('ant'),
-      }),
+      bc.api.transact(
+        {
+          actions: [
+            {
+              account: SovietContract.contractName.production,
+              name: SovietContract.Actions.Approves.ConfirmApprove.actionName,
+              authorization: [{ actor: COOP, permission: 'active' }],
+              data: {
+                coopname: COOP,
+                username: 'ant',
+                approval_hash: resultHashes[alice],
+                approved_document: signedByAll('ant'),
+              },
+            },
+          ],
+        },
+        { blocksBehind: 3, expireSeconds: 30 },
+      ),
     ).rejects.toThrow()
   }, 600_000)
 
@@ -290,9 +320,24 @@ describe('Благорост — подача результата и акты �
   it('cap.rid.happy.01 (акт-2): председатель принимает РИД — имущество приходуется, доля переходит в «внесено»', async () => {
     for (const who of [alice, bob]) {
       const segmentBefore = await getSegment(bc, COOP, project, who)
-      await send(CapitalContract.Actions.SignAct2.actionName, {
-        coopname: COOP, chairman: 'ant', result_hash: resultHashes[who], act: signedByAll(who, 'ant'),
-      })
+      await bc.api.transact(
+        {
+          actions: [
+            {
+              account: SovietContract.contractName.production,
+              name: SovietContract.Actions.Approves.ConfirmApprove.actionName,
+              authorization: [{ actor: COOP, permission: 'active' }],
+              data: {
+                coopname: COOP,
+                username: 'ant',
+                approval_hash: resultHashes[who],
+                approved_document: signedByAll(who, 'ant'),
+              },
+            },
+          ],
+        },
+        { blocksBehind: 3, expireSeconds: 30 },
+      )
 
       const result = await getResultRow(resultHashes[who])
       expect(result.status, `результат ${who} обязан перейти в акт-2`).toBe('act2')

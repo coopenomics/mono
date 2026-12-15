@@ -199,18 +199,18 @@ async function signAct2(
   resultHash: string,
   act: ReturnType<typeof setDocumentSignatures>,
 ) {
-  log(`capital::signact2 ${CHAIRMAN} → ${resultHash.slice(0, 12)}...`)
+  log(`soviet::confirmapprv (capital::signact2) ${CHAIRMAN} → ${resultHash.slice(0, 12)}...`)
   await blockchain.api.transact({
     actions: [{
-      account: CapitalContract.contractName.production,
-      name: CapitalContract.Actions.SignAct2.actionName,
+      account: SovietContract.contractName.production,
+      name: SovietContract.Actions.Approves.ConfirmApprove.actionName,
       authorization: [{ actor: COOPNAME, permission: 'active' }],
       data: {
         coopname: COOPNAME,
-        chairman: CHAIRMAN,
-        result_hash: resultHash,
-        act,
-      } as CapitalContract.Actions.SignAct2.ISignAct2,
+        username: CHAIRMAN,
+        approval_hash: resultHash,
+        approved_document: act,
+      } as SovietContract.Actions.Approves.ConfirmApprove.IConfirmApprove,
     }],
   }, { blocksBehind: 3, expireSeconds: 30 })
 }

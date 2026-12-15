@@ -4,6 +4,7 @@ const approval_action_labels: Record<string, string> = {
   'capital::approvereg': t('chairman.approvalActionLabels.blagorostUhdContract'),
   'capital::approveinvst': t('chairman.approvalActionLabels.blagorostInvestmentApplication'),
   'capital::approverslt': t('chairman.approvalActionLabels.blagorostRidContribution'),
+  'capital::signact2': t('chairman.approvalActionLabels.blagorostRidAct'),
   'capital::approvepgprp': t('chairman.approvalActionLabels.blagorostPropertyStatement'),
   'capital::act2pgprp': t('chairman.approvalActionLabels.blagorostPropertyAct'),
   'edubridge::apprvcontr': t('chairman.approvalActionLabels.eduTeacherContract'),
@@ -23,7 +24,12 @@ const approval_action_labels: Record<string, string> = {
 // Тот же случай — акт приёма имущества паевым взносом в кооперативный участок:
 // совет уже решил принять имущество, подпись председателя исполняет решение
 // (решение владельца 08.11.2026; контракт отклоняет отказ).
-const non_declinable_approvals = new Set<string>(['branch::apprliab', 'branch::apprauth', 'marketplace::apprvipact']);
+const non_declinable_approvals = new Set<string>([
+  'branch::apprliab',
+  'branch::apprauth',
+  'marketplace::apprvipact',
+  'capital::signact2',
+]);
 
 export const get_approval_action_label = (
   callback_contract: string,

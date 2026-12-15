@@ -4,6 +4,7 @@ import { getTotalRamUsage } from '../../utils/getTotalRamUsage'
 import { generateRandomSHA256 } from '../../utils/randomHash'
 import { setDocumentSignatures } from '../../utils/setDocumentSignatures'
 import { processLastDecision } from '../soviet/processLastDecision'
+import { processApprove } from './processApprove'
 import { fakeDocument } from '../shared/fakeDocument'
 import type Blockchain from '../../blockchain'
 import { getSegment } from './getSegment'
@@ -125,34 +126,9 @@ export async function processPushResult(
   // Создаем документ с подписями вкладчика и председателя
   const documentWithChairmanSignature = setDocumentSignatures([username, 'ant'])
 
-  // 5. Подписываем акт №2 председателем
-  const signAct2Data: CapitalContract.Actions.SignAct2.ISignAct2 = {
-    coopname,
-    result_hash: resultHash,
-    act: documentWithChairmanSignature,
-    chairman: 'ant',
-  }
-
-  console.log(`\n✅ Подписание акта №2 председателем`, documentWithChairmanSignature)
-  const signAct2Result = await blockchain.api.transact(
-    {
-      actions: [
-        {
-          account: CapitalContract.contractName.production,
-          name: CapitalContract.Actions.SignAct2.actionName,
-          authorization: [{ actor: coopname, permission: 'active' }],
-          data: signAct2Data,
-        },
-      ],
-    },
-    {
-      blocksBehind: 3,
-      expireSeconds: 30,
-    },
-  )
-
-  getTotalRamUsage(signAct2Result)
-  expect(signAct2Result.transaction_id).toBeDefined()
+  // 5. Председатель подписывает акт №2 через стандартное одобрение совета (soviet::confirmapprv → capital::signact2)
+  console.log(`\n✅ Подписание акта №2 председателем через одобрение совета`, documentWithChairmanSignature)
+  await processApprove(blockchain, coopname, resultHash, documentWithChairmanSignature)
   console.log('✅ Акт №2 подписан председателем')
 
   // Получаем финальные состояния

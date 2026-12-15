@@ -173,6 +173,9 @@ public:
     
     [[eosio::action]]
     void signact2(eosio::name coopname, eosio::name chairman, checksum256 result_hash, document2 act);
+
+    [[eosio::action]]
+    void dclact2(eosio::name coopname, eosio::name username, checksum256 result_hash, std::string reason);
     
     // конвертация
     

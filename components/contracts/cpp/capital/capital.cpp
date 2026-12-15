@@ -68,6 +68,7 @@
 #include "app/result_submission/push_result/pushrslt.cpp"
 #include "app/result_submission/push_result/signact1.cpp"
 #include "app/result_submission/push_result/signact2.cpp"
+#include "app/result_submission/push_result/dclact2.cpp"
 #include "app/result_submission/push_result/convertsegm.cpp"
 
 // Инвестиции в программу

@@ -380,8 +380,13 @@ describe('Благорост: приём РИД — путь результат�
     const result = await resultOf(chairToken, component, alice.account)
     expect(result.act?.rawDocument, 'акт участника доступен председателю').toBeTruthy()
     const act2 = await signDocument(DEFAULT_WIF, result.act.rawDocument, CHAIRMAN.account, 2, [result.act.document])
-    const s2 = await gql<any>(chairToken, SIGN_ACT_CHAIRMAN, { d: { coopname: COOP, result_hash: aliceResult, act: act2 } })
-    expect(s2.capitalSignActAsChairman.status).toBe('CONTRIBUTED')
+    await gql<any>(
+      chairToken,
+      'mutation($d:ConfirmApproveInput!){ chairmanConfirmApprove(data:$d){ approval_hash } }',
+      { d: { coopname: COOP, approval_hash: aliceResult, approved_document: act2 } },
+    )
+    const segAfter = await segmentOf(chairToken, component, alice.account)
+    expect(segAfter?.status).toBe('CONTRIBUTED')
   })
 
   it(caseName('cap.rid.side.53', 'конвертация с хэшем проекта в верхнем регистре завершает долю без ошибки'), async () => {

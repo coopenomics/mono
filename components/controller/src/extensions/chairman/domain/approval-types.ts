@@ -35,6 +35,10 @@ export const APPROVAL_TYPE_MAP = {
     title: t('chairman.approvalTypes.result.title'),
     description: t('chairman.approvalTypes.result.description'),
   },
+  signact2: {
+    title: t('chairman.approvalTypes.resultAct.title'),
+    description: t('chairman.approvalTypes.resultAct.description'),
+  },
   apprvcontr: {
     title: t('chairman.approvalTypes.teacherContract.title'),
     description: t('chairman.approvalTypes.teacherContract.description'),

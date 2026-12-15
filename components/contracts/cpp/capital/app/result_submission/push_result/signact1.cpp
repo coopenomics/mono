@@ -54,4 +54,18 @@ void capital::signact1(eosio::name coopname, eosio::name username, checksum256 r
   
   // Обновляем статус сегмента
   Capital::Segments::update_segment_status(coopname, exist_result->project_hash, exist_result->username, Capital::Segments::Status::ACT1);
+
+  // Отправляем акт на встречную подпись председателю совета через стол «Запросы одобрений»
+  ::Soviet::create_approval(
+    _capital,
+    coopname,
+    username,
+    act,
+    Names::Capital::SIGN_ACT1_RESULT,
+    result_hash,
+    _capital,
+    "signact2"_n,
+    Names::Capital::DECLINE_ACT2_RESULT,
+    std::string("")
+  );
 };
