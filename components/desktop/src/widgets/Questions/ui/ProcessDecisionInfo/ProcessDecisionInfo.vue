@@ -144,10 +144,13 @@ const hasMoreDiffs = computed(
   () => ridDocument.value?.format === 'v2' && ridDocument.value.diffHtmlBlocks.length > diffLimit.value,
 );
 
+const ridKey = computed(() =>
+  resolved.value?.type === 'createresult'
+    ? `${resolved.value.hash.toLowerCase()}:${resolved.value.username}`
+    : '',
+);
+
 async function loadRidDocument(hash: string, username: string): Promise<void> {
-  ridDocument.value = null;
-  ridOpen.value = false;
-  diffLimit.value = 3;
   try {
     const token = await appSessionToken(CAPITAL_PACKAGE);
     const res = await fetch(`${env.BACKEND_URL}/v1/graphql`, {
@@ -176,18 +179,19 @@ async function loadRidDocument(hash: string, username: string): Promise<void> {
       ridDocument.value = parseRidData(match.data);
     }
   } catch {
-    ridDocument.value = null;
+    // Оставляем уже загруженный текст результата, чтобы опрос не сбрасывал блок.
   }
 }
 
 watch(
-  resolved,
-  (next) => {
-    if (next?.type === 'createresult') {
-      void loadRidDocument(next.hash, next.username);
-    } else {
-      ridDocument.value = null;
-      ridOpen.value = false;
+  ridKey,
+  (nextKey, prevKey) => {
+    if (nextKey === prevKey) return;
+    ridDocument.value = null;
+    ridOpen.value = false;
+    diffLimit.value = 3;
+    if (nextKey && resolved.value) {
+      void loadRidDocument(resolved.value.hash, resolved.value.username);
     }
   },
   { immediate: true },
