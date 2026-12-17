@@ -72,8 +72,11 @@ void marketplace::claiminv(eosio::name coopname, eosio::name username, eosio::na
   // Забрано всё: инициатор вне базы возврата и вне очереди расхода денег.
   // Строка остаётся (решение владельца 09.11.2026), итоги участка по строкам
   // не меняются — внесённое остаётся в истории участка.
-  const bool nothing_left = row.unused() == 0 && row.claimed.amount >= row.units() &&
-                            (row.status == MarketInvest::Status::DONE || row.units() == 0);
+  // Переводим в done только при наличии использованного (units > 0), которое
+  // возмещено целиком: возврат неиспользованных денег при units == 0 не должен
+  // фиксировать done, иначе последующее внесение денег при активной базе других
+  // инициаторов открывало бы вывод подушки в обход заморозки.
+  const bool nothing_left = row.unused() == 0 && row.units() > 0 && row.claimed.amount >= row.units();
   if (nothing_left && row.status != MarketInvest::Status::DONE) {
     MarketInvest::leave_base(b, row);
     row.status   = MarketInvest::Status::DONE;

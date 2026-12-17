@@ -367,3 +367,19 @@ cases:
 # поведение фичи не менялось, проверки прежние.
 
 # Правка 15.12.2026 (C28-80): исправлены типы TypeScript и вынесены строки интерфейса в i18n, логика не менялась.
+
+  # 17.12.2026 (99D-27): перерасход сверх total_planned по расходу КУ запрещён
+  # в expense::overspendexp, иначе закрытие branch::onexpdone не пройдёт и пул
+  # w.mkt.ipool / w.brn.expns спишет чужой резерв.
+  - id: fund.wallets.branch-overspend
+    level: contract
+    kind: break
+    scenario: >
+      Вызов expense::overspendexp по расходу кооперативного участка (callback = branch
+      или пул w.mkt.ipool / w.brn.expns) с total_actual + overspend_amount > total_planned
+    expect: >
+      отказ EXPENSE_OVERSPEND_FORBIDDEN; доплата в пределах total_planned после
+      частичного аванса и несовпадение символа (EXPENSE_OVERSPEND_SYMBOL_MISMATCH)
+      обрабатываются отдельно
+    test: ~
+    status: missing   # контрактный тест overspendexp для пулов КУ — отдельной задачей

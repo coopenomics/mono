@@ -85,7 +85,7 @@ export class ExpensesMutationsService {
         }
         // Организация из реестра контрагентов: наименование и реквизиты — из
         // карточки, назначение по умолчанию — тоже из неё (задача 99D-35).
-        if (item.recipient_type === 'ORG' && item.counterparty_id) {
+        if (item.recipient_type === ExpenseRecipientType.ORG && item.counterparty_id) {
           const { record, requisitesText } = await this.counterparties.forPayment(data.coopname, item.counterparty_id)
           recipientName = record.name
           requisites = requisitesText
@@ -97,7 +97,9 @@ export class ExpensesMutationsService {
           requisites,
           // Пайщику назначение платежа не вводится — всегда «Аванс под отчёт»
           payment_purpose:
-            item.recipient_type === 'ORG' ? paymentPurpose : EXPENSES_CHASSIS_CONFIG.advancePaymentPurpose,
+            item.recipient_type === ExpenseRecipientType.ORG
+              ? paymentPurpose
+              : EXPENSES_CHASSIS_CONFIG.advancePaymentPurpose,
         }
       })
     )
@@ -218,25 +220,10 @@ export class ExpensesMutationsService {
     }
 
     if (!input.actual_amount) {
-      const transaction = await this.chain.reportExp({
-        coopname: input.coopname,
-        proposal_hash: input.proposal_hash,
-        item_hash: input.item_hash,
-      })
-      await this.markAdvanceReportState(input.item_hash, ExpenseReportState.CLOSED)
-      return { outcome: ExpenseReportOutcome.CLOSED, transaction: transaction as any }
+      return this.closeAdvanceReport(input)
     }
 
-    const proposal = await this.proposals.findByProposalHash(input.proposal_hash)
-    const item = proposal?.items?.find(
-      (i) => i.item_hash?.toLowerCase() === input.item_hash.toLowerCase()
-    )
-    if (!proposal || !item) {
-      throw DomainError.notFound('EXPENSES_ITEM_NOT_FOUND')
-    }
-    if (item.mechanics !== MECHANICS_ADVANCE) {
-      throw DomainError.badRequest('EXPENSES_REPORT_ONLY_FOR_ADVANCE')
-    }
+    const { proposal, item } = await this.loadAdvanceItemForReport(input)
 
     // База расчёта — фактически ВЫДАННЫЙ аванс (item.actual_amount после payexp),
     // а не план: устойчиво к частичной выдаче аванса кассиром.
@@ -248,16 +235,13 @@ export class ExpensesMutationsService {
 
     const deltaMinor = factual.minor - advance.minor
     if (deltaMinor === 0) {
-      const transaction = await this.chain.reportExp({
-        coopname: input.coopname,
-        proposal_hash: input.proposal_hash,
-        item_hash: input.item_hash,
-      })
-      await this.markAdvanceReportState(input.item_hash, ExpenseReportState.CLOSED)
-      return { outcome: ExpenseReportOutcome.CLOSED, transaction: transaction as any }
+      return this.closeAdvanceReport(input)
     }
 
     const isUnderspend = deltaMinor < 0
+    if (!isUnderspend) {
+      this.assertBranchExpenseOverspendAllowed(proposal, deltaMinor)
+    }
     const diffAmount = Math.abs(deltaMinor) / 10 ** advance.precision
     const diffAsset = QuantityUtils.formatQuantityForBlockchain(diffAmount, advance.symbol)
     const paymentHash = await this.createSettlementPayment(
@@ -281,6 +265,58 @@ export class ExpensesMutationsService {
       outcome: isUnderspend ? ExpenseReportOutcome.RETURN_PENDING : ExpenseReportOutcome.OVERSPEND_PENDING,
       settlement_amount: diffAsset,
       settlement_payment_hash: paymentHash,
+    }
+  }
+
+  private async closeAdvanceReport(input: ReportExpenseItemInputDTO): Promise<ExpenseReportResultDTO> {
+    const transaction = await this.chain.reportExp({
+      coopname: input.coopname,
+      proposal_hash: input.proposal_hash,
+      item_hash: input.item_hash,
+    })
+    await this.markAdvanceReportState(input.item_hash, ExpenseReportState.CLOSED)
+    return { outcome: ExpenseReportOutcome.CLOSED, transaction: transaction as any }
+  }
+
+  private async loadAdvanceItemForReport(input: ReportExpenseItemInputDTO) {
+    const proposal = await this.proposals.findByProposalHash(input.proposal_hash)
+    const item = proposal?.items?.find(
+      (i) => i.item_hash?.toLowerCase() === input.item_hash.toLowerCase()
+    )
+    if (!proposal || !item) {
+      throw DomainError.notFound('EXPENSES_ITEM_NOT_FOUND')
+    }
+    if (item.mechanics !== MECHANICS_ADVANCE) {
+      throw DomainError.badRequest('EXPENSES_REPORT_ONLY_FOR_ADVANCE')
+    }
+    return { proposal, item }
+  }
+
+  /**
+   * Расходы кооперативного участка (branch::createexp) резервируют в пуле
+   * (w.brn.expns / w.mkt.ipool) ровно total_planned. Доплата сверх плана
+   * отклоняется контрактом (EXPENSE_OVERSPEND_FORBIDDEN) и не закрылась бы
+   * в branch::onexpdone — проверяем правило до создания платёжки расчёта.
+   */
+  private assertBranchExpenseOverspendAllowed(
+    proposal: {
+      callback?: { contract?: string } | null
+      source_wallet?: string | null
+      total_planned?: string | null
+      total_actual?: string | null
+    },
+    deltaMinor: number
+  ): void {
+    const isBranchExpense =
+      proposal.callback?.contract === 'branch' ||
+      proposal.source_wallet === 'w.mkt.ipool' ||
+      proposal.source_wallet === 'w.brn.expns'
+    if (!isBranchExpense || !proposal.total_planned || !proposal.total_actual) return
+
+    const planned = parseAssetToMinor(proposal.total_planned)
+    const totalActual = parseAssetToMinor(proposal.total_actual)
+    if (totalActual.minor + deltaMinor > planned.minor) {
+      throw DomainError.badRequest('EXPENSE_OVERSPEND_FORBIDDEN')
     }
   }
 

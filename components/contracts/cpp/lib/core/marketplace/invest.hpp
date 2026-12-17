@@ -223,8 +223,14 @@ inline bool has_investments(eosio::name coopname, eosio::name username) {
 }
 
 /// Выход инициатора не должен оставить без покрытия деньги, уже выделенные
-/// под расход участка: пока такой расход не закрыт, выход ждёт.
+/// под расход участка, и не допускается при незавершённом заявлении о паевом
+/// взносе имуществом: пока такой процесс не закрыт, выход ждёт.
 inline void check_member_can_exit(eosio::name coopname, eosio::name username) {
+  mkt_invprops_index props(_marketplace, coopname.value);
+  auto props_by_user = props.get_index<"byuser"_n>();
+  eosio::check(props_by_user.find(username.value) == props_by_user.end(),
+               "MARKETPLACE_INVEST_EXIT_PROP_PENDING: Выход из кооператива невозможен: есть незавершённое заявление о паевом взносе имуществом в участок");
+
   mkt_investors_index investors(_marketplace, coopname.value);
   mkt_invbranches_index branches(_marketplace, coopname.value);
   auto by_user = investors.get_index<"byuser"_n>();
@@ -296,10 +302,14 @@ inline void add_investment(eosio::name coopname, eosio::name braname, eosio::nam
   b.unused_total     += money;
   // Завершивший возврат возвращается в базу, только когда у него появилось
   // невозмещённое — новое имущество. Новые деньги до расхода в базу не входят:
-  // он остаётся завершившим и может забрать их заявлением. Иначе он стоял бы в
-  // базе с нулевым остатком к возмещению, завершить возврат было бы нечем, и
-  // его неиспользованные деньги остались бы закрыты.
-  if (row.status == Status::DONE && row.units() > row.returned_fixed) row.status = Status::ACTIVE;
+  // уже завершивший возмещение (units > 0) остаётся в DONE и может забрать их
+  // заявлением. Исключение — строка прежней сборки, попавшая в DONE при units == 0
+  // после возврата неиспользованных денег: при новом внесении денег возвращаем
+  // её в ACTIVE, чтобы подушка соблюдала общее правило заморозки при b.base > 0.
+  if (row.status == Status::DONE &&
+      (row.units() > row.returned_fixed || (row.units() == 0 && money.amount > 0))) {
+    row.status = Status::ACTIVE;
+  }
   enter_base(b, row);
 
   branches.modify(bit, RamPayer::of(branches, coopname), [&](auto& x) { x = b; });

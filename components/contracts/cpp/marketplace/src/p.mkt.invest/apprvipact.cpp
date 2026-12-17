@@ -24,6 +24,7 @@ void marketplace::apprvipact(eosio::name coopname, eosio::name username,
                              checksum256 property_hash, document2 approved_document) {
   require_auth(_soviet);
   const auto prop = MarketInvestProperty::get_or_fail(coopname, property_hash);
+  get_active_participant_or_fail(coopname, prop.username);
   eosio::check(prop.status == MarketInvest::PropertyStatus::ACT1,
                "MARKETPLACE_IPROP_ACT1_REQUIRED: Председатель совета подписывает акт после подписи вносящего");
   eosio::check(!is_empty_document(approved_document),

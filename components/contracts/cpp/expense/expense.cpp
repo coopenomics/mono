@@ -410,6 +410,22 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
   eosio::check(it != idx.end(), "СЗ не найден");
   eosio::check(it->status == static_cast<uint8_t>(D::ProposalStatus::PARTIALLY_PAID),
                "Перерасход возможен только по СЗ в статусе PARTIALLY_PAID");
+  // Расходы кооперативного участка (branch::createexp) резервируют в пуле
+  // (w.brn.expns / w.mkt.ipool) ровно total_planned, а branch::onexpdone
+  // отклоняет total_actual > total_planned. Доплата сверх плана сломала бы
+  // закрытие СЗ и списала средства чужого участка из общего пула.
+  const bool is_branch_expense =
+    it->callback.contract == _branch ||
+    it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL ||
+    it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL;
+  if (is_branch_expense) {
+    eosio::check(overspend_amount.is_valid() && overspend_amount.symbol == it->total_planned.symbol,
+                 "EXPENSE_OVERSPEND_SYMBOL_MISMATCH: Символ перерасхода не совпадает с валютой плана");
+    eosio::check(
+      it->total_actual.amount <= it->total_planned.amount &&
+        overspend_amount.amount <= it->total_planned.amount - it->total_actual.amount,
+      "EXPENSE_OVERSPEND_FORBIDDEN: Перерасход сверх утверждённого плана по расходу кооперативного участка не допускается — оформите отдельную служебную записку");
+  }
 
   bool item_found = false;
   name item_recipient{};

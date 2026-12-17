@@ -624,3 +624,19 @@ cases:
     external: unreachable
     external_reason: "вид поля «Реквизиты» в реестре кассира снимает сценарий docs-harness edubridge/admin/payments; состав выплаты проверяет модульный тест"
     status: written
+
+  # 17.12.2026 (99D-27): перерасход сверх утверждённого плана по расходу КУ
+  # отклоняется до создания расчётной платёжки (зеркало запрета в expense::overspendexp).
+  - id: exp.branch.overspend.01
+    level: backend
+    kind: break
+    scenario: >
+      Подотчётный подаёт отчёт по авансу расхода кооперативного участка (w.mkt.ipool / w.brn.expns)
+      на сумму больше утверждённого total_planned
+    expect: >
+      EXPENSE_OVERSPEND_FORBIDDEN до создания платёжки расчёта; при частичной
+      выдаче аванса доплата в пределах total_planned допускается
+    test: components/controller/src/extensions/expenses/application/services/expenses-mutations.service.spec.ts
+    external: unreachable
+    external_reason: "расходы КУ в тестнете требуют оплаты кассиром аванса из пула участка; проверка правила и ветви доплаты в пределах плана закрыты модульным тестом"
+    status: passing

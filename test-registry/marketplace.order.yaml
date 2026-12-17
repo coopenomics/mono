@@ -2095,3 +2095,31 @@ cases:
       части, не 0,005 %; удержание и возврат вместе равны стоимости
     test: components/boot/src/tests/marketplace-refusal-at-branch.test.ts
     status: written   # на стенде не запускался: vitest локально запрещён, в CI живой цепи нет
+
+  # 17.12.2026 (99D-27): аудит инициаторов участка на тестнете.
+  - id: mkt.order.invest.claim.zero-units
+    level: contract
+    kind: side
+    scenario: >
+      Инициатор забирает неиспользованный денежный взнос через claiminv при нулевом
+      использованном (units == 0), затем вносит деньги повторно при активной базе
+      других инициаторов (b.base > 0)
+    expect: >
+      строка инициатора остаётся в статусе active (не переходит в done);
+      прежняя строка в done с units == 0 при новом денежном взносе возвращается
+      в active и подчиняется общему правилу заморозки вывода при b.base > 0
+    test: ~
+    status: missing   # контрактный тест сценария возврата при units == 0 — отдельной задачей
+
+  - id: mkt.order.invest.exit.prop-pending
+    level: contract
+    kind: break
+    scenario: >
+      Пайщик подал заявление о паевом взносе имуществом в участок (invprops)
+      и пытается выйти из кооператива до завершения приёма; либо председатель
+      подписывает акт (apprvipact) по заявлению уже вышедшего пайщика
+    expect: >
+      выход отклоняется с MARKETPLACE_INVEST_EXIT_PROP_PENDING; apprvipact
+      проверяет активность участника через get_active_participant_or_fail
+    test: ~
+    status: missing   # контрактный тест блокировки выхода при открытом invprops — отдельной задачей
