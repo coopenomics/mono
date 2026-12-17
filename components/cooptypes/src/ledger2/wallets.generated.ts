@@ -31,7 +31,7 @@ export const LEDGER2_WALLET_REGISTRY: readonly WalletMeta[] = [
   { name: "w.mkt.order", human_name: "ЦПП «Стол Заказов» — паевой резерв под заказ у пайщика", kind: "USER_SHARED", account: 80000 },
   { name: "w.mkt.share", human_name: "ЦПП «Стол Заказов» — свободный паевой пайщика в программе", kind: "USER_SHARED", account: 80000 },
   { name: "w.mkt.secure", human_name: "ЦПП «Стол Заказов» — обеспечительная часть паевого взноса под заказы", kind: "USER_SHARED", account: 80000 },
-  { name: "w.mkt.due", human_name: "ЦПП «Стол Заказов» — обеспечительная часть паевого взноса к списанию", kind: "USER_SHARED", account: 80000 },
+  { name: "w.mkt.due", human_name: "ЦПП «Стол Заказов» — обеспечительная часть паевого взноса", kind: "USER_SHARED", account: 80000 },
   { name: "w.mkt.claim", human_name: "ЦПП «Стол Заказов» — непризнанные гарантийные претензии поставщику", kind: "USER_SHARED", account: 76000 },
   { name: "w.mkt.debt", human_name: "ЦПП «Стол Заказов» — признанный гарантийный долг поставщика к удержанию", kind: "USER_SHARED", account: 91000 },
   { name: "w.mkt.topay", human_name: "ЦПП «Стол Заказов» — к оплате поставщику за принятое имущество", kind: "USER_SHARED", account: 76000 },

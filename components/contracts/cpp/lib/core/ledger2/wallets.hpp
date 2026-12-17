@@ -163,7 +163,7 @@ inline constexpr std::array<Ledger2WalletMeta, 51> LEDGER2_WALLET_REGISTRY = {{
   { ledger2_wallets::MARKETPLACE_ORDER_LOCK,"ЦПП «Стол Заказов» — паевой резерв под заказ у пайщика",  WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::MARKETPLACE_SHARE_FUND,"ЦПП «Стол Заказов» — свободный паевой пайщика в программе", WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::MARKETPLACE_SECURE_ORDER,"ЦПП «Стол Заказов» — обеспечительная часть паевого взноса под заказы", WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
-  { ledger2_wallets::MARKETPLACE_SECURE_DUE,"ЦПП «Стол Заказов» — обеспечительная часть паевого взноса к списанию", WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
+  { ledger2_wallets::MARKETPLACE_SECURE_DUE,"ЦПП «Стол Заказов» — обеспечительная часть паевого взноса", WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::MARKETPLACE_CLAIM_PENDING,"ЦПП «Стол Заказов» — непризнанные гарантийные претензии поставщику", WalletKind::USER_SHARED, ledger2_accounts::OTHER_SETTLEMENTS },
   { ledger2_wallets::MARKETPLACE_SUPPLIER_DEBT,"ЦПП «Стол Заказов» — признанный гарантийный долг поставщика к удержанию", WalletKind::USER_SHARED, ledger2_accounts::OTHER_INCOME_EXPENSES },
   { ledger2_wallets::MARKETPLACE_SUPPLIER_PAYABLE,"ЦПП «Стол Заказов» — к оплате поставщику за принятое имущество", WalletKind::USER_SHARED, ledger2_accounts::OTHER_SETTLEMENTS },

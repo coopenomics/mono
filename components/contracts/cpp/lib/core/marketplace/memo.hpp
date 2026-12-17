@@ -48,7 +48,7 @@ namespace Marketplace::Memo {
   }
 
   inline std::string get_secure_to_due_memo(uint64_t order_id) {
-    return "Обеспечительная часть паевого взноса по выданному заказу имущества № " + std::to_string(order_id) + " к списанию по условиям ЦПП";
+    return "Обеспечительная часть паевого взноса по выданному заказу имущества № " + std::to_string(order_id) + " по условиям ЦПП";
   }
 
   inline std::string get_charge_due_memo() {
@@ -129,7 +129,7 @@ namespace Marketplace::Memo {
   }
 
   inline std::string get_refusal_penalty_memo(uint64_t order_id) {
-    return "Удержание при отказе от получения по заказу имущества № " + std::to_string(order_id) + " в Столе заказов — к списанию по условиям ЦПП";
+    return "Удержание при отказе от получения по заказу имущества № " + std::to_string(order_id) + " в Столе заказов по условиям ЦПП";
   }
 
   inline std::string get_decline_order_memo(uint64_t order_id) {

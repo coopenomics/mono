@@ -212,11 +212,11 @@ inline void note_return(eosio::name coopname, const order& o, const eosio::asset
   const uint32_t period = maturity_period(coopname, o.warranty_until);
   const auto id = find_member_id(coopname, o.orderer, o.delivery_braname, period);
   eosio::check(id.has_value(),
-               "MARKETPLACE_DUE_CHARGED: Обеспечительная часть по заказу уже списана по итогу периода — возврат с кошелька к списанию невозможен");
+               "MARKETPLACE_DUE_CHARGED: Обеспечительная часть по заказу уже списана по итогу периода — возврат невозможен");
   kudues_index dues(_marketplace, coopname.value);
   const kudue row = dues.get(*id);
   eosio::check(row.due >= fee,
-               std::string{"MARKETPLACE_DUE_EXCEEDS: К возврату заявлено больше, чем учтено к списанию: заявлено "} +
+               std::string{"MARKETPLACE_DUE_EXCEEDS: К возврату заявлено больше, чем учтено по обеспечительной части: заявлено "} +
                  fee.to_string() + ", учтено " + row.due.to_string());
   dues.modify(dues.get(*id), RamPayer::of(dues), [&](auto& d) {
     take(d.turnover, cost);

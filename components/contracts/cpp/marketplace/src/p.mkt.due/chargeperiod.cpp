@@ -64,7 +64,7 @@ void marketplace::chargeperiod(eosio::name coopname, eosio::name username, eosio
 
   const auto row_id = Marketplace::Dues::find_member_id(coopname, username, braname, period);
   eosio::check(row_id.has_value(),
-               "MARKETPLACE_DUE_NOT_FOUND: У пайщика нет обеспечительной части к списанию на этом участке за этот период");
+               "MARKETPLACE_DUE_NOT_FOUND: У пайщика нет обеспечительной части на этом участке за этот период");
   eosio::check(period < Marketplace::Dues::current_period(coopname),
                "MARKETPLACE_PERIOD_OPEN: Период списания ещё идёт — строка списывается после его окончания");
   eosio::check(!Marketplace::has_open_return_in_due(coopname, username, braname, period),
@@ -78,7 +78,7 @@ void marketplace::chargeperiod(eosio::name coopname, eosio::name username, eosio
   const auto due = Marketplace::get_user_wallet_balance(
       coopname, ledger2_wallets::MARKETPLACE_SECURE_DUE, username);
   eosio::check(due.available >= total,
-               std::string{"MARKETPLACE_DUE_EXCEEDS: К списанию учтено больше, чем лежит на кошельке обеспечительной части: учтено "} +
+               std::string{"MARKETPLACE_DUE_EXCEEDS: Учтено больше, чем лежит на кошельке обеспечительной части: учтено "} +
                  total.to_string() + ", доступно " + due.available.to_string());
 
   int64_t to_branch = 0;

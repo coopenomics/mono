@@ -29,7 +29,7 @@ void marketplace::exitdue(eosio::name coopname, eosio::name username, checksum25
 
   Ledger2::apply(_marketplace, coopname, operations::marketplace::EXIT_DUE_TO_POOL,
                  processes::wallet::WITHDRAW, balance, username, exit_hash,
-                 "Обеспечительная часть Стола заказов к списанию при выходе, username=" +
+                 "Обеспечительная часть Стола заказов при выходе, username=" +
                    username.to_string());
 
   const auto braname = ::get_participant_branch(coopname, username);

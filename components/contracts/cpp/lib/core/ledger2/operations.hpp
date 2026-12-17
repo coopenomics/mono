@@ -489,7 +489,7 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
   { operations::marketplace::LOCK_ORDER, processes::marketplace::SUPPLY, WalletOp::TRANSFER,
     ledger2_wallets::SHARE_FUND_PAY, ledger2_wallets::MARKETPLACE_ORDER_LOCK,
     0, 0,
-    "Блокировка паевого взноса под заказ" },
+    "Резервирование паевого взноса под заказ" },
 
   // 12a². p.mkt.supply: Паевой резерв из свободного паевого «Стола заказов»
   //       (TRANSFER w.mkt.share → w.mkt.order, без Dr/Cr — оба на 80).
@@ -497,7 +497,7 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
   { operations::marketplace::LOCK_FROM_SHARE, processes::marketplace::SUPPLY, WalletOp::TRANSFER,
     ledger2_wallets::MARKETPLACE_SHARE_FUND, ledger2_wallets::MARKETPLACE_ORDER_LOCK,
     0, 0,
-    "Блокировка паевого взноса под стоимость имущества заказа" },
+    "Резервирование паевого взноса под стоимость имущества заказа" },
 
   // 12b. p.mkt.supply: Возврат резерва (TRANSFER w.mkt.order → w.mkt.share,
   //      без Dr/Cr — оба на 80). cancelorder / declineorder / expireorder;
@@ -606,7 +606,7 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
   { operations::marketplace::SECURE_PART_LOCK, processes::marketplace::SUPPLY, WalletOp::TRANSFER,
     ledger2_wallets::MARKETPLACE_SHARE_FUND, ledger2_wallets::MARKETPLACE_SECURE_ORDER,
     0, 0,
-    "Блокировка обеспечительной части паевого взноса под заказ" },
+    "Резервирование обеспечительной части паевого взноса под заказ" },
 
   // 12j. p.mkt.supply: Возврат неиспользованной обеспечительной части на
   //      свободный паевой (TRANSFER w.mkt.secure → w.mkt.share, без Dr/Cr — оба на 80).
@@ -621,7 +621,7 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
   { operations::marketplace::SECURE_TO_DUE, processes::marketplace::SUPPLY, WalletOp::TRANSFER,
     ledger2_wallets::MARKETPLACE_SECURE_ORDER, ledger2_wallets::MARKETPLACE_SECURE_DUE,
     0, 0,
-    "Постановка обеспечительной части паевого взноса на списание" },
+    "Перевод обеспечительной части паевого взноса по выданному заказу" },
 
   // 12j³. p.mkt.due: Списание обеспечительной части по итогу периода — первая
   //       нога chargeperiod (TRANSFER w.mkt.due → w.mkt.fee, Дт 80 / Кт 86).

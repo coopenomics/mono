@@ -183,7 +183,7 @@ exports[`ledger2 wallets registry (generated from C++) > LEDGER2_WALLET_REGISTRY
   },
   {
     "account": 80000,
-    "human_name": "ЦПП «Стол Заказов» — обеспечительная часть паевого взноса к списанию",
+    "human_name": "ЦПП «Стол Заказов» — обеспечительная часть паевого взноса",
     "kind": "USER_SHARED",
     "name": "w.mkt.due",
   },

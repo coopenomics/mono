@@ -36,7 +36,7 @@ void marketplace::migratedue(eosio::name coopname, eosio::name username, eosio::
   eosio::check(non_negative(turnover) && non_negative(due) && non_negative(retained),
                "MARKETPLACE_DUE_AMOUNT_INVALID: Суммы переноса не могут быть отрицательными и должны быть в валюте кооператива");
   eosio::check(due.amount + retained.amount > 0,
-               "MARKETPLACE_DUE_AMOUNT_INVALID: Переносить нечего — к списанию ноль");
+               "MARKETPLACE_DUE_AMOUNT_INVALID: Переносить нечего — сумма нулевая");
   eosio::check(period > 0, "MARKETPLACE_PERIOD_AMOUNT_INVALID: Номер периода не задан");
 
   const eosio::asset wallet = Marketplace::get_user_wallet_balance(

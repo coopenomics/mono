@@ -174,7 +174,7 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
   { code: 'o.mkt.lock',    process_type: 'p.mkt.supply',  contract: 'marketplace',
     name: 'LOCK_ORDER',     wallet_op: 'TRANSFER', wallet_from: 'w.wal.share', wallet_to: 'w.mkt.order',
     debit: null, credit: null,
-    human_name: 'Блокировка паевого взноса под заказ' },
+    human_name: 'Резервирование паевого взноса под заказ' },
 
   // Тело любого заказа и доплата по факту берутся только со свободного паевого
   // «Стола заказов»: на него возвращаются паевые средства при отменах и
@@ -182,7 +182,7 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
   { code: 'o.mkt.lockp',   process_type: 'p.mkt.supply',  contract: 'marketplace',
     name: 'LOCK_FROM_SHARE', wallet_op: 'TRANSFER', wallet_from: 'w.mkt.share', wallet_to: 'w.mkt.order',
     debit: null, credit: null,
-    human_name: 'Блокировка паевого взноса под стоимость имущества заказа' },
+    human_name: 'Резервирование паевого взноса под стоимость имущества заказа' },
 
   // Возврат резерва (отмена / недовыдача): средства остаются паевыми и
   // остаются в программе на свободном паевом «Стола заказов».
@@ -253,7 +253,7 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
   { code: 'o.mkt.fee',     process_type: 'p.mkt.supply',  contract: 'marketplace',
     name: 'SECURE_PART_LOCK', wallet_op: 'TRANSFER', wallet_from: 'w.mkt.share', wallet_to: 'w.mkt.secure',
     debit: null, credit: null,
-    human_name: 'Блокировка обеспечительной части паевого взноса под заказ' },
+    human_name: 'Резервирование обеспечительной части паевого взноса под заказ' },
 
   // Возврат неиспользованной обеспечительной части на свободный паевой:
   // отмена — полностью, недовыдача — пропорционально факту, отказ — половина.
@@ -267,7 +267,7 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
   { code: 'o.mkt.todue',   process_type: 'p.mkt.supply',  contract: 'marketplace',
     name: 'SECURE_TO_DUE', wallet_op: 'TRANSFER', wallet_from: 'w.mkt.secure', wallet_to: 'w.mkt.due',
     debit: null, credit: null,
-    human_name: 'Постановка обеспечительной части паевого взноса на списание' },
+    human_name: 'Перевод обеспечительной части паевого взноса по выданному заказу' },
 
   // Списание по итогу периода — первая нога chargeperiod; проводку Дт 80 / Кт 86
   // делает вторая нога o.brn.common в той же транзакции. Нитка — строка
