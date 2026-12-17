@@ -102,16 +102,16 @@ export class CapitalRemote {
       chainDeltaWait: chainDeltaWait ?? { afterTransact: async () => undefined },
       matrixRoomMessaging: matrixRoomMessaging ?? {
         sendTextMessage: async () => {
-          throw DomainError.badRequest('CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
+          throw DomainError.badRequest('APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
         },
         sendTextMessageAndPin: async () => {
-          throw DomainError.badRequest('CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
+          throw DomainError.badRequest('APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
         },
         replaceTextMessage: async () => {
-          throw DomainError.badRequest('CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
+          throw DomainError.badRequest('APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
         },
         unpinAndRedactAnnouncement: async () => {
-          throw DomainError.badRequest('CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
+          throw DomainError.badRequest('APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE', { port: 'matrixRoomMessaging' });
         },
       },
       projectCommunicationArtifacts: {

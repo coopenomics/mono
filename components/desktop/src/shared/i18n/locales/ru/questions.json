@@ -16,6 +16,8 @@
       "expiresIn": "Истекает {fromNow}",
       "openFullPageAriaLabel": "Открыть вопрос отдельной страницей",
       "openFullPageButton": "Открыть страницу",
+      "ridTitle": "Текст результата интеллектуальной деятельности",
+      "showMoreDiffs": "Показать ещё ({count} из {total})",
       "untitledQuestion": "Вопрос без заголовка"
     },
     "questionsTable": {

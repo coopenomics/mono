@@ -22,7 +22,7 @@
 | [`cooperativeVars`](#port-cooperativevars) | `get` | Реквизиты кооператива узла. |
 | [`accessToken`](#port-accesstoken) | `identify` | Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. |
 | [`account`](#port-account) | `getDisplayName`, `getAccount`, `getAccounts` | Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с личными данными (ФИО, тип, статус членства, дата рождения). |
-| [`notification`](#port-notification) | `notifyUser`, `getDeliveries` | Уведомления: письмо пайщику и состояние доставки. |
+| [`notification`](#port-notification) | `notifyUser`, `notifyEmail`, `getDeliveries` | Уведомления: письмо пайщику и состояние доставки. |
 | [`userDirectory`](#port-userdirectory) | `findByRoles`, `findBySubject`, `findByUsername` | Справочник пользователей: кто председатель, кто в совете; пайщик по идентификатору учётки CoopID — «Карта кооператора» сопоставляет уведомление сети с пайщиком (487-41). |
 | [`liveFeed`](#port-livefeed) | `publish` | Сигнал живого обновления экранов приложения (487-39, слово владельца 30.11.2026): «таблица изменилась», без данных строки. |
 | [`events.chain`](#port-events-chain) | — (право читать поток) | Тема шины событий узла `chain` — действия и изменения таблиц цепи кооператива (487-42). |
@@ -76,6 +76,8 @@
 | [`chainDeltaWait`](#port-chaindeltawait) | `afterTransact` | Ожидание обработки дельты цепи парсером после транзакции. |
 | [`freeDecision`](#port-freedecision) | `createProjectOfFreeDecision`, `generateProjectOfFreeDecisionDocument`, `publishProjectOfFreeDecision` | Свободные решения совета: создание проекта, генерация документа и публикация. |
 | [`decisionTracking`](#port-decisiontracking) | `registerTrackingRule` | Регистрация правила отслеживания решения совета для онбординга. |
+| [`matrixRoomMessaging`](#port-matrixroommessaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | Отправка, замена и снятие объявлений в комнатах проектов Matrix («Стол связи»). |
+| [`projectCommunicationArtifacts`](#port-projectcommunicationartifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | Чтение комнат, переписки и расшифровок звонков проектов («Стол связи»). |
 | [`legacyData.capital`](#port-legacydata-capital) | `describe`, `page` | Перенос данных снятого расширения «Благорост» (487-45): 34 таблицы `capital_*` и конфиг строки `capital` с перешифровкой токена GitHub. |
 | [`aiAssistant`](#port-aiassistant) | `invokeMention` | Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only). |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
@@ -106,7 +108,7 @@
 
 ### `notification` { #port-notification }
 
-Методы: `notifyUser`, `getDeliveries`.
+Методы: `notifyUser`, `notifyEmail`, `getDeliveries`.
 
 Уведомления: письмо пайщику и состояние доставки. Сценарий письма — только из `REMOTE_NOTIFICATION_WORKFLOWS`: служебные сценарии ядра (вход, подписи, решения совета) приложению недоступны.
 
@@ -428,6 +430,18 @@
 
 Регистрация правила отслеживания решения совета для онбординга.
 
+### `matrixRoomMessaging` { #port-matrixroommessaging }
+
+Методы: `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement`.
+
+Отправка, замена и снятие объявлений в комнатах проектов Matrix («Стол связи»).
+
+### `projectCommunicationArtifacts` { #port-projectcommunicationartifacts }
+
+Методы: `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown`.
+
+Чтение комнат, переписки и расшифровок звонков проектов («Стол связи»).
+
 ### `legacyData.capital` { #port-legacydata-capital }
 
 Методы: `describe`, `page`.
@@ -450,6 +464,7 @@
 | `informatsionnaya-rassylka` | Информационная рассылка кооператива | любому приложению с портом `notification` |
 | `uvedomlenie-o-novom-sobytii-kalendarya-kooperativa` | Уведомление о новом событии календаря кооператива | `@voskhod/chatcoop` |
 | `uvedomlenie-ob-izmenenii-sobytiya-kalendarya-kooperativa` | Уведомление об изменении события календаря кооператива | `@voskhod/chatcoop` |
+| `priglashenie-v-kooperativnyy-messendzher` | Приглашение в кооперативный мессенджер | `@voskhod/chatcoop` |
 | `golosovanie-sobraniya-uchastka-nachalos` | Голосование собрания участка началось | `@voskhod/ku` |
 | `napominanie-o-sobranii-uchastka` | Напоминание о собрании участка | `@voskhod/ku` |
 | `novaya-zayavka-doverennogo-litsa-uchastka` | Новая заявка доверенного лица участка | `@voskhod/ku` |
@@ -520,9 +535,9 @@
 | [`marketplace-desktop-grants`](#provides-marketplace-desktop-grants) | `extensionName`, `resolveGrants` | [ai-assistant-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/ai-assistant/application/access/ai-assistant-rights.ts), [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts) | Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). |
 | [`marketplace-offer`](#provides-marketplace-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). |
 | [`marketplace-process-content`](#provides-marketplace-process-content) | `content` | [app-port-marketplace-process-content.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-process-content.ts) | Содержание процессов «Стола заказов» в отчётах ядра после выноса в приложение каталога (05.12.2026, 487-46). |
-| [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
+| [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
 | [`organization-lookup`](#provides-organization-lookup) | `countries`, `findByInn`, `findEntrepreneurByInn` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. |
-| [`project-communication-artifacts`](#provides-project-communication-artifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts) | Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. |
+| [`project-communication-artifacts`](#provides-project-communication-artifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts) | Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. |
 | [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
 
 ### `address-lookup` { #provides-address-lookup }
@@ -623,7 +638,7 @@
 
 Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. Даёт приложение «Стол связи» (02.12.2026, 487-42) — порт объявлен в его `coopenomics.provides`; ядро зовёт его через посредника портов оркестратора. Без приложения запись в комнату отклоняется.
 
-Адаптер ядра: [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts). Пользуются в ядре: только адаптер.
+Адаптер ядра: [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts). Пользуются в ядре: [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts).
 
 ### `organization-lookup` { #provides-organization-lookup }
 
@@ -639,7 +654,7 @@
 
 Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. Даёт приложение «Стол связи» (02.12.2026, 487-42) — порт объявлен в его `coopenomics.provides`; ядро зовёт его через посредника портов оркестратора. Без приложения чтения отвечают «пусто».
 
-Адаптер ядра: [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts). Пользуются в ядре: только адаптер.
+Адаптер ядра: [app-port-chatcoop.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-chatcoop.ts). Пользуются в ядре: [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts).
 
 ### `soviet-robot` { #provides-soviet-robot }
 

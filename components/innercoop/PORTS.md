@@ -85,9 +85,9 @@
 |---|---|---|---|---|
 | `CHAIRMAN_APPROVALS_PORT` | `IChairmanApprovalsPort` (1)<br><sub>cross-plugin-ports/chairman-approvals.port.ts</sub> | `ChairmanInnercoopApprovalsAdapter` | apps-catalog-proxy* | Одобрения председателя — документы, которые ждут его второй подписи (договор УХД преподавателя, приложение к нему, коммит РИД и т. |
 | `EXPENSE_CHASSIS_PORT` | `IExpenseChassisPort` (12)<br><sub>cross-plugin-ports/expense-chassis.port.ts</sub> | `ExpensesInnercoopExpenseChassisAdapter` | apps-catalog-proxy | Шасси расходов (контракт `expense`): read-side для приложений-потребителей (capital, marketplace, EMP). |
-| `MATRIX_ROOM_MESSAGING_PORT` | `IMatrixRoomMessagingPort` (4)<br><sub>cross-plugin-ports/matrix-room-messaging.port.ts</sub> | — | — | Отправка сообщений в Matrix (Client-Server API) от имени сервисной учётки. |
+| `MATRIX_ROOM_MESSAGING_PORT` | `IMatrixRoomMessagingPort` (4)<br><sub>cross-plugin-ports/matrix-room-messaging.port.ts</sub> | — | apps-catalog-proxy* | Отправка сообщений в Matrix (Client-Server API) от имени сервисной учётки. |
 | `PROJECT_CAPITAL_CLEARANCE_PORT` | `IProjectCapitalClearancePort` (2)<br><sub>cross-plugin-ports/project-capital-clearance.port.ts</sub> | — | apps-catalog-proxy* | Допуск к проекту Capital (подтверждённый appendix / makeClearance). |
-| `PROJECT_COMMUNICATION_ARTIFACTS_PORT` | `IProjectCommunicationArtifactsPort` (8)<br><sub>cross-plugin-ports/project-communication-artifacts.port.ts</sub> | — | — | Сообщения Matrix в истории (текст и расшифрованное аудио). |
+| `PROJECT_COMMUNICATION_ARTIFACTS_PORT` | `IProjectCommunicationArtifactsPort` (8)<br><sub>cross-plugin-ports/project-communication-artifacts.port.ts</sub> | — | apps-catalog-proxy* | Сообщения Matrix в истории (текст и расшифрованное аудио). |
 | `SOVIET_ROBOT_PORT` | `ISovietRobotPort` (2)<br><sub>cross-plugin-ports/soviet-robot.port.ts</sub> | — | apps-catalog-proxy | Робот решений совета (приложение каталога «Робот совета»): прямой рычаг для расширений, которые вносят решение в повестку и ждут его здесь и сейчас. |
 
 ## Хуки

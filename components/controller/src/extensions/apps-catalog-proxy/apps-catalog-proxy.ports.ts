@@ -59,6 +59,8 @@ import {
   FREE_DECISION_PORT,
   DECISION_TRACKING_PORT,
   CHAIN_DELTA_WAIT_PORT,
+  MATRIX_ROOM_MESSAGING_PORT,
+  PROJECT_COMMUNICATION_ARTIFACTS_PORT,
 } from '@coopenomics/innercoop';
 
 /**
@@ -160,5 +162,8 @@ export const appsCatalogProxyPorts = {
     ADDRESS_LOOKUP_REGISTRY_PORT,
     // Допуск к проектам Благороста для «Стола связи» в приложении (487-42); без Благороста — никого.
     PROJECT_CAPITAL_CLEARANCE_PORT,
+    // Анонсы компонентов и требований Благороста в Matrix-комнатах (487-45).
+    MATRIX_ROOM_MESSAGING_PORT,
+    PROJECT_COMMUNICATION_ARTIFACTS_PORT,
   ],
 };

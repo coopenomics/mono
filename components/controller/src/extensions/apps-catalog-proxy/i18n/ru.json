@@ -96,6 +96,8 @@
     "APPS_CATALOG_PROXY_LEGACY_DATA_NOT_HEIR": "Пакет {package_id} не назван наследником данных расширения {extension}",
     "APPS_CATALOG_PROXY_LEGACY_DATA_TABLE_UNKNOWN": "Таблица {table} не принадлежит расширению {extension}",
     "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы данных таблицы {table} расширения {extension} составлена неверно",
-    "APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE": "Секрет столбца {column} таблицы {table} расширения {extension} не расшифрован ключом узла"
+    "APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE": "Секрет столбца {column} таблицы {table} расширения {extension} не расшифрован ключом узла",
+    "APPS_CATALOG_PROXY_APP_EMAIL_INVALID": "Приложение {package_id} указало неверный адрес электронной почты",
+    "APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE": "Порт мессенджера {port} недоступен: расширение связи не установлено"
   }
 }
