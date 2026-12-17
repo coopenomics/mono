@@ -240,7 +240,14 @@ export class ExpensesMutationsService {
 
     const isUnderspend = deltaMinor < 0
     if (!isUnderspend) {
-      this.assertBranchExpenseOverspendAllowed(proposal, deltaMinor)
+      await this.assertBranchExpenseOverspendAllowed(
+        input.coopname,
+        proposal,
+        input.item_hash,
+        deltaMinor,
+        advance.symbol,
+        advance.precision
+      )
     }
     const diffAmount = Math.abs(deltaMinor) / 10 ** advance.precision
     const diffAsset = QuantityUtils.formatQuantityForBlockchain(diffAmount, advance.symbol)
@@ -296,28 +303,72 @@ export class ExpensesMutationsService {
    * Расходы кооперативного участка (branch::createexp) резервируют в пуле
    * (w.brn.expns / w.mkt.ipool) ровно total_planned. Доплата сверх плана
    * отклоняется контрактом (EXPENSE_OVERSPEND_FORBIDDEN) и не закрылась бы
-   * в branch::onexpdone — проверяем правило до создания платёжки расчёта.
+   * в branch::onexpdone — проверяем правило до создания платёжки расчёта,
+   * учитывая уже заведённые ожидающие доплаты по другим строкам того же СЗ.
    */
-  private assertBranchExpenseOverspendAllowed(
+  private async assertBranchExpenseOverspendAllowed(
+    coopname: string,
     proposal: {
       callback?: { contract?: string } | null
       source_wallet?: string | null
       total_planned?: string | null
       total_actual?: string | null
+      items?: readonly IExpenseItemBlockchainData[] | null
     },
-    deltaMinor: number
-  ): void {
+    currentItemHash: string,
+    deltaMinor: number,
+    symbol: string,
+    precision: number
+  ): Promise<void> {
     const isBranchExpense =
       proposal.callback?.contract === 'branch' ||
       proposal.source_wallet === 'w.mkt.ipool' ||
       proposal.source_wallet === 'w.brn.expns'
-    if (!isBranchExpense || !proposal.total_planned || !proposal.total_actual) return
+    if (!isBranchExpense) return
 
-    const planned = parseAssetToMinor(proposal.total_planned)
-    const totalActual = parseAssetToMinor(proposal.total_actual)
-    if (totalActual.minor + deltaMinor > planned.minor) {
+    if (!proposal.total_planned || !proposal.total_actual) {
       throw DomainError.badRequest('EXPENSE_OVERSPEND_FORBIDDEN')
     }
+    const planned = parseAssetToMinor(proposal.total_planned)
+    const totalActual = parseAssetToMinor(proposal.total_actual)
+    if (planned.symbol !== symbol || totalActual.symbol !== symbol) {
+      throw DomainError.badRequest('EXPENSES_SYMBOL_MISMATCH')
+    }
+
+    const pendingMinor = await this.sumPendingBranchOverspendsMinor(
+      coopname,
+      proposal.items ?? [],
+      currentItemHash,
+      precision
+    )
+    if (totalActual.minor + pendingMinor + deltaMinor > planned.minor) {
+      throw DomainError.badRequest('EXPENSE_OVERSPEND_FORBIDDEN')
+    }
+  }
+
+  private async sumPendingBranchOverspendsMinor(
+    coopname: string,
+    items: readonly IExpenseItemBlockchainData[],
+    currentItemHash: string,
+    precision: number
+  ): Promise<number> {
+    const current = currentItemHash.toLowerCase()
+    const scale = 10 ** precision
+    let total = 0
+    for (const other of items) {
+      if (!other.item_hash || other.item_hash.toLowerCase() === current) continue
+      const hash = this.settlementPaymentHash(coopname, other.item_hash, false)
+      const payment = await this.payments.findByHash(hash)
+      if (payment && payment.status === PaymentStatus.PENDING) {
+        total += Math.round(Number(payment.quantity ?? 0) * scale)
+      }
+    }
+    return total
+  }
+
+  private settlementPaymentHash(coopname: string, itemHash: string, isUnderspend: boolean): string {
+    const kind = isUnderspend ? 'return' : 'overspend'
+    return generateHashFromString(`expense-settlement:${coopname}:${itemHash.toLowerCase()}:${kind}`)
   }
 
   /**
@@ -363,8 +414,7 @@ export class ExpensesMutationsService {
     symbol: string
   ): Promise<string> {
     const itemHash = item.item_hash.toLowerCase()
-    const kind = isUnderspend ? 'return' : 'overspend'
-    const hash = generateHashFromString(`expense-settlement:${coopname}:${itemHash}:${kind}`)
+    const hash = this.settlementPaymentHash(coopname, itemHash, isUnderspend)
 
     const existing = await this.payments.findByHash(hash)
     if (existing) return existing.hash

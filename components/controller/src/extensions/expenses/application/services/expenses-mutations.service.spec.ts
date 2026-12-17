@@ -12,7 +12,7 @@ import { ExpenseMechanics } from '../../domain/enums/expense-mechanics.enum'
 import { ExpenseRecipientType } from '../../domain/enums/expense-recipient-type.enum'
 import { ExpenseReportState } from '../../domain/enums/expense-report-state.enum'
 import type { IPaymentPort } from '@coopenomics/innercoop';
-import { PaymentType, PaymentDirection,
+import { PaymentStatus, PaymentType, PaymentDirection,
   DOCUMENT_PORT,
   type IDocumentPort,
 } from '@coopenomics/innercoop';
@@ -384,6 +384,52 @@ describe('ExpensesMutationsService', () => {
     expect(result.outcome).toBe(ExpenseReportOutcome.OVERSPEND_PENDING)
     expect(result.settlement_amount).toBe(asset(1500))
     expect(payments.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('reportExpenseItem: вторая одновременная доплата по другому авансу того же СЗ участка учитывает уже ожидающую платёжку', async () => {
+    proposals.findByProposalHash.mockResolvedValue({
+      proposal_hash: '0xabc',
+      source_wallet: 'w.mkt.ipool',
+      total_planned: asset(10000),
+      total_actual: asset(8000),
+      callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      items: [
+        {
+          item_hash: '0xitem1',
+          mechanics: 0,
+          recipient_type: 0,
+          recipient: 'ant',
+          description: 'Позиция 1',
+          planned_amount: asset(5000),
+          actual_amount: asset(4000),
+          status: 1,
+        },
+        {
+          item_hash: '0xitem2',
+          mechanics: 0,
+          recipient_type: 0,
+          recipient: 'bob',
+          description: 'Позиция 2',
+          planned_amount: asset(5000),
+          actual_amount: asset(4000),
+          status: 1,
+        },
+      ],
+    })
+    // По первой позиции уже заведена ожидающая платёжка доплаты на 1500 RUB:
+    // свободный остаток плана = 10000 - 8000 - 1500 = 500 RUB, поэтому доплата 1500 по второй запрещена.
+    payments.findByHash.mockImplementation(async (hash: string) =>
+      hash === '0xitem2' ? null : { hash, status: PaymentStatus.PENDING, quantity: 1500 },
+    )
+    await expect(
+      service.reportExpenseItem({
+        coopname: 'voskhod',
+        proposal_hash: '0xabc',
+        item_hash: '0xitem2',
+        actual_amount: asset(5500),
+      } as ReportExpenseItemInputDTO),
+    ).rejects.toMatchObject({ code: 'EXPENSE_OVERSPEND_FORBIDDEN' })
+    expect(payments.create).not.toHaveBeenCalled()
   })
 
   it('reportExpenseItem: повторный отчёт по той же позиции платёжку не дублирует (идемпотентность)', async () => {
