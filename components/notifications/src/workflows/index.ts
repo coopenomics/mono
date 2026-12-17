@@ -33,6 +33,7 @@ import { workflow as endorsementExpiringWorkflow } from './endorsement-expiring'
 import { workflow as branchAuthorityExpiringWorkflow } from './branch-authority-expiring';
 import { workflow as chatcoopCalendarEventCreatedWorkflow } from './chatcoop-calendar-event-created';
 import { workflow as chatcoopCalendarEventUpdatedWorkflow } from './chatcoop-calendar-event-updated';
+import { workflow as chatcoopInviteCreatedWorkflow } from './chatcoop-invite-created';
 import { workflow as marketplaceAplSupplierSignRequestWorkflow } from './marketplace-apl-supplier-sign-request';
 import { workflow as marketplaceAplReceptionCancelledBySupplierWorkflow } from './marketplace-apl-reception-cancelled-by-supplier';
 import { workflow as marketplaceCashierNewPaymentWorkflow } from './marketplace-cashier-new-payment';
@@ -124,6 +125,7 @@ export * as EndorsementExpiring from './endorsement-expiring';
 export * as BranchAuthorityExpiring from './branch-authority-expiring';
 export * as ChatCoopCalendarEventCreated from './chatcoop-calendar-event-created';
 export * as ChatCoopCalendarEventUpdated from './chatcoop-calendar-event-updated';
+export * as ChatCoopInviteCreated from './chatcoop-invite-created';
 export * as MarketplaceAplSupplierSignRequest from './marketplace-apl-supplier-sign-request';
 export * as MarketplaceAplReceptionCancelledBySupplier from './marketplace-apl-reception-cancelled-by-supplier';
 export * as MarketplaceCashierNewPayment from './marketplace-cashier-new-payment';
@@ -210,6 +212,7 @@ export const allWorkflows: WorkflowDefinition[] = [
   branchAuthorityExpiringWorkflow,
   chatcoopCalendarEventCreatedWorkflow,
   chatcoopCalendarEventUpdatedWorkflow,
+  chatcoopInviteCreatedWorkflow,
   marketplaceAplSupplierSignRequestWorkflow,
   marketplaceAplReceptionCancelledBySupplierWorkflow,
   marketplaceCashierNewPaymentWorkflow,

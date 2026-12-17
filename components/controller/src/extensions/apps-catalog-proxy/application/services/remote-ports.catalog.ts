@@ -37,7 +37,7 @@ export const REMOTE_PORTS = {
    * только из {@link REMOTE_NOTIFICATION_WORKFLOWS}: служебные сценарии ядра
    * (вход, подписи, решения совета) приложению недоступны.
    */
-  notification: ['notifyUser', 'getDeliveries'],
+  notification: ['notifyUser', 'notifyEmail', 'getDeliveries'],
   /**
    * Справочник пользователей: кто председатель, кто в совете; пайщик по
    * идентификатору учётки CoopID — «Карта кооператора» сопоставляет
@@ -202,7 +202,11 @@ export const REMOTE_NOTIFICATION_WORKFLOWS: ReadonlySet<string> = new Set([
  * порождает (02.12.2026, 487-42).
  */
 export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet<string>>> = {
-  '@voskhod/chatcoop': new Set([Workflows.ChatCoopCalendarEventCreated.id, Workflows.ChatCoopCalendarEventUpdated.id]),
+  '@voskhod/chatcoop': new Set([
+    Workflows.ChatCoopCalendarEventCreated.id,
+    Workflows.ChatCoopCalendarEventUpdated.id,
+    Workflows.ChatCoopInviteCreated.id,
+  ]),
   // Письма собраний и доверенных лиц участка — «Кооперативный участок» (03.12.2026, 487-43).
   '@voskhod/ku': new Set([
     Workflows.BranchVotingStarted.id,

@@ -133,7 +133,7 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   // getAllRows — малые таблицы настроек (487-46: настройки контракта «Стола заказов»).
   chain: ['transact', 'getSingleRow', 'queryRows', 'getAllRows'],
   // Письмо — только по сценариям писем кооператива; служебный сценарий ядро отклонит.
-  notification: ['notifyUser', 'getDeliveries'],
+  notification: ['notifyUser', 'notifyEmail', 'getDeliveries'],
   // findBySubject — пайщик по учётке CoopID (487-41); findByUsername — пайщик по имени учётной записи (487-45).
   userDirectory: ['findByRoles', 'findBySubject', 'findByUsername'],
   liveFeed: ['publish'],

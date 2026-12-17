@@ -51,6 +51,7 @@ const FROZEN_IDS = [
   'priblizhaetsya-data-oplaty',
   'priglashenie-ostavit-otzyv',
   'priglashenie-v-kooperativ',
+  'priglashenie-v-kooperativnyy-messendzher',
   'prilozhenie-prosit-novye-prava-yadra',
   'probniy-period-zakanchivaetsya',
   'proekt-spisaniya-skoroporta-na-povestke-soveta',

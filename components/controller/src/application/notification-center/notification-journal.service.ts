@@ -76,7 +76,11 @@ export class NotificationJournalService {
 
     const deliveries = await this.deliveryRepository.findByOutboxId(id);
 
-    const content = renderOutboxContent(row);
+    const maskedPayload =
+      row.payload && typeof row.payload === 'object' && 'password' in row.payload
+        ? { ...row.payload, password: '••••••••' }
+        : row.payload;
+    const content = renderOutboxContent({ ...row, payload: maskedPayload });
     return {
       ...this.toNotificationDTO(row),
       deliveries: deliveries.map((d) => this.toAttemptDTO(d)),

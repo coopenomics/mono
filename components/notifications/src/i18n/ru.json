@@ -159,6 +159,14 @@
       "subject": "Календарь обновлён: {{payload.title}}"
     }
   },
+  "chatcoopInviteCreated": {
+    "description": "Приглашение внешнего участника в кооперативный мессенджер с инструкцией по Element X",
+    "email": {
+      "body": "Здравствуйте!<br><br>{{payload.inviterDisplayName | escape}} пригласил вас в кооперативный мессенджер {{payload.coopShortName | escape}}.<br><br>Подключение выполняется через мобильное приложение <strong>Element X</strong>. Выполните следующие шаги:<br><br><strong>1. Скачайте приложение Element X</strong><br>Выберите версию для вашей платформы:<br>— <a href=\"https://play.google.com/store/apps/details?id=io.element.android.x\">Google Play (Android)</a><br>— <a href=\"https://apps.apple.com/us/app/element-x-secure-chat-call/id1631335820\">App Store (iPhone / iPad)</a><br>— <a href=\"https://element.io/download\">Другие платформы</a><br><br><strong>2. Войдите вручную</strong><br>Запустите приложение и нажмите кнопку «Войти вручную» (или «Sign in manually»).<br><br><strong>3. Смените поставщика учётной записи</strong><br>Нажмите на ссылку «Сменить поставщика учётной записи» (или «Change homeserver»).<br><br><strong>4. Введите адрес домашнего сервера</strong><br><code>{{payload.homeserver | escape}}</code><br><br><strong>5. Войдите под своими учётными данными</strong><br>Почта: <code>{{payload.email | escape}}</code> (или имя пользователя: <code>{{payload.matrixUsername | escape}}</code>)<br>Пароль: <code>{{payload.password | escape}}</code><br><br><strong>6. Смените пароль после входа</strong><br>Откройте в Element X раздел <strong>Настройки → Аккаунт</strong>, введите текущий временный пароль и задайте свой новый пароль.<br><br>Для восстановления доступа к зашифрованным перепискам при смене или потере устройства получите ключ восстановления (<strong>Настройки → Шифрование → Получить ключ восстановления</strong>) и сохраните его в надёжном месте.<br><br>С уважением, {{payload.coopShortName | escape}}.",
+      "subject": "Приглашение в мессенджер {{payload.coopShortName}}"
+    },
+    "name": "Приглашение в кооперативный мессенджер"
+  },
   "decisionApproved": {
     "description": "Уведомление пользователю о принятии решения совета по его вопросу",
     "email": {

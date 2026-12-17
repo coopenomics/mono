@@ -43,6 +43,7 @@ import {
   POWERS_OF_ATTORNEY_REMOTE_PORT,
   REMOTE_PORTS,
   isWorkflowAllowed,
+  PACKAGE_NOTIFICATION_WORKFLOWS,
   type RemotePortName,
 } from './remote-ports.catalog';
 import { CAPITAL_PROJECT_ROOMS_PORT, CapitalProjectRoomsRemote } from './capital-project-rooms.remote';
@@ -133,6 +134,9 @@ export class RemotePortsService {
     }
     if (port === 'liveFeed' && method === 'publish') return this.publishLive(grant, args[0]);
     if (port === 'aiAssistant' && method === 'invokeMention') return this.callAiAssistantMention(args[0]);
+    if (port === 'notification' && method === 'notifyEmail') {
+      return this.notifyEmail(grant, coopname, args[0], args[1], args[2]);
+    }
     const scoped = this.packageScoped(grant.packageId, coopname, port, method, args);
     if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
@@ -260,6 +264,39 @@ export class RemotePortsService {
   }
 
   /**
+   * Отправка письма на внешний email по пакетному сценарию (например, приглашение
+   * в мессенджер). Кооператив и получатель фиксируются ядром: приложение не может
+   * подменить `coopname` или вызвать общий сценарий рассылок на чужой адрес.
+   */
+  private async notifyEmail(
+    grant: AppPortGrantRecord,
+    coopname: string,
+    rawEmail: unknown,
+    rawWorkflowId: unknown,
+    rawPayload: unknown,
+  ): Promise<unknown> {
+    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+    if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_EMAIL_INVALID', { package_id: grant.packageId });
+    }
+    const workflowId = typeof rawWorkflowId === 'string' ? rawWorkflowId : '';
+    const payload =
+      rawPayload && typeof rawPayload === 'object' && !Array.isArray(rawPayload)
+        ? (rawPayload as Record<string, unknown>)
+        : {};
+    const target = this.targets.notification as { notify: (input: Record<string, unknown>) => Promise<unknown> };
+    return target.notify({
+      coopname,
+      workflowId,
+      to: {
+        subscriberId: `email:${email}`,
+        email,
+      },
+      payload,
+    });
+  }
+
+  /**
    * Вызов в пределах заявки: метод открыт каталогом портов, порт заявлен
    * пакетом, письмо — по сценарию из белого списка писем кооператива.
    * Действия цепи сверяются с заявкой отдельно, в {@link transact}.
@@ -276,11 +313,25 @@ export class RemotePortsService {
     if (!grant.ports.includes(port)) {
       throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_PORT_NOT_GRANTED', { package_id: grant.packageId, port });
     }
-    if (port === 'notification' && method === 'notifyUser' && !isWorkflowAllowed(grant.packageId, String(args[1]))) {
-      throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
-        package_id: grant.packageId,
-        workflow: String(args[1]),
-      });
+    if (port === 'notification') {
+      if (method === 'notifyUser' && !isWorkflowAllowed(grant.packageId, String(args[1]))) {
+        throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
+          package_id: grant.packageId,
+          workflow: String(args[1]),
+        });
+      }
+      if (method === 'notifyEmail') {
+        const workflow = String(args[1]);
+        const allowed = Object.prototype.hasOwnProperty.call(PACKAGE_NOTIFICATION_WORKFLOWS, grant.packageId)
+          ? PACKAGE_NOTIFICATION_WORKFLOWS[grant.packageId].has(workflow)
+          : false;
+        if (!allowed) {
+          throw DomainError.forbidden('APPS_CATALOG_PROXY_APP_WORKFLOW_NOT_ALLOWED', {
+            package_id: grant.packageId,
+            workflow,
+          });
+        }
+      }
     }
   }
 
