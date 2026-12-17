@@ -634,7 +634,7 @@ cases:
       Подотчётный подаёт отчёт по авансу расхода кооперативного участка (w.mkt.ipool / w.brn.expns)
       на сумму больше утверждённого total_planned
     expect: >
-      EXPENSE_OVERSPEND_FORBIDDEN до создания платёжки расчёта; при частичной
+      EXPENSES_OVERSPEND_FORBIDDEN до создания платёжки расчёта; при частичной
       выдаче аванса доплата в пределах total_planned допускается
     test: components/controller/src/extensions/expenses/application/services/expenses-mutations.service.spec.ts
     external: unreachable

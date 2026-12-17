@@ -420,11 +420,11 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
     it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL;
   if (is_branch_expense) {
     eosio::check(overspend_amount.is_valid() && overspend_amount.symbol == it->total_planned.symbol,
-                 "EXPENSE_OVERSPEND_SYMBOL_MISMATCH: Символ перерасхода не совпадает с валютой плана");
+                 "EXPENSES_OVERSPEND_SYMBOL_MISMATCH: Символ перерасхода не совпадает с валютой плана");
     eosio::check(
       it->total_actual.amount <= it->total_planned.amount &&
         overspend_amount.amount <= it->total_planned.amount - it->total_actual.amount,
-      "EXPENSE_OVERSPEND_FORBIDDEN: Перерасход сверх утверждённого плана по расходу кооперативного участка не допускается — оформите отдельную служебную записку");
+      "EXPENSES_OVERSPEND_FORBIDDEN: Перерасход сверх утверждённого плана по расходу кооперативного участка не допускается — оформите отдельную служебную записку");
   }
 
   bool item_found = false;

@@ -302,7 +302,7 @@ export class ExpensesMutationsService {
   /**
    * Расходы кооперативного участка (branch::createexp) резервируют в пуле
    * (w.brn.expns / w.mkt.ipool) ровно total_planned. Доплата сверх плана
-   * отклоняется контрактом (EXPENSE_OVERSPEND_FORBIDDEN) и не закрылась бы
+   * отклоняется контрактом (EXPENSES_OVERSPEND_FORBIDDEN) и не закрылась бы
    * в branch::onexpdone — проверяем правило до создания платёжки расчёта,
    * учитывая уже заведённые ожидающие доплаты по другим строкам того же СЗ.
    */
@@ -327,7 +327,7 @@ export class ExpensesMutationsService {
     if (!isBranchExpense) return
 
     if (!proposal.total_planned || !proposal.total_actual) {
-      throw DomainError.badRequest('EXPENSE_OVERSPEND_FORBIDDEN')
+      throw DomainError.badRequest('EXPENSES_OVERSPEND_FORBIDDEN')
     }
     const planned = parseAssetToMinor(proposal.total_planned)
     const totalActual = parseAssetToMinor(proposal.total_actual)
@@ -342,7 +342,7 @@ export class ExpensesMutationsService {
       precision
     )
     if (totalActual.minor + pendingMinor + deltaMinor > planned.minor) {
-      throw DomainError.badRequest('EXPENSE_OVERSPEND_FORBIDDEN')
+      throw DomainError.badRequest('EXPENSES_OVERSPEND_FORBIDDEN')
     }
   }
 

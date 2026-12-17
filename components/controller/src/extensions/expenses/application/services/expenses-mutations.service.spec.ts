@@ -350,7 +350,7 @@ describe('ExpensesMutationsService', () => {
         item_hash: '0xdef',
         actual_amount: asset(11000),
       } as ReportExpenseItemInputDTO),
-    ).rejects.toMatchObject({ code: 'EXPENSE_OVERSPEND_FORBIDDEN' })
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_FORBIDDEN' })
     expect(payments.create).not.toHaveBeenCalled()
   })
 
@@ -428,7 +428,7 @@ describe('ExpensesMutationsService', () => {
         item_hash: '0xitem2',
         actual_amount: asset(5500),
       } as ReportExpenseItemInputDTO),
-    ).rejects.toMatchObject({ code: 'EXPENSE_OVERSPEND_FORBIDDEN' })
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_FORBIDDEN' })
     expect(payments.create).not.toHaveBeenCalled()
   })
 
