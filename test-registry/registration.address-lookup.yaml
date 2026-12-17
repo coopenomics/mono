@@ -13,6 +13,8 @@ title: "Анкета вступления — подсказки адреса и
 #
 # 10.12.2026 (487-44): в apps-catalog-proxy.ports.ts добавлены обратные порты
 # «Стола образования» (@voskhod/edubridge); проверка адресов не менялась.
+# 18.12.2026 (487-45): в apps-catalog-proxy.ports.ts объявлены опциональные
+# порты Matrix для «Благороста»; проверка адресов не менялась.
 sources:
   backend:
     - components/controller/src/application/address-lookup/**

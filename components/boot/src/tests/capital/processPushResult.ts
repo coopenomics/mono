@@ -128,7 +128,7 @@ export async function processPushResult(
 
   // 5. Председатель подписывает акт №2 через стандартное одобрение совета (soviet::confirmapprv → capital::signact2)
   console.log(`\n✅ Подписание акта №2 председателем через одобрение совета`, documentWithChairmanSignature)
-  await processApprove(blockchain, coopname, resultHash, documentWithChairmanSignature)
+  const signAct2Result = await processApprove(blockchain, coopname, resultHash, documentWithChairmanSignature)
   console.log('✅ Акт №2 подписан председателем')
 
   // Получаем финальные состояния

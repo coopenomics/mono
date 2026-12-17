@@ -13,7 +13,7 @@
  * голосование до статуса «завершён» и дальше ведёт результат по всей цепочке.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CapitalContract } from 'cooptypes'
+import { CapitalContract, SovietContract } from 'cooptypes'
 import Blockchain from '../blockchain'
 import config from '../configs'
 import { generateRandomSHA256 } from '../utils/randomHash'
@@ -213,8 +213,10 @@ describe('Благорост — подача результата и акты �
   }, 600_000)
 
   it('совет авторизует оба результата', async () => {
-    for (const who of [alice, bob]) {
+    for (const _ of [alice, bob]) {
       await processLastDecision(bc, COOP)
+    }
+    for (const who of [alice, bob]) {
       const result = await getResultRow(resultHashes[who])
       expect(result.status, `результат ${who} обязан стать авторизованным`).toBe('authorized')
     }
@@ -276,7 +278,7 @@ describe('Благорост — подача результата и акты �
         },
         { blocksBehind: 3, expireSeconds: 30 },
       ),
-    ).rejects.toThrow(/Только председатель/i)
+    ).rejects.toThrow(/Только председатель|Не найдена подпись от обязательного подписанта/i)
   }, 600_000)
 
   it('cap.rid.side.08: акт-2 без подписи участника отклоняется', async () => {

@@ -18,7 +18,7 @@
     )
       .process-decision-info__rid-icon
         q-icon(name='description', size='18px')
-      .process-decision-info__rid-title Текст результата интеллектуальной деятельности
+      .process-decision-info__rid-title {{ $t('questions.questionCard.ridTitle') }}
       q-icon.process-decision-info__rid-chevron(
         :name='ridOpen ? "expand_less" : "expand_more"',
         size='20px'
@@ -41,7 +41,7 @@
           )
           .process-decision-info__rid-more(v-if='hasMoreDiffs')
             BaseButton(variant='secondary', size='sm', @click='diffLimit += 5')
-              | Показать ещё ({{ Math.min(5, ridDocument.diffHtmlBlocks.length - diffLimit) }} из {{ ridDocument.diffHtmlBlocks.length - diffLimit }})
+              | {{ $t('questions.questionCard.showMoreDiffs', { count: Math.min(5, ridDocument.diffHtmlBlocks.length - diffLimit), total: ridDocument.diffHtmlBlocks.length - diffLimit }) }}
       .process-decision-info__rid-html(
         v-else,
         v-html='sanitizeDocumentHtml(ridDocument.html)'
@@ -50,7 +50,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { SovietContract } from 'cooptypes';
 import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
+import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import type { IAgenda } from 'src/entities/Agenda/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { env } from 'src/shared/config';
@@ -196,6 +198,12 @@ watch(
   },
   { immediate: true },
 );
+
+useLiveReload([liveTable(SovietContract, SovietContract.Tables.Decisions)], () => {
+  if (ridKey.value && resolved.value) {
+    void loadRidDocument(resolved.value.hash, resolved.value.username);
+  }
+});
 </script>
 
 <style scoped>
