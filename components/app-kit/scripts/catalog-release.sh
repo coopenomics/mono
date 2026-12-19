@@ -110,9 +110,8 @@ MAIN_FILE="$(node -p "require('./package.json').main || 'install.js'")"
 # --- о приложении (487-42) ------------------------------------------------
 # Карточку и страницу приложения на узле издатель пишет так же, как писались
 # встроенные приложения ядра: название — coopenomics.title, короткое описание
-# в одну строку — поле description, страница — CATALOG.md, шаги после
-# установки — INSTALL.md (необязательный). Каталог читает их из архива
-# выпуска, поэтому оба файла кладутся в поле files.
+# в одну строку — поле description, страница — CATALOG.md. Каталог читает его
+# из архива выпуска, поэтому файл кладётся в поле files.
 [[ -f CATALOG.md ]] || { log "about FAILED: нет CATALOG.md — страница приложения в Markdown рядом с package.json"; exit 1; }
 node - <<'NODE' || exit 1
 const fs = require('fs');
@@ -125,11 +124,10 @@ if (typeof title !== 'string' || title.trim() === '') {
 if (typeof pkg.description !== 'string' || pkg.description.trim() === '') {
   console.error('[catalog-release] about: нет поля description — карточка каталога покажет общую строку');
 }
-const about = ['CATALOG.md', ...(fs.existsSync('INSTALL.md') ? ['INSTALL.md'] : [])];
-pkg.files = Array.from(new Set([...(pkg.files ?? []), ...about]));
+pkg.files = Array.from(new Set([...(pkg.files ?? []), 'CATALOG.md']));
 fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
 NODE
-log "about: «$(node -p "require('./package.json').coopenomics.title")», CATALOG.md$( [[ -f INSTALL.md ]] && echo ', INSTALL.md')"
+log "about: «$(node -p "require('./package.json').coopenomics.title")», CATALOG.md"
 
 FRAME_FILE="$(node -p "require('./package.json').coopenomics?.frontend?.frame || ''")"
 DIST_DIR="$(node -p "require('./package.json').coopenomics?.frontend?.dist || ''")"

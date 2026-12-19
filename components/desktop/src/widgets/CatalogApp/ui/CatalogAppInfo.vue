@@ -13,24 +13,18 @@
     //- приложений ядра; без неё — короткое описание из карточки (487-42).
     AppReadme.catalog-app-info__readme(v-if='about?.catalogMd', :source='about.catalogMd', drop-title)
     p.catalog-app-info__desc(v-else) {{ app.description }}
-
-    //- Шаги после установки — INSTALL.md издателя, когда подписка действует.
-    section.catalog-app-info__install(v-if='live && about?.installMd')
-      AppReadme(:source='about.installMd', drop-title)
-
 </template>
 
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { BaseBadge } from '@coopenomics/ui-kit';
-import { type CatalogApp, isLiveSubscription } from 'src/entities/CatalogApp';
+import { type CatalogApp } from 'src/entities/CatalogApp';
 import { AppReadme } from 'src/shared/ui/AppReadme';
 import { catalogAppState } from '../lib/presentation';
 import { useCatalogAppAbout } from '../lib/useCatalogAppAbout';
 
 const props = defineProps<{ app: CatalogApp; installing?: boolean }>();
 
-const live = computed(() => isLiveSubscription(props.app.subscription));
 const state = computed(() => catalogAppState(props.app));
 
 // О приложении — тексты действующей версии из каталога.
@@ -64,13 +58,4 @@ const { about } = useCatalogAppAbout(() => props.app);
 .catalog-app-info__readme {
   margin-bottom: var(--p-5, 20px);
 }
-
-.catalog-app-info__install {
-  margin: 0 0 var(--p-5, 20px);
-  padding: var(--p-4, 16px) var(--p-5, 20px);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
-}
-
-
 </style>

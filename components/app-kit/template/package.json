@@ -7,8 +7,7 @@
     "install.js",
     "assets/",
     "README.md",
-    "CATALOG.md",
-    "INSTALL.md"
+    "CATALOG.md"
   ],
   "coopenomics": {
     "title": "Эталонное приложение",
