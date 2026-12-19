@@ -1326,5 +1326,53 @@
       "body": "Срок хранения на участке {{payload.kuName}} истёк. Удержано {{payload.retained}}, возвращено {{payload.returned}}.",
       "subject": "Отказ от получения заказа «{{payload.productName}}»"
     }
+  },
+  "capitalProjectInvitationCreated": {
+    "description": "Приглашение пайщика в проект или компонент программы «Благорост» с указанием роли",
+    "email": {
+      "body": "Уважаемый пайщик!<br><br><strong>{{payload.inviterName}}</strong> приглашает вас в {{payload.entityKind}} <strong>«{{payload.projectTitle}}»</strong> в роли <strong>«{{payload.rolesLabel}}»</strong>.{% if payload.message %}<br><br>Сообщение:<div style=\"white-space:pre-wrap;\">{{payload.message}}</div>{% endif %}<br><br>Перейдите в раздел «Допуски», чтобы принять или отклонить приглашение. После подписания документа заявка направляется на утверждение председателю совета:<br><a href=\"{{payload.deepLinkUrl}}\">{{payload.deepLinkUrl}}</a><br><br>С уважением, {{payload.coopShortName}}.",
+      "subject": "Приглашение в {{payload.entityKind}} «{{payload.projectTitle}}» ({{payload.rolesLabel}})"
+    },
+    "inApp": {
+      "body": "{{payload.inviterName}} приглашает вас в роли «{{payload.rolesLabel}}».{% if payload.message %} {{payload.message}}{% endif %} Откройте раздел «Допуски», чтобы ответить.",
+      "subject": "Приглашение в {{payload.entityKind}} «{{payload.projectTitle}}»"
+    },
+    "name": "Приглашение в проект «Благороста»",
+    "push": {
+      "body": "{{payload.inviterName}} приглашает вас в роли «{{payload.rolesLabel}}»{% if payload.message %}. {{payload.message}}{% endif %}",
+      "subject": "Приглашение: «{{payload.projectTitle}}»"
+    }
+  },
+  "capitalProjectInvitationDeclined": {
+    "description": "Уведомление инициатору: пайщик отклонил приглашение в проект или компонент программы «Благорост»",
+    "email": {
+      "body": "Пайщик <strong>{{payload.inviteeName}}</strong> отклонил приглашение в {{payload.entityKind}} <strong>«{{payload.projectTitle}}»</strong> на роль <strong>«{{payload.roleLabel}}»</strong>.<br><br>Подробности доступны в разделе «Допуски → Исходящие»:<br><a href=\"{{payload.deepLinkUrl}}\">{{payload.deepLinkUrl}}</a><br><br>С уважением, {{payload.coopShortName}}.",
+      "subject": "Приглашение отклонено: «{{payload.projectTitle}}» ({{payload.roleLabel}})"
+    },
+    "inApp": {
+      "body": "{{payload.inviteeName}} отклонил приглашение в {{payload.entityKind}} на роль «{{payload.roleLabel}}».",
+      "subject": "Приглашение отклонено: «{{payload.projectTitle}}»"
+    },
+    "name": "Приглашение в проект отклонено",
+    "push": {
+      "body": "{{payload.inviteeName}} отклонил приглашение в «{{payload.projectTitle}}» ({{payload.roleLabel}})",
+      "subject": "Приглашение отклонено"
+    }
+  },
+  "capitalProjectRoleAssigned": {
+    "description": "Уведомление пайщику: назначена роль в проекте или компоненте программы «Благорост»",
+    "email": {
+      "body": "{% if payload.viaClearanceApproval %}Председатель совета утвердил ваш допуск. {% endif %}Вам назначена роль <strong>«{{payload.rolesLabel}}»</strong> в {{payload.entityKindLocative}} <strong>«{{payload.projectTitle}}»</strong>.<br><br>Открыть {{payload.entityKindAccusative}}:<br><a href=\"{{payload.deepLinkUrl}}\">{{payload.deepLinkUrl}}</a><br><br>С уважением, {{payload.coopShortName}}.",
+      "subject": "Назначена роль в {{payload.entityKindLocative}} «{{payload.projectTitle}}» ({{payload.rolesLabel}})"
+    },
+    "inApp": {
+      "body": "{% if payload.viaClearanceApproval %}Допуск утверждён. {% endif %}Вам назначена роль «{{payload.rolesLabel}}».",
+      "subject": "Роль в {{payload.entityKindLocative}} «{{payload.projectTitle}}»"
+    },
+    "name": "Назначена роль в проекте «Благороста»",
+    "push": {
+      "body": "Вам назначена роль «{{payload.rolesLabel}}» в {{payload.entityKindLocative}} «{{payload.projectTitle}}»",
+      "subject": "Назначена роль: «{{payload.projectTitle}}»"
+    }
   }
 }
