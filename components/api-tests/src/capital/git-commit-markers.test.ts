@@ -91,7 +91,7 @@ async function capitalConfig(): Promise<Record<string, unknown>> {
   return (d.catalogAppSettings?.values ?? {}) as Record<string, unknown>
 }
 
-/** Опрос по расписанию: интервал в минутах; ноль — выключен. Смена настройки перезапускает опрос сразу. */
+/** Опрос по расписанию: сохранение настроек перезапускает планировщик и сразу запускает проход в фоне. */
 async function polling(minutes: number): Promise<void> {
   await gql(chairman, SAVE_APP_SETTINGS, {
     d: {
@@ -106,6 +106,20 @@ async function polling(minutes: number): Promise<void> {
       },
     },
   })
+}
+
+/**
+ * Запустить новый проход опроса через сохранение настроек и дождаться его старта
+ * по листингу веток репозитория. В C9S/app-capital (bcc598f) интервал cron зашит
+ * на 5 минут, а первичный проход идёт в фоне с защитой tickInFlight (9c5cabc).
+ */
+async function triggerSyncPass(r: Repo, label: string): Promise<void> {
+  const before = (await stubRequests(`${r.path}/branches`)).length
+  await waitFor(async () => {
+    if ((await stubRequests(`${r.path}/branches`)).length > before) return true
+    await polling(1)
+    return null
+  }, { timeoutMs: 90_000, intervalMs: 5_000, label })
 }
 
 beforeAll(async () => {
@@ -249,19 +263,18 @@ describe('Благорост — привязка коммитов GitHub по �
 
     it(caseName('cap.gitmark.side.09', 'у ветки нет общей истории с базовой — сравнение запрашивается один раз, дальше ветка пропускается'), async () => {
       const compare = `${orphan.path}/compare/dev...${G1()}`
-      const passes = async () => (await stubRequests(`${orphan.path}/branches`)).length
-      const opts = { timeoutMs: 280_000, intervalMs: 2_000 }
+      const opts = { timeoutMs: 180_000, intervalMs: 2_000 }
 
       await waitFor(async () => (await stubRequests(compare)).length > 0 ? true : null, { ...opts, label: 'обход дошёл до ветки без общей истории' })
       // Следующий листинг веток — знак, что проход, в котором было сравнение, закончился.
-      const afterFirst = await passes() + 1
-      await waitFor(async () => (await passes()) >= afterFirst ? true : null, { ...opts, label: 'начался следующий проход' })
+      await triggerSyncPass(orphan, 'начался следующий проход')
       const asked = (await stubRequests(compare)).length
 
       // Ещё два прохода: до правки сравнение повторялось в каждом (C28-88).
-      await waitFor(async () => (await passes()) >= afterFirst + 2 ? true : null, { ...opts, label: 'прошли ещё два прохода обхода' })
+      await triggerSyncPass(orphan, 'прошёл первый повторный проход обхода')
+      await triggerSyncPass(orphan, 'прошёл второй повторный проход обхода')
       expect((await stubRequests(compare)).length, 'сравнение осиротевшей ветки не повторялось').toBe(asked)
-    }, 900_000)
+    }, 300_000)
 
     it(caseName('cap.gitmark.side.01', 'тот же коммит дошёл до базовой ветки — привязка стала канонической, второй не появилось'), async () => {
       const HEAD = sha('dev-2')
@@ -274,6 +287,7 @@ describe('Благорост — привязка коммитов GitHub по �
       await stubRoute('GET', `${main.path}/commits/${R1}`, { body: { sha: R1, files: [{ filename: 'src/calc.ts', patch: patch('const rate = 2') }] } })
       await branches(main, { 'dev': HEAD, 'feature-x': F1(), 'feature-y': R1 })
 
+      await triggerSyncPass(main, 'проход обхода после слияния в базовую ветку')
       const rows = await waitLinked(issueFeature, r => r[0]?.in_default_branch === true, 'привязка фича-коммита стала канонической')
       expect(rows).toHaveLength(1)
       expect(rows[0]).toMatchObject({ github_sha: F1(), in_default_branch: true })

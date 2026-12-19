@@ -52,22 +52,48 @@ export async function processCalculateVotes(
   // console.log('  - direct_creator_bonus:', segmentBefore.direct_creator_bonus)
   // console.log('  - total_segment_cost:', segmentBefore.total_segment_cost)
 
-  // Отправляем транзакцию расчета голосов
-  const txResult = await blockchain.api.transact(
-    {
-      actions: [
+  // На стенде Blackbox app-capital (SegmentAutoRefreshService) может успеть
+  // вызвать calcvotes по дельте перехода проекта в статус result до шага теста.
+  let txId = 'already-calculated-by-backend'
+  if (!segmentBefore?.is_votes_calculated) {
+    try {
+      const txResult = await blockchain.api.transact(
         {
-          account: CapitalContract.contractName.production,
-          name: CapitalContract.Actions.CalculateVotes.actionName,
-          authorization: [{ actor: coopname, permission: 'active' }],
-          data,
+          actions: [
+            {
+              account: CapitalContract.contractName.production,
+              name: CapitalContract.Actions.CalculateVotes.actionName,
+              authorization: [{ actor: coopname, permission: 'active' }],
+              data,
+            },
+          ],
         },
-      ],
-    },
-    { blocksBehind: 3, expireSeconds: 30 },
-  )
-  getTotalRamUsage(txResult)
-  expect(txResult.transaction_id).toBeDefined()
+        { blocksBehind: 3, expireSeconds: 30 },
+      )
+      getTotalRamUsage(txResult)
+      expect(txResult.transaction_id).toBeDefined()
+      txId = txResult.transaction_id
+    } catch (error: any) {
+      const message = String(error?.message ?? error)
+      if (!message.includes('Расчет суммы голосования для данного участника уже выполнен'))
+        throw error
+      const segmentCheck = (await blockchain.getTableRows(
+        CapitalContract.contractName.production,
+        coopname,
+        'segments',
+        1,
+        segmentKey,
+        segmentKey,
+        3,
+        'i128',
+      ))[0]
+      if (!segmentCheck?.is_votes_calculated)
+        throw error
+      console.log(`ℹ️ Голоса для ${username} уже рассчитаны фоновым сервисом app-capital`)
+    }
+  } else {
+    console.log(`ℹ️ Голоса для ${username} уже рассчитаны до вызова теста`)
+  }
 
   // Состояние после: данные проекта
   const projectAfter = (await blockchain.getTableRows(
@@ -102,7 +128,7 @@ export async function processCalculateVotes(
   console.log('  - equal_voting_amount:', projectAfter.voting.amounts.equal_voting_amount)
 
   return {
-    txId: txResult.transaction_id,
+    txId,
     projectBefore,
     projectAfter,
     segmentBefore,
