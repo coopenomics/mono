@@ -48,7 +48,7 @@ cd docs-harness && node bin/shoot.mjs <scenario> --reboot   # с предвар�
 
 Reboot занимает ~3-5 минут (большая часть — `boot:extra` с компиляцией контрактов и регистрацией совета). После него **все** фикстуры пайщиков нужно создавать заново — orchestrator делает это сам на шаге 4.
 
-В этом репо (`/home/admin/mono-ai-1/`) у тебя есть явное разрешение на `pnpm run reboot:extra` и `docker compose` команды — не спрашивай разрешения каждый раз. См. memory `feedback_infra_permissions.md`.
+На дев-стенде у агента есть разрешение на `pnpm run reboot:extra` и `docker compose` команды (подробности в `AGENTS.md` и `docs/agent-ref/tests-and-gates.md`).
 
 ## Фиксированные конвенции
 

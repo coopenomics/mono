@@ -21,17 +21,11 @@ name: Build bootstrap container
 
 on:
   push:
-    # ⚠ ВРЕМЕННО (Epic 29, B2D-27): feat/provider-billing-stack в триггере,
-    # чтобы собрать dicoop/bootcoop:subnet-dev с командой create-coop ДО merge
-    # в dev (dev у оператора сразу летит в testnet/production нарезкой релиза).
-    # ПЕРЕД MERGE В DEV: убрать ветку из списка и case-ветку subnet-dev ниже.
-    branches: [dev, testnet, main, feat/provider-billing-stack]
+    branches: [dev, testnet, main]
     paths:
       - 'components/boot/**'
       # Образ несёт реестр шаблонов документов (`drafts:sync` вкатывает его
-      # в сеть), а шаблоны живут в фабрике и cooptypes — правка документа
-      # обязана пересобирать образ.
-      - 'components/factory/**'
+      # в сеть), а шаблоны и типы идут через @coopenomics/docs-factory и cooptypes.
       - 'components/cooptypes/**'
       - '.github/workflows/build-bootstrap.yaml'
   workflow_dispatch:
@@ -57,13 +51,6 @@ jobs:
             dev)
               echo "DOCKER_TAG=dev"    >> $GITHUB_ENV
               echo "EXTRA_TAG="        >> $GITHUB_ENV
-              ;;
-            feat/provider-billing-stack)
-              # ⚠ ВРЕМЕННО (см. шапку триггера): docker-тег не может нести
-              # слеш, поэтому ветка мапится в subnet-dev; контракты — от dev.
-              echo "DOCKER_TAG=subnet-dev" >> $GITHUB_ENV
-              echo "CONTRACTS_TAG=dev"     >> $GITHUB_ENV
-              echo "EXTRA_TAG="            >> $GITHUB_ENV
               ;;
             *)
               echo "Unsupported branch ${{ github.ref_name }}" >&2

@@ -109,7 +109,7 @@ flowchart TB
 
 ## Фаза 0: chatcoop-proxy -- Fan-out webhook + Whisper proxy
 
-Отдельный репозиторий: `/Users/darksun/dacom-code/foundation/chatcoop-proxy/`
+Отдельный репозиторий: `chatcoop-proxy/` (внешний сервис)
 
 ### 0.1 Назначение
 

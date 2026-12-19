@@ -1,10 +1,9 @@
 ---
-description: Typeorm entity name. Выбрать имя для typeorm сущности.
+description: Схема базы данных контроллера (Kysely и миграции)
 alwaysApply: false
 ---
-Имя сущность typeorm должно быть в паттерне **/entities/*entity.ts
+TypeORM полностью удалён из монорепозитория `mono`.
 
-'src/infrastructure/**/entities/*entity.{ts,js}',
-'src/extensions/**/entities/*entity.{ts,js}',
-'src/shared/**/entities/*entity.{ts,js}',
-
+- Запросы к PostgreSQL в `components/controller/` выполняются через Kysely.
+- Все изменения схемы таблиц оформляются миграциями (`pnpm -F @coopenomics/controller schema:generate <имя> [расширение]`), затем проверяются `schema:check` и `schema:types`.
+- Подробные правила описаны в `components/controller/migrations/README.md` и `AGENTS.md`.

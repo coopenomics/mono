@@ -1,8 +1,13 @@
 ---
-description: 
-globs: 
+description: Общие правила монорепозитория mono
+globs:
 alwaysApply: true
 ---
-ВАЖНО!!! Мы работаем в МОНО-репозитории pnpm, любая установка пакетов производится ЧЕРЕЗ ФИЛЬТР компонента в корне: pnpm add glob --filter notificator2. 
+Главный справочник правил репозитория — корневой `AGENTS.md` и тематические справочники в `docs/agent-ref/`.
 
-ВАЖНО!!! НИКОГДА НЕ ЗАПУСКАЙ ПРИЛОЖЕНИЕ ИЛИ ЕГО СБОРКУ!!! Просто отчитайся что всё сделал.
+- Работаем в монорепозитории `pnpm`: установка пакетов производится из корня через фильтр компонента (`pnpm add <pkg> --filter @coopenomics/<component>`).
+- База контроллера работает через Kysely и миграции (`components/controller/migrations/README.md`). TypeORM и MongoDB удалены из репозитория.
+- Фабрика документов вынесена в отдельный репозиторий `C9S/docs-factory` и подключается npm-пакетами `@coopenomics/docs-factory` и `@coopenomics/docs-templates` (`docs/agent-ref/docs-and-registry.md`).
+- Интерфейс `components/desktop` строится на Vue 3 + Quasar (Pug-шаблоны) и дизайн-системе `@coopenomics/ui-kit` (`docs/agent-ref/desktop-and-standards.md`).
+- Локальные сборки, `tsc` и полные наборы тестов без отдельного запроса не запускать (`docs/agent-ref/tests-and-gates.md`).
+- Строгая типизация без `any`.

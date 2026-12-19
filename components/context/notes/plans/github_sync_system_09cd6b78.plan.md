@@ -173,7 +173,7 @@ sort_order: 10
 
 ### 1. Конфигурация Capital Extension
 
-Добавить в [`capital-extension.module.ts`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/capital-extension.module.ts):
+Добавить в [`capital-extension.module.ts`](components/controller/src/extensions/capital/capital-extension.module.ts):
 
 ```typescript
 export const Schema = z.object({
@@ -319,7 +319,7 @@ export const Schema = z.object({
 
 **Путь:** `src/extensions/capital/infrastructure/services/github-sync-scheduler.service.ts`
 
-Аналогично [`time-tracking-scheduler.service.ts`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/infrastructure/services/time-tracking-scheduler.service.ts):
+Аналогично [`time-tracking-scheduler.service.ts`](components/controller/src/extensions/capital/infrastructure/services/time-tracking-scheduler.service.ts):
 
 ```typescript
 @Injectable()
@@ -390,18 +390,18 @@ async getChairman(): Promise<MonoAccountDomainInterface> {
 
 **Проекты:**
 
-- Создание: [`ProjectManagementService.createProject()`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/application/services/project-management.service.ts)
-- Обновление: [`ProjectManagementService.editProject()`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/application/services/project-management.service.ts)
+- Создание: [`ProjectManagementService.createProject()`](components/controller/src/extensions/capital/application/services/project-management.service.ts)
+- Обновление: [`ProjectManagementService.editProject()`](components/controller/src/extensions/capital/application/services/project-management.service.ts)
 
 **Задачи (Issues):**
 
-- Создание: [`GenerationService.createIssue()`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/application/services/generation.service.ts)
-- Обновление: [`GenerationService.updateIssue()`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/application/services/generation.service.ts)
+- Создание: [`GenerationService.createIssue()`](components/controller/src/extensions/capital/application/services/generation.service.ts)
+- Обновление: [`GenerationService.updateIssue()`](components/controller/src/extensions/capital/application/services/generation.service.ts)
 
 **Требования (Stories):**
 
-- Создание: [`GenerationService.createStory()`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/application/services/generation.service.ts)
-- Обновление: [`GenerationService.updateStory()`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/application/services/generation.service.ts)
+- Создание: [`GenerationService.createStory()`](components/controller/src/extensions/capital/application/services/generation.service.ts)
+- Обновление: [`GenerationService.updateStory()`](components/controller/src/extensions/capital/application/services/generation.service.ts)
 
 ## Обработка прав доступа
 
@@ -420,7 +420,7 @@ await this.generationService.createIssue(issueData, chairman.username, chairman)
 
 ## Регистрация компонентов в Capital Extension Module
 
-Добавить в providers секцию [`capital-extension.module.ts`](/Users/darksun/dacom-code/foundation/monocoop/components/controller/src/extensions/capital/capital-extension.module.ts):
+Добавить в providers секцию [`capital-extension.module.ts`](components/controller/src/extensions/capital/capital-extension.module.ts):
 
 ```typescript
 // Services

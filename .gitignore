@@ -46,3 +46,11 @@ _provider/
 components/api-tests/src/apps/
 _apps/
 _exampleapp/
+
+# Локальные артефакты сборки, кэша и генераторов
+components/build/
+components/docs/venv/
+components/controller/zeus/
+components/desktop/build.log
+.nx/
+

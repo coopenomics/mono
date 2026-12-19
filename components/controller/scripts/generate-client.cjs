@@ -85,6 +85,7 @@ if (!fs.existsSync(path.join(localZeusDir, 'index.ts'))) {
 // на нём. Не переключать SDK обратно на zeus Subscription без фикса upstream.
 fs.rmSync(sdkZeusDir, { recursive: true, force: true });
 fs.cpSync(localZeusDir, sdkZeusDir, { recursive: true });
+fs.rmSync(localZeusDir, { recursive: true, force: true });
 
 const zeusMtime = fs.statSync(sdkZeusIndex).mtimeMs;
 if (zeusMtime < startedAt - 2000) {
