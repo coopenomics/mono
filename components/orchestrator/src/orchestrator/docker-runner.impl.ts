@@ -19,6 +19,8 @@ import { DockerRunnerPort } from './ports';
 
 const execFileAsync = promisify(execFile);
 const DOCKER_TIMEOUT_MS = 120_000;
+// Крупный образ приложения через Nexus может тянуться дольше 2 минут.
+const DOCKER_PULL_TIMEOUT_MS = 600_000;
 
 /**
  * Хост registry из OCI image ref: `registry.host/scope/name:tag` →
@@ -108,7 +110,7 @@ export class ShellDockerRunner implements DockerRunnerPort {
         { DOCKER_CONFIG: configDir },
         opts.password,
       );
-      await this.run('docker', ['pull', opts.imageRef], { DOCKER_CONFIG: configDir });
+      await this.run('docker', ['pull', opts.imageRef], { DOCKER_CONFIG: configDir }, undefined, DOCKER_PULL_TIMEOUT_MS);
     } finally {
       await rm(configDir, { recursive: true, force: true });
     }
@@ -228,10 +230,11 @@ export class ShellDockerRunner implements DockerRunnerPort {
     args: string[],
     extraEnv: NodeJS.ProcessEnv = {},
     stdin?: string,
+    timeoutMs: number = DOCKER_TIMEOUT_MS,
   ): Promise<void> {
     try {
       const promise = execFileAsync(cmd, args, {
-        timeout: DOCKER_TIMEOUT_MS,
+        timeout: timeoutMs,
         env: { ...process.env, ...extraEnv },
       });
       if (stdin !== undefined && promise.child.stdin) {

@@ -156,7 +156,15 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
    * читался, и новый бэкенд работал со старым столом до следующего выпуска.
    * У выпуска нет стола (`evicted`) — не сбой: приложение работает без него.
    */
+  private isDevActive(packageId: string): boolean {
+    return Boolean(this.orchestrator.isDevSession?.(packageId) || this.orchestrator.devFrontend?.(packageId));
+  }
+
   private async loadFrontend(packageId: string): Promise<void> {
+    if (this.isDevActive(packageId)) {
+      this.logger.log(`загрузка фронта ${packageId} отложена: приложение в режиме разработки`);
+      return;
+    }
     const outcome = await this.frontendCache.syncPackage(packageId);
     if (outcome?.status === 'skipped' || outcome?.status === 'rejected') {
       throw new Error(`стол приложения ${packageId} не загружен: ${outcome.reason}`);
@@ -178,7 +186,9 @@ export class OnChainWatcherService implements OnApplicationBootstrap, OnApplicat
       // Пакет только с фронт-частью спеки бэкенда не имеет: его установка —
       // кэш install.js выше. Пустая спека у пакета с бэкендом означает, что
       // активного выпуска в каталоге нет.
-      await this.frontendCache.syncPackage(e.packageId);
+      if (!this.isDevActive(e.packageId)) {
+        await this.frontendCache.syncPackage(e.packageId);
+      }
       this.logger.log(
         `subscription-activated ${e.packageId}: спеки бэкенда нет — установлена только фронт-часть`,
       );
