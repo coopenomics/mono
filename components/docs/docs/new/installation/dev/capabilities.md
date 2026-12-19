@@ -503,6 +503,9 @@
 | `sovet-prinyal-zayavlenie-o-vznose-rid` | Совет принял заявление о взносе результатом работы | `@voskhod/edubridge` |
 | `predsedatel-odobril-vznos-imushchestvom` | Председатель одобрил заявление о взносе имуществом | `@voskhod/capital` |
 | `vznos-imushchestvom-prinyat` | Взнос имуществом принят | `@voskhod/capital` |
+| `priglashenie-v-proekt-blagorosta` | Приглашение в проект «Благороста» | `@voskhod/capital` |
+| `priglashenie-v-proekt-otkloneno` | Приглашение в проект отклонено | `@voskhod/capital` |
+| `rol-v-proekte-blagorosta-naznachena` | Назначена роль в проекте «Благороста» | `@voskhod/capital` |
 
 ## Наследники снятых расширений
 
