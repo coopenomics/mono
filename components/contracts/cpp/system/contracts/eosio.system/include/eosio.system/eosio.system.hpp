@@ -513,6 +513,32 @@ namespace eosiosystem {
                                > powerup_order_table;
 
    /**
+    * Параметры финализаторов Savanna (порт setfinalizer из upstream eosio.bios).
+    * Этап 1 (bootstrap): политику финализаторов задаёт оператор напрямую.
+    * Этап 2 — выборная машинерия финализаторов под кооперативную модель
+    * голосования (1 пайщик = 1 голос); upstream-вариант regfinkey/switchtosvnn
+    * (top-21 по stake-весу) нашей модели не соответствует и потому не переносится как есть.
+    */
+   constexpr size_t max_finalizers = 64*1024;
+   constexpr size_t max_finalizer_description_size = 256;
+
+   struct finalizer_authority {
+      std::string   description; // человеко-читаемое описание финализатора
+      uint64_t      weight = 0;  // вес голоса финализатора для достижения threshold
+      std::string   public_key;  // BLS-ключ финализатора в формате base64 (PUB_BLS...)
+      std::string   pop;         // proof of possession ключа (SIG_BLS...)
+
+      EOSLIB_SERIALIZE(finalizer_authority, (description)(weight)(public_key)(pop))
+   };
+
+   struct finalizer_policy {
+      uint64_t                         threshold = 0; // порог суммарного веса для финализации
+      std::vector<finalizer_authority> finalizers;
+
+      EOSLIB_SERIALIZE(finalizer_policy, (threshold)(finalizers));
+   };
+
+   /**
     * @brief Настройка выдачи памяти контрактам платформы по заявке `ramreq`.
     *
     * Контракт платформы содержит служебные записи (реестры, счётчики, договоры
@@ -641,6 +667,13 @@ namespace eosiosystem {
          void initemission(eosio::asset init_supply, uint64_t tact_duration, double emission_factor);
 
          
+
+         /**
+          * Задаёт политику финализаторов Savanna (вызывает host-функцию set_finalizers).
+          * Авторизация требуется от аккаунта: @p get_self()
+          */
+         [[eosio::action]]
+         void setfinalizer( const finalizer_policy& finalizer_policy );
 
          [[eosio::action]]
          void onblock( ignore<block_header> header );
