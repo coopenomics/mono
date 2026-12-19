@@ -253,10 +253,13 @@ export const PACKAGE_NOTIFICATION_WORKFLOWS: Readonly<Record<string, ReadonlySet
     Workflows.EdubridgeAccessNeedsAttention.id,
     Workflows.EdubridgeRidCouncilApproved.id,
   ]),
-  // Письма «Благороста» — одобрение и приёмка имущественного паевого взноса (487-45).
+  // Письма «Благороста» — имущественный паевой взнос (487-45) и приглашения/роли в проектах (0C1-23).
   '@voskhod/capital': new Set([
     Workflows.CapitalPropertyStatementApproved.id,
     Workflows.CapitalPropertyAccepted.id,
+    Workflows.CapitalProjectInvitationCreated.id,
+    Workflows.CapitalProjectInvitationDeclined.id,
+    Workflows.CapitalProjectRoleAssigned.id,
   ]),
 };
 

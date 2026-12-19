@@ -73,6 +73,9 @@ import { workflow as edubridgeAccessNeedsAttentionWorkflow } from './edubridge-a
 import { workflow as edubridgeRidCouncilApprovedWorkflow } from './edubridge-rid-council-approved';
 import { workflow as capitalPropertyStatementApprovedWorkflow } from './capital-property-statement-approved';
 import { workflow as capitalPropertyAcceptedWorkflow } from './capital-property-accepted';
+import { workflow as capitalProjectInvitationCreatedWorkflow } from './capital-project-invitation-created';
+import { workflow as capitalProjectInvitationDeclinedWorkflow } from './capital-project-invitation-declined';
+import { workflow as capitalProjectRoleAssignedWorkflow } from './capital-project-role-assigned';
 import { workflow as branchVotingStartedWorkflow } from './branch-voting-started';
 import { workflow as branchMeetingReminderWorkflow } from './branch-meeting-reminder';
 import { workflow as branchTrustedRequestedWorkflow } from './branch-trusted-requested';
@@ -165,6 +168,9 @@ export * as EdubridgeAccessNeedsAttention from './edubridge-access-needs-attenti
 export * as EdubridgeRidCouncilApproved from './edubridge-rid-council-approved';
 export * as CapitalPropertyStatementApproved from './capital-property-statement-approved';
 export * as CapitalPropertyAccepted from './capital-property-accepted';
+export * as CapitalProjectInvitationCreated from './capital-project-invitation-created';
+export * as CapitalProjectInvitationDeclined from './capital-project-invitation-declined';
+export * as CapitalProjectRoleAssigned from './capital-project-role-assigned';
 export * as ExpenseAdvanceReportReminder from './expense-advance-report-reminder';
 // Epic 14 — биллинговые оповещения пайщикам
 export * as TrialEnding from './trial-ending';
@@ -251,6 +257,9 @@ export const allWorkflows: WorkflowDefinition[] = [
   edubridgeRidCouncilApprovedWorkflow,
   capitalPropertyStatementApprovedWorkflow,
   capitalPropertyAcceptedWorkflow,
+  capitalProjectInvitationCreatedWorkflow,
+  capitalProjectInvitationDeclinedWorkflow,
+  capitalProjectRoleAssignedWorkflow,
   marketplaceAidCouncilDecidedWorkflow,
   branchVotingStartedWorkflow,
   branchMeetingReminderWorkflow,
