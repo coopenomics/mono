@@ -143,6 +143,13 @@ export class GatewayInteractor implements GatewayInteractorPort {
         }
       }
 
+      // Отклонение исходящего платежа, зарегистрированного через gateway::outcomes
+      // (выплата поставщику, налог, вывод паевого и др.): проводим gateway::outdecline
+      // в цепи ДО смены статуса в БД (аудит 99D-44).
+      if (statusEnum === PaymentStatusEnum.CANCELLED && payment.direction === PaymentDirectionEnum.OUTGOING) {
+        await this.declineOutgoingOnChain(payment, data.message);
+      }
+
       const result = await this.paymentRepository.setPaymentStatus(data.id, statusEnum);
 
       if (!result) {
@@ -177,6 +184,37 @@ export class GatewayInteractor implements GatewayInteractorPort {
       // отказ сменить статус проведённого платежа, выдавался за «платёж не найден».
       this.logger.error(`Не удалось обновить статус платежа: ${error.message}`);
       throw error;
+    }
+  }
+
+  /**
+   * Провести отказ исходящего платежа в цепи (`gateway::outdecline`).
+   * Расходы по СЗ (`EXPENSE` / `EXPENSE_OVERSPEND`) в `gateway::outcomes` не ведутся.
+   */
+  private async declineOutgoingOnChain(payment: PaymentDomainInterface, reason?: string): Promise<void> {
+    if (
+      payment.type === PaymentTypeEnum.EXPENSE ||
+      payment.type === PaymentTypeEnum.EXPENSE_OVERSPEND ||
+      !payment.hash
+    ) {
+      return;
+    }
+    try {
+      await this.gatewayBlockchainPort.declineOutcome({
+        coopname: payment.coopname,
+        outcome_hash: payment.hash,
+        reason: reason?.trim() ?? '',
+      });
+    } catch (e: any) {
+      // Исходящий объект уже стёрт (отклонён напрямую в цепи либо заявка не дошла
+      // до цепи при создании) — безопасно фиксируем CANCELLED в БД.
+      if (chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND') { // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
+        this.logger.warn(
+          `Отклонение исходящего платежа ${payment.hash}: объект в gateway::outcomes отсутствует — фиксируем CANCELLED в БД`
+        );
+        return;
+      }
+      throw e;
     }
   }
 
