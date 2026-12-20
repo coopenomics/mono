@@ -227,14 +227,16 @@ cases:
     kind: side
     scenario: >
       Гарантийный долг поставщика покрыл стоимость одного заказа пакета либо
-      всех заказов.
+      всех заказов за день (решение владельца 20.12.2026).
     expect: >
-      покрытый заказ в пакет не входит и закрыт сразу; если покрыты все —
-      пакета в цепи нет, запись удаляется, платежа кассиру нет
+      выплата не удаляется втихую: покрытый заказ остаётся в дневной выплате с
+      суммой удержания (`debt_settled_amount`); если покрыты все заказы дня —
+      поставщик сразу видит OPEN с суммой перевода 0 и удержанием, а после
+      смены суток запись закрывается как COMPLETED без передачи кассиру и
+      остаётся в истории
     test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
-    external: unreachable
-    external_reason: "случай требует признанной претензии поставщику на стенде (реестр mkt.ret.side.52)"
-    status: passing
+    api: components/api-tests/src/marketplace/payouts.test.ts
+    status: written   # внешний набор идёт в фазе со сжатым временем — гоняет CI
 
   - id: mkt.payouts.break.02
     level: backend
@@ -365,6 +367,38 @@ cases:
     external: unreachable
     external_reason: "реквизиты поставщика стенда задаёт засев; выбор реквизитов проверяет сценарий документации стола поставщика"
     status: passing
+
+  - id: mkt.payouts.happy.03
+    level: backend
+    kind: happy
+    scenario: >
+      Поставщик проходит две приёмки в одни сутки (решение владельца
+      20.12.2026, задача 99D-44).
+    expect: >
+      сразу после первой закрывающей подписи приёмки поставщик видит дневную
+      выплату в статусе OPEN («Формируется») без передачи кассиру; вторая
+      приёмка в те же сутки суммируется в эту же строку; после смены суток
+      накопленный пакет переходит в PENDING одним платежом кассиру
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    api: components/api-tests/src/marketplace/payouts.test.ts
+    status: written   # внешний набор идёт в фазе со сжатым временем — гоняет CI
+
+  - id: mkt.payouts.side.16
+    level: backend
+    kind: side
+    scenario: >
+      У поставщика признан гарантийный долг (w.mkt.debt): день с полным
+      покрытием заказа долгом и смешанный день с заказом в долг и заказом
+      сверх долга (решение владельца 20.12.2026, задача 99D-44).
+    expect: >
+      при полном покрытии выплата не удаляется: сразу видна в OPEN с переводом
+      0 и суммой удержания, после смены суток закрывается как COMPLETED без
+      платежа кассиру; в смешанный день оба заказа попадают в одну дневную
+      строку, дельта цепи не затирает удержание первого заказа, кассиру
+      передаётся сумма сверх долга
+    test: C9S/app-marketplace:backend/tests/unit/marketplace/marketplace-supplier-payout.test.ts
+    api: components/api-tests/src/marketplace/payouts.test.ts
+    status: written   # внешний набор идёт в фазе со сжатым временем — гоняет CI
 
 
 # 2026-09-23 (EEA-6…EEA-9): тексты интерфейса, отказов и уведомлений фичи вынесены из

@@ -196,7 +196,7 @@ describe('приёмка на участке: права, одна приёмк�
     expect((await getOrder(memberToken, orderId)).status, 'заказ не принят кооперативом').not.toBe('ACCEPTED_TO_COOP')
   })
 
-  it(caseName('mkt.supply.side.35', 'долг поставщику — по принятому количеству и цене из акта; выплату заводит обход в конце суток'), async () => {
+  it(caseName('mkt.supply.side.35', 'долг поставщику — по принятому количеству и цене из акта; закрывающая подпись сразу включает заказ в дневную выплату OPEN без отправки кассиру'), async () => {
     const cp = await gql<any>(operatorToken, CHAIR_PAYLOADS, { d: { apl_reception_id: receptionId } })
     const signed: any[] = []
     for (const p of cp.marketplaceAplReceptionChairmanSignablePayloads) signed.push(await signDocument(chairkrg.wif, p.rawDocument, chairkrg.account, 2, [p.document]))
@@ -207,13 +207,16 @@ describe('приёмка на участке: права, одна приёмк�
     const order = await getOrder(memberToken, orderId)
     expect(amount(order.accepted_cost), 'принятая стоимость — по акту').toBeCloseTo(accepted, 4)
 
-    // Выплату по принятой стоимости заводит обход в начале следующих суток
-    // одним платежом на заказы поставщика (решение владельца 19.11.2026):
-    // закрывающая подпись приёмки выплату не создаёт. Сумму выплаты и её
-    // отправку кассиру проверяет набор payouts в фазе со сжатым временем.
-    const d = await gql<any>(supplierToken, 'query{ marketplaceListOutgoingPaymentsAsSupplier{ order_ids status } }')
-    const immediate = (d.marketplaceListOutgoingPaymentsAsSupplier as any[]).find(p => p.order_ids.includes(orderId))
-    expect(immediate, 'закрывающая подпись приёмки выплату не заводит').toBeUndefined()
+    // Решение владельца 20.12.2026: после закрывающей подписи приёмки заказ
+    // сразу включается в открытый дневной пакет поставщика (OPEN — «Формируется»),
+    // а кассиру накопленная дневная сумма передаётся в начале следующих суток.
+    const immediate = await waitFor(async () => {
+      const d = await gql<any>(supplierToken, 'query{ marketplaceListOutgoingPaymentsAsSupplier{ id order_ids orders_count status amount withheld_amount core_payment_id } }')
+      return (d.marketplaceListOutgoingPaymentsAsSupplier as any[]).find(p => p.order_ids.includes(orderId)) ?? null
+    }, { timeoutMs: 30_000, intervalMs: 1_500, label: 'дневная выплата поставщика после приёмки' })
+    expect(immediate.status, 'дневная выплата открыта и накапливается до конца суток').toBe('OPEN')
+    expect(immediate.core_payment_id, 'до конца суток платёж кассиру не заведён').toBeNull()
+    expect(amount(immediate.amount) + amount(immediate.withheld_amount), 'сумма выплаты и удержания включает принятую стоимость заказа').toBeGreaterThanOrEqual(accepted - 0.0001)
   })
 
   it(caseName('mkt.supply.side.10', 'уценка на приёмке: склад и выдача по цене приёмки, разница возвращается пайщице'), async () => {

@@ -448,9 +448,9 @@ cases:
     scenario: Оператор принял позицию со скидкой — цена в акте приёмки ниже цены заказа
     expect: >
       принятая стоимость заказа равна принятому количеству по цене из акта, а
-      не по цене заказа; закрывающая подпись приёмки выплату не заводит —
-      выплату на принятую стоимость заводит обход пакетов в конце суток
-      (marketplace.payouts)
+      не по цене заказа; закрывающая подпись приёмки сразу включает заказ в
+      открытую дневную выплату поставщика (OPEN) без передачи кассиру до конца
+      суток (решение владельца 20.12.2026, marketplace.payouts)
     test: C9S/app-marketplace:backend/src/extensions/marketplace/application/services/marketplace-apl-reception.service.spec.ts
     api: components/api-tests/src/marketplace/supply.test.ts
     status: written   # прогон не подтверждён локально — гоняет CI
