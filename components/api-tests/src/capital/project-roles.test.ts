@@ -13,9 +13,10 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, freshMember, gqlGatewayRaw as gqlRaw, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, caseName, freshMember, gqlGatewayRaw as gqlRaw, tokenOf, waitFor } from '../core'
 import {
   admitted,
+  assignExecutor,
   createChainProject,
   createIssue,
   createLocalProject,
@@ -55,9 +56,11 @@ beforeAll(async () => {
   P = await createChainProject(`Роли ${T}`)
   Mp = freshMember({ prefix: 'caprm' })
   author = freshMember({ prefix: 'capra' })
-  member = ROLES.member()
+  member = freshMember({ prefix: 'capre' })
   await admitted(Mp, [P])
   await admitted(author, [P])
+  await admitted(member, [P])
+  await assignExecutor(P, member)
   issue = await createIssue(CHAIRMAN, { title: `Задача ${T}`, project_hash: P, creators: [member.account] })
 }, 900_000)
 

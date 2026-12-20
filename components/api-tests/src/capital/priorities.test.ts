@@ -18,6 +18,7 @@ import { classify } from '../rights/classify'
 import {
   ISSUE_FIELDS,
   admitted,
+  assignExecutor,
   createChainProject,
   createIssue,
   createLocalProject,
@@ -67,11 +68,13 @@ beforeAll(async () => {
   K = await createChainProject(`Приоритет ${T} — компонент`, { parent_hash: P })
   Mp = freshMember({ prefix: 'capp' })
   Mk = freshMember({ prefix: 'capk' })
-  executor = ROLES.member()
+  executor = freshMember({ prefix: 'cape' })
   await admitted(Mp, [P])
   await setMaster(P, Mp)
   await admitted(Mk, [K])
   await setMaster(K, Mk)
+  await admitted(executor, [K])
+  await assignExecutor(K, executor)
   issue = await createIssue(CHAIRMAN, { title: `Задача ${T}`, project_hash: K, creators: [executor.account] })
 }, 900_000)
 

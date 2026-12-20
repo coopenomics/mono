@@ -207,6 +207,13 @@ export async function addAuthor(projectHash: string, author: Who): Promise<void>
     { d: { coopname: COOP, project_hash: projectHash, author: author.account } })
 }
 
+/** Роль «Исполнитель» в проекте или компоненте — председатель при готовом допуске. */
+export async function assignExecutor(projectHash: string, who: Who): Promise<void> {
+  await gql(await tokenOf(CHAIRMAN),
+    'mutation($d:CapitalInviteToProjectInput!){ capitalInviteToProject(data:$d){ assigned_immediately_count } }',
+    { d: { project_hash: projectHash, usernames: [who.account], roles: ['EXECUTOR'] } })
+}
+
 /**
  * Заявка на одобрение председателя видна контроллеру. Заявка на допуск и
  * запись приложения рождаются одной транзакцией, поэтому видимая заявка
