@@ -8,18 +8,37 @@
  */
 import { GatewayInteractor } from '~/application/gateway/interactors/gateway.interactor';
 import { PaymentStatusEnum } from '~/domain/gateway/enums/payment-status.enum';
+import { PaymentDirectionEnum, PaymentTypeEnum } from '~/domain/gateway/enums/payment-type.enum';
 
-function makeInteractor(payment: any = null) {
+function makeInteractor(payment: any = null, gatewayBlockchainPortOverrides: Record<string, any> = {}) {
+  const gatewayBlockchainPort = {
+    completeOutcome: jest.fn(async () => ({})),
+    declineOutcome: jest.fn(async () => ({})),
+    completeIncome: jest.fn(async () => ({})),
+    ...gatewayBlockchainPortOverrides,
+  } as any;
   const paymentRepository = {
     expireOutdatedPayments: jest.fn(async () => undefined),
     findActivePendingPayment: jest.fn(async () => null),
     findById: jest.fn(async () => payment),
-    setPaymentStatus: jest.fn(async () => null),
-    update: jest.fn(async () => null),
+    setPaymentStatus: jest.fn(async (_id: string, status: PaymentStatusEnum) =>
+      payment ? { ...payment, status } : null
+    ),
+    update: jest.fn(async (_id: string, patch: any) => (payment ? { ...payment, ...patch } : null)),
   } as any;
   const stub = {} as any;
-  const interactor = new GatewayInteractor(stub, paymentRepository, stub, stub, stub, stub, stub, stub, stub);
-  return { interactor, paymentRepository };
+  const interactor = new GatewayInteractor(
+    gatewayBlockchainPort,
+    paymentRepository,
+    stub,
+    stub,
+    stub,
+    stub,
+    stub,
+    stub,
+    stub
+  );
+  return { interactor, paymentRepository, gatewayBlockchainPort };
 }
 
 async function codeOf(p: Promise<unknown>): Promise<string | null> {
@@ -70,6 +89,102 @@ describe('смена статуса — настоящая причина отк
     const code = await codeOf(interactor.setPaymentStatus({ id: 'nope', status: PaymentStatusEnum.PAID } as any));
     expect(code).toBe('GATEWAY_PAYMENT_NOT_FOUND');
   });
+});
+
+describe('отклонение исходящего платежа кассиром — вызов gateway::outdecline в цепи (99D-44)', () => {
+  const baseOutgoing = {
+    id: 'out-1',
+    coopname: 'voskhod',
+    username: 'supplier1',
+    quantity: 1000,
+    symbol: 'RUB',
+    type: PaymentTypeEnum.PAYMENT,
+    direction: PaymentDirectionEnum.OUTGOING,
+    status: PaymentStatusEnum.PENDING,
+    hash: 'abc123',
+    created_at: new Date(),
+    updated_at: new Date(),
+  };
+
+  it('отклонение выплаты поставщику (PAYMENT) вызывает declineOutcome в цепи ДО смены статуса в БД', async () => {
+    const order: string[] = [];
+    const { interactor, paymentRepository, gatewayBlockchainPort } = makeInteractor(baseOutgoing, {
+      declineOutcome: jest.fn(async () => {
+        order.push('chain:declineOutcome');
+        return {};
+      }),
+    });
+    paymentRepository.setPaymentStatus.mockImplementation(async (_id: string, status: PaymentStatusEnum) => {
+      order.push('db:setPaymentStatus');
+      return { ...baseOutgoing, status };
+    });
+
+    const res = await interactor.setPaymentStatus({
+      id: 'out-1',
+      status: PaymentStatusEnum.CANCELLED,
+      message: 'Неверные реквизиты',
+    });
+
+    expect(gatewayBlockchainPort.declineOutcome).toHaveBeenCalledWith({
+      coopname: 'voskhod',
+      outcome_hash: 'abc123',
+      reason: 'Неверные реквизиты',
+    });
+    expect(order).toEqual(['chain:declineOutcome', 'db:setPaymentStatus']);
+    expect(res.status).toBe(PaymentStatusEnum.CANCELLED);
+  });
+
+  it('отказ цепи при declineOutcome не переводит платёж в CANCELLED в БД', async () => {
+    const { interactor, paymentRepository } = makeInteractor(
+      { ...baseOutgoing, type: PaymentTypeEnum.AID },
+      {
+        declineOutcome: jest.fn(async () => {
+          throw new Error('assertion failure with message: BRANCH_AID_DECLINE_FORBIDDEN: отказ невозможен');
+        }),
+      }
+    );
+
+    await expect(
+      interactor.setPaymentStatus({
+        id: 'out-1',
+        status: PaymentStatusEnum.CANCELLED,
+        message: 'попытка отмены',
+      })
+    ).rejects.toThrow('BRANCH_AID_DECLINE_FORBIDDEN');
+    expect(paymentRepository.setPaymentStatus).not.toHaveBeenCalled();
+  });
+
+  it('если объект в gateway::outcomes уже стёрт (GATEWAY_OUTCOME_NOT_FOUND) — статус в БД переводится в CANCELLED', async () => {
+    const { interactor, paymentRepository } = makeInteractor(baseOutgoing, {
+      declineOutcome: jest.fn(async () => {
+        throw new Error('assertion failure with message: GATEWAY_OUTCOME_NOT_FOUND: Объект возврата не существует');
+      }),
+    });
+
+    const res = await interactor.setPaymentStatus({
+      id: 'out-1',
+      status: PaymentStatusEnum.CANCELLED,
+      message: 'Неверные реквизиты',
+    });
+
+    expect(paymentRepository.setPaymentStatus).toHaveBeenCalledWith('out-1', PaymentStatusEnum.CANCELLED);
+    expect(res.status).toBe(PaymentStatusEnum.CANCELLED);
+  });
+
+  it.each([PaymentTypeEnum.EXPENSE, PaymentTypeEnum.EXPENSE_OVERSPEND])(
+    'исходящий платёж расхода (%s) не обращается к gateway::outcomes',
+    async (type) => {
+      const { interactor, paymentRepository, gatewayBlockchainPort } = makeInteractor({ ...baseOutgoing, type });
+
+      await interactor.setPaymentStatus({
+        id: 'out-1',
+        status: PaymentStatusEnum.CANCELLED,
+      });
+
+      expect(gatewayBlockchainPort.declineOutcome).not.toHaveBeenCalled();
+      expect(paymentRepository.setPaymentStatus).toHaveBeenCalledWith('out-1', PaymentStatusEnum.CANCELLED);
+    }
+  );
 });
 
 describe('взнос — срок оплаты трое суток по шкале времени стенда', () => {

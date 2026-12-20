@@ -143,6 +143,37 @@ export class GatewayInteractor implements GatewayInteractorPort {
         }
       }
 
+      // Отклонение исходящего платежа, зарегистрированного через gateway::outcomes
+      // (выплата поставщику, налог, вывод паевого и др.): проводим gateway::outdecline
+      // в цепи ДО смены статуса в БД. Иначе платёж закрылся бы в реестре кассира, а в
+      // цепи пакет выплаты и заказы остались бы в ожидании навечно (аудит 99D-44).
+      // Расходы по СЗ (EXPENSE / EXPENSE_OVERSPEND) в gateway::outcomes не ведутся.
+      if (
+        statusEnum === PaymentStatusEnum.CANCELLED &&
+        payment.direction === PaymentDirectionEnum.OUTGOING &&
+        payment.type !== PaymentTypeEnum.EXPENSE &&
+        payment.type !== PaymentTypeEnum.EXPENSE_OVERSPEND &&
+        payment.hash
+      ) {
+        try {
+          await this.gatewayBlockchainPort.declineOutcome({
+            coopname: payment.coopname,
+            outcome_hash: payment.hash,
+            reason: data.message?.trim() ?? '',
+          });
+        } catch (e: any) {
+          // Исходящий объект уже стёрт (например, отклонён напрямую в цепи или
+          // заявка не дошла до цепи при создании) — безопасно фиксируем CANCELLED в БД.
+          if (chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND') { // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
+            this.logger.warn(
+              `Отклонение исходящего платежа ${payment.hash}: объект в gateway::outcomes отсутствует — фиксируем CANCELLED в БД`
+            );
+          } else {
+            throw e;
+          }
+        }
+      }
+
       const result = await this.paymentRepository.setPaymentStatus(data.id, statusEnum);
 
       if (!result) {
