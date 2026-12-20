@@ -28,9 +28,9 @@ import { checkoutSigned, fillCart, seedOffer, settledWallets } from './order.hel
 import { cashierPaid } from '../documents/docs-reports.helpers'
 
 const COMPRESSED = (Number(process.env.BLACKBOX_STAND_MONTH_SECONDS) || 0) > 0
-/** Сутки стенда в фазе со сжатым временем — минута; ждём с запасом на шаг обхода. */
+/** Сутки стенда в фазе со сжатым временем (по умолчанию 12 с в stack.sh); ждём с запасом на шаг обхода. */
 const BATCH_WAIT_MS = 4 * 60_000
-const STAND_DAY_MS = 60_000
+const STAND_DAY_MS = (Number(process.env.BLACKBOX_STAND_DAY_SECONDS) || Number(process.env.STAND_DAY_SECONDS) || 12) * 1000
 
 const PAYMENT_FIELDS = 'id payment_hash orders_count order_ids payee_account amount withheld_amount symbol status core_payment_id decline_reason'
 const LIST = `query($f:MarketplaceListOutgoingPaymentsFilterInput){
@@ -103,17 +103,18 @@ function standDayBucket(ts = Date.now()): number {
 }
 
 /**
- * Сутки стенда — минута, обход идёт в начале каждой минуты. Действие, после
- * которого заказы должны попасть в один пакет, набор делает в начале минуты:
- * до смены суток остаётся 45–55 секунд.
+ * Начало суток стенда по сетке `Math.floor(now / STAND_DAY_MS)` (как в
+ * `payoutDayStart` на бэкенде): действие выполняется в первой четверти суток,
+ * чтобы у приёмки оставался запас до смены суток.
  */
 async function untilFirstHalfOfStandDay(minBucket = 0): Promise<number> {
+  const maxOffsetMs = Math.min(3_000, Math.max(1_500, Math.floor(STAND_DAY_MS * 0.25)))
   return waitFor(async () => {
     const now = Date.now()
     const bucket = standDayBucket(now)
-    const second = new Date(now).getSeconds()
-    return bucket >= minBucket && second >= 3 && second <= 15 ? bucket : null
-  }, { timeoutMs: 90_000, intervalMs: 1_000, label: 'начало чистых суток стенда' })
+    const offsetMs = now % STAND_DAY_MS
+    return bucket >= minBucket && offsetMs >= 500 && offsetMs <= maxOffsetMs ? bucket : null
+  }, { timeoutMs: Math.max(90_000, STAND_DAY_MS * 4), intervalMs: 300, label: 'начало чистых суток стенда' })
 }
 
 /** Оформить заказ через корзину (без приёмки — чтобы принять его в нужном окне суток). */
@@ -398,7 +399,7 @@ describe.skipIf(!COMPRESSED)('выплата поставщику дневным
     const debtOpen = await waitFor(async () => {
       const list = await supplierPayouts()
       return list.find(p => p.order_ids.includes(fullDebtOrderId)) ?? null
-    }, { timeoutMs: 30_000, intervalMs: 1_000, label: 'дневная выплата с полным удержанием долга (OPEN)' })
+    }, { timeoutMs: 30_000, intervalMs: 400, label: 'дневная выплата с полным удержанием долга (OPEN)' })
     expect(debtOpen.status).toBe('OPEN')
     expect(amount(debtOpen.amount), 'к переводу 0: заказ целиком покрыт долгом').toBeCloseTo(0, 4)
     expect(amount(debtOpen.withheld_amount), 'удержание в счёт долга видно сразу').toBeCloseTo(fullDebtCost, 4)
@@ -439,7 +440,7 @@ describe.skipIf(!COMPRESSED)('выплата поставщику дневным
     const mixedOpenA = await waitFor(async () => {
       const list = await supplierPayouts()
       return list.find(p => p.order_ids.includes(mixedAId)) ?? null
-    }, { timeoutMs: 30_000, intervalMs: 1_000, label: 'смешанный день: первый заказ в долг (OPEN)' })
+    }, { timeoutMs: 30_000, intervalMs: 400, label: 'смешанный день: первый заказ в долг (OPEN)' })
     expect(mixedOpenA.status).toBe('OPEN')
     expect(amount(mixedOpenA.amount)).toBeCloseTo(0, 4)
     expect(amount(mixedOpenA.withheld_amount)).toBeCloseTo(mixedACost, 4)

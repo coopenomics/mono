@@ -439,8 +439,14 @@ export async function sendSupplierPayout(act: CoopAct, orderHash: string): Promi
     const row = await chainOrder(orderHash)
     const hash = String(row?.payout_hash ?? '').toLowerCase()
     if (row?.payout_status === 'pending' && hash && !/^0+$/.test(hash)) {
-      // Пакет узла мог быть ещё не отправлен кассиру — отправку довозит сам узел.
       if (hash === payoutHash || await supplierPayoutSent(hash))
+        return hash
+      // С задачей 99D-44 узел включает заказ в открытый дневной пакет сразу при приёмке
+      // и держит его до смены суток. В настоящем времени стенда закрываем открытый пакет
+      // узла тем же действием `sendpayout`, не дожидаясь полуночи.
+      await unlessRefused(['MARKETPLACE_PAYOUT_NOT_OPEN', 'Пакет выплаты не найден'], () =>
+        act('marketplace', 'sendpayout', { coopname: COOP, payout_hash: hash }))
+      if (await supplierPayoutSent(hash))
         return hash
     }
     if (Date.now() > deadline)

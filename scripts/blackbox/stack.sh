@@ -491,6 +491,7 @@ cmd_keu() {
   load_stack
   keu_stand_time "$KEU_DAY_SECONDS" "$KEU_MONTH_SECONDS" "Сжимаем время стенда (месяц ${KEU_MONTH_SECONDS} с)" coopback-before-keu.log "$KEU_PACE_SECONDS"
   api_tests_env
+  export BLACKBOX_STAND_DAY_SECONDS="$KEU_DAY_SECONDS"
   export BLACKBOX_STAND_MONTH_SECONDS="$KEU_MONTH_SECONDS"
   local failed=0
   (
