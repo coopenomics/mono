@@ -9,3 +9,7 @@ state/cooperatives/*.json
 
 # Расход пула пайщиков для сценария гейта — локальное состояние стенда.
 state/gate-used.json
+
+# Пароли и токены сессий прогона — локальное состояние стенда.
+state/passwords.json
+state/tokens.json

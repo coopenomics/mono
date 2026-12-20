@@ -153,7 +153,7 @@ export async function openBrowser({ storageState } = {}) {
 //
 // Пароль у всех пайщиков стенда один: он живёт только на одноразовом стенде и
 // в кадры не попадает.
-export const HARNESS_PASSWORD = 'Harness-2026-pass!1';
+export const HARNESS_PASSWORD = 'Qwerty!23';
 const PASSWORDS_FILE = path.join(HARNESS_ROOT, 'state/passwords.json');
 
 export function knownPassword(email) {
