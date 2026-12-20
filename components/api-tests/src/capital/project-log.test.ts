@@ -15,7 +15,7 @@ import { createChainProject, createIssue, tag } from './cap-access.helpers'
 const LOG = '_id coopname project_hash entity_type entity_id event_type initiator actor_name title message reference_id created_at'
 const PROJECT_LOGS = `query($d:CapitalGetCapitalLogsInput!){ capitalGetProjectLogs(data:$d){ totalCount totalPages currentPage items{ ${LOG} } } }`
 const ISSUE_LOGS = `query($d:CapitalGetCapitalIssueLogsInput!,$o:PaginationInput){ capitalGetIssueLogs(data:$d, options:$o){ totalCount items{ ${LOG} } } }`
-const UPDATE_ISSUE = 'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash status } }'
+const UPDATE_ISSUE = 'mutation($d:CapitalUpdateIssueInput!){ capitalUpdateIssue(data:$d){ issue_hash priority } }'
 const SET_MASTER = 'mutation($d:CapitalSetMasterInput!){ capitalSetMaster(data:$d){ __typename } }'
 
 let chairman = ''
@@ -34,8 +34,8 @@ beforeAll(async () => {
   T = tag('log')
   project = await createChainProject(`Журнал ${T}`)
   component = await createChainProject(`Журнал ${T} — компонент`, { parent_hash: project })
-  issue = await createIssue(CHAIRMAN, { title: `Задача журнала ${T}`, project_hash: project, creators: [CHAIRMAN.account] })
-  await gql(chairman, UPDATE_ISSUE, { d: { issue_hash: issue.issue_hash, status: 'IN_PROGRESS' } })
+  issue = await createIssue(CHAIRMAN, { title: `Задача журнала ${T}`, project_hash: project })
+  await gql(chairman, UPDATE_ISSUE, { d: { issue_hash: issue.issue_hash, priority: 'HIGH' } })
   // Журнал мутаций пишется после ответа мутации — ждём, пока последняя запись появится.
   await waitFor(async () => (await projectLogs({})).items.some(l => l.event_type === 'ISSUE_UPDATED') ? true : null,
     { timeoutMs: 60_000, intervalMs: 1_000, label: 'события проекта в журнале' })
