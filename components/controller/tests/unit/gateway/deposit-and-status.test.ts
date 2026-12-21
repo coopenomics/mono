@@ -187,6 +187,127 @@ describe('отклонение исходящего платежа кассир�
   );
 });
 
+describe('расчёт по авансу (EXPENSE_OVERSPEND / EXPENSE_RETURN) — снятие блокировки отчёта при отмене или отказе цепи (C28-120)', () => {
+  function makeExpenseInteractor(
+    payment: any,
+    advancePayment: any,
+    expenseChassisOverrides: Record<string, any> = {}
+  ) {
+    const paymentRepository = {
+      findById: jest.fn(async () => payment),
+      findByHash: jest.fn(async (hash: string) => (hash === advancePayment?.hash ? advancePayment : null)),
+      setPaymentStatus: jest.fn(async (_id: string, status: PaymentStatusEnum) => ({ ...payment, status })),
+      update: jest.fn(async (_id: string, patch: any) => ({ ...payment, ...patch })),
+    } as any;
+    const expenseChassis = {
+      overspendItem: jest.fn(async () => undefined),
+      returnItem: jest.fn(async () => undefined),
+      reportItem: jest.fn(async () => undefined),
+      ...expenseChassisOverrides,
+    } as any;
+    const stub = {} as any;
+    const interactor = new GatewayInteractor(
+      stub,
+      paymentRepository,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      expenseChassis,
+      stub
+    );
+    return { interactor, paymentRepository, expenseChassis };
+  }
+
+  const advance = {
+    id: 'adv-1',
+    hash: 'item-hash-1',
+    blockchain_data: {
+      proposal_hash: 'prop-1',
+      report_state: 'SETTLEMENT_PENDING',
+      reported_amount: '1300.0000 RUB',
+    },
+  };
+
+  it('отмена EXPENSE_OVERSPEND кассиром снимает report_state и reported_amount с платежа аванса', async () => {
+    const overspend = {
+      id: 'ovr-1',
+      coopname: 'voskhod',
+      type: PaymentTypeEnum.EXPENSE_OVERSPEND,
+      direction: PaymentDirectionEnum.OUTGOING,
+      status: PaymentStatusEnum.PENDING,
+      quantity: 300,
+      symbol: 'RUB',
+      hash: 'ovr-hash',
+      blockchain_data: { proposal_hash: 'prop-1', item_hash: 'item-hash-1' },
+    };
+    const { interactor, paymentRepository } = makeExpenseInteractor(overspend, advance);
+
+    await interactor.setPaymentStatus({ id: 'ovr-1', status: PaymentStatusEnum.CANCELLED });
+
+    expect(paymentRepository.update).toHaveBeenCalledWith('adv-1', {
+      blockchain_data: { proposal_hash: 'prop-1' },
+    });
+  });
+
+  it('отказ цепи на overspendItem (недостаточно средств) помечает платёжку FAILED и снимает report_state аванса', async () => {
+    const overspend = {
+      id: 'ovr-1',
+      coopname: 'voskhod',
+      type: PaymentTypeEnum.EXPENSE_OVERSPEND,
+      direction: PaymentDirectionEnum.OUTGOING,
+      status: PaymentStatusEnum.PENDING,
+      quantity: 300,
+      symbol: 'RUB',
+      hash: 'ovr-hash',
+      blockchain_data: { proposal_hash: 'prop-1', item_hash: 'item-hash-1' },
+    };
+    const { interactor, paymentRepository } = makeExpenseInteractor(overspend, advance, {
+      overspendItem: jest.fn(async () => {
+        throw new Error('BRANCH_EXPENSE_NO_FUNDS: недостаточно средств');
+      }),
+    });
+
+    await interactor.setPaymentStatus({ id: 'ovr-1', status: PaymentStatusEnum.PAID });
+
+    expect(paymentRepository.update).toHaveBeenCalledWith(
+      'ovr-1',
+      expect.objectContaining({ status: PaymentStatusEnum.FAILED })
+    );
+    expect(paymentRepository.update).toHaveBeenCalledWith('adv-1', {
+      blockchain_data: { proposal_hash: 'prop-1' },
+    });
+  });
+
+  it('сбой reportItem ПОСЛЕ успешного overspendItem не сбрасывает report_state аванса (защита от повторной доплаты)', async () => {
+    const overspend = {
+      id: 'ovr-1',
+      coopname: 'voskhod',
+      type: PaymentTypeEnum.EXPENSE_OVERSPEND,
+      direction: PaymentDirectionEnum.OUTGOING,
+      status: PaymentStatusEnum.PENDING,
+      quantity: 300,
+      symbol: 'RUB',
+      hash: 'ovr-hash',
+      blockchain_data: { proposal_hash: 'prop-1', item_hash: 'item-hash-1' },
+    };
+    const { interactor, paymentRepository } = makeExpenseInteractor(overspend, advance, {
+      reportItem: jest.fn(async () => {
+        throw new Error('network timeout');
+      }),
+    });
+
+    await interactor.setPaymentStatus({ id: 'ovr-1', status: PaymentStatusEnum.PAID });
+
+    expect(paymentRepository.update).toHaveBeenCalledWith(
+      'ovr-1',
+      expect.objectContaining({ status: PaymentStatusEnum.FAILED })
+    );
+    expect(paymentRepository.update).not.toHaveBeenCalledWith('adv-1', expect.anything());
+  });
+});
+
 describe('взнос — срок оплаты трое суток по шкале времени стенда', () => {
   function depositInteractor() {
     let created: any = null;

@@ -677,3 +677,22 @@ cases:
     external: unreachable
     external_reason: "состояние без счёта кооператива и миграционное автодополнение старых записей проверяются модульными тестами"
     status: written
+
+  # 21.12.2026 (C28-120): повторная подача отчёта после FAILED/CANCELLED
+  # расчётного платежа оживляет платёжку в PENDING без тупика; потолок 2×
+  # учитывает неоплаченные позиции плана (APPROVED) и открытые расчёты.
+  - id: exp.branch.overspend.02
+    level: backend
+    kind: side
+    scenario: >
+      Повторная подача отчёта по авансу после перехода расчётного платежа в
+      FAILED/CANCELLED; отчёт с перерасходом при наличии неоплаченных позиций
+      (APPROVED) той же служебной записки
+    expect: >
+      расчётный платёж переводится обратно в PENDING с новой суммой без ошибки
+      повторного отчёта; перерасход, с учётом неоплаченных позиций превышающий
+      2× плана, отклоняется с EXPENSES_OVERSPEND_LIMIT_EXCEEDED
+    test: components/controller/src/extensions/expenses/application/services/expenses-mutations.service.spec.ts
+    external: unreachable
+    external_reason: "сценарии отказа расчётного платежа и перерасхода до оплаты остальных позиций проверяются модульными тестами"
+    status: written

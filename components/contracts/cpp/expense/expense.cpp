@@ -464,6 +464,9 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
     it->callback.contract == _branch ||
     it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL ||
     it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL;
+  const bool is_edubridge_expense =
+    it->callback.contract == _edubridge ||
+    it->source_wallet == ledger2_wallets::EDU_EXPENSE_POOL;
   if (is_capital_expense) {
     eosio::action(
       eosio::permission_level{get_self(), "active"_n},
@@ -476,6 +479,13 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
       eosio::permission_level{get_self(), "active"_n},
       _branch,
       Names::Branch::ON_BRANCH_EXPENSE_OVERRUN,
+      std::make_tuple(coopname, proposal_hash, required_after)
+    ).send();
+  } else if (is_edubridge_expense) {
+    eosio::action(
+      eosio::permission_level{get_self(), "active"_n},
+      _edubridge,
+      Names::Edubridge::ON_EDU_EXPENSE_OVERRUN,
       std::make_tuple(coopname, proposal_hash, required_after)
     ).send();
   }

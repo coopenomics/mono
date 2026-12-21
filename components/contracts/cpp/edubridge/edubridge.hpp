@@ -262,6 +262,16 @@ public:
                                    document2 statement);
 
   /**
+   * @brief Коллбэк шасси: добор средств из фонда программы под перерасход
+   * (C28-120). Вызывается inline из expense::overspendexp до списания доплаты
+   * из пула w.edu.expns.
+   * @ingroup public_edubridge_actions
+   */
+  [[eosio::action]] void onexpovr(eosio::name coopname,
+                                  eosio::checksum256 expense_hash,
+                                  eosio::asset required_total);
+
+  /**
    * @brief Коллбэк шасси: расход завершён. Неизрасходованный остаток
    * возвращается в фонд программы (o.edu.expunf), запись стирается.
    * @ingroup public_edubridge_actions

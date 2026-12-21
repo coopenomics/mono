@@ -66,6 +66,15 @@ actions:
       - process_type: p.exp.expns
         label: Расход по служебной записке
 
+  - name: edubridge::onexpovr
+    human: Довыделить под перерасход
+    actor: backend
+    role: progress
+    purpose: >
+      Подсистема расходов сообщает программе о доплате перерасхода по авансу.
+      Если требуемая сумма превышает уже выделенное под эту записку, программа
+      добирает разницу из фонда программы до списания доплаты.
+
   - name: edubridge::onexpdone
     human: Расход завершён
     actor: backend
@@ -104,6 +113,17 @@ transitions:
       - Расход с таким идентификатором ещё не подавался.
 
   - from: in_progress
+    to: in_progress
+    action: edubridge::onexpovr
+    actor: backend
+    ledger_code: p.edu.spend
+    operations:
+      - o.edu.expfnd
+    guards:
+      - Вызов поступил от подсистемы расходов кооператива.
+      - В фонде программы достаточно свободных средств на сумму добора.
+
+  - from: in_progress
     to: "∅"
     action: edubridge::onexpdone
     actor: backend
@@ -129,7 +149,7 @@ operations:
     wallet_from: w.edu.fund        # Фонд ЦПП «Образование»
     wallet_to: w.edu.expns         # Пул расходов программы
     amount_ref: сумма расхода | превышение факта над выделенным
-    triggered_by: edubridge::createexp, edubridge::onexpdone
+    triggered_by: edubridge::createexp, edubridge::onexpovr, edubridge::onexpdone
     description: >
       При подаче расхода его сумма переводится из фонда программы в пул расходов и
       перестаёт быть свободной. При закрытии расхода с перерасходом той же

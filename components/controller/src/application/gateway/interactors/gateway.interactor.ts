@@ -156,6 +156,13 @@ export class GatewayInteractor implements GatewayInteractorPort {
         throw DomainError.notFound('GATEWAY_PAYMENT_NOT_FOUND', { id: data.id });
       }
 
+      // Отмена расчётного платежа (возврат остатка либо доплата перерасхода)
+      // снимает блокировку отчёта на исходном платеже аванса, чтобы пайщик или
+      // кассир могли подать исправленный отчёт без тупика (C28-120).
+      if (statusEnum === PaymentStatusEnum.CANCELLED) {
+        await this.resetAdvanceReportStateIfSettlement(result);
+      }
+
       // Сохраняем причину изменения статуса (например, причину отклонения платежа),
       // чтобы пайщик увидел её на странице регистрации даже после перезагрузки/в другой вкладке.
       // Строка о возврате у провайдера дописывается к причине кассира.
@@ -219,6 +226,30 @@ export class GatewayInteractor implements GatewayInteractorPort {
   }
 
   /**
+   * Снимает флаг ожидания расчёта (`report_state`, `reported_amount`) с
+   * исходного платежа выдачи аванса (hash = item_hash), когда расчётный платёж
+   * (EXPENSE_RETURN / EXPENSE_OVERSPEND) отменён либо не прошёл в цепь.
+   */
+  private async resetAdvanceReportStateIfSettlement(payment: PaymentDomainInterface): Promise<void> {
+    if (
+      payment.type !== PaymentTypeEnum.EXPENSE_RETURN &&
+      payment.type !== PaymentTypeEnum.EXPENSE_OVERSPEND
+    ) {
+      return;
+    }
+    const itemHash = (payment.blockchain_data as { item_hash?: string } | undefined)?.item_hash;
+    if (!itemHash || typeof this.paymentRepository.findByHash !== 'function') return;
+
+    const advance = await this.paymentRepository.findByHash(itemHash.toLowerCase());
+    if (!advance?.id) return;
+
+    const nextBlockchainData = { ...(advance.blockchain_data ?? {}) };
+    delete nextBlockchainData.report_state;
+    delete nextBlockchainData.reported_amount;
+    await this.paymentRepository.update(advance.id, { blockchain_data: nextBlockchainData });
+  }
+
+  /**
    * Выполнить процессинг платежа
    */
   async executeIncomePayment(id: string, status: PaymentStatusEnum) {
@@ -240,6 +271,7 @@ export class GatewayInteractor implements GatewayInteractorPort {
    */
   private async processIncomingPayment(payment: PaymentDomainInterface) {
     this.logger.log(`Обрабатываем входящий платеж ${payment.id}`);
+    let returnAppliedOnChain = false;
 
     try {
       if (payment.type === PaymentTypeEnum.REGISTRATION) {
@@ -277,6 +309,7 @@ export class GatewayInteractor implements GatewayInteractorPort {
         }
         const returnAmount = QuantityUtils.formatQuantityForBlockchain(payment.quantity, payment.symbol);
         await this.expenseChassis.returnItem(payment.coopname, bc.proposal_hash, bc.item_hash, returnAmount);
+        returnAppliedOnChain = true;
         await this.expenseChassis.reportItem(payment.coopname, bc.proposal_hash, bc.item_hash);
         if (payment.id) {
           await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.COMPLETED });
@@ -289,6 +322,9 @@ export class GatewayInteractor implements GatewayInteractorPort {
           status: PaymentStatusEnum.FAILED,
           message: e.message,
         });
+      }
+      if (!returnAppliedOnChain) {
+        await this.resetAdvanceReportStateIfSettlement(payment);
       }
       this.logger.error(`Ошибка обработки входящего платежа: ${payment.id}, сообщение: ${e.message}`, e);
     }
@@ -378,12 +414,14 @@ export class GatewayInteractor implements GatewayInteractorPort {
     // равен item_hash, чтобы не пересекаться с платежом выдачи аванса).
     if (payment.type === PaymentTypeEnum.EXPENSE_OVERSPEND) {
       const bc = payment.blockchain_data as { proposal_hash?: string; item_hash?: string } | undefined;
+      let overspendAppliedOnChain = false;
       try {
         if (!bc?.proposal_hash || !bc?.item_hash) {
           throw DomainError.internal('GATEWAY_SURCHARGE_PAYMENT_MISSING_HASH', { hash: payment.hash });
         }
         const overspendAmount = QuantityUtils.formatQuantityForBlockchain(payment.quantity, payment.symbol);
         await this.expenseChassis.overspendItem(payment.coopname, bc.proposal_hash, bc.item_hash, overspendAmount);
+        overspendAppliedOnChain = true;
         await this.expenseChassis.reportItem(payment.coopname, bc.proposal_hash, bc.item_hash);
         if (payment.id) {
           await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.COMPLETED });
@@ -393,6 +431,9 @@ export class GatewayInteractor implements GatewayInteractorPort {
         const message = e?.message ?? String(e);
         if (payment.id) {
           await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
+        }
+        if (!overspendAppliedOnChain) {
+          await this.resetAdvanceReportStateIfSettlement(payment);
         }
         this.logger.error(`Ошибка доплаты перерасхода ${payment.hash}: ${message}`, e);
       }

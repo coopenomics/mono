@@ -16,6 +16,7 @@
 #include "src/p.edu.access/cancelsub.cpp"
 #include "src/p.edu.access/retshare.cpp"
 #include "src/p.edu.spend/createexp.cpp"
+#include "src/p.edu.spend/onexpovr.cpp"
 #include "src/p.edu.spend/onexpdone.cpp"
 #include "src/p.edu.access/expiresub.cpp"
 

@@ -429,3 +429,23 @@ cases:
     external: unreachable
     external_reason: "платёж ЮKassa создаётся ключами магазина: снаружи нужен магазин ЮKassa"
     status: passing
+
+  # 21.12.2026 (C28-120): при отмене расчётного платежа (EXPENSE_OVERSPEND /
+  # EXPENSE_RETURN) или отказе цепи до проводки расчёта снимается блокировка
+  # отчёта на исходном платеже аванса; при сбое reportItem после успешного
+  # overspendItem блокировка сохраняется (защита от повторной доплаты).
+  - id: pay.core.side.32
+    level: backend
+    kind: side
+    scenario: >
+      Кассир отменяет расчётный платёж по авансу (EXPENSE_OVERSPEND / EXPENSE_RETURN)
+      либо цепь отказывает на overspendItem из-за нехватки средств; сбой reportItem
+      после успешного overspendItem
+    expect: >
+      при отмене и при отказе до проводки расчёта с исходного платежа аванса
+      снимаются report_state и reported_amount, чтобы отчёт можно было подать
+      повторно; после успешного overspendItem флаг не сбрасывается
+    test: components/controller/tests/unit/gateway/deposit-and-status.test.ts
+    external: unreachable
+    external_reason: "отказ цепи при доплате перерасхода и частичный сбой между двумя транзакциями воспроизводятся модульным тестом"
+    status: written

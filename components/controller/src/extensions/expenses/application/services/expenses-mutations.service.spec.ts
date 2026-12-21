@@ -540,6 +540,41 @@ describe('ExpensesMutationsService', () => {
     expect(payments.create).not.toHaveBeenCalled()
   })
 
+  it('reportExpenseItem: повторный отчёт после FAILED/CANCELLED расчётного платежа оживляет платёжку в PENDING без тупика', async () => {
+    mockProposalWithAdvance(1000)
+    // Аванс остался с report_state = SETTLEMENT_PENDING, а платёжка доплаты перешла в FAILED
+    // (например, при первой попытке было недостаточно средств в инвест-пуле или на участке).
+    payments.findByHash.mockImplementation(async (hash: string) => {
+      if (hash === '0xdef') {
+        return {
+          id: 'adv-1',
+          hash: '0xdef',
+          blockchain_data: { proposal_hash: '0xabc', report_state: ExpenseReportState.SETTLEMENT_PENDING },
+        }
+      }
+      return { id: 'ovr-1', hash, status: PaymentStatus.FAILED, quantity: 500 }
+    })
+
+    const result = await service.reportExpenseItem({
+      coopname: 'voskhod',
+      proposal_hash: '0xabc',
+      item_hash: '0xdef',
+      actual_amount: asset(1300),
+    } as ReportExpenseItemInputDTO)
+
+    expect(result.outcome).toBe(ExpenseReportOutcome.OVERSPEND_PENDING)
+    expect(result.settlement_amount).toBe(asset(300))
+    expect(payments.create).not.toHaveBeenCalled()
+    expect(payments.update).toHaveBeenCalledWith(
+      'ovr-1',
+      expect.objectContaining({
+        status: PaymentStatus.PENDING,
+        quantity: 300,
+        message: '',
+      }),
+    )
+  })
+
   it('reportExpenseItem: повторный отчёт по той же позиции платёжку не дублирует (идемпотентность)', async () => {
     mockProposalWithAdvance(1000)
     payments.findByHash.mockResolvedValue({ hash: 'existing-hash' })
