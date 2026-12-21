@@ -52,8 +52,10 @@ namespace Names {
     constexpr eosio::name DECLINE_EXPENSE = "capdeclexpns"_n;
 
     // Программные расходы обслуживаются шасси expense; capital видит только
-    // инициирование (createpgexp) и этот callback завершения flow.
+    // инициирование (createpgexp), добор под перерасход (onpgexpovr) и
+    // callback завершения flow (onpgexpdone).
     constexpr eosio::name ON_PROGRAM_EXPENSE_DONE = "onpgexpdone"_n;
+    constexpr eosio::name ON_PROGRAM_EXPENSE_OVERRUN = "onpgexpovr"_n;
     
     // Коллбэки для долгов
     constexpr eosio::name AUTHORIZE_DEBT = "debtauthcnfr"_n;
@@ -78,9 +80,11 @@ namespace Names {
   
   namespace Branch {
     // Расходы участка обслуживает шасси expense; branch видит инициирование
-    // (createexp) и этот callback завершения — по нему неизрасходованный
-    // остаток возвращается в общий кошелёк участка.
+    // (createexp), добор средств участка под перерасход (onexpovr) и этот
+    // callback завершения — по нему неизрасходованный остаток возвращается
+    // в источник участка.
     constexpr eosio::name ON_BRANCH_EXPENSE_DONE = "onexpdone"_n;
+    constexpr eosio::name ON_BRANCH_EXPENSE_OVERRUN = "onexpovr"_n;
   }
 
   namespace Loan {
@@ -90,9 +94,11 @@ namespace Names {
   
   namespace Edubridge {
     // Расходы программы обслуживает шасси expense; edubridge видит
-    // инициирование (createexp) и этот коллбэк завершения — по нему
-    // неизрасходованный остаток возвращается в фонд программы.
+    // инициирование (createexp), добор под перерасход (onexpovr) и этот
+    // коллбэк завершения — по нему неизрасходованный остаток возвращается
+    // в фонд программы.
     constexpr eosio::name ON_EDU_EXPENSE_DONE = "onexpdone"_n;
+    constexpr eosio::name ON_EDU_EXPENSE_OVERRUN = "onexpovr"_n;
     // Коллбэки одобрений председателя: договор УХД преподавателя
     constexpr eosio::name APPROVE_CONTRACT = "apprvcontr"_n;
     constexpr eosio::name DECLINE_CONTRACT = "dclinecontr"_n;

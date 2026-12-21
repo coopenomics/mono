@@ -102,6 +102,8 @@ describe('ExpensesMutationsService', () => {
   const mockProposalWithAdvance = (advance = 1000) =>
     proposals.findByProposalHash.mockResolvedValue({
       proposal_hash: '0xabc',
+      total_planned: asset(advance),
+      total_actual: asset(advance),
       items: [
         {
           // Зеркало хранит mechanics/recipient_type числами (ExpenseDomain enum):
@@ -354,7 +356,39 @@ describe('ExpensesMutationsService', () => {
     expect(payment.payment_details?.data).toMatchObject({ bank_name: 'ВТБ' })
   })
 
-  it('reportExpenseItem: перерасход сверх плана по расходу участка (w.mkt.ipool) запрещён до создания платёжки', async () => {
+  it('reportExpenseItem: перерасход по расходу участка (w.mkt.ipool) в пределах 2× плана допускается', async () => {
+    proposals.findByProposalHash.mockResolvedValue({
+      proposal_hash: '0xabc',
+      source_wallet: 'w.mkt.ipool',
+      total_planned: asset(10000),
+      total_actual: asset(10000),
+      callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      items: [
+        {
+          item_hash: '0xdef',
+          mechanics: 0,
+          recipient_type: 0,
+          recipient: 'ant',
+          description: 'Аренда помещения',
+          planned_amount: asset(10000),
+          actual_amount: asset(10000),
+          status: 1,
+        },
+      ],
+    })
+    const result = await service.reportExpenseItem({
+      coopname: 'voskhod',
+      proposal_hash: '0xabc',
+      item_hash: '0xdef',
+      actual_amount: asset(20000),
+    } as ReportExpenseItemInputDTO)
+
+    expect(result.outcome).toBe(ExpenseReportOutcome.OVERSPEND_PENDING)
+    expect(result.settlement_amount).toBe(asset(10000))
+    expect(payments.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('reportExpenseItem: перерасход сверх 2× плана по расходу участка (w.mkt.ipool) запрещён до создания платёжки', async () => {
     proposals.findByProposalHash.mockResolvedValue({
       proposal_hash: '0xabc',
       source_wallet: 'w.mkt.ipool',
@@ -379,50 +413,49 @@ describe('ExpensesMutationsService', () => {
         coopname: 'voskhod',
         proposal_hash: '0xabc',
         item_hash: '0xdef',
-        actual_amount: asset(11000),
+        actual_amount: asset(20001),
       } as ReportExpenseItemInputDTO),
-    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_FORBIDDEN' })
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_LIMIT_EXCEEDED' })
     expect(payments.create).not.toHaveBeenCalled()
   })
 
-  it('reportExpenseItem: доплата по расходу участка в пределах total_planned (после частичной выдачи аванса) допускается', async () => {
+  it('reportExpenseItem: перерасход сверх 2× плана по программному расходу Благороста (w.cap.pgexp) запрещён до создания платёжки', async () => {
     proposals.findByProposalHash.mockResolvedValue({
       proposal_hash: '0xabc',
-      source_wallet: 'w.mkt.ipool',
-      total_planned: asset(10000),
-      total_actual: asset(8000),
-      callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      source_wallet: 'w.cap.pgexp',
+      total_planned: asset(1000),
+      total_actual: asset(1000),
+      callback: { contract: 'capital', action: 'onpgexpdone', data: '' },
       items: [
         {
           item_hash: '0xdef',
           mechanics: 0,
           recipient_type: 0,
           recipient: 'ant',
-          description: 'Аренда помещения',
-          planned_amount: asset(10000),
-          actual_amount: asset(8000),
+          description: 'Хозрасходы программы',
+          planned_amount: asset(1000),
+          actual_amount: asset(1000),
           status: 1,
         },
       ],
     })
-    const result = await service.reportExpenseItem({
-      coopname: 'voskhod',
-      proposal_hash: '0xabc',
-      item_hash: '0xdef',
-      actual_amount: asset(9500),
-    } as ReportExpenseItemInputDTO)
-
-    expect(result.outcome).toBe(ExpenseReportOutcome.OVERSPEND_PENDING)
-    expect(result.settlement_amount).toBe(asset(1500))
-    expect(payments.create).toHaveBeenCalledTimes(1)
+    await expect(
+      service.reportExpenseItem({
+        coopname: 'voskhod',
+        proposal_hash: '0xabc',
+        item_hash: '0xdef',
+        actual_amount: asset(2001),
+      } as ReportExpenseItemInputDTO),
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_LIMIT_EXCEEDED' })
+    expect(payments.create).not.toHaveBeenCalled()
   })
 
-  it('reportExpenseItem: вторая одновременная доплата по другому авансу того же СЗ участка учитывает уже ожидающую платёжку', async () => {
+  it('reportExpenseItem: вторая одновременная доплата по другому авансу того же СЗ учитывает уже ожидающую платёжку в потолке 2×', async () => {
     proposals.findByProposalHash.mockResolvedValue({
       proposal_hash: '0xabc',
       source_wallet: 'w.mkt.ipool',
       total_planned: asset(10000),
-      total_actual: asset(8000),
+      total_actual: asset(10000),
       callback: { contract: 'branch', action: 'onexpdone', data: '' },
       items: [
         {
@@ -432,7 +465,7 @@ describe('ExpensesMutationsService', () => {
           recipient: 'ant',
           description: 'Позиция 1',
           planned_amount: asset(5000),
-          actual_amount: asset(4000),
+          actual_amount: asset(5000),
           status: 1,
         },
         {
@@ -442,25 +475,104 @@ describe('ExpensesMutationsService', () => {
           recipient: 'bob',
           description: 'Позиция 2',
           planned_amount: asset(5000),
-          actual_amount: asset(4000),
+          actual_amount: asset(5000),
           status: 1,
         },
       ],
     })
-    // По первой позиции уже заведена ожидающая платёжка доплаты на 1500 RUB:
-    // свободный остаток плана = 10000 - 8000 - 1500 = 500 RUB, поэтому доплата 1500 по второй запрещена.
+    // По первой позиции уже заведена ожидающая платёжка доплаты на 8000 RUB:
+    // потолок 2× = 20000, свободный остаток доплаты = 20000 - 10000 - 8000 = 2000 RUB,
+    // поэтому доплата 2500 (actual 7500) по второй позиции запрещена.
     payments.findByHash.mockImplementation(async (hash: string) =>
-      hash === '0xitem2' ? null : { hash, status: PaymentStatus.PENDING, quantity: 1500 },
+      hash === '0xitem2' ? null : { hash, status: PaymentStatus.PENDING, quantity: 8000 },
     )
     await expect(
       service.reportExpenseItem({
         coopname: 'voskhod',
         proposal_hash: '0xabc',
         item_hash: '0xitem2',
-        actual_amount: asset(5500),
+        actual_amount: asset(7500),
       } as ReportExpenseItemInputDTO),
-    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_FORBIDDEN' })
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_LIMIT_EXCEEDED' })
     expect(payments.create).not.toHaveBeenCalled()
+  })
+
+  it('reportExpenseItem: потолок 2× учитывает неоплаченные позиции (APPROVED) той же служебной записки', async () => {
+    proposals.findByProposalHash.mockResolvedValue({
+      proposal_hash: '0xabc',
+      source_wallet: 'w.brn.expns',
+      total_planned: asset(2000),
+      total_actual: asset(1000),
+      callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      items: [
+        {
+          item_hash: '0xitem1',
+          mechanics: 0,
+          recipient_type: 0,
+          recipient: 'ant',
+          description: 'Оплаченный аванс',
+          planned_amount: asset(1000),
+          actual_amount: asset(1000),
+          status: 1,
+        },
+        {
+          item_hash: '0xitem2',
+          mechanics: 1,
+          recipient_type: 2,
+          recipient: '',
+          description: 'Ещё не оплаченная прямая позиция',
+          planned_amount: asset(1000),
+          actual_amount: asset(0),
+          status: 0,
+        },
+      ],
+    })
+    // Потолок 2× = 4000, уже оплачено 1000 + зарезервировано под неоплаченную позицию 1000 = 2000.
+    // Доплата 2500 (actual 3500) дала бы итог 4500 после оплаты второй позиции → отказ.
+    await expect(
+      service.reportExpenseItem({
+        coopname: 'voskhod',
+        proposal_hash: '0xabc',
+        item_hash: '0xitem1',
+        actual_amount: asset(3500),
+      } as ReportExpenseItemInputDTO),
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_LIMIT_EXCEEDED' })
+    expect(payments.create).not.toHaveBeenCalled()
+  })
+
+  it('reportExpenseItem: повторный отчёт после FAILED/CANCELLED расчётного платежа оживляет платёжку в PENDING без тупика', async () => {
+    mockProposalWithAdvance(1000)
+    // Аванс остался с report_state = SETTLEMENT_PENDING, а платёжка доплаты перешла в FAILED
+    // (например, при первой попытке было недостаточно средств в инвест-пуле или на участке).
+    payments.findByHash.mockImplementation(async (hash: string) => {
+      if (hash === '0xdef') {
+        return {
+          id: 'adv-1',
+          hash: '0xdef',
+          blockchain_data: { proposal_hash: '0xabc', report_state: ExpenseReportState.SETTLEMENT_PENDING },
+        }
+      }
+      return { id: 'ovr-1', hash, status: PaymentStatus.FAILED, quantity: 500 }
+    })
+
+    const result = await service.reportExpenseItem({
+      coopname: 'voskhod',
+      proposal_hash: '0xabc',
+      item_hash: '0xdef',
+      actual_amount: asset(1300),
+    } as ReportExpenseItemInputDTO)
+
+    expect(result.outcome).toBe(ExpenseReportOutcome.OVERSPEND_PENDING)
+    expect(result.settlement_amount).toBe(asset(300))
+    expect(payments.create).not.toHaveBeenCalled()
+    expect(payments.update).toHaveBeenCalledWith(
+      'ovr-1',
+      expect.objectContaining({
+        status: PaymentStatus.PENDING,
+        quantity: 300,
+        message: '',
+      }),
+    )
   })
 
   it('reportExpenseItem: повторный отчёт по той же позиции платёжку не дублирует (идемпотентность)', async () => {

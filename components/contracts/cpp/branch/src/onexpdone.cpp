@@ -31,12 +31,19 @@
   auto byhash = expenses.get_index<"byhash"_n>();
   auto it = byhash.find(expense_hash);
   eosio::check(it != byhash.end(),
-               "Расход кооперативного участка не найден по идентификатору служебной записки");
+               "BRANCH_EXPENSE_NOT_FOUND: Расход кооперативного участка не найден по идентификатору служебной записки");
+
+  const bool closed   = status == static_cast<uint8_t>(ExpenseDomain::ProposalStatus::CLOSED);
+  const bool declined = status == static_cast<uint8_t>(ExpenseDomain::ProposalStatus::DECLINED);
+  eosio::check(closed || declined,
+               "BRANCH_EXPENSE_STATUS_INVALID: Завершение расхода участка принимается только закрытым либо отклонённым");
+  eosio::check(!declined || total_actual.amount == 0,
+               "BRANCH_EXPENSE_DECLINED_WITH_PAYMENTS: Отклонённый расход участка не может иметь фактических оплат");
 
   eosio::check(total_actual.symbol == it->amount.symbol,
-               "Некорректный символ валюты в сумме фактического расхода");
+               "BRANCH_EXPENSE_SYMBOL_MISMATCH: Некорректный символ валюты в сумме фактического расхода");
   eosio::check(total_actual.amount >= 0 && total_actual.amount <= it->amount.amount,
-               "Фактический расход превышает выделенные участком средства");
+               "BRANCH_EXPENSE_ACTUAL_EXCEEDS_ALLOCATED: Фактический расход превышает выделенные участком средства");
 
   const eosio::asset unspent = it->amount - total_actual;
   const bool from_investors = it->source.has_value() &&

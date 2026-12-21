@@ -218,7 +218,13 @@ export class ExpensesMutationsService {
     // возврат/доплата, не по факту «отчёт уже подан»). Источник истины —
     // report_state в зеркале платежа выдачи аванса.
     const reportState = await this.getAdvanceReportState(input.item_hash)
-    if (reportState === ExpenseReportState.SETTLEMENT_PENDING || reportState === ExpenseReportState.CLOSED) {
+    if (reportState === ExpenseReportState.CLOSED) {
+      throw DomainError.badRequest('EXPENSES_REPORT_ALREADY_SUBMITTED')
+    }
+    if (
+      reportState === ExpenseReportState.SETTLEMENT_PENDING &&
+      (await this.hasOpenSettlementPayment(input.coopname, input.item_hash))
+    ) {
       throw DomainError.badRequest('EXPENSES_REPORT_ALREADY_SUBMITTED')
     }
 
@@ -243,7 +249,7 @@ export class ExpensesMutationsService {
 
     const isUnderspend = deltaMinor < 0
     if (!isUnderspend) {
-      await this.assertBranchExpenseOverspendAllowed(
+      await this.assertExpenseOverspendAllowed(
         input.coopname,
         proposal,
         input.item_hash,
@@ -303,17 +309,15 @@ export class ExpensesMutationsService {
   }
 
   /**
-   * Расходы кооперативного участка (branch::createexp) резервируют в пуле
-   * (w.brn.expns / w.mkt.ipool) ровно total_planned. Доплата сверх плана
-   * отклоняется контрактом (EXPENSES_OVERSPEND_FORBIDDEN) и не закрылась бы
-   * в branch::onexpdone — проверяем правило до создания платёжки расчёта,
-   * учитывая уже заведённые ожидающие доплаты по другим строкам того же СЗ.
+   * Единый потолок перерасхода (C28-120): итоговая фактическая сумма по расходу
+   * не может превышать двукратный изначально заявленный план (2 × total_planned).
+   * Зеркало проверки в `expense::overspendexp`: проверяем правило до создания
+   * платёжки расчёта, учитывая уже заведённые ожидающие доплаты по другим
+   * строкам той же служебной записки.
    */
-  private async assertBranchExpenseOverspendAllowed(
+  private async assertExpenseOverspendAllowed(
     coopname: string,
     proposal: {
-      callback?: { contract?: string } | null
-      source_wallet?: string | null
       total_planned?: string | null
       total_actual?: string | null
       items?: readonly IExpenseItemBlockchainData[] | null
@@ -323,14 +327,8 @@ export class ExpensesMutationsService {
     symbol: string,
     precision: number
   ): Promise<void> {
-    const isBranchExpense =
-      proposal.callback?.contract === 'branch' ||
-      proposal.source_wallet === 'w.mkt.ipool' ||
-      proposal.source_wallet === 'w.brn.expns'
-    if (!isBranchExpense) return
-
     if (!proposal.total_planned || !proposal.total_actual) {
-      throw DomainError.badRequest('EXPENSES_OVERSPEND_FORBIDDEN')
+      throw DomainError.badRequest('EXPENSES_OVERSPEND_LIMIT_EXCEEDED')
     }
     const planned = parseAssetToMinor(proposal.total_planned)
     const totalActual = parseAssetToMinor(proposal.total_actual)
@@ -338,18 +336,28 @@ export class ExpensesMutationsService {
       throw DomainError.badRequest('EXPENSES_SYMBOL_MISMATCH')
     }
 
-    const pendingMinor = await this.sumPendingBranchOverspendsMinor(
+    const unpaidPlannedMinor = (proposal.items ?? [])
+      .filter((i) => i.status === 0 && i.planned_amount)
+      .reduce((acc, i) => {
+        const p = parseAssetToMinor(i.planned_amount)
+        if (p.symbol !== symbol) {
+          throw DomainError.badRequest('EXPENSES_SYMBOL_MISMATCH')
+        }
+        return acc + p.minor
+      }, 0)
+
+    const pendingMinor = await this.sumPendingOverspendsMinor(
       coopname,
       proposal.items ?? [],
       currentItemHash,
       precision
     )
-    if (totalActual.minor + pendingMinor + deltaMinor > planned.minor) {
-      throw DomainError.badRequest('EXPENSES_OVERSPEND_FORBIDDEN')
+    if (totalActual.minor + unpaidPlannedMinor + pendingMinor + deltaMinor > planned.minor * 2) {
+      throw DomainError.badRequest('EXPENSES_OVERSPEND_LIMIT_EXCEEDED')
     }
   }
 
-  private async sumPendingBranchOverspendsMinor(
+  private async sumPendingOverspendsMinor(
     coopname: string,
     items: readonly IExpenseItemBlockchainData[],
     currentItemHash: string,
@@ -362,11 +370,22 @@ export class ExpensesMutationsService {
       if (!other.item_hash || other.item_hash.toLowerCase() === current) continue
       const hash = this.settlementPaymentHash(coopname, other.item_hash, false)
       const payment = await this.payments.findByHash(hash)
-      if (payment && payment.status === PaymentStatus.PENDING) {
+      if (payment && isOpenSettlementStatus(payment.status)) {
         total += Math.round(Number(payment.quantity ?? 0) * scale)
       }
     }
     return total
+  }
+
+  private async hasOpenSettlementPayment(coopname: string, itemHash: string): Promise<boolean> {
+    for (const isUnderspend of [true, false]) {
+      const payment = await this.payments.findByHash(this.settlementPaymentHash(coopname, itemHash, isUnderspend))
+      if (!payment) continue
+      if (payment.status === undefined || isOpenSettlementStatus(payment.status)) {
+        return true
+      }
+    }
+    return false
   }
 
   private settlementPaymentHash(coopname: string, itemHash: string, isUnderspend: boolean): string {
@@ -446,7 +465,9 @@ export class ExpensesMutationsService {
     const hash = this.settlementPaymentHash(coopname, itemHash, isUnderspend)
 
     const existing = await this.payments.findByHash(hash)
-    if (existing) return existing.hash
+    if (existing && !isTerminalUnpaidSettlementStatus(existing.status)) {
+      return existing.hash
+    }
 
     const memo = isUnderspend ? advanceReturnMemo(itemHash) : advanceOverspendMemo(itemHash)
     const { provider, data } = await this.resolveSettlementPayload(
@@ -459,46 +480,37 @@ export class ExpensesMutationsService {
     )
 
     const now = new Date()
-    const amountStr = amount.toFixed(2)
-    const payment: InnerPaymentDraft = {
-      coopname,
-      // Позиция-аванс всегда оформлена на пайщика-получателя — расчёт разницы
-      // относится лично к нему (виден в его личном реестре платежей).
-      username: item.recipient,
-      quantity: amount,
-      symbol,
-      type: isUnderspend ? PaymentType.EXPENSE_RETURN : PaymentType.EXPENSE_OVERSPEND,
-      direction: isUnderspend ? PaymentDirection.INCOMING : PaymentDirection.OUTGOING,
-      status: PaymentStatus.PENDING,
-      provider,
-      // Назначение содержит номер исходного аванса №<itemHash[0..8]> для
-      // сопоставления возврата/доплаты с выдачей (суть расхода — в description).
-      memo,
-      secret: generateUniqueHash(),
-      payment_method_id: undefined,
-      payment_details: {
-        data,
-        amount_plus_fee: amountStr,
-        amount_without_fee: amountStr,
-        fee_amount: '0',
-        fee_percent: 0,
-        fact_fee_percent: 0,
-        tolerance_percent: 0,
-      },
-      // proposal_hash + item_hash нужны gateway для returnexp/overspendexp; hash
-      // платёжки уникальный (не item_hash) — не пересекается с платежом выдачи.
-      blockchain_data: {
-        proposal_hash: proposalHash.toLowerCase(),
-        item_hash: itemHash,
-        description: item.description,
-      },
-      expired_at: undefined,
-      created_at: now,
-      updated_at: now,
-      hash,
+    const paymentDetails = buildSettlementPaymentDetails(data, amount)
+
+    if (existing?.id) {
+      await this.payments.update(existing.id, {
+        status: PaymentStatus.PENDING,
+        quantity: amount,
+        symbol,
+        provider,
+        memo,
+        message: '',
+        payment_details: paymentDetails,
+        updated_at: now,
+      })
+      return existing.hash
     }
 
-    const created = await this.payments.create(payment)
+    const created = await this.payments.create(
+      buildSettlementPaymentDraft({
+        coopname,
+        proposalHash,
+        item,
+        isUnderspend,
+        amount,
+        symbol,
+        provider,
+        memo,
+        paymentDetails,
+        hash,
+        now,
+      })
+    )
     return created.hash
   }
 
@@ -525,6 +537,78 @@ export class ExpensesMutationsService {
       coopname: input.coopname,
       proposal_hash: input.proposal_hash,
     })
+  }
+}
+
+const OPEN_SETTLEMENT_STATUSES = new Set<PaymentStatus>([
+  PaymentStatus.PENDING,
+  PaymentStatus.PROCESSING,
+  PaymentStatus.PAID,
+])
+
+const TERMINAL_UNPAID_SETTLEMENT_STATUSES = new Set<PaymentStatus>([
+  PaymentStatus.FAILED,
+  PaymentStatus.CANCELLED,
+  PaymentStatus.EXPIRED,
+])
+
+function isOpenSettlementStatus(status: PaymentStatus | undefined): boolean {
+  return status !== undefined && OPEN_SETTLEMENT_STATUSES.has(status)
+}
+
+function isTerminalUnpaidSettlementStatus(status: PaymentStatus | undefined): boolean {
+  return status !== undefined && TERMINAL_UNPAID_SETTLEMENT_STATUSES.has(status)
+}
+
+function buildSettlementPaymentDetails(data: Record<string, any>, amount: number) {
+  const amountStr = amount.toFixed(2)
+  return {
+    data,
+    amount_plus_fee: amountStr,
+    amount_without_fee: amountStr,
+    fee_amount: '0',
+    fee_percent: 0,
+    fact_fee_percent: 0,
+    tolerance_percent: 0,
+  }
+}
+
+function buildSettlementPaymentDraft(params: {
+  coopname: string
+  proposalHash: string
+  item: IExpenseItemBlockchainData
+  isUnderspend: boolean
+  amount: number
+  symbol: string
+  provider?: string
+  memo: string
+  paymentDetails: ReturnType<typeof buildSettlementPaymentDetails>
+  hash: string
+  now: Date
+}): InnerPaymentDraft {
+  const itemHash = params.item.item_hash.toLowerCase()
+  return {
+    coopname: params.coopname,
+    username: params.item.recipient,
+    quantity: params.amount,
+    symbol: params.symbol,
+    type: params.isUnderspend ? PaymentType.EXPENSE_RETURN : PaymentType.EXPENSE_OVERSPEND,
+    direction: params.isUnderspend ? PaymentDirection.INCOMING : PaymentDirection.OUTGOING,
+    status: PaymentStatus.PENDING,
+    provider: params.provider,
+    memo: params.memo,
+    secret: generateUniqueHash(),
+    payment_method_id: undefined,
+    payment_details: params.paymentDetails,
+    blockchain_data: {
+      proposal_hash: params.proposalHash.toLowerCase(),
+      item_hash: itemHash,
+      description: params.item.description,
+    },
+    expired_at: undefined,
+    created_at: params.now,
+    updated_at: params.now,
+    hash: params.hash,
   }
 }
 

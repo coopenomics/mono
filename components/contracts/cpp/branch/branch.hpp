@@ -272,6 +272,17 @@ public:
                                     document2 statement);
 
   /**
+   * @brief Callback шасси расходов — добор средств участка под перерасход
+   * (C28-120). Вызывается inline из expense::overspendexp до списания доплаты
+   * из пула. Добирает недостающую сумму строго из свободных средств того же
+   * участка и того же источника (общий кошелёк либо пул инициаторов).
+   * @ingroup public_branch_actions
+   */
+  [[eosio::action]] void onexpovr(eosio::name coopname,
+                                   eosio::checksum256 expense_hash,
+                                   eosio::asset required_total);
+
+  /**
    * @brief Callback шасси расходов — расход завершён (отклонён советом либо
    * закрыт). Неизрасходованный остаток возвращается в общий кошелёк участка
    * (o.brn.expunf), запись расхода стирается.
