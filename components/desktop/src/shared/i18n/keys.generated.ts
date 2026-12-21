@@ -2319,6 +2319,8 @@ export type MessageKey =
   | 'isolatedApp.error.unknownPage'
   | 'isolatedApp.frameTitle'
   | 'isolatedApp.passport.rejected'
+  | 'isolatedApp.paymentMethods.intro'
+  | 'isolatedApp.paymentMethods.title'
   | 'isolatedApp.scan.denied'
   | 'isolatedApp.scan.intro'
   | 'isolatedApp.scan.requesting'

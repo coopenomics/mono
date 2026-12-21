@@ -160,7 +160,7 @@ export function frameBackdrop(): string | null {
 }
 
 /** Команды моста, на которые скрытое окно получает отказ. */
-const HIDDEN_REFUSED = new Set(['transact', 'scan']);
+const HIDDEN_REFUSED = new Set(['transact', 'scan', 'managePaymentMethods']);
 
 /**
  * Отказ окну: только скрытому окну набора и только на подпись документа

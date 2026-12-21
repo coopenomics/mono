@@ -1,5 +1,5 @@
 <template lang="pug">
-.payment-methods
+.payment-methods(:class='{ "payment-methods--compact": compact }')
   template(v-if='wallet.methods && wallet.methods.length > 0')
     BaseCard(
       v-for='method in wallet.methods',
@@ -67,6 +67,10 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  compact: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const { info } = useSystemStore();
@@ -100,6 +104,10 @@ function methodTitle(method: { method_type: string }): string {
   flex-direction: column;
   gap: var(--p-3, 12px);
   padding: var(--p-6, 24px);
+
+  &--compact {
+    padding: 0;
+  }
 }
 
 @media (max-width: 768px) {
