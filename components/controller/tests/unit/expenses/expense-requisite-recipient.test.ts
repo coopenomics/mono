@@ -291,7 +291,7 @@ describe('ГОСТ QR-код и автодополнение возврата о
     await expect(noOrg.buildCooperativeReturnQrString(COOP, 50, 'Возврат')).resolves.toBeNull();
   });
 
-  it('onModuleInit дополняет старый PENDING EXPENSE_RETURN ГОСТ QR-кодом и пропускает уже обновлённые и чужие', async () => {
+  it('onApplicationBootstrap дополняет старый PENDING EXPENSE_RETURN ГОСТ QR-кодом и пропускает уже обновлённые и чужие', async () => {
     const qrString = `ST00012|Name=ПК|Sum=5000|Purpose=${advanceReturnMemo(ITEM_MEMBER)}`;
     const update = jest.fn().mockResolvedValue(null);
     const payments = {
@@ -345,7 +345,7 @@ describe('ГОСТ QR-код и автодополнение возврата о
       requisiteSnapshots as never
     );
 
-    await listenerInstance.onModuleInit();
+    await listenerInstance.onApplicationBootstrap();
 
     expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith(

@@ -1,6 +1,6 @@
 import { EXPENSES_PROPOSAL_STORE, EXPENSES_REQUISITE_SNAPSHOT_STORE } from '../../infrastructure/database/expenses-stores';
 import { generateUniqueHash, QuantityUtils, type TableStore } from '@coopenomics/extension-kit';
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { type ILoggerPort, type InnerPayment, type InnerPaymentDraft, type IPaymentPort, LOGGER_PORT, PAYMENT_PORT, PaymentDirection, PaymentStatus, PaymentType } from '@coopenomics/innercoop';
 import { ExpenseProposalDomainEntity } from '../../domain/entities/expense-proposal.entity';
@@ -28,8 +28,12 @@ const RECIPIENT_ORG = 2;
  * Идемпотентность: hash платежа = item_hash; повторный sync (replay/форк)
  * платежей-дублей не создаёт.
  *
- * OnModuleInit — heal для AUTHORIZED СЗ без платежей (в т.ч. после бага
- * `if (entity.id)` / id=0, когда listener не видел items).
+ * OnApplicationBootstrap — heal для AUTHORIZED СЗ без платежей (в т.ч. после бага
+ * `if (entity.id)` / id=0, когда listener не видел items) и автодополнение
+ * ГОСТ QR-кодов для ожидающих возвратов аванса. Запуск именно на этапе
+ * `onApplicationBootstrap` обязателен: хранилище фабрики документов
+ * (`GeneratorInfrastructureService`) подключается в `onModuleInit`, и при
+ * вызове `paymentMethods.list` из `onModuleInit` оно ещё не инициализировано.
  */
 /**
  * Реквизиты получателя для реестра кассира. Для пайщика — снимок данных
@@ -66,7 +70,7 @@ function buildQrPaymentDetails(payment: InnerPayment, qrInvoice: string) {
 }
 
 @Injectable()
-export class ExpensePaymentsListener implements OnModuleInit {
+export class ExpensePaymentsListener implements OnApplicationBootstrap {
   constructor(
     @Inject(PAYMENT_PORT)
     private readonly payments: IPaymentPort,
@@ -80,7 +84,7 @@ export class ExpensePaymentsListener implements OnModuleInit {
     this.logger.setContext(ExpensePaymentsListener.name);
   }
 
-  async onModuleInit(): Promise<void> {
+  async onApplicationBootstrap(): Promise<void> {
     try {
       await this.healMissingPayments();
     } catch (error: unknown) {
