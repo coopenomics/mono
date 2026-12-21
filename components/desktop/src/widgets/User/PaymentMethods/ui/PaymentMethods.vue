@@ -1,74 +1,66 @@
 <template lang="pug">
 .payment-methods(:class='{ "payment-methods--dialog": dialog, "payment-methods--compact": compact }')
   .payment-methods__list(v-if='wallet.methods && wallet.methods.length > 0')
-    //- Карточка реквизитов по канону (эталон WalletCard / OrderCard layout="row"):
-    //- 1) акцентная плитка иконки (deep teal) + банк и способ (опознание)
-    //- 2) главный реквизит (телефон / счёт) крупно и контрастно с копированием
-    //- 3) акцентный чип способа и кнопка удаления справа
+    //- Карточка реквизитов: единый фирменный цвет плитки (--p-primary),
+    //- без лишних чипов и кнопок копирования — нажатие на значение копирует его сразу.
     .pm-card(v-for='method in wallet.methods', :key='method.method_id')
       .pm-card__row
-        .pm-card__ico(:class='`pm-card__ico--${method.method_type}`')
-          q-icon(:name='methodIcon(method)', size='22px')
+        .pm-card__ico
+          q-icon(:name='methodIcon(method)', size='20px')
 
         .pm-card__ident
           .pm-card__title {{ primaryTitle(method) }}
           .pm-card__subtitle {{ methodSubtitle(method) }}
 
-        .pm-card__value(v-if='method.method_type === "sbp" && isSBPData(method.data)')
-          span.pm-card__primary-num {{ method.data.phone }}
-          button.pm-card__copy(
-            type='button',
-            :aria-label='$t("common.action.copy")',
-            @click='copyText(method.method_id, method.data.phone)'
-          )
-            q-icon(:name='copiedId === method.method_id ? "check" : "content_copy"', size='15px')
+        button.pm-card__value(
+          v-if='method.method_type === "sbp" && isSBPData(method.data)',
+          type='button',
+          :title='$t("common.action.copy")',
+          @click='copyValue(method.data.phone)'
+        ) {{ method.data.phone }}
 
-        .pm-card__value(v-else-if='method.method_type === "bank_transfer" && isBankTransferData(method.data)')
-          span.pm-card__primary-num.pm-card__primary-num--mono {{ maskAccount(method.data.account_number) }}
-          button.pm-card__copy(
-            type='button',
-            :aria-label='$t("common.action.copy")',
-            @click='copyText(method.method_id, method.data.account_number)'
-          )
-            q-icon(:name='copiedId === method.method_id ? "check" : "content_copy"', size='15px')
+        button.pm-card__value.pm-card__value--mono(
+          v-else-if='method.method_type === "bank_transfer" && isBankTransferData(method.data)',
+          type='button',
+          :title='$t("common.action.copy")',
+          @click='copyValue(method.data.account_number)'
+        ) {{ maskAccount(method.data.account_number) }}
 
         .pm-card__side
-          BaseChip(:variant='methodChipVariant(method)', size='sm') {{ methodBadge(method) }}
           DeletePaymentButton(
             :username='username',
-            :method_id='method.method_id',
-            size='sm'
+            :method_id='method.method_id'
           )
 
       //- Старый СБП без названия банка — спокойная подсказка.
       .pm-card__note(v-if='method.method_type === "sbp" && isSBPData(method.data) && !method.data.bank_name')
         | {{ $t('user.paymentMethods.sbpBankMissingText') }}
 
-      //- Подробности банковского счёта: подпись слева, моноширинное значение справа.
+      //- Подробности банковского счёта: нажатие на значение копирует его.
       .pm-card__details(
         v-if='method.method_type === "bank_transfer" && isBankTransferData(method.data)'
       )
-        DataRow(
-          align='spread',
-          :label='$t("user.paymentMethods.accountNumberLabel")',
-          :value='method.data.account_number',
-          copyable,
-          mono
-        )
-        DataRow(
-          align='spread',
-          :label='$t("user.paymentMethods.bikLabel")',
-          :value='method.data.details.bik',
-          copyable,
-          mono
-        )
-        DataRow(
-          align='spread',
-          :label='$t("user.paymentMethods.corrAccountLabel")',
-          :value='method.data.details.corr',
-          copyable,
-          mono
-        )
+        DataRow(align='spread', :label='$t("user.paymentMethods.accountNumberLabel")', mono)
+          template(#value-override)
+            button.pm-card__copy-text(
+              type='button',
+              :title='$t("common.action.copy")',
+              @click='copyValue(method.data.account_number)'
+            ) {{ method.data.account_number }}
+        DataRow(align='spread', :label='$t("user.paymentMethods.bikLabel")', mono)
+          template(#value-override)
+            button.pm-card__copy-text(
+              type='button',
+              :title='$t("common.action.copy")',
+              @click='copyValue(method.data.details.bik)'
+            ) {{ method.data.details.bik }}
+        DataRow(align='spread', :label='$t("user.paymentMethods.corrAccountLabel")', mono)
+          template(#value-override)
+            button.pm-card__copy-text(
+              type='button',
+              :title='$t("common.action.copy")',
+              @click='copyValue(method.data.details.corr)'
+            ) {{ method.data.details.corr }}
 
   EmptyState(
     v-else,
@@ -80,8 +72,8 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
-import { copyToClipboard } from 'quasar';
+import { computed } from 'vue';
+import { copyToClipboard, Notify } from 'quasar';
 import { useWalletStore } from 'src/entities/Wallet';
 import { useSystemStore } from 'src/entities/System/model';
 import type {
@@ -90,8 +82,8 @@ import type {
   ISBPData,
 } from 'src/entities/Wallet/model/types';
 import { DeletePaymentButton } from 'src/features/PaymentMethod/DeletePaymentMethod/ui';
-import { BaseChip, DataRow, EmptyState } from '@coopenomics/ui-kit';
-import type { BaseChipVariant } from '@coopenomics/ui-kit';
+import { DataRow, EmptyState } from '@coopenomics/ui-kit';
+import { lt } from '@coopenomics/i18n';
 import { t } from 'src/shared/i18n';
 
 const props = defineProps({
@@ -113,7 +105,6 @@ const { info } = useSystemStore();
 const wallet = useWalletStore();
 
 const username = computed(() => props.username);
-const copiedId = ref<string | null>(null);
 
 // realtime: нет источника в виджете — кошелёк со способами оплаты живёт по ленте для всего приложения (registerWalletLive), здесь только первая загрузка.
 wallet.loadUserWallet({ coopname: info.coopname, username: username.value });
@@ -144,19 +135,10 @@ function primaryTitle(method: IPaymentMethodData): string {
 
 function methodSubtitle(method: IPaymentMethodData): string {
   if (method.method_type === 'sbp') return t('user.paymentMethods.methodSbp');
-  return t('user.paymentMethods.methodBankTransfer');
-}
-
-function methodBadge(method: IPaymentMethodData): string {
-  if (method.method_type === 'sbp') return t('user.paymentMethods.sbpShort');
   if (isBankTransferData(method.data) && method.data.currency) {
-    return method.data.currency;
+    return `${t('user.paymentMethods.methodBankTransfer')} · ${method.data.currency}`;
   }
   return t('user.paymentMethods.methodBankTransfer');
-}
-
-function methodChipVariant(method: IPaymentMethodData): BaseChipVariant {
-  return method.method_type === 'sbp' ? 'accent' : 'info';
 }
 
 function maskAccount(account: string): string {
@@ -165,16 +147,24 @@ function maskAccount(account: string): string {
   return `•••• ${digits.slice(-4)}`;
 }
 
-async function copyText(id: string, value: string): Promise<void> {
+async function copyValue(value: string): Promise<void> {
+  const text = String(value ?? '').trim();
+  if (!text) return;
   try {
-    await copyToClipboard(value);
-    copiedId.value = id;
-    // timing: ui — вернуть иконку копирования после короткого подтверждения
-    setTimeout(() => {
-      if (copiedId.value === id) copiedId.value = null;
-    }, 1500);
+    await copyToClipboard(text);
+    Notify.create({
+      type: 'positive',
+      message: lt('uiKit.dataRow.copiedText'),
+      timeout: 1200,
+      position: 'top',
+    });
   } catch {
-    // Буфер недоступен — не мешаем работе.
+    Notify.create({
+      type: 'negative',
+      message: lt('uiKit.dataRow.copyErrorText'),
+      timeout: 2000,
+      position: 'top',
+    });
   }
 }
 </script>
@@ -210,17 +200,17 @@ async function copyText(id: string, value: string): Promise<void> {
 
   &__row {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
     grid-template-areas: 'ico ident value side';
     column-gap: var(--p-4, 16px);
     align-items: center;
   }
 
-  // Плитка иконки по канону WalletCard: deep teal для СБП, спокойный info для банковского счёта.
+  // Единый фирменный цвет плитки по канону (без разноцветных акцентов).
   &__ico {
     grid-area: ico;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: var(--p-r-sm, 8px);
     display: grid;
     place-items: center;
@@ -228,12 +218,6 @@ async function copyText(id: string, value: string): Promise<void> {
     color: var(--p-primary);
     box-shadow: inset 0 0 0 1px var(--p-primary-line);
     flex-shrink: 0;
-
-    &--bank_transfer {
-      background: var(--p-info-soft);
-      color: var(--p-info);
-      box-shadow: inset 0 0 0 1px var(--p-line-1);
-    }
   }
 
   &__ident {
@@ -259,36 +243,19 @@ async function copyText(id: string, value: string): Promise<void> {
 
   &__value {
     grid-area: value;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--p-2, 8px);
     justify-self: end;
-  }
-
-  &__primary-num {
+    padding: 2px 6px;
+    margin: -2px -6px;
+    border: 0;
+    border-radius: var(--p-r-xs, 6px);
+    background: transparent;
+    font-family: inherit;
     font-size: var(--p-fs-h2, 17px);
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--p-ink);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-
-    &--mono {
-      font-family: var(--p-mono);
-    }
-  }
-
-  &__copy {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--p-r-xs, 6px);
-    background: transparent;
-    color: var(--p-ink-3);
     cursor: pointer;
     transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
 
@@ -296,13 +263,16 @@ async function copyText(id: string, value: string): Promise<void> {
       color: var(--p-primary);
       background: var(--p-primary-soft);
     }
+
+    &--mono {
+      font-family: var(--p-mono);
+    }
   }
 
   &__side {
     grid-area: side;
     display: inline-flex;
     align-items: center;
-    gap: var(--p-2, 8px);
     flex-shrink: 0;
   }
 
@@ -315,15 +285,34 @@ async function copyText(id: string, value: string): Promise<void> {
   &__details {
     display: flex;
     flex-direction: column;
-    gap: var(--p-2, 8px);
+    gap: var(--p-1, 4px);
     padding-top: var(--p-3, 12px);
     border-top: 1px solid var(--p-line);
+  }
+
+  &__copy-text {
+    padding: 1px 6px;
+    margin: -1px -6px;
+    border: 0;
+    border-radius: var(--p-r-xs, 6px);
+    background: transparent;
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-mono, 13px);
+    font-feature-settings: 'tnum' 1;
+    color: var(--p-ink);
+    cursor: pointer;
+    transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
+
+    &:hover {
+      color: var(--p-primary);
+      background: var(--p-primary-soft);
+    }
   }
 }
 
 // В диалоге (ширина md = 560px) и на узком экране — компактный двухъярусный вид.
 .payment-methods--dialog .pm-card__row {
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   grid-template-areas:
     'ico ident side'
     'value value value';
@@ -332,10 +321,12 @@ async function copyText(id: string, value: string): Promise<void> {
 
 .payment-methods--dialog .pm-card__value {
   justify-self: start;
-  padding-top: var(--p-2, 8px);
+  padding: var(--p-2, 8px) 6px 2px;
+  margin: 0 -6px -2px;
   border-top: 1px solid var(--p-line);
-  width: 100%;
-  justify-content: space-between;
+  border-radius: 0 0 var(--p-r-xs, 6px) var(--p-r-xs, 6px);
+  width: calc(100% + 12px);
+  text-align: left;
 }
 
 @media (max-width: 768px) {
@@ -348,7 +339,7 @@ async function copyText(id: string, value: string): Promise<void> {
   }
 
   .pm-card__row {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     grid-template-areas:
       'ico ident side'
       'value value value';
@@ -357,10 +348,12 @@ async function copyText(id: string, value: string): Promise<void> {
 
   .pm-card__value {
     justify-self: start;
-    padding-top: var(--p-2, 8px);
+    padding: var(--p-2, 8px) 6px 2px;
+    margin: 0 -6px -2px;
     border-top: 1px solid var(--p-line);
-    width: 100%;
-    justify-content: space-between;
+    border-radius: 0 0 var(--p-r-xs, 6px) var(--p-r-xs, 6px);
+    width: calc(100% + 12px);
+    text-align: left;
   }
 }
 </style>

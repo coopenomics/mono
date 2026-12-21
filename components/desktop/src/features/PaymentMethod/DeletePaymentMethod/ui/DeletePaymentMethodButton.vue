@@ -1,20 +1,17 @@
 <template lang="pug">
-BaseButton.pm-delete-btn(
-  variant='ghost',
-  :size='size',
-  icon-only,
-  :loading='isSubmitting',
+button.pm-delete-btn(
+  type='button',
+  :disabled='isSubmitting',
   :aria-label='$t("paymentMethod.deletePaymentMethodButton.label")',
+  :title='$t("paymentMethod.deletePaymentMethodButton.label")',
   @click='onDelete'
 )
-  template(#icon-left)
-    q-icon(name='delete_outline', size='18px')
+  q-spinner(v-if='isSubmitting', size='14px')
+  q-icon(v-else, name='delete_outline', size='16px')
 </template>
 
 <script lang="ts" setup>
-import { ref, type PropType } from 'vue';
-import { BaseButton } from '@coopenomics/ui-kit';
-import type { BaseButtonSize } from '@coopenomics/ui-kit';
+import { ref } from 'vue';
 import { useConfirm } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
@@ -28,11 +25,6 @@ const props = defineProps({
   method_id: {
     type: String,
     required: true,
-  },
-  size: {
-    type: String as PropType<BaseButtonSize>,
-    required: false,
-    default: 'sm',
   },
 });
 
@@ -66,11 +58,32 @@ async function onDelete(): Promise<void> {
 
 <style scoped lang="scss">
 .pm-delete-btn {
-  color: var(--p-ink-3) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-r-xs, 6px);
+  background: transparent;
+  color: var(--p-ink-4);
+  cursor: pointer;
+  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
 
-  &:hover {
-    color: var(--p-neg) !important;
-    background: var(--p-neg-soft) !important;
+  &:hover:not(:disabled) {
+    color: var(--p-neg);
+    background: var(--p-neg-soft);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--p-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 }
 </style>
