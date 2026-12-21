@@ -67,6 +67,14 @@ describe('мост стола: разбор сообщения рамки', () =
     });
   });
 
+  it('happy: managePaymentMethods — команда без параметров, лишние поля отброшены', () => {
+    expect(parseBridgeRequest(msg({ method: 'managePaymentMethods', params: { username: 'chairman' } }))).toEqual({
+      id: 1,
+      method: 'managePaymentMethods',
+      params: {},
+    });
+  });
+
   it('break: graphql без запроса, с запросом длиннее предела и с переменными-строкой — отказ', () => {
     for (const params of [{}, { query: '' }, { query: 'x'.repeat(20_001) }, { query: '{ a }', variables: 'x' }]) {
       expect(parseBridgeRequest(msg({ method: 'graphql', params }))).toEqual({ refusal: 'badRequest', id: 1 });

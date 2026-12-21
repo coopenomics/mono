@@ -1,6 +1,15 @@
 <template lang="pug">
 .payment-methods(:class='{ "payment-methods--dialog": dialog, "payment-methods--compact": compact }')
-  .payment-methods__list(v-if='wallet.methods && wallet.methods.length > 0')
+  .payment-methods__list(v-if='firstLoad && (!wallet.methods || wallet.methods.length === 0)')
+    .pm-card(v-for='n in 2', :key='n')
+      .pm-card__row
+        q-skeleton.pm-card__skel-ico(type='rect', width='40px', height='40px')
+        .pm-card__ident
+          q-skeleton(type='text', width='140px')
+          q-skeleton(type='text', width='180px')
+        q-skeleton(type='text', width='130px')
+
+  .payment-methods__list(v-else-if='wallet.methods && wallet.methods.length > 0')
     //- Карточка реквизитов: единый фирменный цвет плитки (--p-primary),
     //- без лишних чипов и кнопок копирования — нажатие на значение копирует его сразу.
     .pm-card(v-for='method in wallet.methods', :key='method.method_id')
@@ -10,7 +19,7 @@
 
         .pm-card__ident
           .pm-card__title {{ primaryTitle(method) }}
-          .pm-card__subtitle {{ methodSubtitle(method) }}
+          .pm-card__subtitle(v-if='methodSubtitle(method)') {{ methodSubtitle(method) }}
 
         button.pm-card__value(
           v-if='method.method_type === "sbp" && isSBPData(method.data)',
@@ -72,10 +81,11 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { copyToClipboard, Notify } from 'quasar';
 import { useWalletStore } from 'src/entities/Wallet';
 import { useSystemStore } from 'src/entities/System/model';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import type {
   IBankTransferData,
   IPaymentMethodData,
@@ -105,9 +115,23 @@ const { info } = useSystemStore();
 const wallet = useWalletStore();
 
 const username = computed(() => props.username);
+const loading = ref(wallet.methods.length === 0);
+const firstLoad = useFirstLoad(loading);
 
 // realtime: нет источника в виджете — кошелёк со способами оплаты живёт по ленте для всего приложения (registerWalletLive), здесь только первая загрузка.
-wallet.loadUserWallet({ coopname: info.coopname, username: username.value });
+watch(
+  [username, () => info.coopname],
+  async ([user, coopname]) => {
+    if (!user || !coopname) return;
+    loading.value = true;
+    try {
+      await wallet.loadUserWallet({ coopname, username: user });
+    } finally {
+      loading.value = false;
+    }
+  },
+  { immediate: true },
+);
 
 function isSBPData(data: ISBPData | IBankTransferData): data is ISBPData {
   return (data as ISBPData).phone !== undefined;
@@ -134,7 +158,10 @@ function primaryTitle(method: IPaymentMethodData): string {
 }
 
 function methodSubtitle(method: IPaymentMethodData): string {
-  if (method.method_type === 'sbp') return t('user.paymentMethods.methodSbp');
+  if (method.method_type === 'sbp') {
+    if (isSBPData(method.data) && !method.data.bank_name?.trim()) return '';
+    return t('user.paymentMethods.methodSbp');
+  }
   if (isBankTransferData(method.data) && method.data.currency) {
     return `${t('user.paymentMethods.methodBankTransfer')} · ${method.data.currency}`;
   }
@@ -207,6 +234,11 @@ async function copyValue(value: string): Promise<void> {
   }
 
   // Единый фирменный цвет плитки по канону (без разноцветных акцентов).
+  &__skel-ico {
+    grid-area: ico;
+    border-radius: var(--p-r-sm, 8px);
+  }
+
   &__ico {
     grid-area: ico;
     width: 40px;
@@ -264,6 +296,11 @@ async function copyValue(value: string): Promise<void> {
       background: var(--p-primary-soft);
     }
 
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--p-focus-ring);
+    }
+
     &--mono {
       font-family: var(--p-mono);
     }
@@ -307,37 +344,15 @@ async function copyValue(value: string): Promise<void> {
       color: var(--p-primary);
       background: var(--p-primary-soft);
     }
-  }
-}
 
-// В диалоге (ширина md = 560px) и на узком экране — компактный двухъярусный вид.
-.payment-methods--dialog .pm-card__row {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  grid-template-areas:
-    'ico ident side'
-    'value value value';
-  row-gap: var(--p-3, 12px);
-}
-
-.payment-methods--dialog .pm-card__value {
-  justify-self: start;
-  padding: var(--p-2, 8px) 6px 2px;
-  margin: 0 -6px -2px;
-  border-top: 1px solid var(--p-line);
-  border-radius: 0 0 var(--p-r-xs, 6px) var(--p-r-xs, 6px);
-  width: calc(100% + 12px);
-  text-align: left;
-}
-
-@media (max-width: 768px) {
-  .payment-methods {
-    padding: var(--p-4, 16px);
-
-    &--compact {
-      padding: 0;
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--p-focus-ring);
     }
   }
+}
 
+@mixin pm-card-stacked {
   .pm-card__row {
     grid-template-columns: 40px minmax(0, 1fr) auto;
     grid-template-areas:
@@ -355,5 +370,22 @@ async function copyValue(value: string): Promise<void> {
     width: calc(100% + 12px);
     text-align: left;
   }
+}
+
+// В диалоге (ширина md = 440px) и на узком экране — компактный двухъярусный вид.
+.payment-methods--dialog {
+  @include pm-card-stacked;
+}
+
+@media (max-width: 768px) {
+  .payment-methods {
+    padding: var(--p-4, 16px);
+
+    &--compact {
+      padding: 0;
+    }
+  }
+
+  @include pm-card-stacked;
 }
 </style>

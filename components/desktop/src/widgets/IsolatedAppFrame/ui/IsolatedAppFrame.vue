@@ -602,6 +602,14 @@ let pendingPaymentMethods: { resolve: (value: unknown) => void } | null = null;
  * Единое окно управления реквизитами пайщика. Закрытие окна завершает вызов,
  * чтобы приложение обновило список реквизитов через `getPaymentMethods`.
  */
+function closePaymentMethods(): void {
+  paymentMethodsDialogOpen.value = false;
+  if (!pendingPaymentMethods) return;
+  const done = pendingPaymentMethods;
+  pendingPaymentMethods = null;
+  done.resolve({ ready: true });
+}
+
 function requestPaymentMethods(): Promise<unknown> {
   if (pendingPaymentMethods) {
     pendingPaymentMethods.resolve({ ready: true });
@@ -614,10 +622,7 @@ function requestPaymentMethods(): Promise<unknown> {
 }
 
 watch(paymentMethodsDialogOpen, (open) => {
-  if (open || !pendingPaymentMethods) return;
-  const done = pendingPaymentMethods;
-  pendingPaymentMethods = null;
-  done.resolve({ ready: true });
+  if (!open) closePaymentMethods();
 });
 
 // Окно закрыто любым способом без подписи (кнопка, фон, Escape) — это отказ.
@@ -1217,6 +1222,7 @@ function onHidden(): void {
   if (props.pooled) setFrameBackdrop(props.packageId, false);
   rejectSign();
   transactOpen.value = false;
+  closePaymentMethods();
   settleScan(null);
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
@@ -1263,6 +1269,7 @@ onBeforeUnmount(() => {
   themeObserver?.disconnect();
   themeObserver = null;
   rejectSign();
+  closePaymentMethods();
   settleScan(null);
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);

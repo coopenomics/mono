@@ -14,7 +14,7 @@ BaseDialog(
   size='md',
   @update:model-value='(v) => !v && reset()'
 )
-  .add-pm-form
+  form.add-pm-form(@submit.prevent='handlerSubmit')
     //- Компактный переключатель способа: два варианта на виду без лишнего выпадающего списка.
     .add-pm-switch(role='tablist')
       button.add-pm-switch__btn(
@@ -108,6 +108,9 @@ BaseDialog(
         )
 
     p.add-pm-note {{ $t('paymentMethod.addPaymentButton.recipientNameHint') }}
+    //- Кнопка в подвале диалога стоит вне <form>, поэтому скрытый submit
+    //- сохраняет привычную отправку формы по Enter из любого поля ввода.
+    button(type='submit', hidden)
 
   template(#footer)
     BaseButton(variant='ghost', :disabled='isSubmitting', @click='showDialog = false')
@@ -122,7 +125,7 @@ import { BaseButton, BaseDialog, BaseInput, BaseSelect } from '@coopenomics/ui-k
 import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
-import { useAddPaymentMethod } from '../model';
+import { useAddPaymentMethod, type IAddPaymentMethodInput } from '../model';
 
 const props = defineProps({
   username: {
@@ -192,54 +195,67 @@ function openDialog(): void {
   showDialog.value = true;
 }
 
+function validateDigitField(value: string, expectedLength: number, lengthError: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return t('paymentMethod.addPaymentButton.requiredFieldError');
+  if (trimmed.length !== expectedLength) return lengthError;
+  return '';
+}
+
+function validateSbp(): boolean {
+  const req = t('paymentMethod.addPaymentButton.requiredFieldError');
+  const digits = sbp.phone.replace(/\D/g, '');
+  if (digits.length < 11) errors.phone = req;
+  if (!sbp.bank_name.trim()) errors.sbpBank = req;
+  return !errors.phone && !errors.sbpBank;
+}
+
+function validateBank(): boolean {
+  const req = t('paymentMethod.addPaymentButton.requiredFieldError');
+  const expect20 = t('paymentMethod.addPaymentButton.expect20DigitsError');
+  const expect9 = t('paymentMethod.addPaymentButton.expect9DigitsError');
+  if (!bank.bank_name.trim()) errors.bankName = req;
+  errors.accountNumber = validateDigitField(bank.account_number, 20, expect20);
+  errors.bik = validateDigitField(bank.details.bik, 9, expect9);
+  errors.corr = validateDigitField(bank.details.corr, 20, expect20);
+  return !errors.bankName && !errors.accountNumber && !errors.bik && !errors.corr;
+}
+
 function validate(): boolean {
   clearErrors();
-  const req = t('paymentMethod.addPaymentButton.requiredFieldError');
-  if (methodType.value === 'sbp') {
-    const digits = sbp.phone.replace(/\D/g, '');
-    if (digits.length < 11) errors.phone = req;
-    if (!sbp.bank_name.trim()) errors.sbpBank = req;
-    return !errors.phone && !errors.sbpBank;
-  }
-  if (!bank.bank_name.trim()) errors.bankName = req;
-  if (!bank.account_number.trim()) errors.accountNumber = req;
-  else if (bank.account_number.trim().length !== 20) errors.accountNumber = t('paymentMethod.addPaymentButton.expect20DigitsError');
-  if (!bank.details.bik.trim()) errors.bik = req;
-  else if (bank.details.bik.trim().length !== 9) errors.bik = t('paymentMethod.addPaymentButton.expect9DigitsError');
-  if (!bank.details.corr.trim()) errors.corr = req;
-  else if (bank.details.corr.trim().length !== 20) errors.corr = t('paymentMethod.addPaymentButton.expect20DigitsError');
-  return !errors.bankName && !errors.accountNumber && !errors.bik && !errors.corr;
+  return methodType.value === 'sbp' ? validateSbp() : validateBank();
 }
 
 const { addPaymentMethod } = useAddPaymentMethod();
 
 async function handlerSubmit(): Promise<void> {
-  if (!validate()) return;
+  if (isSubmitting.value || !validate()) return;
   isSubmitting.value = true;
   try {
-    const paymentData: Record<string, unknown> = {
+    const paymentData: IAddPaymentMethodInput = {
       username: props.username,
       is_default: false,
+      ...(methodType.value === 'sbp'
+        ? {
+            sbp_data: {
+              phone: sbp.phone,
+              bank_name: sbp.bank_name.trim(),
+            },
+          }
+        : {
+            bank_transfer_data: {
+              account_number: bank.account_number.trim(),
+              bank_name: bank.bank_name.trim(),
+              currency: bank.currency,
+              details: {
+                bik: bank.details.bik.trim(),
+                corr: bank.details.corr.trim(),
+              },
+            },
+          }),
     };
 
-    if (methodType.value === 'sbp') {
-      paymentData.sbp_data = {
-        phone: sbp.phone,
-        bank_name: sbp.bank_name.trim(),
-      };
-    } else {
-      paymentData.bank_transfer_data = {
-        account_number: bank.account_number.trim(),
-        bank_name: bank.bank_name.trim(),
-        currency: bank.currency,
-        details: {
-          bik: bank.details.bik.trim(),
-          corr: bank.details.corr.trim(),
-        },
-      };
-    }
-
-    await addPaymentMethod(paymentData as never);
+    await addPaymentMethod(paymentData);
     showDialog.value = false;
     reset();
   } catch (e: unknown) {
@@ -286,6 +302,11 @@ async function handlerSubmit(): Promise<void> {
 
     &:hover:not(&--active) {
       color: var(--p-ink);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--p-focus-ring);
     }
 
     &--active {

@@ -5992,6 +5992,7 @@ export type MessageBranch =
   | 'isolatedApp'
   | 'isolatedApp.error'
   | 'isolatedApp.passport'
+  | 'isolatedApp.paymentMethods'
   | 'isolatedApp.scan'
   | 'isolatedApp.sign'
   | 'isolatedApp.transact'

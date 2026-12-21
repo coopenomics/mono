@@ -86,11 +86,12 @@ describe('набор окон приложений каталога', () => {
     expect(pooledFrames()).toHaveLength(0);
   });
 
-  it('[apps.frame-pool.desktop.break.02] скрытое окно — отказ на подпись, операцию с аккаунта и камеру', () => {
+  it('[apps.frame-pool.desktop.break.02] скрытое окно — отказ на подпись, операцию с аккаунта, камеру и окно реквизитов', () => {
     // Команда вне перечня исполнителей стола — запрос подписи документа.
     expect(hiddenFrameRefuses(true, 'sign', false)).toBe(true);
     expect(hiddenFrameRefuses(true, 'transact', true)).toBe(true);
     expect(hiddenFrameRefuses(true, 'scan', true)).toBe(true);
+    expect(hiddenFrameRefuses(true, 'managePaymentMethods', true)).toBe(true);
   });
 
   it('[apps.frame-pool.desktop.side.04] скрытое окно — данные, лента, копирование и прочее выполняются', () => {
@@ -103,6 +104,7 @@ describe('набор окон приложений каталога', () => {
     expect(hiddenFrameRefuses(false, 'sign', false)).toBe(false);
     expect(hiddenFrameRefuses(false, 'transact', true)).toBe(false);
     expect(hiddenFrameRefuses(false, 'scan', true)).toBe(false);
+    expect(hiddenFrameRefuses(false, 'managePaymentMethods', true)).toBe(false);
   });
 
   it('[apps.frame-pool.desktop.side.05] метка без размера (скрыта вкладкой участка) — окна на экране нет', () => {
