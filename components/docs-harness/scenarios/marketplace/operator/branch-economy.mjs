@@ -63,7 +63,7 @@ async function walletBalance(frame, title) {
 
 /** Значение колонки «На кошельке» строки участника распределения. */
 async function personalInRow(frame, username) {
-  const row = frame.locator('tbody tr').filter({ hasText: username }).first();
+  const row = frame.locator('table').first().locator('tbody tr').filter({ hasText: username }).first();
   if ((await row.count()) === 0) return null;
   return parseMoney(await row.locator('td').nth(3).innerText());
 }
@@ -108,35 +108,32 @@ export default async ({ page, shot, expect }) => {
   await page.waitForTimeout(2000);
   await cleanViteOverlays(page);
 
-  // Пока веса не заданы, распределять нечего и некому — форма добавления
-  // участника видна, кнопка «Распределить» заблокирована. Наполняем сетку
-  // разными весами: одинаковые не показали бы, что доля считается пропорцией,
-  // а не «поровну на всех».
+  // Пока веса не заданы, распределять нечего и некому — пустое состояние,
+  // кнопка «Распределить» заблокирована. Наполняем сетку через кнопку
+  // «Добавить участника» в шапке разными весами: одинаковые не показали бы,
+  // что расчёт идёт пропорцией, а не «поровну на всех».
   for (const weight of ['3', '1']) {
-    const select = frame.locator('.economy__add-select').first();
-    if ((await select.count()) === 0) break;
-    await select.click();
-    await page.waitForTimeout(800);
-    const option = frame.locator('.q-menu .q-item').first();
-    if ((await option.count()) === 0) {
-      await closeFrameDialog(page, frame);
-      break;
-    }
-    await option.click();
+    const addBtn = frame.locator('button:has-text("Добавить участника")').first();
+    if ((await addBtn.count()) === 0) break;
+    await addBtn.click();
     await page.waitForTimeout(500);
-    const weightInput = frame.locator('.economy__add-weight .amount-input__native').first();
+    const addDialog = frame.locator('.q-dialog').last();
+    await addDialog.waitFor({ state: 'visible', timeout: 15000 });
+    const weightInput = addDialog.locator('.amount-input__native').first();
     await weightInput.click();
     await weightInput.fill(weight);
     await weightInput.blur();
     await page.waitForTimeout(400);
-    await frame.locator('button:has-text("Добавить в распределение")').first().click();
-    await page.waitForTimeout(6000);
+    await addDialog.locator('button:has-text("Добавить участника")').last().click();
+    await addDialog.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(4000);
     await cleanViteOverlays(page);
   }
 
-  const shares = await frame.locator('tbody tr').count();
-  // Доли по строкам — колонка «Доля» третья.
-  const sharePercents = await frame
+  const weightsTable = frame.locator('table').first();
+  const shares = await weightsTable.locator('tbody tr').count();
+  // Проценты по строкам — колонка третья в таблице весов.
+  const sharePercents = await weightsTable
     .locator('tbody tr td:nth-child(3)')
     .allInnerTexts()
     .then((cells) => cells.map(parseMoney).filter((n) => Number.isFinite(n)));
@@ -171,7 +168,7 @@ export default async ({ page, shot, expect }) => {
   await shot(
     page,
     '05b-personal-funds',
-    'Вкладка «Мои средства»: персональный кошелёк оператора с распределёнными средствами. «Получить» делит сумму на два пути: перевод в кошелёк Стола заказов — тратить на собственные заказы внутри системы — либо материальная помощь: заявление направляется в совет, после решения кассир выплачивает на реквизиты за вычетом НДФЛ 13% (кооператив — налоговый агент).',
+    'Вкладка «Мои средства»: персональный кошелёк оператора с распределёнными средствами и сумма, полученная за месяц. Кнопка «Получить» оформляет материальную помощь: заявление направляется в совет, после решения кассир переводит деньги на выбранные реквизиты за вычетом НДФЛ 13 % (кооператив — налоговый агент). Если на личном кошельке недостаточно средств, заявление оплачивается из свободных средств инициаторов участка.',
   );
 
   // Возврат на вкладку распределения для прежних кадров.
@@ -197,7 +194,7 @@ export default async ({ page, shot, expect }) => {
   );
 
   // ── Распределение ────────────────────────────────────────────────────────
-  const firstUser = (await frame.locator('tbody tr td').first().innerText()).trim();
+  const firstUser = (await frame.locator('table').first().locator('tbody tr td').first().innerText()).trim();
   const personalBefore = (await personalInRow(frame, firstUser)) ?? 0;
 
   await frame.locator('button:has-text("Распределить")').first().click();
