@@ -650,7 +650,8 @@ export function placeFramePage(doc: Document, layout: FrameLayout): boolean {
 [${FRAME_PAGE_ATTR}] { position: fixed !important; top: ${layout.top}px; left: ${layout.left}px; width: ${layout.width}px; height: ${layout.height}px; margin: 0 !important; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: auto; background: var(--p-canvas); --p-topbar-h: calc(100vh - ${layout.height}px); }
 [${FRAME_PAGE_ATTR}] > *, [${FRAME_PAGE_ATTR}] .q-layout, [${FRAME_PAGE_ATTR}] .q-page { min-height: ${layout.height}px !important; }
 [${FRAME_PAGE_ATTR}] .page-shell { height: ${layout.height}px; max-height: ${layout.height}px; }
-[${FRAME_PAGE_ATTR}] .page-fill { height: auto; min-height: ${layout.height}px; }`;
+[${FRAME_PAGE_ATTR}] .page-fill { height: auto; min-height: ${layout.height}px; }
+[${FRAME_PAGE_ATTR}] .tabbar { top: 0; }`;
   return true;
 }
 

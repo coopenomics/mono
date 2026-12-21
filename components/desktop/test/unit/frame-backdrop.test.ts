@@ -240,6 +240,7 @@ describe('apps.frame-backdrop — затемнение вокруг рамки',
     expect(css()).toContain('position: fixed !important; top: 64px; left: 280px; width: 1160px; height: 836px;');
     expect(css()).toContain('--coop-frame-top: 64px; --coop-frame-left: 280px; --coop-frame-right: 0px; --coop-frame-bottom: 0px; --coop-frame-height: 836px;');
     expect(css()).toContain('min-height: 836px !important');
+    expect(css()).toContain(`[${FRAME_PAGE_ATTR}] .tabbar { top: 0; }`);
     // Меню стола закрыли — место страницы шире.
     listeners.forEach((handler) => handler({ ...BOX, left: 0, width: 1440, viewportWidth: 1440, viewportHeight: 900 }));
     expect(css()).toContain('left: 0px; width: 1440px;');
