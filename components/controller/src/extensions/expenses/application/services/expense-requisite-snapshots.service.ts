@@ -5,7 +5,13 @@ import type { InnerExpenseRequisiteItemInput } from '@coopenomics/innercoop'
 import { advancePaymentMemo } from '../../domain/expenses-chassis.config'
 import { ExpenseRequisiteSnapshotRecord } from '../../infrastructure/entities/expense-requisite-snapshot.record'
 import { formatPaymentMethodRequisites } from '../../domain/utils/format-requisites.util'
-import { PAYMENT_METHOD_PORT, type IPaymentMethodPort } from '@coopenomics/innercoop';
+import {
+  PAYMENT_METHOD_PORT,
+  type IPaymentMethodPort,
+  ORGANIZATION_PORT,
+  type IOrganizationPort,
+  type InnerBankTransferData,
+} from '@coopenomics/innercoop';
 import { DomainError, bankSafeText } from '@coopenomics/extension-kit';
 import { ExpenseCounterpartiesService } from './expense-counterparties.service';
 
@@ -34,7 +40,9 @@ export class ExpenseRequisiteSnapshotsService {
     private readonly paymentMethods: IPaymentMethodPort,
     @Inject(EXPENSES_REQUISITE_SNAPSHOT_STORE)
     private readonly repository: TableStore<ExpenseRequisiteSnapshotRecord>,
-    private readonly counterparties: ExpenseCounterpartiesService
+    private readonly counterparties: ExpenseCounterpartiesService,
+    @Inject(ORGANIZATION_PORT)
+    private readonly organizations: IOrganizationPort
   ) {}
 
   async validate(coopname: string, items: InnerExpenseRequisiteItemInput[]): Promise<void> {
@@ -98,6 +106,35 @@ export class ExpenseRequisiteSnapshotsService {
       data: method.data as unknown as Record<string, unknown>,
       requisites: formatPaymentMethodRequisites(method),
     }
+  }
+
+  /**
+   * ГОСТ-строка QR-кода (`ST00012|...`) для возврата пайщиком неиспользованного
+   * аванса на расчётный счёт кооператива — в том же формате, что у провайдера
+   * `qrpay`, чтобы банковское приложение сразу заполнило реквизиты и назначение.
+   * Возвращает `null`, если у кооператива не задан банковский счёт.
+   */
+  async buildCooperativeReturnQrString(
+    coopname: string,
+    amount: number,
+    memo: string
+  ): Promise<string | null> {
+    const list = await this.paymentMethods.list(coopname, { page: 1, limit: 50, sortOrder: 'ASC' })
+    const bankMethods = (list.items ?? []).filter((m) => m.method_type === 'bank_transfer')
+    const method = bankMethods.find((m) => m.is_default) ?? bankMethods[0]
+    if (!method) return null
+
+    const bank = method.data as unknown as Partial<InnerBankTransferData> | undefined
+    if (!bank?.account_number || !bank?.bank_name || !bank?.details?.bik || !bank?.details?.corr) {
+      return null
+    }
+
+    const cooperative = await this.organizations.findByUsername(coopname)
+    const sumMinor = Math.round(amount * 100)
+
+    return bankSafeText(
+      `ST00012|Name=${cooperative?.full_name ?? ''}|PersonalAcc=${bank.account_number}|BankName=${bank.bank_name}|BIC=${bank.details.bik}|CorrespAcc=${bank.details.corr}|Sum=${sumMinor}|Purpose=${memo}|PayeeINN=${cooperative?.details?.inn ?? ''}|KPP=${cooperative?.details?.kpp ?? ''}`
+    )
   }
 
   /**

@@ -3,24 +3,13 @@ import type {
   IPaymentOrder,
   IInitialPaymentOrder,
 } from 'src/shared/lib/types/payments';
-import { onMounted, onBeforeUnmount, ref, computed } from 'vue';
+import { onMounted, onBeforeUnmount, ref, computed, watch } from 'vue';
 import QRCode from 'qrcode';
 import { copyToClipboard } from 'quasar';
 import { SuccessAlert } from 'src/shared/api';
 import { BaseInput, BaseButton } from '@coopenomics/ui-kit';
+import { parseGostQrString } from 'src/shared/lib/payment';
 import { t } from 'src/shared/i18n';
-
-interface IOrderData {
-  sum?: string;
-  name?: string;
-  bankname?: string;
-  bic?: string;
-  kpp?: string;
-  correspacc?: string;
-  personalacc?: string;
-  purpose?: string;
-  payeeinn?: string;
-}
 
 const props = defineProps<{
   paymentOrder: IPaymentOrder | IInitialPaymentOrder;
@@ -43,24 +32,19 @@ const amount = computed(() => {
 
 const orderData = computed(() => {
   const dataString = (props.paymentOrder.payment_details?.data as string) || '';
-  const parsedDetails: IOrderData = {};
-
-  const parts = dataString.split('|');
-
-  for (const part of parts) {
-    const [key, value] = part.split('=');
-    if (key) {
-      parsedDetails[key.toLowerCase() as keyof IOrderData] = value;
-    }
-  }
-
-  return parsedDetails;
+  return parseGostQrString(dataString);
 });
 
 onMounted(() => {
-  qrElement.value = document.getElementById('qr') as HTMLCanvasElement | null;
   generateQRCode();
 });
+
+watch(
+  () => props.paymentOrder.payment_details?.data,
+  () => {
+    generateQRCode();
+  },
+);
 
 onBeforeUnmount(() => {
   if (qrElement.value) {
@@ -128,7 +112,7 @@ const downloadQR = () => {
 
   //- QR-canvas. v-show, чтобы canvas сохранил состояние при toggle назад.
   //- Сам canvas белый+чёрный — функциональное требование сканирования.
-  canvas#qr.bank-pay__qr(v-show='!showDetails')
+  canvas.bank-pay__qr(ref='qrElement', v-show='!showDetails')
 
   //- Альтернативная панель: список реквизитов для ручного перевода.
   //- v-if чтобы не держать тяжёлые BaseInput в DOM пока не нужны.

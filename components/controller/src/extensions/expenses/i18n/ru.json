@@ -40,17 +40,15 @@
   },
   "expenses": {
     "chassisConfig": {
-      "advancePaymentPurpose": "Аванс под отчёт",
+      "advanceOverspendMemo": "Доплата по перерасходу аванса под отчёт №{hashPrefix}. {vatExemptNote}",
       "advancePaymentMemo": "Аванс под отчёт №{hashPrefix}. {vatExemptNote}",
+      "advancePaymentPurpose": "Аванс под отчёт",
+      "advanceReturnMemo": "Возврат неиспользованных средств по авансу под отчёт №{hashPrefix}. {vatExemptNote}",
       "fundNameDative": "Фонду хозяйственной деятельности"
     },
     "expenseMutations": {
       "reportOwnerOnlyMessage": "Отчитаться по авансу может его получатель, председатель или кассир",
       "returnOwnerOnlyMessage": "Вернуть остаток аванса может его получатель, председатель или кассир"
-    },
-    "expensesMutations": {
-      "overspendMemo": "Доплата по перерасходу аванса под отчёт",
-      "underspendMemo": "Возврат неиспользованных средств, выданных авансом под отчёт"
     },
     "overspendExpenseItem": {
       "amountFormatHint": "overspend_amount должен быть в формате asset (например \"200.0000 RUB\")."

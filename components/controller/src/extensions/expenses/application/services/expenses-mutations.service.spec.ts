@@ -12,8 +12,10 @@ import { ExpenseMechanics } from '../../domain/enums/expense-mechanics.enum'
 import { ExpenseRecipientType } from '../../domain/enums/expense-recipient-type.enum'
 import { ExpenseReportState } from '../../domain/enums/expense-report-state.enum'
 import type { IPaymentPort } from '@coopenomics/innercoop';
-import { PaymentStatus, PaymentType, PaymentDirection,
-  DOCUMENT_PORT,
+import {
+  PaymentStatus,
+  PaymentType,
+  PaymentDirection,
   type IDocumentPort,
 } from '@coopenomics/innercoop';
 import { platformSettings } from '@coopenomics/extension-kit';
@@ -41,6 +43,7 @@ describe('ExpensesMutationsService', () => {
     formatForOwner: jest.Mock
     getItemRequisiteData: jest.Mock
     getCooperativeRequisiteData: jest.Mock
+    buildCooperativeReturnQrString: jest.Mock
   }
   let proposals: { findByProposalHash: jest.Mock }
   let payments: { findByHash: jest.Mock; create: jest.Mock; update: jest.Mock }
@@ -69,6 +72,9 @@ describe('ExpensesMutationsService', () => {
       formatForOwner: jest.fn().mockResolvedValue('Банковский перевод: счёт 40817810000000000000, Банк ВТБ (ПАО)'),
       getItemRequisiteData: jest.fn().mockResolvedValue({ data: { bank_name: 'ВТБ' }, requisites: 'счёт пайщика' }),
       getCooperativeRequisiteData: jest.fn().mockResolvedValue({ data: { bank_name: 'Банк кооператива' }, requisites: 'счёт кооператива' }),
+      buildCooperativeReturnQrString: jest.fn().mockImplementation((_coop: string, amount: number, memo: string) =>
+        Promise.resolve(`ST00012|Name=ПК ВОСХОД|PersonalAcc=40702810900000000001|BankName=Банк кооператива|BIC=044525225|CorrespAcc=30101810400000000225|Sum=${Math.round(amount * 100)}|Purpose=${memo}|PayeeINN=7700000000|KPP=770001001`)
+      ),
     }
     proposals = { findByProposalHash: jest.fn().mockResolvedValue(null) }
     counterparties = {
@@ -296,7 +302,32 @@ describe('ExpensesMutationsService', () => {
     expect(payment.username).toBe('petrov')
     expect(payment.quantity).toBe(200)
     expect(payment.blockchain_data).toMatchObject({ proposal_hash: '0xabc', item_hash: '0xdef' })
-    // Недорасход: реквизиты для оплаты — банк кооператива (пайщик возвращает ему).
+    // Недорасход: назначение привязано к номеру аванса, а в payment_details.data
+    // кладётся ГОСТ QR-строка (provider=qrpay) для сканирования банковским приложением.
+    expect(payment.memo).toContain('№0xdef')
+    expect(payment.memo).not.toContain('ё')
+    expect(payment.provider).toBe('qrpay')
+    expect(requisiteSnapshots.buildCooperativeReturnQrString).toHaveBeenCalledWith('voskhod', 200, payment.memo)
+    expect(payment.payment_details?.data).toContain('ST00012|')
+    expect(payment.payment_details?.data).toContain(`Sum=20000|Purpose=${payment.memo}`)
+  })
+
+  it('reportExpenseItem: недорасход без банковского счёта кооператива → fallback на реквизиты кооператива', async () => {
+    mockProposalWithAdvance(1000)
+    requisiteSnapshots.buildCooperativeReturnQrString.mockResolvedValueOnce(null)
+    payments.findByHash.mockImplementation((h: string) =>
+      Promise.resolve(h === '0xdef' ? { id: 'adv-1', hash: '0xdef', blockchain_data: {} } : null),
+    )
+
+    await service.reportExpenseItem({
+      coopname: 'voskhod',
+      proposal_hash: '0xabc',
+      item_hash: '0xdef',
+      actual_amount: asset(800),
+    } as ReportExpenseItemInputDTO)
+
+    const payment = payments.create.mock.calls[0][0]
+    expect(payment.provider).toBeUndefined()
     expect(requisiteSnapshots.getCooperativeRequisiteData).toHaveBeenCalledWith('voskhod')
     expect(payment.payment_details?.data).toMatchObject({ bank_name: 'Банк кооператива' })
   })

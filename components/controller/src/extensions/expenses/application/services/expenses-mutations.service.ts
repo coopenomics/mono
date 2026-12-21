@@ -24,7 +24,11 @@ import { ExpenseMechanics } from '../../domain/enums/expense-mechanics.enum'
 import { ExpenseRecipientType } from '../../domain/enums/expense-recipient-type.enum'
 import { ExpenseCounterpartiesService } from './expense-counterparties.service'
 import { ExpenseReportState } from '../../domain/enums/expense-report-state.enum'
-import { EXPENSES_CHASSIS_CONFIG } from '../../domain/expenses-chassis.config'
+import {
+  EXPENSES_CHASSIS_CONFIG,
+  advanceOverspendMemo,
+  advanceReturnMemo,
+} from '../../domain/expenses-chassis.config'
 import { ExpenseRequisiteSnapshotsService } from './expense-requisite-snapshots.service'
 import type { InnerGeneratedDocument } from '@coopenomics/innercoop';
 import { QuantityUtils, generateHashFromString, generateUniqueHash, ExpenseProposalStatementGenerateDocumentInputDTO, DomainError, SignedDigitalDocumentInputDTO } from '@coopenomics/extension-kit';
@@ -33,7 +37,6 @@ import { PAYMENT_PORT, type IPaymentPort, type InnerPaymentDraft, PaymentStatus,
   DOCUMENT_PORT,
   type IDocumentPort,
 } from '@coopenomics/innercoop';
-import { t } from '../../i18n';
 
 /** Зеркало ExpenseDomain::Mechanics::ADVANCE контракта expense. */
 const MECHANICS_ADVANCE = 0
@@ -419,12 +422,21 @@ export class ExpensesMutationsService {
     const existing = await this.payments.findByHash(hash)
     if (existing) return existing.hash
 
-    // Реквизиты для платёжки: при недорасходе пайщик платит КООПЕРАТИВУ (его банк),
-    // при перерасходе кооператив платит ПАЙЩИКУ (снимок реквизитов позиции — тот
-    // же метод, что при выдаче аванса). Кассир/пайщик видят их в деталях платежа.
-    const requisite = isUnderspend
-      ? await this.requisiteSnapshots.getCooperativeRequisiteData(coopname)
-      : await this.requisiteSnapshots.getItemRequisiteData(coopname, proposalHash, itemHash)
+    const memo = isUnderspend ? advanceReturnMemo(itemHash) : advanceOverspendMemo(itemHash)
+
+    // Реквизиты для платёжки: при недорасходе пайщик платит КООПЕРАТИВУ —
+    // собираем ГОСТ QR-код (`ST00012|...`, provider = qrpay) с назначением,
+    // привязанным к номеру аванса, чтобы пайщик мог отсканировать его банком;
+    // при отсутствии банковского счёта кооператива откатываемся к сырым реквизитам.
+    // При перерасходе кооператив платит ПАЙЩИКУ по снимку реквизитов позиции.
+    const qrInvoice = isUnderspend
+      ? await this.requisiteSnapshots.buildCooperativeReturnQrString(coopname, amount, memo)
+      : null
+    const requisite = !qrInvoice
+      ? isUnderspend
+        ? await this.requisiteSnapshots.getCooperativeRequisiteData(coopname)
+        : await this.requisiteSnapshots.getItemRequisiteData(coopname, proposalHash, itemHash)
+      : null
 
     const now = new Date()
     const amountStr = amount.toFixed(2)
@@ -438,17 +450,14 @@ export class ExpensesMutationsService {
       type: isUnderspend ? PaymentType.EXPENSE_RETURN : PaymentType.EXPENSE_OVERSPEND,
       direction: isUnderspend ? PaymentDirection.INCOMING : PaymentDirection.OUTGOING,
       status: PaymentStatus.PENDING,
-      // Назначение фиксированное (суть расхода — в описании позиции, поле
-      // blockchain_data.description показывается отдельно как «Что оплачиваем»).
-      memo: isUnderspend
-        ? t('expenses.expensesMutations.underspendMemo')
-        : t('expenses.expensesMutations.overspendMemo'),
+      provider: qrInvoice ? 'qrpay' : undefined,
+      // Назначение содержит номер исходного аванса №<itemHash[0..8]> для
+      // сопоставления возврата/доплаты с выдачей (суть расхода — в description).
+      memo,
       secret: generateUniqueHash(),
       payment_method_id: undefined,
       payment_details: {
-        // Полные реквизиты (банк/СБП) — те же поля, что у платежа выдачи аванса;
-        // деталь платежа рендерит их строками с копированием.
-        data: requisite?.data ?? { requisites: requisite?.requisites ?? '' },
+        data: (qrInvoice ?? requisite?.data ?? { requisites: requisite?.requisites ?? '' }) as Record<string, any>,
         amount_plus_fee: amountStr,
         amount_without_fee: amountStr,
         fee_amount: '0',
