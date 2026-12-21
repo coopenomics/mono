@@ -92,7 +92,7 @@ export class ExpensePaymentsListener implements OnModuleInit {
       );
       for (const payment of found.items) {
         if (payment.type !== PaymentType.EXPENSE_RETURN || !payment.id) continue;
-        const currentData = payment.payment_details?.data;
+        const currentData: unknown = payment.payment_details?.data;
         const hasGostQr =
           payment.provider === 'qrpay' &&
           typeof currentData === 'string' &&
