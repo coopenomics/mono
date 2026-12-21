@@ -1,7 +1,7 @@
 <template lang="pug">
 BaseButton(variant="primary" size="sm" @click="showDialog=true")
   template(#icon-left)
-    q-icon(name="fa-regular fa-square-check" size="14px").q-mr-xs
+    q-icon(name="check_circle_outline" size="16px").q-mr-xs
   | {{ $t('common.action.confirm') }}
 
 BaseDialog(

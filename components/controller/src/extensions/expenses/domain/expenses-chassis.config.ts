@@ -36,3 +36,30 @@ export function advancePaymentMemo(itemHash: string): string {
     })
   );
 }
+
+/**
+ * Назначение платежа возврата неиспользованных средств аванса под отчёт:
+ * ссылается на тот же номер аванса №<itemHash[0..8]>, что и при выдаче,
+ * чтобы пайщик и кассир (и автосверка выписок) однозначно связывали возврат с авансом.
+ */
+export function advanceReturnMemo(itemHash: string): string {
+  return bankSafeText(
+    t('expenses.chassisConfig.advanceReturnMemo', {
+      hashPrefix: itemHash.toLowerCase().slice(0, 8),
+      vatExemptNote: VAT_EXEMPT_NOTE,
+    })
+  );
+}
+
+/**
+ * Назначение платежа доплаты при перерасходе аванса под отчёт:
+ * ссылается на номер исходного аванса №<itemHash[0..8]>.
+ */
+export function advanceOverspendMemo(itemHash: string): string {
+  return bankSafeText(
+    t('expenses.chassisConfig.advanceOverspendMemo', {
+      hashPrefix: itemHash.toLowerCase().slice(0, 8),
+      vatExemptNote: VAT_EXEMPT_NOTE,
+    })
+  );
+}

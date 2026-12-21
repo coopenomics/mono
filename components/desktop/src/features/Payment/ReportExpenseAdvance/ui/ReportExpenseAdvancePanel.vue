@@ -286,8 +286,11 @@ async function submitReport(): Promise<void> {
     } else {
       SuccessAlert(t('payment.reportExpenseAdvancePanel.acceptedSuccess'));
     }
-    await refresh();
+    // Сначала сообщаем родителю о созданном платеже расчёта, чтобы реестр
+    // успел переключить дровер на платёж возврата до того, как live-лента
+    // переведёт report_state в SETTLEMENT_PENDING и размонтирует эту панель.
     emit('reported', result?.settlement_payment_hash ?? undefined);
+    await refresh();
   } catch (e) {
     FailAlert(e);
   } finally {

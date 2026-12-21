@@ -2,13 +2,14 @@ import { EXPENSES_PROPOSAL_STORE, EXPENSES_REQUISITE_SNAPSHOT_STORE } from '../.
 import { generateUniqueHash, QuantityUtils, type TableStore } from '@coopenomics/extension-kit';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { type ILoggerPort, type InnerPaymentDraft, type IPaymentPort, LOGGER_PORT, PAYMENT_PORT, PaymentDirection, PaymentStatus, PaymentType } from '@coopenomics/innercoop';
+import { type ILoggerPort, type InnerPayment, type InnerPaymentDraft, type IPaymentPort, LOGGER_PORT, PAYMENT_PORT, PaymentDirection, PaymentStatus, PaymentType } from '@coopenomics/innercoop';
 import { ExpenseProposalDomainEntity } from '../../domain/entities/expense-proposal.entity';
 import { ExpenseProposalStatus } from '../../domain/enums/expense-proposal-status.enum';
 import { ExpenseProposalRecord } from '../../infrastructure/entities/expense-proposal.record';
 import { ExpenseProposalMapper } from '../../infrastructure/mappers/expense-proposal.mapper';
 import { ExpenseRequisiteSnapshotRecord } from '../../infrastructure/entities/expense-requisite-snapshot.record';
-import { advancePaymentMemo, EXPENSES_CHASSIS_CONFIG } from '../../domain/expenses-chassis.config';
+import { advancePaymentMemo, advanceReturnMemo, EXPENSES_CHASSIS_CONFIG } from '../../domain/expenses-chassis.config';
+import { ExpenseRequisiteSnapshotsService } from './expense-requisite-snapshots.service';
 
 /** Зеркало ExpenseDomain::RecipientType контракта expense. */
 const RECIPIENT_ORG = 2;
@@ -47,6 +48,23 @@ function recipientPaymentData(
   return counterpartyId != null ? { ...free, counterparty_id: counterpartyId } : free;
 }
 
+function buildQrPaymentDetails(payment: InnerPayment, qrInvoice: string) {
+  const amountStr = Number(payment.quantity).toFixed(2);
+  const existing = Object.fromEntries(
+    Object.entries(payment.payment_details ?? {}).filter(([, value]) => value != null)
+  );
+  return {
+    amount_plus_fee: amountStr,
+    amount_without_fee: amountStr,
+    fee_amount: '0',
+    fee_percent: 0,
+    fact_fee_percent: 0,
+    tolerance_percent: 0,
+    ...existing,
+    data: qrInvoice as unknown as Record<string, any>,
+  };
+}
+
 @Injectable()
 export class ExpensePaymentsListener implements OnModuleInit {
   constructor(
@@ -56,7 +74,8 @@ export class ExpensePaymentsListener implements OnModuleInit {
     private readonly snapshots: TableStore<ExpenseRequisiteSnapshotRecord>,
     @Inject(EXPENSES_PROPOSAL_STORE)
     private readonly proposalEntities: TableStore<ExpenseProposalRecord>,
-    @Inject(LOGGER_PORT) private readonly logger: ILoggerPort
+    @Inject(LOGGER_PORT) private readonly logger: ILoggerPort,
+    private readonly requisiteSnapshots: ExpenseRequisiteSnapshotsService
   ) {
     this.logger.setContext(ExpensePaymentsListener.name);
   }
@@ -67,6 +86,61 @@ export class ExpensePaymentsListener implements OnModuleInit {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`Heal исходящих платежей по AUTHORIZED СЗ не выполнен: ${message}`);
+    }
+    try {
+      await this.healPendingReturnPayments();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Heal QR-кодов ожидающих возвратов аванса не выполнен: ${message}`);
+    }
+  }
+
+  private hasGostQrPayment(payment: InnerPayment): boolean {
+    const currentData: unknown = payment.payment_details?.data;
+    return (
+      payment.provider === 'qrpay' &&
+      typeof currentData === 'string' &&
+      currentData.startsWith('ST00012|')
+    );
+  }
+
+  private async healSingleReturnPayment(payment: InnerPayment): Promise<void> {
+    if (payment.type !== PaymentType.EXPENSE_RETURN || !payment.id) return;
+    if (this.hasGostQrPayment(payment)) return;
+
+    const itemHash = (payment.blockchain_data as { item_hash?: string } | undefined)?.item_hash;
+    const memo = itemHash ? advanceReturnMemo(itemHash) : (payment.memo ?? '');
+    const qrInvoice = await this.requisiteSnapshots.buildCooperativeReturnQrString(
+      payment.coopname,
+      payment.quantity,
+      memo
+    );
+    if (!qrInvoice) return;
+
+    await this.payments.update(payment.id, {
+      provider: 'qrpay',
+      memo,
+      payment_details: buildQrPaymentDetails(payment, qrInvoice),
+    });
+    this.logger.log(`Heal возврата аванса: платёж ${payment.id} обновлён на ГОСТ QR-код (${memo})`);
+  }
+
+  /**
+   * Дополняет уже существующие ожидающие платежи возврата аванса (EXPENSE_RETURN,
+   * созданные до внедрения ГОСТ QR-кода) назначением с номером аванса и строкой
+   * ST00012 (provider = qrpay), чтобы после выкатки QR-код отображался автоматически.
+   */
+  private async healPendingReturnPayments(): Promise<void> {
+    const pageSize = 100;
+    for (let page = 1; ; page++) {
+      const found = await this.payments.list(
+        { status: PaymentStatus.PENDING, direction: PaymentDirection.INCOMING },
+        { page, limit: pageSize, sortOrder: 'DESC' }
+      );
+      for (const payment of found.items) {
+        await this.healSingleReturnPayment(payment);
+      }
+      if (page >= found.totalPages) break;
     }
   }
 

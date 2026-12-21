@@ -9,10 +9,10 @@
  * совпадает с хэшем платежа в реестре.
  */
 import type { InnerExpenseRequisiteItemInput } from '@coopenomics/innercoop';
-import { VAT_EXEMPT_NOTE } from '@coopenomics/innercoop';
+import { PaymentDirection, PaymentStatus, PaymentType, VAT_EXEMPT_NOTE } from '@coopenomics/innercoop';
 import { ExpenseRequisiteSnapshotsService } from '~/extensions/expenses/application/services/expense-requisite-snapshots.service';
 import { ExpensePaymentsListener } from '~/extensions/expenses/application/services/expense-payments.listener';
-import { advancePaymentMemo } from '~/extensions/expenses/domain/expenses-chassis.config';
+import { advancePaymentMemo, advanceReturnMemo } from '~/extensions/expenses/domain/expenses-chassis.config';
 import { ExpenseProposalStatus } from '~/extensions/expenses/domain/enums/expense-proposal-status.enum';
 
 const COOP = 'voskhod';
@@ -47,7 +47,10 @@ function memberItem(): InnerExpenseRequisiteItemInput {
 
 const CARD_TEXT = 'ИНН 7707083893, КПП 773601001\nРасчётный счёт 40702810938000000001, Банк ПАО Сбербанк, БИК 044525225';
 
-function snapshotService(counterparties: unknown = {}) {
+function snapshotService(
+  counterparties: unknown = {},
+  overrides?: { paymentMethods?: Record<string, unknown>; organizations?: Record<string, unknown> }
+) {
   const saved: Record<string, unknown>[] = [];
   const repository = {
     create: (row: Record<string, unknown>) => ({ ...row }),
@@ -58,8 +61,19 @@ function snapshotService(counterparties: unknown = {}) {
   };
   const paymentMethods = {
     get: jest.fn().mockResolvedValue({ method_id: 'm1', method_type: 'sbp', data: { phone: '+79990000000' } }),
+    list: jest.fn().mockResolvedValue({ items: [] }),
+    ...(overrides?.paymentMethods ?? {}),
   };
-  const service = new ExpenseRequisiteSnapshotsService(paymentMethods as never, repository as never, counterparties as never);
+  const organizations = {
+    findByUsername: jest.fn().mockResolvedValue(null),
+    ...(overrides?.organizations ?? {}),
+  };
+  const service = new ExpenseRequisiteSnapshotsService(
+    paymentMethods as never,
+    repository as never,
+    counterparties as never,
+    organizations as never
+  );
   return { service, saved };
 }
 
@@ -134,7 +148,13 @@ describe('Выплата по утверждённой записке', () => {
     };
     const store = { findOne: jest.fn(async (q: { item_hash: string }) => snapshots[q.item_hash] ?? null) };
     const logger = { setContext: jest.fn(), log: jest.fn(), error: jest.fn(), warn: jest.fn() };
-    const l = new ExpensePaymentsListener(payments as never, store as never, { find: jest.fn() } as never, logger as never);
+    const l = new ExpensePaymentsListener(
+      payments as never,
+      store as never,
+      { find: jest.fn().mockResolvedValue([]) } as never,
+      logger as never,
+      { buildCooperativeReturnQrString: jest.fn().mockResolvedValue(null) } as never
+    );
     return { l, created };
   }
 
@@ -224,5 +244,117 @@ describe('Снимок реквизитов: организация из рее�
     const { service, saved } = snapshotService(card);
     await service.snapshot(COOP, [orgItem()]);
     expect(saved[0]).toMatchObject({ recipient: 'ООО «Хостинг»', method_type: null });
+  });
+});
+
+describe('ГОСТ QR-код и автодополнение возврата остатка аванса (C28-119)', () => {
+  const BANK_METHOD = {
+    method_id: 'bank-1',
+    method_type: 'bank_transfer',
+    is_default: true,
+    data: {
+      bank_name: 'ПАО Сбербанк',
+      account_number: '40702810900000000001',
+      details: { bik: '044525225', corr: '30101810400000000225' },
+    },
+  };
+  const COOP_ORG = {
+    full_name: 'ПК «ВОСХОД»',
+    details: { inn: '7700000000', kpp: '770001001' },
+  };
+
+  it('собирает ГОСТ-строку ST00012 без «ё» с суммой в копейках и номером аванса', async () => {
+    const { service } = snapshotService({}, {
+      paymentMethods: { list: jest.fn().mockResolvedValue({ items: [BANK_METHOD] }) },
+      organizations: { findByUsername: jest.fn().mockResolvedValue(COOP_ORG) },
+    });
+    const memo = advanceReturnMemo(ITEM_MEMBER);
+    const qr = await service.buildCooperativeReturnQrString(COOP, 125.5, memo);
+
+    expect(qr).toContain('ST00012|Name=ПК «ВОСХОД»|PersonalAcc=40702810900000000001|');
+    expect(qr).toContain('BIC=044525225|CorrespAcc=30101810400000000225|Sum=12550|');
+    expect(qr).toContain(`Purpose=${memo}|PayeeINN=7700000000|KPP=770001001`);
+    expect(qr).not.toMatch(/[ёЁ]/);
+  });
+
+  it('возвращает null, если у кооператива нет банковского счёта или ИНН', async () => {
+    const { service: noBank } = snapshotService({}, {
+      paymentMethods: { list: jest.fn().mockResolvedValue({ items: [] }) },
+      organizations: { findByUsername: jest.fn().mockResolvedValue(COOP_ORG) },
+    });
+    await expect(noBank.buildCooperativeReturnQrString(COOP, 50, 'Возврат')).resolves.toBeNull();
+
+    const { service: noOrg } = snapshotService({}, {
+      paymentMethods: { list: jest.fn().mockResolvedValue({ items: [BANK_METHOD] }) },
+      organizations: { findByUsername: jest.fn().mockResolvedValue(null) },
+    });
+    await expect(noOrg.buildCooperativeReturnQrString(COOP, 50, 'Возврат')).resolves.toBeNull();
+  });
+
+  it('onModuleInit дополняет старый PENDING EXPENSE_RETURN ГОСТ QR-кодом и пропускает уже обновлённые и чужие', async () => {
+    const qrString = `ST00012|Name=ПК|Sum=5000|Purpose=${advanceReturnMemo(ITEM_MEMBER)}`;
+    const update = jest.fn().mockResolvedValue(null);
+    const payments = {
+      list: jest.fn().mockResolvedValue({
+        items: [
+          {
+            id: 'ret-legacy',
+            coopname: COOP,
+            quantity: 50,
+            type: PaymentType.EXPENSE_RETURN,
+            direction: PaymentDirection.INCOMING,
+            status: PaymentStatus.PENDING,
+            provider: undefined,
+            memo: 'старое назначение',
+            payment_details: { data: { bank_name: 'Сбер' }, amount_plus_fee: '50.00', amount_without_fee: '50.00' },
+            blockchain_data: { item_hash: ITEM_MEMBER },
+          },
+          {
+            id: 'ret-already-qr',
+            coopname: COOP,
+            quantity: 50,
+            type: PaymentType.EXPENSE_RETURN,
+            direction: PaymentDirection.INCOMING,
+            status: PaymentStatus.PENDING,
+            provider: 'qrpay',
+            payment_details: { data: qrString },
+            blockchain_data: { item_hash: ITEM_MEMBER },
+          },
+          {
+            id: 'deposit-1',
+            coopname: COOP,
+            quantity: 100,
+            type: PaymentType.DEPOSIT,
+            direction: PaymentDirection.INCOMING,
+            status: PaymentStatus.PENDING,
+          },
+        ],
+        totalPages: 1,
+      }),
+      update,
+    };
+    const requisiteSnapshots = {
+      buildCooperativeReturnQrString: jest.fn().mockResolvedValue(qrString),
+    };
+    const logger = { setContext: jest.fn(), log: jest.fn(), error: jest.fn(), warn: jest.fn() };
+    const listenerInstance = new ExpensePaymentsListener(
+      payments as never,
+      { findOne: jest.fn() } as never,
+      { find: jest.fn().mockResolvedValue([]) } as never,
+      logger as never,
+      requisiteSnapshots as never
+    );
+
+    await listenerInstance.onModuleInit();
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(
+      'ret-legacy',
+      expect.objectContaining({
+        provider: 'qrpay',
+        memo: advanceReturnMemo(ITEM_MEMBER),
+        payment_details: expect.objectContaining({ data: qrString }),
+      })
+    );
   });
 });

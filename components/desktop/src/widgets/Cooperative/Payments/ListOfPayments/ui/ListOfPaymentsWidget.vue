@@ -1,144 +1,130 @@
 <template lang="pug">
-.payments-table
-  TableSkeleton(
-    v-if='onLoading && !items.length',
-    :columns='skeletonColumns',
-    :rows='6',
-    :min-width='hideActions ? "780px" : "900px"'
-  )
-  template(v-else-if='items.length')
-    //- Десктоп: канон-таблица. На мобиле скрыта — таблица из 7–8 колонок
-    //- нечитаема на телефоне (глобальный канон ломает её посимвольным
-    //- переносом), поэтому ниже идёт карточная раскладка.
-    .table-wrap.pmt-desktop
-      .table-scroll
-        table.table(:class='{ "table--actions": !hideActions }')
-          thead
-            tr
-              th.col-toggle
-              th.col-sort(@click='onSort("username")') {{ $t('cooperative.listOfPaymentsWidget.usernameHeader', { sortMark: sortMark('username') }) }}
-              th.col-sort.col-date(@click='onSort("created_at")') {{ $t('cooperative.listOfPaymentsWidget.createdAtHeader', { sortMark: sortMark('created_at') }) }}
-              th.col-sort.col-num(@click='onSort("quantity")') {{ $t('cooperative.listOfPaymentsWidget.amountHeader', { sortMark: sortMark('quantity') }) }}
-              th.col-type {{ $t('cooperative.listOfPaymentsWidget.typeHeader') }}
-              th.col-sort.col-status(@click='onSort("status")') {{ $t('cooperative.listOfPaymentsWidget.statusHeader', { sortMark: sortMark('status') }) }}
-              th.col-action(v-if='!hideActions') {{ $t('cooperative.listOfPaymentsWidget.actionsHeader') }}
-          tbody
-            template(v-for='row in items', :key='row.id')
-              tr.data-row(:id='`pay-row-${row.id}`', @click='toggleExpand(row.id)')
-                td.col-toggle
-                  button.icon-btn(
-                    type='button',
-                    :aria-label='expanded.get(row.id) ? $t("cooperative.listOfPaymentsWidget.collapseAriaLabel") : $t("cooperative.listOfPaymentsWidget.expandAriaLabel")',
-                    @click.stop='toggleExpand(row.id)'
-                  )
-                    q-icon(:name='expanded.get(row.id) ? "expand_more" : "chevron_right"')
-                td.cell-name {{ getShortNameFromCertificate(row.username_certificate) || row.username }}
-                td.col-date {{ formatDateToHumanDateTime(row.created_at) }}
-                //- Направление — стрелкой у суммы, всегда относительно
-                //- кооператива: взнос пайщика входящий, выплата пайщику
-                //- исходящая (см. displayDirection); словами — в подсказке.
-                td.col-num
-                  span.dir(:class='isIncoming(displayDirection(row)) ? "dir--in" : "dir--out"')
-                    q-icon.q-mr-xs(:name='getDirectionIcon(displayDirection(row))', size='16px')
-                    span.dir__amount {{ amountLabel(row) }}
-                    q-tooltip {{ directionLabel(row) }} · {{ directionHint(row) }}
-                td.cell-type {{ row.type_label }}
-                td
-                  .cell-status
-                    //- Статус — цветным текстом, а не плашкой: два слова
-                    //- («Ожидает оплаты») переносятся и не наезжают на соседей.
-                    span.status-text(:class='`status-text--${getStatusVariant(row.status)}`') {{ row.status_label }}
-                    //- Статус отчёта по авансу (личный стол пайщика) — отдельная ось
-                    //- рядом со статусом платежа: требуется / подан / принят.
-                    BaseBadge(v-if='reportBadge(row)', :variant='reportBadge(row)?.variant') {{ reportBadge(row)?.label }}
-                    //- Кассирская отметка «чек об оплате приложен» — только на столе совета
-                    //- (пайщику чужая бухгалтерия не показывается).
-                    q-icon.proof-icon.proof-icon--ok(v-if='!hideActions && proofState(row) === "attached"', name='receipt_long', size='16px')
-                      q-tooltip {{ $t('cooperative.listOfPaymentsWidget.proofAttachedTooltip') }}
-                    q-icon.proof-icon.proof-icon--missing(v-else-if='!hideActions && proofState(row) === "missing"', name='receipt_long', size='16px')
-                      q-tooltip {{ $t('cooperative.listOfPaymentsWidget.proofMissingTooltip') }}
-                td.col-action(v-if='!hideActions', @click.stop)
-                  .cell-actions(v-if='!readOnly && ["EXPIRED", "PENDING", "FAILED"].includes(row.status)')
-                    SetOrderPaidStatusButton(:id='row.id')
-                    //- Там, где решение уже принято советом (возврат взноса, расход
-                    //- по СЗ, материальная помощь), кассир не отклоняет — прячем
-                    //- «Отклонить», остаётся только «Подтвердить».
-                    SetOrderRefundedStatusButton(v-if='!isNonDeclinablePayout(row.type)', :id='row.id')
-                  span.no-actions(v-else) —
+.payments-widget
+  //- Личный стол пайщика: выносим платежи, требующие его действия (отчёт по авансу
+  //- или возврат неиспользованного остатка), заметным компактным блоком над реестром.
+  .action-queue(v-if='hideActions && actionRequiredItems.length')
+    .action-queue__head
+      q-icon.action-queue__icon(name='assignment_late', size='18px')
+      span.action-queue__title {{ $t('cooperative.listOfPaymentsWidget.actionRequiredTitle') }}
+      BaseBadge(variant='warn') {{ actionRequiredItems.length }}
+    .action-queue__list
+      .action-queue__item(
+        v-for='entry in actionRequiredItems',
+        :key='entry.row.id',
+        @click='openDrawer(entry.row)'
+      )
+        .action-queue__info
+          .action-queue__label {{ paymentSubject(entry.row) || entry.row.type_label }}
+          .action-queue__sub {{ entry.subtitle }} · {{ formatDateToHumanDateTime(entry.row.created_at) }}
+        .action-queue__right
+          span.action-queue__amount {{ amountLabel(entry.row) }}
+          BaseButton(
+            variant='primary',
+            size='sm',
+            @click.stop='openDrawer(entry.row)'
+          ) {{ entry.buttonLabel }}
 
-              tr.expand-row(v-if='expanded.get(row.id)')
-                td(:colspan='hideActions ? 6 : 7')
-                  PaymentDetails(:payment='row')
-                  //- Чек об оплате — ядро, для любого исходящего платежа (стол кассира).
-                  .q-mt-sm(v-if='!hideActions && paymentProofHash(row)')
-                    AttachPaymentProofPanel(
-                      :payment-hash='paymentProofHash(row) ?? ""',
-                      :readonly='readOnly',
-                      :step='expenseProofRef(row) ? { number: 1, title: $t("cooperative.listOfPaymentsWidget.confirmPaymentStep") } : undefined',
-                      @uploaded='onProofUploaded(row)'
-                    )
-                  //- Расход: закрывающие документы (DIRECT, панель сама скрывается)
-                  //- + отчёт пайщика.
-                  .expense-flow.q-mt-sm(v-if='!hideActions && expenseProofRef(row)')
-                    AttachExpenseProofPanel(
-                      :proposal-hash='expenseProofRef(row)?.proposal_hash ?? ""',
-                      :item-hash='expenseProofRef(row)?.item_hash ?? ""',
-                      :readonly='readOnly'
-                    )
-                    ReportExpenseAdvancePanel(
-                      :proposal-hash='expenseProofRef(row)?.proposal_hash ?? ""',
-                      :item-hash='expenseProofRef(row)?.item_hash ?? ""',
-                      :on-behalf='true',
-                      :readonly='readOnly',
-                      :report-state='advanceReportState(row)',
-                      :reported-amount='advanceReportedAmount(row)',
-                      :step='{ number: 2, title: $t("cooperative.listOfPaymentsWidget.reportStep") }',
-                      @reported='onReported'
-                    )
-                  //- Личный стол: пайщик-получатель отчитывается чеком по своей строке.
-                  ReportExpenseAdvancePanel.q-mt-sm(
-                    v-else-if='advanceReportRef(row)',
-                    :proposal-hash='advanceReportRef(row)?.proposal_hash ?? ""',
-                    :item-hash='advanceReportRef(row)?.item_hash ?? ""',
-                    :report-state='advanceReportState(row)',
-                    :reported-amount='advanceReportedAmount(row)',
-                    @reported='onReported'
-                  )
-                  //- Расчётный платёж (возврат/доплата): кассиру/пайщику видно
-                  //- основание — исходный аванс, заявленный факт и документы.
-                  ExpenseSettlementBasisPanel.q-mt-sm(
-                    v-if='settlementRef(row)',
-                    :proposal-hash='settlementRef(row)?.proposal_hash ?? ""',
-                    :item-hash='settlementRef(row)?.item_hash ?? ""',
-                    :settlement-amount='`${row.quantity} ${row.symbol}`',
-                    :is-return='settlementRef(row)?.isReturn ?? false',
-                    :description='settlementRef(row)?.description ?? ""',
-                    @open-source='openSourcePayment'
-                  )
+  template(v-if='firstLoad || items.length')
+    //- Десктоп: канон-таблица BaseTable; клик по строке открывает правый DetailsDrawer.
+    BaseTable.pmt-desktop(
+      :columns='columns',
+      :rows='items',
+      row-key='id',
+      :loading='firstLoad',
+      :skeleton-rows='6',
+      clickable-rows,
+      server-sort,
+      :sort-by='sortState.sortBy || undefined',
+      :descending='sortState.sortDir === "desc"',
+      :min-width='hideActions ? "760px" : "940px"',
+      @row-click='openDrawer',
+      @sort='onTableSort'
+    )
+      template(#cell-username='{ row }')
+        span.cell-name {{ getShortNameFromCertificate(row.username_certificate) || row.username }}
 
-      .table-foot
-        span {{ rangeLabel }}
-        BaseButton(
-          v-if='hasMore',
-          variant='ghost',
-          size='sm',
-          :loading='onLoading',
-          @click='loadMore'
-        ) {{ $t('cooperative.listOfPaymentsWidget.loadMoreLabel') }}
+      template(#cell-created_at='{ row }')
+        span.cell-date {{ formatDateToHumanDateTime(row.created_at) }}
 
-    //- Мобайл: карточки вместо таблицы. Видны только на узких экранах.
+      template(#cell-quantity='{ row }')
+        span.dir(:class='isIncoming(displayDirection(row)) ? "dir--in" : "dir--out"')
+          q-icon.q-mr-xs(:name='getDirectionIcon(displayDirection(row))', size='16px')
+          span.dir__amount {{ amountLabel(row) }}
+          q-tooltip {{ directionLabel(row) }} · {{ directionHint(row) }}
+
+      template(#cell-type='{ row }')
+        .cell-type
+          .cell-type__main {{ row.type_label }}
+          .cell-type__sub(v-if='paymentSubject(row)') {{ paymentSubject(row) }}
+
+      template(#cell-status='{ row }')
+        .cell-status
+          BaseBadge(:variant='getStatusVariant(row.status)') {{ row.status_label }}
+          BaseBadge(v-if='reportBadge(row)', :variant='reportBadge(row)?.variant') {{ reportBadge(row)?.label }}
+          q-icon.proof-icon.proof-icon--ok(v-if='!hideActions && proofState(row) === "attached"', name='receipt_long', size='16px')
+            q-tooltip {{ $t('cooperative.listOfPaymentsWidget.proofAttachedTooltip') }}
+          q-icon.proof-icon.proof-icon--missing(v-else-if='!hideActions && proofState(row) === "missing"', name='receipt_long', size='16px')
+            q-tooltip {{ $t('cooperative.listOfPaymentsWidget.proofMissingTooltip') }}
+
+      template(#cell-actions='{ row }')
+        //- Стол кассира/совета: быстрые кнопки подтверждения и отклонения прямо в строке.
+        .cell-actions(v-if='!hideActions', @click.stop)
+          template(v-if='canCashierAct(row)')
+            SetOrderPaidStatusButton(:id='row.id')
+            SetOrderRefundedStatusButton(v-if='!isNonDeclinablePayout(row.type)', :id='row.id')
+          span.no-actions(v-else) —
+        //- Личный стол пайщика: явная кнопка «Отчитаться» или «Оплатить» прямо в строке.
+        .cell-actions(v-else, @click.stop)
+          BaseButton(
+            v-if='rowNeedsOwnReport(row)',
+            variant='primary',
+            size='sm',
+            @click='openDrawer(row)'
+          ) {{ $t('cooperative.listOfPaymentsWidget.reportActionLabel') }}
+          BaseButton(
+            v-else-if='rowNeedsOwnPayment(row)',
+            variant='primary',
+            size='sm',
+            @click='openDrawer(row)'
+          ) {{ $t('cooperative.listOfPaymentsWidget.payActionLabel') }}
+          span.no-actions(v-else) —
+
+      template(#footer)
+        .table-foot
+          span {{ rangeLabel }}
+          BaseButton(
+            v-if='hasMore',
+            variant='ghost',
+            size='sm',
+            :loading='onLoading',
+            @click='loadMore'
+          ) {{ $t('cooperative.listOfPaymentsWidget.loadMoreLabel') }}
+
+    //- Мобайл (≤ 599px): компактные карточки, нажатие открывает тот же DetailsDrawer.
     .payments-cards.pmt-mobile
-      .pay-card(v-for='row in items', :key='row.id', :id='`pay-card-${row.id}`')
-        .pay-card__main(@click='toggleExpand(row.id)')
+      template(v-if='firstLoad && !items.length')
+        .pay-card.pay-card--skeleton(v-for='idx in 4', :key='`skel-${idx}`')
           .pay-card__row
-            span.pay-card__name {{ getShortNameFromCertificate(row.username_certificate) || row.username }}
+            q-skeleton(type='text', width='45%')
+            q-skeleton(type='rect', width='88px', height='22px')
+          .pay-card__row
+            q-skeleton(type='text', width='32%')
+            q-skeleton(type='text', width='40%')
+          .pay-card__row.pay-card__row--meta
+            q-skeleton(type='text', width='28%')
+            q-skeleton(type='text', width='30%')
+      template(v-else)
+        .pay-card(
+          v-for='row in items',
+          :key='row.id',
+          :id='`pay-card-${row.id}`',
+          @click='openDrawer(row)'
+        )
+          .pay-card__row
+            span.pay-card__name {{ hideActions ? (paymentSubject(row) || row.type_label) : (getShortNameFromCertificate(row.username_certificate) || row.username) }}
             .cell-status
               BaseBadge(:variant='getStatusVariant(row.status)') {{ row.status_label }}
               BaseBadge(v-if='reportBadge(row)', :variant='reportBadge(row)?.variant') {{ reportBadge(row)?.label }}
-              q-icon.proof-icon.proof-icon--ok(v-if='!hideActions && proofState(row) === "attached"', name='receipt_long', size='16px')
-                q-tooltip {{ $t('cooperative.listOfPaymentsWidget.proofAttachedTooltip') }}
-              q-icon.proof-icon.proof-icon--missing(v-else-if='!hideActions && proofState(row) === "missing"', name='receipt_long', size='16px')
-                q-tooltip {{ $t('cooperative.listOfPaymentsWidget.proofMissingTooltip') }}
           .pay-card__row
             span.pay-card__amount
               q-icon.q-mr-xs(
@@ -151,65 +137,32 @@
           .pay-card__row.pay-card__row--meta
             span {{ directionLabel(row) }}
             span {{ formatDateToHumanDateTime(row.created_at) }}
-        .pay-card__actions(
-          v-if='!hideActions && !readOnly && ["EXPIRED", "PENDING", "FAILED"].includes(row.status)',
-          @click.stop
-        )
-          SetOrderPaidStatusButton(:id='row.id')
-          SetOrderRefundedStatusButton(v-if='!isNonDeclinablePayout(row.type)', :id='row.id')
-        template(v-if='expanded.get(row.id)')
-          PaymentDetails.pay-card__details(:payment='row')
-          //- Чек об оплате — ядро, для любого исходящего платежа (стол кассира).
-          .q-mt-sm(v-if='!hideActions && paymentProofHash(row)')
-            AttachPaymentProofPanel(
-              :payment-hash='paymentProofHash(row) ?? ""',
-              :readonly='readOnly',
-              :step='expenseProofRef(row) ? { number: 1, title: $t("cooperative.listOfPaymentsWidget.confirmPaymentStep") } : undefined',
-              @uploaded='onProofUploaded(row)'
-            )
-          .expense-flow.q-mt-sm(v-if='!hideActions && expenseProofRef(row)')
-            AttachExpenseProofPanel(
-              :proposal-hash='expenseProofRef(row)?.proposal_hash ?? ""',
-              :item-hash='expenseProofRef(row)?.item_hash ?? ""',
-              :readonly='readOnly'
-            )
-            ReportExpenseAdvancePanel(
-              :proposal-hash='expenseProofRef(row)?.proposal_hash ?? ""',
-              :item-hash='expenseProofRef(row)?.item_hash ?? ""',
-              :on-behalf='true',
-              :readonly='readOnly',
-              :report-state='advanceReportState(row)',
-              :reported-amount='advanceReportedAmount(row)',
-              :step='{ number: 2, title: $t("cooperative.listOfPaymentsWidget.reportStep") }',
-              @reported='onReported'
-            )
-          ReportExpenseAdvancePanel.q-mt-sm(
-            v-else-if='advanceReportRef(row)',
-            :proposal-hash='advanceReportRef(row)?.proposal_hash ?? ""',
-            :item-hash='advanceReportRef(row)?.item_hash ?? ""',
-            :report-state='advanceReportState(row)',
-            :reported-amount='advanceReportedAmount(row)',
-            @reported='onReported'
-          )
-          ExpenseSettlementBasisPanel.q-mt-sm(
-            v-if='settlementRef(row)',
-            :proposal-hash='settlementRef(row)?.proposal_hash ?? ""',
-            :item-hash='settlementRef(row)?.item_hash ?? ""',
-            :settlement-amount='`${row.quantity} ${row.symbol}`',
-            :is-return='settlementRef(row)?.isReturn ?? false',
-            :description='settlementRef(row)?.description ?? ""',
-            @open-source='openSourcePayment'
-          )
+          .pay-card__actions(v-if='!hideActions && canCashierAct(row)', @click.stop)
+            SetOrderPaidStatusButton(:id='row.id')
+            SetOrderRefundedStatusButton(v-if='!isNonDeclinablePayout(row.type)', :id='row.id')
+          .pay-card__actions(v-else-if='hideActions && (rowNeedsOwnReport(row) || rowNeedsOwnPayment(row))', @click.stop)
+            BaseButton(
+              v-if='rowNeedsOwnReport(row)',
+              variant='primary',
+              size='sm',
+              @click='openDrawer(row)'
+            ) {{ $t('cooperative.listOfPaymentsWidget.reportActionLabel') }}
+            BaseButton(
+              v-else,
+              variant='primary',
+              size='sm',
+              @click='openDrawer(row)'
+            ) {{ $t('cooperative.listOfPaymentsWidget.payActionLabel') }}
 
-      .table-foot
-        span {{ rangeLabel }}
-        BaseButton(
-          v-if='hasMore',
-          variant='ghost',
-          size='sm',
-          :loading='onLoading',
-          @click='loadMore'
-        ) {{ $t('cooperative.listOfPaymentsWidget.loadMoreLabel') }}
+        .table-foot
+          span {{ rangeLabel }}
+          BaseButton(
+            v-if='hasMore',
+            variant='ghost',
+            size='sm',
+            :loading='onLoading',
+            @click='loadMore'
+          ) {{ $t('cooperative.listOfPaymentsWidget.loadMoreLabel') }}
 
   EmptyState(
     v-else,
@@ -218,24 +171,40 @@
   )
     template(#icon)
       q-icon(name='receipt_long', size='48px')
+
+  //- Правая панель с подробностями платежа, отчётом по авансу и QR-кодом возврата.
+  PaymentDetailsDrawer(
+    v-model='drawerOpen',
+    :payment='selectedPayment',
+    :hide-actions='hideActions',
+    :read-only='readOnly',
+    :non-declinable='selectedPayment ? isNonDeclinablePayout(selectedPayment.type) : false',
+    :payment-proof-hash='selectedPayment ? paymentProofHash(selectedPayment) : null',
+    :expense-proof-ref='selectedPayment ? expenseProofRef(selectedPayment) : null',
+    :advance-report-ref='selectedPayment ? advanceReportRef(selectedPayment) : null',
+    :settlement-ref='selectedPayment ? settlementRef(selectedPayment) : null',
+    :report-state='selectedPayment ? advanceReportState(selectedPayment) : ""',
+    :reported-amount='selectedPayment ? advanceReportedAmount(selectedPayment) : ""',
+    :report-badge='selectedPayment ? reportBadge(selectedPayment) : null',
+    :related-settlement-payment='selectedSettlementPayment',
+    @reported='onReported',
+    @open-source='openSourcePayment',
+    @open-payment='openPaymentById',
+    @proof-uploaded='onProofUploaded'
+  )
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed, reactive, nextTick } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { Zeus } from '@coopenomics/sdk';
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { usePaymentStore } from 'src/entities/Payment/model';
+import { useSessionStore } from 'src/entities/Session';
 import { SetOrderPaidStatusButton } from 'src/features/Payment/SetStatus/ui/SetOrderPaidStatusButton';
 import { SetOrderRefundedStatusButton } from 'src/features/Payment/SetStatus/ui/SetOrderRefundedStatusButton';
-import { AttachExpenseProofPanel } from 'src/features/Payment/AttachExpenseProof';
-import { AttachPaymentProofPanel } from 'src/features/Payment/AttachPaymentProof';
-import { ReportExpenseAdvancePanel } from 'src/features/Payment/ReportExpenseAdvance';
-import { ExpenseSettlementBasisPanel } from 'src/features/Payment/ExpenseSettlementBasis';
-import { useSessionStore } from 'src/entities/Session';
-import { PaymentDetails } from 'src/shared/ui';
-import { BaseBadge, BaseButton, EmptyState, TableSkeleton } from '@coopenomics/ui-kit';
-import type { BaseBadgeVariant, TableSkeletonColumn } from '@coopenomics/ui-kit';
-import type { IPayment } from 'src/entities/Payment/model/types';
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils/dates/formatDateToHumanDateTime';
 import { formatAsset2Digits } from 'src/shared/lib/utils';
@@ -244,10 +213,11 @@ import {
   reportStateLabel,
   reportStateVariant,
 } from 'src/shared/lib/expenses';
-import { paymentStatusVariant } from 'src/shared/lib/payment';
-import { Zeus } from '@coopenomics/sdk';
-import { t } from 'src/shared/i18n';
+import { isGostQrString, paymentStatusVariant } from 'src/shared/lib/payment';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
+import { t } from 'src/shared/i18n';
+import PaymentDetailsDrawer, { type IPaymentRow } from './PaymentDetailsDrawer.vue';
 
 const props = defineProps({
   username: {
@@ -269,63 +239,61 @@ const props = defineProps({
 
 const route = useRoute();
 const paymentStore = usePaymentStore();
+const session = useSessionStore();
+
 const payments = computed(() => paymentStore.payments);
-// Zeus scalar ID не имеет резолвера → IPayment.id типизирован как unknown,
-// что ломает шаблонные expanded.get/.set(row.id) и :id-биндинги. Внутри
-// виджета сужаем id до string (UI-форма строки): на проводе это всегда
-// строковый ID платежа.
-type IPaymentRow = Omit<IPayment, 'id'> & { id: string };
 const items = computed<IPaymentRow[]>(
   () => (payments.value?.items ?? []) as unknown as IPaymentRow[],
 );
-const onLoading = ref(false);
 
-// Статус платежа → canon-вариант бейджа (точка + цвет из дизайн-токенов).
-// Общая карта — src/shared/lib/payment (переиспользуется и на «Мои средства»
-// Стола заказов для статуса выплаты матпомощи).
+const onLoading = ref(true);
+const firstLoad = useFirstLoad(onLoading);
+
 const getStatusVariant = paymentStatusVariant;
 
 const isIncoming = (direction?: string | null): boolean =>
   direction === Zeus.PaymentDirection.INCOMING;
 
-// Направление читается одинаково на всех столах — относительно кооператива,
-// как оно и записано в цепи: взнос пайщика входящий, выплата пайщику
-// исходящая. Раньше на личном столе направление переворачивалось «от лица
-// пайщика», и собственный паевой взнос показывался исходящим — читалось как
-// списание, хотя пайщик деньги внёс. Один платёж не может называться в
-// кабинете двумя разными словами в зависимости от того, кто на него смотрит.
 const displayDirection = (row: IPaymentRow): string | null | undefined => row.direction;
+
 const directionLabel = (row: IPaymentRow): string =>
-  isIncoming(displayDirection(row)) ? t('cooperative.listOfPaymentsWidget.directionIncoming') : t('cooperative.listOfPaymentsWidget.directionOutgoing');
+  isIncoming(displayDirection(row))
+    ? t('cooperative.listOfPaymentsWidget.directionIncoming')
+    : t('cooperative.listOfPaymentsWidget.directionOutgoing');
+
 const directionHint = (row: IPaymentRow): string => {
   const incoming = isIncoming(displayDirection(row));
   return props.hideActions
-    ? incoming ? t('cooperative.listOfPaymentsWidget.hintIncomingSelf') : t('cooperative.listOfPaymentsWidget.hintOutgoingSelf')
-    : incoming ? t('cooperative.listOfPaymentsWidget.hintIncomingOther') : t('cooperative.listOfPaymentsWidget.hintOutgoingOther');
+    ? incoming
+      ? t('cooperative.listOfPaymentsWidget.hintIncomingSelf')
+      : t('cooperative.listOfPaymentsWidget.hintOutgoingSelf')
+    : incoming
+      ? t('cooperative.listOfPaymentsWidget.hintIncomingOther')
+      : t('cooperative.listOfPaymentsWidget.hintOutgoingOther');
 };
 
-// Сумма — всегда 2 знака после запятой (не сырой on-chain precision=4).
 const amountLabel = (row: IPaymentRow): string =>
   formatAsset2Digits(`${row.quantity} ${row.symbol}`);
 
-// Платежи, которые кассир не может отклонить — только «Подтвердить»:
-// возврат вступительного/мин.паевого (совет уже отказал в приёме), оплата
-// расхода по СЗ (совет уже утвердил расход) и материальная помощь (совет
-// принял решение о выплате). Во всех трёх случаях решение уже принято советом
-// и кассир его не пересматривает: если реквизиты неверны, он уточняет их у
-// получателя лично и выплачивает — отказ решением совета не отменяется.
+const paymentSubject = (row: IPaymentRow): string => {
+  const data = row.blockchain_data as { description?: string } | null;
+  return data?.description || '';
+};
+
 const isNonDeclinablePayout = (type?: string | null): boolean =>
   type === Zeus.PaymentType.REGISTRATION_REFUND ||
   type === Zeus.PaymentType.EXPENSE ||
   type === Zeus.PaymentType.AID;
 
-// Material-иконки (канон запрещает FontAwesome fa-*).
-const getDirectionIcon = (direction?: string | null) => {
-  return isIncoming(direction) ? 'arrow_downward' : 'arrow_upward';
-};
+const getDirectionIcon = (direction?: string | null): string =>
+  isIncoming(direction) ? 'arrow_downward' : 'arrow_upward';
 
-// Ссылка на позицию СЗ для блока «Подтверждение оплаты»: только у платежей
-// расхода и только после подтверждения кассиром (чек появляется по факту).
+const canCashierAct = (row: IPaymentRow): boolean =>
+  !props.readOnly &&
+  [Zeus.PaymentStatus.EXPIRED, Zeus.PaymentStatus.PENDING, Zeus.PaymentStatus.FAILED].includes(
+    row.status,
+  );
+
 const expenseProofRef = (
   row: IPaymentRow,
 ): { proposal_hash: string; item_hash: string } | null => {
@@ -336,19 +304,12 @@ const expenseProofRef = (
   return { proposal_hash: data.proposal_hash, item_hash: data.item_hash };
 };
 
-// Ядровый «чек об оплате»: любой ИСХОДЯЩИЙ платёж после оплаты (PAID/COMPLETED)
-// сопровождается чеком, привязка по hash платежа. Единый механизм на все
-// исходящие (возврат паевого/withdrawal/registration-refund/аванс расхода).
 const paymentProofHash = (row: IPaymentRow): string | null => {
   if (row.direction !== Zeus.PaymentDirection.OUTGOING) return null;
   if (![Zeus.PaymentStatus.PAID, Zeus.PaymentStatus.COMPLETED].includes(row.status)) return null;
   return row.hash ?? null;
 };
 
-// Личный реестр пайщика (hideActions): получатель аванса под отчёт прикладывает
-// чек и подаёт отчёт по своей позиции. Механику (ADVANCE/DIRECT) панель
-// проверяет сама по данным СЗ и для DIRECT не отображается.
-const session = useSessionStore();
 const advanceReportRef = (
   row: IPaymentRow,
 ): { proposal_hash: string; item_hash: string } | null => {
@@ -357,16 +318,12 @@ const advanceReportRef = (
   return expenseProofRef(row);
 };
 
-// Зеркало состояния отчёта и заявленной суммы (blockchain_data платежа выдачи
-// аванса) — панель отчёта прячет форму после подачи и показывает заявленный факт.
 const advanceReportState = (row: IPaymentRow): string =>
   (row.blockchain_data as { report_state?: string } | null)?.report_state ?? '';
+
 const advanceReportedAmount = (row: IPaymentRow): string =>
   (row.blockchain_data as { reported_amount?: string } | null)?.reported_amount ?? '';
 
-// Расчётный платёж (возврат недорасхода / доплата перерасхода) — ссылка на
-// исходную позицию-аванс, чтобы кассир видел основание (аванс/факт/документы),
-// не выискивая исходный платёж среди сотен строк реестра.
 const settlementRef = (
   row: IPaymentRow,
 ): { proposal_hash: string; item_hash: string; isReturn: boolean; description: string } | null => {
@@ -385,10 +342,6 @@ const settlementRef = (
   };
 };
 
-// Статус отчёта по авансу — только на личном столе пайщика и только у платежа
-// выдачи аванса (EXPENSE). Источник — зеркало blockchain_data.report_state;
-// дефолт «Требуется отчёт», пока пайщик не отчитался. Расчётные платежи
-// (EXPENSE_RETURN/EXPENSE_OVERSPEND) свой отчёт-бейдж не показывают.
 const reportBadge = (
   row: IPaymentRow,
 ): { label: string; variant: BaseBadgeVariant } | null => {
@@ -402,56 +355,135 @@ const reportBadge = (
   return { label: reportStateLabel(state), variant: reportStateVariant(state) };
 };
 
-// Отметка «чек об оплате приложен»: бэкенд зеркалит число чеков в
-// blockchain_data.proof_count при каждой загрузке/удалении файла. Для любого
-// исходящего платежа после оплаты.
+// Требуется отчёт пайщика по выданному авансу.
+const rowNeedsOwnReport = (row: IPaymentRow): boolean => {
+  if (!advanceReportRef(row)) return false;
+  const state = (advanceReportState(row) as ExpenseReportState) || ExpenseReportState.AWAITING;
+  return state === ExpenseReportState.AWAITING;
+};
+
+// Ожидается оплата пайщиком по входящему платежу (возврат остатка аванса или ГОСТ-QR взнос).
+// Для истёкших (EXPIRED) и упавших на проводке (FAILED) платежей кнопку оплаты не показываем,
+// чтобы исключить повторную оплату уже отправленного или просроченного счёта.
+const rowNeedsOwnPayment = (row: IPaymentRow): boolean => {
+  if (!props.hideActions) return false;
+  if (row.direction !== Zeus.PaymentDirection.INCOMING) return false;
+  if (row.status !== Zeus.PaymentStatus.PENDING) return false;
+  return (
+    row.type === Zeus.PaymentType.EXPENSE_RETURN ||
+    isGostQrString(row.payment_details?.data)
+  );
+};
+
+// Верхний блок «Требуют вашего действия» на личном столе пайщика:
+// собирает незакрытые отчёты по авансам и ожидающие возвраты остатка.
+const actionRequiredItems = computed(() => {
+  if (!props.hideActions) return [];
+  const entries: Array<{ row: IPaymentRow; subtitle: string; buttonLabel: string }> = [];
+  for (const row of items.value) {
+    if (rowNeedsOwnReport(row)) {
+      entries.push({
+        row,
+        subtitle: t('cooperative.listOfPaymentsWidget.actionRequiredReportSubtitle'),
+        buttonLabel: t('cooperative.listOfPaymentsWidget.reportActionLabel'),
+      });
+    } else if (row.type === Zeus.PaymentType.EXPENSE_RETURN && rowNeedsOwnPayment(row)) {
+      entries.push({
+        row,
+        subtitle: t('cooperative.listOfPaymentsWidget.actionRequiredReturnSubtitle'),
+        buttonLabel: t('cooperative.listOfPaymentsWidget.payByQrActionLabel'),
+      });
+    }
+  }
+  return entries;
+});
+
 const proofState = (row: IPaymentRow): 'attached' | 'missing' | 'none' => {
   if (!paymentProofHash(row)) return 'none';
   const count = (row.blockchain_data as { proof_count?: number } | null)?.proof_count ?? 0;
   return count > 0 ? 'attached' : 'missing';
 };
 
-// Локально отражаем загруженный чек, не перезагружая реестр.
 const onProofUploaded = (row: IPaymentRow): void => {
   const data = (row.blockchain_data ?? {}) as { proof_count?: number };
   row.blockchain_data = { ...data, proof_count: (data.proof_count ?? 0) + 1 };
 };
 
-// Колонки скелетона повторяют шапку реальной таблицы платежей; колонка
-// «Действия» появляется только когда экшены не скрыты — как и в таблице.
-const skeletonColumns = computed<TableSkeletonColumn[]>(() => {
-  const cols: TableSkeletonColumn[] = [
-    { class: 'col-toggle', cell: 'icon' },
-    { label: t('cooperative.listOfPaymentsWidget.column.username'), cell: 'text' },
-    { label: t('cooperative.listOfPaymentsWidget.column.createdAt'), cell: 'text', cellWidth: '120px' },
-    { label: t('cooperative.listOfPaymentsWidget.column.amount'), class: 'col-num', cell: 'text', cellWidth: '64px' },
-    { label: t('cooperative.listOfPaymentsWidget.typeHeader'), class: 'col-type', cell: 'text' },
-    { label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), class: 'col-status', cell: 'badge' },
-  ];
-  // «Действия» — только на столе совета (не на личном столе пайщика).
-  if (!props.hideActions) {
-    cols.push({ label: t('cooperative.listOfPaymentsWidget.actionsHeader'), class: 'col-action', cell: 'icon' });
+// ─── Колонки BaseTable ──────────────────────────────────────────────────────
+const columns = computed<BaseTableColumn<IPaymentRow>[]>(() => {
+  if (props.hideActions) {
+    return [
+      { key: 'created_at', label: t('cooperative.listOfPaymentsWidget.column.createdAt'), width: '148px', sortable: true, nowrap: true },
+      { key: 'type', label: t('cooperative.listOfPaymentsWidget.typeHeader') },
+      { key: 'quantity', label: t('cooperative.listOfPaymentsWidget.column.amount'), width: '176px', sortable: true, numeric: true, nowrap: true },
+      { key: 'status', label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), width: '216px', sortable: true },
+      { key: 'actions', label: t('cooperative.listOfPaymentsWidget.actionsHeader'), width: '148px', align: 'right', nowrap: true },
+    ];
   }
-  return cols;
+  return [
+    { key: 'username', label: t('cooperative.listOfPaymentsWidget.column.username'), sortable: true },
+    { key: 'created_at', label: t('cooperative.listOfPaymentsWidget.column.createdAt'), width: '148px', sortable: true, nowrap: true },
+    { key: 'quantity', label: t('cooperative.listOfPaymentsWidget.column.amount'), width: '176px', sortable: true, numeric: true, nowrap: true },
+    { key: 'type', label: t('cooperative.listOfPaymentsWidget.typeHeader') },
+    { key: 'status', label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), width: '190px', sortable: true },
+    { key: 'actions', label: t('cooperative.listOfPaymentsWidget.actionsHeader'), width: '188px', align: 'right', nowrap: true },
+  ];
 });
 
-const sortState = reactive({ sortBy: '', sortDir: '' as '' | 'asc' | 'desc' });
+// ─── Правая панель DetailsDrawer ────────────────────────────────────────────
+const drawerOpen = ref(false);
+const selectedPaymentId = ref<string | null>(null);
 
-const sortMark = (col: string): string => {
-  if (sortState.sortBy !== col) return '';
-  return sortState.sortDir === 'asc' ? '↑' : '↓';
+const selectedPayment = computed<IPaymentRow | null>(() => {
+  if (!selectedPaymentId.value) return null;
+  return items.value.find((p) => p.id === selectedPaymentId.value) ?? null;
+});
+
+// Связанный расчётный платёж (возврат/доплата) для открытого платежа выдачи аванса.
+const selectedSettlementPayment = computed<{ id: string; isReturn: boolean; isPending: boolean } | null>(() => {
+  const current = selectedPayment.value;
+  if (!current || current.type !== Zeus.PaymentType.EXPENSE || !current.hash) return null;
+  const currentHash = current.hash.toLowerCase();
+  const found = items.value.find((p) => {
+    if (p.type !== Zeus.PaymentType.EXPENSE_RETURN && p.type !== Zeus.PaymentType.EXPENSE_OVERSPEND) {
+      return false;
+    }
+    if (p.status === Zeus.PaymentStatus.CANCELLED) return false;
+    const itemHash = (p.blockchain_data as { item_hash?: string } | null)?.item_hash;
+    return itemHash?.toLowerCase() === currentHash;
+  });
+  if (!found) return null;
+  return {
+    id: found.id,
+    isReturn: found.type === Zeus.PaymentType.EXPENSE_RETURN,
+    isPending: found.status === Zeus.PaymentStatus.PENDING,
+  };
+});
+
+const openDrawer = (row: IPaymentRow): void => {
+  selectedPaymentId.value = row.id;
+  drawerOpen.value = true;
 };
 
-const onSort = (col: string): void => {
-  if (sortState.sortBy === col) {
-    sortState.sortDir = sortState.sortDir === 'asc' ? 'desc' : 'asc';
-  } else {
-    sortState.sortBy = col;
-    sortState.sortDir = 'asc';
-  }
+const switchDrawerTo = async (row: IPaymentRow): Promise<void> => {
+  drawerOpen.value = false;
+  await nextTick();
+  openDrawer(row);
+};
+
+const openPaymentById = (paymentId: string): void => {
+  const target = items.value.find((p) => p.id === paymentId);
+  if (target) void switchDrawerTo(target);
+};
+
+// ─── Сортировка и загрузка ──────────────────────────────────────────────────
+const sortState = reactive({ sortBy: '', sortDir: '' as '' | 'asc' | 'desc' });
+
+const onTableSort = (payload: { sortBy: string; descending: boolean }): void => {
+  sortState.sortBy = payload.sortBy;
+  sortState.sortDir = payload.descending ? 'desc' : 'asc';
   paymentStore.clear();
-  expanded.clear();
-  loadPayments(1);
+  void loadPayments(1);
 };
 
 const PAGE_SIZE = 25;
@@ -461,28 +493,20 @@ const sortOptions = () => ({
   sortBy: sortState.sortBy || undefined,
   sortOrder: sortState.sortDir
     ? (sortState.sortDir.toUpperCase() as 'ASC' | 'DESC')
-    : ('ASC' as const),
+    : ('DESC' as const),
 });
 
 const loadPayments = async (page = 1): Promise<void> => {
   try {
     onLoading.value = true;
     await paymentStore.loadPayments(paymentsFilter(), { page, limit: PAGE_SIZE, ...sortOptions() });
-
-    // Платежи с ошибкой разворачиваем сразу — пользователю важна причина.
-    items.value.forEach((p) => {
-      if (p.status === Zeus.PaymentStatus.FAILED) expanded.set(p.id, true);
-    });
-  } catch (e: any) {
+  } catch (e: unknown) {
     FailAlert(e);
   } finally {
     onLoading.value = false;
   }
 };
 
-// Живой список: новый платёж, смена статуса, зачисление и отмена приходят по
-// ленте изменений (таблица payments; пайщику — его строки, совету — все).
-// Перечитываются все показанные страницы одним запросом, без скелетона.
 useLiveReload(
   [
     { code: 'core', table: 'payments' },
@@ -504,35 +528,35 @@ const hasMore = computed(
 const rangeLabel = computed(() => {
   const total = payments.value?.totalCount ?? items.value.length;
   const shown = items.value.length;
-  return shown ? t('cooperative.listOfPaymentsWidget.rangeLabel', { shown, total }) : t('cooperative.listOfPaymentsWidget.rangeEmptyLabel', { total });
+  return shown
+    ? t('cooperative.listOfPaymentsWidget.rangeLabel', { shown, total })
+    : t('cooperative.listOfPaymentsWidget.rangeEmptyLabel', { total });
 });
 
 const loadMore = (): void => {
   if (onLoading.value || !hasMore.value) return;
-  loadPayments((payments.value?.currentPage ?? 1) + 1);
+  void loadPayments((payments.value?.currentPage ?? 1) + 1);
 };
 
-const expanded = reactive(new Map<string | number, boolean>());
-const toggleExpand = (id: string | number): void => {
-  expanded.set(id, !expanded.get(id));
-};
-
-// После отчёта по авансу с недо-/перерасходом заводится отдельный платёж
-// расчёта — перезагружаем реестр и сразу раскрываем её (по хэшу), чтобы пайщик
-// увидел реквизиты для оплаты, не догадываясь нажать «развернуть».
+// После отчёта с недо-/перерасходом перезагружаем реестр, закрываем старый
+// платёж аванса и открываем созданный платёж расчёта, чтобы пайщик сразу
+// увидел сумму, QR-код и реквизиты возврата.
 const onReported = async (settlementHash?: string): Promise<void> => {
-  paymentStore.clear();
-  expanded.clear();
-  await loadPayments(1);
+  await paymentStore.reloadLoaded(paymentsFilter(), sortOptions(), PAGE_SIZE);
   if (!settlementHash) return;
-  const row = items.value.find((p) => p.hash === settlementHash);
-  if (row) expanded.set(row.id, true);
+  const targetHash = settlementHash.toLowerCase();
+  let row = items.value.find((p) => p.hash?.toLowerCase() === targetHash);
+  if (!row) {
+    paymentStore.clear();
+    await loadPayments(1);
+    row = items.value.find((p) => p.hash?.toLowerCase() === targetHash);
+  }
+  if (row) await switchDrawerTo(row);
 };
 
-// Кассир жмёт «Основание» в расчётном платеже (возврат/доплата) → раскрываем
-// платёж выдачи аванса (его hash == item_hash расчётного платежа) и прокручиваем
-// к нему. Так видно, сколько выдавалось и что в чеке, без поиска строки вручную.
-const openSourcePayment = async (itemHash: string): Promise<void> => {
+// Переход из расчётного платежа (возврат/доплата) к исходному платежу выдачи аванса
+// прямо внутри правого дровера.
+const openSourcePayment = (itemHash: string): void => {
   const target = items.value.find(
     (p) => p.hash?.toLowerCase() === itemHash.toLowerCase(),
   );
@@ -540,65 +564,137 @@ const openSourcePayment = async (itemHash: string): Promise<void> => {
     FailAlert(t('cooperative.listOfPaymentsWidget.advancePaymentNotFoundError'));
     return;
   }
-  expanded.set(target.id, true);
-  await nextTick();
-  const el =
-    document.getElementById(`pay-row-${target.id}`) ??
-    document.getElementById(`pay-card-${target.id}`);
-  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  void switchDrawerTo(target);
 };
 
-// Пришли из детали расхода по «Открыть в реестре платежей» (?focus=<hash>) —
-// после загрузки тихо раскрываем нужный платёж и прокручиваем к нему. Если он
-// не на текущей странице — молчим (фильтр по :username? обычно укладывает все
-// платежи владельца в одну страницу).
-const focusPaymentByHash = async (hash: string): Promise<void> => {
+const focusPaymentByHash = (hash: string): void => {
   const target = items.value.find(
     (p) => p.hash?.toLowerCase() === hash.toLowerCase(),
   );
   if (!target) return;
-  expanded.set(target.id, true);
-  await nextTick();
-  const el =
-    document.getElementById(`pay-row-${target.id}`) ??
-    document.getElementById(`pay-card-${target.id}`);
-  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  openDrawer(target);
 };
 
 onMounted(async () => {
   paymentStore.clear();
-  expanded.clear();
   await loadPayments();
   const focus = route.query.focus;
-  if (typeof focus === 'string' && focus) await focusPaymentByHash(focus);
+  if (typeof focus === 'string' && focus) focusPaymentByHash(focus);
 });
 </script>
 
 <style lang="scss" scoped>
-.payments-table {
+.payments-widget {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
 }
 
-.table-scroll {
-  overflow-x: auto;
+/* ─── Блок «Требуют вашего действия» (личный стол пайщика) ──────────────── */
+.action-queue {
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
 }
 
-/* Десктоп — таблица, мобайл (≤599px) — карточки. Глобальный канон
-   (components.css) форсит .table { min-width:0 !important } + посимвольный
-   перенос ячеек на узких экранах, из-за чего таблица из 7–8 колонок
-   схлопывается в нечитаемые буквы-в-столбик. Поэтому на телефоне таблицу
-   скрываем и показываем карточную раскладку (как реестр документов).
-   ВАЖНО: .payments-cards ниже задаёт display:flex с той же специфичностью,
-   что и одиночный .pmt-mobile, и перебивал бы display:none по порядку
-   источника (карточки лезли на десктоп поверх таблицы). Поэтому скрытие/показ
-   вешаем на двойной селектор .payments-cards.pmt-mobile — он специфичнее. */
+.action-queue__head {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  padding: var(--p-3) var(--p-4);
+  border-bottom: 1px solid var(--p-line);
+}
+
+.action-queue__icon {
+  color: var(--p-warn);
+}
+
+.action-queue__title {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.action-queue__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.action-queue__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-4);
+  padding: var(--p-3) var(--p-4);
+  cursor: pointer;
+  border-bottom: 1px solid var(--p-line);
+  transition: background 0.15s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--p-surface-2);
+  }
+}
+
+.action-queue__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.action-queue__label {
+  font-weight: 600;
+  color: var(--p-ink);
+  overflow-wrap: break-word;
+}
+
+.action-queue__sub {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+
+.action-queue__right {
+  display: flex;
+  align-items: center;
+  gap: var(--p-4);
+  flex-shrink: 0;
+}
+
+.action-queue__amount {
+  font-weight: 600;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .action-queue__item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--p-3);
+  }
+
+  .action-queue__right {
+    justify-content: space-between;
+  }
+}
+
+/* ─── Десктоп таблица vs мобайл карточки ────────────────────────────────── */
 .payments-cards.pmt-mobile {
   display: none;
 }
+
 @media (max-width: 599px) {
   .pmt-desktop {
     display: none;
   }
+
   .payments-cards.pmt-mobile {
     display: flex;
   }
@@ -607,35 +703,34 @@ onMounted(async () => {
 .payments-cards {
   display: flex;
   flex-direction: column;
-  gap: var(--p-2, 8px);
+  gap: var(--p-2);
 }
 
 .pay-card {
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-}
-
-.pay-card__main {
   display: flex;
   flex-direction: column;
-  gap: var(--p-2, 8px);
+  gap: var(--p-2);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  padding: var(--p-3) var(--p-4);
   cursor: pointer;
+}
+
+.pay-card--skeleton {
+  cursor: default;
 }
 
 .pay-card__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--p-3, 12px);
+  gap: var(--p-3);
 }
 
 .pay-card__name {
   font-weight: 500;
-  color: var(--p-ink-1);
-  /* Имя занимает свободную ширину и обрезается «…», а не рассыпается в
-     столбик, когда рядом длинный бейдж статуса. */
+  color: var(--p-ink);
   flex: 1 1 auto;
   min-width: 0;
   white-space: nowrap;
@@ -646,7 +741,7 @@ onMounted(async () => {
 .pay-card__amount {
   display: inline-flex;
   align-items: center;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -667,162 +762,94 @@ onMounted(async () => {
 
 .pay-card__actions {
   display: flex;
-  gap: var(--p-2, 8px);
-  margin-top: var(--p-3, 12px);
+  flex-wrap: wrap;
+  gap: var(--p-2);
+  margin-top: var(--p-2);
 }
 
-.pay-card__details {
-  margin-top: var(--p-3, 12px);
-  padding-top: var(--p-3, 12px);
-  border-top: 1px solid var(--p-line);
-}
-
-/* Глобальный канон снимает min-width (.table{min-width:0!important}) — без
-   него колонки сжимаются уже контента и кнопки действий наезжают на статус.
-   Перебиваем !important: при нехватке ширины таблица скроллится в
-   .table-scroll, а не схлопывает колонки (как журнал уведомлений).
-   Ширины колонок вместе с колонкой пайщика укладываются в min-width (900px с
-   действиями, 780px без): сумма «1 000 000,00 RUB» со стрелкой, тип
-   «Регистрационный взнос» и статус в две строки не наезжают на соседей
-   (замечание владельца 18.11.2026). Уже — таблица скроллится в .table-scroll.
-   Поля ячеек поджаты до --p-3, иначе восемь колонок по 40px полей не влезают. */
-.table {
-  table-layout: fixed !important;
-  min-width: 780px !important;
-}
-.table--actions {
-  min-width: 900px !important;
-}
-
-.table thead th,
-.table tbody td {
-  padding-left: var(--p-3);
-  padding-right: var(--p-3);
-}
-
-.col-toggle {
-  width: 40px;
-  text-align: center;
-}
-.col-date {
-  width: 100px;
-}
-.col-num {
-  width: 184px;
-}
-.col-type {
-  width: 160px;
-}
-.col-status {
-  width: 120px;
-}
-.col-action {
-  width: 136px;
-  text-align: right;
-}
-
-
-.col-sort {
-  cursor: pointer;
-  user-select: none;
-}
-
-/* Действия над платежом — компактной стопкой, прижатой к правому краю
-   колонки (td выровнен вправо). Равная ширина кнопок — через align-items:
-   stretch внутри inline-flex; слева остаётся воздух от статуса. */
-.cell-actions {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--p-2, 8px);
-}
-
-.cell-name,
-.cell-type {
+/* ─── Ячейки таблицы ────────────────────────────────────────────────────── */
+.cell-name {
+  font-weight: 500;
+  color: var(--p-ink);
   overflow-wrap: break-word;
 }
 
-/* Статус платежа текстом цвета состояния; переносится по словам. */
-.status-text {
-  font-size: var(--p-fs-body-sm);
-  font-weight: 500;
-  white-space: normal;
-}
-.status-text--pos {
-  color: var(--p-pos);
-}
-.status-text--neg {
-  color: var(--p-neg);
-}
-.status-text--warn {
-  color: var(--p-warn);
-}
-.status-text--info,
-.status-text--accent {
-  color: var(--p-info);
-}
-.status-text--neutral {
+.cell-date {
   color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
-.dir {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
+.cell-type {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.dir__amount {
-  color: var(--p-ink-1);
+.cell-type__main {
+  color: var(--p-ink);
+  overflow-wrap: break-word;
+}
+
+.cell-type__sub {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+  overflow-wrap: break-word;
 }
 
 .cell-status {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--p-2, 8px);
+  gap: var(--p-2);
+}
+
+.cell-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--p-2);
+}
+
+.dir {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dir__amount {
+  color: var(--p-ink);
+  font-weight: 500;
+}
+
+.dir--in {
+  color: var(--p-pos);
+}
+
+.dir--out {
+  color: var(--p-neg);
 }
 
 .proof-icon--ok {
   color: var(--p-pos);
 }
+
 .proof-icon--missing {
   color: var(--p-warn);
-}
-.dir--in {
-  color: var(--p-pos);
-}
-.dir--out {
-  color: var(--p-neg);
 }
 
 .no-actions {
   color: var(--p-ink-3);
 }
 
-.data-row {
-  cursor: pointer;
-}
-
-/* Раскрытая строка живёт в ширине таблицы (max-width: 0 у ячейки во всю
-   ширину при fixed-раскладке): длинные реквизиты переносятся, а не распирают
-   таблицу вбок. */
-.table tbody .expand-row td {
-  padding: 0 var(--p-4) var(--p-4);
-  background: var(--p-surface-2);
-  max-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Последовательные этапы кассира (подтверждение оплаты → отчёт пайщика):
-   разделяем хайрлайном, чтобы видно было «сейчас этот этап, потом следующий». */
-.expense-flow {
+.table-foot {
   display: flex;
-  flex-direction: column;
-  gap: var(--p-4);
-}
-
-.expense-flow > * + * {
-  padding-top: var(--p-4);
-  border-top: 1px solid var(--p-line);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3);
+  width: 100%;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
 }
 </style>
