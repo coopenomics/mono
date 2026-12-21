@@ -1486,7 +1486,6 @@ export type MessageKey =
   | 'cooperative.listOfPaymentsWidget.createdAtHeader'
   | 'cooperative.listOfPaymentsWidget.directionIncoming'
   | 'cooperative.listOfPaymentsWidget.directionOutgoing'
-  | 'cooperative.listOfPaymentsWidget.drawerCompletedAtLabel'
   | 'cooperative.listOfPaymentsWidget.drawerDetailsSection'
   | 'cooperative.listOfPaymentsWidget.drawerHashLabel'
   | 'cooperative.listOfPaymentsWidget.drawerPaymentSection'

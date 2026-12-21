@@ -198,7 +198,6 @@
       "createdAtHeader": "Дата создания {sortMark}",
       "directionIncoming": "Входящий",
       "directionOutgoing": "Исходящий",
-      "drawerCompletedAtLabel": "Дата проведения",
       "drawerDetailsSection": "Сведения о платеже",
       "drawerHashLabel": "Номер платежа",
       "drawerPaymentSection": "Оплата по QR-коду и реквизитам",

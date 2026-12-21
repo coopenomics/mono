@@ -99,12 +99,6 @@ DetailsDrawer(
           align='spread'
         )
         DataRow(
-          v-if='payment.completed_at',
-          :label='$t("cooperative.listOfPaymentsWidget.drawerCompletedAtLabel")',
-          :value='formatDateToHumanDateTime(payment.completed_at)',
-          align='spread'
-        )
-        DataRow(
           v-if='paymentShortNumber',
           :label='$t("cooperative.listOfPaymentsWidget.drawerHashLabel")',
           :value='paymentShortNumber',
