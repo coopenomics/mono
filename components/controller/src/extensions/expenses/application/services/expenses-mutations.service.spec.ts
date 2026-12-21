@@ -497,6 +497,49 @@ describe('ExpensesMutationsService', () => {
     expect(payments.create).not.toHaveBeenCalled()
   })
 
+  it('reportExpenseItem: потолок 2× учитывает неоплаченные позиции (APPROVED) той же служебной записки', async () => {
+    proposals.findByProposalHash.mockResolvedValue({
+      proposal_hash: '0xabc',
+      source_wallet: 'w.brn.expns',
+      total_planned: asset(2000),
+      total_actual: asset(1000),
+      callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      items: [
+        {
+          item_hash: '0xitem1',
+          mechanics: 0,
+          recipient_type: 0,
+          recipient: 'ant',
+          description: 'Оплаченный аванс',
+          planned_amount: asset(1000),
+          actual_amount: asset(1000),
+          status: 1,
+        },
+        {
+          item_hash: '0xitem2',
+          mechanics: 1,
+          recipient_type: 2,
+          recipient: '',
+          description: 'Ещё не оплаченная прямая позиция',
+          planned_amount: asset(1000),
+          actual_amount: asset(0),
+          status: 0,
+        },
+      ],
+    })
+    // Потолок 2× = 4000, уже оплачено 1000 + зарезервировано под неоплаченную позицию 1000 = 2000.
+    // Доплата 2500 (actual 3500) дала бы итог 4500 после оплаты второй позиции → отказ.
+    await expect(
+      service.reportExpenseItem({
+        coopname: 'voskhod',
+        proposal_hash: '0xabc',
+        item_hash: '0xitem1',
+        actual_amount: asset(3500),
+      } as ReportExpenseItemInputDTO),
+    ).rejects.toMatchObject({ code: 'EXPENSES_OVERSPEND_LIMIT_EXCEEDED' })
+    expect(payments.create).not.toHaveBeenCalled()
+  })
+
   it('reportExpenseItem: повторный отчёт по той же позиции платёжку не дублирует (идемпотентность)', async () => {
     mockProposalWithAdvance(1000)
     payments.findByHash.mockResolvedValue({ hash: 'existing-hash' })

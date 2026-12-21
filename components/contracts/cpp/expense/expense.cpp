@@ -414,14 +414,6 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
   eosio::check(overspend_amount.symbol == it->total_planned.symbol,
                "EXPENSES_OVERSPEND_SYMBOL_MISMATCH: Символ перерасхода не совпадает с валютой плана");
 
-  // Единый потолок перерасхода (C28-120): итоговая фактическая сумма по расходу
-  // не превышает двукратный изначально заявленный план (2 × total_planned).
-  const __int128 next_total =
-    static_cast<__int128>(it->total_actual.amount) + static_cast<__int128>(overspend_amount.amount);
-  const __int128 max_total = static_cast<__int128>(it->total_planned.amount) * 2;
-  eosio::check(next_total <= max_total,
-               "EXPENSES_OVERSPEND_LIMIT_EXCEEDED: Итоговая сумма расхода не может превышать двукратный утверждённый план");
-
   bool item_found = false;
   name item_recipient{};
   asset required_after = zero_like(it->total_planned);
@@ -445,11 +437,19 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
       }
     }
     eosio::check(item_found, "EXPENSES_ITEM_NOT_FOUND: item с заданным hash не найден в СЗ");
+    __int128 required_after_amount = 0;
     for (const auto& j : row.items) {
-      required_after += (j.status == static_cast<uint8_t>(D::ItemStatus::APPROVED))
-        ? j.planned_amount
-        : j.actual_amount;
+      required_after_amount += (j.status == static_cast<uint8_t>(D::ItemStatus::APPROVED))
+        ? static_cast<__int128>(j.planned_amount.amount)
+        : static_cast<__int128>(j.actual_amount.amount);
     }
+    // Единый потолок перерасхода (C28-120): итоговая сумма по расходу с учётом
+    // неоплаченных позиций плана не превышает двукратный изначально заявленный план
+    // (2 × total_planned), чтобы последующий payexp не смог пробить потолок.
+    const __int128 max_total = static_cast<__int128>(row.total_planned.amount) * 2;
+    eosio::check(required_after_amount <= max_total,
+                 "EXPENSES_OVERSPEND_LIMIT_EXCEEDED: Итоговая сумма расхода не может превышать двукратный утверждённый план");
+    required_after = asset{static_cast<int64_t>(required_after_amount), row.total_planned.symbol};
     row.total_actual += overspend_amount;
     row.updated_at   = eosio::current_time_point();
   });

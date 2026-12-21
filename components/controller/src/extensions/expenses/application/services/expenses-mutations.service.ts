@@ -330,13 +330,23 @@ export class ExpensesMutationsService {
       throw DomainError.badRequest('EXPENSES_SYMBOL_MISMATCH')
     }
 
+    const unpaidPlannedMinor = (proposal.items ?? [])
+      .filter((i) => i.status === 0 && i.planned_amount)
+      .reduce((acc, i) => {
+        const p = parseAssetToMinor(i.planned_amount)
+        if (p.symbol !== symbol) {
+          throw DomainError.badRequest('EXPENSES_SYMBOL_MISMATCH')
+        }
+        return acc + p.minor
+      }, 0)
+
     const pendingMinor = await this.sumPendingOverspendsMinor(
       coopname,
       proposal.items ?? [],
       currentItemHash,
       precision
     )
-    if (totalActual.minor + pendingMinor + deltaMinor > planned.minor * 2) {
+    if (totalActual.minor + unpaidPlannedMinor + pendingMinor + deltaMinor > planned.minor * 2) {
       throw DomainError.badRequest('EXPENSES_OVERSPEND_LIMIT_EXCEEDED')
     }
   }
