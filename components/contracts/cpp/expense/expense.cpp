@@ -402,44 +402,39 @@ void expense::returnexp(name coopname, checksum256 proposal_hash, checksum256 it
 void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256 item_hash,
                            asset overspend_amount) {
   require_auth(coopname);
-  eosio::check(overspend_amount.amount > 0, "overspend_amount должен быть положительным");
+  eosio::check(overspend_amount.is_valid() && overspend_amount.amount > 0,
+               "EXPENSES_OVERSPEND_AMOUNT_INVALID: overspend_amount должен быть положительным");
 
   auto tbl = get_proposals(get_self(), coopname);
   auto idx = tbl.get_index<"byhash"_n>();
   auto it  = idx.find(proposal_hash);
-  eosio::check(it != idx.end(), "СЗ не найден");
+  eosio::check(it != idx.end(), "EXPENSES_PROPOSAL_NOT_FOUND: СЗ не найден");
   eosio::check(it->status == static_cast<uint8_t>(D::ProposalStatus::PARTIALLY_PAID),
-               "Перерасход возможен только по СЗ в статусе PARTIALLY_PAID");
-  // Расходы кооперативного участка (branch::createexp) резервируют в пуле
-  // (w.brn.expns / w.mkt.ipool) ровно total_planned, а branch::onexpdone
-  // отклоняет total_actual > total_planned. Доплата сверх плана сломала бы
-  // закрытие СЗ и списала средства чужого участка из общего пула.
-  const bool is_branch_expense =
-    it->callback.contract == _branch ||
-    it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL ||
-    it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL;
-  if (is_branch_expense) {
-    eosio::check(overspend_amount.is_valid() && overspend_amount.symbol == it->total_planned.symbol,
-                 "EXPENSES_OVERSPEND_SYMBOL_MISMATCH: Символ перерасхода не совпадает с валютой плана");
-    eosio::check(
-      it->total_actual.amount <= it->total_planned.amount &&
-        overspend_amount.amount <= it->total_planned.amount - it->total_actual.amount,
-      "EXPENSES_OVERSPEND_FORBIDDEN: Перерасход сверх утверждённого плана по расходу кооперативного участка не допускается — оформите отдельную служебную записку");
-  }
+               "EXPENSES_OVERSPEND_WRONG_STATUS: Перерасход возможен только по СЗ в статусе PARTIALLY_PAID");
+  eosio::check(overspend_amount.symbol == it->total_planned.symbol,
+               "EXPENSES_OVERSPEND_SYMBOL_MISMATCH: Символ перерасхода не совпадает с валютой плана");
+
+  // Единый потолок перерасхода (C28-120): итоговая фактическая сумма по расходу
+  // не превышает двукратный изначально заявленный план (2 × total_planned).
+  const __int128 next_total =
+    static_cast<__int128>(it->total_actual.amount) + static_cast<__int128>(overspend_amount.amount);
+  const __int128 max_total = static_cast<__int128>(it->total_planned.amount) * 2;
+  eosio::check(next_total <= max_total,
+               "EXPENSES_OVERSPEND_LIMIT_EXCEEDED: Итоговая сумма расхода не может превышать двукратный утверждённый план");
 
   bool item_found = false;
   name item_recipient{};
+  asset required_after = zero_like(it->total_planned);
 
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     for (auto& i : row.items) {
       if (i.item_hash == item_hash) {
         eosio::check(i.status == static_cast<uint8_t>(D::ItemStatus::PAID),
-                     "Перерасход регистрируется только из статуса PAID");
+                     "EXPENSES_OVERSPEND_ITEM_NOT_PAID: Перерасход регистрируется только из статуса PAID");
         eosio::check(static_cast<D::Mechanics>(i.mechanics) == D::Mechanics::ADVANCE,
-                     "overspendexp применим только к ADVANCE-механике");
-        eosio::check(overspend_amount.is_valid() &&
-                     overspend_amount.symbol == i.actual_amount.symbol,
-                     "Символ overspend_amount не совпадает с item");
+                     "EXPENSES_OVERSPEND_ONLY_ADVANCE: overspendexp применим только к ADVANCE-механике");
+        eosio::check(overspend_amount.symbol == i.actual_amount.symbol,
+                     "EXPENSES_OVERSPEND_SYMBOL_MISMATCH: Символ overspend_amount не совпадает с item");
         // Settlement-запись: статус item НЕ меняется (остаётся PAID) — подотчёт
         // (теперь на полную сумму выдано + доплата) закрывается штатным reportexp,
         // который сделает burn ADVANCE_HOLD на итоговый actual.
@@ -449,10 +444,41 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
         break;
       }
     }
-    eosio::check(item_found, "item с заданным hash не найден в СЗ");
+    eosio::check(item_found, "EXPENSES_ITEM_NOT_FOUND: item с заданным hash не найден в СЗ");
+    for (const auto& j : row.items) {
+      required_after += (j.status == static_cast<uint8_t>(D::ItemStatus::APPROVED))
+        ? j.planned_amount
+        : j.actual_amount;
+    }
     row.total_actual += overspend_amount;
     row.updated_at   = eosio::current_time_point();
   });
+
+  // Добор недостающих средств в пул-источник до списания доплаты в ledger2 (C28-120):
+  // inline-вызов инициатору исполняется полностью (включая его пополнение пула)
+  // до следующего inline-вызова текущей транзакции.
+  const bool is_capital_expense =
+    it->callback.contract == _capital ||
+    it->source_wallet == ledger2_wallets::PROGRAM_EXPENSE_POOL;
+  const bool is_branch_expense =
+    it->callback.contract == _branch ||
+    it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL ||
+    it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL;
+  if (is_capital_expense) {
+    eosio::action(
+      eosio::permission_level{get_self(), "active"_n},
+      _capital,
+      Names::Capital::ON_PROGRAM_EXPENSE_OVERRUN,
+      std::make_tuple(coopname, proposal_hash, required_after)
+    ).send();
+  } else if (is_branch_expense) {
+    eosio::action(
+      eosio::permission_level{get_self(), "active"_n},
+      _branch,
+      Names::Branch::ON_BRANCH_EXPENSE_OVERRUN,
+      std::make_tuple(coopname, proposal_hash, required_after)
+    ).send();
+  }
 
   // ledger2: доплата перерасхода — TRANSFER пул-источник → подотчёт получателя
   // (зеркало выдачи аванса на сумму доплаты). Закрытие на полную сумму — в reportexp.

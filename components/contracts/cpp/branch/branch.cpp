@@ -16,6 +16,7 @@
 #include "src/distribute.cpp"
 #include "src/editbranch.cpp"
 #include "src/createexp.cpp"
+#include "src/onexpovr.cpp"
 #include "src/onexpdone.cpp"
 #include "src/retfee.cpp"
 #include "src/setweight.cpp"

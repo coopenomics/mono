@@ -131,6 +131,11 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
     debit: null, credit: null,
     human_name: 'Пополнение пула программных расходов ЦПП «Благорост»' },
 
+  { code: 'o.cap.pgret', process_type: 'p.cap.pgexp',   contract: 'capital',
+    name: 'PROGRAM_EXPENSE_RETURN', wallet_op: 'BURN', wallet_from: 'w.cap.pgexp', wallet_to: null,
+    debit: null, credit: null,
+    human_name: 'Возврат неизрасходованных средств пула программных расходов ЦПП «Благорост»' },
+
   // expense — шасси расходов (оплата СЗ из кооперативного пула расходов)
   { code: 'o.exp.blgadv',  process_type: 'p.exp.expns', contract: 'expense',
     name: 'BLAGO_ADVANCE', wallet_op: 'TRANSFER', wallet_from: 'w.cap.pgexp', wallet_to: 'w.exp.adv',

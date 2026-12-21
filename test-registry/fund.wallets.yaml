@@ -368,18 +368,25 @@ cases:
 
 # Правка 15.12.2026 (C28-80): исправлены типы TypeScript и вынесены строки интерфейса в i18n, логика не менялась.
 
-  # 17.12.2026 (99D-27): перерасход сверх total_planned по расходу КУ запрещён
-  # в expense::overspendexp, иначе закрытие branch::onexpdone не пройдёт и пул
-  # w.mkt.ipool / w.brn.expns спишет чужой резерв.
+  # 21.12.2026 (C28-120): единый потолок перерасхода 2× total_planned в
+  # expense::overspendexp; для КУ — добор недостающего строго из свободных
+  # средств того же участка (branch::onexpovr), для Благороста — автодобор из
+  # global_available_invest_pool (capital::onpgexpovr) и автовозврат остатка
+  # при закрытии/отклонении (capital::onpgexpdone + o.cap.pgret).
   - id: fund.wallets.branch-overspend
     level: contract
     kind: break
     scenario: >
-      Вызов expense::overspendexp по расходу кооперативного участка (callback = branch
-      или пул w.mkt.ipool / w.brn.expns) с total_actual + overspend_amount > total_planned
+      Вызов expense::overspendexp с итоговой суммой свыше 2× total_planned;
+      доплата перерасхода по расходу КУ (w.brn.expns / w.mkt.ipool) в пределах
+      2× при достаточных и недостаточных свободных средствах этого же участка;
+      доплата перерасхода и возврат остатка/отклонение по расходу Благороста
+      (w.cap.pgexp → global_available_invest_pool через o.cap.pgtop / o.cap.pgret)
     expect: >
-      отказ EXPENSES_OVERSPEND_FORBIDDEN; доплата в пределах total_planned после
-      частичного аванса и несовпадение символа (EXPENSES_OVERSPEND_SYMBOL_MISMATCH)
-      обрабатываются отдельно
+      свыше 2× — отказ EXPENSES_OVERSPEND_LIMIT_EXCEEDED; в пределах 2× для КУ —
+      добор строго из свободных средств этого же участка (либо отказ
+      BRANCH_EXPENSE_NO_FUNDS без списания средств других участков); для
+      Благороста — автодобор из инвест-пула (o.cap.pgtop) и автовозврат остатка
+      в инвест-пул при закрытии/отклонении (o.cap.pgret)
     test: ~
-    status: missing   # контрактный тест overspendexp для пулов КУ — отдельной задачей
+    status: missing   # контрактный тест overspendexp/onexpovr/onpgexpovr/onpgexpdone — отдельной задачей

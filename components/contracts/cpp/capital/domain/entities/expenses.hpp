@@ -265,6 +265,15 @@ namespace Capital::Expenses {
     });
   }
 
+  inline void increase_program_expense_amount(eosio::name coopname, uint64_t id, const eosio::asset &delta) {
+    Capital::program_expense_index t(_capital, coopname.value);
+    auto itr = t.find(id);
+    eosio::check(itr != t.end(), "CAPITAL_PGEXP_NOT_FOUND: Программный расход не найден");
+    t.modify(itr, RamPayer::of(t, coopname), [&](auto &e) {
+      e.amount += delta;
+    });
+  }
+
   inline void delete_program_expense(eosio::name coopname, uint64_t id) {
     Capital::program_expense_index t(_capital, coopname.value);
     auto itr = t.find(id);

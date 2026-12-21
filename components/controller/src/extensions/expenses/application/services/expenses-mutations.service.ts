@@ -243,7 +243,7 @@ export class ExpensesMutationsService {
 
     const isUnderspend = deltaMinor < 0
     if (!isUnderspend) {
-      await this.assertBranchExpenseOverspendAllowed(
+      await this.assertExpenseOverspendAllowed(
         input.coopname,
         proposal,
         input.item_hash,
@@ -303,17 +303,15 @@ export class ExpensesMutationsService {
   }
 
   /**
-   * Расходы кооперативного участка (branch::createexp) резервируют в пуле
-   * (w.brn.expns / w.mkt.ipool) ровно total_planned. Доплата сверх плана
-   * отклоняется контрактом (EXPENSES_OVERSPEND_FORBIDDEN) и не закрылась бы
-   * в branch::onexpdone — проверяем правило до создания платёжки расчёта,
-   * учитывая уже заведённые ожидающие доплаты по другим строкам того же СЗ.
+   * Единый потолок перерасхода (C28-120): итоговая фактическая сумма по расходу
+   * не может превышать двукратный изначально заявленный план (2 × total_planned).
+   * Зеркало проверки в `expense::overspendexp`: проверяем правило до создания
+   * платёжки расчёта, учитывая уже заведённые ожидающие доплаты по другим
+   * строкам той же служебной записки.
    */
-  private async assertBranchExpenseOverspendAllowed(
+  private async assertExpenseOverspendAllowed(
     coopname: string,
     proposal: {
-      callback?: { contract?: string } | null
-      source_wallet?: string | null
       total_planned?: string | null
       total_actual?: string | null
       items?: readonly IExpenseItemBlockchainData[] | null
@@ -323,14 +321,8 @@ export class ExpensesMutationsService {
     symbol: string,
     precision: number
   ): Promise<void> {
-    const isBranchExpense =
-      proposal.callback?.contract === 'branch' ||
-      proposal.source_wallet === 'w.mkt.ipool' ||
-      proposal.source_wallet === 'w.brn.expns'
-    if (!isBranchExpense) return
-
     if (!proposal.total_planned || !proposal.total_actual) {
-      throw DomainError.badRequest('EXPENSES_OVERSPEND_FORBIDDEN')
+      throw DomainError.badRequest('EXPENSES_OVERSPEND_LIMIT_EXCEEDED')
     }
     const planned = parseAssetToMinor(proposal.total_planned)
     const totalActual = parseAssetToMinor(proposal.total_actual)
@@ -338,18 +330,18 @@ export class ExpensesMutationsService {
       throw DomainError.badRequest('EXPENSES_SYMBOL_MISMATCH')
     }
 
-    const pendingMinor = await this.sumPendingBranchOverspendsMinor(
+    const pendingMinor = await this.sumPendingOverspendsMinor(
       coopname,
       proposal.items ?? [],
       currentItemHash,
       precision
     )
-    if (totalActual.minor + pendingMinor + deltaMinor > planned.minor) {
-      throw DomainError.badRequest('EXPENSES_OVERSPEND_FORBIDDEN')
+    if (totalActual.minor + pendingMinor + deltaMinor > planned.minor * 2) {
+      throw DomainError.badRequest('EXPENSES_OVERSPEND_LIMIT_EXCEEDED')
     }
   }
 
-  private async sumPendingBranchOverspendsMinor(
+  private async sumPendingOverspendsMinor(
     coopname: string,
     items: readonly IExpenseItemBlockchainData[],
     currentItemHash: string,

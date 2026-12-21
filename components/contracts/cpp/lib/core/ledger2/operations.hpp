@@ -89,6 +89,7 @@ namespace operations {
     inline constexpr eosio::name CONVERT_TO_SHARE    = "o.cap.cnvshr"_n;   ///< Конвертация сегмента: РИД → главный кошелёк (TRANSFER GENERATOR_FUND → SHARE_FUND_PAY, без Dr/Cr — бухпроводка уже была сделана в ACCEPT_RID).
     inline constexpr eosio::name CONVERT_TO_BLAGO    = "o.cap.cnvbl"_n;    ///< Конвертация сегмента: РИД → ЦПП «Благорост» (TRANSFER GENERATOR_FUND → BLAGOROST_FUND, без Dr/Cr — бухпроводка уже была сделана в ACCEPT_RID).
     inline constexpr eosio::name PROGRAM_EXPENSE_TOPUP = "o.cap.pgtop"_n; ///< Пополнение пула программных расходов из инвестиций программы (ISSUE PROGRAM_EXPENSE_POOL, без Dr/Cr — деньги уже на 51, выделяется кооперативный резерв под расходы; паевые L3-кошельки пайщиков не трогаются).
+    inline constexpr eosio::name PROGRAM_EXPENSE_RETURN = "o.cap.pgret"_n; ///< Возврат неизрасходованных средств пула программных расходов в инвест-пул программы (BURN PROGRAM_EXPENSE_POOL, без Dr/Cr — инверсия o.cap.pgtop при закрытии с остатком или отклонении СЗ).
   }
 
   // marketplace — паевая модель «Стола заказов» (компонент 68, решение 06.09.2026).
@@ -1241,6 +1242,14 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
     eosio::name{}, ledger2_wallets::PROGRAM_EXPENSE_POOL,
     0, 0,
     "Пополнение пула программных расходов ЦПП «Благорост»" },
+
+  // 19b. Возврат неизрасходованных средств пула программных расходов в инвест-пул:
+  // BURN PROGRAM_EXPENSE_POOL, без Dr/Cr. Инверсия o.cap.pgtop при закрытии СЗ с
+  // возвратом остатка аванса / недорасходом или при отклонении СЗ советом.
+  { operations::capital::PROGRAM_EXPENSE_RETURN, processes::capital::PGEXP, WalletOp::BURN,
+    ledger2_wallets::PROGRAM_EXPENSE_POOL, eosio::name{},
+    0, 0,
+    "Возврат неизрасходованных средств пула программных расходов ЦПП «Благорост»" },
 
   // ----- Шасси расходов (o.exp.*) — вызываются из контракта expense -----
   //

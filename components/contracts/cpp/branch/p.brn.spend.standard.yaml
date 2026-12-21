@@ -72,6 +72,16 @@ actions:
       - process_type: p.exp.expns
         label: Расход по служебной записке
 
+  - name: branch::onexpovr
+    human: Довыделить под перерасход
+    actor: backend
+    role: progress
+    purpose: >
+      Подсистема расходов сообщает участку о доплате перерасхода по авансу.
+      Если требуемая сумма превышает уже выделенное под эту записку, участок
+      добирает разницу строго из свободных средств того же участка и того же
+      источника финансирования.
+
   - name: branch::onexpdone
     human: Расход завершён
     actor: backend
@@ -111,6 +121,16 @@ transitions:
       - Расход с таким идентификатором ещё не подавался.
 
   - from: in_progress
+    to: in_progress
+    action: branch::onexpovr
+    actor: backend
+    operations:
+      - o.brn.expfnd
+    guards:
+      - Вызов поступил от подсистемы расходов кооператива.
+      - У этого же участка достаточно свободных средств в исходном источнике финансирования.
+
+  - from: in_progress
     to: "∅"
     action: branch::onexpdone
     actor: backend
@@ -133,8 +153,8 @@ operations:
         user_ref: braname          # разрез ведётся по участку
         available_delta: -amount
         blocked_delta: null
-    amount_ref: сумма расхода
-    triggered_by: branch::createexp
+    amount_ref: сумма расхода либо добора перерасхода
+    triggered_by: branch::createexp, branch::onexpovr
     description: >
       При подаче расхода его сумма переводится из общего кошелька участка в пул
       расходов и перестаёт быть доступной распределению между участниками.

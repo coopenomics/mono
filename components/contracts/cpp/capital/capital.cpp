@@ -102,6 +102,7 @@
 // capital — инициатор + получатель callback, шасси обслуживает весь flow.
 #include "app/expense_managment/program_expenses/topupprogexp.cpp"
 #include "app/expense_managment/program_expenses/createpgexp.cpp"
+#include "app/expense_managment/program_expenses/onpgexpovr.cpp"
 #include "app/expense_managment/program_expenses/onpgexpdone.cpp"
 
 // Управление расходами

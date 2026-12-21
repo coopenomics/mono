@@ -255,6 +255,103 @@ inline void spend_program_expense_pool(eosio::name coopname, const asset &amount
     s.program_expense_reserved = reserved;
   });
 }
+/**
+ * @brief Возвращает неизрасходованный резерв программного расхода обратно
+ *        в общий инвест-пул программы (C28-120):
+ *        program_expense_reserved -= amount, global_available_invest_pool += amount.
+ */
+inline void return_program_expense_to_invest_pool(eosio::name coopname, const asset &amount) {
+  global_state_table global_state_inst(_capital, _capital.value);
+  auto itr = global_state_inst.find(coopname.value);
+  eosio::check(itr != global_state_inst.end(),
+               "CAPITAL_NOT_INITIALIZED: Контракт не инициализирован");
+  eosio::check(amount.is_valid() && amount.amount > 0,
+               "CAPITAL_PGEXP_RETURN_AMOUNT_INVALID: Сумма возврата в инвест-пул должна быть положительной");
+  eosio::check(amount.symbol == _root_govern_symbol,
+               "CAPITAL_PGEXP_SYMBOL_MISMATCH: Символ суммы возврата не совпадает с символом программы");
+  eosio::check(ext_or_zero(itr->program_expense_reserved, amount.symbol) >= amount,
+               "CAPITAL_PGEXP_RESERVED_INSUFFICIENT: Зарезервированных программных расходов меньше указанной суммы");
+
+  global_state_inst.modify(itr, RamPayer::of(global_state_inst), [&](auto &s) {
+    asset pool     = ext_or_zero(s.program_expense_pool, amount.symbol);
+    asset reserved = ext_or_zero(s.program_expense_reserved, amount.symbol);
+    reserved -= amount;
+    s.global_available_invest_pool += amount;
+    s.program_expense_pool     = pool;
+    s.program_expense_reserved = reserved;
+  });
+}
+
+/**
+ * @brief Резервирует дополнительную сумму @p deficit под перерасход программного
+ *        расхода (C28-120): сначала забирает свободный остаток program_expense_pool,
+ *        недостающую часть добирает из global_available_invest_pool.
+ * @return Сумма, добранная из global_available_invest_pool (на неё требуется провести
+ *         o.cap.pgtop в ledger2, чтобы пополнить кошелёк w.cap.pgexp).
+ */
+inline asset reserve_program_expense_overrun(eosio::name coopname, const asset &deficit) {
+  global_state_table global_state_inst(_capital, _capital.value);
+  auto itr = global_state_inst.find(coopname.value);
+  eosio::check(itr != global_state_inst.end(),
+               "CAPITAL_NOT_INITIALIZED: Контракт не инициализирован");
+  eosio::check(deficit.is_valid() && deficit.amount > 0,
+               "CAPITAL_PGEXP_OVERRUN_AMOUNT_INVALID: Сумма добора перерасхода должна быть положительной");
+  eosio::check(deficit.symbol == _root_govern_symbol,
+               "CAPITAL_PGEXP_SYMBOL_MISMATCH: Символ суммы перерасхода не совпадает с символом программы");
+
+  const asset free_pool = ext_or_zero(itr->program_expense_pool, deficit.symbol);
+  const asset from_pool = free_pool >= deficit ? deficit : free_pool;
+  const asset need_from_invest = deficit - from_pool;
+
+  if (need_from_invest.amount > 0) {
+    eosio::check(itr->global_available_invest_pool >= need_from_invest,
+                 "CAPITAL_INVEST_POOL_INSUFFICIENT: Недостаточно свободных инвестиций программы для покрытия перерасхода");
+  }
+
+  global_state_inst.modify(itr, RamPayer::of(global_state_inst), [&](auto &s) {
+    asset pool     = ext_or_zero(s.program_expense_pool, deficit.symbol);
+    asset reserved = ext_or_zero(s.program_expense_reserved, deficit.symbol);
+    pool     -= from_pool;
+    reserved += deficit;
+    s.global_available_invest_pool -= need_from_invest;
+    s.program_expense_pool     = pool;
+    s.program_expense_reserved = reserved;
+  });
+
+  return need_from_invest;
+}
+
+/**
+ * @brief Покрывает превышение факта над резервом при закрытии (fallback для
+ *        заявок, по которым перерасход уже прошёл до обновления контракта).
+ */
+inline void cover_program_expense_excess(eosio::name coopname, const asset &excess) {
+  global_state_table global_state_inst(_capital, _capital.value);
+  auto itr = global_state_inst.find(coopname.value);
+  eosio::check(itr != global_state_inst.end(),
+               "CAPITAL_NOT_INITIALIZED: Контракт не инициализирован");
+  eosio::check(excess.is_valid() && excess.amount > 0,
+               "CAPITAL_PGEXP_OVERRUN_AMOUNT_INVALID: Сумма превышения должна быть положительной");
+
+  const asset free_pool = ext_or_zero(itr->program_expense_pool, excess.symbol);
+  const asset from_pool = free_pool >= excess ? excess : free_pool;
+  const asset need_from_invest = excess - from_pool;
+
+  if (need_from_invest.amount > 0) {
+    eosio::check(itr->global_available_invest_pool >= need_from_invest,
+                 "CAPITAL_INVEST_POOL_INSUFFICIENT: Недостаточно свободных инвестиций программы для покрытия перерасхода");
+  }
+
+  global_state_inst.modify(itr, RamPayer::of(global_state_inst), [&](auto &s) {
+    asset pool     = ext_or_zero(s.program_expense_pool, excess.symbol);
+    asset reserved = ext_or_zero(s.program_expense_reserved, excess.symbol);
+    pool -= from_pool;
+    s.global_available_invest_pool -= need_from_invest;
+    s.program_expense_pool     = pool;
+    s.program_expense_reserved = reserved;
+  });
+}
+
 }// namespace State
 
 }// namespace Capital
