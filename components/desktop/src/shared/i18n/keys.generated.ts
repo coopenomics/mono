@@ -1503,6 +1503,7 @@ export type MessageKey =
   | 'cooperative.listOfPaymentsWidget.hintOutgoingSelf'
   | 'cooperative.listOfPaymentsWidget.loadMoreLabel'
   | 'cooperative.listOfPaymentsWidget.openOverspendPaymentLabel'
+  | 'cooperative.listOfPaymentsWidget.openReturnPaymentClosedLabel'
   | 'cooperative.listOfPaymentsWidget.openReturnPaymentLabel'
   | 'cooperative.listOfPaymentsWidget.payActionLabel'
   | 'cooperative.listOfPaymentsWidget.payByQrActionLabel'

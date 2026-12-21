@@ -403,6 +403,32 @@ export class ExpensesMutationsService {
   }
 
   /**
+   * Подбирает провайдера и payload реквизитов для расчётного платежа:
+   * при недорасходе собирает ГОСТ QR-код (`ST00012|...`, provider = qrpay)
+   * либо откатывается к сырым реквизитам кооператива; при перерасходе берёт
+   * снимок реквизитов позиции СЗ.
+   */
+  private async resolveSettlementPayload(
+    coopname: string,
+    proposalHash: string,
+    itemHash: string,
+    isUnderspend: boolean,
+    amount: number,
+    memo: string
+  ): Promise<{ provider?: string; data: Record<string, any> }> {
+    if (isUnderspend) {
+      const qrInvoice = await this.requisiteSnapshots.buildCooperativeReturnQrString(coopname, amount, memo)
+      if (qrInvoice) {
+        return { provider: 'qrpay', data: qrInvoice as unknown as Record<string, any> }
+      }
+      const coopRequisite = await this.requisiteSnapshots.getCooperativeRequisiteData(coopname)
+      return { data: coopRequisite?.data ?? { requisites: coopRequisite?.requisites ?? '' } }
+    }
+    const itemRequisite = await this.requisiteSnapshots.getItemRequisiteData(coopname, proposalHash, itemHash)
+    return { data: itemRequisite?.data ?? { requisites: itemRequisite?.requisites ?? '' } }
+  }
+
+  /**
    * Заводит manual-confirm платёжку расчёта разницы в общем реестре платежей
    * (как платёж выдачи аванса) — кассир подтверждает по факту движения денег, и
    * gateway проводит on-chain returnexp/overspendexp + reportexp. Идемпотентно по
@@ -423,20 +449,14 @@ export class ExpensesMutationsService {
     if (existing) return existing.hash
 
     const memo = isUnderspend ? advanceReturnMemo(itemHash) : advanceOverspendMemo(itemHash)
-
-    // Реквизиты для платёжки: при недорасходе пайщик платит КООПЕРАТИВУ —
-    // собираем ГОСТ QR-код (`ST00012|...`, provider = qrpay) с назначением,
-    // привязанным к номеру аванса, чтобы пайщик мог отсканировать его банком;
-    // при отсутствии банковского счёта кооператива откатываемся к сырым реквизитам.
-    // При перерасходе кооператив платит ПАЙЩИКУ по снимку реквизитов позиции.
-    const qrInvoice = isUnderspend
-      ? await this.requisiteSnapshots.buildCooperativeReturnQrString(coopname, amount, memo)
-      : null
-    const requisite = !qrInvoice
-      ? isUnderspend
-        ? await this.requisiteSnapshots.getCooperativeRequisiteData(coopname)
-        : await this.requisiteSnapshots.getItemRequisiteData(coopname, proposalHash, itemHash)
-      : null
+    const { provider, data } = await this.resolveSettlementPayload(
+      coopname,
+      proposalHash,
+      itemHash,
+      isUnderspend,
+      amount,
+      memo
+    )
 
     const now = new Date()
     const amountStr = amount.toFixed(2)
@@ -450,14 +470,14 @@ export class ExpensesMutationsService {
       type: isUnderspend ? PaymentType.EXPENSE_RETURN : PaymentType.EXPENSE_OVERSPEND,
       direction: isUnderspend ? PaymentDirection.INCOMING : PaymentDirection.OUTGOING,
       status: PaymentStatus.PENDING,
-      provider: qrInvoice ? 'qrpay' : undefined,
+      provider,
       // Назначение содержит номер исходного аванса №<itemHash[0..8]> для
       // сопоставления возврата/доплаты с выдачей (суть расхода — в description).
       memo,
       secret: generateUniqueHash(),
       payment_method_id: undefined,
       payment_details: {
-        data: (qrInvoice ?? requisite?.data ?? { requisites: requisite?.requisites ?? '' }) as Record<string, any>,
+        data,
         amount_plus_fee: amountStr,
         amount_without_fee: amountStr,
         fee_amount: '0',

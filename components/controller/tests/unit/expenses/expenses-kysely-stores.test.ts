@@ -54,7 +54,7 @@ describe('плановые расходы', () => {
 describe('снимки реквизитов получателей', () => {
   it('пустой набор строк в базу не пишет', async () => {
     const { store, queries } = setup(EXPENSES_REQUISITE_SNAPSHOT_STORE);
-    const service = new ExpenseRequisiteSnapshotsService({} as never, store, {} as never);
+    const service = new ExpenseRequisiteSnapshotsService({} as never, store, {} as never, {} as never);
 
     await service.snapshot(COOP, []);
 

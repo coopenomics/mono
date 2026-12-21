@@ -102,55 +102,67 @@
 
     //- Мобайл (≤ 599px): компактные карточки, нажатие открывает тот же DetailsDrawer.
     .payments-cards.pmt-mobile
-      .pay-card(
-        v-for='row in items',
-        :key='row.id',
-        :id='`pay-card-${row.id}`',
-        @click='openDrawer(row)'
-      )
-        .pay-card__row
-          span.pay-card__name {{ hideActions ? (paymentSubject(row) || row.type_label) : (getShortNameFromCertificate(row.username_certificate) || row.username) }}
-          .cell-status
-            BaseBadge(:variant='getStatusVariant(row.status)') {{ row.status_label }}
-            BaseBadge(v-if='reportBadge(row)', :variant='reportBadge(row)?.variant') {{ reportBadge(row)?.label }}
-        .pay-card__row
-          span.pay-card__amount
-            q-icon.q-mr-xs(
-              :name='getDirectionIcon(displayDirection(row))',
-              :class='isIncoming(displayDirection(row)) ? "dir--in" : "dir--out"',
-              size='16px'
-            )
-            | {{ amountLabel(row) }}
-          span.pay-card__type {{ row.type_label }}
-        .pay-card__row.pay-card__row--meta
-          span {{ directionLabel(row) }}
-          span {{ formatDateToHumanDateTime(row.created_at) }}
-        .pay-card__actions(v-if='!hideActions && canCashierAct(row)', @click.stop)
-          SetOrderPaidStatusButton(:id='row.id')
-          SetOrderRefundedStatusButton(v-if='!isNonDeclinablePayout(row.type)', :id='row.id')
-        .pay-card__actions(v-else-if='hideActions && (rowNeedsOwnReport(row) || rowNeedsOwnPayment(row))', @click.stop)
-          BaseButton(
-            v-if='rowNeedsOwnReport(row)',
-            variant='primary',
-            size='sm',
-            @click='openDrawer(row)'
-          ) {{ $t('cooperative.listOfPaymentsWidget.reportActionLabel') }}
-          BaseButton(
-            v-else,
-            variant='primary',
-            size='sm',
-            @click='openDrawer(row)'
-          ) {{ $t('cooperative.listOfPaymentsWidget.payActionLabel') }}
+      template(v-if='firstLoad && !items.length')
+        .pay-card.pay-card--skeleton(v-for='idx in 4', :key='`skel-${idx}`')
+          .pay-card__row
+            q-skeleton(type='text', width='45%')
+            q-skeleton(type='rect', width='88px', height='22px')
+          .pay-card__row
+            q-skeleton(type='text', width='32%')
+            q-skeleton(type='text', width='40%')
+          .pay-card__row.pay-card__row--meta
+            q-skeleton(type='text', width='28%')
+            q-skeleton(type='text', width='30%')
+      template(v-else)
+        .pay-card(
+          v-for='row in items',
+          :key='row.id',
+          :id='`pay-card-${row.id}`',
+          @click='openDrawer(row)'
+        )
+          .pay-card__row
+            span.pay-card__name {{ hideActions ? (paymentSubject(row) || row.type_label) : (getShortNameFromCertificate(row.username_certificate) || row.username) }}
+            .cell-status
+              BaseBadge(:variant='getStatusVariant(row.status)') {{ row.status_label }}
+              BaseBadge(v-if='reportBadge(row)', :variant='reportBadge(row)?.variant') {{ reportBadge(row)?.label }}
+          .pay-card__row
+            span.pay-card__amount
+              q-icon.q-mr-xs(
+                :name='getDirectionIcon(displayDirection(row))',
+                :class='isIncoming(displayDirection(row)) ? "dir--in" : "dir--out"',
+                size='16px'
+              )
+              | {{ amountLabel(row) }}
+            span.pay-card__type {{ row.type_label }}
+          .pay-card__row.pay-card__row--meta
+            span {{ directionLabel(row) }}
+            span {{ formatDateToHumanDateTime(row.created_at) }}
+          .pay-card__actions(v-if='!hideActions && canCashierAct(row)', @click.stop)
+            SetOrderPaidStatusButton(:id='row.id')
+            SetOrderRefundedStatusButton(v-if='!isNonDeclinablePayout(row.type)', :id='row.id')
+          .pay-card__actions(v-else-if='hideActions && (rowNeedsOwnReport(row) || rowNeedsOwnPayment(row))', @click.stop)
+            BaseButton(
+              v-if='rowNeedsOwnReport(row)',
+              variant='primary',
+              size='sm',
+              @click='openDrawer(row)'
+            ) {{ $t('cooperative.listOfPaymentsWidget.reportActionLabel') }}
+            BaseButton(
+              v-else,
+              variant='primary',
+              size='sm',
+              @click='openDrawer(row)'
+            ) {{ $t('cooperative.listOfPaymentsWidget.payActionLabel') }}
 
-      .table-foot
-        span {{ rangeLabel }}
-        BaseButton(
-          v-if='hasMore',
-          variant='ghost',
-          size='sm',
-          :loading='onLoading',
-          @click='loadMore'
-        ) {{ $t('cooperative.listOfPaymentsWidget.loadMoreLabel') }}
+        .table-foot
+          span {{ rangeLabel }}
+          BaseButton(
+            v-if='hasMore',
+            variant='ghost',
+            size='sm',
+            :loading='onLoading',
+            @click='loadMore'
+          ) {{ $t('cooperative.listOfPaymentsWidget.loadMoreLabel') }}
 
   EmptyState(
     v-else,
@@ -351,12 +363,12 @@ const rowNeedsOwnReport = (row: IPaymentRow): boolean => {
 };
 
 // Ожидается оплата пайщиком по входящему платежу (возврат остатка аванса или ГОСТ-QR взнос).
+// Для истёкших (EXPIRED) и упавших на проводке (FAILED) платежей кнопку оплаты не показываем,
+// чтобы исключить повторную оплату уже отправленного или просроченного счёта.
 const rowNeedsOwnPayment = (row: IPaymentRow): boolean => {
   if (!props.hideActions) return false;
   if (row.direction !== Zeus.PaymentDirection.INCOMING) return false;
-  if (![Zeus.PaymentStatus.PENDING, Zeus.PaymentStatus.EXPIRED, Zeus.PaymentStatus.FAILED].includes(row.status)) {
-    return false;
-  }
+  if (row.status !== Zeus.PaymentStatus.PENDING) return false;
   return (
     row.type === Zeus.PaymentType.EXPENSE_RETURN ||
     isGostQrString(row.payment_details?.data)
@@ -428,7 +440,7 @@ const selectedPayment = computed<IPaymentRow | null>(() => {
 });
 
 // Связанный расчётный платёж (возврат/доплата) для открытого платежа выдачи аванса.
-const selectedSettlementPayment = computed<{ id: string; isReturn: boolean } | null>(() => {
+const selectedSettlementPayment = computed<{ id: string; isReturn: boolean; isPending: boolean } | null>(() => {
   const current = selectedPayment.value;
   if (!current || current.type !== Zeus.PaymentType.EXPENSE || !current.hash) return null;
   const currentHash = current.hash.toLowerCase();
@@ -436,11 +448,16 @@ const selectedSettlementPayment = computed<{ id: string; isReturn: boolean } | n
     if (p.type !== Zeus.PaymentType.EXPENSE_RETURN && p.type !== Zeus.PaymentType.EXPENSE_OVERSPEND) {
       return false;
     }
+    if (p.status === Zeus.PaymentStatus.CANCELLED) return false;
     const itemHash = (p.blockchain_data as { item_hash?: string } | null)?.item_hash;
     return itemHash?.toLowerCase() === currentHash;
   });
   if (!found) return null;
-  return { id: found.id, isReturn: found.type === Zeus.PaymentType.EXPENSE_RETURN };
+  return {
+    id: found.id,
+    isReturn: found.type === Zeus.PaymentType.EXPENSE_RETURN,
+    isPending: found.status === Zeus.PaymentStatus.PENDING,
+  };
 });
 
 const openDrawer = (row: IPaymentRow): void => {
@@ -698,6 +715,10 @@ onMounted(async () => {
   border-radius: var(--p-r-md);
   padding: var(--p-3) var(--p-4);
   cursor: pointer;
+}
+
+.pay-card--skeleton {
+  cursor: default;
 }
 
 .pay-card__row {

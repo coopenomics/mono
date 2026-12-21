@@ -2,7 +2,7 @@ import { EXPENSES_PROPOSAL_STORE, EXPENSES_REQUISITE_SNAPSHOT_STORE } from '../.
 import { generateUniqueHash, QuantityUtils, type TableStore } from '@coopenomics/extension-kit';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { type ILoggerPort, type InnerPaymentDraft, type IPaymentPort, LOGGER_PORT, PAYMENT_PORT, PaymentDirection, PaymentStatus, PaymentType } from '@coopenomics/innercoop';
+import { type ILoggerPort, type InnerPayment, type InnerPaymentDraft, type IPaymentPort, LOGGER_PORT, PAYMENT_PORT, PaymentDirection, PaymentStatus, PaymentType } from '@coopenomics/innercoop';
 import { ExpenseProposalDomainEntity } from '../../domain/entities/expense-proposal.entity';
 import { ExpenseProposalStatus } from '../../domain/enums/expense-proposal-status.enum';
 import { ExpenseProposalRecord } from '../../infrastructure/entities/expense-proposal.record';
@@ -48,6 +48,23 @@ function recipientPaymentData(
   return counterpartyId != null ? { ...free, counterparty_id: counterpartyId } : free;
 }
 
+function buildQrPaymentDetails(payment: InnerPayment, qrInvoice: string) {
+  const amountStr = Number(payment.quantity).toFixed(2);
+  const existing = Object.fromEntries(
+    Object.entries(payment.payment_details ?? {}).filter(([, value]) => value != null)
+  );
+  return {
+    amount_plus_fee: amountStr,
+    amount_without_fee: amountStr,
+    fee_amount: '0',
+    fee_percent: 0,
+    fact_fee_percent: 0,
+    tolerance_percent: 0,
+    ...existing,
+    data: qrInvoice as unknown as Record<string, any>,
+  };
+}
+
 @Injectable()
 export class ExpensePaymentsListener implements OnModuleInit {
   constructor(
@@ -78,6 +95,36 @@ export class ExpensePaymentsListener implements OnModuleInit {
     }
   }
 
+  private hasGostQrPayment(payment: InnerPayment): boolean {
+    const currentData: unknown = payment.payment_details?.data;
+    return (
+      payment.provider === 'qrpay' &&
+      typeof currentData === 'string' &&
+      currentData.startsWith('ST00012|')
+    );
+  }
+
+  private async healSingleReturnPayment(payment: InnerPayment): Promise<void> {
+    if (payment.type !== PaymentType.EXPENSE_RETURN || !payment.id) return;
+    if (this.hasGostQrPayment(payment)) return;
+
+    const itemHash = (payment.blockchain_data as { item_hash?: string } | undefined)?.item_hash;
+    const memo = itemHash ? advanceReturnMemo(itemHash) : (payment.memo ?? '');
+    const qrInvoice = await this.requisiteSnapshots.buildCooperativeReturnQrString(
+      payment.coopname,
+      payment.quantity,
+      memo
+    );
+    if (!qrInvoice) return;
+
+    await this.payments.update(payment.id, {
+      provider: 'qrpay',
+      memo,
+      payment_details: buildQrPaymentDetails(payment, qrInvoice),
+    });
+    this.logger.log(`Heal возврата аванса: платёж ${payment.id} обновлён на ГОСТ QR-код (${memo})`);
+  }
+
   /**
    * Дополняет уже существующие ожидающие платежи возврата аванса (EXPENSE_RETURN,
    * созданные до внедрения ГОСТ QR-кода) назначением с номером аванса и строкой
@@ -91,38 +138,7 @@ export class ExpensePaymentsListener implements OnModuleInit {
         { page, limit: pageSize, sortOrder: 'DESC' }
       );
       for (const payment of found.items) {
-        if (payment.type !== PaymentType.EXPENSE_RETURN || !payment.id) continue;
-        const currentData: unknown = payment.payment_details?.data;
-        const hasGostQr =
-          payment.provider === 'qrpay' &&
-          typeof currentData === 'string' &&
-          currentData.startsWith('ST00012|');
-        if (hasGostQr) continue;
-
-        const itemHash = (payment.blockchain_data as { item_hash?: string } | undefined)?.item_hash;
-        const memo = itemHash ? advanceReturnMemo(itemHash) : payment.memo ?? '';
-        const qrInvoice = await this.requisiteSnapshots.buildCooperativeReturnQrString(
-          payment.coopname,
-          payment.quantity,
-          memo
-        );
-        if (!qrInvoice) continue;
-
-        const amountStr = Number(payment.quantity).toFixed(2);
-        await this.payments.update(payment.id, {
-          provider: 'qrpay',
-          memo,
-          payment_details: {
-            amount_plus_fee: payment.payment_details?.amount_plus_fee ?? amountStr,
-            amount_without_fee: payment.payment_details?.amount_without_fee ?? amountStr,
-            fee_amount: payment.payment_details?.fee_amount ?? '0',
-            fee_percent: payment.payment_details?.fee_percent ?? 0,
-            fact_fee_percent: payment.payment_details?.fact_fee_percent ?? 0,
-            tolerance_percent: payment.payment_details?.tolerance_percent ?? 0,
-            data: qrInvoice as unknown as Record<string, any>,
-          },
-        });
-        this.logger.log(`Heal возврата аванса: платёж ${payment.id} обновлён на ГОСТ QR-код (${memo})`);
+        await this.healSingleReturnPayment(payment);
       }
       if (page >= found.totalPages) break;
     }

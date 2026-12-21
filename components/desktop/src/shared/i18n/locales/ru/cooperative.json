@@ -215,6 +215,7 @@
       "hintOutgoingSelf": "Выплата вам из кооператива",
       "loadMoreLabel": "Загрузить ещё",
       "openOverspendPaymentLabel": "Открыть платёж доплаты",
+      "openReturnPaymentClosedLabel": "Открыть платёж возврата",
       "openReturnPaymentLabel": "Открыть платёж возврата с QR-кодом",
       "payActionLabel": "Оплатить",
       "payByQrActionLabel": "Оплатить по QR",

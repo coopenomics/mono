@@ -640,3 +640,35 @@ cases:
     external: unreachable
     external_reason: "расходы КУ в тестнете требуют оплаты кассиром аванса из пула участка; проверка правила и ветви доплаты в пределах плана закрыты модульным тестом"
     status: passing
+
+  # 21.12.2026 (C28-119): возврат недоиспользованного остатка аванса получает
+  # назначение с номером исходного аванса №<itemHash[0..8]> и ГОСТ QR-код ST00012 (provider=qrpay).
+  - id: exp.return.qr.01
+    level: backend
+    kind: happy
+    scenario: >
+      Пайщик отчитывается о недорасходе выданного аванса, у кооператива задан
+      расчётный счёт и ИНН
+    expect: >
+      создаётся входящая платёжка EXPENSE_RETURN с provider=qrpay, назначением с
+      номером исходного аванса №<8 знаков хэша> без «ё» и ГОСТ-строкой ST00012 в
+      payment_details.data с суммой в копейках
+    test: components/controller/src/extensions/expenses/application/services/expenses-mutations.service.spec.ts
+    external: unreachable
+    external_reason: "полный цикл выдачи аванса и отчёта с недорасходом на стенде проверяется модульными тестами и ручным/браузерным сценарием на дев-стенде"
+    status: written
+
+  - id: exp.return.qr.02
+    level: backend
+    kind: side
+    scenario: >
+      Отчёт о недорасходе без настроенного расчётного счёта/ИНН кооператива;
+      дополнение ранее созданного PENDING-возврата при старте узла
+    expect: >
+      при отсутствии счёта/ИНН платёжка возврата падает в fallback на обычные
+      реквизиты кооператива без provider=qrpay; при старте контроллера старые
+      ожидающие EXPENSE_RETURN без ST00012 автоматически обновляются на ГОСТ QR
+    test: components/controller/tests/unit/expenses/expense-requisite-recipient.test.ts
+    external: unreachable
+    external_reason: "состояние без счёта кооператива и миграционное автодополнение старых записей проверяются модульными тестами"
+    status: written

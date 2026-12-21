@@ -46,19 +46,19 @@ DetailsDrawer(
         @reported='$emit("reported", $event)'
       )
 
-    //- 3Б. Приоритетная секция: ожидающий входящий платёж (возврат аванса / взнос по QR).
+    //- 3Б. Приоритетная секция (личный стол пайщика): ожидающий входящий платёж (возврат аванса / взнос по QR).
     section.pmt-drawer__section(v-if='showPriorityIncomingPayment')
       h4.pmt-drawer__section-title {{ $t('cooperative.listOfPaymentsWidget.drawerPaymentSection') }}
-      PaymentDetails(:payment='payment', hide-status-banners, hide-subject)
+      PaymentDetails(:payment='payment', :show-qr='hideActions', hide-status-banners, hide-subject)
 
     //- 3В. Если отчёт уже подан и создан расчётный платёж (возврат/доплата) —
     //- даём прямую кнопку перейти к нему (к QR-коду возврата или к доплате).
     .pmt-drawer__settlement-cta(v-if='relatedSettlementPayment')
       BaseButton(
-        variant='primary',
+        :variant='relatedSettlementPayment.isReturn && relatedSettlementPayment.isPending ? "primary" : "secondary"',
         size='sm',
         @click='$emit("open-payment", relatedSettlementPayment.id)'
-      ) {{ relatedSettlementPayment.isReturn ? $t('cooperative.listOfPaymentsWidget.openReturnPaymentLabel') : $t('cooperative.listOfPaymentsWidget.openOverspendPaymentLabel') }}
+      ) {{ settlementCtaLabel }}
 
     //- 4. Основание расчёта (для возврата остатка и доплаты перерасхода).
     section.pmt-drawer__section(v-if='settlementRef')
@@ -116,7 +116,7 @@ DetailsDrawer(
     //- 6. Реквизиты (если не показаны выше в приоритетном блоке оплаты).
     section.pmt-drawer__section(v-if='!showPriorityIncomingPayment')
       h4.pmt-drawer__section-title {{ $t('cooperative.listOfPaymentsWidget.drawerRequisitesSection') }}
-      PaymentDetails(:payment='payment', hide-status-banners, hide-subject)
+      PaymentDetails(:payment='payment', :show-qr='hideActions', hide-status-banners, hide-subject)
 
     //- 7. Поданный или принятый отчёт пайщика (чтобы видеть чеки и приложить доп. документы).
     section.pmt-drawer__section(v-if='showSecondaryAdvanceReport')
@@ -203,7 +203,7 @@ const props = defineProps<{
   reportState: string;
   reportedAmount: string;
   reportBadge: { label: string; variant: BaseBadgeVariant } | null;
-  relatedSettlementPayment?: { id: string; isReturn: boolean } | null;
+  relatedSettlementPayment?: { id: string; isReturn: boolean; isPending: boolean } | null;
 }>();
 
 defineEmits<{
@@ -260,8 +260,12 @@ const canCashierActions = computed(() => {
 });
 
 // Аванс ждёт отчёта от пайщика — поднимаем форму отчёта на первый экран дровера.
+const hasOwnAdvanceReport = computed(
+  () => Boolean(props.advanceReportRef) && props.reportState !== ExpenseReportState.NOT_REQUIRED,
+);
+
 const isAwaitingOwnReport = computed(() => {
-  if (!props.advanceReportRef) return false;
+  if (!hasOwnAdvanceReport.value) return false;
   return (
     props.reportState !== ExpenseReportState.SETTLEMENT_PENDING &&
     props.reportState !== ExpenseReportState.CLOSED
@@ -271,18 +275,23 @@ const isAwaitingOwnReport = computed(() => {
 const showPriorityAdvanceReport = computed(() => isAwaitingOwnReport.value);
 
 const showSecondaryAdvanceReport = computed(
-  () => Boolean(props.advanceReportRef) && !isAwaitingOwnReport.value,
+  () => hasOwnAdvanceReport.value && !isAwaitingOwnReport.value,
 );
 
-// Входящий платёж, ожидающий оплаты пайщиком (возврат остатка аванса или взнос) —
-// поднимаем QR-код и реквизиты на первый экран дровера.
+const settlementCtaLabel = computed(() => {
+  const rel = props.relatedSettlementPayment;
+  if (!rel) return '';
+  if (!rel.isReturn) return t('cooperative.listOfPaymentsWidget.openOverspendPaymentLabel');
+  return rel.isPending
+    ? t('cooperative.listOfPaymentsWidget.openReturnPaymentLabel')
+    : t('cooperative.listOfPaymentsWidget.openReturnPaymentClosedLabel');
+});
+
+// На личном столе пайщика входящий платёж, ожидающий оплаты (возврат остатка аванса
+// или взнос), поднимаем на первый экран дровера вместе с QR-кодом и реквизитами.
 const showPriorityIncomingPayment = computed(() => {
-  if (!props.payment || !isIncoming.value) return false;
-  return [
-    Zeus.PaymentStatus.PENDING,
-    Zeus.PaymentStatus.EXPIRED,
-    Zeus.PaymentStatus.FAILED,
-  ].includes(props.payment.status);
+  if (!props.hideActions || !props.payment || !isIncoming.value) return false;
+  return props.payment.status === Zeus.PaymentStatus.PENDING;
 });
 </script>
 

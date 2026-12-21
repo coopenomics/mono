@@ -109,31 +109,42 @@ export class ExpenseRequisiteSnapshotsService {
   }
 
   /**
-   * ГОСТ-строка QR-кода (`ST00012|...`) для возврата пайщиком неиспользованного
-   * аванса на расчётный счёт кооператива — в том же формате, что у провайдера
-   * `qrpay`, чтобы банковское приложение сразу заполнило реквизиты и назначение.
-   * Возвращает `null`, если у кооператива не задан банковский счёт.
+   * Возвращает банковские реквизиты расчётного счёта кооператива (предпочитая
+   * основной метод `bank_transfer`) либо `null`, если обязательные поля не заданы.
    */
-  async buildCooperativeReturnQrString(
-    coopname: string,
-    amount: number,
-    memo: string
-  ): Promise<string | null> {
+  private async pickCooperativeBankAccount(coopname: string): Promise<InnerBankTransferData | null> {
     const list = await this.paymentMethods.list(coopname, { page: 1, limit: 50, sortOrder: 'ASC' })
     const bankMethods = (list.items ?? []).filter((m) => m.method_type === 'bank_transfer')
     const method = bankMethods.find((m) => m.is_default) ?? bankMethods[0]
     if (!method) return null
 
     const bank = method.data as unknown as Partial<InnerBankTransferData> | undefined
-    if (!bank?.account_number || !bank?.bank_name || !bank?.details?.bik || !bank?.details?.corr) {
-      return null
-    }
+    const hasRequired = Boolean(bank?.account_number && bank?.bank_name && bank?.details?.bik && bank?.details?.corr)
+    return hasRequired ? (bank as InnerBankTransferData) : null
+  }
+
+  /**
+   * ГОСТ-строка QR-кода (`ST00012|...`) для возврата пайщиком неиспользованного
+   * аванса на расчётный счёт кооператива — в том же формате, что у провайдера
+   * `qrpay`, чтобы банковское приложение сразу заполнило реквизиты и назначение.
+   * Возвращает `null`, если у кооператива не задан банковский счёт или ИНН.
+   */
+  async buildCooperativeReturnQrString(
+    coopname: string,
+    amount: number,
+    memo: string
+  ): Promise<string | null> {
+    const bank = await this.pickCooperativeBankAccount(coopname)
+    if (!bank) return null
 
     const cooperative = await this.organizations.findByUsername(coopname)
-    const sumMinor = Math.round(amount * 100)
+    if (!cooperative?.full_name || !cooperative.details?.inn) return null
+
+    const sumMinor = Math.round(Number(amount) * 100)
+    const kpp = cooperative.details.kpp ?? ''
 
     return bankSafeText(
-      `ST00012|Name=${cooperative?.full_name ?? ''}|PersonalAcc=${bank.account_number}|BankName=${bank.bank_name}|BIC=${bank.details.bik}|CorrespAcc=${bank.details.corr}|Sum=${sumMinor}|Purpose=${memo}|PayeeINN=${cooperative?.details?.inn ?? ''}|KPP=${cooperative?.details?.kpp ?? ''}`
+      `ST00012|Name=${cooperative.full_name}|PersonalAcc=${bank.account_number}|BankName=${bank.bank_name}|BIC=${bank.details.bik}|CorrespAcc=${bank.details.corr}|Sum=${sumMinor}|Purpose=${memo}|PayeeINN=${cooperative.details.inn}|KPP=${kpp}`
     )
   }
 

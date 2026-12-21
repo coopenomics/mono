@@ -97,7 +97,7 @@ import QRCode from 'qrcode';
 import { copyToClipboard } from 'quasar';
 import { Zeus } from '@coopenomics/sdk';
 import { BaseBanner, BaseButton, DataRow } from '@coopenomics/ui-kit';
-import { SuccessAlert } from 'src/shared/api';
+import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { formatAsset2Digits } from 'src/shared/lib/utils';
 import { formatGostQrAmount, isGostQrString, parseGostQrString } from 'src/shared/lib/payment';
 import { t } from 'src/shared/i18n';
@@ -131,9 +131,7 @@ const gostQrData = computed(() => (gostQrRaw.value ? parseGostQrString(gostQrRaw
 const isAwaitingIncoming = computed(
   () =>
     props.payment.direction === Zeus.PaymentDirection.INCOMING &&
-    [Zeus.PaymentStatus.PENDING, Zeus.PaymentStatus.EXPIRED, Zeus.PaymentStatus.FAILED].includes(
-      props.payment.status,
-    ),
+    props.payment.status === Zeus.PaymentStatus.PENDING,
 );
 
 const shouldShowQr = computed(() => Boolean(props.showQr && gostQrRaw.value && isAwaitingIncoming.value));
@@ -191,9 +189,13 @@ function copyAllGostRequisites(): void {
     amount: gostAmountLabel.value,
     purpose: gostPurpose.value,
   }).trim();
-  void copyToClipboard(text).then(() => {
-    SuccessAlert(t('ui.paymentDetails.copiedAllText'));
-  });
+  void copyToClipboard(text)
+    .then(() => {
+      SuccessAlert(t('ui.paymentDetails.copiedAllText'));
+    })
+    .catch((error) => {
+      FailAlert(error);
+    });
 }
 
 // Типизированные computed для объектных данных платёжных методов.
