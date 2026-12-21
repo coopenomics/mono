@@ -1,13 +1,11 @@
 <template lang="pug">
 //- Единое окно управления реквизитами пайщика для всех приложений каталога
 //- (команда моста `managePaymentMethods`, решение владельца 21.12.2026).
-//- Добавление и удаление реквизитов выполняет только стол ядра.
 BaseDialog(
   v-model='open',
   :title='$t("isolatedApp.paymentMethods.title")',
-  size='lg'
+  size='md'
 )
-  p.t-sm.t-muted.q-mt-none.q-mb-md {{ $t('isolatedApp.paymentMethods.intro') }}
   PaymentMethodsCard(v-if='open && username', :username='username', compact)
   template(#footer)
     BaseButton(variant='ghost', @click='open = false') {{ $t('common.action.close') }}

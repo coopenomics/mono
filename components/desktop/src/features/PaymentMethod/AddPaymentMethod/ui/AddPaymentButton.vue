@@ -2,7 +2,7 @@
 BaseButton(
   variant='primary',
   size='sm',
-  @click='showDialog = true'
+  @click='openDialog'
 )
   template(#icon-left)
     q-icon(name='add', size='18px')
@@ -11,104 +11,101 @@ BaseButton(
 BaseDialog(
   v-model='showDialog',
   :title='$t("paymentMethod.addPaymentButton.title")',
-  size='lg',
-  @update:model-value='(v) => !v && clear()'
+  size='md',
+  @update:model-value='(v) => !v && reset()'
 )
-  Form(
-    :handler-submit='handlerSubmit',
-    :is-submitting='isSubmitting',
-    :button-cancel-txt='$t("paymentMethod.addPaymentButton.cancel")',
-    :button-submit-txt='$t("paymentMethod.addPaymentButton.submit")',
-    @cancel='clear'
-  )
-    q-select(
+  .add-pm-form
+    BaseSelect(
       v-model='methodType',
-      standout='bg-teal text-white',
-      :options='methods',
-      map-options,
-      emit-value,
-      option-label='title',
-      option-value='value',
+      :options='methodOptions',
       :label='$t("paymentMethod.addPaymentButton.methodLabel")',
-      :rules='[(val) => notEmpty(val)]'
+      required
     )
 
-    div(v-if='methodType == "sbp"')
-      q-input.q-mb-lg(
+    template(v-if='methodType === "sbp"')
+      BaseInput(
         v-model='sbp.phone',
-        standout='bg-teal text-white',
+        type='tel',
         mask='+7 (###) ###-##-##',
-        fill-mask,
+        placeholder='+7 (999) 123-45-67',
         :label='$t("paymentMethod.addPaymentButton.phoneLabel")',
         :hint='$t("paymentMethod.addPaymentButton.recipientNameHint")',
-        :rules='[(val) => notEmpty(val)]',
-        autocomplete='off'
+        :error='errors.phone',
+        required,
+        autocomplete='off',
+        @update:model-value='errors.phone = ""'
       )
-      //- Перевод по телефону поступает в конкретный банк: кассиру он нужен вместе с номером.
       BaseInput(
         v-model='sbp.bank_name',
         :label='$t("paymentMethod.addPaymentButton.sbpBankLabel")',
         :hint='$t("paymentMethod.addPaymentButton.sbpBankHint")',
-        :error='sbpBankError',
+        :error='errors.sbpBank',
         required,
         autocomplete='off',
-        @update:model-value='sbpBankError = ""'
+        @update:model-value='errors.sbpBank = ""'
       )
 
-    div(v-if='methodType == "bank_transfer"')
-      q-select(
-        v-model='bank_transfer.currency',
+    template(v-else-if='methodType === "bank_transfer"')
+      BaseSelect(
+        v-model='bank.currency',
+        :options='currencyOptions',
         :label='$t("paymentMethod.addPaymentButton.currencyLabel")',
-        standout='bg-teal text-white',
-        :options='[{ label: "RUB", value: "RUB" }]',
-        emit-value,
-        :rules='[(val) => notEmpty(val)]',
-        map-options
+        required
       )
-      q-input(
-        v-model='bank_transfer.bank_name',
-        standout='bg-teal text-white',
+      BaseInput(
+        v-model='bank.bank_name',
         :label='$t("paymentMethod.addPaymentButton.bankNameLabel")',
-        :rules='[(val) => notEmpty(val)]',
-        autocomplete='off'
-      )
-
-      q-input(
-        v-model='bank_transfer.details.corr',
-        standout='bg-teal text-white',
-        mask='####################',
-        :label='$t("paymentMethod.addPaymentButton.correspondentAccountLabel")',
-        :rules='[(val) => notEmpty(val), (val) => val.length === 20 || $t("paymentMethod.addPaymentButton.expect20DigitsError")]',
-        autocomplete='off'
-      )
-
-      q-input(
-        v-model='bank_transfer.details.bik',
-        standout='bg-teal text-white',
-        mask='#########',
-        :label='$t("paymentMethod.addPaymentButton.bikLabel")',
-        :rules='[(val) => notEmpty(val), (val) => val.length === 9 || $t("paymentMethod.addPaymentButton.expect9DigitsError")]',
-        autocomplete='off'
-      )
-
-      q-input.q-mb-lg(
-        v-model='bank_transfer.account_number',
-        standout='bg-teal text-white',
-        mask='####################',
-        :label='$t("paymentMethod.addPaymentButton.accountNumberLabel")',
-        :rules='[(val) => notEmpty(val), (val) => val.length === 20 || $t("paymentMethod.addPaymentButton.expect20DigitsError")]',
+        :error='errors.bankName',
+        required,
         autocomplete='off',
-        :hint='$t("paymentMethod.addPaymentButton.recipientNameHint")'
+        @update:model-value='errors.bankName = ""'
       )
+      BaseInput(
+        v-model='bank.account_number',
+        mask='####################',
+        mono,
+        :label='$t("paymentMethod.addPaymentButton.accountNumberLabel")',
+        :hint='$t("paymentMethod.addPaymentButton.recipientNameHint")',
+        :error='errors.accountNumber',
+        required,
+        autocomplete='off',
+        @update:model-value='errors.accountNumber = ""'
+      )
+      BaseInput(
+        v-model='bank.details.bik',
+        mask='#########',
+        mono,
+        :label='$t("paymentMethod.addPaymentButton.bikLabel")',
+        :error='errors.bik',
+        required,
+        autocomplete='off',
+        @update:model-value='errors.bik = ""'
+      )
+      BaseInput(
+        v-model='bank.details.corr',
+        mask='####################',
+        mono,
+        :label='$t("paymentMethod.addPaymentButton.correspondentAccountLabel")',
+        :error='errors.corr',
+        required,
+        autocomplete='off',
+        @update:model-value='errors.corr = ""'
+      )
+
+  template(#footer)
+    BaseButton(variant='ghost', :disabled='isSubmitting', @click='showDialog = false')
+      | {{ $t('paymentMethod.addPaymentButton.cancel') }}
+    BaseButton(variant='primary', :loading='isSubmitting', @click='handlerSubmit')
+      | {{ $t('common.action.save') }}
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
-import { useAddPaymentMethod } from '../model';
+import { reactive, ref } from 'vue';
+import { BaseButton, BaseDialog, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
+import type { BaseSelectOption } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
-import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
+import { useAddPaymentMethod } from '../model';
 
 const props = defineProps({
   username: {
@@ -121,83 +118,125 @@ const props = defineProps({
   },
 });
 
-const username = computed(() => props.username);
-const methodType = ref();
-
-const methods = ref([
-  {
-    title: t('paymentMethod.addPaymentButton.methodSbp'),
-    value: 'sbp',
-  },
-  {
-    title: t('paymentMethod.addPaymentButton.methodBankTransfer'),
-    value: 'bank_transfer',
-  },
-]);
-
-const notEmpty = (val: any) => {
-  return !!val || t('paymentMethod.addPaymentButton.requiredFieldError');
-};
-
+const methodType = ref<'sbp' | 'bank_transfer'>('sbp');
 const showDialog = ref(false);
 const isSubmitting = ref(false);
-const sbp = ref({ phone: '', bank_name: '' });
-const sbpBankError = ref('');
 
-const bank_transfer = ref({
+const methodOptions: BaseSelectOption[] = [
+  { value: 'sbp', label: t('paymentMethod.addPaymentButton.methodSbp') },
+  { value: 'bank_transfer', label: t('paymentMethod.addPaymentButton.methodBankTransfer') },
+];
+
+const currencyOptions: BaseSelectOption[] = [
+  { value: 'RUB', label: 'RUB' },
+];
+
+const sbp = reactive({ phone: '', bank_name: '' });
+const bank = reactive({
   account_number: '',
   bank_name: '',
   currency: 'RUB',
-  details: {
-    bik: '',
-    corr: '',
-  },
+  details: { bik: '', corr: '' },
 });
 
-const clear = (): void => {
-  showDialog.value = false;
-  sbp.value = { phone: '', bank_name: '' };
-  sbpBankError.value = '';
-  bank_transfer.value = {
-    account_number: '',
-    bank_name: '',
-    currency: 'RUB',
-    details: {
-      bik: '',
-      corr: '',
-    },
-  };
-};
+const errors = reactive({
+  phone: '',
+  sbpBank: '',
+  bankName: '',
+  accountNumber: '',
+  bik: '',
+  corr: '',
+});
+
+function clearErrors(): void {
+  errors.phone = '';
+  errors.sbpBank = '';
+  errors.bankName = '';
+  errors.accountNumber = '';
+  errors.bik = '';
+  errors.corr = '';
+}
+
+function reset(): void {
+  methodType.value = 'sbp';
+  sbp.phone = '';
+  sbp.bank_name = '';
+  bank.account_number = '';
+  bank.bank_name = '';
+  bank.currency = 'RUB';
+  bank.details.bik = '';
+  bank.details.corr = '';
+  clearErrors();
+}
+
+function openDialog(): void {
+  reset();
+  showDialog.value = true;
+}
+
+function validate(): boolean {
+  clearErrors();
+  const req = t('paymentMethod.addPaymentButton.requiredFieldError');
+  if (methodType.value === 'sbp') {
+    const digits = sbp.phone.replace(/\D/g, '');
+    if (digits.length < 11) errors.phone = req;
+    if (!sbp.bank_name.trim()) errors.sbpBank = req;
+    return !errors.phone && !errors.sbpBank;
+  }
+  if (!bank.bank_name.trim()) errors.bankName = req;
+  if (!bank.account_number.trim()) errors.accountNumber = req;
+  else if (bank.account_number.trim().length !== 20) errors.accountNumber = t('paymentMethod.addPaymentButton.expect20DigitsError');
+  if (!bank.details.bik.trim()) errors.bik = req;
+  else if (bank.details.bik.trim().length !== 9) errors.bik = t('paymentMethod.addPaymentButton.expect9DigitsError');
+  if (!bank.details.corr.trim()) errors.corr = req;
+  else if (bank.details.corr.trim().length !== 20) errors.corr = t('paymentMethod.addPaymentButton.expect20DigitsError');
+  return !errors.bankName && !errors.accountNumber && !errors.bik && !errors.corr;
+}
 
 const { addPaymentMethod } = useAddPaymentMethod();
 
-const handlerSubmit = async (): Promise<void> => {
-  if (methodType.value === 'sbp' && !sbp.value.bank_name.trim()) {
-    sbpBankError.value = t('paymentMethod.addPaymentButton.requiredFieldError');
-    return;
-  }
+async function handlerSubmit(): Promise<void> {
+  if (!validate()) return;
   isSubmitting.value = true;
   try {
-    const paymentData: any = {
-      username: username.value,
+    const paymentData: Record<string, unknown> = {
+      username: props.username,
       is_default: false,
     };
 
     if (methodType.value === 'sbp') {
-      paymentData.sbp_data = { phone: sbp.value.phone, bank_name: sbp.value.bank_name.trim() };
-    } else if (methodType.value === 'bank_transfer') {
-      paymentData.bank_transfer_data = bank_transfer.value;
+      paymentData.sbp_data = {
+        phone: sbp.phone,
+        bank_name: sbp.bank_name.trim(),
+      };
+    } else {
+      paymentData.bank_transfer_data = {
+        account_number: bank.account_number.trim(),
+        bank_name: bank.bank_name.trim(),
+        currency: bank.currency,
+        details: {
+          bik: bank.details.bik.trim(),
+          corr: bank.details.corr.trim(),
+        },
+      };
     }
 
-    await addPaymentMethod(paymentData);
-
+    await addPaymentMethod(paymentData as never);
     showDialog.value = false;
-    isSubmitting.value = false;
-    clear();
-  } catch (e: any) {
-    showDialog.value = false;
-    isSubmitting.value = false;
+    reset();
+  } catch (e: unknown) {
     FailAlert(e);
+  } finally {
+    isSubmitting.value = false;
   }
-};
+}
 </script>
+
+<style scoped lang="scss">
+.add-pm-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4, 16px);
+  padding-bottom: var(--p-2, 8px);
+}
+</style>
