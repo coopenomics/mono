@@ -11,10 +11,10 @@
     span {{ $t('payment.expenseSettlementBasisPanel.openAdvancePayment') }}
 
   .settlement-basis__rows
-    DataRow(:label='$t("payment.expenseSettlementBasisPanel.subjectLabel")', :value='descriptionLabel')
-    DataRow(:label='$t("payment.expenseSettlementBasisPanel.advanceIssuedLabel")', :value='advanceLabel', mono)
-    DataRow(:label='$t("payment.expenseSettlementBasisPanel.reportedByReceiptsLabel")', :value='reportedLabel', mono)
-    DataRow(:label='settlementRowLabel', :value='settlementLabel', mono)
+    DataRow(:label='$t("payment.expenseSettlementBasisPanel.subjectLabel")', :value='descriptionLabel', align='vertical')
+    DataRow(:label='$t("payment.expenseSettlementBasisPanel.advanceIssuedLabel")', :value='advanceLabel', align='spread', mono)
+    DataRow(:label='$t("payment.expenseSettlementBasisPanel.reportedByReceiptsLabel")', :value='reportedLabel', align='spread', mono)
+    DataRow(:label='settlementRowLabel', :value='settlementLabel', align='spread', mono)
 
   .settlement-basis__docs
     .t-sm.t-muted(v-if='loadingFiles') {{ $t('payment.expenseSettlementBasisPanel.loadingDocuments') }}
@@ -61,6 +61,8 @@ const props = defineProps<{
   // «выдано → заявлено → разница» без поиска исходной строки в реестре.
   settlementAmount: string;
   isReturn: boolean;
+  // Расчётный платёж уже завершён (PAID/COMPLETED).
+  isCompleted?: boolean;
   // Описание расхода из самого платежа (fallback — из позиции СЗ).
   description?: string;
 }>();
@@ -79,34 +81,71 @@ const loadingFiles = ref(true);
 const proposalLabel = computed(() =>
   props.proposalHash ? t('payment.expenseSettlementBasisPanel.proposalNumberSuffix', { proposalNumber: shortExpenseId(props.proposalHash) }) : '',
 );
-const basisHint = computed(() =>
-  props.isReturn
-    ? t('payment.expenseSettlementBasisPanel.underspentHint')
-    : t('payment.expenseSettlementBasisPanel.overspentHint'),
-);
+// После проведения returnexp/overspendexp + reportexp в цепи item.actual_amount
+// хранит уже итоговую потраченную сумму (не исходный аванс), а статус становится REPORTED.
+const isSettledOnChain = computed(() => {
+  const status = item.value?.status;
+  return (
+    status === Zeus.ExpenseItemStatus.REPORTED ||
+    status === Zeus.ExpenseItemStatus.RETURNED ||
+    status === Zeus.ExpenseItemStatus.OVERSPENT
+  );
+});
+
+const isDone = computed(() => Boolean(props.isCompleted || isSettledOnChain.value));
+
+const basisHint = computed(() => {
+  if (props.isReturn) {
+    return isDone.value
+      ? t('payment.expenseSettlementBasisPanel.underspentSettledHint')
+      : t('payment.expenseSettlementBasisPanel.underspentHint');
+  }
+  return isDone.value
+    ? t('payment.expenseSettlementBasisPanel.overspentSettledHint')
+    : t('payment.expenseSettlementBasisPanel.overspentHint');
+});
+
 const descriptionLabel = computed(
   () => props.description || item.value?.description || '—',
 );
-// Выданный аванс — фактически выданная по payexp сумма (actual_amount).
-const advanceLabel = computed(() =>
-  item.value?.actual_amount ? formatAsset2Digits(item.value.actual_amount) : '—',
-);
-// Заявленный факт = аванс ± сумма расчёта (возврат уменьшает, доплата увеличивает).
-const reportedLabel = computed(() => {
-  if (!item.value?.actual_amount) return '—';
-  const advance = parseAsset(item.value.actual_amount);
+
+const calculatedAmounts = computed<{ advance: string; reported: string }>(() => {
+  if (!item.value?.actual_amount) return { advance: '—', reported: '—' };
+  const actual = parseAsset(item.value.actual_amount);
   const settlement = parseAsset(props.settlementAmount);
-  if (!advance.symbol) return '—';
-  const reported = props.isReturn
-    ? advance.num - settlement.num
-    : advance.num + settlement.num;
-  return formatAsset2Digits(
-    `${reported.toFixed(advance.precision)} ${advance.symbol}`,
-  );
+  if (!actual.symbol) return { advance: '—', reported: '—' };
+
+  const scale = 10 ** actual.precision;
+  const actualMinor = Math.round(actual.num * scale);
+  const settlementMinor = Math.round(settlement.num * scale);
+  const signedDelta = props.isReturn ? -settlementMinor : settlementMinor;
+
+  const advanceMinor = isSettledOnChain.value
+    ? Math.max(0, actualMinor - signedDelta)
+    : actualMinor;
+  const reportedMinor = isSettledOnChain.value
+    ? actualMinor
+    : Math.max(0, actualMinor + signedDelta);
+
+  return {
+    advance: formatAsset2Digits(`${(advanceMinor / scale).toFixed(actual.precision)} ${actual.symbol}`),
+    reported: formatAsset2Digits(`${(reportedMinor / scale).toFixed(actual.precision)} ${actual.symbol}`),
+  };
 });
-const settlementRowLabel = computed(() =>
-  props.isReturn ? t('payment.expenseSettlementBasisPanel.toReturnLabel') : t('payment.expenseSettlementBasisPanel.toPayLabel'),
-);
+
+const advanceLabel = computed(() => calculatedAmounts.value.advance);
+const reportedLabel = computed(() => calculatedAmounts.value.reported);
+
+const settlementRowLabel = computed(() => {
+  if (props.isReturn) {
+    return isDone.value
+      ? t('payment.expenseSettlementBasisPanel.returnedLabel')
+      : t('payment.expenseSettlementBasisPanel.toReturnLabel');
+  }
+  return isDone.value
+    ? t('payment.expenseSettlementBasisPanel.paidOverspendLabel')
+    : t('payment.expenseSettlementBasisPanel.toPayLabel');
+});
 const settlementLabel = computed(() =>
   props.settlementAmount ? formatAsset2Digits(props.settlementAmount) : '—',
 );

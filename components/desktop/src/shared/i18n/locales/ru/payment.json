@@ -70,14 +70,18 @@
       "loadingDocuments": "Загрузка подтверждающих документов…",
       "openAdvancePayment": "Открыть платёж выдачи аванса",
       "overspentHint": "Пайщик отчитался на большую сумму — кооператив доплачивает разницу.",
+      "overspentSettledHint": "Пайщик отчитался на большую сумму — кооператив доплатил разницу.",
+      "paidOverspendLabel": "Доплачено пайщику",
       "proposalNumberSuffix": " по СЗ № {proposalNumber}",
       "receiptFromLabel": "Чек от {date}",
-      "reportedByReceiptsLabel": "Заявлено по чекам",
+      "reportedByReceiptsLabel": "Потрачено по чекам",
+      "returnedLabel": "Возвращено кооперативу",
       "subjectLabel": "Что оплачивали",
       "title": "Основание расчёта",
       "toPayLabel": "К доплате пайщику",
       "toReturnLabel": "К возврату кооперативу",
-      "underspentHint": "Пайщик отчитался на меньшую сумму — возвращает разницу кооперативу."
+      "underspentHint": "Пайщик отчитался на меньшую сумму — возвращает разницу кооперативу.",
+      "underspentSettledHint": "Пайщик отчитался на меньшую сумму — разница возвращена кооперативу."
     },
     "paymentStatusDisplay": {
       "status": {

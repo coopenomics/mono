@@ -68,6 +68,7 @@ DetailsDrawer(
         :item-hash='settlementRef.item_hash',
         :settlement-amount='`${payment.quantity} ${payment.symbol}`',
         :is-return='settlementRef.isReturn',
+        :is-completed='isSettlementCompleted',
         :description='settlementRef.description',
         @open-source='$emit("open-source", $event)'
       )
@@ -209,6 +210,13 @@ defineEmits<{
 }>();
 
 const isIncoming = computed(() => props.payment?.direction === Zeus.PaymentDirection.INCOMING);
+
+const isSettlementCompleted = computed(() =>
+  Boolean(
+    props.payment &&
+      [Zeus.PaymentStatus.PAID, Zeus.PaymentStatus.COMPLETED].includes(props.payment.status),
+  ),
+);
 
 const drawerTitle = computed(() => props.payment?.type_label || '');
 
