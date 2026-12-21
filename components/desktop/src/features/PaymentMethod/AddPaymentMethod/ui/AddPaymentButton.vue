@@ -15,21 +15,35 @@ BaseDialog(
   @update:model-value='(v) => !v && reset()'
 )
   .add-pm-form
-    BaseSelect(
-      v-model='methodType',
-      :options='methodOptions',
-      :label='$t("paymentMethod.addPaymentButton.methodLabel")',
-      required
-    )
+    //- Компактный переключатель способа: два варианта на виду без лишнего выпадающего списка.
+    .add-pm-switch(role='tablist')
+      button.add-pm-switch__btn(
+        type='button',
+        role='tab',
+        :aria-selected='methodType === "sbp"',
+        :class='{ "add-pm-switch__btn--active": methodType === "sbp" }',
+        @click='selectType("sbp")'
+      )
+        q-icon(name='smartphone', size='16px')
+        span {{ $t('user.paymentMethods.sbpShort') }}
+      button.add-pm-switch__btn(
+        type='button',
+        role='tab',
+        :aria-selected='methodType === "bank_transfer"',
+        :class='{ "add-pm-switch__btn--active": methodType === "bank_transfer" }',
+        @click='selectType("bank_transfer")'
+      )
+        q-icon(name='account_balance', size='16px')
+        span {{ $t('paymentMethod.addPaymentButton.methodBankTransfer') }}
 
-    template(v-if='methodType === "sbp"')
+    //- Поля СБП: два компактных поля с ровным ритмом.
+    .add-pm-fields(v-if='methodType === "sbp"')
       BaseInput(
         v-model='sbp.phone',
         type='tel',
         mask='+7 (###) ###-##-##',
         placeholder='+7 (999) 123-45-67',
         :label='$t("paymentMethod.addPaymentButton.phoneLabel")',
-        :hint='$t("paymentMethod.addPaymentButton.recipientNameHint")',
         :error='errors.phone',
         required,
         autocomplete='off',
@@ -38,59 +52,62 @@ BaseDialog(
       BaseInput(
         v-model='sbp.bank_name',
         :label='$t("paymentMethod.addPaymentButton.sbpBankLabel")',
-        :hint='$t("paymentMethod.addPaymentButton.sbpBankHint")',
         :error='errors.sbpBank',
         required,
         autocomplete='off',
         @update:model-value='errors.sbpBank = ""'
       )
 
-    template(v-else-if='methodType === "bank_transfer"')
-      BaseSelect(
-        v-model='bank.currency',
-        :options='currencyOptions',
-        :label='$t("paymentMethod.addPaymentButton.currencyLabel")',
-        required
-      )
-      BaseInput(
-        v-model='bank.bank_name',
-        :label='$t("paymentMethod.addPaymentButton.bankNameLabel")',
-        :error='errors.bankName',
-        required,
-        autocomplete='off',
-        @update:model-value='errors.bankName = ""'
-      )
+    //- Банковский перевод: три компактных ряда вместо шести этажей.
+    .add-pm-fields(v-else)
+      .add-pm-row.add-pm-row--bank
+        BaseInput(
+          v-model='bank.bank_name',
+          :label='$t("paymentMethod.addPaymentButton.bankNameLabel")',
+          :error='errors.bankName',
+          required,
+          autocomplete='off',
+          @update:model-value='errors.bankName = ""'
+        )
+        BaseSelect(
+          v-model='bank.currency',
+          :options='currencyOptions',
+          :label='$t("user.paymentMethods.currencyLabel")',
+          required
+        )
       BaseInput(
         v-model='bank.account_number',
         mask='####################',
         mono,
         :label='$t("paymentMethod.addPaymentButton.accountNumberLabel")',
-        :hint='$t("paymentMethod.addPaymentButton.recipientNameHint")',
         :error='errors.accountNumber',
         required,
         autocomplete='off',
         @update:model-value='errors.accountNumber = ""'
       )
-      BaseInput(
-        v-model='bank.details.bik',
-        mask='#########',
-        mono,
-        :label='$t("paymentMethod.addPaymentButton.bikLabel")',
-        :error='errors.bik',
-        required,
-        autocomplete='off',
-        @update:model-value='errors.bik = ""'
-      )
-      BaseInput(
-        v-model='bank.details.corr',
-        mask='####################',
-        mono,
-        :label='$t("paymentMethod.addPaymentButton.correspondentAccountLabel")',
-        :error='errors.corr',
-        required,
-        autocomplete='off',
-        @update:model-value='errors.corr = ""'
-      )
+      .add-pm-row.add-pm-row--codes
+        BaseInput(
+          v-model='bank.details.bik',
+          mask='#########',
+          mono,
+          :label='$t("paymentMethod.addPaymentButton.bikLabel")',
+          :error='errors.bik',
+          required,
+          autocomplete='off',
+          @update:model-value='errors.bik = ""'
+        )
+        BaseInput(
+          v-model='bank.details.corr',
+          mask='####################',
+          mono,
+          :label='$t("paymentMethod.addPaymentButton.correspondentAccountLabel")',
+          :error='errors.corr',
+          required,
+          autocomplete='off',
+          @update:model-value='errors.corr = ""'
+        )
+
+    p.add-pm-note {{ $t('paymentMethod.addPaymentButton.recipientNameHint') }}
 
   template(#footer)
     BaseButton(variant='ghost', :disabled='isSubmitting', @click='showDialog = false')
@@ -122,11 +139,6 @@ const methodType = ref<'sbp' | 'bank_transfer'>('sbp');
 const showDialog = ref(false);
 const isSubmitting = ref(false);
 
-const methodOptions: BaseSelectOption[] = [
-  { value: 'sbp', label: t('paymentMethod.addPaymentButton.methodSbp') },
-  { value: 'bank_transfer', label: t('paymentMethod.addPaymentButton.methodBankTransfer') },
-];
-
 const currencyOptions: BaseSelectOption[] = [
   { value: 'RUB', label: 'RUB' },
 ];
@@ -155,6 +167,12 @@ function clearErrors(): void {
   errors.accountNumber = '';
   errors.bik = '';
   errors.corr = '';
+}
+
+function selectType(next: 'sbp' | 'bank_transfer'): void {
+  if (methodType.value === next) return;
+  methodType.value = next;
+  clearErrors();
 }
 
 function reset(): void {
@@ -237,6 +255,81 @@ async function handlerSubmit(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--p-4, 16px);
-  padding-bottom: var(--p-2, 8px);
+}
+
+// Сегментированный переключатель способа: аккуратная плоская плашка по канону.
+.add-pm-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--p-1, 4px);
+  padding: var(--p-1, 4px);
+  border-radius: var(--p-r-sm, 8px);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--p-2, 8px);
+    height: 36px;
+    padding: 0 var(--p-3, 12px);
+    border: 1px solid transparent;
+    border-radius: var(--p-r-xs, 6px);
+    background: transparent;
+    color: var(--p-ink-2);
+    font-family: inherit;
+    font-size: var(--p-fs-body-sm, 13px);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--p-dur-fast, 120ms), color var(--p-dur-fast, 120ms), border-color var(--p-dur-fast, 120ms);
+
+    &:hover:not(&--active) {
+      color: var(--p-ink);
+    }
+
+    &--active {
+      background: var(--p-surface);
+      color: var(--p-primary);
+      border-color: var(--p-line-1);
+      font-weight: 600;
+    }
+  }
+}
+
+// BaseInput/BaseSelect уже держат 20px резерв под ошибку, поэтому gap минимальный.
+.add-pm-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1, 4px);
+}
+
+.add-pm-row {
+  display: grid;
+  gap: var(--p-3, 12px);
+  align-items: start;
+
+  &--bank {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+
+  &--codes {
+    grid-template-columns: 148px minmax(0, 1fr);
+  }
+}
+
+.add-pm-note {
+  margin: calc(-1 * var(--p-2, 8px)) 0 0;
+  font-size: var(--p-fs-meta, 12px);
+  line-height: var(--p-lh-meta, 1.4);
+  color: var(--p-ink-3);
+}
+
+@media (max-width: 520px) {
+  .add-pm-row--bank,
+  .add-pm-row--codes {
+    grid-template-columns: 1fr;
+    gap: var(--p-1, 4px);
+  }
 }
 </style>
