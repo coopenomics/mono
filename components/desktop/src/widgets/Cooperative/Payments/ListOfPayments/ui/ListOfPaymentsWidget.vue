@@ -174,14 +174,16 @@
     :report-state='selectedPayment ? advanceReportState(selectedPayment) : ""',
     :reported-amount='selectedPayment ? advanceReportedAmount(selectedPayment) : ""',
     :report-badge='selectedPayment ? reportBadge(selectedPayment) : null',
+    :related-settlement-payment='selectedSettlementPayment',
     @reported='onReported',
     @open-source='openSourcePayment',
+    @open-payment='openPaymentById',
     @proof-uploaded='onProofUploaded'
   )
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
@@ -425,9 +427,36 @@ const selectedPayment = computed<IPaymentRow | null>(() => {
   return items.value.find((p) => p.id === selectedPaymentId.value) ?? null;
 });
 
+// Связанный расчётный платёж (возврат/доплата) для открытого платежа выдачи аванса.
+const selectedSettlementPayment = computed<{ id: string; isReturn: boolean } | null>(() => {
+  const current = selectedPayment.value;
+  if (!current || current.type !== Zeus.PaymentType.EXPENSE || !current.hash) return null;
+  const currentHash = current.hash.toLowerCase();
+  const found = items.value.find((p) => {
+    if (p.type !== Zeus.PaymentType.EXPENSE_RETURN && p.type !== Zeus.PaymentType.EXPENSE_OVERSPEND) {
+      return false;
+    }
+    const itemHash = (p.blockchain_data as { item_hash?: string } | null)?.item_hash;
+    return itemHash?.toLowerCase() === currentHash;
+  });
+  if (!found) return null;
+  return { id: found.id, isReturn: found.type === Zeus.PaymentType.EXPENSE_RETURN };
+});
+
 const openDrawer = (row: IPaymentRow): void => {
   selectedPaymentId.value = row.id;
   drawerOpen.value = true;
+};
+
+const switchDrawerTo = async (row: IPaymentRow): Promise<void> => {
+  drawerOpen.value = false;
+  await nextTick();
+  openDrawer(row);
+};
+
+const openPaymentById = (paymentId: string): void => {
+  const target = items.value.find((p) => p.id === paymentId);
+  if (target) void switchDrawerTo(target);
 };
 
 // ─── Сортировка и загрузка ──────────────────────────────────────────────────
@@ -492,14 +521,20 @@ const loadMore = (): void => {
   void loadPayments((payments.value?.currentPage ?? 1) + 1);
 };
 
-// После отчёта с недо-/перерасходом перезагружаем реестр и сразу переключаем
-// открытый дровер на созданный платёж расчёта (чтобы пайщик сразу увидел QR возврата).
+// После отчёта с недо-/перерасходом перезагружаем реестр, закрываем старый
+// платёж аванса и открываем созданный платёж расчёта, чтобы пайщик сразу
+// увидел сумму, QR-код и реквизиты возврата.
 const onReported = async (settlementHash?: string): Promise<void> => {
-  paymentStore.clear();
-  await loadPayments(1);
+  await paymentStore.reloadLoaded(paymentsFilter(), sortOptions(), PAGE_SIZE);
   if (!settlementHash) return;
-  const row = items.value.find((p) => p.hash?.toLowerCase() === settlementHash.toLowerCase());
-  if (row) openDrawer(row);
+  const targetHash = settlementHash.toLowerCase();
+  let row = items.value.find((p) => p.hash?.toLowerCase() === targetHash);
+  if (!row) {
+    paymentStore.clear();
+    await loadPayments(1);
+    row = items.value.find((p) => p.hash?.toLowerCase() === targetHash);
+  }
+  if (row) await switchDrawerTo(row);
 };
 
 // Переход из расчётного платежа (возврат/доплата) к исходному платежу выдачи аванса
@@ -512,7 +547,7 @@ const openSourcePayment = (itemHash: string): void => {
     FailAlert(t('cooperative.listOfPaymentsWidget.advancePaymentNotFoundError'));
     return;
   }
-  openDrawer(target);
+  void switchDrawerTo(target);
 };
 
 const focusPaymentByHash = (hash: string): void => {

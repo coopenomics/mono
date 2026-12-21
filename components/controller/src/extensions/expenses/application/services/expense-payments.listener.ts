@@ -8,7 +8,8 @@ import { ExpenseProposalStatus } from '../../domain/enums/expense-proposal-statu
 import { ExpenseProposalRecord } from '../../infrastructure/entities/expense-proposal.record';
 import { ExpenseProposalMapper } from '../../infrastructure/mappers/expense-proposal.mapper';
 import { ExpenseRequisiteSnapshotRecord } from '../../infrastructure/entities/expense-requisite-snapshot.record';
-import { advancePaymentMemo, EXPENSES_CHASSIS_CONFIG } from '../../domain/expenses-chassis.config';
+import { advancePaymentMemo, advanceReturnMemo, EXPENSES_CHASSIS_CONFIG } from '../../domain/expenses-chassis.config';
+import { ExpenseRequisiteSnapshotsService } from './expense-requisite-snapshots.service';
 
 /** Зеркало ExpenseDomain::RecipientType контракта expense. */
 const RECIPIENT_ORG = 2;
@@ -56,7 +57,8 @@ export class ExpensePaymentsListener implements OnModuleInit {
     private readonly snapshots: TableStore<ExpenseRequisiteSnapshotRecord>,
     @Inject(EXPENSES_PROPOSAL_STORE)
     private readonly proposalEntities: TableStore<ExpenseProposalRecord>,
-    @Inject(LOGGER_PORT) private readonly logger: ILoggerPort
+    @Inject(LOGGER_PORT) private readonly logger: ILoggerPort,
+    private readonly requisiteSnapshots: ExpenseRequisiteSnapshotsService
   ) {
     this.logger.setContext(ExpensePaymentsListener.name);
   }
@@ -67,6 +69,62 @@ export class ExpensePaymentsListener implements OnModuleInit {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`Heal исходящих платежей по AUTHORIZED СЗ не выполнен: ${message}`);
+    }
+    try {
+      await this.healPendingReturnPayments();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Heal QR-кодов ожидающих возвратов аванса не выполнен: ${message}`);
+    }
+  }
+
+  /**
+   * Дополняет уже существующие ожидающие платежи возврата аванса (EXPENSE_RETURN,
+   * созданные до внедрения ГОСТ QR-кода) назначением с номером аванса и строкой
+   * ST00012 (provider = qrpay), чтобы после выкатки QR-код отображался автоматически.
+   */
+  private async healPendingReturnPayments(): Promise<void> {
+    const pageSize = 100;
+    for (let page = 1; ; page++) {
+      const found = await this.payments.list(
+        { status: PaymentStatus.PENDING, direction: PaymentDirection.INCOMING },
+        { page, limit: pageSize, sortOrder: 'DESC' }
+      );
+      for (const payment of found.items) {
+        if (payment.type !== PaymentType.EXPENSE_RETURN || !payment.id) continue;
+        const currentData = payment.payment_details?.data;
+        const hasGostQr =
+          payment.provider === 'qrpay' &&
+          typeof currentData === 'string' &&
+          currentData.startsWith('ST00012|');
+        if (hasGostQr) continue;
+
+        const itemHash = (payment.blockchain_data as { item_hash?: string } | undefined)?.item_hash;
+        const memo = itemHash ? advanceReturnMemo(itemHash) : payment.memo ?? '';
+        const qrInvoice = await this.requisiteSnapshots.buildCooperativeReturnQrString(
+          payment.coopname,
+          payment.quantity,
+          memo
+        );
+        if (!qrInvoice) continue;
+
+        const amountStr = Number(payment.quantity).toFixed(2);
+        await this.payments.update(payment.id, {
+          provider: 'qrpay',
+          memo,
+          payment_details: {
+            amount_plus_fee: payment.payment_details?.amount_plus_fee ?? amountStr,
+            amount_without_fee: payment.payment_details?.amount_without_fee ?? amountStr,
+            fee_amount: payment.payment_details?.fee_amount ?? '0',
+            fee_percent: payment.payment_details?.fee_percent ?? 0,
+            fact_fee_percent: payment.payment_details?.fact_fee_percent ?? 0,
+            tolerance_percent: payment.payment_details?.tolerance_percent ?? 0,
+            data: qrInvoice as unknown as Record<string, any>,
+          },
+        });
+        this.logger.log(`Heal возврата аванса: платёж ${payment.id} обновлён на ГОСТ QR-код (${memo})`);
+      }
+      if (page >= found.totalPages) break;
     }
   }
 

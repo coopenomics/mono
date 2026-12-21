@@ -27,6 +27,7 @@
           template(#icon-left)
             q-icon(name='content_copy', size='16px')
           | {{ $t('ui.paymentDetails.copyAllRequisitesLabel') }}
+      .t-sm.t-muted {{ $t('ui.paymentDetails.qrConfirmationNote') }}
 
     .payment-details__rows
       DataRow(v-if='gostQrData.name', :label='$t("ui.paymentDetails.recipientLabel")', :value='gostQrData.name', align='vertical', copyable)

@@ -51,6 +51,15 @@ DetailsDrawer(
       h4.pmt-drawer__section-title {{ $t('cooperative.listOfPaymentsWidget.drawerPaymentSection') }}
       PaymentDetails(:payment='payment', hide-status-banners, hide-subject)
 
+    //- 3В. Если отчёт уже подан и создан расчётный платёж (возврат/доплата) —
+    //- даём прямую кнопку перейти к нему (к QR-коду возврата или к доплате).
+    .pmt-drawer__settlement-cta(v-if='relatedSettlementPayment')
+      BaseButton(
+        variant='primary',
+        size='sm',
+        @click='$emit("open-payment", relatedSettlementPayment.id)'
+      ) {{ relatedSettlementPayment.isReturn ? $t('cooperative.listOfPaymentsWidget.openReturnPaymentLabel') : $t('cooperative.listOfPaymentsWidget.openOverspendPaymentLabel') }}
+
     //- 4. Основание расчёта (для возврата остатка и доплаты перерасхода).
     section.pmt-drawer__section(v-if='settlementRef')
       ExpenseSettlementBasisPanel(
@@ -162,7 +171,7 @@ DetailsDrawer(
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseBanner, DataRow, DetailsDrawer } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseBanner, BaseButton, DataRow, DetailsDrawer } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { PaymentDetails } from 'src/shared/ui';
 import { SetOrderPaidStatusButton } from 'src/features/Payment/SetStatus/ui/SetOrderPaidStatusButton';
@@ -194,12 +203,14 @@ const props = defineProps<{
   reportState: string;
   reportedAmount: string;
   reportBadge: { label: string; variant: BaseBadgeVariant } | null;
+  relatedSettlementPayment?: { id: string; isReturn: boolean } | null;
 }>();
 
 defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
   (e: 'reported', settlementHash?: string): void;
   (e: 'open-source', itemHash: string): void;
+  (e: 'open-payment', paymentId: string): void;
   (e: 'proof-uploaded', row: IPaymentRow): void;
 }>();
 
@@ -315,6 +326,12 @@ const showPriorityIncomingPayment = computed(() => {
   align-items: center;
   gap: var(--p-2);
   margin-top: var(--p-1);
+}
+
+.pmt-drawer__settlement-cta {
+  display: flex;
+  padding-bottom: var(--p-4);
+  border-bottom: 1px solid var(--p-line);
 }
 
 .pmt-drawer__section {
