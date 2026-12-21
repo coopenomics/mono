@@ -26,6 +26,10 @@
  *                в ядре и при его отсутствии открывает свой диалог ввода.
  *                Рамка получает только «готово» либо отказ: паспорт её не
  *                достигает.
+ *  - `managePaymentMethods` — управление реквизитами пайщика (СБП и банковские
+ *                счета) в едином окне стола (решение владельца 21.12.2026).
+ *                Права изменения реквизитов приложению не передаются; закрытие
+ *                окна завершает вызов, чтобы приложение перечитало список.
  *  - `transact` — операция с аккаунта пайщика (решение владельца 02.12.2026,
  *                «Робот совета»). Стол присылает действия ядру: ядро сверяет
  *                их с перечнем разрешённых и отвечает, с чем пайщик
@@ -90,6 +94,7 @@ export const BRIDGE_METHODS = [
   'sign',
   'transact',
   'requirePassport',
+  'managePaymentMethods',
   'navigate',
   'setActions',
   'setMenuSubItems',
@@ -662,6 +667,7 @@ const PARAMS_OF: Record<BridgeMethod, (params: Record<string, unknown>) => Recor
   notify: notifyParams,
   transact: transactParams,
   requirePassport: () => ({}),
+  managePaymentMethods: () => ({}),
   close: () => ({}),
   backdrop: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),
   loading: (params) => (typeof params.on === 'boolean' ? { on: params.on } : null),

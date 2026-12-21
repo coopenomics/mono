@@ -10,6 +10,7 @@
  *  - `sign`       — подпись документа по хэшу (окно подписи рисует стол),
  *                   в том числе встречная подпись;
  *  - `requirePassport` — паспорт пайщика перед действием (диалог стола);
+ *  - `managePaymentMethods` — управление реквизитами пайщика в едином окне стола;
  *  - `transact`   — операция с аккаунта пайщика: ядро проверяет действия и
  *                   пишет, с чем пайщик соглашается, стол подписывает его ключом;
  *  - `navigate`   — переход на страницу приложения (стол меняет свой адрес);
@@ -257,6 +258,17 @@ export class FrameBridge {
    */
   async requirePassport(): Promise<void> {
     await this.request('requirePassport', {}, null);
+  }
+
+  /**
+   * Управление платёжными реквизитами пайщика (СБП и банковские счета) в едином
+   * окне стола (решение владельца 21.12.2026). Права изменения реквизитов
+   * приложению не передаются — добавление и удаление выполняет только стол
+   * ядра. Завершается при закрытии окна: приложение перечитывает список
+   * реквизитов через `getPaymentMethods`.
+   */
+  async managePaymentMethods(): Promise<void> {
+    await this.request('managePaymentMethods', {}, null);
   }
 
   /**
@@ -650,7 +662,8 @@ export function placeFramePage(doc: Document, layout: FrameLayout): boolean {
 [${FRAME_PAGE_ATTR}] { position: fixed !important; top: ${layout.top}px; left: ${layout.left}px; width: ${layout.width}px; height: ${layout.height}px; margin: 0 !important; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: auto; background: var(--p-canvas); --p-topbar-h: calc(100vh - ${layout.height}px); }
 [${FRAME_PAGE_ATTR}] > *, [${FRAME_PAGE_ATTR}] .q-layout, [${FRAME_PAGE_ATTR}] .q-page { min-height: ${layout.height}px !important; }
 [${FRAME_PAGE_ATTR}] .page-shell { height: ${layout.height}px; max-height: ${layout.height}px; }
-[${FRAME_PAGE_ATTR}] .page-fill { height: auto; min-height: ${layout.height}px; }`;
+[${FRAME_PAGE_ATTR}] .page-fill { height: auto; min-height: ${layout.height}px; }
+[${FRAME_PAGE_ATTR}] .tabbar { top: 0; }`;
   return true;
 }
 

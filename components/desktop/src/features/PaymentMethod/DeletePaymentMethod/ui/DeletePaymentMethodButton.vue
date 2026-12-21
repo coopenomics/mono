@@ -1,38 +1,21 @@
 <template lang="pug">
-div
-  BaseButton(
-    variant='danger',
-    :size='size',
-    icon-only,
-    :aria-label='$t("paymentMethod.deletePaymentMethodButton.label")',
-    @click='showDialog = true'
-  )
-    template(#icon-left)
-      q-icon(name='delete_outline', size='18px')
-
-  BaseDialog(
-    v-model='showDialog',
-    :title='$t("paymentMethod.deletePaymentMethodButton.label")',
-    size='sm',
-    @update:model-value='(v) => !v && clear()'
-  )
-    Form(
-      :handler-submit="handlerSubmit"
-      :is-submitting="isSubmitting"
-      :button-cancel-txt="$t('paymentMethod.deletePaymentMethodButton.cancel')"
-      :button-submit-txt="$t('paymentMethod.deletePaymentMethodButton.confirm')"
-      @cancel="clear"
-    )
-      p {{ $t('paymentMethod.deletePaymentMethodButton.confirmText') }}
+button.pm-delete-btn(
+  type='button',
+  :disabled='isSubmitting',
+  :aria-label='$t("paymentMethod.deletePaymentMethodButton.label")',
+  :title='$t("paymentMethod.deletePaymentMethodButton.label")',
+  @click='onDelete'
+)
+  q-spinner(v-if='isSubmitting', size='14px')
+  q-icon(v-else, name='delete_outline', size='16px')
 </template>
+
 <script lang="ts" setup>
-import { computed, ref, type PropType } from 'vue';
-import { useDeletePaymentMethod } from '../model';
+import { ref } from 'vue';
+import { useConfirm } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
-import type { BaseButtonSize } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
+import { useDeletePaymentMethod } from '../model';
 
 const props = defineProps({
   username: {
@@ -43,43 +26,64 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  size: {
-    type: String as PropType<BaseButtonSize>,
-    required: false,
-    default: 'md'
-  }
-})
+});
 
-const username = computed(() => props.username)
+const { confirm } = useConfirm();
+const { deletePaymentMethod } = useDeletePaymentMethod();
+const isSubmitting = ref(false);
 
-const showDialog = ref(false)
-const isSubmitting = ref(false)
+async function onDelete(): Promise<void> {
+  const ok = await confirm({
+    title: t('paymentMethod.deletePaymentMethodButton.label'),
+    message: t('paymentMethod.deletePaymentMethodButton.confirmText'),
+    confirmLabel: t('common.action.delete'),
+    danger: true,
+  });
+  if (!ok) return;
 
-const clear = (): void => {
-  showDialog.value = false
-}
-
-const { deletePaymentMethod } = useDeletePaymentMethod()
-
-const handlerSubmit = async (): Promise<void> => {
-
-  isSubmitting.value = true
+  isSubmitting.value = true;
   try {
     await deletePaymentMethod({
-      username: username.value,
-      method_id: props.method_id
-    })
-
-    showDialog.value = false
-    isSubmitting.value = false
-    SuccessAlert(t('paymentMethod.deletePaymentMethodButton.deleteSuccess'))
-
-  } catch (e: any) {
-    showDialog.value = false
-    isSubmitting.value = false
-    FailAlert(e)
+      username: props.username,
+      method_id: props.method_id,
+    });
+    SuccessAlert(t('paymentMethod.deletePaymentMethodButton.deleteSuccess'));
+  } catch (e: unknown) {
+    FailAlert(e);
+  } finally {
+    isSubmitting.value = false;
   }
 }
-
-
 </script>
+
+<style scoped lang="scss">
+.pm-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-r-xs, 6px);
+  background: transparent;
+  color: var(--p-ink-4);
+  cursor: pointer;
+  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
+
+  &:hover:not(:disabled) {
+    color: var(--p-neg);
+    background: var(--p-neg-soft);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--p-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+</style>

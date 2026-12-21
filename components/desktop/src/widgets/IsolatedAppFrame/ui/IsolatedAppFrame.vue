@@ -89,6 +89,10 @@ component.isolated-frame(:is='rootTag', :class="{ 'isolated-frame--pooled': pool
   //- паспорт рамке не передаётся (решение владельца 03.12.2026).
   CollectPassportDialog(v-model='passportDialogOpen', @saved='onPassportSaved')
 
+  //- Реквизиты пайщика по команде моста `managePaymentMethods`: единое окно
+  //- стола для всех приложений каталога (решение владельца 21.12.2026).
+  ManagePaymentMethodsDialog(v-model='paymentMethodsDialogOpen', :username='session.username')
+
   //- Окно операции с аккаунта пайщика — команда моста `transact` (решение
   //- владельца 02.12.2026). Строки «с чем вы соглашаетесь» составило ядро по
   //- проверенным действиям; рамка их не задаёт.
@@ -125,6 +129,7 @@ import { createFrameReveal } from '../model/frame-reveal';
 import { resolveAccessToken } from 'src/shared/api/access-token';
 import { signDocument, type ZGeneratedDocument } from 'src/shared/lib/document/model/entity';
 import { CollectPassportDialog, useRequirePassport } from 'src/features/User/CollectPassport';
+import ManagePaymentMethodsDialog from './ManagePaymentMethodsDialog.vue';
 import { useSessionStore } from 'src/entities/Session';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { prepareDocumentArchive } from 'src/shared/lib/document';
@@ -587,6 +592,37 @@ function rejectPassport() {
 
 watch(passportDialogOpen, (open) => {
   if (!open) rejectPassport();
+});
+
+// ─── Реквизиты пайщика: команда `managePaymentMethods` ────────────────────
+const paymentMethodsDialogOpen = ref(false);
+let pendingPaymentMethods: { resolve: (value: unknown) => void } | null = null;
+
+/**
+ * Единое окно управления реквизитами пайщика. Закрытие окна завершает вызов,
+ * чтобы приложение обновило список реквизитов через `getPaymentMethods`.
+ */
+function closePaymentMethods(): void {
+  paymentMethodsDialogOpen.value = false;
+  if (!pendingPaymentMethods) return;
+  const done = pendingPaymentMethods;
+  pendingPaymentMethods = null;
+  done.resolve({ ready: true });
+}
+
+function requestPaymentMethods(): Promise<unknown> {
+  if (pendingPaymentMethods) {
+    pendingPaymentMethods.resolve({ ready: true });
+    pendingPaymentMethods = null;
+  }
+  return new Promise((resolve) => {
+    pendingPaymentMethods = { resolve };
+    paymentMethodsDialogOpen.value = true;
+  });
+}
+
+watch(paymentMethodsDialogOpen, (open) => {
+  if (!open) closePaymentMethods();
 });
 
 // Окно закрыто любым способом без подписи (кнопка, фон, Escape) — это отказ.
@@ -1067,6 +1103,7 @@ const HANDLERS: Partial<Record<BridgeRequest['method'], (params: Record<string, 
   notify,
   transact: (params) => transact.request(params),
   requirePassport: requestPassport,
+  managePaymentMethods: requestPaymentMethods,
   close: () => {
     emit('close');
     return null;
@@ -1185,6 +1222,7 @@ function onHidden(): void {
   if (props.pooled) setFrameBackdrop(props.packageId, false);
   rejectSign();
   transactOpen.value = false;
+  closePaymentMethods();
   settleScan(null);
   for (const id of shownActions) unregisterAction(id);
   shownActions = [];
@@ -1231,6 +1269,7 @@ onBeforeUnmount(() => {
   themeObserver?.disconnect();
   themeObserver = null;
   rejectSign();
+  closePaymentMethods();
   settleScan(null);
   // Кнопки приложения не остаются в шапке другого рабочего стола.
   for (const id of shownActions) unregisterAction(id);
