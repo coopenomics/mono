@@ -66,10 +66,11 @@ async function onDelete(): Promise<void> {
 
 <style scoped lang="scss">
 .pm-delete-btn {
-  color: var(--p-ink-3);
+  color: var(--p-ink-3) !important;
 
   &:hover {
-    color: var(--p-neg);
+    color: var(--p-neg) !important;
+    background: var(--p-neg-soft) !important;
   }
 }
 </style>

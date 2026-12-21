@@ -6,7 +6,7 @@ BaseDialog(
   :title='$t("isolatedApp.paymentMethods.title")',
   size='md'
 )
-  PaymentMethodsCard(v-if='open && username', :username='username', compact)
+  PaymentMethodsCard(v-if='open && username', :username='username', compact, dialog)
   template(#footer)
     BaseButton(variant='ghost', @click='open = false') {{ $t('common.action.close') }}
     AddPaymentButton(v-if='username', :username='username')
