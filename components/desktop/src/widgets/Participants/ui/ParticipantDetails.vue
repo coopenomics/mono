@@ -1,10 +1,8 @@
 <template lang="pug">
 .participant-details(:class='{ "participant-details--drawer": inDrawer }')
-  //- Единая полоса навигации по пайщику: локальные разделы (Обзор, Анкета,
-  //- Верификация, Вступление) и переходы в связанные реестры ядра
-  //- (Документы, Платежи, Кошельки, Операции, Процессы).
-  //- В дровере (inDrawer + flush) стоит вплотную под шапкой от края до края;
-  //- на отдельной странице поднимается под топбар через hoist.
+  //- Единая полоса навигации по пайщику: локальные разделы (Обзор,
+  //- Верификация, Вступление) и переходы в связанные реестры ядра с иконкой
+  //- перехода на другую страницу (Документы, Платежи, Кошельки, Операции, Процессы).
   PageTabs(
     :tabs='allTabs',
     :active-key='activeTab',
@@ -12,9 +10,8 @@
     @select='onTabSelect'
   )
 
-  //- ─── Раздел «Обзор» ───────────────────────────────────────────────────────
+  //- ─── Раздел «Обзор»: идентификация, участие и редактируемая анкета ────────
   .participant-details__body(v-show='activeTab === "overview"')
-    //- Компактная идентификация внутри дровера (на отдельной странице её рисует IdentityPanel).
     .participant-details__hero(v-if='inDrawer')
       .participant-details__meta
         AccountBadge(:account-name='participant.username', size='sm')
@@ -24,29 +21,8 @@
         BaseBadge(:variant='statusBadge.variant') {{ statusBadge.label }}
         BaseBadge(:variant='verificationBadge.variant') {{ verificationBadge.label }}
 
-    section.participant-details__section
-      h4.participant-details__section-title {{ $t('participants.participantDetails.summarySection') }}
+    section.participant-details__section(v-if='branchLabel || joinedDateTime || addedDateTime')
       .participant-details__rows
-        DataRow(
-          v-if='email',
-          label='Email',
-          :value='email',
-          align='spread',
-          copyable
-        )
-        DataRow(
-          v-if='phone',
-          :label='$t("participants.participantDetails.phoneLabel")',
-          :value='phone',
-          align='spread',
-          copyable
-        )
-        DataRow(
-          v-if='address',
-          :label='$t("participants.participantDetails.addressLabel")',
-          :value='address',
-          align='vertical'
-        )
         DataRow(
           v-if='branchLabel',
           :label='$t("participants.participantDetails.branchLabel")',
@@ -66,8 +42,6 @@
           align='spread'
         )
 
-  //- ─── Раздел «Анкета» ──────────────────────────────────────────────────────
-  .participant-details__body(v-show='activeTab === "profile"')
     EditableIndividualCard(
       v-if='individualParticipantData',
       :key='participant.username',
@@ -144,10 +118,7 @@ import { EditableOrganizationCard } from 'src/shared/ui/EditableOrganizationCard
 import {
   formatAccountDateTime,
   getAccountAddedRaw,
-  getAccountAddress,
-  getAccountEmail,
   getAccountJoinedRaw,
-  getAccountPhone,
   getAccountTypeLabel,
 } from 'src/shared/lib/utils';
 import {
@@ -207,17 +178,16 @@ interface QuickLinkSpec {
   workspace: string;
   grant: string;
   labelKey: 'linkDocuments' | 'linkPayments' | 'linkWallets' | 'linkOperations' | 'linkProcesses';
-  icon: string;
   routeName: string;
   usernameAsParam?: boolean;
 }
 
 const QUICK_LINK_SPECS: QuickLinkSpec[] = [
-  { key: 'link:documents', workspace: 'soviet', grant: 'Document:read:all', labelKey: 'linkDocuments', icon: 'description', routeName: 'documents' },
-  { key: 'link:payments', workspace: 'cashier', grant: 'Payment:read:all', labelKey: 'linkPayments', icon: 'receipt_long', routeName: 'cashier-payments', usernameAsParam: true },
-  { key: 'link:wallets', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkWallets', icon: 'account_balance_wallet', routeName: 'reports-wallets-participants' },
-  { key: 'link:operations', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkOperations', icon: 'swap_horiz', routeName: 'reports-operations' },
-  { key: 'link:processes', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkProcesses', icon: 'account_tree', routeName: 'reports-processes' },
+  { key: 'link:documents', workspace: 'soviet', grant: 'Document:read:all', labelKey: 'linkDocuments', routeName: 'documents' },
+  { key: 'link:payments', workspace: 'cashier', grant: 'Payment:read:all', labelKey: 'linkPayments', routeName: 'cashier-payments', usernameAsParam: true },
+  { key: 'link:wallets', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkWallets', routeName: 'reports-wallets-participants' },
+  { key: 'link:operations', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkOperations', routeName: 'reports-operations' },
+  { key: 'link:processes', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkProcesses', routeName: 'reports-processes' },
 ];
 
 const returnOrigin = computed(() =>
@@ -239,7 +209,6 @@ const availableLinkSpecs = computed(() =>
 
 const allTabs = computed<PageTab[]>(() => [
   { key: 'overview', label: t('participants.participantDetails.overviewTab') },
-  { key: 'profile', label: t('participants.participantDetails.profileTab') },
   { key: 'verification', label: t('participants.participantDetails.verificationTab') },
   ...(hasIntake.value
     ? [{ key: 'intake', label: t('participants.participantDetails.intakeTab') }]
@@ -247,7 +216,7 @@ const allTabs = computed<PageTab[]>(() => [
   ...availableLinkSpecs.value.map((spec) => ({
     key: spec.key,
     label: t(`participants.participantDetails.${spec.labelKey}`),
-    icon: spec.icon,
+    icon: 'open_in_new',
   })),
 ]);
 
@@ -262,9 +231,6 @@ const onTabSelect = (tab: PageTab): void => {
 
 const statusBadge = computed(() => getAccountStatusBadge(props.participant));
 const typeLabel = computed(() => getAccountTypeLabel(props.participant));
-const email = computed(() => getAccountEmail(props.participant));
-const phone = computed(() => getAccountPhone(props.participant));
-const address = computed(() => getAccountAddress(props.participant));
 const joinedDateTime = computed(() => formatAccountDateTime(getAccountJoinedRaw(props.participant)));
 const addedDateTime = computed(() => formatAccountDateTime(getAccountAddedRaw(props.participant)));
 
@@ -335,7 +301,7 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 .participant-details__body {
   display: flex;
   flex-direction: column;
-  gap: var(--p-5);
+  gap: var(--p-4);
 }
 
 .participant-details--drawer .participant-details__body {
@@ -346,7 +312,7 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   display: flex;
   flex-direction: column;
   gap: var(--p-2);
-  padding-bottom: var(--p-4);
+  padding-bottom: var(--p-3);
   border-bottom: 1px solid var(--p-line);
 }
 
