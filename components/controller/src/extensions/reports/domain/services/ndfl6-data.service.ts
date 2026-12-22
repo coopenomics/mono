@@ -167,66 +167,114 @@ export class Ndfl6DataService {
     return certificates;
   }
 
-  /** Выплаты за период с 1 января по конец указанного квартала. */
+  /**
+   * Выплаты за период с 1 января по конец указанного квартала.
+   *
+   * Одно заявление на материальную помощь при составном финансировании (задача
+   * 99D-46) создаёт две пары проводок с общим `processHash` (`o.brn.aid` +
+   * `o.brn.aidtax` со счёта 86 и `o.mkt.iaid` + `o.mkt.iaidtx` со счёта 26).
+   * Поэтому операции с общим `processHash` сводятся в одну выплату `AidPayout`:
+   * иначе налог по заявлению учтётся в 6-НДФЛ дважды.
+   */
   private async collectPayouts(
     coopname: string,
     year: number,
     quarter: number,
   ): Promise<AidPayout[]> {
     const operations = await this.fetchOperations(coopname, year);
-    const taxByHash = this.indexTaxByHash(operations);
     const lastMonth = quarter * 3;
 
-    const payouts: AidPayout[] = [];
-    for (const op of operations) {
-      if (!op.operationCode || !AID_OPERATIONS.has(op.operationCode)) continue;
-      const payout = this.toPayout(op, taxByHash, year, lastMonth);
-      if (payout) payouts.push(payout);
-    }
-    return payouts;
-  }
-
-  /**
-   * Удержания по хэшу заявления. Налог лежит отдельной проводкой и
-   * подтягивается к выплате: выплата есть всегда, а удержания может не быть —
-   * при сумме меньше рубля налог округляется в ноль, и контракт проводку не
-   * делает.
-   */
-  private indexTaxByHash(operations: InnerLedger2Operation[]): Map<string, number> {
-    const taxByHash = new Map<string, number>();
-    for (const op of operations) {
-      if (!op.operationCode || !AID_TAX_OPERATIONS.has(op.operationCode) || !op.processHash) continue;
-      const rub = this.parseAmount(op.quantity);
-      taxByHash.set(op.processHash, (taxByHash.get(op.processHash) ?? 0) + rub);
-    }
-    return taxByHash;
-  }
-
-  /** Выплата в отчётном периоде, или null — если она вне периода. */
-  private toPayout(
-    op: InnerLedger2Operation,
-    taxByHash: Map<string, number>,
-    year: number,
-    lastMonth: number,
-  ): AidPayout | null {
-    if (!op.username) {
-      this.logger.warn(
-        `Операция ${op.operationCode} (${op.globalSequence}) без получателя — пропущена в 6-НДФЛ`,
-      );
-      return null;
-    }
-    const parts = toTaxDateParts(op.createdAt);
-    if (parts.year !== year || parts.month > lastMonth) return null;
-
-    const netRub = this.parseAmount(op.quantity);
-    const taxRub = op.processHash ? (taxByHash.get(op.processHash) ?? 0) : 0;
-    return {
-      username: op.username,
-      grossMinor: this.toMinor(netRub) + this.toMinor(taxRub),
-      taxRub,
-      month: parts.month,
-      day: parts.day,
+    type Grouped = {
+      username: string;
+      netRub: number;
+      taxRub: number;
+      createdAt: Date;
+      hasNet: boolean;
     };
+    const byHash = new Map<string, Grouped>();
+    const unhashed: InnerLedger2Operation[] = [];
+
+    for (const op of operations) {
+      const code = op.operationCode;
+      if (!code) continue;
+      const isNet = AID_OPERATIONS.has(code);
+      const isTax = AID_TAX_OPERATIONS.has(code);
+      if (!isNet && !isTax) continue;
+
+      if (!op.processHash) {
+        if (isNet) unhashed.push(op);
+        continue;
+      }
+
+      const key = op.processHash;
+      let group = byHash.get(key);
+      if (!group) {
+        if (!op.username) {
+          if (isNet) {
+            this.logger.warn(
+              `Операция ${code} (${op.globalSequence}) без получателя — пропущена в 6-НДФЛ`,
+            );
+          }
+          continue;
+        }
+        group = {
+          username: op.username,
+          netRub: 0,
+          taxRub: 0,
+          createdAt: op.createdAt,
+          hasNet: false,
+        };
+        byHash.set(key, group);
+      }
+
+      const amount = this.parseAmount(op.quantity);
+      if (isNet) {
+        if (!group.hasNet) {
+          group.createdAt = op.createdAt;
+          if (op.username) group.username = op.username;
+        }
+        group.netRub += amount;
+        group.hasNet = true;
+      } else {
+        group.taxRub += amount;
+      }
+    }
+
+    const payouts: AidPayout[] = [];
+    for (const group of byHash.values()) {
+      if (!group.hasNet) continue;
+      const parts = toTaxDateParts(group.createdAt);
+      if (parts.year !== year || parts.month > lastMonth) continue;
+      const taxRub = Math.round(group.taxRub);
+      payouts.push({
+        username: group.username,
+        grossMinor: this.toMinor(group.netRub) + this.toMinor(group.taxRub),
+        taxRub,
+        month: parts.month,
+        day: parts.day,
+      });
+    }
+
+    for (const op of unhashed) {
+      if (!op.username) {
+        this.logger.warn(
+          `Операция ${op.operationCode} (${op.globalSequence}) без получателя — пропущена в 6-НДФЛ`,
+        );
+        continue;
+      }
+      const parts = toTaxDateParts(op.createdAt);
+      if (parts.year !== year || parts.month > lastMonth) continue;
+      const netRub = this.parseAmount(op.quantity);
+      payouts.push({
+        username: op.username,
+        grossMinor: this.toMinor(netRub),
+        taxRub: 0,
+        month: parts.month,
+        day: parts.day,
+      });
+    }
+
+    return payouts;
   }
 
   /** Все операции матпомощи за год — постранично, лимит выдачи 500. */
