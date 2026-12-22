@@ -326,10 +326,11 @@ describe('стол заказов — инвестиционный этап ко
     expect(initiatorPerUnit > 0n, 'случай 06 измерил долю инициаторов на единицу товара').toBe(true)
     const whoOf = (account: string) => [chairkrg, trustedkrg].find(w => w.account === account)!
 
-    // 1. Записка больше общего кошелька участка — источником становятся средства инициаторов; до оплаты они выделены.
+    // 1. Записка больше общего кошелька участка — общий кошелёк расходуется целиком, остаток добирается из средств инициаторов (99D-46); до оплаты он выделен.
     const common = await userWallet(bc, 'w.brn.common', BRANAME)
-    const held = common + rub(100)
-    await ensurePoolFree(bc, chairkrg, chairkrgToken, BRANAME, held)
+    const investPart = rub(100)
+    const held = common + investPart
+    await ensurePoolFree(bc, chairkrg, chairkrgToken, BRANAME, investPart)
     const expenseHash = hex()
     const itemHash = hex()
     const ready = await investBranch(bc, BRANAME)
@@ -342,7 +343,7 @@ describe('стол заказов — инвестиционный этап ко
       statement: await signed(chairkrg, 2010),
     })
     const funded = await investBranch(bc, BRANAME)
-    expect(funded.reserved - ready.reserved, 'под записку выделены средства инициаторов').toBe(held)
+    expect(funded.reserved - ready.reserved, 'под добираемую часть записки выделены средства инициаторов').toBe(investPart)
 
     // 2. Заказ такого размера, чтобы доля инициаторов возместила весь непогашенный остаток участка одним списанием.
     const outstanding = crpsOutstanding(funded)
@@ -416,14 +417,14 @@ describe('стол заказов — инвестиционный этап ко
     await push('expense', 'payexp', { coopname: COOP, proposal_hash: expenseHash, item_hash: itemHash, actual_amount: asset(held) })
     await push('expense', 'closeexp', { coopname: COOP, proposal_hash: expenseHash })
     let paid = await investBranch(bc, BRANAME)
-    for (let i = 0; i < 80 && paid.reserved !== claimed.reserved - held; i++) {
+    for (let i = 0; i < 80 && paid.reserved !== claimed.reserved - investPart; i++) {
       // timing: backoff — закрытие записки возвращается в контракт участка следующим блоком
       await new Promise(r => setTimeout(r, 1500))
       paid = await investBranch(bc, BRANAME)
     }
-    expect(claimed.reserved - paid.reserved, 'выделенное под записку снято оплатой').toBe(held)
-    expect(claimed.unusedTotal - paid.unusedTotal, 'оплата нашла деньги инициаторов').toBe(held)
-    expect(crpsOutstanding(paid), 'оплаченное снова ждёт возмещения из экономии').toBe(held)
+    expect(claimed.reserved - paid.reserved, 'выделенное под записку снято оплатой').toBe(investPart)
+    expect(claimed.unusedTotal - paid.unusedTotal, 'оплата нашла деньги инициаторов').toBe(investPart)
+    expect(crpsOutstanding(paid), 'оплаченная часть инициаторов снова ждёт возмещения из экономии').toBe(investPart)
     expect(paid.unusedTotal >= paid.reserved, 'выделенное обеспечено').toBe(true)
   }, 2_400_000)
 
