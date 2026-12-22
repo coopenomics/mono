@@ -102,36 +102,45 @@
   eosio::check(byhash.find(aid_hash) == byhash.end(),
                "Заявление на материальную помощь с таким идентификатором уже подано");
 
-  // Источник помощи выбирается при подаче и сумма сразу переходит из
-  // свободных средств (решение владельца 08.11.2026): иначе можно подать
-  // заявлений больше, чем есть, и выплата падала у кассира. Персональный
-  // кошелёк получателя — первым; не хватает — средства инициаторов участка
-  // выделяются под заявление; нет ни того, ни другого — отказ.
+  // Источник помощи выбирается при подаче (задачи 99D-28, 99D-46): сначала
+  // расходуется персональный кошелёк получателя, а при недостаточности средств
+  // остаток суммы автоматически добирается из свободных средств инициаторов
+  // участка. Если суммы обоих источников недостаточно — отказ.
   const eosio::asset person = Ledger2::get_user_available(coopname, ledger2_wallets::BRANCH_PERSONAL, username);
-  eosio::name source;
-  if (person >= amount) {
+  const eosio::asset free   = MarketInvest::free_of(coopname, braname);
+  const int64_t person_avail = person.amount > 0 ? person.amount : 0;
+  const int64_t free_avail   = free.amount > 0 ? free.amount : 0;
+  eosio::check(person_avail + free_avail >= amount.amount,
+               std::string{"BRANCH_AID_INSUFFICIENT: Недостаточно свободных средств для материальной помощи: заявлено "} +
+                 amount.to_string() + ", свободно на персональном кошельке " + person.to_string() +
+                 ", свободных средств инициаторов " + free.to_string());
+
+  const int64_t own_take    = amount.amount < person_avail ? amount.amount : person_avail;
+  const int64_t invest_take = amount.amount - own_take;
+  const eosio::asset own_part(own_take, _root_govern_symbol);
+  const eosio::asset invest_part(invest_take, _root_govern_symbol);
+  const eosio::name source = own_take > 0 ? ledger2_wallets::BRANCH_AID_REQUEST
+                                          : ledger2_wallets::MARKETPLACE_INVEST_POOL;
+
+  if (own_part.amount > 0) {
     Ledger2::apply(_branch, coopname, operations::branch::AID_REQUEST, processes::branch::AID,
-                   amount, username, aid_hash,
+                   own_part, username, aid_hash,
                    "Сумма заявления на материальную помощь переведена на кошелёк заявлений");
-    source = ledger2_wallets::BRANCH_AID_REQUEST;
-  } else if (MarketInvest::free_of(coopname, braname) >= amount) {
-    MarketInvest::fund_pool(_branch, coopname, braname, amount, aid_hash);
-    source = ledger2_wallets::MARKETPLACE_INVEST_POOL;
-  } else {
-    eosio::check(false,
-                 std::string{"BRANCH_AID_INSUFFICIENT: Недостаточно свободных средств для материальной помощи: заявлено "} +
-                   amount.to_string() + ", свободно на персональном кошельке " + person.to_string());
+  }
+  if (invest_part.amount > 0) {
+    MarketInvest::fund_pool(_branch, coopname, braname, invest_part, aid_hash);
   }
 
   aids.emplace(RamPayer::of(aids, coopname), [&](auto& a) {
-    a.id        = aids.available_primary_key();
-    a.hash      = aid_hash;
-    a.username  = username;
-    a.braname   = braname;
-    a.amount    = amount;
-    a.status    = AidStatus::PROPOSED;
-    a.statement = statement;
-    a.source    = source;
+    a.id            = aids.available_primary_key();
+    a.hash          = aid_hash;
+    a.username      = username;
+    a.braname       = braname;
+    a.amount        = amount;
+    a.status        = AidStatus::PROPOSED;
+    a.statement     = statement;
+    a.source        = source;
+    a.invest_amount = invest_part;
   });
 
   // Мост повестки совета: branch в contracts_whitelist, поэтому createagenda

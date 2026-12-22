@@ -38,27 +38,51 @@
   }
 
   const eosio::asset deficit = required_total - it->amount;
-  const bool from_investors = it->source.has_value() &&
-                              it->source.value() == ledger2_wallets::MARKETPLACE_INVEST_POOL;
-  if (from_investors) {
+  const eosio::asset old_invest = it->invest_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+  const bool pure_investors =
+    it->source.has_value() &&
+    it->source.value() == ledger2_wallets::MARKETPLACE_INVEST_POOL &&
+    it->common_part(ledger2_wallets::MARKETPLACE_INVEST_POOL).amount == 0;
+
+  eosio::asset add_common(0, deficit.symbol);
+  eosio::asset add_invest(0, deficit.symbol);
+
+  if (pure_investors) {
     const eosio::asset free = MarketInvest::free_of(coopname, it->braname);
     eosio::check(free >= deficit,
                  std::string{"BRANCH_EXPENSE_NO_FUNDS: Недостаточно свободных средств инициаторов кооперативного участка для доплаты перерасхода: требуется "} +
                    deficit.to_string() + ", доступно " + free.to_string());
-    MarketInvest::fund_pool(_branch, coopname, it->braname, deficit, expense_hash);
+    add_invest = deficit;
   } else {
+    // Доплата перерасхода берёт сначала свободный остаток общего кошелька
+    // участка, а недостающую часть добирает из свободных средств инициаторов
+    // (задача 99D-46; зеркалит разбиение в expense::overspendexp).
     const eosio::asset common = Ledger2::get_user_available(coopname, ledger2_wallets::BRANCH_COMMON, it->braname);
-    eosio::check(common >= deficit,
-                 std::string{"BRANCH_EXPENSE_NO_FUNDS: Недостаточно средств общего кошелька кооперативного участка для доплаты перерасхода: требуется "} +
-                   deficit.to_string() + ", доступно " + common.to_string());
+    const eosio::asset free   = MarketInvest::free_of(coopname, it->braname);
+    const int64_t common_avail = common.amount > 0 ? common.amount : 0;
+    const int64_t free_avail   = free.amount > 0 ? free.amount : 0;
+    eosio::check(common_avail + free_avail >= deficit.amount,
+                 std::string{"BRANCH_EXPENSE_NO_FUNDS: Недостаточно средств участка и инициаторов для доплаты перерасхода: требуется "} +
+                   deficit.to_string() + ", на общем кошельке участка " + common.to_string() +
+                   ", свободных средств инициаторов " + free.to_string());
+    const int64_t take_common = deficit.amount < common_avail ? deficit.amount : common_avail;
+    add_common = eosio::asset(take_common, deficit.symbol);
+    add_invest = eosio::asset(deficit.amount - take_common, deficit.symbol);
+  }
+
+  if (add_common.amount > 0) {
     Ledger2::apply(_branch, coopname,
                    operations::branch::EXPENSE_FUND,
                    processes::branch::SPEND,
-                   deficit, it->braname, expense_hash,
+                   add_common, it->braname, expense_hash,
                    "Дополнительное выделение средств кооперативного участка под перерасход");
+  }
+  if (add_invest.amount > 0) {
+    MarketInvest::fund_pool(_branch, coopname, it->braname, add_invest, expense_hash);
   }
 
   byhash.modify(it, RamPayer::of(expenses, coopname), [&](auto& e) {
     e.amount += deficit;
+    e.invest_amount = old_invest + add_invest;
   });
 }

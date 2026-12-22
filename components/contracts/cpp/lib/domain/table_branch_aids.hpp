@@ -3,6 +3,7 @@
 
 #include "../core/ram_payer.hpp"
 #include <eosio/asset.hpp>
+#include <eosio/binary_extension.hpp>
 #include <eosio/crypto.hpp>
 #include <eosio/eosio.hpp>
 #include <string>
@@ -63,10 +64,29 @@ struct [[eosio::table, eosio::contract(BRANCH)]] branch_aid {
   eosio::name        status;          ///< см. AidStatus
   document2          statement;       ///< заявление получателя (его подпись)
   document2          protocol;        ///< протокол совета о выплате (заполняется в onaidauth)
-  /// Источник выплаты (задача 99D-28): персональный кошелёк получателя
-  /// `w.brn.person` либо пул средств инициаторов участка `w.mkt.ipool`.
-  /// Выбирается при решении совета; пусто — персональный кошелёк.
+  /// Источник выплаты (задача 99D-28): кошелёк заявлений `w.brn.aidreq`
+  /// либо пул средств инициаторов участка `w.mkt.ipool`.
+  /// Выбирается при подаче; пусто у записей до 08.11.2026 — персональный кошелёк.
   eosio::binary_extension<eosio::name> source;
+  /// Сумма, выделенная из средств инициаторов (`w.mkt.ipool`) при составной или
+  /// чисто инициаторской выплате (задача 99D-46). Остаток `amount - invest_amount`
+  /// переведён с персонального кошелька получателя (`w.brn.aidreq`). Пусто у
+  /// записей до 99D-46: при source == w.mkt.ipool равно amount, иначе 0.
+  eosio::binary_extension<eosio::asset> invest_amount;
+
+  eosio::asset invest_part(eosio::name invest_pool) const {
+    if (invest_amount.has_value() && invest_amount.value().is_valid()) {
+      return invest_amount.value();
+    }
+    if (source.has_value() && source.value() == invest_pool) {
+      return amount;
+    }
+    return eosio::asset(0, amount.symbol);
+  }
+
+  eosio::asset own_part(eosio::name invest_pool) const {
+    return amount - invest_part(invest_pool);
+  }
 
   uint64_t primary_key() const { return id; }
   eosio::checksum256 by_hash() const { return hash; }

@@ -50,13 +50,17 @@
     }
   }
 
-  // Совет отказал: сумма заявления возвращается на персональный кошелёк либо в средства инициаторов — по источнику, выбранному при подаче.
-  if (it->source.has_value() && it->source.value() == ledger2_wallets::BRANCH_AID_REQUEST) {
+  // Совет отказал: выделенные части заявления возвращаются в свои источники
+  // (персональный кошелёк и/или средства инициаторов; задача 99D-46).
+  const eosio::asset invest_part = it->invest_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+  const eosio::asset own_part    = it->own_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+  if (own_part.amount > 0 && it->source.has_value()) {
     Ledger2::apply(_branch, coopname, operations::branch::AID_RETURN, processes::branch::AID,
-                   it->amount, it->username, it->hash,
+                   own_part, it->username, it->hash,
                    "Сумма заявления на материальную помощь возвращена после отказа совета");
-  } else if (it->source.has_value() && it->source.value() == ledger2_wallets::MARKETPLACE_INVEST_POOL) {
-    MarketInvest::unfund_pool(_branch, coopname, it->braname, it->amount, it->hash);
+  }
+  if (invest_part.amount > 0) {
+    MarketInvest::unfund_pool(_branch, coopname, it->braname, invest_part, it->hash);
   }
   byhash.erase(it);
 }
