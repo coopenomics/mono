@@ -17,6 +17,7 @@ q-page.participant-page
           :key='participant.username',
           :participant='participant',
           :naming='naming',
+          hoist-tabs,
           @update='() => load(true)',
           @verification-changed='() => load(true)'
         )

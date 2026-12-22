@@ -101,6 +101,7 @@
     :model-value='overlay.isOpen.value',
     :title='selected ? (getName(selected) || selected.username) : $t("participants.participantsTable.defaultDrawerTitle")',
     :width='580',
+    flush,
     resizable,
     storage-key='soviet:participants:drawer-width',
     @update:model-value='(v) => !v && overlay.close()'

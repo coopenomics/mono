@@ -2710,6 +2710,7 @@ export type MessageKey =
   | 'participants.participantDetails.typeIndividual'
   | 'participants.participantDetails.typeOrganization'
   | 'participants.participantDetails.verificationHint'
+  | 'participants.participantDetails.verificationTab'
   | 'participants.participantDetails.verificationTitle'
   | 'participants.participantDetailsPage.backLabel'
   | 'participants.participantDetailsPage.defaultTitle'

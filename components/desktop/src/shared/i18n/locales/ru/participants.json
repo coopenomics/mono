@@ -48,6 +48,7 @@
       "typeIndividual": "Физлицо",
       "typeOrganization": "Организация",
       "verificationHint": "Личность подтверждает председатель совета или кооперативный участок при предъявлении паспорта",
+      "verificationTab": "Верификация",
       "verificationTitle": "Верификация личности"
     },
     "participantsTable": {

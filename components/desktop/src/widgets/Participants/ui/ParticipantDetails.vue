@@ -1,41 +1,29 @@
 <template lang="pug">
-.participant-details
-  //- Шапка внутри дровера: аккаунт, тип, статусы (без серых плашек и дубля ФИО).
-  .participant-details__hero(v-if='inDrawer')
-    .participant-details__meta
-      AccountBadge(:account-name='participant.username', size='sm')
-      span.participant-details__dot(v-if='typeLabel') ·
-      span(v-if='typeLabel') {{ typeLabel }}
-    .participant-details__badges
-      BaseBadge(:variant='statusBadge.variant') {{ statusBadge.label }}
-      BaseBadge(:variant='verificationBadge.variant') {{ verificationBadge.label }}
-
-  //- Вкладки раздела: «Обзор» — сводка и быстрые переходы, «Анкета» — правка,
-  //- «Вступление» — программа и сопроводительное письмо (только когда есть данные).
-  PageTabs.participant-details__tabs(
-    :tabs='sectionTabs',
+.participant-details(:class='{ "participant-details--drawer": inDrawer }')
+  //- Единая полоса навигации по пайщику: локальные разделы (Обзор, Анкета,
+  //- Верификация, Вступление) и переходы в связанные реестры ядра
+  //- (Документы, Платежи, Кошельки, Операции, Процессы).
+  //- В дровере (inDrawer + flush) стоит вплотную под шапкой от края до края;
+  //- на отдельной странице поднимается под топбар через hoist.
+  PageTabs(
+    :tabs='allTabs',
     :active-key='activeTab',
-    @select='(tab) => (activeTab = tab.key)'
+    :hoist='hoistTabs',
+    @select='onTabSelect'
   )
 
-  //- ─── Вкладка «Обзор» ──────────────────────────────────────────────────────
+  //- ─── Раздел «Обзор» ───────────────────────────────────────────────────────
   .participant-details__body(v-show='activeTab === "overview"')
-    //- 1. Быстрые переходы к связанным реестрам ядра по этому пайщику.
-    section.participant-details__section(v-if='quickLinks.length')
-      h4.participant-details__section-title {{ $t('participants.participantDetails.sectionsTitle') }}
-      .participant-details__links
-        BaseButton(
-          v-for='link in quickLinks',
-          :key='link.key',
-          variant='secondary',
-          size='sm',
-          @click='link.action'
-        )
-          template(#icon-left)
-            q-icon(:name='link.icon', size='16px')
-          | {{ link.label }}
+    //- Компактная идентификация внутри дровера (на отдельной странице её рисует IdentityPanel).
+    .participant-details__hero(v-if='inDrawer')
+      .participant-details__meta
+        AccountBadge(:account-name='participant.username', size='sm')
+        span.participant-details__dot(v-if='typeLabel') ·
+        span(v-if='typeLabel') {{ typeLabel }}
+      .participant-details__badges
+        BaseBadge(:variant='statusBadge.variant') {{ statusBadge.label }}
+        BaseBadge(:variant='verificationBadge.variant') {{ verificationBadge.label }}
 
-    //- 2. Основные сведения (контакты и даты участия).
     section.participant-details__section
       h4.participant-details__section-title {{ $t('participants.participantDetails.summarySection') }}
       .participant-details__rows
@@ -78,27 +66,7 @@
           align='spread'
         )
 
-    //- 3. Верификация личности.
-    section.participant-details__section
-      h4.participant-details__section-title {{ $t('participants.participantDetails.verificationTitle') }}
-      template(v-if='currentLevel')
-        .participant-details__verification-row
-          span.participant-details__verification-label {{ currentLevel.label }}
-          span.t-sm.t-muted(v-if='currentLevel.hint') {{ currentLevel.hint }}
-        .participant-details__verification-step(
-          v-for='level in passedLevels',
-          :key='level.type'
-        ) {{ level.label }}{{ level.hint ? ` — ${level.hint}` : '' }}
-      .t-sm.t-muted(v-else) {{ $t('participants.participantDetails.verificationHint') }}
-      VerifyIdentityActions(
-        :participant='participant',
-        @changed='emit("verification-changed")'
-      )
-
-    //- 4. Двойная аутентификация (только председатель).
-    ResetTwoFactorAction.participant-details__section(:participant='participant')
-
-  //- ─── Вкладка «Анкета» ─────────────────────────────────────────────────────
+  //- ─── Раздел «Анкета» ──────────────────────────────────────────────────────
   .participant-details__body(v-show='activeTab === "profile"')
     EditableIndividualCard(
       v-if='individualParticipantData',
@@ -122,7 +90,27 @@
       @update='onUpdate'
     )
 
-  //- ─── Вкладка «Вступление» (монтируется скрыто, чтобы узнать наличие данных) ─
+  //- ─── Раздел «Верификация» ─────────────────────────────────────────────────
+  .participant-details__body(v-show='activeTab === "verification"')
+    section.participant-details__section
+      h4.participant-details__section-title {{ $t('participants.participantDetails.verificationTitle') }}
+      .participant-details__verification-head
+        BaseBadge(:variant='verificationBadge.variant') {{ verificationBadge.label }}
+        span.participant-details__verification-label(v-if='currentLevel') {{ currentLevel.label }}
+        span.t-sm.t-muted(v-if='currentLevel?.hint') {{ currentLevel.hint }}
+      .t-sm.t-muted(v-if='!currentLevel') {{ $t('participants.participantDetails.verificationHint') }}
+      .participant-details__verification-step(
+        v-for='level in passedLevels',
+        :key='level.type'
+      ) {{ level.label }}{{ level.hint ? ` — ${level.hint}` : '' }}
+      VerifyIdentityActions(
+        :participant='participant',
+        @changed='emit("verification-changed")'
+      )
+
+    ResetTwoFactorAction.participant-details__section(:participant='participant')
+
+  //- ─── Раздел «Вступление» (монтируется скрыто, чтобы узнать наличие данных) ─
   .participant-details__body(v-show='activeTab === "intake"')
     CandidateIntakeAnswers(
       :username='participant.username',
@@ -136,7 +124,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseBadge, BaseButton, DataRow, PageTabs } from '@coopenomics/ui-kit';
+import { BaseBadge, DataRow, PageTabs } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant, PageTab } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain';
 import { useDesktopStore } from 'src/entities/Desktop';
@@ -176,10 +164,12 @@ const props = withDefaults(
     participant: IAccount;
     /** Как называть верификатора и участок в подписи уровня. */
     naming?: VerificationNaming;
-    /** Внутри правого дровера — рисуем компактную шапку со статусами. */
+    /** Внутри правого дровера с `flush` — полоса разделов от края до края. */
     inDrawer?: boolean;
+    /** Поднять полосу разделов под топбар страницы (используется на ParticipantDetailsPage). */
+    hoistTabs?: boolean;
   }>(),
-  { naming: undefined, inDrawer: false },
+  { naming: undefined, inDrawer: false, hoistTabs: false },
 );
 
 const emit = defineEmits<{
@@ -196,7 +186,6 @@ const canEdit = computed(() => desktop.hasGrant('soviet', 'Account:update'));
 const activeTab = ref('overview');
 const hasIntake = ref(false);
 
-// При смене пайщика возвращаемся на «Обзор» и сбрасываем признак анкеты вступления.
 watch(
   () => props.participant.username,
   () => {
@@ -212,13 +201,64 @@ const onIntakeAvailability = (available: boolean): void => {
   }
 };
 
-const sectionTabs = computed<PageTab[]>(() => [
+// ─── Внешние переходы в связанные реестры ядра в той же полосе PageTabs ──────
+interface QuickLinkSpec {
+  key: string;
+  workspace: string;
+  grant: string;
+  labelKey: 'linkDocuments' | 'linkPayments' | 'linkWallets' | 'linkOperations' | 'linkProcesses';
+  icon: string;
+  routeName: string;
+  usernameAsParam?: boolean;
+}
+
+const QUICK_LINK_SPECS: QuickLinkSpec[] = [
+  { key: 'link:documents', workspace: 'soviet', grant: 'Document:read:all', labelKey: 'linkDocuments', icon: 'description', routeName: 'documents' },
+  { key: 'link:payments', workspace: 'cashier', grant: 'Payment:read:all', labelKey: 'linkPayments', icon: 'receipt_long', routeName: 'cashier-payments', usernameAsParam: true },
+  { key: 'link:wallets', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkWallets', icon: 'account_balance_wallet', routeName: 'reports-wallets-participants' },
+  { key: 'link:operations', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkOperations', icon: 'swap_horiz', routeName: 'reports-operations' },
+  { key: 'link:processes', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkProcesses', icon: 'account_tree', routeName: 'reports-processes' },
+];
+
+const returnOrigin = computed(() =>
+  route.name === 'participant-details' ? 'participant-details' : 'participants',
+);
+
+const openQuickLink = (spec: QuickLinkSpec): void => {
+  const coopname = route.params.coopname;
+  const username = props.participant.username;
+  const from = returnOrigin.value;
+  const params = spec.usernameAsParam ? { coopname, username } : { coopname };
+  const query = spec.usernameAsParam ? { from } : { username, from };
+  void router.push({ name: spec.routeName, params, query });
+};
+
+const availableLinkSpecs = computed(() =>
+  QUICK_LINK_SPECS.filter((spec) => desktop.hasGrant(spec.workspace, spec.grant)),
+);
+
+const allTabs = computed<PageTab[]>(() => [
   { key: 'overview', label: t('participants.participantDetails.overviewTab') },
   { key: 'profile', label: t('participants.participantDetails.profileTab') },
+  { key: 'verification', label: t('participants.participantDetails.verificationTab') },
   ...(hasIntake.value
     ? [{ key: 'intake', label: t('participants.participantDetails.intakeTab') }]
     : []),
+  ...availableLinkSpecs.value.map((spec) => ({
+    key: spec.key,
+    label: t(`participants.participantDetails.${spec.labelKey}`),
+    icon: spec.icon,
+  })),
 ]);
+
+const onTabSelect = (tab: PageTab): void => {
+  const external = availableLinkSpecs.value.find((spec) => spec.key === tab.key);
+  if (external) {
+    openQuickLink(external);
+    return;
+  }
+  activeTab.value = tab.key;
+};
 
 const statusBadge = computed(() => getAccountStatusBadge(props.participant));
 const typeLabel = computed(() => getAccountTypeLabel(props.participant));
@@ -250,54 +290,6 @@ const verificationBadge = computed<{ variant: BaseBadgeVariant; label: string }>
   };
 });
 
-// ─── Быстрые переходы в связанные реестры ядра по пайщику ────────────────────
-const returnOrigin = computed(() =>
-  route.name === 'participant-details' ? 'participant-details' : 'participants',
-);
-
-interface QuickLink {
-  key: string;
-  label: string;
-  icon: string;
-  action: () => void;
-}
-
-interface QuickLinkSpec {
-  key: string;
-  workspace: string;
-  grant: string;
-  labelKey: 'linkDocuments' | 'linkPayments' | 'linkWallets' | 'linkOperations' | 'linkProcesses';
-  icon: string;
-  routeName: string;
-  usernameAsParam?: boolean;
-}
-
-const QUICK_LINK_SPECS: QuickLinkSpec[] = [
-  { key: 'documents', workspace: 'soviet', grant: 'Document:read:all', labelKey: 'linkDocuments', icon: 'description', routeName: 'documents' },
-  { key: 'payments', workspace: 'cashier', grant: 'Payment:read:all', labelKey: 'linkPayments', icon: 'receipt_long', routeName: 'cashier-payments', usernameAsParam: true },
-  { key: 'wallets', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkWallets', icon: 'account_balance_wallet', routeName: 'reports-wallets-participants' },
-  { key: 'operations', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkOperations', icon: 'swap_horiz', routeName: 'reports-operations' },
-  { key: 'processes', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkProcesses', icon: 'account_tree', routeName: 'reports-processes' },
-];
-
-const openQuickLink = (spec: QuickLinkSpec): void => {
-  const coopname = route.params.coopname;
-  const username = props.participant.username;
-  const from = returnOrigin.value;
-  const params = spec.usernameAsParam ? { coopname, username } : { coopname };
-  const query = spec.usernameAsParam ? { from } : { username, from };
-  void router.push({ name: spec.routeName, params, query });
-};
-
-const quickLinks = computed<QuickLink[]>(() =>
-  QUICK_LINK_SPECS.filter((spec) => desktop.hasGrant(spec.workspace, spec.grant)).map((spec) => ({
-    key: spec.key,
-    label: t(`participants.participantDetails.${spec.labelKey}`),
-    icon: spec.icon,
-    action: () => openQuickLink(spec),
-  })),
-);
-
 const individualParticipantData = computed((): IIndividualData | null => {
   const pa = props.participant.private_account;
   if (pa?.type !== AccountTypes.individual) return null;
@@ -325,13 +317,37 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 .participant-details {
   display: flex;
   flex-direction: column;
-  gap: var(--p-4);
+}
+
+/* Внутри дровера с `flush`: полоса табов примыкает к шапке от края до края,
+   липнет к верху области прокрутки (top: 0) и лежит на чистом --p-surface. */
+.participant-details--drawer :deep(.tabbar) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--p-surface);
+}
+
+.participant-details--drawer :deep(.tabbar__tabs) {
+  padding: 0 var(--p-4);
+}
+
+.participant-details__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-5);
+}
+
+.participant-details--drawer .participant-details__body {
+  padding: var(--p-4) var(--p-5);
 }
 
 .participant-details__hero {
   display: flex;
   flex-direction: column;
   gap: var(--p-2);
+  padding-bottom: var(--p-4);
+  border-bottom: 1px solid var(--p-line);
 }
 
 .participant-details__meta {
@@ -352,18 +368,6 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   align-items: center;
   flex-wrap: wrap;
   gap: var(--p-2);
-}
-
-.participant-details__tabs {
-  margin-top: calc(-1 * var(--p-1));
-  padding: 0;
-  background: transparent;
-}
-
-.participant-details__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-5);
 }
 
 .participant-details__section {
@@ -387,21 +391,15 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   color: var(--p-ink-2);
 }
 
-.participant-details__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--p-2);
-}
-
 .participant-details__rows {
   display: flex;
   flex-direction: column;
   gap: var(--p-1);
 }
 
-.participant-details__verification-row {
+.participant-details__verification-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--p-2);
 }
