@@ -133,7 +133,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ParticipantContextBar } from 'src/entities/Account'
 import { useLiveReload } from 'src/shared/lib/realtime'
@@ -180,6 +180,19 @@ const clearParticipantFilter = (): void => {
   delete nextQuery.from
   void router.replace({ name: route.name ?? 'reports-wallets-participants', params: route.params, query: nextQuery })
 }
+
+watch(queryUsername, (next) => {
+  if (next && searchQuery.value !== next) searchQuery.value = next
+})
+
+watch(searchQuery, (next) => {
+  if (!next.trim() && queryUsername.value) {
+    const nextQuery = { ...route.query }
+    delete nextQuery.username
+    delete nextQuery.from
+    void router.replace({ name: route.name ?? 'reports-wallets-participants', params: route.params, query: nextQuery })
+  }
+})
 
 const data = ref<IProgramsAndWallets>({
   programs: [],

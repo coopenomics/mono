@@ -190,7 +190,6 @@ const props = defineProps({
   },
 });
 
-const localOrganizationData = ref(props.participantData);
 const form = ref();
 const addressId = ref<string | null>(null);
 const factAddressId = ref<string | null>(null);
@@ -227,7 +226,7 @@ const {
   isSaving,
   saveChanges,
   cancelChanges,
-} = useEditableData(localOrganizationData.value, handleSave, form, validateFields);
+} = useEditableData(() => props.participantData, handleSave, form, validateFields);
 
 const errors = computed<Record<string, string | undefined>>(() => {
   const d = data.value;

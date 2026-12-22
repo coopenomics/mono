@@ -74,7 +74,7 @@ import { AddUserButton } from 'src/features/User/AddUser/ui';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { ImportParticipantsButton } from 'src/features/User/ImportParticipants';
 import { ParticipantsTable, PARTICIPANT_LIVE_TABLES, useVerificationNaming } from 'src/widgets/Participants';
-import { VerificationsJournal } from 'src/widgets/Verifications';
+import { VerificationsJournal, fetchPendingVerificationsCount } from 'src/widgets/Verifications';
 import { useHeaderActions } from 'src/shared/hooks';
 import {
   AccountTypes,
@@ -120,7 +120,7 @@ const activeFilterLabel = computed(() => {
 
 const PAGE_SIZE = 25;
 const SORT_FIELDS: Record<string, string> = { created_at: 'created_at', joined_at: 'joined_at' };
-const sortBy = ref('created_at');
+const sortBy = ref('joined_at');
 const sortDescending = ref(true);
 
 const activeTab = ref('participants');
@@ -154,7 +154,7 @@ const currentFilter = (): AccountsInput => {
 };
 
 const currentSort = () => ({
-  sortBy: `${SORT_FIELDS[sortBy.value] ?? 'created_at'}:${sortDescending.value ? 'desc' : 'asc'}`,
+  sortBy: `${SORT_FIELDS[sortBy.value] ?? 'joined_at'}:${sortDescending.value ? 'desc' : 'asc'}`,
   sortOrder: (sortDescending.value ? 'DESC' : 'ASC') as 'DESC' | 'ASC',
 });
 
@@ -189,9 +189,19 @@ const reloadLoaded = async () => {
   }
 };
 
+const loadPendingVerificationsCount = async (): Promise<void> => {
+  if (!session.isChairman) return;
+  try {
+    pendingVerificationsCount.value = await fetchPendingVerificationsCount();
+  } catch (e) {
+    console.warn('[participants] фоновое чтение счётчика верификаций не удалось', e);
+  }
+};
+
 // Живой реестр: вступление, регистрационный взнос, блокировка, выход и сверка
 // личности меняют эти таблицы — все открытые порции перечитываются без мерцания.
 useLiveReload(PARTICIPANT_LIVE_TABLES, reloadLoaded);
+useLiveReload([{ code: 'core', table: 'verification_reviews' }], loadPendingVerificationsCount);
 
 const loadMore = () => {
   if (onLoading.value || !hasMore.value) return;
@@ -199,7 +209,7 @@ const loadMore = () => {
 };
 
 const changeSort = (sort: { sortBy: string; descending: boolean }) => {
-  sortBy.value = SORT_FIELDS[sort.sortBy] ? sort.sortBy : 'created_at';
+  sortBy.value = SORT_FIELDS[sort.sortBy] ? sort.sortBy : 'joined_at';
   sortDescending.value = sort.descending;
   accountStore.clearAccounts();
   void loadParticipants(1, false);
@@ -214,7 +224,11 @@ const selectVerificationFilter = (value: VerificationFilterKey) => {
 
 const onVerificationChanged = async () => {
   await reloadLoaded();
-  await journalRef.value?.reload();
+  if (journalRef.value) {
+    await journalRef.value.reload();
+  } else {
+    await loadPendingVerificationsCount();
+  }
 };
 
 const onJournalChanged = async () => {
@@ -239,6 +253,7 @@ onMounted(() => {
   }
   accountStore.clearAccounts();
   void loadParticipants(1, false);
+  void loadPendingVerificationsCount();
 });
 
 const update = (

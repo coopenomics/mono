@@ -13,7 +13,6 @@ DetailsDrawer(
     .review-drawer__hero
       .review-drawer__meta
         AccountBadge(:account-name='review.username', size='sm')
-        span.review-drawer__date {{ formatDateToHumanDateTime(review.created_at) }}
       .review-drawer__badges
         BaseBadge(:variant='statusView.variant') {{ statusView.label }}
 
@@ -138,17 +137,26 @@ const statusView = computed(() =>
   verificationReviewStatusView(props.review?.status ?? ''),
 );
 
+let photoRequestSeq = 0;
+
 const refreshPhotos = async (): Promise<void> => {
   const id = reviewId.value;
+  const reqSeq = ++photoRequestSeq;
   if (!props.modelValue || !id || !isPending.value) {
     photos.value = [];
+    loadingPhotos.value = false;
     return;
   }
   loadingPhotos.value = true;
   try {
-    photos.value = await props.loadPhotos(id);
+    const loaded = await props.loadPhotos(id);
+    if (reqSeq === photoRequestSeq && reviewId.value === id && props.modelValue) {
+      photos.value = loaded;
+    }
   } finally {
-    loadingPhotos.value = false;
+    if (reqSeq === photoRequestSeq) {
+      loadingPhotos.value = false;
+    }
   }
 };
 
@@ -198,12 +206,6 @@ const onReject = () => {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--p-2);
-}
-
-.review-drawer__date {
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-3);
-  font-variant-numeric: tabular-nums;
 }
 
 .review-drawer__badges {

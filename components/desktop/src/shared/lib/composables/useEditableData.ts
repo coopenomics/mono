@@ -1,17 +1,17 @@
-import { ref, watch } from 'vue';
+import { isRef, ref, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import isEqual from 'lodash/isEqual';
-import { t } from 'src/shared/i18n';
 
 const cloneData = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 export function useEditableData<T extends Record<string, any>>(
-  initialData: T,
+  initialData: MaybeRefOrGetter<T>,
   onSaveCallback: (updatedData: T) => void | boolean | Promise<void | boolean>,
   formRef?: { value: any },
   customValidate?: () => boolean,
 ) {
-  const originalData = ref<any>(cloneData(initialData));
-  const editableData = ref<any>(cloneData(initialData));
+  const initialSnapshot = cloneData(toValue(initialData));
+  const originalData = ref<any>(initialSnapshot);
+  const editableData = ref<any>(cloneData(initialSnapshot));
   const isEditing = ref(false);
   const isDisabled = ref(false);
   const isSaving = ref(false);
@@ -25,6 +25,20 @@ export function useEditableData<T extends Record<string, any>>(
     return valid;
   };
 
+  if (typeof initialData === 'function' || isRef(initialData)) {
+    watch(
+      () => toValue(initialData),
+      (incoming) => {
+        if (!incoming || isEditing.value || isSaving.value) return;
+        if (isEqual(incoming, originalData.value)) return;
+        const next = cloneData(incoming);
+        originalData.value = next;
+        editableData.value = cloneData(next);
+      },
+      { deep: true },
+    );
+  }
+
   watch(
     editableData,
     (newData) => {
@@ -36,16 +50,17 @@ export function useEditableData<T extends Record<string, any>>(
     { deep: true },
   );
 
-  const saveChanges = async () => {
+  const saveChanges = async (): Promise<boolean> => {
     if (!(await validateForm()) || isDisabled.value) {
-      throw new Error(t('composables.error.formInvalid'));
+      return false;
     }
     isSaving.value = true;
     try {
       const result = await onSaveCallback(editableData.value as T);
-      if (result === false) return;
+      if (result === false) return false;
       originalData.value = cloneData(editableData.value);
       isEditing.value = false;
+      return true;
     } finally {
       isSaving.value = false;
     }

@@ -32,7 +32,7 @@
             q-tooltip(v-if='getAccountAddress(row)') {{ getAccountAddress(row) }}
           .cell-address__phone(v-if='getAccountPhone(row)') {{ getAccountPhone(row) }}
 
-      template(#cell-created_at='{ row }')
+      template(#cell-joined_at='{ row }')
         .cell-dates
           .cell-dates__main {{ joinedDay(row) || '—' }}
           .cell-dates__sub(v-if='showAddedSub(row)')
@@ -130,7 +130,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ParticipantCard, ParticipantDetails } from '.';
 import {
   formatAccountDateTime,
@@ -189,6 +189,7 @@ const emit = defineEmits<{
 }>();
 
 const overlay = useQueryOverlay('participant');
+const route = useRoute();
 const router = useRouter();
 const accountStore = useAccountStore();
 
@@ -227,7 +228,7 @@ const columns: BaseTableColumn<IAccount>[] = [
   { key: 'name', label: t('participants.participantsTable.column.participant') },
   { key: 'address', label: t('participants.participantsTable.column.address'), width: '240px' },
   {
-    key: 'created_at',
+    key: 'joined_at',
     label: t('participants.participantsTable.column.joinedAt'),
     width: '148px',
     nowrap: true,
@@ -298,7 +299,10 @@ const openDetails = (account: IAccount) => {
 const openFullPage = () => {
   const username = overlay.value.value;
   if (!username) return;
-  void router.push({ name: 'participant-details', params: { username } });
+  void router.push({
+    name: 'participant-details',
+    params: { coopname: route.params.coopname, username },
+  });
 };
 
 const onUpdate = (

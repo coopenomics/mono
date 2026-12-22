@@ -337,6 +337,7 @@ async function clearUsernameFilter(): Promise<void> {
   filters.username = null
   const q = { ...route.query }
   delete q.username
+  delete q.from
   await router.replace({ query: q })
   await reload()
 }
@@ -392,6 +393,7 @@ async function resetFilters(): Promise<void> {
   delete q.process_hash
   delete q.operation_id
   delete q.username
+  delete q.from
   await router.replace({ query: q })
   await reload()
 }

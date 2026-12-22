@@ -254,7 +254,10 @@ async function syncQueryAndReload(): Promise<void> {
   if (filters.processType) q.process_type = filters.processType
   else delete q.process_type
   if (filters.username) q.username = filters.username
-  else delete q.username
+  else {
+    delete q.username
+    delete q.from
+  }
   if (filters.processHash) q.process_hash = filters.processHash
   else delete q.process_hash
   await router.replace({ query: q })

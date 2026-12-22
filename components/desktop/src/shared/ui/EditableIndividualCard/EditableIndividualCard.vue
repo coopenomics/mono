@@ -155,7 +155,6 @@ const props = defineProps({
   },
 });
 
-const localParticipantData = ref(props.participantData);
 const form = ref();
 const emit = defineEmits(['update']);
 
@@ -188,7 +187,7 @@ const {
   isSaving,
   saveChanges,
   cancelChanges,
-} = useEditableData(localParticipantData.value, handleSave, form, validateFields);
+} = useEditableData(() => props.participantData, handleSave, form, validateFields);
 
 const errors = computed<Record<string, string | undefined>>(() => {
   const d = data.value;
