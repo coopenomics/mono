@@ -601,31 +601,31 @@ describe('Ndfl6DataService — справки о доходах', () => {
 
   it('составная выплата сводится независимо от регистра processHash и пустого username у налоговой строки', async () => {
     const service = makeService([
-      op({
+      operation({
         code: 'o.brn.aidtax',
         username: '',
-        quantity: '39.0000 RUB',
+        amount: '39.0000 RUB',
         moscow: { year: 2026, month: 5, day: 10 },
         hash: 'AID-MIX-CASE',
       }),
-      op({
+      operation({
         code: 'o.brn.aid',
         username: 'ivanovivan11',
-        quantity: '261.0000 RUB',
+        amount: '261.0000 RUB',
         moscow: { year: 2026, month: 5, day: 10 },
         hash: 'aid-mix-case',
       }),
-      op({
+      operation({
         code: 'o.mkt.iaidtx',
         username: 'ivanovivan11',
-        quantity: '91.0000 RUB',
+        amount: '91.0000 RUB',
         moscow: { year: 2026, month: 5, day: 10 },
         hash: 'Aid-Mix-Case',
       }),
-      op({
+      operation({
         code: 'o.mkt.iaid',
         username: 'ivanovivan11',
-        quantity: '609.0000 RUB',
+        amount: '609.0000 RUB',
         moscow: { year: 2026, month: 5, day: 10 },
         hash: 'AID-MIX-CASE',
       }),
