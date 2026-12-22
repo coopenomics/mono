@@ -1,7 +1,27 @@
-import { isRef, ref, toValue, watch, type MaybeRefOrGetter } from 'vue';
+import { isRef, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 import isEqual from 'lodash/isEqual';
 
 const cloneData = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+/** Синхронизирует снимок формы с внешним источником, пока нет несохранённых правок. */
+function syncExternalData<T>(
+  source: MaybeRefOrGetter<T>,
+  originalData: Ref<any>,
+  editableData: Ref<any>,
+  isBusy: () => boolean,
+): void {
+  if (typeof source !== 'function' && !isRef(source)) return;
+  watch(
+    () => toValue(source),
+    (incoming) => {
+      if (!incoming || isBusy() || isEqual(incoming, originalData.value)) return;
+      const next = cloneData(incoming);
+      originalData.value = next;
+      editableData.value = cloneData(next);
+    },
+    { deep: true },
+  );
+}
 
 export function useEditableData<T extends Record<string, any>>(
   initialData: MaybeRefOrGetter<T>,
@@ -25,19 +45,7 @@ export function useEditableData<T extends Record<string, any>>(
     return valid;
   };
 
-  if (typeof initialData === 'function' || isRef(initialData)) {
-    watch(
-      () => toValue(initialData),
-      (incoming) => {
-        if (!incoming || isEditing.value || isSaving.value) return;
-        if (isEqual(incoming, originalData.value)) return;
-        const next = cloneData(incoming);
-        originalData.value = next;
-        editableData.value = cloneData(next);
-      },
-      { deep: true },
-    );
-  }
+  syncExternalData(initialData, originalData, editableData, () => isEditing.value || isSaving.value);
 
   watch(
     editableData,
@@ -51,9 +59,7 @@ export function useEditableData<T extends Record<string, any>>(
   );
 
   const saveChanges = async (): Promise<boolean> => {
-    if (!(await validateForm()) || isDisabled.value) {
-      return false;
-    }
+    if (!(await validateForm()) || isDisabled.value) return false;
     isSaving.value = true;
     try {
       const result = await onSaveCallback(editableData.value as T);
