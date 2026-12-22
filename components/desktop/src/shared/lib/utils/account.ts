@@ -27,20 +27,27 @@ export const getName = (account: IAccount): string => {
   }
 }
 
+const firstNonEmpty = (...values: Array<string | null | undefined>): string =>
+  values.map((v) => v?.trim() ?? '').find(Boolean) ?? '';
+
 /** Адрес регистрации / юридический адрес пайщика из приватных данных. */
 export const getAccountAddress = (account: IAccount): string => {
   const d = account.private_account;
   if (!d) return '';
-  switch (d.type) {
-    case AccountTypes.individual:
-      return d.individual_data?.full_address?.trim() ?? '';
-    case AccountTypes.entrepreneur:
-      return d.entrepreneur_data?.full_address?.trim() || d.entrepreneur_data?.city?.trim() || '';
-    case AccountTypes.organization:
-      return d.organization_data?.full_address?.trim() || d.organization_data?.fact_address?.trim() || d.organization_data?.city?.trim() || '';
-    default:
-      return '';
+  if (d.type === AccountTypes.individual) {
+    return firstNonEmpty(d.individual_data?.full_address);
   }
+  if (d.type === AccountTypes.entrepreneur) {
+    return firstNonEmpty(d.entrepreneur_data?.full_address, d.entrepreneur_data?.city);
+  }
+  if (d.type === AccountTypes.organization) {
+    return firstNonEmpty(
+      d.organization_data?.full_address,
+      d.organization_data?.fact_address,
+      d.organization_data?.city,
+    );
+  }
+  return '';
 };
 
 /** Контактный телефон пайщика из приватных данных. */

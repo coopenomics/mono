@@ -262,78 +262,41 @@ interface QuickLink {
   action: () => void;
 }
 
-const quickLinks = computed<QuickLink[]>(() => {
+interface QuickLinkSpec {
+  key: string;
+  workspace: string;
+  grant: string;
+  labelKey: 'linkDocuments' | 'linkPayments' | 'linkWallets' | 'linkOperations' | 'linkProcesses';
+  icon: string;
+  routeName: string;
+  usernameAsParam?: boolean;
+}
+
+const QUICK_LINK_SPECS: QuickLinkSpec[] = [
+  { key: 'documents', workspace: 'soviet', grant: 'Document:read:all', labelKey: 'linkDocuments', icon: 'description', routeName: 'documents' },
+  { key: 'payments', workspace: 'cashier', grant: 'Payment:read:all', labelKey: 'linkPayments', icon: 'receipt_long', routeName: 'cashier-payments', usernameAsParam: true },
+  { key: 'wallets', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkWallets', icon: 'account_balance_wallet', routeName: 'reports-wallets-participants' },
+  { key: 'operations', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkOperations', icon: 'swap_horiz', routeName: 'reports-operations' },
+  { key: 'processes', workspace: 'reports', grant: 'Registry:read', labelKey: 'linkProcesses', icon: 'account_tree', routeName: 'reports-processes' },
+];
+
+const openQuickLink = (spec: QuickLinkSpec): void => {
   const coopname = route.params.coopname;
   const username = props.participant.username;
   const from = returnOrigin.value;
-  const links: QuickLink[] = [];
+  const params = spec.usernameAsParam ? { coopname, username } : { coopname };
+  const query = spec.usernameAsParam ? { from } : { username, from };
+  void router.push({ name: spec.routeName, params, query });
+};
 
-  if (desktop.hasGrant('soviet', 'Document:read:all')) {
-    links.push({
-      key: 'documents',
-      label: t('participants.participantDetails.linkDocuments'),
-      icon: 'description',
-      action: () =>
-        void router.push({
-          name: 'documents',
-          params: { coopname },
-          query: { username, from },
-        }),
-    });
-  }
-
-  if (desktop.hasGrant('cashier', 'Payment:read:all')) {
-    links.push({
-      key: 'payments',
-      label: t('participants.participantDetails.linkPayments'),
-      icon: 'receipt_long',
-      action: () =>
-        void router.push({
-          name: 'cashier-payments',
-          params: { coopname, username },
-          query: { from },
-        }),
-    });
-  }
-
-  if (desktop.hasGrant('reports', 'Registry:read')) {
-    links.push({
-      key: 'wallets',
-      label: t('participants.participantDetails.linkWallets'),
-      icon: 'account_balance_wallet',
-      action: () =>
-        void router.push({
-          name: 'reports-wallets-participants',
-          params: { coopname },
-          query: { username, from },
-        }),
-    });
-    links.push({
-      key: 'operations',
-      label: t('participants.participantDetails.linkOperations'),
-      icon: 'swap_horiz',
-      action: () =>
-        void router.push({
-          name: 'reports-operations',
-          params: { coopname },
-          query: { username, from },
-        }),
-    });
-    links.push({
-      key: 'processes',
-      label: t('participants.participantDetails.linkProcesses'),
-      icon: 'account_tree',
-      action: () =>
-        void router.push({
-          name: 'reports-processes',
-          params: { coopname },
-          query: { username, from },
-        }),
-    });
-  }
-
-  return links;
-});
+const quickLinks = computed<QuickLink[]>(() =>
+  QUICK_LINK_SPECS.filter((spec) => desktop.hasGrant(spec.workspace, spec.grant)).map((spec) => ({
+    key: spec.key,
+    label: t(`participants.participantDetails.${spec.labelKey}`),
+    icon: spec.icon,
+    action: () => openQuickLink(spec),
+  })),
+);
 
 const individualParticipantData = computed((): IIndividualData | null => {
   const pa = props.participant.private_account;

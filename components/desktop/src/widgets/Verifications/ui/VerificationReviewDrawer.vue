@@ -99,6 +99,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { BaseBadge, BaseButton, BaseInput, DataRow, DetailsDrawer } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain';
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils/dates';
+import { useLiveReload } from 'src/shared/lib/realtime';
 import type { IVerificationReview, IVerificationReviewPhoto } from '../api';
 import { verificationReviewStatusView } from '../model';
 import { t } from 'src/shared/i18n';
@@ -137,24 +138,36 @@ const statusView = computed(() =>
   verificationReviewStatusView(props.review?.status ?? ''),
 );
 
-// realtime: нет источника — снимки сверки после записи не меняются; сама запись передаётся журналом, который подписан на ленту.
+const refreshPhotos = async (): Promise<void> => {
+  const id = reviewId.value;
+  if (!props.modelValue || !id || !isPending.value) {
+    photos.value = [];
+    return;
+  }
+  loadingPhotos.value = true;
+  try {
+    photos.value = await props.loadPhotos(id);
+  } finally {
+    loadingPhotos.value = false;
+  }
+};
+
 watch(
   [() => props.modelValue, reviewId, isPending],
-  async ([open, id, pending]) => {
+  ([open, id, pending]) => {
     if (!open || !id || !pending) {
       photos.value = [];
       reason.value = '';
       return;
     }
-    loadingPhotos.value = true;
-    try {
-      photos.value = await props.loadPhotos(id);
-    } finally {
-      loadingPhotos.value = false;
-    }
+    void refreshPhotos();
   },
   { immediate: true },
 );
+
+useLiveReload([{ code: 'core', table: 'verification_reviews' }], () => {
+  if (props.modelValue && isPending.value) void refreshPhotos();
+});
 
 const onApprove = () => {
   if (reviewId.value) emit('approve', reviewId.value);

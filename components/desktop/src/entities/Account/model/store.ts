@@ -32,65 +32,42 @@ const emptyAccounts = (): IAccounts => ({
   currentPage: 1,
 });
 
+const mergeAccounts = (existing: IAccount[], incoming: IAccount[]): IAccount[] => {
+  const map = new Map(existing.map((item) => [item.username, item]));
+  for (const item of incoming) map.set(item.username, item);
+  return Array.from(map.values());
+};
+
 export const useAccountStore = defineStore(namespace, (): IAccountStore => {
-  /**
-   * Аккаунт ТЕКУЩЕГО пользователя. Слот один на всё приложение, поэтому класть
-   * сюда чужой аккаунт нельзя: экраны и процессы читают его как «мой» (гейт
-   * выбора кооперативного участка, страница «Мой участок»). Для чужих
-   * аккаунтов — `fetchAccount`.
-   */
-  const account = ref<IAccount>()
-  const accounts = ref<IAccounts>(emptyAccounts())
+  /** Аккаунт текущего пользователя; для чужих аккаунтов используется `fetchAccount`. */
+  const account = ref<IAccount>();
+  const accounts = ref<IAccounts>(emptyAccounts());
 
-  const mergeAccounts = (existing: IAccount[], incoming: IAccount[]): IAccount[] => {
-    const map = new Map(existing.map((item) => [item.username, item]));
-    for (const item of incoming) map.set(item.username, item);
-    return Array.from(map.values());
-  };
-
-  /** Загрузить аккаунт текущего пользователя и положить его в общий слот. */
   const getAccount = async (username: string): Promise<IAccount | undefined> => {
     account.value = await api.getAccount(username);
-    return account.value
+    return account.value;
   };
 
-  /**
-   * Прочитать чужой аккаунт (реестры, журналы операций, резолв ФИО по
-   * служебному имени) НЕ трогая слот текущего пользователя.
-   */
-  const fetchAccount = async (username: string): Promise<IAccount | undefined> => {
-    return await api.getAccount(username);
-  };
+  const fetchAccount = (username: string): Promise<IAccount | undefined> => api.getAccount(username);
 
   const getAccounts = async (data?: IGetAccounts): Promise<IAccounts> => {
     accounts.value = await api.getAccounts(data);
-    return accounts.value
-  }
-
-  /** Инкрементальная подгрузка следующей порции реестра («Загрузить ещё»). */
-  const loadMoreAccounts = async (data?: IGetAccounts): Promise<IAccounts> => {
-    const response = await api.getAccounts(data);
-    accounts.value = {
-      ...response,
-      items: mergeAccounts(accounts.value.items, response.items),
-    };
     return accounts.value;
   };
 
-  /**
-   * Перечитать все уже открытые порции одним запросом: новые пайщики встают
-   * на своё место в сортировке, изменённые обновляются, удалённые удаляются из списка.
-   */
+  const loadMoreAccounts = async (data?: IGetAccounts): Promise<IAccounts> => {
+    const response = await api.getAccounts(data);
+    accounts.value = { ...response, items: mergeAccounts(accounts.value.items, response.items) };
+    return accounts.value;
+  };
+
   const reloadLoadedAccounts = async (
     filter: IGetAccounts['data'],
     sort: IAccountsSortOptions,
     pageSize: number,
   ): Promise<IAccounts> => {
     const window = liveWindow(accounts.value.currentPage, pageSize);
-    const response = await api.getAccounts({
-      data: filter,
-      options: { ...sort, ...window.options },
-    });
+    const response = await api.getAccounts({ data: filter, options: { ...sort, ...window.options } });
     accounts.value = {
       ...response,
       currentPage: window.pages,
@@ -105,11 +82,10 @@ export const useAccountStore = defineStore(namespace, (): IAccountStore => {
 
   const deleteAccount = async (username: string): Promise<boolean> => {
     const result = await api.deleteAccount(username);
-    // Убираем удалённый аккаунт из локального реестра без перезапроса.
     accounts.value.items = accounts.value.items.filter((a) => a.username !== username);
     accounts.value.totalCount = Math.max(0, accounts.value.totalCount - 1);
     return result;
-  }
+  };
 
   return {
     account,
@@ -120,6 +96,6 @@ export const useAccountStore = defineStore(namespace, (): IAccountStore => {
     loadMoreAccounts,
     reloadLoadedAccounts,
     clearAccounts,
-    deleteAccount
-  }
-})
+    deleteAccount,
+  };
+});
