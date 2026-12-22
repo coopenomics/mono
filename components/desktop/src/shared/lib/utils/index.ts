@@ -10,6 +10,7 @@ export * from './isDomainRule';
 export * from './isSubdomainRule';
 export * from './coopDomainRule';
 export * from './validatePersonalNameRule';
+export * from './runFieldRules';
 export * from './account';
 export * from './theme';
 export * from './parseLinks';

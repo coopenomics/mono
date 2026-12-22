@@ -13,7 +13,7 @@
       | {{ $t('user.resetTwoFactorAction.disabledHint') }}
     BaseButton(
       v-if='security.totp_enrolled',
-      variant='ghost',
+      variant='secondary',
       size='sm',
       :loading='loading',
       @click='confirmOpen = true'

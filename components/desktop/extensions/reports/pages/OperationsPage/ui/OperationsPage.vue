@@ -4,6 +4,12 @@
 //- таблица операций (дата · операция и мета · участник · сумма) → пагинация →
 //- правая панель OperationDetailsDrawer.
 .operations-page
+  ParticipantContextBar(
+    v-if='fromOrigin && filters.username'
+    :username='filters.username'
+    :from='fromOrigin'
+    :show-reset='false'
+  )
   .operations-page__filters
     .operations-page__filter-row
       BaseInput.operations-page__search(
@@ -158,6 +164,7 @@ import { LEDGER_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { useDeskFioCache, useDeskRegistries } from 'app/extensions/reports/shared/lib/registries'
 import { uiLocale } from 'src/shared/i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { ParticipantContextBar } from 'src/entities/Account'
 import { useSystemStore } from 'src/entities/System/model'
 import { FailAlert } from 'src/shared/api'
 import type { ILedger2Operation, ILedger2HistoryFilterInput } from 'src/entities/Ledger2'
@@ -175,6 +182,9 @@ const { info } = useSystemStore()
 const route = useRoute()
 const router = useRouter()
 const registries = useDeskRegistries()
+const fromOrigin = computed(() =>
+  typeof route.query.from === 'string' ? route.query.from : undefined,
+)
 
 function actionLabel(code: string | null | undefined): string {
   if (!code) return '—'

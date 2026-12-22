@@ -4,6 +4,12 @@
 //- процессов (дата · процесс и хэш · участник · сумма) → пагинация → правая
 //- панель с полным составом процесса (документы, операции, проводки).
 .processes-page
+  ParticipantContextBar(
+    v-if='fromOrigin && filters.username'
+    :username='filters.username'
+    :from='fromOrigin'
+    :show-reset='false'
+  )
   FilterBar(
     :search='filters.username ?? ""'
     :search-placeholder='$t("reports.processesPage.searchLabel")'
@@ -118,6 +124,7 @@ import { uiLocale } from 'src/shared/i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useSystemStore } from 'src/entities/System/model'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
+import { ParticipantContextBar } from 'src/entities/Account'
 import { copyToClipboard } from 'quasar'
 import type { IProcessSummary } from 'src/entities/Process'
 import { useDeskFioCache, useDeskRegistries } from 'app/extensions/reports/shared/lib/registries'
@@ -139,6 +146,9 @@ const { info } = useSystemStore()
 const route = useRoute()
 const router = useRouter()
 const registries = useDeskRegistries()
+const fromOrigin = computed(() =>
+  typeof route.query.from === 'string' ? route.query.from : undefined,
+)
 const { fioCache, kindCache, enrichFio } = useDeskFioCache()
 
 // Процесс в правой панели по адресу ?process=<хэш>.

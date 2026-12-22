@@ -29,7 +29,7 @@ export function verificationReviewStatusView(status: string): VerificationReview
  */
 export function useVerificationReviews() {
   const reviews = ref<IVerificationReview[]>([]);
-  const loading = ref(false);
+  const loading = ref(true);
   const deciding = ref('');
 
   const pending = computed(() =>
