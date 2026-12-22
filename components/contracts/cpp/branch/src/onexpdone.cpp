@@ -45,21 +45,29 @@
   eosio::check(total_actual.amount >= 0 && total_actual.amount <= it->amount.amount,
                "BRANCH_EXPENSE_ACTUAL_EXCEEDS_ALLOCATED: Фактический расход превышает выделенные участком средства");
 
-  const eosio::asset unspent = it->amount - total_actual;
-  const bool from_investors = it->source.has_value() &&
-                              it->source.value() == ledger2_wallets::MARKETPLACE_INVEST_POOL;
-  if (from_investors) {
-    // Расход из средств инициаторов (задача 99D-28): оплаченное входит в базу
-    // возврата их вложений, неизрасходованное снова свободно.
-    if (total_actual.amount > 0)
-      MarketInvest::spent_pool(_branch, coopname, it->braname, total_actual, expense_hash);
-    if (unspent.amount > 0)
-      MarketInvest::unfund_pool(_branch, coopname, it->braname, unspent, expense_hash);
-  } else if (unspent.amount > 0) {
+  // Составное финансирование (задача 99D-46): шасси расходует сначала
+  // общий кошелёк участка (`common_alloc`), затем средства инициаторов
+  // (`invest_alloc`), а возврат аванса возвращает сначала в средства инициаторов.
+  // Поэтому `common_used = min(total_actual, common_alloc)`, остаток
+  // `total_actual - common_used` фактически оплачен из средств инициаторов.
+  const eosio::asset invest_alloc = it->invest_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+  const eosio::asset common_alloc = it->common_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+  const eosio::asset common_used  = total_actual.amount < common_alloc.amount ? total_actual : common_alloc;
+  const eosio::asset invest_used  = total_actual - common_used;
+  const eosio::asset common_unspent = common_alloc - common_used;
+  const eosio::asset invest_unspent = invest_alloc - invest_used;
+
+  if (invest_used.amount > 0) {
+    MarketInvest::spent_pool(_branch, coopname, it->braname, invest_used, expense_hash);
+  }
+  if (invest_unspent.amount > 0) {
+    MarketInvest::unfund_pool(_branch, coopname, it->braname, invest_unspent, expense_hash);
+  }
+  if (common_unspent.amount > 0) {
     Ledger2::apply(_branch, coopname,
                    operations::branch::EXPENSE_UNFUND,
                    processes::branch::SPEND,
-                   unspent, it->braname, expense_hash,
+                   common_unspent, it->braname, expense_hash,
                    "Возврат неизрасходованных средств в общий кошелёк кооперативного участка");
   }
 

@@ -48,65 +48,87 @@
   // перевести их в «Стол заказов»), транзакция упадёт до того, как деньги
   // уйдут получателю, а не после.
   const eosio::asset tax = BranchNdfl::calc_tax(it->amount);
-  const eosio::asset net = it->amount - tax;
+  const eosio::asset invest_part = it->invest_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+  const eosio::asset own_part    = it->own_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
 
-  // Выплата из средств инициаторов участка (задача 99D-28): налог и сумма на
-  // руки списываются с пула по счёту 26 «Общехозяйственные расходы», транзита через фонд социально-экономического взаимодействия
-  // и социального обеспечения нет — средства не фондовые; затем вся сумма
-  // заявления входит в базу возврата вложений инициаторов.
-  // Пул — кошелёк кооператива, пайщик в операции — метка. Метка — получатель,
-  // как у выплаты с фонда (o.brn.aid): по ней 6-НДФЛ относит доход и налог к
-  // налогоплательщику. С меткой участка такая помощь в отчёт не попадала.
-  if (it->source.has_value() && it->source.value() == ledger2_wallets::MARKETPLACE_INVEST_POOL) {
-    if (tax.amount > 0) {
+  // При составной выплате (задача 99D-46) налог и сумма на руки распределяются
+  // между персональной частью (счёт 86) и частью инициаторов (счёт 26) без
+  // остатка округления: tax_own + tax_inv == tax, net_own + net_inv == net,
+  // tax_own + net_own == own_part, tax_inv + net_inv == invest_part.
+  int64_t tax_own_units = 0;
+  if (invest_part.amount == 0) {
+    tax_own_units = tax.amount;
+  } else if (own_part.amount == 0) {
+    tax_own_units = 0;
+  } else {
+    tax_own_units = static_cast<int64_t>(
+      (static_cast<__int128>(tax.amount) * static_cast<__int128>(own_part.amount)) /
+      static_cast<__int128>(it->amount.amount));
+    const int64_t min_own = tax.amount > invest_part.amount ? (tax.amount - invest_part.amount) : 0;
+    const int64_t max_own = tax.amount < own_part.amount ? tax.amount : own_part.amount;
+    if (tax_own_units < min_own) tax_own_units = min_own;
+    if (tax_own_units > max_own) tax_own_units = max_own;
+  }
+  const int64_t tax_inv_units = tax.amount - tax_own_units;
+  const eosio::asset tax_own(tax_own_units, it->amount.symbol);
+  const eosio::asset net_own(own_part.amount - tax_own_units, it->amount.symbol);
+  const eosio::asset tax_inv(tax_inv_units, it->amount.symbol);
+  const eosio::asset net_inv(invest_part.amount - tax_inv_units, it->amount.symbol);
+
+  if (own_part.amount > 0) {
+    // Заявление, поданное до кошелька заявлений (08.11.2026), переводит сумму
+    // с персонального кошелька в момент выплаты; дальше путь общий.
+    if (!it->source.has_value()) {
+      Ledger2::apply(_branch, coopname, operations::branch::AID_REQUEST, processes::branch::AID,
+                     own_part, it->username, it->hash,
+                     "Сумма заявления на материальную помощь переведена на кошелёк заявлений");
+    }
+    if (tax_own.amount > 0) {
+      Ledger2::apply(_branch, coopname,
+                     operations::branch::FINANCIAL_AID_TAX,
+                     processes::branch::AID,
+                     tax_own, it->username, it->hash,
+                     "Удержание налога на доходы физических лиц из материальной помощи");
+    }
+    if (net_own.amount > 0) {
+      // Транзит через фонд социально-экономического взаимодействия и социального обеспечения
+      // (задача 99D-25, решение владельца 03.11.2026): сумма на руки сначала
+      // направляется на кошелёк фонда, затем списывается с фонда (Дт 86 / Кт 51).
+      Ledger2::apply(_branch, coopname,
+                     operations::branch::AID_TO_FUND,
+                     processes::branch::AID,
+                     net_own, it->username, it->hash,
+                     "Направление материальной помощи в фонд социально-экономического взаимодействия и социального обеспечения");
+      Ledger2::apply(_branch, coopname,
+                     operations::branch::FINANCIAL_AID,
+                     processes::branch::AID,
+                     net_own, it->username, it->hash,
+                     "Материальная помощь доверенному кооперативного участка");
+    }
+  }
+
+  if (invest_part.amount > 0) {
+    // Выплата из средств инициаторов участка (задача 99D-28): налог и сумма на
+    // руки списываются с пула по счёту 26 «Общехозяйственные расходы», транзита
+    // через фонд нет — средства не фондовые; часть инициаторов входит в базу
+    // возврата их паевых взносов.
+    if (tax_inv.amount > 0) {
       Ledger2::apply(_branch, coopname,
                      operations::marketplace::INVEST_AID_TAX,
                      processes::branch::AID,
-                     tax, it->username, it->hash,
+                     tax_inv, it->username, it->hash,
                      "Удержание налога на доходы физических лиц из материальной помощи, получатель " +
                        it->username.to_string());
     }
-    Ledger2::apply(_branch, coopname,
-                   operations::marketplace::INVEST_AID,
-                   processes::branch::AID,
-                   net, it->username, it->hash,
-                   "Материальная помощь из средств инициаторов участка, получатель " + it->username.to_string());
-    MarketInvest::spent_pool(_branch, coopname, it->braname, it->amount, it->hash);
-    byhash.erase(it);
-    return;
+    if (net_inv.amount > 0) {
+      Ledger2::apply(_branch, coopname,
+                     operations::marketplace::INVEST_AID,
+                     processes::branch::AID,
+                     net_inv, it->username, it->hash,
+                     "Материальная помощь из средств инициаторов участка, получатель " + it->username.to_string());
+    }
+    MarketInvest::spent_pool(_branch, coopname, it->braname, invest_part, it->hash);
   }
-
-  // Заявление, поданное до кошелька заявлений (08.11.2026), переводит сумму
-  // с персонального кошелька в момент выплаты; дальше путь общий.
-  if (!(it->source.has_value() && it->source.value() == ledger2_wallets::BRANCH_AID_REQUEST)) {
-    Ledger2::apply(_branch, coopname, operations::branch::AID_REQUEST, processes::branch::AID,
-                   it->amount, it->username, it->hash,
-                   "Сумма заявления на материальную помощь переведена на кошелёк заявлений");
-  }
-  if (tax.amount > 0) {
-    Ledger2::apply(_branch, coopname,
-                   operations::branch::FINANCIAL_AID_TAX,
-                   processes::branch::AID,
-                   tax, it->username, it->hash,
-                   "Удержание налога на доходы физических лиц из материальной помощи");
-  }
-
-  // Транзит через фонд социально-экономического взаимодействия и социального обеспечения (задача 99D-25, решение владельца
-  // 03.11.2026): сумма на руки сначала направляется с персонального кошелька
-  // получателя на кошелёк фонда (внутри 86, без проводки), затем списывается с
-  // фонда на расчётный счёт (Дт 86 / Кт 51) — одной транзакцией. Остаток фонда не
-  // меняется, оборот фонда — выплаченная помощь по факту. Налог до ответа
-  // бухгалтера (задача BB1-3) идёт напрямую с кошелька получателя.
-  Ledger2::apply(_branch, coopname,
-                 operations::branch::AID_TO_FUND,
-                 processes::branch::AID,
-                 net, it->username, it->hash,
-                 "Направление материальной помощи в фонд социально-экономического взаимодействия и социального обеспечения");
-  Ledger2::apply(_branch, coopname,
-                 operations::branch::FINANCIAL_AID,
-                 processes::branch::AID,
-                 net, it->username, it->hash,
-                 "Материальная помощь доверенному кооперативного участка");
 
   byhash.erase(it);
 }

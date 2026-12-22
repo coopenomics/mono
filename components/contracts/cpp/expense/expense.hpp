@@ -4,6 +4,7 @@
 #include "../lib/core/ram_payer.hpp"
 #include <eosio/eosio.hpp>
 #include <eosio/asset.hpp>
+#include <eosio/binary_extension.hpp>
 #include <eosio/crypto.hpp>
 #include "../lib/index.hpp"
 
@@ -99,6 +100,36 @@ namespace ExpenseDomain {
   };
 
   /**
+   * @brief Параметры второго источника для составного финансирования СЗ (задача 99D-46).
+   *
+   * Передаётся инициатором в `expense::createexp`, когда средств основного
+   * кошелька (`source_wallet`) недостаточно для всей суммы СЗ и недостающая часть
+   * выделяется из резервного кошелька (`secondary_wallet`).
+   */
+  struct funding_spec {
+    eosio::name  secondary_wallet;   ///< резервный кошелёк-источник (например w.mkt.ipool)
+    eosio::asset primary_allocated;  ///< объём, выделенный из основного source_wallet
+
+    EOSLIB_SERIALIZE(funding_spec, (secondary_wallet)(primary_allocated))
+  };
+
+  /**
+   * @brief Учёт составного финансирования СЗ из двух кошельков (задача 99D-46).
+   *
+   * Основной `source_wallet` расходуется первым до `primary_allocated`, затем
+   * добирается `secondary_wallet`. При возврате аванса (`returnexp`) средства
+   * возвращаются сначала в `secondary_wallet`, затем в `source_wallet`.
+   */
+  struct funding_split {
+    eosio::name  secondary_wallet;   ///< второй кошелёк-источник; пустой = один источник
+    eosio::asset primary_allocated;  ///< выделено в основном source_wallet
+    eosio::asset primary_used;       ///< чистая оплаченная сумма из source_wallet
+    eosio::asset secondary_used;     ///< чистая оплаченная сумма из secondary_wallet
+
+    EOSLIB_SERIALIZE(funding_split, (secondary_wallet)(primary_allocated)(primary_used)(secondary_used))
+  };
+
+  /**
    * @brief Таблица СЗ-расходов. Scope = coopname.
    */
   struct [[eosio::table, eosio::contract("expense")]] proposal {
@@ -116,6 +147,9 @@ namespace ExpenseDomain {
     document2             decision_doc;   ///< type=2011, signact2 совета
     eosio::time_point_sec created_at;
     eosio::time_point_sec updated_at;
+    /// Составное финансирование (хвост struct в binary_extension для совместимости
+    /// со старыми записями таблицы; задача 99D-46).
+    eosio::binary_extension<funding_split> funding;
 
     uint64_t primary_key()      const { return id; }
     eosio::checksum256 by_hash() const { return proposal_hash; }
@@ -125,7 +159,7 @@ namespace ExpenseDomain {
     EOSLIB_SERIALIZE(proposal,
       (id)(coopname)(proposal_hash)(username)(source_wallet)(status)
       (items)(total_planned)(total_actual)(callback)(statement_doc)(decision_doc)
-      (created_at)(updated_at))
+      (created_at)(updated_at)(funding))
   };
 
   using proposals_index = eosio::multi_index<"proposals"_n, proposal,
@@ -168,7 +202,8 @@ public:
                    name source_wallet,
                    std::vector<ExpenseDomain::item> items,
                    ExpenseDomain::callback_handler callback,
-                   document2 statement);
+                   document2 statement,
+                   eosio::binary_extension<ExpenseDomain::funding_spec> extra_funding);
 
     /**
      * @brief Авторизовать СЗ советом (signact2 decision_doc, type=2011).

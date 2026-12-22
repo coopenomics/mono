@@ -61,6 +61,52 @@ void send_callback_if_any(const D::callback_handler& cb,
   ).send();
 }
 
+bool has_secondary_funding(const D::proposal& row) {
+  return row.funding.has_value() && row.funding.value().secondary_wallet.value != 0;
+}
+
+void apply_pay_leg(eosio::name self, eosio::name coopname, eosio::name wallet,
+                   uint8_t mechanics, const eosio::asset& amount,
+                   eosio::name recipient, const eosio::checksum256& proposal_hash) {
+  if (amount.amount <= 0) return;
+  const auto& ops = expense_ops_for(wallet);
+  const auto code = static_cast<D::Mechanics>(mechanics) == D::Mechanics::ADVANCE
+    ? ops.advance
+    : ops.direct;
+  if (ops.has_transit()) {
+    Ledger2::apply(self, coopname, ops.to_fund, processes::expense::PROPOSAL, amount,
+                   recipient, proposal_hash, "expense:payexp:tofund");
+  }
+  Ledger2::apply(self, coopname, code, processes::expense::PROPOSAL, amount,
+                 recipient, proposal_hash, "expense:payexp");
+}
+
+void apply_refund_leg(eosio::name self, eosio::name coopname, eosio::name wallet,
+                      const eosio::asset& amount, eosio::name recipient,
+                      const eosio::checksum256& proposal_hash) {
+  if (amount.amount <= 0) return;
+  const auto& ops = expense_ops_for(wallet);
+  Ledger2::apply(self, coopname, ops.refund, processes::expense::PROPOSAL, amount,
+                 recipient, proposal_hash, "expense:returnexp");
+  if (ops.has_transit()) {
+    Ledger2::apply(self, coopname, ops.from_fund, processes::expense::PROPOSAL, amount,
+                   recipient, proposal_hash, "expense:returnexp:fromfund");
+  }
+}
+
+void apply_overspend_leg(eosio::name self, eosio::name coopname, eosio::name wallet,
+                         const eosio::asset& amount, eosio::name recipient,
+                         const eosio::checksum256& proposal_hash) {
+  if (amount.amount <= 0) return;
+  const auto& ops = expense_ops_for(wallet);
+  if (ops.has_transit()) {
+    Ledger2::apply(self, coopname, ops.to_fund, processes::expense::PROPOSAL, amount,
+                   recipient, proposal_hash, "expense:overspend:tofund");
+  }
+  Ledger2::apply(self, coopname, ops.overspend, processes::expense::PROPOSAL, amount,
+                 recipient, proposal_hash, "expense:overspend");
+}
+
 } // namespace
 
 // ── actions ──────────────────────────────────────────────────────────────────
@@ -70,7 +116,8 @@ void expense::createexp(name coopname, name username,
                         name source_wallet,
                         std::vector<D::item> items,
                         D::callback_handler callback,
-                        document2 statement) {
+                        document2 statement,
+                        eosio::binary_extension<D::funding_spec> extra_funding) {
   // Прямой вызов backend'а — авторизация кооператива; inline от контракта-инициатора
   // (capital::createpgexp и т.п.) — авторизация по whitelist, как в ledger2::apply.
   if (!has_auth(coopname)) {
@@ -124,6 +171,27 @@ void expense::createexp(name coopname, name username,
 
   const auto total = sum_planned(items);
 
+  D::funding_split split{
+    .secondary_wallet  = eosio::name{},
+    .primary_allocated = total,
+    .primary_used      = zero_like(total),
+    .secondary_used    = zero_like(total),
+  };
+  if (extra_funding.has_value() && extra_funding.value().secondary_wallet.value != 0) {
+    const auto& spec = extra_funding.value();
+    eosio::check(spec.secondary_wallet != source_wallet,
+                 "EXPENSES_DUPLICATE_SOURCE_WALLET: Резервный кошелёк-источник совпадает с основным");
+    eosio::check(ledger2_is_known_wallet(spec.secondary_wallet),
+                 "EXPENSES_UNKNOWN_SECONDARY_WALLET: secondary_wallet не найден в LEDGER2_WALLET_REGISTRY");
+    expense_ops_for(spec.secondary_wallet);
+    eosio::check(spec.primary_allocated.is_valid() && spec.primary_allocated.symbol == total.symbol,
+                 "EXPENSES_PRIMARY_ALLOC_INVALID: Некорректный символ или сумма primary_allocated");
+    eosio::check(spec.primary_allocated.amount > 0 && spec.primary_allocated.amount < total.amount,
+                 "EXPENSES_PRIMARY_ALLOC_RANGE: primary_allocated при составном финансировании должна быть больше нуля и меньше суммы СЗ");
+    split.secondary_wallet  = spec.secondary_wallet;
+    split.primary_allocated = spec.primary_allocated;
+  }
+
   tbl.emplace(RamPayer::of(tbl, coopname), [&](auto& row) {
     row.id              = tbl.available_primary_key();
     row.coopname        = coopname;
@@ -139,6 +207,7 @@ void expense::createexp(name coopname, name username,
     row.decision_doc    = document2{};
     row.created_at      = eosio::current_time_point();
     row.updated_at      = row.created_at;
+    row.funding.emplace(split);
   });
 
   // СЗ утверждает совет (как возвраты паевых взносов): ставим вопрос в повестку.
@@ -221,6 +290,9 @@ void expense::payexp(name coopname, checksum256 proposal_hash, checksum256 item_
   bool item_found = false;
   uint8_t paid_mechanics = 0;
   name paid_recipient{};
+  asset from_primary = actual_amount;
+  asset from_secondary = zero_like(actual_amount);
+  name sec_wallet{};
 
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     bool all_reported = true;
@@ -248,6 +320,20 @@ void expense::payexp(name coopname, checksum256 proposal_hash, checksum256 item_
     }
     eosio::check(item_found, "item с заданным hash не найден в СЗ");
     row.total_actual += actual_amount;
+    if (has_secondary_funding(row)) {
+      auto& f = row.funding.value();
+      sec_wallet = f.secondary_wallet;
+      const int64_t primary_rem = f.primary_allocated.amount > f.primary_used.amount
+        ? (f.primary_allocated.amount - f.primary_used.amount) : 0;
+      const int64_t take_primary = actual_amount.amount < primary_rem ? actual_amount.amount : primary_rem;
+      const int64_t take_secondary = actual_amount.amount - take_primary;
+      f.primary_used.amount   += take_primary;
+      f.secondary_used.amount += take_secondary;
+      from_primary   = asset{take_primary, actual_amount.symbol};
+      from_secondary = asset{take_secondary, actual_amount.symbol};
+    } else if (row.funding.has_value() && row.funding.value().primary_used.is_valid()) {
+      row.funding.value().primary_used += actual_amount;
+    }
     // DIRECT-only СЗ становится готов к закрытию сразу после последней оплаты.
     row.status = all_reported
       ? static_cast<uint8_t>(D::ProposalStatus::REPORT_SUBMITTED)
@@ -256,23 +342,12 @@ void expense::payexp(name coopname, checksum256 proposal_hash, checksum256 item_
   });
 
   // ledger2-проводка по механике оплаченного item'а — выдача аванса или прямая
-  // оплата; коды выводятся из кошелька-источника СЗ. СЗ может смешивать механики.
-  // username нужен ledger2 только для USER_SHARED-стороны (кошелёк-подотчёт) —
-  // это ПОЛУЧАТЕЛЬ аванса, не автор СЗ.
-  const auto& ops = expense_ops_for(it->source_wallet);
-  const auto code = static_cast<D::Mechanics>(paid_mechanics) == D::Mechanics::ADVANCE
-    ? ops.advance
-    : ops.direct;
-  // Транзит через фонд (задача 99D-25, решение владельца 03.11.2026): деньги
-  // выходят из кооператива только с кошелька фонда — сумма переводится с пула на
-  // фонд без проводки, затем списывается с фонда той же транзакцией. Оборот
-  // фонда — расходы по факту, остаток фонда не меняется.
-  if (ops.has_transit()) {
-    Ledger2::apply(get_self(), coopname, ops.to_fund, processes::expense::PROPOSAL, actual_amount,
-                   paid_recipient, proposal_hash, "expense:payexp:tofund");
+  // оплата; при составном финансировании сначала расходуется основной источник,
+  // затем резервный в той же транзакции.
+  apply_pay_leg(get_self(), coopname, it->source_wallet, paid_mechanics, from_primary, paid_recipient, proposal_hash);
+  if (from_secondary.amount > 0) {
+    apply_pay_leg(get_self(), coopname, sec_wallet, paid_mechanics, from_secondary, paid_recipient, proposal_hash);
   }
-  Ledger2::apply(get_self(), coopname, code, processes::expense::PROPOSAL, actual_amount,
-                 paid_recipient, proposal_hash, "expense:payexp");
 }
 
 void expense::reportexp(name coopname, checksum256 proposal_hash, checksum256 item_hash) {
@@ -358,6 +433,9 @@ void expense::returnexp(name coopname, checksum256 proposal_hash, checksum256 it
 
   bool item_found = false;
   name item_recipient{};
+  asset to_primary = return_amount;
+  asset to_secondary = zero_like(return_amount);
+  name sec_wallet{};
 
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     for (auto& i : row.items) {
@@ -382,20 +460,31 @@ void expense::returnexp(name coopname, checksum256 proposal_hash, checksum256 it
     }
     eosio::check(item_found, "item с заданным hash не найден в СЗ");
     row.total_actual -= return_amount;
+    if (has_secondary_funding(row)) {
+      auto& f = row.funding.value();
+      sec_wallet = f.secondary_wallet;
+      // Возврат аванса сначала гасит резервный источник (например средства инициаторов),
+      // чтобы долг перед резервным источником был минимальным.
+      const int64_t ret_sec = return_amount.amount < f.secondary_used.amount
+        ? return_amount.amount : f.secondary_used.amount;
+      const int64_t ret_pri = return_amount.amount - ret_sec;
+      eosio::check(ret_pri <= f.primary_used.amount,
+                   "EXPENSES_RETURN_EXCEEDS_USED: Сумма возврата превышает оплаченное по источникам");
+      f.secondary_used.amount -= ret_sec;
+      f.primary_used.amount   -= ret_pri;
+      to_secondary = asset{ret_sec, return_amount.symbol};
+      to_primary   = asset{ret_pri, return_amount.symbol};
+    } else if (row.funding.has_value() && row.funding.value().primary_used.is_valid()) {
+      row.funding.value().primary_used -= return_amount;
+    }
     row.updated_at   = eosio::current_time_point();
   });
 
-  // ledger2: TRANSFER подотчёт → кошелёк выплаты (зеркало выдачи аванса).
-  // Подотчёт снимается с получателя аванса. При транзите через фонд (99D-25)
-  // сумма возвращается на фонд и той же транзакцией — с фонда в пул-источник.
-  const auto& ops = expense_ops_for(it->source_wallet);
-  Ledger2::apply(get_self(), coopname, ops.refund,
-                 processes::expense::PROPOSAL, return_amount,
-                 item_recipient, proposal_hash, "expense:returnexp");
-  if (ops.has_transit()) {
-    Ledger2::apply(get_self(), coopname, ops.from_fund,
-                   processes::expense::PROPOSAL, return_amount,
-                   item_recipient, proposal_hash, "expense:returnexp:fromfund");
+  if (to_secondary.amount > 0) {
+    apply_refund_leg(get_self(), coopname, sec_wallet, to_secondary, item_recipient, proposal_hash);
+  }
+  if (to_primary.amount > 0) {
+    apply_refund_leg(get_self(), coopname, it->source_wallet, to_primary, item_recipient, proposal_hash);
   }
 }
 
@@ -417,8 +506,23 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
   bool item_found = false;
   name item_recipient{};
   asset required_after = zero_like(it->total_planned);
+  asset spend_primary = overspend_amount;
+  asset spend_secondary = zero_like(overspend_amount);
+  name sec_wallet{};
+
+  const bool is_capital_expense =
+    it->callback.contract == _capital ||
+    it->source_wallet == ledger2_wallets::PROGRAM_EXPENSE_POOL;
+  const bool is_branch_expense =
+    it->callback.contract == _branch ||
+    it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL ||
+    it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL;
+  const bool is_edubridge_expense =
+    it->callback.contract == _edubridge ||
+    it->source_wallet == ledger2_wallets::EDU_EXPENSE_POOL;
 
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
+    const asset old_total_actual = row.total_actual;
     for (auto& i : row.items) {
       if (i.item_hash == item_hash) {
         eosio::check(i.status == static_cast<uint8_t>(D::ItemStatus::PAID),
@@ -451,22 +555,55 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
                  "EXPENSES_OVERSPEND_LIMIT_EXCEEDED: Итоговая сумма расхода не может превышать двукратный утверждённый план");
     required_after = asset{static_cast<int64_t>(required_after_amount), row.total_planned.symbol};
     row.total_actual += overspend_amount;
+
+    // Для расхода КУ с основным источником w.brn.expns добор перерасхода в
+    // branch::onexpovr берёт сначала свободный остаток общего кошелька участка,
+    // а недостающее добирает из w.mkt.ipool — зеркалим это разбиение здесь до
+    // inline-вызовов ledger2.
+    if (is_branch_expense && row.source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL) {
+      branch_expenses_index be_tbl(_branch, coopname.value);
+      auto be_idx = be_tbl.get_index<"byhash"_n>();
+      auto be_it = be_idx.find(proposal_hash);
+      if (be_it != be_idx.end() && required_after.amount > be_it->amount.amount) {
+        const int64_t deficit = required_after.amount - be_it->amount.amount;
+        const int64_t common_avail = Ledger2::get_user_available(coopname, ledger2_wallets::BRANCH_COMMON, be_it->braname).amount;
+        const int64_t add_primary = common_avail > 0 ? (deficit < common_avail ? deficit : common_avail) : 0;
+        const int64_t add_secondary = deficit - add_primary;
+        if (!has_secondary_funding(row) && add_secondary > 0) {
+          const asset old_common = be_it->common_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
+          row.funding.emplace(D::funding_split{
+            .secondary_wallet  = ledger2_wallets::MARKETPLACE_INVEST_POOL,
+            .primary_allocated = asset{old_common.amount + add_primary, overspend_amount.symbol},
+            .primary_used      = old_total_actual,
+            .secondary_used    = zero_like(overspend_amount),
+          });
+        } else if (row.funding.has_value() && row.funding.value().primary_allocated.is_valid()) {
+          row.funding.value().primary_allocated.amount += add_primary;
+        }
+      }
+    }
+
+    if (has_secondary_funding(row)) {
+      auto& f = row.funding.value();
+      sec_wallet = f.secondary_wallet;
+      const int64_t primary_rem = f.primary_allocated.amount > f.primary_used.amount
+        ? (f.primary_allocated.amount - f.primary_used.amount) : 0;
+      const int64_t take_primary = overspend_amount.amount < primary_rem ? overspend_amount.amount : primary_rem;
+      const int64_t take_secondary = overspend_amount.amount - take_primary;
+      f.primary_used.amount   += take_primary;
+      f.secondary_used.amount += take_secondary;
+      spend_primary   = asset{take_primary, overspend_amount.symbol};
+      spend_secondary = asset{take_secondary, overspend_amount.symbol};
+    } else if (row.funding.has_value() && row.funding.value().primary_used.is_valid()) {
+      row.funding.value().primary_used += overspend_amount;
+    }
+
     row.updated_at   = eosio::current_time_point();
   });
 
   // Добор недостающих средств в пул-источник до списания доплаты в ledger2 (C28-120):
   // inline-вызов инициатору исполняется полностью (включая его пополнение пула)
   // до следующего inline-вызова текущей транзакции.
-  const bool is_capital_expense =
-    it->callback.contract == _capital ||
-    it->source_wallet == ledger2_wallets::PROGRAM_EXPENSE_POOL;
-  const bool is_branch_expense =
-    it->callback.contract == _branch ||
-    it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL ||
-    it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL;
-  const bool is_edubridge_expense =
-    it->callback.contract == _edubridge ||
-    it->source_wallet == ledger2_wallets::EDU_EXPENSE_POOL;
   if (is_capital_expense) {
     eosio::action(
       eosio::permission_level{get_self(), "active"_n},
@@ -492,17 +629,10 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
 
   // ledger2: доплата перерасхода — TRANSFER пул-источник → подотчёт получателя
   // (зеркало выдачи аванса на сумму доплаты). Закрытие на полную сумму — в reportexp.
-  // Доплата идёт тем же путём, что аванс: при транзите (99D-25) сначала с пула
-  // на кошелёк фонда, затем с фонда получателю — одной транзакцией.
-  const auto& ops = expense_ops_for(it->source_wallet);
-  if (ops.has_transit()) {
-    Ledger2::apply(get_self(), coopname, ops.to_fund,
-                   processes::expense::PROPOSAL, overspend_amount,
-                   item_recipient, proposal_hash, "expense:overspend:tofund");
+  apply_overspend_leg(get_self(), coopname, it->source_wallet, spend_primary, item_recipient, proposal_hash);
+  if (spend_secondary.amount > 0) {
+    apply_overspend_leg(get_self(), coopname, sec_wallet, spend_secondary, item_recipient, proposal_hash);
   }
-  Ledger2::apply(get_self(), coopname, ops.overspend,
-                 processes::expense::PROPOSAL, overspend_amount,
-                 item_recipient, proposal_hash, "expense:overspend");
 }
 
 /**

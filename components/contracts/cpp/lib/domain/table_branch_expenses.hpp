@@ -3,6 +3,7 @@
 
 #include "../core/ram_payer.hpp"
 #include <eosio/asset.hpp>
+#include <eosio/binary_extension.hpp>
 #include <eosio/crypto.hpp>
 #include <eosio/eosio.hpp>
 
@@ -41,6 +42,25 @@ struct [[eosio::table, eosio::contract(BRANCH)]] branch_expense {
   /// `w.brn.expns` (из общего кошелька) или пул средств инициаторов
   /// `w.mkt.ipool`. Пусто у записей до 99D-28 — общий кошелёк участка.
   eosio::binary_extension<eosio::name> source;
+  /// Сумма, выделенная из средств инициаторов (`w.mkt.ipool`) при составной или
+  /// чисто инициаторской оплате (задача 99D-46). Остаток `amount - invest_amount`
+  /// выделен из общего кошелька участка (`w.brn.expns`). Пусто у записей до
+  /// 99D-46: при source == w.mkt.ipool равно amount, иначе 0.
+  eosio::binary_extension<eosio::asset> invest_amount;
+
+  eosio::asset invest_part(eosio::name invest_pool) const {
+    if (invest_amount.has_value() && invest_amount.value().is_valid()) {
+      return invest_amount.value();
+    }
+    if (source.has_value() && source.value() == invest_pool) {
+      return amount;
+    }
+    return eosio::asset(0, amount.symbol);
+  }
+
+  eosio::asset common_part(eosio::name invest_pool) const {
+    return amount - invest_part(invest_pool);
+  }
 
   uint64_t primary_key() const { return id; }
   eosio::checksum256 by_hash() const { return hash; }

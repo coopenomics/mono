@@ -65,41 +65,47 @@
   eosio::check(byhash.find(expense_hash) == byhash.end(),
                "Расход с таким идентификатором уже подан");
 
-  // Источник расхода (задача 99D-28): сначала средства участка (общий
-  // кошелёк, ветка 86); не хватает — средства инициаторов участка (пул
-  // w.mkt.ipool, ветка вложений 08). Источник один на записку — деления нет.
-  // Председатель источник не выбирает: записка для него одна и та же.
+  // Источник расхода (задачи 99D-28, 99D-46): сначала расходуется общий
+  // кошелёк участка (ветка 86), а при недостаточности средств остаток суммы
+  // автоматически добирается из свободных средств инициаторов участка (пул
+  // w.mkt.ipool, ветка 26). Председатель источник не выбирает: записка одна.
   const eosio::asset common = Ledger2::get_user_available(coopname, ledger2_wallets::BRANCH_COMMON, braname);
-  const bool from_investors = common < amount;
-  if (from_investors) {
-    const eosio::asset free = MarketInvest::free_of(coopname, braname);
-    eosio::check(free >= amount,
-                 std::string{"BRANCH_EXPENSE_NO_FUNDS: Средств участка и инициаторов не хватает на расход: нужно "} +
-                   amount.to_string() + ", на общем кошельке участка " + common.to_string() +
-                   ", свободных средств инициаторов " + free.to_string());
-  }
-  const eosio::name source = from_investors ? ledger2_wallets::MARKETPLACE_INVEST_POOL
-                                            : ledger2_wallets::BRANCH_EXPENSE_POOL;
+  const eosio::asset free   = MarketInvest::free_of(coopname, braname);
+  const int64_t common_avail = common.amount > 0 ? common.amount : 0;
+  const int64_t free_avail   = free.amount > 0 ? free.amount : 0;
+  eosio::check(common_avail + free_avail >= amount.amount,
+               std::string{"BRANCH_EXPENSE_NO_FUNDS: Недостаточно средств участка и инициаторов на расход: требуется "} +
+                 amount.to_string() + ", на общем кошельке участка " + common.to_string() +
+                 ", свободных средств инициаторов " + free.to_string());
+
+  const int64_t common_take = amount.amount < common_avail ? amount.amount : common_avail;
+  const int64_t invest_take = amount.amount - common_take;
+  const eosio::asset common_part(common_take, _root_govern_symbol);
+  const eosio::asset invest_part(invest_take, _root_govern_symbol);
+  const eosio::name source = common_take > 0 ? ledger2_wallets::BRANCH_EXPENSE_POOL
+                                             : ledger2_wallets::MARKETPLACE_INVEST_POOL;
 
   expenses.emplace(RamPayer::of(expenses, coopname), [&](auto& e) {
-    e.id      = expenses.available_primary_key();
-    e.hash    = expense_hash;
-    e.braname = braname;
-    e.creator = creator;
-    e.amount  = amount;
-    e.source  = source;
+    e.id            = expenses.available_primary_key();
+    e.hash          = expense_hash;
+    e.braname       = braname;
+    e.creator       = creator;
+    e.amount        = amount;
+    e.source        = source;
+    e.invest_amount = invest_part;
   });
 
   // Средства выделяются под расход до передачи записки в шасси: если
   // выделение не прошло, записка не создаётся.
-  if (from_investors) {
-    MarketInvest::fund_pool(_branch, coopname, braname, amount, expense_hash);
-  } else {
+  if (common_part.amount > 0) {
     Ledger2::apply(_branch, coopname,
                    operations::branch::EXPENSE_FUND,
                    processes::branch::SPEND,
-                   amount, braname, expense_hash,
+                   common_part, braname, expense_hash,
                    "Выделение средств кооперативного участка под расход");
+  }
+  if (invest_part.amount > 0) {
+    MarketInvest::fund_pool(_branch, coopname, braname, invest_part, expense_hash);
   }
 
   // Callback завершения: по нему участок получает обратно неизрасходованное.
@@ -111,12 +117,29 @@
   };
 
   // Authority — _branch: у branch@eosio.code нет coopname@active, а шасси
-  // принимает контракты-инициаторы по общему белому списку.
-  eosio::action(
-    eosio::permission_level{_branch, "active"_n},
-    _expense,
-    Names::External::CREATE_EXPENSE_PROPOSAL,
-    std::make_tuple(coopname, creator, expense_hash,
-                    source, items, callback, statement)
-  ).send();
+  // принимает контракты-инициаторы по общему белому списку. При составном
+  // финансировании передаётся восьмой аргумент (binary_extension<funding_spec>).
+  if (common_part.amount > 0 && invest_part.amount > 0) {
+    const eosio::binary_extension<ExpenseDomain::funding_spec> extra_funding{
+      ExpenseDomain::funding_spec{
+        .secondary_wallet  = ledger2_wallets::MARKETPLACE_INVEST_POOL,
+        .primary_allocated = common_part,
+      }
+    };
+    eosio::action(
+      eosio::permission_level{_branch, "active"_n},
+      _expense,
+      Names::External::CREATE_EXPENSE_PROPOSAL,
+      std::make_tuple(coopname, creator, expense_hash,
+                      source, items, callback, statement, extra_funding)
+    ).send();
+  } else {
+    eosio::action(
+      eosio::permission_level{_branch, "active"_n},
+      _expense,
+      Names::External::CREATE_EXPENSE_PROPOSAL,
+      std::make_tuple(coopname, creator, expense_hash,
+                      source, items, callback, statement)
+    ).send();
+  }
 }
