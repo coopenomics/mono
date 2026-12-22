@@ -225,6 +225,38 @@ describe('Ndfl6DataService — помощь из средств инициато
     expect(tax.withheldTotal).toBe(26);
     expect(tax.peopleCount).toBe(1);
   });
+
+  it('составная выплата из двух источников с общим processHash не удваивает налог и доход (99D-46)', async () => {
+    // Заявление на 1 000 ₽: 219,10 ₽ с персонального кошелька (налог 28 ₽, на руки 191,10 ₽)
+    // и 780,90 ₽ из средств инициаторов (налог 102 ₽, на руки 678,90 ₽).
+    // Все четыре проводки несут один processHash и должны сложиться в одну выплату: доход 1 000 ₽, налог 130 ₽.
+    const moscow = { year: 2026, month: 3, day: 15 };
+    const service = makeService(
+      [
+        operation({ code: 'o.brn.aidtax', username: 'ivanovivan11', amount: '28.0000 RUB', moscow, hash: 'aid-mixed' }),
+        operation({ code: 'o.brn.aid', username: 'ivanovivan11', amount: '191.1000 RUB', moscow, hash: 'aid-mixed' }),
+        operation({ code: 'o.mkt.iaidtx', username: 'ivanovivan11', amount: '102.0000 RUB', moscow, hash: 'aid-mixed' }),
+        operation({ code: 'o.mkt.iaid', username: 'ivanovivan11', amount: '678.9000 RUB', moscow, hash: 'aid-mixed' }),
+      ],
+      { ivanovivan11: IVANOV },
+    );
+
+    const tax = await service.buildTaxSection(COOPNAME, 2026, 1);
+    expect(tax.incomeTotal).toBe(1000);
+    expect(tax.taxBase).toBe(1000);
+    expect(tax.taxCalculated).toBe(130);
+    expect(tax.withheldTotal).toBe(130);
+    expect(tax.peopleCount).toBe(1);
+    expect(tax.byTerm).toEqual([0, 0, 0, 0, 130, 0]);
+
+    const notifications = await service.buildNotificationAmounts(COOPNAME, 2026);
+    expect(notifications.get(5)).toBe(130);
+
+    const [certificate] = await service.buildCertificates(COOPNAME, 2026);
+    expect(certificate.incomeTotal).toBe(1000);
+    expect(certificate.taxWithheld).toBe(130);
+    expect(certificate.monthlyIncome).toEqual([{ month: 3, incomeCode: '2710', amount: 1000 }]);
+  });
 });
 
 describe('Ndfl6DataService — шесть сроков перечисления', () => {
@@ -565,5 +597,45 @@ describe('Ndfl6DataService — справки о доходах', () => {
   it('без выплат справок нет', async () => {
     const service = makeService([]);
     expect(await service.buildCertificates(COOPNAME, 2026)).toEqual([]);
+  });
+
+  it('составная выплата сводится независимо от регистра processHash и пустого username у налоговой строки', async () => {
+    const service = makeService([
+      operation({
+        code: 'o.brn.aidtax',
+        username: '',
+        amount: '39.0000 RUB',
+        moscow: { year: 2026, month: 5, day: 10 },
+        hash: 'AID-MIX-CASE',
+      }),
+      operation({
+        code: 'o.brn.aid',
+        username: 'ivanovivan11',
+        amount: '261.0000 RUB',
+        moscow: { year: 2026, month: 5, day: 10 },
+        hash: 'aid-mix-case',
+      }),
+      operation({
+        code: 'o.mkt.iaidtx',
+        username: 'ivanovivan11',
+        amount: '91.0000 RUB',
+        moscow: { year: 2026, month: 5, day: 10 },
+        hash: 'Aid-Mix-Case',
+      }),
+      operation({
+        code: 'o.mkt.iaid',
+        username: 'ivanovivan11',
+        amount: '609.0000 RUB',
+        moscow: { year: 2026, month: 5, day: 10 },
+        hash: 'AID-MIX-CASE',
+      }),
+    ]);
+
+    const tax = await service.buildTaxSection(COOPNAME, 2026, 2);
+    expect(tax.peopleCount).toBe(1);
+    expect(tax.incomeTotal).toBe(1000);
+    expect(tax.taxCalculated).toBe(130);
+    expect(tax.withheldTotal).toBe(130);
+    expect(await service.buildNotificationAmount(COOPNAME, 2026, 5, false)).toBe(130);
   });
 });

@@ -52,28 +52,14 @@
   const eosio::asset own_part    = it->own_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
 
   // При составной выплате (задача 99D-46) налог и сумма на руки распределяются
-  // между персональной частью (счёт 86) и частью инициаторов (счёт 26) без
+  // между персональной частью (счёт 86) и частью инициаторов (счёт 26) через
+  // BranchNdfl::split_tax с выравниванием по целому рублю (10^precision) без
   // остатка округления: tax_own + tax_inv == tax, net_own + net_inv == net,
   // tax_own + net_own == own_part, tax_inv + net_inv == invest_part.
-  int64_t tax_own_units = 0;
-  if (invest_part.amount == 0) {
-    tax_own_units = tax.amount;
-  } else if (own_part.amount == 0) {
-    tax_own_units = 0;
-  } else {
-    tax_own_units = static_cast<int64_t>(
-      (static_cast<__int128>(tax.amount) * static_cast<__int128>(own_part.amount)) /
-      static_cast<__int128>(it->amount.amount));
-    const int64_t min_own = tax.amount > invest_part.amount ? (tax.amount - invest_part.amount) : 0;
-    const int64_t max_own = tax.amount < own_part.amount ? tax.amount : own_part.amount;
-    if (tax_own_units < min_own) tax_own_units = min_own;
-    if (tax_own_units > max_own) tax_own_units = max_own;
-  }
-  const int64_t tax_inv_units = tax.amount - tax_own_units;
-  const eosio::asset tax_own(tax_own_units, it->amount.symbol);
-  const eosio::asset net_own(own_part.amount - tax_own_units, it->amount.symbol);
-  const eosio::asset tax_inv(tax_inv_units, it->amount.symbol);
-  const eosio::asset net_inv(invest_part.amount - tax_inv_units, it->amount.symbol);
+  const eosio::asset tax_own = BranchNdfl::split_tax(it->amount, tax, own_part, invest_part);
+  const eosio::asset tax_inv = tax - tax_own;
+  const eosio::asset net_own = own_part - tax_own;
+  const eosio::asset net_inv = invest_part - tax_inv;
 
   if (own_part.amount > 0) {
     // Заявление, поданное до кошелька заявлений (08.11.2026), переводит сумму

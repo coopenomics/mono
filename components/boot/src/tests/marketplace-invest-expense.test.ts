@@ -172,6 +172,88 @@ describe('стол заказов — служебная записка учас
     await push('branch', 'setaidlimit', { coopname: COOP, limit: asset(0n) }).catch(() => {})
   })
 
+  it('mkt.order.invest.aid.03 — персонального кошелька достаточно: сумма при подаче переходит на кошелёк заявлений, отказ совета возвращает её', async (ctx) => {
+    const amount = rub(1)
+    if (await userWallet(bc, 'w.brn.person', trustedkrg.account) < amount) {
+      // Персональный кошелёк пополняется распределением общего кошелька участка
+      // по отдельной группе весов, где доверенный один и получает всю сумму.
+      if (await userWallet(bc, 'w.brn.common', BRANAME) < amount) {
+        ctx.skip()
+        return
+      }
+      const group = { coopname: COOP, braname: BRANAME, contract: 'aidtest', username: trustedkrg.account }
+      await push('branch', 'setweight', { ...group, weight: 1 })
+      await push('branch', 'distribute', {
+        coopname: COOP,
+        braname: BRANAME,
+        source_contract: 'aidtest',
+        round_hash: hex(),
+        amount: asset(amount),
+        memo: 'Пополнение персонального кошелька для проверки материальной помощи',
+      })
+      await push('branch', 'delweight', group)
+    }
+    await allowAid(amount)
+    const personal = await userWallet(bc, 'w.brn.person', trustedkrg.account)
+    const pending = await coopWallet(bc, 'w.brn.aidreq')
+    const before = await investBranch(bc, BRANAME)
+
+    const aidHash = hex()
+    await fileAid(aidHash, amount)
+    expect((await aidRow(aidHash))?.source, 'источник выбран при подаче — персональный кошелёк').toBe('w.brn.aidreq')
+    expect(await userWallet(bc, 'w.brn.person', trustedkrg.account), 'свободный остаток персонального кошелька уменьшился при подаче').toBe(personal - amount)
+    expect(await coopWallet(bc, 'w.brn.aidreq'), 'сумма заявления на кошельке заявлений').toBe(pending + amount)
+    expect((await investBranch(bc, BRANAME)).reserved, 'средства инициаторов не тронуты').toBe(before.reserved)
+    const ops = await waitForOps(chairmanToken, aidHash, ['o.brn.aidreq'])
+    expect(units(sumOf(ops, 'o.brn.aidreq').toFixed(4))).toBe(amount)
+
+    await declineByHash(aidHash)
+    await poll(async () => ((await aidRow(aidHash)) ? null : true), 'заявление закрыто отказом совета')
+    expect(await userWallet(bc, 'w.brn.person', trustedkrg.account), 'отказ совета вернул сумму на персональный кошелёк').toBe(personal)
+    expect(await coopWallet(bc, 'w.brn.aidreq'), 'кошелёк заявлений вернулся к прежнему остатку').toBe(pending)
+  }, 900_000)
+
+  it('mkt.order.invest.exp.04 — составная записка (общий кошелёк + добор из средств инициаторов) с авансом и частичным возвратом: возврат гасит часть инициаторов первой', async (ctx) => {
+    const commonBefore = await userWallet(bc, 'w.brn.common', BRANAME)
+    if (commonBefore === 0n) {
+      ctx.skip()
+      return
+    }
+    const investPart = rub(80)
+    const amount = commonBefore + investPart
+    await ensurePoolFree(investPart)
+    const before = await investBranch(bc, BRANAME)
+
+    const hash = await createExpense(amount, { mechanics: 0, recipientType: 0, recipient: chairkrg.account })
+    const itemHash = poolExpense!.itemHash
+
+    const authorized = async () => Number((await proposalOf(hash))?.status ?? -1) >= 1
+    if (!(await authorized()))
+      await decideByHash(hash)
+    await poll(async () => ((await authorized()) ? true : null), 'совет утвердил составную записку аванса')
+
+    // Выдаём аванс на всю сумму: сначала общий кошелёк (Дт 86 / Кт 51), затем средства инициаторов (Дт 26 / Кт 51).
+    await push('expense', 'payexp', { coopname: COOP, proposal_hash: hash, item_hash: itemHash, actual_amount: asset(amount) })
+    const payOps = await waitForOps(chairmanToken, hash, ['o.brn.expadv', 'o.mkt.iadv'])
+    expect(units(sumOf(payOps, 'o.brn.expadv').toFixed(4))).toBe(commonBefore)
+    expect(units(sumOf(payOps, 'o.mkt.iadv').toFixed(4))).toBe(investPart)
+
+    // Возврат 30 ₽ аванса: по правилу LIFO возвращается в средства инициаторов (o.mkt.iret).
+    const retAmt = rub(30)
+    await push('expense', 'returnexp', { coopname: COOP, proposal_hash: hash, item_hash: itemHash, return_amount: asset(retAmt) })
+    await push('expense', 'reportexp', { coopname: COOP, proposal_hash: hash, item_hash: itemHash })
+    await push('expense', 'closeexp', { coopname: COOP, proposal_hash: hash })
+
+    const expectedInvestSpent = investPart - retAmt
+    const after = await poll(async () => {
+      const b = await investBranch(bc, BRANAME)
+      return b.base - before.base === expectedInvestSpent ? b : null
+    }, 'составной аванс закрыт: в базу возврата вошёл только чистый остаток части инициаторов')
+    expect(after.reserved, 'резерв снят полностью').toBe(before.reserved)
+    const allOps = await waitForOps(chairmanToken, hash, ['o.mkt.iret'])
+    expect(units(sumOf(allOps, 'o.mkt.iret').toFixed(4))).toBe(retAmt)
+  }, 900_000)
+
   it('mkt.order.invest.exp.01 — общего кошелька недостаточно: записка расходует общий кошелёк и добирает остаток из средств инициаторов', async () => {
     const common = await userWallet(bc, 'w.brn.common', BRANAME)
     const investPart = rub(100)
@@ -272,6 +354,8 @@ describe('стол заказов — служебная записка учас
     expect(taxOwn + netOwn, 'персональная часть по счёту 86').toBe(personal)
     expect(taxInv + netInv, 'часть инициаторов по счёту 26').toBe(investPart)
     expect((taxOwn + taxInv) % 10_000n, 'совокупный налог округлён до рубля').toBe(0n)
+    expect(taxOwn % 10_000n, 'налог со счёта 86 округлён до целого рубля').toBe(0n)
+    expect(taxInv % 10_000n, 'налог со счёта 26 округлён до целого рубля').toBe(0n)
     expect(await userWallet(bc, 'w.brn.person', trustedkrg.account), 'персональный кошелёк остаётся на нуле').toBe(0n)
     const after = await poll(async () => {
       const b = await investBranch(bc, BRANAME)
@@ -300,47 +384,6 @@ describe('стол заказов — служебная записка учас
     expect(await userWallet(bc, 'w.brn.person', trustedkrg.account), 'персональный кошелёк восстановлен').toBe(personal)
   }, 900_000)
 
-  it('mkt.order.invest.aid.03 — персонального кошелька хватает: сумма при подаче переходит на кошелёк заявлений, отказ совета возвращает её', async (ctx) => {
-    const amount = rub(1)
-    if (await userWallet(bc, 'w.brn.person', trustedkrg.account) < amount) {
-      // Персональный кошелёк пополняется распределением общего кошелька участка
-      // по отдельной группе весов, где доверенный один и получает всю сумму.
-      if (await userWallet(bc, 'w.brn.common', BRANAME) < amount) {
-        ctx.skip()
-        return
-      }
-      const group = { coopname: COOP, braname: BRANAME, contract: 'aidtest', username: trustedkrg.account }
-      await push('branch', 'setweight', { ...group, weight: 1 })
-      await push('branch', 'distribute', {
-        coopname: COOP,
-        braname: BRANAME,
-        source_contract: 'aidtest',
-        round_hash: hex(),
-        amount: asset(amount),
-        memo: 'Пополнение персонального кошелька для проверки материальной помощи',
-      })
-      await push('branch', 'delweight', group)
-    }
-    await allowAid(amount)
-    const personal = await userWallet(bc, 'w.brn.person', trustedkrg.account)
-    const pending = await coopWallet(bc, 'w.brn.aidreq')
-    const before = await investBranch(bc, BRANAME)
-
-    const aidHash = hex()
-    await fileAid(aidHash, amount)
-    expect((await aidRow(aidHash))?.source, 'источник выбран при подаче — персональный кошелёк').toBe('w.brn.aidreq')
-    expect(await userWallet(bc, 'w.brn.person', trustedkrg.account), 'свободный остаток персонального кошелька уменьшился при подаче').toBe(personal - amount)
-    expect(await coopWallet(bc, 'w.brn.aidreq'), 'сумма заявления на кошельке заявлений').toBe(pending + amount)
-    expect((await investBranch(bc, BRANAME)).reserved, 'средства инициаторов не тронуты').toBe(before.reserved)
-    const ops = await waitForOps(chairmanToken, aidHash, ['o.brn.aidreq'])
-    expect(units(sumOf(ops, 'o.brn.aidreq').toFixed(4))).toBe(amount)
-
-    await declineByHash(aidHash)
-    await poll(async () => ((await aidRow(aidHash)) ? null : true), 'заявление закрыто отказом совета')
-    expect(await userWallet(bc, 'w.brn.person', trustedkrg.account), 'отказ совета вернул сумму на персональный кошелёк').toBe(personal)
-    expect(await coopWallet(bc, 'w.brn.aidreq'), 'кошелёк заявлений вернулся к прежнему остатку').toBe(pending)
-  }, 900_000)
-
   it('mkt.order.invest.aid.04 — суммы персонального кошелька и средств инициаторов недостаточно: BRANCH_AID_INSUFFICIENT, заявление не создаётся', async () => {
     const personal = await userWallet(bc, 'w.brn.person', trustedkrg.account)
     const b = await investBranch(bc, BRANAME)
@@ -359,46 +402,4 @@ describe('стол заказов — служебная записка учас
     const amount = common + free + rub(1_000_000)
     await expect(createExpense(amount)).rejects.toThrow(/BRANCH_EXPENSE_NO_FUNDS/)
   }, 300_000)
-
-  it('mkt.order.invest.exp.04 — составная записка (общий кошелёк + добор из средств инициаторов) с авансом и частичным возвратом: возврат гасит часть инициаторов первой', async () => {
-    // Пополняем общий кошелёк участка, если он обнулился после exp.01, чтобы проверить именно смешанный случай.
-    const commonBefore = await userWallet(bc, 'w.brn.common', BRANAME)
-    if (commonBefore === 0n) {
-      // Если в общем кошельке пусто, пропускаем шаг слияния двух ненулевых источников.
-      return
-    }
-    const investPart = rub(80)
-    const amount = commonBefore + investPart
-    await ensurePoolFree(investPart)
-    const before = await investBranch(bc, BRANAME)
-
-    const hash = await createExpense(amount, { mechanics: 0, recipientType: 0, recipient: chairkrg.account })
-    const itemHash = poolExpense!.itemHash
-
-    const authorized = async () => Number((await proposalOf(hash))?.status ?? -1) >= 1
-    if (!(await authorized()))
-      await decideByHash(hash)
-    await poll(async () => ((await authorized()) ? true : null), 'совет утвердил составную записку аванса')
-
-    // Выдаём аванс на всю сумму: сначала общий кошелёк (Дт 86 / Кт 51), затем средства инициаторов (Дт 26 / Кт 51).
-    await push('expense', 'payexp', { coopname: COOP, proposal_hash: hash, item_hash: itemHash, actual_amount: asset(amount) })
-    const payOps = await waitForOps(chairmanToken, hash, ['o.brn.expadv', 'o.mkt.iadv'])
-    expect(units(sumOf(payOps, 'o.brn.expadv').toFixed(4))).toBe(commonBefore)
-    expect(units(sumOf(payOps, 'o.mkt.iadv').toFixed(4))).toBe(investPart)
-
-    // Возврат 30 ₽ аванса: по правилу LIFO возвращается в средства инициаторов (o.mkt.iret).
-    const retAmt = rub(30)
-    await push('expense', 'returnexp', { coopname: COOP, proposal_hash: hash, item_hash: itemHash, return_amount: asset(retAmt) })
-    await push('expense', 'reportexp', { coopname: COOP, proposal_hash: hash, item_hash: itemHash })
-    await push('expense', 'closeexp', { coopname: COOP, proposal_hash: hash })
-
-    const expectedInvestSpent = investPart - retAmt
-    const after = await poll(async () => {
-      const b = await investBranch(bc, BRANAME)
-      return b.base - before.base === expectedInvestSpent ? b : null
-    }, 'составной аванс закрыт: в базу возврата вошёл только чистый остаток части инициаторов')
-    expect(after.reserved, 'резерв снят полностью').toBe(before.reserved)
-    const allOps = await waitForOps(chairmanToken, hash, ['o.mkt.iret'])
-    expect(units(sumOf(allOps, 'o.mkt.iret').toFixed(4))).toBe(retAmt)
-  }, 900_000)
 })

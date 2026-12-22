@@ -5,10 +5,11 @@
  * (`w.brn.expns` или `w.mkt.ipool`). Если требуемая сумма по служебной записке
  * (сумма фактических оплаченных и плановых неоплаченных позиций) превышает уже
  * выделенный под эту записку объём `it->amount`, участок добирает разницу строго
- * из свободных средств этого же кооперативного участка и из того же источника,
- * откуда финансировалась записка (общий кошелёк `w.brn.common` либо пул
- * инициаторов `w.mkt.ipool`). Тратить средства других участков невозможно на
- * уровне контракта.
+ * из свободных средств этого же кооперативного участка: для чисто инициаторской
+ * записки — из пула инициаторов `w.mkt.ipool`, для записки с основным источником
+ * `w.brn.expns` — сначала из общего кошелька `w.brn.common`, а недостающее из
+ * пула инициаторов `w.mkt.ipool` (задача 99D-46). Тратить средства других
+ * участков невозможно на уровне контракта.
  *
  * Guards:
  *  - require_auth(_expense) — вызывает только шасси расходов;
@@ -61,7 +62,7 @@
     const eosio::asset free   = MarketInvest::free_of(coopname, it->braname);
     const int64_t common_avail = common.amount > 0 ? common.amount : 0;
     const int64_t free_avail   = free.amount > 0 ? free.amount : 0;
-    eosio::check(common_avail + free_avail >= deficit.amount,
+    eosio::check(static_cast<__int128>(common_avail) + static_cast<__int128>(free_avail) >= static_cast<__int128>(deficit.amount),
                  std::string{"BRANCH_EXPENSE_NO_FUNDS: Недостаточно средств участка и инициаторов для доплаты перерасхода: требуется "} +
                    deficit.to_string() + ", на общем кошельке участка " + common.to_string() +
                    ", свободных средств инициаторов " + free.to_string());

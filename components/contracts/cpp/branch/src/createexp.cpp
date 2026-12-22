@@ -22,8 +22,9 @@
  *  - записка подписана создателем; хотя бы одна позиция; сумма > 0;
  *  - КУ существует, создатель — председатель этого участка;
  *  - расход с таким идентификатором ещё не подавался;
- *  - источник: общий кошелёк участка; не хватает — средства инициаторов
- *    участка (пул w.mkt.ipool, задача 99D-28); не хватает и их —
+ *  - источник: сначала общий кошелёк участка, недостающая часть добирается
+ *    из свободных средств инициаторов участка (пул w.mkt.ipool, задачи
+ *    99D-28, 99D-46); если суммы обоих источников недостаточно —
  *    BRANCH_EXPENSE_NO_FUNDS.
  *
  * @note Авторизация требуется от аккаунта: @p coopname.
@@ -73,7 +74,7 @@
   const eosio::asset free   = MarketInvest::free_of(coopname, braname);
   const int64_t common_avail = common.amount > 0 ? common.amount : 0;
   const int64_t free_avail   = free.amount > 0 ? free.amount : 0;
-  eosio::check(common_avail + free_avail >= amount.amount,
+  eosio::check(static_cast<__int128>(common_avail) + static_cast<__int128>(free_avail) >= static_cast<__int128>(amount.amount),
                std::string{"BRANCH_EXPENSE_NO_FUNDS: Недостаточно средств участка и инициаторов на расход: требуется "} +
                  amount.to_string() + ", на общем кошельке участка " + common.to_string() +
                  ", свободных средств инициаторов " + free.to_string());
