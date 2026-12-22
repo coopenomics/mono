@@ -52,47 +52,14 @@
   const eosio::asset own_part    = it->own_part(ledger2_wallets::MARKETPLACE_INVEST_POOL);
 
   // При составной выплате (задача 99D-46) налог и сумма на руки распределяются
-  // между персональной частью (счёт 86) и частью инициаторов (счёт 26) без
+  // между персональной частью (счёт 86) и частью инициаторов (счёт 26) через
+  // BranchNdfl::split_tax с выравниванием по целому рублю (10^precision) без
   // остатка округления: tax_own + tax_inv == tax, net_own + net_inv == net,
   // tax_own + net_own == own_part, tax_inv + net_inv == invest_part.
-  // Налог на счёте 68 ведётся в целых рублях (шаг 10 000 единиц актива),
-  // поэтому сумму tax_own округляем к ближайшему целому рублю внутри допустимого
-  // интервала [min_own, max_own] (а при узком интервале — к целой копейке 100),
-  // чтобы проводки Дт 86 / Кт 68 и Дт 26 / Кт 68 не содержали дробных копеек.
-  int64_t tax_own_units = 0;
-  if (invest_part.amount == 0) {
-    tax_own_units = tax.amount;
-  } else if (own_part.amount == 0) {
-    tax_own_units = 0;
-  } else {
-    const int64_t min_own = tax.amount > invest_part.amount ? (tax.amount - invest_part.amount) : 0;
-    const int64_t max_own = tax.amount < own_part.amount ? tax.amount : own_part.amount;
-    const int64_t raw_own = static_cast<int64_t>(
-      (static_cast<__int128>(tax.amount) * static_cast<__int128>(own_part.amount)) /
-      static_cast<__int128>(it->amount.amount));
-    auto snap_to_step = [&](int64_t step, int64_t& out) -> bool {
-      const int64_t lo = ((min_own + step - 1) / step) * step;
-      const int64_t hi = (max_own / step) * step;
-      if (lo > hi) return false;
-      int64_t rounded = ((raw_own + step / 2) / step) * step;
-      if (rounded < lo) rounded = lo;
-      if (rounded > hi) rounded = hi;
-      out = rounded;
-      return true;
-    };
-    constexpr int64_t STEP_RUB = 10'000;
-    constexpr int64_t STEP_KOP = 100;
-    if (!snap_to_step(STEP_RUB, tax_own_units) && !snap_to_step(STEP_KOP, tax_own_units)) {
-      tax_own_units = raw_own;
-      if (tax_own_units < min_own) tax_own_units = min_own;
-      if (tax_own_units > max_own) tax_own_units = max_own;
-    }
-  }
-  const int64_t tax_inv_units = tax.amount - tax_own_units;
-  const eosio::asset tax_own(tax_own_units, it->amount.symbol);
-  const eosio::asset net_own(own_part.amount - tax_own_units, it->amount.symbol);
-  const eosio::asset tax_inv(tax_inv_units, it->amount.symbol);
-  const eosio::asset net_inv(invest_part.amount - tax_inv_units, it->amount.symbol);
+  const eosio::asset tax_own = BranchNdfl::split_tax(it->amount, tax, own_part, invest_part);
+  const eosio::asset tax_inv = tax - tax_own;
+  const eosio::asset net_own = own_part - tax_own;
+  const eosio::asset net_inv = invest_part - tax_inv;
 
   if (own_part.amount > 0) {
     // Заявление, поданное до кошелька заявлений (08.11.2026), переводит сумму

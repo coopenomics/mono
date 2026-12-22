@@ -75,6 +75,7 @@ interface GroupedAidOperations {
   taxRub: number;
   createdAt: Date;
   hasNet: boolean;
+  firstNetOp: InnerLedger2Operation | null;
 }
 
 @Injectable()
@@ -237,27 +238,46 @@ export class Ndfl6DataService {
     op: InnerLedger2Operation,
     kind: 'net' | 'tax',
   ): void {
-    const key = op.processHash!;
-    let group = byHash.get(key);
-    if (!group) {
-      if (!op.username) {
-        if (kind === 'net') this.warnMissingRecipient(op);
-        return;
-      }
-      group = { username: op.username, netRub: 0, taxRub: 0, createdAt: op.createdAt, hasNet: false };
-      byHash.set(key, group);
-    }
+    const key = op.processHash!.toLowerCase();
+    const group = byHash.get(key) ?? this.createHashGroup(byHash, key, op);
     const amount = this.parseAmount(op.quantity);
     if (kind === 'net') {
-      if (!group.hasNet) {
-        group.createdAt = op.createdAt;
-        if (op.username) group.username = op.username;
-      }
-      group.netRub += amount;
-      group.hasNet = true;
-    } else {
-      group.taxRub += amount;
+      this.applyNetOperation(group, op, amount);
+      return;
     }
+    if (!group.username && op.username) group.username = op.username;
+    group.taxRub += amount;
+  }
+
+  private createHashGroup(
+    byHash: Map<string, GroupedAidOperations>,
+    key: string,
+    op: InnerLedger2Operation,
+  ): GroupedAidOperations {
+    const group: GroupedAidOperations = {
+      username: op.username ?? '',
+      netRub: 0,
+      taxRub: 0,
+      createdAt: op.createdAt,
+      hasNet: false,
+      firstNetOp: null,
+    };
+    byHash.set(key, group);
+    return group;
+  }
+
+  private applyNetOperation(
+    group: GroupedAidOperations,
+    op: InnerLedger2Operation,
+    amount: number,
+  ): void {
+    if (!group.hasNet) {
+      group.createdAt = op.createdAt;
+      group.firstNetOp = op;
+      if (op.username) group.username = op.username;
+    }
+    group.netRub += amount;
+    group.hasNet = true;
   }
 
   private toGroupedPayout(
@@ -266,6 +286,10 @@ export class Ndfl6DataService {
     lastMonth: number,
   ): AidPayout | null {
     if (!group.hasNet) return null;
+    if (!group.username) {
+      if (group.firstNetOp) this.warnMissingRecipient(group.firstNetOp);
+      return null;
+    }
     const parts = toTaxDateParts(group.createdAt);
     if (parts.year !== year || parts.month > lastMonth) return null;
     return {
