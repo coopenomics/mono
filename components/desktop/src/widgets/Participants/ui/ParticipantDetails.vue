@@ -10,37 +10,31 @@
     @select='onTabSelect'
   )
 
-  //- ─── Раздел «Обзор»: идентификация, участие и редактируемая анкета ────────
+  //- ─── Раздел «Обзор»: компактная сводка и редактируемая анкета ─────────────
   .participant-details__body(v-show='activeTab === "overview"')
-    .participant-details__hero(v-if='inDrawer')
-      .participant-details__meta
-        AccountBadge(:account-name='participant.username', size='sm')
-        span.participant-details__dot(v-if='typeLabel') ·
-        span(v-if='typeLabel') {{ typeLabel }}
-      .participant-details__badges
-        BaseBadge(:variant='statusBadge.variant') {{ statusBadge.label }}
-        BaseBadge(:variant='verificationBadge.variant') {{ verificationBadge.label }}
+    .participant-summary
+      .participant-summary__head(v-if='inDrawer')
+        .participant-summary__identity
+          AccountBadge(:account-name='participant.username', size='sm')
+          span.participant-summary__sep(v-if='typeLabel') ·
+          span.participant-summary__type(v-if='typeLabel') {{ typeLabel }}
+        .status-indicator(:class='`status-indicator--${statusBadge.variant}`')
+          span.status-indicator__dot
+          span {{ statusBadge.label }}
 
-    section.participant-details__section(v-if='branchLabel || joinedDateTime || addedDateTime')
-      .participant-details__rows
-        DataRow(
-          v-if='branchLabel',
-          :label='$t("participants.participantDetails.branchLabel")',
-          :value='branchLabel',
-          align='spread'
-        )
-        DataRow(
-          v-if='joinedDateTime',
-          :label='$t("participants.participantDetails.joinedAtLabel")',
-          :value='joinedDateTime',
-          align='spread'
-        )
-        DataRow(
-          v-if='addedDateTime',
-          :label='$t("participants.participantDetails.addedAtLabel")',
-          :value='addedDateTime',
-          align='spread'
-        )
+      .meta-strip
+        .meta-item(v-if='primaryDate')
+          .meta-item__label {{ primaryDate.label }}
+          .meta-item__value {{ primaryDate.value }}
+          q-tooltip(v-if='datesTooltip') {{ datesTooltip }}
+        button.meta-item.meta-item--action(type='button', @click='activeTab = "verification"')
+          .meta-item__label {{ $t('participants.participantDetails.verificationTab') }}
+          .meta-item__value
+            span {{ verificationSummaryLabel }}
+            q-icon.meta-item__chevron(name='chevron_right', size='14px')
+        .meta-item(v-if='branchLabel')
+          .meta-item__label {{ $t('participants.participantDetails.branchLabel') }}
+          .meta-item__value {{ branchLabel }}
 
     EditableIndividualCard(
       v-if='individualParticipantData',
@@ -64,49 +58,56 @@
       @update='onUpdate'
     )
 
-  //- ─── Раздел «Верификация» ─────────────────────────────────────────────────
+  //- ─── Раздел «Верификация»: лестница уровней и безопасность входа ─────────
   .participant-details__body(v-show='activeTab === "verification"')
-    section.participant-details__section
-      h4.participant-details__section-title {{ $t('participants.participantDetails.verificationTitle') }}
-      .participant-details__verification-head
-        BaseBadge(:variant='verificationBadge.variant') {{ verificationBadge.label }}
-        span.participant-details__verification-label(v-if='currentLevel') {{ currentLevel.label }}
-        span.t-sm.t-muted(v-if='currentLevel?.hint') {{ currentLevel.hint }}
-      .t-sm.t-muted(v-if='!currentLevel') {{ $t('participants.participantDetails.verificationHint') }}
-      .participant-details__verification-step(
-        v-for='level in passedLevels',
-        :key='level.type'
-      ) {{ level.label }}{{ level.hint ? ` — ${level.hint}` : '' }}
-      VerifyIdentityActions(
-        :participant='participant',
-        @changed='emit("verification-changed")'
-      )
+    .verif-card
+      .verif-card__head
+        .verif-card__title-block
+          .verif-card__title {{ $t('participants.participantDetails.verificationTitle') }}
+          .verif-card__subtitle {{ verificationSubtitle }}
+        VerifyIdentityActions(
+          :participant='participant',
+          @changed='emit("verification-changed")'
+        )
 
-    ResetTwoFactorAction.participant-details__section(:participant='participant')
+      .verif-steps
+        .verif-step(v-for='step in verificationSteps', :key='step.type')
+          q-icon.verif-step__icon(
+            :name='step.passed ? "check_circle" : "radio_button_unchecked"',
+            :class='{ "verif-step__icon--passed": step.passed }',
+            size='20px'
+          )
+          .verif-step__body
+            .verif-step__title {{ step.title }}
+            .verif-step__desc {{ step.description }}
+          span.verif-step__state(:class='{ "verif-step__state--passed": step.passed }')
+            | {{ step.passed ? $t('participants.participantDetails.stepPassed') : $t('participants.participantDetails.stepNotPassed') }}
+
+    ResetTwoFactorAction(:participant='participant')
 
   //- ─── Раздел «Вступление» (монтируется скрыто, чтобы узнать наличие данных) ─
   .participant-details__body(v-show='activeTab === "intake"')
-    CandidateIntakeAnswers(
-      :username='participant.username',
-      with-program,
-      hide-title,
-      quiet,
-      @availability='onIntakeAvailability'
-    )
+    .intake-card
+      CandidateIntakeAnswers(
+        :username='participant.username',
+        with-program,
+        hide-title,
+        quiet,
+        @availability='onIntakeAvailability'
+      )
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { BaseBadge, DataRow, PageTabs } from '@coopenomics/ui-kit';
-import type { BaseBadgeVariant, PageTab } from '@coopenomics/ui-kit';
+import { PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { getAccountStatusBadge } from 'src/entities/Account';
 import {
   highestVerificationLevel,
   participantVerificationView,
-  verificationBadgeVariant,
   type VerificationNaming,
 } from 'src/shared/lib/verification';
 import { VerifyIdentityActions } from 'src/features/User/VerifyIdentity';
@@ -117,6 +118,7 @@ import { EditableIndividualCard } from 'src/shared/ui/EditableIndividualCard';
 import { EditableOrganizationCard } from 'src/shared/ui/EditableOrganizationCard';
 import {
   formatAccountDateTime,
+  formatAccountDay,
   getAccountAddedRaw,
   getAccountJoinedRaw,
   getAccountTypeLabel,
@@ -231,8 +233,23 @@ const onTabSelect = (tab: PageTab): void => {
 
 const statusBadge = computed(() => getAccountStatusBadge(props.participant));
 const typeLabel = computed(() => getAccountTypeLabel(props.participant));
-const joinedDateTime = computed(() => formatAccountDateTime(getAccountJoinedRaw(props.participant)));
-const addedDateTime = computed(() => formatAccountDateTime(getAccountAddedRaw(props.participant)));
+
+const primaryDate = computed<{ label: string; value: string } | null>(() => {
+  const joined = formatAccountDay(getAccountJoinedRaw(props.participant));
+  if (joined) return { label: t('participants.participantDetails.joinedShortLabel'), value: joined };
+  const added = formatAccountDay(getAccountAddedRaw(props.participant));
+  if (added) return { label: t('participants.participantDetails.addedAtLabel'), value: added };
+  return null;
+});
+
+const datesTooltip = computed(() => {
+  const joined = formatAccountDateTime(getAccountJoinedRaw(props.participant));
+  const added = formatAccountDateTime(getAccountAddedRaw(props.participant));
+  const parts: string[] = [];
+  if (joined) parts.push(`${t('participants.participantDetails.joinedAtLabel')}: ${joined}`);
+  if (added) parts.push(`${t('participants.participantDetails.addedAtLabel')}: ${added}`);
+  return parts.join(' · ');
+});
 
 const branchLabel = computed(() => {
   const braname = props.participant.participant_account?.braname;
@@ -240,20 +257,51 @@ const branchLabel = computed(() => {
   return props.naming?.branchName?.(braname) || braname;
 });
 
+// ─── Верификация: лестница уровней (Начальный → Базовый) ─────────────────────
 const verificationLevels = computed(() => participantVerificationView(props.participant, props.naming));
 const currentLevel = computed(() => highestVerificationLevel(verificationLevels.value));
-const passedLevels = computed(() =>
-  verificationLevels.value.filter((level) => level.type !== currentLevel.value?.type),
+
+const verificationSummaryLabel = computed(() =>
+  currentLevel.value ? currentLevel.value.short : t('participants.participantDetails.notVerified'),
 );
 
-const verificationBadge = computed<{ variant: BaseBadgeVariant; label: string }>(() => {
-  if (!currentLevel.value) {
-    return { variant: 'neutral', label: t('participants.participantDetails.notVerified') };
-  }
-  return {
-    variant: verificationBadgeVariant(currentLevel.value.type),
-    label: currentLevel.value.short,
-  };
+const verificationSubtitle = computed(() => {
+  if (!currentLevel.value) return t('participants.participantDetails.verificationNoneSubtitle');
+  return t('participants.participantDetails.verificationCurrentSubtitle', {
+    level: currentLevel.value.short.toLowerCase(),
+  });
+});
+
+interface VerificationStepRow {
+  type: string;
+  title: string;
+  description: string;
+  passed: boolean;
+}
+
+const verificationSteps = computed<VerificationStepRow[]>(() => {
+  const byType = new Map(verificationLevels.value.map((level) => [level.type, level]));
+  const baseline = byType.get('coop_baseline');
+  const passport = byType.get('passport_onsite');
+
+  return [
+    {
+      type: 'coop_baseline',
+      title: t('participants.participantDetails.stepBaselineTitle'),
+      description: baseline
+        ? [t('participants.participantDetails.stepBaselinePassedDesc'), baseline.hint].filter(Boolean).join(' · ')
+        : t('participants.participantDetails.stepBaselinePendingDesc'),
+      passed: Boolean(baseline),
+    },
+    {
+      type: 'passport_onsite',
+      title: t('participants.participantDetails.stepPassportTitle'),
+      description: passport
+        ? [t('participants.participantDetails.stepPassportPassedDesc'), passport.hint].filter(Boolean).join(' · ')
+        : t('participants.participantDetails.stepPassportPendingDesc'),
+      passed: Boolean(passport),
+    },
+  ];
 });
 
 const individualParticipantData = computed((): IIndividualData | null => {
@@ -285,8 +333,6 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   flex-direction: column;
 }
 
-/* Внутри дровера с `flush`: полоса табов примыкает к шапке от края до края,
-   липнет к верху области прокрутки (top: 0) и лежит на чистом --p-surface. */
 .participant-details--drawer :deep(.tabbar) {
   position: sticky;
   top: 0;
@@ -308,76 +354,224 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   padding: var(--p-4) var(--p-5);
 }
 
-.participant-details__hero {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-2);
-  padding-bottom: var(--p-3);
-  border-bottom: 1px solid var(--p-line);
-}
-
-.participant-details__meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--p-2);
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-3);
-}
-
-.participant-details__dot {
-  color: var(--p-ink-3);
-}
-
-.participant-details__badges {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--p-2);
-}
-
-.participant-details__section {
+/* ─── Обзор: компактная полоса свойств в стиле Linear / GitHub ───────────── */
+.participant-summary {
   display: flex;
   flex-direction: column;
   gap: var(--p-3);
   padding-bottom: var(--p-4);
   border-bottom: 1px solid var(--p-line);
-  margin-bottom: 0;
-
-  &:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-  }
 }
 
-.participant-details__section-title {
-  margin: 0;
-  font-size: var(--p-fs-body-sm);
-  font-weight: 600;
-  color: var(--p-ink-2);
-}
-
-.participant-details__rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-}
-
-.participant-details__verification-head {
+.participant-summary__head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--p-2);
 }
 
-.participant-details__verification-label {
+.participant-summary__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+
+.participant-summary__sep {
+  color: var(--p-line-2);
+}
+
+.participant-summary__type {
+  color: var(--p-ink-2);
+}
+
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--p-fs-body-sm);
+  font-weight: 500;
+  color: var(--p-ink-2);
+
+  &__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--p-ink-3);
+    flex-shrink: 0;
+  }
+
+  &--pos &__dot {
+    background: var(--p-pos);
+  }
+
+  &--warn &__dot {
+    background: var(--p-warn);
+  }
+
+  &--neg &__dot {
+    background: var(--p-neg);
+  }
+
+  &--info &__dot {
+    background: var(--p-info);
+  }
+}
+
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--p-3);
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+
+  &--action {
+    cursor: pointer;
+
+    &:hover .meta-item__value {
+      color: var(--p-primary);
+    }
+
+    &:hover .meta-item__chevron {
+      transform: translateX(2px);
+    }
+  }
+}
+
+.meta-item__label {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-3);
+}
+
+.meta-item__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--p-fs-body-sm);
+  font-weight: 500;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--p-dur-fast) var(--p-ease-standard);
+}
+
+.meta-item__chevron {
+  color: var(--p-ink-3);
+  transition: transform var(--p-dur-fast) var(--p-ease-standard);
+}
+
+/* ─── Верификация: карточка ступеней в стиле GitHub / Stripe ─────────────── */
+.verif-card {
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  background: var(--p-surface);
+  overflow: hidden;
+}
+
+.verif-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--p-3);
+  padding: var(--p-4);
+  border-bottom: 1px solid var(--p-line);
+}
+
+.verif-card__title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.verif-card__title {
   font-size: var(--p-fs-body);
+  font-weight: 600;
   color: var(--p-ink);
 }
 
-.participant-details__verification-step {
+.verif-card__subtitle {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+
+.verif-steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.verif-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--p-3);
+  padding: var(--p-3) var(--p-4);
+  border-bottom: 1px solid var(--p-line);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.verif-step__icon {
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--p-ink-3);
+
+  &--passed {
+    color: var(--p-pos);
+  }
+}
+
+.verif-step__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.verif-step__title {
+  font-size: var(--p-fs-body);
+  font-weight: 500;
+  color: var(--p-ink);
+}
+
+.verif-step__desc {
   font-size: var(--p-fs-body-sm);
   line-height: var(--p-lh-body-sm);
   color: var(--p-ink-3);
+}
+
+.verif-step__state {
+  flex-shrink: 0;
+  font-size: var(--p-fs-meta);
+  font-weight: 500;
+  color: var(--p-ink-3);
+  white-space: nowrap;
+
+  &--passed {
+    color: var(--p-pos);
+  }
+}
+
+/* ─── Вступление: карточка с рамкой, единая с Верификацией ───────────────── */
+.intake-card {
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  background: var(--p-surface);
+  padding: var(--p-4);
 }
 </style>
