@@ -68,6 +68,15 @@ interface AidPayout {
   day: number;
 }
 
+/** Суммарные операции выплаты и удержания по одному `processHash`. */
+interface GroupedAidOperations {
+  username: string;
+  netRub: number;
+  taxRub: number;
+  createdAt: Date;
+  hasNet: boolean;
+}
+
 @Injectable()
 export class Ndfl6DataService {
   private readonly logger = new Logger(Ndfl6DataService.name);
@@ -183,98 +192,115 @@ export class Ndfl6DataService {
   ): Promise<AidPayout[]> {
     const operations = await this.fetchOperations(coopname, year);
     const lastMonth = quarter * 3;
-
-    type Grouped = {
-      username: string;
-      netRub: number;
-      taxRub: number;
-      createdAt: Date;
-      hasNet: boolean;
-    };
-    const byHash = new Map<string, Grouped>();
-    const unhashed: InnerLedger2Operation[] = [];
-
-    for (const op of operations) {
-      const code = op.operationCode;
-      if (!code) continue;
-      const isNet = AID_OPERATIONS.has(code);
-      const isTax = AID_TAX_OPERATIONS.has(code);
-      if (!isNet && !isTax) continue;
-
-      if (!op.processHash) {
-        if (isNet) unhashed.push(op);
-        continue;
-      }
-
-      const key = op.processHash;
-      let group = byHash.get(key);
-      if (!group) {
-        if (!op.username) {
-          if (isNet) {
-            this.logger.warn(
-              `Операция ${code} (${op.globalSequence}) без получателя — пропущена в 6-НДФЛ`,
-            );
-          }
-          continue;
-        }
-        group = {
-          username: op.username,
-          netRub: 0,
-          taxRub: 0,
-          createdAt: op.createdAt,
-          hasNet: false,
-        };
-        byHash.set(key, group);
-      }
-
-      const amount = this.parseAmount(op.quantity);
-      if (isNet) {
-        if (!group.hasNet) {
-          group.createdAt = op.createdAt;
-          if (op.username) group.username = op.username;
-        }
-        group.netRub += amount;
-        group.hasNet = true;
-      } else {
-        group.taxRub += amount;
-      }
-    }
+    const { byHash, unhashed } = this.groupPayoutOperations(operations);
 
     const payouts: AidPayout[] = [];
     for (const group of byHash.values()) {
-      if (!group.hasNet) continue;
-      const parts = toTaxDateParts(group.createdAt);
-      if (parts.year !== year || parts.month > lastMonth) continue;
-      const taxRub = Math.round(group.taxRub);
-      payouts.push({
-        username: group.username,
-        grossMinor: this.toMinor(group.netRub) + this.toMinor(group.taxRub),
-        taxRub,
-        month: parts.month,
-        day: parts.day,
-      });
+      const payout = this.toGroupedPayout(group, year, lastMonth);
+      if (payout) payouts.push(payout);
     }
-
     for (const op of unhashed) {
-      if (!op.username) {
-        this.logger.warn(
-          `Операция ${op.operationCode} (${op.globalSequence}) без получателя — пропущена в 6-НДФЛ`,
-        );
+      const payout = this.toUnhashedPayout(op, year, lastMonth);
+      if (payout) payouts.push(payout);
+    }
+    return payouts;
+  }
+
+  /** Сгруппировать операции выплат и налогов по хэшу заявления. */
+  private groupPayoutOperations(operations: InnerLedger2Operation[]): {
+    byHash: Map<string, GroupedAidOperations>;
+    unhashed: InnerLedger2Operation[];
+  } {
+    const byHash = new Map<string, GroupedAidOperations>();
+    const unhashed: InnerLedger2Operation[] = [];
+    for (const op of operations) {
+      const kind = this.classifyAidOperation(op.operationCode);
+      if (!kind) continue;
+      if (!op.processHash) {
+        if (kind === 'net') unhashed.push(op);
         continue;
       }
-      const parts = toTaxDateParts(op.createdAt);
-      if (parts.year !== year || parts.month > lastMonth) continue;
-      const netRub = this.parseAmount(op.quantity);
-      payouts.push({
-        username: op.username,
-        grossMinor: this.toMinor(netRub),
-        taxRub: 0,
-        month: parts.month,
-        day: parts.day,
-      });
+      this.appendToHashGroup(byHash, op, kind);
     }
+    return { byHash, unhashed };
+  }
 
-    return payouts;
+  private classifyAidOperation(code: string | null | undefined): 'net' | 'tax' | null {
+    if (!code) return null;
+    if (AID_OPERATIONS.has(code)) return 'net';
+    if (AID_TAX_OPERATIONS.has(code)) return 'tax';
+    return null;
+  }
+
+  private appendToHashGroup(
+    byHash: Map<string, GroupedAidOperations>,
+    op: InnerLedger2Operation,
+    kind: 'net' | 'tax',
+  ): void {
+    const key = op.processHash!;
+    let group = byHash.get(key);
+    if (!group) {
+      if (!op.username) {
+        if (kind === 'net') this.warnMissingRecipient(op);
+        return;
+      }
+      group = { username: op.username, netRub: 0, taxRub: 0, createdAt: op.createdAt, hasNet: false };
+      byHash.set(key, group);
+    }
+    const amount = this.parseAmount(op.quantity);
+    if (kind === 'net') {
+      if (!group.hasNet) {
+        group.createdAt = op.createdAt;
+        if (op.username) group.username = op.username;
+      }
+      group.netRub += amount;
+      group.hasNet = true;
+    } else {
+      group.taxRub += amount;
+    }
+  }
+
+  private toGroupedPayout(
+    group: GroupedAidOperations,
+    year: number,
+    lastMonth: number,
+  ): AidPayout | null {
+    if (!group.hasNet) return null;
+    const parts = toTaxDateParts(group.createdAt);
+    if (parts.year !== year || parts.month > lastMonth) return null;
+    return {
+      username: group.username,
+      grossMinor: this.toMinor(group.netRub) + this.toMinor(group.taxRub),
+      taxRub: Math.round(group.taxRub),
+      month: parts.month,
+      day: parts.day,
+    };
+  }
+
+  private toUnhashedPayout(
+    op: InnerLedger2Operation,
+    year: number,
+    lastMonth: number,
+  ): AidPayout | null {
+    if (!op.username) {
+      this.warnMissingRecipient(op);
+      return null;
+    }
+    const parts = toTaxDateParts(op.createdAt);
+    if (parts.year !== year || parts.month > lastMonth) return null;
+    return {
+      username: op.username,
+      grossMinor: this.toMinor(this.parseAmount(op.quantity)),
+      taxRub: 0,
+      month: parts.month,
+      day: parts.day,
+    };
+  }
+
+  private warnMissingRecipient(op: InnerLedger2Operation): void {
+    this.logger.warn(
+      `Операция ${op.operationCode} (${op.globalSequence}) без получателя — пропущена в 6-НДФЛ`,
+    );
   }
 
   /** Все операции матпомощи за год — постранично, лимит выдачи 500. */

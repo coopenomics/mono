@@ -294,6 +294,20 @@ cases:
     api: components/api-tests/src/reports/ndfl6.test.ts
     status: passing
 
+  - id: rep.ndfl6.side.12
+    level: backend
+    kind: side
+    scenario: >
+      Составная материальная помощь из двух источников (персональный кошелёк +
+      добор из средств инициаторов) с общим processHash (задача 99D-46)
+    expect: >
+      четыре проводки (o.brn.aid, o.brn.aidtax, o.mkt.iaid, o.mkt.iaidtx) с
+      одним processHash сводятся в одну выплату без удвоения налога и дохода
+      в 6-НДФЛ, уведомлении по НДФЛ и справке о доходах
+    test: components/controller/tests/unit/reports/ndfl6-data.service.test.ts
+    api: components/api-tests/src/reports/ndfl6.test.ts
+    status: passing
+
 # 2026-08-17: приведение даты к налоговому поясу переехало из сервиса в общий
 # `toTaxDateParts` (им же пользуется раздел перечислений НДФЛ). Поведение то
 # же: срок по-прежнему определяется по московскому времени, случаи
