@@ -10,55 +10,87 @@
     @select='onTabSelect'
   )
 
-  //- ─── Раздел «Обзор»: компактная сводка и редактируемая анкета ─────────────
+  //- ─── Раздел «Обзор»: свойства аккаунта, редактируемая анкета и 2FA ─────────
   .participant-details__body(v-show='activeTab === "overview"')
-    .participant-summary
-      .participant-summary__head(v-if='inDrawer')
-        .participant-summary__identity
-          AccountBadge(:account-name='participant.username', size='sm')
-          span.participant-summary__sep(v-if='typeLabel') ·
-          span.participant-summary__type(v-if='typeLabel') {{ typeLabel }}
-        .status-indicator(:class='`status-indicator--${statusBadge.variant}`')
-          span.status-indicator__dot
-          span {{ statusBadge.label }}
+    .props-card
+      DataRow(
+        v-if='inDrawer',
+        :label='$t("participants.participantDetails.statusLabel")',
+        align='spread'
+      )
+        template(#value-override)
+          .status-indicator(:class='`status-indicator--${statusBadge.variant}`')
+            span.status-indicator__dot
+            span {{ statusBadge.label }}
 
-      .meta-strip
-        .meta-item(v-if='primaryDate')
-          .meta-item__label {{ primaryDate.label }}
-          .meta-item__value {{ primaryDate.value }}
-          q-tooltip(v-if='datesTooltip') {{ datesTooltip }}
-        button.meta-item.meta-item--action(type='button', @click='activeTab = "verification"')
-          .meta-item__label {{ $t('participants.participantDetails.verificationTab') }}
-          .meta-item__value
+      DataRow(
+        v-if='typeLabel',
+        :label='$t("participants.participantDetails.typeLabel")',
+        :value='typeLabel',
+        align='spread'
+      )
+
+      DataRow(
+        v-if='inDrawer',
+        :label='$t("participants.participantDetails.accountLabel")',
+        :value='participant.username',
+        align='spread',
+        mono,
+        copyable
+      )
+
+      DataRow(
+        v-if='primaryDate',
+        :label='primaryDate.label',
+        align='spread'
+      )
+        template(#value-override)
+          span.props-card__date
+            | {{ primaryDate.value }}
+            q-tooltip(v-if='datesTooltip') {{ datesTooltip }}
+
+      DataRow(
+        :label='$t("participants.participantDetails.verificationTab")',
+        align='spread'
+      )
+        template(#value-override)
+          button.props-card__link(type='button', @click='activeTab = "verification"')
             span {{ verificationSummaryLabel }}
-            q-icon.meta-item__chevron(name='chevron_right', size='14px')
-        .meta-item(v-if='branchLabel')
-          .meta-item__label {{ $t('participants.participantDetails.branchLabel') }}
-          .meta-item__value {{ branchLabel }}
+            q-icon.props-card__chevron(name='chevron_right', size='16px')
 
-    EditableIndividualCard(
-      v-if='individualParticipantData',
-      :key='participant.username',
-      :participantData='individualParticipantData',
-      :readonly='!canEdit',
-      @update='onUpdate'
-    )
-    EditableEntrepreneurCard(
-      v-if='entrepreneurParticipantData',
-      :key='participant.username',
-      :participantData='entrepreneurParticipantData',
-      :readonly='!canEdit',
-      @update='onUpdate'
-    )
-    EditableOrganizationCard(
-      v-if='organizationParticipantData',
-      :key='participant.username',
-      :participantData='organizationParticipantData',
-      :readonly='!canEdit',
-      @update='onUpdate'
-    )
+      DataRow(
+        v-if='branchLabel',
+        :label='$t("participants.participantDetails.branchLabel")',
+        :value='branchLabel',
+        align='spread'
+      )
 
-  //- ─── Раздел «Верификация»: лестница уровней и безопасность входа ─────────
+    .form-card(v-if='hasEditableForm')
+      EditableIndividualCard(
+        v-if='individualParticipantData',
+        :key='participant.username',
+        :participantData='individualParticipantData',
+        :readonly='!canEdit',
+        @update='onUpdate'
+      )
+      EditableEntrepreneurCard(
+        v-if='entrepreneurParticipantData',
+        :key='participant.username',
+        :participantData='entrepreneurParticipantData',
+        :readonly='!canEdit',
+        @update='onUpdate'
+      )
+      EditableOrganizationCard(
+        v-if='organizationParticipantData',
+        :key='participant.username',
+        :participantData='organizationParticipantData',
+        :readonly='!canEdit',
+        @update='onUpdate'
+      )
+
+    ResetTwoFactorAction(:participant='participant')
+
+  //- ─── Раздел «Верификация»: лестница уровней подтверждения личности ─────────
   .participant-details__body(v-show='activeTab === "verification"')
     .verif-card
       .verif-card__head
@@ -83,8 +115,6 @@
           span.verif-step__state(:class='{ "verif-step__state--passed": step.passed }')
             | {{ step.passed ? $t('participants.participantDetails.stepPassed') : $t('participants.participantDetails.stepNotPassed') }}
 
-    ResetTwoFactorAction(:participant='participant')
-
   //- ─── Раздел «Вступление» (монтируется скрыто, чтобы узнать наличие данных) ─
   .participant-details__body(v-show='activeTab === "intake"')
     .intake-card
@@ -100,9 +130,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { PageTabs } from '@coopenomics/ui-kit';
+import { DataRow, PageTabs } from '@coopenomics/ui-kit';
 import type { PageTab } from '@coopenomics/ui-kit';
-import { AccountBadge } from 'src/shared/ui/domain';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { getAccountStatusBadge } from 'src/entities/Account';
 import {
@@ -322,6 +351,14 @@ const organizationParticipantData = computed((): IOrganizationData | null => {
   return pa.organization_data ?? null;
 });
 
+const hasEditableForm = computed(() =>
+  Boolean(
+    individualParticipantData.value ||
+      entrepreneurParticipantData.value ||
+      organizationParticipantData.value,
+  ),
+);
+
 const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurData) => {
   emit('update', newData);
 };
@@ -331,6 +368,12 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 .participant-details {
   display: flex;
   flex-direction: column;
+}
+
+.participant-details--drawer {
+  flex: 1 1 auto;
+  min-height: 100%;
+  background: var(--p-canvas);
 }
 
 .participant-details--drawer :deep(.tabbar) {
@@ -351,49 +394,63 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 }
 
 .participant-details--drawer .participant-details__body {
-  padding: var(--p-4) var(--p-5);
+  padding: var(--p-4);
 }
 
-/* ─── Обзор: компактная полоса свойств в стиле Linear / GitHub ───────────── */
-.participant-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-3);
-  padding-bottom: var(--p-4);
-  border-bottom: 1px solid var(--p-line);
+/* ─── Обзор: карточка свойств аккаунта и карточка анкеты ─────────────────── */
+.props-card {
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  background: var(--p-surface);
+  padding: var(--p-1) var(--p-4);
 }
 
-.participant-summary__head {
-  display: flex;
+.props-card__date {
+  font-variant-numeric: tabular-nums;
+}
+
+.props-card__link {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--p-2);
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--p-ink);
+  cursor: pointer;
+  transition: color var(--p-dur-fast) var(--p-ease-standard);
+
+  &:hover {
+    color: var(--p-primary);
+  }
+
+  &:hover .props-card__chevron {
+    color: var(--p-primary);
+    transform: translateX(2px);
+  }
 }
 
-.participant-summary__identity {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
-  font-size: var(--p-fs-body-sm);
+.props-card__chevron {
   color: var(--p-ink-3);
+  transition: color var(--p-dur-fast) var(--p-ease-standard), transform var(--p-dur-fast) var(--p-ease-standard);
 }
 
-.participant-summary__sep {
-  color: var(--p-line-2);
-}
-
-.participant-summary__type {
-  color: var(--p-ink-2);
+.form-card {
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  background: var(--p-surface);
+  padding: var(--p-4);
 }
 
 .status-indicator {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--p-fs-body-sm);
   font-weight: 500;
-  color: var(--p-ink-2);
+  color: var(--p-ink);
 
   &__dot {
     width: 7px;
@@ -418,58 +475,6 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   &--info &__dot {
     background: var(--p-info);
   }
-}
-
-.meta-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: var(--p-3);
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-
-  &--action {
-    cursor: pointer;
-
-    &:hover .meta-item__value {
-      color: var(--p-primary);
-    }
-
-    &:hover .meta-item__chevron {
-      transform: translateX(2px);
-    }
-  }
-}
-
-.meta-item__label {
-  font-size: var(--p-fs-meta);
-  color: var(--p-ink-3);
-}
-
-.meta-item__value {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: var(--p-fs-body-sm);
-  font-weight: 500;
-  color: var(--p-ink);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--p-dur-fast) var(--p-ease-standard);
-}
-
-.meta-item__chevron {
-  color: var(--p-ink-3);
-  transition: transform var(--p-dur-fast) var(--p-ease-standard);
 }
 
 /* ─── Верификация: карточка ступеней в стиле GitHub / Stripe ─────────────── */

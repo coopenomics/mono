@@ -12,15 +12,14 @@ q-page.participant-page
         template(#actions)
           BaseBadge(:variant='status.variant') {{ status.label }}
 
-      BaseCard
-        ParticipantDetails(
-          :key='participant.username',
-          :participant='participant',
-          :naming='naming',
-          hoist-tabs,
-          @update='() => load(true)',
-          @verification-changed='() => load(true)'
-        )
+      ParticipantDetails(
+        :key='participant.username',
+        :participant='participant',
+        :naming='naming',
+        hoist-tabs,
+        @update='() => load(true)',
+        @verification-changed='() => load(true)'
+      )
 
     EmptyState(
       v-else,
@@ -38,7 +37,7 @@ import { useAccountStore, getAccountStatusBadge } from 'src/entities/Account';
 import type { IAccount } from 'src/entities/Account/types';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { ParticipantDetails, PARTICIPANT_LIVE_TABLES, useVerificationNaming } from 'src/widgets/Participants';
-import { BaseBadge, BaseCard, EmptyState } from '@coopenomics/ui-kit';
+import { BaseBadge, EmptyState } from '@coopenomics/ui-kit';
 import { BackLink, IdentityPanel, type Identity } from 'src/shared/ui/domain';
 import { FailAlert } from 'src/shared/api';
 import { getName } from 'src/shared/lib/utils';
