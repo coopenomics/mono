@@ -222,6 +222,30 @@ inline bool has_investments(eosio::name coopname, eosio::name username) {
   return by_user.find(username.value) != by_user.end();
 }
 
+/// У участка есть незавершённые заявления о паевом взносе имуществом либо
+/// невозвращённые/незабранные средства инициаторов (задача 99D-46): участок
+/// нельзя удалить, пока расчёты с его инициаторами не завершены.
+inline bool has_unsettled_at_branch(eosio::name coopname, eosio::name braname) {
+  mkt_invprops_index props(_marketplace, coopname.value);
+  auto props_by_branch = props.get_index<"bybranch"_n>();
+  if (props_by_branch.find(braname.value) != props_by_branch.end()) return true;
+
+  mkt_invbranches_index branches(_marketplace, coopname.value);
+  auto bit = branches.find(braname.value);
+  if (bit == branches.end()) return false;
+  if (bit->reserved.amount > 0 || bit->unused_total.amount > 0 || outstanding(*bit) > 0) {
+    return true;
+  }
+
+  mkt_investors_index investors(_marketplace, coopname.value);
+  auto inv_by_branch = investors.get_index<"bybranch"_n>();
+  for (auto it = inv_by_branch.lower_bound(braname.value);
+       it != inv_by_branch.end() && it->braname == braname; ++it) {
+    if (it->money.amount + it->property.amount > it->claimed.amount) return true;
+  }
+  return false;
+}
+
 /// Выход инициатора не должен оставить без покрытия деньги, уже выделенные
 /// под расход участка, и не допускается при незавершённом заявлении о паевом
 /// взносе имуществом: пока такой процесс не закрыт, выход ждёт.
