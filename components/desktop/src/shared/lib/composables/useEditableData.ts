@@ -10,8 +10,8 @@ export function useEditableData<T extends Record<string, any>>(
   formRef?: { value: any },
   customValidate?: () => boolean,
 ) {
-  const originalData = ref(cloneData(initialData));
-  const editableData = ref(cloneData(initialData));
+  const originalData = ref<any>(cloneData(initialData));
+  const editableData = ref<any>(cloneData(initialData));
   const isEditing = ref(false);
   const isDisabled = ref(false);
   const isSaving = ref(false);

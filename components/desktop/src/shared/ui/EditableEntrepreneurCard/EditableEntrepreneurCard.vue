@@ -161,7 +161,7 @@ const handleSave = async (): Promise<boolean> => {
   try {
     const account_data: IUpdateAccountInput = {
       username: props.participantData.username,
-      entrepreneur_data: data.value,
+      entrepreneur_data: data.value as IUpdateAccountInput['entrepreneur_data'],
       ...(addressId.value ? { address_id: addressId.value } : {}),
     };
     await updateAccount(account_data);
