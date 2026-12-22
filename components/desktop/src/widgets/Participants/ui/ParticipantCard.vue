@@ -1,206 +1,166 @@
 <template lang="pug">
-.participant-card
-  //- Карточка открывает данные пайщика в правом дроуэре (во весь экран).
-  .participant-card__head(@click='emit("open")')
-    .participant-card__top
-      .participant-card__avatar
-        q-icon(name='person', size='20px')
-      .participant-card__id
-        .participant-card__name {{ getName(participant) }}
-        .participant-card__account
-          q-icon.participant-card__field-icon(name='badge', size='14px')
-            q-tooltip {{ $t('participants.participantCard.accountNameLabel') }}
-          span.participant-card__field-text {{ participant.username }}
-          q-icon.participant-card__copy(
-            name='content_copy',
-            size='14px',
-            @click.stop='copyText(participant.username)'
-          )
-            q-tooltip {{ $t('participants.participantCard.copyLabel') }}
-        .participant-card__email
-          q-icon.participant-card__field-icon(name='mail', size='14px')
-            q-tooltip Email
-          span.participant-card__field-text {{ participant.provider_account?.email || $t('participants.participantCard.emailMissing') }}
-      q-icon.participant-card__chevron(name='chevron_right', size='20px')
-    //- Статус, дата и удаление — отдельной строкой под идентификацией, чтобы
-    //- широкий бейдж («Ожидает решения совета») не сжимал имя/аккаунт/email
-    //- до пары букв на узком экране.
-    .participant-card__meta
-      .participant-card__status
-        BaseBadge(:variant='getAccountStatusBadge(participant).variant') {{ getAccountStatusBadge(participant).label }}
-      .participant-card__meta-right
-        span.participant-card__date {{ joinDate(participant) }}
+.participant-card(@click='emit("open")')
+  .participant-card__row
+    span.participant-card__name {{ fullName }}
+    BaseBadge(:variant='statusBadge.variant') {{ statusBadge.label }}
 
+  .participant-card__row.participant-card__row--id
+    .participant-card__id
+      span.participant-card__username {{ participant.username }}
+      span.participant-card__email(v-if='email') · {{ email }}
+    BaseBadge(:variant='verification.variant') {{ verification.short }}
+
+  .participant-card__address(v-if='address || phone')
+    span.participant-card__address-text(v-if='address') {{ address }}
+    span.participant-card__phone(v-if='phone') {{ phone }}
+
+  .participant-card__row.participant-card__row--meta
+    span {{ dateLine }}
 </template>
 
 <script setup lang="ts">
-import { copyToClipboard, Notify } from 'quasar';
-import moment from 'src/shared/lib/utils/dates/moment';
-import { getName } from 'src/shared/lib/utils';
+import { computed } from 'vue';
+import { BaseBadge } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
+import {
+  formatAccountDay,
+  getAccountAddedRaw,
+  getAccountAddress,
+  getAccountEmail,
+  getAccountJoinedRaw,
+  getAccountPhone,
+  getName,
+} from 'src/shared/lib/utils';
 import { getAccountStatusBadge } from 'src/entities/Account';
 import type { IAccount } from 'src/entities/Account/types';
+import {
+  highestVerificationLevel,
+  participantVerificationView,
+  verificationBadgeVariant,
+  type VerificationNaming,
+} from 'src/shared/lib/verification';
 import { t } from 'src/shared/i18n';
 
-defineProps<{
+const props = defineProps<{
   participant: IAccount;
+  naming?: VerificationNaming;
 }>();
 
 const emit = defineEmits<{
   open: [];
 }>();
 
-async function copyText(text: string): Promise<void> {
-  if (!text) return;
-  try {
-    await copyToClipboard(text);
-    Notify.create({ type: 'positive', message: t('participants.participantCard.copiedSuccess'), timeout: 1200, position: 'top' });
-  } catch {
-    Notify.create({ type: 'negative', message: t('participants.participantCard.copyError'), timeout: 2000, position: 'top' });
+const fullName = computed(() => getName(props.participant) || props.participant.username);
+const email = computed(() => getAccountEmail(props.participant));
+const address = computed(() => getAccountAddress(props.participant));
+const phone = computed(() => getAccountPhone(props.participant));
+const statusBadge = computed(() => getAccountStatusBadge(props.participant));
+
+const verification = computed<{ variant: BaseBadgeVariant; short: string }>(() => {
+  const level = highestVerificationLevel(participantVerificationView(props.participant, props.naming));
+  if (!level) {
+    return { variant: 'neutral', short: t('participants.participantsTable.notVerified') };
   }
-}
+  return { variant: verificationBadgeVariant(level.type), short: level.short };
+});
 
-// Форматирование даты
-// Дата приходит из SDK и строкой (ISO), и объектом Date, а тип у неё в схеме
-// неизвестный. `String(date)` на объекте даёт «Wed Jan 15 2025 …» — moment
-// такой вид не разбирает, ругается в консоль и уходит в разбор силами
-// браузера. Поэтому значение отдаём как есть, приводя тип на месте.
-const asDateInput = (value: unknown): string | Date | undefined =>
-  value instanceof Date || typeof value === 'string' ? value : undefined;
-
-const formatDate = (date?: unknown) => {
-  const input = asDateInput(date);
-  if (!input) return t('participants.participantCard.dateMissing');
-  const formatted = moment(input).format('DD.MM.YY');
-  return formatted === 'Invalid date' ? t('participants.participantCard.dateMissing') : formatted;
-};
-
-// Дата вступления: приём советом (participant_account), у вышедших запись стёрта —
-// фолбэк на дату регистрации аккаунта on-chain (user_account.registered_at).
-const joinDate = (row: IAccount): string => {
-  const raw = row.participant_account?.created_at || row.user_account?.registered_at;
-  return formatDate(raw);
-};
+const dateLine = computed(() => {
+  const joined = formatAccountDay(getAccountJoinedRaw(props.participant));
+  const added = formatAccountDay(getAccountAddedRaw(props.participant));
+  if (joined) {
+    return t('participants.participantCard.joinedDate', { date: joined });
+  }
+  if (added) {
+    return t('participants.participantCard.addedDate', { date: added });
+  }
+  return t('participants.participantCard.dateMissing');
+});
 </script>
 
 <style lang="scss" scoped>
 .participant-card {
-  width: 100%;
-  /* Отступ между карточками списка на телефоне. */
-  margin-bottom: var(--p-3, 12px);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-lg, 16px);
-  overflow: hidden;
-  transition: border-color var(--p-dur-fast, 120ms) var(--p-ease-standard);
-}
-.participant-card:hover {
-  border-color: var(--p-line-2, var(--p-line));
-}
-
-.participant-card__head {
   display: flex;
   flex-direction: column;
-  gap: var(--p-2, 8px);
-  padding: var(--p-4, 16px);
+  gap: var(--p-2);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  padding: var(--p-3) var(--p-4);
   cursor: pointer;
-  transition: background-color var(--p-dur-fast, 120ms) var(--p-ease-standard);
-}
-.participant-card__head:hover {
-  background: var(--p-surface-2);
+  transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard);
+
+  &:active {
+    background: var(--p-surface-2);
+  }
 }
 
-.participant-card__top {
+.participant-card__row {
   display: flex;
-  align-items: flex-start;
-  gap: var(--p-3, 12px);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2);
 }
 
-.participant-card__avatar {
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
+.participant-card__row--id {
   align-items: center;
-  justify-content: center;
-  border-radius: var(--p-r-sm, 8px);
-  background: var(--p-primary-soft);
-  color: var(--p-primary);
+}
+
+.participant-card__name {
+  font-weight: 500;
+  color: var(--p-ink);
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .participant-card__id {
+  display: flex;
+  align-items: baseline;
+  gap: var(--p-1);
   flex: 1 1 auto;
   min-width: 0;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
 }
-/* Имя/аккаунт/email обрезаются «…» в одну строку, а не рассыпаются в столбик
-   по буквам, когда бейдж «Активный пайщик» съедает ширину meta-колонки.
-   Полные значения видны в дроуэре с данными пайщика (ParticipantDetails). */
-.participant-card__name {
-  font-size: var(--p-fs-h3, 15px);
-  font-weight: 600;
-  color: var(--p-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+.participant-card__username {
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-meta);
+  flex-shrink: 0;
 }
-.participant-card__account,
+
 .participant-card__email {
-  display: flex;
-  align-items: center;
-  gap: var(--p-1, 4px);
-  font-size: var(--p-fs-meta, 12px);
-  color: var(--p-ink-2);
-}
-.participant-card__field-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.participant-card__field-icon {
-  flex-shrink: 0;
-  color: var(--p-ink-3);
-}
-.participant-card__copy {
-  flex-shrink: 0;
-  color: var(--p-ink-3);
-  cursor: pointer;
-  transition: color var(--p-dur-fast, 120ms) var(--p-ease-standard);
-}
-.participant-card__copy:hover {
-  color: var(--p-primary);
+
+.participant-card__address {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
 }
 
-/* Мета-строка под идентификацией: бейдж слева, дата+удаление справа.
-   flex-wrap: широкий бейдж («Ожидает решения совета») не наезжает на дату —
-   когда не помещается, дата+удаление переносятся на следующую строку. */
-.participant-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--p-2, 8px) var(--p-3, 12px);
-}
-.participant-card__status {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-.participant-card__meta-right {
-  display: flex;
-  align-items: center;
-  gap: var(--p-3, 12px);
-  flex-shrink: 0;
-  margin-left: auto;
-}
-.participant-card__date {
-  font-size: var(--p-fs-meta, 12px);
-  color: var(--p-ink-3);
-  white-space: nowrap;
+.participant-card__address-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.participant-card__chevron {
-  flex: 0 0 auto;
-  align-self: flex-start;
-  margin-top: 2px;
+.participant-card__phone {
   color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.participant-card__row--meta {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -1,186 +1,215 @@
 <template lang="pug">
-q-form(ref="form")
-  q-input(
-    dense
-    v-model="data.email"
-    standout="bg-teal text-white"
-    label="Email"
-    :readonly="readonly"
-    :rules="[val => validEmail(val)]"
-    autocomplete="off"
-  )
-  q-input(
-    dense
-    v-model="data.last_name"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableEntrepreneurCard.lastNameLabel')"
-    :readonly="readonly"
-    :rules="[val => notEmpty(val), val => validatePersonalName(val)]"
-    autocomplete="off"
-  )
-  q-input(
-    dense
-    v-model="data.first_name"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableEntrepreneurCard.firstNameLabel')"
-    :readonly="readonly"
-    :rules="[val => notEmpty(val), val => validatePersonalName(val)]"
-    autocomplete="off"
-  )
-  q-input(
-    dense
-    v-model="data.middle_name"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableEntrepreneurCard.middleNameLabel')"
-    :readonly="readonly"
-    :rules="[val => validatePersonalName(val)]"
-    autocomplete="off"
-  )
+BaseForm.editable-card(ref='form', v-if='data', @submit='saveChanges')
+  section.editable-card__section
+    h4.editable-card__section-title {{ $t('participants.participantDetails.personalSection') }}
+    BaseInput(
+      v-model='data.last_name',
+      :label='$t("ui.editableEntrepreneurCard.lastNameLabel")',
+      :readonly='readonly',
+      :error='fieldError("last_name")',
+      autocomplete='off'
+    )
+    .editable-card__grid
+      BaseInput(
+        v-model='data.first_name',
+        :label='$t("ui.editableEntrepreneurCard.firstNameLabel")',
+        :readonly='readonly',
+        :error='fieldError("first_name")',
+        autocomplete='off'
+      )
+      BaseInput(
+        v-model='data.middle_name',
+        :label='$t("ui.editableEntrepreneurCard.middleNameLabel")',
+        :readonly='readonly',
+        :error='fieldError("middle_name")',
+        autocomplete='off'
+      )
+    .editable-card__grid
+      BaseInput(
+        v-model='data.birthdate',
+        mask='date',
+        :label='$t("ui.editableEntrepreneurCard.birthDateLabel")',
+        :placeholder='$t("ui.editableEntrepreneurCard.birthDatePlaceholder")',
+        :readonly='readonly',
+        :error='fieldError("birthdate")',
+        autocomplete='off'
+      )
+        template(#append)
+          q-icon.cursor-pointer(v-if='!readonly', name='event', size='18px')
+            q-popup-proxy(cover, transition-show='scale', transition-hide='scale')
+              q-date(v-model='data.birthdate')
+                .row.items-center.justify-end
+                  BaseButton(v-close-popup, variant='ghost', size='sm') {{ $t('common.action.close') }}
+      BaseInput(
+        v-model='data.phone',
+        mask='+7 (###) ###-##-##',
+        :label='$t("ui.editableEntrepreneurCard.phoneLabel")',
+        :readonly='readonly',
+        :error='fieldError("phone")',
+        autocomplete='off'
+      )
+    BaseInput(
+      v-model='data.email',
+      type='email',
+      label='Email',
+      :readonly='readonly',
+      :error='fieldError("email")',
+      autocomplete='off'
+    )
 
-  q-input(
-    dense
-    v-model="data.birthdate"
-    standout="bg-teal text-white"
-    mask="date"
-    :label="$t('ui.editableEntrepreneurCard.birthDateLabel')"
-    :placeholder="$t('ui.editableEntrepreneurCard.birthDatePlaceholder')"
-    :readonly="readonly"
-    :rules="['date', val => notEmpty(val)]"
-    autocomplete="off"
-  )
-    template(v-slot:append)
-      q-icon(name="event" class="cursor-pointer" v-if="!readonly")
-        q-popup-proxy(cover transition-show="scale" transition-hide="scale")
-          q-date(v-model="data.birthdate")
-            .row.items-center.justify-end
-              q-btn(v-close-popup :label="$t('common.action.close')" color="primary" flat)
-
-  q-input(
-    dense
-    v-model="data.phone"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableEntrepreneurCard.phoneLabel')"
-    mask="+7 (###) ###-##-##"
-    fill-mask
-    :readonly="readonly"
-    :rules="[val => notEmpty(val), val => notEmptyPhone(val)]"
-    autocomplete="off"
-  )
-
-  q-select(
-    dense
-    v-model="data.country"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableEntrepreneurCard.countryLabel')"
-    :options="[{ label: $t('ui.editableEntrepreneurCard.russiaOptionLabel'), value: $t('ui.editableEntrepreneurCard.russiaOptionLabel') }]"
-    map-options
-    emit-value
-    :readonly="readonly"
-    :rules="[val => notEmpty(val)]"
-  )
-
-  q-input(
-    dense
-    v-model="data.city"
-    standout="bg-teal text-white"
-    :label="$t('ui.editableEntrepreneurCard.cityLabel')"
-    :readonly="readonly"
-    :rules="[val => notEmpty(val)]"
-    autocomplete="off"
-  )
-
-  AddressInput(
-    dense
-    v-model="data.full_address"
-    v-model:address-id="addressId"
-    standout="bg-teal text-white"
-    :country="data.country"
-    :label="$t('ui.editableEntrepreneurCard.addressLabel')"
-    :readonly="readonly"
-  )
-
-  q-input(
-    dense
-    v-model="data.details.inn"
-    standout="bg-teal text-white"
-    mask="############"
-    :label="$t('ui.editableEntrepreneurCard.innLabel')"
-    :readonly="readonly"
-    :rules="[val => notEmpty(val), val => (val.length === 10 || val.length === 12) || $t('ui.editableEntrepreneurCard.innError')]"
-    autocomplete="off"
-  )
-
-  q-input(
-    dense
-    v-model="data.details.ogrn"
-    standout="bg-teal text-white"
-    mask="###############"
-    :label="$t('ui.editableEntrepreneurCard.ogrnipLabel')"
-    :readonly="readonly"
-    :rules="[val => notEmpty(val), val => (val.length === 13 || val.length === 15) || $t('ui.editableEntrepreneurCard.ogrnipError')]"
-    autocomplete="off"
-  )
+  section.editable-card__section
+    h4.editable-card__section-title {{ $t('participants.participantDetails.requisitesSection') }}
+    .editable-card__grid
+      BaseSelect(
+        v-model='data.country',
+        :label='$t("ui.editableEntrepreneurCard.countryLabel")',
+        :options='countryOptions',
+        :disabled='readonly',
+        :error='fieldError("country")'
+      )
+      BaseInput(
+        v-model='data.city',
+        :label='$t("ui.editableEntrepreneurCard.cityLabel")',
+        :readonly='readonly',
+        :error='fieldError("city")',
+        autocomplete='off'
+      )
+    AddressInput(
+      dense,
+      v-model='data.full_address',
+      v-model:address-id='addressId',
+      :country='data.country',
+      :label='$t("ui.editableEntrepreneurCard.addressLabel")',
+      :readonly='readonly'
+    )
+    .editable-card__grid
+      BaseInput(
+        v-model='data.details.inn',
+        mask='############',
+        mono,
+        :label='$t("ui.editableEntrepreneurCard.innLabel")',
+        :readonly='readonly',
+        :error='fieldError("inn")',
+        autocomplete='off'
+      )
+      BaseInput(
+        v-model='data.details.ogrn',
+        mask='###############',
+        mono,
+        :label='$t("ui.editableEntrepreneurCard.ogrnipLabel")',
+        :readonly='readonly',
+        :error='fieldError("ogrn")',
+        autocomplete='off'
+      )
 
   EditableActions(
-    v-if="!readonly"
-    :isEditing="isEditing"
-    :isDisabled="isDisabled"
-    @save="saveChanges"
-    @cancel="cancelChanges"
+    v-if='!readonly',
+    :is-editing='isEditing',
+    :is-disabled='isDisabled',
+    :loading='isSaving',
+    sticky,
+    @save='saveChanges',
+    @cancel='cancelChanges'
   )
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue';
-  import { AddressInput } from 'src/shared/ui/AddressInput';
-  import { useEditableData } from 'src/shared/lib/composables/useEditableData';
-  import { validEmail } from 'src/shared/lib/utils/validEmailRule';
-  import { notEmpty, notEmptyPhone, validatePersonalName } from 'src/shared/lib/utils';
-  import { FailAlert, SuccessAlert } from 'src/shared/api';
-  import { EditableActions } from 'src/shared/ui/EditableActions';
-  import { type IUpdateAccountInput, useUpdateAccount } from 'src/features/Account/UpdateAccount/model';
-  import { type IEntrepreneurData } from 'src/entities/Account/types';
+import { computed, ref } from 'vue';
+import { BaseButton, BaseForm, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
+import { AddressInput } from 'src/shared/ui/AddressInput';
+import { useEditableData } from 'src/shared/lib/composables/useEditableData';
+import { validEmail } from 'src/shared/lib/utils/validEmailRule';
+import {
+  notEmpty,
+  notEmptyPhone,
+  runFieldRules,
+  validatePersonalName,
+  validSlashDate,
+} from 'src/shared/lib/utils';
+import { FailAlert, SuccessAlert } from 'src/shared/api';
+import { EditableActions } from 'src/shared/ui/EditableActions';
+import { type IUpdateAccountInput, useUpdateAccount } from 'src/features/Account/UpdateAccount/model';
+import { type IEntrepreneurData } from 'src/entities/Account/types';
 import { t } from 'src/shared/i18n';
 
-  const emit = defineEmits(['update']);
-  const { updateAccount } = useUpdateAccount();
+const emit = defineEmits(['update']);
+const { updateAccount } = useUpdateAccount();
 
-  const props = defineProps({
-    participantData: {
-      type: Object as () => IEntrepreneurData,
-      required: true
-    },
-    readonly: {
-      type: Boolean,
-      default: false
-    }
-  });
+const props = defineProps({
+  participantData: {
+    type: Object as () => IEntrepreneurData,
+    required: true,
+  },
+  readonly: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-  const localEntrepreneurData = ref(props.participantData);
-  const form = ref();
+const form = ref();
+const addressId = ref<string | null>(null);
 
-  const handleSave = async () => {
-    try {
-      const account_data: IUpdateAccountInput = {
-        username: props.participantData.username,
-        entrepreneur_data: data.value,
-        // Код адреса из подсказок: изменённый адрес сервер сверяет с реестром.
-        ...(addressId.value ? { address_id: addressId.value } : {}),
-      };
-      await updateAccount(account_data);
-      emit('update', JSON.parse(JSON.stringify(data.value)));
-      SuccessAlert(t('ui.editableEntrepreneurCard.updatedText'));
-    } catch (e) {
-      console.log(e);
-      FailAlert(e);
-    }
+const countryOptions = computed(() => [
+  {
+    label: t('ui.editableEntrepreneurCard.russiaOptionLabel'),
+    value: t('ui.editableEntrepreneurCard.russiaOptionLabel'),
+  },
+]);
+
+const handleSave = async (): Promise<boolean> => {
+  try {
+    const account_data: IUpdateAccountInput = {
+      username: props.participantData.username,
+      entrepreneur_data: data.value as IUpdateAccountInput['entrepreneur_data'],
+      ...(addressId.value ? { address_id: addressId.value } : {}),
+    };
+    await updateAccount(account_data);
+    emit('update', JSON.parse(JSON.stringify(data.value)));
+    SuccessAlert(t('ui.editableEntrepreneurCard.updatedText'));
+    return true;
+  } catch (e: unknown) {
+    FailAlert(e);
+    return false;
+  }
+};
+
+const validateFields = (): boolean => Object.values(errors.value).every((err) => !err);
+
+const {
+  editableData: data,
+  isEditing,
+  isDisabled,
+  isSaving,
+  saveChanges,
+  cancelChanges,
+} = useEditableData(() => props.participantData, handleSave, form, validateFields);
+
+const errors = computed<Record<string, string | undefined>>(() => {
+  const d = data.value;
+  return {
+    email: runFieldRules(d.email, [validEmail]),
+    last_name: runFieldRules(d.last_name, [notEmpty, validatePersonalName]),
+    first_name: runFieldRules(d.first_name, [notEmpty, validatePersonalName]),
+    middle_name: runFieldRules(d.middle_name, [validatePersonalName]),
+    birthdate: runFieldRules(d.birthdate, [notEmpty, validSlashDate]),
+    phone: runFieldRules(d.phone, [notEmpty, notEmptyPhone]),
+    country: runFieldRules(d.country, [notEmpty]),
+    city: runFieldRules(d.city, [notEmpty]),
+    inn: runFieldRules(d.details.inn, [
+      notEmpty,
+      (val: string) => val.length === 10 || val.length === 12 || t('ui.editableEntrepreneurCard.innError'),
+    ]),
+    ogrn: runFieldRules(d.details.ogrn, [
+      notEmpty,
+      (val: string) => val.length === 13 || val.length === 15 || t('ui.editableEntrepreneurCard.ogrnipError'),
+    ]),
   };
+});
 
-  const { editableData: data, isEditing, isDisabled, saveChanges, cancelChanges } = useEditableData(
-    localEntrepreneurData.value,
-    handleSave,
-    form
-  );
-  // Код адреса из подсказок реестра: поле просит выбрать адрес из списка.
-  const addressId = ref<string | null>(null);
+const fieldError = (key: string): string | undefined =>
+  isEditing.value ? errors.value[key] : undefined;
 </script>
+
+<style lang="scss" scoped>
+@use 'src/shared/ui/EditableActions/editable-card';
+</style>

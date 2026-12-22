@@ -1,41 +1,72 @@
 <template lang="pug">
-q-page.participants-page
-  PageTabs.participants-page__tabs(
-    :tabs='tabs',
-    :active-key='activeTab',
-    @select='(tab) => (activeTab = tab.key)'
-  )
+//- Вкладки раздела поднимаются в слот под шапкой (hoist); компактный поповер
+//- фильтра по верификации живёт справа на той же полосе — без пустого поля над таблицей.
+PageTabs(
+  :tabs='tabs',
+  :active-key='activeTab',
+  hoist,
+  @select='(tab) => (activeTab = tab.key)'
+)
+  template(#actions, v-if='activeTab === "participants"')
+    BaseButton(
+      variant='ghost',
+      size='sm',
+      :aria-label='$t("cooperative.listOfParticipantsPage.verificationFilterLabel")'
+    )
+      template(#icon-left)
+        q-icon(name='filter_list', size='16px')
+      | {{ activeFilterLabel }}
+      BaseBadge.q-ml-xs(v-if='selectedVerification', variant='info') 1
+      template(#icon-right)
+        q-icon(name='arrow_drop_down', size='18px')
+      template(#menu)
+        q-menu(anchor='bottom right', self='top right')
+          q-list.verification-filter-menu(dense)
+            q-item(
+              v-for='opt in verificationOptions',
+              :key='opt.value || "all"',
+              clickable,
+              v-close-popup,
+              :active='selectedVerification === opt.value',
+              @click='selectVerificationFilter(opt.value)'
+            )
+              q-item-section(avatar)
+                q-icon(
+                  :name='selectedVerification === opt.value ? "check" : ""',
+                  color='primary',
+                  size='16px'
+                )
+              q-item-section {{ opt.label }}
 
-  .participants-page__card(v-if='activeTab === "participants"')
-    FilterBar.q-mb-md(
-      hide-search,
-      :filters='verificationFilterDefs',
-      v-model='filterValues'
-    )
-    ParticipantsTable(
-      :accounts='accountStore.accounts.items',
-      :loading='onLoading',
-      :pagination='pagination',
-      :sort-by='sortBy',
-      :sort-descending='sortDescending',
-      @update:page='goToPage',
-      @sort='changeSort',
-      :naming='verificationNaming',
-      @update='update',
-      @verification-changed='onVerificationChanged'
-    )
+q-page.participants-page
+  ParticipantsTable(
+    v-if='activeTab === "participants"',
+    :accounts='accountStore.accounts.items',
+    :loading='onLoading',
+    :total-count='accountStore.accounts.totalCount',
+    :has-more='hasMore',
+    :sort-by='sortBy',
+    :sort-descending='sortDescending',
+    :naming='verificationNaming',
+    @load-more='loadMore',
+    @sort='changeSort',
+    @update='update',
+    @verification-changed='onVerificationChanged'
+  )
 
   VerificationsJournal(
     v-else,
     ref='journalRef',
     :naming='verificationNaming',
-    @changed='loadParticipants'
+    @changed='onJournalChanged',
+    @pending-count='(n) => (pendingVerificationsCount = n)'
   )
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { FilterBar, type FilterDefinition, type FilterValues } from 'src/shared/ui/domain/FilterBar';
+import { ref, computed, onMounted } from 'vue';
+import { BaseBadge, BaseButton, PageTabs } from '@coopenomics/ui-kit';
+import type { PageTab } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { useAccountStore } from 'src/entities/Account/model';
 import { useSessionStore } from 'src/entities/Session';
@@ -43,9 +74,7 @@ import { AddUserButton } from 'src/features/User/AddUser/ui';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { ImportParticipantsButton } from 'src/features/User/ImportParticipants';
 import { ParticipantsTable, PARTICIPANT_LIVE_TABLES, useVerificationNaming } from 'src/widgets/Participants';
-import { VerificationsJournal } from 'src/widgets/Verifications';
-import { PageTabs } from '@coopenomics/ui-kit';
-import type { PageTab } from '@coopenomics/ui-kit';
+import { VerificationsJournal, fetchPendingVerificationsCount } from 'src/widgets/Verifications';
 import { useHeaderActions } from 'src/shared/hooks';
 import {
   AccountTypes,
@@ -60,137 +89,172 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 
 const accountStore = useAccountStore();
 const session = useSessionStore();
-const onLoading = ref(false);
+const onLoading = ref(true);
 
-// Подписи уровней верификации: имена берём из загруженной страницы реестра,
-// недостающих сверявших composable дочитывает сам.
 const verificationNaming = useVerificationNaming(() => accountStore.accounts.items);
 
-// Фильтр по уровню верификации: совету важно видеть, кого ещё предстоит
-// верифицировать на кооперативных участках (без базового уровня — нужен паспорт).
-const verificationFilterDefs: FilterDefinition[] = [
-  {
-    key: 'verification',
-    label: t('cooperative.listOfParticipantsPage.verificationFilterLabel'),
-    type: 'select',
-    options: [
-      { label: t('cooperative.listOfParticipantsPage.filterAll'), value: '' },
-      { label: t('cooperative.listOfParticipantsPage.filterNoPassport'), value: 'no_passport' },
-      { label: t('cooperative.listOfParticipantsPage.filterPassportVerified'), value: 'passport' },
-      { label: t('cooperative.listOfParticipantsPage.filterNotVerified'), value: 'none' },
-    ],
-  },
-];
-const filterValues = ref<FilterValues>({});
-
-// Отбор по верификации и постраничность делает сервер: уровни верификации
-// живут в цепи, и отбирать их на одной загруженной странице было бы неверно.
 const VERIFICATION_FILTER = {
   no_passport: 'NO_PASSPORT',
   passport: 'PASSPORT',
   none: 'NONE',
 } as const;
+type VerificationFilterKey = '' | keyof typeof VERIFICATION_FILTER;
 type AccountsInput = NonNullable<IGetAccounts['data']>;
 
-const PAGE_SIZE = 20;
-const page = ref(1);
-// Сортировка на сервере. По умолчанию — по дате добавления записи: она есть у
-// каждого, в отличие от даты вступления, которую ставит решение совета. Реестр
-// сортируется только по датам: остальные поля в базе узла не лежат.
-const SORT_FIELDS: Record<string, string> = { created_at: 'created_at', joined_at: 'joined_at' };
-const sortBy = ref('created_at');
-const sortDescending = ref(true);
-const pagination = computed(() => ({
-  page: page.value,
-  rowsPerPage: PAGE_SIZE,
-  rowsNumber: accountStore.accounts.totalCount,
-}));
-
-// Вторая вкладка — журнал верификаций: что, когда и кем сверено. Совету он
-// нужен как рабочая очередь: сверки с участков ждут его решения.
-const activeTab = ref('participants');
-const journalRef = ref<InstanceType<typeof VerificationsJournal> | null>(null);
-// Журнал верификаций читает и решает только председатель совета — остальным
-// сервер откажет, и вкладка была бы кнопкой в никуда.
-const tabs = computed((): PageTab[] => [
-  { key: 'participants', label: t('cooperative.listOfParticipantsPage.participantsTab'), count: accountStore.accounts.totalCount },
-  ...(session.isChairman ? [{ key: 'verifications', label: t('cooperative.listOfParticipantsPage.verificationsTab') }] : []),
+const verificationOptions = computed<Array<{ label: string; value: VerificationFilterKey }>>(() => [
+  { label: t('cooperative.listOfParticipantsPage.filterAll'), value: '' },
+  { label: t('cooperative.listOfParticipantsPage.filterNoPassport'), value: 'no_passport' },
+  { label: t('cooperative.listOfParticipantsPage.filterPassportVerified'), value: 'passport' },
+  { label: t('cooperative.listOfParticipantsPage.filterNotVerified'), value: 'none' },
 ]);
 
-// Сверка из реестра сразу попадает в журнал — перечитываем оба списка, чтобы
-// вкладки не расходились.
-const onVerificationChanged = async () => {
-  await loadParticipants();
-  await journalRef.value?.reload();
-};
+const selectedVerification = ref<VerificationFilterKey>('');
 
-// Инжектим кнопку добавления пользователя в заголовок
-const { registerAction } = useHeaderActions();
-const desktop = useDesktopStore();
-
-onMounted(() => {
-  // Добавление и импорт пайщиков — действия совета; тем, кто реестр только читает, кнопки не показываются.
-  if (!desktop.hasGrant('soviet', 'Participant:create')) return;
-  registerAction({
-    id: 'add-user',
-    component: AddUserButton,
-    order: 1,
-  });
-  registerAction({
-    id: 'import-participants',
-    component: ImportParticipantsButton,
-    order: 2,
-  });
+const activeFilterLabel = computed(() => {
+  if (!selectedVerification.value) {
+    return t('cooperative.listOfParticipantsPage.verificationFilterLabel');
+  }
+  const found = verificationOptions.value.find((o) => o.value === selectedVerification.value);
+  return found?.label ?? t('cooperative.listOfParticipantsPage.verificationFilterLabel');
 });
 
-const loadParticipants = async (silent = false) => {
+const PAGE_SIZE = 25;
+const SORT_FIELDS: Record<string, string> = { created_at: 'created_at', joined_at: 'joined_at' };
+const sortBy = ref('joined_at');
+const sortDescending = ref(true);
+
+const activeTab = ref('participants');
+const journalRef = ref<InstanceType<typeof VerificationsJournal> | null>(null);
+const pendingVerificationsCount = ref(0);
+
+const tabs = computed((): PageTab[] => [
+  {
+    key: 'participants',
+    label: t('cooperative.listOfParticipantsPage.participantsTab'),
+    count: accountStore.accounts.totalCount,
+  },
+  ...(session.isChairman
+    ? [
+        {
+          key: 'verifications',
+          label: t('cooperative.listOfParticipantsPage.verificationsTab'),
+          count: pendingVerificationsCount.value || undefined,
+        },
+      ]
+    : []),
+]);
+
+const hasMore = computed(
+  () => (accountStore.accounts.currentPage ?? 1) < (accountStore.accounts.totalPages ?? 1),
+);
+
+const currentFilter = (): AccountsInput => {
+  const key = selectedVerification.value;
+  return (key ? { verification: VERIFICATION_FILTER[key] } : {}) as AccountsInput;
+};
+
+const currentSort = () => ({
+  sortBy: `${SORT_FIELDS[sortBy.value] ?? 'joined_at'}:${sortDescending.value ? 'desc' : 'asc'}`,
+  sortOrder: (sortDescending.value ? 'DESC' : 'ASC') as 'DESC' | 'ASC',
+});
+
+const loadParticipants = async (page = 1, append = false, silent = false) => {
   try {
     if (!silent) onLoading.value = true;
-    const selected = filterValues.value.verification as keyof typeof VERIFICATION_FILTER | undefined;
-    const verification = selected ? VERIFICATION_FILTER[selected] : undefined;
-    await accountStore.getAccounts({
-      data: (verification ? { verification } : {}) as AccountsInput,
+    const variables = {
+      data: currentFilter(),
       options: {
-        page: page.value,
+        page,
         limit: PAGE_SIZE,
-        sortBy: `${SORT_FIELDS[sortBy.value] ?? 'created_at'}:${sortDescending.value ? 'desc' : 'asc'}`,
-        sortOrder: sortDescending.value ? 'DESC' : 'ASC',
+        ...currentSort(),
       },
-    });
-  } catch (e: any) {
-    // Фоновое перечитывание не пугает отказом: следующий сигнал повторит.
+    };
+    if (append) {
+      await accountStore.loadMoreAccounts(variables);
+    } else {
+      await accountStore.getAccounts(variables);
+    }
+  } catch (e: unknown) {
     if (!silent) FailAlert(e);
   } finally {
     onLoading.value = false;
   }
 };
 
+const reloadLoaded = async () => {
+  try {
+    await accountStore.reloadLoadedAccounts(currentFilter(), currentSort(), PAGE_SIZE);
+  } catch (e) {
+    console.warn('[participants] фоновое перечитывание не удалось', e);
+  }
+};
+
+const loadPendingVerificationsCount = async (): Promise<void> => {
+  if (!session.isChairman) return;
+  try {
+    pendingVerificationsCount.value = await fetchPendingVerificationsCount();
+  } catch (e) {
+    console.warn('[participants] фоновое чтение счётчика верификаций не удалось', e);
+  }
+};
+
 // Живой реестр: вступление, регистрационный взнос, блокировка, выход и сверка
-// личности меняют эти таблицы — страница перечитывается сама, без скелетона.
-useLiveReload(PARTICIPANT_LIVE_TABLES, () => loadParticipants(true));
+// личности меняют эти таблицы — все открытые порции перечитываются без мерцания.
+useLiveReload(PARTICIPANT_LIVE_TABLES, reloadLoaded);
+useLiveReload([{ code: 'core', table: 'verification_reviews' }], loadPendingVerificationsCount);
+
+const loadMore = () => {
+  if (onLoading.value || !hasMore.value) return;
+  void loadParticipants((accountStore.accounts.currentPage ?? 1) + 1, true);
+};
 
 const changeSort = (sort: { sortBy: string; descending: boolean }) => {
-  sortBy.value = SORT_FIELDS[sort.sortBy] ? sort.sortBy : 'created_at';
+  sortBy.value = SORT_FIELDS[sort.sortBy] ? sort.sortBy : 'joined_at';
   sortDescending.value = sort.descending;
-  page.value = 1;
-  void loadParticipants();
+  accountStore.clearAccounts();
+  void loadParticipants(1, false);
 };
 
-const goToPage = (next: number) => {
-  page.value = next;
-  void loadParticipants();
+const selectVerificationFilter = (value: VerificationFilterKey) => {
+  if (selectedVerification.value === value) return;
+  selectedVerification.value = value;
+  accountStore.clearAccounts();
+  void loadParticipants(1, false);
 };
 
-// Сменили отбор — показываем его с первой страницы.
-watch(
-  () => filterValues.value.verification,
-  () => {
-    page.value = 1;
-    void loadParticipants();
-  },
-);
+const onVerificationChanged = async () => {
+  await reloadLoaded();
+  if (journalRef.value) {
+    await journalRef.value.reload();
+  } else {
+    await loadPendingVerificationsCount();
+  }
+};
 
-loadParticipants();
+const onJournalChanged = async () => {
+  await reloadLoaded();
+};
+
+const { registerAction } = useHeaderActions();
+const desktop = useDesktopStore();
+
+onMounted(() => {
+  if (desktop.hasGrant('soviet', 'Participant:create')) {
+    registerAction({
+      id: 'add-user',
+      component: AddUserButton,
+      order: 1,
+    });
+    registerAction({
+      id: 'import-participants',
+      component: ImportParticipantsButton,
+      order: 2,
+    });
+  }
+  accountStore.clearAccounts();
+  void loadParticipants(1, false);
+  void loadPendingVerificationsCount();
+});
 
 const update = (
   account: IAccount,
@@ -210,41 +274,22 @@ const update = (
       account.private_account.organization_data = newData as IOrganizationData;
       break;
   }
-  // Смена паспорта снимает сверку на сервере — перечитываем реестр и журнал,
-  // чтобы бейдж верификации не показывал прежний уровень.
   void onVerificationChanged();
 };
 </script>
 
 <style lang="scss" scoped>
 .participants-page {
-  /* Сверху отступа нет: полоса вкладок примыкает к шапке, как ей и положено —
-     её собственная высота и нижняя линия и создают разделение. */
-  padding: 0 var(--p-6, 24px) var(--p-6, 24px);
+  padding: var(--p-6);
 }
 
-/* Таблица реестра в обрамлённой канон-поверхности */
-.participants-page__card {
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-lg, 16px);
-  overflow: hidden;
+.verification-filter-menu {
+  min-width: 240px;
 }
 
-/* Мобайл (<768px ⇒ q-table grid-режим): пайщики рендерятся карточками, у
-   каждой своя рамка. Внешняя обрамлённая поверхность страницы тут лишняя —
-   даёт «подложку»/двойное обрамление, поэтому убираем её, карточки лежат
-   прямо на холсте. На десктопе рамка остаётся (там таблица). */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .participants-page {
-    padding: 0 var(--p-4, 16px) var(--p-4, 16px);
-  }
-
-  .participants-page__card {
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    overflow: visible;
+    padding: var(--p-4);
   }
 }
 </style>

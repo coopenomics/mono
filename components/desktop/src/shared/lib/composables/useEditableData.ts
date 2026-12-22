@@ -1,59 +1,83 @@
-import { ref, watch } from 'vue';
+import { isRef, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 import isEqual from 'lodash/isEqual';
-import { t } from 'src/shared/i18n';
+
+const cloneData = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+/** Синхронизирует снимок формы с внешним источником, пока нет несохранённых правок. */
+function syncExternalData<T>(
+  source: MaybeRefOrGetter<T>,
+  originalData: Ref<any>,
+  editableData: Ref<any>,
+  isBusy: () => boolean,
+): void {
+  if (typeof source !== 'function' && !isRef(source)) return;
+  watch(
+    () => toValue(source),
+    (incoming) => {
+      if (!incoming || isBusy() || isEqual(incoming, originalData.value)) return;
+      const next = cloneData(incoming);
+      originalData.value = next;
+      editableData.value = cloneData(next);
+    },
+    { deep: true },
+  );
+}
 
 export function useEditableData<T extends Record<string, any>>(
-  initialData: T,
-  onSaveCallback: (updatedData: T) => void,
-  formRef?: { value: any } // Опциональная ссылка на форму
+  initialData: MaybeRefOrGetter<T>,
+  onSaveCallback: (updatedData: T) => void | boolean | Promise<void | boolean>,
+  formRef?: { value: any },
+  customValidate?: () => boolean,
 ) {
-  const originalData = ref(JSON.parse(JSON.stringify(initialData))); // Оригинальные данные
-  const editableData = ref(JSON.parse(JSON.stringify(initialData))); // Локальная копия данных
-  const isEditing = ref(false); // Флаг редактирования
-  const isDisabled = ref(false); // Флаг блокировки действий
+  const initialSnapshot = cloneData(toValue(initialData));
+  const originalData = ref<any>(initialSnapshot);
+  const editableData = ref<any>(cloneData(initialSnapshot));
+  const isEditing = ref(false);
+  const isDisabled = ref(false);
+  const isSaving = ref(false);
 
-  // Проверка валидности формы
-  const validateForm = async () => {
-    if (formRef?.value) {
-      const valid = await formRef.value.validate();
-      isDisabled.value = valid === false; // Блокируем действия, только если форма невалидна
+  const validateForm = async (): Promise<boolean> => {
+    let valid = customValidate ? customValidate() : true;
+    if (valid && formRef?.value?.validate) {
+      valid = (await formRef.value.validate()) !== false;
     }
+    isDisabled.value = !valid;
+    return valid;
   };
 
-  // Автоматически отслеживаем изменения в editableData
+  syncExternalData(initialData, originalData, editableData, () => isEditing.value || isSaving.value);
+
   watch(
     editableData,
     (newData) => {
-      isEditing.value = !isEqual(newData.value, originalData.value); // Глубокое сравнение объектов
-      validateForm(); // Проверка валидности формы при изменении данных
+      const changed = !isEqual(newData, originalData.value);
+      isEditing.value = changed;
+      if (changed) void validateForm();
+      else isDisabled.value = false;
     },
-    { deep: true, immediate: true }
+    { deep: true },
   );
 
-  const saveChanges = async () => {
-    if (isDisabled.value) {
-      throw new Error(t('composables.error.formInvalid'));
+  const saveChanges = async (): Promise<boolean> => {
+    if (!(await validateForm()) || isDisabled.value) return false;
+    isSaving.value = true;
+    try {
+      const result = await onSaveCallback(editableData.value as T);
+      if (result === false) return false;
+      originalData.value = cloneData(editableData.value);
+      isEditing.value = false;
+      return true;
+    } finally {
+      isSaving.value = false;
     }
-    originalData.value = JSON.parse(JSON.stringify(editableData.value));
-    onSaveCallback(editableData.value as T); // Передаем данные в коллбек
-    isEditing.value = false; // Завершаем редактирование
   };
 
   const cancelChanges = () => {
-    editableData.value = JSON.parse(JSON.stringify(originalData.value));
-    isEditing.value = false; // Завершаем редактирование
+    editableData.value = cloneData(originalData.value);
+    isEditing.value = false;
+    isDisabled.value = false;
+    formRef?.value?.resetValidation?.();
   };
 
-  // Проверяем форму сразу при инициализации, если есть ссылка
-  if (formRef?.value) {
-    validateForm();
-  }
-
-  return {
-    editableData,
-    isEditing,
-    isDisabled,
-    saveChanges,
-    cancelChanges,
-  };
+  return { editableData, isEditing, isDisabled, isSaving, saveChanges, cancelChanges };
 }

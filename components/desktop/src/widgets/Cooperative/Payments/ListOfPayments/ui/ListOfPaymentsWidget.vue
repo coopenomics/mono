@@ -195,7 +195,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
@@ -581,6 +581,16 @@ onMounted(async () => {
   const focus = route.query.focus;
   if (typeof focus === 'string' && focus) focusPaymentByHash(focus);
 });
+
+// Смена фильтра по пайщику (например сброс фильтра из контекстной строки)
+// перезагружает список без пересоздания виджета.
+watch(
+  () => props.username,
+  () => {
+    paymentStore.clear();
+    void loadPayments(1);
+  },
+);
 </script>
 
 <style lang="scss" scoped>

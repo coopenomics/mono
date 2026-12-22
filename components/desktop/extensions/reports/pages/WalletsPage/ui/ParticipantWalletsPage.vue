@@ -4,6 +4,12 @@
 //- программам и итогу (без замочков и техкодов) → правая панель пайщика
 //- (сумма крупно, разбивка по программам, последние операции).
 .participant-wallets-page
+  ParticipantContextBar(
+    v-if='queryUsername'
+    :username='queryUsername'
+    :from='fromOrigin'
+    @clear='clearParticipantFilter'
+  )
   FilterBar(
     :search='searchQuery'
     :search-placeholder='$t("reports.participantWalletsPage.searchLabel")'
@@ -127,8 +133,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ParticipantContextBar } from 'src/entities/Account'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { PARTICIPANT_WALLETS_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { uiLocale } from 'src/shared/i18n'
@@ -151,12 +158,41 @@ import {
 import { t as i18nT } from '../../../i18n'
 
 const { info } = useSystemStore()
+const route = useRoute()
 const router = useRouter()
 const registries = useDeskRegistries()
 
+const queryUsername = computed(() =>
+  typeof route.query.username === 'string' ? route.query.username : '',
+)
+const fromOrigin = computed(() =>
+  typeof route.query.from === 'string' ? route.query.from : undefined,
+)
+
 const loading = ref(true)
 const firstLoad = useFirstLoad(loading)
-const searchQuery = ref('')
+const searchQuery = ref(queryUsername.value)
+
+const clearParticipantFilter = (): void => {
+  searchQuery.value = ''
+  const nextQuery = { ...route.query }
+  delete nextQuery.username
+  delete nextQuery.from
+  void router.replace({ name: route.name ?? 'reports-wallets-participants', params: route.params, query: nextQuery })
+}
+
+watch(queryUsername, (next) => {
+  if (next && searchQuery.value !== next) searchQuery.value = next
+})
+
+watch(searchQuery, (next) => {
+  if (!next.trim() && queryUsername.value) {
+    const nextQuery = { ...route.query }
+    delete nextQuery.username
+    delete nextQuery.from
+    void router.replace({ name: route.name ?? 'reports-wallets-participants', params: route.params, query: nextQuery })
+  }
+})
 
 const data = ref<IProgramsAndWallets>({
   programs: [],

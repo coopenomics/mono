@@ -22,6 +22,14 @@ export function verificationReviewStatusView(status: string): VerificationReview
   return STATUS_VIEW[status] ?? { label: status, variant: 'neutral' };
 }
 
+/** Количество сверок, ждущих решения совета — для бейджа на вкладке реестра. */
+export async function fetchPendingVerificationsCount(): Promise<number> {
+  const pending = await api.listVerificationReviews({
+    status: Zeus.VerificationReviewStatus.Pending,
+  });
+  return pending.length;
+}
+
 /**
  * Журнал верификаций и решения совета. Сверки, ждущие проверки, идут первыми:
  * пока совет не решил, пайщик уже получает имущество, и очередь — рабочая, а
@@ -29,7 +37,7 @@ export function verificationReviewStatusView(status: string): VerificationReview
  */
 export function useVerificationReviews() {
   const reviews = ref<IVerificationReview[]>([]);
-  const loading = ref(false);
+  const loading = ref(true);
   const deciding = ref('');
 
   const pending = computed(() =>

@@ -3,10 +3,10 @@
 //- когда сообщать было нечего (анкет не было) — не показывает ничего, даже
 //- заголовка.
 .candidate-intake(v-if='(failed && !quiet) || hasContent')
-  .candidate-intake__title.t-sm.t-muted {{ title }}
+  .candidate-intake__title.t-sm.t-muted(v-if='!hideTitle') {{ title }}
   .candidate-intake__error.t-sm.t-muted(v-if='failed') {{ $t('registration.candidateIntakeAnswers.error') }}
   template(v-else)
-    DataRow(v-if='programTitle', :label='$t("registration.candidateIntakeAnswers.programLabel")', :value='programTitle')
+    DataRow(v-if='programTitle', :label='$t("registration.candidateIntakeAnswers.programLabel")', :value='programTitle', align='spread')
     IntakeAnswersView(v-if='intake?.answers.length', :answers='intake.answers')
 </template>
 
@@ -22,13 +22,24 @@ const props = withDefaults(
   defineProps<{
     username: string;
     title?: string;
+    /** Скрыть заголовок блока (когда он уже задан родительской вкладкой). */
+    hideTitle?: boolean;
     /** Показывать ли программу вступления рядом с ответами. */
     withProgram?: boolean;
     /** Не сообщать о недоступности сведений — там, где блок лишь дополнение. */
     quiet?: boolean;
   }>(),
-  { title: t('registration.candidateIntakeAnswers.title'), withProgram: false, quiet: false },
+  {
+    title: t('registration.candidateIntakeAnswers.title'),
+    hideTitle: false,
+    withProgram: false,
+    quiet: false,
+  },
 );
+
+const emit = defineEmits<{
+  (e: 'availability', hasContent: boolean): void;
+}>();
 
 const intake = ref<ICandidateIntake | null>(null);
 const failed = ref(false);
@@ -37,6 +48,8 @@ const programTitle = computed(() =>
   props.withProgram ? registrationProgramTitle(intake.value?.program_key) : '',
 );
 const hasContent = computed(() => Boolean(intake.value?.answers.length) || Boolean(programTitle.value));
+
+watch(hasContent, (val) => emit('availability', val), { immediate: true });
 
 watch(
   () => props.username,

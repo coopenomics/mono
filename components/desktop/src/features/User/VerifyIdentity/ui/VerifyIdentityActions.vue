@@ -4,7 +4,7 @@
 .verify-identity(v-if='canManage')
   BaseButton(
     v-if='!isVerified',
-    variant='secondary',
+    variant='primary',
     size='sm',
     :loading='loading',
     @click='confirmOpen = true'
@@ -14,7 +14,7 @@
     | {{ $t('user.verifyIdentityActions.verify') }}
   BaseButton(
     v-else,
-    variant='ghost',
+    variant='secondary',
     size='sm',
     :loading='loading',
     @click='revokeOpen = true'

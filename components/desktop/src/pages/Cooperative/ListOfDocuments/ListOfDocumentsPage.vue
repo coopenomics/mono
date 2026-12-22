@@ -10,8 +10,15 @@ PageTabs(v-if='showTabs', :tabs='tabs', :active-key='activeTab', hoist)
 //- (подсветка «Реестр документов» в matched).
 router-view(v-if='!isDocumentsRoot', @changed='loadAttention')
 q-page.documents-page(v-else)
+  ParticipantContextBar.q-mb-md(
+    v-if='filterUsername',
+    :username='filterUsername',
+    :from='fromOrigin',
+    @clear='clearParticipantFilter'
+  )
   ListOfDocumentsWidget(
-    :username='coopname',
+    :key='targetUsername',
+    :username='targetUsername',
     :filter='{}',
     :showFilter='false',
     :initialDocumentType='typeForToggle',
@@ -21,7 +28,8 @@ q-page.documents-page(v-else)
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { ParticipantContextBar } from 'src/entities/Account';
 import { useSystemStore } from 'src/entities/System/model';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { ListOfDocumentsWidget } from 'src/widgets/Cooperative/Documents/ListOfDocuments/ui';
@@ -35,9 +43,24 @@ import type { DocumentType } from 'src/entities/Document/model/types';
 import { t } from 'src/shared/i18n';
 
 const route = useRoute();
+const router = useRouter();
 const system = useSystemStore();
 const { info } = system;
 const coopname = computed(() => info.coopname);
+const filterUsername = computed(() =>
+  typeof route.query.username === 'string' ? route.query.username : '',
+);
+const fromOrigin = computed(() =>
+  typeof route.query.from === 'string' ? route.query.from : undefined,
+);
+const targetUsername = computed(() => filterUsername.value || coopname.value);
+
+const clearParticipantFilter = (): void => {
+  const nextQuery = { ...route.query };
+  delete nextQuery.username;
+  delete nextQuery.from;
+  void router.replace({ name: route.name ?? 'documents', params: route.params, query: nextQuery });
+};
 const isDocumentsRoot = computed(() => route.name === 'documents');
 const isTemplates = computed(() => route.name === 'document-templates');
 const isPowersOfAttorney = computed(() => route.name === 'document-powers-of-attorney');

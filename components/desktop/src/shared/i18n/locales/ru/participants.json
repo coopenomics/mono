@@ -1,12 +1,20 @@
 {
   "participants": {
+    "contextBar": {
+      "backToParticipant": "К пайщику",
+      "backToRegistry": "К реестру пайщиков",
+      "filteredByLabel": "Пайщик:",
+      "showAllLabel": "Показать всех"
+    },
     "participantCard": {
       "accountNameLabel": "Имя аккаунта",
+      "addedDate": "Добавлен {date}",
       "copiedSuccess": "Скопировано",
       "copyError": "Не удалось скопировать",
       "copyLabel": "Скопировать",
       "dateMissing": "Дата не указана",
-      "emailMissing": "Email не указан"
+      "emailMissing": "Email не указан",
+      "joinedDate": "Вступил {date}"
     },
     "participantDetailsPage": {
       "backLabel": "К реестру пайщиков",
@@ -15,15 +23,51 @@
       "notFoundTitle": "Пайщик не найден"
     },
     "participantDetails": {
+      "accountLabel": "Аккаунт",
+      "addedAtLabel": "Добавлен",
+      "branchLabel": "Кооперативный участок",
+      "intakeTab": "Вступление",
+      "joinedAtLabel": "Дата вступления",
+      "joinedShortLabel": "Вступил",
+      "linkDocuments": "Документы",
+      "linkOperations": "Операции",
+      "linkPayments": "Платежи",
+      "linkProcesses": "Процессы",
+      "linkWallets": "Кошельки",
       "notVerified": "Не верифицирован",
+      "organizationSection": "Сведения об организации",
+      "overviewTab": "Обзор",
+      "passportSection": "Паспортные данные",
+      "personalSection": "Личные данные",
+      "representativeSection": "Представитель",
+      "requisitesSection": "Реквизиты и адрес",
+      "statusLabel": "Статус",
+      "stepBaselinePassedDesc": "Подтверждён вступительным платежом",
+      "stepBaselinePendingDesc": "Присваивается после оплаты вступительного взноса",
+      "stepBaselineTitle": "Начальный уровень",
+      "stepNotPassed": "Не пройден",
+      "stepPassed": "Пройден",
+      "stepPassportPassedDesc": "Документ сверен лично",
+      "stepPassportPendingDesc": "Личная сверка паспорта в совете или на участке",
+      "stepPassportTitle": "Базовый уровень",
+      "typeEntrepreneur": "ИП",
+      "typeIndividual": "Физлицо",
+      "typeLabel": "Тип",
+      "typeOrganization": "Организация",
+      "verificationCurrentSubtitle": "Текущий уровень — {level}",
       "verificationHint": "Личность подтверждает председатель совета или кооперативный участок при предъявлении паспорта",
+      "verificationNoneSubtitle": "Личность пока не подтверждена",
+      "verificationTab": "Верификация",
       "verificationTitle": "Верификация личности"
     },
     "participantsTable": {
+      "addedPrefix": "добавлен {date}",
       "column": {
+        "address": "Адрес",
         "createdAt": "Добавлен",
-        "joinedAt": "Дата вступления",
+        "joinedAt": "Вступление",
         "name": "ФИО / Наименование",
+        "participant": "Пайщик",
         "status": "Статус",
         "username": "Аккаунт",
         "verification": "Верификация"
@@ -34,11 +78,14 @@
       "emptyBody": "Под выбранный фильтр никто не подходит, или в кооперативе пока нет пайщиков.",
       "emptyLabel": "Пайщики",
       "emptyTitle": "Пайщиков не найдено",
+      "loadMoreLabel": "Загрузить ещё",
       "missingValue": "отсутствует",
       "notVerified": "Не верифицирован",
       "notVerifiedTooltip": "Личность не подтверждена: паспорт сверяет председатель совета или кооперативный участок",
       "openFullPageAriaLabel": "Открыть пайщика на отдельной странице",
-      "openFullPageButton": "Открыть страницу"
+      "openFullPageButton": "Открыть страницу",
+      "rangeEmptyLabel": "0 из {total}",
+      "rangeLabel": "1–{shown} из {total}"
     }
   }
 }
