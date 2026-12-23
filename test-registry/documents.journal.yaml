@@ -108,4 +108,5 @@ cases:
     scenario: Совет или пайщик ищет протокол по номеру («протокол 18», «протокол № 18», «номер 18») в поиске по документам и в глобальном поиске
     expect: запрос строится под штатный PostgreSQL FTS (search_vector + GIN), находит протокол и заявление с номером протокола, выдаёт номер протокола в заголовке результата и соблюдает охват participants для пайщика
     test: components/controller/src/domain/document/services/document-search-query.spec.ts
+    api: components/api-tests/src/documents/journal.test.ts
     status: passing

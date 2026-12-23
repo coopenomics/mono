@@ -12,6 +12,10 @@ const DOCUMENTS = `query($d: GetDocumentsInput!){ getDocuments(data:$d){ totalCo
   statement { documentAggregate { document { hash meta } } }
 } } }`
 
+const SEARCH_DOCUMENTS = `query($d: SearchDocumentsInput!){ searchDocuments(data:$d){
+  hash full_title username signer registry_id created_at
+} }`
+
 interface Row {
   title: string | null
   role: string | null
@@ -95,5 +99,24 @@ describe('реестр документов: журнал', () => {
         expect(subject === undefined || subject === who.account || item.role !== 'statement', `чужая строка: ${item.registry_hash}`).toBe(true)
       }
     }
+  })
+
+  it(caseName('documents.journal.09', 'поиск по протоколу («протокол N») находит документ по FTS с номером протокола в заголовке'), async () => {
+    const flat = await list(chair, COOP, { view: 'FLAT' })
+    const decisionRow = flat.items.find(item => item.role === 'decision')
+    const meta = decisionRow?.statement?.documentAggregate?.document?.meta
+    const parsed = typeof meta === 'string' ? (() => { try { return JSON.parse(meta) } catch { return {} } })() : (meta ?? {})
+    const decisionId = Number((parsed as { decision_id?: unknown }).decision_id)
+    if (!Number.isFinite(decisionId) || decisionId <= 0) return
+
+    const res = await gql<any>(chair, SEARCH_DOCUMENTS, {
+      d: { query: `протокол ${decisionId}`, limit: 20 },
+    })
+    const hits = (res.searchDocuments ?? []) as Array<{ hash: string; full_title: string }>
+    expect(hits.length, `поиск «протокол ${decisionId}» не вернул результатов`).toBeGreaterThan(0)
+    expect(
+      hits.some(hit => hit.full_title.includes(`№ ${decisionId}`)),
+      `в выдаче нет протокола № ${decisionId}`,
+    ).toBe(true)
   })
 })
