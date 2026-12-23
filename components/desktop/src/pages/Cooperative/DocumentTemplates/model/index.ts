@@ -50,22 +50,29 @@ export const needsCouncil = (t: IDocumentTemplate): boolean =>
   (t.state === DocumentApprovalState.NotApproved || t.state === DocumentApprovalState.Outdated);
 
 /**
- * Группирует выбранные шаблоны по приложению-владельцу: сервер выносит на совет
- * отдельное решение на каждое приложение, сохраняя привязку шагов подключения.
+ * Группирует выбранные шаблоны по приложению-владельцу и пакету (`bundle`):
+ * документы одного пакета направляются в совет одним решением (с общим `vars_field`
+ * и шагом онбординга), а шаблоны разных пакетов не смешиваются и не теряют
+ * запись реквизитов протокола и закрытие шагов подключения.
  */
-export const groupTemplatesByExtension = (
+export const groupTemplatesForProposal = (
   items: IDocumentTemplate[],
-): Array<{ extension_name: string; templates: IDocumentTemplate[] }> => {
-  const byExtension = new Map<string, IDocumentTemplate[]>();
+): Array<{ extension_name: string; bundle: string | null; templates: IDocumentTemplate[] }> => {
+  const batches = new Map<
+    string,
+    { extension_name: string; bundle: string | null; templates: IDocumentTemplate[] }
+  >();
   for (const item of items) {
-    const list = byExtension.get(item.extension_name) ?? [];
-    list.push(item);
-    byExtension.set(item.extension_name, list);
+    const bundle = item.bundle ?? null;
+    const key = `${item.extension_name}::${bundle ?? '__other__'}`;
+    const existing = batches.get(key);
+    if (existing) {
+      existing.templates.push(item);
+    } else {
+      batches.set(key, { extension_name: item.extension_name, bundle, templates: [item] });
+    }
   }
-  return [...byExtension.entries()].map(([extension_name, templates]) => ({
-    extension_name,
-    templates,
-  }));
+  return [...batches.values()];
 };
 
 export { DOCUMENT_TEMPLATES_LIVE_TABLES } from './live';

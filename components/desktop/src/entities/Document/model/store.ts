@@ -24,6 +24,7 @@ interface IDocumentStore {
   listOptions: Ref<IDocumentListOptions>
   setListOptions: (options: Partial<IDocumentListOptions>, username: string, filter: Record<string, any>) => Promise<void>
   resetListOptions: () => void
+  ensureListOptionsScope: (scope: string) => void
 }
 
 /** Вид выдачи и фильтры реестра документов. */
@@ -50,6 +51,7 @@ export const useDocumentStore = defineStore(namespace, (): IDocumentStore => {
   const loading = ref(false)
   const documentType = ref<DocumentType>('newsubmitted')
   const listOptions = ref<IDocumentListOptions>(defaultListOptions())
+  const optionsScope = ref<string | null>(null)
 
   /** Поля запроса по виду, фильтрам и сортировке; пустые фильтры в запрос не попадают. */
   const optionFields = () => ({
@@ -226,10 +228,22 @@ export const useDocumentStore = defineStore(namespace, (): IDocumentStore => {
     listOptions.value = defaultListOptions()
   }
 
+  /**
+   * Сбрасывает фильтры только при смене контекста реестра (совет ↔ пайщик или
+   * другой фильтр пайщика), чтобы возврат из карточки документа сохранял выбор.
+   */
+  const ensureListOptionsScope = (scope: string) => {
+    if (optionsScope.value !== scope) {
+      listOptions.value = defaultListOptions()
+      optionsScope.value = scope
+    }
+  }
+
   return {
     listOptions,
     setListOptions,
     resetListOptions,
+    ensureListOptionsScope,
     documents,
     loading,
     documentType,
