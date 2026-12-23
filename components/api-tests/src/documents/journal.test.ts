@@ -75,15 +75,24 @@ describe('реестр документов: журнал', () => {
   it(caseName('documents.journal.04', 'тип документа сужает выдачу до документов этого типа'), async () => {
     // Тип берётся из самой выдачи: набор документов зависит от того, как
     // засеян стенд (на полигоне пайщиков заводит председатель, без заявления
-    // на вступление).
+    // на вступление). Для свободных решений (599) каждая строка хранит
+    // собственный предмет из meta.title (C28-122), поэтому для проверки
+    // единого названия по шаблону берём обычный тип.
+    const FREE_DECISION_REGISTRY_ID = 599
     const flat = await list(chair, COOP, { view: 'FLAT' })
-    const registryId = flat.items.map(registryIdOf).find(id => id > 0)
+    const registryId =
+      flat.items.map(registryIdOf).find(id => id > 0 && id !== FREE_DECISION_REGISTRY_ID) ??
+      flat.items.map(registryIdOf).find(id => id > 0)
     expect(registryId, 'в журнале нет документов с типом').toBeTruthy()
     const ofType = await list(chair, COOP, { view: 'FLAT', registry_ids: [registryId] })
     expect(ofType.total).toBeGreaterThan(0)
     expect(ofType.total).toBeLessThanOrEqual(flat.total)
     expect(ofType.items.every(i => registryIdOf(i) === registryId), 'в выдаче только документы этого типа').toBe(true)
-    expect(ofType.items.every(i => i.title === ofType.items[0].title)).toBe(true)
+    if (registryId !== FREE_DECISION_REGISTRY_ID) {
+      expect(ofType.items.every(i => i.title === ofType.items[0].title)).toBe(true)
+    } else {
+      expect(ofType.items.every(i => (i.title?.trim().length ?? 0) > 0)).toBe(true)
+    }
   })
 
   it(caseName('documents.journal.05', 'пайщик в обоих видах видит только свои документы'), async () => {
