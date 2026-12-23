@@ -148,7 +148,7 @@ export async function phase09(): Promise<void> {
       data: {
         project_hash: COMPONENT_HASH,
         usernames: ['ivanpetrov', 'ekaterina'],
-        roles: ['executor'],
+        roles: ['EXECUTOR'],
       },
     },
   )
