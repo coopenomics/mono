@@ -73,29 +73,10 @@ export class DocumentInteractor {
       : result.items;
     const items = visible.map((item, index) => {
       const row = result.rows[index];
-      // Если packageVisibleTo скрыл чужое заявление (например, поставщику выдан
-      // только его акт), название строки берём по видимому документу пакета, а не
-      // по скрытому заявлению заказчика.
-      const leadDoc =
-        item.statement?.documentAggregate ??
-        item.decision?.documentAggregate ??
-        item.acts?.[0]?.documentAggregate ??
-        item.links?.[0];
-      const leadMeta = (leadDoc?.document?.meta ?? leadDoc?.rawDocument?.meta) as
-        | { title?: unknown; registry_id?: unknown }
-        | undefined;
-      const metaTitle = typeof leadMeta?.title === 'string' ? leadMeta.title : undefined;
-      const effectiveRegistryId =
-        !item.statement && typeof leadMeta?.registry_id === 'number'
-          ? leadMeta.registry_id
-          : row?.registry_id;
-      const fallbackTitle = !item.statement
-        ? (leadDoc?.rawDocument?.full_title ?? '')
-        : (row?.full_title ?? '');
       return {
         ...item,
         registry_hash: result.hashes?.[index] ?? null,
-        title: documentTitle(effectiveRegistryId, fallbackTitle, metaTitle),
+        title: this.resolveVisibleTitle(item, row),
         signed_at: row?.signed_at ?? null,
         role: row?.role ?? null,
       };
@@ -107,6 +88,37 @@ export class DocumentInteractor {
       totalPages: Math.ceil(result.total / limit) || 0,
       currentPage: page,
     };
+  }
+
+  /**
+   * Название строки реестра. Если `packageVisibleTo` скрыл чужое заявление
+   * (например, поставщику выдан только его акт), берём тип и название видимого документа.
+   */
+  private resolveVisibleTitle(
+    item: DocumentPackageAggregateDomainInterface,
+    row?: { registry_id?: number | null; full_title?: string | null }
+  ): string {
+    const leadDoc = this.pickVisibleLeadDocument(item);
+    const leadMeta = (leadDoc?.document?.meta ?? leadDoc?.rawDocument?.meta) as
+      | { title?: unknown; registry_id?: unknown }
+      | undefined;
+    const metaTitle = typeof leadMeta?.title === 'string' ? leadMeta.title : undefined;
+    if (item.statement) {
+      return documentTitle(row?.registry_id, row?.full_title ?? '', metaTitle);
+    }
+    const registryId = typeof leadMeta?.registry_id === 'number' ? leadMeta.registry_id : row?.registry_id;
+    return documentTitle(registryId, leadDoc?.rawDocument?.full_title ?? '', metaTitle);
+  }
+
+  private pickVisibleLeadDocument(
+    item: DocumentPackageAggregateDomainInterface
+  ): DocumentAggregateDomainInterface | undefined {
+    return (
+      item.statement?.documentAggregate ??
+      item.decision?.documentAggregate ??
+      item.acts?.[0]?.documentAggregate ??
+      item.links?.[0]
+    );
   }
 
   // Прежний фильтр был по ИМЕНИ действия, не по статусу-партиции:
