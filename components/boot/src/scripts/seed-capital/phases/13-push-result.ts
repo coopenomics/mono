@@ -31,7 +31,7 @@ import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash, randomBytes } from 'node:crypto'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
-import { setDocumentSignatures } from '../../../utils/setDocumentSignatures'
+import { signedDocumentByMany } from '../signed-document'
 import { signProtocol } from '../../../tests/shared/signProtocol'
 import { signVote } from '../../../tests/shared/signVote'
 
@@ -71,7 +71,7 @@ async function pushResult(
   username: string,
   contributionAmount: string,
   resultHash: string,
-  statement: ReturnType<typeof setDocumentSignatures>,
+  statement: ReturnType<typeof signedDocumentByMany>,
 ) {
   log(`capital::pushrslt ${username} → contribution=${contributionAmount} (result_hash=${resultHash.slice(0, 12)}...)`)
   await blockchain.api.transact({
@@ -176,7 +176,7 @@ async function signAct1(
   blockchain: Blockchain,
   username: string,
   resultHash: string,
-  act: ReturnType<typeof setDocumentSignatures>,
+  act: ReturnType<typeof signedDocumentByMany>,
 ) {
   log(`capital::signact1 ${username} → ${resultHash.slice(0, 12)}...`)
   await blockchain.api.transact({
@@ -197,7 +197,7 @@ async function signAct1(
 async function signAct2(
   blockchain: Blockchain,
   resultHash: string,
-  act: ReturnType<typeof setDocumentSignatures>,
+  act: ReturnType<typeof signedDocumentByMany>,
 ) {
   log(`soviet::confirmapprv (capital::signact2) ${CHAIRMAN} → ${resultHash.slice(0, 12)}...`)
   await blockchain.api.transact({
@@ -217,11 +217,11 @@ async function signAct2(
 
 async function contributeForUser(blockchain: Blockchain, username: string, amount: string) {
   const resultHash = randomSha256()
-  const statement = setDocumentSignatures([username])
+  const statement = signedDocumentByMany([username])
   await pushResult(blockchain, username, amount, resultHash, statement)
   await processLastDecision(blockchain)
   await signAct1(blockchain, username, resultHash, statement)
-  const act2 = setDocumentSignatures([username, CHAIRMAN])
+  const act2 = signedDocumentByMany([username, CHAIRMAN])
   await signAct2(blockchain, resultHash, act2)
 }
 

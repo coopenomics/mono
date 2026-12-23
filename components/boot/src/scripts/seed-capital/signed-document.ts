@@ -52,3 +52,19 @@ export function signedDocumentBy(signer: string, hash = FAKE_DOCUMENT_HASH) {
     }],
   }
 }
+
+/** Несколько подписей одним документом2: каждая — ключом своего аккаунта. */
+export function signedDocumentByMany(signers: string[], hash = FAKE_DOCUMENT_HASH) {
+  const signatures = signers.map((signer, index) => ({
+    ...signedDocumentBy(signer, hash).signatures[0],
+    id: index + 1,
+  }))
+  return {
+    version: '1.0.0',
+    hash,
+    doc_hash: hash,
+    meta_hash: hash,
+    meta: '{}',
+    signatures,
+  }
+}
