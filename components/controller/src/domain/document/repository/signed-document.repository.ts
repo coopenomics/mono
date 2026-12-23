@@ -165,7 +165,7 @@ export interface SignedDocumentRepository {
    *  decision/act/link (на пакет может приходиться несколько заявлений с разными подписантами). */
   findByPackage(coopname: string, packageHash: string): Promise<SignedDocumentPackageRow[]>;
 
-  /** Поиск по реестру (ILIKE по signers_text/full_title/content_text/username). */
+  /** Полнотекстовый поиск по реестру (PostgreSQL FTS по search_vector + GIN). */
   search(params: SignedDocumentSearchParams): Promise<SignedDocumentSearchHit[]>;
 
   /** Список готовых агрегатов с пагинацией и фильтрами (read-path getDocuments). */

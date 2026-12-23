@@ -1,9 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type SelectQueryBuilder } from 'kysely';
+import { sql, type RawBuilder, type SelectQueryBuilder } from 'kysely';
 import { affectedCount } from '@coopenomics/extension-kit';
 import { SignedDocumentStatus } from '~/domain/document/enums/signed-document-status.enum';
 import { SignedDocumentRole } from '~/domain/document/enums/signed-document-role.enum';
 import { documentTitle } from '~/domain/document/services/document-title';
+import {
+  buildDocumentTsQuery,
+  formatSearchDocumentTitle,
+} from '~/domain/document/services/document-search-query';
 import type { DocumentPackageAggregateDomainInterface } from '~/domain/document/interfaces/document-package-aggregate-domain.interface';
 import { personFullName } from '~/shared/utils/person-name';
 import type {
@@ -152,35 +156,39 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
   }
 
   async search(params: SignedDocumentSearchParams): Promise<SignedDocumentSearchHit[]> {
-    let query = this.db.selectFrom('signed_documents').selectAll().where('coopname', '=', params.coopname);
+    // Скоуп по пайщику: не-член совета ищет только в своих документах и пакетах,
+    // где он участвует (та же логика охвата, что у реестра getDocuments).
+    let query = this.withParticipantScope(
+      this.db.selectFrom('signed_documents').where('coopname', '=', params.coopname),
+      params.username
+    );
 
-    // Скоуп по пайщику: не-член совета ищет только в своих документах (см. SearchResolver).
-    if (params.username) query = query.where('username', '=', params.username);
-
-    const text = params.query?.trim();
-    if (text) {
-      const pattern = `%${text}%`;
-      query = query.where((eb) =>
-        eb.or([
-          eb('signers_text', 'ilike', pattern),
-          eb('full_title', 'ilike', pattern),
-          eb('content_text', 'ilike', pattern),
-          eb('username', 'ilike', pattern),
-        ])
-      );
+    const tsQuery = this.buildTsQueryExpr(params.query);
+    if (tsQuery) {
+      query = query.where(sql<boolean>`search_vector @@ ${tsQuery}`);
+    } else if (params.query?.trim()) {
+      // Строка без букв и цифр (например, одни знаки препинания) — совпадений нет.
+      return [];
     }
 
-    const rows = await query
+    let ordered = query.selectAll();
+    if (tsQuery) {
+      ordered = ordered.orderBy(sql`ts_rank_cd(search_vector, ${tsQuery}, 1)`, 'desc');
+    }
+
+    const rows = await ordered
+      .orderBy('signed_at', (order) => order.desc().nullsLast())
       .orderBy('document_created_at', (order) => order.desc().nullsLast())
       .limit(params.limit)
       .execute();
 
     return rows.map((row) => {
       const aggregate = row.document_aggregate as unknown as DocumentPackageAggregateDomainInterface | null;
+      const baseTitle = documentTitle(row.registry_id, row.full_title, this.extractTitle(aggregate, ''));
       return {
         hash: row.hash,
-        // Название по типу документа (текущая редакция шаблона); для свободных решений — meta.title.
-        full_title: documentTitle(row.registry_id, row.full_title, this.extractTitle(aggregate, '')),
+        // Название по типу документа + номер протокола (для свободных решений — meta.title).
+        full_title: formatSearchDocumentTitle(baseTitle, row.role, this.extractDecisionId(aggregate)),
         username: row.username,
         signer: this.extractSignerFio(aggregate, row.username),
         coopname: row.coopname,
@@ -189,6 +197,29 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
         highlights: [],
       };
     });
+  }
+
+  /** Выражение PostgreSQL tsquery для GIN-индекса `search_vector` (без внешних расширений). */
+  private buildTsQueryExpr(rawQuery: string | undefined): RawBuilder<unknown> | null {
+    const tsQueryText = buildDocumentTsQuery(rawQuery);
+    if (!tsQueryText) return null;
+    return sql`COALESCE(NULLIF(to_tsquery('russian', ${tsQueryText}), ''::tsquery), to_tsquery('simple', ${tsQueryText}))`;
+  }
+
+  /** Охват пайщика: владелец заявления либо участник/подписант документа (GIN по participants). */
+  private withParticipantScope(query: ListQuery, username: string | undefined): ListQuery {
+    if (!username) return query;
+    return query.where((eb) =>
+      eb.or([eb('username', '=', username), sql<boolean>`${sql.ref('participants')} @> ARRAY[${username}]::text[]`])
+    );
+  }
+
+  /** Номер протокола совета из meta самого решения или связанного решения пакета. */
+  private extractDecisionId(aggregate: DocumentPackageAggregateDomainInterface | null): number | null {
+    const stmtMeta = aggregate?.statement?.documentAggregate?.document?.meta as { decision_id?: unknown } | undefined;
+    const decMeta = aggregate?.decision?.documentAggregate?.document?.meta as { decision_id?: unknown } | undefined;
+    const num = Number(stmtMeta?.decision_id ?? decMeta?.decision_id);
+    return Number.isFinite(num) && num > 0 ? num : null;
   }
 
   /** Наименование документа из meta.title готового агрегата; fallback — сохранённый full_title. */
@@ -262,17 +293,10 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
     if (params.signedFrom) next = next.where('signed_at', '>=', params.signedFrom);
     if (params.signedTo) next = next.where('signed_at', '<=', params.signedTo);
     if (params.registryIds?.length) next = next.where('registry_id', 'in', params.registryIds);
-    const text = params.query?.trim();
-    if (!text) return next;
-    const pattern = `%${text}%`;
-    return next.where((eb) =>
-      eb.or([
-        eb('full_title', 'ilike', pattern),
-        eb('signers_text', 'ilike', pattern),
-        eb('content_text', 'ilike', pattern),
-        eb('username', 'ilike', pattern),
-      ])
-    );
+    const tsQuery = this.buildTsQueryExpr(params.query);
+    if (tsQuery) return next.where(sql<boolean>`search_vector @@ ${tsQuery}`);
+    if (params.query?.trim()) return next.where(sql<boolean>`false`);
+    return next;
   }
 
   /** Охват выдачи: статус, действие, пайщик, документ, пакет, диапазон блоков. */
@@ -280,15 +304,9 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
     let next = query;
     if (params.status) next = next.where('status', '=', params.status);
     if (params.actions && params.actions.length > 0) next = next.where('action', 'in', params.actions);
-    if (params.username) {
-      // Пакеты пайщика: он владелец заявления либо субъект или подписант
-      // документа пакета (участник). Состав чужого пакета режет выдача —
-      // `packageVisibleTo` в интеракторе реестра.
-      const username = params.username;
-      next = next.where((eb) =>
-        eb.or([eb('username', '=', username), sql<boolean>`${sql.ref('participants')} @> ARRAY[${username}]::text[]`])
-      );
-    }
+    // Пакеты пайщика: владелец заявления либо субъект/подписант документа пакета.
+    // Состав чужого пакета режет выдача — `packageVisibleTo` в интеракторе реестра.
+    next = this.withParticipantScope(next, params.username);
     // Стол шлёт хэш в верхнем регистре, реестр хранит его в регистре агрегата — сверка без учёта регистра.
     if (params.hash) next = next.where(sql<boolean>`upper(hash) = upper(${params.hash})`);
     // Пакет — хэш процесса: история операций учёта знает его, а хэш самого документа — нет.

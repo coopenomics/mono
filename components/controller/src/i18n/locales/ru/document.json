@@ -10,6 +10,10 @@
     },
     "globalSearch": {
       "documentsGroup": "Документы"
+    },
+    "search": {
+      "protocolOnly": "Протокол № {id}",
+      "titleWithProtocol": "{title} · Протокол № {id}"
     }
   },
   "errors": {

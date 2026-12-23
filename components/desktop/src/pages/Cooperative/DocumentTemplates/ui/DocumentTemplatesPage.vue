@@ -136,7 +136,7 @@ q-page.document-templates
                 @click='openTemplateViewer(row)'
               )
 
-  BaseDialog(v-model='viewer.open', :title='viewer.title', maximized)
+  BaseDialog(v-model='viewer.open', :title='viewer.title', size='xl')
     .document-templates__viewer-switch(v-if='viewerEditionOptions.length > 1')
       BaseSegmented(
         :model-value='viewer.edition',
@@ -150,11 +150,8 @@ q-page.document-templates
       //- Бланк показывается тем же компонентом, что и подписанные документы в
       //- реестре: стили шаблона живут в shadow DOM, как в PDF. Хэшей и подписей
       //- у бланка нет — агрегат минимальный, блок подписей скрыт.
-      BaseDocument(v-if='viewerAggregate', :document-aggregate='viewerAggregate')
-      .t-sm.t-muted.q-mt-md(v-if='viewer.text_hash')
-        | {{ $t('cooperative.documentTemplatesPage.textHashLabel') }}
-        |
-        span.t-mono-sm {{ viewer.text_hash }}
+      .document-templates__viewer-doc(v-if='viewerAggregate')
+        BaseDocument(:document-aggregate='viewerAggregate')
 </template>
 
 <script setup lang="ts">
@@ -566,6 +563,18 @@ useLiveReload(DOCUMENT_TEMPLATES_LIVE_TABLES, () => load(true));
   display: flex;
   justify-content: flex-end;
   margin-bottom: var(--p-4, 16px);
+}
+
+/* Внутри BaseDialog бланк уже лежит в карточке диалога: снимаем вторую
+   рамку и избыточные поля листа, чтобы не было рамки-в-рамке. */
+.document-templates__viewer-doc :deep(.base-document) {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.document-templates__viewer-doc :deep(.base-document__sheet) {
+  padding: var(--p-2, 8px) var(--p-3, 12px) var(--p-4, 16px) !important;
 }
 
 /* ─── Десктоп таблица vs мобильные карточки ─────────────────────────────── */
