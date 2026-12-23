@@ -24,6 +24,8 @@ import { createHash, randomInt } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { CapitalContract, WalletContract, GatewayContract, SovietContract } from 'cooptypes'
 import { signedDocumentBy } from '../signed-document'
+import { signProgramAgreement } from '../../../init/sign-program-agreement'
+import { capitalDraftId, capitalProgramId, walletDraftId, walletProgramId } from '../../../tests/capital/consts'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
 
@@ -287,35 +289,36 @@ async function signAppendixIfNeeded(blockchain: Blockchain, username: string): P
 }
 
 async function ensureAgreementsAndWallet(blockchain: Blockchain, fix: IFixture): Promise<void> {
-  // Кошелёк по программе wallet (id=1) обязателен для completeincome.
-  const walletRows = await blockchain.getTableRows(
+  // Программные соглашения ЦПП (wallet→1, capital→4) теперь подписываются
+  // только через wallet::signagree: soviet::sndagreement отказывает на
+  // program_id > 0. Кошелёк по программе wallet обязателен для completeincome.
+  const users = await blockchain.getTableRows(
     WalletContract.contractName.production,
     COOPNAME,
-    'userwallets',
-    1,
-    fix.username,
-    fix.username,
-    2,
-    'i64',
-  ).catch(() => [])
-  if (walletRows.length === 0) {
-    await signAgreement(blockchain, fix.username, 'wallet')
-  } else {
-    log(`${fix.username}: wallet-кошелёк уже есть — пропуск signWalletAgreement`)
+    WalletContract.Tables.Users.tableName,
+    1000,
+  ) as Array<{ username: string, programs?: Array<{ program_id: number | string }> }>
+  const signedPrograms = new Set(
+    (users.find((u) => u.username === fix.username)?.programs ?? []).map((p) => Number(p.program_id)),
+  )
+  const signOne = async (programId: number, draftId: number, label: string) => {
+    if (signedPrograms.has(programId)) {
+      log(`${fix.username}: соглашение ${label} уже подписано — пропуск`)
+      return
+    }
+    log(`wallet::signagree ${fix.username} → ${label} (program_id=${programId})`)
+    await signProgramAgreement(blockchain, COOPNAME, fix.username, programId, draftId, fakeDocumentSignedBy(fix.username))
   }
-  // Базовые agreements первого входа — убирают каскад модалок «Прочитайте и
-  // подпишите документ» в UI (route.meta.agreements = ['wallet','signature','privacy','user']).
-  // Без них любая страница desktop при первом логине показывает 4 диалога.
+  await signOne(walletProgramId, walletDraftId, 'wallet')
+  await signOne(capitalProgramId, capitalDraftId, 'capital')
+
+  // Базовые соглашения первого входа (без program_id) — убирают каскад модалок
+  // «Прочитайте и подпишите документ» в UI (route.meta.agreements).
   for (const aType of ['signature', 'privacy', 'user']) {
     await signAgreement(blockchain, fix.username, aType).catch((e) => {
       log(`signAgreement ${aType} для ${fix.username} — пропуск (${(e as Error).message?.slice(0, 80)})`)
     })
   }
-  // Согласие с ЦПП «Благорост» — для инвестиций в программу/компонент.
-  // Блокировка идёт по своему пути; для безопасности дёргаем при первом запуске.
-  await signAgreement(blockchain, fix.username, 'capital').catch((e) => {
-    log(`signAgreement capital для ${fix.username} — пропуск (${(e as Error).message?.slice(0, 80)})`)
-  })
 }
 
 export async function phase08(): Promise<void> {
