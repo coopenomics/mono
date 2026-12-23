@@ -36,7 +36,7 @@ export default async ({ page, shot }) => {
   const withdraw = page.locator('button:has-text("Получить возврат")').first();
   if (await withdraw.isVisible().catch(() => false)) {
     await withdraw.click();
-    await page.waitForSelector('text=Заявление на возврат паевого взноса', { timeout: 15000 });
+    await page.waitForSelector('text=Возврат паевого взноса', { timeout: 15000 });
     await page.waitForTimeout(800);
     await shot(page, '04-withdraw', 'Заявление на возврат паевого взноса: сумма в пределах доступного и способ получения. Заявление направляется в совет.');
     await page.keyboard.press('Escape');

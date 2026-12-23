@@ -36,7 +36,7 @@
       server-sort,
       :sort-by='sortState.sortBy || undefined',
       :descending='sortState.sortDir === "desc"',
-      :min-width='hideActions ? "760px" : "940px"',
+      :min-width='hideActions ? "680px" : "780px"',
       @row-click='openDrawer',
       @sort='onTableSort'
     )
@@ -413,20 +413,20 @@ const onProofUploaded = (row: IPaymentRow): void => {
 const columns = computed<BaseTableColumn<IPaymentRow>[]>(() => {
   if (props.hideActions) {
     return [
-      { key: 'created_at', label: t('cooperative.listOfPaymentsWidget.column.createdAt'), width: '148px', sortable: true, nowrap: true },
+      { key: 'created_at', label: t('cooperative.listOfPaymentsWidget.column.createdAt'), width: '130px', sortable: true, nowrap: true },
       { key: 'type', label: t('cooperative.listOfPaymentsWidget.typeHeader') },
-      { key: 'quantity', label: t('cooperative.listOfPaymentsWidget.column.amount'), width: '176px', sortable: true, numeric: true, nowrap: true },
-      { key: 'status', label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), width: '216px', sortable: true },
-      { key: 'actions', label: t('cooperative.listOfPaymentsWidget.actionsHeader'), width: '148px', align: 'right', nowrap: true },
+      { key: 'quantity', label: t('cooperative.listOfPaymentsWidget.column.amount'), width: '150px', sortable: true, numeric: true, nowrap: true },
+      { key: 'status', label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), width: '170px', sortable: true },
+      { key: 'actions', label: t('cooperative.listOfPaymentsWidget.actionsHeader'), width: '130px', align: 'right', nowrap: true },
     ];
   }
   return [
     { key: 'username', label: t('cooperative.listOfPaymentsWidget.column.username'), sortable: true },
-    { key: 'created_at', label: t('cooperative.listOfPaymentsWidget.column.createdAt'), width: '148px', sortable: true, nowrap: true },
-    { key: 'quantity', label: t('cooperative.listOfPaymentsWidget.column.amount'), width: '176px', sortable: true, numeric: true, nowrap: true },
+    { key: 'created_at', label: t('cooperative.listOfPaymentsWidget.column.createdAt'), width: '130px', sortable: true, nowrap: true },
+    { key: 'quantity', label: t('cooperative.listOfPaymentsWidget.column.amount'), width: '150px', sortable: true, numeric: true, nowrap: true },
     { key: 'type', label: t('cooperative.listOfPaymentsWidget.typeHeader') },
-    { key: 'status', label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), width: '190px', sortable: true },
-    { key: 'actions', label: t('cooperative.listOfPaymentsWidget.actionsHeader'), width: '188px', align: 'right', nowrap: true },
+    { key: 'status', label: t('cooperative.listOfPaymentsWidget.statusColumnLabel'), width: '150px', sortable: true },
+    { key: 'actions', label: t('cooperative.listOfPaymentsWidget.actionsHeader'), width: '150px', align: 'right', nowrap: true },
   ];
 });
 
