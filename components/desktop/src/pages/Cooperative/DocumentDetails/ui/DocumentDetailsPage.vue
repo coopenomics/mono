@@ -147,11 +147,12 @@ onUnmounted(() => desktopStore.clearPageTitleOverride());
 
 <style lang="scss" scoped>
 /* Липкий бар во всю ширину — отступы несут бар и контент раздельно.
-   top = высота фиксированного топбара (--p-topbar-h), иначе бар уезжает под него. */
+   --p-topbar-sticky-top равен фактической высоте шапки и обнуляется до 0px,
+   когда мобильная шапка скрывается при прокрутке (reveal). */
 .document-details-page__bar {
   position: sticky;
-  top: var(--p-topbar-h, 56px);
-  z-index: 2;
+  top: var(--p-topbar-sticky-top, var(--p-topbar-actual-h, var(--p-topbar-h, 56px)));
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -160,6 +161,7 @@ onUnmounted(() => desktopStore.clearPageTitleOverride());
   background: var(--p-canvas);
   border-bottom: 1px solid var(--p-line);
   padding: var(--p-3, 12px) var(--p-6, 24px);
+  transition: top var(--p-dur-fast, 120ms);
 }
 
 .document-details-page__bar-actions {
@@ -178,6 +180,18 @@ onUnmounted(() => desktopStore.clearPageTitleOverride());
   }
   .document-details-page__content {
     padding: var(--p-4, 16px);
+  }
+}
+
+@media (max-width: 600px) {
+  .document-details-page__bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--p-2, 8px);
+  }
+  .document-details-page__bar-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 

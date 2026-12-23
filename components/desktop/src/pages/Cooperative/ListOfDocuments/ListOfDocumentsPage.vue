@@ -6,7 +6,7 @@
 //- и по `route.matched` таб «Документы» считал бы себя активным вместе с
 //- «Шаблонами» — подсвечивались оба, а клик по «Документам» глотался.
 PageTabs(v-if='showTabs', :tabs='tabs', :active-key='activeTab', hoist)
-  template(#actions, v-if='isDocumentsRoot')
+  template(#actions, v-if='isDocumentsRoot && !isMobile')
     DocumentsToolbarActions(:username='targetUsername')
 //- Родитель реестра: деталь документа и вкладка шаблонов — child
 //- (подсветка «Реестр документов» в matched).
@@ -18,6 +18,8 @@ q-page.documents-page(v-else)
     :from='fromOrigin',
     @clear='clearParticipantFilter'
   )
+  .documents-page__toolbar(v-if='isMobile')
+    DocumentsToolbarActions(:username='targetUsername')
   ListOfDocumentsWidget(
     :key='targetUsername',
     :username='targetUsername',
@@ -36,7 +38,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { ListOfDocumentsWidget, DocumentsToolbarActions } from 'src/widgets/Cooperative/Documents/ListOfDocuments/ui';
 import { SearchHeaderAction } from 'src/features/DocumentSearch';
-import { useHeaderActions } from 'src/shared/hooks';
+import { useHeaderActions, useWindowSize } from 'src/shared/hooks';
 import { PageTabs } from '@coopenomics/ui-kit';
 import type { PageTab } from '@coopenomics/ui-kit';
 import { documentTemplatesApi, DOCUMENT_TEMPLATES_LIVE_TABLES } from 'src/pages/Cooperative/DocumentTemplates';
@@ -47,6 +49,7 @@ import { t } from 'src/shared/i18n';
 const route = useRoute();
 const router = useRouter();
 const system = useSystemStore();
+const { isMobile } = useWindowSize();
 const { info } = system;
 const coopname = computed(() => info.coopname);
 const filterUsername = computed(() =>
@@ -137,6 +140,17 @@ onBeforeUnmount(() => {
 /* Поля страницы как в реестре пайщиков — таблица сама обрамлена (.table-wrap) */
 .documents-page {
   padding: var(--p-6, 24px);
+}
+
+.documents-page__toolbar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--p-3, 12px);
+}
+
+.documents-page__toolbar :deep(.documents-toolbar) {
+  width: 100%;
+  justify-content: space-between;
 }
 
 @media (max-width: 768px) {

@@ -2,6 +2,11 @@
 //- Родитель списка документов пайщика: деталь — child (подсветка «Документы» в matched).
 router-view(v-if='!isDocumentsRoot')
 q-page.documents-page(v-else)
+  //- Компактная полоса фильтров и сортировки — как на столе совета в PageTabs,
+  //- чтобы на телефоне кнопка «Поиск» в шапке не обрезалась и не теснилась.
+  .documents-page__toolbar
+    DocumentsToolbarActions(:username='username')
+
   ListOfDocumentsWidget(
     :username="username"
     :filter="{}"
@@ -9,9 +14,8 @@ q-page.documents-page(v-else)
     :initialDocumentType="typeForToggle"
   )
 
-  //- Фильтры, сортировка и поиск — действия страницы через canon Teleport в шапку.
+  //- Поиск по документам — главное действие страницы через canon Teleport в шапку.
   Teleport(to='#header-actions-host', defer)
-    DocumentsToolbarActions(:username='username')
     SearchHeaderAction(v-if='hasSearch')
 </template>
 
@@ -38,9 +42,25 @@ const hasSearch = computed(() => (info as { features?: { search?: boolean } })?.
   padding: var(--p-6, 24px);
 }
 
+.documents-page__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--p-3, 12px);
+}
+
 @media (max-width: 768px) {
   .documents-page {
     padding: var(--p-4, 16px);
+  }
+}
+
+@media (max-width: 600px) {
+  .documents-page__toolbar {
+    justify-content: space-between;
+  }
+  .documents-page__toolbar :deep(.documents-toolbar) {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>

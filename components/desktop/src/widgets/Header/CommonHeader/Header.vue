@@ -5,7 +5,7 @@
 //- прокручиваются окном; страницы с фиксированной оболочкой
 //- (`height: 100vh - topbar` + внутренний скролл) окно не двигают, поэтому
 //- на них фиксация снимается медиазапросом — см. .component-page-shell.
-q-header.app-q-header(:bordered='false', :reveal='isMobile')
+q-header.app-q-header(ref='headerRef', :bordered='false', :reveal='isMobile')
   //- Бургер показываем только там, где дровер вообще существует: он живёт
   //- внутри рабочего стола кооператива (layout рендерит его при
   //- showDrawer && loggedIn). На страницах вне стола — публичных положениях,
@@ -80,7 +80,8 @@ q-header.app-q-header(:bordered='false', :reveal='isMobile')
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import config from 'src/app/config';
@@ -118,8 +119,36 @@ const goHome = useGoHome();
 
 const isClient = computed(() => Boolean(process.env.CLIENT));
 const mounted = ref(false);
+const headerRef = ref<ComponentPublicInstance | null>(null);
+let headerResizeObserver: ResizeObserver | null = null;
+
+// Публикуем реальную высоту шапки в `--p-topbar-actual-h`: на мобильном при
+// наличии кнопок действий шапка вырастает до двух строк (~102px вместо 56px),
+// и липкие полосы (.tabbar, бар документа) без реальной высоты оказывались под
+// второй строкой шапки.
+const publishTopbarHeight = (el: HTMLElement): void => {
+  const height = Math.round(el.getBoundingClientRect().height);
+  if (height > 0) {
+    document.documentElement.style.setProperty('--p-topbar-actual-h', `${height}px`);
+  }
+};
+
 onMounted(() => {
   mounted.value = true;
+  const el = headerRef.value?.$el as HTMLElement | undefined;
+  if (el && typeof ResizeObserver !== 'undefined') {
+    publishTopbarHeight(el);
+    headerResizeObserver = new ResizeObserver(() => publishTopbarHeight(el));
+    headerResizeObserver.observe(el);
+  }
+});
+
+onBeforeUnmount(() => {
+  headerResizeObserver?.disconnect();
+  headerResizeObserver = null;
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.removeProperty('--p-topbar-actual-h');
+  }
 });
 
 const loggedIn = computed(
