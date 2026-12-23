@@ -2,6 +2,7 @@ import { client } from 'src/shared/api/client'
 import { Mutations } from '@coopenomics/sdk'
 
 export type GeneratedDocument = Mutations.Documents.GenerateDocument.IOutput[typeof Mutations.Documents.GenerateDocument.name]
+export type CapitalOnboardingState = Queries.Capital.GetOnboardingState.IOutput[typeof Queries.Capital.GetOnboardingState.name]
 export type CreatedProject = Mutations.FreeDecisions.CreateProjectOfFreeDecision.IOutput[typeof Mutations.FreeDecisions.CreateProjectOfFreeDecision.name]
 export type GeneratedProjectDocument = Mutations.FreeDecisions.GenerateProjectOfFreeDecision.IOutput[typeof Mutations.FreeDecisions.GenerateProjectOfFreeDecision.name]
 
@@ -13,6 +14,13 @@ const generateDocument = async (input: Mutations.Documents.GenerateDocument.IInp
     }
   )
   return document
+}
+
+const loadCapitalOnboardingState = async () => {
+  const { [Queries.Capital.GetOnboardingState.name]: state } = await client.Query(
+    Queries.Capital.GetOnboardingState.query,
+  )
+  return state
 }
 
 const createProjectOfFreeDecision = async (data: Mutations.FreeDecisions.CreateProjectOfFreeDecision.IInput['data']) => {
@@ -43,6 +51,7 @@ const publishProjectOfFreeDecision = async (data: Mutations.FreeDecisions.Publis
 
 export const api = {
   generateDocument,
+  loadCapitalOnboardingState,
   createProjectOfFreeDecision,
   generateProjectOfFreeDecisionDocument,
   publishProjectOfFreeDecision,
