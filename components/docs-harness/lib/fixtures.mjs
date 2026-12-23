@@ -221,6 +221,9 @@ export function fixturesOfScenario(scenario, meta = {}) {
     if (declared) {
       for (const m of declared[1].matchAll(/['"]([\w-]+)['"]/g)) names.add(m[1]);
     }
+    // Сценарии, собранные помощниками (participantMeta, memberPage, reportPage),
+    // держат fixtures внутри помощника, а не литералом в файле.
+    if (/(?:participantMeta|memberPage|reportPage)\s*\(/.test(src)) names.add('ivanpetrov');
   }
   return [...names];
 }

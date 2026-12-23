@@ -16,6 +16,7 @@
 import { Client } from '@coopenomics/sdk'
 import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
+import { signedDocumentBy } from '../signed-document'
 import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash } from 'node:crypto'
 import Blockchain from '../../../blockchain'
@@ -39,27 +40,10 @@ interface IProjectState {
   is_planed?: boolean
 }
 
-// fakeDocument-обёртка для approved_document — соответствует
-// тестовому шаблону `tests/shared/fakeDocument.ts`. Председатель `ant`
-// в signatures[0].signer.
+// Документ2 с подписью ключом аккаунта signer (см. signed-document.ts).
 const FAKE_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
 function fakeDocumentSignedBy(signer: string) {
-  return {
-    version: '1.0.0',
-    hash: FAKE_HASH,
-    doc_hash: FAKE_HASH,
-    meta_hash: FAKE_HASH,
-    meta: '{}',
-    signatures: [{
-      id: 1,
-      signed_hash: FAKE_HASH,
-      signer,
-      public_key: 'EOS5JhMfxbsNebajHcTEK8yC9uNN9Dit9hEmzE8ri8yMhhzxrLg3J',
-      signature: 'SIG_K1_KmKWPBC8dZGGDGhbKEoZEzPr3h5crRrR2uLdGRF5DJbeibY1MY1bZ9sPwHsgmPfiGFv9psfoCVsXFh9TekcLuvaeuxRKA8',
-      signed_at: '2025-05-14T12:22:26',
-      meta: '{}',
-    }],
-  }
+  return signedDocumentBy(signer, FAKE_HASH)
 }
 
 interface IContributorRow {
