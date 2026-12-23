@@ -92,8 +92,9 @@ export default async ({ page, context, shot, env }) => {
     'Карточка проекта «Кошелёк пайщика»: вкладки «Описание / Артефакты / Компоненты / План / Участники», описание и лента активности.',
   );
 
-  await page.getByRole('tab', { name: /Компоненты/i }).first().click();
+  await page.locator('.tab', { hasText: 'Компоненты' }).first().click();
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+  await page.waitForSelector('.list-surface', { timeout: 15_000 });
   await page.waitForTimeout(500);
   const addComponent = page.locator('[aria-label="Создать компонент"], [aria-label="Добавить компонент"], .list-add-inline, .list-add-row').first();
   await addComponent.waitFor({ state: 'visible', timeout: 15_000 });
