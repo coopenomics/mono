@@ -119,7 +119,7 @@ export class DocumentApprovalProposalService {
    * ничего не создаёт и возвращает текущее состояние.
    */
   public async propose(input: ProposeDocumentApprovalInput): Promise<DocumentTemplateView[]> {
-    const { selected, alreadyPending } = await this.selectTemplates(input);
+    const { selected, alreadyPending, allTemplates } = await this.selectTemplates(input);
     if (alreadyPending.length > 0) {
       this.logger.info(
         `Документы ${alreadyPending.map((t) => t.registry_id).join(', ')} уже в повестке — повторное вынесение пропущено`
@@ -134,7 +134,7 @@ export class DocumentApprovalProposalService {
 
     const hash = await this.publishProject(input, selected, blanks);
     const decision_id = await this.lookupDecisionId(input.coopname, hash);
-    const metadata = buildRuleMetadata(input, selected, blanks, decision_id);
+    const metadata = buildRuleMetadata(input, selected, blanks, decision_id, allTemplates);
 
     await this.tracking.registerTrackingRule({
       hash,
@@ -154,7 +154,11 @@ export class DocumentApprovalProposalService {
   /** Проверяет вход и находит документы; все они обязаны быть одного приложения. */
   private async selectTemplates(
     input: ProposeDocumentApprovalInput
-  ): Promise<{ selected: DocumentTemplateView[]; alreadyPending: DocumentTemplateView[] }> {
+  ): Promise<{
+    selected: DocumentTemplateView[];
+    alreadyPending: DocumentTemplateView[];
+    allTemplates: DocumentTemplateView[];
+  }> {
     if (input.coopname !== config.coopname) {
       throw DomainError.badRequest('DOCUMENT_APPROVAL_COOPERATIVE_NOT_SERVED');
     }
@@ -167,7 +171,11 @@ export class DocumentApprovalProposalService {
     if (selected.some((t) => t.extension_name !== extension)) {
       throw DomainError.badRequest('DOCUMENT_APPROVAL_MIXED_EXTENSIONS');
     }
-    return { selected, alreadyPending: selected.filter((t) => t.state === DocumentApprovalState.Pending) };
+    return {
+      selected,
+      alreadyPending: selected.filter((t) => t.state === DocumentApprovalState.Pending),
+      allTemplates: templates,
+    };
   }
 
   /**
@@ -410,11 +418,26 @@ function buildRuleMetadata(
   input: ProposeDocumentApprovalInput,
   selected: DocumentTemplateView[],
   blanks: RenderedBlank[],
-  decision_id: number | undefined
+  decision_id: number | undefined,
+  allTemplates: DocumentTemplateView[]
 ): RuleMetadata {
   const extension = selected[0]!.extension_name;
   const bundle = selected.every((t) => t.bundle === selected[0]!.bundle) ? selected[0]!.bundle : null;
-  const onboarding = input.onboarding ?? (bundle ? { extension: onboardingExtensionOf(extension), step: bundle } : null);
+  const selectedIds = new Set(selected.map((t) => t.registry_id));
+  // Шаг онбординга закрываем только когда все обязательные шаблоны пакета либо уже
+  // утверждены, либо входят в текущее решение — частичный выбор не закрывает шаг.
+  const bundleComplete =
+    bundle !== null &&
+    allTemplates
+      .filter(
+        (t) =>
+          t.extension_name === extension &&
+          t.bundle === bundle &&
+          t.approval === DocumentApprovalRequirement.Required
+      )
+      .every((t) => t.state === DocumentApprovalState.Approved || selectedIds.has(t.registry_id));
+  const onboarding =
+    input.onboarding ?? (bundleComplete && bundle ? { extension: onboardingExtensionOf(extension), step: bundle } : null);
   return {
     kind: DOCUMENT_APPROVAL_RULE_KIND,
     extension: onboarding?.extension ?? extension,

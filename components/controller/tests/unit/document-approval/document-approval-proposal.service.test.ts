@@ -120,6 +120,18 @@ describe('DocumentApprovalProposalService.propose', () => {
     expect(rule.vars_field).toBe('');
   });
 
+  it('частичный выбор одного документа из пакета не закрывает шаг онбординга преждевременно', async () => {
+    const { service, tracking } = build([
+      template(R.ParticipantApplication.registry_id, { bundle: 'participant_application', vars_field: 'participant_application', kind: DocumentKind.Form, current_version: 7, approved_version: null, state: DocumentApprovalState.NotApproved }),
+      template(R.SelectBranchStatement.registry_id, { bundle: 'participant_application', vars_field: 'participant_application', kind: DocumentKind.Form, current_version: 4, approved_version: null, state: DocumentApprovalState.NotApproved }),
+    ]);
+
+    await service.propose({ coopname: 'voskhod', registry_ids: [R.ParticipantApplication.registry_id], username: 'ant' });
+
+    const rule = tracking.registerTrackingRule.mock.calls[0][0];
+    expect(rule.metadata.onboarding_step).toBeUndefined();
+  });
+
   it('документ уже в повестке — повторное вынесение ничего не создаёт', async () => {
     const { service, freeDecision } = build([template(R.PrivacyPolicy.registry_id, { state: DocumentApprovalState.Pending, pending_hash: 'x' })]);
     await service.propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });

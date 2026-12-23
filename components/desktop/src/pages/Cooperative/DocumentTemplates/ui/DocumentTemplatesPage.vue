@@ -182,7 +182,7 @@ import {
   DocumentTemplateEdition,
   KIND_LABEL,
   STATE_VIEW,
-  groupTemplatesByExtension,
+  groupTemplatesForProposal,
   needsCouncil,
   ownerLabel,
   type IDocumentTemplate,
@@ -216,7 +216,6 @@ const viewer = reactive<{
   edition: IDocumentTemplateEdition;
   title: string;
   html: string;
-  text_hash: string;
 }>({
   open: false,
   loading: false,
@@ -224,8 +223,9 @@ const viewer = reactive<{
   edition: DocumentTemplateEdition.Current,
   title: '',
   html: '',
-  text_hash: '',
 });
+
+let viewerRequestId = 0;
 
 const viewerAggregate = computed(() =>
   viewer.html
@@ -402,7 +402,7 @@ const submitBatchProposal = async (
   });
   if (!confirmed) return;
 
-  const grouped = groupTemplatesByExtension(items);
+  const grouped = groupTemplatesForProposal(items);
   try {
     proposingBatch.value = mode;
     let proposedCount = 0;
@@ -437,26 +437,32 @@ const loadViewerBlank = async (
   row: IDocumentTemplate,
   edition: IDocumentTemplateEdition,
 ): Promise<void> => {
+  const requestId = ++viewerRequestId;
   viewer.loading = true;
+  viewer.edition = edition;
+  viewer.html = '';
   try {
     const blank = await api.loadDocumentTemplateBlank({
       coopname: info.coopname,
       registry_id: row.registry_id,
       edition,
     });
+    if (requestId !== viewerRequestId) return;
     const version =
       edition === DocumentTemplateEdition.Approved ? row.approved_version : row.current_version;
-    viewer.edition = edition;
     viewer.title = i18nT('cooperative.documentTemplatesPage.viewerTitle', {
       blankTitle: blank.title,
       version,
     });
     viewer.html = blank.html;
-    viewer.text_hash = blank.text_hash;
   } catch (e: unknown) {
+    if (requestId !== viewerRequestId) return;
+    viewer.html = '';
     FailAlert(e);
   } finally {
-    viewer.loading = false;
+    if (requestId === viewerRequestId) {
+      viewer.loading = false;
+    }
   }
 };
 
@@ -467,6 +473,9 @@ const openTemplateViewer = async (row: IDocumentTemplate): Promise<void> => {
       ? DocumentTemplateEdition.Approved
       : DocumentTemplateEdition.Current;
   viewer.row = row;
+  viewer.title = row.title;
+  viewer.html = '';
+  viewer.edition = preferredEdition;
   viewer.open = true;
   opening.value = row.registry_id;
   try {

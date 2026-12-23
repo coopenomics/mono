@@ -8,6 +8,7 @@ import {
   buildDocumentTsQuery,
   formatSearchDocumentTitle,
 } from '~/domain/document/services/document-search-query';
+import { isSearchRowVisibleTo } from '~/domain/document/services/document-package-visibility';
 import type { DocumentPackageAggregateDomainInterface } from '~/domain/document/interfaces/document-package-aggregate-domain.interface';
 import { personFullName } from '~/shared/utils/person-name';
 import type {
@@ -176,13 +177,30 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
       ordered = ordered.orderBy(sql`ts_rank_cd(search_vector, ${tsQuery}, 1)`, 'desc');
     }
 
+    // При скоупе пайщика часть строк чужих пакетов (где пайщик только подписант акта)
+    // отсеется проверкой `isSearchRowVisibleTo`, поэтому берём небольшой запас строк.
+    const scopeUsername = params.username;
+    const fetchLimit = scopeUsername ? Math.min(params.limit * 3, 200) : params.limit;
+
     const rows = await ordered
       .orderBy('signed_at', (order) => order.desc().nullsLast())
       .orderBy('document_created_at', (order) => order.desc().nullsLast())
-      .limit(params.limit)
+      .limit(fetchLimit)
       .execute();
 
-    return rows.map((row) => {
+    const visibleRows = scopeUsername
+      ? rows
+          .filter((row) =>
+            isSearchRowVisibleTo(
+              row.document_aggregate as unknown as DocumentPackageAggregateDomainInterface | null,
+              row.username,
+              scopeUsername
+            )
+          )
+          .slice(0, params.limit)
+      : rows;
+
+    return visibleRows.map((row) => {
       const aggregate = row.document_aggregate as unknown as DocumentPackageAggregateDomainInterface | null;
       const baseTitle = documentTitle(row.registry_id, row.full_title, this.extractTitle(aggregate, ''));
       return {

@@ -142,6 +142,14 @@ watch(documentTitle, (title) => desktopStore.setPageTitleOverride(title), {
 
 onMounted(() => loadDocument());
 
+// Переход на другой документ (например, из глобального поиска) в том же маршруте
+// меняет hash без перемонтирования страницы — перечитываем документ явно.
+watch([documentHash, scopeUsername], ([hash, scope], [prevHash, prevScope]) => {
+  if (hash && (hash !== prevHash || scope !== prevScope)) {
+    void loadDocument();
+  }
+});
+
 onUnmounted(() => desktopStore.clearPageTitleOverride());
 </script>
 

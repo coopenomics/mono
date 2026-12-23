@@ -73,13 +73,29 @@ export class DocumentInteractor {
       : result.items;
     const items = visible.map((item, index) => {
       const row = result.rows[index];
-      const stmtMeta = (item.statement?.documentAggregate?.document?.meta ??
-        item.statement?.documentAggregate?.rawDocument?.meta) as { title?: unknown } | undefined;
-      const metaTitle = typeof stmtMeta?.title === 'string' ? stmtMeta.title : undefined;
+      // Если packageVisibleTo скрыл чужое заявление (например, поставщику выдан
+      // только его акт), название строки берём по видимому документу пакета, а не
+      // по скрытому заявлению заказчика.
+      const leadDoc =
+        item.statement?.documentAggregate ??
+        item.decision?.documentAggregate ??
+        item.acts?.[0]?.documentAggregate ??
+        item.links?.[0];
+      const leadMeta = (leadDoc?.document?.meta ?? leadDoc?.rawDocument?.meta) as
+        | { title?: unknown; registry_id?: unknown }
+        | undefined;
+      const metaTitle = typeof leadMeta?.title === 'string' ? leadMeta.title : undefined;
+      const effectiveRegistryId =
+        !item.statement && typeof leadMeta?.registry_id === 'number'
+          ? leadMeta.registry_id
+          : row?.registry_id;
+      const fallbackTitle = !item.statement
+        ? (leadDoc?.rawDocument?.full_title ?? '')
+        : (row?.full_title ?? '');
       return {
         ...item,
         registry_hash: result.hashes?.[index] ?? null,
-        title: documentTitle(row?.registry_id, row?.full_title, metaTitle),
+        title: documentTitle(effectiveRegistryId, fallbackTitle, metaTitle),
         signed_at: row?.signed_at ?? null,
         role: row?.role ?? null,
       };

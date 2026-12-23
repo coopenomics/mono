@@ -47,7 +47,11 @@ q-card.base-document(
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useGlobalStore } from 'src/shared/store';
-import { DigitalDocument, prepareDocumentArchive } from 'src/shared/lib/document';
+import {
+  cleanDocumentTitle,
+  DigitalDocument,
+  prepareDocumentArchive,
+} from 'src/shared/lib/document';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useWindowSize } from 'src/shared/hooks';
 import type { IDocumentAggregate } from 'src/entities/Document/model';
@@ -71,12 +75,21 @@ const doc = computed(() => props.documentAggregate.rawDocument);
 const docTitle = computed(() => {
   const signedMeta = props.documentAggregate?.document?.meta as { title?: unknown; decision_id?: unknown } | undefined;
   const rawMeta = doc.value?.meta as { title?: unknown; decision_id?: unknown } | undefined;
-  const title =
+  const title = cleanDocumentTitle(
     (typeof signedMeta?.title === 'string' && signedMeta.title.trim()) ||
-    (typeof rawMeta?.title === 'string' && rawMeta.title.trim()) ||
-    '';
+      (typeof rawMeta?.title === 'string' && rawMeta.title.trim()) ||
+      '',
+  );
   const decisionId = Number(signedMeta?.decision_id ?? rawMeta?.decision_id);
-  if (Number.isFinite(decisionId) && decisionId > 0 && title && !title.includes(`№ ${decisionId}`)) {
+  const hasProtocolNum =
+    Number.isFinite(decisionId) && decisionId > 0 && new RegExp(`№\\s*${decisionId}(?!\\d)`).test(title);
+  if (
+    Number.isFinite(decisionId) &&
+    decisionId > 0 &&
+    title &&
+    /протокол|решени/i.test(title) &&
+    !hasProtocolNum
+  ) {
     return `${title} № ${decisionId}`;
   }
   return title;

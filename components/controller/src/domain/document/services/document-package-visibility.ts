@@ -64,6 +64,24 @@ export function packageParticipants(
 }
 
 /**
+ * Видимость строки таблицы `signed_documents` в поиске для пайщика.
+ * В таблице `signed_documents` строка заявления хранит в `participants` всех
+ * участников пакета (включая подписантов актов), чтобы `getDocuments` мог
+ * вернуть пакет с обрезкой через `packageVisibleTo`. Но в поиске строка
+ * представляет конкретный документ (`aggregate.statement`), поэтому чужое
+ * заявление или чужой протокол поставщику не показываются — свой акт он
+ * находит по собственной строке с ролью `act`.
+ */
+export function isSearchRowVisibleTo(
+  aggregate: DocumentPackageAggregateDomainInterface | null | undefined,
+  owner: string,
+  username: string
+): boolean {
+  if (owner === username) return true;
+  return isDocumentHeldBy(aggregate?.statement?.documentAggregate, username);
+}
+
+/**
  * Пакет в том составе, который полагается пайщику. `owner` — владелец
  * заявления пакета (колонка `username` реестра).
  */

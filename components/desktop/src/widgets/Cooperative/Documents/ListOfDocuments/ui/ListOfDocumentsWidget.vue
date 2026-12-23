@@ -121,10 +121,10 @@ function toggleExpand(document: any) {
   emit('toggle-expand', document);
 }
 
-// Загрузка документов при монтировании: сбрасываем фильтры прежнего экрана,
-// чтобы выбранные на совете фильтры не переносились в личный реестр пайщика.
+// Загрузка документов при монтировании: сбрасываем фильтры только при смене
+// раздела или пайщика — возврат из открытого документа сохраняет фильтры и сортировку.
 onMounted(() => {
-  documentStore.resetListOptions();
+  documentStore.ensureListOptionsScope(`${props.journal ? 'council' : 'user'}:${props.username}`);
   documentStore.resetDocuments();
   documentStore
     .changeDocumentType(typeForToggle.value, props.username, props.filter)

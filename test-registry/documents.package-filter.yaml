@@ -17,8 +17,10 @@ title: Документы процесса по его хэшу
 # (participants, миграция CoreSignedDocumentParticipants), состав режет узел.
 # 23.12.2026 (C28-122): добавлен параметр sortOrder (ASC/DESC) в
 # SignedDocumentListParams без изменения фильтрации по пакету и охвату пайщика;
-# поиск search() и withJournalFilters переведены на PostgreSQL FTS (search_vector + GIN)
-# с сохранением единого охвата пайщика по username и participants.
+# поиск search() и withJournalFilters переведены на PostgreSQL FTS (search_vector + GIN),
+# а видимость строк поиска для пайщика ограничена `isSearchRowVisibleTo`, чтобы чужие
+# заявления и протоколы пакета не выдавались подписанту акта. Название обрезанного
+# пакета в реестре берётся по видимому документу пакета (акту).
 
 sources:
   backend:
