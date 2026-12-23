@@ -133,6 +133,26 @@ export async function phase09(): Promise<void> {
   }
   const existingTitles = new Set(existing.map((x) => x.title))
 
+  // Роль «Исполнитель» компонента в @voskhod/capital выдаётся приглашением
+  // (capitalInviteToProject): при подтверждённом допуске она назначается сразу.
+  // Без неё capitalCreateIssue отказывает «не обладает ролью Исполнитель».
+  log('назначаю исполнителей компонента: ivanpetrov, ekaterina')
+  await appGraphql(
+    token,
+    `mutation InviteToProject($data: CapitalInviteToProjectInput!) {
+      capitalInviteToProject(data: $data) {
+        invited_count assigned_immediately_count awaiting_approval_count skipped_count
+      }
+    }`,
+    {
+      data: {
+        project_hash: COMPONENT_HASH,
+        usernames: ['ivanpetrov', 'ekaterina'],
+        roles: ['executor'],
+      },
+    },
+  )
+
   for (const t of TASKS) {
     if (existingTitles.has(t.title)) {
       log(`задача «${t.title}» уже есть — пропуск`)
