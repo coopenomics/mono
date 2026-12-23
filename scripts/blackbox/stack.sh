@@ -807,28 +807,30 @@ ui_copy_app() {
 # ЦПП на девственном стенде, а засев сделал бы его «уже подключённым».
 cmd_ui() {
   local app="${1:?приложение: marketplace | blagorost | edubridge | ku | cashier | сюита из ui-apps.list}"
+  local only_arg=""
+  [ -n "${ONLY:-}" ] && only_arg="--only=${ONLY}"
   ui_env
   if ui_copy_app "$app"; then
     cd "$HARNESS_DIR"
-    node bin/run-app-all.mjs "$app"
+    node bin/run-app-all.mjs "$app" ${only_arg:+"$only_arg"}
     return
   fi
   cd "$HARNESS_DIR"
   case "$app" in
-    marketplace) node bin/run-marketplace-all.mjs ;;
+    marketplace) node bin/run-marketplace-all.mjs ${only_arg:+"$only_arg"} ;;
     # Экономика участка по итогу месяца: стенд с засевом и сжатым временем.
-    marketplace-keu) node bin/run-marketplace-keu-all.mjs ;;
-    edubridge) node bin/run-edubridge-all.mjs ;;
-    soviet) node bin/run-soviet-all.mjs ;;
-    chairman) node bin/run-chairman-all.mjs ;;
-    expenses) node bin/run-expenses-all.mjs ;;
-    cashier) node bin/run-cashier-all.mjs ;;
-    reports) node bin/run-reports-all.mjs ;;
-    participant) node bin/run-participant-all.mjs ;;
-    blagorost) node bin/run-blagorost-all.mjs --group=pre ;;
+    marketplace-keu) node bin/run-marketplace-keu-all.mjs ${only_arg:+"$only_arg"} ;;
+    edubridge) node bin/run-edubridge-all.mjs ${only_arg:+"$only_arg"} ;;
+    soviet) node bin/run-soviet-all.mjs ${only_arg:+"$only_arg"} ;;
+    chairman) node bin/run-chairman-all.mjs ${only_arg:+"$only_arg"} ;;
+    expenses) node bin/run-expenses-all.mjs ${only_arg:+"$only_arg"} ;;
+    cashier) node bin/run-cashier-all.mjs ${only_arg:+"$only_arg"} ;;
+    reports) node bin/run-reports-all.mjs ${only_arg:+"$only_arg"} ;;
+    participant) node bin/run-participant-all.mjs ${only_arg:+"$only_arg"} ;;
+    blagorost) node bin/run-blagorost-all.mjs --group=pre ${only_arg:+"$only_arg"} ;;
     # Вторая половина Благороста (голосование и результат) меняет состояние
     # компонента безвозвратно — на стенде CI идёт отдельным чистым прогоном.
-    blagorost-voting) node bin/run-blagorost-all.mjs --group=voting ;;
+    blagorost-voting) node bin/run-blagorost-all.mjs --group=voting ${only_arg:+"$only_arg"} ;;
     *) echo "✗ неизвестное приложение «$app»" >&2; exit 2 ;;
   esac
 }

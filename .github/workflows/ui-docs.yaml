@@ -42,6 +42,11 @@ on:
           - chatcoop
           - cardcoop
           - ku
+      only:
+        description: Точечный перезапуск сценариев через запятую (необязательно)
+        type: string
+        required: false
+        default: ''
 
 # Прогоны не отменяют друг друга — как у blackbox: полигон общий для
 # нескольких агентов, каждый пуш доводится до исхода.
@@ -60,6 +65,7 @@ jobs:
       BLACKBOX_OUT: ${{ github.workspace }}/.blackbox
       CONTRACTS_MODE: test
       APP: ${{ github.event.inputs.app || '' }}
+      ONLY: ${{ github.event.inputs.only || '' }}
       # «Образование»: гарантийные сутки 30 с (14 дней = 7 мин), очередь взносов раз в минуту —
       # путь взноса преподавателя от отчёта до выплаты укладывается в прогон.
       GUARANTEE_DAY_SECONDS: 30
