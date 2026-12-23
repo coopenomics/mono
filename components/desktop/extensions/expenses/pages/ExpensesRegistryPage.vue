@@ -91,9 +91,9 @@ const { items, loading, firstLoad, totalCount, hasMore, loadMore } = useLiveProp
 // при fixed-layout колонка без ширины получает только остаток таблицы.
 const columns = computed<BaseTableColumn<IExpenseProposalRow>[]>(() => [
   { key: 'purpose', label: t('expenses.expensesRegistryPage.column.purpose') },
-  { key: 'source', label: t('expenses.expensesRegistryPage.column.source'), width: '140px' },
-  { key: 'member', label: t('expenses.expensesRegistryPage.column.member'), width: '110px' },
-  { key: 'created_at', label: t('expenses.expensesRegistryPage.column.createdAt'), width: '150px' },
+  { key: 'source', label: t('expenses.expensesRegistryPage.column.source'), width: '120px' },
+  { key: 'member', label: t('expenses.expensesRegistryPage.column.member'), width: '112px' },
+  { key: 'created_at', label: t('expenses.expensesRegistryPage.column.createdAt'), width: '112px' },
   { key: 'total_planned', label: t('expenses.expensesRegistryPage.column.amountPlan'), width: '96px', numeric: true, nowrap: true },
   { key: 'total_actual', label: t('expenses.expensesRegistryPage.column.amountFact'), width: '96px', numeric: true, nowrap: true },
   { key: 'status', label: t('expenses.expensesRegistryPage.column.status'), width: '100px', nowrap: true },
