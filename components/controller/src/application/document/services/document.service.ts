@@ -31,6 +31,7 @@ export class DocumentService {
       signed_to: data.signed_to,
       registry_ids: data.registry_ids,
       search: data.search,
+      sortOrder: data.sortOrder,
     });
   }
 

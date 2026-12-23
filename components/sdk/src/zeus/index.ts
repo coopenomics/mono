@@ -9434,6 +9434,8 @@ export type ValueTypes = {
 	signed_from?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
 	/** Конец периода по дате подписи документа */
 	signed_to?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
+	/** Порядок сортировки по дате подписи: ASC или DESC */
+	sortOrder?: string | undefined | null | Variable<any, string>,
 	type?: string | undefined | null | Variable<any, string>,
 	username: string | Variable<any, string>,
 	/** Вид выдачи: пакеты процессов (по умолчанию) либо каждый документ отдельно */
@@ -23676,6 +23678,8 @@ export type ResolverInputTypes = {
 	signed_from?: ResolverInputTypes["DateTime"] | undefined | null,
 	/** Конец периода по дате подписи документа */
 	signed_to?: ResolverInputTypes["DateTime"] | undefined | null,
+	/** Порядок сортировки по дате подписи: ASC или DESC */
+	sortOrder?: string | undefined | null,
 	type?: string | undefined | null,
 	username: string,
 	/** Вид выдачи: пакеты процессов (по умолчанию) либо каждый документ отдельно */
@@ -37413,6 +37417,8 @@ export type ModelTypes = {
 	signed_from?: ModelTypes["DateTime"] | undefined | null,
 	/** Конец периода по дате подписи документа */
 	signed_to?: ModelTypes["DateTime"] | undefined | null,
+	/** Порядок сортировки по дате подписи: ASC или DESC */
+	sortOrder?: string | undefined | null,
 	type?: string | undefined | null,
 	username: string,
 	/** Вид выдачи: пакеты процессов (по умолчанию) либо каждый документ отдельно */
@@ -51910,6 +51916,8 @@ export type GraphQLTypes = {
 	signed_from?: GraphQLTypes["DateTime"] | undefined | null,
 	/** Конец периода по дате подписи документа */
 	signed_to?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Порядок сортировки по дате подписи: ASC или DESC */
+	sortOrder?: string | undefined | null,
 	type?: string | undefined | null,
 	username: string,
 	/** Вид выдачи: пакеты процессов (по умолчанию) либо каждый документ отдельно */

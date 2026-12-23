@@ -90,6 +90,7 @@ export interface SignedDocumentListParams {
   query?: string;
   afterBlock?: number;
   beforeBlock?: number;
+  sortOrder?: 'ASC' | 'DESC';
   page: number;
   limit: number;
 }

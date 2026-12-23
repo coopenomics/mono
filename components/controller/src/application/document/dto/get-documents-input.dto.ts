@@ -62,4 +62,7 @@ export class GetDocumentsInputDTO {
 
   @Field(() => String, { nullable: true, description: 'Поиск по названию, тексту и подписантам' })
   search?: string;
+
+  @Field(() => String, { nullable: true, description: 'Порядок сортировки по дате подписи: ASC или DESC' })
+  sortOrder?: 'ASC' | 'DESC';
 }
