@@ -2,19 +2,19 @@
 //- Пока документ формируется, рамку-карточку не показываем: висячая пустая
 //- рамка вокруг спиннера выглядит как сломанный блок. Рамка появляется
 //- вместе с готовым документом.
-q-card.dynamic-padding(
+q-card.base-document(
   :flat='isMobile || loading',
-  :class='{ "base-document--generating": loading }',
-  style='word-break: break-all !important; white-space: normal !important'
+  :class='{ "base-document--generating": loading }'
 )
   .base-document__loader(v-if='loading')
     q-spinner(color='primary', size='32px')
     span.base-document__loader-label {{ $t('ui.baseDocument.generatingLabel', { titleSuffix: doc?.meta?.title ? ` «${doc.meta.title}»` : '' }) }}
-  div(v-if='!loading')
-    //- Кнопка скачивания отдельного документа — в правом верхнем углу листа,
-    //- а не в подвале блока контрольной суммы.
-    .base-document__top(v-if='hasDocHash')
-      BaseButton(
+  template(v-else)
+    //- Системная полоса листа: название документа слева и кнопка «Скачать» в
+    //- правом верхнем углу самой карточки — отделена линией от текста документа.
+    .base-document__bar(v-if='hasDocHash')
+      span.base-document__bar-title {{ docTitle }}
+      BaseButton.base-document__download(
         variant='secondary',
         size='sm',
         :loading='downloading',
@@ -23,25 +23,26 @@ q-card.dynamic-padding(
         template(#icon-left)
           q-icon(name='download', size='16px')
         | {{ $t('ui.baseDocument.downloadLabel') }}
-    ShadowHtml(:html='safeHtml', :styles='shadowStyles')
-    //- Блок контрольной суммы и подписей показываем только у документов
-    //- с каноническим doc_hash (подписанные/зарегистрированные). Неподписанное
-    //- превью строится с пустым doc_hash — там сверять нечего, блок прячем.
-    .row.q-mt-lg.q-pa-sm.justify-center(v-if='hasDocHash')
-      .col-md-8.col-xs-12
-        //- Кнопка «Сверить» (локальная пересборка + сверка хеша) временно скрыта
-        //- через :hide-verify. Кнопка скачивания вынесена в верхний правый угол листа.
-        DocumentSignatures(
-          :doc-hash='documentAggregate?.document?.doc_hash ?? ""',
-          :regenerated-hash='regeneratedHash',
-          :hash-loading='hashComputing',
-          :signatures='canonSignatures',
-          :verifying='onRegenerate',
-          :hide-download='true',
-          :hide-verify='true',
-          @download='download',
-          @verify='regenerate'
-        )
+    .base-document__sheet.dynamic-padding
+      ShadowHtml(:html='safeHtml', :styles='shadowStyles')
+      //- Блок контрольной суммы и подписей показываем только у документов
+      //- с каноническим doc_hash (подписанные/зарегистрированные). Неподписанное
+      //- превью строится с пустым doc_hash — там сверять нечего, блок прячем.
+      .row.q-mt-lg.q-pa-sm.justify-center(v-if='hasDocHash')
+        .col-md-8.col-xs-12
+          //- Кнопка «Сверить» (локальная пересборка + сверка хеша) временно скрыта
+          //- через :hide-verify. Кнопка скачивания вынесена в системную шапку листа.
+          DocumentSignatures(
+            :doc-hash='documentAggregate?.document?.doc_hash ?? ""',
+            :regenerated-hash='regeneratedHash',
+            :hash-loading='hashComputing',
+            :signatures='canonSignatures',
+            :verifying='onRegenerate',
+            :hide-download='true',
+            :hide-verify='true',
+            @download='download',
+            @verify='regenerate'
+          )
 </template>
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
@@ -66,6 +67,20 @@ const props = defineProps({
 });
 
 const doc = computed(() => props.documentAggregate.rawDocument);
+
+const docTitle = computed(() => {
+  const signedMeta = props.documentAggregate?.document?.meta as { title?: unknown; decision_id?: unknown } | undefined;
+  const rawMeta = doc.value?.meta as { title?: unknown; decision_id?: unknown } | undefined;
+  const title =
+    (typeof signedMeta?.title === 'string' && signedMeta.title.trim()) ||
+    (typeof rawMeta?.title === 'string' && rawMeta.title.trim()) ||
+    '';
+  const decisionId = Number(signedMeta?.decision_id ?? rawMeta?.decision_id);
+  if (Number.isFinite(decisionId) && decisionId > 0 && title && !title.includes(`№ ${decisionId}`)) {
+    return `${title} № ${decisionId}`;
+  }
+  return title;
+});
 
 // Неподписанное превью строится с пустым doc_hash (канонического хэша ещё нет):
 // сверять не с чем, поэтому блок контрольной суммы скрываем и локальный пересчёт
@@ -305,13 +320,42 @@ const canonSignatures = computed<DocumentSignatureEntry[]>(() =>
 <style>
 @media (min-width: 700px) {
   .dynamic-padding {
-    padding: 50px !important;
+    padding: 40px 50px !important;
   }
 }
 @media (max-width: 700px) {
   .dynamic-padding {
-    padding: 10px !important;
+    padding: 20px 16px !important;
   }
+}
+
+.base-document__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3, 12px);
+  padding: var(--p-3, 12px) var(--p-4, 16px);
+  border-bottom: 1px solid var(--p-line);
+}
+
+.base-document__bar-title {
+  min-width: 0;
+  font-size: var(--p-fs-body-sm, 13px);
+  font-weight: 500;
+  color: var(--p-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.base-document__download {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.base-document__sheet {
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 /* Без рамки/фона на время генерации — flat-проп убирает тень, но не
@@ -331,12 +375,6 @@ const canonSignatures = computed<DocumentSignatureEntry[]>(() =>
   min-height: 360px;
   width: 100%;
   text-align: center;
-}
-
-.base-document__top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--p-3, 12px);
 }
 
 .base-document__loader-label {

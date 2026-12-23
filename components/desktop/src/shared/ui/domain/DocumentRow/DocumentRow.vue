@@ -185,11 +185,35 @@ function onActivate(): void {
 
 @media (max-width: 600px) {
   .document-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'icon body actions'
-      'icon badge actions';
-    row-gap: var(--p-2, 8px);
+      'body actions'
+      'badge actions';
+    align-items: start;
+    padding: var(--p-3, 12px) var(--p-4, 16px);
+    gap: var(--p-2, 8px) var(--p-3, 12px);
+  }
+
+  /* На телефоне декоративная иконка съедала ширину заголовка — убираем её,
+     чтобы название документа занимало полную ширину карточки. */
+  .document-row__icon {
+    display: none;
+  }
+
+  .document-row__meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-top: var(--p-1, 4px);
+  }
+
+  /* Без висячих точек «·» в начале перенесённых строк на узком экране. */
+  .document-row__meta-item:not(:first-child)::before {
+    content: none;
+  }
+
+  .document-row__badge {
+    margin-top: var(--p-1, 4px);
   }
 }
 </style>

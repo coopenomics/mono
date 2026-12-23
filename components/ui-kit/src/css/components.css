@@ -764,6 +764,18 @@ body {
 }
 .act-table tfoot .num:last-child { font-size: var(--p-fs-h3); }
 
+/* Смещение липких полос внутри .q-page-container: пока шапка видна, полоса
+   держится ровно под её фактической высотой (--p-topbar-actual-h учитывает
+   двухстрочную мобильную шапку с кнопками действий); когда шапка скрыта
+   (reveal на мобильном), смещение обнуляется и любая липкая полоса (.tabbar,
+   бар детали документа) поднимается вплотную к верхнему краю экрана. */
+.q-page-container {
+  --p-topbar-sticky-top: var(--p-topbar-actual-h, var(--p-topbar-h));
+}
+.q-header--hidden ~ .q-page-container {
+  --p-topbar-sticky-top: 0px;
+}
+
 .tabbar {
   display: flex;
   align-items: stretch;
@@ -771,16 +783,13 @@ body {
   background: var(--p-canvas);
   min-height: var(--p-tabbar-h);
   /* Полоса табов липнет под шапкой и остаётся на виду всю прокрутку: это
-     основная навигация раздела, уезжать вместе с контентом ей незачем.
-     Отступ сверху равен высоте шапки — ровно под ней. */
+     основная навигация раздела, уезжать вместе с контентом ей незачем. */
   position: sticky;
-  top: var(--p-topbar-h);
+  top: var(--p-topbar-sticky-top, var(--p-topbar-actual-h, var(--p-topbar-h)));
   z-index: 5;
   transition: top var(--p-dur-fast);
 }
-/* Шапка уехала (reveal на мобильном) — Quasar обнуляет её вклад в отступ
-   контента, поэтому табы поднимаются к самому верху экрана. Селектор идёт от
-   шапки к контейнеру страницы: в q-layout это соседи. */
+/* Шапка уехала (reveal на мобильном) — дублируем обнуление явно на .tabbar. */
 .q-header--hidden ~ .q-page-container .tabbar {
   top: 0;
 }

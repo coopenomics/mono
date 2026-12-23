@@ -114,7 +114,7 @@ const toggle = (key: string): void => {
 }
 /* Раскрытый документ в узком контейнере: без полей в 50px, которые документ
    держит для отдельной страницы, — текст на всю ширину. */
-.complex-document__doc.dynamic-padding {
+.complex-document__doc :deep(.base-document__sheet) {
   padding: var(--p-3, 12px) !important;
 }
 .complex-document__chevron {

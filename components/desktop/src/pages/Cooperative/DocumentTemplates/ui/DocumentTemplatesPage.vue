@@ -32,7 +32,9 @@ q-page.document-templates
       | {{ $t('cooperative.documentTemplatesPage.bannerLine3') }}
 
   template(v-if='firstLoad')
-    BaseTable(:columns='baseColumns', :rows='[]', row-key='registry_id', loading)
+    BaseTable.tpl-desktop(:columns='baseColumns', :rows='[]', row-key='registry_id', loading)
+    .tpl-mobile
+      span.skel.tpl-card__skel(v-for='i in 5', :key='i')
 
   template(v-else-if='!groups.length')
     EmptyState(:title='$t("cooperative.documentTemplatesPage.emptyTitle")', :body='$t("cooperative.documentTemplatesPage.emptyBody")')
@@ -52,10 +54,12 @@ q-page.document-templates
           @click='toggleGroupSelection(group)'
         ) {{ isGroupFullySelected(group) ? $t('cooperative.documentTemplatesPage.clearGroupSelectionLabel') : $t('cooperative.documentTemplatesPage.selectGroupAllLabel') }}
 
-      BaseTable(
+      //- Десктоп: чистая 4-колоночная таблица без повтора редакций и лишних кнопок.
+      BaseTable.tpl-desktop(
         :columns='tableColumnsFor(group)',
         :rows='group.rows',
         row-key='registry_id',
+        :mobile-cards='false',
         :clickable-rows='canOpenRow',
         @row-click='openTemplateViewer'
       )
@@ -70,15 +74,10 @@ q-page.document-templates
           .document-templates__title
             span.text-weight-medium {{ row.title }}
             span.t-sm.t-muted {{ KIND_LABEL[row.kind] ?? row.kind }}
-        template(#cell-approved='{ row }')
-          .document-templates__edition(v-if='row.approved_version')
-            span {{ $t('cooperative.documentTemplatesPage.approvedVersionLabel', { version: row.approved_version }) }}
-            span.t-sm.t-muted {{ $t('cooperative.documentTemplatesPage.approvedProtocolLabel', { decisionId: row.approved_decision_id, approvedAt: formatApprovedAt(row.approved_at) }) }}
-          span.t-sm.t-muted(v-else-if='row.state === DocumentApprovalState.NotRequired') {{ $t('cooperative.documentTemplatesPage.approvalNotRequiredLabel') }}
-          span.t-sm.t-muted(v-else) {{ $t('cooperative.documentTemplatesPage.neverApprovedLabel') }}
-        template(#cell-current_version='{ row }')
-          span(v-if='row.current_version') {{ $t('cooperative.documentTemplatesPage.currentVersionLabel', { version: row.current_version }) }}
-          span.t-sm.t-muted(v-else) {{ $t('cooperative.documentTemplatesPage.notOnChainLabel') }}
+        template(#cell-edition='{ row }')
+          .document-templates__edition
+            span {{ editionHeadline(row) }}
+            span.t-sm.t-muted(v-if='editionSubline(row)') {{ editionSubline(row) }}
         template(#cell-state='{ row }')
           BaseBadge(:variant='stateView(row).variant') {{ stateView(row).label }}
         template(#cell-actions='{ row }')
@@ -92,16 +91,50 @@ q-page.document-templates
               template(#icon-left)
                 q-icon(name='how_to_vote', size='16px')
               | {{ $t('cooperative.documentTemplatesPage.toAgendaLabel') }}
-            BaseButton(
+            q-spinner(v-else-if='opening === row.registry_id', color='primary', size='18px')
+            q-icon.document-templates__chevron(
               v-else-if='canOpenRow(row)',
-              variant='secondary',
-              size='sm',
-              :loading='opening === row.registry_id',
+              name='chevron_right',
+              size='20px',
               @click='openTemplateViewer(row)'
             )
-              template(#icon-left)
-                q-icon(name='description', size='16px')
-              | {{ $t('cooperative.documentTemplatesPage.openButtonLabel') }}
+
+      //- Телефон (<= 600px): лёгкие карточки без дублирования подписей колонок и лишних кнопок.
+      .tpl-mobile
+        .tpl-card(
+          v-for='row in group.rows',
+          :key='row.registry_id',
+          :class='{ "tpl-card--clickable": canOpenRow(row) }',
+          @click='openTemplateViewer(row)'
+        )
+          .tpl-card__head
+            .tpl-card__check(v-if='session.isChairman && needsCouncil(row)', @click.stop)
+              BaseCheckbox(
+                :model-value='selectedIds.has(row.registry_id)',
+                :aria-label='$t("cooperative.documentTemplatesPage.selectRowAriaLabel")',
+                @update:model-value='(val) => toggleRow(row.registry_id, Boolean(val))'
+              )
+            .tpl-card__title {{ row.title }}
+          .tpl-card__meta {{ mobileMetaLine(row) }}
+          .tpl-card__foot
+            BaseBadge(:variant='stateView(row).variant') {{ stateView(row).label }}
+            .tpl-card__right(@click.stop)
+              BaseButton(
+                v-if='row.state === DocumentApprovalState.Pending',
+                variant='secondary',
+                size='sm',
+                @click='goToAgenda'
+              )
+                template(#icon-left)
+                  q-icon(name='how_to_vote', size='16px')
+                | {{ $t('cooperative.documentTemplatesPage.toAgendaLabel') }}
+              q-spinner(v-else-if='opening === row.registry_id', color='primary', size='16px')
+              q-icon.document-templates__chevron(
+                v-else-if='canOpenRow(row)',
+                name='chevron_right',
+                size='20px',
+                @click='openTemplateViewer(row)'
+              )
 
   BaseDialog(v-model='viewer.open', :title='viewer.title', maximized)
     .document-templates__viewer-switch(v-if='viewerEditionOptions.length > 1')
@@ -224,10 +257,9 @@ const viewerEditionOptions = computed(() => {
 
 const baseColumns: BaseTableColumn<IDocumentTemplate>[] = [
   { key: 'title', label: i18nT('cooperative.documentTemplatesPage.column.title') },
-  { key: 'approved', label: i18nT('cooperative.documentTemplatesPage.column.approved'), width: '220px' },
-  { key: 'current_version', label: i18nT('cooperative.documentTemplatesPage.column.currentVersion'), width: '165px', nowrap: true },
+  { key: 'edition', label: i18nT('cooperative.documentTemplatesPage.column.edition'), width: '240px' },
   { key: 'state', label: i18nT('cooperative.documentTemplatesPage.column.state'), width: '150px', nowrap: true },
-  { key: 'actions', label: i18nT('cooperative.documentTemplatesPage.column.actions'), width: '140px', align: 'right', nowrap: true },
+  { key: 'actions', label: '', width: '130px', align: 'right', nowrap: true },
 ];
 
 const selectColumn: BaseTableColumn<IDocumentTemplate> = {
@@ -299,6 +331,44 @@ const formatApprovedAt = (value: string | null | undefined): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString(uiLocale());
+};
+
+/** Краткая строка редакции без повтора одинаковых номеров. */
+const editionHeadline = (row: IDocumentTemplate): string => {
+  if (row.approved_version && row.current_version && row.approved_version !== row.current_version) {
+    return i18nT('cooperative.documentTemplatesPage.editionUpgradeShort', {
+      approved: row.approved_version,
+      current: row.current_version,
+    });
+  }
+  const version = row.approved_version ?? row.current_version;
+  return version
+    ? i18nT('cooperative.documentTemplatesPage.editionShort', { version })
+    : i18nT('cooperative.documentTemplatesPage.notOnChainLabel');
+};
+
+const editionSubline = (row: IDocumentTemplate): string => {
+  if (row.approved_version) {
+    return i18nT('cooperative.documentTemplatesPage.approvedProtocolShort', {
+      decisionId: row.approved_decision_id,
+      approvedAt: formatApprovedAt(row.approved_at),
+    });
+  }
+  if (row.state === DocumentApprovalState.NotRequired) return '';
+  return i18nT('cooperative.documentTemplatesPage.neverApprovedLabel');
+};
+
+const mobileMetaLine = (row: IDocumentTemplate): string => {
+  const parts = [KIND_LABEL[row.kind] ?? row.kind, editionHeadline(row)];
+  if (row.approved_version) {
+    parts.push(
+      i18nT('cooperative.documentTemplatesPage.approvedProtocolShort', {
+        decisionId: row.approved_decision_id,
+        approvedAt: formatApprovedAt(row.approved_at),
+      }),
+    );
+  }
+  return parts.filter(Boolean).join(' · ');
 };
 
 const load = async (silent = false) => {
@@ -477,18 +547,106 @@ useLiveReload(DOCUMENT_TEMPLATES_LIVE_TABLES, () => load(true));
 .document-templates__edition {
   display: flex;
   flex-direction: column;
-  gap: var(--p-1, 4px);
+  gap: 2px;
 }
 
 .document-templates__actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--p-2, 8px);
+}
+
+.document-templates__chevron {
+  color: var(--p-ink-3);
+  cursor: pointer;
 }
 
 .document-templates__viewer-switch {
   display: flex;
   justify-content: flex-end;
   margin-bottom: var(--p-4, 16px);
+}
+
+/* ─── Десктоп таблица vs мобильные карточки ─────────────────────────────── */
+.tpl-mobile {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .tpl-desktop {
+    display: none;
+  }
+
+  .tpl-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--p-2, 8px);
+  }
+}
+
+.tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2, 8px);
+  padding: var(--p-3, 12px) var(--p-4, 16px);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md, 12px);
+}
+
+.tpl-card--clickable {
+  cursor: pointer;
+}
+
+.tpl-card--clickable:active {
+  background: var(--p-surface-2);
+}
+
+.tpl-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--p-2, 8px);
+}
+
+.tpl-card__check {
+  flex-shrink: 0;
+  margin-top: -2px;
+}
+
+.tpl-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--p-fs-body, 14px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--p-ink);
+  overflow-wrap: break-word;
+}
+
+.tpl-card__meta {
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: 1.45;
+  color: var(--p-ink-2);
+}
+
+.tpl-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2, 8px);
+  margin-top: var(--p-1, 4px);
+}
+
+.tpl-card__right {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tpl-card__skel {
+  display: block;
+  width: 100%;
+  height: 92px;
+  border-radius: var(--p-r-md, 12px);
 }
 </style>
