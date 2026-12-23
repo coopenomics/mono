@@ -21,7 +21,8 @@
  *
  * НЕ создаёт сами коммиты — это задача сценария blagorost/commits.mjs (UI-документация).
  */
-import { Client, Mutations, Queries } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import { createHash } from 'node:crypto'
 import Blockchain from '../../../blockchain'
@@ -110,21 +111,25 @@ export async function phase09(): Promise<void> {
     username: CHAIRMAN,
   })
   log(`логин ${CHAIRMAN_EMAIL} (мастер компонента)...`)
-  await loginChairman(client, CHAIRMAN_EMAIL, wif)
+  const token = await loginChairman(client, CHAIRMAN_EMAIL, wif)
 
   // Список существующих задач компонента — для идемпотентности
   let existing: IIssueRow[] = []
   try {
-    const resp = await client.Query(Queries.Capital.GetIssues.query, {
-      variables: {
+    const resp = await appGraphql<{ capitalIssues: { items?: IIssueRow[] } | null }>(
+      token,
+      `query Issues($filter: CapitalIssueFilter, $options: PaginationInput) {
+        capitalIssues(filter: $filter, options: $options) { items { title } }
+      }`,
+      {
         filter: { coopname: COOPNAME, project_hash: COMPONENT_HASH },
         options: { page: 1, limit: 100 },
-      } as Queries.Capital.GetIssues.IInput,
-    }) as Record<string, { items?: IIssueRow[] } | null>
-    const out = resp[Queries.Capital.GetIssues.name]
+      },
+    )
+    const out = resp.capitalIssues
     existing = out?.items ?? []
   } catch (e) {
-    log(`Query GetIssues упал (это ок при первом запуске): ${(e as Error).message?.slice(0, 100)}`)
+    log(`Query Issues упал (это ок при первом запуске): ${(e as Error).message?.slice(0, 100)}`)
   }
   const existingTitles = new Set(existing.map((x) => x.title))
 
@@ -134,8 +139,12 @@ export async function phase09(): Promise<void> {
       continue
     }
     log(`создаю задачу «${t.title}» (creator=${t.creators[0]}, ${t.estimate}ч, status=${t.status})`)
-    await client.Mutation(Mutations.Capital.CreateIssue.mutation, {
-      variables: {
+    await appGraphql(
+      token,
+      `mutation CreateIssue($data: CapitalCreateIssueInput!) {
+        capitalCreateIssue(data: $data) { id issue_hash }
+      }`,
+      {
         data: {
           coopname: COOPNAME,
           title: t.title,
@@ -145,8 +154,8 @@ export async function phase09(): Promise<void> {
           status: t.status,
           project_hash: COMPONENT_HASH,
         },
-      } as Mutations.Capital.CreateIssue.IInput,
-    })
+      },
+    )
   }
 
   log('фаза 09 завершена')

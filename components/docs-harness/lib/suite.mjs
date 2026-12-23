@@ -30,7 +30,7 @@ const GROUPS = groups;
 
   const norm = (s) => (s.startsWith(`${app}/`) ? s : `${app}/${s}`);
 
-  let plan = GROUPS.flatMap((g) => g.scenarios.map((s) => ({ group: g.name, scenario: s })));
+  let plan = GROUPS.flatMap((g) => g.scenarios.map((s) => ({ group: g.name, scenario: norm(s) })));
 
   if (only) {
     const wanted = new Set(only.split(',').map((s) => norm(s.trim())));
@@ -57,7 +57,12 @@ const GROUPS = groups;
     const root = path.join(HARNESS_ROOT, 'scenarios', app);
     for (const dir of fs.readdirSync(root)) {
       const full = path.join(root, dir);
-      if (!fs.statSync(full).isDirectory()) continue;
+      const st = fs.statSync(full);
+      if (st.isFile() && dir.endsWith('.mjs')) {
+        onDisk.push(`${app}/${dir.replace(/\.mjs$/, '')}`);
+        continue;
+      }
+      if (!st.isDirectory()) continue;
       for (const f of fs.readdirSync(full)) {
         if (f.endsWith('.mjs')) onDisk.push(`${app}/${dir}/${f.replace(/\.mjs$/, '')}`);
       }

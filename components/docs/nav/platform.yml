@@ -37,6 +37,7 @@ nav:
       - Реестр документов: council/documents.md
       - Реестр платежей: council/payments.md
       - Реестр расходов: council/expenses.md
+      - Реестр контрагентов: expenses/counterparties.md
       - Реестр собраний: council/meetings.md
       - Реестр кооперативов: council/cooperatives.md
       - Робот совета: council/robot.md
@@ -63,6 +64,7 @@ nav:
         - Кошельки кооператива: buh/wallets-coop.md
         - Кошельки пайщиков: buh/wallets-participants.md
       - Реестр счетов: buh/accounts.md
+      - Фонды кооператива: buh/funds.md
       - Отчётность:
         - Календарь: buh/calendar.md
         - Список форм: buh/forms.md
