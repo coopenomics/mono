@@ -27,7 +27,8 @@ export default async ({ page, context, shot, expect }) => {
   await page.waitForSelector('text=Строки расходов', { timeout: 30000 });
   await page.waitForTimeout(2000);
   await shot(page, '02-proposal', 'Служебная записка до решения совета: сводка, строки расходов — оплата счёта организации и аванс под отчёт пайщику, заявление члена совета.');
-  await page.locator('text=Строки расходов').first().scrollIntoViewIfNeeded();
+  await page.locator('.expense-detail .section').filter({ hasText: 'Строки расходов' }).first()
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(800);
   await shot(page, '03-lines', 'Строки записки: получатель, способ — оплата по счёту или аванс под отчёт, сумма по плану и состояние строки.');
 };
