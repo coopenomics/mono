@@ -31,7 +31,7 @@ import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash, randomBytes } from 'node:crypto'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
-import { signedDocumentByMany } from '../signed-document'
+import { publicKeyOf, signedDocumentByMany } from '../signed-document'
 import { signProtocol } from '../../../tests/shared/signProtocol'
 import { signVote } from '../../../tests/shared/signVote'
 
@@ -215,7 +215,28 @@ async function signAct2(
   }, { blocksBehind: 3, expireSeconds: 30 })
 }
 
+// Вход пайщика по паролю (сценарии Благороста) перевыпускает ключ аккаунта в
+// цепи. Фазам засева нужен ключ фикстуры, чтобы подписать документ и проверить
+// его контрактом; возвращаем активному разрешению ключ фикстуры кооперативом.
+async function ensureFixtureKeyActive(blockchain: Blockchain, username: string): Promise<void> {
+  const expected = publicKeyOf(username)
+  const account = await blockchain.api.read.getAccount(username) as {
+    permissions?: Array<{ perm_name?: string, required_auth?: { keys?: Array<{ key?: string }> } }>
+  }
+  const active = account.permissions?.find((p) => p.perm_name === 'active')
+  const keys = (active?.required_auth?.keys ?? []).map((k) => k.key)
+  if (keys.includes(expected)) return
+  log(`${username}: активный ключ сменён входом по паролю — возвращаю ключ фикстуры`)
+  await blockchain.changeKey({
+    coopname: COOPNAME,
+    changer: COOPNAME,
+    username,
+    public_key: expected,
+  })
+}
+
 async function contributeForUser(blockchain: Blockchain, username: string, amount: string) {
+  await ensureFixtureKeyActive(blockchain, username)
   const resultHash = randomSha256()
   const statement = signedDocumentByMany([username])
   await pushResult(blockchain, username, amount, resultHash, statement)

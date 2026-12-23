@@ -68,3 +68,8 @@ export function signedDocumentByMany(signers: string[], hash = FAKE_DOCUMENT_HAS
     signatures,
   }
 }
+
+/** Публичный ключ аккаунта-фикстуры: для сверки активного ключа в цепи. */
+export function publicKeyOf(signer: string): string {
+  return ecc.privateToPublic(keyOf(signer))
+}

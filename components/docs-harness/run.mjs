@@ -16,6 +16,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { openBrowser, makeShotContext, expect, env, HARNESS_ROOT } from './lib/harness.mjs';
+import { makeFramePage, makeFrameContext } from './lib/frame-page.mjs';
 
 const arg = process.argv[2];
 if (!arg) {
@@ -44,9 +45,15 @@ const startedAt = Date.now();
 const { browser, context, page, consoleLog, failures } = await openBrowser();
 const { shot, shotElement, writeManifest } = makeShotContext({ scenarioName: arg, outDir, mode });
 
+// Благорост вынесен в приложение каталога и открывается в рамке стола:
+// содержимое его страниц живёт в iframe, поэтому сценариям отдаём адаптер.
+const framed = arg.startsWith('blagorost/');
+const scenarioPage = framed ? makeFramePage(page) : page;
+const scenarioContext = framed ? makeFrameContext(context) : context;
+
 let failure = null;
 try {
-  await mod.default({ page, context, shot, shotElement, expect, env });
+  await mod.default({ page: scenarioPage, context: scenarioContext, shot, shotElement, expect, env });
 
   // Ассерты прошли — но страница могла молча сыпать исключениями или получать
   // 5xx. Это дефект ровно того же веса, что и упавший expect.

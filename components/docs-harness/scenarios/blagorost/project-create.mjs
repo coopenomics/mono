@@ -267,7 +267,7 @@ export default async ({ page, context, shot, env }) => {
   // Клик по самому названию проекта (не по «+» и не по стрелке) ведёт в ProjectPage.
   await page.locator(`tr:has-text("${PROJECT_TITLE}")`).first().getByText(PROJECT_TITLE, { exact: true }).first().click();
   // Дождёмся router-навигации и появления описания на странице проекта
-  await page.waitForURL(/\/capital\/project\//, { timeout: 15000 }).catch(() => {});
+  await page.waitForURL(/\/capital(?:-tracker)?\/projects?\//, { timeout: 15000 }).catch(() => {});
   await page.waitForSelector('text=Контракт лицевых счетов', { timeout: 30000 }).catch(() => {});
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await clearNotifications(page);
@@ -320,7 +320,7 @@ export default async ({ page, context, shot, env }) => {
   await page.locator(`text=${COMPONENT_TITLE}`).first().waitFor({ timeout: 30000 });
 
   await page.locator(`text=${COMPONENT_TITLE}`).first().click();
-  await page.waitForURL(/\/capital\/components\//, { timeout: 15000 }).catch(() => {});
+  await page.waitForURL(/\/capital(?:-tracker)?\/components\//, { timeout: 15000 }).catch(() => {});
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
 
