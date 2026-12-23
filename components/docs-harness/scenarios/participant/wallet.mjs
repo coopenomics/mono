@@ -43,23 +43,32 @@ export default async ({ page, shot }) => {
     await page.waitForTimeout(800);
   }
 
-  // Под карточками кошельков — «В обработке» (заявки до выплаты) и «Движения» по
-  // всем кошелькам; нажатие на карточку кошелька отбирает историю по нему.
-  await page.waitForSelector('text=Движения', { timeout: 20000 });
-  await shot(page, '05-movements', 'Под карточками кошельков: «В обработке» — заявки на возврат паевого взноса до решения совета, выплаты у кассира, неоплаченные пополнения; «Движения» — история по всем кошелькам пайщика, свежие сверху.');
+  // Под карточками кошельков — «В обработке»: заявки до выплаты и неоплаченные
+  // пополнения. История движений переехала в правую панель по нажатию на карточку.
+  await page.waitForSelector('text=В обработке', { timeout: 20000 });
+  const activity = page.locator('.wallet-activity__section').first();
+  await activity.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+  await shot(page, '05-processing', 'Под карточками кошельков — «В обработке»: заявки на возврат паевого взноса до решения совета, выплаты у кассира, неоплаченные пополнения.');
 
-  const card = page.locator('.wallet--clickable').first();
-  if (await card.count()) {
-    await card.click();
-    await page.waitForTimeout(1000);
-    await shot(page, '06-movements-filter', 'Нажатие на карточку кошелька отбирает историю движений по этому кошельку; «Все кошельки» снимает отбор.');
+  const pendingRow = activity.locator('tbody tr').first();
+  if (await pendingRow.count()) {
+    await pendingRow.click();
+    await page.waitForSelector('.details-drawer', { timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await shot(page, '06-pending-process', 'Строка «В обработке» открывает справа сумму, дату и ход процесса по шагам; у неоплаченного взноса ниже — реквизиты для оплаты. Документов в панели нет: свои документы пайщик смотрит в разделе «Документы».');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
   }
 
-  const row = page.locator('.wallet-activity tbody tr').first();
-  if (await row.count()) {
-    await row.click();
+  const mainCard = page.locator('.wallet--clickable').filter({ hasText: 'Главный паевой кошелёк' }).first();
+  const card = (await mainCard.count()) ? mainCard : page.locator('.wallet--clickable').first();
+  if (await card.count()) {
+    await card.scrollIntoViewIfNeeded();
+    await card.click();
+    await page.waitForSelector('text=История кошелька', { timeout: 15000 });
     await page.waitForTimeout(1200);
-    await shot(page, '07-movement-process', 'Строка открывает справа сумму, дату и кошелёк; у заявки в работе — ход процесса по шагам, у неоплаченного взноса — реквизиты для оплаты. Документов в панели нет: свои документы пайщик смотрит в разделе «Документы».');
+    await shot(page, '07-history', 'Нажатие на карточку кошелька открывает справа историю движений этого кошелька: название, остаток и лента операций со знаком суммы.');
     await page.keyboard.press('Escape');
   }
 };
