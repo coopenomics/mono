@@ -179,8 +179,8 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
       const aggregate = row.document_aggregate as unknown as DocumentPackageAggregateDomainInterface | null;
       return {
         hash: row.hash,
-        // Название по типу документа (текущая редакция шаблона); запасное — meta.title и full_title.
-        full_title: documentTitle(row.registry_id, this.extractTitle(aggregate, row.full_title)),
+        // Название по типу документа (текущая редакция шаблона); для свободных решений — meta.title.
+        full_title: documentTitle(row.registry_id, row.full_title, this.extractTitle(aggregate, '')),
         username: row.username,
         signer: this.extractSignerFio(aggregate, row.username),
         coopname: row.coopname,
@@ -225,12 +225,14 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
     const base = this.db.selectFrom('signed_documents').where('coopname', '=', params.coopname);
     const query = this.withScope(this.withJournalFilters(base, params), params);
 
+    // enum-literal: направление сортировки SQL/PaginationInputDTO ('ASC' | 'DESC')
+    const dir = params.sortOrder === 'ASC' ? 'asc' : 'desc';
     const rows = await query
       .select(['document_aggregate', 'username', 'hash', 'registry_id', 'full_title', 'role', 'signed_at'])
       // Пакет — по последней подписи в нём: решение совета поднимает пакет наверх (C28-107).
-      .orderBy('package_signed_at', (order) => order.desc().nullsLast())
-      .orderBy('signed_at', (order) => order.desc().nullsLast())
-      .orderBy('created_at', 'desc')
+      .orderBy('package_signed_at', (order) => (dir === 'asc' ? order.asc().nullsLast() : order.desc().nullsLast()))
+      .orderBy('signed_at', (order) => (dir === 'asc' ? order.asc().nullsLast() : order.desc().nullsLast()))
+      .orderBy('created_at', dir)
       .offset((params.page - 1) * params.limit)
       .limit(params.limit)
       .execute();

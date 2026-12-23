@@ -33,10 +33,11 @@ export const KIND_LABEL: Record<string, string> = {
   [DocumentKind.Service]: i18nT('cooperative.documentTemplatesModel.kindService'),
 };
 
-/** Человеческие названия владельцев документов; неизвестное приложение показывается своим имением. */
+/** Человеческие названия владельцев документов; неизвестное приложение показывается своим именем. */
 export const OWNER_LABEL: Record<string, string> = {
   core: i18nT('cooperative.documentTemplatesModel.ownerCore'),
   capital: i18nT('cooperative.documentTemplatesModel.ownerCapital'),
+  edubridge: i18nT('cooperative.documentTemplatesModel.ownerEdubridge'),
   market: i18nT('cooperative.documentTemplatesModel.ownerMarket'),
   chairman: i18nT('cooperative.documentTemplatesModel.ownerChairman'),
 };
@@ -49,12 +50,22 @@ export const needsCouncil = (t: IDocumentTemplate): boolean =>
   (t.state === DocumentApprovalState.NotApproved || t.state === DocumentApprovalState.Outdated);
 
 /**
- * Что уйдёт на совет вместе с документом: весь его пакет в том же приложении,
- * пока документы пакета сами ждут решения. Одиночный документ — только он.
+ * Группирует выбранные шаблоны по приложению-владельцу: сервер выносит на совет
+ * отдельное решение на каждое приложение, сохраняя привязку шагов подключения.
  */
-export const bundleToPropose = (all: IDocumentTemplate[], target: IDocumentTemplate): IDocumentTemplate[] => {
-  if (!target.bundle) return [target];
-  return all.filter((t) => t.extension_name === target.extension_name && t.bundle === target.bundle && needsCouncil(t));
+export const groupTemplatesByExtension = (
+  items: IDocumentTemplate[],
+): Array<{ extension_name: string; templates: IDocumentTemplate[] }> => {
+  const byExtension = new Map<string, IDocumentTemplate[]>();
+  for (const item of items) {
+    const list = byExtension.get(item.extension_name) ?? [];
+    list.push(item);
+    byExtension.set(item.extension_name, list);
+  }
+  return [...byExtension.entries()].map(([extension_name, templates]) => ({
+    extension_name,
+    templates,
+  }));
 };
 
 export { DOCUMENT_TEMPLATES_LIVE_TABLES } from './live';

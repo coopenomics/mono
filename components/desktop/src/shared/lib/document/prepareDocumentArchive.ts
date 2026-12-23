@@ -492,10 +492,14 @@ export const prepareDocumentPackageArchive = async (
   const manifestEntries: Array<{ name: string; document: string; signature: string }> = [];
   const processedHashes = new Set<string>();
 
-  // Определяем имя папки на основе заявления
-  const statementDoc = packageAggregate.statement?.documentAggregate;
-  const statementMeta = statementDoc ? parseJsonObject(statementDoc.rawDocument?.meta) : null;
-  const statementTitle = statementDoc?.rawDocument?.full_title ||
+  // Определяем имя папки на основе ведущего документа пакета
+  const leadDoc =
+    packageAggregate.statement?.documentAggregate ??
+    packageAggregate.decision?.documentAggregate ??
+    packageAggregate.acts?.[0]?.documentAggregate ??
+    packageAggregate.links?.[0];
+  const statementMeta = leadDoc ? parseJsonObject(leadDoc.rawDocument?.meta) : null;
+  const statementTitle = leadDoc?.rawDocument?.full_title ||
                         (statementMeta?.title as string | undefined) ||
                         // i18n-ignore: запасное имя документа для архива — данные, а не текст интерфейса
                         'Заявление';
@@ -506,7 +510,7 @@ export const prepareDocumentPackageArchive = async (
   // Санитизируем имя папки с добавлением фамилий подписантов
   const folderName = sanitizeName(`${statementTitle}${signerSurnames ? `-${signerSurnames}` : ''}`);
 
-  // Собираем все документы из пакета
+  // Собираем все документы из пакета (заявление, решение, акты, связанные)
   const documents: IDocumentAggregate[] = [];
 
   // Основной документ заявления
@@ -517,6 +521,15 @@ export const prepareDocumentPackageArchive = async (
   // Документ решения
   if (packageAggregate.decision?.documentAggregate) {
     documents.push(packageAggregate.decision.documentAggregate);
+  }
+
+  // Акты пакета
+  if (packageAggregate.acts?.length) {
+    packageAggregate.acts.forEach((act) => {
+      if (act?.documentAggregate) {
+        documents.push(act.documentAggregate);
+      }
+    });
   }
 
   // Связанные документы

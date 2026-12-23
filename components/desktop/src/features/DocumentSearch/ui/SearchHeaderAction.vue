@@ -1,6 +1,6 @@
 <template lang="pug">
 BaseButton(
-  variant='secondary',
+  variant='primary',
   size='sm',
   @click='showSearch = true'
 )

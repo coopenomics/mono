@@ -20,9 +20,10 @@ interface IDocumentStore {
   loadPackage: (username: string, packageHash: string) => Promise<IDocumentPackageAggregate | null>
   resetDocuments: () => void
   reloadLoaded: (username: string, filter: Record<string, any>) => Promise<void>
-  /** Вид выдачи и фильтры журнала: пакеты или каждый документ, период подписи, типы документов. */
+  /** Вид выдачи и фильтры журнала: пакеты или каждый документ, период подписи, типы документов, порядок. */
   listOptions: Ref<IDocumentListOptions>
   setListOptions: (options: Partial<IDocumentListOptions>, username: string, filter: Record<string, any>) => Promise<void>
+  resetListOptions: () => void
 }
 
 /** Вид выдачи и фильтры реестра документов. */
@@ -31,7 +32,16 @@ export interface IDocumentListOptions {
   signed_from: string | null
   signed_to: string | null
   registry_ids: number[]
+  sortOrder: 'DESC' | 'ASC'
 }
+
+const defaultListOptions = (): IDocumentListOptions => ({
+  view: 'PACKAGE',
+  signed_from: null,
+  signed_to: null,
+  registry_ids: [],
+  sortOrder: 'DESC',
+})
 /**
  * Хранилище для работы с документами
  */
@@ -39,11 +49,12 @@ export const useDocumentStore = defineStore(namespace, (): IDocumentStore => {
   const documents = ref<IDocumentPackageAggregate[]>([])
   const loading = ref(false)
   const documentType = ref<DocumentType>('newsubmitted')
-  const listOptions = ref<IDocumentListOptions>({ view: 'PACKAGE', signed_from: null, signed_to: null, registry_ids: [] })
+  const listOptions = ref<IDocumentListOptions>(defaultListOptions())
 
-  /** Поля запроса по виду и фильтрам; пустые фильтры в запрос не попадают. */
+  /** Поля запроса по виду, фильтрам и сортировке; пустые фильтры в запрос не попадают. */
   const optionFields = () => ({
     view: listOptions.value.view as IGetDocuments['view'],
+    sortOrder: listOptions.value.sortOrder,
     ...(listOptions.value.signed_from ? { signed_from: listOptions.value.signed_from } : {}),
     ...(listOptions.value.signed_to ? { signed_to: listOptions.value.signed_to } : {}),
     ...(listOptions.value.registry_ids.length ? { registry_ids: listOptions.value.registry_ids } : {}),
@@ -210,9 +221,15 @@ export const useDocumentStore = defineStore(namespace, (): IDocumentStore => {
     await changePage(1, username, filter)
   }
 
+  /** Сброс вида выдачи, фильтров и сортировки к значениям по умолчанию. */
+  const resetListOptions = () => {
+    listOptions.value = defaultListOptions()
+  }
+
   return {
     listOptions,
     setListOptions,
+    resetListOptions,
     documents,
     loading,
     documentType,

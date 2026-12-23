@@ -61,6 +61,7 @@ export class DocumentInteractor {
       signedTo: data.signed_to,
       registryIds: data.registry_ids,
       query: data.search,
+      sortOrder: data.sortOrder,
       page,
       limit,
     });
@@ -72,10 +73,13 @@ export class DocumentInteractor {
       : result.items;
     const items = visible.map((item, index) => {
       const row = result.rows[index];
+      const stmtMeta = (item.statement?.documentAggregate?.document?.meta ??
+        item.statement?.documentAggregate?.rawDocument?.meta) as { title?: unknown } | undefined;
+      const metaTitle = typeof stmtMeta?.title === 'string' ? stmtMeta.title : undefined;
       return {
         ...item,
         registry_hash: result.hashes?.[index] ?? null,
-        title: documentTitle(row?.registry_id, row?.full_title),
+        title: documentTitle(row?.registry_id, row?.full_title, metaTitle),
         signed_at: row?.signed_at ?? null,
         role: row?.role ?? null,
       };

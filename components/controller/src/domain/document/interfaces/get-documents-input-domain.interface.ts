@@ -19,4 +19,5 @@ export interface GetDocumentsInputDomainInterface {
   signed_to?: Date;
   registry_ids?: number[];
   search?: string;
+  sortOrder?: 'ASC' | 'DESC';
 }
