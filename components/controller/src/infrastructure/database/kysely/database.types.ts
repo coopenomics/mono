@@ -1006,6 +1006,7 @@ export interface SignedDocuments {
   participants: Generated<string[]>;
   registry_id: Generated<number>;
   role: Generated<string>;
+  search_vector: Generated<string | null>;
   signed_at: Timestamp | null;
   signers_text: Generated<string>;
   source_action_data: Json | null;

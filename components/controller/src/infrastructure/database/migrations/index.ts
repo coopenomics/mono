@@ -21,6 +21,7 @@ import { CoreAppsBusOutbox1796053525145 } from './1796053525145-apps-bus-outbox'
 import { CorePowersOfAttorneyRegistry1796281216691 } from './1796281216691-powers-of-attorney-registry';
 import { CoreDropRemovedExtensionTables1796558150049 } from './1796558150049-drop-removed-extension-tables';
 import { CoreSignedDocumentPackageSignedAt1796645462772 } from './1796645462772-signed-document-package-signed-at';
+import { CoreAddSignedDocumentsSearchVector1798019756985 } from './1798019756985-add-signed-documents-search-vector';
 
 /**
  * Миграции таблиц ядра — в порядке появления (метка времени в имени класса).
@@ -46,4 +47,4 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CoreMeetPreReplacedBy1795536951950, CoreDecisionDeclineReasons1795596709426,
   CoreBillingPaymentLogCreatedAt1795893595065, CoreAppsBusOutbox1796053525145,
   CorePowersOfAttorneyRegistry1796281216691, CoreDropRemovedExtensionTables1796558150049,
-  CoreSignedDocumentPackageSignedAt1796645462772];
+  CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985];

@@ -16,7 +16,9 @@ title: Документы процесса по его хэшу
 # отбирает пакеты пайщика по владельцу заявления и по колонке участников
 # (participants, миграция CoreSignedDocumentParticipants), состав режет узел.
 # 23.12.2026 (C28-122): добавлен параметр sortOrder (ASC/DESC) в
-# SignedDocumentListParams без изменения фильтрации по пакету и охвату пайщика.
+# SignedDocumentListParams без изменения фильтрации по пакету и охвату пайщика;
+# поиск search() и withJournalFilters переведены на PostgreSQL FTS (search_vector + GIN)
+# с сохранением единого охвата пайщика по username и participants.
 
 sources:
   backend:
