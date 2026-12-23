@@ -67,30 +67,38 @@ export function getProtocolDecisionId(
   return null;
 }
 
+function resolveBaseDocumentTitle(
+  row: IDocumentPackageAggregate,
+  meta: Record<string, any> | undefined,
+): string {
+  const candidates = [
+    row.title,
+    meta?.title,
+    row.statement?.documentAggregate?.rawDocument?.full_title,
+    row.decision?.documentAggregate?.rawDocument?.full_title,
+    row.acts?.[0]?.documentAggregate?.rawDocument?.full_title,
+  ];
+  for (const candidate of candidates) {
+    const cleaned = cleanDocumentTitle(candidate);
+    if (cleaned) return cleaned;
+  }
+  return t('cooperative.documentCardsList.untitledDocument');
+}
+
+function resolveDocumentSubjectSuffix(meta: Record<string, any> | undefined): string {
+  const componentName = typeof meta?.component_name === 'string' ? meta.component_name.trim() : '';
+  if (componentName) return componentName;
+  const projectName = typeof meta?.project_name === 'string' ? meta.project_name.trim() : '';
+  return projectName;
+}
+
 /** Человекочитаемое наименование документа с контекстом проекта или компонента из метаданных. */
 export function getDocumentDisplayTitle(row: IDocumentPackageAggregate | null | undefined): string {
   if (!row) return t('cooperative.documentCardsList.untitledDocument');
   const meta = getPrimaryDocumentMeta(row);
-
-  const base =
-    cleanDocumentTitle(row.title) ||
-    cleanDocumentTitle(meta?.title) ||
-    cleanDocumentTitle(row.statement?.documentAggregate?.rawDocument?.full_title) ||
-    cleanDocumentTitle(row.decision?.documentAggregate?.rawDocument?.full_title) ||
-    cleanDocumentTitle(row.acts?.[0]?.documentAggregate?.rawDocument?.full_title) ||
-    t('cooperative.documentCardsList.untitledDocument');
-
-  const componentName = typeof meta?.component_name === 'string' ? meta.component_name.trim() : '';
-  const projectName = typeof meta?.project_name === 'string' ? meta.project_name.trim() : '';
-
-  if (componentName && !base.includes(componentName)) {
-    return `${base} · «${componentName}»`;
-  }
-  if (projectName && !base.includes(projectName)) {
-    return `${base} · «${projectName}»`;
-  }
-
-  return base;
+  const base = resolveBaseDocumentTitle(row, meta);
+  const suffix = resolveDocumentSubjectSuffix(meta);
+  return suffix && !base.includes(suffix) ? `${base} · «${suffix}»` : base;
 }
 
 /** Краткий контекст документа для мета-строки (сумма и назначение из метаданных). */

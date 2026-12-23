@@ -97,6 +97,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Registry } from '@coopenomics/docs-templates';
+import { Zeus } from '@coopenomics/sdk';
 import { BaseBadge, BaseButton, BaseInput, BaseSegmented, BaseSelect } from '@coopenomics/ui-kit';
 import { DocumentModel } from 'src/entities/Document';
 import type { IDocumentListOptions } from 'src/entities/Document/model/store';
@@ -116,8 +117,8 @@ const props = withDefaults(
 const documentStore = DocumentModel.useDocumentStore();
 
 const viewOptions = computed(() => [
-  { value: 'PACKAGE', label: t('cooperative.listOfDocumentsWidget.viewPackage') },
-  { value: 'FLAT', label: t('cooperative.listOfDocumentsWidget.viewFlat') },
+  { value: Zeus.DocumentsView.PACKAGE, label: t('cooperative.listOfDocumentsWidget.viewPackage') },
+  { value: Zeus.DocumentsView.FLAT, label: t('cooperative.listOfDocumentsWidget.viewFlat') },
 ]);
 
 const sortOptions = computed<Array<{ value: 'DESC' | 'ASC'; label: string }>>(() => [
@@ -126,6 +127,7 @@ const sortOptions = computed<Array<{ value: 'DESC' | 'ASC'; label: string }>>(()
 ]);
 
 const activeSortLabel = computed(() =>
+  // enum-literal: направление сортировки GraphQL ('ASC' | 'DESC')
   documentStore.listOptions.sortOrder === 'ASC'
     ? t('cooperative.listOfDocumentsWidget.sortOldestFirst')
     : t('cooperative.listOfDocumentsWidget.sortNewestFirst'),
@@ -147,7 +149,7 @@ const signedToDateValue = computed(() => {
 const activeFiltersCount = computed(() => {
   const opts = documentStore.listOptions;
   let count = 0;
-  if (opts.view !== 'PACKAGE') count += 1;
+  if (opts.view !== Zeus.DocumentsView.PACKAGE) count += 1;
   if (opts.signed_from) count += 1;
   if (opts.signed_to) count += 1;
   if (opts.registry_ids.length > 0) count += 1;
@@ -178,7 +180,7 @@ function setSortOrder(order: 'DESC' | 'ASC'): void {
 
 function resetFilters(): void {
   void applyOptions({
-    view: 'PACKAGE',
+    view: Zeus.DocumentsView.PACKAGE,
     signed_from: null,
     signed_to: null,
     registry_ids: [],

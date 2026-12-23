@@ -225,6 +225,7 @@ export class SignedDocumentKyselyRepository implements SignedDocumentRepository 
     const base = this.db.selectFrom('signed_documents').where('coopname', '=', params.coopname);
     const query = this.withScope(this.withJournalFilters(base, params), params);
 
+    // enum-literal: направление сортировки SQL/PaginationInputDTO ('ASC' | 'DESC')
     const dir = params.sortOrder === 'ASC' ? 'asc' : 'desc';
     const rows = await query
       .select(['document_aggregate', 'username', 'hash', 'registry_id', 'full_title', 'role', 'signed_at'])
