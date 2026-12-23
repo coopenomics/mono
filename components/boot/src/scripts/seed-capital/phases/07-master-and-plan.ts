@@ -27,6 +27,7 @@ const log = (...a: unknown[]) => console.error('[seed-capital:07]', ...a)
 const COOPNAME = 'voskhod'
 const CHAIRMAN = 'ant'
 const CHAIRMAN_EMAIL = 'ivanov@example.com'
+const PROJECT_HASH = createHash('sha256').update('blago:project:48').digest('hex')
 const COMPONENT_HASH = createHash('sha256').update('blago:project:49').digest('hex')
 
 // План — реалистичные значения для документации.
@@ -177,9 +178,41 @@ export async function phase07(): Promise<void> {
     await approveContributorContract(blockchain, username)
   }
 
-  // Председатель должен подписать приложение к компоненту, чтобы стать «участником»,
-  // иначе setMaster падает с «Мастер должен быть участником проекта».
+  // Председатель должен подписать приложение к родительскому проекту и компоненту,
+  // чтобы стать «участником» обоих: иначе setMaster падает с «Мастер должен быть
+  // участником проекта», а startproject компонента требует активного родителя.
+  await signAppendixIfNeeded(blockchain, CHAIRMAN, PROJECT_HASH, 'project')
   await signAppendixIfNeeded(blockchain, CHAIRMAN, COMPONENT_HASH, 'mvp-v1')
+
+  // Мастер родительского проекта нужен контракту capital::startproject, чтобы
+  // перевести проект 48 в active до запуска компонента 49.
+  const parentRows = await blockchain.getTableRows(
+    CapitalContract.contractName.production,
+    COOPNAME,
+    'projects',
+    1,
+    PROJECT_HASH,
+    PROJECT_HASH,
+    3,
+    'sha256',
+  ) as Array<{ master?: string }>
+  if (parentRows[0]?.master !== CHAIRMAN) {
+    log(`SetMaster → master=${CHAIRMAN} для проекта «Кошелёк пайщика»`)
+    await blockchain.api.transact({
+      actions: [{
+        account: CapitalContract.contractName.production,
+        name: CapitalContract.Actions.SetMaster.actionName,
+        authorization: [{ actor: COOPNAME, permission: 'active' }],
+        data: {
+          coopname: COOPNAME,
+          project_hash: PROJECT_HASH,
+          master: CHAIRMAN,
+        } as CapitalContract.Actions.SetMaster.ISetMaster,
+      }],
+    }, { blocksBehind: 3, expireSeconds: 30 })
+  } else {
+    log(`master родительского проекта уже ${CHAIRMAN} — пропуск SetMaster`)
+  }
 
   const info = await blockchain.getInfo()
   const chainId = info.chain_id

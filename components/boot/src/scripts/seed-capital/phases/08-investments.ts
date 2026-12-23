@@ -30,6 +30,7 @@ import config from '../../../configs'
 const log = (...a: unknown[]) => console.error('[seed-capital:08]', ...a)
 
 const COOPNAME = 'voskhod'
+const PROJECT_HASH = createHash('sha256').update('blago:project:48').digest('hex')
 const COMPONENT_HASH = createHash('sha256').update('blago:project:49').digest('hex')
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -86,6 +87,32 @@ async function depositToWallet(blockchain: Blockchain, username: string, amountR
 }
 
 async function startProjectIfNeeded(blockchain: Blockchain): Promise<void> {
+  // Контракт запускает компонент только под активным родительским проектом.
+  const parentRows = await blockchain.getTableRows(
+    CapitalContract.contractName.production,
+    COOPNAME,
+    'projects',
+    1,
+    PROJECT_HASH,
+    PROJECT_HASH,
+    3,
+    'sha256',
+  ) as Array<{ status?: string }>
+  if (parentRows[0]?.status === 'pending') {
+    log('capital::startproject — переводим родительский проект «Кошелёк пайщика» в Active')
+    await blockchain.api.transact({
+      actions: [{
+        account: CapitalContract.contractName.production,
+        name: CapitalContract.Actions.StartProject.actionName,
+        authorization: [{ actor: COOPNAME, permission: 'active' }],
+        data: {
+          coopname: COOPNAME,
+          project_hash: PROJECT_HASH,
+        },
+      }],
+    }, { blocksBehind: 3, expireSeconds: 30 })
+  }
+
   const rows = await blockchain.getTableRows(
     CapitalContract.contractName.production,
     COOPNAME,
