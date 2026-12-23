@@ -825,19 +825,26 @@ cmd_ui() {
     cashier) node bin/run-cashier-all.mjs ;;
     reports) node bin/run-reports-all.mjs ;;
     participant) node bin/run-participant-all.mjs ;;
-    blagorost)
-      echo "✗ сюита «$app» на стенде CI ещё не заведена: её раннер зовёт reboot:extra между группами" >&2
-      exit 2 ;;
+    blagorost) node bin/run-blagorost-all.mjs --group=pre ;;
+    # Вторая половина Благороста (голосование и результат) меняет состояние
+    # компонента безвозвратно — на стенде CI идёт отдельным чистым прогоном.
+    blagorost-voting) node bin/run-blagorost-all.mjs --group=voting ;;
     *) echo "✗ неизвестное приложение «$app»" >&2; exit 2 ;;
   esac
 }
 
 # Сравнение свежих кадров с кадрами в components/docs — список для вычитки.
 cmd_uidiff() {
-  local app="${1:?приложение}"
+  local app="${1:?приложение}" base
+  case "$app" in
+    *-keu) base="${app%-keu}" ;;
+    *-voting) base="${app%-voting}" ;;
+    *) base="$app" ;;
+  esac
   cd "$HARNESS_DIR"
-  # Сценарии сюиты marketplace-keu лежат в каталоге приложения marketplace.
-  node bin/diff-shots.mjs --app="${app%-keu}" --summary
+  # Сюита-часть файла пишет в shots/<базовое приложение> (marketplace-keu,
+  # blagorost-voting). Отчёт попадёт в Job Summary через cmd_uisummary.
+  node bin/diff-shots.mjs --app="$base"
 }
 
 cmd_uisummary() {

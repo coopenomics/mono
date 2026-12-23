@@ -1,0 +1,108 @@
+# C28-124 — Актуализация скриншотов документации в CI
+
+Задачник по задаче Blago [C28-124] / компонент `#14` «Версия 3».
+Файл синхронизируется с телом задачи Blago; отметки о ходе работ ведём здесь же.
+
+Правила работы:
+- локально стенды, бэкенд и браузер не поднимаем;
+- все прогоны съёмки — только через GitHub Actions (workflow `ui-docs.yaml`), ветки `ci/ui-docs-<приложение>` или `workflow_dispatch`;
+- PR — в Gitea (`tea` / API Gitea), не в GitHub-зеркало;
+- чужие незакоммиченные правки в чекауте не трогаем;
+- каждый этап фиксируем отметкой и кратким итогом в этом файле и в теле задачи Blago.
+
+## 0. Разведка и инвентаризация
+
+- [x] Найти skill `doc-shoot` и документацию `docs-harness`.
+- [x] Восстановить схему хранения и публикации документации.
+- [x] Определить текущие приложения, сценарии, раннеры и CI-сюиты.
+- [x] Зафиксировать базовый возраст кадров по приложениям.
+- [x] Свести полный список приложений: расширения mono, репозитории C9S `app-*`, каталог, `core-apps.list`, `ui-apps.list`, страницы `nav/platform.yml` и `nav/apps.yml`.
+- [x] Составить карту покрытия: приложение → сценарии → страницы → кадры → раннер → CI-сюита.
+- [x] Выписать приложения без документации и страницы без сценариев/кадров.
+- [ ] Проверить, какие страницы документации не попали в навигацию или в сборку `C9S/coopenomics/newsite/build.sh`.
+
+### Инвентаризация приложений (23.12.2026)
+
+Репозитории приложений каталога в Gitea C9S (`app-*`):
+- `app-autoboard` — «Робот совета» (@voskhod/autoboard) — сценарии в репозитории (`docs-harness`), документация `new/robot/*` есть, CI-сюита `robot` в `ui-apps.list`.
+- `app-capital` — «Благорост» (@voskhod/capital) — сценарии в mono (`scenarios/blagorost`), документация есть, CI-сюита `blagorost` требует починки/разделения.
+- `app-cardcoop` — «Карта кооператора» (@voskhod/cardcoop) — сценарии в репозитории, документация `new/participant/cardcoop.md` есть, в CI-сюите `cardcoop`.
+- `app-chatcoop` — «Стол связи» (@voskhod/chatcoop) — сценарии в репозитории, документация `new/chatcoop/*` есть, CI-сюита `chatcoop`.
+- `app-dadata` — «Робот реквизитов и адресов» (@voskhod/dadata) — **документации и сценариев съёмки нет**.
+- `app-edubridge` — «Стол образования» (@voskhod/edubridge) — сценарии в mono, документация `new/edubridge/*` есть, CI-сюита `edubridge`.
+- `app-greetings` — «Информационные рассылки» (@voskhod/greetings) — **документации и сценариев съёмки нет**.
+- `app-ku` — «Кооперативный участок» (@voskhod/ku) — сценарии в репозитории, документация `new/ku/*` есть, CI-сюита `ku`.
+- `app-marketplace` — «Стол заказов» (@voskhod/marketplace) — сценарии в mono, документация `new/marketplace/*` есть, CI-сюиты `marketplace` и `marketplace-keu`.
+- `app-soviet-robot` — старый репозиторий «Робота совета», заменён `app-autoboard` (проверить статус/архивность).
+- Расширения mono: `cashier`, `chairman`, `expenses`, `participant`, `reports`, `soviet` (документация и сюиты есть), а также `developer`, `powerup`, `ai-assistant` (внутренние/служебные, проверить, нужны ли отдельные страницы).
+
+Сценарии внешних приложений лежат в их репозиториях (`app-autoboard`, `app-chatcoop`, `app-cardcoop`, `app-ku`) и копируются в `docs-harness/scenarios/<app>` только во время CI; локально в mono этих файлов нет.
+
+Пробелы по покрытию на старте:
+- нет документации и сценариев для `app-dadata` и `app-greetings`;
+- `expenses/counterparties`, `reports/funds` — сценарии есть, но не включены в раннеры и не имеют страниц/кадров;
+- `marketplace/offerer/supplier-connect` не включён в раннер;
+- 32 PNG не используются на страницах;
+- старые `registration/*` и `onboarding/*` ссылаются на несуществующие страницы `new/onboarding/*`.
+
+### Текущая картина (по состоянию на старт)
+
+- Тексты документации: `components/docs/docs/new/` — 209 страниц.
+- Кадры: `components/docs/docs/assets/new/` — 537 PNG, из них 32 PNG не упомянуты ни на одной странице.
+- Меню: `components/docs/nav/platform.yml` (Платформа) и `components/docs/nav/apps.yml` (Приложения).
+- Сайт `docs.blago.coop` собирается в `C9S/coopenomics`: `newsite/build.sh` + workflow `publish-blago-docs.yaml` на GitHub-зеркале. В mono есть `docs-dispatch.yaml`, но он пробует вызвать Gitea Actions — проверить и починить.
+- Съёмка: `components/docs-harness` — 179 локальных сценариев, `lib/suite.mjs`, раннеры `bin/run-*-all.mjs`, сравнение `bin/diff-shots.mjs`, забор `bin/pull-run.mjs`.
+- Приложения каталога со сценариями в своих репозиториях (через `scripts/blackbox/ui-apps.list`): `robot` (`app-autoboard`), `chatcoop` (`app-chatcoop`), `cardcoop` (`app-cardcoop`), `ku` (`app-ku`).
+- Последние успешные прогоны: `marketplace` — 11.12.2026, `edubridge` — 10.12.2026, `marketplace-keu` — 19.11.2026; столы платформы (`soviet`, `chairman`, `reports`, `cashier`, `expenses`, `participant`) — 15–16.10.2026; `robot`, `chatcoop`, `ku` — 15.10.2026; `blagorost` — последняя пересъёмка кадров 28.04.2026; `cardcoop` в CI ещё не гонялся.
+
+### Найденные расхождения и поломки на старте
+
+- [ ] `blagorost`: команда `stack.sh ui blagorost` завершается ошибкой — сюита в CI не заведена, раннеру нужен `reboot:extra` между группами. Реализовать поддержку CI без локального стенда.
+- [ ] `workflow_dispatch` в `ui-docs.yaml`: в `options` не хватает шести сюит ядра — `soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant` (раннеры и `cmd_ui` для них есть).
+- [ ] `expenses/counterparties`: сценарий не включён в `run-expenses-all.mjs`, нет страницы `new/expenses/counterparties.md`, нет каталога кадров.
+- [ ] `reports/funds`: сценарий не включён в `run-reports-all.mjs`, нет страницы `new/buh/funds.md`, нет кадров.
+- [ ] `marketplace/offerer/supplier-connect`: сценарий есть, но не включён в `run-marketplace-all.mjs`.
+- [ ] 32 неиспользуемых PNG в `assets/new` (в том числе `stock-order`, `stock-return`, `warehouse-item`, `warehouse-archive`, `initiators-property`, `issuance-points-panel`): решить, какие из них должны стать новыми страницами/блоками.
+- [ ] Старые сценарии `registration/*` и `onboarding/*` ссылаются на несуществующие `new/onboarding/...`; страницы `registration/*` используют старые картинки старого пути. Разобрать и актуализировать либо вывести из съёмки.
+- [ ] `diff-shots.mjs`: при общем `assetsDir` у двух сценариев и при частичных сюитах (`marketplace-keu`) кадры соседнего сценария числятся «пропавшими»; `--summary` + `cmd_uisummary` дублируют отчёт.
+- [ ] В рабочем дереве на старте есть чужие незакоммиченные правки: `components/docs-harness/lib/harness.mjs`, `components/app-kit/template/INSTALL.md`. Не трогать и не смешивать со своей веткой.
+
+## 1. Починка инфраструктуры docs-harness и CI
+
+- [ ] Добавить в `workflow_dispatch` `ui-docs.yaml` все сюиты ядра (`soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant`) и проверить запуск ветками `ci/ui-docs-*`.
+- [ ] Завести `blagorost` в CI: раннер на `runSuite` или отдельная логика с перезапуском стенда между группами, без локального `reboot:extra`.
+- [ ] Починить `bin/diff-shots.mjs`: корректный расчёт пропавших кадров при общих `assetsDir` и частичных сюитах, убрать дублирование в Job Summary.
+- [ ] Проверить и починить цепочку публикации `docs.blago.coop`: `docs-dispatch.yaml` → фактическая сборка из `components/docs` на GitHub-зеркале.
+- [ ] Подключить/починить зависшие сценарии: `expenses/counterparties`, `reports/funds`, `marketplace/offerer/supplier-connect`.
+- [ ] Проверить секреты CI, нужные сюитам (в том числе `YANDEX_MAPS_API_KEY`), и доступность клонов приложений каталога.
+- [ ] Закрепить правило: новый сценарий обязан иметь `docPath`, `assetsDir`, место в раннере и (для новой страницы) пункт в `nav`.
+- [ ] Прогнать инфраструктурные правки через `ci/tests` и получить зелёный результат.
+
+## 2. Прогон всех приложений в GitHub Actions
+
+- [ ] Сформировать очередь сюит: `soviet`, `chairman`, `reports`, `cashier`, `expenses`, `participant`, `marketplace`, `marketplace-keu`, `edubridge`, `blagorost`, `robot`, `chatcoop`, `cardcoop`, `ku`, затем новые приложения из инвентаризации.
+- [ ] Прогнать первые сюиты, собрать артефакты (`docs:pull` / `gh run download`), зафиксировать зелёные/красные и причины.
+- [ ] Чинить красные сценарии: селекторы/ожидания в сценариях; реальные дефекты продукта фиксировать в отчёте и не маскировать тестом.
+- [ ] Перезапускать сюиты до зелёного результата; отчёт о каждом прогоне записывать в этот файл.
+- [ ] Прогнать повторно `marketplace` и `marketplace-keu`, `edubridge` после правок harness.
+
+## 3. Актуализация кадров, текстов и PR
+
+- [ ] Для каждого приложения разобрать `shots/_suite/diff.md`: изменившиеся кадры, новые кадры, пропавшие кадры, красные сценарии.
+- [ ] Проверить новые кадры глазами и сверить с текстом страницы; при изменении поведения поправить прозу в той же ветке.
+- [ ] Обновить кадры в `components/docs/docs/assets/new/...` только из зелёных прогонов; старые битые/неиспользуемые кадры вычистить осознанно.
+- [ ] Закрыть новые экраны: `expenses/counterparties`, `reports/funds`, `stock-order`, `stock-return`, `warehouse-item`, `warehouse-archive`, `initiators-property`, `issuance-points-panel` и другие найденные.
+- [ ] Добавить недостающие страницы, пункты меню в `nav/platform.yml` / `nav/apps.yml`, кадры; проверить сборку сайта.
+- [ ] Оформить PR в Gitea с текстовым отчётом: что снято заново, какие кадры заменены, какие новые сценарии/страницы добавлены, какие поломки harness исправлены, какие дефекты UI найдены.
+- [ ] Если правки сценариев относятся к репозиториям приложений каталога — отдельные PR в `app-autoboard`, `app-chatcoop`, `app-cardcoop`, `app-ku` и другие.
+- [ ] Разложить изменения на обозримые PR: инфраструктура harness/CI, документация ядра, документация приложений, новые страницы.
+
+## 4. Скилл и память
+
+- [ ] Актуализировать skill `doc-shoot` (и репозиторный `.claude/skills/doc-shoot` / `components/context/skills/doc-shoot`) под CI-first процесс: где лежат сценарии, страницы, меню, сайт; как запускать GitHub Actions, забирать артефакты, читать `diff.md`, обновлять кадры/текст, оформлять PR; запрет локальных стендов.
+- [ ] Зафиксировать в памяти (/home/admin/.agents/memory/) процесс публикации `docs.blago.coop` и правило синхронизации плана с задачей Blago.
+- [ ] Обновить индекс памяти при необходимости.
+
+## Журнал хода работ
+
+- 2026-12-23 — разведка выполнена, план зафиксирован в файле и синхронизирован с задачей Blago C28-124.

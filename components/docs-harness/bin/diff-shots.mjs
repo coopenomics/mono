@@ -75,6 +75,11 @@ async function diffFraction(fileA, fileB) {
 }
 
 const report = { app: APP, at: new Date().toISOString(), threshold: THRESHOLD, scenarios: [] };
+// Каталог кадров может принадлежать нескольким сценариям (например
+// edubridge/teacher/settlement и payout): пропавшие кадры считаем по
+// объединению снимков всех сценариев этого каталога, и только если все они
+// прошли — у красного сценария кадры неполные, и «пропажа» была бы ложной.
+const byAssets = new Map();
 
 for (const manifestPath of manifests(shotsRoot)) {
   const scenarioDir = path.dirname(manifestPath);
@@ -98,10 +103,15 @@ for (const manifestPath of manifests(shotsRoot)) {
   // Кадры без места в документации (режимы shots/test) сравнивать не с чем.
   if (!assetsDir) continue;
   const docsAssets = path.join(DOCS_ROOT, assetsDir);
-  const seen = new Set();
+  if (!byAssets.has(assetsDir)) {
+    byAssets.set(assetsDir, { docsAssets, seen: new Set(), entries: [], allPassed: true });
+  }
+  const bucket = byAssets.get(assetsDir);
+  bucket.entries.push(entry);
+  if (entry.status !== 'passed') bucket.allPassed = false;
   for (const s of manifest.shots) {
     if (s.skipped) continue;
-    seen.add(s.file);
+    bucket.seen.add(s.file);
     const fresh = path.join(scenarioDir, s.file);
     const prior = path.join(docsAssets, s.file);
     if (!fs.existsSync(fresh)) continue;
@@ -110,11 +120,15 @@ for (const manifestPath of manifests(shotsRoot)) {
     if (fraction > THRESHOLD) entry.changed.push({ file: s.file, fraction, description: s.description });
     else entry.unchanged++;
   }
-  if (fs.existsSync(docsAssets)) {
-    for (const f of fs.readdirSync(docsAssets)) {
-      if (f.endsWith('.png') && !seen.has(f)) entry.removed.push(f);
-    }
-  }
+}
+
+for (const bucket of byAssets.values()) {
+  if (!bucket.allPassed || !fs.existsSync(bucket.docsAssets)) continue;
+  const removed = fs
+    .readdirSync(bucket.docsAssets)
+    .filter((f) => f.endsWith('.png') && !bucket.seen.has(f))
+    .sort();
+  if (removed.length) bucket.entries[0].removed.push(...removed);
 }
 
 // ── Отчёт ──────────────────────────────────────────────────────────────────

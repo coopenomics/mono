@@ -3,12 +3,12 @@
 #
 # Сайт «Благономика» склеивается из двух репозиториев: каркас и слой блокчейна
 # лежат в C9S/coopenomics, а страницы платформы и приложений — здесь, в
-# components/docs. Релизный триггер обновляет сайт только по выпуску версии,
-# поэтому правки документации между релизами доезжали бы с задержкой в релиз.
+# components/docs. Сайт собирает workflow publish-blago-docs.yaml на
+# GitHub-зеркале coopenomics/coopenomics (Actions в Gitea выключены).
 #
-# Сюда же попадают справочники: их собирает CI документации из components/sdk
-# и components/contracts, но пересборку на каждый коммит кода мы не заводим —
-# это тяжёлая сборка с doxygen и typedoc, и её достаточно по релизу.
+# Триггер — repository_dispatch типа deploy_blago_docs. Токен — COOPENOMICS_PAT
+# с доступом к coopenomics/coopenomics; без него сборка всё равно едет ночным
+# расписанием сайта, но правки документации ждут до ночи.
 # ============================================================================
 name: Trigger docs rebuild
 
@@ -28,17 +28,16 @@ jobs:
     steps:
       - name: Разбудить сборку docs.blago.coop
         env:
-          DOCS_DISPATCH_TOKEN: ${{ secrets.DOCS_DISPATCH_TOKEN }}
-          GITEA_SERVER_URL: ${{ vars.GITEA_SERVER_URL }}
+          COOPENOMICS_PAT: ${{ secrets.COOPENOMICS_PAT }}
         run: |
-          if [ -z "$DOCS_DISPATCH_TOKEN" ]; then
-            echo "DOCS_DISPATCH_TOKEN не задан — пропускаем"
+          if [ -z "$COOPENOMICS_PAT" ]; then
+            echo "COOPENOMICS_PAT не задан — сборка документации ждёт ночного расписания"
             exit 0
           fi
-          GITEA_SERVER_URL="${GITEA_SERVER_URL:-https://git.coopenomics.world}"
           curl -fsSL -X POST \
-            -H "Authorization: token ${DOCS_DISPATCH_TOKEN}" \
-            -H "Content-Type: application/json" \
-            -d '{"ref":"master"}' \
-            "${GITEA_SERVER_URL}/api/v1/repos/C9S/coopenomics/actions/workflows/publish-blago-docs.yaml/dispatches"
+            -H "Authorization: Bearer ${COOPENOMICS_PAT}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d '{"event_type":"deploy_blago_docs"}' \
+            "https://api.github.com/repos/coopenomics/coopenomics/dispatches"
           echo "✓ сборка документации запущена"
