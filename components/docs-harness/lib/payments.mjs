@@ -17,7 +17,7 @@ export function amountRegex(amount) {
 
 /** Строка платежа по сумме (например `6 000,00`). */
 export function paymentRowByAmount(page, amount) {
-  return page.locator('tr.data-row').filter({ hasText: amountRegex(amount) }).first();
+  return page.locator('.base-table tbody tr').filter({ hasText: amountRegex(amount) }).first();
 }
 
 export function currentDrawer(page) {

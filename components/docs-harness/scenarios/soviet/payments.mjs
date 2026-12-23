@@ -28,7 +28,7 @@ export default async ({ page, context, shot, expect }) => {
   await page.waitForTimeout(1500);
   await shot(page, '01-registry', 'Реестр платежей: пайщик, дата, сумма, тип платежа, направление и состояние. Входящие — взносы пайщиков, исходящие — выплаты по решениям совета.');
 
-  const row = page.locator('tr.data-row').filter({ hasText: 'Петров' }).filter({ has: page.locator('button:has-text("Подтвердить")') }).first();
+  const row = page.locator('.base-table tbody tr').filter({ hasText: 'Петров' }).filter({ has: page.locator('button:has-text("Подтвердить")') }).first();
   await expect(row, 'нет входящего платежа Петрова в ожидании: фаза soviet:03-payment').toBeVisible({ timeout: 30000 });
   await openPaymentDrawer(page, row);
   await shot(page, '02-payment', 'Правая панель платежа: назначение, реквизиты и сумма. Кнопка «Подтвердить» означает, что деньги пришли на счёт кооператива.');

@@ -33,7 +33,7 @@ const PROOF = path.join(HARNESS_ROOT, 'fixtures', 'sok.jpg');
  */
 function pendingRow(page) {
   return page
-    .locator('tr.data-row')
+    .locator('.base-table tbody tr')
     .filter({ has: page.locator('i.q-icon', { hasText: 'arrow_upward' }) })
     .filter({ has: page.locator('button:has-text("Подтвердить")') })
     .first();

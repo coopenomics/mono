@@ -37,7 +37,7 @@ export default async ({ page, shot, expect }) => {
   await page.waitForTimeout(1500);
   const advance = paymentRowByAmount(page, '1 500,00');
   await expect(advance, 'член совета не видит реестр платежей стола кассира').toBeVisible({ timeout: 30000 });
-  await expect(page.locator('tr.data-row button:has-text("Подтвердить")'), 'у члена совета есть подтверждение оплаты').toHaveCount(0);
+  await expect(page.locator('.base-table tbody tr button:has-text("Подтвердить")'), 'у члена совета есть подтверждение оплаты').toHaveCount(0);
   await openPaymentDrawer(page, advance);
   const drawers = page.locator('.details-drawer');
   await expect(drawers.locator('input[type="file"]'), 'у члена совета есть загрузка документов').toHaveCount(0);

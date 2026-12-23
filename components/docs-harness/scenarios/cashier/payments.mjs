@@ -49,7 +49,7 @@ export default async ({ page, context, shot, expect }) => {
     await openPaymentDrawer(page, advance);
   }
   await expect(
-    page.locator('tr.data-row').filter({ hasText: amountRegex('1 500,00') }).locator('button:has-text("Подтвердить")'),
+    page.locator('.base-table tbody tr').filter({ hasText: amountRegex('1 500,00') }).locator('button:has-text("Подтвердить")'),
     'аванс не подтвердился',
   ).toHaveCount(0, { timeout: 30000 });
   // Шаг «Отчёт пайщика» после выдачи: потраченная сумма заполнена выданным
