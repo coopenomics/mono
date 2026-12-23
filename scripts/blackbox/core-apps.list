@@ -20,7 +20,7 @@ app-marketplace
 # api-tests src/ku и platform.input.break.04 зовут его операции (kuCreateDecision,
 # kuGenerateMeetingProposal и др.); подграф приложения отдаёт их под прежними
 # именами. Без него схема voskhod их не знает — GRAPHQL_VALIDATION_FAILED.
-app-ku
+app-ku fix/c28-124-ku-actions
 # app-chatcoop — «Чат кооператива»: его тесты с Благоростом (e2e/programs/)
 # идут против voskhod фазой stack.sh apps-programs — на partner1 сценария двух
 # кооперативов программ нет (решение владельца 04.12.2026).
