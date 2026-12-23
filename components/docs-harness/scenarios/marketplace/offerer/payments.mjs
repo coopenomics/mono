@@ -57,7 +57,7 @@ export default async ({ page, shot, expect }) => {
     {
       expect: async (p) => {
         // Пустой список означал бы, что обход выплат не собрал пакет.
-        await expect(frame.locator('.payout-card').first()).toBeVisible({ timeout: 120000 });
+        await expect(frame.locator('.payout-row').first()).toBeVisible({ timeout: 120000 });
         await expect(p.locator('text=Недостаточно прав доступа')).toHaveCount(0);
       },
     },
