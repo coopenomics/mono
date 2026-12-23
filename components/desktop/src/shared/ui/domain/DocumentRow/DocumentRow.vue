@@ -7,16 +7,19 @@
   @keydown.enter='onActivate',
   @keydown.space.prevent='onActivate'
 )
-  .document-row__icon(:class='`document-row__icon--${document.type}`')
-    q-icon(:name='iconFor(document.type)' size='20px')
+  .document-row__icon
+    q-icon(:name='iconFor(document.type)' size='18px')
   .document-row__body
     .document-row__title-row
       span.document-row__title {{ document.title }}
       BaseBadge(v-if='document.status', :variant='statusVariant') {{ statusLabel }}
     .document-row__meta(v-if='hasMeta')
-      span.document-row__date(v-if='document.date') {{ document.date }}
-      span.document-row__author(v-if='document.author') {{ document.author }}
-      span.document-row__desc(v-if='document.description') {{ document.description }}
+      span.document-row__meta-item.document-row__date(v-if='document.date') {{ document.date }}
+      span.document-row__meta-item.document-row__author(v-if='document.author') {{ document.author }}
+      span.document-row__meta-item.document-row__subtitle(v-if='document.subtitle') {{ document.subtitle }}
+      span.document-row__meta-item.document-row__desc(v-if='document.description') {{ document.description }}
+  .document-row__badge(v-if='document.badge')
+    BaseBadge(:variant='document.badge.variant ?? "pos"') {{ document.badge.label }}
   .document-row__actions(v-if='$slots.actions', @click.stop)
     slot(name='actions')
 </template>
@@ -53,14 +56,17 @@ const statusLabel = computed(() => props.document.status ? STATUS_LABEL[props.do
 
 const hasMeta = computed((): boolean => {
   const d = props.document;
-  return Boolean(d.date || d.author || d.description);
+  return Boolean(d.date || d.author || d.subtitle || d.description);
 });
 
 function iconFor(t: DocumentType): string {
   switch (t) {
-    case 'pdf': return 'picture_as_pdf';
+    case 'protocol': return 'gavel';
+    case 'package': return 'folder_open';
+    case 'document': return 'description';
+    case 'pdf': return 'description';
     case 'docx': return 'description';
-    case 'html': return 'code';
+    case 'html': return 'article';
     case 'txt': return 'article';
     case 'image': return 'image';
   }
@@ -74,7 +80,8 @@ function onActivate(): void {
 <style scoped>
 .document-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'icon body badge actions';
   align-items: center;
   gap: var(--p-3, 12px);
   padding: var(--p-3, 12px) var(--p-4, 16px);
@@ -100,6 +107,7 @@ function onActivate(): void {
 }
 
 .document-row__icon {
+  grid-area: icon;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,28 +115,13 @@ function onActivate(): void {
   height: 36px;
   flex-shrink: 0;
   border-radius: var(--p-r-sm, 8px);
-  background: var(--p-surface-3);
-  color: var(--p-ink-1);
-}
-.document-row__icon--pdf {
-  background: var(--p-neg-soft);
-  color: var(--p-neg);
-}
-.document-row__icon--docx {
-  background: var(--p-info-soft);
-  color: var(--p-info);
-}
-.document-row__icon--html {
-  background: var(--p-primary-soft);
-  color: var(--p-primary);
-}
-.document-row__icon--txt,
-.document-row__icon--image {
-  background: var(--p-surface-3);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
   color: var(--p-ink-2);
 }
 
 .document-row__body {
+  grid-area: body;
   min-width: 0;
 }
 
@@ -148,17 +141,55 @@ function onActivate(): void {
 .document-row__meta {
   display: flex;
   align-items: center;
-  gap: var(--p-3, 12px);
   flex-wrap: wrap;
+  gap: var(--p-1, 4px) 0;
   margin-top: var(--p-1, 4px);
   color: var(--p-ink-2);
   font-size: var(--p-fs-body-sm, 13px);
   line-height: var(--p-lh-body-sm, 1.5);
 }
 
+.document-row__meta-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.document-row__meta-item:not(:first-child)::before {
+  content: '·';
+  margin: 0 var(--p-2, 8px);
+  color: var(--p-ink-3);
+}
+
+.document-row__date {
+  font-variant-numeric: tabular-nums;
+}
+
+.document-row__subtitle {
+  color: var(--p-ink-1);
+}
+
+.document-row__badge {
+  grid-area: badge;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .document-row__actions {
+  grid-area: actions;
   display: inline-flex;
   align-items: center;
   gap: var(--p-2, 8px);
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .document-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon body actions'
+      'icon badge actions';
+    row-gap: var(--p-2, 8px);
+  }
 }
 </style>

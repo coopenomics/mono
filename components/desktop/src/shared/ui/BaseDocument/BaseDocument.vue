@@ -11,21 +11,33 @@ q-card.dynamic-padding(
     q-spinner(color='primary', size='32px')
     span.base-document__loader-label {{ $t('ui.baseDocument.generatingLabel', { titleSuffix: doc?.meta?.title ? ` «${doc.meta.title}»` : '' }) }}
   div(v-if='!loading')
+    //- Кнопка скачивания отдельного документа — в правом верхнем углу листа,
+    //- а не в подвале блока контрольной суммы.
+    .base-document__top(v-if='hasDocHash')
+      BaseButton(
+        variant='secondary',
+        size='sm',
+        :loading='downloading',
+        @click='download'
+      )
+        template(#icon-left)
+          q-icon(name='download', size='16px')
+        | {{ $t('ui.baseDocument.downloadLabel') }}
     ShadowHtml(:html='safeHtml', :styles='shadowStyles')
-    //- Блок контрольной суммы/подписей/скачивания показываем только у документов
+    //- Блок контрольной суммы и подписей показываем только у документов
     //- с каноническим doc_hash (подписанные/зарегистрированные). Неподписанное
-    //- превью строится с пустым doc_hash — там сверять и скачивать нечего, блок прячем.
+    //- превью строится с пустым doc_hash — там сверять нечего, блок прячем.
     .row.q-mt-lg.q-pa-sm.justify-center(v-if='hasDocHash')
       .col-md-8.col-xs-12
         //- Кнопка «Сверить» (локальная пересборка + сверка хеша) временно скрыта
-        //- через :hide-verify. Чтобы вернуть — убрать :hide-verify (обработчик @verify
-        //- остаётся подключённым).
+        //- через :hide-verify. Кнопка скачивания вынесена в верхний правый угол листа.
         DocumentSignatures(
           :doc-hash='documentAggregate?.document?.doc_hash ?? ""',
           :regenerated-hash='regeneratedHash',
           :hash-loading='hashComputing',
           :signatures='canonSignatures',
           :verifying='onRegenerate',
+          :hide-download='true',
           :hide-verify='true',
           @download='download',
           @verify='regenerate'
@@ -42,6 +54,7 @@ import { getNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertific
 import { sameHash } from 'src/shared/lib/utils/sameHash';
 import { sanitizeDocumentHtml, saveBlob } from 'src/shared/lib/utils';
 import { ShadowHtml } from '../ShadowHtml';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { DocumentSignatures, type DocumentSignatureEntry } from 'src/shared/ui/domain/DocumentSignatures';
 import { t } from 'src/shared/i18n';
 
@@ -60,6 +73,7 @@ const doc = computed(() => props.documentAggregate.rawDocument);
 const hasDocHash = computed(() => !!props.documentAggregate?.document?.doc_hash);
 
 const loading = ref(false);
+const downloading = ref(false);
 const { isMobile } = useWindowSize();
 const regeneratedHash = ref<string | undefined>();
 const hashComputing = ref(false);
@@ -258,8 +272,9 @@ const verifySignatures = () => {
 verifySignatures();
 
 async function download() {
+  if (downloading.value) return;
   try {
-    loading.value = true;
+    downloading.value = true;
     const { blob, archiveName } = await prepareDocumentArchive(
       props.documentAggregate,
     );
@@ -269,7 +284,7 @@ async function download() {
     console.error('Ошибка при скачивании файла:', error);
     FailAlert(t('ui.baseDocument.archiveError'));
   } finally {
-    loading.value = false;
+    downloading.value = false;
   }
 }
 
@@ -316,6 +331,12 @@ const canonSignatures = computed<DocumentSignatureEntry[]>(() =>
   min-height: 360px;
   width: 100%;
   text-align: center;
+}
+
+.base-document__top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--p-3, 12px);
 }
 
 .base-document__loader-label {

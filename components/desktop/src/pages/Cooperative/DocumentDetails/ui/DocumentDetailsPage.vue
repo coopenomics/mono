@@ -1,10 +1,22 @@
 <template lang="pug">
 .document-details-page
-  //- Липкий бар с кнопкой «Назад» — всегда виден при прокрутке документа.
+  //- Липкий бар с возвратом к реестру, меткой протокола и скачиванием пакета.
   .document-details-page__bar
     button.document-back(type='button', @click='goBack')
       q-icon(name='arrow_back', size='18px')
       span {{ $t('cooperative.documentDetailsPage.backLabel') }}
+    .document-details-page__bar-actions(v-if='!loading && document')
+      BaseBadge(v-if='protocolId !== null', variant='pos')
+        | {{ $t('cooperative.documentCardsList.protocolBadge', { id: protocolId }) }}
+      BaseButton(
+        variant='secondary',
+        size='sm',
+        :loading='downloadingPackage',
+        @click='downloadPackage'
+      )
+        template(#icon-left)
+          q-icon(name='download', size='16px')
+        | {{ downloadButtonLabel }}
 
   .document-details-page__content
     div(v-if='loading')
@@ -27,11 +39,19 @@ import { onMounted, ref, computed, onUnmounted, watch } from 'vue';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useRoute, useRouter } from 'vue-router';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
-import { EmptyState } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, EmptyState } from '@coopenomics/ui-kit';
 import { DocumentModel } from 'src/entities/Document';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { useSessionStore } from 'src/entities/Session';
+import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert } from 'src/shared/api';
+import {
+  getDocumentDisplayTitle,
+  getPackageDocumentsCount,
+  getProtocolDecisionId,
+  prepareDocumentPackageArchive,
+} from 'src/shared/lib/document';
+import { saveBlob } from 'src/shared/lib/utils';
 import type { IDocumentPackageAggregate } from 'src/entities/Document/model/types';
 import { t } from 'src/shared/i18n';
 
@@ -40,22 +60,29 @@ const router = useRouter();
 const documentStore = DocumentModel.useDocumentStore();
 const desktopStore = useDesktopStore();
 const session = useSessionStore();
+const system = useSystemStore();
 
-const coopname = computed(() => route.params.coopname as string);
+const coopname = computed(() => system.info.coopname || (route.params.coopname as string));
+const routeCoopname = computed(() => (route.params.coopname as string) || system.info.coopname);
 const documentHash = computed(() => route.params.hash as string);
 
 const document = ref<IDocumentPackageAggregate | null>(null);
 const loading = ref(true);
+const downloadingPackage = ref(false);
 
 // Заголовок документа — в шапку (вместо статичного «Документ»).
 const documentTitle = computed(() => {
-  // Пакет без заявления в выдаче (поставщику — только его акт): заголовок — из акта.
-  const meta = (document.value?.statement?.documentAggregate?.document?.meta ??
-    document.value?.decision?.documentAggregate?.document?.meta ??
-    document.value?.acts?.[0]?.documentAggregate?.document?.meta) as Record<string, any> | undefined;
-  const title = typeof meta?.title === 'string' ? meta.title : '';
-  return title || t('cooperative.documentDetailsPage.defaultTitle');
+  if (!document.value) return t('cooperative.documentDetailsPage.defaultTitle');
+  return getDocumentDisplayTitle(document.value) || t('cooperative.documentDetailsPage.defaultTitle');
 });
+
+const protocolId = computed(() => getProtocolDecisionId(document.value));
+
+const downloadButtonLabel = computed(() =>
+  getPackageDocumentsCount(document.value) > 1
+    ? t('cooperative.documentDetailsPage.downloadPackageLabel')
+    : t('cooperative.documentDetailsPage.downloadDocumentLabel'),
+);
 
 // Раздел выводим из имени роута (детерминированно даже при холодном deep-link,
 // в отличие от activeWorkspaceName, который инициализируется асинхронно).
@@ -72,8 +99,22 @@ const targetRouteName = computed(() =>
 const goBack = (): void => {
   void router.push({
     name: targetRouteName.value,
-    params: { coopname: coopname.value },
+    params: { coopname: routeCoopname.value },
   });
+};
+
+const downloadPackage = async (): Promise<void> => {
+  if (!document.value || downloadingPackage.value) return;
+  try {
+    downloadingPackage.value = true;
+    const { blob, archiveName } = await prepareDocumentPackageArchive(document.value);
+    saveBlob(blob, `${archiveName}.zip`);
+  } catch (error) {
+    console.error('Ошибка при скачивании пакета документов:', error);
+    FailAlert(t('cooperative.documentDetailsPage.downloadError'));
+  } finally {
+    downloadingPackage.value = false;
+  }
 };
 
 const loadDocument = async (silent = false): Promise<void> => {
@@ -111,9 +152,20 @@ onUnmounted(() => desktopStore.clearPageTitleOverride());
   position: sticky;
   top: var(--p-topbar-h, 56px);
   z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--p-3, 12px);
   background: var(--p-canvas);
   border-bottom: 1px solid var(--p-line);
   padding: var(--p-3, 12px) var(--p-6, 24px);
+}
+
+.document-details-page__bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-3, 12px);
 }
 
 .document-details-page__content {

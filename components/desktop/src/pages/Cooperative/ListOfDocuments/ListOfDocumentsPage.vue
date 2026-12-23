@@ -6,6 +6,8 @@
 //- и по `route.matched` таб «Документы» считал бы себя активным вместе с
 //- «Шаблонами» — подсвечивались оба, а клик по «Документам» глотался.
 PageTabs(v-if='showTabs', :tabs='tabs', :active-key='activeTab', hoist)
+  template(#actions, v-if='isDocumentsRoot')
+    DocumentsToolbarActions(:username='targetUsername')
 //- Родитель реестра: деталь документа и вкладка шаблонов — child
 //- (подсветка «Реестр документов» в matched).
 router-view(v-if='!isDocumentsRoot', @changed='loadAttention')
@@ -32,7 +34,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ParticipantContextBar } from 'src/entities/Account';
 import { useSystemStore } from 'src/entities/System/model';
 import { useDesktopStore } from 'src/entities/Desktop/model';
-import { ListOfDocumentsWidget } from 'src/widgets/Cooperative/Documents/ListOfDocuments/ui';
+import { ListOfDocumentsWidget, DocumentsToolbarActions } from 'src/widgets/Cooperative/Documents/ListOfDocuments/ui';
 import { SearchHeaderAction } from 'src/features/DocumentSearch';
 import { useHeaderActions } from 'src/shared/hooks';
 import { PageTabs } from '@coopenomics/ui-kit';
