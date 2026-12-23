@@ -1,5 +1,5 @@
 import { client } from 'src/shared/api/client'
-import { Mutations } from '@coopenomics/sdk'
+import { Mutations, Queries } from '@coopenomics/sdk'
 
 export type GeneratedDocument = Mutations.Documents.GenerateDocument.IOutput[typeof Mutations.Documents.GenerateDocument.name]
 export type CapitalOnboardingState = Queries.Capital.GetOnboardingState.IOutput[typeof Queries.Capital.GetOnboardingState.name]
@@ -16,11 +16,16 @@ const generateDocument = async (input: Mutations.Documents.GenerateDocument.IInp
   return document
 }
 
+// Запрос расширения @voskhod/capital на узле называется capitalGetOnboardingState,
+// а в сгенерированном SDK поле ещё под старым именем getCapitalOnboardingState:
+// шлём фактическое имя поля с тем же селектором.
 const loadCapitalOnboardingState = async () => {
-  const { [Queries.Capital.GetOnboardingState.name]: state } = await client.Query(
-    Queries.Capital.GetOnboardingState.query,
-  )
-  return state
+  const generated = Queries.Capital.GetOnboardingState.query as Record<string, unknown>
+  const query = { capitalGetOnboardingState: generated[Queries.Capital.GetOnboardingState.name] }
+  const result = await client.Query(query as never) as {
+    capitalGetOnboardingState?: CapitalOnboardingState | null
+  }
+  return result.capitalGetOnboardingState ?? null
 }
 
 const createProjectOfFreeDecision = async (data: Mutations.FreeDecisions.CreateProjectOfFreeDecision.IInput['data']) => {
