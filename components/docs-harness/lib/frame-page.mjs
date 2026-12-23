@@ -64,6 +64,8 @@ export function makeFramePage(page) {
           return r;
         };
       }
+      if (prop === 'host') return page;
+      if (prop === 'frame') return () => current();
       if (prop === 'waitForTimeout') return (...a) => page.waitForTimeout(...a);
       if (prop === 'screenshot') return (...a) => page.screenshot(...a);
       if (prop === 'url') return () => page.url();

@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import { createHash, randomInt } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { CapitalContract, WalletContract, GatewayContract, SovietContract } from 'cooptypes'
-import { signedDocumentBy } from '../signed-document'
+import { signedDocumentBy, withFixtureKeys } from '../signed-document'
 import { signProgramAgreement } from '../../../init/sign-program-agreement'
 import { capitalDraftId, capitalProgramId, walletDraftId, walletProgramId } from '../../../tests/capital/consts'
 import Blockchain from '../../../blockchain'
@@ -334,6 +334,8 @@ export async function phase08(): Promise<void> {
   ])
   await blockchain.update_pass_instance()
 
+  await withFixtureKeys(blockchain, ['ant', 'ivanpetrov', 'ekaterina'], async () => {
+
   // Переводим компонент в active (нужно для createinvest) и открываем на приём инвестиций
   await startProjectIfNeeded(blockchain)
   await openProjectIfNeeded(blockchain)
@@ -374,4 +376,6 @@ export async function phase08(): Promise<void> {
   await investInProgram(blockchain, ekaterina, 10_000)
 
   log('фаза 08 завершена')
+
+  })
 }

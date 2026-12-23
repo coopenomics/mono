@@ -31,7 +31,7 @@ import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash, randomBytes } from 'node:crypto'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
-import { publicKeyOf, signedDocumentByMany } from '../signed-document'
+import { signedDocumentByMany, withFixtureKeys } from '../signed-document'
 import { signProtocol } from '../../../tests/shared/signProtocol'
 import { signVote } from '../../../tests/shared/signVote'
 
@@ -215,41 +215,8 @@ async function signAct2(
   }, { blocksBehind: 3, expireSeconds: 30 })
 }
 
-// Вход пайщика по паролю (сценарии Благороста) перевыпускает ключ аккаунта в
-// цепи. Фазам засева нужен ключ фикстуры, чтобы подписать документ и проверить
-// его контрактом; возвращаем активному разрешению ключ фикстуры кооперативом.
-async function ensureFixtureKeyActive(blockchain: Blockchain, username: string): Promise<string | null> {
-  const expected = publicKeyOf(username)
-  const account = await blockchain.api.read.getAccount(username) as {
-    permissions?: Array<{ perm_name?: string, required_auth?: { keys?: Array<{ key?: string }> } }>
-  }
-  const active = account.permissions?.find((p) => p.perm_name === 'active')
-  const keys = (active?.required_auth?.keys ?? []).map((k) => k.key).filter(Boolean) as string[]
-  if (keys.includes(expected)) return null
-  const previous = keys.find((k) => k !== expected) ?? keys[0] ?? null
-  log(`${username}: активный ключ сменён входом по паролю — временно возвращаю ключ фикстуры`)
-  await blockchain.changeKey({
-    coopname: COOPNAME,
-    changer: COOPNAME,
-    username,
-    public_key: expected,
-  })
-  return previous
-}
-
-async function restoreKey(blockchain: Blockchain, username: string, publicKey: string): Promise<void> {
-  log(`${username}: возвращаю активный ключ пайщика после подписи РИД`)
-  await blockchain.changeKey({
-    coopname: COOPNAME,
-    changer: COOPNAME,
-    username,
-    public_key: publicKey,
-  })
-}
-
 async function contributeForUser(blockchain: Blockchain, username: string, amount: string) {
-  const restoreTo = await ensureFixtureKeyActive(blockchain, username)
-  try {
+  await withFixtureKeys(blockchain, [username, CHAIRMAN], async () => {
     const resultHash = randomSha256()
     const statement = signedDocumentByMany([username])
     await pushResult(blockchain, username, amount, resultHash, statement)
@@ -257,9 +224,7 @@ async function contributeForUser(blockchain: Blockchain, username: string, amoun
     await signAct1(blockchain, username, resultHash, statement)
     const act2 = signedDocumentByMany([username, CHAIRMAN])
     await signAct2(blockchain, resultHash, act2)
-  } finally {
-    if (restoreTo) await restoreKey(blockchain, username, restoreTo)
-  }
+  })
 }
 
 export async function phase13(): Promise<void> {

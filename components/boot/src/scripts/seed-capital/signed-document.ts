@@ -73,3 +73,42 @@ export function signedDocumentByMany(signers: string[], hash = FAKE_DOCUMENT_HAS
 export function publicKeyOf(signer: string): string {
   return ecc.privateToPublic(keyOf(signer))
 }
+
+export interface RestorableKey { username: string; publicKey: string }
+
+/** Временно возвращает пользователям ключи фикстур (после входа по паролю цепь держит новый ключ). */
+export async function activateFixtureKeys(blockchain: any, usernames: string[]): Promise<RestorableKey[]> {
+  const restores: RestorableKey[] = []
+  for (const username of usernames) {
+    const expected = publicKeyOf(username)
+    const account = await blockchain.api.read.getAccount(username) as {
+      permissions?: Array<{ perm_name?: string, required_auth?: { keys?: Array<{ key?: string }> } }>
+    }
+    const active = account.permissions?.find((p) => p.perm_name === 'active')
+    const keys = (active?.required_auth?.keys ?? []).map((k) => k.key).filter(Boolean) as string[]
+    if (keys.includes(expected)) continue
+    const previous = keys.find((k) => k !== expected) ?? keys[0]
+    if (!previous) continue
+    // console.error нужен, чтобы печать ключей шла в лог фазы, а не в stdout
+    console.error(`[seed-capital] ${username}: ключ сменён входом по паролю — временно возвращаю ключ фикстуры`)
+    await blockchain.changeKey({ coopname: 'voskhod', changer: 'voskhod', username, public_key: expected })
+    restores.push({ username, publicKey: previous })
+  }
+  return restores
+}
+
+export async function restoreFixtureKeys(blockchain: any, restores: RestorableKey[]): Promise<void> {
+  for (const { username, publicKey } of restores) {
+    console.error(`[seed-capital] ${username}: возвращаю ключ пайщика после подписания`)
+    await blockchain.changeKey({ coopname: 'voskhod', changer: 'voskhod', username, public_key: publicKey })
+  }
+}
+
+export async function withFixtureKeys<T>(blockchain: any, usernames: string[], fn: () => Promise<T>): Promise<T> {
+  const restores = await activateFixtureKeys(blockchain, usernames)
+  try {
+    return await fn()
+  } finally {
+    await restoreFixtureKeys(blockchain, restores)
+  }
+}

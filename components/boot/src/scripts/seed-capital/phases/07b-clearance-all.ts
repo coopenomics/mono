@@ -15,7 +15,7 @@
  * `active`).
  */
 import { Client } from '@coopenomics/sdk'
-import { signedDocumentBy } from '../signed-document'
+import { signedDocumentBy, withFixtureKeys } from '../signed-document'
 import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import { CapitalContract, SovietContract } from 'cooptypes'
@@ -122,11 +122,15 @@ export async function phase07b(): Promise<void> {
   await blockchain.update_pass_instance()
 
   // Подписываем приложения для всех пайщиков к обоим хешам — проекту и компоненту.
-  for (const username of PARTICIPANTS) {
-    for (const [hash, tag] of [[PROJECT_HASH, 'project-48'], [COMPONENT_HASH, 'mvp-v1']] as const) {
-      await signAppendixIfNeeded(blockchain, username, hash, tag)
+  // Вход пайщика по паролю перевыпускает ключ аккаунта в цепи, поэтому на время
+  // подписания возвращаем ключи фикстур и потом отдаём исходные.
+  await withFixtureKeys(blockchain, [...PARTICIPANTS], async () => {
+    for (const username of PARTICIPANTS) {
+      for (const [hash, tag] of [[PROJECT_HASH, 'project-48'], [COMPONENT_HASH, 'mvp-v1']] as const) {
+        await signAppendixIfNeeded(blockchain, username, hash, tag)
+      }
     }
-  }
+  })
 
   // Дельты `capital::appendixes` индексируются parser'ом и приложением
   // @voskhod/capital с заметной задержкой (race с action `apprvappndx`). UI
