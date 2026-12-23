@@ -91,9 +91,27 @@ node lib/install.mjs <сценарий> [--md]       # кадры (и проза
 «Образование» — `components/api-tests/src/seed/edubridge` (на помощниках
 внешнего слоя тестов); какая команда у какой группы — `lib/prepare.mjs`.
 
+Сюиты ядра (`soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant`)
+запускаются так же через `workflow_dispatch` по имени приложения. Сюита
+«Благорост» разделена на две части, потому что голосование и результат
+необратимо меняют состояние компонента: `blagorost` (`--group=pre`) и
+`blagorost-voting` (`--group=voting`) — это два отдельных чистых прогона CI;
+обе пишут кадры в `shots/blagorost/`.
+
+Публикация сайта: `components/docs/nav/{platform,apps}.yml` + страницы
+`components/docs/docs/new/*` собирает `C9S/coopenomics` (`newsite/build.sh`);
+после пуша в `dev`/`testnet`/`main` workflow `docs-dispatch.yaml` дёргает
+`repository_dispatch` в `coopenomics/coopenomics` (токен `COOPENOMICS_PAT`),
+сборка публикует `docs.blago.coop`. Новый раздел в `docs/new/` без пункта в
+`nav` на сайт не попадёт; для внешнего приложения сценарии и `suite.json`
+живут в его репозитории (`docs-harness/`), строка — в `scripts/blackbox/ui-apps.list`.
+
 ## Как добавить новый сценарий
 
-1. Создать `scenarios/<раздел>/<имя>.mjs`:
+1. Создать `scenarios/<раздел>/<имя>.mjs` с обязательными `meta.docPath`
+   (страница в `components/docs/docs/new/...`) и `meta.assetsDir`
+   (каталог кадров в `components/docs/docs/assets/new/...`), а если это новое
+   приложение — добавить сценарий в раннер его сюиты.
    ```js
    export const meta = {
      title: 'Название',

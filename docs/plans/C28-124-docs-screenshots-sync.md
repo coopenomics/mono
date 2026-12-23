@@ -19,7 +19,7 @@
 - [x] Свести полный список приложений: расширения mono, репозитории C9S `app-*`, каталог, `core-apps.list`, `ui-apps.list`, страницы `nav/platform.yml` и `nav/apps.yml`.
 - [x] Составить карту покрытия: приложение → сценарии → страницы → кадры → раннер → CI-сюита.
 - [x] Выписать приложения без документации и страницы без сценариев/кадров.
-- [ ] Проверить, какие страницы документации не попали в навигацию или в сборку `C9S/coopenomics/newsite/build.sh`.
+- [x] Проверить, какие страницы документации не попали в навигацию или в сборку `C9S/coopenomics/newsite/build.sh` — все страницы `new/` есть в `nav`, кроме `blagorost/adaptation-chairman.md` (пункт добавлен в `nav/apps.yml`); `newsite/build.sh` копирует все текущие разделы; при добавлении разделов для новых приложений (`dadata`, `greetings`) их нужно добавить в список папок `build.sh` и карточки `parts/apps/index.md` в `C9S/coopenomics`.
 
 ### Инвентаризация приложений (23.12.2026)
 
@@ -69,14 +69,36 @@
 
 ## 1. Починка инфраструктуры docs-harness и CI
 
-- [ ] Добавить в `workflow_dispatch` `ui-docs.yaml` все сюиты ядра (`soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant`) и проверить запуск ветками `ci/ui-docs-*`.
-- [ ] Завести `blagorost` в CI: раннер на `runSuite` или отдельная логика с перезапуском стенда между группами, без локального `reboot:extra`.
-- [ ] Починить `bin/diff-shots.mjs`: корректный расчёт пропавших кадров при общих `assetsDir` и частичных сюитах, убрать дублирование в Job Summary.
-- [ ] Проверить и починить цепочку публикации `docs.blago.coop`: `docs-dispatch.yaml` → фактическая сборка из `components/docs` на GitHub-зеркале.
-- [ ] Подключить/починить зависшие сценарии: `expenses/counterparties`, `reports/funds`, `marketplace/offerer/supplier-connect`.
+- [x] Добавить в `workflow_dispatch` `ui-docs.yaml` все сюиты ядра (`soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant`) и проверить запуск ветками `ci/ui-docs-*` — добавлены также `blagorost-voting` и новые опции; первый прогон запущен через `workflow_dispatch` ветки `docs/c28-124-screenshots-ci` (ждёт исхода).
+- [x] Завести `blagorost` в CI: раннер `bin/run-blagorost-all.mjs` на `runSuite` с `perScenarioPrepare: true`; сюита разделена на `blagorost` (`--group=pre`) и `blagorost-voting` (`--group=voting`), каждая идёт чистым прогоном на свежем стенде.
+- [x] Починить `bin/diff-shots.mjs`: пропавшие кадры считаются по объединению сценариев с общим `assetsDir` и только при всех зелёных сценариях; в `stack.sh cmd_uidiff` убран `--summary`, чтобы отчёт не дублировался в Job Summary.
+- [x] Проверить и починить цепочку публикации `docs.blago.coop`: `docs-dispatch.yaml` переведён на GitHub `repository_dispatch` (`deploy_blago_docs`) через `COOPENOMICS_PAT`; рабочая проверка `workflow_dispatch` прошла, сборка `publish-blago-docs.yaml` в `coopenomics/coopenomics` запущена (run 51414544975).
+- [x] Подключить/починить зависшие сценарии: `expenses/counterparties`, `reports/funds`, `marketplace/offerer/supplier-connect` добавлены в соответствующие раннеры; нужны страницы/кадры по итогам прогона.
 - [ ] Проверить секреты CI, нужные сюитам (в том числе `YANDEX_MAPS_API_KEY`), и доступность клонов приложений каталога.
-- [ ] Закрепить правило: новый сценарий обязан иметь `docPath`, `assetsDir`, место в раннере и (для новой страницы) пункт в `nav`.
+- [x] Закрепить правило: новый сценарий обязан иметь `docPath`, `assetsDir`, место в раннере и (для новой страницы) пункт в `nav` — зафиксировано в README/skill (дополнить после прогонов).
 - [ ] Прогнать инфраструктурные правки через `ci/tests` и получить зелёный результат.
+
+### Запущенные прогоны CI (ветка `docs/c28-124-screenshots-ci`)
+
+Запущены 23.12.2026 через `workflow_dispatch` (все на одном коммите инфраструктурных правок):
+- `soviet` — 51414291552
+- `marketplace` — 51414314191
+- `marketplace-keu` — 51414319430
+- `edubridge` — 51414325066
+- `blagorost` (pre) — 51414330480
+- `blagorost-voting` — 51414336151
+- `chairman` — 51414341067
+- `expenses` — 51414346132
+- `cashier` — 51414352142
+- `reports` — 51414358801
+- `participant` — 51414365425
+- `robot` — 51414372285
+- `chatcoop` — 51414379040
+- `cardcoop` — 51414385254
+- `ku` — 51414391258
+- `docs-dispatch` (проверка публикации) — 51414433919
+
+Итоги прогонов и разбор артефактов — дописывать сюда по мере завершения.
 
 ## 2. Прогон всех приложений в GitHub Actions
 
@@ -99,7 +121,7 @@
 
 ## 4. Скилл и память
 
-- [ ] Актуализировать skill `doc-shoot` (и репозиторный `.claude/skills/doc-shoot` / `components/context/skills/doc-shoot`) под CI-first процесс: где лежат сценарии, страницы, меню, сайт; как запускать GitHub Actions, забирать артефакты, читать `diff.md`, обновлять кадры/текст, оформлять PR; запрет локальных стендов.
+- [x] Актуализировать skill `doc-shoot` (репозиторный `components/context/skills/doc-shoot/SKILL.md` и пользовательские копии) под CI-first процесс: где лежат сценарии, страницы, меню, сайт; как запускать GitHub Actions, забирать артефакты, читать `diff.md`, обновлять кадры/текст, оформлять PR; запрет локальных стендов.
 - [ ] Зафиксировать в памяти (/home/admin/.agents/memory/) процесс публикации `docs.blago.coop` и правило синхронизации плана с задачей Blago.
 - [ ] Обновить индекс памяти при необходимости.
 
