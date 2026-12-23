@@ -4,6 +4,11 @@
 import path from 'node:path';
 import { env, loginAs, HARNESS_ROOT } from '../../lib/harness.mjs';
 import { openPage, settleAfterLogin, loadFixture } from '../../lib/edu.mjs';
+import {
+  currentDrawer,
+  openPaymentDrawer,
+  paymentRowByAmount,
+} from '../../lib/payments.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -23,17 +28,16 @@ export default async ({ page, shot, expect }) => {
   await settleAfterLogin(page);
   await openPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/user/payments`, null);
   await page.waitForTimeout(2000);
-  const row = page.locator('tr.data-row').filter({ hasText: '1 500,00' }).first();
+  const row = paymentRowByAmount(page, '1 500,00');
   await expect(row, 'у пайщика нет платежа аванса: сценарий cashier').toBeVisible({ timeout: 30000 });
   await shot(page, '03-my-payments', 'Платежи пайщика: аванс по служебной записке — исходящий платёж кооператива с состоянием «Завершён».');
-  await row.click();
-  await page.waitForTimeout(1500);
-  await shot(page, '04-report-form', 'Раскрытый аванс: потраченная сумма и чек. Сумма меньше аванса заводит платёж возврата разницы, больше — платёж доплаты.');
-  const file = page.locator('tr.expand-row input[type="file"]').last();
+  await openPaymentDrawer(page, row);
+  await shot(page, '04-report-form', 'Панель аванса: потраченная сумма и чек. Сумма меньше аванса заводит платёж возврата разницы, больше — платёж доплаты.');
+  const file = currentDrawer(page).locator('input[type="file"]').last();
   await file.setInputFiles(PROOF);
   await page.waitForTimeout(3000);
-  const submit = page.locator('button:has-text("Отчитаться по авансу")').first();
-  await expect(submit, 'нет кнопки «Отчитаться по авансу»').toBeVisible({ timeout: 15000 });
+  const submit = currentDrawer(page).locator('button:has-text("Отправить отчёт")').first();
+  await expect(submit, 'нет кнопки «Отправить отчёт»').toBeVisible({ timeout: 15000 });
   await submit.click();
   await page.waitForSelector('text=/Отчёт по авансу принят|Отчёт подан/', { timeout: 60000 });
   await page.waitForTimeout(2000);

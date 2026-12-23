@@ -20,7 +20,7 @@ export default async ({ page, context, shot, expect }) => {
   await settleAfterLogin(page);
   await openPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/soviet/expenses`, null);
   await page.waitForTimeout(1500);
-  const item = page.locator('text=Аренда зала').first();
+  const item = page.locator('text=Подготовка помещения к общему собранию пайщиков').first();
   await expect(item, 'в реестре нет служебной записки: фаза expenses:01-proposal').toBeVisible({ timeout: 30000 });
   await shot(page, '01-registry', 'Реестр расходов на столе совета: служебные записки с источником средств, автором, суммой и состоянием.');
   await item.click();

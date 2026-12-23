@@ -20,7 +20,7 @@ export default async ({ page, context, shot, expect }) => {
   await settleAfterLogin(page);
   await openPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/soviet/expenses`, null);
   await page.waitForTimeout(1500);
-  await page.locator('text=Аренда зала').first().click();
+  await page.locator('text=Подготовка помещения к общему собранию пайщиков').first().click();
   await page.waitForSelector('text=Строки расходов', { timeout: 30000 });
   await page.waitForTimeout(2000);
   const close = page.locator('button:has-text("Закрыть расход")').first();
