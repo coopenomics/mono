@@ -101,21 +101,21 @@ export default async ({ page, context, shot, env }) => {
     await loginAs(ekaPage, loadFixture('ekaterina'));
     await settleAfterLogin(ekaPage);
     await ekaPage.goto(`${env.APP_PREFIX}/${env.COOPNAME}/capital/contributions`, { waitUntil: 'domcontentloaded' });
-    await ekaPage.waitForSelector('text=Мои взносы', { timeout: 30000 });
     await ekaPage.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-    await ekaPage.waitForTimeout(1200);
+    await ekaPage.waitForTimeout(2500);
     await clearNotifications(ekaPage);
 
-    const investBtn = ekaPage
-      .locator('button:has-text("Внести деньгами"), button[aria-label*="Внести паевой взнос деньгами"]')
-      .first();
-    await investBtn.waitFor({ state: 'visible', timeout: 20000 });
-
+    // Диагностический кадр до ожидания кнопки: если страница не открылась, он попадёт в артефакт.
     await shot(
       ekaPage,
       '03-contributions-page',
       'Страница «Мои взносы» у пайщика: лента паевых взносов, а в шапке — кнопка «Внести деньгами» для взноса в программу «Благорост».',
     );
+
+    const investBtn = ekaPage
+      .locator('button:has-text("Внести деньгами"), button[aria-label*="Внести паевой взнос деньгами"]')
+      .first();
+    await investBtn.waitFor({ state: 'visible', timeout: 20000 });
 
     await investBtn.click();
     const investDialog = ekaPage.locator('div.q-dialog:visible').last();

@@ -211,7 +211,8 @@ export default async ({ page, context, shot, env }) => {
   // --- 05: редактор Draw.io ---
   await openArtifactByTitle(page, 'Архитектурная схема');
   // Draw.io грузится во встроенный iframe — ждём исчезновения оверлея загрузки.
-  await page.waitForSelector('.drawio-story-embed-editor__frame:not(.drawio-story-embed-editor__frame--hidden)', { timeout: 20000 }).catch(() => {});
+  // Внешний embed.drawio.com в CI отвечает не сразу; редактор сам показывает схему через 45 с (safetyRevealTimer).
+  await page.waitForSelector('.drawio-story-embed-editor__frame:not(.drawio-story-embed-editor__frame--hidden)', { timeout: 50000 }).catch(() => {});
   await page.waitForTimeout(2500);
   await shot(
     page,
