@@ -36,6 +36,13 @@ export default async ({ page, context, shot, expect }) => {
   await shot(page, '02-drawer', 'Строка вопроса открывает его сведения в правой панели: заявитель, проект решения, документы, голосование и утверждение. Ссылка «Открыть страницу» открывает вопрос целиком.');
   await page.locator('text=Открыть страницу').first().click();
   await page.waitForSelector('text=К повестке совета', { timeout: 30000 });
+  // Панель вопроса не закрывается при переходе на страницу (дефект UI): закрываем
+  // вручную, чтобы кадр страницы вопроса был без перекрывающего дровера.
+  const drawerClose = page.locator('.details-drawer__close').last();
+  if (await drawerClose.isVisible().catch(() => false)) {
+    await drawerClose.click();
+    await page.waitForTimeout(500);
+  }
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await shot(page, '02b-question', 'Вопрос целиком: тип решения, заявитель, проект решения с текстом новой редакции и её хэшем. Внизу голосование «за» и «против» и кнопка утверждения председателем.');

@@ -68,7 +68,7 @@ export default async ({ page, shot, env }) => {
   await dismissOnboardingDialogs(page);
 
   await page.goto(
-    `${env.APP_PREFIX}/${env.COOPNAME}/capital/components/${COMPONENT_HASH}/results`,
+    `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/components/${COMPONENT_HASH}/results`,
     { waitUntil: 'domcontentloaded' },
   );
   await page.waitForSelector('text=Стоимость ОАП', { timeout: 60000 }).catch(() => {});
@@ -79,7 +79,7 @@ export default async ({ page, shot, env }) => {
   // Прокрутим страницу к строке своего сегмента — кнопка «Внести результат»
   // отрисовывается только в строке текущего пайщика, и она не помещается
   // в стартовый viewport.
-  const submitBtn = page.locator('button:has-text("Внести результат")').first();
+  const submitBtn = page.locator('button:visible:has-text("Внести результат")').first();
   await submitBtn.waitFor({ state: 'visible', timeout: 10000 });
   await submitBtn.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);

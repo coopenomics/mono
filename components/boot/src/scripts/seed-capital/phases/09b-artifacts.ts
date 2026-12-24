@@ -23,7 +23,8 @@
  *   - phase 07 — у компонента есть мастер `ant`; can_create_requirement
  *     для мастера = true.
  */
-import { Client, Mutations, Queries } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import { createHash } from 'node:crypto'
 import Blockchain from '../../../blockchain'
@@ -171,22 +172,26 @@ export async function phase09b(): Promise<void> {
     username: CHAIRMAN,
   })
   log(`логин ${CHAIRMAN_EMAIL} (мастер компонента)...`)
-  await loginChairman(client, CHAIRMAN_EMAIL, wif)
+  const token = await loginChairman(client, CHAIRMAN_EMAIL, wif)
 
   // Подгружаем все существующие артефакты компонента и проекта — для идемпотентности.
   const existingHashes = new Set<string>()
   for (const parentHash of [COMPONENT_HASH, PROJECT_HASH]) {
     try {
-      const resp = (await client.Query(Queries.Capital.GetStories.query, {
-        variables: {
+      const resp = await appGraphql<{ capitalStories: { items?: IStoryRow[] } | null }>(
+        token,
+        `query Stories($filter: CapitalStoryFilter, $options: PaginationInput) {
+          capitalStories(filter: $filter, options: $options) { items { story_hash } }
+        }`,
+        {
           filter: { coopname: COOPNAME, project_hash: parentHash },
           options: { page: 1, limit: 100 },
-        } as Queries.Capital.GetStories.IInput,
-      })) as Record<string, { items?: IStoryRow[] } | null>
-      const out = resp[Queries.Capital.GetStories.name]
+        },
+      )
+      const out = resp.capitalStories
       for (const it of out?.items ?? []) existingHashes.add(it.story_hash.toLowerCase())
     } catch (e) {
-      log(`Query GetStories(${parentHash.slice(0, 8)}) упал (это ок при первом запуске): ${(e as Error).message?.slice(0, 100)}`)
+      log(`Query Stories(${parentHash.slice(0, 8)}) упал (это ок при первом запуске): ${(e as Error).message?.slice(0, 100)}`)
     }
   }
 
@@ -197,8 +202,12 @@ export async function phase09b(): Promise<void> {
       continue
     }
     log(`создаю артефакт «${a.title}» (${a.content_format} → ${a.parentLabel})`)
-    await client.Mutation(Mutations.Capital.CreateStory.mutation, {
-      variables: {
+    await appGraphql(
+      token,
+      `mutation CreateStory($data: CapitalCreateStoryInput!) {
+        capitalCreateStory(data: $data) { story_hash }
+      }`,
+      {
         data: {
           coopname: COOPNAME,
           story_hash,
@@ -207,8 +216,8 @@ export async function phase09b(): Promise<void> {
           content_format: a.content_format,
           project_hash: a.parentHash,
         },
-      } as Mutations.Capital.CreateStory.IInput,
-    })
+      },
+    )
   }
 
   log('фаза 09b завершена')

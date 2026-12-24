@@ -4,6 +4,7 @@
 
 import { env, loginAs } from '../../lib/harness.mjs';
 import { openPage, settleAfterLogin } from '../../lib/edu.mjs';
+import { amountRegex, openPaymentDrawer, paymentRowByAmount } from '../../lib/payments.mjs';
 
 export const meta = {
   mode: 'docs',
@@ -34,13 +35,12 @@ export default async ({ page, shot, expect }) => {
 
   await openPage(page, `${env.APP_PREFIX}/${env.COOPNAME}/cashier/payments`, 'Платеж');
   await page.waitForTimeout(1500);
-  const advance = page.locator('tr.data-row').filter({ hasText: '1 500,00' }).first();
+  const advance = paymentRowByAmount(page, '1 500,00');
   await expect(advance, 'член совета не видит реестр платежей стола кассира').toBeVisible({ timeout: 30000 });
-  await expect(page.locator('tr.data-row button:has-text("Подтвердить")'), 'у члена совета есть подтверждение оплаты').toHaveCount(0);
-  await advance.click();
-  await page.waitForTimeout(1500);
-  const details = page.locator('tr.expand-row').first();
-  await expect(details.locator('input[type="file"]'), 'у члена совета есть загрузка документов').toHaveCount(0);
-  await expect(details.locator('button:has-text("за пайщика")'), 'у члена совета есть отчёт за пайщика').toHaveCount(0);
+  await expect(page.locator('.base-table tbody tr button:has-text("Подтвердить")'), 'у члена совета есть подтверждение оплаты').toHaveCount(0);
+  await openPaymentDrawer(page, advance);
+  const drawers = page.locator('.details-drawer');
+  await expect(drawers.locator('input[type="file"]'), 'у члена совета есть загрузка документов').toHaveCount(0);
+  await expect(drawers.locator('button:has-text("за пайщика")'), 'у члена совета есть отчёт за пайщика').toHaveCount(0);
   await shot(page, '03-payments', 'Реестр платежей стола кассира у члена совета: платежи и документы видны, подтверждения, загрузки и отчёта за пайщика нет.');
 };

@@ -189,12 +189,14 @@ const historyOpen = computed({
   },
 });
 
+// Сумма фиксированных колонок оставляет «Назначению» место в таблице на
+// окне 1120px с меню: при 150/200/200 содержимое колонки сжималось в столбик.
 const pendingColumns = computed<BaseTableColumn<IWalletPendingItem>[]>(() => [
   { key: 'created', label: t('wallet.walletActivity.column.date'), width: '160px', nowrap: true },
   { key: 'title', label: t('wallet.walletActivity.column.kind'), field: 'title' },
-  { key: 'quantity', label: t('wallet.walletActivity.column.amount'), width: '150px', numeric: true },
-  { key: 'destination', label: t('wallet.walletActivity.column.destination'), width: '200px' },
-  { key: 'state', label: t('wallet.walletActivity.column.state'), width: '200px', nowrap: true },
+  { key: 'quantity', label: t('wallet.walletActivity.column.amount'), width: '120px', numeric: true },
+  { key: 'destination', label: t('wallet.walletActivity.column.destination'), width: '120px' },
+  { key: 'state', label: t('wallet.walletActivity.column.state'), width: '155px', nowrap: true },
 ]);
 
 

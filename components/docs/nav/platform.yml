@@ -12,11 +12,10 @@ nav:
     - Лицензия: installation/index.md
 
   - Пайщику:
-    - Вступление в кооператив:
-      - registration/index.md
-      - Вступить в пайщики: registration/join.md
-      - Принять пайщика: registration/accept.md
+    - participant/index.md
+    - Вступить в пайщики: registration/join.md
     - Вход в систему: auth/signin.md
+    - Восстановление доступа: auth/recover.md
     - Кошелёк:
       - Обзор: participant/wallet.md
       - Паевой взнос: participant/wallet-topup.md
@@ -34,9 +33,11 @@ nav:
     - Стол совета:
       - Повестка совета: council/agenda.md
       - Реестр пайщиков: council/participants.md
+      - Принять пайщика: registration/accept.md
       - Реестр документов: council/documents.md
       - Реестр платежей: council/payments.md
       - Реестр расходов: council/expenses.md
+      - Реестр контрагентов: expenses/counterparties.md
       - Реестр собраний: council/meetings.md
       - Реестр кооперативов: council/cooperatives.md
       - Робот совета: council/robot.md
@@ -48,6 +49,7 @@ nav:
       - Журнал уведомлений: chairman/notifications-journal.md
       - Каталог приложений: chairman/app-store.md
       - Стартовые страницы: chairman/start-pages.md
+      - Параметры кооператива: chairman/cooperative-params.md
       - Члены совета: chairman/board-members.md
       - Кооперативные участки: chairman/cooperative-branches.md
       - Регистрационные взносы: chairman/registration-fees.md
@@ -63,6 +65,7 @@ nav:
         - Кошельки кооператива: buh/wallets-coop.md
         - Кошельки пайщиков: buh/wallets-participants.md
       - Реестр счетов: buh/accounts.md
+      - Фонды кооператива: buh/funds.md
       - Отчётность:
         - Календарь: buh/calendar.md
         - Список форм: buh/forms.md

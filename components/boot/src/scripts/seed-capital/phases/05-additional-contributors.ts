@@ -18,7 +18,8 @@
 import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { Client, Mutations } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
 
@@ -93,24 +94,25 @@ async function registerContributor(
     username: fix.username,
   })
   log(`логин ${fix.email} (${fix.username})...`)
-  await client.login(fix.email, fix.wif)
+  const login = await client.login(fix.email, fix.wif)
+  const token = login.tokens.access.token
 
   log(`GenerateCapitalRegistrationDocuments → ${fix.username}`)
   let bundle: IRegDocsBundle | undefined
   try {
-    const genResp = await client.Mutation(
-      Mutations.Capital.GenerateCapitalRegistrationDocuments.mutation,
-      {
-        variables: {
-          data: {
-            coopname: COOPNAME,
-            username: fix.username,
-            lang: 'ru',
-          },
-        } as Mutations.Capital.GenerateCapitalRegistrationDocuments.IInput,
-      },
-    ) as Record<string, IRegDocsBundle>
-    bundle = genResp[Mutations.Capital.GenerateCapitalRegistrationDocuments.name]
+    const genResp = await appGraphql<{ capitalGenerateRegistrationDocuments: IRegDocsBundle }>(
+      token,
+      `mutation GenerateCapitalRegistrationDocuments($data: CapitalGenerateCapitalRegistrationDocumentsInputDTO!) {
+        capitalGenerateRegistrationDocuments(data: $data) {
+          generation_contract { hash html meta binary full_title }
+          storage_agreement { hash html meta binary full_title }
+          blagorost_agreement { hash html meta binary full_title }
+          generator_offer { hash html meta binary full_title }
+        }
+      }`,
+      { data: { coopname: COOPNAME, username: fix.username, lang: 'ru' } },
+    )
+    bundle = genResp.capitalGenerateRegistrationDocuments
   } catch (e) {
     log(`Generate отказал для ${fix.username} — вероятно уже зарегистрирован: ${(e as Error).message ?? e}`)
     return
@@ -135,19 +137,20 @@ async function registerContributor(
 
   const profile = PROFILES[fix.username] ?? { about: '', rate_per_hour: '0', hours_per_day: 0 }
   log(`CompleteCapitalRegistration → ${fix.username}`)
-  await client.Mutation(
-    Mutations.Capital.CompleteCapitalRegistration.mutation,
+  await appGraphql(
+    token,
+    `mutation CompleteCapitalRegistration($data: CapitalCompleteCapitalRegistrationInputDTO!) {
+      capitalCompleteRegistration(data: $data) { transaction }
+    }`,
     {
-      variables: {
-        data: {
-          coopname: COOPNAME,
-          username: fix.username,
-          ...signed,
-          about: profile.about,
-          rate_per_hour: profile.rate_per_hour,
-          hours_per_day: profile.hours_per_day,
-        },
-      } as Mutations.Capital.CompleteCapitalRegistration.IInput,
+      data: {
+        coopname: COOPNAME,
+        username: fix.username,
+        ...signed,
+        about: profile.about,
+        rate_per_hour: profile.rate_per_hour,
+        hours_per_day: profile.hours_per_day,
+      },
     },
   )
   log(`Contributor зарегистрирован: ${fix.username}`)

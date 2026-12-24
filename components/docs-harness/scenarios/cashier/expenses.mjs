@@ -18,7 +18,7 @@ export const meta = {
 };
 
 const tab = (page, label) => page.locator('button.tab').filter({ hasText: label }).first();
-const proposalRow = (page) => page.locator('tr').filter({ hasText: 'Аренда зала' }).first();
+const proposalRow = (page) => page.locator('tr').filter({ hasText: 'Подготовка помещения к общему собранию пайщиков' }).first();
 
 export default async ({ page, context, shot, expect }) => {
   await loginAsChairman(page, context);

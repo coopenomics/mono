@@ -22,7 +22,7 @@ import { ensureChairmanPassword, ensureChairmanTokens, ensureTokens, forgetLogin
 const HARNESS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = path.resolve(HARNESS_ROOT, '../..');
 
-export async function runSuite({ app, groups, args = [], extraFixtures = [], elsewhere = [], partial = false }) {
+export async function runSuite({ app, groups, args = [], extraFixtures = [], elsewhere = [], partial = false, perScenarioPrepare = false }) {
 const GROUPS = groups;
   const REBOOT = args.includes('--reboot');
   const only = (args.find((a) => a.startsWith('--only=')) ?? '').replace('--only=', '');
@@ -30,7 +30,7 @@ const GROUPS = groups;
 
   const norm = (s) => (s.startsWith(`${app}/`) ? s : `${app}/${s}`);
 
-  let plan = GROUPS.flatMap((g) => g.scenarios.map((s) => ({ group: g.name, scenario: s })));
+  let plan = GROUPS.flatMap((g) => g.scenarios.map((s) => ({ group: g.name, scenario: norm(s) })));
 
   if (only) {
     const wanted = new Set(only.split(',').map((s) => norm(s.trim())));
@@ -57,7 +57,12 @@ const GROUPS = groups;
     const root = path.join(HARNESS_ROOT, 'scenarios', app);
     for (const dir of fs.readdirSync(root)) {
       const full = path.join(root, dir);
-      if (!fs.statSync(full).isDirectory()) continue;
+      const st = fs.statSync(full);
+      if (st.isFile() && dir.endsWith('.mjs')) {
+        onDisk.push(`${app}/${dir.replace(/\.mjs$/, '')}`);
+        continue;
+      }
+      if (!st.isDirectory()) continue;
       for (const f of fs.readdirSync(full)) {
         if (f.endsWith('.mjs')) onDisk.push(`${app}/${dir}/${f.replace(/\.mjs$/, '')}`);
       }
@@ -207,19 +212,20 @@ const GROUPS = groups;
   // Группы с префиксом «L0» снимают девственный стенд (процесс подключения ЦПП)
   // и обязаны пройти ДО глобальных prepare-фаз — их сценарии сами доводят
   // состояние через runSeedPhase. Остальной план ждёт полной подготовки.
-  const preparePlan = plan.filter((p) => p.group.startsWith('L0'));
-  plan = plan.filter((p) => !p.group.startsWith('L0'));
+  const preparePlan = perScenarioPrepare ? [] : plan.filter((p) => p.group.startsWith('L0'));
+  if (!perScenarioPrepare) plan = plan.filter((p) => !p.group.startsWith('L0'));
 
   const started = Date.now();
   const results = [];
+  const prepared = new Set();
   let currentGroup = null;
 
   if (preparePlan.length) {
     console.log('\n▸ L0: девственный стенд — до подготовки');
-    for (const item of preparePlan) runScenarioItem(item);
+    for (const item of preparePlan) await runScenarioItem(item);
   }
 
-  const prepareSpecs = await collectPrepare(plan.map((p) => p.scenario));
+  const prepareSpecs = perScenarioPrepare ? [] : await collectPrepare(plan.map((p) => p.scenario));
   if (prepareSpecs.length) {
     console.log(`\n▸ подготовка стенда: ${prepareSpecs.join(', ')}`);
     try {
@@ -233,7 +239,21 @@ const GROUPS = groups;
   // ── Прогон ─────────────────────────────────────────────────────────────────
   // Тело прогона одного сценария вынесено в функцию: L0-план зовёт её ДО
   // глобальных prepare-фаз (hoisting function declaration это позволяет).
-  function runScenarioItem(item) {
+  async function runScenarioItem(item) {
+    if (perScenarioPrepare) {
+      const specs = await collectPrepare([item.scenario]);
+      const todo = specs.filter((s) => !prepared.has(s));
+      if (todo.length) {
+        console.log(`\n▸ подготовка перед ${item.scenario}: ${todo.join(', ')}`);
+        try {
+          runPrepare(todo, { log: (m) => console.log(`    ${m}`) });
+        } catch (e) {
+          console.error(`✗ ${e.message}`);
+          process.exit(2);
+        }
+        for (const s of todo) prepared.add(s);
+      }
+    }
     if (item.group !== currentGroup) {
       currentGroup = item.group;
       console.log(`\n══ ${currentGroup}`);
@@ -262,7 +282,7 @@ const GROUPS = groups;
     });
   }
 
-  for (const item of plan) runScenarioItem(item);
+  for (const item of plan) await runScenarioItem(item);
 
   // ── Сводка ─────────────────────────────────────────────────────────────────
   const passed = results.filter((r) => r.status === 'passed');

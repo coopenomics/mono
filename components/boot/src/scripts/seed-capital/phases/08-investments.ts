@@ -23,12 +23,16 @@ import fs from 'node:fs'
 import { createHash, randomInt } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { CapitalContract, WalletContract, GatewayContract, SovietContract } from 'cooptypes'
+import { signedDocumentBy, withFixtureKeys } from '../signed-document'
+import { signProgramAgreement } from '../../../init/sign-program-agreement'
+import { capitalDraftId, capitalProgramId, walletDraftId, walletProgramId } from '../../../tests/capital/consts'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
 
 const log = (...a: unknown[]) => console.error('[seed-capital:08]', ...a)
 
 const COOPNAME = 'voskhod'
+const PROJECT_HASH = createHash('sha256').update('blago:project:48').digest('hex')
 const COMPONENT_HASH = createHash('sha256').update('blago:project:49').digest('hex')
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -37,22 +41,7 @@ const STATE_DIR = path.join(REPO_ROOT, 'components/docs-harness/state/participan
 
 const FAKE_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
 function fakeDocumentSignedBy(signer: string) {
-  return {
-    version: '1.0.0',
-    hash: FAKE_HASH,
-    doc_hash: FAKE_HASH,
-    meta_hash: FAKE_HASH,
-    meta: '{}',
-    signatures: [{
-      id: 1,
-      signed_hash: FAKE_HASH,
-      signer,
-      public_key: 'EOS5JhMfxbsNebajHcTEK8yC9uNN9Dit9hEmzE8ri8yMhhzxrLg3J',
-      signature: 'SIG_K1_KmKWPBC8dZGGDGhbKEoZEzPr3h5crRrR2uLdGRF5DJbeibY1MY1bZ9sPwHsgmPfiGFv9psfoCVsXFh9TekcLuvaeuxRKA8',
-      signed_at: '2025-05-14T12:22:26',
-      meta: '{}',
-    }],
-  }
+  return signedDocumentBy(signer, FAKE_HASH)
 }
 
 function rndHash(): string {
@@ -100,6 +89,32 @@ async function depositToWallet(blockchain: Blockchain, username: string, amountR
 }
 
 async function startProjectIfNeeded(blockchain: Blockchain): Promise<void> {
+  // Контракт запускает компонент только под активным родительским проектом.
+  const parentRows = await blockchain.getTableRows(
+    CapitalContract.contractName.production,
+    COOPNAME,
+    'projects',
+    1,
+    PROJECT_HASH,
+    PROJECT_HASH,
+    3,
+    'sha256',
+  ) as Array<{ status?: string }>
+  if (parentRows[0]?.status === 'pending') {
+    log('capital::startproject — переводим родительский проект «Кошелёк пайщика» в Active')
+    await blockchain.api.transact({
+      actions: [{
+        account: CapitalContract.contractName.production,
+        name: CapitalContract.Actions.StartProject.actionName,
+        authorization: [{ actor: COOPNAME, permission: 'active' }],
+        data: {
+          coopname: COOPNAME,
+          project_hash: PROJECT_HASH,
+        },
+      }],
+    }, { blocksBehind: 3, expireSeconds: 30 })
+  }
+
   const rows = await blockchain.getTableRows(
     CapitalContract.contractName.production,
     COOPNAME,
@@ -274,35 +289,36 @@ async function signAppendixIfNeeded(blockchain: Blockchain, username: string): P
 }
 
 async function ensureAgreementsAndWallet(blockchain: Blockchain, fix: IFixture): Promise<void> {
-  // Кошелёк по программе wallet (id=1) обязателен для completeincome.
-  const walletRows = await blockchain.getTableRows(
+  // Программные соглашения ЦПП (wallet→1, capital→4) теперь подписываются
+  // только через wallet::signagree: soviet::sndagreement отказывает на
+  // program_id > 0. Кошелёк по программе wallet обязателен для completeincome.
+  const users = await blockchain.getTableRows(
     WalletContract.contractName.production,
     COOPNAME,
-    'userwallets',
-    1,
-    fix.username,
-    fix.username,
-    2,
-    'i64',
-  ).catch(() => [])
-  if (walletRows.length === 0) {
-    await signAgreement(blockchain, fix.username, 'wallet')
-  } else {
-    log(`${fix.username}: wallet-кошелёк уже есть — пропуск signWalletAgreement`)
+    WalletContract.Tables.Users.tableName,
+    1000,
+  ) as Array<{ username: string, programs?: Array<{ program_id: number | string }> }>
+  const signedPrograms = new Set(
+    (users.find((u) => u.username === fix.username)?.programs ?? []).map((p) => Number(p.program_id)),
+  )
+  const signOne = async (programId: number, draftId: number, label: string) => {
+    if (signedPrograms.has(programId)) {
+      log(`${fix.username}: соглашение ${label} уже подписано — пропуск`)
+      return
+    }
+    log(`wallet::signagree ${fix.username} → ${label} (program_id=${programId})`)
+    await signProgramAgreement(blockchain, COOPNAME, fix.username, programId, draftId, fakeDocumentSignedBy(fix.username))
   }
-  // Базовые agreements первого входа — убирают каскад модалок «Прочитайте и
-  // подпишите документ» в UI (route.meta.agreements = ['wallet','signature','privacy','user']).
-  // Без них любая страница desktop при первом логине показывает 4 диалога.
+  await signOne(walletProgramId, walletDraftId, 'wallet')
+  await signOne(capitalProgramId, capitalDraftId, 'capital')
+
+  // Базовые соглашения первого входа (без program_id) — убирают каскад модалок
+  // «Прочитайте и подпишите документ» в UI (route.meta.agreements).
   for (const aType of ['signature', 'privacy', 'user']) {
     await signAgreement(blockchain, fix.username, aType).catch((e) => {
       log(`signAgreement ${aType} для ${fix.username} — пропуск (${(e as Error).message?.slice(0, 80)})`)
     })
   }
-  // Согласие с ЦПП «Благорост» — для инвестиций в программу/компонент.
-  // Блокировка идёт по своему пути; для безопасности дёргаем при первом запуске.
-  await signAgreement(blockchain, fix.username, 'capital').catch((e) => {
-    log(`signAgreement capital для ${fix.username} — пропуск (${(e as Error).message?.slice(0, 80)})`)
-  })
 }
 
 export async function phase08(): Promise<void> {
@@ -317,6 +333,8 @@ export async function phase08(): Promise<void> {
     ekaterina.wif,
   ])
   await blockchain.update_pass_instance()
+
+  await withFixtureKeys(blockchain, ['ant', 'ivanpetrov', 'ekaterina'], async () => {
 
   // Переводим компонент в active (нужно для createinvest) и открываем на приём инвестиций
   await startProjectIfNeeded(blockchain)
@@ -358,4 +376,6 @@ export async function phase08(): Promise<void> {
   await investInProgram(blockchain, ekaterina, 10_000)
 
   log('фаза 08 завершена')
+
+  })
 }

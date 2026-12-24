@@ -56,7 +56,7 @@ export default async ({ page, shot, env }) => {
   await dismissOnboardingDialogs(page);
 
   await page.goto(
-    `${env.APP_PREFIX}/${env.COOPNAME}/capital/components/${COMPONENT_HASH}/voting`,
+    `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/components/${COMPONENT_HASH}/voting`,
     { waitUntil: 'domcontentloaded' },
   );
   await page.waitForSelector('text=На распределении', { timeout: 60000 }).catch(() => {});
@@ -75,37 +75,31 @@ export default async ({ page, shot, env }) => {
   );
 
   // --- Кадр 2: распределение голосов между двумя другими участниками ---
-  // Сумма голосов должна точно совпасть с active_voting_amount контракта
-  // (4 знака после запятой для RUB). Шапка показывает округление до 2 знаков —
-  // реальное значение читаем из атрибута `max` HTML-input голоса.
-  const inputs = await page.locator('input.q-field__native').all();
-  const editableInputs = [];
-  for (const i of inputs) {
-    const ro = await i.getAttribute('readonly');
-    const disabled = await i.getAttribute('disabled');
-    if (!ro && !disabled) editableInputs.push(i);
-    if (editableInputs.length === 2) break;
-  }
+  // Новый стол голосования — поля BaseInput в строках .vote-row и ползунки.
+  // Точную голосующую сумму в целых единицах дополняет кнопка «Отдать остаток»:
+  // после округления первой доли до копеек остаток второго участника ставится
+  // без погрешности, и кнопка «Проголосовать» становится активной.
+  const editableInputs = await page.locator('.vote-row__input input:visible').all();
   if (editableInputs.length < 2) {
     throw new Error('Ожидалось 2 редактируемых поля голосования, найдено ' + editableInputs.length);
   }
-  const maxAttr = await editableInputs[0].getAttribute('max');
-  const totalVoting = parseFloat(maxAttr ?? '');
+  const poolText = await page.getByText(/Осталось из/).first().textContent().catch(() => '');
+  const poolMatch = String(poolText ?? '').match(/([\d\s\u00a0\u202f]+,\d+)/);
+  const totalVoting = poolMatch ? parseFloat(poolMatch[1].replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) : NaN;
   if (!Number.isFinite(totalVoting) || totalVoting <= 0) {
-    throw new Error('Не удалось прочитать max из input голоса: ' + maxAttr);
+    throw new Error('Не удалось прочитать голосующую сумму из заголовка: ' + poolText);
   }
-  // Делим точно по 4 знакам — без ошибок последнего разряда.
-  const firstShare = Math.round(totalVoting * 0.6 * 10000) / 10000;
-  const secondShare = Math.round((totalVoting - firstShare) * 10000) / 10000;
+  const firstShare = Math.round(totalVoting * 0.6 * 100) / 100;
 
   await editableInputs[0].click({ clickCount: 3 });
   await editableInputs[0].fill(String(firstShare));
   await page.keyboard.press('Tab');
-  await page.waitForTimeout(400);
-  await editableInputs[1].click({ clickCount: 3 });
-  await editableInputs[1].fill(String(secondShare));
-  await page.keyboard.press('Tab');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(600);
+  const restBtn = page.locator('.vote-row__rest-btn:visible').last();
+  if (await restBtn.count()) {
+    await restBtn.click();
+    await page.waitForTimeout(600);
+  }
 
   await shot(
     page,
@@ -114,12 +108,11 @@ export default async ({ page, shot, env }) => {
   );
 
   // --- Кадр 3: после нажатия «Проголосовать» ---
-  await page.locator('button.q-btn:has-text("Проголосовать")').first().click();
+  await page.locator('button:visible:has-text("Проголосовать")').first().click();
   // Ждём пока кнопка пропадёт или поля станут disabled (UI признал голос отданным).
   await page.waitForFunction(
     () => {
-      const btn = document.querySelector('button.q-btn');
-      const all = Array.from(document.querySelectorAll('button.q-btn'));
+      const all = Array.from(document.querySelectorAll('button'));
       const submitBtn = all.find((b) => /Проголосовать/i.test(b.textContent || ''));
       if (!submitBtn) return true;
       if (submitBtn.disabled) return true;

@@ -19,8 +19,16 @@ export const useAgendaPresets = () => {
       loading.value = true
       currentPreset.value = preset
 
+      // Положение о ЦПП «Благорост» собирается из приватных параметров программы
+      // (doc_data_hash в настройках подключения Капитала): без них фабрика
+      // отказывает «PrivateData для документа не найдены».
+      const capitalState = await api.loadCapitalOnboardingState().catch(() => null)
+      const docDataHash = capitalState?.capital_program_doc_data_hash?.trim()
       const document = await api.generateDocument({
-        data: preset.getData(),
+        data: {
+          ...preset.getData(),
+          ...(docDataHash ? { doc_data_hash: docDataHash } : {}),
+        },
         options: {
           skip_save: true,
         },

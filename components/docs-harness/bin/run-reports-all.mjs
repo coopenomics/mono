@@ -18,6 +18,7 @@ const GROUPS = [
       'reports/wallets-coop',
       'reports/wallets-participants',
       'reports/accounts',
+      'reports/funds',
       'reports/calendar',
       'reports/forms',
       'reports/archive',

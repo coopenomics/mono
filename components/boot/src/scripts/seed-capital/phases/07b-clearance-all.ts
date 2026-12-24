@@ -14,6 +14,10 @@
  * Зависит от фазы 07 (создан мастер + план; УХД-договоры всех пайщиков
  * `active`).
  */
+import { Client } from '@coopenomics/sdk'
+import { signedDocumentBy, withFixtureKeys } from '../signed-document'
+import { appGraphql } from '../../lib/app-graphql'
+import { loginChairman } from '../../lib/chairman-login'
 import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash } from 'node:crypto'
 import Blockchain from '../../../blockchain'
@@ -32,22 +36,7 @@ const PARTICIPANTS = ['ant', 'ivanpetrov', 'ekaterina'] as const
 
 const FAKE_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
 function fakeDocumentSignedBy(signer: string) {
-  return {
-    version: '1.0.0',
-    hash: FAKE_HASH,
-    doc_hash: FAKE_HASH,
-    meta_hash: FAKE_HASH,
-    meta: '{}',
-    signatures: [{
-      id: 1,
-      signed_hash: FAKE_HASH,
-      signer,
-      public_key: 'EOS5JhMfxbsNebajHcTEK8yC9uNN9Dit9hEmzE8ri8yMhhzxrLg3J',
-      signature: 'SIG_K1_KmKWPBC8dZGGDGhbKEoZEzPr3h5crRrR2uLdGRF5DJbeibY1MY1bZ9sPwHsgmPfiGFv9psfoCVsXFh9TekcLuvaeuxRKA8',
-      signed_at: '2025-05-14T12:22:26',
-      meta: '{}',
-    }],
-  }
+  return signedDocumentBy(signer, FAKE_HASH)
 }
 
 interface IContributorRow {
@@ -133,47 +122,66 @@ export async function phase07b(): Promise<void> {
   await blockchain.update_pass_instance()
 
   // Подписываем приложения для всех пайщиков к обоим хешам — проекту и компоненту.
-  for (const username of PARTICIPANTS) {
-    for (const [hash, tag] of [[PROJECT_HASH, 'project-48'], [COMPONENT_HASH, 'mvp-v1']] as const) {
-      await signAppendixIfNeeded(blockchain, username, hash, tag)
-    }
-  }
-
-  // Дельты `capital::appendixes` индексируются parser'ом с заметной задержкой
-  // (race с action `apprvappndx`). UI считает has_clearance по этой таблице,
-  // поэтому без полной индексации последующие сценарии будут видеть FAB
-  // «Принять участие» вместо рабочих действий. Ждём пока все 6 строк появятся
-  // в БД (3 пайщика × 2 hash) — но не дольше 90s.
-  const expected = PARTICIPANTS.length * 2 // 3 × 2 = 6
-  log(`жду индексации ${expected} appendix'ов в capital_appendixes...`)
-  const pg = new (await import('pg')).Client({
-    host: process.env.POSTGRES_HOST,
-    port: parseInt(process.env.POSTGRES_PORT || '5432'),
-    user: process.env.POSTGRES_USERNAME,
-    password: process.env.POSTGRES_PASSWORD,
-    database: COOPNAME,
-  })
-  await pg.connect()
-  try {
-    const deadline = Date.now() + 90_000
-    let lastCount = 0
-    while (Date.now() < deadline) {
-      const r = await pg.query(
-        `SELECT count(*)::int AS c FROM capital_appendixes WHERE status = 'confirmed'`,
-      )
-      const c = r.rows[0]?.c ?? 0
-      if (c !== lastCount) {
-        log(`capital_appendixes confirmed: ${c}/${expected}`)
-        lastCount = c
+  // Вход пайщика по паролю перевыпускает ключ аккаунта в цепи, поэтому на время
+  // подписания возвращаем ключи фикстур и потом отдаём исходные.
+  await withFixtureKeys(blockchain, [...PARTICIPANTS], async () => {
+    for (const username of PARTICIPANTS) {
+      for (const [hash, tag] of [[PROJECT_HASH, 'project-48'], [COMPONENT_HASH, 'mvp-v1']] as const) {
+        await signAppendixIfNeeded(blockchain, username, hash, tag)
       }
-      if (c >= expected) break
-      await new Promise((resolve) => setTimeout(resolve, 1500))
     }
-    if (lastCount < expected) {
-      log(`предупреждение: только ${lastCount}/${expected} appendix'ов проиндексированы за 90s`)
+  })
+
+  // Дельты `capital::appendixes` индексируются parser'ом и приложением
+  // @voskhod/capital с заметной задержкой (race с action `apprvappndx`). UI
+  // считает has_clearance по appendixes участника из приложения, поэтому
+  // ждём, пока у всех трёх появятся оба допуска — но не дольше 90s. Таблица
+  // живёт в базе приложения, а не контроллера, поэтому читаем через GraphQL
+  // шлюза, а не напрямую из PostgreSQL.
+  const expectedHashes = [PROJECT_HASH.toLowerCase(), COMPONENT_HASH.toLowerCase()]
+  const info = await blockchain.getInfo()
+  const chainUrl = `${config.network.protocol}://${config.network.host}${config.network.port}`
+  const apiUrl = process.env.CONTROLLER_GRAPHQL_URL || 'http://127.0.0.1:2998/v1/graphql'
+  const wif = config.private_keys[0]
+  if (!wif) throw new Error('EOSIO_PRV_KEY не задан в env')
+  const client = Client.create({
+    api_url: apiUrl,
+    chain_url: chainUrl,
+    chain_id: info.chain_id,
+    wif,
+    username: CHAIRMAN,
+  })
+  const token = await loginChairman(client, 'ivanov@example.com', wif)
+
+  log(`жду индексации допусков для ${PARTICIPANTS.length} участников...`)
+  const deadline = Date.now() + 90_000
+  let ready = 0
+  while (Date.now() < deadline) {
+    ready = 0
+    for (const username of PARTICIPANTS) {
+      try {
+        const { capitalContributor } = await appGraphql<{
+          capitalContributor?: { appendixes?: string[] | null } | null
+        }>(
+          token,
+          `query Contributor($data: CapitalGetContributorInput!) {
+            capitalContributor(data: $data) { appendixes }
+          }`,
+          { data: { username } },
+        )
+        const list = (capitalContributor?.appendixes ?? []).map((h) => h.toLowerCase())
+        if (expectedHashes.every((h) => list.includes(h))) ready++
+      } catch {
+        // приложение ещё не подняло таблицу/подграф — повторим
+      }
     }
-  } finally {
-    await pg.end()
+    if (ready >= PARTICIPANTS.length) break
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+  }
+  if (ready < PARTICIPANTS.length) {
+    log(`предупреждение: допуски проиндексированы у ${ready}/${PARTICIPANTS.length} за 90s`)
+  } else {
+    log(`допуски проиндексированы: ${ready}/${PARTICIPANTS.length}`)
   }
 
   log('фаза 07b завершена')

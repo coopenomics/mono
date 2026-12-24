@@ -16,6 +16,7 @@ const GROUPS = [
       'expenses/cashier',
       'expenses/advances',
       'expenses/close',
+      'expenses/counterparties',
     ],
   },
 ];

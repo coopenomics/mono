@@ -35,6 +35,7 @@ export const meta = {
     'capital:06-create-project-koshelek',
     'capital:07-master-and-plan',
     'capital:07b-clearance-all',
+    'capital:08-investments', // запускает компонент в работу — иначе часы по DONE-задачам остаются «в работе»
     'capital:09-tasks',
   ],
 };
@@ -45,7 +46,7 @@ export default async ({ page, shot, env }) => {
   await dismissOnboardingDialogs(page);
 
   // --- Открываем «Моё время» ---
-  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/capital/tracker`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/tracker`, { waitUntil: 'domcontentloaded' });
 
   // Ждём пока проект «MVP v1» появится в списке (с available_hours).
   await page.waitForSelector('text=MVP v1', { timeout: 60000 });
@@ -65,21 +66,25 @@ export default async ({ page, shot, env }) => {
   await shot(
     page,
     '01-tracker',
-    'Страница «Моё время»: проект «MVP v1» с тремя счётчиками часов — Доступно (8 ч от выполненных задач), В ожидании, Подтверждено. Кнопка «Коммит» активна.',
+    'Страница «Моё время»: сверху карточки «Доступно», «В ожидании» и «Подтверждено», ниже строка компонента «MVP v1» — 30 ч доступных по выполненным задачам и 4 ч в работе, справа кнопка «Коммит».',
   );
 
   // --- Кадр 2: диалог фиксации коммита ---
-  // Кнопка «Коммит» — на уровне строки проекта, справа в шапке.
   const commitBtn = page.locator('button', { hasText: 'Коммит' }).first();
   await commitBtn.click();
 
   // Ждём пока модалка раскроется — заголовок «Зафиксировать взнос».
   await page.waitForSelector('text=Зафиксировать взнос', { timeout: 15000 });
-  await page.waitForTimeout(800);
+  const commitDialog = page.locator('div.q-dialog:visible').last();
+  await commitDialog.locator('.linear-commit__desc').fill(
+    'Каркас кошелька готов: навигация, маршруты и экран кошелька собраны на Vue и Quasar, переходы между разделами работают.',
+  );
+  await commitDialog.locator('.linear-commit__star').nth(4).click();
+  await page.waitForTimeout(700);
 
   await shot(
     page,
     '02-commit-dialog',
-    'Диалог «Зафиксировать взнос»: компонент проекта, время и себестоимость, шкала «Удовлетворение результатом» (звёздочки) и поле «Отзыв» — отзыв видит только мастер.',
+    'Диалог «Зафиксировать взнос»: слева компонент «MVP v1» и ставка 1 500 ₽/ч, справа 30 ч и сумма 45 000 ₽; ниже поле отзыва и шкала «Оценка» (5 из 5). Отзыв и оценку видит только мастер компонента.',
   );
 };

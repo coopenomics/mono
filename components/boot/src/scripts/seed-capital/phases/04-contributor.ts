@@ -24,7 +24,8 @@
  * Идемпотентно: перед запуском проверяем через GraphQL, есть ли уже Contributor
  * для ant. Если да — фаза no-op.
  */
-import { Client, Mutations } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import Blockchain from '../../../blockchain'
 import config from '../../../configs'
@@ -71,28 +72,28 @@ export async function phase04(): Promise<void> {
     username: CHAIRMAN,
   })
   log(`логин ${CHAIRMAN_EMAIL} в controller (${apiUrl})...`)
-  await loginChairman(client, CHAIRMAN_EMAIL, wif)
+  const token = await loginChairman(client, CHAIRMAN_EMAIL, wif)
 
   // 1. Idempotency через попытку сгенерировать пакет: если Contributor уже зарегистрирован,
   // controller вернёт пустой bundle (без обязательного storage_agreement) или бросит ошибку.
-  // GetContributor-query на эту проверку плохо подходит (поле username возвращается даже
-  // для «черновика», созданного где-то ещё), поэтому надёжнее реакция самого Generate.
+  // Типы GraphQL принадлежат приложению каталога @voskhod/capital: в шлюзе узла у них
+  // префикс Capital, поэтому идём строкой через appGraphql, а не устаревшим SDK.
   log('GenerateCapitalRegistrationDocuments')
   let bundle: IRegDocsBundle | undefined
   try {
-    const genResp = await client.Mutation(
-      Mutations.Capital.GenerateCapitalRegistrationDocuments.mutation,
-      {
-        variables: {
-          data: {
-            coopname: COOPNAME,
-            username: CHAIRMAN,
-            lang: 'ru',
-          },
-        } as Mutations.Capital.GenerateCapitalRegistrationDocuments.IInput,
-      },
-    ) as Record<string, IRegDocsBundle>
-    bundle = genResp[Mutations.Capital.GenerateCapitalRegistrationDocuments.name]
+    const genResp = await appGraphql<{ capitalGenerateRegistrationDocuments: IRegDocsBundle }>(
+      token,
+      `mutation GenerateCapitalRegistrationDocuments($data: CapitalGenerateCapitalRegistrationDocumentsInputDTO!) {
+        capitalGenerateRegistrationDocuments(data: $data) {
+          generation_contract { hash html meta binary full_title }
+          storage_agreement { hash html meta binary full_title }
+          blagorost_agreement { hash html meta binary full_title }
+          generator_offer { hash html meta binary full_title }
+        }
+      }`,
+      { data: { coopname: COOPNAME, username: CHAIRMAN, lang: 'ru' } },
+    )
+    bundle = genResp.capitalGenerateRegistrationDocuments as IRegDocsBundle
   } catch (e) {
     log(`Generate отказал — вероятно Contributor уже зарегистрирован: ${(e as Error).message ?? e}`)
     log('фаза 04 завершена (no-op)')
@@ -135,11 +136,12 @@ export async function phase04(): Promise<void> {
     rate_per_hour: '0',
     hours_per_day: 0,
   }
-  await client.Mutation(
-    Mutations.Capital.CompleteCapitalRegistration.mutation,
-    {
-      variables: { data } as Mutations.Capital.CompleteCapitalRegistration.IInput,
-    },
+  await appGraphql(
+    token,
+    `mutation CompleteCapitalRegistration($data: CapitalCompleteCapitalRegistrationInputDTO!) {
+      capitalCompleteRegistration(data: $data) { transaction }
+    }`,
+    { data },
   )
 
   log(`Contributor зарегистрирован: ${CHAIRMAN}`)

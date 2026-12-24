@@ -19,11 +19,10 @@ export default async ({ page, shot }) => {
     // Подпись поля лежит поверх ввода и перехватывает клик; fill не будит
     // обработчик суммы — фокус и ввод с клавиатуры.
     // На странице две кнопки взноса (шапка и боковая панель), у каждой своё окно;
-    // поле открытого окна — последнее с этой подсказкой.
-    const amount = page.getByPlaceholder('Введите сумму').last();
-    await amount.fill('3000', { force: true });
-    await amount.dispatchEvent('input');
-    await amount.dispatchEvent('change');
+    // поле суммы — AmountInput без placeholder, подпись «Сумма взноса».
+    const amount = page.locator('.deposit-dialog input').last();
+    await amount.click();
+    await amount.fill('3000');
     await page.waitForTimeout(500);
     await shot(page, '02-deposit', 'Паевой взнос: сумма взноса. Кнопка «Продолжить» заводит платёж и показывает реквизиты.');
     await page.locator('.q-dialog button:has-text("Продолжить")').last().click();
@@ -37,30 +36,39 @@ export default async ({ page, shot }) => {
   const withdraw = page.locator('button:has-text("Получить возврат")').first();
   if (await withdraw.isVisible().catch(() => false)) {
     await withdraw.click();
-    await page.waitForSelector('text=Заявление на возврат паевого взноса', { timeout: 15000 });
+    await page.waitForSelector('text=Возврат паевого взноса', { timeout: 15000 });
     await page.waitForTimeout(800);
     await shot(page, '04-withdraw', 'Заявление на возврат паевого взноса: сумма в пределах доступного и способ получения. Заявление направляется в совет.');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);
   }
 
-  // Под карточками кошельков — «В обработке» (заявки до выплаты) и «Движения» по
-  // всем кошелькам; нажатие на карточку кошелька отбирает историю по нему.
-  await page.waitForSelector('text=Движения', { timeout: 20000 });
-  await shot(page, '05-movements', 'Под карточками кошельков: «В обработке» — заявки на возврат паевого взноса до решения совета, выплаты у кассира, неоплаченные пополнения; «Движения» — история по всем кошелькам пайщика, свежие сверху.');
+  // Под карточками кошельков — «В обработке»: заявки до выплаты и неоплаченные
+  // пополнения. История движений переехала в правую панель по нажатию на карточку.
+  await page.waitForSelector('text=В обработке', { timeout: 20000 });
+  const activity = page.locator('.wallet-activity__section').first();
+  await activity.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+  await shot(page, '05-processing', 'Под карточками кошельков — «В обработке»: заявки на возврат паевого взноса до решения совета, выплаты у кассира, неоплаченные пополнения.');
 
-  const card = page.locator('.wallet--clickable').first();
-  if (await card.count()) {
-    await card.click();
-    await page.waitForTimeout(1000);
-    await shot(page, '06-movements-filter', 'Нажатие на карточку кошелька отбирает историю движений по этому кошельку; «Все кошельки» снимает отбор.');
+  const pendingRow = activity.locator('tbody tr').first();
+  if (await pendingRow.count()) {
+    await pendingRow.click();
+    await page.waitForSelector('.details-drawer', { timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await shot(page, '06-pending-process', 'Строка «В обработке» открывает справа сумму, дату и ход процесса по шагам; у неоплаченного взноса ниже — реквизиты для оплаты. Документов в панели нет: свои документы пайщик смотрит в разделе «Документы».');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
   }
 
-  const row = page.locator('.wallet-activity tbody tr').first();
-  if (await row.count()) {
-    await row.click();
+  const mainCard = page.locator('.wallet--clickable').filter({ hasText: 'Главный паевой кошелёк' }).first();
+  const card = (await mainCard.count()) ? mainCard : page.locator('.wallet--clickable').first();
+  if (await card.count()) {
+    await card.scrollIntoViewIfNeeded();
+    await card.click();
+    await page.waitForSelector('text=История кошелька', { timeout: 15000 });
     await page.waitForTimeout(1200);
-    await shot(page, '07-movement-process', 'Строка открывает справа сумму, дату и кошелёк; у заявки в работе — ход процесса по шагам, у неоплаченного взноса — реквизиты для оплаты. Документов в панели нет: свои документы пайщик смотрит в разделе «Документы».');
+    await shot(page, '07-history', 'Нажатие на карточку кошелька открывает справа историю движений этого кошелька: название, остаток и лента операций со знаком суммы.');
     await page.keyboard.press('Escape');
   }
 };

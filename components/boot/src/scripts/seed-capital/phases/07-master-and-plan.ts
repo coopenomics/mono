@@ -13,8 +13,10 @@
  * через query GetProjectWithRelations: если master уже = ant и is_planed = true,
  * фаза становится no-op.
  */
-import { Client, Mutations, Queries } from '@coopenomics/sdk'
+import { Client } from '@coopenomics/sdk'
+import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
+import { signedDocumentBy } from '../signed-document'
 import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash } from 'node:crypto'
 import Blockchain from '../../../blockchain'
@@ -25,6 +27,7 @@ const log = (...a: unknown[]) => console.error('[seed-capital:07]', ...a)
 const COOPNAME = 'voskhod'
 const CHAIRMAN = 'ant'
 const CHAIRMAN_EMAIL = 'ivanov@example.com'
+const PROJECT_HASH = createHash('sha256').update('blago:project:48').digest('hex')
 const COMPONENT_HASH = createHash('sha256').update('blago:project:49').digest('hex')
 
 // План — реалистичные значения для документации.
@@ -38,27 +41,10 @@ interface IProjectState {
   is_planed?: boolean
 }
 
-// fakeDocument-обёртка для approved_document — соответствует
-// тестовому шаблону `tests/shared/fakeDocument.ts`. Председатель `ant`
-// в signatures[0].signer.
+// Документ2 с подписью ключом аккаунта signer (см. signed-document.ts).
 const FAKE_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
 function fakeDocumentSignedBy(signer: string) {
-  return {
-    version: '1.0.0',
-    hash: FAKE_HASH,
-    doc_hash: FAKE_HASH,
-    meta_hash: FAKE_HASH,
-    meta: '{}',
-    signatures: [{
-      id: 1,
-      signed_hash: FAKE_HASH,
-      signer,
-      public_key: 'EOS5JhMfxbsNebajHcTEK8yC9uNN9Dit9hEmzE8ri8yMhhzxrLg3J',
-      signature: 'SIG_K1_KmKWPBC8dZGGDGhbKEoZEzPr3h5crRrR2uLdGRF5DJbeibY1MY1bZ9sPwHsgmPfiGFv9psfoCVsXFh9TekcLuvaeuxRKA8',
-      signed_at: '2025-05-14T12:22:26',
-      meta: '{}',
-    }],
-  }
+  return signedDocumentBy(signer, FAKE_HASH)
 }
 
 interface IContributorRow {
@@ -192,9 +178,41 @@ export async function phase07(): Promise<void> {
     await approveContributorContract(blockchain, username)
   }
 
-  // Председатель должен подписать приложение к компоненту, чтобы стать «участником»,
-  // иначе setMaster падает с «Мастер должен быть участником проекта».
+  // Председатель должен подписать приложение к родительскому проекту и компоненту,
+  // чтобы стать «участником» обоих: иначе setMaster падает с «Мастер должен быть
+  // участником проекта», а startproject компонента требует активного родителя.
+  await signAppendixIfNeeded(blockchain, CHAIRMAN, PROJECT_HASH, 'project')
   await signAppendixIfNeeded(blockchain, CHAIRMAN, COMPONENT_HASH, 'mvp-v1')
+
+  // Мастер родительского проекта нужен контракту capital::startproject, чтобы
+  // перевести проект 48 в active до запуска компонента 49.
+  const parentRows = await blockchain.getTableRows(
+    CapitalContract.contractName.production,
+    COOPNAME,
+    'projects',
+    1,
+    PROJECT_HASH,
+    PROJECT_HASH,
+    3,
+    'sha256',
+  ) as Array<{ master?: string }>
+  if (parentRows[0]?.master !== CHAIRMAN) {
+    log(`SetMaster → master=${CHAIRMAN} для проекта «Кошелёк пайщика»`)
+    await blockchain.api.transact({
+      actions: [{
+        account: CapitalContract.contractName.production,
+        name: CapitalContract.Actions.SetMaster.actionName,
+        authorization: [{ actor: COOPNAME, permission: 'active' }],
+        data: {
+          coopname: COOPNAME,
+          project_hash: PROJECT_HASH,
+          master: CHAIRMAN,
+        } as CapitalContract.Actions.SetMaster.ISetMaster,
+      }],
+    }, { blocksBehind: 3, expireSeconds: 30 })
+  } else {
+    log(`master родительского проекта уже ${CHAIRMAN} — пропуск SetMaster`)
+  }
 
   const info = await blockchain.getInfo()
   const chainId = info.chain_id
@@ -212,7 +230,7 @@ export async function phase07(): Promise<void> {
     username: CHAIRMAN,
   })
   log(`логин ${CHAIRMAN_EMAIL}...`)
-  await loginChairman(client, CHAIRMAN_EMAIL, wif)
+  const token = await loginChairman(client, CHAIRMAN_EMAIL, wif)
 
   // Поллинг до 60с пока parser не индексирует createproject от фазы 06.
   // После reboot:extra controller-БД пуста, индексация занимает ~3-10с.
@@ -221,15 +239,14 @@ export async function phase07(): Promise<void> {
   let current: IProjectState = {}
   for (let attempt = 0; attempt < 30; attempt++) {
     try {
-      const resp = await client.Query(Queries.Capital.GetProjectWithRelations.query, {
-        variables: {
-          // GetProjectWithRelationsInput: только projectHash (camelCase),
-          // в отличие от SetMasterInput/SetPlanInput, которые принимают
-          // coopname+project_hash. Несимметрия в backend GraphQL.
-          data: { projectHash: COMPONENT_HASH },
-        } as Queries.Capital.GetProjectWithRelations.IInput,
-      }) as Record<string, IProjectState | null>
-      const got = resp[Queries.Capital.GetProjectWithRelations.name]
+      const resp = await appGraphql<{ capitalProjectWithRelations: IProjectState | null }>(
+        token,
+        `query ProjectWithRelations($data: CapitalGetProjectWithRelationsInput!) {
+          capitalProjectWithRelations(data: $data) { master is_planed }
+        }`,
+        { data: { projectHash: COMPONENT_HASH } },
+      )
+      const got = resp.capitalProjectWithRelations
       if (got && (got.master !== undefined || got.is_planed !== undefined)) {
         current = got
         log(`parser индексировал проект (attempt ${attempt + 1})`)
@@ -257,23 +274,31 @@ export async function phase07(): Promise<void> {
 
   if (current.master !== CHAIRMAN) {
     log(`SetMaster → master=${CHAIRMAN} для компонента MVP v1`)
-    await client.Mutation(Mutations.Capital.SetMaster.mutation, {
-      variables: {
+    await appGraphql(
+      token,
+      `mutation SetMaster($data: CapitalSetMasterInput!) {
+        capitalSetMaster(data: $data) { transaction }
+      }`,
+      {
         data: {
           coopname: COOPNAME,
           master: CHAIRMAN,
           project_hash: COMPONENT_HASH,
         },
-      } as Mutations.Capital.SetMaster.IInput,
-    })
+      },
+    )
   } else {
     log(`master уже ${CHAIRMAN} — пропуск SetMaster`)
   }
 
   if (!current.is_planed) {
     log(`SetPlan → ${PLAN_HOURS} ч × ${PLAN_HOUR_COST} + ${PLAN_EXPENSES} расходов`)
-    const planResp = await client.Mutation(Mutations.Capital.SetPlan.mutation, {
-      variables: {
+    const planResp = await appGraphql<{ capitalSetPlan: IProjectState }>(
+      token,
+      `mutation SetPlan($data: CapitalSetPlanInput!) {
+        capitalSetPlan(data: $data) { master is_planed }
+      }`,
+      {
         data: {
           coopname: COOPNAME,
           master: CHAIRMAN,
@@ -282,9 +307,9 @@ export async function phase07(): Promise<void> {
           plan_hour_cost: PLAN_HOUR_COST,
           plan_expenses: PLAN_EXPENSES,
         },
-      } as Mutations.Capital.SetPlan.IInput,
-    }) as Record<string, IProjectState | null>
-    const updated = planResp[Mutations.Capital.SetPlan.name]
+      },
+    )
+    const updated = planResp.capitalSetPlan
     log(`SetPlan response: master=${updated?.master}, is_planed=${updated?.is_planed}`)
   } else {
     log('is_planed уже true — пропуск SetPlan')

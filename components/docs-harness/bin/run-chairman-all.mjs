@@ -18,6 +18,7 @@ const GROUPS = [
       'chairman/notifications-journal',
       'chairman/app-store',
       'chairman/start-pages',
+      'chairman/cooperative-params',
       'chairman/board-members',
       'chairman/cooperative-branches',
       'chairman/registration-fees',

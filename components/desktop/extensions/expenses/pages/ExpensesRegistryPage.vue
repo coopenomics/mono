@@ -87,15 +87,16 @@ const { items, loading, firstLoad, totalCount, hasMore, loadMore } = useLiveProp
 
 // Ширины колонок вместе с колонкой назначения укладываются в min-width
 // таблицы (800px), а он — в ширину страницы на окне 1120px с меню.
-// Дата переносится в две строки, кошелёк идёт мета-строкой под назначением.
+// Сумма фиксированных ширин не должна съедать остаток под «Назначение»:
+// при fixed-layout колонка без ширины получает только остаток таблицы.
 const columns = computed<BaseTableColumn<IExpenseProposalRow>[]>(() => [
   { key: 'purpose', label: t('expenses.expensesRegistryPage.column.purpose') },
-  { key: 'source', label: t('expenses.expensesRegistryPage.column.source'), width: '220px' },
-  { key: 'member', label: t('expenses.expensesRegistryPage.column.member'), width: '150px' },
-  { key: 'created_at', label: t('expenses.expensesRegistryPage.column.createdAt'), width: '120px' },
-  { key: 'total_planned', label: t('expenses.expensesRegistryPage.column.amountPlan'), width: '110px', numeric: true, nowrap: true },
-  { key: 'total_actual', label: t('expenses.expensesRegistryPage.column.amountFact'), width: '110px', numeric: true, nowrap: true },
-  { key: 'status', label: t('expenses.expensesRegistryPage.column.status'), width: '170px', nowrap: true },
+  { key: 'source', label: t('expenses.expensesRegistryPage.column.source'), width: '140px' },
+  { key: 'member', label: t('expenses.expensesRegistryPage.column.member'), width: '110px' },
+  { key: 'created_at', label: t('expenses.expensesRegistryPage.column.createdAt'), width: '112px' },
+  { key: 'total_planned', label: t('expenses.expensesRegistryPage.column.amountPlan'), width: '96px', numeric: true, nowrap: true },
+  { key: 'total_actual', label: t('expenses.expensesRegistryPage.column.amountFact'), width: '96px', numeric: true, nowrap: true },
+  { key: 'status', label: t('expenses.expensesRegistryPage.column.status'), width: '100px', nowrap: true },
 ]);
 
 // Код кошелька-пула (`w.cap.pgexp`) → человеческое имя из реестра пулов; если
