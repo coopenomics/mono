@@ -105,10 +105,19 @@ pnpm --filter @coopenomics/controller run docs
   отдельный `pnpm check:docs-ratchet` — при добавлении приложения в mono
   нельзя забыть манифест и документацию;
 - `.github/workflows/check.yaml` — тот же `pnpm check` на релизных ветках;
-- `preview.yml` (GitHub Pages) и `publish-blago-docs.yaml` (C9S/coopenomics) —
-  шаг `Check schema ratchet` вместе с unit-тестами и `--check-testnet`;
-- еженедельный запуск `preview.yml` (понедельник 04:00 UTC) прогоняет всё это
-  автоматически.
+- `publish-blago-docs.yaml` (C9S/coopenomics) — шаг `Check schema ratchet`
+  вместе с unit-тестами, `--check-testnet` и проверкой голден-кадров
+  документации (`docs-harness/bin/golden.mjs --check`).
+
+**Голден-кадры.** Эталонные скриншоты документации лежат в
+`components/docs/docs/assets/**/*.png`, их SHA-256 — в
+`components/docs-harness/golden-assets.json`. `pnpm check:golden` (входит в
+`pnpm check`) падает, если кадр изменили или добавили без обновления голдена.
+Одобренное обновление кадров делает `components/docs-harness/lib/install.mjs`
+(или `node components/docs-harness/bin/golden.mjs --update` после вычитки).
+Автоматический ночной визуальный контроль и еженедельная синхронизация
+запускаются из Kandev; агент сам смотрит изменённые кадры и выносит владельцу
+только серые случаи/подозрения на регрессию.
 
 **Добавить новое приложение каталога:**
 

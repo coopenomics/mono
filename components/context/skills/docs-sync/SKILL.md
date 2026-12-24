@@ -38,7 +38,8 @@ description: "DocsSync — цикл актуализации документа�
   - `bin/run-<приложение>-all.mjs` — раннеры; `bin/run-blagorost-all.mjs` — две
     группы (`pre`, `voting`);
   - `lib/suite.mjs` — общий раннер (`--only=`, `--from=`, `prepare`);
-  - `bin/diff-shots.mjs` — сравнение кадров (`pnpm docs:diff`);
+  - `bin/diff-shots.mjs` — сравнение кадров и SHA-256 с голденом (`pnpm docs:diff`);
+  - `bin/golden.mjs` — эталонные SHA-256 кадров `components/docs-harness/golden-assets.json`; `--check` входит в `pnpm check`, `--update` после одобренного обновления кадров;
   - `bin/pull-run.mjs` — забор артефакта (`pnpm docs:pull`);
   - `lib/install.mjs` — установка PNG/`draft.md` в `components/docs/docs`.
 - Внешние приложения каталога: сценарии в их репозиториях (`app-autoboard`,

@@ -9,6 +9,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { sha256FileSync } from './golden.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const HARNESS_ROOT = path.resolve(__dirname, '..');
@@ -740,6 +741,7 @@ export function makeShotContext({ scenarioName, outDir, mode = 'docs' }) {
       name,
       description,
       file: `${name}.png`,
+      sha256: sha256FileSync(filePath),
       // Абсолютный путь — нужен сценариям, которые после shot вызывают annotate()
       // или другую пост-обработку PNG; в manifest путь не сериализуем.
       path: filePath,
@@ -798,6 +800,7 @@ export function makeShotContext({ scenarioName, outDir, mode = 'docs' }) {
 
     const entry = {
       name, description, file: `${name}.png`,
+      sha256: sha256FileSync(filePath),
       url: page.url(), element: true, zoom,
       at: new Date().toISOString(),
     };

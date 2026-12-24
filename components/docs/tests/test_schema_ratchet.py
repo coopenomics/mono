@@ -189,5 +189,54 @@ class SandboxPageTest(unittest.TestCase):
         self.assertIn("introspection.json", js)
 
 
+class GoldenAssetsTest(unittest.TestCase):
+    def test_golden_check_and_update(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            assets = root / "docs" / "assets" / "new" / "demo"
+            assets.mkdir(parents=True)
+            png = assets / "01-frame.png"
+            png.write_bytes(b"golden-one")
+            manifest = root / "golden-assets.json"
+            script = ROOT / "components" / "docs-harness" / "bin" / "golden.mjs"
+            res = subprocess.run(
+                ["node", str(script), "--update", f"--docs-root={root / 'docs'}", f"--manifest={manifest}"],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertIn("assets/new/demo/01-frame.png", data["assets"])
+
+            res = subprocess.run(
+                ["node", str(script), "--check", f"--docs-root={root / 'docs'}", f"--manifest={manifest}"],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+            png.write_bytes(b"golden-two")
+            res = subprocess.run(
+                ["node", str(script), "--check", f"--docs-root={root / 'docs'}", f"--manifest={manifest}"],
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("изменён эталон", res.stdout)
+
+            res = subprocess.run(
+                ["node", str(script), "--update", f"--docs-root={root / 'docs'}", f"--manifest={manifest}"],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            res = subprocess.run(
+                ["node", str(script), "--check", f"--docs-root={root / 'docs'}", f"--manifest={manifest}"],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

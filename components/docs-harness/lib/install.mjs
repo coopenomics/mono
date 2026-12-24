@@ -6,6 +6,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { updateGoldenForAssets } from './golden.mjs';
 
 const HARNESS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scenario = process.argv[2];
@@ -28,10 +29,14 @@ const srcShotsDir = path.join(HARNESS_ROOT, 'shots', scenario);
 const destAssetsDir = path.join(docsRoot, assetsDir);
 
 await fs.mkdir(destAssetsDir, { recursive: true });
+const copied = [];
 for (const s of manifest.shots) {
   await fs.copyFile(path.join(srcShotsDir, s.file), path.join(destAssetsDir, s.file));
+  copied.push(s.file);
   console.log(`  img  ${s.file} → ${destAssetsDir}/`);
 }
+updateGoldenForAssets(docsRoot, assetsDir, copied);
+console.log(`  golden  обновлены SHA-256 для ${copied.length} кадр(ов) в golden-assets.json`);
 
 if (docPath) {
   const draftSrc = path.join(srcShotsDir, 'draft.md');
