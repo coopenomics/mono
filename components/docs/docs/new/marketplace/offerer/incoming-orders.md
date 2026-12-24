@@ -9,3 +9,17 @@
 ![После приёма заказа](/assets/new/marketplace/offerer/incoming-orders/02-after-accept.png)
 
 После приёма заказ снимается с очереди ожидания и переходит в работу: следующий шаг поставщика — «Подготовка отгрузки». Средства заказчика при этом остаются заблокированными до выдачи имущества на пункте выдачи — деньги придут поставщику не в момент акцепта, а после того, как имущество пройдёт приёмку на участке и будет выдано заказчикам.
+
+## Разработчикам
+
+Входящие заказы поставщика и их принятие или отклонение.
+
+{{ app_operation("marketplace", "marketplaceListSupplierOrders", "Входящие заказы") }}
+
+{{ app_operation("marketplace", "marketplaceGetOrder", "Заказ целиком") }}
+
+{{ app_operation("marketplace", "marketplaceAcceptOrdersBatch", "Принять выбранные заказы") }}
+
+{{ app_operation("marketplace", "marketplaceDeclineOrdersBatch", "Отклонить выбранные заказы") }}
+
+{{ app_operation("marketplace", "marketplaceCreateShipment", "Сформировать партию поставки") }}

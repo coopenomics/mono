@@ -13,3 +13,25 @@
 ![Занятие группы](/assets/new/edubridge/admin/group/02-lesson.png)
 
 Плитка календаря открывает занятие. Панель показывает состояние, курс, группу, номер в программе, время, длительность, преподавателя и тему. У проведённого занятия добавляются дата отчёта, число обучающихся в расчёте и ссылки на материалы.
+
+## Разработчикам
+
+Группа курса: условия набора, редактор расписания и занятия.
+
+{{ app_operation("edubridge", "edubridgeCourseGroups", "Группы курса") }}
+
+{{ app_operation("edubridge", "edubridgeUpdateGroup", "Изменить группу") }}
+
+{{ app_operation("edubridge", "edubridgeSetGroupSchedule", "Окна расписания группы") }}
+
+{{ app_operation("edubridge", "edubridgeGroupLessons", "Занятия группы") }}
+
+{{ app_operation("edubridge", "edubridgePlanLesson", "Назначить занятие сверх расписания") }}
+
+{{ app_operation("edubridge", "edubridgeMoveLesson", "Перенести занятие") }}
+
+{{ app_operation("edubridge", "edubridgeCancelLesson", "Отменить занятие") }}
+
+{{ app_operation("edubridge", "edubridgeFinishGroup", "Завершить группу") }}
+
+{{ app_operation("edubridge", "edubridgeCancelGroupUnderfilled", "Отменить группу по недобору") }}

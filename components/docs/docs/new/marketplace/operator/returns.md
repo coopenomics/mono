@@ -31,3 +31,25 @@
 ![Возврат принят](/assets/new/marketplace/operator/return-accept/06-return-accepted.png)
 
 Заявление поступило на решение совета; обычно решение принимает робот за секунды. По решению «за» сделка отменяется: паевой взнос за возвращённое восстановлен на кошельке Стола заказов, членский взнос вернулся на членский кошелёк пайщика, имущество зачислено на склад участка обезличенным остатком кооператива. Дальше председатель либо предлагает его снова, либо списывает. При отказе совета имущество остаётся на участке, и оператор выдаёт его пайщику обратно.
+
+## Разработчикам
+
+Гарантийные возвраты на участке: удалённое решение, очный осмотр, приём или отказ.
+
+{{ app_operation("marketplace", "marketplaceListReturnClaimsByBraname", "Заявления на возврат участка") }}
+
+{{ app_operation("marketplace", "marketplaceReturnClaim", "Заявление на возврат") }}
+
+{{ app_operation("marketplace", "marketplaceApproveReturnVisit", "Пригласить на очный осмотр") }}
+
+{{ app_operation("marketplace", "marketplaceRejectReturnRemote", "Отказать удалённо") }}
+
+{{ app_operation("marketplace", "marketplaceAcceptReturnAtVisit", "Принять имущество у стойки") }}
+
+{{ app_operation("marketplace", "marketplaceRejectReturnAtVisit", "Отказать после осмотра") }}
+
+{{ app_operation("marketplace", "marketplaceHandBackReturn", "Выдать имущество обратно") }}
+
+{{ app_operation("marketplace", "marketplaceReturnClaimSignablePayload", "Заявление на подпись заказчика") }}
+
+{{ app_operation("marketplace", "marketplaceReturnClaimChairmanSignablePayload", "Документы приёма имущества к подписи председателя") }}

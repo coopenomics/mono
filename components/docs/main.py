@@ -1,5 +1,6 @@
 import os
 import json
+import re
 from html import escape
 
 def define_env(env):
@@ -798,6 +799,133 @@ def define_env(env):
             + "\n\n</details>"
         )
 
+    # ----------------------------------------------------------------
+    # Операции приложений каталога (снимки GraphQL-схем в app-schemas/)
+    # ----------------------------------------------------------------
+
+    APP_SCHEMAS = {
+        "marketplace": ("marketplace.graphql", "@voskhod/marketplace"),
+        "blagorost": ("capital.graphql", "@voskhod/capital"),
+        "edubridge": ("edubridge.graphql", "@voskhod/edubridge"),
+        "ku": ("ku.graphql", "@voskhod/ku"),
+        "robot": ("autoboard.graphql", "@voskhod/autoboard"),
+        "chatcoop": ("chatcoop.graphql", "@voskhod/chatcoop"),
+    }
+    _app_schema_cache = {}
+
+    def _app_schema_dir():
+        for candidate in ("app-schemas", os.path.join("components", "docs", "app-schemas")):
+            if os.path.isdir(candidate):
+                return candidate
+        return ""
+
+    def _graphql_type_block(schema_text, kind):
+        m = re.search(r"\btype\s+" + kind + r"\s*\{", schema_text)
+        if not m:
+            return ""
+        start = schema_text.index("{", m.start())
+        depth = 0
+        j = start
+        while j < len(schema_text):
+            if schema_text.startswith('"""', j):
+                end = schema_text.find('"""', j + 3)
+                if end < 0:
+                    return ""
+                j = end + 3
+                continue
+            ch = schema_text[j]
+            if ch == '"':
+                j += 1
+                while j < len(schema_text):
+                    if schema_text[j] == "\\":
+                        j += 2
+                        continue
+                    if schema_text[j] == '"':
+                        j += 1
+                        break
+                    j += 1
+                continue
+            if ch == "#":
+                nl = schema_text.find("\n", j)
+                if nl < 0:
+                    break
+                j = nl
+                continue
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return schema_text[start + 1:j]
+            j += 1
+        return ""
+
+    def _parse_app_schema(app):
+        if app in _app_schema_cache:
+            return _app_schema_cache[app]
+        info = APP_SCHEMAS.get(app)
+        if not info:
+            _app_schema_cache[app] = ({}, {})
+            return {}, {}
+        filename, _pkg = info
+        schema_dir = _app_schema_dir()
+        path = os.path.join(schema_dir, filename) if schema_dir else ""
+        if not path or not os.path.isfile(path):
+            _app_schema_cache[app] = ({}, {})
+            return {}, {}
+        with open(path, "r", encoding="utf-8") as f:
+            schema_text = f.read()
+        field_re = re.compile(
+            r'(?:(?P<desc>"""[\s\S]*?""")\s*\n)?^[ \t]{2}(?P<name>[A-Za-z_][A-Za-z0-9_]*)[ \t]*(?P<sig>(?:\([^)]*\))?[ \t]*:[^\n]+)',
+            re.M,
+        )
+        parsed = {}
+        for kind in ("Query", "Mutation"):
+            block = _graphql_type_block(schema_text, kind)
+            ops = {}
+            for m in field_re.finditer(block):
+                desc = (m.group("desc") or "").strip()
+                if desc.startswith('"""') and desc.endswith('"""'):
+                    desc = desc[3:-3].strip()
+                ops[m.group("name")] = {
+                    "kind": kind,
+                    "description": " ".join(desc.split()),
+                    "signature": " ".join(m.group("sig").split()),
+                }
+            parsed[kind] = ops
+        _app_schema_cache[app] = (parsed.get("Query", {}), parsed.get("Mutation", {}))
+        return _app_schema_cache[app]
+
+    def app_operation(app, name, title=None, expanded=False):
+        """Свёрнутый блок операции GraphQL приложения каталога из app-schemas/<app>.graphql."""
+        info = APP_SCHEMAS.get(app)
+        if not info:
+            return f"⚠️ Неизвестное приложение для app_operation: `{escape(str(app))}`"
+        _filename, package = info
+        queries, mutations = _parse_app_schema(app)
+        op = mutations.get(name) or queries.get(name)
+        if not op:
+            return f"⚠️ Операция `{escape(str(name))}` не найдена в схеме приложения `{package}`"
+        kind_label = "Мутация приложения" if op["kind"] == "Mutation" else "Запрос приложения"
+        title_html = f" — {escape(title)}" if title else ""
+        summary = (
+            f'<span class="sdk-operation__kind">{kind_label}</span> '
+            f"<code>{escape(name)}</code>{title_html}"
+        )
+        body = [
+            f"**Приложение:** `{package}` · **GraphQL:** `{op['kind'].lower()}`",
+            "```graphql\n" + f"{name}{op['signature']}\n```",
+        ]
+        if op["description"]:
+            body.append(op["description"])
+        open_attr = " open" if expanded else ""
+        return (
+            f'<details class="sdk-operation sdk-operation--app"{open_attr} markdown="1">\n'
+            f"<summary>{summary}</summary>\n\n"
+            + "\n\n".join(body)
+            + "\n\n</details>"
+        )
+
     def dev_schema_source():
         """Краткая отсылка к канонической GraphQL-схеме (для свёрнутых dev-блоков в MkDocs)."""
         return (
@@ -824,6 +952,7 @@ def define_env(env):
     env.variables["sdk_operation"] = sdk_operation
     env.variables["sdk_class"] = sdk_class
     env.variables["sdk_type"] = sdk_type
+    env.variables["app_operation"] = app_operation
     env.variables["get_sdk_doc"] = get_sdk_doc
     env.variables["get_graphql_doc"] = get_graphql_doc
     env.variables["get_graphql_definition"] = get_graphql_definition

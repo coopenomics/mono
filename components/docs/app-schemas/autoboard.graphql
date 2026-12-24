@@ -1,0 +1,470 @@
+type GeneratedDocument {
+  """Полное название документа"""
+  full_title: String!
+
+  """HTML содержимое документа"""
+  html: String!
+
+  """Хэш документа"""
+  hash: String!
+
+  """Метаданные документа"""
+  meta: JSON!
+
+  """Бинарное содержимое документа (base64)"""
+  binary: String!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type SignatureInfo {
+  id: Float!
+  signer: String!
+  public_key: String!
+  signature: String!
+  signed_at: String!
+  signed_hash: String!
+  meta: JSON!
+  is_valid: Boolean
+
+  """Сертификат подписанта (сокращенная информация)"""
+  signer_certificate: UserCertificateUnion
+}
+
+"""Объединение сертификатов пользователей (сокращенная информация)"""
+union UserCertificateUnion = IndividualCertificate | EntrepreneurCertificate | OrganizationCertificate
+
+type IndividualCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+}
+
+"""Тип аккаунта пользователя в системе"""
+enum AccountType {
+  individual
+  entrepreneur
+  organization
+}
+
+type EntrepreneurCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+
+  """ИНН"""
+  inn: String!
+}
+
+type OrganizationCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Короткое название организации"""
+  short_name: String!
+
+  """ИНН"""
+  inn: String!
+
+  """ОГРН"""
+  ogrn: String!
+
+  """Данные представителя"""
+  represented_by: RepresentedByCertificate!
+}
+
+type SignedDigitalDocument {
+  version: String!
+  hash: String!
+  doc_hash: String!
+  meta_hash: String!
+  meta: JSON!
+  signatures: [SignatureInfo!]!
+}
+
+type RepresentedByCertificate {
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String!
+
+  """Должность"""
+  position: String!
+}
+
+"""Сколько голосов робот подаст вслед за одним членом совета"""
+type AutoboardFollowGroup {
+  """За кем повторяют"""
+  follow: String!
+
+  """Сколько членов совета повторяют за ним"""
+  count: Int!
+}
+
+"""Член совета, делегировавший роботу голос по типу решения"""
+type AutoboardVoter {
+  """Учётное имя члена совета"""
+  member: String!
+
+  """Разрешение аккаунта с ключом робота"""
+  permission_name: String!
+
+  """Робот держит ключ этого разрешения"""
+  has_key: Boolean!
+
+  """Голосует сразу или повторяет за другим членом совета"""
+  mode: AutoboardVoteMode!
+
+  """За кем повторяет голос — в режиме повтора"""
+  follow: String
+
+  """Лимит суммы на одно решение; нулевой — без лимита"""
+  limit: String!
+
+  """Срок действия делегирования; пусто — бессрочно"""
+  expires_at: String
+}
+
+"""
+Режим голосования робота по типу решения: сразу при появлении повестки или повтором за другим членом совета
+"""
+enum AutoboardVoteMode {
+  AUTO
+  FOLLOW
+}
+
+"""Кворум робота по типу решения"""
+type AutoboardQuorum {
+  """
+  Голоса, которые робот подаёт сразу: члены совета в режиме «сразу» с ключом у робота
+  """
+  delegated_count: Int!
+
+  """Голоса, которые придут вслед за ведомыми, по каждому ведомому"""
+  follow_groups: [AutoboardFollowGroup!]!
+
+  """Сколько голосов «за» нужно по правилу совета"""
+  required_count: Int!
+
+  """Состав совета"""
+  total_members: Int!
+
+  """Кворум набирается голосами «сразу», без чьего-либо участия"""
+  reached: Boolean!
+
+  """
+  Кворум набирается, если ведомые проголосуют «за»: их голоса и голоса повторяющих за ними
+  """
+  reachable: Boolean!
+}
+
+"""Автоматическая подпись протоколов председателем"""
+type AutoboardChairmanDelegation {
+  """Учётное имя председателя совета"""
+  username: String
+
+  """Председатель делегировал роботу подпись протоколов этого типа"""
+  delegated: Boolean!
+
+  """Робот держит ключ разрешения председателя"""
+  has_key: Boolean!
+}
+
+"""Тип решения совета в реестре действий автоматизации"""
+type AutoboardDecisionType {
+  """Тип решения в повестке совета"""
+  type: String!
+
+  """Название решения"""
+  title: String!
+
+  """О чём решение"""
+  description: String!
+
+  """Номер шаблона протокола в реестре документов"""
+  protocol_registry_id: Int!
+
+  """Кто делегировал роботу голос по этому типу"""
+  voters: [AutoboardVoter!]!
+
+  """Кворум робота"""
+  vote_quorum: AutoboardQuorum!
+
+  """Автоматическая подпись протоколов"""
+  chairman: AutoboardChairmanDelegation!
+
+  """
+  Правила повтора, которые не сработают: замкнутый круг, ведомый без права голоса
+  """
+  warnings: [String!]!
+
+  """Текущий пользователь делегировал голос по этому типу"""
+  my_vote: Boolean!
+
+  """Режим текущего пользователя по этому типу; пусто — голосует вручную"""
+  my_mode: AutoboardVoteMode
+
+  """За кем повторяет текущий пользователь — в режиме повтора"""
+  my_follow: String
+
+  """
+  Текущий пользователь (председатель) делегировал подпись протоколов этого типа
+  """
+  my_authorize: Boolean!
+}
+
+"""Член совета кооператива"""
+type AutoboardCouncilMember {
+  """Учётное имя"""
+  username: String!
+
+  """ФИО пайщика для показа"""
+  full_name: String!
+
+  """Имеет право голоса"""
+  is_voting: Boolean!
+
+  """Должность в совете"""
+  position: String!
+
+  """Название должности"""
+  position_title: String!
+}
+
+"""Совет кооператива глазами робота"""
+type AutoboardCouncil {
+  """Идентификатор совета в контракте"""
+  board_id: Int!
+
+  """Председатель совета"""
+  chairman: String
+
+  """Сколько голосов «за» нужно по правилу совета"""
+  required_votes: Int!
+
+  """Состав совета"""
+  members: [AutoboardCouncilMember!]!
+
+  """
+  Нулевой предел поручения в валюте кооператива, например «0.0000 RUB»: поручение роботу — без предела суммы
+  """
+  zero_limit: String!
+}
+
+"""Голос, поданный роботом от имени члена совета"""
+type AutoboardVoteRecord {
+  """Член совета"""
+  member: String!
+
+  """Разрешение аккаунта, ключом которого подписан голос"""
+  permission: String!
+
+  """Транзакция голоса"""
+  tx_id: String!
+
+  """Когда подан"""
+  at: String!
+}
+
+"""Решение совета в журнале робота"""
+type AutoboardDecision {
+  """Идентификатор записи журнала"""
+  id: String!
+
+  """Кооператив"""
+  coopname: String!
+
+  """Номер решения совета"""
+  decision_id: Int!
+
+  """Тип решения"""
+  decision_type: String!
+
+  """Хэш повестки"""
+  decision_hash: String!
+
+  """Кто подал повестку"""
+  username: String!
+
+  """Этап обработки"""
+  stage: AutoboardDecisionStage!
+
+  """Члены совета, чьих голосов ждут повторяющие за ними"""
+  waiting_for: [String!]!
+
+  """Голоса, поданные роботом"""
+  votes: [AutoboardVoteRecord!]!
+
+  """Хэш протокола, подписанного роботом"""
+  protocol_hash: String
+
+  """Транзакции робота по этому решению"""
+  tx_hashes: [String!]!
+
+  """Последняя ошибка"""
+  last_error: String
+
+  """Число неудачных попыток"""
+  attempts: Int!
+
+  """Время следующей попытки"""
+  next_attempt_at: DateTime
+
+  """Создано"""
+  created_at: DateTime!
+
+  """Обновлено"""
+  updated_at: DateTime!
+}
+
+"""Этап решения в журнале робота совета"""
+enum AutoboardDecisionStage {
+  NEW
+  AWAITING_FOLLOWED
+  VOTED
+  AWAITING_QUORUM
+  AWAITING_CHAIRMAN
+  AWAITING_PROTOCOL
+  EXECUTED
+  CLOSED
+  FAILED
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Состояние ключа робота у члена совета"""
+type AutoboardKeyStatus {
+  """Член совета"""
+  member: String!
+
+  """Разрешение аккаунта с ключом робота"""
+  permission_name: String!
+
+  """Робот держит ключ"""
+  has_key: Boolean!
+
+  """Публичный ключ, который держит робот"""
+  public_key: String
+
+  """На аккаунте есть разрешение робота"""
+  chain_has_permission: Boolean!
+
+  """Ключ у робота совпадает с ключом разрешения в цепи"""
+  chain_key_matches: Boolean!
+
+  """Когда ключ передан"""
+  updated_at: DateTime
+}
+
+"""Страница списка"""
+type AutoboardPaginatedDecisions {
+  """Записи страницы"""
+  items: [AutoboardDecision!]!
+
+  """Всего записей"""
+  totalCount: Int!
+
+  """Всего страниц"""
+  totalPages: Int!
+
+  """Номер страницы"""
+  currentPage: Int!
+}
+
+type Query {
+  """
+  Реестр действий автоматизации: кто и что делегировал роботу по каждому типу решения и достигнут ли кворум робота
+  """
+  autoboardRegistry: [AutoboardDecisionType!]!
+
+  """Совет кооператива: идентификатор, председатель, состав и порог голосов"""
+  autoboardCouncil: AutoboardCouncil!
+
+  """Состояние ключа робота текущего члена совета"""
+  autoboardKeyStatus: AutoboardKeyStatus!
+
+  """Состояние ключей робота у всех членов совета"""
+  autoboardKeys: [AutoboardKeyStatus!]!
+
+  """Журнал решений робота: этапы, голоса, транзакции и ошибки"""
+  autoboardJournal(options: PaginationInput): AutoboardPaginatedDecisions!
+}
+
+input PaginationInput {
+  """Номер страницы"""
+  page: Int! = 1
+
+  """Количество элементов на странице"""
+  limit: Int! = 10
+
+  """Ключ сортировки (например, "name")"""
+  sortBy: String
+
+  """Направление сортировки ("ASC" или "DESC")"""
+  sortOrder: String! = "ASC"
+}
+
+type Mutation {
+  """
+  Передать роботу приватный ключ своего разрешения; ключ проверяется по цепи и хранится зашифрованным
+  """
+  autoboardDelegateKey(data: AutoboardDelegateKeyInput!): AutoboardKeyStatus!
+
+  """Удалить свой ключ из хранилища робота"""
+  autoboardRevokeKey: Boolean!
+
+  """Повторить обработку застрявшего решения"""
+  autoboardRetryDecision(data: AutoboardRetryDecisionInput!): AutoboardDecision
+}
+
+"""Передача роботу приватного ключа разрешения"""
+input AutoboardDelegateKeyInput {
+  """
+  Приватный ключ разрешения робота (WIF); передаётся один раз и не хранится на устройстве
+  """
+  wif: String!
+
+  """Имя разрешения; по умолчанию robot"""
+  permission_name: String
+}
+
+"""Ручной повтор застрявшего решения"""
+input AutoboardRetryDecisionInput {
+  """Номер решения совета"""
+  decision_id: Int!
+}

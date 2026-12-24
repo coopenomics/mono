@@ -64,8 +64,10 @@ description: "DocsSync — цикл актуализации документа�
   `sdk_operation`/`sdk_class`/`sdk_type`/`get_sdk_doc` с TypeDoc SDK и
   `schema.gql`, а `get_graphql_doc` — с полями Query/Mutation. В `preview.yml`
   и `publish-blago-docs.yaml` она идёт после генерации SDK/GraphQL-справочников;
-  отчёт пишется в Job Summary. `--write-coverage <файл>` сохраняет таблицу
-  «операция → страница». `preview.yml` запускается и по расписанию
+  отчёт пишется в Job Summary. Макрос `app_operation("<app>", "<операция>", "…")`
+  описывает операции схем приложений каталога из `components/docs/app-schemas/`;
+  при обновлении схемы приложения обновите её снимок. `--write-coverage <файл>`
+  сохраняет таблицу «операция → страница» и покрытие приложений. `preview.yml` запускается и по расписанию
   (понедельник 04:00 UTC) из `dev` — еженедельная пересборка справочников и
   предпросмотра.
 

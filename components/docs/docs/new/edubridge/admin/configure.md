@@ -17,3 +17,17 @@
 ![Стол администратора после подключения](/assets/new/edubridge/admin/configure/04-connected.png)
 
 После утверждения всех четырёх документов страница подключения закрывается. У председателя открываются рабочие страницы стола администратора. Первая из них — курсы. Перед курсами онлайн-школы председатель [подключает площадку](platform-setup.md).
+
+## Разработчикам
+
+Подключение ЦПП «Образование» советом: четыре вопроса совету с проектами решений и голосованием.
+
+{{ sdk_operation("Queries.Agenda.GetAgenda", "Повестка совета") }}
+
+{{ sdk_operation("Mutations.Decisions.AuthorizeDecision", "Утвердить и исполнить решение совета") }}
+
+{{ sdk_operation("Mutations.Decisions.DeclineDecision", "Отклонить решение совета") }}
+
+{{ sdk_operation("Queries.Documents.GetDocuments", "Реестр документов") }}
+
+{{ app_operation("edubridge", "edubridgeOnboardingState", "Подписаны ли оферты ученика и преподавателя") }}

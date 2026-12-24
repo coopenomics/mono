@@ -10,3 +10,19 @@
 При [первом входе](connect.md) стол попросит подписать оферту программы и выбрать кооперативный участок — пункт выдачи, куда будут приезжать ваши заказы.
 
 Деньги за заказ блокируются на паевом кошельке в момент оформления и списываются только после выдачи. Если заказ отменён или партия не состоялась — блокировка снимается целиком.
+
+## Разработчикам
+
+Стол заказчика работает с каталогом, корзиной, заказами и кодом получения.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика и роли в приложении") }}
+
+{{ app_operation("marketplace", "marketplaceOnboardingState", "Состояние онбординга") }}
+
+{{ app_operation("marketplace", "marketplaceListCatalog", "Каталог предложений") }}
+
+{{ app_operation("marketplace", "marketplaceGetCart", "Корзина заказчика") }}
+
+{{ app_operation("marketplace", "marketplaceListMyOrders", "Мои заказы") }}
+
+{{ app_operation("marketplace", "marketplaceHandoffCode", "Код получения заказов") }}

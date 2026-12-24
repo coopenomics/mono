@@ -58,3 +58,31 @@ tags:
 ![Протокол подписан, вопрос снят с повестки](/assets/new/marketplace/chairman/writeoff-authorize/03-authorized.png)
 
 Протокол подписан, решение исполнено — вопрос снят с повестки, страница сообщает «Нет вопросов на повестке». Проект списания перешёл в ожидание подтверждения складом: фактическое выбытие имущества оформляет председатель кооперативного участка на своём столе ПВЗ («Проведение списания со склада»). После его подписи позиции снимаются с учёта, и списание переносится в архив исполненным.
+
+## Разработчикам
+
+Списания скоропорта: кандидаты, проект, голосование совета и подтверждение.
+
+{{ app_operation("marketplace", "marketplaceListWriteoffCandidates", "Кандидаты на списание") }}
+
+{{ app_operation("marketplace", "marketplaceOpenWriteoffDraft", "Открытый черновик") }}
+
+{{ app_operation("marketplace", "marketplaceListWriteoffProposals", "Проекты списания") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffProposal", "Проект списания") }}
+
+{{ app_operation("marketplace", "marketplaceCreateWriteoffDraft", "Создать черновик") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateWriteoffDraft", "Изменить черновик") }}
+
+{{ app_operation("marketplace", "marketplaceCancelWriteoffDraft", "Удалить черновик") }}
+
+{{ app_operation("marketplace", "marketplaceSubmitWriteoffDraft", "Отправить в совет") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffStatementSignablePayload", "Заявление к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffProtocolDocument", "Протокол совета") }}
+
+{{ app_operation("marketplace", "marketplaceConfirmWriteoff", "Подтвердить списание") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffPendingConfirmations", "Ожидают подтверждения склада") }}

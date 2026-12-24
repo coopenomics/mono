@@ -25,3 +25,15 @@ tags:
 ## Карточка заказа
 
 Открыв любой заказ, администратор видит его полностью: документы, операции и проводки процесса. Это самый подробный разрез заказа на платформе — по нему можно восстановить весь путь от оформления до выдачи и разобрать любую спорную ситуацию.
+
+## Разработчикам
+
+Реестр всех заказов кооператива с фильтрами по стадиям.
+
+{{ app_operation("marketplace", "marketplaceListAllOrders", "Все заказы") }}
+
+{{ app_operation("marketplace", "marketplaceGetOrder", "Заказ целиком") }}
+
+{{ app_operation("marketplace", "marketplaceListBranchOrders", "Заказы участка") }}
+
+{{ app_operation("marketplace", "marketplaceListIssuanceSagas", "Незавершённые выдачи") }}

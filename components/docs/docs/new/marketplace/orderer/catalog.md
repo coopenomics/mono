@@ -13,3 +13,31 @@
 ![Диалог выбора количества](/assets/new/marketplace/orderer/catalog/03-quantity-dialog.png)
 
 Кнопка «В корзину» открывает выбор количества. Количество указывается в единицах товара — килограммах, литрах или штуках, — а итоговая сумма пересчитывается сразу, пока вы меняете число. Кнопка «Добавить» кладёт позицию в корзину.
+
+## Разработчикам
+
+Каталог читает опубликованные предложения и кладёт товар в корзину.
+
+{{ app_operation("marketplace", "marketplaceListCatalog", "Список предложений каталога") }}
+
+{{ app_operation("marketplace", "marketplaceGetOffer", "Карточка предложения") }}
+
+{{ app_operation("marketplace", "marketplaceListCategories", "Категории кооператива") }}
+
+{{ app_operation("marketplace", "marketplaceListAvailableCategories", "Доступные категории") }}
+
+{{ app_operation("marketplace", "marketplaceCategoryOfferCounts", "Число предложений по категориям") }}
+
+{{ app_operation("marketplace", "marketplaceReviewSummary", "Сводная оценка предложения") }}
+
+{{ app_operation("marketplace", "marketplaceListReviews", "Отзывы о предложении") }}
+
+{{ app_operation("marketplace", "marketplaceGetCart", "Корзина") }}
+
+{{ app_operation("marketplace", "marketplaceAddToCart", "Добавить товар в корзину") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateCartItem", "Изменить количество в корзине") }}
+
+{{ app_operation("marketplace", "marketplaceRemoveFromCart", "Убрать позицию из корзины") }}
+
+{{ app_operation("marketplace", "marketplaceSetCartDeliveryPoint", "Сменить пункт выдачи") }}

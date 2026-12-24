@@ -61,3 +61,29 @@ scenario: blagorost/clearance
     - Назначать исполнителем на задачи и принимать коммиты в кооперативном Компоненте можно только тех участников, у кого выдана роль **«Исполнитель»** (через приглашение или мгновенное назначение).
     - **Мастер** Проекта или Компонента автоматически обладает ролями **Соавтора** и **Исполнителя**; снять роль исполнителя с действующего мастера нельзя.
     - На вкладке **«Участники»** действующие роли каждого участника отображаются бейджами в строке списка и в боковой карточке участника.
+
+## Разработчикам
+
+Допуск к проекту и компоненту: приглашения, роли, отклик и одобрение.
+
+{{ app_operation("blagorost", "capitalProjectInvitations", "Приглашения на допуск") }}
+
+{{ app_operation("blagorost", "capitalCanViewOutgoingInvitations", "Доступность исходящих приглашений") }}
+
+{{ app_operation("blagorost", "capitalInviteToProject", "Пригласить в проект") }}
+
+{{ app_operation("blagorost", "capitalDeclineProjectInvitation", "Отклонить приглашение") }}
+
+{{ app_operation("blagorost", "capitalRevokeProjectInvitation", "Отозвать приглашение") }}
+
+{{ app_operation("blagorost", "capitalRetryProjectInvitationRole", "Повторить назначение роли") }}
+
+{{ app_operation("blagorost", "capitalRevokeProjectExecutor", "Снять роль исполнителя") }}
+
+{{ app_operation("blagorost", "capitalMakeClearance", "Подписать приложение") }}
+
+{{ app_operation("blagorost", "capitalRegisterContributor", "Зарегистрировать участника") }}
+
+{{ app_operation("blagorost", "capitalImportContributor", "Импортировать участника") }}
+
+{{ app_operation("blagorost", "capitalCandidates", "Кандидаты") }}

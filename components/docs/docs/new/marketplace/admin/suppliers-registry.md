@@ -19,3 +19,21 @@ tags:
 - **Напрямую** — администратор может добавить поставщика сам, без заявки со стороны пайщика.
 
 После включения в реестр пайщик получает стол поставщика и может публиковать Предложения — каждое из них перед выходом в каталог пройдёт модерацию.
+
+## Разработчикам
+
+Реестр поставщиков: заявки, допуск, приостановка и возобновление.
+
+{{ app_operation("marketplace", "marketplaceListSuppliers", "Реестр поставщиков") }}
+
+{{ app_operation("marketplace", "marketplaceSupplierProfile", "Профиль поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceAddSupplier", "Добавить поставщика напрямую") }}
+
+{{ app_operation("marketplace", "marketplaceApproveSupplier", "Одобрить заявку") }}
+
+{{ app_operation("marketplace", "marketplaceRejectSupplier", "Отклонить заявку") }}
+
+{{ app_operation("marketplace", "marketplaceSuspendSupplier", "Приостановить договор") }}
+
+{{ app_operation("marketplace", "marketplaceResumeSupplier", "Возобновить договор") }}

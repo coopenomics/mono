@@ -20,3 +20,19 @@
 - **[Списания скоропорта](writeoffs.md)** — вывод испорченного имущества с балансов участков через решение совета.
 
 Раздел «Подключение ЦПП» используется один раз — при [подключении Стола заказов кооперативом](../connection/coop-accept-cpp.md); после принятия программы он больше не нужен.
+
+## Разработчикам
+
+Стол администратора: реестры, модерация, экономика, категории и пункты выдачи.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст администратора") }}
+
+{{ app_operation("marketplace", "marketplaceListAllOrders", "Все заказы") }}
+
+{{ app_operation("marketplace", "marketplaceListAllOffers", "Все предложения") }}
+
+{{ app_operation("marketplace", "marketplaceListSuppliers", "Реестр поставщиков") }}
+
+{{ app_operation("marketplace", "marketplaceListPendingOffers", "Очередь модерации") }}
+
+{{ app_operation("marketplace", "marketplaceGetEconomySettings", "Настройки экономики") }}

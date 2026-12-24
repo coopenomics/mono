@@ -50,3 +50,15 @@ tags:
 ![Контакты кооператива](/assets/new/marketplace/chairman/dashboard/10-contacts.png)
 
 Раздел «Контакты кооператива» задаёт публичные телефон и почту. Их видят пайщики и гости сайта.
+
+## Разработчикам
+
+Страница относится к столу председателя платформы; данные приложения доступны через его контекст и настройки экономики.
+
+{{ sdk_operation("Queries.System.GetSystemInfo", "Системная информация кооператива") }}
+
+{{ sdk_operation("Queries.Extensions.GetExtensions", "Установленные приложения") }}
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика в приложении") }}
+
+{{ app_operation("marketplace", "marketplaceGetEconomySettings", "Настройки экономики Стола заказов") }}

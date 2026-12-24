@@ -49,3 +49,29 @@
 ![Возврат принят](/assets/new/marketplace/operator/stock-return-accept/06-return-accepted.png)
 
 Совет отменяет сделку, взносы пайщика восстановлены на его кошелёк. Имущество вернулось в обезличенный остаток участка, откуда было продано. Хронология показывает все четыре шага.
+
+## Разработчикам
+
+Остатки кооператива: публикация на витрину, бандлы выдачи и отмена.
+
+{{ app_operation("marketplace", "marketplaceListStock", "Остатки склада") }}
+
+{{ app_operation("marketplace", "marketplaceListStockProposals", "Предложения со склада") }}
+
+{{ app_operation("marketplace", "marketplacePublishStock", "Опубликовать остаток в каталог") }}
+
+{{ app_operation("marketplace", "marketplaceUnpublishStock", "Снять остаток с витрины") }}
+
+{{ app_operation("marketplace", "marketplaceCreateStockProposal", "Сформировать бандл выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceCancelStockProposal", "Отозвать предложение") }}
+
+{{ app_operation("marketplace", "marketplaceDeclineStockProposal", "Отказ пайщика от предложения") }}
+
+{{ app_operation("marketplace", "marketplaceStockIssuancePayloads", "Подготовка докладки со склада") }}
+
+{{ app_operation("marketplace", "marketplaceStockProposalSignablePayloads", "Заявления бандла к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceFinalizeStockIssuance", "Подписать бандл и создать выдачу") }}
+
+{{ app_operation("marketplace", "marketplaceCancelStockOrder", "Отменить заказ со склада") }}

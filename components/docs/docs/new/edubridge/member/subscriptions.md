@@ -13,3 +13,29 @@
 ![Продление подписки](/assets/new/edubridge/member/subscriptions/03-extend.png)
 
 Продление открывает то же окно, что и получение доступа. В нём выбор обучающегося и способа взноса. Помесячный взнос продлевает срок на месяц. Взнос за весь курс разом закрывает оставшиеся месяцы со скидкой. Окно показывает доступный остаток главного паевого кошелька и новую дату оплаченного срока. Если остатка на взнос не хватает, окно показывает недостающую сумму, а кнопка «Получить доступ» меняется на «Пополнить кошелёк».
+
+## Разработчикам
+
+Мои подписки: внесённый взнос, доступ, продление, отмена и гарантийный возврат.
+
+{{ app_operation("edubridge", "edubridgeMyEnrollments", "Подписки обучающихся") }}
+
+{{ app_operation("edubridge", "edubridgeQuote", "Сумма взноса за период") }}
+
+{{ app_operation("edubridge", "edubridgeSubscribe", "Продлить или оформить доступ") }}
+
+{{ app_operation("edubridge", "edubridgeCancelEnrollment", "Отменить подписку с возвратом") }}
+
+{{ app_operation("edubridge", "edubridgeRefundPreview", "Что вернут при отмене") }}
+
+{{ app_operation("edubridge", "edubridgeMyGuarantees", "Гарантийные условия и заявления") }}
+
+{{ app_operation("edubridge", "edubridgeGuaranteeStatement", "Заявление об аннулировании подписки") }}
+
+{{ app_operation("edubridge", "edubridgeSubmitGuaranteeClaim", "Подать заявление по гарантии") }}
+
+{{ app_operation("edubridge", "edubridgeMyGuaranteeClaimDocument", "Моё подписанное заявление") }}
+
+{{ app_operation("edubridge", "edubridgeReturnBalance", "Остаток кошелька программы") }}
+
+{{ app_operation("edubridge", "edubridgeBadgeSubscriptions", "Подписки, требующие продления") }}

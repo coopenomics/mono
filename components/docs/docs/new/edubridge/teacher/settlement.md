@@ -21,3 +21,23 @@
 ![Платежи пайщика](/assets/new/edubridge/teacher/settlement/05-my-payments.png)
 
 Та же выплата видна на столе пайщика в разделе «Платежи». Строка показывает тип платежа «Возврат взноса», сумму и состояние «Завершён».
+
+## Разработчикам
+
+Расчёт преподавателя: паевой взнос, возврат, выписка и выплаты.
+
+{{ app_operation("edubridge", "edubridgeMySettlement", "Мой расчёт") }}
+
+{{ app_operation("edubridge", "edubridgeMySettlementJournal", "Моя выписка зачислений и возвратов") }}
+
+{{ app_operation("edubridge", "edubridgeMyContributions", "Мои взносы результатами работы") }}
+
+{{ app_operation("edubridge", "edubridgeRequestShareReturn", "Получить возврат паевого взноса") }}
+
+{{ app_operation("edubridge", "edubridgeMyShareReturnDocuments", "Заявления возврата паевого взноса") }}
+
+{{ app_operation("edubridge", "edubridgeShareWithdrawStatement", "Заявление о трансляции в Цифровой Кошелёк") }}
+
+{{ app_operation("edubridge", "edubridgeMyGuarantees", "Гарантийные условия") }}
+
+{{ app_operation("edubridge", "edubridgeReturnBalance", "Остаток кошелька программы") }}

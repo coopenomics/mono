@@ -15,3 +15,27 @@
 После одобрения вопрос о приёме имущества поступает в совет. По решению совета строка переходит на этап «Совет принял решение», и в ней появляется кнопка «Подписать акт». Акт приёма-передачи первым подписывает пайщик, вторую подпись ставит председатель совета.
 
 После обеих подписей имущество принято в участок и сразу входит в базу возмещения. Цена приёма задаёт сумму, которую участок возместит инициатору из экономии положительных месяцев.
+
+## Разработчикам
+
+Паевой взнос имуществом в участок: заявление, одобрение, акт и совет.
+
+{{ app_operation("marketplace", "marketplaceBranchInvestment", "Взносы инициаторов участка") }}
+
+{{ app_operation("marketplace", "marketplaceCreateInvestProperty", "Подать заявление о взносе имуществом") }}
+
+{{ app_operation("marketplace", "marketplaceInvestPropertyStatementSignablePayload", "Заявление о взносе имуществом к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceInvestPropertyApprovalSignablePayload", "Заявление на одобрение председателем") }}
+
+{{ app_operation("marketplace", "marketplaceApproveInvestProperty", "Одобрить заявление на имущество") }}
+
+{{ app_operation("marketplace", "marketplaceDeclineInvestProperty", "Отклонить заявление на имущество") }}
+
+{{ app_operation("marketplace", "marketplaceInvestPropertyActSignablePayload", "Акт приёма-передачи к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceSignInvestPropertyAct", "Подписать акт приёма-передачи") }}
+
+{{ app_operation("marketplace", "marketplaceInvestStatementSignablePayload", "Заявление о взносе имуществом в кооператив") }}
+
+{{ app_operation("marketplace", "marketplaceMyInvestments", "Мои взносы по участкам") }}

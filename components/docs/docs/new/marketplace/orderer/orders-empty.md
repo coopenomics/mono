@@ -5,3 +5,15 @@
 ![Заказов пока нет](/assets/new/marketplace/orderer/orders-empty/01-no-orders.png)
 
 Вкладки сверху делят заказы по состоянию. Это активные, ждут поставщика, в работе, получены и отменены. Первый заказ оформляется из каталога. Отменить заказ можно, пока его не принял поставщик. Получение оформляет оператор на месте, заказчик подписывает документ там же.
+
+## Разработчикам
+
+Пустая лента заказов нового заказчика.
+
+{{ app_operation("marketplace", "marketplaceListMyOrders", "Мои заказы") }}
+
+{{ app_operation("marketplace", "marketplaceOnboardingState", "Состояние онбординга") }}
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика") }}
+
+{{ app_operation("marketplace", "marketplaceListKUDetails", "Пункты выдачи") }}

@@ -53,3 +53,21 @@
 ![Приёмка завершена: имущество оприходовано на склад](/assets/new/marketplace/operator/apl-reception-chairman-sign/03-after-sign.png)
 
 Акт подписан обеими сторонами: имущество оприходовано на склад участка и готово к выдаче заказчикам.
+
+## Разработчикам
+
+Приёмка партии: осмотр, взвешивание, корректировки и подписи акта.
+
+{{ app_operation("marketplace", "marketplaceListAplReceptionsByBraname", "Акты приёмки участка") }}
+
+{{ app_operation("marketplace", "marketplaceCreateAplReception", "Создать акт приёмки") }}
+
+{{ app_operation("marketplace", "marketplaceAplReceptionSupplierSignablePayloads", "Акт к подписи поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceSignAplReceptionAsSupplier", "Подпись поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceAplReceptionChairmanSignablePayloads", "Акт к подписи председателя") }}
+
+{{ app_operation("marketplace", "marketplaceSignAplReceptionAsChairman", "Закрывающая подпись председателя") }}
+
+{{ app_operation("marketplace", "marketplaceCancelAplReception", "Отменить акт приёмки") }}

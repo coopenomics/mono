@@ -9,3 +9,29 @@
 ![Карточка преподавателя](/assets/new/edubridge/admin/teachers/02-card.png)
 
 Нажатие на строку открывает карточку преподавателя. Вкладка «Обзор» показывает ставку часа с кнопкой изменения, число курсов и назначений, принятые взносы и рассказ о себе. Вкладка «Договор» показывает номер договора и даты подписей. Вкладка «Назначения» перечисляет курсы преподавателя и открывает допуск к новому курсу. Вкладка «Взносы» показывает взносы результатами интеллектуальной деятельности.
+
+## Разработчикам
+
+Реестр преподавателей, договоры, ставки и назначения на курсы.
+
+{{ app_operation("edubridge", "edubridgeTeachers", "Преподаватели кооператива") }}
+
+{{ app_operation("edubridge", "edubridgeTeacherOptions", "Преподаватели для назначения") }}
+
+{{ app_operation("edubridge", "edubridgeTeacherApprovals", "Документы преподавателя на подписи председателя") }}
+
+{{ app_operation("edubridge", "edubridgeTeacherContractDocument", "Подписанный договор преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeMyTeacherProfile", "Профиль преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeSetTeacherRate", "Задать ставку часа преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeCreateAssignment", "Допустить преподавателя к курсу") }}
+
+{{ app_operation("edubridge", "edubridgeSetAssignmentRate", "Ставка часа на курсе") }}
+
+{{ app_operation("edubridge", "edubridgeCloseAssignment", "Снять допуск преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeTerminateContract", "Прекратить договор участия") }}
+
+{{ app_operation("edubridge", "edubridgeBadgeAdminTeachers", "Число дел преподавателей") }}

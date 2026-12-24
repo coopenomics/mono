@@ -24,3 +24,19 @@
 ![Новый плановый расход с авансом под отчёт](/assets/new/marketplace/branch-chairman/expense-plans/03-advance.png)
 
 Способ оплаты «Аванс под отчёт» означает, что пайщик получает аванс на свои реквизиты и отчитывается чеками. Кнопка «Мне» назначает получателем самого председателя участка, кнопка «Другому пайщику» открывает выбор пайщика. Аванс перечисляется на сохранённые реквизиты получателя. Если реквизитов нет, окно просит добавить способ получения средств в профиле.
+
+## Разработчикам
+
+Плановые расходы участка через шасси расходов и расход участка приложения.
+
+{{ sdk_operation("Queries.Expenses.ListExpensePlans", "Список планов расходов") }}
+
+{{ sdk_operation("Queries.Expenses.ExpensePlanSchedule", "График плана расходов") }}
+
+{{ sdk_operation("Mutations.Expenses.CreateExpensePlan", "Создать план расходов") }}
+
+{{ sdk_operation("Mutations.Expenses.DeleteExpensePlan", "Удалить план расходов") }}
+
+{{ app_operation("marketplace", "marketplaceCreateBranchExpense", "Подать расход кооперативного участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchReserves", "Резервы участка") }}

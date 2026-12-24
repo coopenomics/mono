@@ -9,3 +9,29 @@
 ![Экономика и выдача доступа](/assets/new/edubridge/admin/course/02-groups.png)
 
 Блок «Экономика курса» справа раскладывает взнос одного обучающегося в месяц. Это стоимость часа преподавателя, стоимость часов преподавателей, целевой членский взнос и способ расчёта с преподавателем. Ниже сводка по всем группам в месяц. Это число обучающихся, взносы за них, взнос преподавателей и сумма, которая остаётся в кооперативе. Блок «Выдача доступа» показывает направление, площадку и гарантийный срок курса.
+
+## Разработчикам
+
+Страница курса собирает условия, группы, календарь, экономику и преподавателей.
+
+{{ app_operation("edubridge", "edubridgeCourse", "Курс со служебными полями") }}
+
+{{ app_operation("edubridge", "edubridgeUpdateCourse", "Изменить курс") }}
+
+{{ app_operation("edubridge", "edubridgeSetCourseStatus", "Сменить состояние курса") }}
+
+{{ app_operation("edubridge", "edubridgeDeleteCourse", "Удалить курс") }}
+
+{{ app_operation("edubridge", "edubridgeCourseGroups", "Группы курса") }}
+
+{{ app_operation("edubridge", "edubridgeCreateGroup", "Открыть группу") }}
+
+{{ app_operation("edubridge", "edubridgeUpdateGroup", "Изменить группу") }}
+
+{{ app_operation("edubridge", "edubridgeFinishGroup", "Завершить группу") }}
+
+{{ app_operation("edubridge", "edubridgeCancelGroupUnderfilled", "Отменить группу по недобору") }}
+
+{{ app_operation("edubridge", "edubridgeCourseEconomy", "Экономика курса: план и факт") }}
+
+{{ app_operation("edubridge", "edubridgeMyTeachingGroups", "Идущие группы преподавателя") }}

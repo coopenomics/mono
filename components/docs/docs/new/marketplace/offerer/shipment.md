@@ -27,3 +27,15 @@
 ![QR партии](/assets/new/marketplace/offerer/ship-party/01-ship-party.png)
 
 QR партии — на странице «Показать QR». Покажите его оператору при передаче имущества: сканирование открывает приёмку именно этой партии, без ручного поиска.
+
+## Разработчикам
+
+Подготовка отгрузки: партии поставки по акцептованным заказам.
+
+{{ app_operation("marketplace", "marketplaceListSupplierOrders", "Акцептованные заказы") }}
+
+{{ app_operation("marketplace", "marketplaceCreateShipment", "Сформировать партию поставки") }}
+
+{{ app_operation("marketplace", "marketplaceListShipments", "Партии поставки") }}
+
+{{ app_operation("marketplace", "marketplaceGetShipment", "Партия поставки целиком") }}

@@ -10,3 +10,25 @@
 - **[Выплаты](payments.md)** — история выплат за исполненные заказы, с удержаниями по признанным претензиям.
 
 Поставщиком становятся через [подключение к столу](connect.md) и допуск в реестр поставщиков администратором. Выплата приходит после выдачи имущества заказчикам — это покупка кооперативом имущества по акту приёма-передачи.
+
+## Разработчикам
+
+Стол поставщика ведёт профиль, предложения, заказы, отгрузки, претензии и выплаты.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика и роль поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceMySupplierState", "Состояние поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceSupplierProfile", "Профиль поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceGetSupplierPaymentSettings", "Настройки выплат") }}
+
+{{ app_operation("marketplace", "marketplaceListMyOffers", "Мои предложения") }}
+
+{{ app_operation("marketplace", "marketplaceListSupplierOrders", "Заказы поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceListShipments", "Партии поставки") }}
+
+{{ app_operation("marketplace", "marketplaceListOutgoingPaymentsAsSupplier", "Выплаты поставщику") }}
+
+{{ app_operation("marketplace", "marketplaceListSupplierClaims", "Гарантийные претензии") }}

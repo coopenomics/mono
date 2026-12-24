@@ -7,3 +7,21 @@
 Под названием стоят условия курса. Это взнос в месяц, взнос за весь курс разом, занятия и часы занятий в месяц и длительность программы.
 
 Ниже описание курса, учебная программа по темам и преподаватель, который ведёт курс.
+
+## Разработчикам
+
+Страница курса: условия, преподаватель, расчёт взноса и получение доступа.
+
+{{ app_operation("edubridge", "edubridgeCatalogCourse", "Карточка курса") }}
+
+{{ app_operation("edubridge", "edubridgeOpenGroups", "Группы с открытым набором") }}
+
+{{ app_operation("edubridge", "edubridgeQuote", "Сумма взноса за период") }}
+
+{{ app_operation("edubridge", "edubridgeRefundPreview", "Что вернут при отмене подписки") }}
+
+{{ app_operation("edubridge", "edubridgeSubscribe", "Получить доступ к курсу") }}
+
+{{ app_operation("edubridge", "edubridgeAddLearner", "Добавить обучающегося") }}
+
+{{ app_operation("edubridge", "edubridgeOnboardingState", "Подписаны ли оферты") }}

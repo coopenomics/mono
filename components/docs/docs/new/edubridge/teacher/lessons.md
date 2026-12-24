@@ -17,3 +17,23 @@
 ![Отчёт создан](/assets/new/edubridge/teacher/lessons/04-reported.png)
 
 После отчёта занятие в календаре становится проведённым. Документы на материалы преподаватель подписывает на странице «Отчёты». Путь взноса от отчёта до выплаты описан там же.
+
+## Разработчикам
+
+Календарь преподавателя: занятия, перенос, отмена и отчёт с передачей материалов.
+
+{{ app_operation("edubridge", "edubridgeMyLessons", "Мои занятия") }}
+
+{{ app_operation("edubridge", "edubridgeLessonCalendar", "Календарь занятий") }}
+
+{{ app_operation("edubridge", "edubridgeGroupLessons", "Занятия группы") }}
+
+{{ app_operation("edubridge", "edubridgeReportLesson", "Отчитаться о занятии") }}
+
+{{ app_operation("edubridge", "edubridgeRidStorageAct", "Акт передачи материалов на хранение") }}
+
+{{ app_operation("edubridge", "edubridgeHoldContribution", "Передать материалы на ответственное хранение") }}
+
+{{ app_operation("edubridge", "edubridgeSubmitContribution", "Подать взнос РИД") }}
+
+{{ app_operation("edubridge", "edubridgeReworkContribution", "Повторно подать взнос на доработку") }}

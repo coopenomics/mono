@@ -100,6 +100,53 @@ def typedoc_operation_name(data, ref):
     return None
 
 
+APP_SCHEMA_FILES = {
+    "marketplace": "marketplace.graphql",
+    "blagorost": "capital.graphql",
+    "edubridge": "edubridge.graphql",
+    "ku": "ku.graphql",
+    "robot": "autoboard.graphql",
+    "chatcoop": "chatcoop.graphql",
+}
+
+
+def app_schema_ops(app):
+    filename = APP_SCHEMA_FILES.get(app)
+    if not filename:
+        return {"Query": set(), "Mutation": set()}
+    path = ROOT / "components" / "docs" / "app-schemas" / filename
+    if not path.is_file():
+        return {"Query": set(), "Mutation": set()}
+    text = path.read_text(encoding="utf-8")
+    ops = {"Query": set(), "Mutation": set()}
+    for kind in ("Query", "Mutation"):
+        m = re.search(r"\btype\s+" + kind + r"\s*\{", text)
+        if not m:
+            continue
+        start = text.index("{", m.start())
+        depth = 0
+        end = start
+        while end < len(text):
+            if text.startswith('"""', end):
+                end = text.find('"""', end + 3) + 3
+                continue
+            if text[end] == "{":
+                depth += 1
+            elif text[end] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            end += 1
+        block = text[start + 1:end]
+        ops[kind] = set(re.findall(r"^\s{2}([A-Za-z_][A-Za-z0-9_]*)\s*[(:]", block, re.M))
+    return ops
+
+
+def app_schema_fields(app):
+    ops = app_schema_ops(app)
+    return ops["Query"] | ops["Mutation"]
+
+
 def clean_field_ref(ref):
     parts = ref.split(".")
     if len(parts) < 2:
@@ -124,6 +171,8 @@ def main():
     pages = 0
     op_refs = set()
     graphql_refs = set()
+    app_refs = set()
+    app_coverage = {app: set() for app in APP_SCHEMA_FILES}
     coverage = {"Mutation": {}, "Query": {}}
 
     for path in sorted(DOCS.rglob("*.md")):
@@ -154,6 +203,17 @@ def main():
             else:
                 if not has_typedoc_ref(data, ref):
                     errors.append(f"{rel}: {macro} — нет в TypeDoc: {ref}")
+
+        for m in re.finditer(r'\{\{\s*app_operation\("([^"]+)",\s*"([^"]+)"', text):
+            app, op_name = m.group(1), m.group(2)
+            app_refs.add(f"{app}.{op_name}")
+            if app in app_coverage:
+                app_coverage[app].add(op_name)
+            fields = app_schema_fields(app)
+            if not fields:
+                errors.append(f"{rel}: app_operation — нет схемы приложения: {app}")
+            elif op_name not in fields:
+                errors.append(f"{rel}: app_operation — нет операции в схеме {app}: {op_name}")
 
         for m in re.finditer(r'\{\{\s*get_sdk_doc\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\)', text):
             ref = ".".join(m.groups())
@@ -189,15 +249,37 @@ def main():
     print(f"Страниц проверено: {pages}")
     print(f"Ссылок SDK в документации: {len(op_refs)}")
     print(f"Ссылок GraphQL в документации: {len(graphql_refs)}")
+    print(f"Операций приложений в документации: {len(app_refs)}")
     uncovered_m = sorted(mutations - set(coverage["Mutation"]))
     uncovered_q = sorted(queries - set(coverage["Query"]))
     print(f"Ошибок: {len(errors)}, предупреждений: {len(warnings)}")
     print(f"Покрыто в документации: Query {len(set(queries) & set(coverage['Query']))}/{len(queries)}, Mutation {len(set(mutations) & set(coverage['Mutation']))}/{len(mutations)}")
+    app_totals = {}
+    for app in APP_SCHEMA_FILES:
+        ops = app_schema_ops(app)
+        total = len(ops["Query"] | ops["Mutation"])
+        covered = len(set(ops["Query"] | ops["Mutation"]) & app_coverage[app])
+        app_totals[app] = (covered, total)
+        print(f"Приложение {app}: {covered}/{total}")
     if "--write-coverage" in sys.argv:
         out_path = Path(sys.argv[sys.argv.index("--write-coverage") + 1])
         lines = ["# 99D-1 — Покрытие операций GraphQL технической документацией", "",
                  "Сформировано `components/docs/check_docs_refs.py`. Столбец «Страницы» — где операция упомянута макросами документации.", "",
-                 "## Не упомянутые запросы", ""]
+                 "## Покрытие операций приложений", "",
+                 "| Приложение | Покрыто | Всего |", "| --- | --- | --- |"]
+        for app, (covered, total) in app_totals.items():
+            lines.append(f"| `{app}` | {covered} | {total} |")
+        lines += ["", "## Не упомянутые операции приложений", ""]
+        for app in APP_SCHEMA_FILES:
+            ops = app_schema_ops(app)
+            missing = sorted((ops["Query"] | ops["Mutation"]) - app_coverage[app])
+            if missing:
+                lines.append(f"### {app}")
+                lines.append("")
+                for n in missing:
+                    lines.append(f"- `{app}.{n}`")
+                lines.append("")
+        lines += ["## Не упомянутые запросы", ""]
         for n in uncovered_q:
             lines.append(f"- `Query.{n}`")
         lines += ["", "## Не упомянутые мутации", ""]

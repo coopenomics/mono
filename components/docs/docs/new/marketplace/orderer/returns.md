@@ -25,3 +25,21 @@
 ![Заявление подано](/assets/new/marketplace/orderer/returns/06-claim-submitted.png)
 
 Заявление появилось в карточке заказа в состоянии «На рассмотрении», в хронологии добавился шаг подачи. По одному заказу рассматривается одно заявление. Дальше участок принимает решение удалённо либо приглашает заказчика на очный осмотр с имуществом.
+
+## Разработчикам
+
+Гарантийный возврат: заявление, осмотр на участке, решение совета.
+
+{{ app_operation("marketplace", "marketplaceReturnClaimSignablePayload", "Заявление на гарантийный возврат к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceCreateReturnClaim", "Подать заявление на гарантийный возврат") }}
+
+{{ app_operation("marketplace", "marketplaceListMyReturnClaims", "Мои заявления на возврат") }}
+
+{{ app_operation("marketplace", "marketplaceReturnClaim", "Заявление на возврат") }}
+
+{{ app_operation("marketplace", "marketplaceMyReviewByOrder", "Отзыв по заказу") }}
+
+{{ app_operation("marketplace", "marketplaceCreateReview", "Оставить отзыв") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateMyReview", "Изменить отзыв") }}

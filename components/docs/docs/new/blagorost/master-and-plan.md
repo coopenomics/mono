@@ -65,3 +65,35 @@ scenario: blagorost/master-and-plan
 
 !!!note "Без плана инвестиций нет"
     Активный компонент без плана принимает только коммиты. Чтобы пайщики могли совершить паевой взнос, план должен быть установлен.
+
+## Разработчикам
+
+Назначение мастера, план компонента и сводный план проекта.
+
+{{ app_operation("blagorost", "capitalSetMaster", "Назначить мастера") }}
+
+{{ app_operation("blagorost", "capitalSetPlan", "Установить план") }}
+
+{{ app_operation("blagorost", "capitalAddAuthor", "Добавить автора") }}
+
+{{ app_operation("blagorost", "capitalEditProject", "Редактировать проект") }}
+
+{{ app_operation("blagorost", "capitalProject", "Проект") }}
+
+{{ app_operation("blagorost", "capitalProjectWithRelations", "Проект с отношениями") }}
+
+{{ app_operation("blagorost", "capitalComponentMetrics", "Метрики компонента") }}
+
+{{ app_operation("blagorost", "capitalMeasures", "Меры") }}
+
+{{ app_operation("blagorost", "capitalCreateComponentMetric", "Создать метрику") }}
+
+{{ app_operation("blagorost", "capitalUpdateComponentMetric", "Обновить метрику") }}
+
+{{ app_operation("blagorost", "capitalArchiveComponentMetric", "Архивировать метрику") }}
+
+{{ app_operation("blagorost", "capitalSetProjectPriority", "Приоритет проекта") }}
+
+{{ app_operation("blagorost", "capitalCreateCycle", "Создать цикл") }}
+
+{{ app_operation("blagorost", "capitalCycles", "Циклы") }}

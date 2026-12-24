@@ -41,3 +41,37 @@
 ![Позиция перенесена на ячейку перетаскиванием](/assets/new/marketplace/operator/warehouse-cells/03-placed-in-cell.png)
 
 Позиция переносится на ячейку перетаскиванием — и имущество получает адрес. Класть позицию можно и в бокс, стоящий на ячейке: тогда при перевозке она поедет вместе с тарой. Снятие позиции с места возвращает её обратно в «Поступило».
+
+## Разработчикам
+
+Склад участка: маркировка, адресное хранение, боксы и ячейки.
+
+{{ app_operation("marketplace", "marketplaceListInventory", "Позиции склада") }}
+
+{{ app_operation("marketplace", "marketplaceInventoryMovements", "Движения имущества") }}
+
+{{ app_operation("marketplace", "marketplaceListStorageCells", "Ячейки хранения") }}
+
+{{ app_operation("marketplace", "marketplaceCreateStorageCell", "Создать ячейку") }}
+
+{{ app_operation("marketplace", "marketplaceCreateStorageGrid", "Создать сетку ячеек") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateStorageCell", "Изменить ячейку") }}
+
+{{ app_operation("marketplace", "marketplaceRenameStorageSection", "Переименовать секцию") }}
+
+{{ app_operation("marketplace", "marketplaceRetireStorageCells", "Вывести ячейки из оборота") }}
+
+{{ app_operation("marketplace", "marketplaceAssignInventoryPlacement", "Разместить позицию в ячейке или боксе") }}
+
+{{ app_operation("marketplace", "marketplaceSplitInventory", "Разложить позицию по нескольким местам") }}
+
+{{ app_operation("marketplace", "marketplaceGenerateInventoryLabel", "Сгенерировать этикетку позиции") }}
+
+{{ app_operation("marketplace", "marketplaceBindInventoryBarcode", "Привязать штрих-код") }}
+
+{{ app_operation("marketplace", "marketplaceClearInventoryLabel", "Снять штрих-код") }}
+
+{{ app_operation("marketplace", "marketplaceListContainers", "Боксы участка") }}
+
+{{ app_operation("marketplace", "marketplaceListContainerTypes", "Типы боксов") }}

@@ -54,3 +54,31 @@ scenario: blagorost/project-create
 ## Что дальше
 
 У компонента есть вкладки «Описание», «Задачи», «Артефакты», «План», «Голосование», «Результаты» и «Участники». Чтобы принимать коммиты, компоненту нужны мастер и план: это следующая инструкция — *Назначение мастера и план компонента*. Паевые взносы в Благоросте идут только в компоненты — в проект напрямую инвестировать нельзя; проект собирает сводный план своих компонентов, но сам взносы не принимает.
+
+## Разработчикам
+
+Создание проекта и компонента, реквизиты и приоритет.
+
+{{ app_operation("blagorost", "capitalProjects", "Проекты") }}
+
+{{ app_operation("blagorost", "capitalProject", "Проект") }}
+
+{{ app_operation("blagorost", "capitalCreateProject", "Создать проект") }}
+
+{{ app_operation("blagorost", "capitalCreateLocalProject", "Создать локальный проект") }}
+
+{{ app_operation("blagorost", "capitalEditProject", "Редактировать проект") }}
+
+{{ app_operation("blagorost", "capitalDeleteProject", "Удалить проект") }}
+
+{{ app_operation("blagorost", "capitalCreateComponentMetric", "Создать метрику компонента") }}
+
+{{ app_operation("blagorost", "capitalCreateCycle", "Создать цикл") }}
+
+{{ app_operation("blagorost", "capitalSetProjectPriority", "Установить приоритет") }}
+
+{{ app_operation("blagorost", "capitalSetProjectDevelopmentRepositoryUrl", "Сохранить URL репозитория") }}
+
+{{ app_operation("blagorost", "capitalProjectInvitations", "Приглашения") }}
+
+{{ app_operation("blagorost", "capitalInviteToProject", "Пригласить участников") }}

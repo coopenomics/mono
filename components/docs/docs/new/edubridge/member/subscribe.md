@@ -9,3 +9,23 @@
 ![Подписка оформлена](/assets/new/edubridge/member/subscribe/02-subscribed.png)
 
 После взноса подписка появляется на странице «Мои подписки» с оплаченным сроком и состоянием доступа. Доступ к курсу площадка направляет на адрес почты обучающегося.
+
+## Разработчикам
+
+Получение доступа к курсу: взнос, конвертация паевого взноса и выдача доступа.
+
+{{ app_operation("edubridge", "edubridgeQuote", "Сумма взноса за период") }}
+
+{{ app_operation("edubridge", "edubridgeSubscribe", "Получить доступ к курсу") }}
+
+{{ app_operation("edubridge", "edubridgeConvertStatement", "Заявление о конвертации паевого взноса") }}
+
+{{ app_operation("edubridge", "edubridgeAddLearner", "Добавить обучающегося") }}
+
+{{ app_operation("edubridge", "edubridgeMyLearners", "Мои обучающиеся") }}
+
+{{ app_operation("edubridge", "edubridgeMyEnrollments", "Подписки обучающихся") }}
+
+{{ app_operation("edubridge", "edubridgeRefundPreview", "Что вернут при отмене подписки") }}
+
+{{ app_operation("edubridge", "edubridgeMyGuarantees", "Гарантийные условия по подпискам") }}

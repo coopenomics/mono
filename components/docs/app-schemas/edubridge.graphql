@@ -1,0 +1,3022 @@
+type GeneratedDocument {
+  """Полное название документа"""
+  full_title: String!
+
+  """HTML содержимое документа"""
+  html: String!
+
+  """Хэш документа"""
+  hash: String!
+
+  """Метаданные документа"""
+  meta: JSON!
+
+  """Бинарное содержимое документа (base64)"""
+  binary: String!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type SignatureInfo {
+  id: Float!
+  signer: String!
+  public_key: String!
+  signature: String!
+  signed_at: String!
+  signed_hash: String!
+  meta: JSON!
+  is_valid: Boolean
+
+  """Сертификат подписанта (сокращенная информация)"""
+  signer_certificate: UserCertificateUnion
+}
+
+"""Объединение сертификатов пользователей (сокращенная информация)"""
+union UserCertificateUnion = IndividualCertificate | EntrepreneurCertificate | OrganizationCertificate
+
+type IndividualCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+}
+
+"""Тип аккаунта пользователя в системе"""
+enum AccountType {
+  individual
+  entrepreneur
+  organization
+}
+
+type EntrepreneurCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+
+  """ИНН"""
+  inn: String!
+}
+
+type OrganizationCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Короткое название организации"""
+  short_name: String!
+
+  """ИНН"""
+  inn: String!
+
+  """ОГРН"""
+  ogrn: String!
+
+  """Данные представителя"""
+  represented_by: RepresentedByCertificate!
+}
+
+type SignedDigitalDocument {
+  version: String!
+  hash: String!
+  doc_hash: String!
+  meta_hash: String!
+  meta: JSON!
+  signatures: [SignatureInfo!]!
+}
+
+type DocumentAggregate {
+  hash: String!
+  document: SignedDigitalDocument!
+  rawDocument: GeneratedDocument
+}
+
+type RepresentedByCertificate {
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String!
+
+  """Должность"""
+  position: String!
+}
+
+type EdubridgeEnrollment {
+  """Идентификатор подписки"""
+  id: ID!
+
+  """Обучающийся"""
+  learner_id: ID!
+
+  """Группа курса, в которую записан участник"""
+  group_id: ID
+
+  """Курс"""
+  course_id: ID!
+
+  """Название курса"""
+  course_title: String!
+
+  """Период членского взноса"""
+  period: EdubridgeEnrollmentPeriod!
+
+  """Оплачено до"""
+  paid_until: DateTime
+
+  """Состояние подписки"""
+  status: EdubridgeEnrollmentStatus!
+
+  """Состояние доступа на площадке"""
+  access_state: EdubridgeAccessState!
+
+  """Ключ подписки в цепи"""
+  sub_hash: String!
+
+  """Уплаченный взнос за период"""
+  paid_amount: String!
+
+  """Возвращено при отмене"""
+  refunded_amount: String
+
+  """Основание возврата по Положению ЦПП"""
+  refund_reason: String
+
+  """Когда подписка отменена"""
+  cancelled_at: DateTime
+
+  """
+  Подписка не закрылась при выходе пайщика из кооператива и ожидает повторного закрытия
+  """
+  close_pending: Boolean!
+
+  """Причина, по которой подписку не удалось закрыть"""
+  close_error: String
+
+  """Площадка курса: где обучающийся получает доступ"""
+  carrier: EdubridgeAccessCarrier
+
+  """
+  Подписку можно продлить: программа продолжается после оплаченного срока
+  """
+  renewable: Boolean!
+}
+
+"""
+За какой срок вносится членский взнос: помесячно либо разом за весь курс
+"""
+enum EdubridgeEnrollmentPeriod {
+  MONTH
+  COURSE
+  YEAR
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Состояние подписки обучающегося на курс"""
+enum EdubridgeEnrollmentStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  REVOKED
+  CANCELLED
+}
+
+"""Состояние доступа на площадке"""
+enum EdubridgeAccessState {
+  NONE
+  PENDING
+  GRANTED
+  REVOKED
+  NEEDS_ATTENTION
+}
+
+"""Носитель доступа к курсу (площадка или очный формат)"""
+enum EdubridgeAccessCarrier {
+  SKILLSPACE
+  GETCOURSE
+  TELEGRAM
+  VK
+  ONSITE
+}
+
+type EdubridgeQuote {
+  """Группа курса, в которую идёт взнос"""
+  group_id: ID!
+
+  """Сумма членского взноса за период"""
+  amount: String!
+
+  """
+  Сколько месяцев занятий оплачивает взнос, с шагом в неделю (0,25): один при помесячном, месяцы до конца курса при взносе разом; у программы с неполным последним месяцем — 3,5
+  """
+  months: Float!
+
+  """Сумма помесячных взносов за эти месяцы"""
+  base_amount: String!
+
+  """Скидка за взнос разом; при помесячном взносе — ноль"""
+  discount_amount: String!
+
+  """Сколько зачтётся с кошелька членских взносов программы"""
+  from_program: String!
+
+  """Сколько конвертируется с главного паевого — недостающая часть"""
+  to_convert: String!
+
+  """Доступно паевого в главном кошельке"""
+  available: String!
+
+  """Паевого хватает — можно подписывать заявление"""
+  enough: Boolean!
+
+  """Сколько не хватает (0 — достаточно)"""
+  shortfall: String!
+
+  """Это продление действующей подписки"""
+  is_extension: Boolean!
+
+  """До какой даты будет оплачено"""
+  paid_until: DateTime!
+
+  """Ключ подписки в цепи"""
+  sub_hash: String!
+}
+
+type EdubridgeRefundPreview {
+  """Основание возврата по Положению ЦПП"""
+  reason: String!
+
+  """Сколько вернётся ученику"""
+  refund: String!
+
+  """Сколько остаётся в фонде программы"""
+  withheld: String!
+
+  """Минут занятий оплачено периодом"""
+  minutes_paid: Int!
+
+  """Минут занятий прошло к моменту отмены"""
+  minutes_used: Int!
+
+  """Возврат идёт сразу на паевой"""
+  to_share: Boolean!
+}
+
+type EdubridgeLearner {
+  """Идентификатор обучающегося"""
+  id: ID!
+
+  """Имя обучающегося"""
+  display_name: String!
+
+  """Как доставляется пропуск"""
+  recipient_type: EdubridgeRecipientType!
+
+  """Почта / Telegram / код пропуска"""
+  recipient_value: String
+
+  """Обучается сам пайщик"""
+  is_self: Boolean!
+
+  """Добавлен"""
+  created_at: DateTime!
+}
+
+"""Как доставляется пропуск обучающемуся"""
+enum EdubridgeRecipientType {
+  EMAIL
+  TELEGRAM
+  ONSITE
+}
+
+type EdubridgeMemberRow {
+  """Учётное имя пайщика"""
+  username: String!
+
+  """
+  ФИО пайщика (у организации — наименование); пусто, если сертификата нет
+  """
+  display_name: String!
+
+  """Обучающихся"""
+  learners_count: Int!
+
+  """Действующих подписок"""
+  active_enrollments: Int!
+
+  """Подписок, требующих внимания"""
+  attention_count: Int!
+}
+
+type EdubridgeLearnerAccount {
+  """Обучающийся"""
+  learner_id: ID!
+
+  """Площадки, на которых обучающемуся выдавался доступ"""
+  carriers: [EdubridgeAccessCarrier!]!
+
+  """Действующих подписок обучающегося"""
+  active_enrollments: Int!
+
+  """Когда администратор отметил, что аккаунт удалён с площадки"""
+  removed_at: DateTime
+}
+
+type EdubridgeMemberCard {
+  username: String!
+
+  """ФИО пайщика"""
+  display_name: String!
+  learners: [EdubridgeLearner!]!
+
+  """Аккаунты обучающихся на площадках"""
+  learner_accounts: [EdubridgeLearnerAccount!]!
+  enrollments: [EdubridgeEnrollment!]!
+  tasks: [EdubridgeAccessTask!]!
+}
+
+type EdubridgeAccessTask {
+  id: ID!
+  enrollment_id: ID!
+  kind: EdubridgeAccessTaskKind!
+  carrier: EdubridgeAccessCarrier!
+  status: EdubridgeAccessTaskStatus!
+  attempts: Int!
+  next_attempt_at: DateTime!
+  last_error: String
+  last_result: String
+  done_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+"""Вид задачи выдачи доступа"""
+enum EdubridgeAccessTaskKind {
+  GRANT
+  REVOKE
+}
+
+"""Состояние задачи очереди выдачи доступа"""
+enum EdubridgeAccessTaskStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  NEEDS_ATTENTION
+}
+
+type EdubridgeConnectorCredentialField {
+  key: String!
+  label: String!
+
+  """Секрет: вводится как пароль"""
+  secret: Boolean!
+  note: String
+
+  """Значение уже задано"""
+  is_set: Boolean!
+}
+
+type EdubridgeConnectorBinding {
+  carrier: EdubridgeAccessCarrier!
+  enabled: Boolean!
+
+  """Все поля подключения заданы (сами ключи наружу не выдаются)"""
+  configured: Boolean!
+
+  """Поля подключения площадки и отметки «задано»"""
+  credential_fields: [EdubridgeConnectorCredentialField!]!
+  health: EdubridgeConnectorHealth!
+  last_check_at: DateTime
+  last_check_message: String
+}
+
+"""Состояние подключения площадки"""
+enum EdubridgeConnectorHealth {
+  UNKNOWN
+  OK
+  FAILING
+  LICENSE_LIMIT
+}
+
+type EdubridgeContributionBrief {
+  """Ключ взноса в цепи"""
+  rid_hash: String!
+
+  """Преподаватель"""
+  teacher_username: String!
+
+  """Имя преподавателя"""
+  teacher_name: String!
+
+  """Курс"""
+  course_id: ID
+
+  """Название курса"""
+  course_title: String!
+
+  """Название группы"""
+  group_title: String!
+
+  """Номер занятия в программе"""
+  lesson_number: Int
+
+  """Тема занятия"""
+  lesson_topic: String!
+
+  """Момент занятия"""
+  held_at: DateTime
+
+  """Длительность занятия, минут"""
+  duration_minutes: Int
+
+  """
+  Участников с оплаченным доступом, по которым проведён расчёт за занятие
+  """
+  learners_count: Int
+
+  """Стоимость часа преподавателя в окне расписания"""
+  hourly_rate: String
+
+  """Сумма паевого взноса"""
+  amount: String!
+
+  """Тип результата интеллектуальной деятельности"""
+  rid_type: EdubridgeRidType!
+
+  """Описание результата"""
+  description: String!
+
+  """Материалы занятия: ссылки на внешние хранилища"""
+  links: [String!]!
+
+  """До какой даты материалы держались гарантийным сроком"""
+  hold_until: DateTime
+
+  """Когда преподаватель оформил взнос"""
+  created_at: DateTime!
+}
+
+"""Тип результата интеллектуальной деятельности"""
+enum EdubridgeRidType {
+  LESSON_RECORDING
+  METHODICAL_MATERIAL
+  COURSE_PROGRAM
+  ASSESSMENT_MATERIAL
+  OTHER
+}
+
+type EdubridgeTeacherContract {
+  """Хеш договора участия в хозяйственной деятельности"""
+  contract_hash: String!
+
+  """Номер договора"""
+  contract_number: String!
+
+  """Состояние: ждёт подписи председателя, действует, отклонён"""
+  status: EdubridgeContractStatus!
+
+  """Причина отказа председателя (если отказал)"""
+  decline_reason: String!
+
+  """Подписан преподавателем"""
+  signed_at: DateTime!
+
+  """Подписан председателем совета"""
+  approved_at: DateTime
+
+  """Ставка часа: названа при подключении, дальше её правит администратор"""
+  hourly_rate: String!
+}
+
+"""Состояние договора участия преподавателя в хозяйственной деятельности"""
+enum EdubridgeContractStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  DECLINED
+  TERMINATED
+}
+
+type EdubridgeTeacher {
+  """Учётное имя"""
+  username: String!
+
+  """Ставка часа преподавателя"""
+  hourly_rate: String!
+
+  """Фамилия, имя и отчество"""
+  display_name: String!
+
+  """Что преподаватель рассказал о себе"""
+  about: String!
+
+  """Фотография пайщика"""
+  avatar_url: String
+
+  """Номер договора участия в хозяйственной деятельности"""
+  contract_number: String!
+
+  """Состояние договора"""
+  contract_status: EdubridgeContractStatus!
+
+  """Договор подписан преподавателем"""
+  signed_at: DateTime!
+
+  """Договор подписан председателем совета"""
+  approved_at: DateTime
+
+  """Назначений всего"""
+  assignments_total: Float!
+
+  """Назначений действует"""
+  assignments_active: Float!
+
+  """Документы преподавателя, которые ждут подписи председателя: названия"""
+  pending_approvals: [String!]!
+}
+
+type EdubridgeAssignment {
+  id: ID!
+
+  """Преподаватель"""
+  teacher_username: String!
+
+  """Курс"""
+  course_id: ID!
+
+  """Название курса"""
+  course_title: String!
+
+  """Описание курса"""
+  course_description: String!
+
+  """Учебная программа курса"""
+  course_syllabus: String!
+
+  """Расписание"""
+  schedule: String!
+
+  """Ожидаемый результат"""
+  expected_result: String!
+
+  """Период ведения курса — начало"""
+  period_from: String!
+
+  """Период ведения курса — конец"""
+  period_to: String!
+
+  """Нагрузка преподавателя по курсу, минут в месяц"""
+  minutes_per_month: Int!
+
+  """Ставка часа преподавателя на этом курсе"""
+  hourly_rate: String!
+
+  """Состояние назначения"""
+  status: EdubridgeAssignmentStatus!
+  created_at: DateTime!
+}
+
+"""Состояние назначения преподавателя"""
+enum EdubridgeAssignmentStatus {
+  ACTIVE
+  CLOSED
+}
+
+type EdubridgeTeacherProfile {
+  """Что преподаватель рассказал о себе"""
+  about: String!
+
+  """Ставка часа преподавателя («1000.0000 RUB»)"""
+  hourly_rate: String!
+
+  """Ставка закреплена договором — её меняет администратор"""
+  rate_locked: Boolean!
+}
+
+type EdubridgeContribution {
+  """До какой даты заявление держится гарантийным сроком"""
+  hold_until: DateTime
+  id: ID!
+
+  """Преподаватель"""
+  teacher_username: String!
+
+  """Назначение"""
+  assignment_id: ID!
+
+  """Ключ взноса в цепи"""
+  rid_hash: String!
+
+  """Тип результата интеллектуальной деятельности"""
+  rid_type: EdubridgeRidType!
+
+  """Ссылки на внешние хранилища"""
+  links: [String!]!
+
+  """Описание результата"""
+  description: String!
+
+  """Сумма паевого взноса"""
+  amount: String!
+
+  """Состояние"""
+  status: EdubridgeContributionStatus!
+  statement_hash: String
+  decision_hash: String
+
+  """Акт передачи материалов на ответственное хранение"""
+  storage_act_hash: String
+  act_hash: String
+
+  """
+  Причина, по которой взнос не принят, либо основание закрытия без приёма
+  """
+  decline_reason: String
+
+  """Номер решения совета"""
+  council_decision_id: String
+
+  """
+  Совет решения о приёме не принял: отклонил вопрос либо не уложился в срок
+  """
+  council_outcome: EdubridgeCouncilOutcome
+
+  """Дата решения"""
+  decided_at: DateTime
+  created_at: DateTime!
+
+  """
+  Участников с оплаченным доступом, по которым проведён расчёт за занятие
+  """
+  learners_count: Int
+}
+
+"""Состояние взноса результатами работы"""
+enum EdubridgeContributionStatus {
+  DRAFT
+  HELD
+  SUBMITTED
+  COUNCIL_APPROVED
+  ACT_SIGNED
+  ACCEPTED
+  DECLINED
+  RETURNED
+  CLOSED
+}
+
+"""
+Исход рассмотрения заявления советом, когда решение о приёме не принято
+"""
+enum EdubridgeCouncilOutcome {
+  DECLINED
+  EXPIRED
+}
+
+type EdubridgeContributionDocument {
+  """Какой это документ на пути взноса"""
+  kind: EdubridgeContributionDocumentKind!
+
+  """Подписанный документ с исходником"""
+  document: DocumentAggregate!
+}
+
+"""
+Документ взноса результатом работы: заявление, акт хранения, акт приёма-передачи
+"""
+enum EdubridgeContributionDocumentKind {
+  STATEMENT
+  STORAGE_ACT
+  ACT
+}
+
+type EdubridgeTeacherSettlement {
+  """Принято советом взносов РИД на сумму"""
+  accepted_total: String!
+
+  """
+  Паевой взнос по программе «Образование», доступный для перевода в Цифровой Кошелёк
+  """
+  program_share: String!
+
+  """Доступно в главном паевом кошельке (право требования)"""
+  available: String!
+
+  """Дата последнего принятого взноса"""
+  last_accepted_at: DateTime
+}
+
+type EdubridgeLesson {
+  id: ID!
+
+  """Курс"""
+  course_id: ID!
+
+  """Название курса"""
+  course_title: String!
+
+  """Номер занятия в программе"""
+  lesson_number: Int!
+
+  """Группа курса"""
+  group_id: ID
+
+  """Название группы"""
+  group_title: String!
+
+  """Преподаватель занятия; пусто — не назначен"""
+  teacher_username: String
+
+  """Допуск преподавателя"""
+  assignment_id: ID
+
+  """Запланировано, проведено либо отменено"""
+  status: EdubridgeLessonStatus!
+
+  """Из окон расписания либо назначено отдельно"""
+  origin: EdubridgeLessonOrigin!
+
+  """Тема занятия"""
+  topic: String!
+
+  """Момент занятия"""
+  held_at: DateTime!
+
+  """Конец занятия"""
+  ends_at: DateTime!
+
+  """До какого момента принимается отчёт"""
+  report_until: DateTime!
+
+  """
+  Срок на отчёт вышел, отчёта нет; у занятия без обучающихся с оплаченным доступом отчёт не ждут
+  """
+  overdue: Boolean!
+
+  """
+  Обучающихся с оплаченным доступом на дату занятия: ноль — расчёта по занятию не будет, отчёт не требуется
+  """
+  learners_paid: Int!
+
+  """
+  Показ суммы взноса преподавателя за занятие по ставке допуска, окну расписания и обучающимся с оплаченным доступом; окончательную сумму считает контракт
+  """
+  expected_amount: String
+
+  """
+  Когда кончается гарантийный срок группы: до этого момента отчёт закрывает занятие, а акт и заявление о взносе подписываются после; пусто — гарантии нет либо занятия группы не начались
+  """
+  guarantee_until: DateTime
+
+  """Когда подан отчёт"""
+  reported_at: DateTime
+
+  """Длительность, минут"""
+  duration_minutes: Int!
+
+  """
+  Участников с оплаченным доступом, по которым проведён расчёт за занятие
+  """
+  learners_count: Int
+
+  """Материалы занятия"""
+  materials: [String!]!
+
+  """Взнос, оформленный по занятию"""
+  contribution_id: ID
+}
+
+"""Состояние занятия в календаре группы"""
+enum EdubridgeLessonStatus {
+  PLANNED
+  HELD
+  CANCELLED
+}
+
+"""
+Откуда занятие в календаре: из окон расписания, из резерва либо перенесено
+"""
+enum EdubridgeLessonOrigin {
+  SCHEDULE
+  EXTRA
+  MOVED
+}
+
+type EdubridgeSettlementEntry {
+  """Номер строки выписки"""
+  id: String!
+
+  """Когда"""
+  at: DateTime!
+
+  """Зачисление или возврат"""
+  kind: EdubridgeSettlementEntryKind!
+
+  """Что произошло"""
+  title: String!
+
+  """Сумма"""
+  amount: String!
+
+  """Состояние строки"""
+  status: EdubridgeSettlementEntryStatus!
+
+  """Взнос, по которому зачислено"""
+  contribution_id: ID
+
+  """Возврат, если строка — возврат"""
+  return_id: ID
+
+  """Хэш платежа возврата"""
+  payment_hash: String
+}
+
+"""Строка выписки преподавателя: зачисление или возврат"""
+enum EdubridgeSettlementEntryKind {
+  IN
+  OUT
+}
+
+"""
+Состояние строки выписки: зачислено, на совете, ожидает выплаты, выплачено, отклонено
+"""
+enum EdubridgeSettlementEntryStatus {
+  ACCEPTED
+  COUNCIL_REVIEW
+  AWAITING_PAYOUT
+  PAID
+  DECLINED
+}
+
+type EdubridgeShareReturnDocument {
+  """Какое это заявление"""
+  kind: EdubridgeShareReturnDocumentKind!
+
+  """Подписанный документ с исходником"""
+  document: DocumentAggregate!
+}
+
+"""
+Документ возврата паевого взноса преподавателя: заявление о трансляции, заявление о возврате
+"""
+enum EdubridgeShareReturnDocumentKind {
+  TRANSFER_STATEMENT
+  RETURN_STATEMENT
+}
+
+type EdubridgeAttention {
+  """Преподаватели: договоры и приложения на подписи у председателя"""
+  teachers: Int!
+
+  """
+  Ученики: задачи выдачи или отзыва доступа, которые требуют вмешательства
+  """
+  learners: Int!
+}
+
+type EdubridgeScheduleSlot {
+  """День недели: 1 — понедельник … 7 — воскресенье; 8 — резерв"""
+  weekday: Int!
+
+  """Время начала «ЧЧ:ММ» по часовому поясу кооператива"""
+  time: String!
+
+  """Длительность занятия, минут"""
+  minutes: Int!
+
+  """
+  Допуск преподавателя, который ведёт занятия окна; пусто — преподаватель не назначен
+  """
+  assignment_id: ID
+
+  """
+  Плановая стоимость часа преподавателя в окне («1000.0000 RUB»); членский взнос кооператива в неё не входит
+  """
+  hourly_rate: String!
+}
+
+type EdubridgeGroup {
+  id: ID!
+
+  """Курс"""
+  course_id: ID!
+
+  """Название группы"""
+  title: String!
+
+  """Состояние группы"""
+  status: EdubridgeGroupStatus!
+
+  """Набор в группу открыт"""
+  enrollment_open: Boolean!
+
+  """Привязка к площадке: курс и, если есть, группа площадки"""
+  external_ref: String!
+
+  """Дата начала занятий группы"""
+  starts_at: String
+
+  """
+  Момент начала занятий с точностью до минуты — назван на стенде разработки со сжатым временем
+  """
+  starts_at_time: DateTime
+
+  """Членский взнос за месяц в группе"""
+  fee_month: String!
+
+  """Плановая ставка часа в группе"""
+  planned_hourly_rate: String!
+
+  """
+  Взнос преподавателя за занятие считается за каждого участника; иначе фиксированный за занятие
+  """
+  pay_per_learner: Boolean!
+
+  """Занятий в программе группы — для показа"""
+  lessons_total: Float!
+
+  """Гарантийный срок, дней"""
+  guarantee_days: Int!
+
+  """Окна расписания группы"""
+  schedule_slots: [EdubridgeScheduleSlot!]!
+
+  """Расписание группы строкой, собрано из окон"""
+  schedule: String!
+
+  """Срок на отчёт преподавателя о занятии, дней после занятия"""
+  report_days: Int!
+
+  """
+  Занятий в месяц по окнам расписания: окон недели на четыре — для показа
+  """
+  lessons_per_month: Float!
+
+  """Длительность занятия по первому окну, минут"""
+  lesson_minutes: Int!
+
+  """
+  Длительность программы, месяцев, с шагом в неделю (0,25): 3,5 — три месяца и две недели; ноль — программа без конца
+  """
+  program_months: Float!
+
+  """Минут занятий в месяц — по ним контракт считает взнос"""
+  minutes_per_month: Int!
+
+  """Минут занятий в программе; ноль — программа без конца"""
+  minutes_total: Int!
+
+  """Остаток резерва преподавателям по группе"""
+  teacher_reserve_balance: String
+
+  """Выплачено преподавателям по группе"""
+  teacher_settled_total: String
+
+  """Участников с действующей подпиской"""
+  learners_active: Int!
+
+  """Проведено занятий"""
+  lessons_held: Int!
+
+  """Подписок с вышедшим оплаченным сроком, расчёты по которым ещё открыты"""
+  settlement_pending: Int!
+  created_at: DateTime!
+}
+
+"""Состояние группы курса"""
+enum EdubridgeGroupStatus {
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+type EdubridgeCatalogCourse {
+  """Идентификатор курса"""
+  id: ID!
+
+  """Название курса"""
+  title: String!
+
+  """Раздел каталога из справочника"""
+  section_id: ID
+
+  """Раздел каталога — область знаний: «Математика», «Духовные практики»"""
+  section_title: String!
+
+  """Уровень внутри раздела из справочника; пусто — без уровня"""
+  level_id: ID
+
+  """Уровень внутри раздела: «7 класс», «Ступень 1»; пусто — без уровня"""
+  level_title: String!
+
+  """Описание курса"""
+  description: String!
+
+  """Учебная программа"""
+  syllabus: String!
+
+  """Расписание занятий"""
+  schedule: String!
+
+  """Окна расписания курса — образец для его групп"""
+  schedule_slots: [EdubridgeScheduleSlot!]!
+
+  """Срок на отчёт преподавателя о занятии, дней после занятия"""
+  report_days: Int!
+  image_url: String
+
+  """Преподаватели курса (учётные имена пайщиков)"""
+  teacher_usernames: [String!]!
+
+  """
+  Занятий в месяц по окнам расписания: окон недели на четыре — для показа
+  """
+  lessons_per_month: Float!
+
+  """
+  Занятий во всей программе курса — для показа; ноль — программа без конца
+  """
+  lessons_total: Float!
+
+  """Длительность занятия по первому окну расписания, минут"""
+  lesson_minutes: Int!
+
+  """
+  Длительность программы, месяцев, с шагом в неделю (0,25): 3,5 — три месяца и две недели; ноль — программа без конца
+  """
+  program_months: Float!
+
+  """Минут занятий в месяц по окнам расписания — по ним считается взнос"""
+  minutes_per_month: Int!
+
+  """Минут занятий в программе; ноль — программа без конца"""
+  minutes_total: Int!
+
+  """Дата активации курса — с неё начинаются занятия"""
+  starts_at: String
+
+  """Членский взнос за месяц"""
+  fee_month: String!
+
+  """
+  Длительность курса в месяцах, с шагом в неделю (0,25); ноль — у курса нет конечной программы
+  """
+  course_months: Float!
+
+  """
+  Членский взнос за весь курс разом; пусто — принимается только помесячный взнос
+  """
+  fee_course: String
+
+  """
+  Сумма помесячных взносов за весь курс: полный взнос за программу; с ней сравнивается взнос разом. Пусто у курса без конечной программы
+  """
+  fee_course_base: String
+
+  """На сколько взнос разом меньше суммы помесячных"""
+  course_discount_amount: String
+}
+
+type EdubridgeCourse {
+  """Идентификатор курса"""
+  id: ID!
+
+  """Название курса"""
+  title: String!
+
+  """Раздел каталога из справочника"""
+  section_id: ID
+
+  """Раздел каталога — область знаний: «Математика», «Духовные практики»"""
+  section_title: String!
+
+  """Уровень внутри раздела из справочника; пусто — без уровня"""
+  level_id: ID
+
+  """Уровень внутри раздела: «7 класс», «Ступень 1»; пусто — без уровня"""
+  level_title: String!
+
+  """Описание курса"""
+  description: String!
+
+  """Учебная программа"""
+  syllabus: String!
+
+  """Расписание занятий"""
+  schedule: String!
+
+  """Окна расписания курса — образец для его групп"""
+  schedule_slots: [EdubridgeScheduleSlot!]!
+
+  """Срок на отчёт преподавателя о занятии, дней после занятия"""
+  report_days: Int!
+  image_url: String
+
+  """Преподаватели курса (учётные имена пайщиков)"""
+  teacher_usernames: [String!]!
+
+  """
+  Занятий в месяц по окнам расписания: окон недели на четыре — для показа
+  """
+  lessons_per_month: Float!
+
+  """
+  Занятий во всей программе курса — для показа; ноль — программа без конца
+  """
+  lessons_total: Float!
+
+  """Длительность занятия по первому окну расписания, минут"""
+  lesson_minutes: Int!
+
+  """
+  Длительность программы, месяцев, с шагом в неделю (0,25): 3,5 — три месяца и две недели; ноль — программа без конца
+  """
+  program_months: Float!
+
+  """Минут занятий в месяц по окнам расписания — по ним считается взнос"""
+  minutes_per_month: Int!
+
+  """Минут занятий в программе; ноль — программа без конца"""
+  minutes_total: Int!
+
+  """Дата активации курса — с неё начинаются занятия"""
+  starts_at: String
+
+  """Членский взнос за месяц"""
+  fee_month: String!
+
+  """
+  Длительность курса в месяцах, с шагом в неделю (0,25); ноль — у курса нет конечной программы
+  """
+  course_months: Float!
+
+  """
+  Членский взнос за весь курс разом; пусто — принимается только помесячный взнос
+  """
+  fee_course: String
+
+  """
+  Сумма помесячных взносов за весь курс: полный взнос за программу; с ней сравнивается взнос разом. Пусто у курса без конечной программы
+  """
+  fee_course_base: String
+
+  """На сколько взнос разом меньше суммы помесячных"""
+  course_discount_amount: String
+
+  """Тип направления (внутренний признак)"""
+  direction: EdubridgeCourseDirection!
+
+  """Носитель доступа"""
+  carrier: EdubridgeAccessCarrier!
+
+  """Идентификатор курса на площадке"""
+  external_ref: String!
+
+  """Название курса на площадке при последней сверке"""
+  external_title_seen: String
+
+  """
+  Плановая ставка часа — среднее по окнам расписания; стоимость занятия задаётся окном
+  """
+  planned_hourly_rate: String!
+
+  """
+  Взнос преподавателя за занятие считается за каждого участника; иначе фиксированный за занятие
+  """
+  pay_per_learner: Boolean!
+
+  """Принимает ли кооператив взнос за весь курс разом"""
+  course_payment_enabled: Boolean!
+
+  """Скидка за взнос разом за весь курс, проценты"""
+  course_discount_percent: Float!
+
+  """Гарантийный срок на материалы занятия, дней"""
+  guarantee_days: Int!
+
+  """Состояние курса"""
+  status: EdubridgeCourseStatus!
+
+  """Порядок в каталоге"""
+  sort_order: Int!
+
+  """Создан"""
+  created_at: DateTime!
+
+  """Изменён"""
+  updated_at: DateTime!
+}
+
+"""Тип направления курса (внутренний признак)"""
+enum EdubridgeCourseDirection {
+  ONLINE_PLATFORM
+  CLOSED_COMMUNITY
+  ONSITE
+}
+
+"""Состояние курса в каталоге"""
+enum EdubridgeCourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+type EdubridgeTeacherOption {
+  """Учётное имя пайщика"""
+  username: String!
+
+  """ФИО преподавателя; пусто, если сертификата нет"""
+  display_name: String!
+
+  """Номер договора участия в хозяйственной деятельности"""
+  contract_number: String!
+
+  """Когда подписан договор"""
+  signed_at: DateTime!
+}
+
+type EdubridgePlatformGroup {
+  """Идентификатор группы на площадке"""
+  id: String!
+
+  """Название группы"""
+  name: String!
+}
+
+type EdubridgePlatformCourse {
+  """Идентификатор курса на площадке (для Skillspace — UUID)"""
+  id: String!
+
+  """Название курса на площадке"""
+  name: String!
+
+  """Группы курса; пустой список — зачисление на курс напрямую"""
+  groups: [EdubridgePlatformGroup!]!
+}
+
+type EdubridgeExpenseItem {
+  """Идентификатор позиции"""
+  item_hash: String!
+
+  """Способ оплаты"""
+  mechanics: EdubridgeExpenseMechanics!
+
+  """Тип получателя"""
+  recipient_type: EdubridgeExpenseRecipientType!
+
+  """Получатель"""
+  recipient: String!
+
+  """Получатель — ФИО пайщика или название организации"""
+  recipient_name: String!
+
+  """Назначение расхода"""
+  description: String!
+
+  """Планируемая сумма"""
+  planned_amount: String!
+
+  """Фактическая сумма после отчёта"""
+  actual_amount: String!
+
+  """Состояние позиции"""
+  status: EdubridgeExpenseItemState!
+}
+
+"""Способ оплаты строки расхода."""
+enum EdubridgeExpenseMechanics {
+  ADVANCE
+  DIRECT
+}
+
+"""Тип получателя платежа."""
+enum EdubridgeExpenseRecipientType {
+  SELF
+  MEMBER
+  ORG
+}
+
+"""Состояние позиции расхода."""
+enum EdubridgeExpenseItemState {
+  APPROVED
+  PAID
+  REPORTED
+  RETURNED
+  OVERSPENT
+  UNDEFINED
+}
+
+type EdubridgeExpense {
+  """Идентификатор расхода"""
+  expense_hash: ID!
+
+  """Кто подал расход"""
+  creator: String!
+
+  """Фамилия, имя и отчество подавшего"""
+  creator_name: String!
+
+  """Состояние расхода"""
+  status: EdubridgeExpenseProposalState!
+
+  """Позиции расхода"""
+  items: [EdubridgeExpenseItem!]!
+
+  """Выделено под расход"""
+  total_planned: String!
+
+  """Фактически потрачено"""
+  total_actual: String!
+
+  """Подан"""
+  created_at: DateTime!
+
+  """Изменён"""
+  updated_at: DateTime!
+}
+
+"""Состояние служебной записки расхода."""
+enum EdubridgeExpenseProposalState {
+  CREATED
+  AUTHORIZED
+  PARTIALLY_PAID
+  REPORT_SUBMITTED
+  CLOSED
+  DECLINED
+  UNDEFINED
+}
+
+type EdubridgeEconomySettings {
+  """Целевой членский взнос, проценты"""
+  markup_percent: Float!
+
+  """
+  Предельная скидка за взнос разом за весь курс при этом целевом членском взносе, проценты
+  """
+  max_course_discount_percent: Float!
+
+  """
+  Время сжато (стенд разработки): сутки и месяцы укорочены, начало занятий называется в минутах
+  """
+  time_compressed: Boolean!
+
+  """Длина суток, секунд"""
+  day_seconds: Int!
+
+  """Длина месяца, секунд; 0 — месяц в четыре недели (28 дней)"""
+  month_seconds: Int!
+}
+
+type EdubridgeCourseFee {
+  """Занятий в месяц по окнам расписания: окон недели на четыре"""
+  lessons_per_month: Float!
+
+  """Часов занятий в месяц"""
+  hours_per_month: Float!
+
+  """Из них часов резерва для внеочередных занятий в месяц"""
+  reserve_hours_per_month: Float!
+
+  """Себестоимость месяца — часы по ставке"""
+  cost_month: String!
+
+  """Целевой членский взнос кооператива в сумме за месяц"""
+  markup_month: String!
+
+  """Членский взнос за месяц"""
+  fee_month: String!
+
+  """
+  Длительность курса в месяцах, с шагом в неделю (0,25); ноль — у курса нет конечной программы
+  """
+  course_months: Float!
+
+  """Сумма помесячных взносов за весь курс"""
+  fee_course_base: String!
+
+  """Скидка за взнос разом в сумме"""
+  course_discount_amount: String!
+
+  """Членский взнос за весь курс разом"""
+  fee_course: String!
+
+  """Себестоимость курса"""
+  cost_course: String!
+
+  """Предельная скидка при текущем целевом членском взносе, проценты"""
+  max_course_discount_percent: Float!
+
+  """Целевой членский взнос кооператива, проценты"""
+  markup_percent: Float!
+}
+
+type EdubridgeCourseTeacherLoad {
+  """Учётное имя"""
+  username: String!
+
+  """Фамилия, имя и отчество"""
+  display_name: String!
+
+  """Ставка часа преподавателя"""
+  hourly_rate: String!
+
+  """Нагрузка, часов в месяц"""
+  hours_per_month: Float!
+
+  """Стоимость нагрузки за месяц"""
+  cost_month: String!
+}
+
+type EdubridgeCourseEconomy {
+  """Плановый расчёт взноса"""
+  plan: EdubridgeCourseFee!
+
+  """Нагрузка назначенных преподавателей"""
+  teachers: [EdubridgeCourseTeacherLoad!]!
+
+  """Себестоимость месяца по ставкам назначенных преподавателей"""
+  actual_cost_month: String!
+
+  """Часов в месяц, распределённых между преподавателями"""
+  actual_hours_per_month: Float!
+
+  """Обязательства перед преподавателями превысили собранный взнос"""
+  over_fee: Boolean!
+
+  """Группа курса, по которой посчитан месяц"""
+  group_id: String
+
+  """
+  Взнос преподавателя за занятие в группе считается за каждого участника; иначе фиксированный за занятие
+  """
+  pay_per_learner: Boolean!
+
+  """Участников группы с оплаченным доступом на сегодня"""
+  learners_active: Int!
+
+  """Взносы участников за месяц при нынешнем числе участников"""
+  group_fee_month: String!
+
+  """Взнос преподавателей за месяц при нынешнем числе участников"""
+  group_teachers_month: String!
+
+  """Остаётся программе за месяц при нынешнем числе участников"""
+  group_program_month: String!
+
+  """
+  В группу вносили взнос: её условия закреплены, правка условий курса действует для новых групп
+  """
+  terms_locked: Boolean!
+
+  """В группе проведены занятия: дата начала занятий группы не изменяется"""
+  start_locked: Boolean!
+}
+
+type EdubridgeProgramWallet {
+  """Идентификатор кошелька"""
+  id: String!
+
+  """Название кошелька"""
+  name: String!
+
+  """Остаток"""
+  available: String!
+
+  """Короткая подпись: что это за средства"""
+  summary: String!
+
+  """
+  Подробно: откуда средства берутся, куда уходят и на что их можно тратить
+  """
+  hint: String!
+}
+
+type EdubridgeFundMovement {
+  """Номер движения"""
+  id: String!
+
+  """Когда"""
+  at: DateTime!
+
+  """Что произошло"""
+  title: String!
+
+  """Сумма"""
+  amount: String!
+
+  """Пайщик, к которому относится движение"""
+  username: String
+
+  """ФИО пайщика (у организации — наименование)"""
+  display_name: String
+
+  """Направление: приход в фонд или расход из него"""
+  direction: String!
+}
+
+type EdubridgeProgramFund {
+  """Кошельки программы с остатками"""
+  wallets: [EdubridgeProgramWallet!]!
+
+  """Остаток фонда программы"""
+  fund_balance: String!
+
+  """Членские взносы на кошельках учеников — ещё не списаны в фонд"""
+  members_balance: String!
+
+  """Последние движения средств программы"""
+  movements: [EdubridgeFundMovement!]!
+}
+
+type EdubridgeGuaranteeClaim {
+  """Идентификатор заявления"""
+  id: ID!
+
+  """Номер заявления"""
+  number: String!
+
+  """Состояние заявления"""
+  status: EdubridgeGuaranteeClaimStatus!
+
+  """Причина аннулирования подписки"""
+  reason: String!
+
+  """Ссылки на материалы, подтверждающие причину"""
+  links: [String!]!
+
+  """Стоимость подписки, которая возвращается при удовлетворении заявления"""
+  amount: String!
+
+  """Когда заявление подано"""
+  created_at: DateTime!
+
+  """Когда совет рассмотрел заявление"""
+  decided_at: DateTime
+}
+
+"""Ход заявления об аннулировании подписки по гарантийным условиям"""
+enum EdubridgeGuaranteeClaimStatus {
+  SUBMITTED
+  APPROVED
+  DECLINED
+  EXPIRED
+}
+
+type EdubridgeGuaranteeState {
+  """Подписка"""
+  enrollment_id: ID!
+
+  """
+  Заявление об аннулировании подписки по гарантийным условиям можно подать
+  """
+  available: Boolean!
+
+  """До какого дня действуют гарантийные условия"""
+  guarantee_until: DateTime
+
+  """Стоимость подписки, которая возвращается при удовлетворении заявления"""
+  amount: String!
+
+  """Поданное заявление"""
+  claim: EdubridgeGuaranteeClaim
+}
+
+type EdubridgeOfferState {
+  """Оферта"""
+  kind: EdubridgeOfferKind!
+
+  """Нужно подписать оферту, чтобы открыть стол"""
+  requires_gate: Boolean!
+
+  """Источник состояния"""
+  source: EdubridgeOnboardingSource!
+
+  """Шаблон экземпляра оферты в реестре документов"""
+  registry_id: Float!
+
+  """Когда подписана"""
+  signed_at: String
+}
+
+"""Оферта ЦПП «Образование»: ученик или преподаватель"""
+enum EdubridgeOfferKind {
+  PARENT
+  TEACHER
+}
+
+"""Состояние подключения пайщика к столу"""
+enum EdubridgeOnboardingSource {
+  NOT_CONFIGURED
+  AGREEMENT_SIGNED
+  GATE_REQUIRED
+}
+
+type EdubridgeOnboardingState {
+  """Оферта ученика"""
+  parent: EdubridgeOfferState!
+
+  """Оферта преподавателя"""
+  teacher: EdubridgeOfferState!
+}
+
+type EdubridgeReturnBalance {
+  """Остаток кошелька программы"""
+  available: String!
+
+  """Сколько вернут по действующим подпискам, если закрыть их сегодня"""
+  refunds: String!
+
+  """Сколько уйдёт в паевой взнос при выходе из кооператива сегодня"""
+  total: String!
+
+  """Действующих подписок, которые закроются"""
+  subscriptions: Int!
+}
+
+type EdubridgeLevel {
+  id: ID!
+
+  """Раздел уровня"""
+  section_id: ID!
+
+  """Уровень внутри раздела: «7 класс», «Ступень 1»"""
+  title: String!
+
+  """Место уровня в последовательности раздела: меньше — раньше"""
+  sort_order: Int!
+
+  """В архиве: не предлагается новым курсам и в каталоге"""
+  archived: Boolean!
+}
+
+type EdubridgeSection {
+  id: ID!
+
+  """Раздел каталога — область знаний: «Математика», «Духовные практики»"""
+  title: String!
+
+  """Порядок раздела: меньше — выше"""
+  sort_order: Int!
+
+  """В архиве: не предлагается новым курсам и в каталоге"""
+  archived: Boolean!
+
+  """Уровни раздела в их последовательности"""
+  levels: [EdubridgeLevel!]!
+}
+
+type EdubridgeApproval {
+  """Хэш одобрения — по нему председатель подписывает или отклоняет"""
+  approval_hash: String!
+
+  """Пайщик, чей документ ждёт подписи"""
+  username: String!
+
+  """Тип одобрения — действие контракта образования"""
+  action: String!
+
+  """Что подписывается: договор или приложение к нему на курс"""
+  title: String!
+
+  """Когда документ отправлен на подпись"""
+  created_at: DateTime!
+}
+
+type Query {
+  """Сколько дел ждёт администратора — числа на пунктах меню"""
+  edubridgeAttention: EdubridgeAttention!
+
+  """Ученики приложения: у каждого свои обучающиеся и подписки"""
+  edubridgeMembers(search: String): [EdubridgeMemberRow!]!
+
+  """Сводная карточка пайщика: обучающиеся, курсы, оплаты, выдача"""
+  edubridgeMemberCard(username: String!): EdubridgeMemberCard!
+
+  """Очередь выдачи доступа и застрявшие задачи"""
+  edubridgeQueue(filter: EdubridgeQueueFilterInput): [EdubridgeAccessTask!]!
+
+  """Площадки и их состояние (ключи не выдаются)"""
+  edubridgeConnectors: [EdubridgeConnectorBinding!]!
+
+  """Календарь занятий школы: по курсу, группе, преподавателю и окну дат"""
+  edubridgeLessonCalendar(filter: EdubridgeLessonCalendarFilter): [EdubridgeLesson!]!
+
+  """Занятия группы для участника: что было и что будет"""
+  edubridgeGroupLessons(group_id: ID!): [EdubridgeLesson!]!
+
+  """Каталог опубликованных курсов"""
+  edubridgeCatalog(filter: EdubridgeCatalogFilterInput, options: PaginationInput): EdubridgeCatalogCoursesPaginationResult!
+
+  """Карточка курса"""
+  edubridgeCatalogCourse(id: ID!): EdubridgeCatalogCourse!
+
+  """Курсы кооператива во всех состояниях"""
+  edubridgeCourses(filter: EdubridgeCoursesFilterInput, options: PaginationInput): EdubridgeCoursesPaginationResult!
+
+  """Курс со служебными полями"""
+  edubridgeCourse(id: ID!): EdubridgeCourse!
+
+  """Преподаватели, которых можно назначить на курс"""
+  edubridgeTeacherOptions: [EdubridgeTeacherOption!]!
+
+  """Курсы и группы на площадке кооператива — для привязки курса каталога"""
+  edubridgePlatformCourses(carrier: EdubridgeAccessCarrier!): [EdubridgePlatformCourse!]!
+
+  """Число дел преподавателей для пункта меню «Преподаватели»"""
+  edubridgeBadgeAdminTeachers: Int!
+
+  """Число застрявших задач выдачи доступа для пункта меню «Ученики»"""
+  edubridgeBadgeAdminLearners: Int!
+
+  """Число подписок ученика, требующих продления"""
+  edubridgeBadgeSubscriptions: Int!
+
+  """Число занятий и взносов, ожидающих действия преподавателя"""
+  edubridgeBadgeReports: Int!
+
+  """Расходы программы: что оплачивается из фонда"""
+  edubridgeExpenses(options: PaginationInput): EdubridgeExpensesPaginationResult!
+
+  """
+  Целевой членский взнос кооператива и предельная скидка за взнос разом за весь курс
+  """
+  edubridgeEconomySettings: EdubridgeEconomySettings!
+
+  """Деньги программы: кошельки и движение средств"""
+  edubridgeProgramFund: EdubridgeProgramFund!
+
+  """
+  Моя выписка: зачисления по принятым результатам и возвраты паевого взноса с их состоянием
+  """
+  edubridgeMySettlementJournal: [EdubridgeSettlementEntry!]!
+
+  """Расчёт взноса по параметрам курса — до сохранения"""
+  edubridgeCourseFeePreview(data: EdubridgeCourseEconomyInput!): EdubridgeCourseFee!
+
+  """Экономика курса: план и факт по назначенным преподавателям"""
+  edubridgeCourseEconomy(course_id: ID!, group_id: ID): EdubridgeCourseEconomy!
+
+  """Группы курса"""
+  edubridgeCourseGroups(course_id: ID!): [EdubridgeGroup!]!
+
+  """Группы курса с открытым набором"""
+  edubridgeOpenGroups(course_id: ID!): [EdubridgeGroup!]!
+
+  """Идущие группы курсов, к которым допущен преподаватель"""
+  edubridgeMyTeachingGroups: [EdubridgeGroup!]!
+
+  """Гарантийные условия по моим подпискам и поданные заявления"""
+  edubridgeMyGuarantees: [EdubridgeGuaranteeState!]!
+
+  """
+  Моё подписанное заявление об аннулировании подписки по гарантийным условиям
+  """
+  edubridgeMyGuaranteeClaimDocument(claim_id: ID!): DocumentAggregate
+
+  """Мои обучающиеся"""
+  edubridgeMyLearners: [EdubridgeLearner!]!
+
+  """Подписки моих обучающихся: курс, доступ, срок"""
+  edubridgeMyEnrollments: [EdubridgeEnrollment!]!
+
+  """Сумма взноса за период и хватает ли паевого"""
+  edubridgeQuote(data: EdubridgeQuoteInput!): EdubridgeQuote!
+
+  """Что вернут при отмене подписки"""
+  edubridgeRefundPreview(enrollment_id: ID!): EdubridgeRefundPreview!
+
+  """Подписаны ли оферты ученика и преподавателя"""
+  edubridgeOnboardingState: EdubridgeOnboardingState!
+
+  """
+  Остаток кошелька программы и сумма, которая вернётся в паевой взнос при выходе из кооператива сегодня
+  """
+  edubridgeReturnBalance: EdubridgeReturnBalance!
+
+  """Разделы каталога с уровнями в порядке справочника"""
+  edubridgeSections(filter: EdubridgeSectionsFilterInput): [EdubridgeSection!]!
+
+  """Мой профиль преподавателя: рассказ о себе и ставка часа"""
+  edubridgeMyTeacherProfile: EdubridgeTeacherProfile!
+
+  """Мой договор участия в хозяйственной деятельности"""
+  edubridgeMyContract: EdubridgeTeacherContract
+
+  """Мои назначения"""
+  edubridgeMyAssignments: [EdubridgeAssignment!]!
+
+  """Мои взносы результатами работы"""
+  edubridgeMyContributions: [EdubridgeContribution!]!
+
+  """Мои занятия: запланированные в календаре и проведённые"""
+  edubridgeMyLessons: [EdubridgeLesson!]!
+
+  """Мой расчёт: принятые взносы и доступное к возврату"""
+  edubridgeMySettlement: EdubridgeTeacherSettlement!
+
+  """
+  Заявления моего возврата паевого взноса: о трансляции в Цифровой Кошелёк и о возврате
+  """
+  edubridgeMyShareReturnDocuments(return_id: ID!): [EdubridgeShareReturnDocument!]!
+
+  """Преподаватели кооператива с договором и числом назначений"""
+  edubridgeTeachers: [EdubridgeTeacher!]!
+
+  """Подписанный договор участия в хозяйственной деятельности преподавателя"""
+  edubridgeTeacherContractDocument(username: String!): DocumentAggregate
+
+  """Мой подписанный договор участия в хозяйственной деятельности"""
+  edubridgeMyContractDocument: DocumentAggregate
+
+  """Договор и приложения преподавателя, которые ждут подписи председателя"""
+  edubridgeTeacherApprovals(username: String!): [EdubridgeApproval!]!
+
+  """Назначения преподавателей кооператива"""
+  edubridgeAssignments: [EdubridgeAssignment!]!
+
+  """Взносы РИД всех преподавателей"""
+  edubridgeContributions: [EdubridgeContribution!]!
+
+  """
+  Сведения о взносе результатом работы для вопроса совета: курс, группа, занятие, материалы и сумма
+  """
+  edubridgeContributionBrief(rid_hash: String!): EdubridgeContributionBrief
+
+  """
+  Документы взноса результатом работы: заявление, акт хранения, акт приёма-передачи
+  """
+  edubridgeContributionDocuments(contribution_id: ID!): [EdubridgeContributionDocument!]!
+
+  """Документы моего взноса результатом работы"""
+  edubridgeMyContributionDocuments(contribution_id: ID!): [EdubridgeContributionDocument!]!
+}
+
+input EdubridgeQueueFilterInput {
+  """Состояния задач"""
+  statuses: [EdubridgeAccessTaskStatus!]
+}
+
+input EdubridgeLessonCalendarFilter {
+  course_id: ID
+  group_id: ID
+
+  """Учётное имя преподавателя"""
+  teacher_username: String
+
+  """С какого момента"""
+  from: String
+
+  """До какого момента"""
+  to: String
+}
+
+type EdubridgeCatalogCoursesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [EdubridgeCatalogCourse!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input EdubridgeCatalogFilterInput {
+  """Раздел каталога из справочника"""
+  section_id: ID
+
+  """Уровень внутри раздела из справочника"""
+  level_id: ID
+
+  """Название уровня — отбор по уровню сразу во всех разделах каталога"""
+  level_title: String
+}
+
+input PaginationInput {
+  """Номер страницы"""
+  page: Int! = 1
+
+  """Количество элементов на странице"""
+  limit: Int! = 10
+
+  """Ключ сортировки (например, "name")"""
+  sortBy: String
+
+  """Направление сортировки ("ASC" или "DESC")"""
+  sortOrder: String! = "ASC"
+}
+
+type EdubridgeCoursesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [EdubridgeCourse!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input EdubridgeCoursesFilterInput {
+  """Раздел каталога из справочника"""
+  section_id: ID
+
+  """Уровень внутри раздела из справочника"""
+  level_id: ID
+
+  """Название уровня — отбор по уровню сразу во всех разделах каталога"""
+  level_title: String
+
+  """Состояние курса"""
+  status: EdubridgeCourseStatus
+}
+
+type EdubridgeExpensesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [EdubridgeExpense!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input EdubridgeCourseEconomyInput {
+  """Окна расписания: по их минутам считается взнос"""
+  schedule_slots: [EdubridgeScheduleSlotInput!]!
+
+  """
+  Длительность программы, месяцев, с шагом в неделю (0,25): 3,5 — три месяца и две недели; ноль — программа без конца
+  """
+  program_months: Float!
+
+  """Принимать взнос за весь курс разом; иначе взнос только помесячный"""
+  course_payment_enabled: Boolean
+
+  """Скидка за взнос разом за весь курс, проценты"""
+  course_discount_percent: Float
+}
+
+input EdubridgeScheduleSlotInput {
+  """
+  День недели: 1 — понедельник … 7 — воскресенье; 8 — резерв для внеочередных занятий
+  """
+  weekday: Int!
+
+  """Время начала «ЧЧ:ММ» по часовому поясу кооператива; у резерва пусто"""
+  time: String!
+
+  """Длительность занятия, минут"""
+  minutes: Int!
+
+  """Допуск преподавателя"""
+  assignment_id: ID
+
+  """
+  Плановая стоимость часа преподавателя в окне («1000.0000 RUB»); членский взнос кооператива в неё не входит
+  """
+  hourly_rate: String!
+}
+
+input EdubridgeQuoteInput {
+  """Обучающийся"""
+  learner_id: ID!
+
+  """Курс"""
+  course_id: ID!
+
+  """Период"""
+  period: EdubridgeEnrollmentPeriod!
+
+  """Группа курса; не названа — единственная группа с открытым набором"""
+  group_id: ID
+}
+
+input EdubridgeSectionsFilterInput {
+  """Показать и архивные — для страницы управления справочником"""
+  include_archived: Boolean
+
+  """
+  Только разделы и уровни, по которым есть опубликованные курсы, — для фильтров каталога
+  """
+  only_with_courses: Boolean
+}
+
+type Mutation {
+  """Повторить задачу выдачи/отзыва доступа"""
+  edubridgeRetryTask(data: EdubridgeRetryTaskInput!): EdubridgeAccessTask!
+
+  """Отметить, что аккаунт обучающегося удалён с площадки"""
+  edubridgeMarkLearnerRemoved(data: EdubridgeMarkLearnerRemovedInput!): EdubridgeLearnerAccount!
+
+  """
+  Повторить закрытие подписки, которая не закрылась при выходе пайщика из кооператива
+  """
+  edubridgeRetryEnrollmentClose(data: EdubridgeRetryEnrollmentCloseInput!): EdubridgeEnrollment!
+
+  """Проверить площадку сейчас"""
+  edubridgeCheckConnector(carrier: EdubridgeAccessCarrier!): EdubridgeConnectorBinding!
+
+  """Включить или выключить площадку"""
+  edubridgeSetConnectorEnabled(data: EdubridgeSetConnectorEnabledInput!): EdubridgeConnectorBinding!
+
+  """
+  Задать ключи подключения площадки (владелец); значения шифруются и наружу не выдаются
+  """
+  edubridgeSetConnectorCredentials(data: EdubridgeSetConnectorCredentialsInput!): EdubridgeConnectorBinding!
+
+  """
+  Задать окна расписания группы и срок на отчёт: календарь занятий перестраивается
+  """
+  edubridgeSetGroupSchedule(data: EdubridgeSetGroupScheduleInput!): EdubridgeGroup!
+
+  """Назначить занятие сверх расписания: дата, длительность, преподаватель"""
+  edubridgePlanLesson(data: EdubridgePlanLessonInput!): EdubridgeLesson!
+
+  """
+  Перенести запланированное занятие: дата, длительность, преподаватель, тема
+  """
+  edubridgeMoveLesson(data: EdubridgeMoveLessonInput!): EdubridgeLesson!
+
+  """Отменить запланированное занятие: номер и место в программе свободны"""
+  edubridgeCancelLesson(lesson_id: ID!): EdubridgeLesson!
+
+  """Добавить курс (черновик)"""
+  edubridgeCreateCourse(data: EdubridgeCourseInput!): EdubridgeCourse!
+
+  """Изменить курс"""
+  edubridgeUpdateCourse(data: EdubridgeUpdateCourseInput!): EdubridgeCourse!
+
+  """
+  Отменить группу по недобору: подписки группы закрываются, взносы возвращаются участникам на паевой
+  """
+  edubridgeCancelGroupUnderfilled(group_id: ID!): Int!
+
+  """Удалить курс без подписок и занятий"""
+  edubridgeDeleteCourse(id: ID!): Boolean!
+
+  """Опубликовать, снять с публикации или архивировать курс"""
+  edubridgeSetCourseStatus(data: EdubridgeSetCourseStatusInput!): EdubridgeCourse!
+
+  """Подать расход программы: средства фонда выделяются под расход"""
+  edubridgeCreateExpense(data: EdubridgeCreateExpenseInput!): String!
+
+  """Задать целевой членский взнос кооператива"""
+  edubridgeSetEconomySettings(data: EdubridgeSetEconomySettingsInput!): EdubridgeEconomySettings!
+
+  """Задать ставку часа преподавателя"""
+  edubridgeSetTeacherRate(data: EdubridgeSetTeacherRateInput!): String!
+
+  """Открыть новую группу курса"""
+  edubridgeCreateGroup(data: EdubridgeCreateGroupInput!): EdubridgeGroup!
+
+  """Изменить группу: название, дату начала, набор, привязку к площадке"""
+  edubridgeUpdateGroup(data: EdubridgeUpdateGroupInput!): EdubridgeGroup!
+
+  """
+  Завершить группу: расчёты по подпискам с вышедшим оплаченным сроком закрываются, резерв за занятия без отчёта уходит на кошелёк программы
+  """
+  edubridgeFinishGroup(group_id: ID!): EdubridgeGroup!
+
+  """
+  Сформировать заявление об аннулировании подписки по гарантийным условиям
+  """
+  edubridgeGuaranteeStatement(data: EdubridgeGuaranteeStatementInput!): GeneratedDocument!
+
+  """
+  Подать подписанное заявление об аннулировании подписки по гарантийным условиям — его рассмотрит совет
+  """
+  edubridgeSubmitGuaranteeClaim(data: EdubridgeSubmitGuaranteeClaimInput!): EdubridgeGuaranteeClaim!
+
+  """Добавить обучающегося — себя или ребёнка"""
+  edubridgeAddLearner(data: EdubridgeLearnerInput!): EdubridgeLearner!
+
+  """Исправить имя или контакт обучающегося (без повторной оплаты)"""
+  edubridgeUpdateLearner(data: EdubridgeUpdateLearnerInput!): EdubridgeLearner!
+
+  """Удалить обучающегося без действующих подписок"""
+  edubridgeRemoveLearner(id: ID!): Boolean!
+
+  """Сформировать заявление о конвертации паевого взноса в членский"""
+  edubridgeConvertStatement(data: EdubridgeQuoteInput!): GeneratedDocument!
+
+  """Отменить подписку с возвратом членского взноса по Положению ЦПП"""
+  edubridgeCancelEnrollment(enrollment_id: ID!): EdubridgeEnrollment!
+
+  """
+  Получить доступ: конвертировать паевой в членский и открыть/продлить подписку
+  """
+  edubridgeSubscribe(data: EdubridgeSubscribeInput!): EdubridgeEnrollment!
+
+  """Подписать оферту ЦПП «Образование» со стола"""
+  edubridgeSignOffer(input: EdubridgeSignOfferInput!): EdubridgeOnboardingState!
+
+  """Добавить раздел либо переименовать"""
+  edubridgeSaveSection(data: EdubridgeSaveSectionInput!): EdubridgeSection!
+
+  """Добавить уровень в раздел либо переименовать"""
+  edubridgeSaveLevel(data: EdubridgeSaveLevelInput!): EdubridgeLevel!
+
+  """Порядок разделов"""
+  edubridgeReorderSections(data: EdubridgeReorderInput!): [EdubridgeSection!]!
+
+  """Порядок уровней раздела — их последовательность"""
+  edubridgeReorderLevels(data: EdubridgeReorderInput!): [EdubridgeSection!]!
+
+  """Убрать раздел в архив либо вернуть"""
+  edubridgeArchiveSection(data: EdubridgeArchiveInput!): EdubridgeSection!
+
+  """Убрать уровень в архив либо вернуть"""
+  edubridgeArchiveLevel(data: EdubridgeArchiveInput!): EdubridgeLevel!
+
+  """Рассказать о себе и назвать ставку часа"""
+  edubridgeSaveTeacherProfile(data: EdubridgeTeacherProfileInput!): EdubridgeTeacherProfile!
+
+  """
+  Подписать договор участия в хозяйственной деятельности (первая подпись — преподаватель)
+  """
+  edubridgeSignContract(data: EdubridgeSignContractInput!): EdubridgeTeacherContract!
+
+  """
+  Отчитаться о занятии календаря: материалы, взнос по ставке часа считает контракт
+  """
+  edubridgeReportLesson(data: EdubridgeLessonReportInput!): EdubridgeLesson!
+
+  """
+  Сформировать акт передачи материалов занятия на ответственное хранение для подписи
+  """
+  edubridgeRidStorageAct(contribution_id: ID!): GeneratedDocument!
+
+  """
+  Передать материалы занятия на ответственное хранение на срок гарантии курса
+  """
+  edubridgeHoldContribution(data: EdubridgeHoldContributionInput!): EdubridgeContribution!
+
+  """
+  Подать повторно взнос, возвращённый на доработку: исправленные материалы занятий; расчёт с обучающимися не повторяется
+  """
+  edubridgeReworkContribution(data: EdubridgeReworkContributionInput!): EdubridgeContribution!
+
+  """Сформировать заявление о паевом взносе РИД для подписи"""
+  edubridgeRidStatement(contribution_id: ID!): GeneratedDocument!
+
+  """Подать взнос РИД: заявление в цепь и проект решения совету"""
+  edubridgeSubmitContribution(data: EdubridgeSubmitContributionInput!): EdubridgeContribution!
+
+  """Сформировать акт приёма-передачи для подписи (после решения совета)"""
+  edubridgeRidAct(contribution_id: ID!): GeneratedDocument!
+
+  """Подписать акт приёма-передачи (первая подпись — преподаватель)"""
+  edubridgeSignAct(data: EdubridgeSignActInput!): EdubridgeContribution!
+
+  """
+  Сформировать заявление о трансляции паевого взноса из ЦПП «Образование» в ЦПП «Цифровой Кошелёк» для подписи
+  """
+  edubridgeShareWithdrawStatement(data: EdubridgeShareWithdrawStatementInput!): GeneratedDocument!
+
+  """
+  Получить возврат паевого взноса по программе «Образование»: перевод в Цифровой Кошелёк и заявка на возврат по двум подписанным заявлениям
+  """
+  edubridgeRequestShareReturn(data: EdubridgeRequestShareReturnInput!): EdubridgeTeacherSettlement!
+
+  """
+  Допустить преподавателя к курсу: расписание, ожидаемый результат и период ведения
+  """
+  edubridgeCreateAssignment(data: EdubridgeAssignmentInput!): EdubridgeAssignment!
+
+  """Задать ставку часа преподавателя на курсе"""
+  edubridgeSetAssignmentRate(data: EdubridgeSetAssignmentRateInput!): EdubridgeAssignment!
+
+  """Снять допуск преподавателя к курсу"""
+  edubridgeCloseAssignment(id: ID!): EdubridgeAssignment!
+
+  """
+  Прекратить договор участия в хозяйственной деятельности по соглашению сторон
+  """
+  edubridgeTerminateContract(username: String!, reason: String!): EdubridgeTeacherContract
+
+  """
+  Закрыть расчёт по взносу, возвращённому на доработку, без приёма: взнос преподавателя из резерва курса переходит на кошелёк программы
+  """
+  edubridgeCloseContribution(data: EdubridgeCloseContributionInput!): EdubridgeContribution!
+}
+
+input EdubridgeRetryTaskInput {
+  task_id: ID!
+}
+
+input EdubridgeMarkLearnerRemovedInput {
+  """Обучающийся"""
+  learner_id: ID!
+}
+
+input EdubridgeRetryEnrollmentCloseInput {
+  """Подписка"""
+  enrollment_id: ID!
+}
+
+input EdubridgeSetConnectorEnabledInput {
+  carrier: EdubridgeAccessCarrier!
+  enabled: Boolean!
+}
+
+input EdubridgeSetConnectorCredentialsInput {
+  carrier: EdubridgeAccessCarrier!
+  values: [EdubridgeConnectorCredentialInput!]!
+}
+
+input EdubridgeConnectorCredentialInput {
+  key: String!
+
+  """Пустое значение оставляет прежнее"""
+  value: String!
+}
+
+input EdubridgeSetGroupScheduleInput {
+  """Группа"""
+  group_id: ID!
+
+  """Окна расписания; пусто — занятия по расписанию из календаря снимаются"""
+  slots: [EdubridgeScheduleSlotInput!]!
+
+  """Срок на отчёт преподавателя о занятии, дней после занятия"""
+  report_days: Int
+}
+
+input EdubridgePlanLessonInput {
+  """Группа"""
+  group_id: ID!
+
+  """Момент занятия"""
+  held_at: String!
+
+  """Длительность, минут; пусто — длительность занятия курса"""
+  minutes: Int
+
+  """Допуск преподавателя; пусто — преподаватель назначается позже"""
+  assignment_id: ID
+
+  """Тема занятия"""
+  topic: String
+}
+
+input EdubridgeMoveLessonInput {
+  """Занятие"""
+  lesson_id: ID!
+
+  """Новый момент занятия"""
+  held_at: String
+
+  """Длительность, минут"""
+  minutes: Int
+
+  """Допуск преподавателя; пустая строка — снять преподавателя"""
+  assignment_id: ID
+
+  """Тема занятия"""
+  topic: String
+}
+
+input EdubridgeCourseInput {
+  """Название курса"""
+  title: String!
+
+  """Раздел каталога из справочника"""
+  section_id: ID!
+
+  """Уровень внутри раздела из справочника; пусто — без уровня"""
+  level_id: ID
+
+  """Описание курса"""
+  description: String
+
+  """Учебная программа"""
+  syllabus: String
+
+  """Расписание строкой — когда окна расписания не заданы"""
+  schedule: String
+
+  """
+  Окна расписания: день недели, время начала, длительность, преподаватель; образец для групп курса
+  """
+  schedule_slots: [EdubridgeScheduleSlotInput!]
+
+  """Срок на отчёт преподавателя о занятии, дней после занятия"""
+  report_days: Int
+
+  """
+  Обложка курса: новое изображение (base64, ≤ 10 МБ, JPEG/PNG/WEBP), прежнее (bucket_key) или null — убрать
+  """
+  image: EdubridgeCourseImageUploadInput
+
+  """
+  Преподаватели курса — из пайщиков с подписанным договором участия в хозяйственной деятельности
+  """
+  teacher_usernames: [String!]
+
+  """
+  Длительность программы, месяцев, с шагом в неделю (0,25): 3,5 — три месяца и две недели; ноль — программа без конца
+  """
+  program_months: Float!
+
+  """
+  Взнос преподавателя за занятие считается за каждого участника; иначе фиксированный за занятие
+  """
+  pay_per_learner: Boolean
+
+  """Гарантийный срок на материалы занятия, дней"""
+  guarantee_days: Int
+
+  """Дата активации курса (YYYY-MM-DD); пусто — дата ещё не назначена"""
+  starts_at: String
+
+  """
+  Начало занятий первой группы нового курса через столько минут — только на стенде разработки со сжатым временем
+  """
+  starts_in_minutes: Int
+
+  """Принимать взнос за весь курс разом; иначе взнос только помесячный"""
+  course_payment_enabled: Boolean
+
+  """Скидка за взнос разом за весь курс, проценты"""
+  course_discount_percent: Float
+
+  """Тип направления"""
+  direction: EdubridgeCourseDirection!
+
+  """Носитель доступа"""
+  carrier: EdubridgeAccessCarrier!
+
+  """Идентификатор курса на площадке"""
+  external_ref: String
+
+  """Порядок в каталоге"""
+  sort_order: Int
+}
+
+input EdubridgeCourseImageUploadInput {
+  """Содержимое нового изображения в base64"""
+  base64: String
+
+  """MIME-тип нового изображения: image/jpeg, image/png или image/webp"""
+  mime_type: String
+
+  """Ключ уже сохранённого изображения — оставить его"""
+  bucket_key: String
+}
+
+input EdubridgeUpdateCourseInput {
+  """Название курса"""
+  title: String!
+
+  """Раздел каталога из справочника"""
+  section_id: ID!
+
+  """Уровень внутри раздела из справочника; пусто — без уровня"""
+  level_id: ID
+
+  """Описание курса"""
+  description: String
+
+  """Учебная программа"""
+  syllabus: String
+
+  """Расписание строкой — когда окна расписания не заданы"""
+  schedule: String
+
+  """
+  Окна расписания: день недели, время начала, длительность, преподаватель; образец для групп курса
+  """
+  schedule_slots: [EdubridgeScheduleSlotInput!]
+
+  """Срок на отчёт преподавателя о занятии, дней после занятия"""
+  report_days: Int
+
+  """
+  Обложка курса: новое изображение (base64, ≤ 10 МБ, JPEG/PNG/WEBP), прежнее (bucket_key) или null — убрать
+  """
+  image: EdubridgeCourseImageUploadInput
+
+  """
+  Преподаватели курса — из пайщиков с подписанным договором участия в хозяйственной деятельности
+  """
+  teacher_usernames: [String!]
+
+  """
+  Длительность программы, месяцев, с шагом в неделю (0,25): 3,5 — три месяца и две недели; ноль — программа без конца
+  """
+  program_months: Float!
+
+  """
+  Взнос преподавателя за занятие считается за каждого участника; иначе фиксированный за занятие
+  """
+  pay_per_learner: Boolean
+
+  """Гарантийный срок на материалы занятия, дней"""
+  guarantee_days: Int
+
+  """Дата активации курса (YYYY-MM-DD); пусто — дата ещё не назначена"""
+  starts_at: String
+
+  """
+  Начало занятий первой группы нового курса через столько минут — только на стенде разработки со сжатым временем
+  """
+  starts_in_minutes: Int
+
+  """Принимать взнос за весь курс разом; иначе взнос только помесячный"""
+  course_payment_enabled: Boolean
+
+  """Скидка за взнос разом за весь курс, проценты"""
+  course_discount_percent: Float
+
+  """Тип направления"""
+  direction: EdubridgeCourseDirection!
+
+  """Носитель доступа"""
+  carrier: EdubridgeAccessCarrier!
+
+  """Идентификатор курса на площадке"""
+  external_ref: String
+
+  """Порядок в каталоге"""
+  sort_order: Int
+
+  """Идентификатор курса"""
+  id: ID!
+}
+
+input EdubridgeSetCourseStatusInput {
+  """Идентификатор курса"""
+  id: ID!
+
+  """Новое состояние"""
+  status: EdubridgeCourseStatus!
+}
+
+"""
+Подача расхода программы: средства фонда выделяются под расход, а сам расход уходит на решение совета и далее к оплате.
+"""
+input EdubridgeCreateExpenseInput {
+  """Идентификатор расхода"""
+  expense_hash: String!
+
+  """Позиции расхода"""
+  items: [EdubridgeExpenseItemInput!]!
+
+  """Подписанная служебная записка на расход"""
+  statement: EdubridgeExpenseProposalStatementSignedDocumentInput!
+}
+
+"""Позиция расхода программы: кому, сколько и каким способом платим."""
+input EdubridgeExpenseItemInput {
+  """Идентификатор позиции расхода"""
+  item_hash: String!
+
+  """Способ оплаты: аванс под отчёт пайщику либо прямая оплата организации"""
+  mechanics: EdubridgeExpenseMechanics!
+
+  """Получатель платежа: сам заявитель, другой пайщик или организация"""
+  recipient_type: EdubridgeExpenseRecipientType!
+
+  """Пайщик-получатель; для организации — пустая строка"""
+  recipient: String!
+
+  """
+  Название организации-получателя (для оплаты по счёту) — показывается в реестре расходов и в поручении кассиру.
+  """
+  recipient_name: String
+
+  """
+  Контрагент-получатель из реестра контрагентов: наименование и реквизиты организации подставляются из его карточки.
+  """
+  counterparty_id: Int
+
+  """Назначение расхода по этой позиции"""
+  description: String!
+
+  """Планируемая сумма позиции"""
+  planned_amount: String!
+
+  """Сохранённые реквизиты пайщика-получателя"""
+  payment_method_id: String
+
+  """Реквизиты организации-получателя"""
+  requisites: String
+
+  """Назначение платежа для оплаты по счёту организации"""
+  payment_purpose: String
+}
+
+input EdubridgeExpenseProposalStatementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация СЗ-заявления"""
+  meta: EdubridgeExpenseProposalStatementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input EdubridgeExpenseProposalStatementSignedMetaDocumentInput {
+  """Хеш сметы расхода (детерминированный)"""
+  proposal_hash: String!
+
+  """Шапка СЗ"""
+  proposal: EdubridgeExpenseProposalHeaderInput!
+
+  """Публичные позиции расхода (без реквизитов)"""
+  items: [EdubridgeExpenseProposalSignedItemInput!]!
+
+  """
+  Идентификатор приватных данных документа off-chain (реквизиты/имя/назначение)
+  """
+  doc_data_hash: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+input EdubridgeExpenseProposalHeaderInput {
+  """Описание цели расходов"""
+  description: String!
+
+  """Итоговая сумма расходов"""
+  total_amount: String!
+
+  """Количество позиций"""
+  items_count: Int!
+
+  """Кошелёк-источник"""
+  source_wallet: String!
+
+  """Срок исполнения («в срок до»), формат DD.MM.YYYY"""
+  deadline: String!
+
+  """
+  Фонд списания — сервер подставляет его из параметров шасси расходов, поле оставьте пустым
+  """
+  fund_name: String
+}
+
+input EdubridgeExpenseProposalSignedItemInput {
+  """Порядковый номер строки"""
+  number: String!
+
+  """Описание расхода"""
+  description: String!
+
+  """Сумма строки"""
+  amount: String!
+
+  """Тип получателя (SELF / MEMBER / ORG)"""
+  recipient_type: String!
+
+  """Способ оплаты (ADVANCE / DIRECT)"""
+  mechanics: String!
+}
+
+input SignatureInfoInput {
+  """Идентификатор номера подписи"""
+  id: Float!
+
+  """Аккаунт подписавшего"""
+  signer: String!
+
+  """Публичный ключ"""
+  public_key: String!
+
+  """Подпись хэша"""
+  signature: String!
+
+  """Время подписания"""
+  signed_at: String!
+
+  """Подписанный хэш"""
+  signed_hash: String!
+
+  """Мета-данные подписи"""
+  meta: String!
+}
+
+input EdubridgeSetEconomySettingsInput {
+  """Целевой членский взнос, проценты"""
+  markup_percent: Float!
+}
+
+input EdubridgeSetTeacherRateInput {
+  """Преподаватель (учётное имя)"""
+  username: String!
+
+  """Ставка часа («1000.0000 RUB»)"""
+  hourly_rate: String!
+}
+
+input EdubridgeCreateGroupInput {
+  """Курс"""
+  course_id: ID!
+
+  """Название группы; не названа — «Группа N»"""
+  title: String
+
+  """Дата начала занятий (YYYY-MM-DD); пусто — ещё не назначена"""
+  starts_at: String
+
+  """
+  Начало занятий через столько минут — только на стенде разработки со сжатым временем
+  """
+  starts_in_minutes: Int
+
+  """
+  Привязка к площадке: курс и, если есть, группа площадки; пусто — как у курса
+  """
+  external_ref: String
+}
+
+input EdubridgeUpdateGroupInput {
+  id: ID!
+  title: String
+
+  """Дата начала занятий (YYYY-MM-DD)"""
+  starts_at: String
+
+  """
+  Начало занятий через столько минут — только на стенде разработки со сжатым временем
+  """
+  starts_in_minutes: Int
+
+  """Привязка к площадке"""
+  external_ref: String
+
+  """Набор в группу открыт"""
+  enrollment_open: Boolean
+}
+
+input EdubridgeGuaranteeStatementInput {
+  """Подписка"""
+  enrollment_id: ID!
+
+  """Причина аннулирования подписки"""
+  reason: String!
+
+  """Ссылки на материалы, подтверждающие причину"""
+  links: [String!]
+}
+
+input EdubridgeSubmitGuaranteeClaimInput {
+  """Подписка"""
+  enrollment_id: ID!
+
+  """Причина аннулирования подписки"""
+  reason: String!
+
+  """Ссылки на материалы, подтверждающие причину"""
+  links: [String!]
+
+  """
+  Подписанное заявление об аннулировании подписки по гарантийным условиям
+  """
+  document: SignedDigitalDocumentInput!
+}
+
+input SignedDigitalDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация документа"""
+  meta: JSON!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input EdubridgeLearnerInput {
+  """Имя обучающегося"""
+  display_name: String!
+
+  """Как доставляется пропуск"""
+  recipient_type: EdubridgeRecipientType!
+
+  """Почта / Telegram / код пропуска"""
+  recipient_value: String!
+
+  """Обучается сам пайщик"""
+  is_self: Boolean
+}
+
+input EdubridgeUpdateLearnerInput {
+  """Имя обучающегося"""
+  display_name: String!
+
+  """Как доставляется пропуск"""
+  recipient_type: EdubridgeRecipientType!
+
+  """Почта / Telegram / код пропуска"""
+  recipient_value: String!
+
+  """Обучается сам пайщик"""
+  is_self: Boolean
+
+  """Идентификатор обучающегося"""
+  id: ID!
+}
+
+input EdubridgeSubscribeInput {
+  """Обучающийся"""
+  learner_id: ID!
+
+  """Курс"""
+  course_id: ID!
+
+  """Период"""
+  period: EdubridgeEnrollmentPeriod!
+
+  """Группа курса; не названа — единственная группа с открытым набором"""
+  group_id: ID
+
+  """Подписанное заявление о конвертации паевого взноса в членский"""
+  document: SignedDigitalDocumentInput!
+}
+
+input EdubridgeSignOfferInput {
+  """Какая оферта подписывается"""
+  kind: EdubridgeOfferKind!
+
+  """Подписанный пайщиком экземпляр оферты (3002 или 3004)"""
+  document: SignedDigitalDocumentInput!
+}
+
+input EdubridgeSaveSectionInput {
+  """Раздел, который переименовать; пусто — новый раздел"""
+  id: ID
+
+  """Название раздела"""
+  title: String!
+}
+
+input EdubridgeSaveLevelInput {
+  """Уровень, который переименовать; пусто — новый уровень"""
+  id: ID
+
+  """Раздел уровня"""
+  section_id: ID!
+
+  """Название уровня"""
+  title: String!
+}
+
+input EdubridgeReorderInput {
+  """Раздел, чьи уровни упорядочиваются; для разделов — пусто"""
+  section_id: ID
+
+  """Идентификаторы в новом порядке"""
+  ids: [ID!]!
+}
+
+input EdubridgeArchiveInput {
+  id: ID!
+
+  """true — убрать в архив, false — вернуть"""
+  archived: Boolean!
+}
+
+input EdubridgeTeacherProfileInput {
+  """О себе: чему и как учит преподаватель, опыт, образование"""
+  about: String!
+
+  """Ставка часа («1000.0000 RUB»); называется до подписи договора"""
+  hourly_rate: String
+}
+
+input EdubridgeSignContractInput {
+  """Подписанный договор участия в хозяйственной деятельности (3006)"""
+  document: SignedDigitalDocumentInput!
+
+  """Номер договора из подписанного экземпляра"""
+  contract_number: String!
+
+  """
+  Ставка часа преподавателя («1000.0000 RUB»); без неё берётся названная в профиле
+  """
+  hourly_rate: String
+}
+
+input EdubridgeLessonReportInput {
+  """Занятие из календаря группы"""
+  lesson_id: ID!
+
+  """Материалы занятия — ссылки на записи, конспекты, задания"""
+  materials: [String!]!
+
+  """Тема занятия"""
+  topic: String
+}
+
+input EdubridgeHoldContributionInput {
+  """Взнос (черновик по проведённому занятию)"""
+  contribution_id: ID!
+
+  """Подписанный акт передачи материалов на ответственное хранение (3012)"""
+  document: SignedDigitalDocumentInput!
+}
+
+input EdubridgeReworkContributionInput {
+  """Взнос, возвращённый на доработку"""
+  contribution_id: ID!
+
+  """Занятия взноса с исправленными материалами"""
+  lessons: [EdubridgeReworkLessonInput!]!
+}
+
+input EdubridgeReworkLessonInput {
+  """Занятие взноса"""
+  lesson_id: ID!
+
+  """Материалы занятия — ссылки на записи, конспекты, задания"""
+  materials: [String!]!
+
+  """Тема занятия"""
+  topic: String
+}
+
+input EdubridgeSubmitContributionInput {
+  """Взнос (черновик)"""
+  contribution_id: ID!
+
+  """Подписанное заявление о паевом взносе РИД (3008)"""
+  document: SignedDigitalDocumentInput!
+}
+
+input EdubridgeSignActInput {
+  """Взнос"""
+  contribution_id: ID!
+
+  """Подписанный преподавателем акт приёма-передачи (3010)"""
+  document: SignedDigitalDocumentInput!
+}
+
+input EdubridgeShareWithdrawStatementInput {
+  """Сумма перевода в Цифровой Кошелёк, с валютой"""
+  amount: String!
+}
+
+input EdubridgeRequestShareReturnInput {
+  """Сумма возврата, с валютой"""
+  amount: String!
+
+  """Реквизиты преподавателя, на которые уйдут деньги"""
+  method_id: String!
+
+  """
+  Хэш платежа: им помечено заявление о возврате, по нему платёж находят совет и кассир
+  """
+  payment_hash: String!
+
+  """
+  Подписанное заявление о трансляции паевого взноса в Цифровой Кошелёк (3015)
+  """
+  transfer_statement: SignedDigitalDocumentInput!
+
+  """Подписанное заявление о возврате паевого взноса деньгами (900)"""
+  return_statement: SignedDigitalDocumentInput!
+}
+
+input EdubridgeAssignmentInput {
+  """Преподаватель (учётное имя)"""
+  teacher_username: String!
+
+  """Курс"""
+  course_id: ID!
+
+  """Расписание"""
+  schedule: String
+
+  """Ожидаемый результат"""
+  expected_result: String
+
+  """Период сдачи — начало (YYYY-MM-DD)"""
+  period_from: String!
+
+  """Период сдачи — конец (YYYY-MM-DD)"""
+  period_to: String!
+
+  """
+  Нагрузка преподавателя по курсу, минут в месяц; без значения — вся нагрузка курса
+  """
+  minutes_per_month: Int
+
+  """
+  Ставка часа преподавателя на этом курсе («1000.0000 RUB»); без значения — ставка из договора, но не выше плановой ставки курса
+  """
+  hourly_rate: String
+}
+
+input EdubridgeSetAssignmentRateInput {
+  """Допуск преподавателя к курсу"""
+  assignment_id: ID!
+
+  """Ставка часа преподавателя на этом курсе («1000.0000 RUB»)"""
+  hourly_rate: String!
+}
+
+input EdubridgeCloseContributionInput {
+  """Взнос, возвращённый на доработку"""
+  contribution_id: ID!
+
+  """Основание закрытия без приёма"""
+  reason: String!
+}

@@ -53,3 +53,13 @@ pnpm --filter @coopenomics/controller run docs
 Первая команда строит `components/controller/schema.gql` из code-first описания,
 вторая собирает `components/controller/docs` по `spectaql-config.yml` с
 `introspection.schemaFile: ./schema.gql` и `servers.url` для адреса API.
+
+## Операции приложений
+
+Страницы приложений (`marketplace`, `blagorost`, `edubridge`, `ku`, `robot`,
+`chatcoop`) связывают экраны с операциями своих GraphQL-схем макросом
+`{{ app_operation("<приложение>", "<операция>", "<подпись>") }}`. Снимки схем
+лежат в `components/docs/app-schemas/<приложение>.graphql` (для `blagorost` —
+`capital.graphql`, для `robot` — `autoboard.graphql`). При обновлении схемы
+приложения замените снимок его файлом `frontend/schema.graphql`. Проверка ссылок
+и таблица покрытия: `python3 components/docs/check_docs_refs.py --write-coverage docs/plans/99D-1-api-coverage.md`.

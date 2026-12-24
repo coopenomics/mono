@@ -13,3 +13,23 @@
 ![Акт подписан](/assets/new/marketplace/orderer/receive/02-order-received.png)
 
 Заказ в списке переходит в состояние «Акт подписан — выдаётся». Стол закрывает выдачу сам, и заказ становится полученным. С этого момента идёт гарантийный срок. Если с имуществом что-то не так, заказчик оформляет [гарантийный возврат](returns.md).
+
+## Разработчикам
+
+Получение заказа на пункте выдачи: код, подпись заявления и акта.
+
+{{ app_operation("marketplace", "marketplaceHandoffCode", "Код получения заказа") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceSaga", "Ход выдачи по заказу") }}
+
+{{ app_operation("marketplace", "marketplaceListIssuanceSagas", "Незавершённые выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceActPayload", "Акт приёма-передачи к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceStatementPayload", "Заявление о выдаче к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceSignIssuanceAct", "Первая подпись акта заказчиком") }}
+
+{{ app_operation("marketplace", "marketplaceSignIssuanceStatement", "Подписать заявление о выдаче") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceClosePayload", "Акт для закрывающей подписи") }}

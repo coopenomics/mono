@@ -2,6 +2,78 @@
 
 Сформировано `components/docs/check_docs_refs.py`. Столбец «Страницы» — где операция упомянута макросами документации.
 
+## Покрытие операций приложений
+
+| Приложение | Покрыто | Всего |
+| --- | --- | --- |
+| `marketplace` | 200 | 223 |
+| `blagorost` | 157 | 169 |
+| `edubridge` | 102 | 104 |
+| `ku` | 26 | 28 |
+| `robot` | 8 | 8 |
+| `chatcoop` | 22 | 27 |
+
+## Не упомянутые операции приложений
+
+### marketplace
+
+- `marketplace.marketplaceAidStatementSignablePayload`
+- `marketplace.marketplaceBranchInvolved`
+- `marketplace.marketplaceCppStatus`
+- `marketplace.marketplaceGetAvailabilityStats`
+- `marketplace.marketplaceGetAvailableCategories`
+- `marketplace.marketplaceGetAvailableCategoryTree`
+- `marketplace.marketplaceGetBranchMovementParts`
+- `marketplace.marketplaceGetCategoryRules`
+- `marketplace.marketplaceGetPersonalEconomy`
+- `marketplace.marketplaceListAids`
+- `marketplace.marketplaceListConsolidatedRequests`
+- `marketplace.marketplaceListCoopCategories`
+- `marketplace.marketplaceListExpressPickupsByBraname`
+- `marketplace.marketplaceListInventoryArchive`
+- `marketplace.marketplaceListSupplierPickupOrders`
+- `marketplace.marketplaceMyInvestAgreement`
+- `marketplace.marketplaceOnsiteGatePending`
+- `marketplace.marketplacePvzInitiatorsCount`
+- `marketplace.marketplaceRemoveCooperativeLogo`
+- `marketplace.marketplaceResolveContainerByCode`
+- `marketplace.marketplaceSetReviewStatus`
+- `marketplace.marketplaceUpdateCooperativeProfile`
+- `marketplace.marketplaceUploadCooperativeLogo`
+
+### blagorost
+
+- `blagorost.capitalBadgeContributions`
+- `blagorost.capitalBadgeProjectInvitations`
+- `blagorost.capitalCreateDebt`
+- `blagorost.capitalDebt`
+- `blagorost.capitalDebts`
+- `blagorost.capitalExpense`
+- `blagorost.capitalExpenses`
+- `blagorost.capitalGenerateComponentGenerationContract`
+- `blagorost.capitalGenerateGetLoanDecision`
+- `blagorost.capitalGenerateGetLoanStatement`
+- `blagorost.capitalGenerateProjectGenerationContract`
+- `blagorost.capitalUpdateMeasure`
+
+### edubridge
+
+- `edubridge.edubridgeAssignments`
+- `edubridge.edubridgeRidStatement`
+
+### ku
+
+- `ku.kuGenerateTrusteeLiabilityAgreement`
+- `ku.kuGenerateTrusteePowerOfAttorney`
+
+### chatcoop
+
+- `chatcoop.chatcoopCreateInvite`
+- `chatcoop.chatcoopListAllInvites`
+- `chatcoop.chatcoopListMyInvites`
+- `chatcoop.chatcoopRestoreInvite`
+- `chatcoop.chatcoopRevokeInvite`
+
 ## Не упомянутые запросы
 
 - `Query.agreementTemplates`
@@ -291,20 +363,28 @@
 - `Mutation.authorizeForceRecovery`
 - `Mutation.capitalAddAuthor`
 - `Mutation.capitalAddFavorite`
+- `Mutation.capitalAddWorklog`
 - `Mutation.capitalAllocateFunds`
+- `Mutation.capitalApproveCommit`
 - `Mutation.capitalArchiveComponentMetric`
 - `Mutation.capitalCalculateVotes`
 - `Mutation.capitalCloseProject`
 - `Mutation.capitalCompleteProcessStep`
 - `Mutation.capitalCompleteRegistration`
+- `Mutation.capitalCompleteVoting`
 - `Mutation.capitalConvertSegment`
+- `Mutation.capitalCreateCommit`
+- `Mutation.capitalCreateComponentMetric`
 - `Mutation.capitalCreateCycle`
 - `Mutation.capitalCreateDebt`
 - `Mutation.capitalCreateExpense`
+- `Mutation.capitalCreateIssue`
 - `Mutation.capitalCreateLocalProject`
 - `Mutation.capitalCreateProcessTemplate`
 - `Mutation.capitalCreateProgramExpense`
+- `Mutation.capitalCreateProgramInvest`
 - `Mutation.capitalCreateProgramProperty`
+- `Mutation.capitalCreateProject`
 - `Mutation.capitalCreateProjectInvest`
 - `Mutation.capitalCreateProjectProperty`
 - `Mutation.capitalCreateStory`
@@ -327,8 +407,10 @@
 - `Mutation.capitalMoveIssueToComponent`
 - `Mutation.capitalOpenProject`
 - `Mutation.capitalPauseTimer`
+- `Mutation.capitalPushResult`
 - `Mutation.capitalRefreshProgram`
 - `Mutation.capitalRefreshSegment`
+- `Mutation.capitalRegisterContributor`
 - `Mutation.capitalRemoveFavorite`
 - `Mutation.capitalRestoreContentRevision`
 - `Mutation.capitalResumeTimer`
@@ -344,8 +426,10 @@
 - `Mutation.capitalStartProcess`
 - `Mutation.capitalStartProject`
 - `Mutation.capitalStartTimer`
+- `Mutation.capitalStartVoting`
 - `Mutation.capitalStopProject`
 - `Mutation.capitalStopTimer`
+- `Mutation.capitalSubmitVote`
 - `Mutation.capitalTopupProgramExpensePool`
 - `Mutation.capitalTransferShare`
 - `Mutation.capitalUpdateComponentMetric`
@@ -371,7 +455,6 @@
 - `Mutation.declineAgreement`
 - `Mutation.deleteAccount`
 - `Mutation.deleteBranchWhitelist`
-- `Mutation.deleteExpensePlan`
 - `Mutation.edubridgeAddLearner`
 - `Mutation.edubridgeArchiveLevel`
 - `Mutation.edubridgeArchiveSection`
@@ -726,7 +809,7 @@
 | `Query.expenseFile` | components/docs/docs/new/expenses/advances.md |
 | `Query.expenseFilesByItem` | components/docs/docs/new/cashier/payments.md, components/docs/docs/new/expenses/advances.md |
 | `Query.expenseFilesByProposal` | — |
-| `Query.expensePlanSchedule` | components/docs/docs/new/expenses/index.md |
+| `Query.expensePlanSchedule` | components/docs/docs/new/expenses/index.md, components/docs/docs/new/marketplace/branch-chairman/expense-plans.md |
 | `Query.expenseProposal` | components/docs/docs/new/cashier/advances.md, components/docs/docs/new/cashier/expenses.md, components/docs/docs/new/cashier/payments.md, components/docs/docs/new/council/expenses.md, components/docs/docs/new/expenses/advances.md, components/docs/docs/new/expenses/cashier.md, components/docs/docs/new/expenses/close.md, components/docs/docs/new/expenses/registry.md |
 | `Query.expenseProposalsByCooperative` | components/docs/docs/new/cashier/council-view.md, components/docs/docs/new/cashier/expenses.md, components/docs/docs/new/cashier/index.md, components/docs/docs/new/council/expenses.md, components/docs/docs/new/expenses/index.md, components/docs/docs/new/expenses/registry.md |
 | `Query.expenseProposalsByMember` | — |
@@ -734,7 +817,7 @@
 | `Query.getAccount` | components/docs/docs/new/accounts/index.md, components/docs/docs/new/installation/dev/graphql.md, components/docs/docs/new/installation/dev/sdk.md, components/docs/docs/new/participant/profile.md, components/docs/docs/new/participant/wallet.md, components/docs/docs/new/registration/dev.md, components/docs/docs/new/registration/join.md |
 | `Query.getAccounts` | components/docs/docs/new/accounts/index.md, components/docs/docs/new/council/participants.md |
 | `Query.getActions` | components/docs/docs/new/blockchain/index.md, components/docs/docs/new/blockchain/roles.md, components/docs/docs/new/contracts/index.md |
-| `Query.getAgenda` | components/docs/docs/new/council/agenda.md, components/docs/docs/new/council/meetings.md, components/docs/docs/new/registration/accept.md |
+| `Query.getAgenda` | components/docs/docs/new/council/agenda.md, components/docs/docs/new/council/meetings.md, components/docs/docs/new/edubridge/admin/configure.md, components/docs/docs/new/registration/accept.md |
 | `Query.getAssignableRoles` | components/docs/docs/new/chairman/access-roles.md |
 | `Query.getAvailableReports` | components/docs/docs/new/buh/forms.md, components/docs/docs/new/buh/index.md |
 | `Query.getBranches` | components/docs/docs/new/chairman/cooperative-branches.md, components/docs/docs/new/registration/dev.md, components/docs/docs/new/registration/join.md |
@@ -746,15 +829,15 @@
 | `Query.getChairmanOnboardingState` | components/docs/docs/new/chairman/onboarding.md |
 | `Query.getCooperativeCharter` | components/docs/docs/new/chairman/cooperative-params.md |
 | `Query.getCooperativePayments` | components/docs/docs/new/connection/dashboard.md, components/docs/docs/new/council/cooperatives.md |
-| `Query.getCooperativesRegistry` | components/docs/docs/new/council/cooperatives.md |
+| `Query.getCooperativesRegistry` | components/docs/docs/new/council/cooperatives.md, components/docs/docs/new/marketplace/chairman/ecosystem.md |
 | `Query.getCurrentInstance` | — |
 | `Query.getCurrentTableStates` | components/docs/docs/new/blockchain/index.md, components/docs/docs/new/blockchain/roles.md, components/docs/docs/new/contracts/index.md |
 | `Query.getDeltas` | components/docs/docs/new/blockchain/index.md, components/docs/docs/new/contracts/index.md |
 | `Query.getDesktop` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/chairman/start-pages.md |
-| `Query.getDocuments` | components/docs/docs/new/chairman/agenda-presets.md, components/docs/docs/new/council/agenda.md, components/docs/docs/new/council/documents.md, components/docs/docs/new/participant/documents.md, components/docs/docs/new/registration/accept.md |
+| `Query.getDocuments` | components/docs/docs/new/chairman/agenda-presets.md, components/docs/docs/new/council/agenda.md, components/docs/docs/new/council/documents.md, components/docs/docs/new/edubridge/admin/configure.md, components/docs/docs/new/participant/documents.md, components/docs/docs/new/registration/accept.md |
 | `Query.getExtensionLogs` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/resources/log.md |
 | `Query.getExtensionOnboardingState` | components/docs/docs/new/chairman/onboarding.md |
-| `Query.getExtensions` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/resources/log.md, components/docs/docs/new/resources/monitor.md, components/docs/docs/new/resources/quotas.md, components/docs/docs/new/resources/settings.md |
+| `Query.getExtensions` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/chatcoop/install.md, components/docs/docs/new/edubridge/admin/install.md, components/docs/docs/new/ku/admin/install.md, components/docs/docs/new/marketplace/chairman/dashboard.md, components/docs/docs/new/marketplace/connection/install-market.md, components/docs/docs/new/resources/log.md, components/docs/docs/new/resources/monitor.md, components/docs/docs/new/resources/quotas.md, components/docs/docs/new/resources/settings.md, components/docs/docs/new/robot/admin/install.md |
 | `Query.getInboxNotifications` | — |
 | `Query.getInstallationStatus` | components/docs/docs/new/connection/index.md, components/docs/docs/new/installation/chairman.md |
 | `Query.getLedger` | — |
@@ -777,10 +860,10 @@
 | `Query.getParticipantCapabilitySets` | components/docs/docs/new/chairman/access-roles.md |
 | `Query.getParticipantLoginSecurity` | — |
 | `Query.getPaymentMethods` | components/docs/docs/new/participant/requisites.md |
-| `Query.getPayments` | components/docs/docs/new/cashier/council-view.md, components/docs/docs/new/cashier/index.md, components/docs/docs/new/cashier/payments.md, components/docs/docs/new/council/payments.md, components/docs/docs/new/expenses/cashier.md, components/docs/docs/new/participant/payments.md, components/docs/docs/new/participant/wallet-refund.md, components/docs/docs/new/participant/wallet-topup.md, components/docs/docs/new/registration/accept.md |
+| `Query.getPayments` | components/docs/docs/new/cashier/council-view.md, components/docs/docs/new/cashier/index.md, components/docs/docs/new/cashier/payments.md, components/docs/docs/new/council/payments.md, components/docs/docs/new/edubridge/admin/payments.md, components/docs/docs/new/expenses/cashier.md, components/docs/docs/new/participant/payments.md, components/docs/docs/new/participant/wallet-refund.md, components/docs/docs/new/participant/wallet-topup.md, components/docs/docs/new/registration/accept.md |
 | `Query.getProgramWallet` | components/docs/docs/new/participant/wallet-refund.md, components/docs/docs/new/participant/wallet-topup.md, components/docs/docs/new/participant/wallet.md |
 | `Query.getProgramWallets` | components/docs/docs/new/participant/wallet.md |
-| `Query.getProviderConnectionCatalog` | components/docs/docs/new/connection/dashboard.md, components/docs/docs/new/connection/index.md, components/docs/docs/new/council/cooperatives.md, components/docs/docs/new/installation/chairman.md |
+| `Query.getProviderConnectionCatalog` | components/docs/docs/new/connection/dashboard.md, components/docs/docs/new/connection/index.md, components/docs/docs/new/council/cooperatives.md, components/docs/docs/new/installation/chairman.md, components/docs/docs/new/marketplace/chairman/ecosystem.md |
 | `Query.getProviderSubscriptionById` | — |
 | `Query.getProviderSubscriptions` | components/docs/docs/new/connection/dashboard.md |
 | `Query.getPublicProvision` | — |
@@ -794,7 +877,7 @@
 | `Query.getReportPreview` | — |
 | `Query.getReportRequisites` | components/docs/docs/new/buh/settings.md |
 | `Query.getSessions` | components/docs/docs/new/participant/settings.md |
-| `Query.getSystemInfo` | components/docs/docs/new/chairman/board-members.md, components/docs/docs/new/chairman/cooperative-contacts.md, components/docs/docs/new/chairman/cooperative-params.md, components/docs/docs/new/chairman/payment-provider.md, components/docs/docs/new/chairman/start-pages.md, components/docs/docs/new/participant/contacts.md |
+| `Query.getSystemInfo` | components/docs/docs/new/chairman/board-members.md, components/docs/docs/new/chairman/cooperative-contacts.md, components/docs/docs/new/chairman/cooperative-params.md, components/docs/docs/new/chairman/payment-provider.md, components/docs/docs/new/chairman/start-pages.md, components/docs/docs/new/marketplace/chairman/dashboard.md, components/docs/docs/new/marketplace/connection/coop-accept-cpp.md, components/docs/docs/new/participant/contacts.md |
 | `Query.getUnreadNotificationsCount` | — |
 | `Query.getUserWallets` | — |
 | `Query.getUserWebPushSubscriptions` | — |
@@ -809,7 +892,7 @@
 | `Query.kuPowersOfAttorney` | — |
 | `Query.kuTrustRequests` | — |
 | `Query.kuTrusteeDocuments` | — |
-| `Query.listExpensePlans` | components/docs/docs/new/expenses/index.md |
+| `Query.listExpensePlans` | components/docs/docs/new/expenses/index.md, components/docs/docs/new/marketplace/branch-chairman/expense-plans.md |
 | `Query.listReportDrafts` | components/docs/docs/new/buh/forms.md |
 | `Query.lookupEntrepreneur` | components/docs/docs/new/dadata/index.md |
 | `Query.lookupOrganization` | components/docs/docs/new/dadata/index.md |
@@ -964,33 +1047,33 @@
 | `Mutation.archiveExpenseCounterparty` | components/docs/docs/new/expenses/counterparties.md |
 | `Mutation.assignCapabilitySet` | components/docs/docs/new/chairman/access-roles.md |
 | `Mutation.assignRole` | components/docs/docs/new/chairman/access-roles.md |
-| `Mutation.authorizeDecision` | components/docs/docs/new/registration/accept.md |
+| `Mutation.authorizeDecision` | components/docs/docs/new/edubridge/admin/configure.md, components/docs/docs/new/registration/accept.md |
 | `Mutation.authorizeForceRecovery` | — |
 | `Mutation.cancelMembershipExit` | components/docs/docs/new/participant/settings.md |
 | `Mutation.capitalAddAuthor` | — |
 | `Mutation.capitalAddFavorite` | — |
-| `Mutation.capitalAddWorklog` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalAddWorklog` | — |
 | `Mutation.capitalAllocateFunds` | — |
-| `Mutation.capitalApproveCommit` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalApproveCommit` | — |
 | `Mutation.capitalArchiveComponentMetric` | — |
 | `Mutation.capitalCalculateVotes` | — |
 | `Mutation.capitalCloseProject` | — |
 | `Mutation.capitalCompleteProcessStep` | — |
 | `Mutation.capitalCompleteRegistration` | — |
-| `Mutation.capitalCompleteVoting` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalCompleteVoting` | — |
 | `Mutation.capitalConvertSegment` | — |
-| `Mutation.capitalCreateCommit` | components/docs/docs/new/blagorost/index.md |
-| `Mutation.capitalCreateComponentMetric` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalCreateCommit` | — |
+| `Mutation.capitalCreateComponentMetric` | — |
 | `Mutation.capitalCreateCycle` | — |
 | `Mutation.capitalCreateDebt` | — |
 | `Mutation.capitalCreateExpense` | — |
-| `Mutation.capitalCreateIssue` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalCreateIssue` | — |
 | `Mutation.capitalCreateLocalProject` | — |
 | `Mutation.capitalCreateProcessTemplate` | — |
 | `Mutation.capitalCreateProgramExpense` | — |
-| `Mutation.capitalCreateProgramInvest` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalCreateProgramInvest` | — |
 | `Mutation.capitalCreateProgramProperty` | — |
-| `Mutation.capitalCreateProject` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalCreateProject` | — |
 | `Mutation.capitalCreateProjectInvest` | — |
 | `Mutation.capitalCreateProjectProperty` | — |
 | `Mutation.capitalCreateStory` | — |
@@ -1033,10 +1116,10 @@
 | `Mutation.capitalMoveIssueToComponent` | — |
 | `Mutation.capitalOpenProject` | — |
 | `Mutation.capitalPauseTimer` | — |
-| `Mutation.capitalPushResult` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalPushResult` | — |
 | `Mutation.capitalRefreshProgram` | — |
 | `Mutation.capitalRefreshSegment` | — |
-| `Mutation.capitalRegisterContributor` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalRegisterContributor` | — |
 | `Mutation.capitalRemoveFavorite` | — |
 | `Mutation.capitalRestoreContentRevision` | — |
 | `Mutation.capitalResumeTimer` | — |
@@ -1052,10 +1135,10 @@
 | `Mutation.capitalStartProcess` | — |
 | `Mutation.capitalStartProject` | — |
 | `Mutation.capitalStartTimer` | — |
-| `Mutation.capitalStartVoting` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalStartVoting` | — |
 | `Mutation.capitalStopProject` | — |
 | `Mutation.capitalStopTimer` | — |
-| `Mutation.capitalSubmitVote` | components/docs/docs/new/blagorost/index.md |
+| `Mutation.capitalSubmitVote` | — |
 | `Mutation.capitalTopupProgramExpensePool` | — |
 | `Mutation.capitalTransferShare` | — |
 | `Mutation.capitalUpdateComponentMetric` | — |
@@ -1089,7 +1172,7 @@
 | `Mutation.createBranch` | components/docs/docs/new/chairman/cooperative-branches.md |
 | `Mutation.createDepositPayment` | components/docs/docs/new/council/payments.md, components/docs/docs/new/installation/dev/graphql.md, components/docs/docs/new/installation/dev/sdk.md, components/docs/docs/new/participant/payments.md, components/docs/docs/new/participant/wallet-topup.md, components/docs/docs/new/participant/wallet.md |
 | `Mutation.createExpenseCounterparty` | components/docs/docs/new/expenses/counterparties.md |
-| `Mutation.createExpensePlan` | components/docs/docs/new/expenses/index.md |
+| `Mutation.createExpensePlan` | components/docs/docs/new/expenses/index.md, components/docs/docs/new/marketplace/branch-chairman/expense-plans.md |
 | `Mutation.createExpenseProposal` | components/docs/docs/new/cashier/expenses.md, components/docs/docs/new/council/expenses.md, components/docs/docs/new/expenses/index.md, components/docs/docs/new/expenses/registry.md |
 | `Mutation.createInitialPayment` | components/docs/docs/new/council/participants.md, components/docs/docs/new/council/payments.md, components/docs/docs/new/participant/payments.md, components/docs/docs/new/participant/wallet.md, components/docs/docs/new/registration/dev.md, components/docs/docs/new/registration/join.md |
 | `Mutation.createMembershipExit` | components/docs/docs/new/participant/settings.md |
@@ -1098,12 +1181,12 @@
 | `Mutation.createWithdraw` | — |
 | `Mutation.deactivateWebPushSubscriptionById` | — |
 | `Mutation.declineAgreement` | — |
-| `Mutation.declineDecision` | components/docs/docs/new/registration/accept.md |
+| `Mutation.declineDecision` | components/docs/docs/new/edubridge/admin/configure.md, components/docs/docs/new/registration/accept.md |
 | `Mutation.deleteAccount` | — |
 | `Mutation.deleteBranch` | components/docs/docs/new/chairman/cooperative-branches.md |
 | `Mutation.deleteBranchWhitelist` | — |
 | `Mutation.deleteExpenseCounterparty` | components/docs/docs/new/expenses/counterparties.md |
-| `Mutation.deleteExpensePlan` | — |
+| `Mutation.deleteExpensePlan` | components/docs/docs/new/marketplace/branch-chairman/expense-plans.md |
 | `Mutation.deletePaymentMethod` | components/docs/docs/new/participant/requisites.md |
 | `Mutation.deleteReportDraft` | components/docs/docs/new/buh/forms.md |
 | `Mutation.deleteTrustedAccount` | components/docs/docs/new/chairman/cooperative-branches.md |
@@ -1186,7 +1269,7 @@
 | `Mutation.generateUserAgreement` | components/docs/docs/new/factory/index.md |
 | `Mutation.generateWalletAgreement` | components/docs/docs/new/factory/index.md |
 | `Mutation.initSystem` | components/docs/docs/new/connection/index.md, components/docs/docs/new/installation/chairman.md, components/docs/docs/new/installation/dev/init.md |
-| `Mutation.installExtension` | components/docs/docs/new/chairman/app-store.md |
+| `Mutation.installExtension` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/chatcoop/install.md, components/docs/docs/new/edubridge/admin/install.md, components/docs/docs/new/ku/admin/install.md, components/docs/docs/new/marketplace/connection/install-market.md, components/docs/docs/new/robot/admin/install.md |
 | `Mutation.installSystem` | components/docs/docs/new/connection/index.md, components/docs/docs/new/installation/chairman.md, components/docs/docs/new/installation/dev/init.md |
 | `Mutation.issueMyPublisherToken` | — |
 | `Mutation.kuApproveTrusted` | — |
@@ -1364,7 +1447,7 @@
 | `Mutation.sendAgreement` | — |
 | `Mutation.setBranchPrivate` | — |
 | `Mutation.setLoginFactors` | components/docs/docs/new/participant/settings.md |
-| `Mutation.setPaymentStatus` | components/docs/docs/new/cashier/index.md, components/docs/docs/new/cashier/payments.md, components/docs/docs/new/council/payments.md, components/docs/docs/new/expenses/cashier.md, components/docs/docs/new/participant/payments.md, components/docs/docs/new/participant/wallet-refund.md, components/docs/docs/new/participant/wallet-topup.md, components/docs/docs/new/participant/wallet.md, components/docs/docs/new/registration/accept.md |
+| `Mutation.setPaymentStatus` | components/docs/docs/new/cashier/index.md, components/docs/docs/new/cashier/payments.md, components/docs/docs/new/council/payments.md, components/docs/docs/new/edubridge/admin/payments.md, components/docs/docs/new/expenses/cashier.md, components/docs/docs/new/participant/payments.md, components/docs/docs/new/participant/wallet-refund.md, components/docs/docs/new/participant/wallet-topup.md, components/docs/docs/new/participant/wallet.md, components/docs/docs/new/registration/accept.md |
 | `Mutation.setRecoveryStrategy` | — |
 | `Mutation.setWif` | components/docs/docs/new/chairman/cooperative-key.md, components/docs/docs/new/installation/chairman.md, components/docs/docs/new/installation/dev/init.md |
 | `Mutation.signByPresiderOnAnnualGeneralMeet` | components/docs/docs/new/council/meetings.md, components/docs/docs/new/meet/index.md, components/docs/docs/new/participant/meetings.md |
@@ -1382,7 +1465,7 @@
 | `Mutation.updateAccount` | components/docs/docs/new/council/participants.md, components/docs/docs/new/participant/profile.md |
 | `Mutation.updateBankAccount` | components/docs/docs/new/participant/requisites.md |
 | `Mutation.updateExpenseCounterparty` | components/docs/docs/new/expenses/counterparties.md |
-| `Mutation.updateExtension` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/resources/log.md, components/docs/docs/new/resources/monitor.md, components/docs/docs/new/resources/quotas.md, components/docs/docs/new/resources/settings.md |
+| `Mutation.updateExtension` | components/docs/docs/new/chairman/app-store.md, components/docs/docs/new/edubridge/admin/install.md, components/docs/docs/new/marketplace/connection/install-market.md, components/docs/docs/new/resources/log.md, components/docs/docs/new/resources/monitor.md, components/docs/docs/new/resources/quotas.md, components/docs/docs/new/resources/settings.md, components/docs/docs/new/robot/admin/install.md |
 | `Mutation.updateReportRequisites` | components/docs/docs/new/buh/settings.md |
 | `Mutation.updateSettings` | components/docs/docs/new/chairman/payment-provider.md, components/docs/docs/new/chairman/start-pages.md |
 | `Mutation.updateSystem` | components/docs/docs/new/chairman/cooperative-params.md |

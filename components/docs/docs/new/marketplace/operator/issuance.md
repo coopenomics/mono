@@ -85,3 +85,43 @@
 ![Произвольный код не принят](/assets/new/marketplace/operator/issuance-no-code/03-code-rejected.png)
 
 На произвольный код стол отвечает сообщением «Код не распознан. Отсканируйте код из Стола заказов или введите логин пайщика». По такому коду выдача не открывается.
+
+## Разработчикам
+
+Выдача заказов: код получателя, подбор имущества, корректировки, подписи и закрытие.
+
+{{ app_operation("marketplace", "marketplaceResolveScan", "Разобрать отсканированный код") }}
+
+{{ app_operation("marketplace", "marketplaceIssuancePickScan", "Подобрать имущество на выдаче") }}
+
+{{ app_operation("marketplace", "marketplaceHandoffCode", "Код получателя") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceSaga", "Ход выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceListIssuanceSagas", "Незавершённые выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceReadyIssue", "Отметить поступление имущества") }}
+
+{{ app_operation("marketplace", "marketplaceFixIssuanceFact", "Зафиксировать факт выдачи") }}
+
+{{ app_operation("marketplace", "marketplacePartRefusalQuote", "Расчёт отказа от части заказа") }}
+
+{{ app_operation("marketplace", "marketplaceOrderRefusalQuote", "Расчёт отказа от заказа") }}
+
+{{ app_operation("marketplace", "marketplaceRefuseOrderPart", "Отказ от части заказа") }}
+
+{{ app_operation("marketplace", "marketplaceRefuseOrderAtBranch", "Отказ от получения на участке") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceActPayload", "Акт к подписи заказчика") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceStatementPayload", "Заявление о выдаче к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceSignIssuanceAct", "Подписать акт заказчиком") }}
+
+{{ app_operation("marketplace", "marketplaceSignIssuanceStatement", "Подписать заявление о выдаче") }}
+
+{{ app_operation("marketplace", "marketplaceIssuanceClosePayload", "Акт для закрывающей подписи") }}
+
+{{ app_operation("marketplace", "marketplaceCloseIssuance", "Закрыть выдачу") }}
+
+{{ app_operation("marketplace", "marketplaceCancelIssuance", "Отменить начатую выдачу") }}

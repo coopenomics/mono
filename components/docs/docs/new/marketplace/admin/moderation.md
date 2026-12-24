@@ -30,3 +30,19 @@ tags:
 ## Отклонение
 
 Если Предложение не подходит кооперативу, председатель отклоняет его с мотивировкой. Мотивировка обязательна: поставщик увидит своё Предложение со статусом «Отклонено» и будет понимать, что именно нужно исправить. В каталог отклонённое Предложение не попадает.
+
+## Разработчикам
+
+Модерация предложений: очередь, журнал решений, одобрение и отклонение.
+
+{{ app_operation("marketplace", "marketplaceListPendingOffers", "Предложения на модерации") }}
+
+{{ app_operation("marketplace", "marketplaceGetOffer", "Предложение") }}
+
+{{ app_operation("marketplace", "marketplaceListModerationLog", "История модерации") }}
+
+{{ app_operation("marketplace", "marketplaceApproveOffer", "Одобрить предложение") }}
+
+{{ app_operation("marketplace", "marketplaceRejectOffer", "Отклонить предложение") }}
+
+{{ app_operation("marketplace", "marketplaceSetOfferWarranty", "Изменить гарантийный срок") }}

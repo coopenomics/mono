@@ -15,3 +15,19 @@
 ![Партия в приёмке на столе поставщика](/assets/new/marketplace/offerer/reception-sign/03-party-in-reception.png)
 
 Пока идёт приёмка, партия видна в «Подготовке отгрузки» со статусом и временем подписей. [Выплата](payments.md) перечисляется после выдачи имущества заказчикам.
+
+## Разработчикам
+
+Подписание акта приёма-передачи поставщиком и участком.
+
+{{ app_operation("marketplace", "marketplaceListShipments", "Партии поставки") }}
+
+{{ app_operation("marketplace", "marketplaceGetShipment", "Партия поставки") }}
+
+{{ app_operation("marketplace", "marketplaceListAplReceptionsAsSupplier", "Акты приёмки поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceAplReceptionSupplierSignablePayloads", "Акт к подписи поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceSignAplReceptionAsSupplier", "Подписать акт приёмки поставщиком") }}
+
+{{ app_operation("marketplace", "marketplaceCancelAplReception", "Отменить акт приёмки") }}

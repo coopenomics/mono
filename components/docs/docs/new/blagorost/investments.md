@@ -64,3 +64,57 @@ scenario: blagorost/investments
 
 !!!note "Не путать с финансированием от кооператива"
     Пайщик совершает паевой взнос из собственных средств. Кооператив может дополнительно финансировать компоненты и программу из общих средств — это решение совета и оформляется отдельно. На вкладке «План» компонента эти потоки показаны отдельными строками.
+
+## Разработчикам
+
+Инвестирование: взнос в компонент и программу, имущество и возврат средств.
+
+{{ app_operation("blagorost", "capitalInvests", "Список инвестиций") }}
+
+{{ app_operation("blagorost", "capitalInvest", "Инвестиция") }}
+
+{{ app_operation("blagorost", "capitalCreateProjectInvest", "Инвестировать в проект") }}
+
+{{ app_operation("blagorost", "capitalCreateProgramInvest", "Инвестировать в программу") }}
+
+{{ app_operation("blagorost", "capitalAllocateFunds", "Направить средства в проект или компонент") }}
+
+{{ app_operation("blagorost", "capitalDeallocateFunds", "Вернуть средства в программу") }}
+
+{{ app_operation("blagorost", "capitalDeallocationLimit", "Лимит возврата средств") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationMoneyInvestStatement", "Заявление об инвестировании в генерацию") }}
+
+{{ app_operation("blagorost", "capitalGenerateProgramMoneyInvestStatement", "Заявление об инвестировании в программу") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationMoneyInvestStatement", "Заявление об инвестировании в Благорост") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationPropertyInvestStatement", "Заявление об имуществе в генерацию") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationPropertyInvestDecision", "Решение об имуществе в генерацию") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationPropertyInvestAct", "Акт имущества в генерацию") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationPropertyInvestStatement", "Заявление об имуществе в Благорост") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationPropertyInvestDecision", "Решение об имуществе в Благорост") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationPropertyInvestAct", "Акт имущества в Благорост") }}
+
+{{ app_operation("blagorost", "capitalSignProgramPropertyAct", "Подписать акт имущества в программу") }}
+
+{{ app_operation("blagorost", "capitalProgramExpenses", "Программные расходы") }}
+
+{{ app_operation("blagorost", "capitalProgramExpense", "Программный расход") }}
+
+{{ app_operation("blagorost", "capitalCreateProgramExpense", "Создать программный расход") }}
+
+{{ app_operation("blagorost", "capitalTopupProgramExpensePool", "Пополнить пул расходов") }}
+
+{{ app_operation("blagorost", "capitalProgramProperties", "Имущественные взносы в программу") }}
+
+{{ app_operation("blagorost", "capitalFundProgram", "Финансировать программу") }}
+
+{{ app_operation("blagorost", "capitalRefreshProgram", "Обновить CRPS") }}
+
+{{ app_operation("blagorost", "capitalState", "Состояние CAPITAL") }}

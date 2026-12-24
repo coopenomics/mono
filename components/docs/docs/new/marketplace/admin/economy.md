@@ -34,3 +34,33 @@ tags:
 Блок «Топ позиций по обороту» показывает оборот за выбранный период. Кнопка периода стоит справа от заголовка. Две карточки показывают стоимость имущества, выданного пайщикам, и обеспечительную часть с выданного. Ниже стоит таблица позиций с пунктом выдачи и суммой выданного. Нажатие на строку открывает карточку предложения.
 
 Расчёт итога месяца описан на странице [«Итоги месяцев участка»](../branch-chairman/economy-keu.md).
+
+## Разработчикам
+
+Экономика Стола заказов: ставка членского взноса, доли участников, резервы и помощь.
+
+{{ app_operation("marketplace", "marketplaceGetEconomySettings", "Настройки экономики") }}
+
+{{ app_operation("marketplace", "marketplaceSetMembershipFee", "Единая ставка членского взноса") }}
+
+{{ app_operation("marketplace", "marketplaceSetReturnShare", "Доля пайщиков в экономии") }}
+
+{{ app_operation("marketplace", "marketplaceSetInitiatorShare", "Доля инициатора участка") }}
+
+{{ app_operation("marketplace", "marketplaceSetAidLimit", "Потолок помощи") }}
+
+{{ app_operation("marketplace", "marketplaceSetBranchReserve", "Установить резерв") }}
+
+{{ app_operation("marketplace", "marketplaceDeleteBranchReserve", "Снять резерв") }}
+
+{{ app_operation("marketplace", "marketplaceDistributeBranchFunds", "Распределить средства участка") }}
+
+{{ app_operation("marketplace", "marketplaceSetTrusteeWeight", "Вес участника") }}
+
+{{ app_operation("marketplace", "marketplaceDeleteTrusteeWeight", "Исключить участника") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchReserves", "Резервы участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchSummary", "Сводка участка") }}
+
+{{ app_operation("marketplace", "marketplaceLedgerInvariants", "Сверка учёта") }}

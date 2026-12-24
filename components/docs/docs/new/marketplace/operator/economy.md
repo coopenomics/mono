@@ -54,3 +54,29 @@
 Кнопка «Получить» открывает окно заявления на материальную помощь. Оператор указывает сумму в пределах доступных средств (персонального кошелька и свободных средств инициаторов) и лимита на месяц, выбирает реквизиты и подаёт заявление. Если на персональном кошельке недостаточно средств, контракт сначала расходует персональный кошелёк, а недостающую часть автоматически добирает из свободных средств инициаторов участка — окно заранее показывает источник либо разбивку по двум источникам до отправки. Заявление направляется в совет, после решения кассир переводит деньги на реквизиты за вычетом налога на доходы (кооператив выступает налоговым агентом и удерживает налог сам).
 
 Раздел «Итоги месяцев» и «Фонд социального обеспечения участка» описаны на странице [«Итоги месяцев участка»](../branch-chairman/economy-keu.md).
+
+## Разработчикам
+
+Экономика участка: итоги месяца, резервы, обороты и кошельки.
+
+{{ app_operation("marketplace", "marketplaceGetBranchEconomy", "Экономика участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchSummary", "Сводка участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchSummaryMovements", "Движения по сводке участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchCurrentPeriod", "Текущий месяц участка") }}
+
+{{ app_operation("marketplace", "marketplaceListBranchPeriods", "Итоги месяцев") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchReserves", "Резервы участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchWalletHistory", "История кошелька участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetEconomyConfig", "Конфигурация экономики") }}
+
+{{ app_operation("marketplace", "marketplaceGetEconomySettings", "Настройки экономики") }}
+
+{{ app_operation("marketplace", "marketplaceGetPersonalWalletHistory", "История личного кошелька") }}
+
+{{ app_operation("marketplace", "marketplaceLedgerInvariants", "Сверка учёта") }}

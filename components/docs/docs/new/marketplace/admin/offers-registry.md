@@ -10,3 +10,19 @@ tags:
 ![Реестр предложений](/assets/new/marketplace/admin/offers-registry/01-offers-registry.png)
 
 Таблица показывает состояние, номер предложения, товар, поставщика и цену. Кнопка «Фильтр» в шапке отбирает предложения по состоянию и поставщику. Нажатие на строку открывает карточку предложения для просмотра. Администратор видит, что предлагает поставщик и на каких условиях, до того как предложение попадёт в каталог. Решение по новому предложению принимается на странице «Модерация».
+
+## Разработчикам
+
+Реестр всех предложений кооператива.
+
+{{ app_operation("marketplace", "marketplaceListAllOffers", "Все предложения") }}
+
+{{ app_operation("marketplace", "marketplaceGetOffer", "Предложение") }}
+
+{{ app_operation("marketplace", "marketplaceApproveOffer", "Одобрить") }}
+
+{{ app_operation("marketplace", "marketplaceRejectOffer", "Отклонить") }}
+
+{{ app_operation("marketplace", "marketplaceSetOfferWarranty", "Изменить гарантийный срок") }}
+
+{{ app_operation("marketplace", "marketplaceListModerationLog", "История модерации") }}

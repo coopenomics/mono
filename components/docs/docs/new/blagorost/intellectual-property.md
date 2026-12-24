@@ -110,3 +110,37 @@ total_contribution = A + B        — стоимость РИД, ставшая 
 - **средства в Главном кошельке** — если он на слайдере направил часть доли деньгами; ограничено суммой свободных денежных паевых взносов в программе для возврата.
 
 Все три позиции отражены в Кошельке пайщика.
+
+## Разработчикам
+
+РИД, фиксация в блокчейне, приёмка и распределение доли.
+
+{{ app_operation("blagorost", "capitalResults", "Результаты") }}
+
+{{ app_operation("blagorost", "capitalResult", "Результат") }}
+
+{{ app_operation("blagorost", "capitalResultPreview", "Предпросмотр РИД") }}
+
+{{ app_operation("blagorost", "capitalPushResult", "Внести результат") }}
+
+{{ app_operation("blagorost", "capitalGenerateResultContributionStatement", "Заявление о взносе результатов") }}
+
+{{ app_operation("blagorost", "capitalGenerateResultContributionDecision", "Решение о взносе результатов") }}
+
+{{ app_operation("blagorost", "capitalGenerateResultContributionAct", "Акт о взносе результатов") }}
+
+{{ app_operation("blagorost", "capitalSignActAsContributor", "Подпись акта участником") }}
+
+{{ app_operation("blagorost", "capitalSignActAsChairman", "Подпись акта председателем") }}
+
+{{ app_operation("blagorost", "capitalConvertSegment", "Конвертировать сегмент") }}
+
+{{ app_operation("blagorost", "capitalRefreshSegment", "Обновить сегмент") }}
+
+{{ app_operation("blagorost", "capitalSegments", "Сегменты") }}
+
+{{ app_operation("blagorost", "capitalSegment", "Сегмент") }}
+
+{{ app_operation("blagorost", "capitalCreateProjectProperty", "Проектный взнос") }}
+
+{{ app_operation("blagorost", "capitalCreateProgramProperty", "Программный взнос") }}

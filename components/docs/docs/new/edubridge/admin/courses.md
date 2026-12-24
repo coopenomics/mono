@@ -5,3 +5,17 @@
 ![Реестр курсов](/assets/new/edubridge/admin/courses/01-courses.png)
 
 Курс в состоянии «Черновик» виден только администратору. Опубликованные курсы видны в каталоге всем посетителям. Если преподаватель не назначен, карточка так и пишет. Кнопка «Добавить курс» в шапке открывает [форму нового курса](course-create.md). Нажатие на карточку открывает [страницу курса](course.md).
+
+## Разработчикам
+
+Реестр курсов кооператива во всех состояниях.
+
+{{ app_operation("edubridge", "edubridgeCourses", "Курсы кооператива") }}
+
+{{ app_operation("edubridge", "edubridgeCatalog", "Опубликованный каталог") }}
+
+{{ app_operation("edubridge", "edubridgeUpdateCourse", "Изменить курс") }}
+
+{{ app_operation("edubridge", "edubridgeSetCourseStatus", "Опубликовать или архивировать курс") }}
+
+{{ app_operation("edubridge", "edubridgeDeleteCourse", "Удалить курс") }}
