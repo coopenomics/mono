@@ -140,6 +140,24 @@
 
 ## 5. Итог 23–24.12.2026: что уже сделано и проверено
 
+### Предпросмотр собранной документации ветки (вне наших серверов)
+
+Для просмотра ветки до прода без деплоя на наши узлы заведён публичный
+GitHub Pages-сайт `https://coopenomics.github.io/` (репозиторий
+`coopenomics/coopenomics.github.io`, сборка `preview.yml` тем же
+`newsite/build.sh`, что и `docs.blago.coop`, с `robots.txt` noindex).
+Запуск на нужную ветку mono:
+
+```bash
+gh workflow run preview.yml -R coopenomics/coopenomics.github.io \
+  -f mono_ref=docs/c28-124-screenshots-ci
+```
+
+Превью этой ветки: https://coopenomics.github.io/ (сборка из
+`docs/c28-124-screenshots-ci@b0782db5f`). Наш сервер `docs-1` и
+`docs-preview.blago.coop` не задействованы.
+
+
 ### Прогоны и кадры
 
 - **Ядро платформы:** `chairman` (51414341067, 51427933690, 51439215151), `reports` (51414358801), `robot` (51418766766), `chatcoop`, `cardcoop`, `cashier` (51430300315), `expenses` (51430300315, 51430319309, 51442869295, 51447047181), `soviet` (51430309211, 51447055093), `participant` (51436681774) — зелёные, кадры и тексты обновлены. В кадре повестки председателя отражён новый диалог, у реестров расходов/платежей исправлены ширины колонок.
