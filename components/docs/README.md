@@ -43,16 +43,38 @@ python3 -m http.server 8000 --directory /путь/к/coopenomics-docs/site-previ
 ## GraphQL-справочник (SpectaQL)
 
 `components/controller/docs/index.html` — снимок справочника в репозитории; в CI его
-пересобирают из локальной схемы перед сборкой сайта. Локально без запуска backend:
+пересобирают из объединённой схемы ядра и приложений перед сборкой сайта. Локально без запуска backend:
 
 ```bash
 pnpm --filter @coopenomics/controller run generate-schema
+node components/docs/build_combined_schema.mjs
 pnpm --filter @coopenomics/controller run docs
 ```
 
 Первая команда строит `components/controller/schema.gql` из code-first описания,
-вторая собирает `components/controller/docs` по `spectaql-config.yml` с
-`introspection.schemaFile: ./schema.gql` и `servers.url` для адреса API.
+вторая сводит его со снимками схем приложений из `app-schemas/manifest.json` в
+`schema.combined.gql` и заодно пишет фолбек-интроспекцию для песочницы
+(`components/docs/docs/graphql/introspection.json`), третья собирает
+`components/controller/docs` по `spectaql-config.yml` с
+`introspection.schemaFile: ./schema.combined.gql` и `servers.url` для адреса API.
+
+### Песочница GraphiQL
+
+`/graphql/sandbox/` — статическая страница GraphiQL (исходники и бандл лежат в
+`components/docs/docs/graphql/sandbox/`). Конечные точки: testnet и свой сервер.
+Схема всегда берётся интроспекцией выбранного endpoint; если интроспекция
+недоступна, используется `/graphql/introspection.json` — снимок объединённой
+схемы последней сборки. Для запросов с `docs.blago.coop`/`coopenomics.github.io`
+на шлюзе оркестратора включён CORS (`GRAPHQL_CORS_ORIGINS`, `components/orchestrator/src/main.ts`).
+
+### Манифест и храповик
+
+`components/docs/app-schemas/manifest.json` перечисляет приложения каталога,
+их снимки схем, документацию и минимальные baseline-числа операций/покрытия.
+`python3 components/docs/check_schema_ratchet.py` проверяет, что снимки и
+документация не уменьшились; `--check-testnet` дополнительно сверяет префиксы
+живой схемы testnet с манифестом и ловит забытое приложение; `--raise-baseline`
+поднимает пороги до текущих значений. Тесты: `python3 -m unittest discover -s components/docs/tests -p 'test_*.py'`.
 
 ## Операции приложений
 

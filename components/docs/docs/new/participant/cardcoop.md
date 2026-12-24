@@ -13,12 +13,16 @@ tags:
 
 ## Разработчикам
 
-Карта кооператора — приложение каталога `@voskhod/cardcoop` (`app-cardcoop`). Его операции объявляет схема приложения; в типах `@coopenomics/sdk` их нет, рабочий стол обращается к ним по общему GraphQL-адресу узла (`/v1/graphql`):
+Карта кооператора — приложение каталога `@voskhod/cardcoop` (`app-cardcoop`). Его операции объявляет схема приложения; в типах `@coopenomics/sdk` их нет, рабочий стол обращается к ним по общему GraphQL-адресу узла (`/v1/graphql`). Старт входа — переход на `/v1/extensions/cardcoop/entry/start`.
 
-- `cardcoopEntryAvailable` — доступен ли вход по карте в этом кооперативе;
-- `cardcoopEntry(data: { entry_id })` — состояние сессии входа по карте;
-- `cardcoopRequestEntryDisclosure(data: { entry_id, from_coopname })` — запросить анкету у кооператива-источника;
-- `cardcoopTakeEntryProfile(data: { entry_id })` — забрать готовую анкету (ответ отдаётся один раз);
-- старт входа — переход на `/v1/extensions/cardcoop/entry/start`.
+{{ app_operation("cardcoop", "cardcoopMyCard", "Карта кооператора и членство") }}
+
+{{ app_operation("cardcoop", "cardcoopEntryAvailable", "Доступен ли вход по карте") }}
+
+{{ app_operation("cardcoop", "cardcoopEntry", "Сессия входа по карте") }}
+
+{{ app_operation("cardcoop", "cardcoopRequestEntryDisclosure", "Запросить перенос анкеты") }}
+
+{{ app_operation("cardcoop", "cardcoopTakeEntryProfile", "Забрать перенесённую анкету") }}
 
 Данные и членства карты хранит сеть `card.coop`; кооператив подтверждает членство пайщика в реестре.

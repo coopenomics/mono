@@ -70,6 +70,16 @@ description: "DocsSync — цикл актуализации документа�
   сохраняет таблицу «операция → страница» и покрытие приложений. `preview.yml` запускается и по расписанию
   (понедельник 04:00 UTC) из `dev` — еженедельная пересборка справочников и
   предпросмотра.
+- Объединённая схема и песочница: `node components/docs/build_combined_schema.mjs`
+  собирает core + `components/docs/app-schemas/manifest.json` в
+  `schema.combined.gql` и фолбек-интроспекцию для GraphiQL
+  (`/graphql/sandbox/`). Сама песочница загружает схему интроспекцией выбранного
+  endpoint (testnet или свой сервер), фолбек — снимок документации.
+  Храповик: `python3 components/docs/check_schema_ratchet.py [--check-testnet]`,
+  пороги и список приложений — в `manifest.json`, тесты — в
+  `components/docs/tests/`. Новое приложение каталога добавляется в манифест
+  со снимком схемы и разделом документации; уменьшение операций/покрытия
+  валит CI.
 
 ## Сюиты и запуск в CI
 

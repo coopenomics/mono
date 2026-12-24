@@ -810,6 +810,8 @@ def define_env(env):
         "ku": ("ku.graphql", "@voskhod/ku-frontend"),
         "robot": ("autoboard.graphql", "@voskhod/autoboard-frontend"),
         "chatcoop": ("chatcoop.graphql", "@voskhod/chatcoop-frontend"),
+        "cardcoop": ("cardcoop.graphql", "@voskhod/cardcoop-frontend"),
+        "greetings": ("greetings.graphql", "@voskhod/greetings-frontend"),
     }
     _app_schema_text_cache = {}
     _app_ops_cache = {}
@@ -1439,7 +1441,7 @@ def define_env(env):
         if op["description"]:
             body.append(op["description"])
         # Вызов через SDK
-        client_import = "src/platform/client" if app in ("robot", "chatcoop") else "src/shared/api/client"
+        client_import = "src/platform/client" if app in ("robot", "chatcoop", "cardcoop", "greetings") else "src/shared/api/client"
         has_args = bool(op.get("args"))
         variable_lines = _render_variables_lines(op.get("args", []), types) if has_args else []
         if sdk_entry:

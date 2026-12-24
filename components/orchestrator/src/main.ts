@@ -71,6 +71,27 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: process.env.NODE_ENV === 'production' ? ['log', 'warn', 'error', 'fatal'] : undefined,
   });
+  // GraphiQL-песочнице документации нужен доступ к шлюзу с домена документации.
+  // Набор приложений у каждого кооператива свой, поэтому песочница берёт схему
+  // интроспекцией выбранного endpoint; без CORS браузер её не прочитает.
+  // Свой домен документации/стенда добавляется через GRAPHQL_CORS_ORIGINS.
+  const docsOrigins = (
+    process.env.GRAPHQL_CORS_ORIGINS ??
+    'https://docs.blago.coop,https://docs-preview.blago.coop,https://coopenomics.github.io'
+  )
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.enableCors({
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      const allowed =
+        !origin ||
+        docsOrigins.includes(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      callback(null, allowed);
+    },
+    methods: ['GET', 'POST', 'OPTIONS'],
+  });
   // Публичные запросы к приложениям (вебхуки внешних служб) — сырым телом:
   // подпись вебхука считается по байтам тела. Разбор подключён раньше
   // разбора JSON и забирает только эти адреса.

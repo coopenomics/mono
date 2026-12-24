@@ -100,14 +100,30 @@ def typedoc_operation_name(data, ref):
     return None
 
 
-APP_SCHEMA_FILES = {
-    "marketplace": "marketplace.graphql",
-    "blagorost": "capital.graphql",
-    "edubridge": "edubridge.graphql",
-    "ku": "ku.graphql",
-    "robot": "autoboard.graphql",
-    "chatcoop": "chatcoop.graphql",
-}
+APP_SCHEMA_DIR = ROOT / "components" / "docs" / "app-schemas"
+
+
+def load_app_schema_files():
+    manifest_path = APP_SCHEMA_DIR / "manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        result = {}
+        for app in manifest.get("apps", []):
+            schema = app.get("schema")
+            if schema:
+                result[app["id"]] = schema
+        return result
+    return {
+        "marketplace": "marketplace.graphql",
+        "blagorost": "capital.graphql",
+        "edubridge": "edubridge.graphql",
+        "ku": "ku.graphql",
+        "robot": "autoboard.graphql",
+        "chatcoop": "chatcoop.graphql",
+    }
+
+
+APP_SCHEMA_FILES = load_app_schema_files()
 
 
 def app_schema_ops(app):

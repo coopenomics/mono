@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "core": {
+    "min_queries": 150,
+    "min_mutations": 174
+  },
+  "apps": [
+    {
+      "id": "marketplace",
+      "package": "@voskhod/marketplace",
+      "prefix": "marketplace",
+      "schema": "marketplace.graphql",
+      "sdk": "marketplace.sdk.json",
+      "docs": ["marketplace"],
+      "documented": true,
+      "min_queries": 114,
+      "min_mutations": 109,
+      "min_documented": 200
+    },
+    {
+      "id": "blagorost",
+      "package": "@voskhod/capital",
+      "prefix": "capital",
+      "schema": "capital.graphql",
+      "sdk": "blagorost.sdk.json",
+      "docs": ["blagorost"],
+      "documented": true,
+      "min_queries": 63,
+      "min_mutations": 106,
+      "min_documented": 157
+    },
+    {
+      "id": "edubridge",
+      "package": "@voskhod/edubridge",
+      "prefix": "edubridge",
+      "schema": "edubridge.graphql",
+      "sdk": "edubridge.sdk.json",
+      "docs": ["edubridge"],
+      "documented": true,
+      "min_queries": 51,
+      "min_mutations": 53,
+      "min_documented": 102
+    },
+    {
+      "id": "ku",
+      "package": "@voskhod/ku",
+      "prefix": "ku",
+      "schema": "ku.graphql",
+      "sdk": "ku.sdk.json",
+      "docs": ["ku"],
+      "documented": true,
+      "min_queries": 7,
+      "min_mutations": 21,
+      "min_documented": 28
+    },
+    {
+      "id": "robot",
+      "package": "@voskhod/autoboard",
+      "prefix": "autoboard",
+      "schema": "autoboard.graphql",
+      "sdk": "robot.sdk.json",
+      "docs": ["robot"],
+      "documented": true,
+      "min_queries": 5,
+      "min_mutations": 3,
+      "min_documented": 8
+    },
+    {
+      "id": "chatcoop",
+      "package": "@voskhod/chatcoop",
+      "prefix": "chatcoop",
+      "schema": "chatcoop.graphql",
+      "sdk": "chatcoop.sdk.json",
+      "docs": ["chatcoop"],
+      "documented": true,
+      "min_queries": 15,
+      "min_mutations": 12,
+      "min_documented": 27
+    },
+    {
+      "id": "cardcoop",
+      "package": "@voskhod/cardcoop",
+      "prefix": "cardcoop",
+      "schema": "cardcoop.graphql",
+      "sdk": "cardcoop.sdk.json",
+      "docs": ["participant/cardcoop.md"],
+      "documented": true,
+      "min_queries": 3,
+      "min_mutations": 2,
+      "min_documented": 5
+    },
+    {
+      "id": "greetings",
+      "package": "@voskhod/greetings",
+      "prefix": "greetings",
+      "schema": "greetings.graphql",
+      "sdk": "greetings.sdk.json",
+      "docs": [],
+      "documented": false,
+      "min_queries": 9,
+      "min_mutations": 5,
+      "min_documented": 0
+    },
+    {
+      "id": "dadata",
+      "package": "@voskhod/dadata",
+      "prefix": null,
+      "schema": null,
+      "sdk": null,
+      "docs": ["dadata"],
+      "documented": true,
+      "min_queries": 0,
+      "min_mutations": 0,
+      "min_documented": 0
+    }
+  ]
+}
