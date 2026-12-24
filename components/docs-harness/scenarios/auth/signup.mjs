@@ -108,21 +108,40 @@ export default async ({ page, shot, env }) => {
   );
 
   await visibleButton(page, 'Продолжить').click();
-  await page.waitForSelector('label:has-text("Пароль")', { timeout: 30_000 });
+  await page.waitForTimeout(1800);
+
+  // --- 3. Программа участия (если программ в кооперативе несколько) ---
+  const programHeading = page.locator('text=Выберите программу, в которой вы хотите участвовать');
+  if (await programHeading.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true).catch(() => false)) {
+    await page.waitForTimeout(500);
+    await clearNotifications(page);
+    await shot(
+      page,
+      '06-program',
+      'Шаг «Программа участия»: выбор одной из доступных программ кооператива — «Программа Генерация» или «Программа Благорост». От программы зависят заявление и условия взноса.',
+    );
+    await page.locator('.base-radio-card', { hasText: 'Программа Генерация' }).first().click();
+    await page.waitForTimeout(400);
+    await visibleButton(page, 'Продолжить').click();
+  }
+
+  // --- 4. Пароль входа ---
+  const pwdLabel = page.locator('label:has-text("Пароль"):visible').first();
+  await pwdLabel.waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(
     page,
-    '06-password',
+    '07-password',
     'Шаг «Пароль для входа»: задайте пароль и повторите его. Ключ подписи создаётся автоматически и хранится зашифрованным — для входа нужен только пароль.',
   );
 
-  const pwd = page.locator('label:has-text("Пароль")').first().locator('input').first();
+  const pwd = page.locator('label:has-text("Пароль"):visible').first().locator('input').first();
   await pwd.fill(HARNESS_PASSWORD);
-  await page.locator('label:has-text("Повторите пароль")').first().locator('input').first().fill(HARNESS_PASSWORD);
+  await page.locator('label:has-text("Повторите пароль"):visible').first().locator('input').first().fill(HARNESS_PASSWORD);
   await page.waitForTimeout(300);
   await visibleButton(page, 'Продолжить').click();
 
-  // --- 3. Проверка заявления и согласий ---
+  // --- 5. Проверка заявления и согласий ---
   await page.waitForSelector('text=Проверьте заявление', { timeout: 90_000 });
   await page.waitForSelector('.statement', { timeout: 90_000 });
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
@@ -130,7 +149,7 @@ export default async ({ page, shot, env }) => {
   await clearNotifications(page);
   await shot(
     page,
-    '07-read-statement',
+    '08-read-statement',
     'Шаг «Проверьте заявление»: платформа сформировала заявление на вступление с данными пайщика и кооператива; ниже — флажки согласия с документами и Уставом кооператива.',
   );
 
@@ -156,14 +175,14 @@ export default async ({ page, shot, env }) => {
   await page.waitForTimeout(400);
   await visibleButton(page, 'Продолжить').click();
 
-  // --- 4. Собственноручная подпись заявления ---
+  // --- 6. Собственноручная подпись заявления ---
   await page.waitForSelector('text=Оставьте собственноручную подпись в рамке', { timeout: 30_000 });
   const canvas = page.locator('.signature-container canvas').first();
   await canvas.waitFor({ state: 'visible', timeout: 15_000 });
   await page.waitForTimeout(600);
   await shot(
     page,
-    '08-sign-statement',
+    '09-sign-statement',
     'Шаг «Подпишите заявление»: оставьте собственноручную подпись мышью или пальцем в рамке — она будет объединена с электронной подписью.',
   );
 
@@ -179,21 +198,21 @@ export default async ({ page, shot, env }) => {
     await page.waitForTimeout(400);
     await shot(
       page,
-      '09-sign-statement-drawn',
+      '10-sign-statement-drawn',
       'Подпись нанесена на холст. Кнопка «Продолжить» подписывает заявление и документы регистрации электронной подписью и отправляет заявку.',
     );
   }
 
   await visibleButton(page, 'Продолжить').click();
 
-  // --- 5. Оплата вступительного взноса ---
+  // --- 7. Оплата вступительного взноса ---
   await page.waitForSelector('text=Пожалуйста, совершите оплату', { timeout: 90_000 });
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(800);
   await clearNotifications(page);
   await shot(
     page,
-    '10-pay-initial',
+    '11-pay-initial',
     'Шаг «Вступительный взнос»: заявление отправлено, платформа выставила счёт на вступительный и минимальный паевой взносы. Оплата — с банковского счёта вступающего пайщика (QR или реквизиты).',
   );
 };

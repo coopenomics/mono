@@ -12,11 +12,11 @@ nav:
     - Лицензия: installation/index.md
 
   - Пайщику:
-    - Вступление в кооператив:
-      - registration/index.md
-      - Вступить в пайщики: registration/join.md
-      - Принять пайщика: registration/accept.md
+    - Вступление в кооператив: registration/index.md
+    - Вступить в пайщики: registration/join.md
+    - Принять пайщика: registration/accept.md
     - Вход в систему: auth/signin.md
+    - Восстановление доступа: auth/recover.md
     - Кошелёк:
       - Обзор: participant/wallet.md
       - Паевой взнос: participant/wallet-topup.md
