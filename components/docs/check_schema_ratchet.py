@@ -176,20 +176,24 @@ def check(root=ROOT, check_testnet=None, do_raise=False, out=sys.stdout):
         return errors, warnings, notes
 
     core_text = core_path.read_text(encoding="utf-8") if core_path.is_file() else ""
-    if not core_text:
-        errors.append(f"нет схемы ядра: {core_path} (сгенерируйте `pnpm -F @coopenomics/controller run generate-schema`)")
     core_q = root_fields(core_text, "Query")
     core_m = root_fields(core_text, "Mutation")
     counts = {"core": {"Query": len(core_q), "Mutation": len(core_m)}, "apps": {}}
     core_cfg = manifest.get("core", {})
     min_q, min_m = int(core_cfg.get("min_queries", 0)), int(core_cfg.get("min_mutations", 0))
-    if len(core_q) < min_q:
-        errors.append(f"храповик ядра: Query {len(core_q)} < baseline {min_q}")
-    if len(core_m) < min_m:
-        errors.append(f"храповик ядра: Mutation {len(core_m)} < baseline {min_m}")
-    if len(core_q) > min_q or len(core_m) > min_m:
-        notes.append(f"ядро выросло: Query {len(core_q)}/{min_q}, Mutation {len(core_m)}/{min_m} — можно поднять baseline")
-    notes.append(f"Ядро: Query {len(core_q)}/{min_q}, Mutation {len(core_m)}/{min_m}")
+    if not core_text:
+        warnings.append(
+            "схема ядра не сгенерирована — количественный храповик ядра пропущен "
+            "(в docs-CI он проверяется после generate-schema; локально: pnpm -F @coopenomics/controller run generate-schema)"
+        )
+    else:
+        if len(core_q) < min_q:
+            errors.append(f"храповик ядра: Query {len(core_q)} < baseline {min_q}")
+        if len(core_m) < min_m:
+            errors.append(f"храповик ядра: Mutation {len(core_m)} < baseline {min_m}")
+        if len(core_q) > min_q or len(core_m) > min_m:
+            notes.append(f"ядро выросло: Query {len(core_q)}/{min_q}, Mutation {len(core_m)}/{min_m} — можно поднять baseline")
+        notes.append(f"Ядро: Query {len(core_q)}/{min_q}, Mutation {len(core_m)}/{min_m}")
 
     doc_refs = app_operation_refs(docs_dir)
     known_roots = {("Query", n) for n in core_q} | {("Mutation", n) for n in core_m}

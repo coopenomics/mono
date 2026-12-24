@@ -67,14 +67,83 @@ pnpm --filter @coopenomics/controller run docs
 схемы последней сборки. Для запросов с `docs.blago.coop`/`coopenomics.github.io`
 на шлюзе оркестратора включён CORS (`GRAPHQL_CORS_ORIGINS`, `components/orchestrator/src/main.ts`).
 
-### Манифест и храповик
+### Манифест и храповик приложений
 
-`components/docs/app-schemas/manifest.json` перечисляет приложения каталога,
-их снимки схем, документацию и минимальные baseline-числа операций/покрытия.
-`python3 components/docs/check_schema_ratchet.py` проверяет, что снимки и
-документация не уменьшились; `--check-testnet` дополнительно сверяет префиксы
-живой схемы testnet с манифестом и ловит забытое приложение; `--raise-baseline`
-поднимает пороги до текущих значений. Тесты: `python3 -m unittest discover -s components/docs/tests -p 'test_*.py'`.
+`components/docs/app-schemas/manifest.json` — единый реестр приложений каталога
+в документации. На каждое приложение в нём записаны:
+
+- `id`, `package`, префикс полей `prefix`;
+- `schema` — снимок клиентской схемы (`<app>.graphql`), `sdk` — карта
+  экспортов локального SDK (`<app>.sdk.json`);
+- `docs` — папка/страницы документации и флаг `documented`;
+- `min_queries`, `min_mutations`, `min_documented` — baseline-пороги;
+- у ядра — `core.min_queries` / `core.min_mutations`.
+
+Сейчас в манифесте 9 приложений: 7 документированных (`marketplace`,
+`blagorost`, `edubridge`, `ku`, `robot`, `chatcoop`, `cardcoop`), `greetings`
+(схема снята, документация приложения ещё не написана — предупреждение, не
+ошибка) и `dadata` (работает через операции ядра).
+
+**Храповик** — это `components/docs/check_schema_ratchet.py`: пороги могут
+только расти. Скрипт падает, если:
+
+- у приложения из манифеста нет снимка схемы/SDK-карты/страницы документации;
+- число Query/Mutation приложения или ядра упало ниже baseline;
+- у приложения появилось корневое поле без его префикса;
+- покрытие документации (`app_operation`) упало ниже `min_documented`;
+- `app_operation` ссылается на приложение, которого нет в манифесте;
+- `--check-testnet` нашёл на testnet корневые поля, которых нет ни в ядре, ни
+  в снимках приложений (забыли новое приложение или не обновили снимок).
+
+`--raise-baseline` поднимает пороги до текущих значений (только вверх);
+`--check-testnet` по умолчанию ходит на
+`https://testnet.coopenomics.world/backend/v1/graphql`.
+
+**Где подключено:**
+
+- базовый `pnpm check` в mono (`scripts/check.sh`, ярус A «границы») и
+  отдельный `pnpm check:docs-ratchet` — при добавлении приложения в mono
+  нельзя забыть манифест и документацию;
+- `.github/workflows/check.yaml` — тот же `pnpm check` на релизных ветках;
+- `preview.yml` (GitHub Pages) и `publish-blago-docs.yaml` (C9S/coopenomics) —
+  шаг `Check schema ratchet` вместе с unit-тестами и `--check-testnet`;
+- еженедельный запуск `preview.yml` (понедельник 04:00 UTC) прогоняет всё это
+  автоматически.
+
+**Добавить новое приложение каталога:**
+
+1. скопировать `frontend/schema.graphql` приложения в
+   `components/docs/app-schemas/<id>.graphql` и при необходимости карту SDK в
+   `<id>.sdk.json`;
+2. добавить запись в `manifest.json` с префиксом, путями `docs`, минимальными
+   `min_queries`/`min_mutations`/`min_documented`;
+3. добавить страницы в `components/docs/docs/new/<id>/` и подключить их в
+   `nav/apps.yml`, `newsite/build.sh`, карточку приложения;
+4. проставить на страницах `{{ app_operation("<id>", "<операция>") }}`;
+5. выполнить `python3 components/docs/check_schema_ratchet.py --check-testnet`,
+   затем `--raise-baseline`, и `python3 -m unittest discover -s components/docs/tests -p 'test_*.py'`.
+
+Тесты храповика и песочницы: `components/docs/tests/test_schema_ratchet.py`
+(уменьшение операций/покрытия, пропавшая схема, чужой префикс, неизвестное
+приложение, подъём baseline, сборка combined-схемы, ассеты GraphiQL).
+
+**CORS и релиз.** GraphiQL с домена документации ходит на `/backend/v1/graphql`
+напрямую из браузера. В `components/orchestrator/src/main.ts` включён CORS
+только для `docs.blago.coop`, `docs-preview.blago.coop`, `coopenomics.github.io`
+и localhost; чужой origin получает отказ, credentials не включены (токен
+передаётся заголовком `Authorization`). Свой домен документации/стенда
+задаётся переменной `GRAPHQL_CORS_ORIGINS` в окружении оркестратора (можно
+добавить в плейбук/`docker-compose` узла, если нужен нестандартный домен).
+Изменение безопасно для прода: это не открытый `*`, а фиксированный список
+доменов документации; до выкатки на узле live-интроспекция с сайта недоступна,
+и песочница показывает фолбек-схему.
+
+**Подготовка релиза.** Изменения оркестратора (`graphql-cors.ts`), объединённой
+схемы, манифеста и песочницы лежат в ветке `docs/sdk-operations-accordion`
+(PR #389); после merge в `dev` релиз идёт обычным `pnpm run cut` →
+`pnpm run testnet` → `pnpm run production`. После выкатки проверить
+`Access-Control-Allow-Origin` на `POST https://testnet.coopenomics.world/backend/v1/graphql`
+с `Origin: https://coopenomics.github.io`.
 
 ## Операции приложений
 

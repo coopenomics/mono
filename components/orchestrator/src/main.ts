@@ -6,6 +6,7 @@ import { loadAppConfig } from './config/app-config';
 import { createOrchestratorDb } from './database/database.module';
 import { runOrchestratorMigrations } from './database/migrations';
 import { upsertSubgraph } from './gateway/subgraph-registry.service';
+import { isAllowedGraphqlCorsOrigin, parseGraphqlCorsOrigins } from './gateway/graphql-cors';
 
 /**
  * Перед стартом Apollo Gateway применяем миграции схемы и записываем
@@ -75,20 +76,10 @@ async function bootstrap() {
   // Набор приложений у каждого кооператива свой, поэтому песочница берёт схему
   // интроспекцией выбранного endpoint; без CORS браузер её не прочитает.
   // Свой домен документации/стенда добавляется через GRAPHQL_CORS_ORIGINS.
-  const docsOrigins = (
-    process.env.GRAPHQL_CORS_ORIGINS ??
-    'https://docs.blago.coop,https://docs-preview.blago.coop,https://coopenomics.github.io'
-  )
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const docsOrigins = parseGraphqlCorsOrigins();
   app.enableCors({
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      const allowed =
-        !origin ||
-        docsOrigins.includes(origin) ||
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-      callback(null, allowed);
+      callback(null, isAllowedGraphqlCorsOrigin(origin, docsOrigins));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
   });
