@@ -44,5 +44,5 @@ info:
   x-introItems:
     - title: 'Песочница GraphiQL'
       url: '/graphql/sandbox/'
-      description: 'Интерактивные запросы к testnet или своему серверу: схема берётся интроспекцией выбранной конечной точки.'
+      description: '[Открыть песочницу GraphiQL →](/graphql/sandbox/). Интерактивные запросы к testnet или своему серверу; схема берётся интроспекцией выбранной конечной точки.'
   # x-url: https://testnet.coopenomics.world/backend/v1/graphql
