@@ -12,6 +12,7 @@ nav:
     - Лицензия: installation/index.md
 
   - Пайщику:
+    - participant/index.md
     - Вступление в кооператив: registration/index.md
     - Вступить в пайщики: registration/join.md
     - Принять пайщика: registration/accept.md
