@@ -36,12 +36,12 @@
 
 - [x] `registration/join.md` — переведён на `sdk_operation` / `sdk_class` (вступление в пайщики).
 - [x] `registration/dev.md` — переведён на `sdk_operation` / `sdk_class`.
-- [ ] `registration/accept.md` — принять пайщика.
-- [ ] `accounts/index.md`
+- [x] `registration/accept.md` — переведён на `sdk_operation` / `sdk_class` (подтверждение платежа, повестка и голосование, решение совета, анкеты кандидата, добавление пайщика).
+- [x] `accounts/index.md`
 - [ ] `factory/index.md`
 - [ ] `installation/dev/{auth,graphql,init,sdk}.md`
 - [ ] `participant/{contacts,documents,meetings,payments,profile,requisites,wallet,wallet-refund,wallet-topup}.md`
-- [ ] `council/{agenda,documents,meetings,participants,payments}.md`
+- [ ] `council/{agenda,documents,meetings,participants,payments}.md` — `participants.md` и `payments.md` переведены; остались `agenda.md`, `documents.md`, `meetings.md`.
 - [ ] `chairman/{approval-requests,app-store,board-members,cooperative-branches,cooperative-contacts,cooperative-key,registration-fees,start-pages}.md`
 
 Отдельно проверить страницы без технического раздела: `signature/index.md`, `contracts/index.md`, `blockchain/*`, `cashier/*`, `expenses/*`, `buh/*`, `meet/*`, страницы приложений (`marketplace`, `edubridge`, `blagorost`, `ku`, `robot`, `chatcoop`, `cardcoop`) — какие запросы, мутации и классы SDK нужны по фактам кода.
@@ -79,4 +79,5 @@
 
 - 2026-12-24 — создан план; настроен SpectaQL из локальной `schema.gql`, шаг генерации добавлен в `preview.yml` и `publish-blago-docs.yaml`; исправлен визуальный дефект заголовка аккордеона.
 - 2026-12-24 — из страниц вступления убраны подсказки реквизитов и адреса (`dadata`): это функциональность приложения, не ядра; в ядре реквизиты вводятся вручную.
+- 2026-12-24 — переведены на аккордеоны `registration/accept.md`, `accounts/index.md`, `council/participants.md`, `council/payments.md`; Создание платежа и начальный платёж в реестре платежей уточнены до экспортов `Wallet` и `Participants`.
 - 2026-12-24 — SpectaQL из локальной схемы проверен в предпросмотре run 51593526819; в `spectaql-config.yml` добавлен `servers.url` (SpectaQL 3 требует его даже при `schemaFile`); `publish-blago-docs.yaml` обновлён в `C9S/coopenomics` (master), `preview.yml` — в `coopenomics/coopenomics.github.io`.

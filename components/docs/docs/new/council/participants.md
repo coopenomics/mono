@@ -33,82 +33,38 @@ tags:
 
 {{ dev_schema_source() }}
 
+{{ sdk_install() }}
+
 ### Кандидаты на вступление (`candidates`)
 
 {{ get_graphql_doc("query.candidates") }}
 
-Селектор запроса и типы входа — в `src/queries/registration/getCandidates.ts` (модуль `Queries.Registration` в рантайме SDK). В сгенерированной документации TypeDoc этот запрос может не иметь отдельной страницы модуля — ориентируйтесь на поле `candidates` в GraphQL и типы `CandidateFilterInput`, `PaginationInput`.
+Селектор запроса и типы входа — в `src/queries/registration/getCandidates.ts` (экспорт `getCandidatesQuery`). Отдельного модуля `Queries.Registration.GetCandidates` в TypeDoc нет; используйте поле `candidates` в GraphQL и типы `CandidateFilterInput`, `PaginationInput`.
+
+### Программа вступления и анкеты кандидата
+
+{{ sdk_operation("Queries.Registration.GetCandidateIntake", "Программа вступления и анкеты кандидата") }}
 
 ### Поиск по приватным данным аккаунтов
 
-{{ get_sdk_doc("Queries", "Accounts", "SearchPrivateAccounts") }} | {{ get_graphql_doc("query.searchPrivateAccounts") }}
-
-{{ get_typedoc_desc("Queries.Accounts.SearchPrivateAccounts") }}
-
-{{ get_typedoc_input("Queries.Accounts.SearchPrivateAccounts") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Accounts.SearchPrivateAccounts", "IOutput") }}
+{{ sdk_operation("Queries.Accounts.SearchPrivateAccounts", "Поиск по приватным данным аккаунтов") }}
 
 ### Список аккаунтов
 
-{{ get_sdk_doc("Queries", "Accounts", "GetAccounts") }} | {{ get_graphql_doc("query.getAccounts") }}
-
-{{ get_typedoc_desc("Queries.Accounts.GetAccounts") }}
-
-{{ get_typedoc_input("Queries.Accounts.GetAccounts") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Accounts.GetAccounts", "IOutput") }}
+{{ sdk_operation("Queries.Accounts.GetAccounts", "Список аккаунтов") }}
 
 ### Добавить пайщика
 
-{{ get_sdk_doc("Mutations", "Participants", "AddParticipant") }} | {{ get_graphql_doc("Mutation.addParticipant") }}
-
-{{ get_typedoc_desc("Mutations.Participants.AddParticipant") }}
-
-{{ get_typedoc_input("Mutations.Participants.AddParticipant") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Participants.AddParticipant", "IOutput") }}
+{{ sdk_operation("Mutations.Participants.AddParticipant", "Добавить пайщика без заявления") }}
 
 ### Обновить аккаунт
 
-{{ get_sdk_doc("Mutations", "Accounts", "UpdateAccount") }} | {{ get_graphql_doc("Mutation.updateAccount") }}
-
-{{ get_typedoc_desc("Mutations.Accounts.UpdateAccount") }}
-
-{{ get_typedoc_input("Mutations.Accounts.UpdateAccount") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Accounts.UpdateAccount", "IOutput") }}
+{{ sdk_operation("Mutations.Accounts.UpdateAccount", "Обновить данные аккаунта") }}
 
 ### Заявление на вступление (генерация)
 
-{{ get_sdk_doc("Mutations", "Participants", "GenerateParticipantApplication") }} | {{ get_graphql_doc("Mutation.generateParticipantApplication") }}
-
-{{ get_typedoc_desc("Mutations.Participants.GenerateParticipantApplication") }}
-
-{{ get_typedoc_input("Mutations.Participants.GenerateParticipantApplication") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Participants.GenerateParticipantApplication", "IOutput") }}
+{{ sdk_operation("Mutations.Participants.GenerateParticipantApplication", "Сгенерировать заявление на вступление") }}
 
 ### Начальный платёж (в контексте регистрации пайщика)
 
-{{ get_sdk_doc("Mutations", "Participants", "CreateInitialPayment") }} | {{ get_graphql_doc("Mutation.createInitialPayment") }}
-
-{{ get_typedoc_desc("Mutations.Participants.CreateInitialPayment") }}
-
-{{ get_typedoc_input("Mutations.Participants.CreateInitialPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Participants.CreateInitialPayment", "IOutput") }}
-
-
+{{ sdk_operation("Mutations.Participants.CreateInitialPayment", "Выставить регистрационный платёж") }}
