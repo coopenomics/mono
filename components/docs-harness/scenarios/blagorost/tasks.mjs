@@ -115,31 +115,38 @@ export default async ({ page, context, shot, env }) => {
   await shot(
     page,
     '01-board',
-    'Доска задач компонента «MVP v1» у мастера: четыре задачи (две DONE, две IN_PROGRESS). В строке слева — иконка приоритета, номер id и компактный чип времени (факт/план); по центру — название с метками; справа — chip статуса и стопка аватарок исполнителей.',
+    'Доска задач компонента «MVP v1» у мастера: четыре задачи — две «Выполнена», две «В работе». В строке слева номер id, приоритет и чип времени, по центру — название, справа — статус и исполнитель. Создать задачу можно кнопкой «Задача» в шапке вкладки.',
   );
 
   // ============================================================================
   // КАДР 2. Диалог «Создать задачу» (заполнен мастером)
   // ============================================================================
-  // FAB-action открывается hotkey'ем T (см. capital-fab-hotkeys.ts).
-  await page.keyboard.press('KeyT');
-  await page.waitForTimeout(1000);
-
-  // Заполняем поля диалога — title, description, estimate. Селекторы по label.
-  await page.locator('label:has-text("Название задачи") input').first().fill('Новая задача — пример заполнения').catch(() => {});
-  await page.locator('label:has-text("Описание задачи") textarea').first().fill('Краткое описание. На этом этапе исполнители не задаются — назначим позже на странице задачи.').catch(() => {});
-  await page.locator('label:has-text("Оценка (часы)") input').first().fill('8').catch(() => {});
-
+  // Новый стол: главная кнопка «Задача» в шапке вкладки вместо FAB.
+  const createTaskBtn = page
+    .locator('.tabbar__actions button:has-text("Задача"), button[aria-label="Создать задачу"]')
+    .first();
+  await createTaskBtn.waitFor({ state: 'visible', timeout: 15000 });
+  await createTaskBtn.click();
+  const taskDialog = page.locator('div.q-dialog:visible').last();
+  await taskDialog.locator('.linear-create__title').waitFor({ state: 'visible', timeout: 15000 });
+  await taskDialog.locator('.linear-create__title').fill('Новая задача — пример заполнения');
+  await taskDialog.locator('.linear-create__desc').fill(
+    'Краткое описание. На этом этапе исполнители не задаются — назначим позже на странице задачи.',
+  );
+  await taskDialog.locator('.prop-pill', { hasText: 'Оценка' }).click();
+  await page.locator('.estimate-preset', { hasText: '8ч' }).first().click();
   await page.waitForTimeout(500);
   await nukePersistentRightBeforeShot(page);
   await clearNotifications(page);
   await shot(
     page,
     '02-create-dialog',
-    'Диалог «Создать задачу» с заполненными полями: «Название задачи», «Описание задачи», «Приоритет», «Статус», «Оценка (часы)» 8. Исполнители на этом этапе не указываются — назначаются позже на самой задаче',
+    'Диалог «Создать задачу»: «Название задачи», «Описание задачи», пилюли статуса, приоритета, исполнителей, оценки (8 ч) и меток, переключатель «Создать ещё одну задачу». Исполнители на этом этапе не указываются — назначаются позже на самой задаче.',
   );
 
-  await closeAnyDialog(page);
+  await taskDialog.locator('button:has-text("Отмена")').click();
+  await page.locator('div.q-dialog:visible').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(400);
 
   // ============================================================================
   // КАДР 3. Sidebar задачи у МАСТЕРА (ant)
@@ -147,13 +154,14 @@ export default async ({ page, context, shot, env }) => {
   // Кликаем на задачу в IN_PROGRESS (Документация модулей) — там наглядно видно
   // активный набор кнопок мастера: SET_DONE, SET_ESTIMATE, SET_PRIORITY, переходы.
   await page.locator('text=Документация модулей').first().click();
-  await page.waitForTimeout(800);
+  await page.waitForSelector('.edit-req-panel__title-input, text=Документация модулей', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1200);
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await clearNotifications(page);
   await shot(
     page,
     '03-sidebar-master',
-    'Страница задачи «Документация модулей» у мастера: статус IN_PROGRESS, доступны переходы в DONE и CANCELED, поле оценки редактируется, можно переназначить исполнителя и ответственного',
+    'Задача «Документация модулей» открыта карточкой поверх списка у мастера: статус «В работе», приоритет «Средний», исполнитель Петров И. С., оценка 4 ч, кнопки «Таймер» и «Время» и лента активности. Мастер видит и редактирует поля задачи.',
   );
 
   // Запоминаем URL открытой задачи — переоткроем её под исполнителем.
@@ -175,7 +183,7 @@ export default async ({ page, context, shot, env }) => {
   await shot(
     ivanPage,
     '04-sidebar-executor',
-    'Та же задача глазами исполнителя ivanpetrov: статус IN_PROGRESS, доступен переход только в ON_REVIEW; кнопки изменения оценки, приоритета и переназначения скрыты или серые',
+    'Та же задача глазами исполнителя ivanpetrov: статус «В работе», поля статуса, приоритета и исполнителей только для чтения; исполнитель может запустить «Таймер» или добавить «Время» вручную.',
   );
   await ivanCtx.close();
 
@@ -192,13 +200,24 @@ export default async ({ page, context, shot, env }) => {
   // что мы дошли до /capital/tracker и контент отрендерился.
   await ekaPage.waitForSelector('text=MVP v1', { timeout: 60000 });
   await ekaPage.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await ekaPage.waitForTimeout(2000);
+  await ekaPage.waitForTimeout(1500);
   await nukePersistentRightBeforeShot(ekaPage);
   await clearNotifications(ekaPage);
   await shot(
     ekaPage,
     '05-tracker-tickets',
-    'Страница «Моё время» у ekaterina: внутри проекта MVP v1 видна задача без estimate «Исследование альтернативных адаптеров кошелька» с накопленными часами по почасовому начислению',
+    'Страница «Моё время» у ekaterina: сверху карточки «Доступно», «В ожидании» и «Подтверждено», ниже таблица компонентов с часами по задачам — у компонента «MVP v1» видны 20 ч доступных по выполненной задаче и 3 ч в работе по задаче без оценки.',
+  );
+
+  // Раскрываем строку компонента — правая панель с фактами и задачами времени.
+  await ekaPage.locator('tr:has-text("MVP v1")').first().click();
+  await ekaPage.waitForSelector('text=Задачи компонента', { timeout: 15000 }).catch(() => {});
+  await ekaPage.waitForTimeout(1000);
+  await clearNotifications(ekaPage);
+  await shot(
+    ekaPage,
+    '06-tracker-tasks',
+    'Строка компонента «MVP v1» в «Моём времени» раскрыта справа: доступные и идущие в работе часы, список задач компонента («Виджет балансов и истории операций» — выполнена, «Исследование альтернативных адаптеров кошелька» — в работе) и записи времени по выбранной задаче.',
   );
   await ekaCtx.close();
 };

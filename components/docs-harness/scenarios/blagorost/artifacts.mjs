@@ -79,32 +79,26 @@ async function closeMaximizedDialog(page) {
 }
 
 async function openArtifactByTitle(page, title, extraDelay = 1500) {
-  // На странице компонента/проекта список делает router.push к отдельной странице
-  // detail (component-requirement-detail / project-requirement-detail) — это НЕ
-  // q-dialog, а полноценная страница с EditRequirementPanel.
+  // Строка списка открывает полноценную страницу detail (router.push).
   const row = page.locator(`tr:has-text("${title}")`).first();
-  await row.waitFor({ state: 'visible', timeout: 10000 });
-  await Promise.all([
-    page.waitForURL((url) => url.pathname.includes('/requirements/'), { timeout: 12000 }),
-    row.click(),
-  ]);
-  await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
-  // Ждём, пока в q-bar появится title-input с текстом нашего артефакта.
+  await row.waitFor({ state: 'visible', timeout: 15000 });
+  await row.click();
+  await page.waitForSelector('.edit-req-panel__title-input', { timeout: 15000 });
   await page.waitForFunction(
-    (expected) =>
-      Array.from(document.querySelectorAll('.q-bar input')).some((i) =>
-        (i.value ?? '').includes(expected),
-      ),
+    (expected) => {
+      const el = document.querySelector('.edit-req-panel__title-input');
+      return !!el && (el.value ?? '').includes(expected);
+    },
     title,
-    { timeout: 12000 },
+    { timeout: 15000 },
   );
+  await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(extraDelay); // редакторы (BPMN/Drawio) рендерят канвас
 }
 
-async function backToList(page) {
-  // На странице detail в шапке EditRequirementPanel есть «✕ Закрыть» либо кнопка
-  // «Назад» в основном layout'е. Безопаснее — page.goBack(), он вернёт к списку.
-  await page.goBack();
+async function backToList(page, listUrl, marker) {
+  await page.goto(listUrl, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector(`text=${marker}`, { timeout: 20000 });
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(500);
 }
@@ -112,6 +106,9 @@ async function backToList(page) {
 export default async ({ page, context, shot, env }) => {
   await loginAsChairman(page, context);
   await dismissOnboardingDialogs(page);
+
+  const componentListUrl = `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/components/${COMPONENT_HASH}/requirements`;
+  const projectListUrl = `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/projects/${PROJECT_HASH}/requirements`;
 
   // Перед артефактами переводим компонент из «Ожидает» в «Активен» через UI —
   // на «Ожидает» FAB не показывает действий, артефакт не создашь.
@@ -143,10 +140,7 @@ export default async ({ page, context, shot, env }) => {
   await clearNotifications(page);
 
   // --- 01: список артефактов компонента ---
-  await page.goto(
-    `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/components/${COMPONENT_HASH}/requirements`,
-    { waitUntil: 'domcontentloaded' },
-  );
+  await page.goto(componentListUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   // На капитальной странице может всплыть persistent-диалог «Прочитайте и подпишите»
   // (Положение ЦПП Кошелёк) — на ant'е он уже подписан, но фронт держит его в DOM.
@@ -187,21 +181,24 @@ export default async ({ page, context, shot, env }) => {
   await shot(
     page,
     '02-markdown-editor',
-    'Редактор артефакта в формате Markdown: заголовок «Требования к экрану «Кошелёк»», тело с разделами и списками. Сохранение — кнопкой «Сохранить» в шапке.',
+    'Страница артефакта в формате Markdown: заголовок «Требования к экрану «Кошелёк»», тело с разделами и списками, вкладки компонента и команды шапки. Сохранение — кнопкой «Сохранить» в шапке, когда есть правки.',
   );
-  await backToList(page);
+  await backToList(page, componentListUrl, 'Требования к экрану');
 
   // --- 03: редактор Mermaid ---
   await openArtifactByTitle(page, 'Поток коммитов');
+  await page.waitForSelector('.mermaid-story-editor', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1500);
   await shot(
     page,
     '03-mermaid-editor',
     'Редактор Mermaid: слева — текст диаграммы кодом, справа — живой предпросмотр. Sequence-диаграмма потока приёмки коммита между Исполнителем, Мастером и Кооперативом.',
   );
-  await backToList(page);
+  await backToList(page, componentListUrl, 'Требования к экрану');
 
   // --- 04: редактор BPMN ---
   await openArtifactByTitle(page, 'Процесс приёмки РИД');
+  await page.waitForSelector('.bpmn-story-editor', { timeout: 15000 }).catch(() => {});
   // bpmn-js рендерится дольше — даём больше времени на канвас.
   await page.waitForTimeout(2500);
   await shot(
@@ -209,24 +206,22 @@ export default async ({ page, context, shot, env }) => {
     '04-bpmn-editor',
     'Редактор BPMN: визуальный конструктор бизнес-процесса с панелью элементов слева (события, задачи, шлюзы) и канвасом для рисования. Нотация BPMN 2.0.',
   );
-  await backToList(page);
+  await backToList(page, componentListUrl, 'Требования к экрану');
 
   // --- 05: редактор Draw.io ---
   await openArtifactByTitle(page, 'Архитектурная схема');
-  // Draw.io грузится во встроенный iframe — ждём дольше.
-  await page.waitForTimeout(3500);
+  // Draw.io грузится во встроенный iframe — ждём исчезновения оверлея загрузки.
+  await page.waitForSelector('.drawio-story-embed-editor__frame:not(.drawio-story-embed-editor__frame--hidden)', { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(2500);
   await shot(
     page,
     '05-drawio-editor',
     'Редактор Draw.io во встроенном режиме: полный набор фигур (блок-схемы, mind maps, сетевые диаграммы), сохранение при закрытии артефакта.',
   );
-  await backToList(page);
+  await backToList(page, componentListUrl, 'Требования к экрану');
 
   // --- 06: список артефактов проекта ---
-  await page.goto(
-    `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/projects/${PROJECT_HASH}/requirements`,
-    { waitUntil: 'domcontentloaded' },
-  );
+  await page.goto(projectListUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   // На layout'е ProjectPage снова вылезает persistent SignAgreementDialog — режем.
   await page.waitForTimeout(2500);

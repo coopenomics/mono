@@ -2,13 +2,14 @@
 //
 // Готовится через seed-фазы 01..09 + 10a (pending-commit без приёмки).
 // На цепочке остаётся один неутверждённый коммит ivanpetrov на 8 ч; мастер
-// `ant` видит его на странице «Коммиты» (master-commits-list).
+// `ant` видит его на вкладке «На проверке» страницы «Коммиты».
 //
 // Кадры:
-//   01-master-tracker  — список коммитов у мастера, видна строка ivanpetrov'а
-//                        в статусе «На рассмотрении».
-//   02-approve-dialog  — диалог приёмки: звёздочки удовлетворения (рейтинг)
-//                        и поле отзыва, которое уйдёт исполнителю.
+//   03-master-commits  — вкладка «На проверке»: сводка и строка коммита
+//                        ivanpetrov'а в статусе «Ожидает» с кнопками.
+//   04-approve-confirm — диалог подтверждения «Одобрить коммит?».
+//   05-after-approve   — тот же список после одобрения: статус «Одобрен»,
+//                        действия в строке исчезли.
 
 import { loginAsChairman, dismissOnboardingDialogs } from '../../lib/harness.mjs';
 
@@ -58,39 +59,51 @@ export default async ({ page, context, shot, env }) => {
   await loginAsChairman(page, context);
   await dismissOnboardingDialogs(page);
 
+  // Вкладка «На проверке» открывается сразу по ?tab=review.
   await page.goto(
-    `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/commits`,
+    `${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/commits?tab=review`,
     { waitUntil: 'domcontentloaded' },
   );
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2000);
   await dropPersistentSign(page);
   await page.waitForTimeout(500);
-  // Ждём пока в списке появится строка с автором коммита.
-  await page.waitForSelector('text=Петров Иван', { timeout: 30000 }).catch(() => {});
   await clearNotifications(page);
+
+  // Ждём строку pending-коммита и кнопки действий мастера.
+  const approveBtn = page.locator('button:has-text("Одобрить")').first();
+  await approveBtn.waitFor({ state: 'visible', timeout: 60000 });
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
 
   await shot(
     page,
     '03-master-commits',
-    'Страница «Коммиты» у мастера компонента: один pending-коммит ivanpetrov на 8 ч ждёт приёмки. Слева — описание коммита, справа — кнопки «Принять» и «Отклонить».',
+    'Вкладка «На проверке» у мастера компонента: сводка ожидающих коммитов и строка коммита Иванова И. И. на 8 ч — статус «Ожидает», справа кнопки «Одобрить» и «Отклонить».',
   );
 
-  // --- Кадр диалога приёмки ---
-  // Кнопка «Одобрить» в строке коммита открывает ApproveCommitDialog со
-  // звёздочками рейтинга и полем отзыва.
-  const approveBtn = page.locator('button:has-text("Одобрить")').first();
-  if (await approveBtn.isVisible().catch(() => false)) {
-    await approveBtn.click().catch(() => {});
-    await page.waitForSelector('div.q-dialog:visible', { timeout: 10000 }).catch(() => {});
-    await page.waitForTimeout(1000);
-    await shot(
-      page,
-      '04-approve-dialog',
-      'Диалог приёмки коммита у мастера: пятизвёздочная шкала «Удовлетворение результатом» и поле «Отзыв» — отзыв передаётся исполнителю и сохраняется в коммите. После «Одобрить» коммит зачисляется в Кошелёк Генерации исполнителя.',
-    );
-  } else {
-    console.log('Кнопка «Одобрить» не найдена — пропуск кадра 04.');
-  }
+  await approveBtn.click();
+  const confirmDialog = page.locator('div.q-dialog:visible').last();
+  await confirmDialog.waitFor({ state: 'visible', timeout: 15000 });
+  await confirmDialog.locator('text=Одобрить коммит?').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  await clearNotifications(page);
+
+  await shot(
+    page,
+    '04-approve-confirm',
+    'Диалог подтверждения приёмки коммита: «Одобрить коммит?» с пояснением, что часы и себестоимость фиксируются без возможности отмены; кнопки «Отмена» и «Одобрить».',
+  );
+
+  await confirmDialog.locator('button:has-text("Одобрить")').click();
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector('text=Одобрен', { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  await clearNotifications(page);
+
+  await shot(
+    page,
+    '05-after-approve',
+    'Та же вкладка после одобрения: статус коммита стал «Одобрен», кнопки действий в строке исчезли — часы исполнителя перешли в подтверждённые.',
+  );
 };
