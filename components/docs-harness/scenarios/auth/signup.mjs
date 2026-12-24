@@ -125,13 +125,33 @@ export default async ({ page, shot, env }) => {
     await visibleButton(page, 'Продолжить').click();
   }
 
-  // --- 4. Пароль входа ---
+  // --- 4. Сведения о себе (анкета выбранной программы) ---
+  const intakeHeading = page.locator('text=Сопроводительное письмо');
+  if (await intakeHeading.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true).catch(() => false)) {
+    await page.waitForTimeout(500);
+    await clearNotifications(page);
+    await shot(
+      page,
+      '07-intake',
+      'Шаг «Сведения о себе»: анкета выбранной программы — сопроводительное письмо совету кооператива и ссылка на резюме или портфолио. Поля необязательные, но помогают совету рассмотреть заявку.',
+    );
+    const letter = page.locator('textarea:visible').first();
+    await letter.fill('Разрабатываю веб-приложения на Vue и TypeScript, хочу участвовать в разработке цифрового кошелька и виджетов платформы.');
+    const resume = page.locator('input[placeholder="https://"]:visible').first();
+    if (await resume.isVisible().catch(() => false)) {
+      await resume.fill('https://example.com/resume');
+    }
+    await page.waitForTimeout(300);
+    await visibleButton(page, 'Продолжить').click();
+  }
+
+  // --- 5. Пароль входа ---
   const pwdLabel = page.locator('label:has-text("Пароль"):visible').first();
   await pwdLabel.waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(
     page,
-    '07-password',
+    '08-password',
     'Шаг «Пароль для входа»: задайте пароль и повторите его. Ключ подписи создаётся автоматически и хранится зашифрованным — для входа нужен только пароль.',
   );
 
@@ -149,7 +169,7 @@ export default async ({ page, shot, env }) => {
   await clearNotifications(page);
   await shot(
     page,
-    '08-read-statement',
+    '09-read-statement',
     'Шаг «Проверьте заявление»: платформа сформировала заявление на вступление с данными пайщика и кооператива; ниже — флажки согласия с документами и Уставом кооператива.',
   );
 
@@ -182,7 +202,7 @@ export default async ({ page, shot, env }) => {
   await page.waitForTimeout(600);
   await shot(
     page,
-    '09-sign-statement',
+    '10-sign-statement',
     'Шаг «Подпишите заявление»: оставьте собственноручную подпись мышью или пальцем в рамке — она будет объединена с электронной подписью.',
   );
 
@@ -198,7 +218,7 @@ export default async ({ page, shot, env }) => {
     await page.waitForTimeout(400);
     await shot(
       page,
-      '10-sign-statement-drawn',
+      '11-sign-statement-drawn',
       'Подпись нанесена на холст. Кнопка «Продолжить» подписывает заявление и документы регистрации электронной подписью и отправляет заявку.',
     );
   }
@@ -212,7 +232,7 @@ export default async ({ page, shot, env }) => {
   await clearNotifications(page);
   await shot(
     page,
-    '11-pay-initial',
+    '12-pay-initial',
     'Шаг «Вступительный взнос»: заявление отправлено, платформа выставила счёт на вступительный и минимальный паевой взносы. Оплата — с банковского счёта вступающего пайщика (QR или реквизиты).',
   );
 };
