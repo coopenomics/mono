@@ -118,51 +118,20 @@ export default async ({ page, shot, env }) => {
     await shot(
       page,
       '06-program',
-      'Шаг «Программа участия»: выбор одной из доступных программ кооператива — «Программа Генерация» или «Программа Благорост». От программы зависят заявление и условия взноса.',
+      'Шаг «Программа участия»: список программ определяется установленными в кооперативе приложениями. В демо-кооперативе это «Программа Генерация» и «Программа Благорост»; некоторые программы могут запрашивать дополнительную анкету.',
     );
-    await page.locator('.base-radio-card', { hasText: 'Программа Генерация' }).first().click();
+    await page.locator('.base-radio-card', { hasText: 'Программа Благорост' }).first().click();
     await page.waitForTimeout(400);
     await visibleButton(page, 'Продолжить').click();
   }
 
-  // --- 4. Сведения о себе (анкета выбранной программы) ---
-  const intakeHeading = page.locator('text=Сопроводительное письмо');
-  if (await intakeHeading.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true).catch(() => false)) {
-    await page.waitForTimeout(500);
-    await clearNotifications(page);
-    await shot(
-      page,
-      '07-intake',
-      'Шаг «Сведения о себе»: анкета выбранной программы — сопроводительное письмо совету кооператива (не короче 200 символов) и ссылка на резюме или портфолио (необязательно).',
-    );
-    const letter = page.locator('textarea:visible').first();
-    await letter.fill(
-      'Разрабатываю веб-приложения на Vue и TypeScript уже более семи лет: собирал личные кабинеты, платёжные формы и виджеты на Quasar. Хочу участвовать в разработке цифрового кошелька пайщика, экранов операций и виджетов платформы, готов вести задачи от макета до релиза и помогать с дизайн-системой.',
-    );
-    const resume = page.locator('input[placeholder="https://"]:visible').first();
-    if (await resume.isVisible().catch(() => false)) {
-      await resume.fill('https://example.com/resume');
-    }
-    await page.waitForTimeout(400);
-    await page.waitForFunction(
-      () => {
-        const btn = Array.from(document.querySelectorAll('button'))
-          .filter((b) => /Продолжить/.test(b.textContent || '') && b.getBoundingClientRect().width > 0)
-          .pop();
-        return !!btn && !btn.disabled;
-      },
-      { timeout: 15_000 },
-    );
-    await visibleButton(page, 'Продолжить').click();
-  }
-
-  // --- 5. Пароль входа ---
+  // --- 4. Пароль входа ---
   const pwdLabel = page.locator('label:has-text("Пароль"):visible').first();
   await pwdLabel.waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(
     page,
-    '08-password',
+    '07-password',
     'Шаг «Пароль для входа»: задайте пароль и повторите его. Ключ подписи создаётся автоматически и хранится зашифрованным — для входа нужен только пароль.',
   );
 
@@ -180,7 +149,7 @@ export default async ({ page, shot, env }) => {
   await clearNotifications(page);
   await shot(
     page,
-    '09-read-statement',
+    '08-read-statement',
     'Шаг «Проверьте заявление»: платформа сформировала заявление на вступление с данными пайщика и кооператива; ниже — флажки согласия с документами и Уставом кооператива.',
   );
 
@@ -213,7 +182,7 @@ export default async ({ page, shot, env }) => {
   await page.waitForTimeout(600);
   await shot(
     page,
-    '10-sign-statement',
+    '09-sign-statement',
     'Шаг «Подпишите заявление»: оставьте собственноручную подпись мышью или пальцем в рамке — она будет объединена с электронной подписью.',
   );
 
@@ -229,7 +198,7 @@ export default async ({ page, shot, env }) => {
     await page.waitForTimeout(400);
     await shot(
       page,
-      '11-sign-statement-drawn',
+      '10-sign-statement-drawn',
       'Подпись нанесена на холст. Кнопка «Продолжить» подписывает заявление и документы регистрации электронной подписью и отправляет заявку.',
     );
   }
@@ -243,7 +212,7 @@ export default async ({ page, shot, env }) => {
   await clearNotifications(page);
   await shot(
     page,
-    '12-pay-initial',
+    '11-pay-initial',
     'Шаг «Вступительный взнос»: заявление отправлено, платформа выставила счёт на вступительный и минимальный паевой взносы. Оплата — с банковского счёта вступающего пайщика (QR или реквизиты).',
   );
 };
