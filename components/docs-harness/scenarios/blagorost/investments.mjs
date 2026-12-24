@@ -112,8 +112,9 @@ export default async ({ page, context, shot, env }) => {
       'Страница «Мои взносы» у пайщика: лента паевых взносов, а в шапке — кнопка «Внести деньгами» для взноса в программу «Благорост».',
     );
 
+    // В шапке есть скрытый мобильный дубль кнопки — берём видимую.
     const investBtn = ekaPage
-      .locator('button:has-text("Внести деньгами"), button[aria-label*="Внести паевой взнос деньгами"]')
+      .locator('button:visible:has-text("Внести деньгами")')
       .first();
     await investBtn.waitFor({ state: 'visible', timeout: 20000 });
 

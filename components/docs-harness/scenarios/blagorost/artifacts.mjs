@@ -210,14 +210,15 @@ export default async ({ page, context, shot, env }) => {
 
   // --- 05: редактор Draw.io ---
   await openArtifactByTitle(page, 'Архитектурная схема');
-  // Draw.io грузится во встроенный iframe — ждём исчезновения оверлея загрузки.
-  // Внешний embed.drawio.com в CI отвечает не сразу; редактор сам показывает схему через 45 с (safetyRevealTimer).
-  await page.waitForSelector('.drawio-story-embed-editor__frame:not(.drawio-story-embed-editor__frame--hidden)', { timeout: 50000 }).catch(() => {});
-  await page.waitForTimeout(2500);
+  // Draw.io — внешний embed.diagrams.net: в закрытом CI-стенде он не
+  // инициализируется, поэтому снимаем страницу артефакта с индикатором
+  // загрузки встроенного редактора (см. примечание в artifacts.md).
+  await page.waitForSelector('.drawio-story-embed-editor', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(3000);
   await shot(
     page,
     '05-drawio-editor',
-    'Редактор Draw.io во встроенном режиме: полный набор фигур (блок-схемы, mind maps, сетевые диаграммы), сохранение при закрытии артефакта.',
+    'Страница артефакта в формате Draw.io: заголовок и встроенная область редактора diagrams.net. Редактор подгружается с внешнего embed.diagrams.net — в закрытом контуре он остаётся на индикаторе загрузки.',
   );
   await backToList(page, componentListUrl, 'Требования к экрану');
 
