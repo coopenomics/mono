@@ -90,10 +90,16 @@
 }
 
 .md-typeset details.sdk-operation > summary {
-  padding: 0.65rem 0;
+  margin: 0;
+  padding: 0.65rem 1.8rem 0.65rem 0;
   font-weight: 600;
   line-height: 1.4;
   cursor: pointer;
+  background: transparent;
+}
+
+.md-typeset details.sdk-operation > summary::before {
+  display: none;
 }
 
 .md-typeset details.sdk-operation > summary:hover {

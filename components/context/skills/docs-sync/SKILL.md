@@ -49,7 +49,17 @@ description: "DocsSync — цикл актуализации документа�
   `newsite/build.sh`, workflow `.github/workflows/publish-blago-docs.yaml`.
   Меню и контент берутся из `mono`; новый каталог в `newsite/build.sh` и
   карточка приложения при необходимости добавляются в `coopenomics`.
-- Задачник и журнал: `docs/plans/C28-124-docs-screenshots-sync.md`.
+- Задачник и журнал: `docs/plans/C28-124-docs-screenshots-sync.md`, `docs/plans/99D-1-technical-docs-sdk.md`.
+- GraphQL-справочник: `components/controller/docs/index.html` (SpectaQL).
+  Собирается из локальной схемы `components/controller/schema.gql` командой
+  `pnpm --filter @coopenomics/controller run docs` (в `spectaql-config.yml`
+  указан `introspection.schemaFile: ./schema.gql`). Схему даёт
+  `pnpm --filter @coopenomics/controller run generate-schema` (code-first,
+  backend поднимать не нужно). В `preview.yml` и `publish-blago-docs.yaml`
+  оба шага стоят перед сборкой сайта, поэтому новые поля и операции сами
+  попадают в `/graphql/index.html`; отдельно коммитить `controller/docs`
+  не требуется. Если снимок справочника ещё без якоря операции, макрос
+  `sdk_operation` показывает имя поля GraphQL простым кодом.
 
 ## Сюиты и запуск в CI
 

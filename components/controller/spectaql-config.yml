@@ -1,8 +1,10 @@
 spectaql:
   targetDir: ./docs
 introspection:
-  # schemaFile: ./schema.gql
-  url: 'https://testnet.coopenomics.world/backend/v1/graphql'
+  # Локальная SDL-схема от `pnpm run generate-schema` (code-first). Живой testnet
+  # отстаёт от ветки и не содержит новые запросы/мутации, поэтому справочник
+  # строится из сгенерированного schema.gql.
+  schemaFile: ./schema.gql
 
 info:
   title: 'API-Документация'
