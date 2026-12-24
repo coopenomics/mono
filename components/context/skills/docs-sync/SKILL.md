@@ -147,6 +147,14 @@ grep).
 - **`app-ku`:** при правках сценариев/seed открывать PR в `C9S/app-ku`; в
   `core-apps.list`/`ui-apps.list` временно указывать ветку PR, после merge
   вернуть `dev`.
+- **Регистрация (`auth/signup`):** ошибка `GENERATOR_DOCUMENT_TYPE_UNKNOWN:
+  Документа с номером N в реестре нет — собрать его нельзя` на шаге
+  «Проверьте заявление» означает, что манифест приложения (`app-capital`,
+  `package.json` → `coopenomics.coreRegistries.agreements[].registry_id`)
+  ссылается на шаблон, которого нет в `@coopenomics/docs-templates`. Проверять
+  `registry_id` в манифесте приложения, а не селектор сценария; чинить PR в
+  приложении и временно указывать его ветку в `core-apps.list` (так закрыт
+  `app-capital#21`: `blagorost_offer` 999 → 1000).
 - **Навигация `nav/platform.yml`:** не делать вложенную группу, где первым
   пунктом лежит `registration/index.md`, а следом другие страницы —
   `mkdocs-section-index` сворачивает её в один пункт, и `join`/`recover` пропадают
