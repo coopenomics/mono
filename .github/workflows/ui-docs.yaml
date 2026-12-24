@@ -38,6 +38,7 @@ on:
           - cashier
           - reports
           - participant
+          - auth
           - robot
           - chatcoop
           - cardcoop
