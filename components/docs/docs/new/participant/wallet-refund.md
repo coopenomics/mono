@@ -16,65 +16,14 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Заявление на возврат (генерация документа)
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Mutations", "Wallet", "GenerateReturnByMoneyStatementDocument") }} | {{ get_graphql_doc("Mutation.generateReturnByMoneyStatementDocument") }}
+{{ sdk_operation("Mutations.Wallet.GenerateReturnByMoneyStatementDocument", "Заявление на возврат (генерация документа)") }}
 
-{{ get_typedoc_desc("Mutations.Wallet.GenerateReturnByMoneyStatementDocument") }}
+{{ sdk_operation("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument", "Решение по возврату (генерация документа)") }}
 
-{{ get_typedoc_input("Mutations.Wallet.GenerateReturnByMoneyStatementDocument") }}
+{{ sdk_operation("Queries.Gateway.GetPayments", "Список платежей") }}
 
-Результат:
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Изменить статус платежа") }}
 
-{{ get_typedoc_definition("Mutations.Wallet.GenerateReturnByMoneyStatementDocument", "IOutput") }}
-
-### Решение по возврату (генерация документа)
-
-{{ get_sdk_doc("Mutations", "Wallet", "GenerateReturnByMoneyDecisionDocument") }} | {{ get_graphql_doc("Mutation.generateReturnByMoneyDecisionDocument") }}
-
-{{ get_typedoc_desc("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument") }}
-
-{{ get_typedoc_input("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument", "IOutput") }}
-
-### Список платежей
-
-{{ get_sdk_doc("Queries", "Gateway", "GetPayments") }} | {{ get_graphql_doc("query.getPayments") }}
-
-{{ get_typedoc_desc("Queries.Gateway.GetPayments") }}
-
-{{ get_typedoc_input("Queries.Gateway.GetPayments") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Gateway.GetPayments", "IOutput") }}
-
-### Изменить статус платежа
-
-{{ get_sdk_doc("Mutations", "Gateway", "SetPaymentStatus") }} | {{ get_graphql_doc("Mutation.setPaymentStatus") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.SetPaymentStatus") }}
-
-{{ get_typedoc_input("Mutations.Gateway.SetPaymentStatus") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.SetPaymentStatus", "IOutput") }}
-
-### Баланс программного кошелька
-
-{{ get_sdk_doc("Queries", "Wallet", "GetProgramWallet") }} | {{ get_graphql_doc("query.getProgramWallet") }}
-
-{{ get_typedoc_desc("Queries.Wallet.GetProgramWallet") }}
-
-{{ get_typedoc_input("Queries.Wallet.GetProgramWallet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Wallet.GetProgramWallet", "IOutput") }}
-
-
-
+{{ sdk_operation("Queries.Wallet.GetProgramWallet", "Баланс программного кошелька") }}

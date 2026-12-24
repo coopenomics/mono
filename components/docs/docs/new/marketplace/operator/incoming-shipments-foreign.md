@@ -5,3 +5,13 @@
 ![Пункт без поставок](/assets/new/marketplace/operator/incoming-shipments-foreign/01-no-foreign-shipments.png)
 
 Сверху карточка пункта выдачи оператора с адресом и состоянием. Поставки появятся на странице, когда поставщик направит партию на этот пункт. Приёмка начинается со сканирования кода поставщика кнопкой «Сканировать» в шапке страницы. Код подтверждает личность поставщика и состав партии.
+
+## Разработчикам
+
+Ожидаемые поставки чужого пункта не показываются оператору; фильтр по участку.
+
+{{ app_operation("marketplace", "marketplaceListShipmentsByBraname", "Поставки своего участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetShipment", "Партия поставки") }}
+
+{{ app_operation("marketplace", "marketplaceListAplReceptionsByBraname", "Акты приёмки участка") }}

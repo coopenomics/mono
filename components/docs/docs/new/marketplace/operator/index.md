@@ -17,3 +17,21 @@
 - **[История заказов](orders-history.md)** — все заказы участка со статусами.
 
 Боксы и координатные ячейки склада — включаемые опции: если кооператив их не включал, склад работает простым списком, без адресов и тары.
+
+## Разработчикам
+
+Стол оператора ПВЗ: ожидаемые поставки, склад, выдача, остатки и списания.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст оператора и участок") }}
+
+{{ app_operation("marketplace", "marketplaceListShipmentsByBraname", "Ожидаемые поставки участка") }}
+
+{{ app_operation("marketplace", "marketplaceListBranchOrders", "Заказы участка") }}
+
+{{ app_operation("marketplace", "marketplaceListIssuanceSagas", "Незавершённые выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceListInventory", "Склад участка") }}
+
+{{ app_operation("marketplace", "marketplaceListStorageCells", "Ячейки склада") }}
+
+{{ app_operation("marketplace", "marketplaceOpenWriteoffDraft", "Черновик списания") }}

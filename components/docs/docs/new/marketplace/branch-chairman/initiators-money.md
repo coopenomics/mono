@@ -30,3 +30,31 @@
 - **Готово к возврату** — использованное возмещено целиком, на счёте инициатора есть доступный остаток.
 - **Возвращено** — использованное возмещено и выведено на главный паевой кошелёк.
 - **Выведено** — неиспользованные деньги возвращены без расходования.
+
+## Разработчикам
+
+Инициаторы участка: денежные паевые взносы, договор участия, возврат и помощь.
+
+{{ app_operation("marketplace", "marketplaceBranchInvestment", "Паевые взносы инициаторов") }}
+
+{{ app_operation("marketplace", "marketplaceMyInvestments", "Мои паевые взносы по участкам") }}
+
+{{ app_operation("marketplace", "marketplaceMyInvestHistory", "История паевых взносов") }}
+
+{{ app_operation("marketplace", "marketplaceInvestAgreementSignablePayload", "Договор участия к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceSignInvestAgreement", "Подписать договор участия") }}
+
+{{ app_operation("marketplace", "marketplaceInvestMoney", "Внести деньги в участок") }}
+
+{{ app_operation("marketplace", "marketplaceInvestClaimSignablePayload", "Заявление на трансляцию взноса") }}
+
+{{ app_operation("marketplace", "marketplaceClaimInvestment", "Транслировать взнос в главный кошелёк") }}
+
+{{ app_operation("marketplace", "marketplaceCreateAid", "Заявление на материальную помощь") }}
+
+{{ app_operation("marketplace", "marketplaceMemberWallet", "Кошельки пайщика") }}
+
+{{ app_operation("marketplace", "marketplaceGetPersonalWalletHistory", "История личного кошелька") }}
+
+{{ app_operation("marketplace", "marketplaceSetInitiatorShare", "Доля инициатора") }}

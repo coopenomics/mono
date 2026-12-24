@@ -19,174 +19,34 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Одно собрание
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Meet", "GetMeet") }} | {{ get_graphql_doc("query.getMeet") }}
+{{ sdk_operation("Queries.Meet.GetMeet", "Одно собрание") }}
 
-{{ get_typedoc_desc("Queries.Meet.GetMeet") }}
+{{ sdk_operation("Queries.Meet.GetMeets", "Список собраний") }}
 
-{{ get_typedoc_input("Queries.Meet.GetMeet") }}
+{{ sdk_operation("Queries.Agenda.GetAgenda", "Повестка (для контекста собрания)") }}
 
-Результат:
+{{ sdk_operation("Mutations.Meet.CreateAnnualGeneralMeet", "ОСП: создать собрание") }}
 
-{{ get_typedoc_definition("Queries.Meet.GetMeet", "IOutput") }}
+{{ sdk_operation("Mutations.Meet.GenerateAnnualGeneralMeetNotificationDocument", "ОСП: уведомление (генерация документа)") }}
 
-### Список собраний
+{{ sdk_operation("Mutations.Meet.GenerateAnnualGeneralMeetAgendaDocument", "ОСП: повестка (генерация документа)") }}
 
-{{ get_sdk_doc("Queries", "Meet", "GetMeets") }} | {{ get_graphql_doc("query.getMeets") }}
+{{ sdk_operation("Mutations.Meet.GenerateAnnualGeneralMeetDecisionDocument", "ОСП: решение (генерация документа)") }}
 
-{{ get_typedoc_desc("Queries.Meet.GetMeets") }}
+{{ sdk_operation("Mutations.Meet.GenerateBallotForAnnualGeneralMeetDocument", "ОСП: бюллетень (генерация документа)") }}
 
-{{ get_typedoc_input("Queries.Meet.GetMeets") }}
+{{ sdk_operation("Mutations.Meet.GenerateSovietDecisionOnAnnualMeetDocument", "ОСП: решение совета по итогам (генерация документа)") }}
 
-Результат:
+{{ sdk_operation("Mutations.Meet.NotifyOnAnnualGeneralMeet", "ОСП: уведомить") }}
 
-{{ get_typedoc_definition("Queries.Meet.GetMeets", "IOutput") }}
+{{ sdk_operation("Mutations.Meet.VoteOnAnnualGeneralMeet", "ОСП: голосование") }}
 
-### Повестка (для контекста собрания)
+{{ sdk_operation("Mutations.Meet.SignByPresiderOnAnnualGeneralMeet", "ОСП: подпись председателя") }}
 
-{{ get_sdk_doc("Queries", "Agenda", "GetAgenda") }} | {{ get_graphql_doc("query.getAgenda") }}
+{{ sdk_operation("Mutations.Meet.SignBySecretaryOnAnnualGeneralMeet", "ОСП: подпись секретаря") }}
 
-{{ get_typedoc_desc("Queries.Agenda.GetAgenda") }}
-
-{{ get_typedoc_input("Queries.Agenda.GetAgenda") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Agenda.GetAgenda", "IOutput") }}
-
-### ОСП: создать собрание
-
-{{ get_sdk_doc("Mutations", "Meet", "CreateAnnualGeneralMeet") }} | {{ get_graphql_doc("Mutation.createAnnualGeneralMeet") }}
-
-{{ get_typedoc_desc("Mutations.Meet.CreateAnnualGeneralMeet") }}
-
-{{ get_typedoc_input("Mutations.Meet.CreateAnnualGeneralMeet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.CreateAnnualGeneralMeet", "IOutput") }}
-
-### ОСП: уведомление (генерация документа)
-
-{{ get_sdk_doc("Mutations", "Meet", "GenerateAnnualGeneralMeetNotificationDocument") }} | {{ get_graphql_doc("Mutation.generateAnnualGeneralMeetNotificationDocument") }}
-
-{{ get_typedoc_desc("Mutations.Meet.GenerateAnnualGeneralMeetNotificationDocument") }}
-
-{{ get_typedoc_input("Mutations.Meet.GenerateAnnualGeneralMeetNotificationDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.GenerateAnnualGeneralMeetNotificationDocument", "IOutput") }}
-
-### ОСП: повестка (генерация документа)
-
-{{ get_sdk_doc("Mutations", "Meet", "GenerateAnnualGeneralMeetAgendaDocument") }} | {{ get_graphql_doc("Mutation.generateAnnualGeneralMeetAgendaDocument") }}
-
-{{ get_typedoc_desc("Mutations.Meet.GenerateAnnualGeneralMeetAgendaDocument") }}
-
-{{ get_typedoc_input("Mutations.Meet.GenerateAnnualGeneralMeetAgendaDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.GenerateAnnualGeneralMeetAgendaDocument", "IOutput") }}
-
-### ОСП: решение (генерация документа)
-
-{{ get_sdk_doc("Mutations", "Meet", "GenerateAnnualGeneralMeetDecisionDocument") }} | {{ get_graphql_doc("Mutation.generateAnnualGeneralMeetDecisionDocument") }}
-
-{{ get_typedoc_desc("Mutations.Meet.GenerateAnnualGeneralMeetDecisionDocument") }}
-
-{{ get_typedoc_input("Mutations.Meet.GenerateAnnualGeneralMeetDecisionDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.GenerateAnnualGeneralMeetDecisionDocument", "IOutput") }}
-
-### ОСП: бюллетень (генерация документа)
-
-{{ get_sdk_doc("Mutations", "Meet", "GenerateBallotForAnnualGeneralMeetDocument") }} | {{ get_graphql_doc("Mutation.generateBallotForAnnualGeneralMeetDocument") }}
-
-{{ get_typedoc_desc("Mutations.Meet.GenerateBallotForAnnualGeneralMeetDocument") }}
-
-{{ get_typedoc_input("Mutations.Meet.GenerateBallotForAnnualGeneralMeetDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.GenerateBallotForAnnualGeneralMeetDocument", "IOutput") }}
-
-### ОСП: решение совета по итогам (генерация документа)
-
-{{ get_sdk_doc("Mutations", "Meet", "GenerateSovietDecisionOnAnnualMeetDocument") }} | {{ get_graphql_doc("Mutation.generateSovietDecisionOnAnnualMeetDocument") }}
-
-{{ get_typedoc_desc("Mutations.Meet.GenerateSovietDecisionOnAnnualMeetDocument") }}
-
-{{ get_typedoc_input("Mutations.Meet.GenerateSovietDecisionOnAnnualMeetDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.GenerateSovietDecisionOnAnnualMeetDocument", "IOutput") }}
-
-### ОСП: уведомить
-
-{{ get_sdk_doc("Mutations", "Meet", "NotifyOnAnnualGeneralMeet") }} | {{ get_graphql_doc("Mutation.notifyOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_desc("Mutations.Meet.NotifyOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_input("Mutations.Meet.NotifyOnAnnualGeneralMeet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.NotifyOnAnnualGeneralMeet", "IOutput") }}
-
-### ОСП: голосование
-
-{{ get_sdk_doc("Mutations", "Meet", "VoteOnAnnualGeneralMeet") }} | {{ get_graphql_doc("Mutation.voteOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_desc("Mutations.Meet.VoteOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_input("Mutations.Meet.VoteOnAnnualGeneralMeet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.VoteOnAnnualGeneralMeet", "IOutput") }}
-
-### ОСП: подпись председателя
-
-{{ get_sdk_doc("Mutations", "Meet", "SignByPresiderOnAnnualGeneralMeet") }} | {{ get_graphql_doc("Mutation.signByPresiderOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_desc("Mutations.Meet.SignByPresiderOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_input("Mutations.Meet.SignByPresiderOnAnnualGeneralMeet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.SignByPresiderOnAnnualGeneralMeet", "IOutput") }}
-
-### ОСП: подпись секретаря
-
-{{ get_sdk_doc("Mutations", "Meet", "SignBySecretaryOnAnnualGeneralMeet") }} | {{ get_graphql_doc("Mutation.signBySecretaryOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_desc("Mutations.Meet.SignBySecretaryOnAnnualGeneralMeet") }}
-
-{{ get_typedoc_input("Mutations.Meet.SignBySecretaryOnAnnualGeneralMeet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.SignBySecretaryOnAnnualGeneralMeet", "IOutput") }}
-
-### ОСП: перезапуск
-
-{{ get_sdk_doc("Mutations", "Meet", "RestartAnnualGeneralMeet") }} | {{ get_graphql_doc("Mutation.restartAnnualGeneralMeet") }}
-
-{{ get_typedoc_desc("Mutations.Meet.RestartAnnualGeneralMeet") }}
-
-{{ get_typedoc_input("Mutations.Meet.RestartAnnualGeneralMeet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Meet.RestartAnnualGeneralMeet", "IOutput") }}
+{{ sdk_operation("Mutations.Meet.RestartAnnualGeneralMeet", "ОСП: перезапуск") }}
 
 {{ dev_blockchain_note() }}
-
-

@@ -1,0 +1,7275 @@
+type GeneratedDocument {
+  """Полное название документа"""
+  full_title: String!
+
+  """HTML содержимое документа"""
+  html: String!
+
+  """Хэш документа"""
+  hash: String!
+
+  """Метаданные документа"""
+  meta: JSON!
+
+  """Бинарное содержимое документа (base64)"""
+  binary: String!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type SignatureInfo {
+  id: Float!
+  signer: String!
+  public_key: String!
+  signature: String!
+  signed_at: String!
+  signed_hash: String!
+  meta: JSON!
+  is_valid: Boolean
+
+  """Сертификат подписанта (сокращенная информация)"""
+  signer_certificate: UserCertificateUnion
+}
+
+"""Объединение сертификатов пользователей (сокращенная информация)"""
+union UserCertificateUnion = IndividualCertificate | EntrepreneurCertificate | OrganizationCertificate
+
+type IndividualCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+}
+
+"""Тип аккаунта пользователя в системе"""
+enum AccountType {
+  individual
+  entrepreneur
+  organization
+}
+
+type EntrepreneurCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+
+  """ИНН"""
+  inn: String!
+}
+
+type OrganizationCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Короткое название организации"""
+  short_name: String!
+
+  """ИНН"""
+  inn: String!
+
+  """ОГРН"""
+  ogrn: String!
+
+  """Данные представителя"""
+  represented_by: RepresentedByCertificate!
+}
+
+type SignedDigitalDocument {
+  version: String!
+  hash: String!
+  doc_hash: String!
+  meta_hash: String!
+  meta: JSON!
+  signatures: [SignatureInfo!]!
+}
+
+type DocumentAggregate {
+  hash: String!
+  document: SignedDigitalDocument!
+  rawDocument: GeneratedDocument
+}
+
+type Transaction {
+  """Блокчейн, который использовался"""
+  chain: JSON
+
+  """Запрос на подписание транзакции"""
+  request: JSON
+
+  """Разрешенный запрос на подписание транзакции"""
+  resolved: JSON
+
+  """Ответ от API после отправки транзакции (если был выполнен бродкаст)"""
+  response: JSON
+
+  """Возвращаемые значения после выполнения транзакции"""
+  returns: JSON
+
+  """Ревизии транзакции, измененные расширениями в ESR формате"""
+  revisions: JSON
+
+  """Подписи транзакции"""
+  signatures: JSON
+
+  """Авторизованный подписант"""
+  signer: JSON
+
+  """Итоговая транзакция"""
+  transaction: JSON
+}
+
+type RepresentedByCertificate {
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String!
+
+  """Должность"""
+  position: String!
+}
+
+"""Цель по мере на компоненте (инстанс меры с целевым значением)"""
+type CapitalComponentMetric {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Хеш цели на компоненте"""
+  metric_hash: String!
+
+  """Хеш меры из справочника"""
+  measure_hash: String!
+
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хеш компонента"""
+  project_hash: String!
+
+  """Название меры"""
+  title: String!
+
+  """Единица измерения"""
+  unit: String!
+
+  """Целевое значение на компоненте"""
+  target_value: Float!
+
+  """Срок достижения цели"""
+  deadline: DateTime
+
+  """Режим ряда меры"""
+  series_mode: CapitalMetricSeriesMode!
+
+  """Кто создал цель"""
+  created_by: String!
+
+  """Статус цели"""
+  status: CapitalMetricStatus!
+
+  """Фактическое значение (сумма взносов)"""
+  fact: Float!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Режим ряда метрики: скорость или уровень значения"""
+enum CapitalMetricSeriesMode {
+  RATE
+  LEVEL
+}
+
+"""Статус метрики компонента"""
+enum CapitalMetricStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+"""Мера кооператива: что измеряем (без целевого значения)"""
+type CapitalMeasure {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Хеш меры"""
+  measure_hash: String!
+
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Название меры"""
+  title: String!
+
+  """Единица измерения"""
+  unit: String!
+
+  """Режим ряда: скорость или уровень"""
+  series_mode: CapitalMetricSeriesMode!
+
+  """Кто создал меру"""
+  created_by: String!
+
+  """Статус меры"""
+  status: CapitalMetricStatus!
+}
+
+"""Привязка задачи к метрике с плановым взносом"""
+type CapitalIssueMetricBinding {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Плановый взнос задачи в метрику"""
+  delta: Float!
+}
+
+"""Запись журнала взносов в метрику"""
+type CapitalMetricContribution {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Хеш записи взноса"""
+  contribution_hash: String!
+
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Хеш задачи, если взнос от задачи"""
+  issue_hash: String
+
+  """Величина взноса"""
+  delta: Float!
+
+  """Источник взноса"""
+  source: CapitalMetricContributionSource!
+
+  """Кто зафиксировал взнос"""
+  username: String!
+
+  """Момент взноса"""
+  occurred_at: DateTime!
+}
+
+"""Источник взноса в метрику"""
+enum CapitalMetricContributionSource {
+  ISSUE_DONE
+  ISSUE_REOPEN
+  MANUAL
+}
+
+type CapitalMetricSeriesPoint {
+  """Начало периода (UTC)"""
+  period_start: DateTime!
+
+  """Конец периода, не включая (UTC)"""
+  period_end: DateTime!
+
+  """Сумма взносов за период (скорость)"""
+  delta: Float!
+
+  """Накопленный факт на конец периода"""
+  cumulative: Float!
+
+  """Идеальная линия burn-up к дедлайну на конец периода"""
+  ideal_cumulative: Float
+}
+
+type CapitalMetricSeries {
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Название метрики"""
+  title: String!
+
+  """Единица измерения"""
+  unit: String!
+
+  """Целевое значение"""
+  target_value: Float!
+
+  """Режим ряда"""
+  series_mode: CapitalMetricSeriesMode!
+
+  """Текущий накопленный факт"""
+  fact: Float!
+
+  """Точки ряда"""
+  points: [CapitalMetricSeriesPoint!]!
+}
+
+type CapitalWaveSwing {
+  """Индекс точки в ряде"""
+  index: Int!
+
+  """Значение на экстремуме"""
+  value: Float!
+
+  """Метка волны"""
+  label: CapitalWaveLabel!
+}
+
+"""Метка волны 5/3: импульс 1–5, коррекция A–C"""
+enum CapitalWaveLabel {
+  W1
+  W2
+  W3
+  W4
+  W5
+  WA
+  WB
+  WC
+}
+
+type CapitalFibLevel {
+  """Фибо-коэффициент"""
+  ratio: Float!
+
+  """Значение уровня на ряде"""
+  value: Float!
+}
+
+type CapitalWaveCorridor {
+  """Горизонт прогноза в днях"""
+  periods_ahead: Int!
+
+  """Оптимистичный прогноз ряда"""
+  optimistic: [Float!]!
+
+  """Базовый прогноз ряда"""
+  base: [Float!]!
+
+  """Пессимистичный прогноз ряда"""
+  pessimistic: [Float!]!
+
+  """Оценка периодов до цели (оптимистичный)"""
+  eta_optimistic_periods: Int
+
+  """Оценка периодов до цели (базовый)"""
+  eta_base_periods: Int
+
+  """Оценка периодов до цели (пессимистичный)"""
+  eta_pessimistic_periods: Int
+}
+
+type CapitalMetricWave {
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Название метрики"""
+  title: String!
+
+  """Единица измерения"""
+  unit: String!
+
+  """Целевое значение"""
+  target_value: Float!
+
+  """Текущий факт"""
+  fact: Float!
+
+  """Режим ряда, на котором построена волна"""
+  series_mode: CapitalMetricSeriesMode!
+
+  """Значения ряда для разметки (скорость или уровень)"""
+  values: [Float!]!
+
+  """Текущая метка волны"""
+  current_label: CapitalWaveLabel!
+
+  """Текущая фаза"""
+  current_phase: CapitalWavePhase!
+
+  """Свинги с метками"""
+  swings: [CapitalWaveSwing!]!
+
+  """Метка волны на каждой точке ряда"""
+  point_labels: [CapitalWaveLabel!]!
+
+  """Фибо-сетка"""
+  fib_levels: [CapitalFibLevel!]!
+
+  """Прогнозный коридор"""
+  corridor: CapitalWaveCorridor!
+
+  """Предупреждение о характере разметки"""
+  disclaimer: String!
+}
+
+"""Фаза волны: импульс или коррекция"""
+enum CapitalWavePhase {
+  IMPULSE
+  CORRECTION
+}
+
+"""Редакция содержимого проекта/задачи/артефакта (без тела)"""
+type CapitalContentRevisionSummary {
+  """Тип сущности"""
+  entity_type: CapitalContentEntityType!
+
+  """Хэш сущности"""
+  entity_hash: String!
+
+  """Номер редакции (монотонный в пределах сущности)"""
+  rev: Int!
+
+  """Редакция, с которой автор начал правку"""
+  base_rev: Int
+
+  """Заголовок на момент редакции"""
+  title: String!
+
+  """SHA-256 содержимого (title + description)"""
+  content_hash: String!
+
+  """Автор редакции (username)"""
+  author: String!
+
+  """Источник редакции"""
+  origin: CapitalContentRevisionOrigin!
+
+  """Для RESTORE — номер редакции, к которой откатились"""
+  restored_from_rev: Int
+
+  """Текст получен слиянием с параллельной правкой"""
+  merged: Boolean!
+
+  """Размер тела в символах"""
+  description_length: Int!
+
+  """Изменение размера тела относительно предыдущей редакции"""
+  description_delta: Int!
+
+  """Момент записи редакции"""
+  created_at: DateTime!
+}
+
+"""
+Тип сущности с историей редакций: PROJECT (проект/компонент), ISSUE (задача), STORY (артефакт/требование)
+"""
+enum CapitalContentEntityType {
+  PROJECT
+  ISSUE
+  STORY
+}
+
+"""
+Источник редакции: WEB, CLI, RESTORE (откат), CHAIN (синхронизация из блокчейна), BACKFILL (первичный снимок)
+"""
+enum CapitalContentRevisionOrigin {
+  WEB
+  CLI
+  RESTORE
+  CHAIN
+  BACKFILL
+}
+
+"""Редакция содержимого проекта/задачи/артефакта с телом"""
+type CapitalContentRevision {
+  """Тип сущности"""
+  entity_type: CapitalContentEntityType!
+
+  """Хэш сущности"""
+  entity_hash: String!
+
+  """Номер редакции (монотонный в пределах сущности)"""
+  rev: Int!
+
+  """Редакция, с которой автор начал правку"""
+  base_rev: Int
+
+  """Заголовок на момент редакции"""
+  title: String!
+
+  """SHA-256 содержимого (title + description)"""
+  content_hash: String!
+
+  """Автор редакции (username)"""
+  author: String!
+
+  """Источник редакции"""
+  origin: CapitalContentRevisionOrigin!
+
+  """Для RESTORE — номер редакции, к которой откатились"""
+  restored_from_rev: Int
+
+  """Текст получен слиянием с параллельной правкой"""
+  merged: Boolean!
+
+  """Размер тела в символах"""
+  description_length: Int!
+
+  """Изменение размера тела относительно предыдущей редакции"""
+  description_delta: Int!
+
+  """Момент записи редакции"""
+  created_at: DateTime!
+
+  """Тело (description) на момент редакции"""
+  description: String!
+
+  """Формат тела (для артефактов)"""
+  content_format: String
+}
+
+"""Конфигурация CAPITAL контракта кооператива"""
+type CapitalConfigObject {
+  """Процент бонуса координатора"""
+  coordinator_bonus_percent: Float!
+
+  """Процент расходов"""
+  expense_pool_percent: Float!
+
+  """Срок действия приглашения координатора в днях"""
+  coordinator_invite_validity_days: Float!
+
+  """Период голосования в днях"""
+  voting_period_in_days: Float!
+
+  """Процент голосования авторов"""
+  authors_voting_percent: Float!
+
+  """Процент голосования создателей"""
+  creators_voting_percent: Float!
+
+  """Скорость убывания энергии в день"""
+  energy_decay_rate_per_day: Float!
+
+  """Базовая глубина уровня"""
+  level_depth_base: Float!
+
+  """Коэффициент роста уровня"""
+  level_growth_coefficient: Float!
+
+  """Коэффициент получения энергии"""
+  energy_gain_coefficient: Float!
+}
+
+"""Полное состояние CAPITAL контракта кооператива"""
+type CapitalState {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Глобальный пул доступных для аллокации инвестиций в программу"""
+  global_available_invest_pool: String!
+
+  """
+  Пул программных расходов — средства, переведённые под целевые расходы программы
+  """
+  program_expense_pool: String
+
+  """
+  Зарезервировано в пуле программных расходов под активные расходы (служебные записки в работе)
+  """
+  program_expense_reserved: String
+
+  """Общая сумма членских взносов по программе"""
+  program_membership_funded: String!
+
+  """Доступная сумма членских взносов по программе"""
+  program_membership_available: String!
+
+  """Распределенная сумма членских взносов по программе"""
+  program_membership_distributed: String!
+
+  """Накопительное вознаграждение на часть в членских взносах"""
+  program_membership_cumulative_reward_per_share: Float!
+
+  """Управляемая конфигурация контракта"""
+  config: CapitalConfigObject!
+}
+
+"""Один сегмент структуры доли пайщика в объекте авторских прав"""
+type CapitalBlagorostShareSegment {
+  """Уникальный ключ сегмента"""
+  key: String!
+
+  """Категория сегмента"""
+  kind: CapitalBlagorostShareSegmentKind!
+
+  """Название проекта или категории взноса"""
+  label: String!
+
+  """Хэш верхнеуровневого проекта (для проектного сегмента)"""
+  project_hash: String
+
+  """Сумма сегмента в формате актива цепи"""
+  amount: String!
+
+  """Числовое значение суммы сегмента"""
+  amount_value: Float!
+
+  """Доля сегмента внутри кошелька пайщика (%)"""
+  share_of_user_percent: Float!
+
+  """Доля сегмента в общем объекте авторских прав программы (%)"""
+  share_of_oap_percent: Float!
+
+  """Количество принятых компонентов, вошедших в сегмент"""
+  components_count: Int!
+}
+
+"""Тип сегмента доли пайщика в объекте авторских прав ЦПП «Благорост»"""
+enum CapitalBlagorostShareSegmentKind {
+  PROJECT
+  MONEY
+  PROPERTY
+  IMPORT
+  OTHER_PROJECTS
+  OTHER_RID
+}
+
+"""
+Структура доли пайщика в объекте авторских прав по проектам и видам взносов
+"""
+type CapitalBlagorostShareBreakdown {
+  """Имя аккаунта пайщика"""
+  username: String!
+
+  """Символ валюты программы"""
+  symbol: String!
+
+  """Текущий остаток кошелька w.cap.blago пайщика"""
+  user_total: String!
+
+  """Числовое значение остатка кошелька w.cap.blago пайщика"""
+  user_total_value: Float!
+
+  """Общий объём кошелька w.cap.blago программы в кооперативе"""
+  program_total: String!
+
+  """Числовое значение общего объёма кошелька w.cap.blago программы"""
+  program_total_value: Float!
+
+  """Доля пайщика в объекте авторских прав (%)"""
+  share_percent: Float!
+
+  """Сумма возвратов (трансляций) из Благороста в Цифровой Кошелёк"""
+  withdrawn_total: String!
+
+  """Числовое значение суммы возвратов из Благороста"""
+  withdrawn_total_value: Float!
+
+  """Сегменты доли пайщика по проектам и видам взносов"""
+  segments: [CapitalBlagorostShareSegment!]!
+}
+
+type CapitalProgramWallet {
+  """Уникальный идентификатор кошелька в блокчейне"""
+  id: ID!
+
+  """Имя кооператива"""
+  coopname: String!
+
+  """Идентификатор программы"""
+  program_id: ID!
+
+  """Тип программы"""
+  program_type: CapitalProgramType
+
+  """Идентификатор соглашения"""
+  agreement_id: ID!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Доступный баланс (формат: "100.0000 RUB")"""
+  available: String!
+
+  """Паевой взнос (формат: "100.0000 RUB")"""
+  membership_contribution: String!
+}
+
+"""Тип целевой потребительской программы."""
+enum CapitalProgramType {
+  MAIN
+  MARKETPLACE
+  GENERATOR
+  BLAGOROST
+}
+
+"""Паевой взнос пайщика в программу Благороста"""
+type CapitalContribution {
+  """Номер операции в книге учёта"""
+  id: String!
+
+  """Вид взноса"""
+  kind: CapitalContributionKind!
+
+  """Сумма взноса"""
+  amount: String!
+
+  """Дата взноса"""
+  created_at: String!
+
+  """Идентификатор процесса: взноса имуществом, результата или инвестиции"""
+  process_hash: String
+
+  """Пояснение операции"""
+  memo: String
+}
+
+"""
+Вид паевого взноса: деньгами, имуществом, результатом интеллектуальной деятельности или перенесённый из учёта до перехода на электронный
+"""
+enum CapitalContributionKind {
+  MONEY
+  PROPERTY
+  RESULT
+  IMPORT
+}
+
+"""Долг в системе CAPITAL"""
+type CapitalDebt {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Существует ли запись в блокчейне"""
+  present: Boolean!
+
+  """Номер блока последнего обновления"""
+  block_num: Int
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус долга"""
+  status: CapitalDebtStatus!
+
+  """Хеш долга"""
+  debt_hash: String!
+
+  """Название кооператива"""
+  coopname: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Хеш проекта"""
+  project_hash: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Дата погашения"""
+  repaid_at: String
+
+  """Сумма долга"""
+  amount: String
+
+  """Мемо/комментарий"""
+  memo: String
+
+  """Заявление на получение ссуды"""
+  statement: DocumentAggregate
+
+  """Одобренное заявление"""
+  approved_statement: DocumentAggregate
+
+  """Протокол решения совета"""
+  authorization: DocumentAggregate
+}
+
+"""Статус долга в системе CAPITAL"""
+enum CapitalDebtStatus {
+  PENDING
+  APPROVED
+  ACTIVE
+  SETTLED
+  CANCELLED
+  UNDEFINED
+}
+
+"""Расход в системе CAPITAL"""
+type CapitalExpense {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Существует ли запись в блокчейне"""
+  present: Boolean!
+
+  """Номер блока последнего обновления"""
+  block_num: Int
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус расхода"""
+  status: CapitalExpenseStatus!
+
+  """Хеш расхода"""
+  expense_hash: String!
+
+  """Название кооператива"""
+  coopname: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Хеш проекта"""
+  project_hash: String
+
+  """ID фонда"""
+  fund_id: Float
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Сумма расхода"""
+  amount: String
+
+  """Описание расхода"""
+  description: String
+
+  """Дата расхода"""
+  spended_at: String
+
+  """Служебная записка о расходе"""
+  expense_statement: DocumentAggregate
+
+  """Одобренная записка"""
+  approved_statement: DocumentAggregate
+
+  """Авторизация расхода"""
+  authorization: DocumentAggregate
+}
+
+"""Статус расхода в системе CAPITAL"""
+enum CapitalExpenseStatus {
+  PENDING
+  APPROVED
+  PAID
+  DECLINED
+  CANCELLED
+  UNDEFINED
+}
+
+"""Запись избранного с актуальным наименованием сущности"""
+type CapitalFavorite {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя — владельца избранного"""
+  username: String!
+
+  """Тип сущности: проект, компонент, задача или артефакт"""
+  target_type: CapitalFavoriteTargetType!
+
+  """Хеш сущности"""
+  target_hash: String!
+
+  """Актуальное наименование сущности"""
+  title: String!
+
+  """Хеш родителя: у компонента — проект, у задачи и артефакта — владелец"""
+  parent_hash: String
+
+  """Когда добавлено в избранное"""
+  created_at: DateTime!
+}
+
+"""Тип сущности в избранном: проект, компонент, задача или артефакт"""
+enum CapitalFavoriteTargetType {
+  PROJECT
+  COMPONENT
+  ISSUE
+  ARTIFACT
+}
+
+"""
+Краткие сведения об активном приглашении пользователя в проект или компонент
+"""
+type CapitalProjectInvitationBrief {
+  """ID приглашения"""
+  _id: String!
+
+  """Роль, на которую приглашён пайщик"""
+  role: CapitalProjectInvitationRole!
+
+  """Имя пользователя, отправившего приглашение"""
+  invited_by: String!
+
+  """Отображаемое имя пригласившего"""
+  invited_by_display_name: String
+
+  """Опциональный текст приглашения"""
+  message: String
+
+  """Дата создания приглашения"""
+  created_at: DateTime!
+}
+
+"""Роль, на которую пайщика приглашают в проект или компонент"""
+enum CapitalProjectInvitationRole {
+  AUTHOR
+  EXECUTOR
+  MASTER
+}
+
+"""
+Приглашение пайщика на допуск к проекту или компоненту с назначением роли
+"""
+type CapitalProjectInvitation {
+  """ID приглашения"""
+  _id: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """Название проекта или компонента"""
+  project_title: String!
+
+  """Хэш родительского проекта (для компонента)"""
+  parent_hash: String
+
+  """Название родительского проекта (для компонента)"""
+  parent_title: String
+
+  """Имя приглашённого пайщика"""
+  username: String!
+
+  """Отображаемое имя приглашённого пайщика"""
+  username_display_name: String!
+
+  """Имя отправившего приглашение"""
+  invited_by: String!
+
+  """Отображаемое имя отправившего приглашение"""
+  invited_by_display_name: String!
+
+  """Назначаемая роль"""
+  role: CapitalProjectInvitationRole!
+
+  """Опциональное сообщение приглашения"""
+  message: String
+
+  """Текущий статус приглашения"""
+  status: CapitalProjectInvitationStatus!
+
+  """Хэш приложения допуска после принятия"""
+  appendix_hash: String
+
+  """Текст ошибки при автоназначении роли"""
+  error_message: String
+
+  """Дата создания"""
+  created_at: DateTime!
+
+  """Дата последнего обновления"""
+  updated_at: DateTime!
+
+  """Дата ответа пайщика"""
+  responded_at: DateTime
+
+  """Дата завершения обработки"""
+  resolved_at: DateTime
+}
+
+"""Статус приглашения на допуск к проекту или компоненту"""
+enum CapitalProjectInvitationStatus {
+  PENDING
+  AWAITING_APPROVAL
+  APPROVED
+  DECLINED
+  CHAIRMAN_DECLINED
+  REVOKED
+  ROLE_APPLY_FAILED
+}
+
+"""Итог приглашения пайщиков в проект или компонент"""
+type CapitalInviteToProjectResult {
+  """Число созданных новых приглашений"""
+  invited_count: Int!
+
+  """Число пайщиков, которым роль назначена сразу (допуск уже был)"""
+  assigned_immediately_count: Int!
+
+  """Число приглашений, привязанных к уже поданной заявке на допуск"""
+  awaiting_approval_count: Int!
+
+  """Число пропущенных пайщиков (роль или приглашение уже активны)"""
+  skipped_count: Int!
+
+  """Созданные или обновлённые приглашения"""
+  invitations: [CapitalProjectInvitation!]!
+}
+
+"""Комментарий к проекту, компоненту или задаче"""
+type CapitalComment {
+  """Идентификатор комментария"""
+  _id: String!
+
+  """Текст комментария"""
+  content: String!
+
+  """Имя пользователя автора комментария"""
+  commentor_id: String!
+
+  """Отображаемое имя автора комментария"""
+  commentor_display_name: String!
+
+  """Тип сущности: project | component | issue"""
+  entity_type: String!
+
+  """Хеш сущности (project_hash или issue_hash)"""
+  entity_hash: String!
+
+  """ID задачи (если комментарий привязан к задаче)"""
+  issue_id: String
+
+  """Дата создания в формате ISO"""
+  created_at: String!
+
+  """Дата редактирования в формате ISO"""
+  edited_at: String
+}
+
+"""Метаданные загруженного файла Благороста"""
+type CapitalUploadedFile {
+  """Ключ файла в хранилище"""
+  file_key: String!
+
+  """Имя файла"""
+  file_name: String!
+
+  """MIME-тип файла"""
+  mime_type: String!
+
+  """Размер файла в байтах"""
+  size_bytes: Int!
+
+  """Контрольная сумма SHA-256"""
+  sha256: String!
+
+  """Временная ссылка для чтения/скачивания файла"""
+  read_url: String!
+}
+
+"""История (критерий выполнения) в системе CAPITAL"""
+type CapitalStory {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Хеш истории"""
+  story_hash: String!
+
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Название истории"""
+  title: String!
+
+  """Описание истории"""
+  description: String
+
+  """Формат содержимого (markdown-текст или BPMN 2.0 XML в description)"""
+  content_format: CapitalStoryContentFormat!
+
+  """Статус истории"""
+  status: CapitalStoryStatus!
+
+  """Хеш проекта (если история привязана к проекту)"""
+  project_hash: String
+
+  """Хеш задачи (если история привязана к задаче)"""
+  issue_hash: String
+
+  """Имя пользователя, создавшего историю"""
+  created_by: String!
+
+  """Порядок сортировки"""
+  sort_order: Int!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+}
+
+"""
+Формат содержимого требования (истории) в CAPITAL: MARKDOWN, BPMN (XML), DRAWIO (draw.io / diagrams.net XML), MERMAID (текст диаграммы) или FILE (ссылка на файл в хранилище)
+"""
+enum CapitalStoryContentFormat {
+  MARKDOWN
+  BPMN
+  DRAWIO
+  MERMAID
+  FILE
+}
+
+"""Статус истории в системе CAPITAL"""
+enum CapitalStoryStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+"""Права доступа пользователя к задаче"""
+type CapitalIssuePermissions {
+  """Может ли редактировать задачу (название, описание, приоритет и т.д.)"""
+  can_edit_issue: Boolean!
+
+  """Может ли изменять статусы задачи"""
+  can_change_status: Boolean!
+
+  """Может ли назначать исполнителей задачи"""
+  can_assign_creator: Boolean!
+
+  """Может ли устанавливать статус DONE (выполнена)"""
+  can_set_done: Boolean!
+
+  """Может ли устанавливать статус ON_REVIEW (на проверке)"""
+  can_set_on_review: Boolean!
+
+  """Может ли устанавливать оценку (estimate) задачи"""
+  can_set_estimate: Boolean!
+
+  """Может ли устанавливать приоритет задачи"""
+  can_set_priority: Boolean!
+
+  """Список допустимых статусов для перехода"""
+  allowed_status_transitions: [CapitalIssueStatus!]!
+
+  """Может ли удалить задачу"""
+  can_delete_issue: Boolean!
+
+  """
+  Может ли инициировать перенос задачи в другой компонент того же проекта
+  """
+  can_move_issue: Boolean!
+
+  """Может ли создавать требования к задаче"""
+  can_create_requirement: Boolean!
+
+  """Может ли редактировать требования к задаче"""
+  can_edit_requirement: Boolean!
+
+  """Может ли удалять требования к задаче"""
+  can_delete_requirement: Boolean!
+
+  """Может ли выполнять требования к задаче"""
+  can_complete_requirement: Boolean!
+
+  """Имеет ли подтвержденное приложение для проекта"""
+  has_clearance: Boolean!
+
+  """Является ли пользователь гостем (неавторизованным)"""
+  is_guest: Boolean!
+}
+
+"""Статус задачи в системе CAPITAL"""
+enum CapitalIssueStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  ON_REVIEW
+  DONE
+  CANCELED
+}
+
+"""
+Индексированный Git-коммит, привязанный к задаче (PRD 78 / маркеры в сообщении)
+"""
+type CapitalIssueLinkedGitCommit {
+  github_sha: String!
+  html_url: String!
+  username: String!
+  committed_at: DateTime!
+  consumed: Boolean!
+  commit_message: String!
+
+  """Ветка, на которой коммит создан впервые"""
+  branch: String
+
+  """Коммит уже дошёл до базовой ветки репозитория"""
+  in_default_branch: Boolean!
+}
+
+"""
+Привязанный Git-коммит в выборке проекта или компонента с контекстом задачи и компонента
+"""
+type CapitalProjectLinkedGitCommit {
+  github_sha: String!
+  html_url: String!
+  username: String!
+  committed_at: DateTime!
+  consumed: Boolean!
+  commit_message: String!
+
+  """Ветка, на которой коммит создан впервые"""
+  branch: String
+
+  """Коммит уже дошёл до базовой ветки репозитория"""
+  in_default_branch: Boolean!
+
+  """Хеш задачи, к которой привязан коммит"""
+  issue_hash: String!
+
+  """Короткий ID задачи (например 0C1-22)"""
+  issue_id: String
+
+  """Название задачи"""
+  issue_title: String
+
+  """Хеш проекта или компонента, к которому относится задача"""
+  project_hash: String!
+
+  """Название проекта или компонента"""
+  project_title: String
+
+  """Репозиторий (owner/repo)"""
+  repository: String!
+}
+
+"""Задача в системе CAPITAL"""
+type CapitalIssue {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Уникальный ID задачи в формате PREFIX-N (например, ABC-1)"""
+  id: String!
+
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Название задачи"""
+  title: String!
+
+  """Описание задачи"""
+  description: String
+
+  """Приоритет задачи"""
+  priority: CapitalIssuePriority!
+
+  """Статус задачи"""
+  status: CapitalIssueStatus!
+
+  """Оценка в часах (допускаются дроби, например 1.5)"""
+  estimate: Float!
+
+  """Порядок сортировки"""
+  sort_order: Int!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Имя пользователя, создавшего задачу"""
+  created_by: String!
+
+  """Имя пользователя ответственного (contributor)"""
+  submaster: String
+
+  """Массив имен пользователей создателей (contributors)"""
+  creators: [String!]!
+
+  """Хеш проекта или компонента; пусто — свободная задача"""
+  project_hash: String
+
+  """ID цикла"""
+  cycle_id: String
+
+  """Метаданные задачи"""
+  metadata: JSON!
+
+  """Права доступа текущего пользователя к задаче"""
+  permissions: CapitalIssuePermissions!
+
+  """
+  Git-коммиты ветки с валидными маркерами, привязанные к этой задаче (пустой массив, если привязок нет)
+  """
+  linked_git_commits: [CapitalIssueLinkedGitCommit!]!
+
+  """
+  Фактически накопленное время по задаче в часах — сумма всех TimeEntry (committed + uncommitted). Read-only, считается на лету
+  """
+  fact: Float!
+
+  """
+  Часть факта, уже зафиксированная в capital-коммитах (is_committed=true)
+  """
+  fact_committed: Float!
+
+  """Часть факта, ещё не зафиксированная в capital-коммитах"""
+  fact_uncommitted: Float!
+
+  """
+  Разбивка факта по исполнителям — сколько часов накопил каждый contributor по этой задаче
+  """
+  fact_by_contributor: [CapitalIssueContributorFact!]!
+}
+
+"""Приоритет задачи в системе CAPITAL"""
+enum CapitalIssuePriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+"""Часы, накопленные одним исполнителем по задаче"""
+type CapitalIssueContributorFact {
+  """Хеш исполнителя"""
+  contributor_hash: String!
+
+  """Суммарные часы (committed + uncommitted)"""
+  hours: Float!
+}
+
+"""Права доступа пользователя к проекту"""
+type CapitalProjectPermissions {
+  """Может ли редактировать проект (название, описание, мета и т.д.)"""
+  can_edit_project: Boolean!
+
+  """Может ли управлять задачами в проекте"""
+  can_manage_issues: Boolean!
+
+  """Может ли изменять статус проекта"""
+  can_change_project_status: Boolean!
+
+  """Может ли удалить проект"""
+  can_delete_project: Boolean!
+
+  """Может ли устанавливать мастера проекта"""
+  can_set_master: Boolean!
+
+  """Может ли управлять авторами проекта"""
+  can_manage_authors: Boolean!
+
+  """Может ли приглашать пайщиков в проект или компонент"""
+  can_invite_contributors: Boolean!
+
+  """Может ли устанавливать план проекта"""
+  can_set_plan: Boolean!
+
+  """Может ли устанавливать приоритет проекта или компонента"""
+  can_set_priority: Boolean!
+
+  """Может ли создавать требования к проекту"""
+  can_create_requirement: Boolean!
+
+  """Может ли редактировать требования к проекту"""
+  can_edit_requirement: Boolean!
+
+  """Может ли удалять требования к проекту"""
+  can_delete_requirement: Boolean!
+
+  """Может ли выполнять требования к проекту"""
+  can_complete_requirement: Boolean!
+
+  """Имеет ли подтвержденное приложение для проекта"""
+  has_clearance: Boolean!
+
+  """Есть ли запрос на получение допуска в рассмотрении"""
+  pending_clearance: Boolean!
+
+  """Активное входящее приглашение текущего пайщика в проект или компонент"""
+  pending_invitation: CapitalProjectInvitationBrief
+
+  """Имеет ли допуск к родительскому проекту (для компонента)"""
+  has_parent_clearance: Boolean!
+
+  """Может ли просматривать артефакты (требования) проекта/компонента"""
+  can_view_artifacts: Boolean!
+
+  """Является ли пользователь гостем (неавторизованным)"""
+  is_guest: Boolean!
+}
+
+"""Счетчики участников проекта"""
+type CapitalProjectCountsData {
+  """Общее количество уникальных участников"""
+  total_unique_participants: Int!
+
+  """Общее количество авторов"""
+  total_authors: Int!
+
+  """Общее количество координаторов"""
+  total_coordinators: Int!
+
+  """Общее количество создателей"""
+  total_creators: Int!
+
+  """Общее количество инвесторов"""
+  total_investors: Int!
+
+  """Общее количество проперторов"""
+  total_propertors: Int!
+
+  """Общее количество участников"""
+  total_contributors: Int!
+
+  """Общее количество коммитов"""
+  total_commits: Int!
+}
+
+"""Плановые показатели проекта"""
+type CapitalProjectPlanPool {
+  """Плановая стоимость часа работы"""
+  hour_cost: String!
+
+  """Плановые часы создателей"""
+  creators_hours: Int!
+
+  """Процент возврата базового пула"""
+  return_base_percent: Float!
+
+  """Процент использования инвестиций"""
+  use_invest_percent: Float!
+
+  """Базовый пул создателей"""
+  creators_base_pool: String!
+
+  """Базовый пул авторов"""
+  authors_base_pool: String!
+
+  """Базовый пул координаторов"""
+  coordinators_base_pool: String!
+
+  """Бонусный пул создателей"""
+  creators_bonus_pool: String!
+
+  """Бонусный пул авторов"""
+  authors_bonus_pool: String!
+
+  """Бонусный пул участников"""
+  contributors_bonus_pool: String!
+
+  """Целевой пул расходов"""
+  target_expense_pool: String!
+
+  """Инвестиционный пул"""
+  invest_pool: String!
+
+  """Инвестиционный пул координаторов"""
+  coordinators_investment_pool: String!
+
+  """Программный инвестиционный пул"""
+  program_invest_pool: String!
+
+  """Общий объем полученных инвестиций"""
+  total_received_investments: String!
+
+  """Общий генерационный пул"""
+  total_generation_pool: String!
+
+  """Общая сумма"""
+  total: String!
+
+  """Общая сумма"""
+  total_with_investments: String!
+}
+
+"""Фактические показатели проекта"""
+type CapitalProjectFactPool {
+  """Стоимость часа работы"""
+  hour_cost: String!
+
+  """Часы создателей"""
+  creators_hours: Int!
+
+  """Процент возврата базового пула"""
+  return_base_percent: Float!
+
+  """Процент использования инвестиций"""
+  use_invest_percent: Float!
+
+  """Базовый пул создателей"""
+  creators_base_pool: String!
+
+  """Базовый пул авторов"""
+  authors_base_pool: String!
+
+  """Базовый пул координаторов"""
+  coordinators_base_pool: String!
+
+  """Имущественный базовый пул"""
+  property_base_pool: String!
+
+  """Бонусный пул создателей"""
+  creators_bonus_pool: String!
+
+  """Бонусный пул авторов"""
+  authors_bonus_pool: String!
+
+  """Бонусный пул участников"""
+  contributors_bonus_pool: String!
+
+  """Целевой пул расходов"""
+  target_expense_pool: String!
+
+  """Накопленный пул расходов"""
+  accumulated_expense_pool: String!
+
+  """Использованный пул расходов"""
+  used_expense_pool: String!
+
+  """Инвестиционный пул"""
+  invest_pool: String!
+
+  """Инвестиционный пул координаторов"""
+  coordinators_investment_pool: String!
+
+  """Программный инвестиционный пул"""
+  program_invest_pool: String!
+
+  """Общий объем полученных инвестиций"""
+  total_received_investments: String!
+
+  """Общий объем использованных инвестиций"""
+  total_used_investments: String!
+
+  """Общий объем возвращенных инвестиций"""
+  total_returned_investments: String!
+
+  """Общий генерационный пул"""
+  total_generation_pool: String!
+
+  """Общий объем взноса старших участников"""
+  total_contribution: String!
+
+  """Общая сумма"""
+  total: String!
+
+  """Общий объем взноса старших участников"""
+  total_with_investments: String!
+}
+
+"""Данные CRPS для распределения наград проекта"""
+type CapitalProjectCrpsData {
+  """Общее количество частью участников капитала"""
+  total_capital_contributors_shares: String!
+
+  """Накопительный коэффициент вознаграждения за базовый взнос авторов"""
+  author_base_cumulative_reward_per_share: Float!
+
+  """Накопительный коэффициент вознаграждения за бонусный взнос авторов"""
+  author_bonus_cumulative_reward_per_share: Float!
+
+  """Накопительный коэффициент вознаграждения участников"""
+  contributor_cumulative_reward_per_share: Float!
+}
+
+"""Суммы голосования проекта"""
+type CapitalProjectVotingAmounts {
+  """Равномерное распределение среди авторов"""
+  authors_equal_spread: String!
+
+  """Прямое распределение среди создателей"""
+  creators_direct_spread: String!
+
+  """Бонусы авторов при голосовании"""
+  authors_bonuses_on_voting: String!
+
+  """Бонусы создателей при голосовании"""
+  creators_bonuses_on_voting: String!
+
+  """Общий пул голосования"""
+  total_voting_pool: String!
+
+  """Активная сумма голосования"""
+  active_voting_amount: String!
+
+  """Равная сумма голосования"""
+  equal_voting_amount: String!
+
+  """Равная сумма на автора"""
+  authors_equal_per_author: String!
+}
+
+"""Данные голосования по методу Водянова"""
+type CapitalProjectVotingData {
+  """Общее количество участников голосования"""
+  total_voters: Int!
+
+  """Количество полученных голосов"""
+  votes_received: Int!
+
+  """Процент голосования авторов"""
+  authors_voting_percent: Float!
+
+  """Процент голосования создателей"""
+  creators_voting_percent: Float!
+
+  """Дата окончания голосования"""
+  voting_deadline: String!
+
+  """Суммы голосования"""
+  amounts: CapitalProjectVotingAmounts!
+}
+
+"""Базовый проект в системе CAPITAL"""
+type CapitalBaseCapitalProject {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне; у персональных проектов отсутствует"""
+  id: Int
+
+  """Префикс проекта"""
+  prefix: String!
+
+  """Счетчик задач проекта"""
+  issue_counter: Int!
+
+  """Статус проекта"""
+  status: CapitalProjectStatus!
+
+  """Приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш родительского проекта"""
+  parent_hash: String!
+
+  """Название родительского проекта"""
+  parent_title: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String!
+
+  """Открыт ли проект"""
+  is_opened: Boolean!
+
+  """Запланирован ли проект"""
+  is_planed: Boolean!
+
+  """Мастер проекта"""
+  master: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-информация проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+
+  """
+  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
+  """
+  development_repository_url: String
+
+  """
+  Происхождение проекта: blockchain (кооперативный) или local (персональный)
+  """
+  origin: String!
+
+  """Владелец персонального проекта"""
+  local_owner: String
+
+  """Дата создания"""
+  created_at: String!
+
+  """Счетчики участников проекта"""
+  counts: CapitalProjectCountsData!
+
+  """Плановые показатели проекта"""
+  plan: CapitalProjectPlanPool!
+
+  """Фактические показатели проекта"""
+  fact: CapitalProjectFactPool!
+
+  """Данные CRPS для распределения наград проекта"""
+  crps: CapitalProjectCrpsData!
+
+  """Данные голосования по методу Водянова"""
+  voting: CapitalProjectVotingData!
+
+  """Права доступа текущего пользователя к проекту"""
+  permissions: CapitalProjectPermissions!
+}
+
+"""Статусы проекта в системе CAPITAL"""
+enum CapitalProjectStatus {
+  PENDING
+  ACTIVE
+  VOTING
+  RESULT
+  FINALIZED
+  UNDEFINED
+}
+
+"""Приоритет проекта или компонента в системе CAPITAL"""
+enum CapitalProjectPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+"""Проект-компонент в системе CAPITAL"""
+type CapitalProjectComponent {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне; у персональных проектов отсутствует"""
+  id: Int
+
+  """Префикс проекта"""
+  prefix: String!
+
+  """Счетчик задач проекта"""
+  issue_counter: Int!
+
+  """Статус проекта"""
+  status: CapitalProjectStatus!
+
+  """Приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш родительского проекта"""
+  parent_hash: String!
+
+  """Название родительского проекта"""
+  parent_title: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String!
+
+  """Открыт ли проект"""
+  is_opened: Boolean!
+
+  """Запланирован ли проект"""
+  is_planed: Boolean!
+
+  """Мастер проекта"""
+  master: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-информация проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+
+  """
+  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
+  """
+  development_repository_url: String
+
+  """
+  Происхождение проекта: blockchain (кооперативный) или local (персональный)
+  """
+  origin: String!
+
+  """Владелец персонального проекта"""
+  local_owner: String
+
+  """Дата создания"""
+  created_at: String!
+
+  """Счетчики участников проекта"""
+  counts: CapitalProjectCountsData!
+
+  """Плановые показатели проекта"""
+  plan: CapitalProjectPlanPool!
+
+  """Фактические показатели проекта"""
+  fact: CapitalProjectFactPool!
+
+  """Данные CRPS для распределения наград проекта"""
+  crps: CapitalProjectCrpsData!
+
+  """Данные голосования по методу Водянова"""
+  voting: CapitalProjectVotingData!
+
+  """Права доступа текущего пользователя к проекту"""
+  permissions: CapitalProjectPermissions!
+}
+
+"""Проект в системе CAPITAL с компонентами"""
+type CapitalProject {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне; у персональных проектов отсутствует"""
+  id: Int
+
+  """Префикс проекта"""
+  prefix: String!
+
+  """Счетчик задач проекта"""
+  issue_counter: Int!
+
+  """Статус проекта"""
+  status: CapitalProjectStatus!
+
+  """Приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш родительского проекта"""
+  parent_hash: String!
+
+  """Название родительского проекта"""
+  parent_title: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String!
+
+  """Открыт ли проект"""
+  is_opened: Boolean!
+
+  """Запланирован ли проект"""
+  is_planed: Boolean!
+
+  """Мастер проекта"""
+  master: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-информация проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+
+  """
+  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
+  """
+  development_repository_url: String
+
+  """
+  Происхождение проекта: blockchain (кооперативный) или local (персональный)
+  """
+  origin: String!
+
+  """Владелец персонального проекта"""
+  local_owner: String
+
+  """Дата создания"""
+  created_at: String!
+
+  """Счетчики участников проекта"""
+  counts: CapitalProjectCountsData!
+
+  """Плановые показатели проекта"""
+  plan: CapitalProjectPlanPool!
+
+  """Фактические показатели проекта"""
+  fact: CapitalProjectFactPool!
+
+  """Данные CRPS для распределения наград проекта"""
+  crps: CapitalProjectCrpsData!
+
+  """Данные голосования по методу Водянова"""
+  voting: CapitalProjectVotingData!
+
+  """Права доступа текущего пользователя к проекту"""
+  permissions: CapitalProjectPermissions!
+
+  """Массив проектов-компонентов"""
+  components: [CapitalProjectComponent!]!
+}
+
+"""Данные amounts коммита"""
+type CapitalCommitAmounts {
+  """Стоимость часа работы"""
+  hour_cost: String
+
+  """Часы создателей"""
+  creators_hours: String
+
+  """Базовый пул создателей"""
+  creators_base_pool: String
+
+  """Базовый пул авторов"""
+  authors_base_pool: String
+
+  """Бонусный пул создателей"""
+  creators_bonus_pool: String
+
+  """Бонусный пул авторов"""
+  authors_bonus_pool: String
+
+  """Общий генерационный пул"""
+  total_generation_pool: String
+
+  """Бонусный пул участников"""
+  contributors_bonus_pool: String
+
+  """Общий объем взноса"""
+  total_contribution: String
+}
+
+"""Коммит в системе CAPITAL"""
+type CapitalCommit {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус коммита"""
+  status: CapitalCommitStatus!
+
+  """Хеш коммита"""
+  commit_hash: String!
+
+  """Описание коммита"""
+  description: String
+
+  """Метаданные коммита"""
+  meta: String
+
+  """Обогащенные данные коммита (diff-патч, исходная ссылка и т.д.)"""
+  data: JSON
+
+  """Название кооператива"""
+  coopname: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Отображаемое имя пользователя"""
+  display_name: String
+
+  """Хеш проекта"""
+  project_hash: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Дата создания"""
+  created_at: String
+
+  """Проект, к которому относится коммит"""
+  project: CapitalBaseCapitalProject
+
+  """Данные amounts коммита"""
+  amounts: CapitalCommitAmounts
+
+  """
+  Число привязанных git-диффов у коммита (загружаются отдельно через capitalCommitDiffs)
+  """
+  git_diffs_count: Int
+}
+
+"""Статус коммита в системе CAPITAL"""
+enum CapitalCommitStatus {
+  CREATED
+  APPROVED
+  DECLINED
+  UNDEFINED
+}
+
+"""Один git-коммит и его diff для ленивого просмотра в карточке коммита"""
+type CapitalCommitDiffItem {
+  """Ссылка на git-коммит или PR"""
+  url: String!
+
+  """Владелец репозитория"""
+  owner: String
+
+  """Репозиторий"""
+  repo: String
+
+  """SHA или ссылка ветки"""
+  ref: String
+
+  """Сообщение git-коммита"""
+  commit_message: String
+
+  """Текст diff (может быть сокращён при превышении порога предпросмотра)"""
+  diff: String!
+
+  """Признак того, что diff сокращён для безопасного показа в интерфейсе"""
+  diff_truncated: Boolean!
+
+  """Исходный размер diff в символах"""
+  diff_size: Int!
+}
+
+"""Порция git-диффов коммита с общим количеством"""
+type CapitalCommitDiffsResult {
+  """Элементы текущей порции"""
+  items: [CapitalCommitDiffItem!]!
+
+  """Общее число git-коммитов в данном CAPITAL-коммите"""
+  totalCount: Int!
+
+  """Есть ли ещё порции для догрузки"""
+  hasMore: Boolean!
+}
+
+"""Цикл разработки в системе CAPITAL"""
+type CapitalCycle {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """Название цикла"""
+  name: String!
+
+  """Дата начала"""
+  start_date: DateTime!
+
+  """Дата окончания"""
+  end_date: DateTime!
+
+  """Статус цикла"""
+  status: CapitalCycleStatus!
+}
+
+"""Статус цикла в системе CAPITAL"""
+enum CapitalCycleStatus {
+  FUTURE
+  ACTIVE
+  COMPLETED
+}
+
+"""Предел возврата средств из компонента в программу"""
+type CapitalDeallocationLimit {
+  """Максимальная сумма, доступная к возврату"""
+  max_amount: String!
+
+  """Средства программы, направленные в компонент"""
+  program_invest_pool: String!
+
+  """Не израсходованная компонентом часть полученных средств"""
+  unspent: String!
+
+  """Сумма непогашенных ссуд участников компонента"""
+  outstanding_debt: String!
+
+  """Разрешён ли возврат в текущем статусе компонента"""
+  is_allowed_by_status: Boolean!
+}
+
+"""Инвестиция в системе CAPITAL"""
+type CapitalInvest {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Существует ли запись в блокчейне"""
+  present: Boolean!
+
+  """Номер блока последнего обновления"""
+  block_num: Int
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус инвестиции"""
+  status: CapitalInvestStatus!
+
+  """Хеш инвестиции"""
+  invest_hash: String!
+
+  """Название кооператива"""
+  coopname: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Хеш проекта"""
+  project_hash: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Сумма инвестиции"""
+  amount: String
+
+  """Дата инвестирования"""
+  invested_at: String
+
+  """Заявление"""
+  statement: String
+
+  """Координатор"""
+  coordinator: String
+
+  """Сумма координатора"""
+  coordinator_amount: String
+}
+
+"""Статусы инвестиции в системе CAPITAL"""
+enum CapitalInvestStatus {
+  PENDING
+  APPROVED
+  ACTIVE
+  RETURNED
+  CANCELLED
+  UNDEFINED
+}
+
+"""Запись лога событий в системе капитала"""
+type CapitalLog {
+  """Внутренний идентификатор"""
+  _id: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш проекта или компонента"""
+  project_hash: String
+
+  """Тип сущности к которой относится событие"""
+  entity_type: CapitalLogEntityType!
+
+  """ID сущности"""
+  entity_id: String
+
+  """Тип события"""
+  event_type: CapitalLogEventType!
+
+  """Инициатор действия (username)"""
+  initiator: String!
+
+  """ФИО инициатора (если доступно), иначе username"""
+  actor_name: String!
+
+  """Краткий заголовок действия без имени пайщика"""
+  title: String!
+
+  """Детали события: суммы, изменения, контекст"""
+  description: String
+
+  """Идентификатор-ссылка (invest_hash, commit_hash, result_hash и т.д.)"""
+  reference_id: String
+
+  """Вспомогательные данные"""
+  metadata: JSON
+
+  """Полное текстовое описание события (совместимость)"""
+  message: String!
+
+  """Дата создания записи"""
+  created_at: DateTime!
+}
+
+"""Типы сущностей в логах"""
+enum CapitalLogEntityType {
+  PROJECT
+  ISSUE
+  STORY
+  CYCLE
+  CONTRIBUTOR
+  PROGRAM
+}
+
+"""Типы событий в системе логирования"""
+enum CapitalLogEventType {
+  AUTHOR_ADDED
+  PROJECT_CREATED
+  COMPONENT_CREATED
+  COMMIT_RECEIVED
+  INVESTMENT_RECEIVED
+  PROJECT_MASTER_ASSIGNED
+  COMPONENT_MASTER_ASSIGNED
+  RESULT_CONTRIBUTION_RECEIVED
+  CONTRIBUTOR_IMPORTED
+  CONTRIBUTOR_REGISTERED
+  PROJECT_EDITED
+  PROJECT_PLAN_SET
+  PROJECT_STARTED
+  PROJECT_OPENED
+  PROJECT_CLOSED
+  PROJECT_STOPPED
+  PROJECT_DELETED
+  CONTRIBUTOR_JOINED
+  PROGRAM_INVESTMENT_RECEIVED
+  FUNDS_ALLOCATED
+  FUNDS_DEALLOCATED
+  PROJECT_PROPERTY_RECEIVED
+  PROGRAM_PROPERTY_RECEIVED
+  SEGMENT_REFRESHED
+  DEBT_CREATED
+  EXPENSE_CREATED
+  EXPENSES_EXPANDED
+  PROJECT_FUNDED
+  PROJECT_REFRESHED
+  PROGRAM_FUNDED
+  PROGRAM_REFRESHED
+  VOTING_STARTED
+  VOTE_SUBMITTED
+  VOTING_COMPLETED
+  VOTES_CALCULATED
+  RESULT_PUSHED
+  SEGMENT_CONVERTED
+  PROJECT_WITHDRAWAL
+  PROGRAM_WITHDRAWAL
+  CONTRIBUTOR_EDITED
+  STORY_CREATED
+  STORY_UPDATED
+  STORY_DELETED
+  ISSUE_CREATED
+  ISSUE_UPDATED
+  ISSUE_DELETED
+  CYCLE_CREATED
+}
+
+type CapitalOnboardingState {
+  generator_program_template_done: Boolean!
+  onboarding_generator_program_template_hash: String
+  generation_contract_template_done: Boolean!
+  onboarding_generation_contract_template_hash: String
+  generator_offer_template_done: Boolean!
+  onboarding_generator_offer_template_hash: String
+  blagorost_provision_done: Boolean!
+  onboarding_blagorost_provision_hash: String
+  blagorost_offer_template_done: Boolean!
+  onboarding_blagorost_offer_template_hash: String
+  capital_program_doc_data_hash: String
+  onboarding_init_at: String!
+  onboarding_expire_at: String!
+}
+
+"""Параметры документов участника из UData"""
+type CapitalContributorDocumentParameters {
+  """Номер договора УХД участника"""
+  blagorost_contributor_contract_number: String
+
+  """Дата создания договора УХД участника"""
+  blagorost_contributor_contract_created_at: String
+
+  """Номер соглашения программы генератор"""
+  generator_agreement_number: String
+
+  """Дата создания соглашения генератора"""
+  generator_agreement_created_at: String
+
+  """Номер соглашения программы благороста"""
+  blagorost_agreement_number: String
+
+  """Дата создания соглашения благороста"""
+  blagorost_agreement_created_at: String
+
+  """Номер дополнительного соглашения по хранению имущества"""
+  blagorost_storage_agreement_number: String
+
+  """Дата создания дополнительного соглашения по хранению имущества"""
+  blagorost_storage_agreement_created_at: String
+}
+
+"""Участник кооператива в системе CAPITAL"""
+type CapitalContributor {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус участника"""
+  status: CapitalContributorStatus!
+
+  """Хеш участника"""
+  contributor_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Мемо/комментарий"""
+  memo: String
+
+  """Является ли внешним контрактом"""
+  is_external_contract: Boolean
+
+  """Ставка за час работы"""
+  rate_per_hour: String
+
+  """Часов в день"""
+  hours_per_day: Float
+
+  """О себе"""
+  about: String
+
+  """Сумма долга"""
+  debt_amount: String
+
+  """Взнос как инвестор"""
+  contributed_as_investor: String
+
+  """Взнос как исполнитель"""
+  contributed_as_creator: String
+
+  """Взнос как автор"""
+  contributed_as_author: String
+
+  """Взнос как координатор"""
+  contributed_as_coordinator: String
+
+  """Взнос как участник"""
+  contributed_as_contributor: String
+
+  """Взнос как собственник имущества"""
+  contributed_as_propertor: String
+
+  """Дата создания"""
+  created_at: String
+
+  """Уровень участника"""
+  level: Int
+
+  """Энергия участника"""
+  energy: Float
+
+  """Последнее обновление энергии"""
+  last_energy_update: String
+
+  """Контракт участника"""
+  contract: DocumentAggregate
+
+  """Приложения к контракту"""
+  appendixes: [String!]
+
+  """Отображаемое имя"""
+  display_name: String
+
+  """Ключ выбранной программы регистрации (generation, capitalization)"""
+  program_key: String
+
+  """Хеш оферты Благорост"""
+  blagorost_offer_hash: String
+
+  """Хеш оферты Генератор"""
+  generator_offer_hash: String
+
+  """Хеш договора УХД"""
+  generation_contract_hash: String
+
+  """Хеш соглашения о хранении имущества"""
+  storage_agreement_hash: String
+
+  """Хеш соглашения Благорост"""
+  blagorost_agreement_hash: String
+
+  """Соглашение Благорост предоставлено при импорте (внешний документ)"""
+  is_external_blagorost_agreement: Boolean
+
+  """Параметры документов участника из UData (номера и даты)"""
+  document_parameters: CapitalContributorDocumentParameters
+
+  """Программный кошелек в программе Main"""
+  main_wallet: CapitalProgramWallet
+
+  """Программный кошелек в программе Generation"""
+  generation_wallet: CapitalProgramWallet
+
+  """Программный кошелек в программе Blagorost"""
+  blagorost_wallet: CapitalProgramWallet
+
+  """
+  Общий баланс кошелька программы Благорост в кооперативе (ledger2::wallets[w.cap.blago])
+  """
+  blagorost_program_total: String
+
+  """Доля пайщика в объекте авторских прав по программе Благорост (%)"""
+  blagorost_share_percent: Float
+}
+
+"""Статус участника в системе CAPITAL"""
+enum CapitalContributorStatus {
+  PENDING
+  APPROVED
+  ACTIVE
+  INACTIVE
+  IMPORT
+  UNDEFINED
+}
+
+type CapitalGenerateCapitalRegistrationDocumentsOutputDTO {
+  """Договор УХД (всегда генерируется)"""
+  generation_contract: GeneratedDocument
+
+  """Соглашение о хранении имущества (всегда генерируется)"""
+  storage_agreement: GeneratedDocument
+
+  """Соглашение Благорост (только для пути Генератора)"""
+  blagorost_agreement: GeneratedDocument
+
+  """Оферта Генератор (для пути благороста)"""
+  generator_offer: GeneratedDocument
+}
+
+type CapitalProcessStepPosition {
+  x: Float!
+  y: Float!
+}
+
+type CapitalProcessStepTemplate {
+  id: String!
+  title: String!
+  description: String
+  estimate: Float
+  position: CapitalProcessStepPosition!
+  is_start: Boolean
+}
+
+type CapitalProcessEdge {
+  id: String!
+  source: String!
+  target: String!
+}
+
+type CapitalProcessTemplate {
+  id: String!
+  coopname: String!
+  project_hash: String!
+  title: String!
+  description: String
+  status: CapitalProcessTemplateStatus!
+  created_by: String!
+  steps: [CapitalProcessStepTemplate!]!
+  edges: [CapitalProcessEdge!]!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+enum CapitalProcessTemplateStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+type CapitalProcessStepState {
+  step_id: String!
+  status: CapitalProcessStepStatus!
+  issue_hash: String
+  completed_at: DateTime
+}
+
+enum CapitalProcessStepStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+type CapitalProcessInstance {
+  id: String!
+  coopname: String!
+  template_id: String!
+  project_hash: String!
+  status: CapitalProcessInstanceStatus!
+  started_by: String!
+  cycle: Int!
+  step_states: [CapitalProcessStepState!]!
+  started_at: DateTime!
+  completed_at: DateTime
+}
+
+enum CapitalProcessInstanceStatus {
+  RUNNING
+  COMPLETED
+  CANCELLED
+}
+
+type CapitalProgramExpenseCallback {
+  contract: String!
+  action: String!
+  data: String!
+}
+
+type CapitalProgramExpenseItem {
+  item_hash: String!
+  mechanics: CapitalExpenseMechanics!
+  recipient_type: CapitalExpenseRecipientType!
+  recipient: String!
+
+  """Имя получателя (ФИО пайщика или название организации)"""
+  recipient_name: String!
+  description: String!
+  planned_amount: String!
+  actual_amount: String!
+  status: CapitalExpenseItemState!
+}
+
+"""Способ оплаты строки расхода."""
+enum CapitalExpenseMechanics {
+  ADVANCE
+  DIRECT
+}
+
+"""Тип получателя платежа."""
+enum CapitalExpenseRecipientType {
+  SELF
+  MEMBER
+  ORG
+}
+
+"""Состояние позиции расхода."""
+enum CapitalExpenseItemState {
+  APPROVED
+  PAID
+  REPORTED
+  RETURNED
+  OVERSPENT
+  UNDEFINED
+}
+
+type CapitalProgramExpense {
+  coopname: String!
+  expense_hash: String!
+  creator: String!
+
+  """Имя инициатора (ФИО пайщика или название организации)"""
+  creator_name: String!
+  source_wallet: String!
+  status: CapitalExpenseProposalState!
+  callback: CapitalProgramExpenseCallback
+  items: [CapitalProgramExpenseItem!]!
+  total_planned: String!
+  total_actual: String!
+  created_at: String!
+  updated_at: String!
+}
+
+"""Состояние служебной записки расхода."""
+enum CapitalExpenseProposalState {
+  CREATED
+  AUTHORIZED
+  PARTIALLY_PAID
+  REPORT_SUBMITTED
+  CLOSED
+  DECLINED
+  UNDEFINED
+}
+
+"""Паевой взнос имуществом в программу «Благорост»"""
+type CapitalProgramProperty {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Существует ли запись в блокчейне"""
+  present: Boolean!
+
+  """Номер блока последнего обновления"""
+  block_num: Int
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус паевого взноса имуществом"""
+  status: CapitalProgramPropertyStatus!
+
+  """Идентификатор паевого взноса имуществом"""
+  property_hash: String!
+
+  """Название кооператива"""
+  coopname: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Оценочная стоимость имущества"""
+  property_amount: String
+
+  """Описание имущества, как оно записано в цепи"""
+  property_description: String
+
+  """
+  Форма имущества из заявления: thing — вещь, intangible — нематериальное имущество
+  """
+  property_form: String
+
+  """Наименование имущества из заявления"""
+  property_name: String
+
+  """Описание, характеристики и состояние имущества из заявления"""
+  property_details: String
+
+  """Количество из заявления"""
+  property_quantity: String
+
+  """Единица измерения из заявления"""
+  property_unit: String
+
+  """Дата создания"""
+  created_at: String
+
+  """Заявление пайщика о паевом взносе имуществом"""
+  statement: DocumentAggregate
+
+  """Протокол решения совета о приёме имущества"""
+  authorization: DocumentAggregate
+
+  """Акт приёма-передачи имущества"""
+  act: DocumentAggregate
+}
+
+"""Статус паевого взноса имуществом в программу «Благорост»"""
+enum CapitalProgramPropertyStatus {
+  CREATED
+  APPROVED
+  AUTHORIZED
+  ACT1
+  ACT2
+  DECLINED
+  UNDEFINED
+}
+
+"""Результат в системе CAPITAL"""
+type CapitalResult {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус результата"""
+  status: CapitalResultStatus!
+
+  """Хеш результата"""
+  result_hash: String!
+
+  """Хеш проекта"""
+  project_hash: String
+
+  """Название кооператива"""
+  coopname: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String
+
+  """Дата создания"""
+  created_at: String
+
+  """Сумма долга"""
+  debt_amount: String
+
+  """Общая сумма"""
+  total_amount: String
+
+  """Заявление на внесение результата интеллектуальной деятельности"""
+  statement: DocumentAggregate
+
+  """Авторизация результата"""
+  authorization: DocumentAggregate
+
+  """Акт приёма-передачи результата"""
+  act: DocumentAggregate
+
+  """Структурированные данные результата для отображения"""
+  data: String
+}
+
+"""Статус результата в системе CAPITAL"""
+enum CapitalResultStatus {
+  PENDING
+  CREATED
+  APPROVED
+  AUTHORIZED
+  ACT1
+  ACT2
+  DECLINED
+  UNDEFINED
+}
+
+"""Предпросмотр документа РИД: основной текст и порция блоков диффов"""
+type CapitalResultPreview {
+  """ID результата в блокчейне"""
+  id: Int
+
+  """Хэш результата"""
+  result_hash: String!
+
+  """Статус результата"""
+  status: CapitalResultStatus!
+
+  """Дата создания результата"""
+  created_at: String
+
+  """Сформированы ли данные документа РИД"""
+  has_data: Boolean!
+
+  """Формат документа: v2 или html"""
+  kind: String
+
+  """Основной Markdown-текст документа РИД (для формата v2)"""
+  markdown: String
+
+  """HTML-документ (для прежнего формата html)"""
+  html: String
+
+  """Текущая порция HTML-блоков диффов коммитов"""
+  diff_html_blocks: [String!]!
+
+  """Общее число блоков диффов в документе РИД"""
+  total_diff_blocks: Int!
+
+  """Есть ли ещё блоки диффов для догрузки"""
+  has_more_diffs: Boolean!
+}
+
+"""Сегмент участника в проекте CAPITAL"""
+type CapitalSegment {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Статус сегмента"""
+  status: CapitalSegmentStatus!
+
+  """Завершена ли конвертация сегмента"""
+  is_completed: Boolean!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Отображаемое имя пользователя"""
+  display_name: String!
+
+  """Роль автора"""
+  is_author: Boolean!
+
+  """Роль создателя"""
+  is_creator: Boolean!
+
+  """Наличие выданного допуска роли «Исполнитель» в проекте или компоненте"""
+  has_executor_clearance: Boolean!
+
+  """Роль координатора"""
+  is_coordinator: Boolean!
+
+  """Роль инвестора"""
+  is_investor: Boolean!
+
+  """Роль собственника"""
+  is_propertor: Boolean!
+
+  """Роль участника"""
+  is_contributor: Boolean!
+
+  """Наличие права голоса"""
+  has_vote: Boolean!
+
+  """Сумма инвестиций инвестора"""
+  investor_amount: String!
+
+  """Базовый взнос инвестора"""
+  investor_base: String!
+
+  """Взнос участника словами участника"""
+  value: String
+
+  """Базовый взнос создателя"""
+  creator_base: String!
+
+  """Бонусный взнос создателя"""
+  creator_bonus: String!
+
+  """Базовый взнос автора"""
+  author_base: String!
+
+  """Бонусный взнос автора"""
+  author_bonus: String!
+
+  """Инвестиции координатора"""
+  coordinator_investments: String!
+
+  """Базовый взнос координатора"""
+  coordinator_base: String!
+
+  """Бонусный взнос участника"""
+  contributor_bonus: String!
+
+  """Базовый имущественный взнос"""
+  property_base: String!
+
+  """Последняя награда за базовый взнос автора на часть в проекте"""
+  last_author_base_reward_per_share: Float!
+
+  """Последняя награда за бонусный взнос автора на часть в проекте"""
+  last_author_bonus_reward_per_share: Float!
+
+  """Последняя награда участника на акцию"""
+  last_contributor_reward_per_share: Float!
+
+  """Части участников капитала"""
+  capital_contributor_shares: String!
+
+  """Последняя известная сумма инвестиций в проекте"""
+  last_known_invest_pool: String!
+
+  """Последняя известная сумма базового пула создателей"""
+  last_known_creators_base_pool: String!
+
+  """Последняя известная сумма инвестиций координаторов"""
+  last_known_coordinators_investment_pool: String!
+
+  """Предварительная сумма"""
+  provisional_amount: String!
+
+  """Сумма долга"""
+  debt_amount: String!
+
+  """Сумма погашенного долга"""
+  debt_settled: String!
+
+  """Равный бонус автора"""
+  equal_author_bonus: String!
+
+  """Прямой бонус создателя"""
+  direct_creator_bonus: String!
+
+  """Бонус голосования"""
+  voting_bonus: String!
+
+  """Флаг завершения расчета голосования"""
+  is_votes_calculated: Boolean!
+
+  """Общая базовая стоимость сегмента"""
+  total_segment_base_cost: String!
+
+  """Общая бонусная стоимость сегмента"""
+  total_segment_bonus_cost: String!
+
+  """Общая стоимость сегмента"""
+  total_segment_cost: String!
+
+  """Интеллектуальная стоимость сегмента"""
+  intellectual_cost: String!
+
+  """Часть участника в результате интеллектуальной деятельности"""
+  share_percent: Float!
+
+  """Доступная сумма для конвертации в программу"""
+  available_for_program: String!
+
+  """Доступная сумма для конвертации в кошелек"""
+  available_for_wallet: String!
+
+  """Название проекта, к которому относится часть участника"""
+  project_title: String
+
+  """Название проекта, в который входит компонент"""
+  parent_title: String
+
+  """Хеш проекта, в который входит компонент"""
+  parent_hash: String
+
+  """
+  Статус проекта: по нему видно, идёт ли голосование или проект уже на приёмке
+  """
+  project_status: CapitalProjectStatus
+
+  """Участник уже отдал свой голос в этом проекте"""
+  has_voted: Boolean!
+
+  """Голосование по проекту закрыто: все голоса получены"""
+  voting_completed: Boolean!
+}
+
+"""Статус сегмента участника в проекте CAPITAL"""
+enum CapitalSegmentStatus {
+  GENERATION
+  READY
+  STATEMENT
+  APPROVED
+  AUTHORIZED
+  ACT1
+  CONTRIBUTED
+  FINALIZED
+  SKIPPED
+  UNDEFINED
+}
+
+"""Паевой взнос пайщика в Благоросте, доступный для трансляции"""
+type CapitalShareTransferState {
+  """Пайщик"""
+  username: String!
+
+  """Остаток паевого взноса на кошельке Благороста, с валютой"""
+  blagorost_balance: String!
+}
+
+"""Трансляция паевого взноса из Благороста в Цифровой Кошелёк"""
+type CapitalShareTransfer {
+  """Идентификатор записи"""
+  _id: String!
+
+  """Пайщик"""
+  username: String!
+
+  """ФИО пайщика или название организации"""
+  display_name: String!
+
+  """Сумма трансляции, с валютой"""
+  amount: String!
+
+  """Хэш заявления о трансляции в реестре документов"""
+  statement_hash: String!
+
+  """Транзакция цепи"""
+  transaction_id: String!
+
+  """Дата трансляции"""
+  created_at: DateTime!
+}
+
+"""Статистика времени участника по проекту"""
+type CapitalProjectTimeStats {
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название проекта"""
+  project_name: String!
+
+  """Хеш родительского проекта (если элемент является компонентом)"""
+  parent_hash: String
+
+  """Название родительского проекта (если элемент является компонентом)"""
+  parent_title: String
+
+  """Хеш участника"""
+  contributor_hash: String!
+
+  """Сумма закоммиченного времени (часы)"""
+  total_committed_hours: Float!
+
+  """Сумма незакоммиченного времени (часы)"""
+  total_uncommitted_hours: Float!
+
+  """Доступное время для коммита (по завершённым задачам)"""
+  available_hours: Float!
+
+  """Время в ожидании (по незавершённым задачам)"""
+  pending_hours: Float!
+}
+
+"""Результат гибкого запроса статистики времени с пагинацией"""
+type CapitalTimeStats {
+  """Список результатов статистики времени"""
+  items: [CapitalProjectTimeStats!]!
+
+  """Общее количество результатов"""
+  totalCount: Float!
+
+  """Текущая страница"""
+  currentPage: Float!
+
+  """Общее количество страниц"""
+  totalPages: Float!
+}
+
+"""Запись времени участника"""
+type CapitalTimeEntry {
+  """Уникальный идентификатор записи"""
+  _id: String!
+
+  """Хеш участника"""
+  contributor_hash: String!
+
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Дата записи времени (YYYY-MM-DD)"""
+  date: String!
+
+  """Количество часов"""
+  hours: Float!
+
+  """Хеш коммита"""
+  commit_hash: String
+
+  """Флаг, указывающий, закоммичена ли запись"""
+  is_committed: Boolean!
+
+  """
+  Тип начисления времени: hourly (почасовое) или estimate (по завершению задачи)
+  """
+  entry_type: String
+
+  """
+  Снимок estimate на момент начисления времени (для отслеживания изменений)
+  """
+  estimate_snapshot: Float
+
+  """Дата создания записи"""
+  _created_at: String!
+
+  """Дата последнего обновления записи"""
+  _updated_at: String!
+}
+
+"""
+Агрегированная статистика времени по задачам с информацией о задачах и участниках
+"""
+type CapitalTimeEntriesByIssues {
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Название задачи"""
+  issue_title: String!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название проекта"""
+  project_name: String!
+
+  """Хеш участника"""
+  contributor_hash: String!
+
+  """Имя участника"""
+  contributor_name: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Общее количество часов по задаче"""
+  total_hours: Float!
+
+  """Количество закоммиченных часов"""
+  committed_hours: Float!
+
+  """Количество незакоммиченных часов"""
+  uncommitted_hours: Float!
+
+  """Доступное время для коммита (по завершённым задачам)"""
+  available_hours: Float!
+
+  """Время в ожидании (по незавершённым задачам)"""
+  pending_hours: Float!
+}
+
+"""Сессия таймера учёта времени по задаче"""
+type CapitalTimerSession {
+  """Идентификатор сессии"""
+  _id: String!
+
+  """Хеш участника"""
+  contributor_hash: String!
+
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Имя кооператива"""
+  coopname: String!
+
+  """Время старта"""
+  started_at: DateTime!
+
+  """Время остановки (null если открыта)"""
+  stopped_at: DateTime
+
+  """Момент паузы (null если идёт или остановлена)"""
+  paused_at: DateTime
+
+  """Сумма завершённых пауз в миллисекундах"""
+  total_paused_ms: Float!
+
+  """Сессия на паузе"""
+  is_paused: Boolean!
+
+  """Накопленные секунды без пауз на момент ответа"""
+  elapsed_seconds: Int!
+
+  """Название задачи"""
+  issue_title: String
+}
+
+"""Голос в системе CAPITAL"""
+type CapitalVote {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне"""
+  id: Int
+
+  """Название кооператива"""
+  coopname: String
+
+  """Хеш проекта"""
+  project_hash: String
+
+  """Голосующий"""
+  voter: String
+
+  """Отображаемое имя голосующего"""
+  voter_display_name: String
+
+  """Получатель"""
+  recipient: String
+
+  """Отображаемое имя получателя голоса"""
+  recipient_display_name: String
+
+  """Сумма голоса"""
+  amount: String
+
+  """Дата голосования"""
+  voted_at: String
+}
+
+type CapitalCandidate {
+  username: String!
+  username_display_name: String
+  coopname: String!
+  braname: String
+  status: CapitalCandidateStatus!
+  type: String!
+  created_at: DateTime!
+  registered_at: DateTime
+  referer: String
+  referer_display_name: String
+  public_key: String!
+  program_key: String
+  capital_status: CapitalContributorStatus
+  rate_per_hour: String
+  hours_per_day: Float
+  contributed_as_investor: String
+  contributed_as_creator: String
+  contributed_as_author: String
+  contributed_as_coordinator: String
+  contributed_as_contributor: String
+  contributed_as_propertor: String
+  level: Float
+  about: String
+  contributor_hash: String
+  memo: String
+}
+
+enum CapitalCandidateStatus {
+  PENDING
+  REGISTERED
+  FAILED
+}
+
+input CapitalProcessStepPositionInput {
+  x: Float!
+  y: Float!
+}
+
+type Query {
+  """Справочник мер кооператива"""
+  capitalMeasures(data: CapitalGetMeasuresInput!): [CapitalMeasure!]!
+
+  """Цели по мерам на компоненте с фактом"""
+  capitalComponentMetrics(data: CapitalGetComponentMetricsInput!): [CapitalComponentMetric!]!
+
+  """Привязки задачи к метрикам"""
+  capitalIssueMetricBindings(data: CapitalGetIssueMetricBindingsInput!): [CapitalIssueMetricBinding!]!
+
+  """Журнал взносов в метрику"""
+  capitalMetricContributions(data: CapitalGetMetricContributionsInput!, options: PaginationInput): CapitalPaginatedMetricContributionsPaginationResult!
+
+  """Временной ряд метрики: накопление и скорость по периодам"""
+  capitalMetricSeries(data: CapitalGetMetricSeriesInput!): CapitalMetricSeries!
+
+  """Волновая разметка метрики: 5/3, Фибо-сетка и прогнозный коридор"""
+  capitalMetricWave(data: CapitalGetMetricWaveInput!): CapitalMetricWave!
+
+  """Получить комментарии к проекту, компоненту или задаче"""
+  capitalGetComments(data: CapitalGetCommentsInput!): [CapitalComment!]!
+
+  """Получить временную ссылку на чтение файла из хранилища Благороста"""
+  capitalGetFileReadUrl(data: CapitalGetFileReadUrlInput!): String!
+
+  """Список редакций содержимого сущности (новые сверху), без тел"""
+  capitalGetContentRevisions(data: CapitalGetContentRevisionsInput!): [CapitalContentRevisionSummary!]!
+
+  """Одна редакция содержимого с телом"""
+  capitalGetContentRevision(data: CapitalGetContentRevisionInput!): CapitalContentRevision
+
+  """Получение полного состояния CAPITAL контракта кооператива"""
+  capitalState(data: CapitalGetCapitalConfigInput!): CapitalState
+
+  """
+  История паевых взносов пайщика в программы Благороста: деньгами, имуществом и результатами интеллектуальной деятельности
+  """
+  capitalContributions(filter: CapitalContributionsFilter!, options: PaginationInput): CapitalPaginatedContributionsPaginationResult!
+
+  """
+  Структура доли пайщика в объекте авторских прав по принятым проектам и видам взносов
+  """
+  capitalBlagorostShareBreakdown(filter: CapitalContributionsFilter!): CapitalBlagorostShareBreakdown!
+
+  """Получение списка долгов кооператива с фильтрацией"""
+  capitalDebts(filter: CapitalDebtFilter, options: PaginationInput): CapitalPaginatedDebtsPaginationResult!
+
+  """Получение долга по внутреннему ID базы данных"""
+  capitalDebt(data: CapitalGetDebtInput!): CapitalDebt
+
+  """Получение списка расходов кооператива с фильтрацией"""
+  capitalExpenses(filter: CapitalExpenseFilter, options: PaginationInput): CapitalPaginatedExpensesPaginationResult!
+
+  """Получение расхода по внутреннему ID базы данных"""
+  capitalExpense(data: CapitalGetExpenseInput!): CapitalExpense
+
+  """Список избранного пользователя с актуальными наименованиями"""
+  capitalFavorites(filter: CapitalFavoritesFilter!): [CapitalFavorite!]!
+
+  """
+  Список входящих или исходящих приглашений на допуск к проектам и компонентам
+  """
+  capitalProjectInvitations(filter: CapitalProjectInvitationsFilter, options: PaginationInput): CapitalPaginatedProjectInvitationsPaginationResult!
+
+  """
+  Доступна ли текущему пользователю вкладка «Исходящие» на странице «Допуски»
+  """
+  capitalCanViewOutgoingInvitations: Boolean!
+
+  """Получение списка историй кооператива с фильтрацией"""
+  capitalStories(filter: CapitalStoryFilter, options: PaginationInput): CapitalPaginatedStoriesPaginationResult!
+
+  """Получение списка задач кооператива с фильтрацией"""
+  capitalIssues(filter: CapitalIssueFilter, options: PaginationInput): CapitalPaginatedIssuesPaginationResult!
+
+  """Получение списка коммитов кооператива с фильтрацией"""
+  capitalCommits(filter: CapitalCommitFilter, options: PaginationInput): CapitalPaginatedCommitsPaginationResult!
+
+  """
+  Получение списка привязанных Git-коммитов проекта или компонента с фильтрацией
+  """
+  capitalProjectLinkedGitCommits(filter: CapitalProjectLinkedGitCommitsFilter!, options: PaginationInput): CapitalPaginatedProjectLinkedGitCommitsPaginationResult!
+
+  """Получение списка циклов кооператива с фильтрацией"""
+  capitalCycles(filter: CapitalCycleFilter, options: PaginationInput): CapitalPaginatedCyclesPaginationResult!
+
+  """Получение истории по хэшу"""
+  capitalStory(data: CapitalGetCapitalStoryByHashInput!): CapitalStory
+
+  """Получение задачи по хэшу"""
+  capitalIssue(data: CapitalGetCapitalIssueByHashInput!): CapitalIssue
+
+  """Получение коммита по хэшу"""
+  capitalCommit(data: CapitalGetCapitalCommitByHashInput!): CapitalCommit
+
+  """Постраничное получение git-диффов коммита по хэшу"""
+  capitalCommitDiffs(data: CapitalGetCommitDiffsInput!): CapitalCommitDiffsResult!
+
+  """
+  Сколько средств можно вернуть из компонента в программу и чем сумма ограничена
+  """
+  capitalDeallocationLimit(data: CapitalDeallocationLimitInput!): CapitalDeallocationLimit!
+
+  """Получение списка инвестиций кооператива с фильтрацией"""
+  capitalInvests(filter: CapitalInvestFilter, options: PaginationInput): CapitalPaginatedInvestsPaginationResult!
+
+  """Получение инвестиции по внутреннему ID базы данных"""
+  capitalInvest(data: CapitalGetInvestInput!): CapitalInvest
+
+  """Получить логи событий по проекту с фильтрацией и пагинацией"""
+  capitalGetProjectLogs(data: CapitalGetCapitalLogsInput!): CapitalPaginatedLogsPaginationResult!
+
+  """Получить логи событий по задаче"""
+  capitalGetIssueLogs(data: CapitalGetCapitalIssueLogsInput!, options: PaginationInput): CapitalPaginatedLogsPaginationResult!
+
+  """Получить состояние онбординга capital"""
+  capitalGetOnboardingState: CapitalOnboardingState!
+
+  """Получение списка участников кооператива с фильтрацией"""
+  capitalContributors(filter: CapitalContributorFilter, options: PaginationInput): CapitalPaginatedContributorsPaginationResult!
+
+  """Получение участника по ID, имени пользователя или хешу участника"""
+  capitalContributor(data: CapitalGetContributorInput!): CapitalContributor
+
+  """Получение шаблонов процессов для проекта"""
+  capitalGetProcessTemplates(project_hash: String): [CapitalProcessTemplate!]!
+
+  """Получение шаблона процесса по ID"""
+  capitalGetProcessTemplate(id: String!): CapitalProcessTemplate
+
+  """Получение экземпляров процессов для проекта"""
+  capitalGetProcessInstances(project_hash: String!): [CapitalProcessInstance!]!
+
+  """Получение экземпляра процесса по ID"""
+  capitalGetProcessInstance(id: String!): CapitalProcessInstance
+
+  """Список программных расходов капитала (через шасси expense)."""
+  capitalProgramExpenses(coopname: String!, options: PaginationInput): CapitalPaginatedProgramExpensesPaginationResult!
+
+  """Программный расход по expense_hash."""
+  capitalProgramExpense(coopname: String!, expense_hash: String!): CapitalProgramExpense
+
+  """Получение списка проектов кооператива с фильтрацией и компонентами"""
+  capitalProjects(filter: CapitalProjectFilter, options: PaginationInput): CapitalPaginatedProjectsPaginationResult!
+
+  """Получение проекта по хешу с компонентами"""
+  capitalProject(data: CapitalGetProjectInput!): CapitalProject
+
+  """Получение проекта с полными отношениями по хешу проекта"""
+  capitalProjectWithRelations(data: CapitalGetProjectWithRelationsInput!): CapitalProject
+
+  """
+  Список паевых взносов имуществом в программу «Благорост» с документами процесса
+  """
+  capitalProgramProperties(filter: CapitalProgramPropertyFilter, options: PaginationInput): CapitalPaginatedProgramPropertiesPaginationResult!
+
+  """Число актов приёма-передачи имущества, ожидающих подписи пайщика"""
+  capitalBadgeContributions: Int!
+
+  """Число активных входящих приглашений на допуск к проектам и компонентам"""
+  capitalBadgeProjectInvitations: Int!
+
+  """Получение списка результатов кооператива с фильтрацией"""
+  capitalResults(filter: CapitalResultFilter, options: PaginationInput): CapitalPaginatedResultsPaginationResult!
+
+  """Получение результата по внутреннему ID базы данных"""
+  capitalResult(data: CapitalGetResultInput!): CapitalResult
+
+  """Предпросмотр документа РИД с постраничной загрузкой блоков диффов"""
+  capitalResultPreview(data: CapitalGetResultPreviewInput!): CapitalResultPreview
+
+  """Получение списка сегментов кооператива с фильтрацией и пагинацией"""
+  capitalSegments(filter: CapitalSegmentFilter, options: PaginationInput): CapitalPaginatedSegmentsPaginationResult!
+
+  """Получение одного сегмента кооператива по фильтрам"""
+  capitalSegment(filter: CapitalSegmentFilter): CapitalSegment
+
+  """
+  Паевой взнос пайщика на кошельке Благороста, доступный для трансляции в Цифровой Кошелёк
+  """
+  capitalShareTransferState(data: CapitalShareTransferStateInput!): CapitalShareTransferState!
+
+  """История трансляций паевого взноса из Благороста в Цифровой Кошелёк"""
+  capitalShareTransfers(filter: CapitalShareTransferFilter, options: PaginationInput): CapitalPaginatedShareTransfersPaginationResult!
+
+  """Гибкий запрос статистики времени участников по проектам с пагинацией"""
+  capitalTimeStats(data: CapitalTimeStatsInput, options: PaginationInput): CapitalTimeStats!
+
+  """Получение пагинированного списка записей времени"""
+  capitalTimeEntries(filter: CapitalTimeEntriesFilter, options: PaginationInput): CapitalPaginatedTimeEntriesPaginationResult!
+
+  """
+  Получение пагинированного списка агрегированных записей времени по задачам с информацией о задачах и участниках
+  """
+  capitalTimeEntriesByIssues(filter: CapitalTimeEntriesFilter, options: PaginationInput): CapitalPaginatedTimeEntriesByIssuesPaginationResult!
+
+  """Открытая сессия таймера участника (если есть)"""
+  capitalGetOpenTimer(data: CapitalGetOpenTimerInput!): CapitalTimerSession
+
+  """Получение списка голосов кооператива с фильтрацией"""
+  capitalVotes(filter: CapitalVoteFilter, options: PaginationInput): CapitalPaginatedVotesPaginationResult!
+
+  """Получение голоса по внутреннему ID базы данных"""
+  capitalVote(data: CapitalGetVoteInput!): CapitalVote
+
+  """Получение списка кандидатов расширения CAPITAL с обогащенными данными"""
+  capitalCandidates(filter: CapitalCandidateFilterInput, options: PaginationInput): CapitalPaginatedCandidatesPaginationResult!
+}
+
+input CapitalGetMeasuresInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Фильтр по статусу; без фильтра — все меры (для мониторинга)"""
+  status: CapitalMetricStatus
+}
+
+input CapitalGetComponentMetricsInput {
+  """Хеш компонента"""
+  project_hash: String!
+
+  """Фильтр по статусу; по умолчанию только активные"""
+  status: CapitalMetricStatus
+}
+
+input CapitalGetIssueMetricBindingsInput {
+  """Хеш задачи"""
+  issue_hash: String!
+}
+
+type CapitalPaginatedMetricContributionsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalMetricContribution!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalGetMetricContributionsInput {
+  """Хеш метрики"""
+  metric_hash: String!
+}
+
+input PaginationInput {
+  """Номер страницы"""
+  page: Int! = 1
+
+  """Количество элементов на странице"""
+  limit: Int! = 10
+
+  """Ключ сортировки (например, "name")"""
+  sortBy: String
+
+  """Направление сортировки ("ASC" или "DESC")"""
+  sortOrder: String! = "ASC"
+}
+
+input CapitalGetMetricSeriesInput {
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Начало окна ряда (включительно). По умолчанию — 30 дней назад"""
+  from: DateTime
+
+  """Конец окна ряда. По умолчанию — сейчас"""
+  to: DateTime
+}
+
+input CapitalGetMetricWaveInput {
+  """Хеш метрики"""
+  metric_hash: String!
+}
+
+"""Фильтр получения комментариев сущности"""
+input CapitalGetCommentsInput {
+  """Тип сущности: project | component | issue"""
+  entity_type: String!
+
+  """Хеш сущности (project_hash или issue_hash)"""
+  entity_hash: String!
+}
+
+"""Запрос ссылки на чтение файла из хранилища Благороста"""
+input CapitalGetFileReadUrlInput {
+  """Ключ файла в хранилище"""
+  file_key: String!
+}
+
+input CapitalGetContentRevisionsInput {
+  """Тип сущности: PROJECT, ISSUE, STORY"""
+  entity_type: CapitalContentEntityType!
+
+  """Хэш сущности"""
+  entity_hash: String!
+}
+
+input CapitalGetContentRevisionInput {
+  """Тип сущности: PROJECT, ISSUE, STORY"""
+  entity_type: CapitalContentEntityType!
+
+  """Хэш сущности"""
+  entity_hash: String!
+
+  """Номер редакции"""
+  rev: Int!
+}
+
+input CapitalGetCapitalConfigInput {
+  """Название кооператива"""
+  coopname: String!
+}
+
+type CapitalPaginatedContributionsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalContribution!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalContributionsFilter {
+  """Имя пайщика"""
+  username: String!
+}
+
+type CapitalPaginatedDebtsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalDebt!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalDebtFilter {
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по хешу проекта"""
+  projectHash: String
+
+  """Фильтр по статусу долга"""
+  status: String
+}
+
+input CapitalGetDebtInput {
+  """ID долга"""
+  _id: String!
+}
+
+type CapitalPaginatedExpensesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalExpense!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalExpenseFilter {
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по хешу проекта"""
+  projectHash: String
+
+  """Фильтр по статусу расхода"""
+  status: String
+
+  """Фильтр по ID фонда"""
+  fundId: String
+}
+
+input CapitalGetExpenseInput {
+  """Внутренний ID базы данных"""
+  _id: String!
+}
+
+"""Фильтр списка избранного"""
+input CapitalFavoritesFilter {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя — владельца избранного"""
+  username: String!
+}
+
+type CapitalPaginatedProjectInvitationsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalProjectInvitation!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Фильтр списка приглашений на допуск к проектам и компонентам"""
+input CapitalProjectInvitationsFilter {
+  """Входящие (для меня) или исходящие (отправленные)"""
+  direction: CapitalProjectInvitationDirection! = INCOMING
+
+  """Фильтр по хэшу проекта или компонента"""
+  project_hash: String
+
+  """Фильтр по роли"""
+  role: CapitalProjectInvitationRole
+
+  """Фильтр по статусу"""
+  status: CapitalProjectInvitationStatus
+
+  """Фильтр по набору статусов"""
+  statuses: [CapitalProjectInvitationStatus!]
+}
+
+"""Направление списка приглашений: входящие или исходящие"""
+enum CapitalProjectInvitationDirection {
+  INCOMING
+  OUTGOING
+}
+
+type CapitalPaginatedStoriesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalStory!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов историй CAPITAL"""
+input CapitalStoryFilter {
+  """Фильтр по названию истории"""
+  title: String
+
+  """Фильтр по статусу истории"""
+  status: CapitalStoryStatus
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по хешу задачи"""
+  issue_hash: String
+
+  """Фильтр по ID создателя"""
+  created_by: String
+
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """
+  Показывать требования дочерних компонентов при фильтрации по project_hash
+  """
+  show_components_requirements: Boolean = true
+
+  """
+  Показывать артефакты задач (по умолчанию false: артефакты задач живут на странице задачи и не попадают в списки проектов, компонентов и общий раздел «Артефакты»)
+  """
+  show_issues_requirements: Boolean = false
+}
+
+type CapitalPaginatedIssuesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalIssue!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов задач CAPITAL"""
+input CapitalIssueFilter {
+  """Фильтр по имени аккаунта кооператива"""
+  coopname: String
+
+  """Фильтр по названию задачи"""
+  title: String
+
+  """Фильтр по приоритетам задач"""
+  priorities: [CapitalIssuePriority!]
+
+  """Фильтр по статусам задач"""
+  statuses: [CapitalIssueStatus!]
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по ID создателя"""
+  created_by: String
+
+  """Фильтр по имени пользователя ответственного"""
+  submaster: String
+
+  """Фильтр по ID цикла"""
+  cycle_id: String
+
+  """Фильтр по массиву имен пользователей создателей"""
+  creators: [String!]
+
+  """
+  Фильтр по имени пользователя мастера проекта (показывать только задачи проектов, где указанный пользователь является мастером)
+  """
+  master: String
+
+  """Показывать только задачи без привязки к компоненту"""
+  without_component: Boolean
+}
+
+type CapitalPaginatedCommitsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalCommit!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов коммитов CAPITAL"""
+input CapitalCommitFilter {
+  """Фильтр по хешу коммита"""
+  commit_hash: String
+
+  """Фильтр по статусу коммита"""
+  status: CapitalCommitStatus
+
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по статусу из блокчейна"""
+  blockchain_status: String
+
+  """Фильтр по дате создания (YYYY-MM-DD)"""
+  created_date: String
+}
+
+type CapitalPaginatedProjectLinkedGitCommitsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalProjectLinkedGitCommit!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""
+Параметры фильтрации привязанных Git-коммитов проекта или компонента CAPITAL
+"""
+input CapitalProjectLinkedGitCommitsFilter {
+  """
+  Хеш проекта или компонента (для проекта включает коммиты дочерних компонентов)
+  """
+  project_hash: String!
+
+  """Опциональный фильтр по конкретному компоненту внутри проекта"""
+  component_hash: String
+
+  """Фильтр по имени пользователя автора коммита"""
+  username: String
+
+  """
+  Фильтр по признаку учёта коммита во взносе (true — учтён, false — не учтён)
+  """
+  consumed: Boolean
+}
+
+type CapitalPaginatedCyclesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalCycle!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов циклов CAPITAL"""
+input CapitalCycleFilter {
+  """Фильтр по названию цикла"""
+  name: String
+
+  """Фильтр по статусу цикла"""
+  status: CapitalCycleStatus
+
+  """Фильтр по дате начала (YYYY-MM-DD)"""
+  start_date: String
+
+  """Фильтр по дате окончания (YYYY-MM-DD)"""
+  end_date: String
+
+  """Показать только активные циклы"""
+  is_active: Boolean
+}
+
+"""Входные данные для получения истории по хэшу"""
+input CapitalGetCapitalStoryByHashInput {
+  """Хеш истории для получения"""
+  story_hash: String!
+}
+
+"""Входные данные для получения задачи по хэшу"""
+input CapitalGetCapitalIssueByHashInput {
+  """Хеш задачи для получения"""
+  issue_hash: String!
+}
+
+"""Входные данные для получения коммита по хэшу"""
+input CapitalGetCapitalCommitByHashInput {
+  """Хеш коммита для получения"""
+  commit_hash: String!
+}
+
+"""Параметры постраничной загрузки git-диффов коммита"""
+input CapitalGetCommitDiffsInput {
+  """Хэш коммита"""
+  commit_hash: String!
+
+  """Смещение от начала списка git-коммитов (по умолчанию 0)"""
+  offset: Int
+
+  """Размер порции (по умолчанию 5, максимум 20)"""
+  limit: Int
+}
+
+input CapitalDeallocationLimitInput {
+  """Имя кооператива."""
+  coopname: String!
+
+  """Идентификатор проекта или компонента."""
+  project_hash: String!
+}
+
+type CapitalPaginatedInvestsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalInvest!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов инвестиций CAPITAL"""
+input CapitalInvestFilter {
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по статусу инвестиции"""
+  status: CapitalInvestStatus
+
+  """Фильтр по хешу инвестиции"""
+  invest_hash: String
+
+  """Фильтр по координатору"""
+  coordinator: String
+}
+
+input CapitalGetInvestInput {
+  """ID инвестиции"""
+  _id: String!
+}
+
+type CapitalPaginatedLogsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalLog!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Входные данные для получения логов событий с фильтрацией и пагинацией"""
+input CapitalGetCapitalLogsInput {
+  """Фильтры для поиска логов"""
+  filter: CapitalLogFilterInput
+
+  """Параметры пагинации"""
+  pagination: PaginationInput
+}
+
+"""Фильтр для поиска логов событий"""
+input CapitalLogFilterInput {
+  """Название кооператива"""
+  coopname: String
+
+  """Хеш проекта или компонента"""
+  project_hash: String
+
+  """Хеш задачи"""
+  issue_hash: String
+
+  """Показывать логи по задачам"""
+  show_issue_logs: Boolean = true
+
+  """Типы событий для фильтрации"""
+  event_types: [CapitalLogEventType!]
+
+  """Инициатор действия (username)"""
+  initiator: String
+
+  """Период с"""
+  date_from: DateTime
+
+  """Период по"""
+  date_to: DateTime
+
+  """Включать логи дочерних компонентов при фильтрации по project_hash"""
+  show_components_logs: Boolean = true
+}
+
+"""Входные данные для получения логов событий по задаче"""
+input CapitalGetCapitalIssueLogsInput {
+  """Хеш задачи"""
+  issue_hash: String!
+}
+
+type CapitalPaginatedContributorsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalContributor!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов участников CAPITAL"""
+input CapitalContributorFilter {
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по статусу участника"""
+  status: CapitalContributorStatus
+
+  """Фильтр по хешу участника"""
+  contributor_hash: String
+
+  """Фильтр по наличию внешнего контракта"""
+  is_external_contract: Boolean
+
+  """Поиск по ФИО или названию организации (частичное совпадение)"""
+  display_name: String
+
+  """
+  Фильтр по project_hash - показывает только участников, у которых в appendixes есть указанный project_hash
+  """
+  project_hash: String
+
+  """
+  Показывать только пайщиков с допуском роли «Исполнитель» в указанном проекте/компоненте
+  """
+  only_executors: Boolean
+}
+
+input CapitalGetContributorInput {
+  """ID участника"""
+  _id: String
+
+  """Имя пользователя"""
+  username: String
+
+  """Хеш участника"""
+  contributor_hash: String
+}
+
+type CapitalPaginatedProgramExpensesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalProgramExpense!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+type CapitalPaginatedProjectsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalProject!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов проектов CAPITAL"""
+input CapitalProjectFilter {
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """Фильтр по мастеру проекта"""
+  master: String
+
+  """Фильтр по статусам проектов"""
+  statuses: [CapitalProjectStatus!]
+
+  """Фильтр по приоритетам проектов или компонентов"""
+  priorities: [CapitalProjectPriority!]
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по хешу родительского проекта"""
+  parent_hash: String
+
+  """Фильтр по открытому проекту"""
+  is_opened: Boolean
+
+  """Фильтр по запланированному проекту"""
+  is_planed: Boolean
+
+  """Показывать только проекты, у которых есть или были голосования"""
+  has_voting: Boolean
+
+  """
+  Показывать только проекты, у которых есть установленное значение в поле invite
+  """
+  has_invite: Boolean
+
+  """true - только компоненты проектов, false - только основные проекты"""
+  is_component: Boolean
+
+  """Показывать только проекты, у которых есть задачи в указанных статусах"""
+  has_issues_with_statuses: [CapitalIssueStatus!]
+
+  """
+  Показывать только проекты, у которых есть задачи с указанными приоритетами
+  """
+  has_issues_with_priorities: [CapitalIssuePriority!]
+
+  """
+  Показывать только проекты, у которых есть задачи, созданные указанными пользователями по username
+  """
+  has_issues_with_creators: [String!]
+
+  """
+  Происхождение: blockchain, local или any (все). По умолчанию в списках — blockchain
+  """
+  origin: String
+
+  """
+  Показывать только проекты и компоненты, документы которых доступны пайщику: где он ведущий или получил допуск. Председателю и члену совета видно всё
+  """
+  only_with_artifact_access: Boolean
+}
+
+input CapitalGetProjectInput {
+  """Хеш проекта"""
+  hash: String!
+
+  """Хеш родительского проекта для фильтрации компонентов"""
+  parent_hash: String
+}
+
+input CapitalGetProjectWithRelationsInput {
+  """Хеш проекта"""
+  projectHash: String!
+}
+
+type CapitalPaginatedProgramPropertiesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalProgramProperty!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalProgramPropertyFilter {
+  """Имя пайщика"""
+  username: String
+
+  """Статус взноса"""
+  status: CapitalProgramPropertyStatus
+}
+
+type CapitalPaginatedResultsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalResult!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalResultFilter {
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по хешу проекта"""
+  projectHash: String
+
+  """Фильтр по статусу результата"""
+  status: String
+}
+
+input CapitalGetResultInput {
+  """ID результата"""
+  _id: String!
+}
+
+"""
+Параметры ленивого предпросмотра документа РИД с порционной догрузкой диффов
+"""
+input CapitalGetResultPreviewInput {
+  """Имя участника"""
+  username: String!
+
+  """Хэш компонента или проекта"""
+  project_hash: String!
+
+  """Смещение по массиву HTML-блоков диффов (по умолчанию 0)"""
+  diff_offset: Int
+
+  """Число блоков диффов в порции (по умолчанию 2, максимум 20)"""
+  diff_limit: Int
+
+  """
+  Включить ли основной текст документа (markdown/html). По умолчанию true при diff_offset = 0
+  """
+  include_body: Boolean
+}
+
+type CapitalPaginatedSegmentsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalSegment!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов сегментов CAPITAL"""
+input CapitalSegmentFilter {
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """Фильтр по имени пользователя"""
+  username: String
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по статусу сегмента"""
+  status: CapitalSegmentStatus
+
+  """Фильтр по роли автора"""
+  is_author: Boolean
+
+  """Фильтр по роли создателя"""
+  is_creator: Boolean
+
+  """Фильтр по роли координатора"""
+  is_coordinator: Boolean
+
+  """Фильтр по роли инвестора"""
+  is_investor: Boolean
+
+  """Фильтр по роли пропертора"""
+  is_propertor: Boolean
+
+  """Фильтр по роли участника"""
+  is_contributor: Boolean
+
+  """Фильтр по наличию права голоса"""
+  has_vote: Boolean
+
+  """
+  Фильтр по parent_hash проекта (для фильтрации по проектам верхнего уровня передайте пустой хэш)
+  """
+  parent_hash: String
+
+  """
+  Только части компонентов (true) или только части проектов верхнего уровня (false)
+  """
+  is_component: Boolean
+
+  """Исключить сегменты проектов в указанных статусах"""
+  exclude_project_statuses: [CapitalProjectStatus!]
+
+  """Исключить сегменты в указанных статусах"""
+  exclude_statuses: [CapitalSegmentStatus!]
+}
+
+input CapitalShareTransferStateInput {
+  """Пайщик, чей остаток показать"""
+  username: String!
+}
+
+type CapitalPaginatedShareTransfersPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalShareTransfer!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Отбор истории трансляций паевого взноса"""
+input CapitalShareTransferFilter {
+  """
+  Пайщик. Не указан — история всех пайщиков кооператива (только председателю)
+  """
+  username: String
+}
+
+"""Входные данные для гибкого запроса статистики времени"""
+input CapitalTimeStatsInput {
+  """Хеш участника (опционально)"""
+  contributor_hash: String
+
+  """Хеш проекта (опционально)"""
+  project_hash: String
+
+  """Название кооператива (опционально)"""
+  coopname: String
+
+  """Имя пользователя (опционально)"""
+  username: String
+}
+
+type CapitalPaginatedTimeEntriesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalTimeEntry!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Параметры фильтрации для запросов записей времени CAPITAL"""
+input CapitalTimeEntriesFilter {
+  """
+  Хеш проекта (опционально, если не указан - вернёт записи по всем проектам)
+  """
+  project_hash: String
+
+  """
+  Хеш участника (опционально, если не указан - вернёт записи всех участников проекта)
+  """
+  contributor_hash: String
+
+  """
+  Хеш задачи (опционально, если не указан - вернёт записи по всем задачам)
+  """
+  issue_hash: String
+
+  """Фильтр по закоммиченным записям (опционально)"""
+  is_committed: Boolean
+
+  """Фильтр по названию кооператива"""
+  coopname: String
+
+  """Фильтр по имени пользователя"""
+  username: String
+}
+
+type CapitalPaginatedTimeEntriesByIssuesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalTimeEntriesByIssues!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Запрос открытой сессии таймера участника"""
+input CapitalGetOpenTimerInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+type CapitalPaginatedVotesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalVote!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalVoteFilter {
+  """Фильтр по имени пользователя"""
+  voter: String
+
+  """Фильтр по получателю"""
+  recipient: String
+
+  """Фильтр по хешу проекта"""
+  project_hash: String
+
+  """Фильтр по кооперативу"""
+  coopname: String
+}
+
+input CapitalGetVoteInput {
+  """ID голоса"""
+  _id: String!
+}
+
+type CapitalPaginatedCandidatesPaginationResult {
+  """Элементы текущей страницы"""
+  items: [CapitalCandidate!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+input CapitalCandidateFilterInput {
+  referer: String
+}
+
+type Mutation {
+  """Включение или выключение меры в справочнике (без изменения состава)"""
+  capitalUpdateMeasure(data: CapitalUpdateMeasureInput!): CapitalMeasure!
+
+  """Создание цели по мере на компоненте"""
+  capitalCreateComponentMetric(data: CapitalCreateComponentMetricInput!): CapitalComponentMetric!
+
+  """Обновление цели по мере на компоненте"""
+  capitalUpdateComponentMetric(data: CapitalUpdateComponentMetricInput!): CapitalComponentMetric!
+
+  """Архивация метрики компонента"""
+  capitalArchiveComponentMetric(data: CapitalArchiveComponentMetricInput!): CapitalComponentMetric!
+
+  """Установка привязок задачи к метрикам компонента"""
+  capitalSetIssueMetricBindings(data: CapitalSetIssueMetricBindingsInput!): [CapitalIssueMetricBinding!]!
+
+  """Ручной взнос в метрику"""
+  capitalLogMetricContribution(data: CapitalLogMetricContributionInput!): CapitalMetricContribution!
+
+  """Добавить комментарий к проекту, компоненту или задаче"""
+  capitalCreateComment(data: CapitalCreateCommentInput!): CapitalComment!
+
+  """Удалить комментарий"""
+  capitalDeleteComment(data: CapitalDeleteCommentInput!): Boolean!
+
+  """Загрузить файл в хранилище Благороста и получить ключ и ссылку чтения"""
+  capitalUploadFile(data: CapitalUploadFileInput!): CapitalUploadedFile!
+
+  """
+  Откат к редакции: её содержимое записывается как новая редакция (origin=RESTORE)
+  """
+  capitalRestoreContentRevision(data: CapitalRestoreContentRevisionInput!): CapitalContentRevisionSummary!
+
+  """Установка конфигурации CAPITAL контракта"""
+  capitalSetConfig(data: CapitalSetConfigInput!): Transaction!
+
+  """Получение ссуды в CAPITAL контракте"""
+  capitalCreateDebt(data: CapitalCreateDebtInput!): Transaction!
+
+  """Сгенерировать заявление о получении займа"""
+  capitalGenerateGetLoanStatement(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать решение о получении займа"""
+  capitalGenerateGetLoanDecision(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Финансирование программы CAPITAL контракта"""
+  capitalFundProgram(data: CapitalFundProgramInput!): Transaction!
+
+  """Обновление CRPS пайщика в программе CAPITAL контракта"""
+  capitalRefreshProgram(data: CapitalRefreshProgramInput!): Transaction!
+
+  """
+  Сгенерировать заявление о конвертации целевого паевого взноса (в Цифровой Кошелёк и/или в программу «Благорост»)
+  """
+  capitalGenerateGenerationConvertStatement(data: CapitalGenerationConvertStatementGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """
+  Сгенерировать заявление о трансляции паевого взноса из Благороста в Цифровой Кошелёк на указанную сумму
+  """
+  capitalGenerateCapitalizationToMainWalletConvertStatement(data: CapitalShareTransferStatementGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Создание расхода в CAPITAL контракте"""
+  capitalCreateExpense(data: CapitalCreateExpenseInput!): Transaction!
+
+  """Сгенерировать заявление о расходе"""
+  capitalGenerateExpenseStatement(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать решение о расходе"""
+  capitalGenerateExpenseDecision(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Добавить сущность в личное избранное"""
+  capitalAddFavorite(data: CapitalFavoriteInput!): [CapitalFavorite!]!
+
+  """Убрать сущность из личного избранного"""
+  capitalRemoveFavorite(data: CapitalFavoriteInput!): [CapitalFavorite!]!
+
+  """
+  Пригласить пайщиков в проект или компонент на выбранную роль (при готовом допуске роль назначается сразу)
+  """
+  capitalInviteToProject(data: CapitalInviteToProjectInput!): CapitalInviteToProjectResult!
+
+  """Отклонить входящее приглашение в проект или компонент"""
+  capitalDeclineProjectInvitation(data: CapitalProjectInvitationIdInput!): CapitalProjectInvitation!
+
+  """Отозвать отправленное приглашение в проект или компонент"""
+  capitalRevokeProjectInvitation(data: CapitalProjectInvitationIdInput!): CapitalProjectInvitation!
+
+  """Повторно применить роль для приглашения со сбоем автоназначения"""
+  capitalRetryProjectInvitationRole(data: CapitalProjectInvitationIdInput!): CapitalProjectInvitation!
+
+  """Снять роль исполнителя у участника проекта или компонента"""
+  capitalRevokeProjectExecutor(data: CapitalRevokeProjectExecutorInput!): Boolean!
+
+  """Создание коммита в CAPITAL контракте"""
+  capitalCreateCommit(data: CapitalCreateCommitInput!): CapitalCommit!
+
+  """Одобрение коммита в CAPITAL контракте"""
+  capitalApproveCommit(data: CapitalCommitApproveInput!): CapitalCommit!
+
+  """Отклонение коммита в CAPITAL контракте"""
+  capitalDeclineCommit(data: CapitalCommitDeclineInput!): CapitalCommit!
+
+  """Создание истории в CAPITAL контракте"""
+  capitalCreateStory(data: CapitalCreateStoryInput!): CapitalStory!
+
+  """Обновление истории в CAPITAL контракте"""
+  capitalUpdateStory(data: CapitalUpdateStoryInput!): CapitalStory!
+
+  """Создание задачи в CAPITAL контракте"""
+  capitalCreateIssue(data: CapitalCreateIssueInput!): CapitalIssue!
+
+  """Обновление задачи в CAPITAL контракте"""
+  capitalUpdateIssue(data: CapitalUpdateIssueInput!): CapitalIssue!
+
+  """
+  Перенос задачи между компонентами одного проекта или назначение свободной задачи компоненту
+  """
+  capitalMoveIssueToComponent(data: CapitalMoveCapitalIssueToComponentInput!): CapitalIssue!
+
+  """Создание цикла в CAPITAL контракте"""
+  capitalCreateCycle(data: CapitalCreateCycleInput!): CapitalCycle!
+
+  """Удаление истории по хэшу"""
+  capitalDeleteStory(data: CapitalDeleteCapitalStoryByHashInput!): Boolean!
+
+  """Удаление задачи по хэшу"""
+  capitalDeleteIssue(data: CapitalDeleteCapitalIssueByHashInput!): Boolean!
+
+  """Сгенерировать заявление об инвестировании в генерацию"""
+  capitalGenerateGenerationMoneyInvestStatement(data: CapitalGenerationMoneyInvestStatementGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """
+  Сгенерировать заявление об инвестировании в программу благороста (без привязки к проекту)
+  """
+  capitalGenerateProgramMoneyInvestStatement(data: CapitalProgramCapitalizationMoneyInvestStatementGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Инвестирование в проект CAPITAL контракта"""
+  capitalCreateProjectInvest(data: CapitalCreateProjectInvestInput!): Transaction!
+
+  """Инвестирование в программу благорост (денежная программная инвестиция)"""
+  capitalCreateProgramInvest(data: CapitalCreateProgramInvestInput!): Transaction!
+
+  """Направление средств программы в проект или компонент"""
+  capitalAllocateFunds(data: CapitalAllocateFundsInput!): Transaction!
+
+  """Возврат ранее направленных средств из компонента в программу"""
+  capitalDeallocateFunds(data: CapitalDeallocateFundsInput!): Transaction!
+
+  """Сгенерировать заявление об инвестировании в благорост"""
+  capitalGenerateCapitalizationMoneyInvestStatement(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Выполнить шаг онбординга capital (создание предложения повестки)"""
+  capitalCompleteOnboardingStep(data: CapitalOnboardingStepInput!): CapitalOnboardingState!
+
+  """Сохранить hash PrivateData параметров документов ЦПП"""
+  capitalSaveProgramDocDataHash(data: CapitalSaveCapitalProgramDocDataInput!): CapitalOnboardingState!
+
+  """Регистрация участника в CAPITAL контракте"""
+  capitalRegisterContributor(data: CapitalRegisterContributorInput!): Transaction!
+
+  """Импорт участника в CAPITAL контракт"""
+  capitalImportContributor(data: CapitalImportContributorInput!): Transaction!
+
+  """Подписание приложения в CAPITAL контракте"""
+  capitalMakeClearance(data: CapitalMakeClearanceInput!): Transaction!
+
+  """Редактирование параметров участника в CAPITAL контракте"""
+  capitalEditContributor(data: CapitalEditContributorInput!): CapitalContributor!
+
+  """Сгенерировать соглашение о благороста"""
+  capitalGenerateCapitalizationAgreement(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать генерационное соглашение"""
+  capitalGenerateGenerationContract(data: CapitalGenerationContractGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать документ приложения к договору участия для проекта"""
+  capitalGenerateProjectGenerationContract(data: CapitalProjectGenerationContractGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать документ дополнения к приложению для компонента"""
+  capitalGenerateComponentGenerationContract(data: CapitalComponentGenerationContractGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """
+  Генерация пачки документов для завершения регистрации в Capital (GenerationContract, StorageAgreement, BlagorostAgreement)
+  """
+  capitalGenerateRegistrationDocuments(data: CapitalGenerateCapitalRegistrationDocumentsInputDTO!): CapitalGenerateCapitalRegistrationDocumentsOutputDTO!
+
+  """
+  Завершение регистрации в Capital через отправку документов в блокчейн (regcontrib)
+  """
+  capitalCompleteRegistration(data: CapitalCompleteCapitalRegistrationInputDTO!): Transaction!
+
+  """Создание шаблона процесса"""
+  capitalCreateProcessTemplate(data: CapitalCreateProcessTemplateInput!): CapitalProcessTemplate!
+
+  """Обновление шаблона процесса (шаги, рёбра, статус)"""
+  capitalUpdateProcessTemplate(data: CapitalUpdateProcessTemplateInput!): CapitalProcessTemplate!
+
+  """Удаление шаблона процесса"""
+  capitalDeleteProcessTemplate(id: String!): Boolean!
+
+  """Запуск экземпляра процесса"""
+  capitalStartProcess(data: CapitalStartProcessInput!): CapitalProcessInstance!
+
+  """Завершение шага процесса"""
+  capitalCompleteProcessStep(data: CapitalCompleteProcessStepInput!): CapitalProcessInstance!
+
+  """Создание программного расхода капитала через шасси expense."""
+  capitalCreateProgramExpense(data: CapitalCreateProgramExpenseInput!): Transaction!
+
+  """Пополнение пула программных расходов капитала из инвестиционного пула."""
+  capitalTopupProgramExpensePool(data: CapitalTopupProgramExpenseInput!): Transaction!
+
+  """Создание проекта в CAPITAL контракте"""
+  capitalCreateProject(data: CapitalCreateProjectInput!): Transaction!
+
+  """
+  Создание персонального проекта или компонента без публикации в блокчейн
+  """
+  capitalCreateLocalProject(data: CapitalCreateProjectInput!): CapitalProject!
+
+  """Редактирование проекта в CAPITAL контракте"""
+  capitalEditProject(data: CapitalEditProjectInput!): Transaction!
+
+  """Установка мастера проекта в CAPITAL контракте"""
+  capitalSetMaster(data: CapitalSetMasterInput!): Transaction!
+
+  """Добавление автора проекта в CAPITAL контракте"""
+  capitalAddAuthor(data: CapitalAddAuthorInput!): CapitalProject!
+
+  """Установка плана проекта в CAPITAL контракте"""
+  capitalSetPlan(data: CapitalSetPlanInput!): CapitalProject!
+
+  """
+  Установка приоритета проекта или компонента (хранится только в базе данных)
+  """
+  capitalSetProjectPriority(data: CapitalSetCapitalProjectPriorityInput!): CapitalProject!
+
+  """Сохранение URL репозитория разработки проекта/компонента (только БД)"""
+  capitalSetProjectDevelopmentRepositoryUrl(data: CapitalSetCapitalProjectDevelopmentRepositoryUrlInput!): CapitalProject!
+
+  """Запуск проекта в CAPITAL контракте"""
+  capitalStartProject(data: CapitalStartProjectInput!): CapitalProject!
+
+  """Открытие проекта для инвестиций в CAPITAL контракте"""
+  capitalOpenProject(data: CapitalOpenProjectInput!): CapitalProject!
+
+  """Закрытие проекта от инвестиций в CAPITAL контракте"""
+  capitalCloseProject(data: CapitalCloseProjectInput!): CapitalProject!
+
+  """Остановка проекта в CAPITAL контракте"""
+  capitalStopProject(data: CapitalStopProjectInput!): CapitalProject!
+
+  """
+  Финализация проекта в CAPITAL контракте после завершения всех конвертаций участников
+  """
+  capitalFinalizeProject(data: CapitalFinalizeProjectInput!): CapitalProject!
+
+  """Удаление проекта в CAPITAL контракте"""
+  capitalDeleteProject(data: CapitalDeleteProjectInput!): Transaction!
+
+  """Создание проектного имущественного взноса в CAPITAL контракте"""
+  capitalCreateProjectProperty(data: CapitalCreateProjectPropertyInput!): Transaction!
+
+  """Создание программного имущественного взноса в CAPITAL контракте"""
+  capitalCreateProgramProperty(data: CapitalCreateProgramPropertyInput!): Transaction!
+
+  """
+  Подписать акт приёма-передачи имущества, вносимого паевым взносом в программу «Благорост»
+  """
+  capitalSignProgramPropertyAct(data: CapitalSignProgramPropertyActInput!): Transaction!
+
+  """Сгенерировать заявление об инвестировании имуществом в генерацию"""
+  capitalGenerateGenerationPropertyInvestStatement(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать решение об инвестировании имуществом в генерацию"""
+  capitalGenerateGenerationPropertyInvestDecision(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать акт об инвестировании имуществом в генерацию"""
+  capitalGenerateGenerationPropertyInvestAct(data: GenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """
+  Сгенерировать заявление о паевом взносе имуществом в программу «Благорост»
+  """
+  capitalGenerateCapitalizationPropertyInvestStatement(data: CapitalCapitalizationPropertyInvestStatementGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """
+  Сгенерировать протокол совета о приёме паевого взноса имуществом в программу «Благорост»
+  """
+  capitalGenerateCapitalizationPropertyInvestDecision(data: CapitalCapitalizationPropertyInvestDecisionGenerateDocumentInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """
+  Сгенерировать акт приёма-передачи имущества по паевому взносу в программу «Благорост»
+  """
+  capitalGenerateCapitalizationPropertyInvestAct(data: CapitalGenerateProgramPropertyActInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Внесение результата в CAPITAL контракте"""
+  capitalPushResult(data: CapitalPushResultInput!): CapitalSegment!
+
+  """Конвертация сегмента в CAPITAL контракте"""
+  capitalConvertSegment(data: CapitalConvertSegmentInput!): CapitalSegment!
+
+  """Сгенерировать заявление о взносе результатов"""
+  capitalGenerateResultContributionStatement(data: CapitalResultContributionStatementGenerateInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать решение о взносе результатов"""
+  capitalGenerateResultContributionDecision(data: CapitalResultContributionDecisionGenerateInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Сгенерировать акт о взносе результатов"""
+  capitalGenerateResultContributionAct(data: CapitalResultContributionActGenerateInput!, options: GenerateDocumentOptionsInput): GeneratedDocument!
+
+  """Подписание акта о взносе результатов участником"""
+  capitalSignActAsContributor(data: CapitalSignActAsContributorInput!): CapitalSegment!
+
+  """Подписание акта о взносе результатов председателем"""
+  capitalSignActAsChairman(data: CapitalSignActAsChairmanInput!): CapitalSegment!
+
+  """Обновление сегмента в CAPITAL контракте"""
+  capitalRefreshSegment(data: CapitalRefreshSegmentInput!): CapitalSegment
+
+  """
+  Транслировать паевой взнос из Благороста в Цифровой Кошелёк по подписанному заявлению
+  """
+  capitalTransferShare(data: CapitalTransferShareInput!): CapitalShareTransferState!
+
+  """Ручная запись фактического времени по задаче (на себя как исполнителя)"""
+  capitalAddWorklog(data: CapitalAddWorklogInput!): CapitalTimeEntry!
+
+  """Старт таймера на задаче (не больше одной открытой сессии на участника)"""
+  capitalStartTimer(data: CapitalStartTimerInput!): CapitalTimerSession!
+
+  """Остановка открытого таймера — создаёт запись факта по задаче таймера"""
+  capitalStopTimer(data: CapitalStopTimerInput!): CapitalTimeEntry
+
+  """Пауза таймера — задача остаётся привязанной, время не тикает"""
+  capitalPauseTimer(data: CapitalPauseTimerInput!): CapitalTimerSession!
+
+  """Продолжить таймер после паузы на той же задаче"""
+  capitalResumeTimer(data: CapitalResumeTimerInput!): CapitalTimerSession!
+
+  """Запуск голосования в CAPITAL контракте"""
+  capitalStartVoting(data: CapitalStartVotingInput!): Transaction!
+
+  """Голосование в CAPITAL контракте"""
+  capitalSubmitVote(data: CapitalSubmitVoteInput!): Transaction!
+
+  """Завершение голосования в CAPITAL контракте"""
+  capitalCompleteVoting(data: CapitalCompleteVotingInput!): Transaction!
+
+  """Расчет голосов в CAPITAL контракте"""
+  capitalCalculateVotes(data: CapitalCalculateVotesInput!): CapitalSegment!
+}
+
+input CapitalUpdateMeasureInput {
+  """Хеш меры"""
+  measure_hash: String!
+
+  """Статус меры: активна или выключена (архив)"""
+  status: CapitalMetricStatus
+
+  """Название меры"""
+  title: String
+
+  """Единица измерения"""
+  unit: String
+
+  """Режим ряда: скорость или уровень"""
+  series_mode: CapitalMetricSeriesMode
+}
+
+input CapitalCreateComponentMetricInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хеш компонента"""
+  project_hash: String!
+
+  """Хеш уже заведённой меры кооператива"""
+  measure_hash: String
+
+  """Название меры — заводится в коллекции кооператива, если такой ещё нет"""
+  title: String
+
+  """Единица измерения — вместе с названием ищет или заводит меру"""
+  unit: String
+
+  """Целевое значение на компоненте"""
+  target_value: Float!
+
+  """Срок достижения цели"""
+  deadline: DateTime
+
+  """Режим ряда меры: скорость (по умолчанию) или уровень значения"""
+  series_mode: CapitalMetricSeriesMode
+}
+
+input CapitalUpdateComponentMetricInput {
+  """Хеш цели на компоненте"""
+  metric_hash: String!
+
+  """Перепривязка к мере из справочника"""
+  measure_hash: String
+
+  """Название меры — перепривязка через поиск/создание меры"""
+  title: String
+
+  """Единица измерения — вместе с названием для поиска/создания меры"""
+  unit: String
+
+  """Целевое значение"""
+  target_value: Float
+
+  """Срок достижения цели"""
+  deadline: DateTime
+
+  """Режим ряда при поиске/создании меры по названию"""
+  series_mode: CapitalMetricSeriesMode
+}
+
+input CapitalArchiveComponentMetricInput {
+  """Хеш метрики"""
+  metric_hash: String!
+}
+
+input CapitalSetIssueMetricBindingsInput {
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Полный список привязок задачи к метрикам"""
+  bindings: [CapitalIssueMetricBindingItemInput!]!
+}
+
+input CapitalIssueMetricBindingItemInput {
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Плановый взнос (может быть отрицательным)"""
+  delta: Float!
+}
+
+input CapitalLogMetricContributionInput {
+  """Хеш метрики"""
+  metric_hash: String!
+
+  """Величина взноса (может быть отрицательной)"""
+  delta: Float!
+
+  """Хеш задачи, если взнос связан с задачей"""
+  issue_hash: String
+}
+
+"""Создание комментария к проекту, компоненту или задаче"""
+input CapitalCreateCommentInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Тип сущности: project | component | issue"""
+  entity_type: String!
+
+  """Хеш сущности (project_hash или issue_hash)"""
+  entity_hash: String!
+
+  """Текст комментария"""
+  content: String!
+}
+
+"""Удаление комментария"""
+input CapitalDeleteCommentInput {
+  """Идентификатор комментария"""
+  comment_id: String!
+}
+
+"""Загрузка файла в хранилище Благороста (base64)"""
+input CapitalUploadFileInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Исходное имя файла"""
+  file_name: String!
+
+  """MIME-тип файла"""
+  mime_type: String
+
+  """Содержимое файла в base64"""
+  content_base64: String!
+}
+
+input CapitalRestoreContentRevisionInput {
+  """Тип сущности: PROJECT, ISSUE, STORY"""
+  entity_type: CapitalContentEntityType!
+
+  """Хэш сущности"""
+  entity_hash: String!
+
+  """Номер редакции"""
+  rev: Int!
+
+  """
+  Текущая редакция, которую видел пользователь (base_rev): откат сливается с параллельными правками как обычная запись
+  """
+  base_rev: Int!
+}
+
+input CapitalSetConfigInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Конфигурация контракта"""
+  config: CapitalConfigInput!
+}
+
+input CapitalConfigInput {
+  """Процент бонуса координатора"""
+  coordinator_bonus_percent: Float!
+
+  """Процент расходов"""
+  expense_pool_percent: Float!
+
+  """Срок действия приглашения координатора в днях"""
+  coordinator_invite_validity_days: Float!
+
+  """Период голосования в днях"""
+  voting_period_in_days: Float!
+
+  """Процент голосования авторов"""
+  authors_voting_percent: Float!
+
+  """Процент голосования создателей"""
+  creators_voting_percent: Float!
+
+  """Скорость убывания энергии в день"""
+  energy_decay_rate_per_day: Float!
+
+  """Базовая глубина уровня"""
+  level_depth_base: Float!
+
+  """Коэффициент роста уровня"""
+  level_growth_coefficient: Float!
+
+  """Коэффициент получения энергии"""
+  energy_gain_coefficient: Float!
+}
+
+input CapitalCreateDebtInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш долга"""
+  debt_hash: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Сумма долга"""
+  amount: String!
+
+  """Дата возврата"""
+  repaid_at: String!
+
+  """Заявление на получение ссуды"""
+  statement: SignedDigitalDocumentInput!
+}
+
+input SignedDigitalDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация документа"""
+  meta: JSON!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input SignatureInfoInput {
+  """Идентификатор номера подписи"""
+  id: Float!
+
+  """Аккаунт подписавшего"""
+  signer: String!
+
+  """Публичный ключ"""
+  public_key: String!
+
+  """Подпись хэша"""
+  signature: String!
+
+  """Время подписания"""
+  signed_at: String!
+
+  """Подписанный хэш"""
+  signed_hash: String!
+
+  """Мета-данные подписи"""
+  meta: String!
+}
+
+input GenerateDocumentInput {
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input GenerateDocumentOptionsInput {
+  """Пропустить сохранение"""
+  skip_save: Boolean
+
+  """Язык документа"""
+  lang: String
+}
+
+input CapitalFundProgramInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Сумма финансирования"""
+  amount: String!
+
+  """Memo"""
+  memo: String!
+}
+
+input CapitalRefreshProgramInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+input CapitalGenerationConvertStatementGenerateDocumentInput {
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Сумма для перевода в Цифровой Кошелёк"""
+  main_wallet_amount: String!
+
+  """Сумма для перевода в программу «Благорост»"""
+  blagorost_wallet_amount: String!
+
+  """Признак перевода в Цифровой Кошелёк"""
+  to_wallet: Boolean!
+
+  """Признак перевода в программу «Благорост»"""
+  to_blagorost: Boolean!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalShareTransferStatementGenerateDocumentInput {
+  """Сумма трансляции паевого взноса, с валютой"""
+  amount: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalCreateExpenseInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш расхода"""
+  expense_hash: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Сумма расхода"""
+  amount: String!
+
+  """Описание расхода"""
+  description: String!
+
+  """Исполнитель расхода"""
+  creator: String!
+
+  """Служебная записка о расходе"""
+  statement: SignedDigitalDocumentInput!
+}
+
+"""Добавление или удаление сущности в избранном пользователя"""
+input CapitalFavoriteInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя — владельца избранного"""
+  username: String!
+
+  """Тип сущности: проект, компонент, задача или артефакт"""
+  target_type: CapitalFavoriteTargetType!
+
+  """Хеш сущности"""
+  target_hash: String!
+}
+
+"""Входные данные для приглашения пайщиков в проект или компонент"""
+input CapitalInviteToProjectInput {
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """Список имён пользователей-пайщиков"""
+  usernames: [String!]!
+
+  """Роли: соавтор, исполнитель или мастер"""
+  roles: [CapitalProjectInvitationRole!]!
+
+  """Опциональное сообщение к приглашению"""
+  message: String
+}
+
+"""Идентификатор приглашения на допуск"""
+input CapitalProjectInvitationIdInput {
+  """ID приглашения"""
+  invitation_id: String!
+}
+
+"""Снятие роли исполнителя в проекте или компоненте"""
+input CapitalRevokeProjectExecutorInput {
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """Имя пользователя-исполнителя"""
+  username: String!
+}
+
+input CapitalCreateCommitInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Количество часов для коммита"""
+  commit_hours: Float!
+
+  """Описание коммита"""
+  description: String!
+
+  """Мета-данные коммита"""
+  meta: String!
+
+  """
+  Данные коммита для БД (git, contribution_feedback и др.). В блокчейн не передаётся. Взнос без Git: можно пустой data — commit_hash строится off-chain.
+  """
+  data: JSON
+}
+
+input CapitalCommitApproveInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш коммита для одобрения"""
+  commit_hash: String!
+}
+
+input CapitalCommitDeclineInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш коммита для отклонения"""
+  commit_hash: String!
+
+  """Причина отклонения"""
+  reason: String!
+}
+
+input CapitalCreateStoryInput {
+  """Хеш истории для внешних ссылок"""
+  story_hash: String!
+
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Название истории"""
+  title: String!
+
+  """Описание истории"""
+  description: String
+
+  """Формат содержимого; по умолчанию MARKDOWN"""
+  content_format: CapitalStoryContentFormat = MARKDOWN
+
+  """Статус истории"""
+  status: CapitalStoryStatus
+
+  """Хеш проекта (если история привязана к проекту)"""
+  project_hash: String
+
+  """Хеш задачи (если история привязана к задаче)"""
+  issue_hash: String
+
+  """Порядок сортировки"""
+  sort_order: Int = 0
+}
+
+input CapitalUpdateStoryInput {
+  """Хэш истории для обновления"""
+  story_hash: String!
+
+  """Название истории"""
+  title: String
+
+  """Описание истории"""
+  description: String
+
+  """Статус истории"""
+  status: CapitalStoryStatus
+
+  """Формат тела требования (MARKDOWN, BPMN, DRAWIO, MERMAID)"""
+  content_format: CapitalStoryContentFormat
+
+  """Хеш проекта (если история привязана к проекту)"""
+  project_hash: String
+
+  """Хеш задачи (если история привязана к задаче)"""
+  issue_hash: String
+
+  """Порядок сортировки"""
+  sort_order: Int
+
+  """
+  Редакция содержимого (content_rev), с которой автор начал правку. Сервер сливает правку с параллельными изменениями; без поля — запись без проверки версии
+  """
+  base_rev: Int
+
+  """Источник правки для истории редакций (WEB по умолчанию, CLI для blago)"""
+  origin: CapitalContentRevisionOrigin
+}
+
+input CapitalCreateIssueInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Название задачи"""
+  title: String!
+
+  """Описание задачи"""
+  description: String
+
+  """Приоритет задачи"""
+  priority: CapitalIssuePriority
+
+  """Статус задачи"""
+  status: CapitalIssueStatus
+
+  """Оценка в часах (допускаются дроби)"""
+  estimate: Float = 0
+
+  """Порядок сортировки"""
+  sort_order: Int = 0
+
+  """Имя пользователя ответственного (contributor)"""
+  submaster: String
+
+  """
+  Массив имён соисполнителей (contributors); может быть пустым. Первый элемент при сохранении становится ответственным (submaster), если submaster не задан явно.
+  """
+  creators: [String!]
+
+  """
+  Хеш проекта или компонента. Если не указан — свободная задача без привязки к проекту
+  """
+  project_hash: String
+
+  """ID цикла"""
+  cycle_id: String
+
+  """Метки задачи"""
+  labels: [String!]
+
+  """Файлы задачи"""
+  attachments: [String!]
+}
+
+input CapitalUpdateIssueInput {
+  """Хэш задачи для обновления"""
+  issue_hash: String!
+
+  """Название задачи"""
+  title: String
+
+  """Описание задачи"""
+  description: String
+
+  """Приоритет задачи"""
+  priority: CapitalIssuePriority
+
+  """Статус задачи"""
+  status: CapitalIssueStatus
+
+  """Оценка в часах (допускаются дроби)"""
+  estimate: Float
+
+  """Порядок сортировки"""
+  sort_order: Int
+
+  """Имя пользователя ответственного (contributor)"""
+  submaster: String
+
+  """Массив имен пользователей создателей (contributors)"""
+  creators: [String!]
+
+  """ID цикла"""
+  cycle_id: String
+
+  """Метки задачи"""
+  labels: [String!]
+
+  """Файлы задачи"""
+  attachments: [String!]
+
+  """
+  Редакция содержимого (content_rev), с которой автор начал правку. Сервер сливает правку с параллельными изменениями; без поля — запись без проверки версии
+  """
+  base_rev: Int
+
+  """Источник правки для истории редакций (WEB по умолчанию, CLI для blago)"""
+  origin: CapitalContentRevisionOrigin
+}
+
+input CapitalMoveCapitalIssueToComponentInput {
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Хеш целевого компонента; пусто — отвязать в «Без компонента»"""
+  target_project_hash: String
+
+  """Снять исполнителей без допуска в целевом компоненте"""
+  clear_unpermitted_creators: Boolean
+}
+
+input CapitalCreateCycleInput {
+  """Название цикла"""
+  name: String!
+
+  """Дата начала цикла (ISO 8601)"""
+  start_date: String!
+
+  """Дата окончания цикла (ISO 8601)"""
+  end_date: String!
+
+  """Статус цикла"""
+  status: CapitalCycleStatus
+}
+
+"""Входные данные для удаления истории по хэшу"""
+input CapitalDeleteCapitalStoryByHashInput {
+  """Хеш истории для удаления"""
+  story_hash: String!
+}
+
+"""Входные данные для удаления задачи по хэшу"""
+input CapitalDeleteCapitalIssueByHashInput {
+  """Хеш задачи для удаления"""
+  issue_hash: String!
+}
+
+input CapitalGenerationMoneyInvestStatementGenerateDocumentInput {
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Сумма инвестирования"""
+  amount: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalProgramCapitalizationMoneyInvestStatementGenerateDocumentInput {
+  """Сумма инвестирования в программу (актив)"""
+  amount: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalCreateProjectInvestInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Имя инвестора"""
+  username: String!
+
+  """Сумма инвестиции"""
+  amount: String!
+
+  """Заявление на инвестирование"""
+  statement: CapitalGenerationMoneyInvestStatementSignedDocumentInput!
+}
+
+input CapitalGenerationMoneyInvestStatementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация для документа заявления об инвестировании в генерацию"""
+  meta: CapitalGenerationMoneyInvestStatementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input CapitalGenerationMoneyInvestStatementSignedMetaDocumentInput {
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Сумма инвестирования"""
+  amount: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+
+  """Хэш приложения к проекту"""
+  appendix_hash: String!
+
+  """Дата создания приложения к проекту"""
+  appendix_created_at: String!
+
+  """Хэш участника"""
+  contributor_hash: String!
+
+  """Дата создания участника"""
+  contributor_created_at: String!
+}
+
+input CapitalCreateProgramInvestInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя инвестора"""
+  username: String!
+
+  """Сумма инвестиции"""
+  amount: String!
+
+  """Подписанное заявление (реестр 1030)"""
+  statement: CapitalProgramCapitalizationMoneyInvestStatementSignedDocumentInput!
+}
+
+input CapitalProgramCapitalizationMoneyInvestStatementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """
+  Метаинформация заявления об инвестировании в программу благороста (реестр 1030)
+  """
+  meta: CapitalProgramCapitalizationMoneyInvestStatementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input CapitalProgramCapitalizationMoneyInvestStatementSignedMetaDocumentInput {
+  """Сумма инвестирования в программу (актив)"""
+  amount: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+input CapitalAllocateFundsInput {
+  """Имя кооператива."""
+  coopname: String!
+
+  """Идентификатор проекта или компонента."""
+  project_hash: String!
+
+  """Сумма направляемых средств (asset, eg "10000.0000 RUB")."""
+  amount: String!
+}
+
+input CapitalDeallocateFundsInput {
+  """Имя кооператива."""
+  coopname: String!
+
+  """Идентификатор проекта или компонента."""
+  project_hash: String!
+
+  """Сумма возвращаемых средств (asset, eg "10000.0000 RUB")."""
+  amount: String!
+}
+
+input CapitalOnboardingStepInput {
+  step: CapitalOnboardingStep!
+  title: String
+  question: String!
+  decision: String!
+}
+
+enum CapitalOnboardingStep {
+  generator_program_template
+  generation_contract_template
+  generator_offer_template
+  blagorost_program
+  blagorost_offer_template
+}
+
+input CapitalSaveCapitalProgramDocDataInput {
+  doc_data_hash: String!
+}
+
+input CapitalRegisterContributorInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш участника для верификации документа"""
+  contributor_hash: String!
+
+  """О себе"""
+  about: String
+
+  """Ставка за час работы"""
+  rate_per_hour: String
+
+  """Часов в день"""
+  hours_per_day: Float
+
+  """Документ контракта"""
+  contract: CapitalGenerationContractSignedDocumentInput!
+}
+
+input CapitalGenerationContractSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """
+  Метаинформация для документа договора участия в хозяйственной деятельности
+  """
+  meta: CapitalGenerationContractSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input CapitalGenerationContractSignedMetaDocumentInput {
+  """Хэш участника для генерации соглашения"""
+  contributor_hash: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+input CapitalImportContributorInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя аккаунта пользователя"""
+  username: String!
+
+  """Сумма взноса"""
+  contribution_amount: String!
+
+  """Номер договора участника"""
+  contributor_contract_number: String!
+
+  """Дата создания договора участника (в формате DD.MM.YYYY)"""
+  contributor_contract_created_at: String!
+
+  """Номер соглашения Благорост"""
+  blagorost_agreement_number: String!
+
+  """Дата соглашения Благорост в формате DD.MM.YYYY"""
+  blagorost_agreement_created_at: String!
+
+  """Примечание"""
+  memo: String
+}
+
+input CapitalMakeClearanceInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Подписанный документ"""
+  document: SignedDigitalDocumentInput!
+
+  """Взнос участника (текстовое описание)"""
+  contribution: String
+}
+
+input CapitalEditContributorInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """О себе"""
+  about: String
+
+  """Ставка за час работы"""
+  rate_per_hour: String
+
+  """Часов в день"""
+  hours_per_day: Float
+}
+
+input CapitalGenerationContractGenerateDocumentInput {
+  """Хэш участника для генерации соглашения"""
+  contributor_hash: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalProjectGenerationContractGenerateDocumentInput {
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalComponentGenerationContractGenerateDocumentInput {
+  """Хэш компонента (проекта)"""
+  component_hash: String!
+
+  """Хэш родительского проекта"""
+  parent_project_hash: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalGenerateCapitalRegistrationDocumentsInputDTO {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Язык документов (по умолчанию ru)"""
+  lang: String
+}
+
+input CapitalCompleteCapitalRegistrationInputDTO {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Подписанный договор УХД"""
+  generation_contract: SignedDigitalDocumentInput
+
+  """Подписанное соглашение о хранении имущества"""
+  storage_agreement: SignedDigitalDocumentInput!
+
+  """Подписанное соглашение Благорост (только для пути Генератора)"""
+  blagorost_agreement: SignedDigitalDocumentInput
+
+  """Подписанная оферта Генератор (для пути благороста)"""
+  generator_offer: SignedDigitalDocumentInput
+
+  """Информация о себе"""
+  about: String
+
+  """Ставка за час работы"""
+  rate_per_hour: String
+
+  """Количество часов в день"""
+  hours_per_day: Float
+}
+
+input CapitalCreateProcessTemplateInput {
+  project_hash: String!
+  title: String!
+  description: String
+}
+
+input CapitalUpdateProcessTemplateInput {
+  id: String!
+  title: String
+  description: String
+  status: CapitalProcessTemplateStatus
+  steps: [CapitalProcessStepTemplateInput!]
+  edges: [CapitalProcessEdgeInput!]
+}
+
+input CapitalProcessStepTemplateInput {
+  id: String!
+  title: String!
+  description: String
+  estimate: Float
+  position: CapitalProcessStepPositionInput!
+  is_start: Boolean
+}
+
+input CapitalProcessEdgeInput {
+  id: String!
+  source: String!
+  target: String!
+}
+
+input CapitalStartProcessInput {
+  template_id: String!
+  project_hash: String!
+}
+
+input CapitalCompleteProcessStepInput {
+  instance_id: String!
+  step_id: String!
+}
+
+input CapitalCreateProgramExpenseInput {
+  """Имя кооператива."""
+  coopname: String!
+
+  """
+  Хэш СЗ-расхода (детерминированный, из UI). Он же станет proposal_hash в шасси.
+  """
+  expense_hash: String!
+
+  """Имя пайщика-создателя СЗ (председатель)."""
+  creator: String!
+
+  """
+  Строки расхода. Способ оплаты (аванс под отчёт / оплата по счёту) задаётся на каждой строке отдельно.
+  """
+  items: [CapitalExpenseItemInput!]!
+
+  """Описание программного расхода."""
+  description: String!
+
+  """Подписанная СЗ-смета (document2, registry 2010)."""
+  statement: CapitalExpenseProposalStatementSignedDocumentInput!
+}
+
+input CapitalExpenseItemInput {
+  """Хеш строки расхода (детерминированный, из UI)."""
+  item_hash: String!
+
+  """Способ оплаты (ADVANCE / DIRECT)."""
+  mechanics: CapitalExpenseMechanics!
+
+  """Тип получателя."""
+  recipient_type: CapitalExpenseRecipientType!
+
+  """
+  Получатель: username пайщика; для организации — пустая строка (аккаунта в кооперативе нет).
+  """
+  recipient: String!
+
+  """
+  Название организации-получателя (для оплаты по счёту) — показывается в реестре расходов и в поручении кассиру.
+  """
+  recipient_name: String
+
+  """
+  Контрагент-получатель из реестра контрагентов: наименование и реквизиты организации подставляются из его карточки.
+  """
+  counterparty_id: Int
+
+  """Описание назначения расхода."""
+  description: String!
+
+  """Планируемая сумма (asset, eg "1000.0000 RUB")."""
+  planned_amount: String!
+
+  """
+  Идентификатор сохранённых реквизитов получателя-пайщика — реквизиты снимаются в момент создания и прикладываются к платежу.
+  """
+  payment_method_id: String
+
+  """Реквизиты получателя-организации (вводятся вручную)."""
+  requisites: String
+
+  """
+  Назначение платежа (для оплаты по счёту) — фиксируется в снимке для кассира.
+  """
+  payment_purpose: String
+}
+
+input CapitalExpenseProposalStatementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация СЗ-заявления"""
+  meta: CapitalExpenseProposalStatementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input CapitalExpenseProposalStatementSignedMetaDocumentInput {
+  """Хеш сметы расхода (детерминированный)"""
+  proposal_hash: String!
+
+  """Шапка СЗ"""
+  proposal: CapitalExpenseProposalHeaderInput!
+
+  """Публичные позиции расхода (без реквизитов)"""
+  items: [CapitalExpenseProposalSignedItemInput!]!
+
+  """
+  Идентификатор приватных данных документа off-chain (реквизиты/имя/назначение)
+  """
+  doc_data_hash: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+input CapitalExpenseProposalHeaderInput {
+  """Описание цели расходов"""
+  description: String!
+
+  """Итоговая сумма расходов"""
+  total_amount: String!
+
+  """Количество позиций"""
+  items_count: Int!
+
+  """Кошелёк-источник"""
+  source_wallet: String!
+
+  """Срок исполнения («в срок до»), формат DD.MM.YYYY"""
+  deadline: String!
+
+  """
+  Фонд списания — подставляется сервером из параметров шасси расходов, передавать не нужно
+  """
+  fund_name: String
+}
+
+input CapitalExpenseProposalSignedItemInput {
+  """Порядковый номер строки"""
+  number: String!
+
+  """Описание расхода"""
+  description: String!
+
+  """Сумма строки"""
+  amount: String!
+
+  """Тип получателя (SELF / MEMBER / ORG)"""
+  recipient_type: String!
+
+  """Способ оплаты (ADVANCE / DIRECT)"""
+  mechanics: String!
+}
+
+input CapitalTopupProgramExpenseInput {
+  """Имя кооператива."""
+  coopname: String!
+
+  """Сумма пополнения (asset, eg "10000.0000 RUB")."""
+  amount: String!
+}
+
+input CapitalCreateProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Хэш родительского проекта"""
+  parent_hash: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-данные проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+}
+
+input CapitalEditProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта для редактирования"""
+  project_hash: String!
+
+  """Новое название проекта"""
+  title: String!
+
+  """Новое описание проекта"""
+  description: String!
+
+  """Новое приглашение к проекту"""
+  invite: String!
+
+  """Новые мета-данные проекта"""
+  meta: String!
+
+  """Новые данные/шаблон проекта"""
+  data: String!
+
+  """
+  Редакция содержимого (content_rev), с которой автор начал правку. Сервер сливает правку с параллельными изменениями; без поля — запись без проверки версии
+  """
+  base_rev: Int
+
+  """Источник правки для истории редакций (WEB по умолчанию, CLI для blago)"""
+  origin: CapitalContentRevisionOrigin
+}
+
+input CapitalSetMasterInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Имя мастера проекта"""
+  master: String!
+}
+
+input CapitalAddAuthorInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Имя автора"""
+  author: String!
+}
+
+input CapitalSetPlanInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя мастера проекта"""
+  master: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Плановое количество часов создателей"""
+  plan_creators_hours: Float!
+
+  """Плановые расходы"""
+  plan_expenses: String!
+
+  """Стоимость часа работы"""
+  plan_hour_cost: String!
+}
+
+input CapitalSetCapitalProjectPriorityInput {
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """Новый приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+}
+
+input CapitalSetCapitalProjectDevelopmentRepositoryUrlInput {
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """
+  URL репозитория на github.com или формат owner/repo; пустая строка / null — сброс и отключение опроса для этого проекта
+  """
+  development_repository_url: String
+}
+
+input CapitalStartProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalOpenProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalCloseProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalStopProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalFinalizeProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта для финализации"""
+  project_hash: String!
+}
+
+input CapitalDeleteProjectInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalCreateProjectPropertyInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Хэш имущества"""
+  property_hash: String!
+
+  """Сумма имущества"""
+  property_amount: String!
+
+  """Описание имущества"""
+  property_description: String!
+}
+
+input CapitalCreateProgramPropertyInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пайщика, передающего имущество"""
+  username: String!
+
+  """Заявление о паевом взносе имуществом, подписанное пайщиком"""
+  statement: CapitalCapitalizationPropertyInvestStatementSignedDocumentInput!
+}
+
+input CapitalCapitalizationPropertyInvestStatementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация заявления о паевом взносе имуществом"""
+  meta: CapitalCapitalizationPropertyInvestStatementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input CapitalCapitalizationPropertyInvestStatementSignedMetaDocumentInput {
+  """Идентификатор паевого взноса имуществом"""
+  property_hash: String!
+
+  """
+  Форма имущества: thing — вещь, intangible — нематериальное имущество (документ, методика, файл)
+  """
+  property_form: String
+
+  """Наименование имущества"""
+  property_name: String!
+
+  """Описание, характеристики и состояние имущества"""
+  property_description: String!
+
+  """Количество"""
+  property_quantity: String!
+
+  """Единица измерения"""
+  property_unit: String!
+
+  """Оценочная стоимость имущества, например «85000.0000 RUB»"""
+  property_amount: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+input CapitalSignProgramPropertyActInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пайщика, передающего имущество"""
+  username: String!
+
+  """Идентификатор паевого взноса имуществом"""
+  property_hash: String!
+
+  """Акт приёма-передачи, подписанный пайщиком"""
+  act: SignedDigitalDocumentInput!
+}
+
+input CapitalCapitalizationPropertyInvestStatementGenerateDocumentInput {
+  """Идентификатор паевого взноса имуществом"""
+  property_hash: String!
+
+  """
+  Форма имущества: thing — вещь, intangible — нематериальное имущество (документ, методика, файл)
+  """
+  property_form: String
+
+  """Наименование имущества"""
+  property_name: String!
+
+  """Описание, характеристики и состояние имущества"""
+  property_description: String!
+
+  """Количество"""
+  property_quantity: String!
+
+  """Единица измерения"""
+  property_unit: String!
+
+  """Оценочная стоимость имущества, например «85000.0000 RUB»"""
+  property_amount: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input CapitalCapitalizationPropertyInvestDecisionGenerateDocumentInput {
+  """Идентификатор паевого взноса имуществом"""
+  property_hash: String!
+
+  """
+  Форма имущества: thing — вещь, intangible — нематериальное имущество (документ, методика, файл)
+  """
+  property_form: String
+
+  """Наименование имущества"""
+  property_name: String!
+
+  """Описание, характеристики и состояние имущества"""
+  property_description: String!
+
+  """Количество"""
+  property_quantity: String!
+
+  """Единица измерения"""
+  property_unit: String!
+
+  """Оценочная стоимость имущества, например «85000.0000 RUB»"""
+  property_amount: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+
+  """Номер решения совета"""
+  decision_id: Int!
+}
+
+input CapitalGenerateProgramPropertyActInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пайщика, передающего имущество"""
+  username: String!
+
+  """Идентификатор паевого взноса имуществом"""
+  property_hash: String!
+}
+
+input CapitalPushResultInput {
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Подписанное заявление"""
+  statement: SignedDigitalDocumentInput!
+}
+
+input CapitalConvertSegmentInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Хэш результата (анкер процесса p.cap.rid)"""
+  result_hash: String!
+
+  """Сумма для конвертации в главный кошелек"""
+  wallet_amount: String!
+
+  """Сумма для конвертации в благорост"""
+  capital_amount: String!
+
+  """Заявление"""
+  convert_statement: SignedDigitalDocumentInput!
+}
+
+input CapitalResultContributionStatementGenerateInput {
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+input CapitalResultContributionDecisionGenerateInput {
+  """Хэш результата"""
+  result_hash: String!
+
+  """ID решения совета"""
+  decision_id: Float!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+input CapitalResultContributionActGenerateInput {
+  """Хэш результата"""
+  result_hash: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+input CapitalSignActAsContributorInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш результата"""
+  result_hash: String!
+
+  """Акт о взносе результатов"""
+  act: SignedDigitalDocumentInput!
+}
+
+input CapitalSignActAsChairmanInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш результата"""
+  result_hash: String!
+
+  """Акт о взносе результатов"""
+  act: SignedDigitalDocumentInput!
+}
+
+input CapitalRefreshSegmentInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+input CapitalTransferShareInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Пайщик, чей паевой взнос транслируется"""
+  username: String!
+
+  """Сумма трансляции, с валютой — та же, что в заявлении"""
+  amount: String!
+
+  """Подписанное заявление о трансляции паевого взноса в Цифровой Кошелёк"""
+  statement: CapitalShareTransferStatementSignedDocumentInput!
+}
+
+input CapitalShareTransferStatementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """
+  Метаинформация заявления о трансляции паевого взноса в Цифровой Кошелёк
+  """
+  meta: CapitalShareTransferStatementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [SignatureInfoInput!]!
+}
+
+input CapitalShareTransferStatementSignedMetaDocumentInput {
+  """Сумма трансляции паевого взноса, с валютой"""
+  amount: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""Ручная запись фактического времени по задаче"""
+input CapitalAddWorklogInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя-исполнителя"""
+  username: String!
+
+  """Хеш задачи"""
+  issue_hash: String!
+
+  """Количество часов (> 0)"""
+  hours: Float!
+
+  """Дата работы YYYY-MM-DD (по умолчанию сегодня)"""
+  date: String
+}
+
+"""Старт таймера на одной задаче"""
+input CapitalStartTimerInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хеш задачи"""
+  issue_hash: String!
+}
+
+"""Остановка открытого таймера участника"""
+input CapitalStopTimerInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+"""Пауза открытого таймера (задача остаётся привязанной)"""
+input CapitalPauseTimerInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+"""Снятие паузы — продолжение учёта на той же задаче"""
+input CapitalResumeTimerInput {
+  """Имя кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+}
+
+input CapitalStartVotingInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalSubmitVoteInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+
+  """Распределение голосов"""
+  votes: [CapitalVoteDistributionInput!]!
+}
+
+input CapitalVoteDistributionInput {
+  """Получатель голосов"""
+  recipient: String!
+
+  """Сумма голосов"""
+  amount: String!
+}
+
+input CapitalCompleteVotingInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}
+
+input CapitalCalculateVotesInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя пользователя"""
+  username: String!
+
+  """Хэш проекта"""
+  project_hash: String!
+}

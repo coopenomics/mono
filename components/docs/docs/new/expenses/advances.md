@@ -21,3 +21,23 @@ tags:
 ![Отчёт принят](/assets/new/expenses/advances/05-reported.png)
 
 После отчёта у платежа вторая отметка, «Отчёт принят». Строка записки отчитана, на столе кассира аванс переходит во вкладку «Отчёт принят». Когда отчитаны все строки, записку [закрывают](close.md).
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expense.ExpenseAdvancesByCooperative", "Авансы кооператива") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка аванса") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseFilesByItem", "Файлы по строке расхода") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseFile", "Файл расхода") }}
+
+{{ sdk_operation("Mutations.Expense.UploadExpenseFile", "Загрузить файл отчёта") }}
+
+{{ sdk_operation("Mutations.Expense.ReportExpenseItem", "Отчитаться по авансу") }}
+
+{{ sdk_operation("Mutations.Expense.SubmitExpenseReport", "Подтвердить отчёт по расходу") }}

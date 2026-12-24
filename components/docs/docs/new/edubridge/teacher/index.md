@@ -12,3 +12,21 @@
 - **[Календарь](lessons.md)** — занятия по месяцам и отчёт после занятия.
 - **[Отчёты](reports.md)** — путь взноса от отчёта до акта: документы на материалы, решение совета, акт.
 - **[Расчёты](settlement.md)** — паевой взнос по программе и возврат.
+
+## Разработчикам
+
+Стол преподавателя ведёт назначения, календарь занятий, отчёты и взносы РИД.
+
+{{ app_operation("edubridge", "edubridgeMyTeacherProfile", "Мой профиль преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeMyContract", "Мой договор участия") }}
+
+{{ app_operation("edubridge", "edubridgeMyAssignments", "Мои назначения") }}
+
+{{ app_operation("edubridge", "edubridgeMyTeachingGroups", "Идущие группы курсов") }}
+
+{{ app_operation("edubridge", "edubridgeMyLessons", "Мои занятия") }}
+
+{{ app_operation("edubridge", "edubridgeMyContributions", "Мои взносы результатами работы") }}
+
+{{ app_operation("edubridge", "edubridgeMySettlement", "Мой расчёт") }}

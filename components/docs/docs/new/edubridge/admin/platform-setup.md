@@ -11,3 +11,17 @@
 ![Окно ключей площадки](/assets/new/edubridge/admin/platforms/02-keys-dialog.png)
 
 Кнопка «Задать ключи» открывает окно ввода ключа. Подсказка под полем называет путь к ключу в настройках школы. Кнопка «Сохранить и проверить» сохраняет ключ и запрашивает школу. После проверки площадка переходит в состояние «Работает», и курсы школы доступны в [форме курса](course-create.md) на шаге выдачи доступа. Список площадок будет расти, новые школы появятся на этой же странице.
+
+## Разработчикам
+
+Подключение площадки Skillspace или GetCourse: ключи, проверка и привязка курсов.
+
+{{ app_operation("edubridge", "edubridgeConnectors", "Площадки и их состояние") }}
+
+{{ app_operation("edubridge", "edubridgeSetConnectorCredentials", "Задать ключи площадки") }}
+
+{{ app_operation("edubridge", "edubridgeCheckConnector", "Проверить площадку") }}
+
+{{ app_operation("edubridge", "edubridgeSetConnectorEnabled", "Включить или выключить площадку") }}
+
+{{ app_operation("edubridge", "edubridgePlatformCourses", "Курсы и группы на площадке") }}

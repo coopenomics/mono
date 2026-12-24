@@ -102,3 +102,37 @@ scenario: blagorost/artifacts
 Когда Мастер Компонента нажимает **«Внести результат»**, в один документ собирается всё, что относится к Компоненту: его артефакты, артефакты родительского Проекта, описание Проекта, задачи и тексты Коммитов. Этот документ закрепляется в блокчейне как неизменяемое доказательство существования. Сам текст остаётся во внутренней базе кооператива.
 
 Именно этот собранный документ — и есть **РИД**, который Компонент вносит в кооператив как имущественный паевой взнос. Подробнее — в *Результат интеллектуальной деятельности*.
+
+## Разработчикам
+
+Артефакты проекта и компонента: форматы, файлы, комментарии и редакции.
+
+{{ app_operation("blagorost", "capitalStories", "Истории проекта") }}
+
+{{ app_operation("blagorost", "capitalStory", "История") }}
+
+{{ app_operation("blagorost", "capitalCreateStory", "Создать историю") }}
+
+{{ app_operation("blagorost", "capitalUpdateStory", "Обновить историю") }}
+
+{{ app_operation("blagorost", "capitalDeleteStory", "Удалить историю") }}
+
+{{ app_operation("blagorost", "capitalUploadFile", "Загрузить файл") }}
+
+{{ app_operation("blagorost", "capitalGetFileReadUrl", "Ссылка на чтение файла") }}
+
+{{ app_operation("blagorost", "capitalGetComments", "Комментарии") }}
+
+{{ app_operation("blagorost", "capitalCreateComment", "Добавить комментарий") }}
+
+{{ app_operation("blagorost", "capitalDeleteComment", "Удалить комментарий") }}
+
+{{ app_operation("blagorost", "capitalGetContentRevisions", "Список редакций") }}
+
+{{ app_operation("blagorost", "capitalGetContentRevision", "Редакция содержимого") }}
+
+{{ app_operation("blagorost", "capitalRestoreContentRevision", "Откатить к редакции") }}
+
+{{ app_operation("blagorost", "capitalGetProjectLogs", "Логи проекта") }}
+
+{{ app_operation("blagorost", "capitalGetIssueLogs", "Логи задачи") }}

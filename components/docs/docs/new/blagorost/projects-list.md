@@ -58,3 +58,27 @@ scenario: blagorost/projects-list
 
 !!!info "Кто что может"
     Мастерская видна всем авторизованным участникам Благороста. Создавать проекты и компоненты могут только председатель и члены совета — у обычного пайщика кнопки создания в шапке нет. Зайти в любой компонент и подать заявку на участие пайщик может свободно.
+
+## Разработчикам
+
+Мастерская: проекты и компоненты, избранное и журналы.
+
+{{ app_operation("blagorost", "capitalProjects", "Список проектов") }}
+
+{{ app_operation("blagorost", "capitalProject", "Проект по хэшу") }}
+
+{{ app_operation("blagorost", "capitalProjectWithRelations", "Проект с отношениями") }}
+
+{{ app_operation("blagorost", "capitalCreateProject", "Создать проект") }}
+
+{{ app_operation("blagorost", "capitalCreateLocalProject", "Создать локальный проект") }}
+
+{{ app_operation("blagorost", "capitalFavorites", "Избранное") }}
+
+{{ app_operation("blagorost", "capitalAddFavorite", "Добавить в избранное") }}
+
+{{ app_operation("blagorost", "capitalRemoveFavorite", "Убрать из избранного") }}
+
+{{ app_operation("blagorost", "capitalGetProjectLogs", "Логи проекта") }}
+
+{{ app_operation("blagorost", "capitalProjectInvitations", "Приглашения на допуск") }}

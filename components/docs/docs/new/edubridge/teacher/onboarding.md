@@ -17,3 +17,21 @@
 ![Профиль после подписи](/assets/new/edubridge/teacher/onboarding/04-profile-pending.png)
 
 После подписи открывается [профиль](profile.md). Договор ожидает подписи председателя. Назначения на курсы начнут действовать после его подписи.
+
+## Разработчикам
+
+Подключение преподавателя: рассказ о себе, оферта и договор участия.
+
+{{ app_operation("edubridge", "edubridgeOnboardingState", "Подписаны ли оферты") }}
+
+{{ app_operation("edubridge", "edubridgeSaveTeacherProfile", "Заполнить профиль преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeSignOffer", "Подписать оферту преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeSignContract", "Подписать договор участия") }}
+
+{{ app_operation("edubridge", "edubridgeMyContract", "Мой договор участия") }}
+
+{{ app_operation("edubridge", "edubridgeMyContractDocument", "Подписанный договор") }}
+
+{{ app_operation("edubridge", "edubridgeMyTeacherProfile", "Мой профиль преподавателя") }}

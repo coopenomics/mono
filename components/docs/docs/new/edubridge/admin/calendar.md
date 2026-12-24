@@ -9,3 +9,21 @@
 ![Занятие из календаря](/assets/new/edubridge/admin/calendar/02-lesson.png)
 
 Плитка открывает занятие. Панель показывает состояние, курс, группу, номер в программе, время, длительность, преподавателя и тему. У проведённого занятия добавляются дата отчёта, число обучающихся в расчёте и ссылки на материалы. У запланированного занятия внизу панели стоят кнопки «Перенести» и «Отменить».
+
+## Разработчикам
+
+Календарь школы строит занятия из окон расписания групп и показывает их состояние.
+
+{{ app_operation("edubridge", "edubridgeLessonCalendar", "Календарь занятий школы") }}
+
+{{ app_operation("edubridge", "edubridgeGroupLessons", "Занятия группы") }}
+
+{{ app_operation("edubridge", "edubridgeSetGroupSchedule", "Окна расписания группы") }}
+
+{{ app_operation("edubridge", "edubridgePlanLesson", "Назначить занятие сверх расписания") }}
+
+{{ app_operation("edubridge", "edubridgeMoveLesson", "Перенести занятие") }}
+
+{{ app_operation("edubridge", "edubridgeCancelLesson", "Отменить занятие") }}
+
+{{ app_operation("edubridge", "edubridgeReportLesson", "Отчёт о занятии") }}

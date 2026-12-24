@@ -29,42 +29,22 @@ tags:
 
 Каждый тип имеет специфичные поля данных, которые хранятся и используются в [фабрике документов](../factory/index.md). Процесс регистрации аккаунта, как часть потока вступления в пайщики см. в разделе [Вступить в пайщики](../registration/join.md).
 
-
-
 ## Получить информацию об аккаунте
-{{ get_sdk_doc("Queries", "Accounts", "GetAccount") }} | {{ get_graphql_doc("Query.getAccount") }}
 
-{{ get_typedoc_desc("Queries.Accounts.GetAccount") }}
-
-{{ get_typedoc_input("Queries.Accounts.GetAccount") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Accounts.GetAccount", "IOutput") }}
+{{ sdk_operation("Queries.Accounts.GetAccount", "Получить аккаунт по имени") }}
 
 ## Получить список аккаунтов
-{{ get_sdk_doc("Queries", "Accounts", "GetAccounts") }} | {{ get_graphql_doc("Query.getAccounts") }}
 
-{{ get_typedoc_desc("Queries.Accounts.GetAccounts") }}
-
-{{ get_typedoc_input("Queries.Accounts.GetAccounts") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Accounts.GetAccounts", "IOutput") }}
+{{ sdk_operation("Queries.Accounts.GetAccounts", "Получить список аккаунтов") }}
 
 ## Поиск по приватным данным
-{{ get_sdk_doc("Queries", "Accounts", "SearchPrivateAccounts") }} | {{ get_graphql_doc("Query.searchPrivateAccounts") }}
-
-{{ get_typedoc_desc("Queries.Accounts.SearchPrivateAccounts") }}
 
 Поиск осуществляется по полям ФИО, ИНН, ОГРН, наименованию организации и другим приватным данным.
 
-{{ get_typedoc_input("Queries.Accounts.SearchPrivateAccounts") }}
+{{ sdk_operation("Queries.Accounts.SearchPrivateAccounts", "Поиск по приватным данным") }}
 
-Результат:
+## Генерация имени и ключей аккаунта
 
-{{ get_typedoc_definition("Queries.Accounts.SearchPrivateAccounts", "IOutput") }}
+Имя блокчейн-аккаунта и пару ключей создаёт вспомогательный класс SDK; регистрация нового аккаунта через API описана в [процедуре вступления в пайщики](../registration/join.md).
 
-
-
+{{ sdk_class("Classes.Account", "Сгенерировать имя аккаунта и ключи") }}

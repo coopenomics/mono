@@ -13,3 +13,19 @@
 ![Обучающийся добавлен](/assets/new/edubridge/member/learners/03-added.png)
 
 Новый обучающийся появляется в списке, и справа открывается его карточка. Карточка показывает способ получения доступа, адрес электронной почты, дату добавления и подписки. Записать обучающегося на курс можно из каталога либо из его карточки.
+
+## Разработчикам
+
+Обучающиеся ученика: сам ученик или члены семьи, их подписки.
+
+{{ app_operation("edubridge", "edubridgeMyLearners", "Мои обучающиеся") }}
+
+{{ app_operation("edubridge", "edubridgeAddLearner", "Добавить обучающегося") }}
+
+{{ app_operation("edubridge", "edubridgeUpdateLearner", "Исправить данные обучающегося") }}
+
+{{ app_operation("edubridge", "edubridgeRemoveLearner", "Удалить обучающегося") }}
+
+{{ app_operation("edubridge", "edubridgeMyEnrollments", "Подписки обучающихся") }}
+
+{{ app_operation("edubridge", "edubridgeBadgeSubscriptions", "Подписки, требующие продления") }}

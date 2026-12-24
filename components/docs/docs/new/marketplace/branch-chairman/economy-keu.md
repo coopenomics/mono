@@ -35,3 +35,33 @@
 ![Раздел «Кошелёк участка»](/assets/new/marketplace/branch-chairman/economy-keu/01-wallet.png)
 
 Членский взнос по итогу месяца зачисляется в общий кошелёк участка. Кошелёк, плановые расходы, распределение и личные средства описаны на странице [«Экономика участка»](../operator/economy.md).
+
+## Разработчикам
+
+Итоги месяцев участка: расчёт обеспечительной части и распределение экономии.
+
+{{ app_operation("marketplace", "marketplaceGetBranchCurrentPeriod", "Текущий месяц участка") }}
+
+{{ app_operation("marketplace", "marketplaceListBranchPeriods", "Итоги месяцев") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchEconomy", "Экономика участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchSummaryMovements", "Движения сводки") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchReserves", "Резервы участка") }}
+
+{{ app_operation("marketplace", "marketplaceSetReturnShare", "Доля пайщиков") }}
+
+{{ app_operation("marketplace", "marketplaceSetInitiatorShare", "Доля инициатора") }}
+
+{{ app_operation("marketplace", "marketplaceSetAidLimit", "Потолок помощи") }}
+
+{{ app_operation("marketplace", "marketplaceSetBranchReserve", "Резерв получателю") }}
+
+{{ app_operation("marketplace", "marketplaceDeleteBranchReserve", "Снять резерв") }}
+
+{{ app_operation("marketplace", "marketplaceDistributeBranchFunds", "Распределить средства") }}
+
+{{ app_operation("marketplace", "marketplaceSetTrusteeWeight", "Вес участника") }}
+
+{{ app_operation("marketplace", "marketplaceDeleteTrusteeWeight", "Исключить участника") }}

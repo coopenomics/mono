@@ -70,3 +70,23 @@ scenario: blagorost/profile
 - **Настраиваете условия участия** — в разделе «Параметры участия»: «О себе», часы в день, стоимость часа.
 - **Вносите паевой взнос деньгами** — на странице «Мои взносы» кнопкой «Внести деньгами» (см. *Инвестирование*).
 - **Идёте в Мастерскую** — посмотреть проекты кооператива и выбрать тот, в котором хотите участвовать.
+
+## Разработчикам
+
+Профиль участника: данные, уровень, энергия, взносы и доля.
+
+{{ app_operation("blagorost", "capitalContributor", "Участник по имени или хэшу") }}
+
+{{ app_operation("blagorost", "capitalContributors", "Список участников") }}
+
+{{ app_operation("blagorost", "capitalEditContributor", "Изменить параметры участника") }}
+
+{{ app_operation("blagorost", "capitalGetOnboardingState", "Состояние онбординга") }}
+
+{{ app_operation("blagorost", "capitalBlagorostShareBreakdown", "Структура доли пайщика") }}
+
+{{ app_operation("blagorost", "capitalMakeClearance", "Подписать приложение") }}
+
+{{ app_operation("blagorost", "capitalCandidates", "Кандидаты") }}
+
+{{ app_operation("blagorost", "capitalRegisterContributor", "Зарегистрировать участника") }}

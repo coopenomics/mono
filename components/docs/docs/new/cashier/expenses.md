@@ -20,3 +20,21 @@ tags:
 ![Служебная записка](/assets/new/cashier/expenses/03-proposal.png)
 
 Нажатие на строку открывает записку. Сверху состояние, на кадре «Частично оплачен». Сводка показывает автора, кошелёк-источник, суммы и даты. Ниже документы записки: подписанная служебная записка и протокол решения совета. Дальше строки расходов и платежи по ним. Когда отчёты по всем строкам поданы, на этой странице у кассира и председателя появляется кнопка «Закрыть расход».
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposalsByCooperative", "Список служебных записок") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка целиком") }}
+
+{{ sdk_operation("Mutations.Expense.CreateExpenseProposal", "Создать служебную записку о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.GenerateExpenseProposalStatementDocument", "Сгенерировать заявление о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.GenerateExpenseProposalDecisionDocument", "Сгенерировать решение совета о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.SubmitExpenseReport", "Закрыть расход после отчётов") }}

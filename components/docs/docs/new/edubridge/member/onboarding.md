@@ -9,3 +9,15 @@
 ![Стол ученика после подписи](/assets/new/edubridge/member/onboarding/02-after.png)
 
 После подписи стол ученика открыт. В меню появляются [каталог курсов](catalog.md), [обучающиеся](learners.md) и [подписки](subscriptions.md).
+
+## Разработчикам
+
+Подключение ученика: подпись оферты ЦПП «Образование» и открытие стола ученика.
+
+{{ app_operation("edubridge", "edubridgeOnboardingState", "Подписаны ли оферты ученика и преподавателя") }}
+
+{{ app_operation("edubridge", "edubridgeSignOffer", "Подписать оферту ЦПП «Образование»") }}
+
+{{ app_operation("edubridge", "edubridgeCatalog", "Каталог курсов") }}
+
+{{ app_operation("edubridge", "edubridgeMyLearners", "Мои обучающиеся") }}

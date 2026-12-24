@@ -84,3 +84,41 @@ scenario: blagorost/commits
 - **Фиксируете коммит** — кнопка «Коммит» в строке компонента.
 - **Раскрываете строку компонента** — правая панель с задачами и записями времени.
 - **Как мастер** — принимаете или отклоняете коммиты на вкладке «На проверке».
+
+## Разработчикам
+
+Моё время, коммиты, приёмка мастером и обсуждение.
+
+{{ app_operation("blagorost", "capitalCommits", "Список коммитов") }}
+
+{{ app_operation("blagorost", "capitalCommit", "Коммит по хэшу") }}
+
+{{ app_operation("blagorost", "capitalCommitDiffs", "Git-диффы коммита") }}
+
+{{ app_operation("blagorost", "capitalCreateCommit", "Создать коммит") }}
+
+{{ app_operation("blagorost", "capitalApproveCommit", "Одобрить коммит") }}
+
+{{ app_operation("blagorost", "capitalDeclineCommit", "Отклонить коммит") }}
+
+{{ app_operation("blagorost", "capitalAddWorklog", "Ручная запись времени") }}
+
+{{ app_operation("blagorost", "capitalStartTimer", "Старт таймера") }}
+
+{{ app_operation("blagorost", "capitalStopTimer", "Остановить таймер") }}
+
+{{ app_operation("blagorost", "capitalPauseTimer", "Пауза таймера") }}
+
+{{ app_operation("blagorost", "capitalResumeTimer", "Продолжить таймер") }}
+
+{{ app_operation("blagorost", "capitalTimeStats", "Статистика времени") }}
+
+{{ app_operation("blagorost", "capitalTimeEntries", "Записи времени") }}
+
+{{ app_operation("blagorost", "capitalProjectLinkedGitCommits", "Связанные Git-коммиты") }}
+
+{{ app_operation("blagorost", "capitalGetComments", "Комментарии") }}
+
+{{ app_operation("blagorost", "capitalCreateComment", "Добавить комментарий") }}
+
+{{ app_operation("blagorost", "capitalDeleteComment", "Удалить комментарий") }}

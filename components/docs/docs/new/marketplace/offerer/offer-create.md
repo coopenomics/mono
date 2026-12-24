@@ -61,3 +61,18 @@
 ![Предложение на модерации](/assets/new/marketplace/offerer/offer-create/06-after-publish.png)
 
 После публикации предложение попадает в «Мои предложения» со статусом «На модерации» и ждёт решения администратора. Одобренное — появляется в каталоге; отклонённое возвращается с мотивировкой.
+
+## Разработчикам
+
+Мастер предложения по шагам: товар, цена, наличие, условия поставки и изображения.
+
+{{ app_operation("marketplace", "marketplaceCreateOffer", "Создать предложение") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateOffer", "Обновить предложение") }}
+
+{{ app_operation("marketplace", "marketplaceListAvailableCategories", "Доступные категории и типы товаров") }}
+
+{{ app_operation("marketplace", "marketplaceListCategories", "Категории кооператива") }}
+
+{{ app_operation("marketplace", "marketplaceGetSupplierPaymentSettings", "Проверка готовности реквизитов") }}
+

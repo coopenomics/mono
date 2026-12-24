@@ -9,3 +9,19 @@
 ![Фильтр «На модерации»](/assets/new/marketplace/offerer/offers/02-pending-filter.png)
 
 Фильтр «На модерации» собирает предложения, которые ждут решения председателя. Пока решение не принято, в каталоге пайщиков предложения нет; после одобрения оно появляется в публичном каталоге кооператива, и заказчики могут его заказывать.
+
+## Разработчикам
+
+Список предложений поставщика, редактирование, снятие и повторная публикация.
+
+{{ app_operation("marketplace", "marketplaceListMyOffers", "Мои предложения") }}
+
+{{ app_operation("marketplace", "marketplaceCreateOffer", "Создать предложение") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateOffer", "Изменить предложение") }}
+
+{{ app_operation("marketplace", "marketplaceWithdrawOffer", "Снять предложение") }}
+
+{{ app_operation("marketplace", "marketplaceRepublishOffer", "Вернуть предложение на публикацию") }}
+
+{{ app_operation("marketplace", "marketplaceListAvailableCategories", "Доступные категории") }}

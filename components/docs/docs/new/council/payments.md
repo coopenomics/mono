@@ -29,53 +29,24 @@ tags:
 
 {{ dev_schema_source() }}
 
+{{ sdk_install() }}
+
 ### Список платежей
 
-{{ get_sdk_doc("Queries", "Gateway", "GetPayments") }} | {{ get_graphql_doc("query.getPayments") }}
-
-{{ get_typedoc_desc("Queries.Gateway.GetPayments") }}
-
-{{ get_typedoc_input("Queries.Gateway.GetPayments") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Gateway.GetPayments", "IOutput") }}
+{{ sdk_operation("Queries.Gateway.GetPayments", "Список платежей") }}
 
 ### Изменить статус платежа
 
-{{ get_sdk_doc("Mutations", "Gateway", "SetPaymentStatus") }} | {{ get_graphql_doc("Mutation.setPaymentStatus") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.SetPaymentStatus") }}
-
-{{ get_typedoc_input("Mutations.Gateway.SetPaymentStatus") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.SetPaymentStatus", "IOutput") }}
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Изменить статус платежа") }}
 
 ### Создать платёж (депозит)
 
-{{ get_sdk_doc("Mutations", "Gateway", "CreateDepositPayment") }} | {{ get_graphql_doc("Mutation.createDepositPayment") }}
+Рабочий стол использует экспорт `Mutations.Wallet.CreateDepositPayment`; `Mutations.Gateway.CreateDepositPayment` — равный алиас той же мутации `createDepositPayment`.
 
-{{ get_typedoc_desc("Mutations.Gateway.CreateDepositPayment") }}
-
-{{ get_typedoc_input("Mutations.Gateway.CreateDepositPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateDepositPayment", "IOutput") }}
+{{ sdk_operation("Mutations.Wallet.CreateDepositPayment", "Создать платёж по взносу") }}
 
 ### Создать начальный платёж
 
-{{ get_sdk_doc("Mutations", "Gateway", "CreateInitialPayment") }} | {{ get_graphql_doc("Mutation.createInitialPayment") }}
+Рабочий стол регистрации использует `Mutations.Participants.CreateInitialPayment`; `Mutations.Gateway.CreateInitialPayment` — равный алиас той же мутации `createInitialPayment`.
 
-{{ get_typedoc_desc("Mutations.Gateway.CreateInitialPayment") }}
-
-{{ get_typedoc_input("Mutations.Gateway.CreateInitialPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateInitialPayment", "IOutput") }}
-
-
-
+{{ sdk_operation("Mutations.Participants.CreateInitialPayment", "Создать регистрационный платёж") }}

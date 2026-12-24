@@ -23,3 +23,33 @@
 ![Имущество списано](/assets/new/marketplace/operator/writeoffs/03-executed.png)
 
 Списание проведено: позиции сняты со склада и с баланса кооператива, подтверждать на участке больше нечего.
+
+## Разработчикам
+
+Списание скоропорта на участке: черновик, состав, подпись и подтверждение списания.
+
+{{ app_operation("marketplace", "marketplaceOpenWriteoffDraft", "Открытый черновик списания") }}
+
+{{ app_operation("marketplace", "marketplaceListWriteoffCandidates", "Кандидаты на списание") }}
+
+{{ app_operation("marketplace", "marketplaceListWriteoffProposals", "Проекты списания") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffProposal", "Проект списания") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffPendingConfirmations", "Ожидают подтверждения склада") }}
+
+{{ app_operation("marketplace", "marketplaceCreateWriteoffDraft", "Создать черновик") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateWriteoffDraft", "Изменить состав черновика") }}
+
+{{ app_operation("marketplace", "marketplaceCancelWriteoffDraft", "Удалить черновик") }}
+
+{{ app_operation("marketplace", "marketplaceSubmitWriteoffDraft", "Отправить черновик в совет") }}
+
+{{ app_operation("marketplace", "marketplaceConfirmWriteoff", "Подтвердить списание на складе") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffStatementSignablePayload", "Заявление о списании к подписи") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffServiceMemoSignablePayload", "Служебная записка по участку") }}
+
+{{ app_operation("marketplace", "marketplaceWriteoffProtocolDocument", "Протокол совета о списании") }}

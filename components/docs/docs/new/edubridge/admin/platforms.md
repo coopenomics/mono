@@ -9,3 +9,17 @@
 ![Окно ключей площадки](/assets/new/edubridge/admin/platforms/02-keys-dialog.png)
 
 Кнопка «Задать ключи» открывает окно ввода. Подсказка под полем показывает, где взять ключ в настройках школы. Кнопка «Сохранить и проверить» сохраняет ключ и сразу проверяет подключение.
+
+## Разработчикам
+
+Список площадок и управление ключами и доступностью.
+
+{{ app_operation("edubridge", "edubridgeConnectors", "Площадки и их состояние") }}
+
+{{ app_operation("edubridge", "edubridgeSetConnectorCredentials", "Задать ключи площадки") }}
+
+{{ app_operation("edubridge", "edubridgeCheckConnector", "Проверить площадку") }}
+
+{{ app_operation("edubridge", "edubridgeSetConnectorEnabled", "Включить или выключить площадку") }}
+
+{{ app_operation("edubridge", "edubridgePlatformCourses", "Курсы и группы на площадке") }}

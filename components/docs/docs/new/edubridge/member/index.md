@@ -12,3 +12,19 @@
 - **[Обучающиеся](learners.md)** — те, кто проходит курс: сам ученик или члены его семьи.
 - **[Получение доступа к курсу](subscribe.md)** — запись обучающегося на курс и взнос.
 - **[Мои подписки](subscriptions.md)** — записи на курсы, оплаченный срок и продление.
+
+## Разработчикам
+
+Стол ученика ведёт каталог, обучающихся, подписки и доступ к курсам.
+
+{{ app_operation("edubridge", "edubridgeCatalog", "Каталог опубликованных курсов") }}
+
+{{ app_operation("edubridge", "edubridgeOnboardingState", "Подписаны ли оферты") }}
+
+{{ app_operation("edubridge", "edubridgeMyLearners", "Мои обучающиеся") }}
+
+{{ app_operation("edubridge", "edubridgeMyEnrollments", "Подписки обучающихся") }}
+
+{{ app_operation("edubridge", "edubridgeQuote", "Сумма взноса за период") }}
+
+{{ app_operation("edubridge", "edubridgeSubscribe", "Получить доступ к курсу") }}

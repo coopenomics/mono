@@ -18,3 +18,43 @@ tags:
 ![Как проходит выход](/assets/new/participant/settings/03-exit-dialog.png)
 
 Окно «Как проходит выход» перечисляет шаги: система готовит заявление на выход, его нужно прочитать и подписать, вместе с заявлением подписывается аннулирование соглашений по программам, паевой взнос и остатки кошельков возвращаются на реквизиты пайщика. Кнопка «Написать заявление» готовит документ.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Настройки входа и сессии ведутся мутациями `AccountSecurity`; смена пароля идёт через `@coopenomics/auth` (`migrate`), а выход из кооператива — через `MembershipExit`.
+
+{{ sdk_operation("Queries.AccountSecurity.GetLoginFactors", "Факторы входа пайщика") }}
+
+{{ sdk_operation("Mutations.AccountSecurity.SetLoginFactors", "Включить или выключить факторы входа") }}
+
+{{ sdk_operation("Mutations.AccountSecurity.EnrollTwoFactor", "Подключить приложение-аутентификатор") }}
+
+{{ sdk_operation("Mutations.AccountSecurity.ActivateTwoFactor", "Включить двухфакторную защиту") }}
+
+{{ sdk_operation("Mutations.AccountSecurity.DisableTwoFactor", "Выключить двухфакторную защиту") }}
+
+{{ sdk_operation("Queries.AccountSecurity.GetSessions", "Активные сессии и устройства") }}
+
+{{ sdk_operation("Mutations.AccountSecurity.RevokeSession", "Завершить сессию") }}
+
+{{ sdk_operation("Mutations.AccountSecurity.RevokeAllSessions", "Завершить все остальные сессии") }}
+
+{{ sdk_operation("Queries.MembershipExit.GetMembershipExit", "Текущее заявление на выход") }}
+
+{{ sdk_operation("Queries.MembershipExit.MembershipExitReturnPreview", "Предварительный расчёт возврата") }}
+
+{{ sdk_operation("Mutations.MembershipExit.GenerateMembershipExitApplication", "Сгенерировать заявление на выход") }}
+
+{{ sdk_operation("Mutations.MembershipExit.GenerateProgramAgreementsAnnulment", "Сгенерировать аннулирование соглашений программ") }}
+
+{{ sdk_operation("Mutations.MembershipExit.CreateMembershipExit", "Подать заявление на выход") }}
+
+{{ sdk_operation("Mutations.MembershipExit.CancelMembershipExit", "Отменить заявление на выход") }}
+
+{{ sdk_operation("Mutations.MembershipExit.ConfirmMembershipExit", "Подтвердить выход из кооператива") }}
+
+{{ sdk_operation("Mutations.MembershipExit.GenerateMembershipExitDecision", "Сгенерировать решение совета о выходе") }}

@@ -11,3 +11,19 @@
 Если какой-то экран остался непонятным — начните со [введения](index.md) и пройдите раздел соответствующего стола: каждая страница описывает один экран и показывает его живые снимки.
 
 Документация ведётся вместе с разработкой и отражает текущее состояние приложения. Замечания и вопросы приносите в кооператив — они делают следующую версию и приложения, и этой документации лучше.
+
+## Разработчикам
+
+Сводка операций по столам приложения — быстрый переход для разработчика.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика") }}
+
+{{ app_operation("marketplace", "marketplaceListMyOrders", "Заказы заказчика") }}
+
+{{ app_operation("marketplace", "marketplaceListSupplierOrders", "Заказы поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceListBranchOrders", "Заказы участка") }}
+
+{{ app_operation("marketplace", "marketplaceListAllOrders", "Все заказы кооператива") }}
+
+{{ app_operation("marketplace", "marketplaceGetEconomySettings", "Настройки экономики") }}

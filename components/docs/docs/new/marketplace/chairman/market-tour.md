@@ -50,3 +50,19 @@ tags:
 ![Экосистема](/assets/new/marketplace/chairman/market-tour/11-ecosystem.png)
 
 Раздел «Экосистема» перечислит кооперативы сети с приложением, когда включится межкооперативная торговля.
+
+## Разработчикам
+
+Обзорный сценарий стола администратора Стола заказов.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст администратора") }}
+
+{{ app_operation("marketplace", "marketplaceListAllOrders", "Все заказы") }}
+
+{{ app_operation("marketplace", "marketplaceListAllOffers", "Все предложения") }}
+
+{{ app_operation("marketplace", "marketplaceListSuppliers", "Реестр поставщиков") }}
+
+{{ app_operation("marketplace", "marketplaceListPendingOffers", "Очередь модерации") }}
+
+{{ app_operation("marketplace", "marketplaceGetEconomySettings", "Настройки экономики") }}

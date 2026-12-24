@@ -140,6 +140,9 @@ nav:
       - Заявка пайщика: ku/member/trusted.md
       - Одобрение председателем участка: ku/branch-chairman/trusted.md
 
+  - Робот реквизитов и адресов:
+    - dadata/index.md
+
   - Робот совета:
     - robot/index.md
     - Установка приложения: robot/admin/install.md

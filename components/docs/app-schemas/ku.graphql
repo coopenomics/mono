@@ -1,0 +1,2248 @@
+type GeneratedDocument {
+  """Полное название документа"""
+  full_title: String!
+
+  """HTML содержимое документа"""
+  html: String!
+
+  """Хэш документа"""
+  hash: String!
+
+  """Метаданные документа"""
+  meta: JSON!
+
+  """Бинарное содержимое документа (base64)"""
+  binary: String!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type SignatureInfo {
+  id: Float!
+  signer: String!
+  public_key: String!
+  signature: String!
+  signed_at: String!
+  signed_hash: String!
+  meta: JSON!
+  is_valid: Boolean
+
+  """Сертификат подписанта (сокращенная информация)"""
+  signer_certificate: UserCertificateUnion
+}
+
+"""Объединение сертификатов пользователей (сокращенная информация)"""
+union UserCertificateUnion = IndividualCertificate | EntrepreneurCertificate | OrganizationCertificate
+
+type IndividualCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+}
+
+"""Тип аккаунта пользователя в системе"""
+enum AccountType {
+  individual
+  entrepreneur
+  organization
+}
+
+type EntrepreneurCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+
+  """ИНН"""
+  inn: String!
+}
+
+type OrganizationCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Короткое название организации"""
+  short_name: String!
+
+  """ИНН"""
+  inn: String!
+
+  """ОГРН"""
+  ogrn: String!
+
+  """Данные представителя"""
+  represented_by: RepresentedByCertificate!
+}
+
+type SignedDigitalDocument {
+  version: String!
+  hash: String!
+  doc_hash: String!
+  meta_hash: String!
+  meta: JSON!
+  signatures: [SignatureInfo!]!
+}
+
+type RepresentedByCertificate {
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String!
+
+  """Должность"""
+  position: String!
+}
+
+type KuGeneratedDocument {
+  """Полное название документа"""
+  full_title: String!
+
+  """HTML содержимое документа"""
+  html: String!
+
+  """Хэш документа"""
+  hash: String!
+
+  """Метаданные документа"""
+  meta: JSON!
+
+  """Бинарное содержимое документа (base64)"""
+  binary: String!
+}
+
+type KuSignatureInfo {
+  id: Float!
+  signer: String!
+  public_key: String!
+  signature: String!
+  signed_at: String!
+  signed_hash: String!
+  meta: JSON!
+  is_valid: Boolean
+
+  """Сертификат подписанта (сокращенная информация)"""
+  signer_certificate: KuUserCertificateUnion
+}
+
+"""Объединение сертификатов пользователей (сокращенная информация)"""
+union KuUserCertificateUnion = KuIndividualCertificate | KuEntrepreneurCertificate | KuOrganizationCertificate
+
+type KuIndividualCertificate {
+  """Тип аккаунта"""
+  type: KuAccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+}
+
+"""Тип аккаунта пользователя в системе"""
+enum KuAccountType {
+  individual
+  entrepreneur
+  organization
+}
+
+type KuEntrepreneurCertificate {
+  """Тип аккаунта"""
+  type: KuAccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+
+  """ИНН"""
+  inn: String!
+}
+
+type KuOrganizationCertificate {
+  """Тип аккаунта"""
+  type: KuAccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Короткое название организации"""
+  short_name: String!
+
+  """ИНН"""
+  inn: String!
+
+  """ОГРН"""
+  ogrn: String!
+
+  """Данные представителя"""
+  represented_by: KuRepresentedByCertificate!
+}
+
+type KuSignedDigitalDocument {
+  version: String!
+  hash: String!
+  doc_hash: String!
+  meta_hash: String!
+  meta: JSON!
+  signatures: [KuSignatureInfo!]!
+}
+
+type KuDocumentAggregate {
+  hash: String!
+  document: KuSignedDigitalDocument!
+  rawDocument: KuGeneratedDocument
+}
+
+type KuTransaction {
+  """Блокчейн, который использовался"""
+  chain: JSON
+
+  """Запрос на подписание транзакции"""
+  request: JSON
+
+  """Разрешенный запрос на подписание транзакции"""
+  resolved: JSON
+
+  """Ответ от API после отправки транзакции (если был выполнен бродкаст)"""
+  response: JSON
+
+  """Возвращаемые значения после выполнения транзакции"""
+  returns: JSON
+
+  """Ревизии транзакции, измененные расширениями в ESR формате"""
+  revisions: JSON
+
+  """Подписи транзакции"""
+  signatures: JSON
+
+  """Авторизованный подписант"""
+  signer: JSON
+
+  """Итоговая транзакция"""
+  transaction: JSON
+}
+
+"""Кооперативный участок: открытая карточка"""
+type KuBranchCard {
+  """Имя аккаунта участка"""
+  braname: String!
+
+  """Краткое наименование участка"""
+  short_name: String!
+
+  """Полное наименование участка"""
+  full_name: String!
+
+  """Фактический адрес участка"""
+  fact_address: String!
+
+  """Электронная почта участка"""
+  email: String!
+
+  """Телефон участка"""
+  phone: String!
+
+  """Председатель участка: открытый сертификат с ФИО"""
+  trustee_certificate: JSON
+
+  """Доверенные лица участка: открытые сертификаты с ФИО"""
+  trusted_certificates: [JSON!]!
+
+  """Число пайщиков участка"""
+  participants_count: Int!
+
+  """Участок приватный: выбрать его могут только пайщики из списка"""
+  is_private: Boolean!
+
+  """Пайщик может выбрать этот участок"""
+  is_available: Boolean!
+}
+
+"""Доверенность кооператива"""
+type KuPowerOfAttorney {
+  """Номер доверенности — сквозной в кооперативе"""
+  number: Int!
+
+  """Тип доверенности"""
+  type: KuPowerOfAttorneyType!
+
+  """Доверенное лицо — имя аккаунта"""
+  holder: String!
+
+  """Доверенное лицо — ФИО"""
+  holder_name: String!
+
+  """Кооперативный участок"""
+  braname: String!
+
+  """Номер протокола совета — основание доверенности"""
+  protocol_number: String!
+
+  """Дата протокола совета, ДД.ММ.ГГГГ"""
+  protocol_date: String!
+
+  """Дата выдачи, ГГГГ-ММ-ДД"""
+  issued_at: String!
+
+  """Последний день срока, ГГГГ-ММ-ДД"""
+  valid_until: String!
+
+  """Состояние на сегодня"""
+  status: KuPowerOfAttorneyStatus!
+
+  """До конца срока тридцать дней или меньше — пора подписать новую"""
+  renewal_due: Boolean!
+
+  """Когда доверенное лицо подписало доверенность"""
+  signed_at: DateTime!
+
+  """Когда поставлена встречная подпись или получен отказ"""
+  resolved_at: DateTime
+
+  """Документ доверенности с подписями"""
+  document: KuDocumentAggregate
+}
+
+"""Тип доверенности кооператива"""
+enum KuPowerOfAttorneyType {
+  BRANCH_TRUSTEE
+  BRANCH_TRUSTED
+}
+
+"""Состояние доверенности"""
+enum KuPowerOfAttorneyStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  DECLINED
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""
+Доверенность и договор о полной материальной ответственности председателя кооперативного участка
+"""
+type KuTrusteeDocuments {
+  """Кооперативный участок"""
+  braname: String!
+
+  """Последняя доверенность председателя участка"""
+  authority: KuPowerOfAttorney
+
+  """Действующая доверенность, пока новая ждёт встречной подписи"""
+  active_authority: KuPowerOfAttorney
+
+  """
+  Председатель участка может подписать доверенность: её нет, срок истекает или истёк, прежняя отклонена
+  """
+  can_sign_authority: Boolean!
+
+  """Договор о полной материальной ответственности"""
+  liability_status: KuTrusteeLiabilityStatus!
+
+  """Документ договора о полной материальной ответственности с подписями"""
+  liability: KuDocumentAggregate
+
+  """
+  Решение совета об учреждении участка найдено — доверенность можно выдать
+  """
+  has_protocol: Boolean!
+}
+
+"""
+Состояние договора о полной материальной ответственности председателя участка
+"""
+enum KuTrusteeLiabilityStatus {
+  NONE
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+"""Вопрос повестки собрания пайщиков кооперативного участка"""
+type KuDecisionQuestion {
+  """Идентификатор вопроса в блокчейне"""
+  id: Int
+
+  """Идентификатор решения собрания"""
+  decision_id: Int
+
+  """Порядковый номер вопроса в повестке"""
+  number: Int
+
+  """Заголовок вопроса"""
+  title: String
+
+  """Проект решения по вопросу"""
+  decision: String
+
+  """Дополнительная информация по вопросу"""
+  context: String
+
+  """Количество голосов «за»"""
+  counter_votes_for: Int
+
+  """Количество голосов «против»"""
+  counter_votes_against: Int
+
+  """Количество голосов «воздержался»"""
+  counter_votes_abstained: Int
+
+  """Проголосовавшие «за»"""
+  voters_for: [String!]
+
+  """Проголосовавшие «против»"""
+  voters_against: [String!]
+
+  """Проголосовавшие «воздержался»"""
+  voters_abstained: [String!]
+}
+
+"""Участник собрания пайщиков кооперативного участка"""
+type KuMeetingParticipant {
+  """Имя аккаунта участника"""
+  username: String!
+
+  """Отображаемое имя участника (ФИО)"""
+  display_name: String!
+
+  """Тип аккаунта участника"""
+  account_type: KuAccountType!
+}
+
+"""Решение собрания пайщиков кооперативного участка"""
+type KuDecision {
+  """Хэш решения (якорь процесса)"""
+  hash: String!
+
+  """Идентификатор решения в блокчейне"""
+  id: Int
+
+  """Имя аккаунта кооператива"""
+  coopname: String
+
+  """Тип решения"""
+  type: KuDecisionType
+
+  """Инициатор собрания"""
+  initiator: String
+
+  """Председатель собрания"""
+  chairman: String
+
+  """Статус решения"""
+  status: KuDecisionStatus
+
+  """Существует ли запись в блокчейне (false — завершено и стёрто)"""
+  present: Boolean!
+
+  """Подписанное предложение повестки"""
+  proposal: JSON
+
+  """Утверждённый протокол собрания"""
+  protocol: JSON
+
+  """Заявление председателя в совет"""
+  petition: JSON
+
+  """Решение совета"""
+  authorization: JSON
+
+  """
+  Протокол собрания пайщиков с подписью и бюллетенями — для отображения на странице собрания
+  """
+  protocol_document: KuDocumentAggregate
+
+  """
+  Решение совета об организации кооперативного участка — для отображения на странице собрания
+  """
+  authorization_document: KuDocumentAggregate
+
+  """Дата и время открытия голосования"""
+  open_at: String
+
+  """Дата и время закрытия голосования"""
+  close_at: String
+
+  """Количество поданных бюллетеней"""
+  signed_ballots: Int
+
+  """Имя аккаунта кооперативного участка (служебное)"""
+  braname: String
+
+  """Адрес привязки кооперативного участка"""
+  address: String
+
+  """Участники собрания"""
+  participants: [String!]
+
+  """Участники собрания с отображаемыми именами"""
+  participants_info: [KuMeetingParticipant!]
+
+  """Дата и время объявления собрания"""
+  created_at: String
+
+  """Место проведения собрания (видно только пайщикам)"""
+  meet_place: String
+
+  """Дата и время проведения собрания (видно только пайщикам)"""
+  meet_at: String
+
+  """Наименование кооперативного участка (видно только пайщикам)"""
+  branch_name: String
+
+  """Email кооперативного участка (видно только пайщикам)"""
+  branch_email: String
+
+  """Телефон кооперативного участка (видно только пайщикам)"""
+  branch_phone: String
+
+  """Вопросы повестки собрания"""
+  questions: [KuDecisionQuestion!]
+
+  """Номер блока последнего обновления"""
+  block_num: Int
+}
+
+"""Тип решения собрания пайщиков кооперативного участка"""
+enum KuDecisionType {
+  CREATEBRANCH
+  FREE
+}
+
+"""Статус решения собрания пайщиков кооперативного участка"""
+enum KuDecisionStatus {
+  OPENED
+  VOTING
+  APPROVED
+  ONAPPROVAL
+  COMPLETED
+  CANCELLED
+}
+
+"""Заявка на приём доверенным лицом кооперативного участка"""
+type KuTrustRequest {
+  """Хэш заявки"""
+  hash: String!
+
+  """Идентификатор заявки в блокчейне"""
+  id: Int
+
+  """Имя аккаунта кооператива"""
+  coopname: String
+
+  """Наименование кооперативного участка"""
+  braname: String
+
+  """Пайщик-заявитель"""
+  username: String
+
+  """ФИО пайщика-заявителя"""
+  display_name: String
+
+  """Существует ли запись в блокчейне (false — рассмотрена и стёрта)"""
+  present: Boolean!
+
+  """Заявление и договор о полной материальной ответственности"""
+  application: JSON
+
+  """Доверенность доверенному лицу/оператору участка с подписью заявителя"""
+  authority: JSON
+
+  """
+  Договор о полной материальной ответственности с подписью заявителя — для просмотра и встречной подписи председателя
+  """
+  document: KuDocumentAggregate
+
+  """
+  Доверенность доверенному лицу с подписью заявителя — для просмотра и встречной подписи председателя
+  """
+  authority_document: KuDocumentAggregate
+
+  """Номер блока последнего обновления"""
+  block_num: Int
+}
+
+type KuRepresentedByCertificate {
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String!
+
+  """Должность"""
+  position: String!
+}
+
+type Query {
+  """Доверенность и договор председателя кооперативного участка"""
+  kuTrusteeDocuments(data: KuTrusteeDocumentsInput!): KuTrusteeDocuments!
+
+  """Реестр доверенностей кооператива"""
+  kuPowersOfAttorney(filter: KuPowerOfAttorneyFilterInput!, options: KuPaginationInput): KuPaginatedPowersOfAttorneyPaginationResult!
+
+  """Получить кооперативные участки кооператива"""
+  kuBranches: [KuBranchCard!]!
+
+  """
+  Получить имя аккаунта кооперативного участка пайщика; пустая строка — участка нет
+  """
+  kuMyBranch: String!
+
+  """Получить список решений собраний кооперативных участков"""
+  kuDecisions(filter: KuDecisionFilterInput, options: KuPaginationInput): KuPaginatedDecisionsPaginationResult!
+
+  """Получить решение собрания участка по хэшу (с вопросами повестки)"""
+  kuDecision(hash: String!): KuDecision!
+
+  """Получить список заявок доверенных лиц кооперативных участков"""
+  kuTrustRequests(filter: KuTrustRequestFilterInput, options: KuPaginationInput): KuPaginatedTrustRequestsPaginationResult!
+}
+
+"""Документы председателя кооперативного участка"""
+input KuTrusteeDocumentsInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Кооперативный участок"""
+  braname: String!
+
+  """Председатель участка"""
+  username: String!
+}
+
+type KuPaginatedPowersOfAttorneyPaginationResult {
+  """Элементы текущей страницы"""
+  items: [KuPowerOfAttorney!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Отбор реестра доверенностей"""
+input KuPowerOfAttorneyFilterInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Кооперативный участок"""
+  braname: String
+
+  """Доверенное лицо — имя аккаунта"""
+  holder: String
+
+  """Тип доверенности"""
+  type: KuPowerOfAttorneyType
+}
+
+input KuPaginationInput {
+  """Номер страницы"""
+  page: Int! = 1
+
+  """Количество элементов на странице"""
+  limit: Int! = 10
+
+  """Ключ сортировки (например, "name")"""
+  sortBy: String
+
+  """Направление сортировки ("ASC" или "DESC")"""
+  sortOrder: String! = "ASC"
+}
+
+type KuPaginatedDecisionsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [KuDecision!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Фильтр решений собраний кооперативных участков"""
+input KuDecisionFilterInput {
+  """Имя аккаунта кооператива"""
+  coopname: String
+
+  """Тип решения"""
+  type: KuDecisionType
+
+  """Статус решения"""
+  status: KuDecisionStatus
+
+  """Наименование кооперативного участка"""
+  braname: String
+
+  """Инициатор собрания"""
+  initiator: String
+
+  """Только записи, существующие в блокчейне"""
+  present: Boolean
+}
+
+type KuPaginatedTrustRequestsPaginationResult {
+  """Элементы текущей страницы"""
+  items: [KuTrustRequest!]!
+
+  """Общее количество элементов"""
+  totalCount: Int!
+
+  """Общее количество страниц"""
+  totalPages: Int!
+
+  """Текущая страница"""
+  currentPage: Int!
+}
+
+"""Фильтр заявок доверенных лиц кооперативных участков"""
+input KuTrustRequestFilterInput {
+  """Имя аккаунта кооператива"""
+  coopname: String
+
+  """Наименование кооперативного участка"""
+  braname: String
+
+  """Пайщик-заявитель"""
+  username: String
+
+  """Только записи, существующие в блокчейне"""
+  present: Boolean
+}
+
+type Mutation {
+  """Объявить собрание пайщиков кооперативного участка"""
+  kuCreateDecision(data: KuCreateDecisionInput!): KuTransaction!
+
+  """Присоединиться к собранию пайщиков кооперативного участка"""
+  kuJoinDecision(data: KuJoinDecisionInput!): KuTransaction!
+
+  """Открыть голосование на собрании пайщиков участка"""
+  kuStartDecision(data: KuStartDecisionInput!): KuTransaction!
+
+  """Подать бюллетень на собрании пайщиков участка"""
+  kuVoteOnDecision(data: KuVoteOnDecisionInput!): KuTransaction!
+
+  """Закрыть голосование и утвердить протокол собрания"""
+  kuCloseDecision(data: KuCloseDecisionInput!): KuTransaction!
+
+  """
+  Направить заявление председателя собрания в совет об учреждении участка
+  """
+  kuExecDecision(data: KuExecDecisionInput!): KuTransaction!
+
+  """
+  Подписать доверенность председателя кооперативного участка — на встречную подпись председателю совета
+  """
+  kuSignTrusteeAuthority(data: KuSignTrusteeAuthorityInput!): KuTransaction!
+
+  """
+  Подписать договор о полной материальной ответственности председателя участка — на встречную подпись председателю совета
+  """
+  kuSignTrusteeLiability(data: KuSignTrusteeLiabilityInput!): KuTransaction!
+
+  """Отменить собрание пайщиков участка"""
+  kuCancelDecision(data: KuCancelDecisionInput!): KuTransaction!
+
+  """Подать заявку на приём доверенным лицом кооперативного участка"""
+  kuRequestTrusted(data: KuRequestTrustedInput!): KuTransaction!
+
+  """Одобрить заявку доверенного встречной подписью председателя участка"""
+  kuApproveTrusted(data: KuApproveTrustedInput!): KuTransaction!
+
+  """Отклонить заявку доверенного лица"""
+  kuDeclineTrusted(data: KuDeclineTrustedInput!): KuTransaction!
+
+  """Сгенерировать предложение повестки собрания пайщиков участка"""
+  kuGenerateMeetingProposal(data: KuBranchMeetingProposalGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """Сгенерировать бюллетень голосования на собрании участка"""
+  kuGenerateMeetingBallot(data: KuBranchMeetingBallotGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """Сгенерировать протокол решения собрания пайщиков участка"""
+  kuGenerateMeetingDecision(data: KuBranchMeetingDecisionGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """
+  Сгенерировать заявление председателя собрания в совет об учреждении участка
+  """
+  kuGenerateEstablishmentPetition(data: KuBranchEstablishmentPetitionGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """Сгенерировать заявление о приёме доверенным лицом участка"""
+  kuGenerateTrustedStatement(data: KuBranchTrustedStatementGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """
+  Сгенерировать договор о полной индивидуальной материальной ответственности доверенного лица кооперативного участка
+  """
+  kuGenerateTrustedLiabilityAgreement(data: KuBranchTrustedLiabilityAgreementGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """
+  Сгенерировать договор о полной индивидуальной материальной ответственности председателя кооперативного участка
+  """
+  kuGenerateTrusteeLiabilityAgreement(data: KuBranchTrusteeLiabilityAgreementGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """Сгенерировать доверенность председателю кооперативного участка"""
+  kuGenerateTrusteePowerOfAttorney(data: KuBranchTrusteePowerOfAttorneyGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+
+  """Сгенерировать доверенность доверенному лицу кооперативного участка"""
+  kuGenerateTrustedPowerOfAttorney(data: KuBranchTrustedPowerOfAttorneyGenerateDocumentInput!, options: KuGenerateDocumentOptionsInput): KuGeneratedDocument!
+}
+
+"""Объявление собрания пайщиков кооперативного участка"""
+input KuCreateDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания (якорь процесса)"""
+  hash: String!
+
+  """Тип решения собрания"""
+  type: KuDecisionType!
+
+  """Инициатор собрания"""
+  initiator: String!
+
+  """Имя аккаунта будущего кооперативного участка (для учреждения)"""
+  braname: String! = ""
+
+  """Повестка собрания"""
+  agenda: [KuAgendaPointInput!]!
+
+  """Подписанное предложение повестки"""
+  proposal: KuBranchMeetingProposalSignedDocumentInput!
+
+  """Место проведения собрания (видно только пайщикам кооператива)"""
+  meet_place: String!
+
+  """Дата и время проведения собрания (ISO)"""
+  meet_at: String!
+}
+
+"""Пункт повестки собрания пайщиков участка"""
+input KuAgendaPointInput {
+  """Заголовок вопроса"""
+  title: String!
+
+  """Проект решения по вопросу"""
+  decision: String!
+
+  """Дополнительная информация по вопросу"""
+  context: String! = ""
+}
+
+input KuBranchMeetingProposalSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация предложения повестки собрания"""
+  meta: KuBranchMeetingProposalSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchMeetingProposalSignedMetaDocumentInput {
+  """Тип решения собрания (createbranch | free)"""
+  type: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  braname: String
+
+  """Адрес привязки кооперативного участка"""
+  address: String
+
+  """Кандидат в председатели кооперативного участка"""
+  chairman_candidate: String
+
+  """Вопросы повестки"""
+  questions: [KuAgendaQuestionInput!]!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""Вопрос повестки собрания пайщиков участка"""
+input KuAgendaQuestionInput {
+  """Номер вопроса"""
+  number: String!
+
+  """Заголовок вопроса"""
+  title: String!
+
+  """Дополнительная информация"""
+  context: String
+
+  """Проект решения по вопросу"""
+  decision: String!
+}
+
+input KuSignatureInfoInput {
+  """Идентификатор номера подписи"""
+  id: Float!
+
+  """Аккаунт подписавшего"""
+  signer: String!
+
+  """Публичный ключ"""
+  public_key: String!
+
+  """Подпись хэша"""
+  signature: String!
+
+  """Время подписания"""
+  signed_at: String!
+
+  """Подписанный хэш"""
+  signed_hash: String!
+
+  """Мета-данные подписи"""
+  meta: String!
+}
+
+"""Присоединение пайщика к собранию участка"""
+input KuJoinDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Пайщик, присоединяющийся к собранию"""
+  username: String!
+}
+
+"""Открытие голосования на собрании участка"""
+input KuStartDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """
+  Избираемый председатель кооперативного участка из числа присоединившихся участников
+  """
+  chairman: String!
+
+  """Адрес привязки кооперативного участка (для учреждения)"""
+  address: String! = ""
+
+  """
+  Наименование кооперативного участка (видно только пайщикам кооператива)
+  """
+  branch_name: String! = ""
+
+  """Email кооперативного участка (видно только пайщикам кооператива)"""
+  branch_email: String! = ""
+
+  """Телефон кооперативного участка (видно только пайщикам кооператива)"""
+  branch_phone: String! = ""
+
+  """Дополнительные вопросы повестки, внесённые на собрании"""
+  agenda: [KuAgendaPointInput!]! = []
+}
+
+"""Подача бюллетеня на собрании участка"""
+input KuVoteOnDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Голосующий участник собрания"""
+  username: String!
+
+  """Подписанный бюллетень"""
+  ballot: KuBranchMeetingBallotSignedDocumentInput!
+
+  """Волеизъявления по вопросам повестки"""
+  votes: [KuVoteItemInput!]!
+}
+
+input KuBranchMeetingBallotSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация бюллетеня голосования"""
+  meta: KuBranchMeetingBallotSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchMeetingBallotSignedMetaDocumentInput {
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Волеизъявления по вопросам повестки"""
+  answers: [KuBallotAnswerInput!]!
+
+  """Вопросы повестки собрания"""
+  questions: [KuBallotQuestionInput!]!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""Волеизъявление по вопросу повестки"""
+input KuBallotAnswerInput {
+  """ID вопроса"""
+  id: String!
+
+  """Номер вопроса"""
+  number: String!
+
+  """Голос (за/против/воздержался)"""
+  vote: String!
+}
+
+"""Вопрос собрания участка для бюллетеня"""
+input KuBallotQuestionInput {
+  """ID вопроса"""
+  id: String!
+
+  """Номер вопроса"""
+  number: String!
+
+  """Заголовок вопроса"""
+  title: String!
+
+  """Дополнительная информация"""
+  context: String
+
+  """Проект решения по вопросу"""
+  decision: String!
+}
+
+"""Волеизъявление по вопросу повестки собрания участка"""
+input KuVoteItemInput {
+  """Идентификатор вопроса повестки"""
+  question_id: Int!
+
+  """Голос по вопросу (for | against | abstained)"""
+  vote: String!
+}
+
+"""Закрытие голосования и утверждение протокола собрания участка"""
+input KuCloseDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Протокол собрания, утверждённый подписью председателя"""
+  protocol: KuBranchMeetingDecisionSignedDocumentInput!
+}
+
+input KuBranchMeetingDecisionSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация протокола решения собрания"""
+  meta: KuBranchMeetingDecisionSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchMeetingDecisionSignedMetaDocumentInput {
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Номер протокола"""
+  protocol_number: String!
+
+  """Имя аккаунта (username) председателя собрания"""
+  chairman: String!
+
+  """Дата и время открытия собрания"""
+  open_at_datetime: String!
+
+  """Дата и время закрытия собрания"""
+  close_at_datetime: String!
+
+  """Кворум собрания, %"""
+  current_quorum_percent: Float!
+
+  """Вопросы повестки с результатами голосования"""
+  questions: [KuProtocolQuestionInput!]!
+
+  """
+  Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе
+  """
+  voters: [String!]
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""Вопрос протокола с результатами голосования"""
+input KuProtocolQuestionInput {
+  """Номер вопроса"""
+  number: String!
+
+  """Заголовок вопроса"""
+  title: String!
+
+  """Дополнительная информация"""
+  context: String
+
+  """Текст решения по вопросу"""
+  decision: String!
+
+  """Количество голосов «за»"""
+  counter_votes_for: String!
+
+  """Количество голосов «против»"""
+  counter_votes_against: String!
+
+  """Количество голосов «воздержался»"""
+  counter_votes_abstained: String!
+
+  """Процент голосов «за»"""
+  votes_for_percent: Float!
+
+  """Процент голосов «против»"""
+  votes_against_percent: Float!
+
+  """Процент голосов «воздержался»"""
+  votes_abstained_percent: Float!
+
+  """Принято ли решение по вопросу"""
+  is_accepted: Boolean!
+}
+
+"""Направление заявления председателя собрания в совет"""
+input KuExecDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Подписанное заявление председателя в совет"""
+  petition: KuBranchEstablishmentPetitionSignedDocumentInput!
+}
+
+input KuBranchEstablishmentPetitionSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация заявления в совет об учреждении участка"""
+  meta: KuBranchEstablishmentPetitionSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchEstablishmentPetitionSignedMetaDocumentInput {
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Имя аккаунта (username) избранного председателя кооперативного участка"""
+  chairman: String!
+
+  """Адрес привязки кооперативного участка"""
+  address: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""
+Подпись доверенности председателем кооперативного участка после решения совета
+"""
+input KuSignTrusteeAuthorityInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Кооперативный участок"""
+  braname: String!
+
+  """Председатель участка"""
+  username: String!
+
+  """
+  Доверенность председателю кооперативного участка с подписью председателя участка
+  """
+  authority: KuBranchTrusteePowerOfAttorneySignedDocumentInput!
+}
+
+input KuBranchTrusteePowerOfAttorneySignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация доверенности председателю участка"""
+  meta: KuBranchTrusteePowerOfAttorneySignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchTrusteePowerOfAttorneySignedMetaDocumentInput {
+  """Якорь процесса учреждения участка"""
+  hash: String!
+
+  """Кооперативный участок — узел находит по нему решение совета"""
+  braname: String
+
+  """Наименование кооперативного участка (вписывает узел)"""
+  branch_name: String
+
+  """Адрес привязки кооперативного участка (вписывает узел)"""
+  branch_address: String
+
+  """Номер доверенности (вписывает узел)"""
+  poa_number: String
+
+  """Номер протокола совета об учреждении участка (вписывает узел)"""
+  protocol_number: String
+
+  """Дата протокола совета (вписывает узел)"""
+  protocol_date: String
+
+  """Последний день срока доверенности (вписывает узел)"""
+  valid_until: String
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""
+Подпись договора о полной материальной ответственности председателем кооперативного участка после решения совета
+"""
+input KuSignTrusteeLiabilityInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Кооперативный участок"""
+  braname: String!
+
+  """Председатель участка"""
+  username: String!
+
+  """
+  Договор о полной материальной ответственности с подписью председателя участка
+  """
+  liability: KuBranchTrusteeLiabilityAgreementSignedDocumentInput!
+}
+
+input KuBranchTrusteeLiabilityAgreementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """
+  Метаинформация договора материальной ответственности председателя участка
+  """
+  meta: KuBranchTrusteeLiabilityAgreementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchTrusteeLiabilityAgreementSignedMetaDocumentInput {
+  """Якорь процесса учреждения участка"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""Отмена собрания пайщиков участка"""
+input KuCancelDecisionInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Причина отмены"""
+  reason: String!
+}
+
+"""Заявка на приём доверенным лицом кооперативного участка"""
+input KuRequestTrustedInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Имя аккаунта кооперативного участка"""
+  braname: String!
+
+  """Пайщик-заявитель"""
+  username: String!
+
+  """Хэш заявки"""
+  hash: String!
+
+  """
+  Подписанный договор о полной материальной ответственности доверенного лица
+  """
+  application: KuBranchTrustedLiabilityAgreementSignedDocumentInput!
+
+  """
+  Подписанная доверенным лицом доверенность доверенному лицу/оператору участка
+  """
+  authority: KuBranchTrustedPowerOfAttorneySignedDocumentInput!
+}
+
+input KuBranchTrustedLiabilityAgreementSignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация договора материальной ответственности доверенного лица"""
+  meta: KuBranchTrustedLiabilityAgreementSignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchTrustedLiabilityAgreementSignedMetaDocumentInput {
+  """Хэш заявки доверенного"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Имя аккаунта (username) председателя кооперативного участка"""
+  trustee: String!
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+input KuBranchTrustedPowerOfAttorneySignedDocumentInput {
+  """Версия стандарта документа"""
+  version: String!
+
+  """Общий хэш (doc_hash + meta_hash)"""
+  hash: String!
+
+  """Хэш содержимого документа"""
+  doc_hash: String!
+
+  """Хэш мета-данных"""
+  meta_hash: String!
+
+  """Метаинформация доверенности доверенному лицу участка"""
+  meta: KuBranchTrustedPowerOfAttorneySignedMetaDocumentInput!
+
+  """Вектор подписей"""
+  signatures: [KuSignatureInfoInput!]!
+}
+
+input KuBranchTrustedPowerOfAttorneySignedMetaDocumentInput {
+  """Хэш заявки доверенного"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Имя аккаунта (username) председателя кооперативного участка"""
+  trustee: String!
+
+  """
+  Кооперативный участок — узел находит по нему протокол и доверенность председателя
+  """
+  braname: String
+
+  """Номер доверенности (вписывает узел)"""
+  poa_number: String
+
+  """Номер протокола совета об учреждении участка (вписывает узел)"""
+  protocol_number: String
+
+  """Дата протокола совета (вписывает узел)"""
+  protocol_date: String
+
+  """Номер доверенности председателя участка (вписывает узел)"""
+  trustee_poa_number: String
+
+  """Дата доверенности председателя участка (вписывает узел)"""
+  trustee_poa_date: String
+
+  """Последний день срока доверенности (вписывает узел)"""
+  valid_until: String
+
+  """Название документа"""
+  title: String!
+
+  """ID документа в реестре"""
+  registry_id: Int!
+
+  """Язык документа"""
+  lang: String!
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String!
+
+  """Версия генератора, использованного для создания документа"""
+  version: String!
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Дата и время создания документа"""
+  created_at: String!
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int!
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String!
+
+  """Ссылки, связанные с документом"""
+  links: [String!]!
+
+  """
+  Версия сборщика документа (major.minor); у документов, собранных до её появления, не задана
+  """
+  builder: String
+}
+
+"""Одобрение заявки доверенного встречной подписью председателя участка"""
+input KuApproveTrustedInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш заявки"""
+  hash: String!
+
+  """
+  Договор материальной ответственности со встречной подписью председателя участка
+  """
+  countersigned: KuBranchTrustedLiabilityAgreementSignedDocumentInput!
+
+  """
+  Доверенность доверенному лицу со встречной подписью председателя участка
+  """
+  countersigned_authority: KuBranchTrustedPowerOfAttorneySignedDocumentInput!
+}
+
+"""Отклонение заявки доверенного лица"""
+input KuDeclineTrustedInput {
+  """Имя аккаунта кооператива"""
+  coopname: String!
+
+  """Хэш заявки"""
+  hash: String!
+
+  """Причина отклонения"""
+  reason: String!
+}
+
+input KuBranchMeetingProposalGenerateDocumentInput {
+  """Тип решения собрания (createbranch | free)"""
+  type: String!
+
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  braname: String
+
+  """Адрес привязки кооперативного участка"""
+  address: String
+
+  """Кандидат в председатели кооперативного участка"""
+  chairman_candidate: String
+
+  """Вопросы повестки"""
+  questions: [KuAgendaQuestionInput!]!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuGenerateDocumentOptionsInput {
+  """Пропустить сохранение"""
+  skip_save: Boolean
+
+  """Язык документа"""
+  lang: String
+}
+
+input KuBranchMeetingBallotGenerateDocumentInput {
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Волеизъявления по вопросам повестки"""
+  answers: [KuBallotAnswerInput!]!
+
+  """Вопросы повестки собрания"""
+  questions: [KuBallotQuestionInput!]!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchMeetingDecisionGenerateDocumentInput {
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Номер протокола"""
+  protocol_number: String!
+
+  """Имя аккаунта (username) председателя собрания"""
+  chairman: String!
+
+  """Дата и время открытия собрания"""
+  open_at_datetime: String!
+
+  """Дата и время закрытия собрания"""
+  close_at_datetime: String!
+
+  """Кворум собрания, %"""
+  current_quorum_percent: Float!
+
+  """Вопросы повестки с результатами голосования"""
+  questions: [KuProtocolQuestionInput!]!
+
+  """
+  Пайщики, подавшие бюллетень (имена аккаунтов), — список «Присутствовали» в протоколе
+  """
+  voters: [String!]
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchEstablishmentPetitionGenerateDocumentInput {
+  """Хэш решения собрания"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Имя аккаунта (username) избранного председателя кооперативного участка"""
+  chairman: String!
+
+  """Адрес привязки кооперативного участка"""
+  address: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchTrustedStatementGenerateDocumentInput {
+  """Хэш заявки доверенного"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  braname: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchTrustedLiabilityAgreementGenerateDocumentInput {
+  """Хэш заявки доверенного"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Имя аккаунта (username) председателя кооперативного участка"""
+  trustee: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchTrusteeLiabilityAgreementGenerateDocumentInput {
+  """Якорь процесса учреждения участка"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchTrusteePowerOfAttorneyGenerateDocumentInput {
+  """Якорь процесса учреждения участка"""
+  hash: String!
+
+  """Кооперативный участок — узел находит по нему решение совета"""
+  braname: String
+
+  """Наименование кооперативного участка (вписывает узел)"""
+  branch_name: String
+
+  """Адрес привязки кооперативного участка (вписывает узел)"""
+  branch_address: String
+
+  """Номер доверенности (вписывает узел)"""
+  poa_number: String
+
+  """Номер протокола совета об учреждении участка (вписывает узел)"""
+  protocol_number: String
+
+  """Дата протокола совета (вписывает узел)"""
+  protocol_date: String
+
+  """Последний день срока доверенности (вписывает узел)"""
+  valid_until: String
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}
+
+input KuBranchTrustedPowerOfAttorneyGenerateDocumentInput {
+  """Хэш заявки доверенного"""
+  hash: String!
+
+  """Наименование кооперативного участка"""
+  branch_name: String!
+
+  """Имя аккаунта (username) председателя кооперативного участка"""
+  trustee: String!
+
+  """
+  Кооперативный участок — узел находит по нему протокол и доверенность председателя
+  """
+  braname: String
+
+  """Номер доверенности (вписывает узел)"""
+  poa_number: String
+
+  """Номер протокола совета об учреждении участка (вписывает узел)"""
+  protocol_number: String
+
+  """Дата протокола совета (вписывает узел)"""
+  protocol_date: String
+
+  """Номер доверенности председателя участка (вписывает узел)"""
+  trustee_poa_number: String
+
+  """Дата доверенности председателя участка (вписывает узел)"""
+  trustee_poa_date: String
+
+  """Последний день срока доверенности (вписывает узел)"""
+  valid_until: String
+
+  """Название документа"""
+  title: String
+
+  """Название кооператива, связанное с документом"""
+  coopname: String!
+
+  """Имя пользователя, создавшего документ"""
+  username: String!
+
+  """Язык документа"""
+  lang: String
+
+  """Имя генератора, использованного для создания документа"""
+  generator: String
+
+  """Версия генератора, использованного для создания документа"""
+  version: String
+
+  """Дата и время создания документа"""
+  created_at: String
+
+  """Номер блока, на котором был создан документ"""
+  block_num: Int
+
+  """Часовой пояс, в котором был создан документ"""
+  timezone: String
+
+  """Ссылки, связанные с документом"""
+  links: [String!]
+}

@@ -13,3 +13,17 @@
 ![Каталог открыт после подключения](/assets/new/marketplace/orderer/connect/03-catalog-open.png)
 
 После подписания оферты и выбора пункта выдачи каталог открывается: вы видите предложения кооператива и можете оформлять заказы.
+
+## Разработчикам
+
+Первый вход на стол заказчика: оферта программы и выбор пункта выдачи.
+
+{{ app_operation("marketplace", "marketplaceOnboardingState", "Состояние онбординга") }}
+
+{{ app_operation("marketplace", "marketplaceSignOnboardingOffer", "Подписать оферту программы") }}
+
+{{ app_operation("marketplace", "marketplaceListKUDetails", "Пункты выдачи кооператива") }}
+
+{{ app_operation("marketplace", "marketplaceSetCartDeliveryPoint", "Выбрать пункт выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceRegistrationOfferStatus", "Статус видимости оферты") }}

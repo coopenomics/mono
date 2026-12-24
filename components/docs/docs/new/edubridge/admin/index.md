@@ -27,3 +27,25 @@
 - **[Взносы преподавателей](contributions.md)** — взносы результатами интеллектуальной деятельности.
 - **[Экономика программы](economy.md)** — средства программы, расходы и целевой членский взнос.
 - **[Выплаты](payments.md)** — реестр платежей кооператива: возвраты преподавателям и оплата расходов кассиром.
+
+## Разработчикам
+
+Стол администратора образования объединяет справочники, курсы, площадки, преподавателей, учеников и экономику программы.
+
+{{ app_operation("edubridge", "edubridgeAttention", "Сколько дел ждёт администратора") }}
+
+{{ app_operation("edubridge", "edubridgeCourses", "Курсы кооператива") }}
+
+{{ app_operation("edubridge", "edubridgeSections", "Разделы и уровни") }}
+
+{{ app_operation("edubridge", "edubridgeConnectors", "Площадки и их состояние") }}
+
+{{ app_operation("edubridge", "edubridgeTeachers", "Преподаватели кооператива") }}
+
+{{ app_operation("edubridge", "edubridgeMembers", "Ученики приложения") }}
+
+{{ app_operation("edubridge", "edubridgeContributions", "Взносы преподавателей") }}
+
+{{ app_operation("edubridge", "edubridgeEconomySettings", "Настройки экономики") }}
+
+{{ app_operation("edubridge", "edubridgeProgramFund", "Деньги программы") }}

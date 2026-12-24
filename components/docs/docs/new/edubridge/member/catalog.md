@@ -5,3 +5,17 @@
 ![Каталог курсов](/assets/new/edubridge/member/catalog/01-catalog.png)
 
 Взнос в месяц уже содержит целевой членский взнос кооператива. Нажатие на карточку открывает [страницу курса](course.md). До подписи оферты ученика каталог открыт для чтения, запись на курс доступна после [подключения](onboarding.md).
+
+## Разработчикам
+
+Каталог опубликованных курсов с разделами, уровнями и открытым набором.
+
+{{ app_operation("edubridge", "edubridgeCatalog", "Каталог опубликованных курсов") }}
+
+{{ app_operation("edubridge", "edubridgeSections", "Разделы и уровни") }}
+
+{{ app_operation("edubridge", "edubridgeOpenGroups", "Группы с открытым набором") }}
+
+{{ app_operation("edubridge", "edubridgeOnboardingState", "Подписаны ли оферты") }}
+
+{{ app_operation("edubridge", "edubridgeBadgeSubscriptions", "Подписки, требующие продления") }}

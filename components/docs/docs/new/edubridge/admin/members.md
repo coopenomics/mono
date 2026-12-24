@@ -9,3 +9,21 @@
 ![Карточка ученика](/assets/new/edubridge/admin/members/02-card.png)
 
 Нажатие на строку открывает карточку ученика. В ней учётное имя, обучающиеся с адресами почты, подписки с оплаченным сроком и состоянием доступа. Внизу задачи выдачи доступа с датой, состоянием и последней ошибкой. Выдача на площадку идёт сама после оплаты. Если площадка ответила ошибкой, текст ошибки виден здесь.
+
+## Разработчикам
+
+Реестр учеников, их обучающиеся, подписки и выдача доступа на площадке.
+
+{{ app_operation("edubridge", "edubridgeMembers", "Ученики приложения") }}
+
+{{ app_operation("edubridge", "edubridgeMemberCard", "Сводная карточка пайщика") }}
+
+{{ app_operation("edubridge", "edubridgeQueue", "Очередь выдачи доступа и застрявшие задачи") }}
+
+{{ app_operation("edubridge", "edubridgeRetryTask", "Повторить задачу выдачи или отзыва") }}
+
+{{ app_operation("edubridge", "edubridgeMarkLearnerRemoved", "Отметить удаление обучающегося на площадке") }}
+
+{{ app_operation("edubridge", "edubridgeRetryEnrollmentClose", "Повторить закрытие подписки") }}
+
+{{ app_operation("edubridge", "edubridgeBadgeAdminLearners", "Число застрявших задач выдачи") }}

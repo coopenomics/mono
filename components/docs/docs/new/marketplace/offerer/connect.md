@@ -12,3 +12,19 @@
 Дальше указываются параметры заключённого с кооперативом договора — номер и дата. По вопросу заключения договора страница показывает контакты кооператива.
 
 Кнопка «Отправить заявку» передаёт заявку председателю кооператива: он рассматривает её в [реестре поставщиков](../admin/suppliers-registry.md) на столе администратора. После одобрения стол поставщика открывается полностью. Администратор может добавить поставщика и напрямую, без заявки.
+
+## Разработчикам
+
+Допуск в реестр поставщиков: заявка, модель работы, профиль и реквизиты выплат.
+
+{{ app_operation("marketplace", "marketplaceMySupplierState", "Моя запись в реестре поставщиков") }}
+
+{{ app_operation("marketplace", "marketplaceRequestSupplier", "Подать заявку на допуск") }}
+
+{{ app_operation("marketplace", "marketplaceSwitchSupplierModel", "Сменить модель работы поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateMySupplierProfile", "Обновить профиль поставщика") }}
+
+{{ app_operation("marketplace", "marketplaceSetSupplierPayoutMethod", "Выбрать реквизиты выплат") }}
+
+{{ app_operation("marketplace", "marketplaceGetSupplierPaymentSettings", "Настройки выплат поставщика") }}

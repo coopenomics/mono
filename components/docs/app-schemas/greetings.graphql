@@ -1,0 +1,385 @@
+"""Шаблон поздравления с днём рождения"""
+type GreetingsTemplate {
+  """Идентификатор шаблона"""
+  id: String!
+
+  """Название шаблона, например «Поздравление на 2026 год»"""
+  title: String!
+
+  """Первый день периода действия, ГГГГ-ММ-ДД"""
+  period_start: String!
+
+  """Последний день периода действия включительно, ГГГГ-ММ-ДД"""
+  period_end: String!
+
+  """Тема письма с переменными"""
+  subject: String!
+
+  """Текст письма в Markdown с переменными"""
+  body: String!
+
+  """Состояние шаблона"""
+  status: GreetingsTemplateStatus!
+
+  """Повод: день рождения или рассылка в дату"""
+  kind: GreetingsTemplateKind!
+
+  """Рассылка повторяется каждый год в тот же день"""
+  repeat_yearly: Boolean!
+
+  """День, в который рассылка обошла всех пайщиков, ГГГГ-ММ-ДД"""
+  sent_on: String
+
+  """Кто создал шаблон"""
+  created_by: String!
+
+  """Когда создан"""
+  created_at: DateTime!
+
+  """Когда изменён"""
+  updated_at: DateTime!
+}
+
+"""Состояние шаблона поздравления: черновик или действует"""
+enum GreetingsTemplateStatus {
+  DRAFT
+  ACTIVE
+}
+
+"""
+Повод шаблона: поздравление в день рождения пайщика или рассылка всем пайщикам в дату
+"""
+enum GreetingsTemplateKind {
+  BIRTHDAY
+  MAILING
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Письмо, которое получит пайщик"""
+type GreetingsPreview {
+  """Имя аккаунта пайщика"""
+  username: String!
+
+  """ФИО пайщика"""
+  displayName: String!
+
+  """Сколько лет исполняется в ближайший день рождения"""
+  age: Int
+
+  """Тема письма"""
+  subject: String!
+
+  """Тело письма в HTML"""
+  bodyHtml: String!
+
+  """Неизвестные переменные текста: такой шаблон нельзя включить"""
+  unknownVariables: [String!]!
+}
+
+"""Переменная, которую можно вставить в шаблон"""
+type GreetingsVariableInfo {
+  """Переменная"""
+  variable: GreetingsVariable!
+
+  """Слово переменной в тексте шаблона, например «Имя»"""
+  token: String!
+
+  """Что подставляется"""
+  description: String!
+
+  """Значение есть только у поздравления с днём рождения"""
+  birthdayOnly: Boolean!
+}
+
+"""Переменная шаблона поздравления"""
+enum GreetingsVariable {
+  LAST_NAME
+  FIRST_NAME
+  MIDDLE_NAME
+  ADDRESS
+  AGE
+  ANNIVERSARY
+  COOPERATIVE
+  CHAIRMAN
+}
+
+"""День рождения пайщика в календаре"""
+type GreetingsCalendarEntry {
+  """Имя аккаунта пайщика"""
+  username: String!
+
+  """ФИО пайщика"""
+  displayName: String!
+
+  """Физическое лицо или индивидуальный предприниматель"""
+  account_type: GreetingsAccountType!
+
+  """Месяц рождения, 1–12"""
+  month: Int!
+
+  """День рождения"""
+  day: Int!
+
+  """Дата поздравления в году календаря, ГГГГ-ММ-ДД"""
+  date: String!
+
+  """Сколько лет исполняется в году календаря"""
+  age: Int!
+
+  """Итог поздравления в году календаря; пусто — ещё не поздравляли"""
+  send_status: GreetingsSendStatus
+
+  """Шаблон, который рассылка возьмёт на дату поздравления"""
+  template_title: String
+}
+
+"""Пайщик — физическое лицо или индивидуальный предприниматель"""
+enum GreetingsAccountType {
+  INDIVIDUAL
+  ENTREPRENEUR
+}
+
+"""
+Итог поздравления: письмо принято к доставке, не отправлено или отправка не удалась
+"""
+enum GreetingsSendStatus {
+  SENT
+  SKIPPED
+  FAILED
+}
+
+"""Рассылка в календаре: дата в месяце и итог отправки"""
+type GreetingsMailingOccurrence {
+  """Идентификатор шаблона рассылки"""
+  template_id: String!
+
+  """Название рассылки"""
+  title: String!
+
+  """Тема письма"""
+  subject: String!
+
+  """Дата отправки в месяце календаря, ГГГГ-ММ-ДД"""
+  date: String!
+
+  """Рассылка повторяется каждый год"""
+  repeat_yearly: Boolean!
+
+  """Состояние шаблона: черновик рассылку не отправляет"""
+  status: GreetingsTemplateStatus!
+
+  """Рассылка обошла всех пайщиков без ошибок"""
+  completed: Boolean!
+
+  """Писем принято центром уведомлений к доставке"""
+  sent: Int!
+
+  """Писем, отправка которых не удалась"""
+  failed: Int!
+
+  """Писем, доставленных почтовому провайдеру"""
+  delivered: Int!
+
+  """Писем, которые ждут доставки"""
+  pending: Int!
+
+  """Писем, которые доставить не удалось"""
+  undelivered: Int!
+}
+
+"""Запись журнала поздравлений"""
+type GreetingsSend {
+  """Идентификатор записи"""
+  id: String!
+
+  """Имя аккаунта пайщика"""
+  username: String!
+
+  """ФИО пайщика"""
+  displayName: String!
+
+  """Год поздравления"""
+  year: Int!
+
+  """Повод письма"""
+  kind: GreetingsTemplateKind!
+
+  """Дата рассылки, ГГГГ-ММ-ДД; у поздравления пусто"""
+  occasion_date: String
+
+  """Итог поздравления"""
+  status: GreetingsSendStatus!
+
+  """Почему поздравление не отправлено"""
+  reason: GreetingsSkipReason
+
+  """Текст ошибки отправки"""
+  error: String
+
+  """Название шаблона на момент отправки"""
+  template_title: String
+
+  """Тема отправленного письма"""
+  subject: String
+
+  """Число попыток"""
+  attempts: Int!
+
+  """Доставка письма; пусто — письмо не отправлялось"""
+  delivery: GreetingsDeliveryState
+
+  """Когда поздравление записано в журнал впервые"""
+  created_at: DateTime!
+
+  """Когда запись журнала изменена"""
+  updated_at: DateTime!
+}
+
+"""Почему поздравление не отправлено"""
+enum GreetingsSkipReason {
+  NO_TEMPLATE
+  NOT_ACTIVE
+  NO_RECIPIENT
+}
+
+"""Доставка письма по данным центра уведомлений"""
+enum GreetingsDeliveryState {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+"""Настройки приложения «Информационные рассылки»"""
+type GreetingsSettings {
+  """Час отправки поздравлений по времени кооператива, 0–23"""
+  sendHour: Int!
+
+  """Часовой пояс кооператива, по которому считается час отправки"""
+  timezone: String!
+}
+
+type GreetingsPaginatedSends {
+  """Записи страницы"""
+  items: [GreetingsSend!]!
+
+  """Всего записей"""
+  totalCount: Int!
+
+  """Всего страниц"""
+  totalPages: Int!
+
+  """Номер текущей страницы"""
+  currentPage: Int!
+}
+
+type Query {
+  """Настройки приложения"""
+  greetingsSettings: GreetingsSettings!
+
+  """Шаблоны поздравлений, новые периоды первыми"""
+  greetingsTemplates: [GreetingsTemplate!]!
+
+  """Шаблон поздравления"""
+  greetingsTemplate(id: String!): GreetingsTemplate!
+
+  """Переменные, которые можно вставить в шаблон"""
+  greetingsVariables: [GreetingsVariableInfo!]!
+
+  """
+  Письмо по несохранённому тексту на выбранном пайщике либо на ближайшем имениннике
+  """
+  greetingsPreview(data: GreetingsPreviewInput!): GreetingsPreview!
+
+  """Дни рождения пайщиков месяца"""
+  greetingsCalendar(year: Int!, month: Int!): [GreetingsCalendarEntry!]!
+
+  """Рассылки месяца с итогом отправки"""
+  greetingsMailings(year: Int!, month: Int!): [GreetingsMailingOccurrence!]!
+
+  """Ближайшие дни рождения пайщиков"""
+  greetingsUpcoming(limit: Int! = 10): [GreetingsCalendarEntry!]!
+
+  """Журнал поздравлений, свежие записи первыми"""
+  greetingsJournal(options: GreetingsPaginationInput): GreetingsPaginatedSends!
+}
+
+"""Текст для предпросмотра письма на пайщике"""
+input GreetingsPreviewInput {
+  """Тема письма с переменными"""
+  subject: String!
+
+  """Текст письма в Markdown с переменными"""
+  body: String!
+
+  """Пайщик для предпросмотра; без него — ближайший именинник"""
+  username: String
+
+  """Повод письма; у рассылки возраст не подставляется"""
+  kind: GreetingsTemplateKind
+}
+
+input GreetingsPaginationInput {
+  """Номер страницы"""
+  page: Int! = 1
+
+  """Количество записей на странице"""
+  limit: Int! = 10
+
+  """Поле сортировки"""
+  sortBy: String
+
+  """Направление сортировки: ASC или DESC"""
+  sortOrder: String! = "DESC"
+}
+
+type Mutation {
+  """Назначить час отправки поздравлений"""
+  greetingsSetSendHour(hour: Int!): GreetingsSettings!
+
+  """Сохранить шаблон поздравления: без идентификатора создаётся черновик"""
+  greetingsSaveTemplate(data: GreetingsTemplateInput!): GreetingsTemplate!
+
+  """Включить шаблон в рассылку либо вернуть в черновики"""
+  greetingsSetTemplateStatus(id: String!, status: GreetingsTemplateStatus!): GreetingsTemplate!
+
+  """
+  Отправить председателю пробное письмо: текст для выбранного пайщика либо ближайшего именинника
+  """
+  greetingsSendTest(data: GreetingsPreviewInput!): Boolean!
+
+  """Удалить шаблон поздравления"""
+  greetingsDeleteTemplate(id: String!): Boolean!
+}
+
+"""Шаблон поздравления: новый или правка существующего"""
+input GreetingsTemplateInput {
+  """Идентификатор шаблона при правке; без него создаётся новый черновик"""
+  id: String
+
+  """Название шаблона"""
+  title: String!
+
+  """Первый день периода действия, у рассылки — дата отправки, ГГГГ-ММ-ДД"""
+  period_start: String!
+
+  """
+  Последний день периода действия включительно, ГГГГ-ММ-ДД; у рассылки не используется
+  """
+  period_end: String!
+
+  """Тема письма с переменными"""
+  subject: String!
+
+  """Текст письма в Markdown с переменными"""
+  body: String!
+
+  """Повод; без него — поздравление с днём рождения"""
+  kind: GreetingsTemplateKind
+
+  """Рассылка повторяется каждый год в тот же день"""
+  repeat_yearly: Boolean
+}

@@ -23,3 +23,19 @@ tags:
 Ниже строки расходов: у записки на кадре это оплата счёта организации за аренду зала и аванс под отчёт пайщику на воду и бумагу к собранию. Дальше по странице документы по строкам и история состояний.
 
 Совет голосует по записке в [повестке совета](../council/agenda.md), председатель утверждает решение. После утверждения к документам записки добавляется протокол решения, по каждой строке заводится платёж в реестр платежей, и записка появляется на [столе кассира](../cashier/expenses.md) во вкладке «К оплате».
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposalsByCooperative", "Реестр служебных записок") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка целиком") }}
+
+{{ sdk_operation("Mutations.Expense.CreateExpenseProposal", "Создать служебную записку о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.GenerateExpenseProposalStatementDocument", "Сгенерировать заявление о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.GenerateExpenseProposalDecisionDocument", "Сгенерировать решение совета о расходе") }}

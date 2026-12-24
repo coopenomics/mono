@@ -32,107 +32,46 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Кандидаты на вступление
+{{ sdk_install() }}
 
-{{ get_graphql_doc("query.candidates") }}
+Подтверждение платежа и решение совета идут через GraphQL SDK. Голос члена совета подписывается классом `Classes.Vote` и отправляется транзакцией в блокчейн; утверждение и исполнение решения проводит контроллер ключом кооператива.
 
-В SDK запрос оформлен в `src/queries/registration/getCandidates.ts` (экспорт `getCandidatesQuery`); отдельной записи в TypeDoc под стандартным путём `Queries.*` для этой операции нет.
+### Подтверждение платежа
 
-### Повестка совета
+Поступления и исходящие платежи читает реестр платежей; подтверждение или отклонение меняет статус платежа.
 
-{{ get_sdk_doc("Queries", "Agenda", "GetAgenda") }} | {{ get_graphql_doc("query.getAgenda") }}
+{{ sdk_operation("Queries.Gateway.GetPayments", "Реестр платежей") }}
 
-{{ get_typedoc_desc("Queries.Agenda.GetAgenda") }}
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Подтвердить или отклонить платёж") }}
 
-{{ get_typedoc_input("Queries.Agenda.GetAgenda") }}
+### Повестка и голосование совета
 
-Результат:
+Заявка на вступление появляется в повестке совета. Член совета голосует «за» или «против» подписанной транзакцией; снятие голоса выполняется повторным нажатием на выбранную кнопку в интерфейсе.
 
-{{ get_typedoc_definition("Queries.Agenda.GetAgenda", "IOutput") }}
+{{ sdk_operation("Queries.Agenda.GetAgenda", "Повестка совета") }}
 
-### Документы
+{{ sdk_class("Classes.Vote", "Подпись голоса члена совета") }}
 
-{{ get_sdk_doc("Queries", "Documents", "GetDocuments") }} | {{ get_graphql_doc("query.getDocuments") }}
+После достаточного числа голосов председатель утверждает и исполняет решение; при отрицательном консенсусе решение отклоняется.
 
-{{ get_typedoc_desc("Queries.Documents.GetDocuments") }}
+{{ sdk_operation("Mutations.Decisions.AuthorizeDecision", "Утвердить и исполнить решение совета") }}
 
-{{ get_typedoc_input("Queries.Documents.GetDocuments") }}
+{{ sdk_operation("Mutations.Decisions.DeclineDecision", "Отклонить решение совета") }}
 
-Результат:
+### Документы и анкеты кандидата
 
-{{ get_typedoc_definition("Queries.Documents.GetDocuments", "IOutput") }}
+Решение совета по заявлению на вступление формируется по шаблону протокола. Анкеты вступления, которые заполнил кандидат, доступны членам совета и председателю.
 
-### Список платежей
+{{ sdk_operation("Mutations.Participants.GenerateParticipantApplicationDecision", "Сгенерировать протокол решения совета о приёме") }}
 
-{{ get_sdk_doc("Queries", "Gateway", "GetPayments") }} | {{ get_graphql_doc("query.getPayments") }}
+{{ sdk_operation("Queries.Registration.GetCandidateIntake", "Программа вступления и анкеты кандидата") }}
 
-{{ get_typedoc_desc("Queries.Gateway.GetPayments") }}
+{{ sdk_operation("Queries.Documents.GetDocuments", "Реестр документов") }}
 
-{{ get_typedoc_input("Queries.Gateway.GetPayments") }}
+### Добавление пайщика без заявления
 
-Результат:
+Если пайщик уже принят по бумажному заявлению, совет вносит его в реестр мутацией `addParticipant`: пайщику регистрируется аккаунт и отправляется приглашение задать пароль.
 
-{{ get_typedoc_definition("Queries.Gateway.GetPayments", "IOutput") }}
-
-### Изменить статус платежа
-
-{{ get_sdk_doc("Mutations", "Gateway", "SetPaymentStatus") }} | {{ get_graphql_doc("Mutation.setPaymentStatus") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.SetPaymentStatus") }}
-
-{{ get_typedoc_input("Mutations.Gateway.SetPaymentStatus") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.SetPaymentStatus", "IOutput") }}
-
-### Утвердить запрос председателем
-
-{{ get_sdk_doc("Mutations", "Chairman", "ConfirmApprove") }} | {{ get_graphql_doc("Mutation.chairmanConfirmApprove") }}
-
-{{ get_typedoc_desc("Mutations.Chairman.ConfirmApprove") }}
-
-{{ get_typedoc_input("Mutations.Chairman.ConfirmApprove") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Chairman.ConfirmApprove", "IOutput") }}
-
-### Отклонить запрос председателем
-
-{{ get_sdk_doc("Mutations", "Chairman", "DeclineApprove") }} | {{ get_graphql_doc("Mutation.chairmanDeclineApprove") }}
-
-{{ get_typedoc_desc("Mutations.Chairman.DeclineApprove") }}
-
-{{ get_typedoc_input("Mutations.Chairman.DeclineApprove") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Chairman.DeclineApprove", "IOutput") }}
-
-### Добавить пайщика
-
-{{ get_sdk_doc("Mutations", "Participants", "AddParticipant") }} | {{ get_graphql_doc("Mutation.addParticipant") }}
-
-{{ get_typedoc_desc("Mutations.Participants.AddParticipant") }}
-
-{{ get_typedoc_input("Mutations.Participants.AddParticipant") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Participants.AddParticipant", "IOutput") }}
-
-### Решение совета по заявлению (документ)
-
-{{ get_sdk_doc("Mutations", "Participants", "GenerateParticipantApplicationDecision") }} | {{ get_graphql_doc("Mutation.generateParticipantApplicationDecision") }}
-
-{{ get_typedoc_desc("Mutations.Participants.GenerateParticipantApplicationDecision") }}
-
-{{ get_typedoc_input("Mutations.Participants.GenerateParticipantApplicationDecision") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Participants.GenerateParticipantApplicationDecision", "IOutput") }}
+{{ sdk_operation("Mutations.Participants.AddParticipant", "Добавить активного пайщика в реестр") }}
 
 {{ dev_blockchain_note() }}
-

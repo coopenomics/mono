@@ -28,3 +28,23 @@ tags:
 ![Панель контрагента](/assets/new/expenses/counterparties/05-drawer.png)
 
 Панель справа показывает реквизиты в порядке платёжного поручения, назначение платежа по умолчанию, кто и когда добавил контрагента. Внизу доступны действия «Изменить», «В архив» и «Удалить». Контрагента из неоплаченного планового расхода удалить нельзя — его можно только убрать в архив, чтобы прошлые документы сохраняли ссылку на реквизиты.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expenses.ExpenseCounterparties", "Реестр контрагентов") }}
+
+{{ sdk_operation("Queries.Expenses.ExpenseCounterpartyForm", "Форма контрагента") }}
+
+{{ sdk_operation("Queries.Expenses.CheckExpenseCounterpartyRequisites", "Проверить реквизиты контрагента") }}
+
+{{ sdk_operation("Mutations.Expenses.CreateExpenseCounterparty", "Создать контрагента") }}
+
+{{ sdk_operation("Mutations.Expenses.UpdateExpenseCounterparty", "Обновить контрагента") }}
+
+{{ sdk_operation("Mutations.Expenses.ArchiveExpenseCounterparty", "Архивировать контрагента") }}
+
+{{ sdk_operation("Mutations.Expenses.DeleteExpenseCounterparty", "Удалить контрагента") }}

@@ -39,3 +39,29 @@ scenario: blagorost/adaptation-chairman
 ## Что дальше
 
 После принятия последнего документа Благорост открыт: пайщики проходят *Подключение к «Благоросту»* и получают доступ к проектам, задачам и взносам.
+
+## Разработчикам
+
+Адаптация системы председателем: шаги онбординга, документы, параметры программы и решение совета.
+
+{{ app_operation("blagorost", "capitalGetOnboardingState", "Состояние онбординга") }}
+
+{{ app_operation("blagorost", "capitalCompleteOnboardingStep", "Выполнить шаг онбординга") }}
+
+{{ app_operation("blagorost", "capitalSaveProgramDocDataHash", "Сохранить хэш параметров документов") }}
+
+{{ app_operation("blagorost", "capitalSetConfig", "Установить конфигурацию CAPITAL") }}
+
+{{ app_operation("blagorost", "capitalRefreshProgram", "Обновить CRPS программы") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationAgreement", "Соглашение о Благоросте") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationContract", "Договор участия") }}
+
+{{ app_operation("blagorost", "capitalGenerateExpenseStatement", "Заявление о расходе") }}
+
+{{ app_operation("blagorost", "capitalGenerateExpenseDecision", "Решение о расходе") }}
+
+{{ app_operation("blagorost", "capitalCreateExpense", "Создать расход") }}
+
+{{ app_operation("blagorost", "capitalTopupProgramExpensePool", "Пополнить пул расходов") }}

@@ -17,3 +17,23 @@
 ![Взнос принят](/assets/new/edubridge/admin/contributions/04-accepted.png)
 
 После второй подписи взнос переходит в состояние «Принят». Сумма зачисляется преподавателю паевым взносом по программе. Преподаватель оформляет возврат на своём столе, решение принимает совет, выплату подтверждает кассир в [реестре платежей](payments.md).
+
+## Разработчикам
+
+Взносы преподавателей результатами работы: передача материалов, акт и две подписи.
+
+{{ app_operation("edubridge", "edubridgeContributions", "Взносы РИД всех преподавателей") }}
+
+{{ app_operation("edubridge", "edubridgeContributionBrief", "Сведения о взносе для вопроса совета") }}
+
+{{ app_operation("edubridge", "edubridgeContributionDocuments", "Документы взноса") }}
+
+{{ app_operation("edubridge", "edubridgeTeacherApprovals", "Документы преподавателя на подписи председателя") }}
+
+{{ app_operation("edubridge", "edubridgeRidAct", "Акт приёма-передачи к подписи") }}
+
+{{ app_operation("edubridge", "edubridgeSignAct", "Подписать акт приёма-передачи") }}
+
+{{ app_operation("edubridge", "edubridgeCloseContribution", "Закрыть расчёт без приёма") }}
+
+{{ app_operation("edubridge", "edubridgeReworkContribution", "Вернуть взнос на доработку") }}

@@ -28,3 +28,27 @@ tags:
 ![Список категорий в форме Предложения поставщика без выключенной категории](/assets/new/marketplace/chairman/category-disabled-in-offer-form/02-offer-form-categories.png)
 
 В форме создания Предложения у поставщика выключенной категории просто нет в списке — опубликовать в ней Предложение невозможно. Поставщику не приходится узнавать об ограничении после модерации: недоступное не предлагается с самого начала.
+
+## Разработчикам
+
+Доступные категории и типы товаров для публикации предложений.
+
+{{ app_operation("marketplace", "marketplaceListCategories", "Категории кооператива") }}
+
+{{ app_operation("marketplace", "marketplaceCreateCustomCategory", "Создать собственную категорию") }}
+
+{{ app_operation("marketplace", "marketplaceDeleteCustomCategory", "Удалить собственную категорию") }}
+
+{{ app_operation("marketplace", "marketplaceListAvailableCategories", "Доступные категории") }}
+
+{{ app_operation("marketplace", "marketplaceAddAvailableCategories", "Добавить категории") }}
+
+{{ app_operation("marketplace", "marketplaceAddAvailableCategoryTypes", "Добавить типы товаров") }}
+
+{{ app_operation("marketplace", "marketplaceRemoveAvailableCategories", "Убрать категории") }}
+
+{{ app_operation("marketplace", "marketplaceRemoveAvailableCategoryTypes", "Убрать типы товаров") }}
+
+{{ app_operation("marketplace", "marketplaceReplaceAvailableItems", "Заменить доступный список") }}
+
+{{ app_operation("marketplace", "marketplaceClearAvailableCategories", "Открыть все категории") }}

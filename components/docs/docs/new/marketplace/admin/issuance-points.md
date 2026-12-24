@@ -44,3 +44,19 @@ tags:
 ![Список ПВЗ кооператива с картой и плейсмарками участков](/assets/new/marketplace/chairman/branches/01-pvz-list.png)
 
 Созданная сеть видна и со стола председателя ПВЗ: карта с плейсмарками кооперативных участков и список ПВЗ с адресом и статусом каждого. Одна и та же сеть, которую администратор ведёт здесь, служит опорой всему Столу заказов — от условий поставки в Предложениях до выбора пункта выдачи заказчиком.
+
+## Разработчикам
+
+Пункты выдачи заказов: реестр участков, детализация, статус и геокод.
+
+{{ app_operation("marketplace", "marketplaceListKUDetails", "Пункты выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceDetailKU", "Детализировать участок как ПВЗ") }}
+
+{{ app_operation("marketplace", "marketplaceSetKUStatus", "Включить или выключить ПВЗ") }}
+
+{{ app_operation("marketplace", "marketplaceRetryKUGeocode", "Повторить геокодинг") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchCurrentPeriod", "Текущий период участка") }}
+
+{{ app_operation("marketplace", "marketplaceListBranchPeriods", "Итоги месяцев участка") }}

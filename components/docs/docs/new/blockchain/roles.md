@@ -79,3 +79,17 @@ tags:
 | `cooperator_account.parent_username` | Оператор кооператива узла |
 
 Своя сеть называет ведущего один раз при запуске цепи: системный аккаунт вызывает `setlead` до действия `init` контракта `registrator`. Затем ведущий вызывает `appoint` со своим именем и становится оператором.
+
+## Разработчикам
+
+Служебные действия выполняются подписанными транзакциями в соответствующих контрактах через класс `Blockchain`.
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_class("Classes.Blockchain", "Чтение таблиц и отправка транзакций в блокчейн") }}
+
+{{ sdk_operation("Queries.BlockchainExplorer.GetActions", "Действия блокчейна") }}
+
+{{ sdk_operation("Queries.BlockchainExplorer.GetCurrentTableStates", "Текущие состояния таблиц блокчейна") }}

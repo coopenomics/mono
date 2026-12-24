@@ -13,3 +13,25 @@
 ![Доверенное лицо принято](/assets/new/ku/branch-chairman/trusted/03-approved.png)
 
 После встречной подписи пайщик появляется в блоке «Доверенные лица» участка. Заявка переходит в состояние «Рассмотрена».
+
+## Разработчикам
+
+Одобрение доверенного лица председателем участка: заявка, документы и встречная подпись.
+
+{{ app_operation("ku", "kuTrustRequests", "Заявки доверенных лиц") }}
+
+{{ app_operation("ku", "kuApproveTrusted", "Одобрить заявку встречной подписью") }}
+
+{{ app_operation("ku", "kuDeclineTrusted", "Отклонить заявку") }}
+
+{{ app_operation("ku", "kuGenerateTrustedStatement", "Заявление о приёме доверенным лицом") }}
+
+{{ app_operation("ku", "kuGenerateTrustedLiabilityAgreement", "Договор материальной ответственности") }}
+
+{{ app_operation("ku", "kuGenerateTrustedPowerOfAttorney", "Доверенность доверенному лицу") }}
+
+{{ app_operation("ku", "kuSignTrusteeAuthority", "Доверенность председателя участка") }}
+
+{{ app_operation("ku", "kuSignTrusteeLiability", "Договор ответственности председателя участка") }}
+
+{{ app_operation("ku", "kuTrusteeDocuments", "Документы председателя участка") }}

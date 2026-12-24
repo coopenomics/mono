@@ -9,3 +9,15 @@
 ![После установки](/assets/new/marketplace/connection/install-market/02-after-install.png)
 
 После установки у председателя появляются столы приложения, и интерфейс сам открывает первую доступную страницу — [подключение ЦПП](coop-accept-cpp.md): установка лишь добавляет приложение, работать стол начинает после принятия программы советом.
+
+## Разработчикам
+
+Установка приложения выполняется средствами каталога приложений ядра; после установки приложение сообщает статус оферты.
+
+{{ sdk_operation("Mutations.Extensions.InstallExtension", "Установить приложение каталога") }}
+
+{{ sdk_operation("Mutations.Extensions.UpdateExtension", "Обновить настройки приложения") }}
+
+{{ sdk_operation("Queries.Extensions.GetExtensions", "Список установленных расширений") }}
+
+{{ app_operation("marketplace", "marketplaceRegistrationOfferStatus", "Статус видимости оферты в регистрации") }}

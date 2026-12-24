@@ -82,3 +82,45 @@ flowchart LR
 - **Складочный капитал ЦПП «Благорост»** растёт у пайщика только через долю в ОАП в каждом Компоненте. Чем раньше пайщик начал участвовать, тем больше у него доля ЦПП «Благорост» — она наполняется на 0.618 × генерации каждого нового Компонента.
 
 Подробности по каждому шагу — в соответствующих страницах: *Голосование*, *Результат и получение доли*, *Получение допуска*, *Моё время и коммиты*.
+
+## Разработчикам
+
+Жизненный цикл проекта, компонента и сегмента: статусы и переходы.
+
+{{ app_operation("blagorost", "capitalProject", "Проект") }}
+
+{{ app_operation("blagorost", "capitalProjectWithRelations", "Проект с отношениями") }}
+
+{{ app_operation("blagorost", "capitalStartProject", "Запустить проект") }}
+
+{{ app_operation("blagorost", "capitalOpenProject", "Открыть проект для инвестиций") }}
+
+{{ app_operation("blagorost", "capitalCloseProject", "Закрыть проект от инвестиций") }}
+
+{{ app_operation("blagorost", "capitalStopProject", "Остановить проект") }}
+
+{{ app_operation("blagorost", "capitalFinalizeProject", "Финализировать проект") }}
+
+{{ app_operation("blagorost", "capitalDeleteProject", "Удалить проект") }}
+
+{{ app_operation("blagorost", "capitalCreateCycle", "Создать цикл") }}
+
+{{ app_operation("blagorost", "capitalCycles", "Список циклов") }}
+
+{{ app_operation("blagorost", "capitalGetProcessTemplates", "Шаблоны процессов") }}
+
+{{ app_operation("blagorost", "capitalGetProcessTemplate", "Шаблон процесса") }}
+
+{{ app_operation("blagorost", "capitalCreateProcessTemplate", "Создать шаблон процесса") }}
+
+{{ app_operation("blagorost", "capitalUpdateProcessTemplate", "Обновить шаблон процесса") }}
+
+{{ app_operation("blagorost", "capitalDeleteProcessTemplate", "Удалить шаблон процесса") }}
+
+{{ app_operation("blagorost", "capitalGetProcessInstances", "Экземпляры процессов") }}
+
+{{ app_operation("blagorost", "capitalGetProcessInstance", "Экземпляр процесса") }}
+
+{{ app_operation("blagorost", "capitalStartProcess", "Запустить процесс") }}
+
+{{ app_operation("blagorost", "capitalCompleteProcessStep", "Завершить шаг процесса") }}

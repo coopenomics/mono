@@ -16,3 +16,19 @@ tags:
 ![Событие календаря](/assets/new/chatcoop/calendar/02-row.png)
 
 Кнопка «Установить» выдаёт персональную ссылку подписки на календарь. Ссылка добавляется в календарь телефона или компьютера, события кооператива появляются там сами. Кнопка «Обновить» перечитывает события.
+
+## Разработчикам
+
+Календарь событий кооператива по комнатам мессенджера и подписка ICS.
+
+{{ app_operation("chatcoop", "chatcoopListCalendarRooms", "Незашифрованные комнаты для привязки") }}
+
+{{ app_operation("chatcoop", "chatcoopListCalendarEvents", "Список событий календаря") }}
+
+{{ app_operation("chatcoop", "chatcoopCreateCalendarEvent", "Создать событие") }}
+
+{{ app_operation("chatcoop", "chatcoopUpdateCalendarEvent", "Обновить событие") }}
+
+{{ app_operation("chatcoop", "chatcoopDeleteCalendarEvent", "Удалить событие") }}
+
+{{ app_operation("chatcoop", "chatcoopCreateCalendarIcsSubscription", "Выдать URL подписки ICS") }}

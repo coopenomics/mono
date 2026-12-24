@@ -1,44 +1,71 @@
-# Кооперативный участок
+## Разработчикам
 
-Кооперативный участок — приложение самоорганизации пайщиков по месту.
-Участок объединяет пайщиков одного города или района, имеет председателя
-и доверенных лиц. Пайщики учреждают участок сами на собрании, совет
-кооператива утверждает решение собрания, и участок появляется в реестре.
+Кооперативный участок — приложение каталога `@voskhod/ku`. Его GraphQL-операции имеют префикс `ku*` (7 запросов и 21 мутация) и подключаются через общий GraphQL-шлюз узла.
 
-Собрание пайщиков объявляет любой пайщик. Участники присоединяются по
-заявлению, голосуют бюллетенями по вопросам повестки, председатель собрания
-утверждает протокол одной подписью. Собрание об учреждении участка
-заканчивается заявлением в совет. Доверенное лицо участка принимает
-имущество кооператива по договору о полной материальной ответственности.
+**Собрания участка**
 
-Приложение добавляет один рабочий стол. Он открыт каждому пайщику, а
-председатель кооператива и председатель участка видят на нём свои действия.
+{{ app_operation("ku", "kuCreateDecision") }}
 
-<div class="grid cards blago-cards" markdown>
+{{ app_operation("ku", "kuStartDecision") }}
 
--   :material-power-plug-outline:{ .lg .middle } &nbsp; **Подключение**
+{{ app_operation("ku", "kuVoteOnDecision") }}
 
-    ---
+{{ app_operation("ku", "kuCloseDecision") }}
 
-    Установка приложения председателем из каталога приложений.
+{{ app_operation("ku", "kuExecDecision") }}
 
-    [:octicons-arrow-right-24: Открыть](admin/install.md)
+{{ app_operation("ku", "kuCancelDecision") }}
 
--   :material-account-group-outline:{ .lg .middle } &nbsp; **Учреждение участка**
+{{ app_operation("ku", "kuJoinDecision") }}
 
-    ---
+{{ app_operation("ku", "kuGenerateMeetingProposal") }}
 
-    Собрание пайщиков от объявления до решения совета: участие,
-    голосование, протокол, заявление в совет.
+{{ app_operation("ku", "kuGenerateMeetingBallot") }}
 
-    [:octicons-arrow-right-24: Открыть](member/meetings.md)
+{{ app_operation("ku", "kuGenerateMeetingDecision") }}
 
--   :material-shield-account-outline:{ .lg .middle } &nbsp; **Доверенные лица**
+**Учреждение участка**
 
-    ---
+{{ app_operation("ku", "kuGenerateMeetingDecision") }}
 
-    Заявка пайщика с договором и доверенностью, одобрение председателем участка.
+{{ app_operation("ku", "kuGenerateEstablishmentPetition") }}
 
-    [:octicons-arrow-right-24: Открыть](member/trusted.md)
+**Доверенные лица**
 
-</div>
+{{ app_operation("ku", "kuRequestTrusted") }}
+
+{{ app_operation("ku", "kuApproveTrusted") }}
+
+{{ app_operation("ku", "kuDeclineTrusted") }}
+
+{{ app_operation("ku", "kuGenerateTrustedStatement") }}
+
+{{ app_operation("ku", "kuGenerateTrustedPowerOfAttorney") }}
+
+{{ app_operation("ku", "kuGenerateTrustedLiabilityAgreement") }}
+
+{{ app_operation("ku", "kuSignTrusteeAuthority") }}
+
+{{ app_operation("ku", "kuSignTrusteeLiability") }}
+
+{{ app_operation("ku", "kuGenerateTrusteePowerOfAttorney") }}
+
+{{ app_operation("ku", "kuGenerateTrusteeLiabilityAgreement") }}
+
+**Чтение**
+
+{{ app_operation("ku", "kuBranches") }}
+
+{{ app_operation("ku", "kuMyBranch") }}
+
+{{ app_operation("ku", "kuDecisions") }}
+
+{{ app_operation("ku", "kuDecision") }}
+
+{{ app_operation("ku", "kuTrustRequests") }}
+
+{{ app_operation("ku", "kuPowersOfAttorney") }}
+
+{{ app_operation("ku", "kuTrusteeDocuments") }}
+
+Полный перечень — в `schema.graphql` приложения `@voskhod/ku`.

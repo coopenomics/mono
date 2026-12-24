@@ -1,0 +1,532 @@
+type GeneratedDocument {
+  """Полное название документа"""
+  full_title: String!
+
+  """HTML содержимое документа"""
+  html: String!
+
+  """Хэш документа"""
+  hash: String!
+
+  """Метаданные документа"""
+  meta: JSON!
+
+  """Бинарное содержимое документа (base64)"""
+  binary: String!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type SignatureInfo {
+  id: Float!
+  signer: String!
+  public_key: String!
+  signature: String!
+  signed_at: String!
+  signed_hash: String!
+  meta: JSON!
+  is_valid: Boolean
+
+  """Сертификат подписанта (сокращенная информация)"""
+  signer_certificate: UserCertificateUnion
+}
+
+"""Объединение сертификатов пользователей (сокращенная информация)"""
+union UserCertificateUnion = IndividualCertificate | EntrepreneurCertificate | OrganizationCertificate
+
+type IndividualCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+}
+
+"""Тип аккаунта пользователя в системе"""
+enum AccountType {
+  individual
+  entrepreneur
+  organization
+}
+
+type EntrepreneurCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String
+
+  """ИНН"""
+  inn: String!
+}
+
+type OrganizationCertificate {
+  """Тип аккаунта"""
+  type: AccountType!
+
+  """Имя аккаунта"""
+  username: String!
+
+  """Короткое название организации"""
+  short_name: String!
+
+  """ИНН"""
+  inn: String!
+
+  """ОГРН"""
+  ogrn: String!
+
+  """Данные представителя"""
+  represented_by: RepresentedByCertificate!
+}
+
+type SignedDigitalDocument {
+  version: String!
+  hash: String!
+  doc_hash: String!
+  meta_hash: String!
+  meta: JSON!
+  signatures: [SignatureInfo!]!
+}
+
+type RepresentedByCertificate {
+  """Имя"""
+  first_name: String!
+
+  """Фамилия"""
+  last_name: String!
+
+  """Отчество"""
+  middle_name: String!
+
+  """Должность"""
+  position: String!
+}
+
+type ChatcoopMyRights {
+  """Создание, изменение и удаление событий календаря"""
+  manageCalendar: Boolean!
+
+  """Комнаты секретаря: список, создание, удаление"""
+  manageSecretaryRooms: Boolean!
+
+  """Заметка к расшифровке звонка"""
+  annotateTranscriptions: Boolean!
+
+  """Просмотр и управление всеми приглашениями кооператива"""
+  manageAllInvites: Boolean!
+}
+
+type ChatcoopMatrixAccountStatus {
+  hasAccount: Boolean!
+  matrixUsername: String
+  iframeUrl: String
+
+  """Адрес сервера мессенджера для входа из мобильного приложения"""
+  homeserver: String
+
+  """Почта пайщика для формы создания учётной записи"""
+  email: String
+}
+
+type ChatcoopInvite {
+  id: ID!
+  inviterCoopUsername: String!
+  inviterDisplayName: String!
+  email: String!
+  comment: String!
+  matrixUserId: String!
+  matrixUsername: String!
+  status: ChatcoopInviteStatus!
+  linkedCoopUsername: String
+  linkedAt: DateTime
+  revokedByCoopUsername: String
+  revokedAt: DateTime
+  createdAt: DateTime!
+}
+
+"""Статус приглашения в кооперативный мессенджер"""
+enum ChatcoopInviteStatus {
+  ACTIVE
+  LINKED
+  REVOKED
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type ChatcoopCalendarRoomOption {
+  matrixRoomId: String!
+  displayLabel: String!
+}
+
+type ChatcoopCalendarEvent {
+  id: String!
+  matrixRoomId: String!
+  title: String!
+  description: String
+  startsAt: DateTime!
+  endsAt: DateTime
+  createdByUsername: String!
+  icsSequence: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ChatcoopCalendarIcsUrlResponse {
+  """Полный URL ленты ICS с секретом в query (без JWT)"""
+  icsUrl: String!
+}
+
+type ChatcoopProjectCommunicationRoom {
+  """Идентификатор комнаты Matrix"""
+  matrixRoomId: String!
+
+  """Подпись для отображения (комната / проект Capital)"""
+  displayLabel: String!
+}
+
+type ChatcoopNonProjectCommunicationRoom {
+  """Идентификатор комнаты Matrix"""
+  matrixRoomId: String!
+
+  """Подпись для отображения комнаты"""
+  displayLabel: String!
+
+  """Тип комнаты (пайщики / совет / секретарь)"""
+  kind: ChatcoopNonProjectRoomKind!
+}
+
+"""Тип комнаты вне проекта: пайщики, совет, комната секретаря"""
+enum ChatcoopNonProjectRoomKind {
+  MEMBERS
+  COUNCIL
+  SECRETARY
+}
+
+type ChatcoopRoomMessageLine {
+  """origin_server_ts из Matrix (мс)"""
+  originServerTs: Float!
+
+  """Отображаемое имя автора"""
+  authorLabel: String!
+
+  """Логин пайщика в кооперативе, если привязан"""
+  coopUsername: String
+  kind: ChatcoopRoomMessageKind!
+
+  """Текст или расшифровка"""
+  bodyText: String!
+}
+
+"""
+Тип сообщения в истории комнаты Matrix (текст или расшифрованное аудио)
+"""
+enum ChatcoopRoomMessageKind {
+  TEXT
+  AUDIO
+}
+
+type ChatcoopSecretaryRoom {
+  """
+  Внутренний идентификатор комнаты в реестре (для операций; это НЕ Matrix room id)
+  """
+  id: String!
+
+  """Название комнаты"""
+  displayLabel: String!
+
+  """Тип комнаты"""
+  kind: ChatcoopManagedRoomKind!
+
+  """Комната зашифрована (E2EE) — секретарь не транскрибирует такие комнаты"""
+  encrypted: Boolean!
+
+  """Секретарь присутствует в комнате"""
+  secretaryInRoom: Boolean!
+
+  """Можно ли удалить комнату из интерфейса (только комнаты секретаря)"""
+  editable: Boolean!
+}
+
+"""Тип комнаты: пайщики, совет, проект Capital, комната секретаря"""
+enum ChatcoopManagedRoomKind {
+  MEMBERS
+  COUNCIL
+  CAPITAL_PROJECT
+  SECRETARY
+}
+
+type ChatcoopTranscriptionSegment {
+  id: String!
+
+  """Канонический Matrix user id (@localpart:server)"""
+  speakerIdentity: String!
+
+  """Отображаемое имя из Synapse (displayname)"""
+  speakerName: String!
+  text: String!
+  startOffset: Float!
+  endOffset: Float!
+  createdAt: DateTime!
+}
+
+type ChatcoopCallTranscription {
+  id: String!
+
+  """Внутреннее имя комнаты звонка (LiveKit room name), не Matrix room id"""
+  roomId: String!
+  roomName: String!
+  startedAt: DateTime!
+  endedAt: DateTime
+
+  """
+  Отображаемые имена участников (Synapse displayname); в БД хранятся канонические Matrix user id
+  """
+  participants: [String!]!
+  status: ChatcoopTranscriptionStatus!
+
+  """Пользовательская заметка о содержании звонка"""
+  memo: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""Статус транскрипции звонка"""
+enum ChatcoopTranscriptionStatus {
+  ACTIVE
+  COMPLETED
+  FAILED
+}
+
+type ChatcoopCallTranscriptionWithSegments {
+  transcription: ChatcoopCallTranscription!
+  segments: [ChatcoopTranscriptionSegment!]!
+}
+
+type Query {
+  """Проверить статус Matrix аккаунта пользователя и получить iframe URL"""
+  chatcoopGetAccountStatus: ChatcoopMatrixAccountStatus!
+
+  """Права пайщика на Столе связи — по таблице прав операций"""
+  chatcoopMyRights: ChatcoopMyRights!
+
+  """Проверяет доступность Matrix username"""
+  chatcoopCheckUsernameAvailability(data: ChatcoopCheckMatrixUsernameInput!): Boolean!
+
+  """Список приглашений в мессенджер, созданных текущим пайщиком"""
+  chatcoopListMyInvites: [ChatcoopInvite!]!
+
+  """
+  Список всех приглашений кооператива в мессенджер (для совета и председателя)
+  """
+  chatcoopListAllInvites: [ChatcoopInvite!]!
+
+  """
+  Незашифрованные комнаты из реестра ChatCoop для привязки события календаря
+  """
+  chatcoopListCalendarRooms: [ChatcoopCalendarRoomOption!]!
+
+  """Список событий календаря кооператива"""
+  chatcoopListCalendarEvents: [ChatcoopCalendarEvent!]!
+
+  """Комнаты Matrix, привязанные к проекту Capital (реестр ChatCoop)"""
+  chatcoopListProjectCommunicationRooms(data: ChatcoopGetProjectCommunicationRoomsInput!): [ChatcoopProjectCommunicationRoom!]!
+
+  """
+  Комнаты Matrix вне проектов Capital (пайщики/совет/секретарь) — для синхронизации в blago
+  """
+  chatcoopListNonProjectCommunicationRooms: [ChatcoopNonProjectCommunicationRoom!]!
+
+  """
+  UTC-даты (YYYY-MM-DD), в которых есть сообщения новее afterOriginServerTsExclusive, для комнаты Matrix
+  """
+  chatcoopListUtcDatesWithNewRoomMessages(data: ChatcoopListUtcDatesWithNewRoomMessagesInput!): [String!]!
+
+  """Строки истории сообщений Matrix за календарные сутки UTC"""
+  chatcoopGetRoomMessagesForUtcDate(data: ChatcoopGetRoomMessagesForUtcDateInput!): [ChatcoopRoomMessageLine!]!
+
+  """
+  Максимальный origin_server_ts в истории комнаты (мс), если есть сообщения
+  """
+  chatcoopGetMaxOriginServerTsForRoom(data: ChatcoopGetMaxOriginServerTsForRoomInput!): Float
+
+  """
+  Все комнаты реестра ChatCoop (системные/проектные — read-only, комнаты секретаря — удаляемые)
+  """
+  chatcoopListSecretaryRooms: [ChatcoopSecretaryRoom!]!
+
+  """Получить список транскрипций звонков"""
+  chatcoopGetTranscriptions(data: ChatcoopGetTranscriptionsInput): [ChatcoopCallTranscription!]!
+
+  """Получить детальную транскрипцию с сегментами"""
+  chatcoopGetTranscription(data: ChatcoopGetTranscriptionInput!): ChatcoopCallTranscriptionWithSegments
+}
+
+input ChatcoopCheckMatrixUsernameInput {
+  username: String!
+}
+
+input ChatcoopGetProjectCommunicationRoomsInput {
+  """Хеш проекта Capital"""
+  projectHash: String!
+}
+
+input ChatcoopListUtcDatesWithNewRoomMessagesInput {
+  matrixRoomId: String!
+
+  """
+  Нижняя граница origin_server_ts (мс), исключительно: сообщения строго новее
+  """
+  afterOriginServerTsExclusive: Float!
+}
+
+input ChatcoopGetRoomMessagesForUtcDateInput {
+  matrixRoomId: String!
+
+  """Календарные сутки UTC, формат YYYY-MM-DD"""
+  utcDate: String!
+}
+
+input ChatcoopGetMaxOriginServerTsForRoomInput {
+  matrixRoomId: String!
+}
+
+input ChatcoopGetTranscriptionsInput {
+  limit: Int = 20
+  offset: Int = 0
+  matrixRoomId: String
+}
+
+input ChatcoopGetTranscriptionInput {
+  id: String!
+}
+
+type Mutation {
+  """Создать Matrix аккаунт с именем пользователя и паролем"""
+  chatcoopCreateAccount(data: ChatcoopCreateMatrixAccountInput!): Boolean!
+
+  """
+  Привязать существующий Matrix аккаунт к пайщику по логину/email и паролю
+  """
+  chatcoopLinkExistingAccount(data: ChatcoopLinkMatrixAccountInput!): Boolean!
+
+  """
+  Пригласить внешнего участника в мессенджер: создать учётную запись и отправить пароль на почту
+  """
+  chatcoopCreateInvite(data: ChatcoopCreateInviteInput!): ChatcoopInvite!
+
+  """
+  Отозвать приглашение и заблокировать учётную запись приглашённого в мессенджере
+  """
+  chatcoopRevokeInvite(data: ChatcoopInviteIdInput!): ChatcoopInvite!
+
+  """Разблокировать ранее отозванное приглашение в мессенджере"""
+  chatcoopRestoreInvite(data: ChatcoopInviteIdInput!): ChatcoopInvite!
+
+  """Создать событие календаря"""
+  chatcoopCreateCalendarEvent(data: ChatcoopCreateCalendarEventInput!): ChatcoopCalendarEvent!
+
+  """Обновить событие календаря"""
+  chatcoopUpdateCalendarEvent(data: ChatcoopUpdateCalendarEventInput!): ChatcoopCalendarEvent!
+
+  """Удалить событие календаря"""
+  chatcoopDeleteCalendarEvent(id: String!): Boolean!
+
+  """Выдать или обновить персональный URL подписки ICS (секрет в query)"""
+  chatcoopCreateCalendarIcsSubscription: ChatcoopCalendarIcsUrlResponse!
+
+  """
+  Создать комнату с секретарём (публичную или приватную); секретарь подключается сразу
+  """
+  chatcoopCreateSecretaryRoom(data: ChatcoopCreateSecretaryRoomInput!): ChatcoopSecretaryRoom!
+
+  """
+  Удалить комнату секретаря: вывести секретаря и снять комнату с синхронизации (возвращает идентификатор комнаты в реестре)
+  """
+  chatcoopRemoveSecretaryRoom(data: ChatcoopRemoveSecretaryRoomInput!): String!
+
+  """Обновить заметку (memo) к транскрипции звонка"""
+  chatcoopUpdateTranscriptionMemo(data: ChatcoopUpdateCallTranscriptionMemoInput!): ChatcoopCallTranscription!
+}
+
+input ChatcoopCreateMatrixAccountInput {
+  username: String!
+  password: String!
+}
+
+input ChatcoopLinkMatrixAccountInput {
+  login: String!
+  password: String!
+}
+
+input ChatcoopCreateInviteInput {
+  email: String!
+  comment: String!
+}
+
+input ChatcoopInviteIdInput {
+  id: ID!
+}
+
+input ChatcoopCreateCalendarEventInput {
+  matrixRoomId: String!
+  title: String!
+  description: String
+  startsAt: DateTime!
+  endsAt: DateTime
+}
+
+input ChatcoopUpdateCalendarEventInput {
+  id: String!
+  matrixRoomId: String!
+  title: String!
+  description: String
+  startsAt: DateTime!
+  endsAt: DateTime
+}
+
+input ChatcoopCreateSecretaryRoomInput {
+  """Название комнаты"""
+  displayName: String!
+
+  """
+  Публичная комната (любой может войти) либо приватная (вход по приглашению создателя)
+  """
+  isPublic: Boolean!
+}
+
+input ChatcoopRemoveSecretaryRoomInput {
+  """Идентификатор комнаты в реестре, которая удаляется"""
+  id: String!
+}
+
+input ChatcoopUpdateCallTranscriptionMemoInput {
+  id: String!
+
+  """Текст заметки"""
+  memo: String!
+}

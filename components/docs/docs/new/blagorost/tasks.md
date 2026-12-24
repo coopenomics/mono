@@ -117,3 +117,61 @@ flowchart LR
 - **Исполнитель** — берёт задачу в работу, ведёт по ней время и фиксирует готовые часы коммитом.
 
 Жизненный цикл самого Компонента (Pending → Active → Voting → Result → Finalized) — отдельная история, см. *Жизненный цикл компонента*. Задачи живут только пока Компонент в `Active`.
+
+## Разработчикам
+
+Задачи, план работ, метрики и учёт времени.
+
+{{ app_operation("blagorost", "capitalIssues", "Список задач") }}
+
+{{ app_operation("blagorost", "capitalIssue", "Задача по хэшу") }}
+
+{{ app_operation("blagorost", "capitalCreateIssue", "Создать задачу") }}
+
+{{ app_operation("blagorost", "capitalUpdateIssue", "Обновить задачу") }}
+
+{{ app_operation("blagorost", "capitalDeleteIssue", "Удалить задачу") }}
+
+{{ app_operation("blagorost", "capitalMoveIssueToComponent", "Перенести задачу") }}
+
+{{ app_operation("blagorost", "capitalGetIssueLogs", "Логи задачи") }}
+
+{{ app_operation("blagorost", "capitalMeasures", "Справочник мер") }}
+
+{{ app_operation("blagorost", "capitalComponentMetrics", "Метрики компонента") }}
+
+{{ app_operation("blagorost", "capitalIssueMetricBindings", "Привязки задачи к метрикам") }}
+
+{{ app_operation("blagorost", "capitalCreateComponentMetric", "Создать метрику") }}
+
+{{ app_operation("blagorost", "capitalUpdateComponentMetric", "Обновить метрику") }}
+
+{{ app_operation("blagorost", "capitalArchiveComponentMetric", "Архивировать метрику") }}
+
+{{ app_operation("blagorost", "capitalSetIssueMetricBindings", "Привязать метрики к задаче") }}
+
+{{ app_operation("blagorost", "capitalLogMetricContribution", "Внести вклад в метрику") }}
+
+{{ app_operation("blagorost", "capitalMetricContributions", "Журнал вкладов в метрику") }}
+
+{{ app_operation("blagorost", "capitalMetricSeries", "Временной ряд метрики") }}
+
+{{ app_operation("blagorost", "capitalMetricWave", "Волновая разметка метрики") }}
+
+{{ app_operation("blagorost", "capitalTimeEntries", "Записи времени") }}
+
+{{ app_operation("blagorost", "capitalTimeEntriesByIssues", "Время по задачам") }}
+
+{{ app_operation("blagorost", "capitalTimeStats", "Статистика времени") }}
+
+{{ app_operation("blagorost", "capitalGetOpenTimer", "Открытый таймер") }}
+
+{{ app_operation("blagorost", "capitalStartTimer", "Старт таймера") }}
+
+{{ app_operation("blagorost", "capitalStopTimer", "Остановить таймер") }}
+
+{{ app_operation("blagorost", "capitalPauseTimer", "Пауза таймера") }}
+
+{{ app_operation("blagorost", "capitalResumeTimer", "Продолжить таймер") }}
+
+{{ app_operation("blagorost", "capitalAddWorklog", "Ручная запись времени") }}

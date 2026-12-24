@@ -49,7 +49,38 @@ description: "DocsSync — цикл актуализации документа�
   `newsite/build.sh`, workflow `.github/workflows/publish-blago-docs.yaml`.
   Меню и контент берутся из `mono`; новый каталог в `newsite/build.sh` и
   карточка приложения при необходимости добавляются в `coopenomics`.
-- Задачник и журнал: `docs/plans/C28-124-docs-screenshots-sync.md`.
+- Задачник и журнал: `docs/plans/C28-124-docs-screenshots-sync.md`, `docs/plans/99D-1-technical-docs-sdk.md`.
+- GraphQL-справочник: `components/controller/docs/index.html` (SpectaQL).
+  Собирается из локальной схемы `components/controller/schema.gql` командой
+  `pnpm --filter @coopenomics/controller run docs` (в `spectaql-config.yml`
+  указан `introspection.schemaFile: ./schema.gql`). Схему даёт
+  `pnpm --filter @coopenomics/controller run generate-schema` (code-first,
+  backend поднимать не нужно). В `preview.yml` и `publish-blago-docs.yaml`
+  оба шага стоят перед сборкой сайта, поэтому новые поля и операции сами
+  попадают в `/graphql/index.html`; отдельно коммитить `controller/docs`
+  не требуется. Если снимок справочника ещё без якоря операции, макрос
+  `sdk_operation` показывает имя поля GraphQL простым кодом.
+- Проверка ссылок: `python3 components/docs/check_docs_refs.py` сверяет
+  `sdk_operation`/`sdk_class`/`sdk_type`/`get_sdk_doc` с TypeDoc SDK и
+  `schema.gql`, а `get_graphql_doc` — с полями Query/Mutation. В `preview.yml`
+  и `publish-blago-docs.yaml` она идёт после генерации SDK/GraphQL-справочников;
+  отчёт пишется в Job Summary. Макрос `app_operation("<app>", "<операция>", "…")`
+  описывает операции схем приложений каталога из `components/docs/app-schemas/`;
+  при обновлении схемы приложения обновите её снимок. `--write-coverage <файл>`
+  сохраняет таблицу «операция → страница» и покрытие приложений. `preview.yml` запускается и по расписанию
+  (понедельник 04:00 UTC) из `dev` — еженедельная пересборка справочников и
+  предпросмотра.
+- Объединённая схема и песочница: `node components/docs/build_combined_schema.mjs`
+  собирает core + `components/docs/app-schemas/manifest.json` в
+  `schema.combined.gql` и фолбек-интроспекцию для GraphiQL
+  (`/graphql/sandbox/`). Сама песочница загружает схему интроспекцией выбранного
+  endpoint (testnet или свой сервер), фолбек — снимок документации.
+  Храповик: `python3 components/docs/check_schema_ratchet.py [--check-testnet]`,
+  пороги и список приложений — в `manifest.json`, тесты — в
+  `components/docs/tests/`. Новое приложение каталога добавляется в манифест
+  со снимком схемы и разделом документации; уменьшение операций/покрытия
+  валит CI. Базовый `pnpm check` (`scripts/check.sh`, `pnpm check:docs-ratchet`)
+  тоже гоняет храповик — забыть приложение в манифесте нельзя.
 
 ## Сюиты и запуск в CI
 
@@ -174,6 +205,15 @@ grep).
   закрыты `expenses/counterparties`, `reports/funds`, `chairman/cooperative-params`).
   Приложения без документации (`app-greetings`, `app-dadata`) — отдельные
   задачи, их не выдавать за покрытые.
+- **Техническая часть страниц «Разработчикам»** — свёрнутые аккордеоны SDK:
+  `{{ sdk_operation("Mutations.Accounts.RegisterAccount", "Зарегистрировать аккаунт") }}`,
+  `{{ sdk_class("Classes.Document", "Подпись документа ключом") }}`,
+  `{{ sdk_type("SignedBlockchainDocument", "Подписанный документ") }}`,
+  `{{ sdk_install() }}`. Одна строка макроса `main.py` собирает независимый
+  `<details>` с путём SDK, ссылками SDK/GraphQL, описанием TypeDoc, примером
+  вызова и `IOutput`; блоки открываются по несколько сразу и по умолчанию
+  свёрнуты. Не разворачивать цепочки мутаций и интерфейсов простынёй в тексте
+  страницы. Справочник макросов — `components/docs/macros-guide.md`.
 
 ## Предпросмотр ветки (внешний, GitHub Pages)
 

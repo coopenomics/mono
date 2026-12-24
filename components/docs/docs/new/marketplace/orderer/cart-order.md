@@ -27,3 +27,27 @@
 ![Оформленный заказ в «Моих заказах»](/assets/new/marketplace/orderer/cart-order/05-my-orders.png)
 
 Оформленный заказ сразу появляется в разделе «Мои заказы» со статусом ожидания решения поставщика. Что происходит дальше — см. страницу «Мои заказы».
+
+## Разработчикам
+
+Корзина собирает позиции, пересчитывает суммы и оформляет заказ.
+
+{{ app_operation("marketplace", "marketplaceGetCart", "Корзина") }}
+
+{{ app_operation("marketplace", "marketplaceAddToCart", "Добавить товар в корзину") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateCartItem", "Изменить количество") }}
+
+{{ app_operation("marketplace", "marketplaceRemoveFromCart", "Убрать позицию") }}
+
+{{ app_operation("marketplace", "marketplaceClearCart", "Очистить корзину") }}
+
+{{ app_operation("marketplace", "marketplaceSetCartDeliveryPoint", "Сменить пункт выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceCheckoutSignablePayloads", "Данные для подписи при оформлении") }}
+
+{{ app_operation("marketplace", "marketplaceCheckoutCart", "Оформить заказ из корзины") }}
+
+{{ app_operation("marketplace", "marketplaceListMyOrders", "Мои заказы") }}
+
+{{ app_operation("marketplace", "marketplaceOrderRefusalQuote", "Расчёт отказа от заказа") }}

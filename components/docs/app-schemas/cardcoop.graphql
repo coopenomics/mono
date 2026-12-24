@@ -1,0 +1,149 @@
+type CardcoopMyCard {
+  """
+  Выпущена ли карта: пайщик дошёл до сети и связал её со своей учётной записью
+  """
+  issued: Boolean!
+
+  """
+  Номер карты — то, что человек называет вслух; null, пока карта не выпущена
+  """
+  cardNumber: String
+
+  """Состояние свидетельства о членстве; null, пока карта не выпущена"""
+  state: CardcoopAttestationState
+
+  """
+  Дата вступления в кооператив, о которой свидетельствует документ (YYYY-MM-DD)
+  """
+  memberSince: String
+
+  """
+  Адрес выпуска карты в сети: сюда уходит пайщик, у которого карты ещё нет. Строится из адреса сети и имени кооператива, руками нигде не вписывается
+  """
+  enterUrl: String!
+
+  """
+  Держатель на изображении карты — то же имя, что на удостоверении: ФИО пайщика, у предпринимателя с приставкой «ИП», у организации краткое наименование. Пусто, если анкеты нет
+  """
+  holderName: String!
+
+  """Наименование кооператива на изображении карты"""
+  coopName: String!
+}
+
+"""
+Состояние свидетельства о членстве, выданного кооперативом в сеть «Карта кооператора»
+"""
+enum CardcoopAttestationState {
+  Pending
+  Active
+  Revoked
+  Rejected
+}
+
+type CardcoopEntryMembership {
+  """Системное имя кооператива"""
+  coopname: String!
+
+  """Наименование кооператива"""
+  displayName: String!
+
+  """Дата вступления"""
+  memberSince: String
+}
+
+type CardcoopEntry {
+  """Идентификатор сессии входа"""
+  id: String!
+
+  """Пайщик или кандидат"""
+  outcome: CardcoopEntryOutcome!
+
+  """Состояние быстрой регистрации"""
+  status: CardcoopEntryStatus!
+
+  """Номер карты кооператора"""
+  cardNumber: String
+
+  """Учётное имя пайщика, которого опознала карта; пусто у кандидата"""
+  username: String
+
+  """
+  Членства карты в других кооперативах — из них выбирается источник анкеты
+  """
+  memberships: [CardcoopEntryMembership!]!
+
+  """
+  Адрес сети «Карта кооператора»: там держатель подтверждает перенос анкеты
+  """
+  networkUrl: String!
+}
+
+"""Кем оказался человек, вошедший по карте: пайщиком или кандидатом"""
+enum CardcoopEntryOutcome {
+  Member
+  Candidate
+}
+
+"""Состояние быстрой регистрации по карте"""
+enum CardcoopEntryStatus {
+  Started
+  AwaitingConsent
+  ProfileReady
+  Denied
+  Expired
+  Failed
+}
+
+type CardcoopEntryProfile {
+  """Вид субъекта: физлицо, ИП или организация"""
+  subjectType: String!
+
+  """Анкета для предзаполнения формы вступления"""
+  profile: JSON!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type Query {
+  """
+  Карта кооператора в сети «Карта кооператора»: выпущена ли и что с членством
+  """
+  cardcoopMyCard: CardcoopMyCard!
+
+  """Доступен ли вход по карте кооператора в этом кооперативе"""
+  cardcoopEntryAvailable: Boolean!
+
+  """
+  Сессия входа по карте кооператора: кто вошёл и на каком шаге быстрая регистрация
+  """
+  cardcoopEntry(data: CardcoopEntryInput!): CardcoopEntry!
+}
+
+input CardcoopEntryInput {
+  """Идентификатор сессии входа"""
+  entry_id: String!
+}
+
+type Mutation {
+  """
+  Запросить перенос анкеты из выбранного кооператива — решение принимает держатель на card.coop
+  """
+  cardcoopRequestEntryDisclosure(data: CardcoopRequestEntryDisclosureInput!): CardcoopEntry!
+
+  """
+  Забрать перенесённую анкету в форму вступления; повторного прочтения не существует
+  """
+  cardcoopTakeEntryProfile(data: CardcoopEntryInput!): CardcoopEntryProfile!
+}
+
+input CardcoopRequestEntryDisclosureInput {
+  """Идентификатор сессии входа"""
+  entry_id: String!
+
+  """Системное имя кооператива-источника"""
+  from_coopname: String!
+}

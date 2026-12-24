@@ -13,3 +13,23 @@
 ![Заявка подана](/assets/new/ku/member/trusted/04-submitted.png)
 
 Заявка появилась в блоке «Заявки на доверенных» в состоянии «На рассмотрении». Договор и доверенность открываются по ссылкам в строке. Решение принимает председатель участка.
+
+## Разработчикам
+
+Заявка пайщика в доверенные лица участка и документы заявки.
+
+{{ app_operation("ku", "kuMyBranch", "Мой участок") }}
+
+{{ app_operation("ku", "kuBranches", "Кооперативные участки") }}
+
+{{ app_operation("ku", "kuRequestTrusted", "Подать заявку доверенного лица") }}
+
+{{ app_operation("ku", "kuGenerateTrustedStatement", "Заявление о приёме доверенным лицом") }}
+
+{{ app_operation("ku", "kuGenerateTrustedLiabilityAgreement", "Договор материальной ответственности") }}
+
+{{ app_operation("ku", "kuGenerateTrustedPowerOfAttorney", "Доверенность доверенному лицу") }}
+
+{{ app_operation("ku", "kuTrustRequests", "Заявки доверенных лиц") }}
+
+{{ app_operation("ku", "kuPowersOfAttorney", "Реестр доверенностей") }}

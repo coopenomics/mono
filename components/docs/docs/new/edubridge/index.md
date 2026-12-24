@@ -1,43 +1,75 @@
-# Образование
+## Разработчикам
 
-Образование — приложение обучения в кооперативе. Кооператив ведёт каталог
-курсов и групп, ученик записывает на курс себя или другого обучающегося и
-вносит взносы по месяцам, преподаватель проводит занятия и отчитывается о них,
-расчёты с преподавателем и гарантия ученику идут по правилам программы.
+Стол образования — приложение каталога `@voskhod/edubridge`. GraphQL-операции имеют префикс `edubridge*` (51 запрос и 53 мутации в схеме приложения) и доступны через общий GraphQL-шлюз узла; фронтенд использует `@coopenomics/sdk` и `@coopenomics/ui-kit`.
 
-Ученик — пайщик, который подписал оферту программы. Обучающийся — тот, кто
-проходит курс: сам ученик или член его семьи. По условиям программы ученик
-записывает на курсы себя и членов семьи. У одного ученика может быть несколько обучающихся.
+**Каталог и ученик**
 
-Документация разбита по рабочим столам: кто за столом сидит, что видит и
-какие действия ему доступны.
+{{ app_operation("edubridge", "edubridgeCatalog") }}
 
-<div class="grid cards blago-cards" markdown>
+{{ app_operation("edubridge", "edubridgeCourse") }}
 
--   :material-shield-account-outline:{ .lg .middle } &nbsp; **Стол администратора**
+{{ app_operation("edubridge", "edubridgeOpenGroups") }}
 
-    ---
+{{ app_operation("edubridge", "edubridgeSubscribe") }}
 
-    Подключение приложения, разделы и курсы, календарь школы, площадки,
-    преподаватели, ученики, взносы преподавателей и экономика программы.
+{{ app_operation("edubridge", "edubridgeMyEnrollments") }}
 
-    [:octicons-arrow-right-24: Открыть](admin/)
+{{ app_operation("edubridge", "edubridgeMyContributions") }}
 
--   :material-account-school-outline:{ .lg .middle } &nbsp; **Стол ученика**
+{{ app_operation("edubridge", "edubridgeMyAssignments") }}
 
-    ---
+**Администратор школы**
 
-    Каталог курсов, карточка курса, подключение к столу, обучающиеся и
-    подписки.
+{{ app_operation("edubridge", "edubridgeSections") }}
 
-    [:octicons-arrow-right-24: Открыть](member/)
+{{ app_operation("edubridge", "edubridgeCreateCourse") }}
 
--   :material-human-male-board:{ .lg .middle } &nbsp; **Стол преподавателя**
+{{ app_operation("edubridge", "edubridgeUpdateCourse") }}
 
-    ---
+{{ app_operation("edubridge", "edubridgeSetCourseStatus") }}
 
-    Подключение к столу, профиль, назначения, календарь, отчёты и расчёты.
+{{ app_operation("edubridge", "edubridgeCreateGroup") }}
 
-    [:octicons-arrow-right-24: Открыть](teacher/)
+{{ app_operation("edubridge", "edubridgeSetGroupSchedule") }}
 
-</div>
+{{ app_operation("edubridge", "edubridgePlatformCourses") }}
+
+{{ app_operation("edubridge", "edubridgeSetConnectorCredentials") }}
+
+{{ app_operation("edubridge", "edubridgeSetEconomySettings") }}
+
+{{ app_operation("edubridge", "edubridgeSetTeacherRate") }}
+
+{{ app_operation("edubridge", "edubridgeCreateExpense") }}
+
+**Преподаватель**
+
+{{ app_operation("edubridge", "edubridgeTeacherContractDocument") }}
+
+{{ app_operation("edubridge", "edubridgeTeacherApprovals") }}
+
+{{ app_operation("edubridge", "edubridgeLessonCalendar") }}
+
+{{ app_operation("edubridge", "edubridgeGroupLessons") }}
+
+{{ app_operation("edubridge", "edubridgePlanLesson") }}
+
+{{ app_operation("edubridge", "edubridgeMoveLesson") }}
+
+{{ app_operation("edubridge", "edubridgeCancelLesson") }}
+
+{{ app_operation("edubridge", "edubridgeReportLesson") }}
+
+{{ app_operation("edubridge", "edubridgeSubmitContribution") }}
+
+**Выплаты и возвраты**
+
+{{ app_operation("edubridge", "edubridgeRequestShareReturn") }}
+
+{{ app_operation("edubridge", "edubridgeMySettlement") }}
+
+{{ app_operation("edubridge", "edubridgeMyGuarantees") }}
+
+{{ app_operation("edubridge", "edubridgeGuaranteeStatement") }}
+
+Полный перечень — в `schema.graphql` приложения `@voskhod/edubridge`.

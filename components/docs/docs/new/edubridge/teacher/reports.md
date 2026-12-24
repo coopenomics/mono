@@ -23,3 +23,27 @@
 ![Акт подписан](/assets/new/edubridge/teacher/reports/03-act-signed.png)
 
 Кнопка «Подписать акт» ставит подпись преподавателя на акте приёма-передачи. Взнос переходит в состояние «Акт ожидает подписи председателя». Вторую подпись председатель ставит на столе администратора в карточке преподавателя. После неё взнос принят, и сумма зачислена на странице «Расчёты». Отказ совета переводит взнос в состояние «Отклонён» с причиной. Занятие после отказа отчитывается заново, и взнос по нему заводится новый.
+
+## Разработчикам
+
+Журнал отчётов и взносов преподавателя: материалы, заявление, решение совета и акт.
+
+{{ app_operation("edubridge", "edubridgeMyLessons", "Мои занятия") }}
+
+{{ app_operation("edubridge", "edubridgeReportLesson", "Отчитаться о занятии") }}
+
+{{ app_operation("edubridge", "edubridgeHoldContribution", "Передать материалы на хранение") }}
+
+{{ app_operation("edubridge", "edubridgeMyContributions", "Мои взносы результатами работы") }}
+
+{{ app_operation("edubridge", "edubridgeMyContributionDocuments", "Документы моего взноса") }}
+
+{{ app_operation("edubridge", "edubridgeContributionDocuments", "Документы взноса") }}
+
+{{ app_operation("edubridge", "edubridgeSubmitContribution", "Подать взнос РИД") }}
+
+{{ app_operation("edubridge", "edubridgeReworkContribution", "Повторно подать взнос на доработку") }}
+
+{{ app_operation("edubridge", "edubridgeCloseContribution", "Закрыть расчёт без приёма") }}
+
+{{ app_operation("edubridge", "edubridgeBadgeReports", "Число занятий и взносов, ожидающих действия") }}

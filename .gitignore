@@ -53,4 +53,7 @@ components/docs/venv/
 components/controller/zeus/
 components/desktop/build.log
 .nx/
-
+# Объединённая схема документации и фолбек-интроспекция GraphiQL (генерируются в CI)
+components/controller/schema.combined.gql
+components/docs/docs/graphql/schema.graphql
+components/docs/docs/graphql/introspection.json

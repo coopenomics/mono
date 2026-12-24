@@ -17,3 +17,19 @@
 ![Код для получения](/assets/new/marketplace/orderer/marketplace-tour/04-receive-code.png)
 
 Раздел «Показать QR» показывает код заказчика. Оператор пункта выдачи сканирует код и выдаёт всё, что готово к получению. Код показывают с экрана телефона или с распечатки.
+
+## Разработчикам
+
+Обзорный сценарий стола заказчика: каталог, корзина, заказы, код получения.
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика") }}
+
+{{ app_operation("marketplace", "marketplaceOnboardingState", "Состояние онбординга") }}
+
+{{ app_operation("marketplace", "marketplaceListCatalog", "Каталог") }}
+
+{{ app_operation("marketplace", "marketplaceGetCart", "Корзина") }}
+
+{{ app_operation("marketplace", "marketplaceListMyOrders", "Мои заказы") }}
+
+{{ app_operation("marketplace", "marketplaceHandoffCode", "Код получения заказа") }}

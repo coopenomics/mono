@@ -17,3 +17,23 @@
 ![Окно нового уровня](/assets/new/edubridge/admin/sections/04-new-level.png)
 
 Кнопка «Добавить уровень» внутри раздела открывает окно с названием уровня. В каталоге курсы разных разделов группируются по уровню при точном совпадении его названия.
+
+## Разработчикам
+
+Разделы и уровни каталога: создание, порядок и архив.
+
+{{ app_operation("edubridge", "edubridgeSections", "Разделы каталога и уровни") }}
+
+{{ app_operation("edubridge", "edubridgeSaveSection", "Создать или переименовать раздел") }}
+
+{{ app_operation("edubridge", "edubridgeSaveLevel", "Создать или переименовать уровень") }}
+
+{{ app_operation("edubridge", "edubridgeReorderSections", "Порядок разделов") }}
+
+{{ app_operation("edubridge", "edubridgeReorderLevels", "Порядок уровней") }}
+
+{{ app_operation("edubridge", "edubridgeArchiveSection", "Архивировать раздел") }}
+
+{{ app_operation("edubridge", "edubridgeArchiveLevel", "Архивировать уровень") }}
+
+{{ app_operation("edubridge", "edubridgeCatalog", "Каталог опубликованных курсов") }}

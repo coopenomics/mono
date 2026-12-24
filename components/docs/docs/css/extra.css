@@ -76,3 +76,53 @@
     padding: 5px 10px; /* Уменьшенные отступы */
     border-radius: 4px; /* Радиус углов */
 }
+/* Свёрнутые блоки операций SDK (запросы, мутации, классы) на страницах «Разработчикам» */
+.md-typeset details.sdk-operation {
+  margin: 0.8rem 0;
+  padding: 0 0.9rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  background: var(--md-code-bg-color);
+}
+
+.md-typeset details.sdk-operation[open] {
+  padding-bottom: 0.9rem;
+}
+
+.md-typeset details.sdk-operation > summary {
+  margin: 0;
+  padding: 0.65rem 1.8rem 0.65rem 0;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  background: transparent;
+}
+
+.md-typeset details.sdk-operation > summary::before {
+  display: none;
+}
+
+.md-typeset details.sdk-operation > summary:hover {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .sdk-operation__kind {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 1rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  color: var(--md-default-fg-color--light);
+  background: var(--md-default-fg-color--lightest);
+}
+
+.md-typeset details.sdk-operation > summary code {
+  font-weight: 600;
+}
+
+.md-typeset details.sdk-operation > p:first-of-type {
+  margin-top: 0.2rem;
+}

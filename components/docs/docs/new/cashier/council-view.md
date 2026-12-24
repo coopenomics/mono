@@ -20,3 +20,15 @@ tags:
 ![Реестр платежей у члена совета](/assets/new/cashier/council-view/03-payments.png)
 
 В реестре платежей член совета раскрывает платёж и видит реквизиты, назначение и сумму. Вместо кнопки «Подтвердить» в колонке действий прочерк. В раскрытой строке вместо загрузки чека надпись «Кассир ещё не приложил чек», а шаг отчёта пайщика показан без формы.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposalsByCooperative", "Реестр служебных записок") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseAdvancesByCooperative", "Реестр авансов") }}
+
+{{ sdk_operation("Queries.Gateway.GetPayments", "Реестр платежей") }}

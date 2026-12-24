@@ -70,3 +70,19 @@ scenario: blagorost/voting
 Голосование — последняя точка, в которой участники сами решают распределение. После него цифры зафиксированы и доли изменить нельзя.
 
 Дальнейший путь — пересчёт, внесение результата мастером, признание совета и получение доли пайщиком — описан в *Результат и получение доли*.
+
+## Разработчикам
+
+Голосование по компоненту: запуск, голос, завершение и подсчёт.
+
+{{ app_operation("blagorost", "capitalVotes", "Список голосов") }}
+
+{{ app_operation("blagorost", "capitalVote", "Голос") }}
+
+{{ app_operation("blagorost", "capitalStartVoting", "Запустить голосование") }}
+
+{{ app_operation("blagorost", "capitalSubmitVote", "Подать голос") }}
+
+{{ app_operation("blagorost", "capitalCompleteVoting", "Завершить голосование") }}
+
+{{ app_operation("blagorost", "capitalCalculateVotes", "Рассчитать голоса") }}

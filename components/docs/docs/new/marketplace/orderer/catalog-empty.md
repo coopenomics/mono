@@ -5,3 +5,15 @@
 ![Каталог без предложений](/assets/new/marketplace/orderer/catalog-empty/01-empty-catalog.png)
 
 Сверху пункт выдачи заказчика и кнопка «Сменить». Счётчик у вкладки «Все» показывает число предложений. Предложения появятся после публикации поставщиком и одобрения на модерации. Кошелёк Стола заказов виден в шапке.
+
+## Разработчикам
+
+Пустой каталог показывает отсутствие предложений для выбранного пункта выдачи.
+
+{{ app_operation("marketplace", "marketplaceListCatalog", "Список предложений каталога") }}
+
+{{ app_operation("marketplace", "marketplaceListKUDetails", "Пункты выдачи") }}
+
+{{ app_operation("marketplace", "marketplaceDefaultVitrine", "Витрина кооператива") }}
+
+{{ app_operation("marketplace", "marketplaceWhoAmI", "Контекст пайщика") }}

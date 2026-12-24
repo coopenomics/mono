@@ -17,3 +17,13 @@
 ![ЦПП подключена](/assets/new/marketplace/connection/coop-accept-cpp/04-connected.png)
 
 Оба документа утверждены: ЦПП «Стол заказов» подключена, оферта зарегистрирована, пайщики могут присоединяться к программе. Ниже разблокированы оставшиеся шаги — [кооперативные участки](../admin/issuance-points.md) и пункты выдачи.
+
+## Разработчикам
+
+Принятие положения ЦПП «Стол заказов» советом фиксируется приложением и открывает оферту пайщикам.
+
+{{ app_operation("marketplace", "marketplaceRegistrationOfferStatus", "Статус видимости оферты") }}
+
+{{ app_operation("marketplace", "marketplaceAcceptCpp", "Зафиксировать принятие ЦПП советом") }}
+
+{{ sdk_operation("Queries.System.GetSystemInfo", "Системная информация кооператива") }}

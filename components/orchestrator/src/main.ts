@@ -6,6 +6,7 @@ import { loadAppConfig } from './config/app-config';
 import { createOrchestratorDb } from './database/database.module';
 import { runOrchestratorMigrations } from './database/migrations';
 import { upsertSubgraph } from './gateway/subgraph-registry.service';
+import { isAllowedGraphqlCorsOrigin, parseGraphqlCorsOrigins } from './gateway/graphql-cors';
 
 /**
  * Перед стартом Apollo Gateway применяем миграции схемы и записываем
@@ -70,6 +71,17 @@ async function bootstrap() {
   // (06.12.2026). Уровни log/warn/error остаются.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: process.env.NODE_ENV === 'production' ? ['log', 'warn', 'error', 'fatal'] : undefined,
+  });
+  // GraphiQL-песочнице документации нужен доступ к шлюзу с домена документации.
+  // Набор приложений у каждого кооператива свой, поэтому песочница берёт схему
+  // интроспекцией выбранного endpoint; без CORS браузер её не прочитает.
+  // Свой домен документации/стенда добавляется через GRAPHQL_CORS_ORIGINS.
+  const docsOrigins = parseGraphqlCorsOrigins();
+  app.enableCors({
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      callback(null, isAllowedGraphqlCorsOrigin(origin, docsOrigins));
+    },
+    methods: ['GET', 'POST', 'OPTIONS'],
   });
   // Публичные запросы к приложениям (вебхуки внешних служб) — сырым телом:
   // подпись вебхука считается по байтам тела. Разбор подключён раньше

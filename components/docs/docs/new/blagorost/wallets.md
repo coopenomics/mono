@@ -62,3 +62,29 @@ generated_by: manual
 - **Смотрите**, сколько у вас в каждом кошельке и из чего сложилась сумма.
 - **Получаете долю** по готовым Компонентам — кнопка появляется в Кошельке, когда совет принял Акт приёма-передачи РИД и сегмент готов к конвертации.
 - **Инвестируете в программу «Благорост»** — кнопка под Кошельком Благороста: паевой взнос идёт прямо в Складочный капитал программы и формирует долю в ОАП будущих Компонентов (см. *Инвестирование*).
+
+## Разработчикам
+
+Кошельки Генерации и Благороста, доля и трансляция паевого взноса.
+
+{{ app_operation("blagorost", "capitalState", "Полное состояние CAPITAL") }}
+
+{{ app_operation("blagorost", "capitalContributions", "История паевых взносов") }}
+
+{{ app_operation("blagorost", "capitalBlagorostShareBreakdown", "Структура доли") }}
+
+{{ app_operation("blagorost", "capitalShareTransferState", "Доступно для трансляции") }}
+
+{{ app_operation("blagorost", "capitalShareTransfers", "История трансляций") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationConvertStatement", "Заявление о конвертации") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationToMainWalletConvertStatement", "Заявление о трансляции в Цифровой Кошелёк") }}
+
+{{ app_operation("blagorost", "capitalTransferShare", "Транслировать паевой взнос") }}
+
+{{ app_operation("blagorost", "capitalCreateProgramInvest", "Инвестировать в программу") }}
+
+{{ app_operation("blagorost", "capitalFundProgram", "Финансировать программу") }}
+
+{{ app_operation("blagorost", "capitalRefreshProgram", "Обновить CRPS") }}

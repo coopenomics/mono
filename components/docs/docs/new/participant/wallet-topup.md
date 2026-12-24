@@ -20,51 +20,12 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Создать платёж (депозит / пополнение)
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Mutations", "Gateway", "CreateDepositPayment") }} | {{ get_graphql_doc("Mutation.createDepositPayment") }}
+{{ sdk_operation("Mutations.Gateway.CreateDepositPayment", "Создать платёж (депозит / пополнение)") }}
 
-{{ get_typedoc_desc("Mutations.Gateway.CreateDepositPayment") }}
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Изменить статус платежа") }}
 
-{{ get_typedoc_input("Mutations.Gateway.CreateDepositPayment") }}
+{{ sdk_operation("Queries.Gateway.GetPayments", "Список платежей") }}
 
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateDepositPayment", "IOutput") }}
-
-### Изменить статус платежа
-
-{{ get_sdk_doc("Mutations", "Gateway", "SetPaymentStatus") }} | {{ get_graphql_doc("Mutation.setPaymentStatus") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.SetPaymentStatus") }}
-
-{{ get_typedoc_input("Mutations.Gateway.SetPaymentStatus") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.SetPaymentStatus", "IOutput") }}
-
-### Список платежей
-
-{{ get_sdk_doc("Queries", "Gateway", "GetPayments") }} | {{ get_graphql_doc("query.getPayments") }}
-
-{{ get_typedoc_desc("Queries.Gateway.GetPayments") }}
-
-{{ get_typedoc_input("Queries.Gateway.GetPayments") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Gateway.GetPayments", "IOutput") }}
-
-### Баланс программного кошелька
-
-{{ get_sdk_doc("Queries", "Wallet", "GetProgramWallet") }} | {{ get_graphql_doc("query.getProgramWallet") }}
-
-{{ get_typedoc_desc("Queries.Wallet.GetProgramWallet") }}
-
-{{ get_typedoc_input("Queries.Wallet.GetProgramWallet") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Wallet.GetProgramWallet", "IOutput") }}
-
+{{ sdk_operation("Queries.Wallet.GetProgramWallet", "Баланс программного кошелька") }}

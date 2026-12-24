@@ -25,3 +25,19 @@
 ![Реестр боксов участка](/assets/new/marketplace/operator/containers/05-containers-list.png)
 
 В реестре боксов — код и подпись партии, тип, объём, ячейка («Без адреса», пока бокс не поставлен на сетку), число позиций и содержимое; внизу суммарный объём тары. Отмеченные боксы можно отправить на печать QR-этикеток повторно. При закрывающей подписи приёмки достаточно отсканировать бокс, чтобы принятое имущество легло на своё место.
+
+## Разработчикам
+
+Типы боксов, партии боксов и их размещение на складе.
+
+{{ app_operation("marketplace", "marketplaceListContainerTypes", "Типы боксов") }}
+
+{{ app_operation("marketplace", "marketplaceCreateContainerType", "Создать тип бокса") }}
+
+{{ app_operation("marketplace", "marketplaceListContainers", "Боксы участка") }}
+
+{{ app_operation("marketplace", "marketplaceCreateContainers", "Создать партию боксов") }}
+
+{{ app_operation("marketplace", "marketplaceMoveContainer", "Разместить или снять бокс") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateContainer", "Изменить бокс или вывести из оборота") }}

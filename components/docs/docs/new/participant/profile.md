@@ -16,29 +16,8 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Данные аккаунта
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Accounts", "GetAccount") }} | {{ get_graphql_doc("query.getAccount") }}
+{{ sdk_operation("Queries.Accounts.GetAccount", "Данные аккаунта") }}
 
-{{ get_typedoc_desc("Queries.Accounts.GetAccount") }}
-
-{{ get_typedoc_input("Queries.Accounts.GetAccount") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Accounts.GetAccount", "IOutput") }}
-
-### Обновление аккаунта (в т.ч. председателем)
-
-{{ get_sdk_doc("Mutations", "Accounts", "UpdateAccount") }} | {{ get_graphql_doc("Mutation.updateAccount") }}
-
-{{ get_typedoc_desc("Mutations.Accounts.UpdateAccount") }}
-
-{{ get_typedoc_input("Mutations.Accounts.UpdateAccount") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Accounts.UpdateAccount", "IOutput") }}
-
-
-
+{{ sdk_operation("Mutations.Accounts.UpdateAccount", "Обновление аккаунта (в т.ч. председателем)") }}

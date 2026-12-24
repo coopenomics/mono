@@ -13,3 +13,19 @@
 ![Стол приёмки другого участка: чужой партии в ленте нет](/assets/new/marketplace/operator/incoming-shipments-foreign/01-no-foreign-shipments.png)
 
 Так выглядит стол приёмки председателя КУ Одинцово в тот момент, когда поставщик собрал партию на Красногорск: в Одинцове её просто не видно. Принять чужую поставку или подписать акт по ней невозможно — каждый участок работает только со своими партиями.
+
+## Разработчикам
+
+Ожидаемые поставки на пункте выдачи и начало приёмки.
+
+{{ app_operation("marketplace", "marketplaceListShipmentsByBraname", "Ожидаемые поставки участка") }}
+
+{{ app_operation("marketplace", "marketplaceGetShipment", "Партия поставки") }}
+
+{{ app_operation("marketplace", "marketplaceListAplReceptionsByBraname", "Акты приёмки участка") }}
+
+{{ app_operation("marketplace", "marketplaceCreateAplReception", "Создать акт приёмки") }}
+
+{{ app_operation("marketplace", "marketplaceCreateExpressReception", "Быстрая приёмка самовывоза") }}
+
+{{ app_operation("marketplace", "marketplaceCancelAplReception", "Отменить акт приёмки") }}

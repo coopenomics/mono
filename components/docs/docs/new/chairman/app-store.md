@@ -34,128 +34,26 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Приложения каталога на узле
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Extensions", "AppsCatalogRemotePackages") }} | {{ get_graphql_doc("query.appsCatalogRemotePackages") }}
+{{ sdk_operation("Queries.Extensions.AppsCatalogRemotePackages", "Приложения каталога на узле") }}
 
-{{ get_typedoc_desc("Queries.Extensions.AppsCatalogRemotePackages") }}
+{{ sdk_operation("Queries.Extensions.AppsNodeBilling", "Подписки и кошелёк узла") }}
 
-Результат:
+{{ sdk_operation("Mutations.Extensions.SubscribePackage", "Подписаться на приложение") }}
 
-{{ get_typedoc_definition("Queries.Extensions.AppsCatalogRemotePackages", "IOutput") }}
+{{ sdk_operation("Mutations.Extensions.UnsubscribePackage", "Отписаться от приложения") }}
 
-### Подписки и кошелёк узла
+{{ sdk_operation("Mutations.Extensions.SetCatalogAppEnabled", "Включить или выключить приложение каталога") }}
 
-{{ get_sdk_doc("Queries", "Extensions", "AppsNodeBilling") }} | {{ get_graphql_doc("query.appsNodeBilling") }}
+{{ sdk_operation("Queries.Extensions.GetExtensions", "Список расширений") }}
 
-{{ get_typedoc_desc("Queries.Extensions.AppsNodeBilling") }}
+{{ sdk_operation("Queries.Extensions.GetExtensionLogs", "Логи расширений") }}
 
-Результат:
+{{ sdk_operation("Queries.Desktop.GetDesktop", "Рабочие столы (контекст магазина)") }}
 
-{{ get_typedoc_definition("Queries.Extensions.AppsNodeBilling", "IOutput") }}
+{{ sdk_operation("Mutations.Extensions.InstallExtension", "Установить расширение") }}
 
-### Подписаться на приложение
+{{ sdk_operation("Mutations.Extensions.UpdateExtension", "Обновить расширение") }}
 
-{{ get_sdk_doc("Mutations", "Extensions", "SubscribePackage") }} | {{ get_graphql_doc("Mutation.subscribePackage") }}
-
-{{ get_typedoc_desc("Mutations.Extensions.SubscribePackage") }}
-
-{{ get_typedoc_input("Mutations.Extensions.SubscribePackage") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Extensions.SubscribePackage", "IOutput") }}
-
-### Отписаться от приложения
-
-{{ get_sdk_doc("Mutations", "Extensions", "UnsubscribePackage") }} | {{ get_graphql_doc("Mutation.unsubscribePackage") }}
-
-{{ get_typedoc_desc("Mutations.Extensions.UnsubscribePackage") }}
-
-{{ get_typedoc_input("Mutations.Extensions.UnsubscribePackage") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Extensions.UnsubscribePackage", "IOutput") }}
-
-### Включить или выключить приложение каталога
-
-{{ get_sdk_doc("Mutations", "Extensions", "SetCatalogAppEnabled") }} | {{ get_graphql_doc("Mutation.setCatalogAppEnabled") }}
-
-{{ get_typedoc_desc("Mutations.Extensions.SetCatalogAppEnabled") }}
-
-{{ get_typedoc_input("Mutations.Extensions.SetCatalogAppEnabled") }}
-
-### Список расширений
-
-{{ get_sdk_doc("Queries", "Extensions", "GetExtensions") }} | {{ get_graphql_doc("query.getExtensions") }}
-
-{{ get_typedoc_desc("Queries.Extensions.GetExtensions") }}
-
-{{ get_typedoc_input("Queries.Extensions.GetExtensions") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Extensions.GetExtensions", "IOutput") }}
-
-### Логи расширений
-
-{{ get_sdk_doc("Queries", "Extensions", "GetExtensionLogs") }} | {{ get_graphql_doc("query.getExtensionLogs") }}
-
-{{ get_typedoc_desc("Queries.Extensions.GetExtensionLogs") }}
-
-{{ get_typedoc_input("Queries.Extensions.GetExtensionLogs") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Extensions.GetExtensionLogs", "IOutput") }}
-
-### Рабочие столы (контекст магазина)
-
-{{ get_sdk_doc("Queries", "Desktop", "GetDesktop") }} | {{ get_graphql_doc("query.getDesktop") }}
-
-{{ get_typedoc_desc("Queries.Desktop.GetDesktop") }}
-
-{{ get_typedoc_input("Queries.Desktop.GetDesktop") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Desktop.GetDesktop", "IOutput") }}
-
-### Установить расширение
-
-{{ get_sdk_doc("Mutations", "Extensions", "InstallExtension") }} | {{ get_graphql_doc("Mutation.installExtension") }}
-
-{{ get_typedoc_desc("Mutations.Extensions.InstallExtension") }}
-
-{{ get_typedoc_input("Mutations.Extensions.InstallExtension") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Extensions.InstallExtension", "IOutput") }}
-
-### Обновить расширение
-
-{{ get_sdk_doc("Mutations", "Extensions", "UpdateExtension") }} | {{ get_graphql_doc("Mutation.updateExtension") }}
-
-{{ get_typedoc_desc("Mutations.Extensions.UpdateExtension") }}
-
-{{ get_typedoc_input("Mutations.Extensions.UpdateExtension") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Extensions.UpdateExtension", "IOutput") }}
-
-### Удалить расширение
-
-{{ get_sdk_doc("Mutations", "Extensions", "UninstallExtension") }} | {{ get_graphql_doc("Mutation.uninstallExtension") }}
-
-{{ get_typedoc_desc("Mutations.Extensions.UninstallExtension") }}
-
-{{ get_typedoc_input("Mutations.Extensions.UninstallExtension") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Extensions.UninstallExtension", "IOutput") }}
-
-
+{{ sdk_operation("Mutations.Extensions.UninstallExtension", "Удалить расширение") }}

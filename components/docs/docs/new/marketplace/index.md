@@ -1,37 +1,77 @@
----
-tags:
-  - Пайщик
-  - Председатель
----
+## Разработчикам
 
-# Стол заказов
+Стол заказов — приложение каталога `@voskhod/marketplace`. Его GraphQL-схема живёт в репозитории приложения и подключается к общему GraphQL-шлюзу узла; операции имеют префикс `marketplace*` (в схеме приложения 114 запросов и 109 мутаций). Фронтенд использует `@coopenomics/sdk` и `@coopenomics/ui-kit`.
 
-**Стол заказов** — универсальная кооперативная система приобретения и поставки имущества. Пайщики совместно закупают продукты и товары у поставщиков-пайщиков: заказы собираются в коллективные закупки, партии доставляются на кооперативные участки, а заказчики получают имущество на пункте выдачи.
+**Каталог и заказчик**
 
-Всё происходит внутри кооперативного контура: поставщик, заказчик и оператор пункта выдачи — пайщики одного кооператива, расчёты идут через паевые кошельки без посредников, а вместо торговой наценки посредника — прозрачная обеспечительная часть паевого взноса: участок покрывает из неё свои расходы, а остаток возвращается пайщикам. Эта документация проводит по всем четырём рабочим столам приложения — от подключения кооперативом до списания скоропорта.
+{{ app_operation("marketplace", "marketplaceListCatalog") }}
 
-## Четыре стола
+{{ app_operation("marketplace", "marketplaceGetOffer") }}
 
-Приложение состоит из четырёх рабочих столов — каждый открывается тем, у кого есть соответствующая роль:
+{{ app_operation("marketplace", "marketplaceGetCart") }}
 
-| Стол | Кто работает | Что делает |
-|---|---|---|
-| [Стол заказчика](orderer/index.md) | Любой подключённый пайщик | Выбирает имущество в каталоге, оформляет заказ, получает его на пункте выдачи по QR-коду, при браке оформляет возврат. |
-| [Стол поставщика](offerer/index.md) | Пайщик, допущенный в реестр поставщиков | Публикует Предложения, принимает поступившие заказы, готовит отгрузку, подписывает акт приёма-передачи, получает выплаты. |
-| [Стол оператора ПВЗ](operator/index.md) | Оператор или председатель кооперативного участка | Принимает партии от поставщиков, ведёт склад участка, выдаёт заказы, обрабатывает возвраты. |
-| [Стол администратора](admin/index.md) | Председатель кооператива | Ведёт реестры заказов, поставщиков и Предложений, модерирует витрину, настраивает экономику и сеть пунктов выдачи, проводит списания. |
+{{ app_operation("marketplace", "marketplaceAddToCart") }}
 
-Один пайщик может совмещать роли: поставщик остаётся заказчиком, председатель участка — и оператором своего ПВЗ. Столы переключаются в шапке приложения.
+{{ app_operation("marketplace", "marketplaceUpdateCartItem") }}
 
-## Как движется заказ
+{{ app_operation("marketplace", "marketplaceRemoveFromCart") }}
 
-1. **Витрина.** Администратор включает доступные категории и допускает поставщиков. Поставщик публикует Предложение, администратор одобряет его на модерации — карточка появляется в каталоге.
-2. **Заказ.** Заказчик добавляет имущество в корзину и оформляет заказ. К цене поставщика добавляется **обеспечительная часть паевого взноса** — прозрачный процент от стоимости заказа, он виден до подтверждения заказа. По итогу месяца участок покрывает из неё свои расходы, остаток возвращается пайщику. Деньги блокируются на паевом кошельке.
-3. **Сводный заказ.** Заказы на одно Предложение накапливаются до объёма, от которого поставщику выгодно везти партию. Прогресс виден в карточке заказа; поставщик вправе принять партию и раньше.
-4. **Поставка и приёмка.** Поставщик привозит партию на кооперативный участок. Оператор осматривает и взвешивает имущество, при расхождениях корректирует количество или цену, и стороны подписывают акт приёма-передачи электронными подписями. Имущество встаёт на баланс участка.
-5. **Выдача.** Заказчик показывает QR-код на пункте выдачи, оператор сканирует его и выдаёт заказ. Финальная подпись заказчика закрывает акт выдачи; после этого поставщику перечисляется выплата.
-6. **Возвраты и списания.** Брак возвращается через заявление о гарантийном возврате. Испорченное и невостребованное имущество списывается решением совета.
+{{ app_operation("marketplace", "marketplaceCheckoutCart") }}
 
-## Подключение
+{{ app_operation("marketplace", "marketplaceListMyOrders") }}
 
-Стол заказов подключается в три уровня: кооператив принимает целевую потребительскую программу (раздел [Подключение](connection/coop-accept-cpp.md)), пайщик выбирает её при вступлении или подписывает оферту при первом входе на стол. Пока программа не принята кооперативом, столы недоступны.
+{{ app_operation("marketplace", "marketplaceCancelOrder") }}
+
+{{ app_operation("marketplace", "marketplaceCreateReview") }}
+
+**Поставщик**
+
+{{ app_operation("marketplace", "marketplaceListOutgoingPaymentsAsSupplier") }}
+
+{{ app_operation("marketplace", "marketplaceCreateOffer") }}
+
+{{ app_operation("marketplace", "marketplaceUpdateOffer") }}
+
+{{ app_operation("marketplace", "marketplaceListSupplierOrders") }}
+
+{{ app_operation("marketplace", "marketplaceCreateShipment") }}
+
+{{ app_operation("marketplace", "marketplaceCreateAplReception") }}
+
+{{ app_operation("marketplace", "marketplaceSignAplReceptionAsSupplier") }}
+
+{{ app_operation("marketplace", "marketplaceSignAplReceptionAsChairman") }}
+
+**Оператор ПВЗ и склад**
+
+{{ app_operation("marketplace", "marketplaceCreateExpressReception") }}
+
+{{ app_operation("marketplace", "marketplaceCloseIssuance") }}
+
+{{ app_operation("marketplace", "marketplaceListInventory") }}
+
+{{ app_operation("marketplace", "marketplaceMoveContainer") }}
+
+{{ app_operation("marketplace", "marketplaceCreateWriteoffDraft") }}
+
+{{ app_operation("marketplace", "marketplaceSubmitWriteoffDraft") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchEconomy") }}
+
+{{ app_operation("marketplace", "marketplaceGetBranchSummary") }}
+
+**Администратор и подключение**
+
+{{ app_operation("marketplace", "marketplaceSetKUStatus") }}
+
+{{ app_operation("marketplace", "marketplaceSetMembershipFee") }}
+
+{{ app_operation("marketplace", "marketplaceApproveOffer") }}
+
+{{ app_operation("marketplace", "marketplaceRejectOffer") }}
+
+{{ app_operation("marketplace", "marketplaceSetSupplierPayoutMethod") }}
+
+{{ app_operation("marketplace", "marketplaceAcceptCpp") }}
+
+Полный перечень полей и типов — в `schema.graphql` приложения `@voskhod/marketplace`; засев и сценарии документации используют те же операции.

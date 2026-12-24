@@ -1,0 +1,1271 @@
+{
+  "package": "@voskhod/marketplace-frontend",
+  "operations": {
+    "marketplaceWhoAmI": {
+      "sdk_path": "Queries.Marketplace.WhoAmI",
+      "module": "src/sdk/queries/marketplace/whoAmI.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListStorageCells": {
+      "sdk_path": "Queries.Marketplace.ListStorageCells",
+      "module": "src/sdk/queries/marketplace/listStorageCells.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListContainers": {
+      "sdk_path": "Queries.Marketplace.ListContainers",
+      "module": "src/sdk/queries/marketplace/listContainers.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListContainerTypes": {
+      "sdk_path": "Queries.Marketplace.ListContainerTypes",
+      "module": "src/sdk/queries/marketplace/listContainerTypes.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceResolveContainerByCode": {
+      "sdk_path": "Queries.Marketplace.ResolveContainerByCode",
+      "module": "src/sdk/queries/marketplace/resolveContainerByCode.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceResolveScan": {
+      "sdk_path": "Queries.Marketplace.ResolveScan",
+      "module": "src/sdk/queries/marketplace/resolveScan.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceIssuancePickScan": {
+      "sdk_path": "Queries.Marketplace.IssuancePickScan",
+      "module": "src/sdk/queries/marketplace/issuancePickScan.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceHandoffCode": {
+      "sdk_path": "Queries.Marketplace.HandoffCode",
+      "module": "src/sdk/queries/marketplace/handoffCode.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListKUDetails": {
+      "sdk_path": "Queries.Marketplace.ListKUDetails",
+      "module": "src/sdk/queries/marketplace/listKUDetails.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListMyOrders": {
+      "sdk_path": "Queries.Marketplace.ListMyOrders",
+      "module": "src/sdk/queries/marketplace/listMyOrders.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListAllOrders": {
+      "sdk_path": "Queries.Marketplace.ListAllOrders",
+      "module": "src/sdk/queries/marketplace/listAllOrders.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListBranchOrders": {
+      "sdk_path": "Queries.Marketplace.ListBranchOrders",
+      "module": "src/sdk/queries/marketplace/listBranchOrders.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetOrder": {
+      "sdk_path": "Queries.Marketplace.GetOrder",
+      "module": "src/sdk/queries/marketplace/getOrder.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListCategories": {
+      "sdk_path": "Queries.Marketplace.ListCategories",
+      "module": "src/sdk/queries/marketplace/listCategories.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListCatalog": {
+      "sdk_path": "Queries.Marketplace.ListCatalog",
+      "module": "src/sdk/queries/marketplace/listCatalog.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceGetOffer": {
+      "sdk_path": "Queries.Marketplace.GetOffer",
+      "module": "src/sdk/queries/marketplace/getOffer.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceCategoryOfferCounts": {
+      "sdk_path": "Queries.Marketplace.CategoryOfferCounts",
+      "module": "src/sdk/queries/marketplace/categoryOfferCounts.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListPendingOffers": {
+      "sdk_path": "Queries.Marketplace.ListPendingOffers",
+      "module": "src/sdk/queries/marketplace/listPendingOffers.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListModerationLog": {
+      "sdk_path": "Queries.Marketplace.ListModerationLog",
+      "module": "src/sdk/queries/marketplace/listModerationLog.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListShipments": {
+      "sdk_path": "Queries.Marketplace.ListShipments",
+      "module": "src/sdk/queries/marketplace/listShipments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListShipmentsByBraname": {
+      "sdk_path": "Queries.Marketplace.ListShipmentsByBraname",
+      "module": "src/sdk/queries/marketplace/listShipmentsByBraname.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetShipment": {
+      "sdk_path": "Queries.Marketplace.GetShipment",
+      "module": "src/sdk/queries/marketplace/getShipment.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListInventory": {
+      "sdk_path": "Queries.Marketplace.ListInventory",
+      "module": "src/sdk/queries/marketplace/listInventory.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListInventoryArchive": {
+      "sdk_path": "Queries.Marketplace.ListInventoryArchive",
+      "module": "src/sdk/queries/marketplace/listInventoryArchive.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInventoryMovements": {
+      "sdk_path": "Queries.Marketplace.InventoryMovements",
+      "module": "src/sdk/queries/marketplace/inventoryMovements.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListAplReceptionsByBraname": {
+      "sdk_path": "Queries.Marketplace.ListAplReceptionsByBraname",
+      "module": "src/sdk/queries/marketplace/listAplReceptionsByBraname.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListExpressPickupsByBraname": {
+      "sdk_path": "Queries.Marketplace.ListExpressPickupsByBraname",
+      "module": "src/sdk/queries/marketplace/listExpressPickupsByBraname.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListSupplierPickupOrders": {
+      "sdk_path": "Queries.Marketplace.ListSupplierPickupOrders",
+      "module": "src/sdk/queries/marketplace/listSupplierPickupOrders.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListAplReceptionsAsSupplier": {
+      "sdk_path": "Queries.Marketplace.ListAplReceptionsAsSupplier",
+      "module": "src/sdk/queries/marketplace/listAplReceptionsAsSupplier.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListOutgoingPaymentsAsSupplier": {
+      "sdk_path": "Queries.Marketplace.ListOutgoingPaymentsAsSupplier",
+      "module": "src/sdk/queries/marketplace/listOutgoingPaymentsAsSupplier.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListOutgoingPayments": {
+      "sdk_path": "Queries.Marketplace.ListOutgoingPayments",
+      "module": "src/sdk/queries/marketplace/listOutgoingPayments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetOutgoingPayment": {
+      "sdk_path": "Queries.Marketplace.GetOutgoingPayment",
+      "module": "src/sdk/queries/marketplace/getOutgoingPayment.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceAplReceptionSupplierSignablePayloads": {
+      "sdk_path": "Queries.Marketplace.AplReceptionSupplierSignablePayloads",
+      "module": "src/sdk/queries/marketplace/aplReceptionSupplierSignablePayloads.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceAplReceptionChairmanSignablePayloads": {
+      "sdk_path": "Queries.Marketplace.AplReceptionChairmanSignablePayloads",
+      "module": "src/sdk/queries/marketplace/aplReceptionChairmanSignablePayloads.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListIssuancesByBraname": {
+      "sdk_path": "Queries.Marketplace.ListIssuancesByBraname",
+      "module": "src/sdk/queries/marketplace/listIssuancesByBraname.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceIssuanceStatementPayload": {
+      "sdk_path": "Queries.Marketplace.IssuanceStatementPayload",
+      "module": "src/sdk/queries/marketplace/issuanceStatementPayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceIssuanceActPayload": {
+      "sdk_path": "Queries.Marketplace.IssuanceActPayload",
+      "module": "src/sdk/queries/marketplace/issuanceActPayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceIssuanceClosePayload": {
+      "sdk_path": "Queries.Marketplace.IssuanceClosePayload",
+      "module": "src/sdk/queries/marketplace/issuanceClosePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceIssuanceSaga": {
+      "sdk_path": "Queries.Marketplace.IssuanceSaga",
+      "module": "src/sdk/queries/marketplace/issuanceSaga.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListIssuanceSagas": {
+      "sdk_path": "Queries.Marketplace.ListIssuanceSagas",
+      "module": "src/sdk/queries/marketplace/listIssuanceSagas.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListMyReturnClaims": {
+      "sdk_path": "Queries.Marketplace.ListMyReturnClaims",
+      "module": "src/sdk/queries/marketplace/listMyReturnClaims.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListReturnClaimsByBraname": {
+      "sdk_path": "Queries.Marketplace.ListReturnClaimsByBraname",
+      "module": "src/sdk/queries/marketplace/listReturnClaimsByBraname.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceReturnClaim": {
+      "sdk_path": "Queries.Marketplace.ReturnClaim",
+      "module": "src/sdk/queries/marketplace/returnClaim.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListSupplierClaims": {
+      "sdk_path": "Queries.Marketplace.ListSupplierClaims",
+      "module": "src/sdk/queries/marketplace/listSupplierClaims.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceSupplierClaim": {
+      "sdk_path": "Queries.Marketplace.SupplierClaim",
+      "module": "src/sdk/queries/marketplace/supplierClaim.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceSupplierClaimSummary": {
+      "sdk_path": "Queries.Marketplace.SupplierClaimSummary",
+      "module": "src/sdk/queries/marketplace/supplierClaimSummary.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceReturnClaimSignablePayload": {
+      "sdk_path": "Queries.Marketplace.ReturnClaimSignablePayload",
+      "module": "src/sdk/queries/marketplace/returnClaimSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceReturnClaimChairmanSignablePayload": {
+      "sdk_path": "Queries.Marketplace.ReturnClaimChairmanSignablePayload",
+      "module": "src/sdk/queries/marketplace/returnClaimChairmanSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceOpenWriteoffDraft": {
+      "sdk_path": "Queries.Marketplace.OpenWriteoffDraft",
+      "module": "src/sdk/queries/marketplace/openWriteoffDraft.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListWriteoffProposals": {
+      "sdk_path": "Queries.Marketplace.ListWriteoffProposals",
+      "module": "src/sdk/queries/marketplace/listWriteoffProposals.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceWriteoffProposal": {
+      "sdk_path": "Queries.Marketplace.GetWriteoffProposal",
+      "module": "src/sdk/queries/marketplace/getWriteoffProposal.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceWriteoffStatementSignablePayload": {
+      "sdk_path": "Queries.Marketplace.WriteoffStatementSignablePayload",
+      "module": "src/sdk/queries/marketplace/writeoffStatementSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListWriteoffCandidates": {
+      "sdk_path": "Queries.Marketplace.ListWriteoffCandidates",
+      "module": "src/sdk/queries/marketplace/listWriteoffCandidates.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceWriteoffPendingConfirmations": {
+      "sdk_path": "Queries.Marketplace.WriteoffPendingConfirmations",
+      "module": "src/sdk/queries/marketplace/writeoffPendingConfirmations.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceWriteoffServiceMemoSignablePayload": {
+      "sdk_path": "Queries.Marketplace.WriteoffServiceMemoSignablePayload",
+      "module": "src/sdk/queries/marketplace/writeoffServiceMemoSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceWriteoffProtocolDocument": {
+      "sdk_path": "Queries.Marketplace.WriteoffProtocolDocument",
+      "module": "src/sdk/queries/marketplace/writeoffProtocolDocument.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceCppStatus": {
+      "sdk_path": "Queries.Marketplace.MarketplaceCppStatus",
+      "module": "src/sdk/queries/marketplace/marketplaceCppStatus.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListSupplierOrders": {
+      "sdk_path": "Queries.Marketplace.ListSupplierOrders",
+      "module": "src/sdk/queries/marketplace/listSupplierOrders.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListMyOffers": {
+      "sdk_path": "Queries.Marketplace.ListMyOffers",
+      "module": "src/sdk/queries/marketplace/listMyOffers.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListAllOffers": {
+      "sdk_path": "Queries.Marketplace.ListAllOffers",
+      "module": "src/sdk/queries/marketplace/listAllOffers.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceGetAvailableCategories": {
+      "sdk_path": "Queries.Marketplace.GetAvailableCategories",
+      "module": "src/sdk/queries/marketplace/getAvailableCategories.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListCoopCategories": {
+      "sdk_path": "Queries.Marketplace.ListCoopCategories",
+      "module": "src/sdk/queries/marketplace/listCoopCategories.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListAvailableCategories": {
+      "sdk_path": "Queries.Marketplace.ListAvailableCategories",
+      "module": "src/sdk/queries/marketplace/listAvailableCategories.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceGetAvailabilityStats": {
+      "sdk_path": "Queries.Marketplace.GetAvailabilityStats",
+      "module": "src/sdk/queries/marketplace/getAvailabilityStats.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceOnboardingState": {
+      "sdk_path": "Queries.Marketplace.MarketplaceOnboardingState",
+      "module": "src/sdk/queries/marketplace/marketplaceOnboardingState.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceGetCart": {
+      "sdk_path": "Queries.Marketplace.GetCart",
+      "module": "src/sdk/queries/marketplace/getCart.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceListStock": {
+      "sdk_path": "Queries.Marketplace.ListStock",
+      "module": "src/sdk/queries/marketplace/listStock.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListStockProposals": {
+      "sdk_path": "Queries.Marketplace.ListStockProposals",
+      "module": "src/sdk/queries/marketplace/listStockProposals.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceStockIssuancePayloads": {
+      "sdk_path": "Queries.Marketplace.StockIssuancePayloads",
+      "module": "src/sdk/queries/marketplace/stockIssuancePayloads.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetEconomyConfig": {
+      "sdk_path": "Queries.Marketplace.GetEconomyConfig",
+      "module": "src/sdk/queries/marketplace/getEconomyConfig.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetSupplierPaymentSettings": {
+      "sdk_path": "Queries.Marketplace.GetSupplierPaymentSettings",
+      "module": "src/sdk/queries/marketplace/getSupplierPaymentSettings.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchEconomy": {
+      "sdk_path": "Queries.Marketplace.GetBranchEconomy",
+      "module": "src/sdk/queries/marketplace/getBranchEconomy.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchWalletHistory": {
+      "sdk_path": "Queries.Marketplace.GetBranchWalletHistory",
+      "module": "src/sdk/queries/marketplace/getBranchWalletHistory.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchSummary": {
+      "sdk_path": "Queries.Marketplace.GetBranchSummary",
+      "module": "src/sdk/queries/marketplace/getBranchSummary.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchSummaryMovements": {
+      "sdk_path": "Queries.Marketplace.GetBranchSummaryMovements",
+      "module": "src/sdk/queries/marketplace/getBranchSummaryMovements.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchMovementParts": {
+      "sdk_path": "Queries.Marketplace.GetBranchMovementParts",
+      "module": "src/sdk/queries/marketplace/getBranchMovementParts.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetPersonalWalletHistory": {
+      "sdk_path": "Queries.Marketplace.GetPersonalWalletHistory",
+      "module": "src/sdk/queries/marketplace/getPersonalWalletHistory.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetPersonalEconomy": {
+      "sdk_path": "Queries.Marketplace.GetPersonalEconomy",
+      "module": "src/sdk/queries/marketplace/getPersonalEconomy.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListAids": {
+      "sdk_path": "Queries.Marketplace.ListAids",
+      "module": "src/sdk/queries/marketplace/listAids.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceAidStatementSignablePayload": {
+      "sdk_path": "Queries.Marketplace.AidStatementSignablePayload",
+      "module": "src/sdk/queries/marketplace/aidStatementSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceCheckoutSignablePayloads": {
+      "sdk_path": "Queries.Marketplace.CheckoutSignablePayloads",
+      "module": "src/sdk/queries/marketplace/checkoutSignablePayloads.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceStockProposalSignablePayloads": {
+      "sdk_path": "Queries.Marketplace.StockProposalSignablePayloads",
+      "module": "src/sdk/queries/marketplace/stockProposalSignablePayloads.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListSuppliers": {
+      "sdk_path": "Queries.Marketplace.ListSuppliers",
+      "module": "src/sdk/queries/marketplace/listSuppliers.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceMySupplierState": {
+      "sdk_path": "Queries.Marketplace.MySupplierState",
+      "module": "src/sdk/queries/marketplace/mySupplierState.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "marketplaceSupplierProfile": {
+      "sdk_path": "Queries.Marketplace.SupplierProfile",
+      "module": "src/sdk/queries/marketplace/supplierProfile.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListReviews": {
+      "sdk_path": "Queries.Marketplace.ListReviews",
+      "module": "src/sdk/queries/marketplace/listReviews.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceReviewSummary": {
+      "sdk_path": "Queries.Marketplace.ReviewSummary",
+      "module": "src/sdk/queries/marketplace/reviewSummary.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceMyReviewByOrder": {
+      "sdk_path": "Queries.Marketplace.MyReviewByOrder",
+      "module": "src/sdk/queries/marketplace/myReviewByOrder.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetEconomySettings": {
+      "sdk_path": "Queries.Marketplace.GetEconomySettings",
+      "module": "src/sdk/queries/marketplace/getEconomySettings.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchReserves": {
+      "sdk_path": "Queries.Marketplace.GetBranchReserves",
+      "module": "src/sdk/queries/marketplace/getBranchReserves.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceListBranchPeriods": {
+      "sdk_path": "Queries.Marketplace.ListBranchPeriods",
+      "module": "src/sdk/queries/marketplace/listBranchPeriods.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceGetBranchCurrentPeriod": {
+      "sdk_path": "Queries.Marketplace.GetBranchCurrentPeriod",
+      "module": "src/sdk/queries/marketplace/getBranchCurrentPeriod.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceMyInvestAgreement": {
+      "sdk_path": "Queries.Marketplace.MyInvestAgreement",
+      "module": "src/sdk/queries/marketplace/myInvestAgreement.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInvestAgreementSignablePayload": {
+      "sdk_path": "Queries.Marketplace.InvestAgreementSignablePayload",
+      "module": "src/sdk/queries/marketplace/investAgreementSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInvestStatementSignablePayload": {
+      "sdk_path": "Queries.Marketplace.InvestStatementSignablePayload",
+      "module": "src/sdk/queries/marketplace/investStatementSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInvestPropertyStatementSignablePayload": {
+      "sdk_path": "Queries.Marketplace.InvestPropertyStatementSignablePayload",
+      "module": "src/sdk/queries/marketplace/investPropertyStatementSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInvestPropertyApprovalSignablePayload": {
+      "sdk_path": "Queries.Marketplace.InvestPropertyApprovalSignablePayload",
+      "module": "src/sdk/queries/marketplace/investPropertyApprovalSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInvestPropertyActSignablePayload": {
+      "sdk_path": "Queries.Marketplace.InvestPropertyActSignablePayload",
+      "module": "src/sdk/queries/marketplace/investPropertyActSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceInvestClaimSignablePayload": {
+      "sdk_path": "Queries.Marketplace.InvestClaimSignablePayload",
+      "module": "src/sdk/queries/marketplace/investClaimSignablePayload.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceMyInvestments": {
+      "sdk_path": "Queries.Marketplace.MyInvestments",
+      "module": "src/sdk/queries/marketplace/myInvestments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceBranchInvestment": {
+      "sdk_path": "Queries.Marketplace.BranchInvestment",
+      "module": "src/sdk/queries/marketplace/branchInvestment.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceMyInvestHistory": {
+      "sdk_path": "Queries.Marketplace.MyInvestHistory",
+      "module": "src/sdk/queries/marketplace/myInvestHistory.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceOrderRefusalQuote": {
+      "sdk_path": "Queries.Marketplace.OrderRefusalQuote",
+      "module": "src/sdk/queries/marketplace/orderRefusalQuote.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplacePartRefusalQuote": {
+      "sdk_path": "Queries.Marketplace.PartRefusalQuote",
+      "module": "src/sdk/queries/marketplace/partRefusalQuote.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "marketplaceDetailKU": {
+      "sdk_path": "Mutations.Marketplace.DetailKU",
+      "module": "src/sdk/mutations/marketplace/detailKU.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetKUStatus": {
+      "sdk_path": "Mutations.Marketplace.SetKUStatus",
+      "module": "src/sdk/mutations/marketplace/setKUStatus.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRetryKUGeocode": {
+      "sdk_path": "Mutations.Marketplace.RetryKUGeocode",
+      "module": "src/sdk/mutations/marketplace/retryKUGeocode.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCancelOrder": {
+      "sdk_path": "Mutations.Marketplace.CancelOrder",
+      "module": "src/sdk/mutations/marketplace/cancelOrder.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceReadyIssue": {
+      "sdk_path": "Mutations.Marketplace.ReadyIssue",
+      "module": "src/sdk/mutations/marketplace/readyIssue.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceFixIssuanceFact": {
+      "sdk_path": "Mutations.Marketplace.FixIssuanceFact",
+      "module": "src/sdk/mutations/marketplace/fixIssuanceFact.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignIssuanceStatement": {
+      "sdk_path": "Mutations.Marketplace.SignIssuanceStatement",
+      "module": "src/sdk/mutations/marketplace/signIssuanceStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignIssuanceAct": {
+      "sdk_path": "Mutations.Marketplace.SignIssuanceAct",
+      "module": "src/sdk/mutations/marketplace/signIssuanceAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCloseIssuance": {
+      "sdk_path": "Mutations.Marketplace.CloseIssuance",
+      "module": "src/sdk/mutations/marketplace/closeIssuance.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCancelIssuance": {
+      "sdk_path": "Mutations.Marketplace.CancelIssuance",
+      "module": "src/sdk/mutations/marketplace/cancelIssuance.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAcceptOrdersBatch": {
+      "sdk_path": "Mutations.Marketplace.AcceptOrdersBatch",
+      "module": "src/sdk/mutations/marketplace/acceptOrdersBatch.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDeclineOrdersBatch": {
+      "sdk_path": "Mutations.Marketplace.DeclineOrdersBatch",
+      "module": "src/sdk/mutations/marketplace/declineOrdersBatch.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateOffer": {
+      "sdk_path": "Mutations.Marketplace.CreateOffer",
+      "module": "src/sdk/mutations/marketplace/createOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateShipment": {
+      "sdk_path": "Mutations.Marketplace.CreateShipment",
+      "module": "src/sdk/mutations/marketplace/createShipment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAssignInventoryPlacement": {
+      "sdk_path": "Mutations.Marketplace.AssignInventoryPlacement",
+      "module": "src/sdk/mutations/marketplace/assignInventoryPlacement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateStorageCell": {
+      "sdk_path": "Mutations.Marketplace.CreateStorageCell",
+      "module": "src/sdk/mutations/marketplace/createStorageCell.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateStorageGrid": {
+      "sdk_path": "Mutations.Marketplace.CreateStorageGrid",
+      "module": "src/sdk/mutations/marketplace/createStorageGrid.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRenameStorageSection": {
+      "sdk_path": "Mutations.Marketplace.RenameStorageSection",
+      "module": "src/sdk/mutations/marketplace/renameStorageSection.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRetireStorageCells": {
+      "sdk_path": "Mutations.Marketplace.RetireStorageCells",
+      "module": "src/sdk/mutations/marketplace/retireStorageCells.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateStorageCell": {
+      "sdk_path": "Mutations.Marketplace.UpdateStorageCell",
+      "module": "src/sdk/mutations/marketplace/updateStorageCell.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateContainerType": {
+      "sdk_path": "Mutations.Marketplace.CreateContainerType",
+      "module": "src/sdk/mutations/marketplace/createContainerType.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateContainers": {
+      "sdk_path": "Mutations.Marketplace.CreateContainers",
+      "module": "src/sdk/mutations/marketplace/createContainers.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceMoveContainer": {
+      "sdk_path": "Mutations.Marketplace.MoveContainer",
+      "module": "src/sdk/mutations/marketplace/moveContainer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateContainer": {
+      "sdk_path": "Mutations.Marketplace.UpdateContainer",
+      "module": "src/sdk/mutations/marketplace/updateContainer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSplitInventory": {
+      "sdk_path": "Mutations.Marketplace.SplitInventory",
+      "module": "src/sdk/mutations/marketplace/splitInventory.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceGenerateInventoryLabel": {
+      "sdk_path": "Mutations.Marketplace.GenerateInventoryLabel",
+      "module": "src/sdk/mutations/marketplace/generateInventoryLabel.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceBindInventoryBarcode": {
+      "sdk_path": "Mutations.Marketplace.BindInventoryBarcode",
+      "module": "src/sdk/mutations/marketplace/bindInventoryBarcode.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceClearInventoryLabel": {
+      "sdk_path": "Mutations.Marketplace.ClearInventoryLabel",
+      "module": "src/sdk/mutations/marketplace/clearInventoryLabel.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateAplReception": {
+      "sdk_path": "Mutations.Marketplace.CreateAplReception",
+      "module": "src/sdk/mutations/marketplace/createAplReception.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateExpressReception": {
+      "sdk_path": "Mutations.Marketplace.CreateExpressReception",
+      "module": "src/sdk/mutations/marketplace/createExpressReception.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCancelAplReception": {
+      "sdk_path": "Mutations.Marketplace.CancelAplReception",
+      "module": "src/sdk/mutations/marketplace/cancelAplReception.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignAplReceptionAsSupplier": {
+      "sdk_path": "Mutations.Marketplace.SignAplReceptionAsSupplier",
+      "module": "src/sdk/mutations/marketplace/signAplReceptionAsSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignAplReceptionAsChairman": {
+      "sdk_path": "Mutations.Marketplace.SignAplReceptionAsChairman",
+      "module": "src/sdk/mutations/marketplace/signAplReceptionAsChairman.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateReturnClaim": {
+      "sdk_path": "Mutations.Marketplace.CreateReturnClaim",
+      "module": "src/sdk/mutations/marketplace/createReturnClaim.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceApproveReturnVisit": {
+      "sdk_path": "Mutations.Marketplace.ApproveReturnVisit",
+      "module": "src/sdk/mutations/marketplace/approveReturnVisit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRejectReturnRemote": {
+      "sdk_path": "Mutations.Marketplace.RejectReturnRemote",
+      "module": "src/sdk/mutations/marketplace/rejectReturnRemote.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAcceptReturnAtVisit": {
+      "sdk_path": "Mutations.Marketplace.AcceptReturnAtVisit",
+      "module": "src/sdk/mutations/marketplace/acceptReturnAtVisit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRejectReturnAtVisit": {
+      "sdk_path": "Mutations.Marketplace.RejectReturnAtVisit",
+      "module": "src/sdk/mutations/marketplace/rejectReturnAtVisit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceHandBackReturn": {
+      "sdk_path": "Mutations.Marketplace.HandBackReturn",
+      "module": "src/sdk/mutations/marketplace/handBackReturn.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAdmitSupplierClaim": {
+      "sdk_path": "Mutations.Marketplace.AdmitSupplierClaim",
+      "module": "src/sdk/mutations/marketplace/admitSupplierClaim.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateWriteoffDraft": {
+      "sdk_path": "Mutations.Marketplace.CreateWriteoffDraft",
+      "module": "src/sdk/mutations/marketplace/createWriteoffDraft.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateWriteoffDraft": {
+      "sdk_path": "Mutations.Marketplace.UpdateWriteoffDraft",
+      "module": "src/sdk/mutations/marketplace/updateWriteoffDraft.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCancelWriteoffDraft": {
+      "sdk_path": "Mutations.Marketplace.CancelWriteoffDraft",
+      "module": "src/sdk/mutations/marketplace/cancelWriteoffDraft.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSubmitWriteoffDraft": {
+      "sdk_path": "Mutations.Marketplace.SubmitWriteoffDraft",
+      "module": "src/sdk/mutations/marketplace/submitWriteoffDraft.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceConfirmWriteoff": {
+      "sdk_path": "Mutations.Marketplace.ConfirmWriteoff",
+      "module": "src/sdk/mutations/marketplace/confirmWriteoff.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAcceptCpp": {
+      "sdk_path": "Mutations.Marketplace.MarketplaceAcceptCpp",
+      "module": "src/sdk/mutations/marketplace/marketplaceAcceptCpp.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignOnboardingOffer": {
+      "sdk_path": "Mutations.Marketplace.MarketplaceSignOnboardingOffer",
+      "module": "src/sdk/mutations/marketplace/marketplaceSignOnboardingOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAddAvailableCategories": {
+      "sdk_path": "Mutations.Marketplace.AddAvailableCategories",
+      "module": "src/sdk/mutations/marketplace/addAvailableCategories.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRemoveAvailableCategories": {
+      "sdk_path": "Mutations.Marketplace.RemoveAvailableCategories",
+      "module": "src/sdk/mutations/marketplace/removeAvailableCategories.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceReplaceAvailableItems": {
+      "sdk_path": "Mutations.Marketplace.ReplaceAvailableItems",
+      "module": "src/sdk/mutations/marketplace/replaceAvailableItems.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceClearAvailableCategories": {
+      "sdk_path": "Mutations.Marketplace.ClearAvailableCategories",
+      "module": "src/sdk/mutations/marketplace/clearAvailableCategories.ts",
+      "kind": "mutation",
+      "has_input": false
+    },
+    "marketplaceCreateCustomCategory": {
+      "sdk_path": "Mutations.Marketplace.CreateCustomCategory",
+      "module": "src/sdk/mutations/marketplace/createCustomCategory.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDeleteCustomCategory": {
+      "sdk_path": "Mutations.Marketplace.DeleteCustomCategory",
+      "module": "src/sdk/mutations/marketplace/deleteCustomCategory.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceApproveOffer": {
+      "sdk_path": "Mutations.Marketplace.ApproveOffer",
+      "module": "src/sdk/mutations/marketplace/approveOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRejectOffer": {
+      "sdk_path": "Mutations.Marketplace.RejectOffer",
+      "module": "src/sdk/mutations/marketplace/rejectOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetOfferWarranty": {
+      "sdk_path": "Mutations.Marketplace.SetOfferWarranty",
+      "module": "src/sdk/mutations/marketplace/setOfferWarranty.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateOffer": {
+      "sdk_path": "Mutations.Marketplace.UpdateOffer",
+      "module": "src/sdk/mutations/marketplace/updateOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceWithdrawOffer": {
+      "sdk_path": "Mutations.Marketplace.WithdrawOffer",
+      "module": "src/sdk/mutations/marketplace/withdrawOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRepublishOffer": {
+      "sdk_path": "Mutations.Marketplace.RepublishOffer",
+      "module": "src/sdk/mutations/marketplace/republishOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAddToCart": {
+      "sdk_path": "Mutations.Marketplace.AddToCart",
+      "module": "src/sdk/mutations/marketplace/addToCart.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateCartItem": {
+      "sdk_path": "Mutations.Marketplace.UpdateCartItem",
+      "module": "src/sdk/mutations/marketplace/updateCartItem.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRemoveFromCart": {
+      "sdk_path": "Mutations.Marketplace.RemoveFromCart",
+      "module": "src/sdk/mutations/marketplace/removeFromCart.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceClearCart": {
+      "sdk_path": "Mutations.Marketplace.ClearCart",
+      "module": "src/sdk/mutations/marketplace/clearCart.ts",
+      "kind": "mutation",
+      "has_input": false
+    },
+    "marketplaceSetCartDeliveryPoint": {
+      "sdk_path": "Mutations.Marketplace.SetCartDeliveryPoint",
+      "module": "src/sdk/mutations/marketplace/setCartDeliveryPoint.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCheckoutCart": {
+      "sdk_path": "Mutations.Marketplace.CheckoutCart",
+      "module": "src/sdk/mutations/marketplace/checkoutCart.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplacePublishStock": {
+      "sdk_path": "Mutations.Marketplace.PublishStock",
+      "module": "src/sdk/mutations/marketplace/publishStock.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUnpublishStock": {
+      "sdk_path": "Mutations.Marketplace.UnpublishStock",
+      "module": "src/sdk/mutations/marketplace/unpublishStock.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateStockProposal": {
+      "sdk_path": "Mutations.Marketplace.CreateStockProposal",
+      "module": "src/sdk/mutations/marketplace/createStockProposal.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCancelStockProposal": {
+      "sdk_path": "Mutations.Marketplace.CancelStockProposal",
+      "module": "src/sdk/mutations/marketplace/cancelStockProposal.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceFinalizeStockIssuance": {
+      "sdk_path": "Mutations.Marketplace.FinalizeStockIssuance",
+      "module": "src/sdk/mutations/marketplace/finalizeStockIssuance.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDeclineStockProposal": {
+      "sdk_path": "Mutations.Marketplace.DeclineStockProposal",
+      "module": "src/sdk/mutations/marketplace/declineStockProposal.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCancelStockOrder": {
+      "sdk_path": "Mutations.Marketplace.CancelStockOrder",
+      "module": "src/sdk/mutations/marketplace/cancelStockOrder.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetMembershipFee": {
+      "sdk_path": "Mutations.Marketplace.SetMembershipFee",
+      "module": "src/sdk/mutations/marketplace/setMembershipFee.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDistributeBranchFunds": {
+      "sdk_path": "Mutations.Marketplace.DistributeBranchFunds",
+      "module": "src/sdk/mutations/marketplace/distributeBranchFunds.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetSupplierPayoutMethod": {
+      "sdk_path": "Mutations.Marketplace.SetSupplierPayoutMethod",
+      "module": "src/sdk/mutations/marketplace/setSupplierPayoutMethod.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetTrusteeWeight": {
+      "sdk_path": "Mutations.Marketplace.SetTrusteeWeight",
+      "module": "src/sdk/mutations/marketplace/setTrusteeWeight.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDeleteTrusteeWeight": {
+      "sdk_path": "Mutations.Marketplace.DeleteTrusteeWeight",
+      "module": "src/sdk/mutations/marketplace/deleteTrusteeWeight.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateAid": {
+      "sdk_path": "Mutations.Marketplace.CreateAid",
+      "module": "src/sdk/mutations/marketplace/createAid.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateBranchExpense": {
+      "sdk_path": "Mutations.Marketplace.CreateBranchExpense",
+      "module": "src/sdk/mutations/marketplace/createBranchExpense.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRequestSupplier": {
+      "sdk_path": "Mutations.Marketplace.RequestSupplier",
+      "module": "src/sdk/mutations/marketplace/requestSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceAddSupplier": {
+      "sdk_path": "Mutations.Marketplace.AddSupplier",
+      "module": "src/sdk/mutations/marketplace/addSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceApproveSupplier": {
+      "sdk_path": "Mutations.Marketplace.ApproveSupplier",
+      "module": "src/sdk/mutations/marketplace/approveSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRejectSupplier": {
+      "sdk_path": "Mutations.Marketplace.RejectSupplier",
+      "module": "src/sdk/mutations/marketplace/rejectSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSuspendSupplier": {
+      "sdk_path": "Mutations.Marketplace.SuspendSupplier",
+      "module": "src/sdk/mutations/marketplace/suspendSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceResumeSupplier": {
+      "sdk_path": "Mutations.Marketplace.ResumeSupplier",
+      "module": "src/sdk/mutations/marketplace/resumeSupplier.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSwitchSupplierModel": {
+      "sdk_path": "Mutations.Marketplace.SwitchSupplierModel",
+      "module": "src/sdk/mutations/marketplace/switchSupplierModel.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateMySupplierProfile": {
+      "sdk_path": "Mutations.Marketplace.UpdateMySupplierProfile",
+      "module": "src/sdk/mutations/marketplace/updateMySupplierProfile.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateCooperativeProfile": {
+      "sdk_path": "Mutations.Marketplace.UpdateCooperativeProfile",
+      "module": "src/sdk/mutations/marketplace/updateCooperativeProfile.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateReview": {
+      "sdk_path": "Mutations.Marketplace.CreateReview",
+      "module": "src/sdk/mutations/marketplace/createReview.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUpdateMyReview": {
+      "sdk_path": "Mutations.Marketplace.UpdateMyReview",
+      "module": "src/sdk/mutations/marketplace/updateMyReview.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetReviewStatus": {
+      "sdk_path": "Mutations.Marketplace.SetReviewStatus",
+      "module": "src/sdk/mutations/marketplace/setReviewStatus.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetInitiatorShare": {
+      "sdk_path": "Mutations.Marketplace.SetInitiatorShare",
+      "module": "src/sdk/mutations/marketplace/setInitiatorShare.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetReturnShare": {
+      "sdk_path": "Mutations.Marketplace.SetReturnShare",
+      "module": "src/sdk/mutations/marketplace/setReturnShare.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetAidLimit": {
+      "sdk_path": "Mutations.Marketplace.SetAidLimit",
+      "module": "src/sdk/mutations/marketplace/setAidLimit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSetBranchReserve": {
+      "sdk_path": "Mutations.Marketplace.SetBranchReserve",
+      "module": "src/sdk/mutations/marketplace/setBranchReserve.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDeleteBranchReserve": {
+      "sdk_path": "Mutations.Marketplace.DeleteBranchReserve",
+      "module": "src/sdk/mutations/marketplace/deleteBranchReserve.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignInvestAgreement": {
+      "sdk_path": "Mutations.Marketplace.SignInvestAgreement",
+      "module": "src/sdk/mutations/marketplace/signInvestAgreement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceInvestMoney": {
+      "sdk_path": "Mutations.Marketplace.InvestMoney",
+      "module": "src/sdk/mutations/marketplace/investMoney.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceCreateInvestProperty": {
+      "sdk_path": "Mutations.Marketplace.CreateInvestProperty",
+      "module": "src/sdk/mutations/marketplace/createInvestProperty.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceApproveInvestProperty": {
+      "sdk_path": "Mutations.Marketplace.ApproveInvestProperty",
+      "module": "src/sdk/mutations/marketplace/approveInvestProperty.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceSignInvestPropertyAct": {
+      "sdk_path": "Mutations.Marketplace.SignInvestPropertyAct",
+      "module": "src/sdk/mutations/marketplace/signInvestPropertyAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceDeclineInvestProperty": {
+      "sdk_path": "Mutations.Marketplace.DeclineInvestProperty",
+      "module": "src/sdk/mutations/marketplace/declineInvestProperty.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceClaimInvestment": {
+      "sdk_path": "Mutations.Marketplace.ClaimInvestment",
+      "module": "src/sdk/mutations/marketplace/claimInvestment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceUploadCooperativeLogo": {
+      "sdk_path": "Mutations.Marketplace.UploadCooperativeLogo",
+      "module": "src/sdk/mutations/marketplace/uploadCooperativeLogo.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRemoveCooperativeLogo": {
+      "sdk_path": "Mutations.Marketplace.RemoveCooperativeLogo",
+      "module": "src/sdk/mutations/marketplace/removeCooperativeLogo.ts",
+      "kind": "mutation",
+      "has_input": false
+    },
+    "marketplaceRefuseOrderAtBranch": {
+      "sdk_path": "Mutations.Marketplace.RefuseOrderAtBranch",
+      "module": "src/sdk/mutations/marketplace/refuseOrderAtBranch.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "marketplaceRefuseOrderPart": {
+      "sdk_path": "Mutations.Marketplace.RefuseOrderPart",
+      "module": "src/sdk/mutations/marketplace/refuseOrderPart.ts",
+      "kind": "mutation",
+      "has_input": true
+    }
+  }
+}

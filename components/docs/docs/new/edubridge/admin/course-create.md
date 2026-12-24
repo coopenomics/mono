@@ -35,3 +35,29 @@
 Шаг обложки по желанию. Обложка показывается в каталоге на плитке курса. Снимок лучше готовить размером 1600 на 900 в формате JPEG, PNG или WEBP. Без обложки плитка курса в каталоге пустая.
 
 Кнопка «Добавить курс» сохраняет курс черновиком и открывает его страницу. Первая группа открыта с набором, календарь занятий ждёт даты начала. В каталог курс попадает после нажатия «Опубликовать».
+
+## Разработчикам
+
+Мастер нового курса: курс, занятия и взнос, выдача доступа, первая группа и преподаватель.
+
+{{ app_operation("edubridge", "edubridgeCreateCourse", "Добавить курс (черновик)") }}
+
+{{ app_operation("edubridge", "edubridgeUpdateCourse", "Изменить курс") }}
+
+{{ app_operation("edubridge", "edubridgeSetCourseStatus", "Опубликовать или архивировать курс") }}
+
+{{ app_operation("edubridge", "edubridgeDeleteCourse", "Удалить курс") }}
+
+{{ app_operation("edubridge", "edubridgeCourseFeePreview", "Расчёт взноса по параметрам курса") }}
+
+{{ app_operation("edubridge", "edubridgeSections", "Разделы каталога и уровни") }}
+
+{{ app_operation("edubridge", "edubridgePlatformCourses", "Курсы и группы на площадке") }}
+
+{{ app_operation("edubridge", "edubridgeCreateGroup", "Открыть группу курса") }}
+
+{{ app_operation("edubridge", "edubridgeTeacherOptions", "Преподаватели для назначения") }}
+
+{{ app_operation("edubridge", "edubridgeCreateAssignment", "Допустить преподавателя к курсу") }}
+
+{{ app_operation("edubridge", "edubridgeSetGroupSchedule", "Задать расписание группы") }}

@@ -28,54 +28,14 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Список запросов на одобрение
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Chairman", "GetApprovals") }} | {{ get_graphql_doc("query.chairmanApprovals") }}
+{{ sdk_operation("Queries.Chairman.GetApprovals", "Список запросов на одобрение") }}
 
-{{ get_typedoc_desc("Queries.Chairman.GetApprovals") }}
+{{ sdk_operation("Queries.Chairman.GetApproval", "Один запрос на одобрение") }}
 
-{{ get_typedoc_input("Queries.Chairman.GetApprovals") }}
+{{ sdk_operation("Mutations.Chairman.ConfirmApprove", "Подтвердить одобрение") }}
 
-Результат:
-
-{{ get_typedoc_definition("Queries.Chairman.GetApprovals", "IOutput") }}
-
-### Один запрос на одобрение
-
-{{ get_sdk_doc("Queries", "Chairman", "GetApproval") }} | {{ get_graphql_doc("query.chairmanApproval") }}
-
-{{ get_typedoc_desc("Queries.Chairman.GetApproval") }}
-
-{{ get_typedoc_input("Queries.Chairman.GetApproval") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Chairman.GetApproval", "IOutput") }}
-
-### Подтвердить одобрение
-
-{{ get_sdk_doc("Mutations", "Chairman", "ConfirmApprove") }} | {{ get_graphql_doc("Mutation.chairmanConfirmApprove") }}
-
-{{ get_typedoc_desc("Mutations.Chairman.ConfirmApprove") }}
-
-{{ get_typedoc_input("Mutations.Chairman.ConfirmApprove") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Chairman.ConfirmApprove", "IOutput") }}
-
-### Отклонить одобрение
-
-{{ get_sdk_doc("Mutations", "Chairman", "DeclineApprove") }} | {{ get_graphql_doc("Mutation.chairmanDeclineApprove") }}
-
-{{ get_typedoc_desc("Mutations.Chairman.DeclineApprove") }}
-
-{{ get_typedoc_input("Mutations.Chairman.DeclineApprove") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Chairman.DeclineApprove", "IOutput") }}
+{{ sdk_operation("Mutations.Chairman.DeclineApprove", "Отклонить одобрение") }}
 
 {{ dev_blockchain_note() }}
-
-

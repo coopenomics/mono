@@ -16,32 +16,10 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Список документов
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Documents", "GetDocuments") }} | {{ get_graphql_doc("query.getDocuments") }}
+{{ sdk_operation("Queries.Documents.GetDocuments", "Список документов") }}
 
-{{ get_typedoc_desc("Queries.Documents.GetDocuments") }}
+{{ sdk_operation("Queries.Search.SearchDocuments", "Поиск документов") }}
 
-{{ get_typedoc_input("Queries.Documents.GetDocuments") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Documents.GetDocuments", "IOutput") }}
-
-### Поиск документов
-
-{{ get_sdk_doc("Queries", "Search", "SearchDocuments") }} | {{ get_graphql_doc("query.searchDocuments") }}
-
-{{ get_typedoc_desc("Queries.Search.SearchDocuments") }}
-
-{{ get_typedoc_input("Queries.Search.SearchDocuments") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Search.SearchDocuments", "IOutput") }}
-
-Класс для подписи содержимого документов: {{ get_class_doc("Classes", "Document") }}.
-
-
-
- 
+{{ sdk_class("Classes.Document", "Подпись содержимого документа") }}

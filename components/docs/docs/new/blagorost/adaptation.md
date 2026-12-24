@@ -29,3 +29,21 @@ scenario: blagorost/adaptation
 
 !!!warning "Подписание необратимо"
     Это формальное подключение к программе. Если позже вы захотите выйти — нужно будет пройти процедуру выхода через совет; кнопки «Удалить регистрацию» в интерфейсе нет.
+
+## Разработчикам
+
+Подключение пайщика к Благоросту: онбординг, соглашения и регистрация участника.
+
+{{ app_operation("blagorost", "capitalGetOnboardingState", "Состояние онбординга Благороста") }}
+
+{{ app_operation("blagorost", "capitalCompleteOnboardingStep", "Выполнить шаг онбординга") }}
+
+{{ app_operation("blagorost", "capitalGenerateCapitalizationAgreement", "Соглашение о Благоросте") }}
+
+{{ app_operation("blagorost", "capitalGenerateGenerationContract", "Договор участия") }}
+
+{{ app_operation("blagorost", "capitalGenerateRegistrationDocuments", "Пакет документов регистрации") }}
+
+{{ app_operation("blagorost", "capitalCompleteRegistration", "Завершить регистрацию") }}
+
+{{ app_operation("blagorost", "capitalRegisterContributor", "Зарегистрировать участника") }}

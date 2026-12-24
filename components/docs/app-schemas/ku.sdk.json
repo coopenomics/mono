@@ -1,0 +1,173 @@
+{
+  "package": "@voskhod/ku-frontend",
+  "operations": {
+    "kuDecision": {
+      "sdk_path": "Queries.Ku.GetDecision",
+      "module": "src/sdk/queries/Ku/getDecision.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuDecisions": {
+      "sdk_path": "Queries.Ku.GetDecisions",
+      "module": "src/sdk/queries/Ku/getDecisions.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuTrustRequests": {
+      "sdk_path": "Queries.Ku.GetTrustRequests",
+      "module": "src/sdk/queries/Ku/getTrustRequests.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuTrusteeDocuments": {
+      "sdk_path": "Queries.Ku.GetTrusteeDocuments",
+      "module": "src/sdk/queries/Ku/getTrusteeDocuments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuPowersOfAttorney": {
+      "sdk_path": "Queries.Ku.GetPowersOfAttorney",
+      "module": "src/sdk/queries/Ku/getPowersOfAttorney.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuBranches": {
+      "sdk_path": "Queries.Ku.GetBranches",
+      "module": "src/sdk/queries/Ku/getBranches.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuMyBranch": {
+      "sdk_path": "Queries.Ku.GetMyBranch",
+      "module": "src/sdk/queries/Ku/getMyBranch.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "kuApproveTrusted": {
+      "sdk_path": "Mutations.Ku.ApproveTrusted",
+      "module": "src/sdk/mutations/Ku/approveTrusted.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuCancelDecision": {
+      "sdk_path": "Mutations.Ku.CancelDecision",
+      "module": "src/sdk/mutations/Ku/cancelDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuCloseDecision": {
+      "sdk_path": "Mutations.Ku.CloseDecision",
+      "module": "src/sdk/mutations/Ku/closeDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuCreateDecision": {
+      "sdk_path": "Mutations.Ku.CreateDecision",
+      "module": "src/sdk/mutations/Ku/createDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuDeclineTrusted": {
+      "sdk_path": "Mutations.Ku.DeclineTrusted",
+      "module": "src/sdk/mutations/Ku/declineTrusted.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuExecDecision": {
+      "sdk_path": "Mutations.Ku.ExecDecision",
+      "module": "src/sdk/mutations/Ku/execDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateEstablishmentPetition": {
+      "sdk_path": "Mutations.Ku.GenerateEstablishmentPetition",
+      "module": "src/sdk/mutations/Ku/generateEstablishmentPetition.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateTrustedLiabilityAgreement": {
+      "sdk_path": "Mutations.Ku.GenerateTrustedLiabilityAgreement",
+      "module": "src/sdk/mutations/Ku/generateTrustedLiabilityAgreement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateMeetingBallot": {
+      "sdk_path": "Mutations.Ku.GenerateMeetingBallot",
+      "module": "src/sdk/mutations/Ku/generateMeetingBallot.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateMeetingDecision": {
+      "sdk_path": "Mutations.Ku.GenerateMeetingDecision",
+      "module": "src/sdk/mutations/Ku/generateMeetingDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateMeetingProposal": {
+      "sdk_path": "Mutations.Ku.GenerateMeetingProposal",
+      "module": "src/sdk/mutations/Ku/generateMeetingProposal.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateTrustedStatement": {
+      "sdk_path": "Mutations.Ku.GenerateTrustedStatement",
+      "module": "src/sdk/mutations/Ku/generateTrustedStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuJoinDecision": {
+      "sdk_path": "Mutations.Ku.JoinDecision",
+      "module": "src/sdk/mutations/Ku/joinDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuRequestTrusted": {
+      "sdk_path": "Mutations.Ku.RequestTrusted",
+      "module": "src/sdk/mutations/Ku/requestTrusted.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuStartDecision": {
+      "sdk_path": "Mutations.Ku.StartDecision",
+      "module": "src/sdk/mutations/Ku/startDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuVoteOnDecision": {
+      "sdk_path": "Mutations.Ku.VoteOnDecision",
+      "module": "src/sdk/mutations/Ku/voteOnDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateTrusteePowerOfAttorney": {
+      "sdk_path": "Mutations.Ku.GenerateTrusteePowerOfAttorney",
+      "module": "src/sdk/mutations/Ku/generateTrusteePowerOfAttorney.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateTrustedPowerOfAttorney": {
+      "sdk_path": "Mutations.Ku.GenerateTrustedPowerOfAttorney",
+      "module": "src/sdk/mutations/Ku/generateTrustedPowerOfAttorney.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuGenerateTrusteeLiabilityAgreement": {
+      "sdk_path": "Mutations.Ku.GenerateTrusteeLiabilityAgreement",
+      "module": "src/sdk/mutations/Ku/generateTrusteeLiabilityAgreement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuSignTrusteeAuthority": {
+      "sdk_path": "Mutations.Ku.SignTrusteeAuthority",
+      "module": "src/sdk/mutations/Ku/signTrusteeAuthority.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "kuSignTrusteeLiability": {
+      "sdk_path": "Mutations.Ku.SignTrusteeLiability",
+      "module": "src/sdk/mutations/Ku/signTrusteeLiability.ts",
+      "kind": "mutation",
+      "has_input": true
+    }
+  }
+}

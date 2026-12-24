@@ -1,8 +1,16 @@
 spectaql:
   targetDir: ./docs
 introspection:
-  # schemaFile: ./schema.gql
-  url: 'https://testnet.coopenomics.world/backend/v1/graphql'
+  # Объединённая SDL: ядро из `pnpm run generate-schema` + снимки схем
+  # приложений из `components/docs/app-schemas/manifest.json`. Собирается
+  # `node components/docs/build_combined_schema.mjs` в `schema.combined.gql`.
+  schemaFile: ./schema.combined.gql
+
+# SpectaQL требует URL сервера даже при сборке из schemaFile — он нужен для
+# отображения адреса API в примерах, интроспекция по нему не выполняется.
+servers:
+  - url: 'https://testnet.coopenomics.world/backend/v1/graphql'
+    description: 'GraphQL API кооператива (для кооператива подставляется его домен)'
 
 info:
   title: 'API-Документация'
@@ -33,4 +41,8 @@ info:
   # If you really want to hide the "Documentation by" at the bottom of your output, you can do so here
   # Default: false
   x-hidePoweredBy: true
+  x-introItems:
+    - title: 'Песочница GraphiQL'
+      url: '/graphql/sandbox/'
+      description: '[Открыть песочницу GraphiQL →](/graphql/sandbox/). Интерактивные запросы к testnet или своему серверу; схема берётся интроспекцией выбранной конечной точки.'
   # x-url: https://testnet.coopenomics.world/backend/v1/graphql

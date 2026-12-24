@@ -17,3 +17,15 @@ tags:
 ![Панель фонда](/assets/new/buh/funds/02-row.png)
 
 Нажатие на строку открывает справа панель фонда: остаток, кошелёк и счёт 86, вкладки «История» и «О фонде». Кнопка «Изменить» открывает правку описания и процента отчисления фонда.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Reports.ReportsFunds", "Фонды кооператива с остатками и оборотами") }}
+
+{{ sdk_operation("Queries.Reports.ReportsFundHistory", "Движения по фонду за период") }}
+
+{{ sdk_operation("Mutations.Reports.ReportsEditFund", "Изменить описание и процент отчислений фонда") }}

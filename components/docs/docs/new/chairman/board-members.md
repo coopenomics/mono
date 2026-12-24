@@ -16,17 +16,9 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Системная информация (в т.ч. состав совета)
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "System", "GetSystemInfo") }} | {{ get_graphql_doc("query.getSystemInfo") }}
-
-{{ get_typedoc_desc("Queries.System.GetSystemInfo") }}
-
-{{ get_typedoc_input("Queries.System.GetSystemInfo") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.System.GetSystemInfo", "IOutput") }}
+{{ sdk_operation("Queries.System.GetSystemInfo", "Системная информация (в т.ч. состав совета)") }}
 
 В ответе поле `board_members` (тип `BoardMember`) отражает текущий состав совета, отображаемый в интерфейсе.
 
@@ -35,4 +27,3 @@ tags:
 Транзакция в контракт `soviet`, действие `updateboard`; типы параметров — `cooptypes` → `SovietContract.Actions.Boards.UpdateBoard` (см. также `src/features/Cooperative/UpdateBoard` на десктопе).
 
 {{ dev_blockchain_note() }}
-
