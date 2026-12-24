@@ -55,8 +55,9 @@ description: "DocsSync — цикл актуализации документа�
 
 Доступные `app` в `ui-docs.yaml`: `soviet`, `chairman`, `expenses`, `cashier`,
 `reports`, `participant`, `marketplace`, `marketplace-keu`, `edubridge`,
-`blagorost` (`--group=pre`), `blagorost-voting` (`--group=voting`), `robot`,
-`chatcoop`, `cardcoop`, `ku` (внешние — из `core-apps.list`/`ui-apps.list`).
+`blagorost` (`--group=pre`), `blagorost-voting` (`--group=voting`), `auth` (вход, вступление в
+пайщики, восстановление доступа), `robot`, `chatcoop`, `cardcoop`, `ku`
+(внешние — из `core-apps.list`/`ui-apps.list`).
 
 Перед запуском ветку с правками нужно запушить в Gitea и обновить GitHub-зеркало:
 
@@ -146,6 +147,11 @@ grep).
 - **`app-ku`:** при правках сценариев/seed открывать PR в `C9S/app-ku`; в
   `core-apps.list`/`ui-apps.list` временно указывать ветку PR, после merge
   вернуть `dev`.
+- **Навигация `nav/platform.yml`:** не делать вложенную группу, где первым
+  пунктом лежит `registration/index.md`, а следом другие страницы —
+  `mkdocs-section-index` сворачивает её в один пункт, и `join`/`recover` пропадают
+  из меню. Пишите пункты плоско (`Вступление в кооператив: registration/index.md`,
+  `Вступить в пайщики: registration/join.md`, `Восстановление доступа: auth/recover.md`).
 
 ## Обновление прозы и навигации
 

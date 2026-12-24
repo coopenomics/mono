@@ -133,15 +133,26 @@ export default async ({ page, shot, env }) => {
     await shot(
       page,
       '07-intake',
-      'Шаг «Сведения о себе»: анкета выбранной программы — сопроводительное письмо совету кооператива и ссылка на резюме или портфолио. Поля необязательные, но помогают совету рассмотреть заявку.',
+      'Шаг «Сведения о себе»: анкета выбранной программы — сопроводительное письмо совету кооператива (не короче 200 символов) и ссылка на резюме или портфолио (необязательно).',
     );
     const letter = page.locator('textarea:visible').first();
-    await letter.fill('Разрабатываю веб-приложения на Vue и TypeScript, хочу участвовать в разработке цифрового кошелька и виджетов платформы.');
+    await letter.fill(
+      'Разрабатываю веб-приложения на Vue и TypeScript уже более семи лет: собирал личные кабинеты, платёжные формы и виджеты на Quasar. Хочу участвовать в разработке цифрового кошелька пайщика, экранов операций и виджетов платформы, готов вести задачи от макета до релиза и помогать с дизайн-системой.',
+    );
     const resume = page.locator('input[placeholder="https://"]:visible').first();
     if (await resume.isVisible().catch(() => false)) {
       await resume.fill('https://example.com/resume');
     }
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(400);
+    await page.waitForFunction(
+      () => {
+        const btn = Array.from(document.querySelectorAll('button'))
+          .filter((b) => /Продолжить/.test(b.textContent || '') && b.getBoundingClientRect().width > 0)
+          .pop();
+        return !!btn && !btn.disabled;
+      },
+      { timeout: 15_000 },
+    );
     await visibleButton(page, 'Продолжить').click();
   }
 
