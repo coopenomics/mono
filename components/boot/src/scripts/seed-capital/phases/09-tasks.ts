@@ -87,6 +87,7 @@ const TASKS: ITaskSeed[] = [
     estimate: 0,
     creators: ['ekaterina'],
     status: 'IN_PROGRESS',
+    worklog: 3,
   },
 ]
 

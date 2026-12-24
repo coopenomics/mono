@@ -45,6 +45,7 @@ export const meta = {
     'capital:06-create-project-koshelek',
     'capital:07-master-and-plan',
     'capital:07b-clearance-all',
+    'capital:08-investments', // запускает компонент в работу — иначе часы по DONE-задачам остаются «в работе»
     'capital:09-tasks',
   ],
 };
