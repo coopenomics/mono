@@ -186,8 +186,9 @@ gh workflow run preview.yml -R coopenomics/coopenomics.github.io \
 ### Открытые хвосты
 
 - После merge PR `C9S/app-ku#4` вернуть `scripts/blackbox/core-apps.list` и `ui-apps.list` на `dev`.
-- Вне текущего охвата остались `app-greetings` и `app-dadata` (нет страниц/сценариев), а также старые `auth/signin` и `registration/*` — отдельные задачи.
-- `docs/c28-124-screenshots-ci` → PR в Gitea `dev` с текстовым отчётом (после финального зелёного `blagorost` pre).
+- После merge PR `C9S/app-capital#21` (ветка `fix/c28-124-blagorost-offer-registry-id`, `91e468b`) вернуть `app-capital` в `scripts/blackbox/core-apps.list` на `dev`.
+- Вне текущего охвата остались `app-greetings` и `app-dadata` (нет страниц/сценариев) — отдельные задачи. Старые `auth/signin` и `registration/*` закрыты auth-итерацией (ниже).
+- `docs/c28-124-screenshots-ci` → PR в Gitea `dev` с текстовым отчётом (после финального зелёного `blagorost` pre и auth-итерации).
 
 ## Журнал хода работ (продолжение)
 
@@ -196,3 +197,22 @@ gh workflow run preview.yml -R coopenomics/coopenomics.github.io \
 - 2026-12-24 — `ku`: PR `C9S/app-ku#4` (ветка `fix/c28-124-ku-actions`), фаза 04 подписывает доверенность председателя участка с возвратом ключа фикстуры; полный прогон `ku` 51483192803 — 9/9 зелёных, кадры установлены.
 - 2026-12-24 — полный прогон `blagorost` pre (51488174406): 11/12, красный только `blagorost/investments` (кнопка шапки в host); исправлено в `6eeccf81e`, целевой зелёный прогон `investments` 51508745674 (1/1, кадры 01–04 установлены). `blagorost-voting` 51490363732 — 3/3 зелёных, кадры установлены. Финальный полный `blagorost` pre 51512607467 (коммит `d68cc0d24`) — 12/12 зелёных, 39 кадров установлены; неиспользуемых кадров и битых ссылок в `new/blagorost` нет. План синхронизируется с Blago C28-124.
 - 2026-12-24 — открыт PR #388 (https://git.coopenomics.world/C9S/mono/pulls/388) `docs/c28-124-screenshots-ci` → `dev` mergeable; отдельный PR `C9S/app-ku#4` mergeable; тело Blago C28-124 синхронизировано.
+
+## 6. Auth-итерация: вход, вступление в пайщики, восстановление доступа (24.12.2026)
+
+- [x] Сюита `auth` в `ui-docs.yaml`/`stack.sh`: `auth/signin` (переписан), `auth/signup` (новый), `auth/recover` (новый); раннер `run-auth-all.mjs`, чтение писем `lib/mailpit.mjs`.
+- [x] `auth/signin` + `auth/recover` — зелёные прогоны 51530110918; кадры установлены в `assets/new/auth/signin/{01-form,02-filled,03-set-password,04-wallet}.png` и `assets/new/auth/recover/{01-request…05-confirm-filled}.png`; старый `auth/signin/03-wallet.png` удалён.
+- [x] Переписаны страницы `new/auth/signin.md` и новая `new/auth/recover.md` под текущий CoopID-flow: «Пароль или ключ доступа», шаг «Придумайте пароль», восстановление одноразовой ссылкой из письма (5 минут) на экран «Новый пароль», старый пароль и ключ сгорают.
+- [x] Переписаны `new/registration/{index,join,accept}.md` под текущий мастер вступления (7/8 шагов). В `registration/join.md` демонстрируется «Программа Благорост» без индивидуальной анкеты; отмечено, что набор программ и дополнительных анкет зависит от установленных приложений (например, «Генерация» просит сопроводительное письмо и резюме), а частные анкеты описываются в документации приложения.
+- [x] `nav/platform.yml`: пункты «Пайщику» сделаны плоскими — «Вступление в кооператив», «Вступить в пайщики», «Принять пайщика», «Вход в систему», «Восстановление доступа»; вложенная группа сворачивалась `mkdocs-section-index` и скрывала вход/восстановление.
+- [x] Найден и исправлен дефект продукта `app-capital`: в `package.json` → `coopenomics.coreRegistries.agreements[blagorost_offer].registry_id` было `999` (снятый шаблон), из-за чего `generateRegistrationDocuments` падал `GENERATOR_DOCUMENT_TYPE_UNKNOWN: Документа с номером 999 в реестре нет — собрать его нельзя`. Открыт PR `C9S/app-capital#21` (ветка `fix/c28-124-blagorost-offer-registry-id`, коммит `91e468b`: 999 → 1000); в `scripts/blackbox/core-apps.list` временно указана эта ветка до merge.
+- [x] `auth/signup` — зелёный прогон **51546928029** (после фикса манифеста app-capital), 11 кадров `01-email-empty…11-pay-initial` установлены в `assets/new/registration/join/`; старые неиспользуемые `assets/new/register_*.png` и `accept_reg_*.png` (20 файлов) удалены, битых ссылок в auth/registration-страницах нет.
+- [x] Предпросмотр `https://coopenomics.github.io/` пересобран из `docs/c28-124-screenshots-ci`; проверены меню «Пайщику» и страницы `/platform/auth/signin/`, `/platform/auth/recover/`, `/platform/registration/join/`, новые `/assets/new/registration/join/*.png`.
+- [x] Скилл `docs-sync` дополнен признаком `GENERATOR_DOCUMENT_TYPE_UNKNOWN` (проверять `registry_id` в манифесте приложения, а не сценарий) и примером `app-capital#21`.
+
+### Третья волна: `app-capital#21` и фикс сценария
+
+- `auth/signup` падал на пустом `.statement`: в логе `coopback` — `Генерация документа: blagorost_offer (registry_id=999)`, ответ `generateRegistrationDocuments` 400 `Документа с номером 999 в реестре нет`. В `@coopenomics/docs-templates@1.6.21` `Registry.BlagorostOffer.registry_id = 1000`; в манифесте `app-capital` после выноса из ядра осталось `999`.
+- Исправлен манифест `app-capital` (PR #21), ветка подключена в `core-apps.list`; прогон 51546928029 прошёл весь мастер до экрана «Вступительный взнос». Кадры 08–11 проверены глазами: заявление сформировано, подпись нанесена, счёт 400.00 RUB с QR и кнопками «Скачать QR»/«Показать реквизиты».
+- Проза `auth/signin.md` и `auth/recover.md` сверена с кадрами (ссылки формы «Потеряли ключ?»/«Нет аккаунта?», заголовок «Куда прислать ссылку», экран «Новый пароль», меню стола пайщика и кнопка «Выйти из кабинета»). `registration/join.md` сверен с кадрами, добавлен раздел «Решение совета» с экранами ожидания/отказа.
+- Текстовые файлы для вычитки владельцем: `new/auth/signin.md`, `new/auth/recover.md`, `new/registration/{index,join,accept}.md`, `nav/platform.yml` (ранее в ветке также менялись тексты `new/blagorost/*`, `new/expenses/*`, `new/buh/funds.md`, `new/chairman/cooperative-params.md`, `new/participant/*`).
