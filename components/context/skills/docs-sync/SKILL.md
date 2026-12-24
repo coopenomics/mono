@@ -174,6 +174,14 @@ grep).
   закрыты `expenses/counterparties`, `reports/funds`, `chairman/cooperative-params`).
   Приложения без документации (`app-greetings`, `app-dadata`) — отдельные
   задачи, их не выдавать за покрытые.
+- **Техническая часть страниц «Разработчикам»** — свёрнутые аккордеоны SDK:
+  `{{ sdk_operation("Mutations.Accounts.RegisterAccount", "Зарегистрировать аккаунт") }}`,
+  `{{ sdk_class("Classes.Document", "Подпись документа ключом") }}`,
+  `{{ sdk_install() }}`. Одна строка макроса `main.py` собирает независимый
+  `<details>` с путём SDK, ссылками SDK/GraphQL, описанием TypeDoc, примером
+  вызова и `IOutput`; блоки открываются по несколько сразу и по умолчанию
+  свёрнуты. Не разворачивать цепочки мутаций и интерфейсов простынёй в тексте
+  страницы. Справочник макросов — `components/docs/macros-guide.md`.
 
 ## Предпросмотр ветки (внешний, GitHub Pages)
 

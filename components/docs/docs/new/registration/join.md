@@ -151,153 +151,75 @@ flowchart LR
 
 {{ dev_schema_source() }}
 
-### Конфигурация регистрации
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "System", "GetRegistrationConfig") }} | {{ get_graphql_doc("query.getRegistrationConfig") }}
+Установка пароля выполняется через CoopID (`@coopenomics/auth`, `migrate` с `rotate: false`), а не мутацией GraphQL. Вход после решения совета описан на странице [Вход в систему](../auth/signin.md).
 
-{{ get_typedoc_desc("Queries.System.GetRegistrationConfig") }}
+### Проверка и подтверждение почты
 
-{{ get_typedoc_input("Queries.System.GetRegistrationConfig") }}
+Перед отправкой кода стол проверяет, свободен ли адрес, затем просит сервер отправить код и подтверждает его введёнными цифрами.
 
-Результат:
+{{ sdk_operation("Queries.Auth.IsEmailRegistered", "Проверить, свободна ли почта") }}
 
-{{ get_typedoc_definition("Queries.System.GetRegistrationConfig", "IOutput") }}
+{{ sdk_operation("Mutations.Auth.RequestEmailVerification", "Отправить код подтверждения на почту") }}
 
-### Зарегистрировать аккаунт
+{{ sdk_operation("Mutations.Auth.ConfirmEmailVerification", "Подтвердить почту кодом из письма") }}
 
-{{ get_sdk_doc("Mutations", "Accounts", "RegisterAccount") }} | {{ get_graphql_doc("Mutation.registerAccount") }}
+### Анкета заявителя
 
-{{ get_typedoc_desc("Mutations.Accounts.RegisterAccount") }}
+Для организации и индивидуального предпринимателя анкета подсказывает реквизиты по ИНН; адрес можно выбрать из подсказок государственного реестра. Набор доступных подсказок зависит от страны в анкете.
 
-{{ get_typedoc_input("Mutations.Accounts.RegisterAccount") }}
+{{ sdk_operation("Queries.Registration.GetOrganizationLookupCountries", "Страны с поиском реквизитов по ИНН") }}
 
-Результат:
+{{ sdk_operation("Queries.Registration.LookupOrganization", "Найти сведения организации по ИНН") }}
 
-{{ get_typedoc_definition("Mutations.Accounts.RegisterAccount", "IOutput") }}
+{{ sdk_operation("Queries.Registration.LookupEntrepreneur", "Найти сведения индивидуального предпринимателя по ИНН") }}
 
-### Подтвердить адрес электронной почты
+{{ sdk_operation("Queries.Registration.GetAddressLookupCountries", "Страны с подсказками адреса") }}
 
-{{ get_graphql_doc("Mutation.verifyEmail") }}
+{{ sdk_operation("Queries.Registration.SuggestAddress", "Подсказать адрес по тексту") }}
 
-Отдельного экспортируемого модуля в `@coopenomics/sdk` для этой мутации нет.
+### Программа участия и дополнительная анкета
 
-### Сгенерировать пакет документов регистрации
+Сервер сам сообщает, какие программы доступны для выбранного типа аккаунта и какие анкеты расширений нужно заполнить. Набор зависит от установленных в кооперативе приложений.
 
-{{ get_sdk_doc("Mutations", "Registration", "GenerateRegistrationDocuments") }} | {{ get_graphql_doc("Mutation.generateRegistrationDocuments") }}
+{{ sdk_operation("Queries.System.GetRegistrationConfig", "Получить программы участия и анкеты вступления") }}
 
-{{ get_typedoc_desc("Mutations.Registration.GenerateRegistrationDocuments") }}
+### Создание учётной записи и пароля
 
-{{ get_typedoc_input("Mutations.Registration.GenerateRegistrationDocuments") }}
+Клиент заранее генерирует имя аккаунта и пару ключей вспомогательным классом SDK, затем отправляет анкету мутацией регистрации. Пароль ставится в контур CoopID отдельным вызовом.
 
-Результат:
+{{ sdk_class("Classes.Account", "Сгенерировать имя аккаунта и ключи") }}
 
-{{ get_typedoc_definition("Mutations.Registration.GenerateRegistrationDocuments", "IOutput") }}
+{{ sdk_operation("Mutations.Accounts.RegisterAccount", "Зарегистрировать аккаунт заявителя") }}
 
-### Соглашение о ЦПП «Цифровой кошелёк»
+### Документы, заявление и отправка в совет
 
-{{ get_sdk_doc("Mutations", "Agreements", "GenerateWalletAgreement") }} | {{ get_graphql_doc("Mutation.generateWalletAgreement") }}
+Стол запрашивает у сервера весь пакет документов регистрации: обязательные соглашения и соглашения программ, доступных в кооперативе. Каждый документ подписывается ключом заявителя на клиенте, после чего формируется заявление со ссылками на подписанные документы.
 
-{{ get_typedoc_desc("Mutations.Agreements.GenerateWalletAgreement") }}
+{{ sdk_operation("Mutations.Registration.GenerateRegistrationDocuments", "Сгенерировать пакет документов регистрации") }}
 
-{{ get_typedoc_input("Mutations.Agreements.GenerateWalletAgreement") }}
+{{ sdk_class("Classes.Document", "Подписать документ ключом пайщика") }}
 
-Результат:
+{{ sdk_class("Classes.Canvas", "Собственноручная подпись на холсте") }}
 
-{{ get_typedoc_definition("Mutations.Agreements.GenerateWalletAgreement", "IOutput") }}
+{{ sdk_operation("Mutations.Participants.GenerateParticipantApplication", "Сформировать заявление на вступление") }}
 
-### Политика конфиденциальности
+{{ sdk_operation("Mutations.Participants.RegisterParticipant", "Отправить заявление и подписанные документы в совет") }}
 
-{{ get_sdk_doc("Mutations", "Agreements", "GeneratePrivacyAgreement") }} | {{ get_graphql_doc("Mutation.generatePrivacyAgreement") }}
+### Вступительный взнос
 
-{{ get_typedoc_desc("Mutations.Agreements.GeneratePrivacyAgreement") }}
+После отправки заявления стол выставляет регистрационный платёж на вступительный и минимальный паевой взносы. В SDK есть два равных экспорта одной мутации `createInitialPayment`; рабочий стол вступления использует `Mutations.Participants.CreateInitialPayment`, алиас `Mutations.Gateway.CreateInitialPayment` оставлен для совместимости.
 
-{{ get_typedoc_input("Mutations.Agreements.GeneratePrivacyAgreement") }}
+{{ sdk_operation("Mutations.Participants.CreateInitialPayment", "Выставить регистрационный платёж") }}
 
-Результат:
+### Ожидание решения и исправление данных
 
-{{ get_typedoc_definition("Mutations.Agreements.GeneratePrivacyAgreement", "IOutput") }}
+Пока заявка ждёт оплату и решения совета, стол перечитывает аккаунт и при необходимости откатывает незавершённую регистрацию к редактированию данных. Если кооператив разветвлён, на шаге выбора участка читается список публичных кооперативных участков.
 
-### Соглашение об электронной подписи
+{{ sdk_operation("Queries.Accounts.GetAccount", "Прочитать состояние аккаунта и регистрации") }}
 
-{{ get_sdk_doc("Mutations", "Agreements", "GenerateSignatureAgreement") }} | {{ get_graphql_doc("Mutation.generateSignatureAgreement") }}
+{{ sdk_operation("Queries.Branches.GetBranches", "Получить список кооперативных участков") }}
 
-{{ get_typedoc_desc("Mutations.Agreements.GenerateSignatureAgreement") }}
-
-{{ get_typedoc_input("Mutations.Agreements.GenerateSignatureAgreement") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Agreements.GenerateSignatureAgreement", "IOutput") }}
-
-### Пользовательское соглашение
-
-{{ get_sdk_doc("Mutations", "Agreements", "GenerateUserAgreement") }} | {{ get_graphql_doc("Mutation.generateUserAgreement") }}
-
-{{ get_typedoc_desc("Mutations.Agreements.GenerateUserAgreement") }}
-
-{{ get_typedoc_input("Mutations.Agreements.GenerateUserAgreement") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Agreements.GenerateUserAgreement", "IOutput") }}
-
-### Зарегистрировать пайщика
-
-{{ get_sdk_doc("Mutations", "Participants", "RegisterParticipant") }} | {{ get_graphql_doc("Mutation.registerParticipant") }}
-
-{{ get_typedoc_desc("Mutations.Participants.RegisterParticipant") }}
-
-{{ get_typedoc_input("Mutations.Participants.RegisterParticipant") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Participants.RegisterParticipant", "IOutput") }}
-
-### Сохранить ключ (WIF)
-
-{{ get_sdk_doc("Mutations", "System", "SetWif") }} | {{ get_graphql_doc("Mutation.setWif") }}
-
-{{ get_typedoc_desc("Mutations.System.SetWif") }}
-
-{{ get_typedoc_input("Mutations.System.SetWif") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.System.SetWif", "IOutput") }}
-
-### Вход в систему
-
-{{ get_sdk_doc("Mutations", "Auth", "Login") }} | {{ get_graphql_doc("Mutation.login") }}
-
-{{ get_typedoc_desc("Mutations.Auth.Login") }}
-
-{{ get_typedoc_input("Mutations.Auth.Login") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Auth.Login", "IOutput") }}
-
-### Создать начальный платёж
-
-{{ get_sdk_doc("Mutations", "Gateway", "CreateInitialPayment") }} | {{ get_graphql_doc("Mutation.createInitialPayment") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.CreateInitialPayment") }}
-
-{{ get_typedoc_input("Mutations.Gateway.CreateInitialPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateInitialPayment", "IOutput") }}
-
-### Создать платёж (депозит)
-
-{{ get_sdk_doc("Mutations", "Gateway", "CreateDepositPayment") }} | {{ get_graphql_doc("Mutation.createDepositPayment") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.CreateDepositPayment") }}
-
-{{ get_typedoc_input("Mutations.Gateway.CreateDepositPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateDepositPayment", "IOutput") }}
+{{ sdk_operation("Mutations.Accounts.ResetRegistration", "Откатить незавершённую регистрацию к редактированию") }}
 

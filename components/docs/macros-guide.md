@@ -12,19 +12,37 @@ tags:
 - `{{ get_typedoc_input("Mutations.Gateway.CreateDepositPayment") }}` — пример вызова с типами `IInput`.
 - `{{ get_typedoc_definition("Mutations.Gateway.CreateDepositPayment", "IOutput") }}` — структура интерфейса (или любого указанного имени).
 - `{{ get_typedoc_desc("Classes.Canvas") }}` / `{{ get_typedoc_value("Zeus.PaymentStatus") }}` — описание/значение из `typedoc.json`.
-- `{{ get_class_doc("Classes", "Canvas") }}` — ссылка на класс или метод класса.
+- `{{ get_class_doc("Classes.Canvas") }}` / `{{ get_class_doc("Classes.Canvas", "getSignature") }}` — ссылка на класс или метод класса.
 
-Разворачиваемые блоки (аккордионы) в MkDocs:
+## Аккордеон операции SDK
 
-- Используйте HTML-детали:
-  ```markdown
-  <details>
-  <summary>Результат</summary>
+Для страниц «Разработчикам» одна строка собирает свёрнутый блок операции целиком
+(ссылки на SDK и GraphQL, описание TypeDoc, пример вызова через SDK и `IOutput`):
 
-  {{ get_typedoc_definition("Mutations.Accounts.RegisterAccount", "IOutput") }}
+```markdown
+{{ sdk_operation("Mutations.Accounts.RegisterAccount", "Зарегистрировать аккаунт") }}
+{{ sdk_operation("Queries.Auth.IsEmailRegistered", "Проверить, свободна ли почта") }}
+```
 
-  </details>
-  ```
+- Блоки — независимые `<details>`: можно раскрыть сразу несколько; по умолчанию все свёрнуты.
+- Заголовок — путь SDK (`Mutations.Accounts.RegisterAccount`) и подпись на русском.
+- `graphql="Mutation.chairmanConfirmApprove"` — явная ссылка GraphQL, если имя поля в схеме
+  не совпадает с последним сегментом пути SDK.
+- `expanded=True` — раскрыть блок сразу (по умолчанию свёрнут).
+- `{{ sdk_class("Classes.Document", "Подпись документа ключом") }}` — такой же блок для
+  вспомогательного класса SDK.
+- `{{ sdk_install() }}` — команда установки `@coopenomics/sdk` и ссылка на общий гайд SDK.
+
+Ручные `<details>` тоже работают (нужен атрибут `markdown="1"`):
+
+```markdown
+<details markdown="1">
+<summary>Результат</summary>
+
+{{ get_typedoc_definition("Mutations.Accounts.RegisterAccount", "IOutput") }}
+
+</details>
+```
 
 Файлы-источники:
 

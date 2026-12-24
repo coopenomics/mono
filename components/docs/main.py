@@ -1,5 +1,6 @@
 import os
 import json
+from html import escape
 
 def define_env(env):
     """Инициализация макросов для MkDocs"""
@@ -614,6 +615,120 @@ def define_env(env):
 
         return None
 
+    # ----------------------------------------------------------------
+    # Аккордеон операций SDK (запросы, мутации, классы)
+    # ----------------------------------------------------------------
+
+    def _usable_doc_block(value):
+        """Строка-предупреждение макроса (`⚠️ ...`) не должна попадать в свёрнутый блок."""
+        if not value:
+            return ""
+        text = value.strip()
+        return "" if text.startswith("⚠️") else value.strip()
+
+    def _graphql_ref_from_sdk(ref):
+        parts = ref.split(".")
+        if len(parts) < 2:
+            return None
+        root, method = parts[0], parts[-1]
+        if root == "Mutations":
+            return f"Mutation.{method[0].lower()}{method[1:]}"
+        if root == "Queries":
+            return f"Query.{method[0].lower()}{method[1:]}"
+        return None
+
+    def sdk_install(package="@coopenomics/sdk"):
+        """Короткая вводная с командой установки SDK для страниц «Разработчикам»."""
+        return (
+            f"Все запросы и мутации ниже вызываются через пакет `{package}` — "
+            "типизированный клиент GraphQL и вспомогательные классы работы с аккаунтом, подписью и документами.\n\n"
+            "```bash\n"
+            f"pnpm add {package}\n"
+            "```\n\n"
+            "Создание клиента и общие соглашения — в [документации SDK](/platform/installation/dev/sdk/)."
+        )
+
+    def sdk_operation(ref, title=None, graphql=None, expanded=False):
+        """
+        Свёрнутый блок одной операции SDK (запрос или мутация).
+
+        Одна строка в markdown даёт аккордеон `<details>`: заголовок с путём SDK,
+        ссылки на SDK и GraphQL, описание из TypeDoc, пример вызова и структуру
+        результата. Блоки независимы — можно раскрыть несколько сразу; по умолчанию
+        все свёрнуты. `graphql` можно передать явно, если имя в схеме отличается
+        от имени экспорта SDK; `expanded=True` — раскрыть блок сразу.
+        """
+        parts = ref.split(".")
+        root = parts[0] if parts else ""
+        kind = {"Mutations": "Мутация", "Queries": "Запрос"}.get(root, "")
+        title_html = f" — {escape(title)}" if title else ""
+        summary = (
+            f'<span class="sdk-operation__kind">{kind}</span> '
+            f"<code>{escape(ref)}</code>{title_html}"
+        ) if kind else (
+            f"<code>{escape(ref)}</code>{title_html}"
+        )
+
+        links = []
+        sdk_link = get_sdk_doc(*parts) if parts else ""
+        if "⚠️" not in sdk_link:
+            links.append(sdk_link)
+        gql_ref = graphql or _graphql_ref_from_sdk(ref)
+        if gql_ref:
+            links.append("GraphQL: " + get_graphql_doc(gql_ref))
+
+        body = []
+        if links:
+            body.append(" · ".join(links))
+
+        desc = _usable_doc_block(get_typedoc_desc(ref))
+        if desc:
+            body.append(desc)
+
+        input_code = _usable_doc_block(get_typedoc_input(ref))
+        if input_code:
+            body.append("**Вызов через SDK:**\n\n" + input_code)
+
+        output_code = _usable_doc_block(get_typedoc_definition(ref, "IOutput"))
+        if output_code:
+            body.append("**Результат:**\n\n" + output_code)
+
+        if not body:
+            body.append(f"⚠️ Документация для `{escape(ref)}` не найдена в TypeDoc.")
+
+        open_attr = " open" if expanded else ""
+        return (
+            f'<details class="sdk-operation"{open_attr} markdown="1">\n'
+            f"<summary>{summary}</summary>\n\n"
+            + "\n\n".join(body)
+            + "\n\n</details>"
+        )
+
+    def sdk_class(ref, title=None, expanded=False):
+        """Свёрнутый блок вспомогательного класса SDK (Classes.*)."""
+        parts = ref.split(".")
+        title_html = f" — {escape(title)}" if title else ""
+        summary = (
+            '<span class="sdk-operation__kind">Класс</span> '
+            f"<code>{escape(ref)}</code>{title_html}"
+        )
+        body = []
+        class_link = get_class_doc(ref) if ref else ""
+        if "⚠️" not in class_link:
+            body.append(class_link)
+        desc = _usable_doc_block(get_typedoc_desc(ref))
+        if desc:
+            body.append(desc)
+        if not body:
+            body.append(f"⚠️ Документация для `{escape(ref)}` не найдена в TypeDoc.")
+        open_attr = " open" if expanded else ""
+        return (
+            f'<details class="sdk-operation sdk-operation--class"{open_attr} markdown="1">\n'
+            f"<summary>{summary}</summary>\n\n"
+            + "\n\n".join(body)
+            + "\n\n</details>"
+        )
+
     def dev_schema_source():
         """Краткая отсылка к канонической GraphQL-схеме (для свёрнутых dev-блоков в MkDocs)."""
         return (
@@ -636,6 +751,9 @@ def define_env(env):
     # ----------------------------------------------------------------
     env.variables["dev_schema_source"] = dev_schema_source
     env.variables["dev_blockchain_note"] = dev_blockchain_note
+    env.variables["sdk_install"] = sdk_install
+    env.variables["sdk_operation"] = sdk_operation
+    env.variables["sdk_class"] = sdk_class
     env.variables["get_sdk_doc"] = get_sdk_doc
     env.variables["get_graphql_doc"] = get_graphql_doc
     env.variables["get_graphql_definition"] = get_graphql_definition
