@@ -15,3 +15,15 @@ tags:
 ![Процесс целиком](/assets/new/buh/processes/02-row.png)
 
 Нажатие на строку открывает справа процесс целиком: сумму, пайщика, назначение, даты и документы, ниже — операции и проводки процесса. Кнопка «На всю страницу» открывает процесс отдельной страницей.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Reports.ReportsProcesses", "Реестр процессов") }}
+
+{{ sdk_operation("Queries.Reports.ReportsProcess", "Процесс целиком") }}
+
+{{ sdk_operation("Queries.Reports.ReportsProcessContent", "Содержание процесса") }}

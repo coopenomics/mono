@@ -18,3 +18,27 @@ tags:
 ![Роль назначена](/assets/new/chairman/access-roles/03-assigned.png)
 
 После назначения пайщик появляется в списке держателей роли с датой и автором назначения, счётчик роли растёт. Кнопка «Снять» отзывает роль, пайщик теряет доступ, который она давала.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Управление доступом выдаёт пайщикам наборы возможностей и роли приложений. Эффективный доступ текущего пользователя читает запрос `getMyAccess`.
+
+{{ sdk_operation("Queries.Authorization.GetCapabilitySets", "Каталог наборов возможностей") }}
+
+{{ sdk_operation("Queries.Authorization.GetParticipantCapabilitySets", "Наборы возможностей пайщика") }}
+
+{{ sdk_operation("Queries.Authorization.GetMyAccess", "Эффективный доступ текущего пайщика") }}
+
+{{ sdk_operation("Mutations.Authorization.AssignCapabilitySet", "Назначить набор возможностей") }}
+
+{{ sdk_operation("Mutations.Authorization.RevokeCapabilitySet", "Отозвать набор возможностей") }}
+
+{{ sdk_operation("Queries.AccessRoles.GetAssignableRoles", "Роли приложений кооператива") }}
+
+{{ sdk_operation("Mutations.AccessRoles.AssignRole", "Назначить роль пайщику") }}
+
+{{ sdk_operation("Mutations.AccessRoles.RevokeRole", "Снять роль с пайщика") }}

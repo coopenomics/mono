@@ -60,6 +60,14 @@ description: "DocsSync — цикл актуализации документа�
   попадают в `/graphql/index.html`; отдельно коммитить `controller/docs`
   не требуется. Если снимок справочника ещё без якоря операции, макрос
   `sdk_operation` показывает имя поля GraphQL простым кодом.
+- Проверка ссылок: `python3 components/docs/check_docs_refs.py` сверяет
+  `sdk_operation`/`sdk_class`/`sdk_type`/`get_sdk_doc` с TypeDoc SDK и
+  `schema.gql`, а `get_graphql_doc` — с полями Query/Mutation. В `preview.yml`
+  и `publish-blago-docs.yaml` она идёт после генерации SDK/GraphQL-справочников;
+  отчёт пишется в Job Summary. `--write-coverage <файл>` сохраняет таблицу
+  «операция → страница». `preview.yml` запускается и по расписанию
+  (понедельник 04:00 UTC) из `dev` — еженедельная пересборка справочников и
+  предпросмотра.
 
 ## Сюиты и запуск в CI
 
@@ -187,6 +195,7 @@ grep).
 - **Техническая часть страниц «Разработчикам»** — свёрнутые аккордеоны SDK:
   `{{ sdk_operation("Mutations.Accounts.RegisterAccount", "Зарегистрировать аккаунт") }}`,
   `{{ sdk_class("Classes.Document", "Подпись документа ключом") }}`,
+  `{{ sdk_type("SignedBlockchainDocument", "Подписанный документ") }}`,
   `{{ sdk_install() }}`. Одна строка макроса `main.py` собирает независимый
   `<details>` с путём SDK, ссылками SDK/GraphQL, описанием TypeDoc, примером
   вызова и `IOutput`; блоки открываются по несколько сразу и по умолчанию

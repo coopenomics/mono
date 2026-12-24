@@ -20,3 +20,16 @@ tags:
 !!!danger "Не допускайте исчерпания квот"
     При полном расходовании ресурсов новые документы не обрабатываются, заявления не принимаются, решения совета не проходят.
 
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Квоты и автопополнение считает расширение `powerup`; приложения и пайщики видят списания в журнале уведомлений и настройках расширения.
+
+{{ sdk_operation("Queries.Extensions.GetExtensions", "Конфигурация PowerUp") }}
+
+{{ sdk_operation("Mutations.Extensions.UpdateExtension", "Сохранить настройки квот") }}
+
+{{ sdk_operation("Queries.Ledger2.GetLedger2Wallets", "Кошельки кооператива для остатка AXON") }}

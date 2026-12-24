@@ -626,15 +626,39 @@ def define_env(env):
         text = value.strip()
         return "" if text.startswith("⚠️") else value.strip()
 
+    def _typedoc_operation_name(ref):
+        """Реальное имя поля GraphQL из экспорта `name` модуля SDK (TypeDoc)."""
+        parts = ref.split(".")
+        if len(parts) < 2 or parts[0] not in {"Mutations", "Queries"}:
+            return None
+        node = find_variable(parts[:-1], parts[-1], typedoc_data)
+        if not node:
+            return None
+        children = node.get("children", [])
+        if not children and ref == "Mutations.System.SetWif":
+            node = find_variable(["Mutations", "System"], "SaveWif", typedoc_data)
+            children = node.get("children", []) if node else []
+        for child in children:
+            if child.get("name") == "name":
+                type_obj = child.get("type", {})
+                val = type_obj.get("value") if isinstance(type_obj, dict) else None
+                if isinstance(val, str):
+                    return val
+                dv = child.get("defaultValue")
+                if isinstance(dv, str) and len(dv) >= 2 and dv[0] in {"'", '"'}:
+                    return dv[1:-1]
+        return None
+
     def _graphql_ref_from_sdk(ref):
         parts = ref.split(".")
         if len(parts) < 2:
             return None
         root, method = parts[0], parts[-1]
+        op_name = _typedoc_operation_name(ref) or (method[0].lower() + method[1:])
         if root == "Mutations":
-            return f"Mutation.{method[0].lower()}{method[1:]}"
+            return f"Mutation.{op_name}"
         if root == "Queries":
-            return f"Query.{method[0].lower()}{method[1:]}"
+            return f"Query.{op_name}"
         return None
 
     _graphql_index_cache = {"checked": False, "content": ""}
@@ -750,6 +774,30 @@ def define_env(env):
             + "\n\n</details>"
         )
 
+    def sdk_type(ref, title=None, expanded=False):
+        """Свёрнутый блок типа/интерфейса из TypeDoc (например, GeneratedDocument)."""
+        title_html = f" — {escape(title)}" if title else ""
+        summary = (
+            '<span class="sdk-operation__kind">Тип</span> '
+            f"<code>{escape(ref)}</code>{title_html}"
+        )
+        body = []
+        desc = _usable_doc_block(get_typedoc_desc(ref))
+        if desc:
+            body.append(desc)
+        definition = _usable_doc_block(get_typedoc_definition(ref))
+        if definition:
+            body.append(definition)
+        else:
+            body.append(f"⚠️ Тип `{escape(ref)}` не найден в TypeDoc.")
+        open_attr = " open" if expanded else ""
+        return (
+            f'<details class="sdk-operation sdk-operation--type"{open_attr} markdown="1">\n'
+            f"<summary>{summary}</summary>\n\n"
+            + "\n\n".join(body)
+            + "\n\n</details>"
+        )
+
     def dev_schema_source():
         """Краткая отсылка к канонической GraphQL-схеме (для свёрнутых dev-блоков в MkDocs)."""
         return (
@@ -775,6 +823,7 @@ def define_env(env):
     env.variables["sdk_install"] = sdk_install
     env.variables["sdk_operation"] = sdk_operation
     env.variables["sdk_class"] = sdk_class
+    env.variables["sdk_type"] = sdk_type
     env.variables["get_sdk_doc"] = get_sdk_doc
     env.variables["get_graphql_doc"] = get_graphql_doc
     env.variables["get_graphql_definition"] = get_graphql_definition

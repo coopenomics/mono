@@ -27,3 +27,12 @@
     [:octicons-arrow-right-24: Открыть](admin/install.md)
 
 </div>
+
+## Разработчикам
+
+Робот совета — приложение каталога `@voskhod/autoboard`. GraphQL-операции робота объявляет схема приложения; в `@coopenomics/sdk` отдельных модулей нет. Запросы имеют префикс `autoboard*`:
+
+- **Чтение:** `autoboardCouncil`, `autoboardRegistry`, `autoboardJournal`, `autoboardKeys`, `autoboardKeyStatus`.
+- **Управление:** `autoboardDelegateKey` (передать ключ разрешения `robot`), `autoboardRevokeKey`, `autoboardRetryDecision` (повторить застрявшее решение).
+
+Делегирование и ключи хранятся в контракте `soviet`; ручной голос члена совета подписывается классом `Classes.Vote` и остаётся приоритетным. Полная схема — `schema.graphql` приложения `@voskhod/autoboard`.

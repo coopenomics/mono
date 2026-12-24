@@ -16,16 +16,6 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Сохранить WIF кооператива (`setWif`)
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Mutations", "System", "SetWif") }} | {{ get_graphql_doc("Mutation.setWif") }}
-
-{{ get_typedoc_desc("Mutations.System.SetWif") }}
-
-{{ get_typedoc_input("Mutations.System.SetWif") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.System.SetWif", "IOutput") }}
-
-
+{{ sdk_operation("Mutations.System.SetWif", "Сохранить WIF кооператива (setWif)") }}

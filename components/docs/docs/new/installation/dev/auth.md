@@ -1,61 +1,86 @@
-
-
 ## Аутентификация
 
-Система аутентификации платформы ЦК основана на цифровых подписях EOSIO. Каждый пользователь владеет парой криптографических ключей — приватным и публичным. Приватный ключ используется для создания цифровой подписи, а публичный ключ позволяет проверить подлинность этой подписи. Аутентификация происходит путем подписания случайного вызова сервера приватным ключом пользователя.
+Рабочий стол входит в систему через CoopID — OIDC-контур `@coopenomics/auth`. Пароль и зашифрованный приватный ключ хранятся в vault'е: пароль проверяется в authentik, ключ расшифровывается локально и подтверждает владение через timestamp-подпись. Платформа выдаёт два токена:
 
-В системе ЦК используется двухтокенная схема аутентификации:
-- **Access Token** — для доступа к API с коротким временем жизни
-- **Refresh Token** — для обновления access token с длительным временем жизни
+- **Access Token** — короткое время жизни, доступ к API;
+- **Refresh Token** — обновляет access token без повторного ввода пароля.
 
-Это обеспечивает баланс между безопасностью и удобством использования.
+```bash
+pnpm add @coopenomics/auth
+```
 
-### Вход в систему
-{{ get_sdk_doc("Mutations", "Auth", "Login") }} | {{ get_graphql_doc("Mutation.login") }}
+Модуль рассчитан на браузер и Node; токены и vault сохраняются через адаптер, переданный в `configureTokenStorage(storage)`.
 
-{{ get_typedoc_input("Mutations.Auth.Login") }}
+### Вход по паролю
 
-Результат:
+```typescript
+import { configureOidc, configureCoopId, configureTokenStorage } from '@coopenomics/auth'
 
-{{ get_typedoc_definition("Mutations.Auth.Login", "IOutput") }}
+configureOidc({ clientId, redirectUri })
+configureCoopId({ apiUrl })
+configureTokenStorage(storage)
 
-Процесс входа в систему:
-1. Клиент отправляет имя пользователя
-2. Сервер возвращает случайный challenge
-3. Клиент подписывает challenge приватным ключом
-4. Сервер проверяет подпись и выдает токены
+const result = await login({
+  issuer: COOPID_ISSUER,
+  email: 'member@example.com',
+  password: 'пароль',
+})
+// result: { accessToken, idToken, participantCertificate }
+```
 
-### Обновление токена
-{{ get_sdk_doc("Mutations", "Auth", "Refresh") }} | {{ get_graphql_doc("Mutation.refresh") }}
+Если на аккаунте подключён второй фактор, `login()` выбрасывает `AuthV2Error` с кодом `SecondFactorRequired`; в `details` лежат `challenge_token` и очередь факторов (`email`, `totp`). Код фактора подтверждает `confirmLoginFactor({ challengeToken, code })`, а письмо с кодом повторно запрашивает `resendLoginEmailCode(challengeToken)`. Последний фактор возвращает токены и устанавливает сессию.
 
-{{ get_typedoc_input("Mutations.Auth.Refresh") }}
+### Переход с ключа доступа на пароль
 
-Результат:
+Действующий пайщик, у которого есть только WIF-ключ, задаёт пароль через `migrate()`: владение ключом доказывается подписью, пароль шифрует vault, по умолчанию ключ ротируется в цепи. При регистрации нового аккаунта ключ ещё никому не показывался, поэтому передаётся `rotate: false`.
 
-{{ get_typedoc_definition("Mutations.Auth.Refresh", "IOutput") }}
+```typescript
+const { username } = await migrate({
+  email: 'member@example.com',
+  privateKey: '5K...',
+  newPassword: 'новый пароль',
+  rotate: true,
+})
+```
 
-Refresh token имеет более длительное время жизни и используется для получения новых access token без повторной аутентификации.
+### Восстановление доступа
 
-### Выход из системы
-{{ get_sdk_doc("Mutations", "Auth", "Logout") }} | {{ get_graphql_doc("Mutation.logout") }}
+Восстановление идёт по одноразовой ссылке из письма (действует 5 минут): `recover(email)` запрашивает письмо, `recoveryContext(token)` сообщает почту и нужен ли код 2FA, `loginWithMagicLink()` задаёт новый пароль, генерирует новую пару ключей, ротирует ключ в цепи и сразу входит.
 
-{{ get_typedoc_input("Mutations.Auth.Logout") }}
+```typescript
+await recover(email)
+const context = await recoveryContext(token) // { email, twoFactorRequired }
 
-Результат:
+await loginWithMagicLink({
+  issuer: COOPID_ISSUER,
+  email: context.email,
+  token,
+  totp, // если context.twoFactorRequired
+  newPassword: 'новый пароль',
+  storage,
+})
+```
 
-{{ get_typedoc_definition("Mutations.Auth.Logout", "IOutput") }}
+### Выход и восстановление сессии
 
-При выходе из системы refresh token добавляется в черный список, что делает невозможным его дальнейшее использование.
+`logout({ apiUrl, refreshToken, accessToken })` отзывает токены на сервере и всегда затирает локальный keystore и сессию, даже если сервер недоступен. При загрузке страницы `restoreSession()` восстанавливает сохранённую сессию, `getAccessToken()` возвращает действующий access token с обновлением через refresh. Хранилище токенов задаёт `configureTokenStorage()`.
+
+### GraphQL-мутации Auth (совместимость)
+
+В `@coopenomics/sdk` остаются мутации старого контура аутентификации. Рабочий стол пайщика использует CoopID-функции выше; мутации ниже нужны интеграциям, работающим напрямую с GraphQL.
+
+{{ sdk_operation("Mutations.Auth.Login", "Вход по ключу (совместимость)") }}
+
+{{ sdk_operation("Mutations.Auth.Refresh", "Обновить access token") }}
+
+{{ sdk_operation("Mutations.Auth.Logout", "Выйти из системы") }}
 
 ## Роли и права доступа
 
 Система поддерживает следующие роли:
 
-- **chairman** — председатель совета (полные права)
+- **chairman** — председатель совета (полные права);
+- **member** — член совета (ограниченные права);
+- **user** — пайщик (минимальные права).
 
-- **member** — член совета (ограниченные права)
-
-- **user** — пайщик (минимальные права)
-
-Установка прав доступа осуществляется автоматически на основании событий блокчейна, таких как приём нового пайщика или добавления пайщика в совет кооператива. Проверка прав доступа осуществляется для каждого GraphQL запроса/мутации/подписки.
-
+Установка прав доступа происходит автоматически по событиям блокчейна: приём нового пайщика, добавление пайщика в совет кооператива. Проверка прав выполняется для каждого GraphQL-запроса, мутации и подписки.

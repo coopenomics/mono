@@ -45,77 +45,18 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Повестка совета
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Agenda", "GetAgenda") }} | {{ get_graphql_doc("query.getAgenda") }}
+{{ sdk_operation("Queries.Agenda.GetAgenda", "Повестка совета") }}
 
-{{ get_typedoc_desc("Queries.Agenda.GetAgenda") }}
+{{ sdk_operation("Queries.Documents.GetDocuments", "Документы (контекст вопросов)") }}
 
-{{ get_typedoc_input("Queries.Agenda.GetAgenda") }}
+{{ sdk_operation("Mutations.FreeDecisions.CreateProjectOfFreeDecision", "Свободное решение: создать проект") }}
 
-Результат:
+{{ sdk_operation("Mutations.FreeDecisions.GenerateFreeDecision", "Свободное решение: сгенерировать документ") }}
 
-{{ get_typedoc_definition("Queries.Agenda.GetAgenda", "IOutput") }}
+{{ sdk_operation("Mutations.FreeDecisions.GenerateProjectOfFreeDecision", "Свободное решение: сгенерировать проект") }}
 
-### Документы (контекст вопросов)
-
-{{ get_sdk_doc("Queries", "Documents", "GetDocuments") }} | {{ get_graphql_doc("query.getDocuments") }}
-
-{{ get_typedoc_desc("Queries.Documents.GetDocuments") }}
-
-{{ get_typedoc_input("Queries.Documents.GetDocuments") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Documents.GetDocuments", "IOutput") }}
-
-### Свободное решение: создать проект
-
-{{ get_sdk_doc("Mutations", "FreeDecisions", "CreateProjectOfFreeDecision") }} | {{ get_graphql_doc("Mutation.createProjectOfFreeDecision") }}
-
-{{ get_typedoc_desc("Mutations.FreeDecisions.CreateProjectOfFreeDecision") }}
-
-{{ get_typedoc_input("Mutations.FreeDecisions.CreateProjectOfFreeDecision") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.FreeDecisions.CreateProjectOfFreeDecision", "IOutput") }}
-
-### Свободное решение: сгенерировать документ
-
-{{ get_sdk_doc("Mutations", "FreeDecisions", "GenerateFreeDecision") }} | {{ get_graphql_doc("Mutation.generateFreeDecision") }}
-
-{{ get_typedoc_desc("Mutations.FreeDecisions.GenerateFreeDecision") }}
-
-{{ get_typedoc_input("Mutations.FreeDecisions.GenerateFreeDecision") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.FreeDecisions.GenerateFreeDecision", "IOutput") }}
-
-### Свободное решение: сгенерировать проект
-
-{{ get_sdk_doc("Mutations", "FreeDecisions", "GenerateProjectOfFreeDecision") }} | {{ get_graphql_doc("Mutation.generateProjectOfFreeDecision") }}
-
-{{ get_typedoc_desc("Mutations.FreeDecisions.GenerateProjectOfFreeDecision") }}
-
-{{ get_typedoc_input("Mutations.FreeDecisions.GenerateProjectOfFreeDecision") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.FreeDecisions.GenerateProjectOfFreeDecision", "IOutput") }}
-
-### Свободное решение: опубликовать проект
-
-{{ get_sdk_doc("Mutations", "FreeDecisions", "PublishProjectOfFreeDecision") }} | {{ get_graphql_doc("Mutation.publishProjectOfFreeDecision") }}
-
-{{ get_typedoc_desc("Mutations.FreeDecisions.PublishProjectOfFreeDecision") }}
-
-{{ get_typedoc_input("Mutations.FreeDecisions.PublishProjectOfFreeDecision") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.FreeDecisions.PublishProjectOfFreeDecision", "IOutput") }}
+{{ sdk_operation("Mutations.FreeDecisions.PublishProjectOfFreeDecision", "Свободное решение: опубликовать проект") }}
 
 {{ dev_blockchain_note() }}
-

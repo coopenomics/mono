@@ -156,5 +156,36 @@ flowchart TB
     style H fill:#ffebee
 ```
 
+## Разработчикам
 
+Общие собрания ведутся через запросы и мутации пространства `Meet`; подписи документов накладываются классом `Classes.Document`.
 
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Meet.GetMeet", "Одно собрание") }}
+
+{{ sdk_operation("Queries.Meet.GetMeets", "Список собраний") }}
+
+{{ sdk_operation("Mutations.Meet.CreateAnnualGeneralMeet", "Создать общее собрание") }}
+
+{{ sdk_operation("Mutations.Meet.GenerateAnnualGeneralMeetAgendaDocument", "Сгенерировать повестку общего собрания") }}
+
+{{ sdk_operation("Mutations.Meet.GenerateSovietDecisionOnAnnualMeetDocument", "Сгенерировать решение совета о созыве") }}
+
+{{ sdk_operation("Mutations.Meet.GenerateAnnualGeneralMeetNotificationDocument", "Сгенерировать уведомление о собрании") }}
+
+{{ sdk_operation("Mutations.Meet.NotifyOnAnnualGeneralMeet", "Уведомить о проведении собрания") }}
+
+{{ sdk_operation("Mutations.Meet.GenerateBallotForAnnualGeneralMeetDocument", "Сгенерировать бюллетень для голосования") }}
+
+{{ sdk_operation("Mutations.Meet.VoteOnAnnualGeneralMeet", "Голосовать на общем собрании") }}
+
+{{ sdk_operation("Mutations.Meet.SignByPresiderOnAnnualGeneralMeet", "Подпись председателя по итогам собрания") }}
+
+{{ sdk_operation("Mutations.Meet.SignBySecretaryOnAnnualGeneralMeet", "Подпись секретаря по итогам собрания") }}
+
+{{ sdk_operation("Mutations.Meet.GenerateAnnualGeneralMeetDecisionDocument", "Сгенерировать протокол решения общего собрания") }}
+
+{{ sdk_operation("Mutations.Meet.RestartAnnualGeneralMeet", "Перезапустить общее собрание") }}

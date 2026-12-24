@@ -66,3 +66,29 @@ scenario: auth/recover
 Если ссылка истекла или не открывается, вернитесь на экран восстановления и
 запросите новую. Если почта тоже недоступна — обратитесь к председателю или в
 службу поддержки кооператива.
+
+## Разработчикам
+
+Восстановление доступа выполняют функции пакета `@coopenomics/auth`:
+
+```typescript
+import { recover, recoveryContext, loginWithMagicLink } from '@coopenomics/auth'
+
+// 1. Запросить одноразовую ссылку на почту (ответ сервера не раскрывает существование аккаунта)
+await recover(email)
+
+// 2. Открыть контекст ссылки: почта и признак обязательного 2FA
+const context = await recoveryContext(token) // { email, twoFactorRequired }
+
+// 3. Задать новый пароль: ключ перевыпускается, старый пароль и ключ перестают действовать
+await loginWithMagicLink({
+  issuer: COOPID_ISSUER,
+  email: context.email,
+  token,
+  totp, // если context.twoFactorRequired
+  newPassword,
+  storage,
+})
+```
+
+После подтверждения сервер ротирует ключ в цепи и сжигает ссылку. Подробнее — [Аутентификация](../installation/dev/auth.md).

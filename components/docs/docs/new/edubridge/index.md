@@ -41,3 +41,14 @@
     [:octicons-arrow-right-24: Открыть](teacher/)
 
 </div>
+
+## Разработчикам
+
+Стол образования — приложение каталога `@voskhod/edubridge`. GraphQL-операции имеют префикс `edubridge*` (51 запрос и 53 мутации в схеме приложения) и доступны через общий GraphQL-шлюз узла; фронтенд использует `@coopenomics/sdk` и `@coopenomics/ui-kit`.
+
+- **Каталог и ученик:** `edubridgeCatalog`, `edubridgeCourse`, `edubridgeOpenGroups`, `edubridgeSubscribe`, `edubridgeMyEnrollments`, `edubridgeMyContributions`, `edubridgeMyAssignments`.
+- **Администратор школы:** `edubridgeSections`, `edubridgeCreateCourse`, `edubridgeUpdateCourse`, `edubridgeSetCourseStatus`, `edubridgeCreateGroup`, `edubridgeSetGroupSchedule`, `edubridgePlatformCourses`, `edubridgeSetConnectorCredentials`, `edubridgeSetEconomySettings`, `edubridgeSetTeacherRate`, `edubridgeCreateExpense`.
+- **Преподаватель:** `edubridgeLessonCalendar`, `edubridgeGroupLessons`, `edubridgePlanLesson`, `edubridgeMoveLesson`, `edubridgeCancelLesson`, `edubridgeReportLesson`, `edubridgeSubmitContribution`, `edubridgeTeacherContracts`.
+- **Выплаты и возвраты:** `edubridgeRequestShareReturn`, `edubridgeMySettlement`, `edubridgeMyGuarantees`, `edubridgeGuaranteeStatement`.
+
+Полный перечень — в `schema.graphql` приложения `@voskhod/edubridge`.

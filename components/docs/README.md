@@ -39,3 +39,17 @@ components/docs/
 MONO_DIR=/путь/к/mono bash /путь/к/coopenomics-docs/newsite/build.sh
 python3 -m http.server 8000 --directory /путь/к/coopenomics-docs/site-preview
 ```
+
+## GraphQL-справочник (SpectaQL)
+
+`components/controller/docs/index.html` — снимок справочника в репозитории; в CI его
+пересобирают из локальной схемы перед сборкой сайта. Локально без запуска backend:
+
+```bash
+pnpm --filter @coopenomics/controller run generate-schema
+pnpm --filter @coopenomics/controller run docs
+```
+
+Первая команда строит `components/controller/schema.gql` из code-first описания,
+вторая собирает `components/controller/docs` по `spectaql-config.yml` с
+`introspection.schemaFile: ./schema.gql` и `servers.url` для адреса API.

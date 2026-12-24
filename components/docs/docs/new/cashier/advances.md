@@ -20,3 +20,19 @@ tags:
 ![Записка аванса](/assets/new/cashier/advances/03-proposal.png)
 
 Нажатие на строку открывает служебную записку, из которой выдан аванс.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expense.ExpenseAdvancesByCooperative", "Список авансов кооператива") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка аванса") }}
+
+{{ sdk_operation("Mutations.Expense.ReportExpenseItem", "Отчитаться по авансу") }}
+
+{{ sdk_operation("Mutations.Expense.ReturnExpenseItem", "Вернуть остаток аванса") }}
+
+{{ sdk_operation("Mutations.Expense.OverspendExpenseItem", "Доплатить перерасход по авансу") }}

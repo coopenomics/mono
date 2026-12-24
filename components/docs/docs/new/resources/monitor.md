@@ -19,3 +19,14 @@ tags:
   <img src="/assets/new/monitor_2.png" alt="монитор2" />
 </div>
 
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Монитор ресурсов читает счётчики и пороги из конфигурации расширения `powerup`; изменения сохраняет `updateExtension`.
+
+{{ sdk_operation("Queries.Extensions.GetExtensions", "Конфигурация PowerUp и расширений") }}
+
+{{ sdk_operation("Mutations.Extensions.UpdateExtension", "Сохранить пороги и лимиты PowerUp") }}

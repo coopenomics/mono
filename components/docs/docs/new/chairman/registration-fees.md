@@ -16,6 +16,8 @@ tags:
 
 {{ dev_schema_source() }}
 
+{{ sdk_install() }}
+
 ### Где хранятся суммы взносов
 
 Отдельной мутации GraphQL «только взносы» в схеме нет. Величины хранятся в строке кооператива в таблице `coops` контракта `registrator` (поля `initial`, `minimum`, `org_initial`, `org_minimum` в `cooptypes`: `RegistratorContract.Tables.Cooperatives.ICooperative`). Рабочий стол читает их через RPC (`fetchTable` → `src/entities/Cooperative/api`).
@@ -25,6 +27,3 @@ tags:
 Действие `updatecoop` контракта `registrator`, тип `RegistratorContract.Actions.UpdateCoop` (`src/features/Cooperative/UpdateCoop` на десктопе).
 
 {{ dev_blockchain_note() }}
-
-
-

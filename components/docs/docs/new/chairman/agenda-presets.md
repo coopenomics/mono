@@ -14,3 +14,21 @@ tags:
 ![Предложение повестки](/assets/new/chairman/agenda-presets/02-dialog.png)
 
 Окно «Предложение повестки» показывает вопрос на повестке и проект решения с текстом положения. Кнопка «Создать предложение» заводит проект решения и ставит вопрос в повестку совета.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Пресет собирает документы типового вопроса и ставит его в повестку теми же мутациями свободных решений, что и ручное предложение.
+
+{{ sdk_operation("Mutations.FreeDecisions.CreateProjectOfFreeDecision", "Создать проект свободного решения") }}
+
+{{ sdk_operation("Queries.Documents.GetDocuments", "Документы проекта для пресета") }}
+
+{{ sdk_operation("Mutations.FreeDecisions.GenerateProjectOfFreeDecision", "Сгенерировать документ проекта свободного решения") }}
+
+{{ sdk_operation("Mutations.FreeDecisions.PublishProjectOfFreeDecision", "Опубликовать проект и поставить вопрос в повестку") }}
+
+{{ sdk_operation("Mutations.FreeDecisions.GenerateFreeDecision", "Сгенерировать документ свободного решения") }}

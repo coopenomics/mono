@@ -208,4 +208,3 @@ flowchart LR
 {{ sdk_operation("Queries.Branches.GetBranches", "Получить список кооперативных участков") }}
 
 {{ sdk_operation("Mutations.Accounts.ResetRegistration", "Откатить незавершённую регистрацию к редактированию") }}
-

@@ -16,3 +16,23 @@ tags:
 ![Служебная записка](/assets/new/council/expenses/02-expense.png)
 
 Нажатие на строку открывает записку. Сверху состояние, на кадре «Подан». Сводка повторяет автора, кооператив, кошелёк, суммы, даты и хэш записки. Блок «Документы» показывает подписанную служебную записку. Ниже строки расходов с получателем, способом оплаты и суммой.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Реестр расходов совета показывает служебные записки и их строки; выплаты идут через платежи и решения совета.
+
+{{ sdk_operation("Queries.Expense.ExpenseProposalsByCooperative", "Список служебных записок") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка целиком") }}
+
+{{ sdk_operation("Mutations.Expense.CreateExpenseProposal", "Создать служебную записку о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.GenerateExpenseProposalStatementDocument", "Сгенерировать заявление о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.GenerateExpenseProposalDecisionDocument", "Сгенерировать решение совета о расходе") }}
+
+{{ sdk_operation("Mutations.Expense.SubmitExpenseReport", "Закрыть расход") }}

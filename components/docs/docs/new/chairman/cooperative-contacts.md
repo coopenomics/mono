@@ -16,17 +16,9 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Системная информация (в т.ч. публичные контакты)
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "System", "GetSystemInfo") }} | {{ get_graphql_doc("query.getSystemInfo") }}
-
-{{ get_typedoc_desc("Queries.System.GetSystemInfo") }}
-
-{{ get_typedoc_input("Queries.System.GetSystemInfo") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.System.GetSystemInfo", "IOutput") }}
+{{ sdk_operation("Queries.System.GetSystemInfo", "Системная информация (в т.ч. публичные контакты)") }}
 
 В ответе поле `contacts` (`ContactsDTO`: телефон, email и др.) соответствует блоку контактов в подвале сайта и на странице «Контакты» у пайщика.
 
@@ -35,5 +27,3 @@ tags:
 Отдельной GraphQL-мутации «только контакты кооператива» нет. Действие `updateaccnt` контракта `registrator` с `meta` в виде JSON (`RegistratorContract.Actions.UpdateAccount`, поля `phone` и `email` в `IAccountMeta` из `@coopenomics/docs-templates`; см. `src/features/User/UpdateMeta` на десктопе).
 
 {{ dev_blockchain_note() }}
-
-

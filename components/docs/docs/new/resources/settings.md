@@ -13,3 +13,14 @@ tags:
   <img src="/assets/new/monitor_settings.png" alt="монитор настройки" />
 </div>
 
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+Настройки аренды сохраняются в конфигурации расширения `powerup` мутацией `updateExtension`.
+
+{{ sdk_operation("Queries.Extensions.GetExtensions", "Текущая конфигурация PowerUp") }}
+
+{{ sdk_operation("Mutations.Extensions.UpdateExtension", "Сохранить настройки аренды") }}

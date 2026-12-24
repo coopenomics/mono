@@ -16,52 +16,12 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Список платёжных методов
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "PaymentMethods", "GetPaymentMethods") }} | {{ get_graphql_doc("query.getPaymentMethods") }}
+{{ sdk_operation("Queries.PaymentMethods.GetPaymentMethods", "Список платёжных методов") }}
 
-{{ get_typedoc_desc("Queries.PaymentMethods.GetPaymentMethods") }}
+{{ sdk_operation("Mutations.PaymentMethods.AddPaymentMethod", "Добавить реквизиты") }}
 
-{{ get_typedoc_input("Queries.PaymentMethods.GetPaymentMethods") }}
+{{ sdk_operation("Mutations.PaymentMethods.UpdateBankAccount", "Обновить банковский счёт") }}
 
-Результат:
-
-{{ get_typedoc_definition("Queries.PaymentMethods.GetPaymentMethods", "IOutput") }}
-
-### Добавить реквизиты
-
-{{ get_sdk_doc("Mutations", "PaymentMethods", "AddPaymentMethod") }} | {{ get_graphql_doc("Mutation.addPaymentMethod") }}
-
-{{ get_typedoc_desc("Mutations.PaymentMethods.AddPaymentMethod") }}
-
-{{ get_typedoc_input("Mutations.PaymentMethods.AddPaymentMethod") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.PaymentMethods.AddPaymentMethod", "IOutput") }}
-
-### Обновить банковский счёт
-
-{{ get_sdk_doc("Mutations", "PaymentMethods", "UpdateBankAccount") }} | {{ get_graphql_doc("Mutation.updateBankAccount") }}
-
-{{ get_typedoc_desc("Mutations.PaymentMethods.UpdateBankAccount") }}
-
-{{ get_typedoc_input("Mutations.PaymentMethods.UpdateBankAccount") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.PaymentMethods.UpdateBankAccount", "IOutput") }}
-
-### Удалить платёжный метод
-
-{{ get_sdk_doc("Mutations", "PaymentMethods", "DeletePaymentMethod") }} | {{ get_graphql_doc("Mutation.deletePaymentMethod") }}
-
-{{ get_typedoc_desc("Mutations.PaymentMethods.DeletePaymentMethod") }}
-
-{{ get_typedoc_input("Mutations.PaymentMethods.DeletePaymentMethod") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.PaymentMethods.DeletePaymentMethod", "IOutput") }}
-
-
+{{ sdk_operation("Mutations.PaymentMethods.DeletePaymentMethod", "Удалить платёжный метод") }}

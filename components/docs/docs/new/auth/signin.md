@@ -86,3 +86,28 @@ scenario: auth/signin
   запросите код повторно; код из приложения-аутентификатора действует 30 секунд.
 - **Страница недоступна или «Техническое обслуживание»** — подождите несколько
   минут и обновите страницу; если не помогает, обратитесь в поддержку.
+
+## Разработчикам
+
+Вход выполняет пакет `@coopenomics/auth` (CoopID): пароль проверяется в authentik, приватный ключ расшифровывается локально, владение подтверждается timestamp-подписью.
+
+```bash
+pnpm add @coopenomics/auth
+```
+
+```typescript
+import { configureOidc, configureCoopId, configureTokenStorage, login, confirmLoginFactor } from '@coopenomics/auth'
+
+configureOidc({ clientId, redirectUri })
+configureCoopId({ apiUrl })
+configureTokenStorage(storage)
+
+// Вход по почте и паролю
+const session = await login({ issuer: COOPID_ISSUER, email, password })
+
+// Если включён второй фактор, login() бросает AuthV2Error с кодом SecondFactorRequired;
+// challenge_token и очередь факторов (email, totp) лежат в details
+const result = await confirmLoginFactor({ challengeToken, code })
+```
+
+Вход по ключу доступа WIF ведёт на шаг задания пароля и выполняет `migrate({ email, privateKey, newPassword, rotate: true })`: ключ ротируется в цепи, в шифрованном vault'е сохраняется новый ключ. Подробнее — [Аутентификация](../installation/dev/auth.md).

@@ -35,3 +35,14 @@ tags:
 ## Подключение
 
 Стол заказов подключается в три уровня: кооператив принимает целевую потребительскую программу (раздел [Подключение](connection/coop-accept-cpp.md)), пайщик выбирает её при вступлении или подписывает оферту при первом входе на стол. Пока программа не принята кооперативом, столы недоступны.
+
+## Разработчикам
+
+Стол заказов — приложение каталога `@voskhod/marketplace`. Его GraphQL-схема живёт в репозитории приложения и подключается к общему GraphQL-шлюзу узла; операции имеют префикс `marketplace*` (в схеме приложения 114 запросов и 109 мутаций). Фронтенд использует `@coopenomics/sdk` и `@coopenomics/ui-kit`.
+
+- **Каталог и заказчик:** `marketplaceListCatalog`, `marketplaceGetOffer`, `marketplaceGetCart`, `marketplaceAddToCart`, `marketplaceUpdateCartItem`, `marketplaceRemoveFromCart`, `marketplaceCheckoutCart`, `marketplaceListMyOrders`, `marketplaceCancelOrder`, `marketplaceCreateReview`.
+- **Поставщик:** `marketplaceCreateOffer`, `marketplaceUpdateOffer`, `marketplaceListSupplierOrders`, `marketplaceCreateShipment`, `marketplaceCreateAplReception`, `marketplaceSignAplReceptionAsSupplier`, `marketplaceSignAplReceptionAsChairman`, `marketplaceListSupplierPayments`.
+- **Оператор ПВЗ и склад:** `marketplaceCreateExpressReception`, `marketplaceCloseIssuance`, `marketplaceListInventory`, `marketplaceMoveContainer`, `marketplaceCreateWriteoffDraft`, `marketplaceSubmitWriteoffDraft`, `marketplaceGetBranchEconomy`, `marketplaceGetBranchSummary`.
+- **Администратор и подключение:** `marketplaceSetKUStatus`, `marketplaceSetMembershipFee`, `marketplaceApproveOffer`, `marketplaceRejectOffer`, `marketplaceSetSupplierPayoutMethod`, `marketplaceAcceptCpp`.
+
+Полный перечень полей и типов — в `schema.graphql` приложения `@voskhod/marketplace`; засев и сценарии документации используют те же операции.

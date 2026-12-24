@@ -42,3 +42,14 @@
     [:octicons-arrow-right-24: Открыть](member/trusted.md)
 
 </div>
+
+## Разработчикам
+
+Кооперативный участок — приложение каталога `@voskhod/ku`. Его GraphQL-операции имеют префикс `ku*` (7 запросов и 21 мутация) и подключаются через общий GraphQL-шлюз узла.
+
+- **Собрания участка:** `kuCreateDecision`, `kuStartDecision`, `kuVoteOnDecision`, `kuCloseDecision`, `kuExecDecision`, `kuCancelDecision`, `kuJoinDecision`, `kuGenerateMeetingProposal`, `kuGenerateMeetingBallot`, `kuGenerateMeetingDecision`.
+- **Учреждение участка:** `kuGenerateEstablishmentPetition`, `kuGenerateEstablishmentDecision`.
+- **Доверенные лица:** `kuRequestTrusted`, `kuApproveTrusted`, `kuDeclineTrusted`, `kuGenerateTrustedStatement`, `kuGenerateTrustedPowerOfAttorney`, `kuGenerateTrustedLiabilityAgreement`, `kuSignTrusteeAuthority`, `kuSignTrusteeLiability`, `kuGenerateTrusteePowerOfAttorney`, `kuGenerateTrusteeLiabilityAgreement`.
+- **Чтение:** `kuBranches`, `kuMyBranch`, `kuDecisions`, `kuDecision`, `kuTrustRequests`, `kuPowersOfAttorney`, `kuTrusteeDocuments`.
+
+Полный перечень — в `schema.graphql` приложения `@voskhod/ku`.

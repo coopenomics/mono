@@ -28,113 +28,22 @@ tags:
 
 {{ dev_schema_source() }}
 
-### Получить программный кошелёк
+{{ sdk_install() }}
 
-{{ get_sdk_doc("Queries", "Wallet", "GetProgramWallet") }} | {{ get_graphql_doc("query.getProgramWallet") }}
+{{ sdk_operation("Queries.Wallet.GetProgramWallet", "Получить программный кошелёк") }}
 
-{{ get_typedoc_desc("Queries.Wallet.GetProgramWallet") }}
+{{ sdk_operation("Queries.Wallet.GetProgramWallets", "Список программных кошельков") }}
 
-{{ get_typedoc_input("Queries.Wallet.GetProgramWallet") }}
+{{ sdk_operation("Queries.Accounts.GetAccount", "Получить информацию об аккаунте") }}
 
-Результат:
+{{ sdk_operation("Mutations.Gateway.CreateDepositPayment", "Создать платёж (депозит), модуль Gateway") }}
 
-{{ get_typedoc_definition("Queries.Wallet.GetProgramWallet", "IOutput") }}
+{{ sdk_operation("Mutations.Wallet.CreateDepositPayment", "Создать платёж (депозит), модуль Wallet") }}
 
-### Список программных кошельков
+{{ sdk_operation("Mutations.Gateway.CreateInitialPayment", "Создать начальный платёж") }}
 
-{{ get_sdk_doc("Queries", "Wallet", "GetProgramWallets") }} | {{ get_graphql_doc("query.getProgramWallets") }}
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Изменить статус платежа") }}
 
-{{ get_typedoc_desc("Queries.Wallet.GetProgramWallets") }}
+{{ sdk_operation("Mutations.Wallet.GenerateReturnByMoneyStatementDocument", "Заявление на возврат паевого взноса (документ)") }}
 
-{{ get_typedoc_input("Queries.Wallet.GetProgramWallets") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Wallet.GetProgramWallets", "IOutput") }}
-
-### Получить информацию об аккаунте
-
-{{ get_sdk_doc("Queries", "Accounts", "GetAccount") }} | {{ get_graphql_doc("Query.getAccount") }}
-
-{{ get_typedoc_desc("Queries.Accounts.GetAccount") }}
-
-{{ get_typedoc_input("Queries.Accounts.GetAccount") }}
-
-Результат:
-
-{{ get_typedoc_definition("Queries.Accounts.GetAccount", "IOutput") }}
-
-### Создать платёж (депозит), модуль Gateway
-
-{{ get_sdk_doc("Mutations", "Gateway", "CreateDepositPayment") }} | {{ get_graphql_doc("Mutation.createDepositPayment") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.CreateDepositPayment") }}
-
-{{ get_typedoc_input("Mutations.Gateway.CreateDepositPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateDepositPayment", "IOutput") }}
-
-### Создать платёж (депозит), модуль Wallet
-
-{{ get_sdk_doc("Mutations", "Wallet", "CreateDepositPayment") }} | {{ get_graphql_doc("Mutation.createDepositPayment") }}
-
-{{ get_typedoc_desc("Mutations.Wallet.CreateDepositPayment") }}
-
-{{ get_typedoc_input("Mutations.Wallet.CreateDepositPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Wallet.CreateDepositPayment", "IOutput") }}
-
-### Создать начальный платёж
-
-{{ get_sdk_doc("Mutations", "Gateway", "CreateInitialPayment") }} | {{ get_graphql_doc("Mutation.createInitialPayment") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.CreateInitialPayment") }}
-
-{{ get_typedoc_input("Mutations.Gateway.CreateInitialPayment") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.CreateInitialPayment", "IOutput") }}
-
-### Изменить статус платежа
-
-{{ get_sdk_doc("Mutations", "Gateway", "SetPaymentStatus") }} | {{ get_graphql_doc("Mutation.setPaymentStatus") }}
-
-{{ get_typedoc_desc("Mutations.Gateway.SetPaymentStatus") }}
-
-{{ get_typedoc_input("Mutations.Gateway.SetPaymentStatus") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Gateway.SetPaymentStatus", "IOutput") }}
-
-### Заявление на возврат паевого взноса (документ)
-
-{{ get_sdk_doc("Mutations", "Wallet", "GenerateReturnByMoneyStatementDocument") }} | {{ get_graphql_doc("Mutation.generateReturnByMoneyStatementDocument") }}
-
-{{ get_typedoc_desc("Mutations.Wallet.GenerateReturnByMoneyStatementDocument") }}
-
-{{ get_typedoc_input("Mutations.Wallet.GenerateReturnByMoneyStatementDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Wallet.GenerateReturnByMoneyStatementDocument", "IOutput") }}
-
-### Решение совета о возврате паевого взноса (документ)
-
-{{ get_sdk_doc("Mutations", "Wallet", "GenerateReturnByMoneyDecisionDocument") }} | {{ get_graphql_doc("Mutation.generateReturnByMoneyDecisionDocument") }}
-
-{{ get_typedoc_desc("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument") }}
-
-{{ get_typedoc_input("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument") }}
-
-Результат:
-
-{{ get_typedoc_definition("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument", "IOutput") }}
-
-
-
+{{ sdk_operation("Mutations.Wallet.GenerateReturnByMoneyDecisionDocument", "Решение совета о возврате паевого взноса (документ)") }}

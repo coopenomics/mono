@@ -22,3 +22,29 @@ tags:
 После подтверждения состояние «Завершён». В раскрытой строке два шага. Первый шаг принимает чек об оплате изображением или PDF, файл загружается сразу при выборе. Второй шаг — отчёт пайщика: кассир указывает фактически потраченную сумму и прикладывает чек, если пайщик принёс чеки лично. Сумма заполнена выданным авансом. Сумма меньше аванса заводит платёж возврата разницы кооперативу, сумма больше аванса заводит платёж доплаты пайщику. Обычно пайщик отчитывается сам на странице «Платежи» своего стола.
 
 Оплату счёта организации кассир подтверждает так же, затем прикладывает чек и закрывающие документы организации: акт, накладную или счёт-фактуру. Отчёт по такой строке сдаёт сам кассир.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Gateway.GetPayments", "Список платежей") }}
+
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Изменить статус платежа") }}
+
+{{ sdk_operation("Queries.Gateway.PaymentProofs", "Чеки по платежу") }}
+
+{{ sdk_operation("Queries.Gateway.PaymentFile", "Файл платежа по идентификатору") }}
+
+{{ sdk_operation("Mutations.Gateway.UploadPaymentProof", "Приложить чек об оплате к платежу") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка по платежу") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseFilesByItem", "Файлы по строке расхода") }}
+
+{{ sdk_operation("Mutations.Expense.UploadExpenseFile", "Загрузить файл отчёта по расходу") }}
+
+{{ sdk_operation("Mutations.Expense.ReportExpenseItem", "Отчитаться по строке расхода") }}
+
+{{ sdk_operation("Mutations.Expense.SubmitExpenseReport", "Подтвердить отчёт по расходу") }}

@@ -17,3 +17,19 @@ tags:
 ![Расход закрыт](/assets/new/expenses/close/02-closed.png)
 
 После нажатия состояние «Закрыт». Фактическая сумма расхода учтена в кошельке-источнике, записка на столе кассира переходит во вкладку «Закрытые». В документах записки лежат подписанная записка и протокол решения совета.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка целиком") }}
+
+{{ sdk_operation("Mutations.Expense.SubmitExpenseReport", "Закрыть расход") }}
+
+{{ sdk_operation("Mutations.Expense.ReportExpenseItem", "Отчитаться по строке расхода") }}
+
+{{ sdk_operation("Mutations.Expense.ReturnExpenseItem", "Вернуть остаток аванса") }}
+
+{{ sdk_operation("Mutations.Expense.OverspendExpenseItem", "Доплатить перерасход") }}

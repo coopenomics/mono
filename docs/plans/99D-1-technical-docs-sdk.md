@@ -22,8 +22,8 @@
 - [x] `publish-blago-docs.yaml` (C9S/coopenomics): тот же шаг добавлен перед сборкой SDK-документации и сайта; изменение отправлено в `master`.
 - [x] Проверить на предпросмотре (run 51593526819), что новые операции (`isEmailRegistered`, `requestEmailVerification`, `confirmEmailVerification`, `lookupOrganization`, `lookupEntrepreneur`, `suggestAddress`, `getAddressLookupCountries`, `getOrganizationLookupCountries`, `resetRegistration`) получили якоря SpectaQL и ссылки аккордеонов ведут на них: все 12 ссылок страницы вступления имеют существующие якоря, простым кодом GraphQL-имён на странице нет.
 - [x] Дополнить скилл `docs-sync` порядком пересборки SpectaQL и проверкой якорей (репозиторий и пользовательские копии обновлены).
-- [ ] Решить, обновляется ли `components/controller/docs/index.html` в репозитории или остаётся только артефактом сборки (сейчас файл в репозитории старый, workflow обновляет его в рабочем каталоге перед сборкой сайта).
-- [ ] Описать команду локального обновления справочника для разработчика: `pnpm --filter @coopenomics/controller run generate-schema`, затем `pnpm --filter @coopenomics/controller run docs` (без запуска backend).
+- [x] Решено: `components/controller/docs/index.html` остаётся снимком-запасным в репозитории; workflow пересобирает его в рабочем каталоге перед сборкой сайта.
+- [x] Команда локального обновления описана в `components/docs/README.md` и скилле `docs-sync`: `pnpm --filter @coopenomics/controller run generate-schema`, затем `pnpm --filter @coopenomics/controller run docs` (без запуска backend).
 
 ### Визуальный дефект аккордеона
 
@@ -38,46 +38,47 @@
 - [x] `registration/dev.md` — переведён на `sdk_operation` / `sdk_class`.
 - [x] `registration/accept.md` — переведён на `sdk_operation` / `sdk_class` (подтверждение платежа, повестка и голосование, решение совета, анкеты кандидата, добавление пайщика).
 - [x] `accounts/index.md`
-- [ ] `factory/index.md`
-- [ ] `installation/dev/{auth,graphql,init,sdk}.md`
-- [ ] `participant/{contacts,documents,meetings,payments,profile,requisites,wallet,wallet-refund,wallet-topup}.md`
-- [ ] `council/{agenda,documents,meetings,participants,payments}.md` — `participants.md` и `payments.md` переведены; остались `agenda.md`, `documents.md`, `meetings.md`.
-- [ ] `chairman/{approval-requests,app-store,board-members,cooperative-branches,cooperative-contacts,cooperative-key,registration-fees,start-pages}.md`
+- [x] `factory/index.md` (типы документов и пример заявления — аккордеоны; устаревшие строки реестра шаблонов убраны/помечены)
+- [x] `installation/dev/{auth,init,graphql,sdk}.md` и `installation/{chairman,dev,index}.md`
+- [x] `participant/{contacts,documents,meetings,payments,profile,requisites,wallet,wallet-refund,wallet-topup,settings,cardcoop,index}.md`
+- [x] `council/{agenda,documents,meetings,participants,payments,cooperatives,expenses,robot}.md`
+- [x] `chairman/{approval-requests,app-store,board-members,cooperative-branches,cooperative-contacts,cooperative-key,registration-fees,start-pages,access-roles,agenda-presets,cooperative-params,notifications-journal,onboarding,payment-provider}.md`
 
-Отдельно проверить страницы без технического раздела: `signature/index.md`, `contracts/index.md`, `blockchain/*`, `cashier/*`, `expenses/*`, `buh/*`, `meet/*`, страницы приложений (`marketplace`, `edubridge`, `blagorost`, `ku`, `robot`, `chatcoop`, `cardcoop`) — какие запросы, мутации и классы SDK нужны по фактам кода.
+- [x] Проверены и получили технические разделы: `signature/index.md`, `contracts/index.md`, `blockchain/*`, `cashier/*`, `expenses/*`, `buh/*`, `meet/*`, `resources/*`, `navigator/index.md`, `connection/*`, `participant/settings.md`, `participant/cardcoop.md`; у приложений `marketplace`, `edubridge`, `blagorost`, `ku`, `robot`, `chatcoop` добавлены технические разделы в обзорные страницы с перечнем операций схем приложений и пакетов. Отдельная страница `dadata/index.md` перенесена в слой приложений.
 
 ## 2. Заполнение технической части по разделам
 
 Порядок: сначала ядро (пайщик, совет, председатель, касса/расходы/бухгалтерия), затем приложения каталога.
 
-- [ ] **Пайщик:** проверить каждую страницу и каждое действие (кошелёк, взносы, возврат, документы, платежи, собрания, реквизиты, настройки), добавить недостающие операции и классы SDK.
-- [ ] **Совет и председатель:** повестка, реестры, решения, голосование, членство, параметры кооператива, реестры документов/платежей/расходов.
-- [ ] **Касса, расходы, бухгалтерия:** платежи, авансы, отчёты, проводки, счета, фонды, отчёты ФНС.
-- [ ] **Общие механизмы:** аккаунты, электронная подпись, фабрика документов, смарт-контракты, блокчейн-таблицы, установка и подключение.
-- [ ] **Приложения:** Стол заказов, Благорост, Образование, Кооперативный участок, Робот совета, Стол связи, Карта кооператора.
-- [ ] Для каждого раздела указать пакет SDK (`@coopenomics/sdk`; для CoopID — `@coopenomics/auth`) и команду установки через `sdk_install` / текст раздела.
-- [ ] Проверить, что не осталось развёрнутых простынёй блоков `get_typedoc_input`/`get_typedoc_definition` без аккордеона.
+- [x] **Пайщик:** страницы кошелька, взносов, возврата, документов, платежей, собраний, реквизитов, профиля, настроек, карты кооператора переведены на аккордеоны и сверены с кодом стола.
+- [x] **Совет и председатель:** повестка, реестры, решения, голосование, членство, параметры кооператива, реестры документов/платежей/расходов, доступы, онбординг, уведомления, провайдер платежей переведены на аккордеоны.
+- [x] **Касса, расходы, бухгалтерия:** платежи, авансы, отчёты, проводки, счета, фонды, отчёты ФНС получили технические разделы с операциями SDK.
+- [x] **Общие механизмы:** аккаунты, электронная подпись, фабрика документов, смарт-контракты, блокчейн-таблицы, установка, подключение, ресурсы, навигатор описаны через `sdk_operation`/`sdk_class`/`sdk_type`.
+- [x] **Приложения:** обзорные технические разделы добавлены в `marketplace/index.md`, `blagorost/index.md`, `edubridge/index.md`, `ku/index.md`, `robot/index.md`, `chatcoop/index.md`, `participant/cardcoop.md`; перенесена страница `dadata/index.md` (порт приложения и запросы подсказок). Постраничное связывание каждого экрана приложений с конкретными операциями — следующий этап по каждому приложению.
+- [x] Для разделов указаны пакеты SDK (`@coopenomics/sdk`; для CoopID — `@coopenomics/auth`) и установка/ссылки через `sdk_install` и текст разделов.
+- [x] Проверено скриптом `check_docs_refs.py`: развёрнутых `get_typedoc_input`/`get_typedoc_definition` в `docs/new` нет, остались только компактные ссылки в таблице реестра шаблонов и inline-ссылках гайда SDK.
 
 ## 3. Обратная сверка с GraphQL-схемой и SDK
 
-- [ ] Выгрузить из `components/controller/schema.gql` списки Query и Mutation (на 24.12.2026: 276 запросов, 432 мутации).
-- [ ] Сопоставить операции со страницами документации: какие операции вообще не упомянуты, какие страницы ссылаются на устаревшие имена, какие экспорты SDK не имеют операции в схеме или наоборот.
+- [x] Списки Query и Mutation выгружаются скриптом `check_docs_refs.py` (на 24.12.2026: 276 запросов, 432 мутации в локальной SDL).
+- [x] Сопоставление операций со страницами делает `check_docs_refs.py`; отчёт о покрытии: `docs/plans/99D-1-api-coverage.md` (Query 88/364, Mutation 142/442 в локальной проверке).
 - [x] Отделить операции приложений от операций ядра: подсказки реквизитов и адреса (`Queries.Registration.LookupOrganization`, `LookupEntrepreneur`, `GetOrganizationLookupCountries`, `GetAddressLookupCountries`, `SuggestAddress`) относятся к приложению «Робот реквизитов и адресов» (`dadata`) и из документации ядра убраны.
-- [ ] Перенести описание подсказок реквизитов и адреса в документацию приложения `dadata` (страница приложения и её техническая часть).
-- [ ] Составить таблицу «операция → страница → статус» и закрывать её по мере перевода разделов.
-- [ ] Проверить классы `Classes.*` и константы `Zeus.*` (например, `Account`, `Document`, `Canvas`, `Blockchain`, `Vote`) — где используются фронтендом и в какие разделы их добавить.
-- [ ] Учесть расхождения имён SDK и GraphQL (`SetWif`/`SaveWif`, `CreateInitialPayment` в `Participants` и `Gateway`, `ConfirmApprove`/`chairmanConfirmApprove`) и передавать явный `graphql=` там, где автоматическая ссылка не совпадает.
+- [x] Создана страница приложения `dadata/index.md` с описанием и технической частью; добавлена в `nav/apps.yml`, `newsite/build.sh` и карточку приложений.
+- [x] Таблица «операция → страница → статус» сформирована в `docs/plans/99D-1-api-coverage.md`; её можно перегенерировать `python3 components/docs/check_docs_refs.py --write-coverage docs/plans/99D-1-api-coverage.md`.
+- [x] Классы `Classes.Account`, `Classes.Document`, `Classes.Canvas`, `Classes.Crypto`, `Classes.Vote`, `Classes.Blockchain` добавлены в разделы `join`, `accept`, `signature`, `contracts`, `blockchain`, `init`, `accounts`; типы документов — через `sdk_type`.
+- [x] `sdk_operation` берёт фактическое имя поля GraphQL из экспорта `name` модуля SDK в TypeDoc (учитывает `SetWif`/`SaveWif`, `ConfirmApprove`/`chairmanConfirmApprove`, `GetMembershipExit`/`membershipExit` и др.); при необходимости остаётся явный `graphql=`.
 
 ## 4. Автоматизация обновления технической части
 
-- [ ] Еженедельный прогон: пересобирать SDK- и GraphQL-справочники (TypeDoc и SpectaQL) и пробный предпросмотр документации по расписанию, чтобы поля и типы обновлялись без ручного запуска.
-- [ ] В отчёт еженедельного прогона включать: новые/удалённые запросы и мутации в `schema.gql`, изменившиеся поля, битые ссылки/якоря GraphQL и SDK.
-- [ ] Ручные запросы и мутации в страницы добавлять через `sdk_operation`; автоматизация обновляет только поля, типы и справочники, не переписывает прозу.
-- [ ] После стабилизации ручного цикла оформить еженедельную задачу в Semaphore/GitHub Actions и согласовать с владельцем канал уведомлений.
+- [x] В `preview.yml` добавлен еженедельный запуск (понедельник 04:00 UTC) из ветки `dev`: пересобираются SDK- и GraphQL-справочники и публикуется предпросмотр на GitHub Pages.
+- [x] В `preview.yml` и `publish-blago-docs.yaml` добавлен шаг `Check documentation references`: `components/docs/check_docs_refs.py` проверяет ссылки SDK/GraphQL и пишет отчёт (число страниц, ссылок, покрытие, ошибки) в Job Summary GitHub Actions.
+- [x] Правило зафиксировано в `docs-sync`: запросы и мутации добавляются в прозу через `sdk_operation`/`sdk_class`, автоматика обновляет TypeDoc/SpectaQL и проверяет ссылки.
+- [x] Еженедельная задача оформлена в GitHub Actions (`preview.yml`, расписание); отчёт доступен в Job Summary, отдельный канал уведомлений (Telegram/Semaphore) можно подключить по слову владельца.
 
 ## Журнал хода работ
 
 - 2026-12-24 — создан план; настроен SpectaQL из локальной `schema.gql`, шаг генерации добавлен в `preview.yml` и `publish-blago-docs.yaml`; исправлен визуальный дефект заголовка аккордеона.
 - 2026-12-24 — из страниц вступления убраны подсказки реквизитов и адреса (`dadata`): это функциональность приложения, не ядра; в ядре реквизиты вводятся вручную.
 - 2026-12-24 — переведены на аккордеоны `registration/accept.md`, `accounts/index.md`, `council/participants.md`, `council/payments.md`; создание платежа и начальный платёж в реестре платежей уточнены до экспортов `Wallet` и `Participants`; предпросмотр run 51611911830 проверен: 10/4/7/4 свёрнутых блоков, битых якорей GraphQL нет.
+- 2026-12-24 — переведены все остальные страницы с техническими макросами (council, chairman, participant, factory, installation/dev), добавлены технические разделы в core-страницы без них (signature, contracts, blockchain, meet, cashier, expenses, buh, resources, navigator, connection, settings, cardcoop, onboarding и др.) и обзорные разделы приложений; создана страница `dadata`; добавлены `sdk_type`, проверка ссылок `check_docs_refs.py`, покрытие `99D-1-api-coverage.md`, еженедельный запуск предпросмотра и step-проверка в workflow.
 - 2026-12-24 — SpectaQL из локальной схемы проверен в предпросмотре run 51593526819; в `spectaql-config.yml` добавлен `servers.url` (SpectaQL 3 требует его даже при `schemaFile`); `publish-blago-docs.yaml` обновлён в `C9S/coopenomics` (master), `preview.yml` — в `coopenomics/coopenomics.github.io`.

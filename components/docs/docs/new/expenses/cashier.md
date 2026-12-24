@@ -29,3 +29,19 @@ tags:
 ![Отчёт за пайщика](/assets/new/expenses/cashier/07-report.png)
 
 После выдачи аванса в раскрытой строке открыт шаг «Отчёт пайщика». Если пайщик принёс чеки лично, кассир указывает фактически потраченную сумму и прикладывает чек, отчёт подаётся от имени пайщика. Сумма заполнена выданным авансом. Сумма меньше аванса заводит платёж возврата разницы кооперативу, сумма больше аванса заводит платёж доплаты пайщику. Обычно пайщик [отчитывается сам](advances.md) на своём столе.
+
+## Разработчикам
+
+{{ dev_schema_source() }}
+
+{{ sdk_install() }}
+
+{{ sdk_operation("Queries.Gateway.GetPayments", "Платежи по записке") }}
+
+{{ sdk_operation("Mutations.Gateway.SetPaymentStatus", "Подтвердить или отклонить платёж") }}
+
+{{ sdk_operation("Queries.Expense.ExpenseProposal", "Служебная записка целиком") }}
+
+{{ sdk_operation("Mutations.Expense.UploadExpenseFile", "Загрузить файл отчёта") }}
+
+{{ sdk_operation("Mutations.Expense.ReportExpenseItem", "Отчитать строку расхода") }}
