@@ -637,6 +637,27 @@ def define_env(env):
             return f"Query.{method[0].lower()}{method[1:]}"
         return None
 
+    _graphql_index_cache = {"checked": False, "content": ""}
+
+    def _graphql_link(reference):
+        """
+        Ссылка на SpectaQL-якорь операции. Если опубликованный снимок GraphQL-справочника
+        ещё не содержит эту операцию, показываем имя без ссылки на несуществующий якорь.
+        """
+        if not _graphql_index_cache["checked"]:
+            path = os.path.join("docs", "graphql", "index.html")
+            if os.path.isfile(path):
+                with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                    _graphql_index_cache["content"] = f.read()
+            _graphql_index_cache["checked"] = True
+        content = _graphql_index_cache["content"]
+        parts = reference.split(".")
+        anchor = "-".join([parts[0].lower()] + parts[1:]) if parts else ""
+        if content and anchor and anchor not in content:
+            display = reference[0].upper() + reference[1:] if reference else reference
+            return f"GraphQL: `{display}`"
+        return "GraphQL: " + get_graphql_doc(reference)
+
     def sdk_install(package="@coopenomics/sdk"):
         """Короткая вводная с командой установки SDK для страниц «Разработчикам»."""
         return (
@@ -675,7 +696,7 @@ def define_env(env):
             links.append(sdk_link)
         gql_ref = graphql or _graphql_ref_from_sdk(ref)
         if gql_ref:
-            links.append("GraphQL: " + get_graphql_doc(gql_ref))
+            links.append(_graphql_link(gql_ref))
 
         body = []
         if links:
