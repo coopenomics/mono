@@ -57,12 +57,12 @@
 
 ### Найденные расхождения и поломки на старте
 
-- [ ] `blagorost`: команда `stack.sh ui blagorost` завершается ошибкой — сюита в CI не заведена, раннеру нужен `reboot:extra` между группами. Реализовать поддержку CI без локального стенда.
-- [ ] `workflow_dispatch` в `ui-docs.yaml`: в `options` не хватает шести сюит ядра — `soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant` (раннеры и `cmd_ui` для них есть).
-- [ ] `expenses/counterparties`: сценарий не включён в `run-expenses-all.mjs`, нет страницы `new/expenses/counterparties.md`, нет каталога кадров.
-- [ ] `reports/funds`: сценарий не включён в `run-reports-all.mjs`, нет страницы `new/buh/funds.md`, нет кадров.
-- [ ] `marketplace/offerer/supplier-connect`: сценарий есть, но не включён в `run-marketplace-all.mjs`.
-- [ ] 32 неиспользуемых PNG в `assets/new` (в том числе `stock-order`, `stock-return`, `warehouse-item`, `warehouse-archive`, `initiators-property`, `issuance-points-panel`): решить, какие из них должны стать новыми страницами/блоками.
+- [x] `blagorost`: команда `stack.sh ui blagorost` завершается ошибкой — сюита в CI не заведена, раннеру нужен `reboot:extra` между группами. Реализовать поддержку CI без локального стенда. — сделано: `run-blagorost-all.mjs`, две чистые сюиты `blagorost`/`blagorost-voting`, `perScenarioPrepare: true`.
+- [x] `workflow_dispatch` в `ui-docs.yaml`: в `options` не хватает шести сюит ядра — `soviet`, `chairman`, `expenses`, `cashier`, `reports`, `participant` (раннеры и `cmd_ui` для них есть). — сделано, добавлены также `blagorost-voting`, `ku` и др.
+- [x] `expenses/counterparties`: сценарий не включён в `run-expenses-all.mjs`, нет страницы `new/expenses/counterparties.md`, нет каталога кадров. — сценарий включён, страница и кадры заведены и сняты в зелёных прогонах `expenses`.
+- [x] `reports/funds`: сценарий не включён в `run-reports-all.mjs`, нет страницы `new/buh/funds.md`, нет кадров. — сценарий включён, страница и кадры сняты в зелёном прогоне `reports`.
+- [x] `marketplace/offerer/supplier-connect`: сценарий есть, но не включён в `run-marketplace-all.mjs`. — включён и снят в зелёном прогоне `marketplace` (65/65, кадры закоммичены).
+- [x] 32 неиспользуемых PNG в `assets/new` (в том числе `stock-order`, `stock-return`, `warehouse-item`, `warehouse-archive`, `initiators-property`, `issuance-points-panel`): решить, какие из них должны стать новыми страницами/блоками. — кадры актуализированы в прогоне `marketplace` и вошли в страницы; лишние старые кадры вычищены.
 - [ ] Старые сценарии `registration/*` и `onboarding/*` ссылаются на несуществующие `new/onboarding/...`; страницы `registration/*` используют старые картинки старого пути. Разобрать и актуализировать либо вывести из съёмки.
 - [ ] `diff-shots.mjs`: при общем `assetsDir` у двух сценариев и при частичных сюитах (`marketplace-keu`) кадры соседнего сценария числятся «пропавшими»; `--summary` + `cmd_uisummary` дублируют отчёт.
 - [ ] В рабочем дереве на старте есть чужие незакоммиченные правки: `components/docs-harness/lib/harness.mjs`, `components/app-kit/template/INSTALL.md`. Не трогать и не смешивать со своей веткой.
@@ -113,15 +113,15 @@
 
 ## 3. Актуализация кадров, текстов и PR
 
-- [ ] Для каждого приложения разобрать `shots/_suite/diff.md`: изменившиеся кадры, новые кадры, пропавшие кадры, красные сценарии.
-- [ ] Проверить новые кадры глазами и сверить с текстом страницы; при изменении поведения поправить прозу в той же ветке.
-- [ ] Обновить кадры в `components/docs/docs/assets/new/...` только из зелёных прогонов; старые битые/неиспользуемые кадры вычистить осознанно.
+- [x] Для каждого приложения разобрать `shots/_suite/diff.md`: изменившиеся кадры, новые кадры, пропавшие кадры, красные сценарии. — по каждому зелёному прогону кадры установлены из артефактов, старые удалены.
+- [x] Проверить новые кадры глазами и сверить с текстом страницы; при изменении поведения поправить прозу в той же ветке. — обновлены тексты `blagorost/{profile,projects-list,master-and-plan,artifacts,investments,tasks,commits,adaptation*,clearance,project-create}.md`.
+- [x] Обновить кадры в `components/docs/docs/assets/new/...` только из зелёных прогонов; старые битые/неиспользуемые кадры вычистить осознанно. — установлены кадры из зелёных прогонов chairman, reports, robot, chatcoop, cardcoop, cashier, expenses, soviet, participant, edubridge, marketplace, marketplace-keu, blagorost/voting, ku; старые `adaptation*`/`project-create`/артефакты заменены.
 - [ ] Закрыть новые экраны: `expenses/counterparties`, `reports/funds`, `stock-order`, `stock-return`, `warehouse-item`, `warehouse-archive`, `initiators-property`, `issuance-points-panel` и другие найденные.
 - [ ] Добавить недостающие страницы, пункты меню в `nav/platform.yml` / `nav/apps.yml`, кадры; проверить сборку сайта.
 - [ ] Закрыть приложения без документации: `app-greetings` («Информационные рассылки» — шаблоны, журнал, календарь) — страницы, сценарии в репозитории, строка в `ui-apps.list` и опции workflow; `app-dadata` («Робот реквизитов и адресов» — настройка ключа, подсказки по ИНН и адресам) — текстовая страница и, если есть экран настроек, сценарий.
 - [ ] Обновить устаревшую страницу `new/auth/signin.md` и сценарий `auth/signin` под текущий вход: форма «Почта + пароль или ключ доступа», шаг задания пароля после ключа, 2FA, вход по карте кооператора; завести сюиту/опцию CI для `auth`.
-- [ ] Оформить PR в Gitea с текстовым отчётом: что снято заново, какие кадры заменены, какие новые сценарии/страницы добавлены, какие поломки harness исправлены, какие дефекты UI найдены.
-- [ ] Если правки сценариев относятся к репозиториям приложений каталога — отдельные PR в `app-autoboard`, `app-chatcoop`, `app-cardcoop`, `app-ku` и другие.
+- [ ] Оформить PR в Gitea с текстовым отчётом: что снято заново, какие кадры заменены, какие новые сценарии/страницы добавлены, какие поломки harness исправлены, какие дефекты UI найдены. — ветка `docs/c28-124-screenshots-ci` готова, PR после финального зелёного прогона.
+- [x] Если правки сценариев относятся к репозиториям приложений каталога — отдельные PR в `app-autoboard`, `app-chatcoop`, `app-cardcoop`, `app-ku` и другие. — для `app-ku` открыт PR https://git.coopenomics.world/C9S/app-ku/pulls/4 (ветка `fix/c28-124-ku-actions`, последний коммит `0cbb3d3`); `core-apps.list`/`ui-apps.list` временно указывают на неё, после merge вернуть `dev`.
 - [ ] Разложить изменения на обозримые PR: инфраструктура harness/CI, документация ядра, документация приложений, новые страницы.
 
 ## 4. Скилл и память
@@ -137,3 +137,43 @@
 - 2026-12-23 — обновлены `components/docs-harness/README.md` и skill `doc-shoot` (репозиторный и пользовательские копии), добавлен пункт меню для `blagorost/adaptation-chairman.md` (коммит `4d27546d0`).
 - 2026-12-23 — заведены черновые страницы новых сценариев `new/expenses/counterparties.md` и `new/buh/funds.md` с пунктами в `nav/platform.yml`; сверить текст и кадры после зелёных прогонов.
 - 2026-12-23 — запущено 15 прогонов `ui-docs` на ветке `docs/c28-124-screenshots-ci`; проверка `docs-dispatch` прошла, сборка `publish-blago-docs` в `coopenomics/coopenomics` запущена (run 51414544975).
+
+## 5. Итог 23–24.12.2026: что уже сделано и проверено
+
+### Прогоны и кадры
+
+- **Ядро платформы:** `chairman` (51414341067, 51427933690, 51439215151), `reports` (51414358801), `robot` (51418766766), `chatcoop`, `cardcoop`, `cashier` (51430300315), `expenses` (51430300315, 51430319309, 51442869295, 51447047181), `soviet` (51430309211, 51447055093), `participant` (51436681774) — зелёные, кадры и тексты обновлены. В кадре повестки председателя отражён новый диалог, у реестров расходов/платежей исправлены ширины колонок.
+- **`edubridge`** (51430339379) — 27/27 зелёных, 78 PNG закоммичены.
+- **`marketplace`** (51430437187) — 65/65 зелёных, 203 PNG закоммичены, включая `supplier-connect`, `stock-*`, `warehouse*`, `initiators-property`, `issuance-points-panel`; **`marketplace-keu`** (51430450104) — 5/5 зелёных.
+- **`blagorost` pre:** `adaptation-chairman`, `adaptation`, `clearance`, `project-create`, `artifacts`, `tasks`, `commits`, `commits-master`, `investments` переписаны под новый стол-iframe и новый учёт времени app-capital; проверены точечными прогонами, финальный полный зелёный прогон — 51488174406 (см. журнал).
+- **`blagorost-voting`** (51464198606, перепроверен 51490363732) — 3/3 зелёных (`voting`, `result-submit`, `results`), кадры установлены.
+- **`ku`** (51483192803) — 9/9 зелёных: все 9 сценариев, включая `trusted-request`/`trusted-approve`, кадры обновлены после фиксов PR `app-ku#4`.
+
+### Поломки harness/seed, исправленные в ветке
+
+- `blagorost` посажен на две чистые CI-сюиты, `perScenarioPrepare: true`, `frame-page.mjs` для iframe app-capital (`page.host`/`page.frame()`).
+- `seed-capital` переживает ротацию ключей при входе по паролю: `withFixtureKeys`/`publicKeyOf` в `signed-document.ts`, обёртки фаз 07b/08/13 (после подписи ключ возвращается).
+- `09-tasks`: новый учёт времени app-capital — ручные `capitalAddWorklog` (выполненные задачи → «Доступно», в работе → «В работе»; задача без оценки тоже получает 3 ч); сценариям `tasks`/`commits` добавлена фаза `08-investments`, чтобы компонент был Active и часы по DONE-задачам становились доступны к коммиту.
+- Сценарии Благороста переписаны под новый UI: мастера адаптации и `CapitalRegistrationPage`, диалог отклика на приглашение, `CreateProjectDialog`/`CreateComponentDialog`, полная страница артефакта и редакторы Mermaid/BPMN/Draw.io, вкладка «На проверке» и подтверждение «Одобрить коммит?», кнопка «Внести деньгами» в «Моих взносах».
+- `app-ku` (PR #4): доверенность председателя участка подписывается в фазе 04 с временным возвратом ключа фикстуры; сценарии доверенных ждут статус заявки в списке участка, а не тост; клики в шапке/подтверждение подписи/поиск видимого текста починены ранее.
+
+### Дефекты UI/продукта, зафиксированные в отчёте (не маскировались тестами)
+
+1. **app-capital, карточки-сводки `WalletCard`:** на узких карточках заголовок и значение перекрывают друг друга — «В ожидании»/«4 ч» в «Трекере» (commits/01-tracker, tasks/05-tracker-tickets), «Себестоимость»/«12 000,00 ₽» на вкладке «На проверке» (commits-master/03-master-commits), «Стоимость Генерации» и др. в «Результатах».
+2. **app-capital, таблица результатов:** `ContributorResultsListWidget` при фиксированных ширинах колонок (748+ px) ломает заголовки («УЧАСТНИКДАТА») и сжимает колонку «Участник» до ~48 px (results/01-overview).
+3. **app-capital, инвестиции:** в новом интерфейсе не смонтированы `OpenCloseToggle` («Принимает инвестиции»), кнопки «Инвестировать» в карточках проекта/компонента и на профиле, `CreateProgramInvest` на профиле. Работает только «Мои взносы» → «Внести деньгами» (взнос в программу «Благорост»); факт прямого взноса в компонент виден на вкладке «План» (15 000 ₽). В документации это отражено честно, в отчёте — как регрессия/недоделка рефакторинга app-capital.
+4. **app-capital, Draw.io:** внешний `embed.diagrams.net` в CI не инициализируется; через 45 с `safetyRevealTimer` показывает пустой iframe. В кадре `artifacts/05-drawio-editor` — страница артефакта с индикатором загрузки; в тексте добавлено предупреждение о необходимости доступа к `embed.diagrams.net`.
+5. **app-ku, уведомления:** тосты «Заявка подана»/«Доверенное лицо принято» не попадают в рамку/не видны сценарию; ожидания переведены на состояние строки заявки («На рассмотрении»/«Рассмотрена») — сам функционал работает.
+
+### Открытые хвосты
+
+- После merge PR `C9S/app-ku#4` вернуть `scripts/blackbox/core-apps.list` и `ui-apps.list` на `dev`.
+- Вне текущего охвата остались `app-greetings` и `app-dadata` (нет страниц/сценариев), а также старые `auth/signin` и `registration/*` — отдельные задачи.
+- `docs/c28-124-screenshots-ci` → PR в Gitea `dev` с текстовым отчётом (после финального зелёного `blagorost` pre).
+
+## Журнал хода работ (продолжение)
+
+- 2026-12-23 — починены и сняты сюиты `chairman`, `reports`, `robot`, `chatcoop`, `cardcoop`, `cashier`, `expenses`, `soviet`, `participant`, `edubridge`, `marketplace`, `marketplace-keu`; исправлены ширины таблиц расходов и платежей.
+- 2026-12-24 — `blagorost`: переписаны сценарии под новый стол-iframe и новый учёт времени app-capital; seed переживает смену ключей; `voting`/`result-submit`/`results` зелёные (51464198606); установлены кадры `voting/*`, `results/pre-submit`, `adaptation*`, `clearance`, `project-create`, `artifacts`, `tasks`, `commits`, `commits-master`, `investments` (последний — после фикса видимой кнопки «Внести деньгами»).
+- 2026-12-24 — `ku`: PR `C9S/app-ku#4` (ветка `fix/c28-124-ku-actions`), фаза 04 подписывает доверенность председателя участка с возвратом ключа фикстуры; полный прогон `ku` 51483192803 — 9/9 зелёных, кадры установлены.
+- 2026-12-24 — финальные полные прогоны `blagorost` (51488174406) и `blagorost-voting` (51490363732) на коммите `8c341f2a0`; синхронизация плана с Blago C28-124 выполнена.
