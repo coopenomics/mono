@@ -112,21 +112,11 @@ export default async ({ page, context, shot, env }) => {
       'Страница «Мои взносы» у пайщика: лента паевых взносов, а в шапке — кнопка «Внести деньгами» для взноса в программу «Благорост».',
     );
 
-    // В шапке есть скрытый мобильный дубль кнопки: нажимаем видимый экземпляр
-    // из DOM (доступное имя задаёт aria-label, а не текст кнопки).
-    const investBtns = ekaPage.locator('button:has-text("Внести деньгами")');
-    await investBtns.first().waitFor({ state: 'attached', timeout: 20000 });
-    const clickedInvest = await investBtns.evaluateAll((buttons) => {
-      const visible = buttons.find((el) => {
-        const rect = el.getBoundingClientRect();
-        const style = window.getComputedStyle(el);
-        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
-      });
-      if (!visible) return false;
-      visible.click();
-      return true;
-    });
-    if (!clickedInvest) throw new Error('видимая кнопка «Внести деньгами» не найдена');
+    // Кнопка действия страницы («Внести деньгами») рисуется в шапке стола
+    // (host), а диалог открывается в рамке приложения.
+    const investBtn = ekaPage.host.locator('button', { hasText: 'Внести деньгами' }).first();
+    await investBtn.waitFor({ state: 'visible', timeout: 20000 });
+    await investBtn.click();
     const investDialog = ekaPage.locator('div.q-dialog:visible').last();
     await investDialog.waitFor({ state: 'visible', timeout: 15000 });
     await investDialog.locator('text=Паевой взнос деньгами').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
