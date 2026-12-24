@@ -12,32 +12,12 @@
 
 ## Разработчикам
 
-Благорост — приложение каталога `@voskhod/capital`. Рабочий стол использует операции приложения с префиксом `capital*`; основные доменные действия доступны также в пакете `@coopenomics/sdk` (пространство `Mutations.Capital`).
+Благорост — приложение каталога `@voskhod/capital`; его GraphQL-операции имеют префикс `capital*`, объявлены в схеме приложения и подключаются через общий GraphQL-шлюз узла. В ядре эти операции не входят в схему ядра, поэтому ссылки на `/graphql` для них не строятся; полный перечень — в `schema.graphql` приложения.
 
-{{ sdk_install() }}
+- **Участники и допуск:** `capitalRegisterContributor`, `capitalContributor`, `capitalContributors`, `capitalCandidates`, `capitalMakeClearance`, `capitalCompleteCapitalRegistration`.
+- **Проекты и компоненты:** `capitalProjects`, `capitalProject`, `capitalCreateProject`, `capitalEditProject`, `capitalCreateComponentMetric`, `capitalUpdateComponentMetric`, `capitalSetMaster`, `capitalSetPlan`, `capitalCreateCycle`, `capitalCloseProject`.
+- **Задачи и учёт времени:** `capitalIssues`, `capitalCreateIssue`, `capitalUpdateIssue`, `capitalTimeEntries`, `capitalTimeEntriesByIssues`, `capitalTimeStats`, `capitalAddWorklog`, `capitalStartTimer`, `capitalStopTimer`, `capitalPauseTimer`, `capitalResumeTimer`.
+- **Коммиты и результат:** `capitalCommits`, `capitalCreateCommit`, `capitalApproveCommit`, `capitalDeclineCommit`, `capitalStartVoting`, `capitalSubmitVote`, `capitalCompleteVoting`, `capitalCalculateVotes`, `capitalPushResult`, `capitalResults`.
+- **Кошельки и программы:** `capitalState`, `capitalContributions`, `capitalCreateProgramInvest`, `capitalCreateProjectInvest`, `capitalFundProgram`, `capitalRefreshProgram`, `capitalGenerateCapitalizationAgreement`, `capitalGenerateGenerationContract`, `capitalGenerateResultContributionStatement`.
 
-{{ sdk_operation("Mutations.Capital.RegisterContributor", "Зарегистрировать участника") }}
-
-{{ sdk_operation("Mutations.Capital.CreateProject", "Создать проект") }}
-
-{{ sdk_operation("Mutations.Capital.CreateComponentMetric", "Создать показатель компонента") }}
-
-{{ sdk_operation("Mutations.Capital.CreateIssue", "Создать задачу") }}
-
-{{ sdk_operation("Mutations.Capital.AddWorklog", "Внести рабочее время") }}
-
-{{ sdk_operation("Mutations.Capital.CreateCommit", "Создать коммит") }}
-
-{{ sdk_operation("Mutations.Capital.ApproveCommit", "Одобрить коммит") }}
-
-{{ sdk_operation("Mutations.Capital.StartVoting", "Запустить голосование") }}
-
-{{ sdk_operation("Mutations.Capital.SubmitVote", "Подать голос") }}
-
-{{ sdk_operation("Mutations.Capital.CompleteVoting", "Завершить голосование") }}
-
-{{ sdk_operation("Mutations.Capital.PushResult", "Зафиксировать результат") }}
-
-{{ sdk_operation("Mutations.Capital.CreateProgramInvest", "Инвестировать в программу") }}
-
-Полная схема приложения — `capital*` в `schema.graphql` пакета `@voskhod/capital`; запросы чтения — `capitalState`, `capitalProjects`, `capitalProject`, `capitalIssues`, `capitalCommits`, `capitalVotes`, `capitalResults`, `capitalContributions`.
+Фронтенд использует `@coopenomics/sdk` (клиент и типы) и `@coopenomics/ui-kit`; подпись документов — `Classes.Document`, константы статусов — `Zeus.*`.

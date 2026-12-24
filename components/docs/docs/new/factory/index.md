@@ -90,27 +90,27 @@ tags:
 | 699 | Согласие с условиями ЦПП «СОСЕДИ» | — | — |
 | 900 | Заявление на возврат паевого взноса денежными средствами | {{ get_sdk_doc("Mutations", "Wallet", "GenerateReturnByMoneyStatementDocument") }} | {{ get_graphql_doc("Mutation.generateReturnByMoneyStatementDocument") }} |
 | 901 | Решение совета о возврате паевого взноса | {{ get_sdk_doc("Mutations", "Wallet", "GenerateReturnByMoneyDecisionDocument") }} | {{ get_graphql_doc("Mutation.generateReturnByMoneyDecisionDocument") }} |
-| 1000 | Оферта по благороста | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationAgreement") }} | {{ get_graphql_doc("Mutation.capitalGenerateCapitalizationAgreement") }} |
-| 1001 | Договор участия в хозяйственной деятельности | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationContract") }} | {{ get_graphql_doc("Mutation.capitalGenerateGenerationContract") }} |
-| 1002 | Приложение к договору участия | {{ get_sdk_doc("Mutations", "Capital", "GenerateProjectGenerationContract") }} | {{ get_graphql_doc("Mutation.capitalGenerateProjectGenerationContract") }} |
-| 1010 | Заявление о расходах | {{ get_sdk_doc("Mutations", "Capital", "GenerateExpenseStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateExpenseStatement") }} |
-| 1011 | Решение совета о расходах | {{ get_sdk_doc("Mutations", "Capital", "GenerateExpenseDecision") }} | {{ get_graphql_doc("Mutation.capitalGenerateExpenseDecision") }} |
-| 1020 | Заявление об инвестировании денежных средств в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationMoneyInvestStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateGenerationMoneyInvestStatement") }} |
+| 1000 | Оферта по благороста | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationAgreement") }} | `Mutation.capitalGenerateCapitalizationAgreement` |
+| 1001 | Договор участия в хозяйственной деятельности | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationContract") }} | `Mutation.capitalGenerateGenerationContract` |
+| 1002 | Приложение к договору участия | {{ get_sdk_doc("Mutations", "Capital", "GenerateProjectGenerationContract") }} | `Mutation.capitalGenerateProjectGenerationContract` |
+| 1010 | Заявление о расходах | {{ get_sdk_doc("Mutations", "Capital", "GenerateExpenseStatement") }} | `Mutation.capitalGenerateExpenseStatement` |
+| 1011 | Решение совета о расходах | {{ get_sdk_doc("Mutations", "Capital", "GenerateExpenseDecision") }} | `Mutation.capitalGenerateExpenseDecision` |
+| 1020 | Заявление об инвестировании денежных средств в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationMoneyInvestStatement") }} | `Mutation.capitalGenerateGenerationMoneyInvestStatement` |
 | 1025 | Заявление о возврате неиспользованных средств генерации | — | — |
-| 1030 | Заявление об инвестировании средств в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationMoneyInvestStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateCapitalizationMoneyInvestStatement") }} |
-| 1040 | Заявление на внесение результата интеллектуальной деятельности | {{ get_sdk_doc("Mutations", "Capital", "GenerateResultContributionStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateResultContributionStatement") }} |
-| 1041 | Решение совета об инвестициях по результатам | {{ get_sdk_doc("Mutations", "Capital", "GenerateResultContributionDecision") }} | {{ get_graphql_doc("Mutation.capitalGenerateResultContributionDecision") }} |
-| 1042 | Акт приема-передачи результата интеллектуальной деятельности | {{ get_sdk_doc("Mutations", "Capital", "GenerateResultContributionAct") }} | {{ get_graphql_doc("Mutation.capitalGenerateResultContributionAct") }} |
-| 1050 | Заявление на получение займа | {{ get_sdk_doc("Mutations", "Capital", "GenerateGetLoanStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateGetLoanStatement") }} |
-| 1051 | Решение совета о предоставлении займа | {{ get_sdk_doc("Mutations", "Capital", "GenerateGetLoanDecision") }} | {{ get_graphql_doc("Mutation.capitalGenerateGetLoanDecision") }} |
-| 1060 | Заявление об инвестировании имущества в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationPropertyInvestStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateGenerationPropertyInvestStatement") }} |
-| 1061 | Решение совета об инвестировании имущества в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationPropertyInvestDecision") }} | {{ get_graphql_doc("Mutation.capitalGenerateGenerationPropertyInvestDecision") }} |
-| 1062 | Акт приема-передачи имущества в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationPropertyInvestAct") }} | {{ get_graphql_doc("Mutation.capitalGenerateGenerationPropertyInvestAct") }} |
-| 1070 | Заявление об инвестировании имущества в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationPropertyInvestStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateCapitalizationPropertyInvestStatement") }} |
-| 1071 | Решение совета об инвестировании имущества в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationPropertyInvestDecision") }} | {{ get_graphql_doc("Mutation.capitalGenerateCapitalizationPropertyInvestDecision") }} |
-| 1072 | Акт приема-передачи имущества в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationPropertyInvestAct") }} | {{ get_graphql_doc("Mutation.capitalGenerateCapitalizationPropertyInvestAct") }} |
-| 1080 | Заявление о конвертации средств генерации | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationConvertStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateGenerationConvertStatement") }} |
-| 1090 | Заявление о конвертации средств благороста в основной кошелек | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationToMainWalletConvertStatement") }} | {{ get_graphql_doc("Mutation.capitalGenerateCapitalizationToMainWalletConvertStatement") }} |
+| 1030 | Заявление об инвестировании средств в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationMoneyInvestStatement") }} | `Mutation.capitalGenerateCapitalizationMoneyInvestStatement` |
+| 1040 | Заявление на внесение результата интеллектуальной деятельности | {{ get_sdk_doc("Mutations", "Capital", "GenerateResultContributionStatement") }} | `Mutation.capitalGenerateResultContributionStatement` |
+| 1041 | Решение совета об инвестициях по результатам | {{ get_sdk_doc("Mutations", "Capital", "GenerateResultContributionDecision") }} | `Mutation.capitalGenerateResultContributionDecision` |
+| 1042 | Акт приема-передачи результата интеллектуальной деятельности | {{ get_sdk_doc("Mutations", "Capital", "GenerateResultContributionAct") }} | `Mutation.capitalGenerateResultContributionAct` |
+| 1050 | Заявление на получение займа | {{ get_sdk_doc("Mutations", "Capital", "GenerateGetLoanStatement") }} | `Mutation.capitalGenerateGetLoanStatement` |
+| 1051 | Решение совета о предоставлении займа | {{ get_sdk_doc("Mutations", "Capital", "GenerateGetLoanDecision") }} | `Mutation.capitalGenerateGetLoanDecision` |
+| 1060 | Заявление об инвестировании имущества в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationPropertyInvestStatement") }} | `Mutation.capitalGenerateGenerationPropertyInvestStatement` |
+| 1061 | Решение совета об инвестировании имущества в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationPropertyInvestDecision") }} | `Mutation.capitalGenerateGenerationPropertyInvestDecision` |
+| 1062 | Акт приема-передачи имущества в генерацию | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationPropertyInvestAct") }} | `Mutation.capitalGenerateGenerationPropertyInvestAct` |
+| 1070 | Заявление об инвестировании имущества в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationPropertyInvestStatement") }} | `Mutation.capitalGenerateCapitalizationPropertyInvestStatement` |
+| 1071 | Решение совета об инвестировании имущества в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationPropertyInvestDecision") }} | `Mutation.capitalGenerateCapitalizationPropertyInvestDecision` |
+| 1072 | Акт приема-передачи имущества в благорост | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationPropertyInvestAct") }} | `Mutation.capitalGenerateCapitalizationPropertyInvestAct` |
+| 1080 | Заявление о конвертации средств генерации | {{ get_sdk_doc("Mutations", "Capital", "GenerateGenerationConvertStatement") }} | `Mutation.capitalGenerateGenerationConvertStatement` |
+| 1090 | Заявление о конвертации средств благороста в основной кошелек | {{ get_sdk_doc("Mutations", "Capital", "GenerateCapitalizationToMainWalletConvertStatement") }} | `Mutation.capitalGenerateCapitalizationToMainWalletConvertStatement` |
 
 
 ## Для разработчиков
