@@ -13,9 +13,7 @@ nav:
 
   - Пайщику:
     - participant/index.md
-    - Вступление в кооператив: registration/index.md
     - Вступить в пайщики: registration/join.md
-    - Принять пайщика: registration/accept.md
     - Вход в систему: auth/signin.md
     - Восстановление доступа: auth/recover.md
     - Кошелёк:
@@ -35,6 +33,7 @@ nav:
     - Стол совета:
       - Повестка совета: council/agenda.md
       - Реестр пайщиков: council/participants.md
+      - Принять пайщика: registration/accept.md
       - Реестр документов: council/documents.md
       - Реестр платежей: council/payments.md
       - Реестр расходов: council/expenses.md
