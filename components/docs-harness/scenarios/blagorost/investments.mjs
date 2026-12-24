@@ -117,7 +117,11 @@ export default async ({ page, context, shot, env }) => {
     const investBtns = ekaPage.locator('button:has-text("Внести деньгами")');
     await investBtns.first().waitFor({ state: 'attached', timeout: 20000 });
     const clickedInvest = await investBtns.evaluateAll((buttons) => {
-      const visible = buttons.find((el) => el.offsetParent !== null);
+      const visible = buttons.find((el) => {
+        const rect = el.getBoundingClientRect();
+        const style = window.getComputedStyle(el);
+        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+      });
       if (!visible) return false;
       visible.click();
       return true;
