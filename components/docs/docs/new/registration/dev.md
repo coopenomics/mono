@@ -13,9 +13,6 @@ sequenceDiagram
   Client->>SDK: Auth.IsEmailRegistered
   Client->>SDK: Auth.RequestEmailVerification
   Client->>SDK: Auth.ConfirmEmailVerification
-  Client->>SDK: System.GetRegistrationConfig
-  Client->>SDK: Registration.LookupOrganization / LookupEntrepreneur
-  Client->>SDK: Registration.SuggestAddress
   Client->>SDK: Accounts.RegisterAccount
   Client->>SDK: Registration.GenerateRegistrationDocuments
   Client->>SDK: Participants.GenerateParticipantApplication
@@ -36,27 +33,13 @@ sequenceDiagram
 
 {{ sdk_operation("Mutations.Auth.ConfirmEmailVerification", "Подтвердить почту кодом из письма") }}
 
-## 2. Анкета заявителя
-
-Для организации и ИП реквизиты подсказываются по ИНН, адрес — по подсказкам государственного реестра. Доступность подсказок зависит от страны.
-
-{{ sdk_operation("Queries.Registration.GetOrganizationLookupCountries", "Страны с поиском реквизитов по ИНН") }}
-
-{{ sdk_operation("Queries.Registration.LookupOrganization", "Найти сведения организации по ИНН") }}
-
-{{ sdk_operation("Queries.Registration.LookupEntrepreneur", "Найти сведения индивидуального предпринимателя по ИНН") }}
-
-{{ sdk_operation("Queries.Registration.GetAddressLookupCountries", "Страны с подсказками адреса") }}
-
-{{ sdk_operation("Queries.Registration.SuggestAddress", "Подсказать адрес по тексту") }}
-
-## 3. Программа участия и анкеты расширений
+## 2. Программа участия и анкеты расширений
 
 Сервер сообщает список доступных программ и требуемых анкет для выбранного типа аккаунта.
 
 {{ sdk_operation("Queries.System.GetRegistrationConfig", "Получить программы участия и анкеты вступления") }}
 
-## 4. Создание аккаунта и установка пароля
+## 3. Создание аккаунта и установка пароля
 
 Клиент генерирует имя аккаунта и ключи классом `Classes.Account`, затем создаёт заявителя мутацией `registerAccount`. Пароль устанавливается в контуре CoopID через `@coopenomics/auth` (`migrate`, `rotate: false`).
 
@@ -64,7 +47,7 @@ sequenceDiagram
 
 {{ sdk_operation("Mutations.Accounts.RegisterAccount", "Зарегистрировать аккаунт заявителя") }}
 
-## 5. Документы, заявление и отправка в совет
+## 4. Документы, заявление и отправка в совет
 
 Сервер формирует пакет документов регистрации с учётом выбранной программы. Документы подписываются на клиенте ключом заявителя, затем формируется заявление со ссылками на подписи и отправляется в совет вместе с соглашениями.
 
@@ -78,13 +61,13 @@ sequenceDiagram
 
 {{ sdk_operation("Mutations.Participants.RegisterParticipant", "Отправить заявление и подписанные документы в совет") }}
 
-## 6. Регистрационный платёж
+## 5. Регистрационный платёж
 
 Стол выставляет счёт на вступительный и минимальный паевой взносы. Используется экспорт `Mutations.Participants.CreateInitialPayment`; `Mutations.Gateway.CreateInitialPayment` — равный алиас той же мутации.
 
 {{ sdk_operation("Mutations.Participants.CreateInitialPayment", "Выставить регистрационный платёж") }}
 
-## 7. Ожидание решения и состояние заявки
+## 6. Ожидание решения и состояние заявки
 
 Стол перечитывает аккаунт, следит за статусом платежа и заявки, а при отказе может вернуть незавершённую регистрацию к редактированию данных.
 

@@ -165,20 +165,6 @@ flowchart LR
 
 {{ sdk_operation("Mutations.Auth.ConfirmEmailVerification", "Подтвердить почту кодом из письма") }}
 
-### Анкета заявителя
-
-Для организации и индивидуального предпринимателя анкета подсказывает реквизиты по ИНН; адрес можно выбрать из подсказок государственного реестра. Набор доступных подсказок зависит от страны в анкете.
-
-{{ sdk_operation("Queries.Registration.GetOrganizationLookupCountries", "Страны с поиском реквизитов по ИНН") }}
-
-{{ sdk_operation("Queries.Registration.LookupOrganization", "Найти сведения организации по ИНН") }}
-
-{{ sdk_operation("Queries.Registration.LookupEntrepreneur", "Найти сведения индивидуального предпринимателя по ИНН") }}
-
-{{ sdk_operation("Queries.Registration.GetAddressLookupCountries", "Страны с подсказками адреса") }}
-
-{{ sdk_operation("Queries.Registration.SuggestAddress", "Подсказать адрес по тексту") }}
-
 ### Программа участия и дополнительная анкета
 
 Сервер сам сообщает, какие программы доступны для выбранного типа аккаунта и какие анкеты расширений нужно заполнить. Набор зависит от установленных в кооперативе приложений.
