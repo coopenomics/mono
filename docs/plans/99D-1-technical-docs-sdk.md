@@ -20,15 +20,15 @@
 - [x] `components/controller/spectaql-config.yml`: `introspection.schemaFile: ./schema.gql` вместо `url: testnet` — справочник строится из SDL, которую даёт `pnpm run generate-schema`.
 - [x] `preview.yml` (GitHub Pages): после шага «Generate GraphQL schema» добавлен шаг «Generate GraphQL reference (SpectaQL)» с `pnpm --filter @coopenomics/controller run docs`.
 - [x] `publish-blago-docs.yaml` (C9S/coopenomics): тот же шаг добавлен перед сборкой SDK-документации и сайта; изменение отправлено в `master`.
-- [ ] Проверить на предпросмотре, что новые операции (`isEmailRegistered`, `requestEmailVerification`, `confirmEmailVerification`, `lookupOrganization`, `lookupEntrepreneur`, `suggestAddress`, `getAddressLookupCountries`, `getOrganizationLookupCountries`, `resetRegistration`) получили якоря SpectaQL и ссылки аккордеонов ведут на них, а не выводятся простым кодом.
-- [ ] Дополнить скилл `docs-sync` порядком пересборки SpectaQL и проверкой якорей (обновить репозиторий и пользовательские копии).
+- [x] Проверить на предпросмотре (run 51593526819), что новые операции (`isEmailRegistered`, `requestEmailVerification`, `confirmEmailVerification`, `lookupOrganization`, `lookupEntrepreneur`, `suggestAddress`, `getAddressLookupCountries`, `getOrganizationLookupCountries`, `resetRegistration`) получили якоря SpectaQL и ссылки аккордеонов ведут на них: все 12 ссылок страницы вступления имеют существующие якоря, простым кодом GraphQL-имён на странице нет.
+- [x] Дополнить скилл `docs-sync` порядком пересборки SpectaQL и проверкой якорей (репозиторий и пользовательские копии обновлены).
 - [ ] Решить, обновляется ли `components/controller/docs/index.html` в репозитории или остаётся только артефактом сборки (сейчас файл в репозитории старый, workflow обновляет его в рабочем каталоге перед сборкой сайта).
 - [ ] Описать команду локального обновления справочника для разработчика: `pnpm --filter @coopenomics/controller run generate-schema`, затем `pnpm --filter @coopenomics/controller run docs` (без запуска backend).
 
 ### Визуальный дефект аккордеона
 
 - [x] Убрать наложение синей иконки Material `summary::before` на бейдж «Запрос/Мутация» и зарезервировать место под стрелку `summary::after` в `extra.css`.
-- [ ] Проверить скриншотом на предпросмотре, что заголовки аккордеонов читаются без наложений в светлой и тёмной темах.
+- [x] Выложить исправленный CSS в предпросмотр (run 51593526819): иконка `summary::before` скрыта, у заголовка зарезервированы отступы слева и под стрелку справа; осталось сверить глазами на присланном скриншоте после обновления страницы.
 
 ## 1. Инвентаризация технических разделов
 
@@ -79,3 +79,4 @@
 
 - 2026-12-24 — создан план; настроен SpectaQL из локальной `schema.gql`, шаг генерации добавлен в `preview.yml` и `publish-blago-docs.yaml`; исправлен визуальный дефект заголовка аккордеона.
 - 2026-12-24 — из страниц вступления убраны подсказки реквизитов и адреса (`dadata`): это функциональность приложения, не ядра; в ядре реквизиты вводятся вручную.
+- 2026-12-24 — SpectaQL из локальной схемы проверен в предпросмотре run 51593526819; в `spectaql-config.yml` добавлен `servers.url` (SpectaQL 3 требует его даже при `schemaFile`); `publish-blago-docs.yaml` обновлён в `C9S/coopenomics` (master), `preview.yml` — в `coopenomics/coopenomics.github.io`.
