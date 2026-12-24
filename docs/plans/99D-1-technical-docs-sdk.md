@@ -79,5 +79,5 @@
 
 - 2026-12-24 — создан план; настроен SpectaQL из локальной `schema.gql`, шаг генерации добавлен в `preview.yml` и `publish-blago-docs.yaml`; исправлен визуальный дефект заголовка аккордеона.
 - 2026-12-24 — из страниц вступления убраны подсказки реквизитов и адреса (`dadata`): это функциональность приложения, не ядра; в ядре реквизиты вводятся вручную.
-- 2026-12-24 — переведены на аккордеоны `registration/accept.md`, `accounts/index.md`, `council/participants.md`, `council/payments.md`; Создание платежа и начальный платёж в реестре платежей уточнены до экспортов `Wallet` и `Participants`.
+- 2026-12-24 — переведены на аккордеоны `registration/accept.md`, `accounts/index.md`, `council/participants.md`, `council/payments.md`; создание платежа и начальный платёж в реестре платежей уточнены до экспортов `Wallet` и `Participants`; предпросмотр run 51611911830 проверен: 10/4/7/4 свёрнутых блоков, битых якорей GraphQL нет.
 - 2026-12-24 — SpectaQL из локальной схемы проверен в предпросмотре run 51593526819; в `spectaql-config.yml` добавлен `servers.url` (SpectaQL 3 требует его даже при `schemaFile`); `publish-blago-docs.yaml` обновлён в `C9S/coopenomics` (master), `preview.yml` — в `coopenomics/coopenomics.github.io`.
