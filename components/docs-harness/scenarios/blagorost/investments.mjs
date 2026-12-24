@@ -115,7 +115,7 @@ export default async ({ page, context, shot, env }) => {
     // В шапке есть скрытый мобильный дубль кнопки — getByRole берёт только
     // доступную (видимую) кнопку.
     const investBtn = ekaPage
-      .getByRole('button', { name: /Внести деньгами/i })
+      .getByRole('button', { name: /Внести.*деньгами/i })
       .first();
     await investBtn.waitFor({ state: 'visible', timeout: 20000 });
 
