@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { DEFAULT_GOLDEN_PATH, readGolden, sha256File } from '../lib/golden.mjs';
 
 const HARNESS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DOCS_ROOT = path.resolve(HARNESS_ROOT, '..', 'docs', 'docs');
@@ -30,6 +31,7 @@ const opt = (name, def) => (args.find((a) => a.startsWith(`--${name}=`)) ?? '').
 const APP = opt('app', '');
 const DOCS_ROOT = opt('docs-root', DEFAULT_DOCS_ROOT);
 const THRESHOLD = Number(opt('threshold', '0.002'));
+const GOLDEN = readGolden(DEFAULT_GOLDEN_PATH);
 const TO_SUMMARY = args.includes('--summary');
 // Порог различия одного пикселя по любому каналу: сглаживание шрифтов и
 // сжатие дают шум в единицы, смысловое изменение — десятки.
@@ -74,7 +76,14 @@ async function diffFraction(fileA, fileB) {
   return changed / total;
 }
 
-const report = { app: APP, at: new Date().toISOString(), threshold: THRESHOLD, scenarios: [] };
+const report = {
+  app: APP,
+  at: new Date().toISOString(),
+  threshold: THRESHOLD,
+  goldenManifest: path.relative(HARNESS_ROOT, DEFAULT_GOLDEN_PATH),
+  goldenEntries: Object.keys(GOLDEN.assets).length,
+  scenarios: [],
+};
 // Каталог кадров может принадлежать нескольким сценариям (например
 // edubridge/teacher/settlement и payout): пропавшие кадры считаем по
 // объединению снимков всех сценариев этого каталога, и только если все они
@@ -94,6 +103,8 @@ for (const manifestPath of manifests(shotsRoot)) {
     reason: result?.reason ?? null,
     docPath: manifest.meta?.docPath ?? null,
     changed: [],
+    hashChanged: [],
+    goldenDrift: [],
     unchanged: 0,
     added: [],
     removed: [],
@@ -115,10 +126,32 @@ for (const manifestPath of manifests(shotsRoot)) {
     const fresh = path.join(scenarioDir, s.file);
     const prior = path.join(docsAssets, s.file);
     if (!fs.existsSync(fresh)) continue;
-    if (!fs.existsSync(prior)) { entry.added.push(s.file); continue; }
+    const rel = `${assetsDir.replace(/\\/g, '/')}/${s.file}`;
+    const freshSha = await sha256File(fresh);
+    const priorSha = fs.existsSync(prior) ? await sha256File(prior) : null;
+    const goldenSha = GOLDEN.assets[rel] ?? priorSha;
+    if (priorSha && goldenSha && priorSha !== goldenSha && entry.goldenDrift) {
+      entry.goldenDrift.push(s.file);
+    }
+    if (!fs.existsSync(prior)) {
+      entry.added.push({ file: s.file, sha256: freshSha, description: s.description });
+      continue;
+    }
+    if (goldenSha && freshSha === goldenSha) {
+      entry.unchanged++;
+      continue;
+    }
     const fraction = await diffFraction(fresh, prior);
-    if (fraction > THRESHOLD) entry.changed.push({ file: s.file, fraction, description: s.description });
-    else entry.unchanged++;
+    const item = {
+      file: s.file,
+      fraction,
+      hashChanged: true,
+      sha256: freshSha,
+      goldenSha256: goldenSha,
+      description: s.description,
+    };
+    if (fraction > THRESHOLD) entry.changed.push(item);
+    else entry.hashChanged.push(item);
   }
 }
 
@@ -135,8 +168,10 @@ for (const bucket of byAssets.values()) {
 const pct = (x) => `${(x * 100).toFixed(1).replace('.', ',')} %`;
 const red = report.scenarios.filter((s) => s.status !== 'passed');
 const withChanges = report.scenarios.filter((s) => s.changed.length);
+const withHashOnly = report.scenarios.filter((s) => s.hashChanged.length);
 const withAdded = report.scenarios.filter((s) => s.added.length);
 const withRemoved = report.scenarios.filter((s) => s.removed.length);
+const withDrift = report.scenarios.filter((s) => s.goldenDrift.length);
 const unchangedTotal = report.scenarios.reduce((n, s) => n + s.unchanged, 0);
 
 const lines = [];
@@ -160,10 +195,22 @@ if (withChanges.length) {
   }
   lines.push('');
 }
+if (withHashOnly.length) {
+  lines.push('### Изменился SHA-256, визуально ниже порога — проверить глазами');
+  lines.push('');
+  for (const s of withHashOnly) {
+    for (const c of s.hashChanged) {
+      lines.push(`- \`${s.scenario}\` / ${c.file}: sha256 ${c.sha256?.slice(0, 12)}… вместо ${c.goldenSha256?.slice(0, 12)}… (${pct(c.fraction)})`);
+    }
+  }
+  lines.push('');
+}
 if (withAdded.length) {
   lines.push('### Новые кадры — в документации их ещё нет');
   lines.push('');
-  for (const s of withAdded) lines.push(`- \`${s.scenario}\`: ${s.added.join(', ')}`);
+  for (const s of withAdded) {
+    for (const c of s.added) lines.push(`- \`${s.scenario}\`: ${c.file ?? c}`);
+  }
   lines.push('');
 }
 if (withRemoved.length) {
@@ -172,7 +219,15 @@ if (withRemoved.length) {
   for (const s of withRemoved) lines.push(`- \`${s.scenario}\`: ${s.removed.join(', ')}`);
   lines.push('');
 }
-if (!red.length && !withChanges.length && !withAdded.length && !withRemoved.length) {
+if (withDrift.length) {
+  lines.push('### Голден-манифест расходится с кадрами документации');
+  lines.push('');
+  for (const s of withDrift) {
+    for (const f of s.goldenDrift) lines.push(`- \`${s.scenario}\`: ${f} изменён в docs без обновления golden-assets.json`);
+  }
+  lines.push('');
+}
+if (!red.length && !withChanges.length && !withHashOnly.length && !withAdded.length && !withRemoved.length && !withDrift.length) {
   lines.push('Все кадры совпадают с документацией, вычитывать нечего.');
   lines.push('');
 }

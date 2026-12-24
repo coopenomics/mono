@@ -88,6 +88,7 @@
     "check:i18n": "bash scripts/check.sh i18n",
     "check:ai-playbooks": "bash scripts/check.sh ai-playbooks",
     "check:docs-ratchet": "bash scripts/check.sh docs-ratchet",
+    "check:golden": "bash scripts/check.sh golden",
     "typecheck:changed": "bash scripts/typecheck-changed.sh",
     "typecheck:all": "TYPECHECK_ALL=1 bash scripts/typecheck-changed.sh",
     "registry:audit": "node scripts/registry-audit.mjs",

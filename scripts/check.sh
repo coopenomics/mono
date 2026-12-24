@@ -16,7 +16,8 @@
 #     по снимку долга (см. check-ram-payer.mjs); и текст для пользователя —
 #     в словарях i18n, а не в коде: храповик по снимку долга, исправность
 #     словарей и типы ключей (см. check-i18n.mjs); и храповик схемы и
-#     документации приложений каталога (manifest.json, check-schema-ratchet.py).
+#     документации приложений каталога (manifest.json, check-schema-ratchet.py) и
+#     голден-кадры документации (golden-assets.json, bin/golden.mjs).
 #
 #   Ярус B «канон» — только на изменённые файлы, храповиком.
 #     Правила, которым старый код массово не соответствует (сложность, размер
@@ -59,6 +60,7 @@
 #   pnpm check:changed              ярусы B и C
 #   pnpm check:registry             только ярус C
 #   pnpm check:docs-ratchet         только храповик схемы и документации приложений
+#   pnpm check:golden               только голден-кадры документации
 #   CHECK_BASE=origin/dev pnpm check   с какой веткой сравнивать ярус B
 #   CHECK_WITH_TESTS=1 pnpm check      добавить юнит-тесты (по умолчанию выключены:
 #                                      CLAUDE.md запрещает полный прогон локально)
@@ -136,6 +138,10 @@ gate_shared_graphql_types() {
 
 gate_docs_schema_ratchet() {
   python3 "$REPO_ROOT/components/docs/check_schema_ratchet.py"
+}
+
+gate_golden_assets() {
+  node "$REPO_ROOT/components/docs-harness/bin/golden.mjs" --check
 }
 
 gate_innercoop_api() {
@@ -223,6 +229,7 @@ case "$MODE" in
     run_gate "возможности для приложений" gate_capabilities
     run_gate "общие типы схемы платформы" gate_shared_graphql_types
     run_gate "храповик схемы и документации приложений" gate_docs_schema_ratchet
+    run_gate "голден-кадры документации" gate_golden_assets
     run_gate "публичный API контракта" gate_innercoop_api
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -240,6 +247,9 @@ case "$MODE" in
     ;;
   docs-ratchet)
     run_gate "храповик схемы и документации приложений" gate_docs_schema_ratchet
+    ;;
+  golden)
+    run_gate "голден-кадры документации" gate_golden_assets
     ;;
   ledger2)
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -269,6 +279,7 @@ case "$MODE" in
     run_gate "возможности для приложений" gate_capabilities
     run_gate "общие типы схемы платформы" gate_shared_graphql_types
     run_gate "храповик схемы и документации приложений" gate_docs_schema_ratchet
+    run_gate "голден-кадры документации" gate_golden_assets
     run_gate "публичный API контракта" gate_innercoop_api
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes
@@ -296,7 +307,7 @@ case "$MODE" in
     fi
     ;;
   *)
-    echo "неизвестный режим: $MODE (ожидается all | boundaries | changed | registry | ledger2 | fact | i18n | ai-playbooks | docs-ratchet)" >&2
+    echo "неизвестный режим: $MODE (ожидается all | boundaries | changed | registry | ledger2 | fact | i18n | ai-playbooks | docs-ratchet | golden)" >&2
     exit 2
     ;;
 esac
