@@ -60,6 +60,10 @@ pnpm --filter @coopenomics/controller run docs
 `chatcoop`) связывают экраны с операциями своих GraphQL-схем макросом
 `{{ app_operation("<приложение>", "<операция>", "<подпись>") }}`. Снимки схем
 лежат в `components/docs/app-schemas/<приложение>.graphql` (для `blagorost` —
-`capital.graphql`, для `robot` — `autoboard.graphql`). При обновлении схемы
-приложения замените снимок его файлом `frontend/schema.graphql`. Проверка ссылок
-и таблица покрытия: `python3 components/docs/check_docs_refs.py --write-coverage docs/plans/99D-1-api-coverage.md`.
+`capital.graphql`, для `robot` — `autoboard.graphql`), а карта экспортов SDK
+приложений (путь `Mutations.*`/`Queries.*`, модуль, наличие `IInput`) — в
+`components/docs/app-schemas/<приложение>.sdk.json`. Макрос показывает вызов
+через SDK с переменными, входные типы, результат-селектор и GraphQL-сигнатуру.
+При обновлении схемы или SDK приложения замените оба снимка по его
+`frontend/schema.graphql` и `frontend/src/sdk`. Проверка ссылок и таблица
+покрытия: `python3 components/docs/check_docs_refs.py --write-coverage docs/plans/99D-1-api-coverage.md`.

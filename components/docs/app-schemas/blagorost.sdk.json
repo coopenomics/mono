@@ -1,0 +1,881 @@
+{
+  "package": "@voskhod/capital-frontend",
+  "operations": {
+    "capitalCandidates": {
+      "sdk_path": "Queries.Capital.GetCapitalCandidates",
+      "module": "src/sdk/queries/capital/getCapitalCandidates.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalDeallocationLimit": {
+      "sdk_path": "Queries.Capital.GetDeallocationLimit",
+      "module": "src/sdk/queries/capital/getDeallocationLimit.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalCommit": {
+      "sdk_path": "Queries.Capital.GetCommit",
+      "module": "src/sdk/queries/capital/getCommit.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalCommitDiffs": {
+      "sdk_path": "Queries.Capital.GetCommitDiffs",
+      "module": "src/sdk/queries/capital/getCommitDiffs.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalComponentMetrics": {
+      "sdk_path": "Queries.Capital.GetComponentMetrics",
+      "module": "src/sdk/queries/capital/getComponentMetrics.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalMeasures": {
+      "sdk_path": "Queries.Capital.GetMeasures",
+      "module": "src/sdk/queries/capital/getMeasures.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalCommits": {
+      "sdk_path": "Queries.Capital.GetCommits",
+      "module": "src/sdk/queries/capital/getCommits.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProjectLinkedGitCommits": {
+      "sdk_path": "Queries.Capital.GetProjectLinkedGitCommits",
+      "module": "src/sdk/queries/capital/getProjectLinkedGitCommits.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalGetContentRevision": {
+      "sdk_path": "Queries.Capital.GetContentRevision",
+      "module": "src/sdk/queries/capital/getContentRevision.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalGetContentRevisions": {
+      "sdk_path": "Queries.Capital.GetContentRevisions",
+      "module": "src/sdk/queries/capital/getContentRevisions.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalContributor": {
+      "sdk_path": "Queries.Capital.GetContributor",
+      "module": "src/sdk/queries/capital/getContributor.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalContributors": {
+      "sdk_path": "Queries.Capital.GetContributors",
+      "module": "src/sdk/queries/capital/getContributors.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalCycles": {
+      "sdk_path": "Queries.Capital.GetCycles",
+      "module": "src/sdk/queries/capital/getCycles.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalDebt": {
+      "sdk_path": "Queries.Capital.GetDebt",
+      "module": "src/sdk/queries/capital/getDebt.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalDebts": {
+      "sdk_path": "Queries.Capital.GetDebts",
+      "module": "src/sdk/queries/capital/getDebts.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProgramProperties": {
+      "sdk_path": "Queries.Capital.GetProgramProperties",
+      "module": "src/sdk/queries/capital/getProgramProperties.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalContributions": {
+      "sdk_path": "Queries.Capital.GetContributions",
+      "module": "src/sdk/queries/capital/getContributions.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalBlagorostShareBreakdown": {
+      "sdk_path": "Queries.Capital.GetBlagorostShareBreakdown",
+      "module": "src/sdk/queries/capital/getBlagorostShareBreakdown.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalExpense": {
+      "sdk_path": "Queries.Capital.GetExpense",
+      "module": "src/sdk/queries/capital/getExpense.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalExpenses": {
+      "sdk_path": "Queries.Capital.GetExpenses",
+      "module": "src/sdk/queries/capital/getExpenses.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProgramExpense": {
+      "sdk_path": "Queries.Capital.GetProgramExpense",
+      "module": "src/sdk/queries/capital/getProgramExpense.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProgramExpenses": {
+      "sdk_path": "Queries.Capital.GetProgramExpenses",
+      "module": "src/sdk/queries/capital/getProgramExpenses.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalInvest": {
+      "sdk_path": "Queries.Capital.GetInvest",
+      "module": "src/sdk/queries/capital/getInvest.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalInvests": {
+      "sdk_path": "Queries.Capital.GetInvests",
+      "module": "src/sdk/queries/capital/getInvests.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalShareTransferState": {
+      "sdk_path": "Queries.Capital.GetShareTransferState",
+      "module": "src/sdk/queries/capital/getShareTransferState.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalShareTransfers": {
+      "sdk_path": "Queries.Capital.GetShareTransfers",
+      "module": "src/sdk/queries/capital/getShareTransfers.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalIssue": {
+      "sdk_path": "Queries.Capital.GetIssue",
+      "module": "src/sdk/queries/capital/getIssue.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalIssueMetricBindings": {
+      "sdk_path": "Queries.Capital.GetIssueMetricBindings",
+      "module": "src/sdk/queries/capital/getIssueMetricBindings.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalGetIssueLogs": {
+      "sdk_path": "Queries.Capital.GetIssueLogs",
+      "module": "src/sdk/queries/capital/getIssueLogs.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalIssues": {
+      "sdk_path": "Queries.Capital.GetIssues",
+      "module": "src/sdk/queries/capital/getIssues.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalFavorites": {
+      "sdk_path": "Queries.Capital.GetFavorites",
+      "module": "src/sdk/queries/capital/getFavorites.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalMetricContributions": {
+      "sdk_path": "Queries.Capital.GetMetricContributions",
+      "module": "src/sdk/queries/capital/getMetricContributions.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalMetricSeries": {
+      "sdk_path": "Queries.Capital.GetMetricSeries",
+      "module": "src/sdk/queries/capital/getMetricSeries.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalMetricWave": {
+      "sdk_path": "Queries.Capital.GetMetricWave",
+      "module": "src/sdk/queries/capital/getMetricWave.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalGetOnboardingState": {
+      "sdk_path": "Queries.Capital.GetOnboardingState",
+      "module": "src/sdk/queries/capital/getOnboardingState.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalGetOpenTimer": {
+      "sdk_path": "Queries.Capital.GetOpenTimer",
+      "module": "src/sdk/queries/capital/getOpenTimer.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProject": {
+      "sdk_path": "Queries.Capital.GetProject",
+      "module": "src/sdk/queries/capital/getProject.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalGetProjectLogs": {
+      "sdk_path": "Queries.Capital.GetProjectLogs",
+      "module": "src/sdk/queries/capital/getProjectLogs.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProjects": {
+      "sdk_path": "Queries.Capital.GetProjects",
+      "module": "src/sdk/queries/capital/getProjects.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalProjectWithRelations": {
+      "sdk_path": "Queries.Capital.GetProjectWithRelations",
+      "module": "src/sdk/queries/capital/getProjectWithRelations.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalResult": {
+      "sdk_path": "Queries.Capital.GetResult",
+      "module": "src/sdk/queries/capital/getResult.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalResultPreview": {
+      "sdk_path": "Queries.Capital.GetResultPreview",
+      "module": "src/sdk/queries/capital/getResultPreview.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalResults": {
+      "sdk_path": "Queries.Capital.GetResults",
+      "module": "src/sdk/queries/capital/getResults.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalSegment": {
+      "sdk_path": "Queries.Capital.GetSegment",
+      "module": "src/sdk/queries/capital/getSegment.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalSegments": {
+      "sdk_path": "Queries.Capital.GetSegments",
+      "module": "src/sdk/queries/capital/getSegments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalState": {
+      "sdk_path": "Queries.Capital.GetState",
+      "module": "src/sdk/queries/capital/getState.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalStories": {
+      "sdk_path": "Queries.Capital.GetStories",
+      "module": "src/sdk/queries/capital/getStories.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalStory": {
+      "sdk_path": "Queries.Capital.GetStory",
+      "module": "src/sdk/queries/capital/getStory.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalTimeEntries": {
+      "sdk_path": "Queries.Capital.GetTimeEntries",
+      "module": "src/sdk/queries/capital/getTimeEntries.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalTimeEntriesByIssues": {
+      "sdk_path": "Queries.Capital.GetTimeEntriesByIssues",
+      "module": "src/sdk/queries/capital/getTimeEntriesByIssues.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalTimeStats": {
+      "sdk_path": "Queries.Capital.GetTimeStats",
+      "module": "src/sdk/queries/capital/getTimeStats.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalVote": {
+      "sdk_path": "Queries.Capital.GetVote",
+      "module": "src/sdk/queries/capital/getVote.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalVotes": {
+      "sdk_path": "Queries.Capital.GetVotes",
+      "module": "src/sdk/queries/capital/getVotes.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalAddAuthor": {
+      "sdk_path": "Mutations.Capital.AddAuthor",
+      "module": "src/sdk/mutations/capital/addAuthor.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalAllocateFunds": {
+      "sdk_path": "Mutations.Capital.AllocateFunds",
+      "module": "src/sdk/mutations/capital/allocateFunds.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalDeallocateFunds": {
+      "sdk_path": "Mutations.Capital.DeallocateFunds",
+      "module": "src/sdk/mutations/capital/deallocateFunds.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalAddWorklog": {
+      "sdk_path": "Mutations.Capital.AddWorklog",
+      "module": "src/sdk/mutations/capital/addWorklog.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalAddFavorite": {
+      "sdk_path": "Mutations.Capital.AddFavorite",
+      "module": "src/sdk/mutations/capital/addFavorite.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalRemoveFavorite": {
+      "sdk_path": "Mutations.Capital.RemoveFavorite",
+      "module": "src/sdk/mutations/capital/removeFavorite.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalRestoreContentRevision": {
+      "sdk_path": "Mutations.Capital.RestoreContentRevision",
+      "module": "src/sdk/mutations/capital/restoreContentRevision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalApproveCommit": {
+      "sdk_path": "Mutations.Capital.ApproveCommit",
+      "module": "src/sdk/mutations/capital/approveCommit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCalculateVotes": {
+      "sdk_path": "Mutations.Capital.CalculateVotes",
+      "module": "src/sdk/mutations/capital/calculateVotes.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCloseProject": {
+      "sdk_path": "Mutations.Capital.CloseProject",
+      "module": "src/sdk/mutations/capital/closeProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCompleteRegistration": {
+      "sdk_path": "Mutations.Capital.CompleteCapitalRegistration",
+      "module": "src/sdk/mutations/capital/completeCapitalRegistration.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCompleteOnboardingStep": {
+      "sdk_path": "Mutations.Capital.CompleteOnboardingStep",
+      "module": "src/sdk/mutations/capital/completeOnboardingStep.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSaveProgramDocDataHash": {
+      "sdk_path": "Mutations.Capital.SaveCapitalProgramDocDataHash",
+      "module": "src/sdk/mutations/capital/saveCapitalProgramDocDataHash.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCompleteVoting": {
+      "sdk_path": "Mutations.Capital.CompleteVoting",
+      "module": "src/sdk/mutations/capital/completeVoting.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalConvertSegment": {
+      "sdk_path": "Mutations.Capital.ConvertSegment",
+      "module": "src/sdk/mutations/capital/convertSegment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateCommit": {
+      "sdk_path": "Mutations.Capital.CreateCommit",
+      "module": "src/sdk/mutations/capital/createCommit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateComponentMetric": {
+      "sdk_path": "Mutations.Capital.CreateComponentMetric",
+      "module": "src/sdk/mutations/capital/createComponentMetric.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateCycle": {
+      "sdk_path": "Mutations.Capital.CreateCycle",
+      "module": "src/sdk/mutations/capital/createCycle.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateDebt": {
+      "sdk_path": "Mutations.Capital.CreateDebt",
+      "module": "src/sdk/mutations/capital/createDebt.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateExpense": {
+      "sdk_path": "Mutations.Capital.CreateExpense",
+      "module": "src/sdk/mutations/capital/createExpense.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateIssue": {
+      "sdk_path": "Mutations.Capital.CreateIssue",
+      "module": "src/sdk/mutations/capital/createIssue.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateProgramExpense": {
+      "sdk_path": "Mutations.Capital.CreateProgramExpense",
+      "module": "src/sdk/mutations/capital/createProgramExpense.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateProgramInvest": {
+      "sdk_path": "Mutations.Capital.CreateProgramInvest",
+      "module": "src/sdk/mutations/capital/createProgramInvest.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalTransferShare": {
+      "sdk_path": "Mutations.Capital.TransferShare",
+      "module": "src/sdk/mutations/capital/transferShare.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateProgramProperty": {
+      "sdk_path": "Mutations.Capital.CreateProgramProperty",
+      "module": "src/sdk/mutations/capital/createProgramProperty.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateProject": {
+      "sdk_path": "Mutations.Capital.CreateProject",
+      "module": "src/sdk/mutations/capital/createProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateLocalProject": {
+      "sdk_path": "Mutations.Capital.CreateLocalProject",
+      "module": "src/sdk/mutations/capital/createLocalProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateProjectInvest": {
+      "sdk_path": "Mutations.Capital.CreateProjectInvest",
+      "module": "src/sdk/mutations/capital/createProjectInvest.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateProjectProperty": {
+      "sdk_path": "Mutations.Capital.CreateProjectProperty",
+      "module": "src/sdk/mutations/capital/createProjectProperty.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalCreateStory": {
+      "sdk_path": "Mutations.Capital.CreateStory",
+      "module": "src/sdk/mutations/capital/createStory.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalArchiveComponentMetric": {
+      "sdk_path": "Mutations.Capital.ArchiveComponentMetric",
+      "module": "src/sdk/mutations/capital/archiveComponentMetric.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalDeclineCommit": {
+      "sdk_path": "Mutations.Capital.DeclineCommit",
+      "module": "src/sdk/mutations/capital/declineCommit.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalDeleteIssue": {
+      "sdk_path": "Mutations.Capital.DeleteIssue",
+      "module": "src/sdk/mutations/capital/deleteIssue.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalMoveIssueToComponent": {
+      "sdk_path": "Mutations.Capital.MoveIssueToComponent",
+      "module": "src/sdk/mutations/capital/moveIssueToComponent.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalDeleteProject": {
+      "sdk_path": "Mutations.Capital.DeleteProject",
+      "module": "src/sdk/mutations/capital/deleteProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalDeleteStory": {
+      "sdk_path": "Mutations.Capital.DeleteStory",
+      "module": "src/sdk/mutations/capital/deleteStory.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalEditContributor": {
+      "sdk_path": "Mutations.Capital.EditContributor",
+      "module": "src/sdk/mutations/capital/editContributor.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalEditProject": {
+      "sdk_path": "Mutations.Capital.EditProject",
+      "module": "src/sdk/mutations/capital/editProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalFinalizeProject": {
+      "sdk_path": "Mutations.Capital.FinalizeProject",
+      "module": "src/sdk/mutations/capital/finalizeProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalFundProgram": {
+      "sdk_path": "Mutations.Capital.FundProgram",
+      "module": "src/sdk/mutations/capital/fundProgram.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateCapitalizationAgreement": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalizationAgreement",
+      "module": "src/sdk/mutations/capital/generateCapitalizationAgreement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateCapitalizationMoneyInvestStatement": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalizationMoneyInvestStatement",
+      "module": "src/sdk/mutations/capital/generateCapitalizationMoneyInvestStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateCapitalizationPropertyInvestAct": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalizationPropertyInvestAct",
+      "module": "src/sdk/mutations/capital/generateCapitalizationPropertyInvestAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateCapitalizationPropertyInvestDecision": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalizationPropertyInvestDecision",
+      "module": "src/sdk/mutations/capital/generateCapitalizationPropertyInvestDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateCapitalizationPropertyInvestStatement": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalizationPropertyInvestStatement",
+      "module": "src/sdk/mutations/capital/generateCapitalizationPropertyInvestStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSignProgramPropertyAct": {
+      "sdk_path": "Mutations.Capital.SignProgramPropertyAct",
+      "module": "src/sdk/mutations/capital/signProgramPropertyAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateCapitalizationToMainWalletConvertStatement": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalizationToMainWalletConvertStatement",
+      "module": "src/sdk/mutations/capital/generateCapitalizationToMainWalletConvertStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateRegistrationDocuments": {
+      "sdk_path": "Mutations.Capital.GenerateCapitalRegistrationDocuments",
+      "module": "src/sdk/mutations/capital/generateCapitalRegistrationDocuments.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateComponentGenerationContract": {
+      "sdk_path": "Mutations.Capital.GenerateComponentGenerationContract",
+      "module": "src/sdk/mutations/capital/generateComponentGenerationContract.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateExpenseDecision": {
+      "sdk_path": "Mutations.Capital.GenerateExpenseDecision",
+      "module": "src/sdk/mutations/capital/generateExpenseDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateExpenseStatement": {
+      "sdk_path": "Mutations.Capital.GenerateExpenseStatement",
+      "module": "src/sdk/mutations/capital/generateExpenseStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGenerationContract": {
+      "sdk_path": "Mutations.Capital.GenerateGenerationContract",
+      "module": "src/sdk/mutations/capital/generateGenerationContract.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGenerationMoneyInvestStatement": {
+      "sdk_path": "Mutations.Capital.GenerateGenerationMoneyInvestStatement",
+      "module": "src/sdk/mutations/capital/generateGenerationMoneyInvestStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGenerationPropertyInvestAct": {
+      "sdk_path": "Mutations.Capital.GenerateGenerationPropertyInvestAct",
+      "module": "src/sdk/mutations/capital/generateGenerationPropertyInvestAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGenerationPropertyInvestDecision": {
+      "sdk_path": "Mutations.Capital.GenerateGenerationPropertyInvestDecision",
+      "module": "src/sdk/mutations/capital/generateGenerationPropertyInvestDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGenerationPropertyInvestStatement": {
+      "sdk_path": "Mutations.Capital.GenerateGenerationPropertyInvestStatement",
+      "module": "src/sdk/mutations/capital/generateGenerationPropertyInvestStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGenerationConvertStatement": {
+      "sdk_path": "Mutations.Capital.GenerateGenerationConvertStatement",
+      "module": "src/sdk/mutations/capital/generateGenerationConvertStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGetLoanDecision": {
+      "sdk_path": "Mutations.Capital.GenerateGetLoanDecision",
+      "module": "src/sdk/mutations/capital/generateGetLoanDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateGetLoanStatement": {
+      "sdk_path": "Mutations.Capital.GenerateGetLoanStatement",
+      "module": "src/sdk/mutations/capital/generateGetLoanStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateProgramMoneyInvestStatement": {
+      "sdk_path": "Mutations.Capital.GenerateProgramMoneyInvestStatement",
+      "module": "src/sdk/mutations/capital/generateProgramMoneyInvestStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateProjectGenerationContract": {
+      "sdk_path": "Mutations.Capital.GenerateProjectGenerationContract",
+      "module": "src/sdk/mutations/capital/generateProjectGenerationContract.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateResultContributionAct": {
+      "sdk_path": "Mutations.Capital.GenerateResultContributionAct",
+      "module": "src/sdk/mutations/capital/generateResultContributionAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateResultContributionDecision": {
+      "sdk_path": "Mutations.Capital.GenerateResultContributionDecision",
+      "module": "src/sdk/mutations/capital/generateResultContributionDecision.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalGenerateResultContributionStatement": {
+      "sdk_path": "Mutations.Capital.GenerateResultContributionStatement",
+      "module": "src/sdk/mutations/capital/generateResultContributionStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalImportContributor": {
+      "sdk_path": "Mutations.Capital.ImportContributor",
+      "module": "src/sdk/mutations/capital/importContributor.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalLogMetricContribution": {
+      "sdk_path": "Mutations.Capital.LogMetricContribution",
+      "module": "src/sdk/mutations/capital/logMetricContribution.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalMakeClearance": {
+      "sdk_path": "Mutations.Capital.MakeClearance",
+      "module": "src/sdk/mutations/capital/makeClearance.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalOpenProject": {
+      "sdk_path": "Mutations.Capital.OpenProject",
+      "module": "src/sdk/mutations/capital/openProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalPauseTimer": {
+      "sdk_path": "Mutations.Capital.PauseTimer",
+      "module": "src/sdk/mutations/capital/pauseTimer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalPushResult": {
+      "sdk_path": "Mutations.Capital.PushResult",
+      "module": "src/sdk/mutations/capital/pushResult.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalRefreshProgram": {
+      "sdk_path": "Mutations.Capital.RefreshProgram",
+      "module": "src/sdk/mutations/capital/refreshProgram.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalRefreshSegment": {
+      "sdk_path": "Mutations.Capital.RefreshSegment",
+      "module": "src/sdk/mutations/capital/refreshSegment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalRegisterContributor": {
+      "sdk_path": "Mutations.Capital.RegisterContributor",
+      "module": "src/sdk/mutations/capital/registerContributor.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalResumeTimer": {
+      "sdk_path": "Mutations.Capital.ResumeTimer",
+      "module": "src/sdk/mutations/capital/resumeTimer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetConfig": {
+      "sdk_path": "Mutations.Capital.SetConfig",
+      "module": "src/sdk/mutations/capital/setConfig.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetMaster": {
+      "sdk_path": "Mutations.Capital.SetMaster",
+      "module": "src/sdk/mutations/capital/setMaster.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetIssueMetricBindings": {
+      "sdk_path": "Mutations.Capital.SetIssueMetricBindings",
+      "module": "src/sdk/mutations/capital/setIssueMetricBindings.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetPlan": {
+      "sdk_path": "Mutations.Capital.SetPlan",
+      "module": "src/sdk/mutations/capital/setPlan.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetProjectDevelopmentRepositoryUrl": {
+      "sdk_path": "Mutations.Capital.SetProjectDevelopmentRepositoryUrl",
+      "module": "src/sdk/mutations/capital/setProjectDevelopmentRepositoryUrl.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetProjectPriority": {
+      "sdk_path": "Mutations.Capital.SetProjectPriority",
+      "module": "src/sdk/mutations/capital/setProjectPriority.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSignActAsChairman": {
+      "sdk_path": "Mutations.Capital.SignActAsChairman",
+      "module": "src/sdk/mutations/capital/signActAsChairman.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSignActAsContributor": {
+      "sdk_path": "Mutations.Capital.SignActAsContributor",
+      "module": "src/sdk/mutations/capital/signActAsContributor.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalStartProject": {
+      "sdk_path": "Mutations.Capital.StartProject",
+      "module": "src/sdk/mutations/capital/startProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalStartTimer": {
+      "sdk_path": "Mutations.Capital.StartTimer",
+      "module": "src/sdk/mutations/capital/startTimer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalStartVoting": {
+      "sdk_path": "Mutations.Capital.StartVoting",
+      "module": "src/sdk/mutations/capital/startVoting.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalStopProject": {
+      "sdk_path": "Mutations.Capital.StopProject",
+      "module": "src/sdk/mutations/capital/stopProject.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalStopTimer": {
+      "sdk_path": "Mutations.Capital.StopTimer",
+      "module": "src/sdk/mutations/capital/stopTimer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSubmitVote": {
+      "sdk_path": "Mutations.Capital.SubmitVote",
+      "module": "src/sdk/mutations/capital/submitVote.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalTopupProgramExpensePool": {
+      "sdk_path": "Mutations.Capital.TopupProgramExpense",
+      "module": "src/sdk/mutations/capital/topupProgramExpense.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalUpdateIssue": {
+      "sdk_path": "Mutations.Capital.UpdateIssue",
+      "module": "src/sdk/mutations/capital/updateIssue.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalUpdateComponentMetric": {
+      "sdk_path": "Mutations.Capital.UpdateComponentMetric",
+      "module": "src/sdk/mutations/capital/updateComponentMetric.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalUpdateMeasure": {
+      "sdk_path": "Mutations.Capital.UpdateMeasure",
+      "module": "src/sdk/mutations/capital/updateMeasure.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalUpdateStory": {
+      "sdk_path": "Mutations.Capital.UpdateStory",
+      "module": "src/sdk/mutations/capital/updateStory.ts",
+      "kind": "mutation",
+      "has_input": true
+    }
+  }
+}

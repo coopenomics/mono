@@ -804,14 +804,17 @@ def define_env(env):
     # ----------------------------------------------------------------
 
     APP_SCHEMAS = {
-        "marketplace": ("marketplace.graphql", "@voskhod/marketplace"),
-        "blagorost": ("capital.graphql", "@voskhod/capital"),
-        "edubridge": ("edubridge.graphql", "@voskhod/edubridge"),
-        "ku": ("ku.graphql", "@voskhod/ku"),
-        "robot": ("autoboard.graphql", "@voskhod/autoboard"),
-        "chatcoop": ("chatcoop.graphql", "@voskhod/chatcoop"),
+        "marketplace": ("marketplace.graphql", "@voskhod/marketplace-frontend"),
+        "blagorost": ("capital.graphql", "@voskhod/capital-frontend"),
+        "edubridge": ("edubridge.graphql", "@voskhod/edubridge-frontend"),
+        "ku": ("ku.graphql", "@voskhod/ku-frontend"),
+        "robot": ("autoboard.graphql", "@voskhod/autoboard-frontend"),
+        "chatcoop": ("chatcoop.graphql", "@voskhod/chatcoop-frontend"),
     }
-    _app_schema_cache = {}
+    _app_schema_text_cache = {}
+    _app_ops_cache = {}
+    _app_types_cache = {}
+    _app_sdk_info_cache = {}
 
     def _app_schema_dir():
         for candidate in ("app-schemas", os.path.join("components", "docs", "app-schemas")):
@@ -819,34 +822,108 @@ def define_env(env):
                 return candidate
         return ""
 
-    def _graphql_type_block(schema_text, kind):
-        m = re.search(r"\btype\s+" + kind + r"\s*\{", schema_text)
-        if not m:
+    def _app_schema_text(app):
+        if app in _app_schema_text_cache:
+            return _app_schema_text_cache[app]
+        info = APP_SCHEMAS.get(app)
+        if not info:
+            _app_schema_text_cache[app] = ""
             return ""
-        start = schema_text.index("{", m.start())
+        filename, _pkg = info
+        schema_dir = _app_schema_dir()
+        path = os.path.join(schema_dir, filename) if schema_dir else ""
+        if not path or not os.path.isfile(path):
+            _app_schema_text_cache[app] = ""
+            return ""
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+        _app_schema_text_cache[app] = text
+        return text
+
+    def _app_sdk_info(app):
+        if app in _app_sdk_info_cache:
+            return _app_sdk_info_cache[app]
+        schema_dir = _app_schema_dir()
+        path = os.path.join(schema_dir, f"{app}.sdk.json") if schema_dir else ""
+        data = {"operations": {}}
+        if path and os.path.isfile(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except Exception:
+                data = {"operations": {}}
+        data.setdefault("operations", {})
+        _app_sdk_info_cache[app] = data
+        return data
+
+    def _mask_graphql(text):
+        """Заменяет строки и комментарии пробелами, сохраняя длину и переводы строк."""
+        out = list(text)
+        n = len(text)
+        i = 0
+        while i < n:
+            if text.startswith('"""', i):
+                j = i + 3
+                end = text.find('"""', j)
+                if end < 0:
+                    end = n
+                for k in range(i, min(end + 3, n)):
+                    if out[k] != "\n":
+                        out[k] = " "
+                i = min(end + 3, n)
+                continue
+            ch = text[i]
+            if ch == '"':
+                j = i + 1
+                while j < n:
+                    if text[j] == "\\":
+                        j += 2
+                        continue
+                    if text[j] == '"':
+                        j += 1
+                        break
+                    j += 1
+                for k in range(i, min(j, n)):
+                    if out[k] != "\n":
+                        out[k] = " "
+                i = j
+                continue
+            if ch == "#":
+                j = text.find("\n", i)
+                if j < 0:
+                    j = n
+                for k in range(i, j):
+                    out[k] = " "
+                i = j
+                continue
+            i += 1
+        return "".join(out)
+
+    def _extract_brace_block(text, start_brace):
         depth = 0
-        j = start
-        while j < len(schema_text):
-            if schema_text.startswith('"""', j):
-                end = schema_text.find('"""', j + 3)
+        j = start_brace
+        n = len(text)
+        while j < n:
+            if text.startswith('"""', j):
+                end = text.find('"""', j + 3)
                 if end < 0:
                     return ""
                 j = end + 3
                 continue
-            ch = schema_text[j]
+            ch = text[j]
             if ch == '"':
                 j += 1
-                while j < len(schema_text):
-                    if schema_text[j] == "\\":
+                while j < n:
+                    if text[j] == "\\":
                         j += 2
                         continue
-                    if schema_text[j] == '"':
+                    if text[j] == '"':
                         j += 1
                         break
                     j += 1
                 continue
             if ch == "#":
-                nl = schema_text.find("\n", j)
+                nl = text.find("\n", j)
                 if nl < 0:
                     break
                 j = nl
@@ -856,12 +933,154 @@ def define_env(env):
             elif ch == "}":
                 depth -= 1
                 if depth == 0:
-                    return schema_text[start + 1:j]
+                    return text[start_brace + 1:j]
             j += 1
         return ""
 
+    def _graphql_type_block(schema_text, kind):
+        masked = _mask_graphql(schema_text)
+        m = re.search(r"(?m)^[ \t]*type[ \t]+" + kind + r"[ \t]*\{", masked)
+        if not m:
+            return ""
+        start = schema_text.index("{", m.start())
+        return _extract_brace_block(schema_text, start)
+
+    def _strip_docstrings(text):
+        clean = " ".join(re.sub(r'"""(?:.|\n)*?"""', " ", text).split())
+        clean = re.sub(r"\(\s+", "(", clean)
+        clean = re.sub(r"\s+\)", ")", clean)
+        clean = re.sub(r"\s+,", ",", clean)
+        return clean
+
+    def _paren_content(text):
+        start = text.find("(")
+        if start < 0:
+            return None
+        depth = 0
+        j = start
+        n = len(text)
+        in_triple = False
+        in_quote = False
+        while j < n:
+            if in_triple:
+                if text.startswith('"""', j):
+                    in_triple = False
+                    j += 3
+                else:
+                    j += 1
+                continue
+            if in_quote:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    in_quote = False
+                j += 1
+                continue
+            if text.startswith('"""', j):
+                in_triple = True
+                j += 3
+                continue
+            ch = text[j]
+            if ch == '"':
+                in_quote = True
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    return text[start + 1:j]
+            j += 1
+        return None
+
+    def _split_top_level(text, sep=","):
+        parts = []
+        buf = []
+        depth = 0
+        in_triple = False
+        in_quote = False
+        j = 0
+        while j < len(text):
+            if in_triple:
+                if text.startswith('"""', j):
+                    in_triple = False
+                    buf.append('"""')
+                    j += 3
+                else:
+                    buf.append(text[j])
+                    j += 1
+                continue
+            if in_quote:
+                if text[j] == "\\":
+                    buf.append(text[j:j + 2])
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    in_quote = False
+                buf.append(text[j])
+                j += 1
+                continue
+            if text.startswith('"""', j):
+                in_triple = True
+                buf.append('"""')
+                j += 3
+                continue
+            ch = text[j]
+            if ch == '"':
+                in_quote = True
+            elif ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            elif ch == sep and depth == 0:
+                parts.append("".join(buf))
+                buf = []
+                j += 1
+                continue
+            buf.append(ch)
+            j += 1
+        if "".join(buf).strip():
+            parts.append("".join(buf))
+        return parts
+
+    def _parse_arg_defs(raw_sig):
+        inner = _paren_content(raw_sig)
+        if inner is None or not inner.strip():
+            return []
+        if "\n" not in inner:
+            args = _split_top_level(inner)
+            inner_block = "\n".join("  " + a.strip() for a in args if a.strip())
+        else:
+            lines = inner.splitlines()
+            out = []
+            for idx, line in enumerate(lines):
+                if idx == 0:
+                    s = line.strip()
+                    if s:
+                        out.append("  " + s)
+                else:
+                    if line.startswith("  "):
+                        line = line[2:]
+                    out.append(line)
+            inner_block = "\n".join(out)
+        parsed = _parse_graphql_fields(inner_block)
+        result = []
+        for name, info in parsed.items():
+            sig = info.get("signature", "")
+            type_str = sig.split(":", 1)[1].strip() if ":" in sig else ""
+            type_str = _strip_default_value(type_str)
+            result.append({
+                "name": name,
+                "description": info.get("description", ""),
+                "type": type_str,
+            })
+        return result
+
+    def _strip_default_value(type_str):
+        return re.split(r"\s+=\s+", type_str, 1)[0].strip()
+
     def _parse_graphql_fields(block):
-        """Разбор полей Query/Mutation из SDL: поддерживает многострочные аргументы и описания."""
+        """Разбор полей типа/операции из SDL: поддерживает многострочные аргументы и описания."""
         fields = {}
         lines = block.splitlines()
         i = 0
@@ -869,7 +1088,6 @@ def define_env(env):
         while i < len(lines):
             line = lines[i]
             stripped = line.strip()
-            # Описание поля на отступе 2 пробела (аргументные описания — на 4, их не трогаем)
             if line.startswith("  ") and not line.startswith("   ") and stripped.startswith('"""'):
                 if stripped.count('"""') >= 2 and len(stripped) > 3:
                     pending_desc = stripped[3:stripped.rfind('"""')].strip()
@@ -892,7 +1110,6 @@ def define_env(env):
                 i += 1
                 continue
             name = m.group(1)
-            # Собираем сигнатуру до закрытия скобок и типа в той же строке
             sig_lines = []
             depth = 0
             colon_seen = False
@@ -938,42 +1155,260 @@ def define_env(env):
                 i += 1
                 if not in_triple and not in_quote and depth <= 0 and colon_seen:
                     break
-            signature = " ".join(" ".join(sig_lines).split())
+            raw_sig = "\n".join(sig_lines)
             fields[name] = {
                 "description": pending_desc,
-                "signature": signature,
+                "signature": _strip_docstrings(raw_sig),
+                "args": _parse_arg_defs(raw_sig),
             }
             pending_desc = ""
         return fields
 
+    def _app_types(app):
+        if app in _app_types_cache:
+            return _app_types_cache[app]
+        text = _app_schema_text(app)
+        if not text:
+            _app_types_cache[app] = {}
+            return {}
+        masked = _mask_graphql(text)
+        pattern = re.compile(r"(?m)^[ \t]*(?:extend[ \t]+)?(type|input|interface|enum|union|scalar)[ \t]+([A-Za-z_][A-Za-z0-9_]*)")
+        matches = list(pattern.finditer(masked))
+        types = {}
+        for idx, m in enumerate(matches):
+            keyword, name = m.group(1), m.group(2)
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+            piece = text[m.end():end]
+            if keyword in ("type", "input", "interface"):
+                brace = piece.find("{")
+                if brace < 0:
+                    continue
+                block = _extract_brace_block(piece, brace)
+                fields = _parse_graphql_fields(block)
+                if name in types and types[name]["kind"] == keyword:
+                    types[name]["fields"].update(fields)
+                else:
+                    types[name] = {"kind": keyword, "fields": fields}
+            elif keyword == "enum":
+                brace = piece.find("{")
+                if brace < 0:
+                    continue
+                block = _extract_brace_block(piece, brace)
+                clean = _strip_docstrings(block)
+                values = []
+                for line in clean.splitlines():
+                    for token in line.replace("{", " ").replace("}", " ").split():
+                        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", token):
+                            values.append(token)
+                types[name] = {"kind": "enum", "values": values}
+            elif keyword == "union":
+                clean = _strip_docstrings(piece)
+                mm = re.search(r"=\s*(.+)", clean)
+                members = [x.strip() for x in mm.group(1).split("|")] if mm else []
+                types[name] = {"kind": "union", "members": members}
+            else:
+                types[name] = {"kind": "scalar"}
+        _app_types_cache[app] = types
+        return types
+
     def _parse_app_schema(app):
-        if app in _app_schema_cache:
-            return _app_schema_cache[app]
-        info = APP_SCHEMAS.get(app)
-        if not info:
-            _app_schema_cache[app] = ({}, {})
+        if app in _app_ops_cache:
+            return _app_ops_cache[app]
+        text = _app_schema_text(app)
+        if not text:
+            _app_ops_cache[app] = ({}, {})
             return {}, {}
-        filename, _pkg = info
-        schema_dir = _app_schema_dir()
-        path = os.path.join(schema_dir, filename) if schema_dir else ""
-        if not path or not os.path.isfile(path):
-            _app_schema_cache[app] = ({}, {})
-            return {}, {}
-        with open(path, "r", encoding="utf-8") as f:
-            schema_text = f.read()
         parsed = {}
         for kind in ("Query", "Mutation"):
-            block = _graphql_type_block(schema_text, kind)
+            block = _graphql_type_block(text, kind)
             ops = {}
             for name, info in _parse_graphql_fields(block).items():
                 ops[name] = {
                     "kind": kind,
                     "description": " ".join(info["description"].split()),
                     "signature": info["signature"],
+                    "args": info["args"],
                 }
             parsed[kind] = ops
-        _app_schema_cache[app] = (parsed.get("Query", {}), parsed.get("Mutation", {}))
-        return _app_schema_cache[app]
+        _app_ops_cache[app] = (parsed.get("Query", {}), parsed.get("Mutation", {}))
+        return _app_ops_cache[app]
+
+    def _operation_return_type(signature):
+        sig = (signature or "").strip()
+        if sig.startswith("("):
+            depth = 0
+            in_triple = False
+            in_quote = False
+            j = 0
+            while j < len(sig):
+                if in_triple:
+                    if sig.startswith('"""', j):
+                        in_triple = False
+                        j += 3
+                    else:
+                        j += 1
+                    continue
+                if in_quote:
+                    if sig[j] == "\\":
+                        j += 2
+                        continue
+                    if sig[j] == '"':
+                        in_quote = False
+                    j += 1
+                    continue
+                if sig.startswith('"""', j):
+                    in_triple = True
+                    j += 3
+                    continue
+                if sig[j] == '"':
+                    in_quote = True
+                elif sig[j] == "(":
+                    depth += 1
+                elif sig[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        rest = sig[j + 1:].strip()
+                        return rest[1:].strip() if rest.startswith(":") else rest
+                j += 1
+            return ""
+        if ":" in sig:
+            return sig.split(":", 1)[1].strip()
+        return ""
+
+    def _base_type(type_str):
+        return re.sub(r"[\[\]!\s]", "", type_str or "")
+
+    def _is_list_type(type_str):
+        t = (type_str or "").strip()
+        if t.endswith("!"):
+            t = t[:-1]
+        return t.startswith("[") and t.endswith("]")
+
+    def _is_nullable(type_str):
+        return not (type_str or "").strip().endswith("!")
+
+    _TS_SCALARS = {
+        "String": "string", "ID": "string", "Int": "number", "Float": "number",
+        "Boolean": "boolean", "DateTime": "Date", "Date": "Date", "Time": "string",
+        "JSON": "Record<string, unknown>", "BigInt": "string", "Decimal": "string",
+        "Int64": "string", "Upload": "File",
+    }
+
+    def _format_ts_type(type_str, types):
+        t = (type_str or "").strip()
+        if t.endswith("!"):
+            t = t[:-1].strip()
+        if t.startswith("[") and t.endswith("]"):
+            inner = _strip_default_value(t[1:-1].strip())
+            return _format_ts_type(inner, types) + "[]"
+        if t in _TS_SCALARS:
+            return _TS_SCALARS[t]
+        info = types.get(t)
+        if info and info.get("kind") == "enum":
+            vals = info.get("values") or []
+            return " | ".join(f"'{v}'" for v in vals) if vals else "string"
+        if info and info.get("kind") == "scalar":
+            return "string"
+        return t or "unknown"
+
+    def _clean_comment(description):
+        desc = " ".join(str(description or "").split()).replace("```", "``​`")
+        return desc
+
+    def _field_type_from_info(finfo):
+        sig = finfo.get("signature", "")
+        type_str = sig.split(":", 1)[1].strip() if ":" in sig else ""
+        return _strip_default_value(type_str)
+
+    def _render_input_object_fields(type_name, indent, depth, stack, types):
+        info = types.get(type_name)
+        if not info or info.get("kind") not in ("input", "type", "interface"):
+            return []
+        lines = []
+        for fname, finfo in info.get("fields", {}).items():
+            type_str = _field_type_from_info(finfo)
+            desc = _clean_comment(finfo.get("description"))
+            comment = f" // {desc}" if desc else ""
+            base = _base_type(type_str)
+            binfo = types.get(base)
+            optional = "?" if _is_nullable(type_str) else ""
+            if (
+                binfo
+                and binfo.get("kind") in ("input", "type", "interface")
+                and base not in stack
+                and depth < 3
+                and not _is_list_type(type_str)
+            ):
+                lines.append(f"{' ' * indent}{fname}{optional}: {{")
+                lines.extend(_render_input_object_fields(base, indent + 2, depth + 1, stack | {base}, types))
+                lines.append(f"{' ' * indent}}};{comment}")
+            else:
+                ts = _format_ts_type(type_str, types)
+                lines.append(f"{' ' * indent}{fname}{optional}: <{ts}>;{comment}")
+        return lines
+
+    def _render_variables_lines(args, types):
+        lines = []
+        for arg in args:
+            name = arg["name"]
+            type_str = arg["type"]
+            desc = _clean_comment(arg.get("description"))
+            comment = f" // {desc}" if desc else ""
+            base = _base_type(type_str)
+            binfo = types.get(base)
+            optional = "?" if _is_nullable(type_str) else ""
+            if (
+                binfo
+                and binfo.get("kind") in ("input", "type", "interface")
+                and not _is_list_type(type_str)
+            ):
+                lines.append(f"  {name}{optional}: {{")
+                lines.extend(_render_input_object_fields(base, 4, 1, {base}, types))
+                lines.append(f"  }};{comment}".rstrip())
+            else:
+                ts = _format_ts_type(type_str, types)
+                lines.append(f"  {name}{optional}: <{ts}>;{comment}".rstrip())
+        return lines
+
+    def _render_output_object_fields(type_name, indent, depth, stack, types):
+        info = types.get(type_name)
+        if not info or info.get("kind") not in ("type", "interface"):
+            return []
+        lines = []
+        for fname, finfo in info.get("fields", {}).items():
+            type_str = _field_type_from_info(finfo)
+            desc = _clean_comment(finfo.get("description"))
+            comment = f" // {desc}" if desc else ""
+            base = _base_type(type_str)
+            binfo = types.get(base)
+            optional = "?" if _is_nullable(type_str) else ""
+            is_list = _is_list_type(type_str)
+            if (
+                binfo
+                and binfo.get("kind") in ("type", "interface")
+                and base not in stack
+                and depth < 3
+            ):
+                lines.append(f"{' ' * indent}{fname}{optional}: {{")
+                lines.extend(_render_output_object_fields(base, indent + 2, depth + 1, stack | {base}, types))
+                lines.append(f"{' ' * indent}}}{'[]' if is_list else ''};{comment}")
+            else:
+                ts = _format_ts_type(type_str, types)
+                lines.append(f"{' ' * indent}{fname}{optional}: <{ts}>;{comment}")
+        return lines
+
+    def _render_result_interface(op_name, return_type, types):
+        base = _base_type(return_type)
+        binfo = types.get(base)
+        is_list = _is_list_type(return_type)
+        if binfo and binfo.get("kind") in ("type", "interface"):
+            lines = ["interface IOutput {", f"  {op_name}: {{"]
+            lines.extend(_render_output_object_fields(base, 4, 1, {base}, types))
+            lines.append(f"  }}{'[]' if is_list else ''};")
+            lines.append("}")
+            return "\n".join(lines)
+        ts = _format_ts_type(return_type, types)
+        return "\n".join(["interface IOutput {", f"  {op_name}: <{ts}>;", "}"])
 
     def app_operation(app, name, title=None, expanded=False):
         """Свёрнутый блок операции GraphQL приложения каталога из app-schemas/<app>.graphql."""
@@ -985,18 +1420,91 @@ def define_env(env):
         op = mutations.get(name) or queries.get(name)
         if not op:
             return f"⚠️ Операция `{escape(str(name))}` не найдена в схеме приложения `{package}`"
+        types = _app_types(app)
+        sdk_info = _app_sdk_info(app)
+        sdk_entry = sdk_info.get("operations", {}).get(name)
         kind_label = "Мутация приложения" if op["kind"] == "Mutation" else "Запрос приложения"
         title_html = f" — {escape(title)}" if title else ""
+        summary_code = sdk_entry.get("sdk_path") if sdk_entry else name
         summary = (
             f'<span class="sdk-operation__kind">{kind_label}</span> '
-            f"<code>{escape(name)}</code>{title_html}"
+            f"<code>{escape(summary_code)}</code>{title_html}"
         )
-        body = [
-            f"**Приложение:** `{package}` · **GraphQL:** `{op['kind'].lower()}`",
-            "```graphql\n" + f"{name}{op['signature']}\n```",
-        ]
+        gql_ref = f"{op['kind']}.{name}"
+        sdk_label = sdk_entry.get("sdk_path") if sdk_entry else "src/platform/client (Zeus)"
+        links = f"🛠 SDK: `{escape(sdk_label)}` · GraphQL: `{escape(gql_ref)}` · Приложение: `{escape(package)}`"
+        body = [links]
+        if sdk_entry and sdk_entry.get("module"):
+            body.append(f"**Модуль SDK:** `{escape(sdk_entry['module'])}`")
         if op["description"]:
             body.append(op["description"])
+        # Вызов через SDK
+        client_import = "src/platform/client" if app in ("robot", "chatcoop") else "src/shared/api/client"
+        has_args = bool(op.get("args"))
+        variable_lines = _render_variables_lines(op.get("args", []), types) if has_args else []
+        if sdk_entry:
+            sdk_path = sdk_entry.get("sdk_path") or ""
+            kind = sdk_entry.get("kind") or ("mutation" if op["kind"] == "Mutation" else "query")
+            root = sdk_path.split(".")[0] if sdk_path else ("Mutations" if op["kind"] == "Mutation" else "Queries")
+            method = "Mutation" if kind == "mutation" else "Query"
+            call_lines = [
+                "```typescript",
+                f"import {{ {root} }} from 'src/sdk';",
+                f"import {{ client }} from '{client_import}';",
+                "",
+            ]
+            if has_args:
+                if sdk_entry.get("has_input"):
+                    call_lines.append(f"const variables: {sdk_path}.IInput = {{")
+                else:
+                    call_lines.append("const variables = {")
+                call_lines.extend(variable_lines)
+                call_lines.append("};")
+                call_lines.append("")
+            call_lines.append(f"const {{ [{sdk_path}.name]: result }} = await client.{method}(")
+            call_lines.append(f"  {sdk_path}.{kind},")
+            if has_args:
+                call_lines.append("  { variables },")
+            call_lines.append(");")
+            call_lines.append("```")
+            body.append("**Вызов через SDK:**\n\n" + "\n".join(call_lines))
+        else:
+            method = "Mutation" if op["kind"] == "Mutation" else "Query"
+            call_lines = [
+                "```typescript",
+                f"import {{ client }} from '{client_import}';",
+                "",
+            ]
+            if has_args:
+                call_lines.append("const variables = {")
+                call_lines.extend(variable_lines)
+                call_lines.append("};")
+                call_lines.append("")
+            if has_args:
+                args_obj = ", ".join(f"{a['name']}: variables.{a['name']}" for a in op.get("args", []))
+                call_lines.append(f"const result = await client.{method}({{")
+                call_lines.append(f"  {name}: [{{ {args_obj} }}, {{")
+                call_lines.append("    // поля селектора результата — см. «Результат» ниже")
+                call_lines.append("  }],")
+                call_lines.append("});")
+            else:
+                call_lines.append(f"const result = await client.{method}({{")
+                call_lines.append(f"  {name}: {{")
+                call_lines.append("    // поля селектора результата — см. «Результат» ниже")
+                call_lines.append("  },")
+                call_lines.append("});")
+            call_lines.append("```")
+            body.append("**Вызов через SDK:**\n\n" + "\n".join(call_lines))
+        # Результат (селектор)
+        sig = op.get("signature", "")
+        return_type = _operation_return_type(sig)
+        body.append("**Результат:**\n\n```typescript\n" + _render_result_interface(name, return_type, types) + "\n```")
+        # GraphQL schema signature
+        body.append(
+            "**GraphQL-схема:**\n\n```graphql\n"
+            + f"{op['kind'].lower()} {name}{sig}\n"
+            + "```"
+        )
         open_attr = " open" if expanded else ""
         return (
             f'<details class="sdk-operation sdk-operation--app"{open_attr} markdown="1">\n'

@@ -1,0 +1,605 @@
+{
+  "package": "@voskhod/edubridge-frontend",
+  "operations": {
+    "edubridgeCatalog": {
+      "sdk_path": "Queries.Edubridge.Catalog",
+      "module": "src/sdk/queries/edubridge/catalog.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeCatalogCourse": {
+      "sdk_path": "Queries.Edubridge.CatalogCourse",
+      "module": "src/sdk/queries/edubridge/catalogCourse.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeCourses": {
+      "sdk_path": "Queries.Edubridge.Courses",
+      "module": "src/sdk/queries/edubridge/courses.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeCourse": {
+      "sdk_path": "Queries.Edubridge.Course",
+      "module": "src/sdk/queries/edubridge/course.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeEconomySettings": {
+      "sdk_path": "Queries.Edubridge.EconomySettings",
+      "module": "src/sdk/queries/edubridge/economySettings.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeRefundPreview": {
+      "sdk_path": "Queries.Edubridge.RefundPreview",
+      "module": "src/sdk/queries/edubridge/refundPreview.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeExpenses": {
+      "sdk_path": "Queries.Edubridge.Expenses",
+      "module": "src/sdk/queries/edubridge/expenses.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeProgramFund": {
+      "sdk_path": "Queries.Edubridge.ProgramFund",
+      "module": "src/sdk/queries/edubridge/programFund.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeCourseFeePreview": {
+      "sdk_path": "Queries.Edubridge.CourseFeePreview",
+      "module": "src/sdk/queries/edubridge/courseFeePreview.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeCourseEconomy": {
+      "sdk_path": "Queries.Edubridge.CourseEconomy",
+      "module": "src/sdk/queries/edubridge/courseEconomy.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeCourseGroups": {
+      "sdk_path": "Queries.Edubridge.CourseGroups",
+      "module": "src/sdk/queries/edubridge/courseGroups.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeGroupLessons": {
+      "sdk_path": "Queries.Edubridge.GroupLessons",
+      "module": "src/sdk/queries/edubridge/groupLessons.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeLessonCalendar": {
+      "sdk_path": "Queries.Edubridge.LessonCalendar",
+      "module": "src/sdk/queries/edubridge/lessonCalendar.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeOpenGroups": {
+      "sdk_path": "Queries.Edubridge.OpenGroups",
+      "module": "src/sdk/queries/edubridge/openGroups.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMyTeachingGroups": {
+      "sdk_path": "Queries.Edubridge.MyTeachingGroups",
+      "module": "src/sdk/queries/edubridge/myTeachingGroups.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeTeacherOptions": {
+      "sdk_path": "Queries.Edubridge.TeacherOptions",
+      "module": "src/sdk/queries/edubridge/teacherOptions.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeTeachers": {
+      "sdk_path": "Queries.Edubridge.Teachers",
+      "module": "src/sdk/queries/edubridge/teachers.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeTeacherApprovals": {
+      "sdk_path": "Queries.Edubridge.TeacherApprovals",
+      "module": "src/sdk/queries/edubridge/teacherApprovals.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeAttention": {
+      "sdk_path": "Queries.Edubridge.Attention",
+      "module": "src/sdk/queries/edubridge/attention.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgePlatformCourses": {
+      "sdk_path": "Queries.Edubridge.PlatformCourses",
+      "module": "src/sdk/queries/edubridge/platformCourses.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeOnboardingState": {
+      "sdk_path": "Queries.Edubridge.OnboardingState",
+      "module": "src/sdk/queries/edubridge/onboardingState.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyLearners": {
+      "sdk_path": "Queries.Edubridge.MyLearners",
+      "module": "src/sdk/queries/edubridge/myLearners.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyEnrollments": {
+      "sdk_path": "Queries.Edubridge.MyEnrollments",
+      "module": "src/sdk/queries/edubridge/myEnrollments.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeQuote": {
+      "sdk_path": "Queries.Edubridge.Quote",
+      "module": "src/sdk/queries/edubridge/quote.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMyTeacherProfile": {
+      "sdk_path": "Queries.Edubridge.MyTeacherProfile",
+      "module": "src/sdk/queries/edubridge/myTeacherProfile.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyContract": {
+      "sdk_path": "Queries.Edubridge.MyContract",
+      "module": "src/sdk/queries/edubridge/myContract.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyAssignments": {
+      "sdk_path": "Queries.Edubridge.MyAssignments",
+      "module": "src/sdk/queries/edubridge/myAssignments.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyLessons": {
+      "sdk_path": "Queries.Edubridge.MyLessons",
+      "module": "src/sdk/queries/edubridge/myLessons.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyContributions": {
+      "sdk_path": "Queries.Edubridge.MyContributions",
+      "module": "src/sdk/queries/edubridge/myContributions.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyContributionDocuments": {
+      "sdk_path": "Queries.Edubridge.MyContributionDocuments",
+      "module": "src/sdk/queries/edubridge/myContributionDocuments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMySettlement": {
+      "sdk_path": "Queries.Edubridge.MySettlement",
+      "module": "src/sdk/queries/edubridge/mySettlement.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMySettlementJournal": {
+      "sdk_path": "Queries.Edubridge.MySettlementJournal",
+      "module": "src/sdk/queries/edubridge/mySettlementJournal.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyGuaranteeClaimDocument": {
+      "sdk_path": "Queries.Edubridge.MyGuaranteeClaimDocument",
+      "module": "src/sdk/queries/edubridge/myGuaranteeClaimDocument.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMyShareReturnDocuments": {
+      "sdk_path": "Queries.Edubridge.MyShareReturnDocuments",
+      "module": "src/sdk/queries/edubridge/myShareReturnDocuments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeAssignments": {
+      "sdk_path": "Queries.Edubridge.Assignments",
+      "module": "src/sdk/queries/edubridge/assignments.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeContributions": {
+      "sdk_path": "Queries.Edubridge.Contributions",
+      "module": "src/sdk/queries/edubridge/contributions.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeContributionDocuments": {
+      "sdk_path": "Queries.Edubridge.ContributionDocuments",
+      "module": "src/sdk/queries/edubridge/contributionDocuments.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeContributionBrief": {
+      "sdk_path": "Queries.Edubridge.ContributionBrief",
+      "module": "src/sdk/queries/edubridge/contributionBrief.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMembers": {
+      "sdk_path": "Queries.Edubridge.Members",
+      "module": "src/sdk/queries/edubridge/members.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMemberCard": {
+      "sdk_path": "Queries.Edubridge.MemberCard",
+      "module": "src/sdk/queries/edubridge/memberCard.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeQueue": {
+      "sdk_path": "Queries.Edubridge.Queue",
+      "module": "src/sdk/queries/edubridge/queue.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeConnectors": {
+      "sdk_path": "Queries.Edubridge.Connectors",
+      "module": "src/sdk/queries/edubridge/connectors.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeMyContractDocument": {
+      "sdk_path": "Queries.Edubridge.MyContractDocument",
+      "module": "src/sdk/queries/edubridge/myContractDocument.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeTeacherContractDocument": {
+      "sdk_path": "Queries.Edubridge.TeacherContractDocument",
+      "module": "src/sdk/queries/edubridge/teacherContractDocument.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeMyGuarantees": {
+      "sdk_path": "Queries.Edubridge.MyGuarantees",
+      "module": "src/sdk/queries/edubridge/myGuarantees.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeReturnBalance": {
+      "sdk_path": "Queries.Edubridge.ReturnBalance",
+      "module": "src/sdk/queries/edubridge/returnBalance.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "edubridgeSections": {
+      "sdk_path": "Queries.Edubridge.Sections",
+      "module": "src/sdk/queries/edubridge/sections.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "edubridgeCreateCourse": {
+      "sdk_path": "Mutations.Edubridge.CreateCourse",
+      "module": "src/sdk/mutations/edubridge/createCourse.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeUpdateCourse": {
+      "sdk_path": "Mutations.Edubridge.UpdateCourse",
+      "module": "src/sdk/mutations/edubridge/updateCourse.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeReportLesson": {
+      "sdk_path": "Mutations.Edubridge.ReportLesson",
+      "module": "src/sdk/mutations/edubridge/reportLesson.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCancelEnrollment": {
+      "sdk_path": "Mutations.Edubridge.CancelEnrollment",
+      "module": "src/sdk/mutations/edubridge/cancelEnrollment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCancelGroupUnderfilled": {
+      "sdk_path": "Mutations.Edubridge.CancelGroupUnderfilled",
+      "module": "src/sdk/mutations/edubridge/cancelGroupUnderfilled.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCancelLesson": {
+      "sdk_path": "Mutations.Edubridge.CancelLesson",
+      "module": "src/sdk/mutations/edubridge/cancelLesson.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeMoveLesson": {
+      "sdk_path": "Mutations.Edubridge.MoveLesson",
+      "module": "src/sdk/mutations/edubridge/moveLesson.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgePlanLesson": {
+      "sdk_path": "Mutations.Edubridge.PlanLesson",
+      "module": "src/sdk/mutations/edubridge/planLesson.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetGroupSchedule": {
+      "sdk_path": "Mutations.Edubridge.SetGroupSchedule",
+      "module": "src/sdk/mutations/edubridge/setGroupSchedule.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCreateExpense": {
+      "sdk_path": "Mutations.Edubridge.CreateExpense",
+      "module": "src/sdk/mutations/edubridge/createExpense.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetEconomySettings": {
+      "sdk_path": "Mutations.Edubridge.SetEconomySettings",
+      "module": "src/sdk/mutations/edubridge/setEconomySettings.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetTeacherRate": {
+      "sdk_path": "Mutations.Edubridge.SetTeacherRate",
+      "module": "src/sdk/mutations/edubridge/setTeacherRate.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetCourseStatus": {
+      "sdk_path": "Mutations.Edubridge.SetCourseStatus",
+      "module": "src/sdk/mutations/edubridge/setCourseStatus.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSignOffer": {
+      "sdk_path": "Mutations.Edubridge.SignOffer",
+      "module": "src/sdk/mutations/edubridge/signOffer.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeAddLearner": {
+      "sdk_path": "Mutations.Edubridge.AddLearner",
+      "module": "src/sdk/mutations/edubridge/addLearner.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeUpdateLearner": {
+      "sdk_path": "Mutations.Edubridge.UpdateLearner",
+      "module": "src/sdk/mutations/edubridge/updateLearner.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRemoveLearner": {
+      "sdk_path": "Mutations.Edubridge.RemoveLearner",
+      "module": "src/sdk/mutations/edubridge/removeLearner.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeConvertStatement": {
+      "sdk_path": "Mutations.Edubridge.ConvertStatement",
+      "module": "src/sdk/mutations/edubridge/convertStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSubscribe": {
+      "sdk_path": "Mutations.Edubridge.Subscribe",
+      "module": "src/sdk/mutations/edubridge/subscribe.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSaveTeacherProfile": {
+      "sdk_path": "Mutations.Edubridge.SaveTeacherProfile",
+      "module": "src/sdk/mutations/edubridge/saveTeacherProfile.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSignContract": {
+      "sdk_path": "Mutations.Edubridge.SignContract",
+      "module": "src/sdk/mutations/edubridge/signContract.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRidStatement": {
+      "sdk_path": "Mutations.Edubridge.RidStatement",
+      "module": "src/sdk/mutations/edubridge/ridStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeGuaranteeStatement": {
+      "sdk_path": "Mutations.Edubridge.GuaranteeStatement",
+      "module": "src/sdk/mutations/edubridge/guaranteeStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSubmitGuaranteeClaim": {
+      "sdk_path": "Mutations.Edubridge.SubmitGuaranteeClaim",
+      "module": "src/sdk/mutations/edubridge/submitGuaranteeClaim.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRidStorageAct": {
+      "sdk_path": "Mutations.Edubridge.RidStorageAct",
+      "module": "src/sdk/mutations/edubridge/ridStorageAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeHoldContribution": {
+      "sdk_path": "Mutations.Edubridge.HoldContribution",
+      "module": "src/sdk/mutations/edubridge/holdContribution.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeReworkContribution": {
+      "sdk_path": "Mutations.Edubridge.ReworkContribution",
+      "module": "src/sdk/mutations/edubridge/reworkContribution.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCloseContribution": {
+      "sdk_path": "Mutations.Edubridge.CloseContribution",
+      "module": "src/sdk/mutations/edubridge/closeContribution.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeTerminateContract": {
+      "sdk_path": "Mutations.Edubridge.TerminateContract",
+      "module": "src/sdk/mutations/edubridge/terminateContract.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSubmitContribution": {
+      "sdk_path": "Mutations.Edubridge.SubmitContribution",
+      "module": "src/sdk/mutations/edubridge/submitContribution.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRidAct": {
+      "sdk_path": "Mutations.Edubridge.RidAct",
+      "module": "src/sdk/mutations/edubridge/ridAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSignAct": {
+      "sdk_path": "Mutations.Edubridge.SignAct",
+      "module": "src/sdk/mutations/edubridge/signAct.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeShareWithdrawStatement": {
+      "sdk_path": "Mutations.Edubridge.ShareWithdrawStatement",
+      "module": "src/sdk/mutations/edubridge/shareWithdrawStatement.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRequestShareReturn": {
+      "sdk_path": "Mutations.Edubridge.RequestShareReturn",
+      "module": "src/sdk/mutations/edubridge/requestShareReturn.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCreateAssignment": {
+      "sdk_path": "Mutations.Edubridge.CreateAssignment",
+      "module": "src/sdk/mutations/edubridge/createAssignment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCloseAssignment": {
+      "sdk_path": "Mutations.Edubridge.CloseAssignment",
+      "module": "src/sdk/mutations/edubridge/closeAssignment.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeDeleteCourse": {
+      "sdk_path": "Mutations.Edubridge.DeleteCourse",
+      "module": "src/sdk/mutations/edubridge/deleteCourse.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeFinishGroup": {
+      "sdk_path": "Mutations.Edubridge.FinishGroup",
+      "module": "src/sdk/mutations/edubridge/finishGroup.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCreateGroup": {
+      "sdk_path": "Mutations.Edubridge.CreateGroup",
+      "module": "src/sdk/mutations/edubridge/createGroup.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeUpdateGroup": {
+      "sdk_path": "Mutations.Edubridge.UpdateGroup",
+      "module": "src/sdk/mutations/edubridge/updateGroup.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetAssignmentRate": {
+      "sdk_path": "Mutations.Edubridge.SetAssignmentRate",
+      "module": "src/sdk/mutations/edubridge/setAssignmentRate.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeMarkLearnerRemoved": {
+      "sdk_path": "Mutations.Edubridge.MarkLearnerRemoved",
+      "module": "src/sdk/mutations/edubridge/markLearnerRemoved.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRetryEnrollmentClose": {
+      "sdk_path": "Mutations.Edubridge.RetryEnrollmentClose",
+      "module": "src/sdk/mutations/edubridge/retryEnrollmentClose.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeRetryTask": {
+      "sdk_path": "Mutations.Edubridge.RetryTask",
+      "module": "src/sdk/mutations/edubridge/retryTask.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeCheckConnector": {
+      "sdk_path": "Mutations.Edubridge.CheckConnector",
+      "module": "src/sdk/mutations/edubridge/checkConnector.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetConnectorEnabled": {
+      "sdk_path": "Mutations.Edubridge.SetConnectorEnabled",
+      "module": "src/sdk/mutations/edubridge/setConnectorEnabled.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSetConnectorCredentials": {
+      "sdk_path": "Mutations.Edubridge.SetConnectorCredentials",
+      "module": "src/sdk/mutations/edubridge/setConnectorCredentials.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSaveSection": {
+      "sdk_path": "Mutations.Edubridge.SaveSection",
+      "module": "src/sdk/mutations/edubridge/saveSection.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeSaveLevel": {
+      "sdk_path": "Mutations.Edubridge.SaveLevel",
+      "module": "src/sdk/mutations/edubridge/saveLevel.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeReorderSections": {
+      "sdk_path": "Mutations.Edubridge.ReorderSections",
+      "module": "src/sdk/mutations/edubridge/reorderSections.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeReorderLevels": {
+      "sdk_path": "Mutations.Edubridge.ReorderLevels",
+      "module": "src/sdk/mutations/edubridge/reorderLevels.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeArchiveSection": {
+      "sdk_path": "Mutations.Edubridge.ArchiveSection",
+      "module": "src/sdk/mutations/edubridge/archiveSection.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "edubridgeArchiveLevel": {
+      "sdk_path": "Mutations.Edubridge.ArchiveLevel",
+      "module": "src/sdk/mutations/edubridge/archiveLevel.ts",
+      "kind": "mutation",
+      "has_input": true
+    }
+  }
+}
