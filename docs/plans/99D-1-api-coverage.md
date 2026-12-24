@@ -9,9 +9,9 @@
 | `marketplace` | 200 | 223 |
 | `blagorost` | 157 | 169 |
 | `edubridge` | 102 | 104 |
-| `ku` | 26 | 28 |
+| `ku` | 28 | 28 |
 | `robot` | 8 | 8 |
-| `chatcoop` | 22 | 27 |
+| `chatcoop` | 27 | 27 |
 
 ## Не упомянутые операции приложений
 
@@ -60,19 +60,6 @@
 
 - `edubridge.edubridgeAssignments`
 - `edubridge.edubridgeRidStatement`
-
-### ku
-
-- `ku.kuGenerateTrusteeLiabilityAgreement`
-- `ku.kuGenerateTrusteePowerOfAttorney`
-
-### chatcoop
-
-- `chatcoop.chatcoopCreateInvite`
-- `chatcoop.chatcoopListAllInvites`
-- `chatcoop.chatcoopListMyInvites`
-- `chatcoop.chatcoopRestoreInvite`
-- `chatcoop.chatcoopRevokeInvite`
 
 ## Не упомянутые запросы
 

@@ -860,6 +860,92 @@ def define_env(env):
             j += 1
         return ""
 
+    def _parse_graphql_fields(block):
+        """Разбор полей Query/Mutation из SDL: поддерживает многострочные аргументы и описания."""
+        fields = {}
+        lines = block.splitlines()
+        i = 0
+        pending_desc = ""
+        while i < len(lines):
+            line = lines[i]
+            stripped = line.strip()
+            # Описание поля на отступе 2 пробела (аргументные описания — на 4, их не трогаем)
+            if line.startswith("  ") and not line.startswith("   ") and stripped.startswith('"""'):
+                if stripped.count('"""') >= 2 and len(stripped) > 3:
+                    pending_desc = stripped[3:stripped.rfind('"""')].strip()
+                    i += 1
+                    continue
+                desc_lines = [stripped[3:]]
+                i += 1
+                while i < len(lines):
+                    s2 = lines[i].strip()
+                    if s2.endswith('"""'):
+                        desc_lines.append(s2[:-3])
+                        i += 1
+                        break
+                    desc_lines.append(s2)
+                    i += 1
+                pending_desc = "\n".join(desc_lines).strip()
+                continue
+            m = re.match(r"^  ([A-Za-z_][A-Za-z0-9_]*)[ \t]*(?=[(:])", line)
+            if not m:
+                i += 1
+                continue
+            name = m.group(1)
+            # Собираем сигнатуру до закрытия скобок и типа в той же строке
+            sig_lines = []
+            depth = 0
+            colon_seen = False
+            in_triple = False
+            in_quote = False
+            while i < len(lines):
+                text = lines[i]
+                segment = text[m.end():] if not sig_lines else text
+                sig_lines.append(segment)
+                j = 0
+                while j < len(segment):
+                    if in_triple:
+                        if segment.startswith('"""', j):
+                            in_triple = False
+                            j += 3
+                        else:
+                            j += 1
+                        continue
+                    if in_quote:
+                        if segment[j] == "\\":
+                            j += 2
+                            continue
+                        if segment[j] == '"':
+                            in_quote = False
+                        j += 1
+                        continue
+                    if segment.startswith('"""', j):
+                        in_triple = True
+                        j += 3
+                        continue
+                    ch = segment[j]
+                    if ch == '"':
+                        in_quote = True
+                    elif ch in "([{":
+                        depth += 1
+                    elif ch in ")]}":
+                        depth -= 1
+                    elif ch == "#":
+                        break
+                    elif ch == ":" and depth == 0:
+                        colon_seen = True
+                    j += 1
+                i += 1
+                if not in_triple and not in_quote and depth <= 0 and colon_seen:
+                    break
+            signature = " ".join(" ".join(sig_lines).split())
+            fields[name] = {
+                "description": pending_desc,
+                "signature": signature,
+            }
+            pending_desc = ""
+        return fields
+
     def _parse_app_schema(app):
         if app in _app_schema_cache:
             return _app_schema_cache[app]
@@ -875,22 +961,15 @@ def define_env(env):
             return {}, {}
         with open(path, "r", encoding="utf-8") as f:
             schema_text = f.read()
-        field_re = re.compile(
-            r'(?:(?P<desc>"""[\s\S]*?""")\s*\n)?^[ \t]{2}(?P<name>[A-Za-z_][A-Za-z0-9_]*)[ \t]*(?P<sig>(?:\([^)]*\))?[ \t]*:[^\n]+)',
-            re.M,
-        )
         parsed = {}
         for kind in ("Query", "Mutation"):
             block = _graphql_type_block(schema_text, kind)
             ops = {}
-            for m in field_re.finditer(block):
-                desc = (m.group("desc") or "").strip()
-                if desc.startswith('"""') and desc.endswith('"""'):
-                    desc = desc[3:-3].strip()
-                ops[m.group("name")] = {
+            for name, info in _parse_graphql_fields(block).items():
+                ops[name] = {
                     "kind": kind,
-                    "description": " ".join(desc.split()),
-                    "signature": " ".join(m.group("sig").split()),
+                    "description": " ".join(info["description"].split()),
+                    "signature": info["signature"],
                 }
             parsed[kind] = ops
         _app_schema_cache[app] = (parsed.get("Query", {}), parsed.get("Mutation", {}))

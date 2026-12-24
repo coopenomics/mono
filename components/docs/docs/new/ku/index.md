@@ -1,55 +1,71 @@
-# Кооперативный участок
-
-Кооперативный участок — приложение самоорганизации пайщиков по месту.
-Участок объединяет пайщиков одного города или района, имеет председателя
-и доверенных лиц. Пайщики учреждают участок сами на собрании, совет
-кооператива утверждает решение собрания, и участок появляется в реестре.
-
-Собрание пайщиков объявляет любой пайщик. Участники присоединяются по
-заявлению, голосуют бюллетенями по вопросам повестки, председатель собрания
-утверждает протокол одной подписью. Собрание об учреждении участка
-заканчивается заявлением в совет. Доверенное лицо участка принимает
-имущество кооператива по договору о полной материальной ответственности.
-
-Приложение добавляет один рабочий стол. Он открыт каждому пайщику, а
-председатель кооператива и председатель участка видят на нём свои действия.
-
-<div class="grid cards blago-cards" markdown>
-
--   :material-power-plug-outline:{ .lg .middle } &nbsp; **Подключение**
-
-    ---
-
-    Установка приложения председателем из каталога приложений.
-
-    [:octicons-arrow-right-24: Открыть](admin/install.md)
-
--   :material-account-group-outline:{ .lg .middle } &nbsp; **Учреждение участка**
-
-    ---
-
-    Собрание пайщиков от объявления до решения совета: участие,
-    голосование, протокол, заявление в совет.
-
-    [:octicons-arrow-right-24: Открыть](member/meetings.md)
-
--   :material-shield-account-outline:{ .lg .middle } &nbsp; **Доверенные лица**
-
-    ---
-
-    Заявка пайщика с договором и доверенностью, одобрение председателем участка.
-
-    [:octicons-arrow-right-24: Открыть](member/trusted.md)
-
-</div>
-
 ## Разработчикам
 
 Кооперативный участок — приложение каталога `@voskhod/ku`. Его GraphQL-операции имеют префикс `ku*` (7 запросов и 21 мутация) и подключаются через общий GraphQL-шлюз узла.
 
-- **Собрания участка:** `kuCreateDecision`, `kuStartDecision`, `kuVoteOnDecision`, `kuCloseDecision`, `kuExecDecision`, `kuCancelDecision`, `kuJoinDecision`, `kuGenerateMeetingProposal`, `kuGenerateMeetingBallot`, `kuGenerateMeetingDecision`.
-- **Учреждение участка:** `kuGenerateEstablishmentPetition`, `kuGenerateEstablishmentDecision`.
-- **Доверенные лица:** `kuRequestTrusted`, `kuApproveTrusted`, `kuDeclineTrusted`, `kuGenerateTrustedStatement`, `kuGenerateTrustedPowerOfAttorney`, `kuGenerateTrustedLiabilityAgreement`, `kuSignTrusteeAuthority`, `kuSignTrusteeLiability`, `kuGenerateTrusteePowerOfAttorney`, `kuGenerateTrusteeLiabilityAgreement`.
-- **Чтение:** `kuBranches`, `kuMyBranch`, `kuDecisions`, `kuDecision`, `kuTrustRequests`, `kuPowersOfAttorney`, `kuTrusteeDocuments`.
+**Собрания участка**
+
+{{ app_operation("ku", "kuCreateDecision") }}
+
+{{ app_operation("ku", "kuStartDecision") }}
+
+{{ app_operation("ku", "kuVoteOnDecision") }}
+
+{{ app_operation("ku", "kuCloseDecision") }}
+
+{{ app_operation("ku", "kuExecDecision") }}
+
+{{ app_operation("ku", "kuCancelDecision") }}
+
+{{ app_operation("ku", "kuJoinDecision") }}
+
+{{ app_operation("ku", "kuGenerateMeetingProposal") }}
+
+{{ app_operation("ku", "kuGenerateMeetingBallot") }}
+
+{{ app_operation("ku", "kuGenerateMeetingDecision") }}
+
+**Учреждение участка**
+
+{{ app_operation("ku", "kuGenerateMeetingDecision") }}
+
+{{ app_operation("ku", "kuGenerateEstablishmentPetition") }}
+
+**Доверенные лица**
+
+{{ app_operation("ku", "kuRequestTrusted") }}
+
+{{ app_operation("ku", "kuApproveTrusted") }}
+
+{{ app_operation("ku", "kuDeclineTrusted") }}
+
+{{ app_operation("ku", "kuGenerateTrustedStatement") }}
+
+{{ app_operation("ku", "kuGenerateTrustedPowerOfAttorney") }}
+
+{{ app_operation("ku", "kuGenerateTrustedLiabilityAgreement") }}
+
+{{ app_operation("ku", "kuSignTrusteeAuthority") }}
+
+{{ app_operation("ku", "kuSignTrusteeLiability") }}
+
+{{ app_operation("ku", "kuGenerateTrusteePowerOfAttorney") }}
+
+{{ app_operation("ku", "kuGenerateTrusteeLiabilityAgreement") }}
+
+**Чтение**
+
+{{ app_operation("ku", "kuBranches") }}
+
+{{ app_operation("ku", "kuMyBranch") }}
+
+{{ app_operation("ku", "kuDecisions") }}
+
+{{ app_operation("ku", "kuDecision") }}
+
+{{ app_operation("ku", "kuTrustRequests") }}
+
+{{ app_operation("ku", "kuPowersOfAttorney") }}
+
+{{ app_operation("ku", "kuTrusteeDocuments") }}
 
 Полный перечень — в `schema.graphql` приложения `@voskhod/ku`.
