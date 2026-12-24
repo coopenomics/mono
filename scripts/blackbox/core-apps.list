@@ -32,4 +32,4 @@ app-edubridge
 # app-capital — «Благорост» (487-45): наборы api-tests src/capital,
 # засев Благороста, расходов, председателя и совета обращаются к его
 # операциям через шлюз узла.
-app-capital
+app-capital fix/c28-124-blagorost-offer-registry-id
