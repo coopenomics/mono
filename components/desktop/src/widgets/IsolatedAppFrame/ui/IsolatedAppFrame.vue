@@ -305,6 +305,11 @@ const SUBGRAPH_UNAVAILABLE_CODES = new Set([
 ]);
 const SUBGRAPH_UNAVAILABLE_RE =
   /ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|socket hang up|fetch failed|502 Bad Gateway|503 Service Unavailable|504 Gateway/i;
+// Когда бэкенд приложения падает, DynamicSupergraphManager исключает его подграф
+// из суперграфа, и шлюз начинает отвечать HTTP 400 GRAPHQL_VALIDATION_FAILED:
+// Cannot query field "..." on type "Query|Mutation|Subscription".
+const SUBGRAPH_EXCLUDED_FIELD_RE =
+  /Cannot query field ["'][^"']+["'] on type ["'](?:Query|Mutation|Subscription)["']/i;
 
 const appUnavailable = ref(false);
 const appRetrying = ref(false);
@@ -322,14 +327,16 @@ function isSubgraphUnavailableData(payload: unknown): boolean {
     const code = typeof err.extensions?.code === 'string' ? err.extensions.code : '';
     if (code && SUBGRAPH_UNAVAILABLE_CODES.has(code)) return true;
     const msg = typeof err.message === 'string' ? err.message : '';
-    return SUBGRAPH_UNAVAILABLE_RE.test(msg);
+    if (SUBGRAPH_UNAVAILABLE_RE.test(msg)) return true;
+    return (!code || code === 'GRAPHQL_VALIDATION_FAILED') && SUBGRAPH_EXCLUDED_FIELD_RE.test(msg);
   });
 }
 
 function isSubgraphUnavailableAxios(err: unknown): boolean {
   if (!axios.isAxiosError(err)) return false;
   const status = err.response?.status;
-  return status === 502 || status === 503 || status === 504;
+  if (status === 502 || status === 503 || status === 504) return true;
+  return status === 400 && isSubgraphUnavailableData(err.response?.data);
 }
 
 function stopRecoveryProbe(): void {
