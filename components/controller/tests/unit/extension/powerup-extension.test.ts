@@ -63,6 +63,7 @@ function buildExtension(account: Record<string, any> | null, tariffPort?: { curr
   const blockchainPort = {
     getAccount: jest.fn().mockResolvedValue(account),
     powerUp: jest.fn().mockResolvedValue('trx-1'),
+    requestTankTopup: jest.fn().mockResolvedValue(false),
   };
 
   const extension = new PowerupExtension(

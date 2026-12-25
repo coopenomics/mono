@@ -132,6 +132,7 @@ const hostingPendingLabel = (row: ICooperativeRegistryItem): string =>
 
 const nextPaymentDate = (row: ICooperativeRegistryItem): string | null => {
   const dates = (row.subscriptions ?? [])
+    .filter((s) => (s as { kind?: string }).kind !== 'package')
     .map((s) => s.next_payment_due)
     .filter(Boolean) as string[]
   if (!dates.length) return null
