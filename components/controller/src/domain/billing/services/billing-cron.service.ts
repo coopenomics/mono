@@ -227,7 +227,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
 
       const quantity = `${invoice.total_amount.toFixed(config.blockchain.root_govern_precision)} ${summary.currency || config.blockchain.root_govern_symbol}`;
 
-      if (!(await this.hasEnoughBillingFunds(coopname, invoice.total_amount, 'подписки'))) {
+      if (!(await this.hasEnoughBillingFunds(coopname, invoice.total_amount, 'pay'))) {
         return;
       }
 
@@ -306,7 +306,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
       const amountRub = invoice.total_amount;
       const quantity = `${amountRub.toFixed(config.blockchain.root_govern_precision)} ${config.blockchain.root_govern_symbol}`;
 
-      if (!(await this.hasEnoughBillingFunds(coopname, amountRub, 'пополнение бака AXON'))) {
+      if (!(await this.hasEnoughBillingFunds(coopname, amountRub, 'converttoaxn'))) {
         return false;
       }
 
@@ -584,7 +584,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
   private async hasEnoughBillingFunds(coopname: string, requiredAmount: number, reason: string): Promise<boolean> {
     if (!this.wallets) return true;
     const wallet = await this.wallets.findByWalletAndUsername(config.coopname, BILLING_WALLET, coopname);
-    const available = wallet ? Number.parseFloat(wallet.available) : 0;
+    const available = Number.parseFloat(wallet?.available ?? '0');
     if (Number.isFinite(available) && available + 1e-6 < requiredAmount) {
       this.logger.warn(
         `BillingCronService: недостаточно средств на ${BILLING_WALLET} у ${coopname} (${reason}): доступно ${available.toFixed(2)}, требуется ${requiredAmount.toFixed(2)}`,
