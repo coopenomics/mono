@@ -27,7 +27,7 @@ describe('настройки приложения каталога', () => {
     const service = new CatalogAppSettingsService({ callAppPort } as never);
     const result = await service.save('@voskhod/dadata', { apiKey: 'k'.repeat(40) }, 'chairman1');
     expect(result.configured).toBe(true);
-    expect(callAppPort).toHaveBeenCalledWith('app-settings', 'save', [{ apiKey: 'k'.repeat(40) }, 'chairman1'], '@voskhod/dadata');
+    expect(callAppPort).toHaveBeenCalledWith('app-settings', 'save', [{ apiKey: 'k'.repeat(40) }, 'chairman1'], '@voskhod/dadata', 25_000);
   });
 
   it('side: приложение без настроек, не установлено или выключено — настроек нет, без ошибки', async () => {

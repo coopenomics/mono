@@ -102,6 +102,17 @@ describe('PowerupExtension', () => {
     await runTask(extension);
 
     expect(logs).toHaveLength(0);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('прочий отказ цепи (не пустой бак) фиксирует уровнем error на первой попытке', async () => {
+    const { extension, blockchainPort, logs, logger } = buildExtension(accountOverThreshold());
+    blockchainPort.powerUp.mockRejectedValue(new Error('network timeout'));
+
+    await runTask(extension);
+
+    expect(logs).toHaveLength(0);
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 
@@ -114,7 +125,7 @@ describe('PowerupExtension', () => {
     await runTask(extension);
 
     expect(blockchainPort.powerUp).toHaveBeenCalledTimes(1);
-    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
   });
 
   it('не пополняет, пока ресурсы ниже порога', async () => {
