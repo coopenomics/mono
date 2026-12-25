@@ -21,8 +21,7 @@ import {
   evaluateBalanceAlert,
   formatBalanceRub,
 } from '~/application/billing/services/billing-balance-alert.service';
-import { CooperativeChainStatus } from '~/domain/billing/enums/billing-statuses.enum';
-import { ProviderPackageInvoiceStatus } from '~/infrastructure/billing/billing-provider.client';
+import { CooperativeChainStatus, ProviderPackageInvoiceStatus } from '~/domain/billing/enums/billing-statuses.enum';
 import { recordingKysely, type ScriptedResult } from '../helpers/kysely-recorder';
 
 describe('evaluateBalanceAlert — оценка остатка кошелька членских взносов', () => {

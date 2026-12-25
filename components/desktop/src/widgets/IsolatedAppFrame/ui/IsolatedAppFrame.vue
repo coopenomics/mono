@@ -328,6 +328,7 @@ function isSubgraphUnavailableData(payload: unknown): boolean {
     if (code && SUBGRAPH_UNAVAILABLE_CODES.has(code)) return true;
     const msg = typeof err.message === 'string' ? err.message : '';
     if (SUBGRAPH_UNAVAILABLE_RE.test(msg)) return true;
+    // enum-literal: код ошибки валидации протокола Apollo GraphQL
     return (!code || code === 'GRAPHQL_VALIDATION_FAILED') && SUBGRAPH_EXCLUDED_FIELD_RE.test(msg);
   });
 }
