@@ -1,6 +1,6 @@
 {
   "name": "@coopenomics/docs-harness",
-  "version": "3.2.35",
+  "version": "3.2.36",
   "private": true,
   "description": "Playwright harness для съёмки скриншотов в документацию (см. bin/shoot.mjs)",
   "type": "module",
