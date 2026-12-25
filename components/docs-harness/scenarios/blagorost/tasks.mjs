@@ -8,9 +8,7 @@
 //                              кнопки SET_DONE / SET_ESTIMATE / приоритет;
 //   04-sidebar-executor     — та же задача глазами исполнителя (ivanpetrov):
 //                              недоступны DONE/ESTIMATE/PRIORITY; есть только
-//                              переход в ON_REVIEW;
-//   05-tracker-tickets      — страница «Моё время» исполнителя ekaterina:
-//                              видна задача без estimate с тикающими часами.
+//                              переход в ON_REVIEW.
 //
 // prepare: стандартный pipeline до фазы 09 — задачи уже посеяны.
 
@@ -36,7 +34,7 @@ export const meta = {
   assetsDir: 'assets/new/blagorost/tasks',
   role: 'chairman',
   fixture: 'ant',
-  fixtures: ['ivanpetrov', 'ekaterina'],
+  fixtures: ['ivanpetrov'],
   prepare: [
     'capital:01-programs',
     'capital:02-extension-config',
@@ -188,37 +186,4 @@ export default async ({ page, context, shot, env }) => {
   );
   await ivanCtx.close();
 
-  // ============================================================================
-  // КАДР 5. «Моё время» у ekaterina — задача без estimate с тикающими часами
-  // ============================================================================
-  const ekaCtx = await browser.newContext({ viewport: { width: 1120, height: 800 }, deviceScaleFactor: 1.25 });
-  const ekaPage = await ekaCtx.newPage();
-  const eka = loadFixture('ekaterina');
-  await loginAs(ekaPage, eka);
-  await ekaPage.goto(`${env.APP_PREFIX}/${env.COOPNAME}/capital-tracker/tracker`, { waitUntil: 'domcontentloaded' });
-  await killPersistentSignDialog(ekaPage);
-  // Ждём пока строка проекта появится в табличке tracker'а — это маркер
-  // что мы дошли до /capital/tracker и контент отрендерился.
-  await ekaPage.waitForSelector('text=MVP v1', { timeout: 60000 });
-  await ekaPage.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await ekaPage.waitForTimeout(1500);
-  await nukePersistentRightBeforeShot(ekaPage);
-  await clearNotifications(ekaPage);
-  await shot(
-    ekaPage,
-    '05-tracker-tickets',
-    'Страница «Моё время» у ekaterina: сверху карточки «Доступно», «В ожидании» и «Подтверждено», ниже таблица компонентов с часами по задачам — у компонента «MVP v1» видны 20 ч доступных по выполненной задаче и 3 ч в работе по задаче без оценки.',
-  );
-
-  // Раскрываем строку компонента — правая панель с фактами и задачами времени.
-  await ekaPage.locator('tr:has-text("MVP v1")').first().click();
-  await ekaPage.waitForSelector('text=Задачи компонента', { timeout: 15000 }).catch(() => {});
-  await ekaPage.waitForTimeout(1000);
-  await clearNotifications(ekaPage);
-  await shot(
-    ekaPage,
-    '06-tracker-tasks',
-    'Строка компонента «MVP v1» в «Моём времени» раскрыта справа: доступные и идущие в работе часы, список задач компонента («Виджет балансов и истории операций» — выполнена, «Исследование альтернативных адаптеров кошелька» — в работе) и записи времени по выбранной задаче.',
-  );
-  await ekaCtx.close();
 };
