@@ -344,9 +344,12 @@ describe.skipIf(!COMPRESSED)('выплата поставщику дневным
 
     merged = await waitFor(async () => {
       const list = await payoutsWithOrders('PENDING', declinedIds)
-      return list.find(p => orderIds.every(id => p.order_ids.includes(id))) ?? null
-    }, { timeoutMs: BATCH_WAIT_MS, intervalMs: 5_000, label: 'оба заказа — в одной выплате следующих суток' })
+      // Статус PENDING выплата получает по разбору блока, платёж кассиру
+      // приложение заводит следующим шагом — ждём и его.
+      return list.find(p => orderIds.every(id => p.order_ids.includes(id)) && p.core_payment_id) ?? null
+    }, { timeoutMs: BATCH_WAIT_MS, intervalMs: 5_000, label: 'оба заказа — в одной выплате следующих суток, платёж кассиру заведён' })
     expect(firstPayouts.map(p => p.payment_hash)).not.toContain(merged.payment_hash)
+    expect(merged.core_payment_id, 'платёж кассиру заведён').toBeTruthy()
     expect(await payoutsWithOrders('PENDING', declinedIds), 'заказы набора — в одной выплате').toHaveLength(1)
     // Удержанный долг второй раз не удерживается: сумма новой выплаты — снова принятые стоимости её заказов.
     const d = await gql<any>(board, DETAIL, { id: merged.id })
