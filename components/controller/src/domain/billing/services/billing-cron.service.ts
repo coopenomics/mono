@@ -1,10 +1,11 @@
-import { Injectable, OnModuleInit, OnModuleDestroy, Logger, Inject } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy, Logger, Inject, Optional } from '@nestjs/common';
 import cron from 'node-cron';
 import config from '~/config/config';
 import {
   BILLING_BLOCKCHAIN_PORT,
   type BillingBlockchainPort,
 } from '~/domain/billing/ports/billing-blockchain.port';
+import { USER_WALLET_REPOSITORY, type UserWalletRepository } from '~/domain/wallet/repositories/user-wallet.repository';
 import { BillingProviderClient, type ProviderBillingSummary, type ProviderPackageInvoice } from '~/infrastructure/billing/billing-provider.client';
 import {
   CooperativeChainStatus,
@@ -62,6 +63,9 @@ const TANK_CHECK_MIN_INTERVAL_MS = 15_000;
 /** Срок памяти списка действующих кооперативов сети, мс. */
 const ACTIVE_COOPS_TTL_MS = 60_000;
 
+/** Биллинг-кошелёк пайщика-кооператива в леджере оператора. */
+const BILLING_WALLET = 'w.wal.bill';
+
 @Injectable()
 export class BillingCronService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(BillingCronService.name);
@@ -75,6 +79,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
     private readonly providerClient: BillingProviderClient,
     private readonly providerService: ProviderService,
     private readonly paymentLog: BillingPaymentLogService,
+    @Optional() @Inject(USER_WALLET_REPOSITORY) private readonly wallets?: UserWalletRepository,
   ) {}
 
   onModuleInit() {
@@ -222,6 +227,10 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
 
       const quantity = `${invoice.total_amount.toFixed(config.blockchain.root_govern_precision)} ${summary.currency || config.blockchain.root_govern_symbol}`;
 
+      if (!(await this.hasEnoughBillingFunds(coopname, invoice.total_amount, 'подписки'))) {
+        return;
+      }
+
       // Шаг 3: журнал платежей (PG хаба) ДО transact — единственный источник
       // идемпотентности: контракт on-chain таблиц не ведёт (RAM чейна на
       // платежи не тратится, решение @ant 2026-06-11). Существующая запись
@@ -296,6 +305,10 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
       const paymentHash = invoice.payment_hash;
       const amountRub = invoice.total_amount;
       const quantity = `${amountRub.toFixed(config.blockchain.root_govern_precision)} ${config.blockchain.root_govern_symbol}`;
+
+      if (!(await this.hasEnoughBillingFunds(coopname, amountRub, 'пополнение бака AXON'))) {
+        return false;
+      }
 
       // Журнал платежей ДО transact — та же идемпотентность, что и в pay-потоке.
       const begin = await this.paymentLog.begin(
@@ -561,6 +574,24 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
       /tx_net_usage_exceeded|transaction (was )?too large/i.test(message) ||
       /expired transaction|transaction expired/i.test(message)
     );
+  }
+
+  /**
+   * Проверка доступного остатка на `w.wal.bill` перед отправкой транзакции:
+   * при нехватке не шлём обречённую транзакцию в цепь каждые 5 минут.
+   * Без репозитория (юнит-тесты без БД) проверку пропускаем.
+   */
+  private async hasEnoughBillingFunds(coopname: string, requiredAmount: number, reason: string): Promise<boolean> {
+    if (!this.wallets) return true;
+    const wallet = await this.wallets.findByWalletAndUsername(config.coopname, BILLING_WALLET, coopname);
+    const available = wallet ? Number.parseFloat(wallet.available) : 0;
+    if (Number.isFinite(available) && available + 1e-6 < requiredAmount) {
+      this.logger.warn(
+        `BillingCronService: недостаточно средств на ${BILLING_WALLET} у ${coopname} (${reason}): доступно ${available.toFixed(2)}, требуется ${requiredAmount.toFixed(2)}`,
+      );
+      return false;
+    }
+    return true;
   }
 
   /**

@@ -60,7 +60,15 @@ function addPackageWorkspaces(router: Router, pkg: RemotePackageWorkspaces, gran
     });
     if (!router.getRoutes().some((r) => r.name === 'base')) continue;
     for (const r of routes) {
-      if (!router.getRoutes().some((x) => x.name === r.name)) router.addRoute('base', r);
+      const hasParent = r.name != null && router.hasRoute(r.name);
+      const childNames = (r.children ?? [])
+        .map((c) => c.name)
+        .filter((n): n is string | symbol => n != null);
+      const missingChild = childNames.some((n) => !router.hasRoute(n));
+      if (!hasParent || missingChild) {
+        if (hasParent && r.name != null) router.removeRoute(r.name);
+        router.addRoute('base', r);
+      }
     }
   }
 }

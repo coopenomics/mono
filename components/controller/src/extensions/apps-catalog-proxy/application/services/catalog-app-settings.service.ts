@@ -15,6 +15,9 @@ import {
 } from '@coopenomics/innercoop';
 import { AppPortNotConnectedError, AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
 
+/** Сохранение настроек может перезапускать фоновые службы приложения — ждём до 25 с (оркестратор ждёт 30 с). */
+const APP_SETTINGS_SAVE_TIMEOUT_MS = 25_000;
+
 @Injectable()
 export class CatalogAppSettingsService {
   constructor(private readonly catalog: AppsCatalogHttpService) {}
@@ -34,6 +37,12 @@ export class CatalogAppSettingsService {
 
   /** Сохранить настройки; приложение отвечает обновлённой формой. */
   async save(packageId: string, values: Record<string, unknown>, username: string): Promise<AppSettingsForm> {
-    return this.catalog.callAppPort<AppSettingsForm>(APP_SETTINGS_APP_PORT_NAME, 'save', [values, username], packageId);
+    return this.catalog.callAppPort<AppSettingsForm>(
+      APP_SETTINGS_APP_PORT_NAME,
+      'save',
+      [values, username],
+      packageId,
+      APP_SETTINGS_SAVE_TIMEOUT_MS,
+    );
   }
 }

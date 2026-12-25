@@ -214,6 +214,13 @@ function onSelect(item: RailItem): void {
     desktop.closeLeftDrawerOnMobile();
     return;
   }
+  const routeName = String(route.name ?? '');
+  if (!routeName || !router.hasRoute(routeName)) {
+    desktop.reportUnavailableWorkspace(routeName);
+    desktop.syncActiveWorkspaceFromRoute(router.currentRoute.value.matched.map((m) => m.name));
+    desktop.closeLeftDrawerOnMobile();
+    return;
+  }
   void router.push({
     name: route.name,
     params: { coopname: systemStore.info.coopname },

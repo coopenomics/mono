@@ -150,6 +150,20 @@ export class BlockchainService implements BlockchainPort {
       return;
     }
 
+    // Ожидаемые отказы нехватки средств на биллинг-кошельке (`w.wal.bill`) и
+    // пустом баке AXON (`overdrawn balance` при `powerup`) — не сбой кода.
+    // Свои сервисы (`BillingCronService`, `PowerupExtension`) обрабатывают их
+    // штатно (пауза/журнал), поэтому в GlitchTip такие события не отправляем.
+    const detailText = (failure.details ?? []).join(' ');
+    const isExpectedBalanceShortage =
+      failure.code === 3050003 &&
+      (/walletop\s+(?:TRANSFER|BURN):.*недостаточно.*w\.wal\.bill/i.test(detailText) ||
+        /\boverdrawn balance\b/i.test(detailText));
+    if (isExpectedBalanceShortage) {
+      this.logger.warn(`Узел цепи отклонил транзакцию по остатку: ${describeChainFailure(failure)}`, { actor });
+      return;
+    }
+
     this.logger.error(`Узел цепи отказал: ${describeChainFailure(failure)}`, {
       actor,
       chain_path: failure.path,

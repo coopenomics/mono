@@ -1,6 +1,7 @@
 // i18n-ignore-file: системный промпт и описания инструментов LLM
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import * as Sentry from '@sentry/nestjs';
 import type { Kysely } from 'kysely';
 import { DomainError, KYSELY, platformSettings } from '@coopenomics/extension-kit';
 import {
@@ -835,6 +836,13 @@ export class AiAgentService {
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`AI agent error: ${errMsg}`);
+      const statusMatch = errMsg.match(/LLM HTTP (\d{3})/i);
+      const scope = Sentry.getCurrentScope();
+      if (statusMatch) scope.setTag('llm_http_status', statusMatch[1]);
+      scope.setContext('llm_error', {
+        status: statusMatch ? Number(statusMatch[1]) : undefined,
+        detail: errMsg.slice(0, 200),
+      });
       this.emit(user.username, { sessionId: input.sessionId, type: 'error', error: SAFE_AGENT_ERROR_TEXT });
       if (err instanceof DomainError) throw err;
       throw DomainError.internal('AI_ASSISTANT_AGENT_ERROR');

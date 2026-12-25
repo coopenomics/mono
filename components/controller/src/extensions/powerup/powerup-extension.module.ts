@@ -348,12 +348,16 @@ export class PowerupExtension extends BaseExtensionModule implements OnModuleDes
 
     const message = t('powerup.replenishment.failureMessage', { what, attempt: this.failureStreak, minutes: Math.round(backoffMs / 60000) });
 
-    // Первый отказ серии — заметный; дальше причина та же, и повторять её
-    // уровнем `error` незачем.
-    if (this.failureStreak === 1) {
+    const errText = error instanceof Error ? error.message : String(error);
+    const isEmptyTank = /\boverdrawn balance\b/i.test(errText);
+
+    // Пустой бак AXON (`overdrawn balance`) — ожидаемое состояние при нулевом
+    // балансе: пишем warn без уровня error, чтобы не шуметь в логах.
+    // Для остальных отказов первый отказ серии заметный (`error`), повторы — `warn`.
+    if (this.failureStreak === 1 && !isEmptyTank) {
       this.logger.error(message, error instanceof Error ? error : String(error));
     } else {
-      this.logger.warn(`${message}: ${String(error)}`);
+      this.logger.warn(`${message}: ${errText}`);
     }
   }
 

@@ -837,6 +837,7 @@ export const useDesktopStore = defineStore(namespace, () => {
     // перезагрузки страницы (C28-103: 26.11 и 02.12, ВОСХОД). Проверяем заранее.
     if (!router.hasRoute(defaultPageRoute.name)) {
       reportUnavailableWorkspace(defaultPageRoute.name);
+      syncActiveWorkspaceFromRoute(router.currentRoute.value.matched.map((m) => m.name));
       return Promise.resolve();
     }
 
@@ -850,6 +851,7 @@ export const useDesktopStore = defineStore(namespace, () => {
         });
     } catch (error) {
       reportUnavailableWorkspace(defaultPageRoute.name, error);
+      syncActiveWorkspaceFromRoute(router.currentRoute.value.matched.map((m) => m.name));
       return Promise.resolve();
     }
   }
@@ -884,6 +886,7 @@ export const useDesktopStore = defineStore(namespace, () => {
     keepRemoteWorkspaces,
     getDefaultPageRoute,
     goToDefaultPage,
+    reportUnavailableWorkspace,
     setWorkspaceChanging,
     toggleLeftDrawer,
     setLeftDrawerOpen,
