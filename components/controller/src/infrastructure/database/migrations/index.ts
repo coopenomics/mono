@@ -22,6 +22,7 @@ import { CorePowersOfAttorneyRegistry1796281216691 } from './1796281216691-power
 import { CoreDropRemovedExtensionTables1796558150049 } from './1796558150049-drop-removed-extension-tables';
 import { CoreSignedDocumentPackageSignedAt1796645462772 } from './1796645462772-signed-document-package-signed-at';
 import { CoreAddSignedDocumentsSearchVector1798019756985 } from './1798019756985-add-signed-documents-search-vector';
+import { CoreBillingBalanceAlerts1798196570002 } from './1798196570002-billing-balance-alerts';
 
 /**
  * Миграции таблиц ядра — в порядке появления (метка времени в имени класса).
@@ -47,4 +48,4 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CoreMeetPreReplacedBy1795536951950, CoreDecisionDeclineReasons1795596709426,
   CoreBillingPaymentLogCreatedAt1795893595065, CoreAppsBusOutbox1796053525145,
   CorePowersOfAttorneyRegistry1796281216691, CoreDropRemovedExtensionTables1796558150049,
-  CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985];
+  CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985, CoreBillingBalanceAlerts1798196570002];

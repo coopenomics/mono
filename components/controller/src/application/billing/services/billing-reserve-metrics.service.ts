@@ -4,14 +4,8 @@ import { register as globalRegistry, type Gauge } from 'prom-client';
 import config from '~/config/config';
 import { ensureGauge, toNumber } from '~/application/metrics/prom-metrics.utils';
 import { USER_WALLET_REPOSITORY, type UserWalletRepository } from '~/domain/wallet/repositories/user-wallet.repository';
+import { BILLING_WALLET } from '~/domain/billing/billing.constants';
 import { BillingPaymentLogService, type BillingSpending } from '~/infrastructure/billing/billing-payment-log.service';
-
-/**
- * Биллинг-кошелёк пайщика-кооператива в леджере оператора (USER_SHARED,
- * решение @ant 2026-06-11). Имя задаёт реестр кошельков ledger2
- * (`wallets.hpp`); в контроллере другой ссылки на него нет.
- */
-const BILLING_WALLET = 'w.wal.bill';
 
 const SECONDS_PER_DAY = 86_400;
 

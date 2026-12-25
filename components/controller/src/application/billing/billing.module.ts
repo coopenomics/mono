@@ -8,6 +8,8 @@ import { BillingPaymentListener } from '~/infrastructure/billing/billing-payment
 import { BillingPaymentLogService } from '~/infrastructure/billing/billing-payment-log.service';
 import { BillingCronService } from '~/domain/billing/services/billing-cron.service';
 import { BillingReserveMetricsService } from './services/billing-reserve-metrics.service';
+import { BillingBalanceAlertService } from './services/billing-balance-alert.service';
+import { BILLING_BALANCE_ALERT_PORT } from '~/domain/billing/billing.constants';
 import { ProviderModule } from '~/application/provider/provider.module';
 import { DocumentDomainModule } from '~/domain/document/document.module';
 import { CoreRightsModule } from '~/application/rights/core-rights.module';
@@ -43,6 +45,8 @@ import { CoreRightsModule } from '~/application/rights/core-rights.module';
     BillingPaymentLogService,
     BillingCronService,
     BillingReserveMetricsService,
+    BillingBalanceAlertService,
+    { provide: BILLING_BALANCE_ALERT_PORT, useExisting: BillingBalanceAlertService },
   ],
   exports: [BillingService],
 })

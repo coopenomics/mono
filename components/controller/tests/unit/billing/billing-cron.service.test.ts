@@ -90,7 +90,7 @@ describe('BillingCronService — тик хаба', () => {
     expect(h.providerClient.createInvoice).toHaveBeenCalledWith('partner1', [{ subscription_id: 1, period_days: 30 }]);
     // Четвёртым аргументом — за что списано: журнал единственная летопись
     // платежей, и без состава в истории у пайщика видна одна сумма.
-    expect(h.paymentLog.begin).toHaveBeenCalledWith(HASH, 'partner1', '1500.0000 RUB', 'Хостинг');
+    expect(h.paymentLog.begin).toHaveBeenCalledWith(HASH, 'partner1', '1500.0000 RUB', 'Хостинг', 'pay');
     expect(h.blockchainPort.pay).toHaveBeenCalledWith(expect.objectContaining({ coopname: 'voskhod', username: 'partner1', quantity: '1500.0000 RUB', paymentHash: HASH }));
     expect(h.paymentLog.markSubmitted).toHaveBeenCalledWith(HASH, 'tx-pay');
     expect(h.providerClient.confirmPayment).toHaveBeenCalledWith({ paymentHash: HASH, blockchainTransactionId: 'tx-pay' });
@@ -281,6 +281,7 @@ describe('BillingCronService — состав платежа в журнале',
       'partner1',
       expect.any(String),
       'Хостинг на сервере, Поддержка',
+      'pay',
     );
   });
 
@@ -293,7 +294,7 @@ describe('BillingCronService — состав платежа в журнале',
 
     await h.svc.tick();
 
-    expect(h.paymentLog.begin).toHaveBeenCalledWith(HASH, 'partner1', '1500.0000 RUB', '');
+    expect(h.paymentLog.begin).toHaveBeenCalledWith(HASH, 'partner1', '1500.0000 RUB', '', 'pay');
     expect(h.blockchainPort.pay).toHaveBeenCalled();
   });
 });

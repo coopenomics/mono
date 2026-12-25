@@ -39,6 +39,8 @@ export interface BillingPaymentLogRecord {
    * Null у записей, заведённых до появления поля.
    */
   subject: string | null;
+  /** Вид операции списания: `pay` (календарные подписки) или `converttoaxn` (документооборот). */
+  payment_kind?: 'pay' | 'converttoaxn' | null;
   status: BillingPaymentLogStatus;
   /** ID принятой транзакции (после SUBMITTED). */
   tx_id: string | null;

@@ -679,3 +679,47 @@ cases:
 
 # 17.12.2026 (99D-27): обновлены формулировки human_name в operations.hpp и wallets.hpp
 # («блокировка» → «резервирование», убрано «к списанию» у w.mkt.due) — поведение фичи не менялось.
+
+  # 25.12.2026 (C28-103): заблаговременные уведомления о низком остатке кошелька
+  # членских взносов для оплаты документооборота (за 3 дня и при падении ниже 50 ₽).
+  - id: bill.happy.balance-alert-low
+    level: backend
+    kind: happy
+    scenario: >
+      Остаток кошелька членских взносов активного платного кооператива ≥ 50 ₽,
+      запас по расходу документооборота ≤ 3 дней (минимум 50 ₽/сутки).
+    expect: >
+      Отправляется уведомление nizkiy-ostatok-koshelka-chlenskih-vznosov с остатком,
+      запасом дней и ссылкой на /connect/overview; запись фиксируется в billing_balance_alerts
+    test: components/controller/tests/unit/billing/billing-balance-alert.test.ts
+    status: written
+    external: unreachable
+    external_reason: "уведомления проверяются на уровне контроллера с моком Центра уведомлений и провайдера"
+
+  - id: bill.happy.balance-alert-depleted
+    level: backend
+    kind: happy
+    scenario: >
+      Остаток кошелька членских взносов ниже 50 ₽ (суточная проверка или немедленный
+      отказ при списании кванта converttoaxn).
+    expect: >
+      Отправляется срочное уведомление zakonchilis-sredstva-dlya-dokumentooborota
+      один раз на цикл снижения остатка
+    test: components/controller/tests/unit/billing/billing-balance-alert.test.ts
+    status: written
+    external: unreachable
+    external_reason: "уведомления проверяются на уровне контроллера с моком Центра уведомлений и провайдера"
+
+  - id: bill.side.balance-alert-dedup-and-exempt
+    level: backend
+    kind: side
+    scenario: >
+      Повторный тик на том же уровне, освобождённый кооператив (NO_PACKAGE),
+      оператор и пополнение кошелька выше порога 3 дней.
+    expect: >
+      Повторные письма на том же уровне не отправляются; освобождённый кооператив
+      и оператор пропускаются; пополнение выше порога удаляет запись дедупликации
+    test: components/controller/tests/unit/billing/billing-balance-alert.test.ts
+    status: written
+    external: unreachable
+    external_reason: "уведомления проверяются на уровне контроллера с моком Центра уведомлений и провайдера"

@@ -12,6 +12,7 @@ function toRecord(row: Selectable<BillingPaymentLog>): BillingPaymentLogRecord {
     coopname: row.coopname,
     quantity: row.quantity,
     subject: row.subject,
+    payment_kind: (row.payment_kind as 'pay' | 'converttoaxn' | null) ?? null,
     status: row.status as BillingPaymentLogStatus,
     tx_id: row.tx_id,
     last_error: row.last_error,
@@ -91,6 +92,7 @@ export class BillingPaymentLogService {
     coopname: string,
     quantity: string,
     subject?: string,
+    paymentKind?: 'pay' | 'converttoaxn',
   ): Promise<BeginPaymentResult> {
     const existing = await this.findByHash(paymentHash);
     if (existing) {
@@ -105,6 +107,7 @@ export class BillingPaymentLogService {
               status: BillingPaymentLogStatus.SUBMITTING,
               last_error: null,
               ...(subject ? { subject } : {}),
+              ...(paymentKind ? { payment_kind: paymentKind } : {}),
               updated_at: sql`now()`,
             })
             .where('payment_hash', '=', paymentHash)
@@ -124,6 +127,7 @@ export class BillingPaymentLogService {
           coopname,
           quantity,
           subject: subject ?? null,
+          ...(paymentKind ? { payment_kind: paymentKind } : {}),
           status: BillingPaymentLogStatus.SUBMITTING,
         })
         .execute();
@@ -179,6 +183,31 @@ export class BillingPaymentLogService {
       ])
       .where('status', 'in', [BillingPaymentLogStatus.SUBMITTED, BillingPaymentLogStatus.CONFIRMED])
       .where(sql<boolean>`"created_at" >= localtimestamp - make_interval(days => ${windowDays})`)
+      .groupBy('coopname')
+      .execute();
+    return rows.map((row) => ({
+      coopname: row.coopname,
+      spent: Number(row.spent),
+      spanSeconds: Number(row.span_seconds),
+    }));
+  }
+
+  /**
+   * Расход на документооборот (`converttoaxn`) за последние `windowDays` суток —
+   * без календарных оплат подписок (`pay`). Старые записи до появления колонки
+   * `payment_kind` учитываются по сумме кванта `50 ₽`.
+   */
+  async docflowSpentByCoopname(windowDays: number): Promise<BillingSpending[]> {
+    const rows = await this.db
+      .selectFrom('billing_payment_log')
+      .select([
+        'coopname',
+        sql<string>`coalesce(sum(split_part("quantity", ' ', 1)::numeric), 0)`.as('spent'),
+        sql<string>`extract(epoch from (localtimestamp - min("created_at")))`.as('span_seconds'),
+      ])
+      .where('status', 'in', [BillingPaymentLogStatus.SUBMITTED, BillingPaymentLogStatus.CONFIRMED])
+      .where(sql<boolean>`"created_at" >= localtimestamp - make_interval(days => ${windowDays})`)
+      .where(sql<boolean>`("payment_kind" = 'converttoaxn' OR ("payment_kind" IS NULL AND split_part("quantity", ' ', 1)::numeric = 50))`)
       .groupBy('coopname')
       .execute();
     return rows.map((row) => ({

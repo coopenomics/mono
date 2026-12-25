@@ -17,6 +17,12 @@ import { BillingPaymentLogService } from '~/infrastructure/billing/billing-payme
 import { BillingPaymentLogStatus } from '~/infrastructure/billing/billing-payment-log.record';
 import { ProviderService } from '~/application/provider/services/provider.service';
 import { t } from '~/i18n';
+import {
+  BILLING_BALANCE_ALERT_PORT,
+  BILLING_WALLET,
+  MIN_QUANT_RUB,
+  type BillingBalanceAlertPort,
+} from '~/domain/billing/billing.constants';
 
 /**
  * Периодическое списание подписок (Epic 12, Single-Hub v5) — oracle-паттерн.
@@ -63,9 +69,6 @@ const TANK_CHECK_MIN_INTERVAL_MS = 15_000;
 /** Срок памяти списка действующих кооперативов сети, мс. */
 const ACTIVE_COOPS_TTL_MS = 60_000;
 
-/** Биллинг-кошелёк пайщика-кооператива в леджере оператора. */
-const BILLING_WALLET = 'w.wal.bill';
-
 @Injectable()
 export class BillingCronService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(BillingCronService.name);
@@ -80,6 +83,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
     private readonly providerService: ProviderService,
     private readonly paymentLog: BillingPaymentLogService,
     @Optional() @Inject(USER_WALLET_REPOSITORY) private readonly wallets?: UserWalletRepository,
+    @Optional() @Inject(BILLING_BALANCE_ALERT_PORT) private readonly balanceAlert?: BillingBalanceAlertPort,
   ) {}
 
   onModuleInit() {
@@ -227,7 +231,8 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
 
       const quantity = `${invoice.total_amount.toFixed(config.blockchain.root_govern_precision)} ${summary.currency || config.blockchain.root_govern_symbol}`;
 
-      if (!(await this.hasEnoughBillingFunds(coopname, invoice.total_amount, 'pay'))) {
+      const payFunds = await this.checkBillingFunds(coopname, invoice.total_amount, 'pay');
+      if (!payFunds.enough) {
         return;
       }
 
@@ -240,6 +245,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
         coopname,
         quantity,
         this.describeItems(summary, payableItems),
+        'pay',
       );
       if (!begin.started) {
         await this.handleExistingPayment(coopname, invoice.payment_hash, begin.existing?.status, begin.existing?.tx_id);
@@ -306,7 +312,17 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
       const amountRub = invoice.total_amount;
       const quantity = `${amountRub.toFixed(config.blockchain.root_govern_precision)} ${config.blockchain.root_govern_symbol}`;
 
-      if (!(await this.hasEnoughBillingFunds(coopname, amountRub, 'converttoaxn'))) {
+      const quantFunds = await this.checkBillingFunds(coopname, amountRub, 'converttoaxn');
+      if (!quantFunds.enough) {
+        if (quantFunds.available + 1e-6 < MIN_QUANT_RUB) {
+          void this.balanceAlert
+            ?.notifyDepletedNow(coopname, quantFunds.available)
+            .catch((err) =>
+              this.logger.warn(
+                `BillingCronService: не удалось отправить уведомление о балансе ${coopname}: ${err?.message ?? err}`,
+              ),
+            );
+        }
         return false;
       }
 
@@ -316,6 +332,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
         coopname,
         quantity,
         invoice.subscription_type_name || t('billing.payment.packageSubject'),
+        'converttoaxn',
       );
       if (!begin.started) {
         await this.handleExistingPackageTopup(coopname, paymentHash, amountRub, begin.existing?.status, begin.existing?.tx_id);
@@ -581,17 +598,21 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
    * при нехватке не шлём обречённую транзакцию в цепь каждые 5 минут.
    * Без репозитория (юнит-тесты без БД) проверку пропускаем.
    */
-  private async hasEnoughBillingFunds(coopname: string, requiredAmount: number, reason: string): Promise<boolean> {
-    if (!this.wallets) return true;
+  private async checkBillingFunds(
+    coopname: string,
+    requiredAmount: number,
+    reason: string,
+  ): Promise<{ enough: boolean; available: number }> {
+    if (!this.wallets) return { enough: true, available: Number.POSITIVE_INFINITY };
     const wallet = await this.wallets.findByWalletAndUsername(config.coopname, BILLING_WALLET, coopname);
     const available = Number.parseFloat(wallet?.available ?? '0');
     if (Number.isFinite(available) && available + 1e-6 < requiredAmount) {
       this.logger.warn(
         `BillingCronService: недостаточно средств на ${BILLING_WALLET} у ${coopname} (${reason}): доступно ${available.toFixed(2)}, требуется ${requiredAmount.toFixed(2)}`,
       );
-      return false;
+      return { enough: false, available };
     }
-    return true;
+    return { enough: true, available: Number.isFinite(available) ? available : 0 };
   }
 
   /**

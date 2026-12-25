@@ -108,4 +108,14 @@ describe('BillingPaymentLogService.spentByCoopname — расход для ме�
     const h = build([{ rows: [] }]);
     await expect(h.svc.spentByCoopname(7)).resolves.toEqual([]);
   });
+
+  it('docflowSpentByCoopname: учитывает только списания converttoaxn и старые кванты по 50 ₽', async () => {
+    const h = build([{ rows: [{ coopname: 'fgrtejiwnynn', spent: '150.0000', span_seconds: '259200' }] }]);
+    await expect(h.svc.docflowSpentByCoopname(30)).resolves.toEqual([
+      { coopname: 'fgrtejiwnynn', spent: 150, spanSeconds: 259200 },
+    ]);
+    const q = h.queries[0];
+    expect(q.sql).toMatch(/"payment_kind" = 'converttoaxn'/);
+    expect(q.sql).toMatch(/"payment_kind" IS NULL AND split_part\("quantity", ' ', 1\)::numeric = 50/);
+  });
 });

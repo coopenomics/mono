@@ -89,6 +89,8 @@ import { workflow as subscriptionPastDueWorkflow } from './subscription-past-due
 import { workflow as subscriptionSuspendedWorkflow } from './subscription-suspended';
 // Epic 13 v5.1 — квота докупки пакетов документооборота исчерпана
 import { workflow as packageQuotaExceededWorkflow } from './package-quota-exceeded';
+import { workflow as billingBalanceLowWorkflow } from './billing-balance-low';
+import { workflow as billingBalanceDepletedWorkflow } from './billing-balance-depleted';
 import { workflow as accessRoleAssignedWorkflow } from './access-role-assigned';
 import { workflow as accessRoleRevokedWorkflow } from './access-role-revoked';
 import { workflow as birthdayGreetingWorkflow } from './birthday-greeting';
@@ -178,6 +180,8 @@ export * as SubscriptionPaymentDue from './subscription-payment-due';
 export * as SubscriptionPastDue from './subscription-past-due';
 export * as SubscriptionSuspended from './subscription-suspended';
 export * as PackageQuotaExceeded from './package-quota-exceeded';
+export * as BillingBalanceLow from './billing-balance-low';
+export * as BillingBalanceDepleted from './billing-balance-depleted';
 export * as AccessRoleAssigned from './access-role-assigned';
 export * as AccessRoleRevoked from './access-role-revoked';
 export * as BirthdayGreeting from './birthday-greeting';
@@ -272,6 +276,8 @@ export const allWorkflows: WorkflowDefinition[] = [
   subscriptionPastDueWorkflow,
   subscriptionSuspendedWorkflow,
   packageQuotaExceededWorkflow,
+  billingBalanceLowWorkflow,
+  billingBalanceDepletedWorkflow,
   accessRoleAssignedWorkflow,
   accessRoleRevokedWorkflow,
   // Приложение «Поздравления»

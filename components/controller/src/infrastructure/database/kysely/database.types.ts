@@ -186,12 +186,20 @@ export interface BalanceCorrections {
   year: number;
 }
 
+export interface BillingBalanceAlerts {
+  coopname: string;
+  last_level: string;
+  last_notified_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface BillingPaymentLog {
   coopname: string;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   last_error: string | null;
   payment_hash: string;
+  payment_kind: string | null;
   quantity: string;
   status: Generated<BillingPaymentLogStatusEnum>;
   subject: string | null;
@@ -1129,6 +1137,7 @@ export interface DB {
   apps_publishers: AppsPublishers;
   apps_rights_consents: AppsRightsConsents;
   balance_corrections: BalanceCorrections;
+  billing_balance_alerts: BillingBalanceAlerts;
   billing_payment_log: BillingPaymentLog;
   blockchain_actions: BlockchainActions;
   blockchain_deltas: BlockchainDeltas;
