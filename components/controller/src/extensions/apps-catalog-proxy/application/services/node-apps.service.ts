@@ -474,7 +474,9 @@ export class NodeAppsService {
     if (rows === null) return empty;
 
     const subscriptions: AppsNodeSubscriptionDTO[] = rows
-      .filter((s) => s.status !== InnerAppSubscriptionStatus.CANCELLED)
+      // Документооборот (kind='package') оплачивается отдельно квантами по 50 ₽
+      // (5 AXON) и не показывается в списке подписок и ежемесячном итоге.
+      .filter((s) => s.status !== InnerAppSubscriptionStatus.CANCELLED && s.kind !== 'package')
       .map((s) => ({
         id: s.id,
         name: s.package_id ? catalogAppTitle(s.package_id) : s.name,

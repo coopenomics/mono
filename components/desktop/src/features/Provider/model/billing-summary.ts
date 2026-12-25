@@ -61,20 +61,15 @@ export const isOverdueSubscription = (sub: ProviderSubscription): boolean => {
   return Number.isFinite(at) && at < Date.now();
 };
 
+/** Пакетная запись (документооборот) оплачивается квантами по 50 ₽, не подпиской. */
+const isPackageSubscription = (sub: ProviderSubscription): boolean =>
+  String((sub as { kind?: string }).kind ?? '') === 'package';
+
 /**
- * Пакетная услуга, у которой подошёл срок очередного платежа: провайдер
- * спишет её тем же прогоном, что и просроченные подписки, и раньше них.
- * Без неё «пополните на N» занижал сумму: кооператив вносил ровно N, пакет
- * забирал своё первым, и на просрочку снова не хватало (27.10.2026).
+ * Документооборот больше не имеет ежемесячного счёта — оплата идёт только
+ * квантами по 50 ₽ (5 AXON) по мере расхода.
  */
-export const isPackageDue = (sub: ProviderSubscription): boolean => {
-  if (isFreeSubscription(sub) || isCancelled(sub)) return false;
-  if (String((sub as { kind?: string }).kind ?? '') !== 'package') return false;
-  const due = (sub as { next_payment_due?: string | null }).next_payment_due;
-  if (!due) return false;
-  const at = new Date(due).getTime();
-  return Number.isFinite(at) && at <= Date.now();
-};
+export const isPackageDue = (_sub: ProviderSubscription): boolean => false;
 
 export interface SubscriptionsBillingSummary {
   /** Плата за месяц по всем платным подпискам. */
@@ -90,15 +85,16 @@ export interface SubscriptionsBillingSummary {
 export function summarizeSubscriptions(
   subscriptions: ProviderSubscription[],
 ): SubscriptionsBillingSummary {
-  const payable = subscriptions.filter((s) => !isFreeSubscription(s) && !isCancelled(s));
+  const payable = subscriptions.filter(
+    (s) => !isFreeSubscription(s) && !isCancelled(s) && !isPackageSubscription(s),
+  );
   const overdue = payable.filter(isOverdueSubscription);
   const sum = (list: ProviderSubscription[], price: (s: ProviderSubscription) => number) =>
     list.reduce((acc, s) => acc + price(s), 0);
 
-  // К оплате при просрочке — полная цена периода (годовая — за год) плюс
-  // пакет, которому подошёл срок; плата в месяц — с годовой ценой,
-  // пересчитанной на месяц.
-  const dueTotal = sum(overdue, subscriptionPeriodPrice) + sum(payable.filter(isPackageDue), subscriptionPeriodPrice);
+  // К оплате при просрочке — полная цена периода (годовая — за год); плата в
+  // месяц — с годовой ценой, пересчитанной на месяц.
+  const dueTotal = sum(overdue, subscriptionPeriodPrice);
   return {
     monthlyTotal: sum(payable, subscriptionMonthlyPrice),
     dueTotal,

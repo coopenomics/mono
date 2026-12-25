@@ -97,7 +97,12 @@ const badgeLabel = computed(() =>
 /** Ближайшее списание: платная подписка с самым ранним концом оплаченного срока. */
 const nextCharge = computed<{ sub: ProviderSubscription; price: number } | null>(() => {
   const upcoming = subscriptions.value
-    .filter((s) => !isFreeSubscription(s) && !String((s as { status?: string }).status ?? '').toLowerCase().startsWith('cancel'))
+    .filter(
+      (s) =>
+        !isFreeSubscription(s) &&
+        String((s as { kind?: string }).kind ?? '') !== 'package' &&
+        !String((s as { status?: string }).status ?? '').toLowerCase().startsWith('cancel'),
+    )
     .map((s) => ({ sub: s, at: new Date(String((s as { expires_at?: string }).expires_at ?? '')).getTime() }))
     // Только будущие даты: прошедший срок — не «ближайшее списание».
     .filter((x) => Number.isFinite(x.at) && x.at > Date.now())

@@ -101,9 +101,9 @@ const currentTariff = computed<ITariff | null>(() => {
 /** Годовая оплата тарифа: переключатель провайдера и скидка. */
 const annualBilling = computed(() => catalog.value?.annual_billing ?? { enabled: false, discount_percent: 0 });
 
-/** Обязательные платные услуги — показываются как «также входит». */
+/** Обязательные платные услуги — показываются как «также входит» (без пакетного документооборота). */
 const mandatoryServices = computed(() =>
-  (catalog.value?.types ?? []).filter((t) => t.is_mandatory && Number(t.price) > 0),
+  (catalog.value?.types ?? []).filter((t) => t.is_mandatory && t.kind !== 'package' && Number(t.price) > 0),
 );
 
 /** Самая дешёвая конфигурация сервера, ₽/мес; null — каталог ещё не загружен. */

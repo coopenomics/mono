@@ -64,18 +64,23 @@ export const tariffLines = (item: ICooperativeRegistryItem): ITariffLine[] => {
       monthlyPrice: tariff.docflow_price,
     },
   ]
-  // Строки «Приложение на выбор» в планах по ставкам нет (B2D-34): нулевая
-  // строка без подписки состава не показывает; подписка прежней сетки видна.
+  // Строки «Приложение на выбор» и «Документооборот» с нулевой ценой в плане
+  // не показываются (документооборот оплачивается отдельно квантами по 50 ₽).
   return lines
-    .filter((line) => line.code !== 'app' || Number(line.monthlyPrice) > 0 || byCode.has('app'))
+    .filter(
+      (line) =>
+        (line.code !== 'app' || Number(line.monthlyPrice) > 0 || byCode.has('app')) &&
+        (line.code !== 'docflow' || Number(line.monthlyPrice) > 0),
+    )
     .map((line) => ({ ...line, subscription: byCode.get(line.code) }))
 }
 
-/** Подписки вне состава тарифа (подключены до тарифной сетки). */
+/** Подписки вне состава тарифа (подключены до тарифной сетки; без пакетного документооборота). */
 export const extraSubscriptions = (item: ICooperativeRegistryItem): RegistrySubscription[] => {
-  if (!item.tariff) return item.subscriptions ?? []
+  const visible = (item.subscriptions ?? []).filter((s) => (s as { kind?: string }).kind !== 'package')
+  if (!item.tariff) return visible
   const codes = new Set(['hosting', 'support', 'app', 'docflow'])
-  return (item.subscriptions ?? []).filter((s) => !codes.has(String(s.subscription_type_code ?? '')))
+  return visible.filter((s) => !codes.has(String(s.subscription_type_code ?? '')))
 }
 
 export { formatRub }

@@ -199,14 +199,11 @@ const openDetails = (row: any) => {
 }
 const formatDay = (value: string): string => formatDateToLocalTimezone(value, 'DD.MM.YYYY')
 
-// Порядок услуг в реестре: документооборот — основа участия и платится
-// каждым, поэтому он первый; хостинг идёт следом, остальные услуги — за ними
-// в том порядке, в каком их отдал провайдер.
-// Отменённые подписки в реестре не показываются (26.10.2026): кооператив
-// видит только то, за что платит; история списаний — отдельной вкладкой.
+// Документооборот (kind='package') оплачивается квантами по 50 ₽ (5 AXON)
+// и в реестре подписок не отображается; отменённые подписки тоже скрыты.
 const orderedSubscriptions = computed(() =>
   subscriptions.value
-    .filter((s: any) => !String(s?.status ?? '').toLowerCase().startsWith('cancel'))
+    .filter((s: any) => !isPackage(s) && !String(s?.status ?? '').toLowerCase().startsWith('cancel'))
     .sort((a: any, b: any) => serviceRank(a) - serviceRank(b)),
 )
 
@@ -420,11 +417,22 @@ const tariffUpgradeOptions = computed<ITariff[]>(() => {
   return connectionTariffs.value.filter((opt) => (opt.monthlyTotal ?? 0) > (current.monthlyTotal ?? 0))
 })
 
-const tariffOptionLine = (opt: ITariff): string =>
-  t('connectionDashboard.subscriptionsCard.tariffOptionLine', {
-    ...tariffVolumeBreakdown(opt.docflowAxon ?? 0),
-    response: opt.supportResponse ?? '',
-  })
+const tariffOptionLine = (opt: ITariff): string => {
+  if (opt.docflowAxon && opt.docflowAxon > 0) {
+    return t('connectionDashboard.subscriptionsCard.tariffOptionLine', {
+      ...tariffVolumeBreakdown(opt.docflowAxon),
+      response: opt.supportResponse ?? '',
+    })
+  }
+  const parts: string[] = []
+  if (opt.serverCpu && opt.serverRamGb) {
+    parts.push(`${opt.serverCpu} CPU · ${t('connectionDashboard.subscriptionsCard.ramGb', { ram: opt.serverRamGb })}`)
+  }
+  if (opt.membersLimit) {
+    parts.push(t('connectionAgreementStepper.tariffSelector.supportLine', { members: opt.membersLimit }))
+  }
+  return parts.join(' · ')
+}
 
 // Цена — за тот же период, которым кооператив платит сейчас.
 const tariffOptionPrice = (opt: ITariff): string =>
