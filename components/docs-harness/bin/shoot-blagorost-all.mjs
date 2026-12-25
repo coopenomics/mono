@@ -40,7 +40,6 @@ const GROUP_PRE_VOTING = [
   'blagorost/artifacts',
   'blagorost/investments',
   'blagorost/tasks',
-  'blagorost/commits',
   'blagorost/commits-master',
 ];
 

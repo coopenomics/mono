@@ -73,7 +73,8 @@ if (KEEP) {
   fs.rmSync(path.join(HARNESS_ROOT, 'shots/_suite'), { recursive: true, force: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `ui-docs-${APP}-`));
   gh('run', 'download', '-R', REPO, RUN, '-n', name, '-D', tmp);
-  fs.cpSync(path.join(tmp, 'shots'), path.join(HARNESS_ROOT, 'shots'), { recursive: true, force: true });
+  const downloaded = fs.existsSync(path.join(tmp, 'shots')) ? path.join(tmp, 'shots') : tmp;
+  fs.cpSync(downloaded, path.join(HARNESS_ROOT, 'shots'), { recursive: true, force: true });
   fs.rmSync(tmp, { recursive: true, force: true });
 } else {
   gh('run', 'download', '-R', REPO, RUN, '-n', name, '-D', path.join(HARNESS_ROOT, 'shots'));
