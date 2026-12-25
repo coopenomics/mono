@@ -2,7 +2,8 @@
 //- Содержание вопроса совета от приложения процесса через общий реестр
 //- `processContentRegistry`: ядро запрашивает сведения по хэшу процесса
 //- из метаданных заявления и рендерит единую карточку фактов. Для РИД
-//- ниже показывается раскрываемая карточка с самим текстом результата.
+//- ниже показывается свёрнутая карточка; текст и диффы догружаются
+//- лениво по клику на раскрытие (через `capitalResultPreview`).
 .process-decision-info(v-if='resolved')
   ProcessContent(
     :coopname='coopname',
@@ -10,11 +11,11 @@
     :process-type='resolved.processType'
   )
 
-  BaseCard.process-decision-info__rid(v-if='ridDocument', variant='flat')
+  BaseCard.process-decision-info__rid(v-if='isRidDecision', variant='flat')
     button.process-decision-info__rid-toggle(
       type='button',
       :aria-expanded='ridOpen',
-      @click='ridOpen = !ridOpen'
+      @click='toggleRid'
     )
       .process-decision-info__rid-icon
         q-icon(name='description', size='18px')
@@ -25,37 +26,58 @@
       )
 
     .process-decision-info__rid-body(v-if='ridOpen')
-      template(v-if='ridDocument.format === "v2"')
-        .process-decision-info__rid-md(v-if='ridDocument.markdown')
-          Editor(
-            :model-value='ridDocument.markdown',
-            :readonly='true',
-            :min-height='0',
-            :padded='false'
-          )
-        .process-decision-info__rid-diffs(v-if='ridDocument.diffHtmlBlocks.length')
-          .process-decision-info__rid-diff(
-            v-for='(block, idx) in visibleDiffs',
-            :key='idx',
-            v-html='sanitizeDocumentHtml(block)'
-          )
-          .process-decision-info__rid-more(v-if='hasMoreDiffs')
-            BaseButton(variant='secondary', size='sm', @click='diffLimit += 5')
-              | {{ $t('questions.questionCard.showMoreDiffs', { count: Math.min(5, ridDocument.diffHtmlBlocks.length - diffLimit), total: ridDocument.diffHtmlBlocks.length - diffLimit }) }}
-      .process-decision-info__rid-html(
-        v-else,
-        v-html='sanitizeDocumentHtml(ridDocument.html)'
-      )
+      .process-decision-info__rid-loading(v-if='ridLoading')
+        q-linear-progress(indeterminate, color='primary', rounded)
+        span.t-sm.t-muted {{ $t('questions.questionCard.ridLoading') }}
+
+      .process-decision-info__rid-error(v-else-if='ridError')
+        BaseBanner(variant='neg') {{ ridError }}
+        .process-decision-info__rid-more
+          BaseButton(variant='secondary', size='sm', @click='reloadRidPreview')
+            | {{ $t('questions.questionCard.ridRetry') }}
+
+      template(v-else-if='ridDocument')
+        template(v-if='ridDocument.format === "v2"')
+          .process-decision-info__rid-md(v-if='ridDocument.markdown')
+            Editor(
+              :model-value='ridDocument.markdown',
+              :readonly='true',
+              :min-height='0',
+              :padded='false'
+            )
+          .process-decision-info__rid-diffs(v-if='ridDocument.diffHtmlBlocks.length || totalDiffBlocks > 0')
+            .process-decision-info__rid-diff(
+              v-for='(block, idx) in ridDocument.diffHtmlBlocks',
+              :key='idx',
+              v-html='sanitizeDocumentHtml(block)'
+            )
+            q-linear-progress(v-if='loadingMoreDiffs', indeterminate, color='primary', rounded)
+            .process-decision-info__rid-more(v-if='hasMoreDiffs')
+              BaseButton(
+                variant='secondary',
+                size='sm',
+                :loading='loadingMoreDiffs',
+                @click='loadMoreDiffs'
+              )
+                | {{ $t('questions.questionCard.showMoreDiffs', { count: nextDiffChunk, total: remainingDiffs }) }}
+        .process-decision-info__rid-html(
+          v-else,
+          v-html='sanitizeDocumentHtml(ridDocument.html)'
+        )
+
+      BaseBanner(v-else-if='ridLoaded', variant='info')
+        | {{ $t('questions.questionCard.ridEmpty') }}
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { SovietContract } from 'cooptypes';
-import { BaseButton, BaseCard } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import type { IAgenda } from 'src/entities/Agenda/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { env } from 'src/shared/config';
+import { t } from 'src/shared/i18n';
 import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
 import { Editor } from 'src/shared/ui/Editor';
 import { appSessionToken } from 'src/widgets/IsolatedAppFrame/model/app-session';
@@ -71,12 +93,31 @@ const PROCESS_BY_DECISION_TYPE: Record<string, { processType: string; hashKey: s
 };
 
 const CAPITAL_PACKAGE = '@voskhod/capital';
-const CAPITAL_RESULTS_QUERY = `query CapitalResultText($filter: CapitalResultFilter, $options: PaginationInput) {
+const DIFF_INITIAL_LIMIT = 3;
+const DIFF_PAGE_STEP = 5;
+
+/** Лёгкий поиск метаданных результата (без колонки `data`), чтобы получить `project_hash` по `result_hash`. */
+const CAPITAL_RESULTS_META_QUERY = `query CapitalResultMeta($filter: CapitalResultFilter, $options: PaginationInput) {
   capitalResults(filter: $filter, options: $options) {
+    totalPages
     items {
       result_hash
-      data
+      project_hash
     }
+  }
+}`;
+
+/** Ленивый предпросмотр РИД: основной текст и порция блоков диффов. */
+const CAPITAL_RESULT_PREVIEW_QUERY = `query CapitalResultPreview($data: CapitalGetResultPreviewInput!) {
+  capitalResultPreview(data: $data) {
+    result_hash
+    has_data
+    kind
+    markdown
+    html
+    diff_html_blocks
+    total_diff_blocks
+    has_more_diffs
   }
 }`;
 
@@ -84,27 +125,15 @@ type ParsedRidDocument =
   | { format: 'v2'; markdown: string; diffHtmlBlocks: string[] }
   | { format: 'html'; html: string };
 
-function parseRidData(raw: string): ParsedRidDocument | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith('{')) {
-    try {
-      const obj = JSON.parse(trimmed) as { v?: number; markdown?: unknown; diffHtmlBlocks?: unknown };
-      if (obj && obj.v === 2) {
-        const markdown = typeof obj.markdown === 'string' ? obj.markdown : '';
-        const diffHtmlBlocks = Array.isArray(obj.diffHtmlBlocks)
-          ? obj.diffHtmlBlocks.filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
-          : [];
-        if (markdown.trim() || diffHtmlBlocks.length) {
-          return { format: 'v2', markdown, diffHtmlBlocks };
-        }
-        return null;
-      }
-    } catch {
-      // Fallback to raw HTML below.
-    }
-  }
-  return { format: 'html', html: trimmed };
+interface CapitalResultPreviewResponse {
+  result_hash?: string;
+  has_data?: boolean;
+  kind?: string | null;
+  markdown?: string | null;
+  html?: string | null;
+  diff_html_blocks?: string[] | null;
+  total_diff_blocks?: number | null;
+  has_more_diffs?: boolean | null;
 }
 
 const props = defineProps<{ agenda: IAgenda }>();
@@ -134,17 +163,25 @@ const resolved = computed(() => {
   }
 });
 
+const isRidDecision = computed(() => resolved.value?.type === 'createresult');
+
 const ridDocument = ref<ParsedRidDocument | null>(null);
 const ridOpen = ref(false);
-const diffLimit = ref(3);
+const ridLoading = ref(false);
+const ridLoaded = ref(false);
+const ridError = ref<string | null>(null);
+const ridProjectHash = ref('');
+const totalDiffBlocks = ref(0);
+const hasMoreDiffs = ref(false);
+const loadingMoreDiffs = ref(false);
+let ridRequestSeq = 0;
 
-const visibleDiffs = computed(() =>
-  ridDocument.value?.format === 'v2' ? ridDocument.value.diffHtmlBlocks.slice(0, diffLimit.value) : [],
+const loadedDiffCount = computed(() =>
+  ridDocument.value?.format === 'v2' ? ridDocument.value.diffHtmlBlocks.length : 0,
 );
 
-const hasMoreDiffs = computed(
-  () => ridDocument.value?.format === 'v2' && ridDocument.value.diffHtmlBlocks.length > diffLimit.value,
-);
+const remainingDiffs = computed(() => Math.max(0, totalDiffBlocks.value - loadedDiffCount.value));
+const nextDiffChunk = computed(() => Math.min(DIFF_PAGE_STEP, remainingDiffs.value || DIFF_PAGE_STEP));
 
 const ridKey = computed(() =>
   resolved.value?.type === 'createresult'
@@ -152,56 +189,201 @@ const ridKey = computed(() =>
     : '',
 );
 
-async function loadRidDocument(hash: string, username: string): Promise<void> {
-  try {
-    const token = await appSessionToken(CAPITAL_PACKAGE);
-    const res = await fetch(`${env.BACKEND_URL}/v1/graphql`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        query: CAPITAL_RESULTS_QUERY,
-        variables: {
-          filter: username ? { username } : {},
-          options: { page: 1, limit: 100 },
-        },
-      }),
-    });
-    if (!res.ok) return;
-    const json = (await res.json()) as {
-      data?: { capitalResults?: { items?: Array<{ result_hash?: string; data?: string | null }> } };
-    };
-    const target = hash.toLowerCase();
-    const match = json.data?.capitalResults?.items?.find(
-      (item) => item.result_hash?.toLowerCase() === target,
-    );
-    if (match?.data && resolved.value?.hash.toLowerCase() === target) {
-      ridDocument.value = parseRidData(match.data);
-    }
-  } catch {
-    // Оставляем уже загруженный текст результата, чтобы опрос не сбрасывал блок.
+async function capitalGraphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const token = await appSessionToken(CAPITAL_PACKAGE);
+  const res = await fetch(`${env.BACKEND_URL}/v1/graphql`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
   }
+  const json = (await res.json()) as { data?: T; errors?: Array<{ message?: string }> };
+  if (json.errors?.length) {
+    throw new Error(json.errors[0]?.message || t('questions.questionCard.ridLoadError'));
+  }
+  if (!json.data) {
+    throw new Error(t('questions.questionCard.ridLoadError'));
+  }
+  return json.data;
+}
+
+async function resolveProjectHashByResultHash(hash: string, username: string): Promise<string | null> {
+  const target = hash.toLowerCase();
+  const maxPages = 10;
+  for (let page = 1; page <= maxPages; page += 1) {
+    const data = await capitalGraphql<{
+      capitalResults?: {
+        totalPages?: number;
+        items?: Array<{ result_hash?: string; project_hash?: string | null }>;
+      };
+    }>(CAPITAL_RESULTS_META_QUERY, {
+      filter: username ? { username } : {},
+      options: { page, limit: 100 },
+    });
+    const items = data.capitalResults?.items ?? [];
+    const match = items.find((item) => item.result_hash?.toLowerCase() === target);
+    if (match?.project_hash) {
+      return match.project_hash;
+    }
+    const totalPages = data.capitalResults?.totalPages ?? 1;
+    if (page >= totalPages) break;
+  }
+  return null;
+}
+
+async function loadRidPreview(): Promise<void> {
+  if (!resolved.value || resolved.value.type !== 'createresult') return;
+  const { hash, username } = resolved.value;
+  const seq = ++ridRequestSeq;
+  ridLoading.value = true;
+  ridError.value = null;
+
+  try {
+    const projectHash = ridProjectHash.value || (await resolveProjectHashByResultHash(hash, username));
+    if (seq !== ridRequestSeq) return;
+    if (!projectHash || !username) {
+      ridDocument.value = null;
+      totalDiffBlocks.value = 0;
+      hasMoreDiffs.value = false;
+      ridLoaded.value = true;
+      return;
+    }
+
+    ridProjectHash.value = projectHash;
+    const data = await capitalGraphql<{ capitalResultPreview?: CapitalResultPreviewResponse | null }>(
+      CAPITAL_RESULT_PREVIEW_QUERY,
+      {
+        data: {
+          username,
+          project_hash: projectHash,
+          include_body: true,
+          diff_offset: 0,
+          diff_limit: DIFF_INITIAL_LIMIT,
+        },
+      },
+    );
+    if (seq !== ridRequestSeq) return;
+
+    const preview = data.capitalResultPreview;
+    if (!preview || !preview.has_data) {
+      ridDocument.value = null;
+      totalDiffBlocks.value = 0;
+      hasMoreDiffs.value = false;
+      ridLoaded.value = true;
+      return;
+    }
+
+    if (preview.kind === 'v2') {
+      const blocks = Array.isArray(preview.diff_html_blocks) ? preview.diff_html_blocks : [];
+      ridDocument.value = {
+        format: 'v2',
+        markdown: preview.markdown || '',
+        diffHtmlBlocks: blocks,
+      };
+      totalDiffBlocks.value = Number(preview.total_diff_blocks ?? blocks.length);
+      hasMoreDiffs.value = Boolean(preview.has_more_diffs);
+    } else if (preview.html) {
+      ridDocument.value = { format: 'html', html: preview.html };
+      totalDiffBlocks.value = 0;
+      hasMoreDiffs.value = false;
+    } else {
+      ridDocument.value = null;
+      totalDiffBlocks.value = 0;
+      hasMoreDiffs.value = false;
+    }
+    ridLoaded.value = true;
+  } catch (err) {
+    if (seq !== ridRequestSeq) return;
+    ridError.value = err instanceof Error && err.message ? err.message : t('questions.questionCard.ridLoadError');
+  } finally {
+    if (seq === ridRequestSeq) {
+      ridLoading.value = false;
+    }
+  }
+}
+
+async function loadMoreDiffs(): Promise<void> {
+  if (loadingMoreDiffs.value || !hasMoreDiffs.value || !resolved.value || !ridProjectHash.value) return;
+  if (ridDocument.value?.format !== 'v2') return;
+
+  const { username } = resolved.value;
+  const seq = ridRequestSeq;
+  const offset = ridDocument.value.diffHtmlBlocks.length;
+  loadingMoreDiffs.value = true;
+
+  try {
+    const data = await capitalGraphql<{ capitalResultPreview?: CapitalResultPreviewResponse | null }>(
+      CAPITAL_RESULT_PREVIEW_QUERY,
+      {
+        data: {
+          username,
+          project_hash: ridProjectHash.value,
+          include_body: false,
+          diff_offset: offset,
+          diff_limit: DIFF_PAGE_STEP,
+        },
+      },
+    );
+    if (seq !== ridRequestSeq || ridDocument.value?.format !== 'v2') return;
+
+    const preview = data.capitalResultPreview;
+    const chunk = Array.isArray(preview?.diff_html_blocks) ? preview.diff_html_blocks : [];
+    if (chunk.length > 0) {
+      ridDocument.value = {
+        ...ridDocument.value,
+        diffHtmlBlocks: [...ridDocument.value.diffHtmlBlocks, ...chunk],
+      };
+    }
+    totalDiffBlocks.value = Number(preview?.total_diff_blocks ?? ridDocument.value.diffHtmlBlocks.length);
+    hasMoreDiffs.value = Boolean(preview?.has_more_diffs) && chunk.length > 0;
+  } catch (err) {
+    if (seq !== ridRequestSeq) return;
+    ridError.value = err instanceof Error && err.message ? err.message : t('questions.questionCard.ridLoadError');
+  } finally {
+    if (seq === ridRequestSeq) {
+      loadingMoreDiffs.value = false;
+    }
+  }
+}
+
+function toggleRid(): void {
+  ridOpen.value = !ridOpen.value;
+  if (ridOpen.value && !ridLoaded.value && !ridLoading.value) {
+    void loadRidPreview();
+  }
+}
+
+function reloadRidPreview(): void {
+  ridLoaded.value = false;
+  void loadRidPreview();
 }
 
 watch(
   ridKey,
   (nextKey, prevKey) => {
     if (nextKey === prevKey) return;
+    ridRequestSeq += 1;
     ridDocument.value = null;
     ridOpen.value = false;
-    diffLimit.value = 3;
-    if (nextKey && resolved.value) {
-      void loadRidDocument(resolved.value.hash, resolved.value.username);
-    }
+    ridLoading.value = false;
+    ridLoaded.value = false;
+    ridError.value = null;
+    ridProjectHash.value = '';
+    totalDiffBlocks.value = 0;
+    hasMoreDiffs.value = false;
+    loadingMoreDiffs.value = false;
   },
   { immediate: true },
 );
 
 useLiveReload([liveTable(SovietContract, SovietContract.Tables.Decisions)], () => {
-  if (ridKey.value && resolved.value) {
-    void loadRidDocument(resolved.value.hash, resolved.value.username);
+  if (ridOpen.value && !ridLoaded.value && !ridLoading.value) {
+    void loadRidPreview();
   }
 });
 </script>
@@ -267,6 +449,13 @@ useLiveReload([liveTable(SovietContract, SovietContract.Tables.Decisions)], () =
   display: flex;
   flex-direction: column;
   gap: var(--p-4);
+}
+
+.process-decision-info__rid-loading,
+.process-decision-info__rid-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
 }
 
 .process-decision-info__rid-diffs {
