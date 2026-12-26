@@ -487,7 +487,7 @@ export async function runVersionCheck(
     throw new Error(`Не удалось определить URL репозитория в ${dir}. Передайте --repo <url>.`)
   }
   if (!releaseVersion) {
-    throw new Error(`Не удалось определить версию релиза в ${dir} (нет package.json / manifest.yaml). Передайте --version <X.Y.Z>.`)
+    throw new Error(`Не удалось определить версию релиза в ${dir} (нет package.json / manifest.yaml). Передайте --release <X.Y.Z>.`)
   }
 
   let apiUrl: string
