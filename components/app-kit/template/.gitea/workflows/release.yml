@@ -143,6 +143,67 @@ jobs:
             exit 1
           fi
 
+      # Программный гейт соответствия юридической версии компонента Благороста (FD9-1):
+      # блокирует выпуск на testnet/main, если MAJOR.MINOR из package.json расходится
+      # с активным компонентом Благороста или компонент закрыт. Обход — BLAGO_VERSION_GATE=off.
+      - name: Программный гейт юридической версии (Благорост)
+        if: (github.ref_name == 'testnet' || github.ref_name == 'main') && steps.contour.outputs.skip != 'true'
+        env:
+          BLAGO_VERSION_GATE: ${{ vars.BLAGO_VERSION_GATE || '' }}
+          BLAGO_API_URL: ${{ vars.BLAGO_API_URL || secrets.BLAGO_API_URL || '' }}
+          BLAGO_GATE_TOKEN: ${{ secrets.BLAGO_GATE_TOKEN || '' }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          if [ "${BLAGO_VERSION_GATE}" = "off" ]; then
+            echo "⚠ BLAGO_VERSION_GATE=off: проверка юридической версии пропущена"
+            exit 0
+          fi
+          if [ -z "${BLAGO_API_URL}" ] || [ -z "${BLAGO_GATE_TOKEN}" ]; then
+            echo "ℹ BLAGO_API_URL / BLAGO_GATE_TOKEN не заданы в секретах CI — гейт выполняется локально в app-kit cut/testnet/production"
+            exit 0
+          fi
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const version = String(pkg.version || "").trim();
+            const repoUrl = String(process.env.REPO_URL || "").trim();
+            const apiUrl = String(process.env.BLAGO_API_URL || "").replace(/\/+$/, "");
+            const endpoint = apiUrl.endsWith("/graphql") ? apiUrl : `${apiUrl}/v1/graphql`;
+            const query = `query Verify($data: VerifyCapitalRepositoryReleaseVersionInput!) {
+              capitalVerifyRepositoryReleaseVersion(data: $data) {
+                ok code message legal_version release_version component_id component_title component_status
+              }
+            }`;
+            fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${process.env.BLAGO_GATE_TOKEN}`,
+              },
+              body: JSON.stringify({
+                query,
+                variables: { data: { repository_url: repoUrl, release_version: version, allow_prerelease: false } },
+              }),
+            })
+              .then((r) => r.json())
+              .then((body) => {
+                if (body.errors?.length) {
+                  console.error("::error::Ошибка API Благороста: " + body.errors.map((e) => e.message).join("; "));
+                  process.exit(2);
+                }
+                const v = body.data?.capitalVerifyRepositoryReleaseVersion;
+                if (!v || !v.ok) {
+                  console.error(`::error::Гейт юридической версии [${v?.code || "UNKNOWN"}]: ${v?.message || "отказ проверки"}`);
+                  process.exit(3);
+                }
+                console.log(`✓ Гейт юридической версии пройден: ${v.message}`);
+              })
+              .catch((err) => {
+                console.error("::error::Не удалось связаться с API Благороста: " + err.message);
+                process.exit(2);
+              });
+          '
+
       # Ветка dev — в dev-каталог стендов разработки (08.12.2026, слово
       # владельца): каждый push в dev после проверок выходит промежуточной
       # версией «следующий patch-dev.<номер запуска конвейера>», стенды устанавливают её сами.
