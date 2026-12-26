@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const VERIFY_QUERY = `query VerifyRelease($data: VerifyCapitalRepositoryReleaseVersionInput!) {
+const VERIFY_QUERY = `query VerifyRelease($data: CapitalVerifyRepositoryReleaseVersionInput!) {
   capitalVerifyRepositoryReleaseVersion(data: $data) {
     ok
     code

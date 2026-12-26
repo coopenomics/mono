@@ -282,7 +282,7 @@ export async function runVersionNext(
     }
   }>(
     ctx,
-    `mutation CreateVersion($data: CreateCapitalComponentVersionInput!) {
+    `mutation CreateVersion($data: CapitalCreateComponentVersionInput!) {
       capitalCreateComponentVersion(data: $data) {
         component { id project_hash title version_major version_minor }
         invitations_created
@@ -341,7 +341,7 @@ export async function runVersionSet(
     }
   }>(
     ctx,
-    `mutation SetVersion($data: SetCapitalComponentVersionInput!) {
+    `mutation SetVersion($data: CapitalSetComponentVersionInput!) {
       capitalSetComponentVersion(data: $data) {
         id project_hash title version_major version_minor
       }
@@ -419,7 +419,7 @@ export async function runVersionCheck(
     capitalVerifyRepositoryReleaseVersion: VerifyReleaseVersionResult
   }>(
     apiUrl,
-    `query VerifyRelease($data: VerifyCapitalRepositoryReleaseVersionInput!) {
+    `query VerifyRelease($data: CapitalVerifyRepositoryReleaseVersionInput!) {
       capitalVerifyRepositoryReleaseVersion(data: $data) {
         ok
         code

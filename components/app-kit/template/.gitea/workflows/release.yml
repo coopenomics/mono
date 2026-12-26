@@ -168,7 +168,7 @@ jobs:
             const repoUrl = String(process.env.REPO_URL || "").trim();
             const apiUrl = String(process.env.BLAGO_API_URL || "").replace(/\/+$/, "");
             const endpoint = apiUrl.endsWith("/graphql") ? apiUrl : `${apiUrl}/backend/v1/graphql`;
-            const query = `query Verify($data: VerifyCapitalRepositoryReleaseVersionInput!) {
+            const query = `query Verify($data: CapitalVerifyRepositoryReleaseVersionInput!) {
               capitalVerifyRepositoryReleaseVersion(data: $data) {
                 ok code message legal_version release_version component_id component_title component_status
               }
