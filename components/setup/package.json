@@ -1,6 +1,6 @@
 {
   "name": "@coopenomics/setup",
-  "version": "3.2.38",
+  "version": "3.2.39",
   "private": true,
   "description": "Интерактивный мастер настройки окружения",
   "main": "index.js",
