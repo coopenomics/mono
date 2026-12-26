@@ -156,15 +156,7 @@ export async function checkLegalVersionGate({
       }),
     });
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        exitCode: 2,
-        message: `Ворота версии закрыты: API Благороста вернул HTTP ${res.status} (${endpoint}).`,
-      };
-    }
-
-    const payload = await res.json();
+    const payload = await res.json().catch(() => null);
     if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
       const errText = payload.errors.map((e) => e.message).join('; ');
       if (errText.includes('capitalVerifyRepositoryReleaseVersion')) {
@@ -178,6 +170,14 @@ export async function checkLegalVersionGate({
         ok: false,
         exitCode: 2,
         message: `Ворота версии закрыты: ошибка GraphQL (${errText}).`,
+      };
+    }
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        exitCode: 2,
+        message: `Ворота версии закрыты: API Благороста вернул HTTP ${res.status} (${endpoint}).`,
       };
     }
 

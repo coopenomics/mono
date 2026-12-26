@@ -114,13 +114,14 @@ test('checkLegalVersionGate bypasses local bare repo origin and unconfigured mac
   assert.equal(noConfig.bypassed, true);
 });
 
-test('checkLegalVersionGate bypasses when remote node lacks versioning schema', async () => {
+test('checkLegalVersionGate bypasses when remote node lacks versioning schema (HTTP 400 Apollo)', async () => {
   const res = await checkLegalVersionGate({
     remoteUrl: 'https://git.coopenomics.world/C9S/app-capital',
     releaseVersion: '0.1.36',
     env: { BLAGO_API_URL: 'https://blago.example' },
     fetchImpl: async () => ({
-      ok: true,
+      ok: false,
+      status: 400,
       json: async () => ({
         errors: [{ message: 'Cannot query field "capitalVerifyRepositoryReleaseVersion" on type "Query".' }],
       }),
