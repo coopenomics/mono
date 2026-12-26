@@ -45,7 +45,7 @@ import { restoreAllFromServer, RESTORE_ALL_PATH_SENTINELS, runRestore } from '..
 import { runStatus } from '../sync/status.js'
 import { runUpdateTranscriptionMemo } from '../sync/update-transcription-memo.js'
 import { writeWorkspaceIndexMarkdown } from '../sync/workspace-index.js'
-import { runVersionCheck, runVersionNext, runVersionSet } from '../version/run-version.js'
+import { runVersionCheck, runVersionNext, runVersionRepo, runVersionSet } from '../version/run-version.js'
 import { error, formatThrownValue, info, success, warn } from '../ui/output.js'
 
 function startDir(): string {
@@ -601,21 +601,50 @@ export async function runCli(argv: string[]): Promise<void> {
 
   versionCmd
     .command('set')
-    .description('Задать или выровнять юридическую версию X.Y открытого компонента')
+    .description('Задать или выровнять юридическую версию X.Y открытого компонента (и опционально привязать репозиторий)')
     .argument('<component>', 'числовой ID или 64-символьный хэш компонента')
     .argument('<version>', 'целевая юридическая версия X.Y (например 1.0)')
     .option('--base-title <title>', 'базовое название компонента без vX.Y')
+    .option('--repo-url <url>', 'одновременно привязать URL Git-репозитория к компоненту (пустая строка — очистить)')
     .option('--json', 'вывести результат в формате JSON')
-    .action(async (component: string, version: string, opts: { baseTitle?: string, json?: boolean }) => {
+    .action(async (component: string, version: string, opts: { baseTitle?: string, repoUrl?: string, json?: boolean }) => {
       const root = requireRoot()
       const cfg = await loadConfig(root)
       const ctx = await ensureAuthenticatedContext(root, cfg)
-      const res = await runVersionSet(ctx, component, version, opts.baseTitle)
+      const res = await runVersionSet(ctx, component, version, opts.baseTitle, opts.repoUrl)
       if (opts.json) {
         process.stdout.write(`${JSON.stringify(res)}\n`)
         return
       }
       success(`Юридическая версия компонента #${res.id ?? '?'} обновлена: «${res.title}»`)
+      if (opts.repoUrl !== undefined) {
+        info(`Репозиторий разработки: ${res.development_repository_url || 'очищен'}`)
+      }
+    })
+
+  versionCmd
+    .command('repo')
+    .description('Привязать или очистить URL Git-репозитория разработки у компонента или проекта')
+    .argument('<component>', 'числовой ID или 64-символьный хэш компонента')
+    .argument('[urls...]', 'один или несколько URL Git-репозиториев (если не указаны — берётся git remote origin)')
+    .option('--dir <path>', 'каталог Git-репозитория для автоопределения origin')
+    .option('--clear', 'очистить привязанный URL репозитория')
+    .option('--json', 'вывести результат в формате JSON')
+    .action(async (component: string, urls: string[], opts: { dir?: string, clear?: boolean, json?: boolean }) => {
+      const root = requireRoot()
+      const cfg = await loadConfig(root)
+      const ctx = await ensureAuthenticatedContext(root, cfg)
+      const res = await runVersionRepo(ctx, component, { urls, dir: opts.dir, clear: opts.clear })
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(res)}\n`)
+        return
+      }
+      if (res.development_repository_url) {
+        success(`К компоненту #${res.id ?? '?'} («${res.title}») привязан репозиторий: ${res.development_repository_url}`)
+      }
+      else {
+        success(`Привязка репозитория у компонента #${res.id ?? '?'} («${res.title}») очищена`)
+      }
     })
 
   versionCmd

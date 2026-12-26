@@ -323,12 +323,85 @@ export async function runVersionNext(
   return { ...res, bumped }
 }
 
+export async function runVersionRepo(
+  ctx: AuthenticatedContext,
+  componentMarker: string,
+  opts: {
+    urls?: string[]
+    dir?: string
+    clear?: boolean
+  },
+): Promise<{
+  id?: number | null
+  project_hash: string
+  title: string
+  development_repository_url?: string | null
+}> {
+  const hash = await resolveComponentHash(ctx, componentMarker)
+
+  let nextUrl: string | null = null
+  if (opts.clear) {
+    nextUrl = ''
+  }
+  else {
+    const cleaned = (opts.urls ?? []).map(u => u.trim()).filter(Boolean)
+    if (cleaned.length > 0) {
+      nextUrl = cleaned.map(normalizeGitRemoteToHttpUrl).join('\n')
+    }
+    else {
+      const dir = path.resolve(opts.dir || process.cwd())
+      const detected = await detectRepoAndVersionFromDir(dir)
+      if (!detected.repoUrl) {
+        throw new Error(
+          `Не удалось определить URL репозитория в ${dir}. Укажите URL аргументом, --dir <path> или --clear.`,
+        )
+      }
+      nextUrl = detected.repoUrl
+    }
+  }
+
+  const data = await graphqlRequest<{
+    capitalSetProjectDevelopmentRepositoryUrl: {
+      id?: number | null
+      project_hash: string
+      title: string
+      development_repository_url?: string | null
+    }
+  }>(
+    ctx,
+    `mutation SetDevRepo($data: CapitalSetCapitalProjectDevelopmentRepositoryUrlInput!) {
+      capitalSetProjectDevelopmentRepositoryUrl(data: $data) {
+        id
+        project_hash
+        title
+        development_repository_url
+      }
+    }`,
+    {
+      data: {
+        project_hash: hash,
+        development_repository_url: nextUrl,
+      },
+    },
+  )
+
+  return data.capitalSetProjectDevelopmentRepositoryUrl
+}
+
 export async function runVersionSet(
   ctx: AuthenticatedContext,
   componentMarker: string,
   rawVersion: string,
   baseTitle?: string,
-): Promise<{ id?: number | null, project_hash: string, title: string, version_major?: number | null, version_minor?: number | null }> {
+  repoUrl?: string,
+): Promise<{
+  id?: number | null
+  project_hash: string
+  title: string
+  version_major?: number | null
+  version_minor?: number | null
+  development_repository_url?: string | null
+}> {
   const hash = await resolveComponentHash(ctx, componentMarker)
   const { major, minor } = parseMajorMinor(rawVersion)
   const data = await graphqlRequest<{
@@ -338,12 +411,13 @@ export async function runVersionSet(
       title: string
       version_major?: number | null
       version_minor?: number | null
+      development_repository_url?: string | null
     }
   }>(
     ctx,
     `mutation SetVersion($data: CapitalSetComponentVersionInput!) {
       capitalSetComponentVersion(data: $data) {
-        id project_hash title version_major version_minor
+        id project_hash title version_major version_minor development_repository_url
       }
     }`,
     {
@@ -355,7 +429,19 @@ export async function runVersionSet(
       },
     },
   )
-  return data.capitalSetComponentVersion
+
+  const updated = data.capitalSetComponentVersion
+  if (repoUrl !== undefined) {
+    const repoRes = await runVersionRepo(ctx, hash, {
+      urls: repoUrl.trim() ? [repoUrl.trim()] : [],
+      clear: !repoUrl.trim(),
+    })
+    return {
+      ...updated,
+      development_repository_url: repoRes.development_repository_url,
+    }
+  }
+  return updated
 }
 
 export interface VersionCheckContext {
