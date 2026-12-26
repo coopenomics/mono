@@ -666,14 +666,14 @@ export async function runCli(argv: string[]): Promise<void> {
     }) => {
       let apiUrl = opts.apiUrl?.trim() || process.env.BLAGO_API_URL?.trim() || ''
       let coopname = process.env.BLAGO_COOPNAME?.trim() || undefined
-      const root = findBlagoRoot(startDir())
-      if (root && (!apiUrl || !coopname)) {
-        const cfg = await loadConfig(root)
-        if (!apiUrl) {
+      if (!apiUrl) {
+        const root = findBlagoRoot(startDir())
+        if (root) {
+          const cfg = await loadConfig(root)
           apiUrl = getActiveProfile(cfg).api_url
-        }
-        if (!coopname) {
-          coopname = resolveCoopname(cfg) || undefined
+          if (!coopname) {
+            coopname = resolveCoopname(cfg) || undefined
+          }
         }
       }
       if (!apiUrl) {
