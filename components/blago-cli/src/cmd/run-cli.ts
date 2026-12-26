@@ -620,25 +620,44 @@ export async function runCli(argv: string[]): Promise<void> {
 
   versionCmd
     .command('check')
-    .description('Программный гейт соответствия версии релиза (X.Y.Z) юридической версии активного компонента Благороста')
+    .description('Программный гейт соответствия версии релиза (X.Y.Z) юридической версии активного компонента Благороста (работает без blago login)')
     .option('--repo <url>', 'URL репозитория (по умолчанию git remote origin)')
     .option('--version <semver>', 'версия релиза X.Y.Z (по умолчанию из package.json или manifest.yaml)')
     .option('--dir <path>', 'каталог репозитория (по умолчанию текущий каталог)')
+    .option('--api-url <url>', 'URL GraphQL API Благороста (по умолчанию BLAGO_API_URL или активная среда .blago/config.json)')
     .option('--allow-prerelease', 'разрешить суффикс пререлиза (-dev.N)')
     .option('--json', 'вывести вердикт в формате JSON')
     .action(async (opts: {
       repo?: string
       version?: string
       dir?: string
+      apiUrl?: string
       allowPrerelease?: boolean
       json?: boolean
     }) => {
-      const root = requireRoot()
-      const cfg = await loadConfig(root)
-      const ctx = await ensureAuthenticatedContext(root, cfg)
-      const verdict = await runVersionCheck(ctx, opts)
+      let apiUrl = opts.apiUrl?.trim() || process.env.BLAGO_API_URL?.trim() || ''
+      let coopname = process.env.BLAGO_COOPNAME?.trim() || undefined
+      const root = findBlagoRoot(startDir())
+      if (root && (!apiUrl || !coopname)) {
+        const cfg = await loadConfig(root)
+        if (!apiUrl) {
+          apiUrl = getActiveProfile(cfg).api_url
+        }
+        if (!coopname) {
+          coopname = resolveCoopname(cfg) || undefined
+        }
+      }
+      if (!apiUrl) {
+        throw new Error(
+          'Не задан URL API Благороста: укажите --api-url, переменную BLAGO_API_URL или выполните команду внутри рабочей копии blago.',
+        )
+      }
+      const verdict = await runVersionCheck({ apiUrl, coopname }, opts)
       if (opts.json) {
         process.stdout.write(`${JSON.stringify(verdict)}\n`)
+      }
+      else if (verdict.code === 'VERSIONING_DISABLED') {
+        info(verdict.message)
       }
       else if (verdict.ok) {
         success(verdict.message)
@@ -646,7 +665,7 @@ export async function runCli(argv: string[]): Promise<void> {
       else {
         error(`[${verdict.code}] ${verdict.message}`)
       }
-      if (!verdict.ok) {
+      if (!verdict.ok && verdict.code !== 'VERSIONING_DISABLED') {
         process.exitCode = 3
       }
     })

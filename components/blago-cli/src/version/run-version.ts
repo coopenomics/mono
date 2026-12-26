@@ -358,8 +358,38 @@ export async function runVersionSet(
   return data.capitalSetComponentVersion
 }
 
+export interface VersionCheckContext {
+  readonly apiUrl: string
+  readonly coopname?: string
+}
+
+async function publicGraphqlRequest<T>(
+  apiUrl: string,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<T> {
+  const endpoint = toGraphqlApiUrl(apiUrl)
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  })
+  if (!res.ok) {
+    const body = (await res.text().catch(() => '')).slice(0, 400)
+    throw new Error(`HTTP ${res.status} от API Благороста (${endpoint}): ${body || res.statusText}`)
+  }
+  const payload = (await res.json()) as { data?: T, errors?: Array<{ message?: string }> }
+  if (payload.errors?.length) {
+    throw new Error(payload.errors.map(e => e.message || 'GraphQL error').join('; '))
+  }
+  if (!payload.data) {
+    throw new Error('Пустой ответ GraphQL от API Благороста')
+  }
+  return payload.data
+}
+
 export async function runVersionCheck(
-  ctx: AuthenticatedContext,
+  ctx: AuthenticatedContext | VersionCheckContext,
   opts: VersionCheckOptions,
 ): Promise<VerifyReleaseVersionResult> {
   const dir = path.resolve(opts.dir || process.cwd())
@@ -374,11 +404,21 @@ export async function runVersionCheck(
     throw new Error(`Не удалось определить версию релиза в ${dir} (нет package.json / manifest.yaml). Передайте --version <X.Y.Z>.`)
   }
 
-  const coopname = resolveCoopname(ctx.config) || undefined
-  const data = await graphqlRequest<{
+  let apiUrl: string
+  let coopname: string | undefined
+  if ('apiUrl' in ctx) {
+    apiUrl = ctx.apiUrl
+    coopname = ctx.coopname || undefined
+  }
+  else {
+    apiUrl = getActiveProfile(ctx.config).api_url
+    coopname = resolveCoopname(ctx.config) || undefined
+  }
+
+  const data = await publicGraphqlRequest<{
     capitalVerifyRepositoryReleaseVersion: VerifyReleaseVersionResult
   }>(
-    ctx,
+    apiUrl,
     `query VerifyRelease($data: VerifyCapitalRepositoryReleaseVersionInput!) {
       capitalVerifyRepositoryReleaseVersion(data: $data) {
         ok

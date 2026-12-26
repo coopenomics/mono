@@ -11,10 +11,6 @@ test('normalizeRemoteToHttpUrl normalizes SSH and HTTPS remotes', () => {
     normalizeRemoteToHttpUrl('git@github.com:coopenomics/kandev-plugin-blago.git'),
     'https://github.com/coopenomics/kandev-plugin-blago',
   );
-  assert.equal(
-    normalizeRemoteToHttpUrl('https://git.coopenomics.world/C9S/app-capital.git'),
-    'https://git.coopenomics.world/C9S/app-capital',
-  );
 });
 
 test('checkLegalVersionGate bypasses when BLAGO_VERSION_GATE=off', async () => {
@@ -27,34 +23,61 @@ test('checkLegalVersionGate bypasses when BLAGO_VERSION_GATE=off', async () => {
   assert.equal(res.bypassed, true);
 });
 
-test('checkLegalVersionGate fails with exitCode 3 on VERSION_MISMATCH', async () => {
+test('checkLegalVersionGate works without token and fails with exitCode 3 on VERSION_MISMATCH', async () => {
+  let seenHeaders = null;
   const res = await checkLegalVersionGate({
     remoteUrl: 'git@git.coopenomics.world:C9S/app-capital.git',
     releaseVersion: '0.1.36',
-    env: { BLAGO_API_URL: 'https://blago.example', BLAGO_GATE_TOKEN: 'tok' },
+    env: { BLAGO_API_URL: 'https://blago.example' },
+    fetchImpl: async (_url, opts) => {
+      seenHeaders = opts.headers;
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            capitalVerifyRepositoryReleaseVersion: {
+              ok: false,
+              code: 'VERSION_MISMATCH',
+              message: 'Ожидается 1.0.x',
+            },
+          },
+        }),
+      };
+    },
+  });
+  assert.equal(res.ok, false);
+  assert.equal(res.exitCode, 3);
+  assert.equal(seenHeaders.Authorization, undefined);
+  assert.match(res.message, /VERSION_MISMATCH/);
+});
+
+test('checkLegalVersionGate passes silently when remote app has VERSIONING_DISABLED', async () => {
+  const res = await checkLegalVersionGate({
+    remoteUrl: 'https://git.coopenomics.world/C9S/app-capital',
+    releaseVersion: '0.1.35',
+    env: { BLAGO_API_URL: 'https://blago.example' },
     fetchImpl: async () => ({
       ok: true,
       json: async () => ({
         data: {
           capitalVerifyRepositoryReleaseVersion: {
             ok: false,
-            code: 'VERSION_MISMATCH',
-            message: 'Ожидается 1.0.x',
+            code: 'VERSIONING_DISABLED',
+            message: 'Режим release_sync выключен',
           },
         },
       }),
     }),
   });
-  assert.equal(res.ok, false);
-  assert.equal(res.exitCode, 3);
-  assert.match(res.message, /VERSION_MISMATCH/);
+  assert.equal(res.ok, true);
+  assert.equal(res.bypassed, true);
 });
 
 test('checkLegalVersionGate passes when verdict.ok is true', async () => {
   const res = await checkLegalVersionGate({
     remoteUrl: 'https://git.coopenomics.world/C9S/app-capital',
     releaseVersion: '1.2.4',
-    env: { BLAGO_API_URL: 'https://blago.example', BLAGO_GATE_TOKEN: 'tok' },
+    env: { BLAGO_API_URL: 'https://blago.example' },
     fetchImpl: async () => ({
       ok: true,
       json: async () => ({

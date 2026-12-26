@@ -2,10 +2,10 @@
  * Программный гейт соответствия технической версии релиза (`X.Y.Z`)
  * юридической версии активного компонента Благороста (`X.Y`) — FD9-1.
  *
- * - Вызывается в `app-kit cut`, `app-kit testnet` и `app-kit production`.
- * - Код возврата 3 — расхождение `MAJOR.MINOR`, закрытый компонент или
- *   незаданная юридическая версия (жёсткая блокировка релиза).
- * - Код возврата 2 — нет доступа к API Благороста или сетевой сбой.
+ * - Открытый read-only запрос без токенов (`capitalVerifyRepositoryReleaseVersion`),
+ *   активный только если в настройках приложения Благорост включён режим `release_sync`.
+ * - Код возврата 3 — расхождение `MAJOR.MINOR`, закрытый компонент или незаданная версия.
+ * - Код возврата 2 — нет адреса Благороста или сетевой сбой.
  * - `BLAGO_VERSION_GATE=off` — аварийный обход (только по явному слову владельца).
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -41,14 +41,16 @@ export function normalizeRemoteToHttpUrl(remoteUrl) {
 function toGraphqlEndpoint(apiUrl) {
   const clean = String(apiUrl ?? '').trim().replace(/\/+$/, '');
   if (!clean) return '';
-  return clean.endsWith('/graphql') ? clean : `${clean}/v1/graphql`;
+  if (clean.endsWith('/graphql')) return clean;
+  if (clean.endsWith('/v1')) return `${clean}/graphql`;
+  if (clean.endsWith('/backend')) return `${clean}/v1/graphql`;
+  return `${clean}/backend/v1/graphql`;
 }
 
 /**
- * Читает активную локальную сессию `blago` из `~/.agents/config/blago/config.yaml`
- * или `~/.claude/config/blago/config.yaml` для локальных запусков `app-kit`.
+ * Читает URL API и coopname из локального конфига `blago` (токен не требуется).
  */
-export function resolveLocalBlagoCredentials(homeDir = homedir()) {
+export function resolveLocalBlagoEndpoint(homeDir = homedir()) {
   const candidates = [
     join(homeDir, '.agents', 'config', 'blago', 'config.yaml'),
     join(homeDir, '.claude', 'config', 'blago', 'config.yaml'),
@@ -71,15 +73,10 @@ export function resolveLocalBlagoCredentials(homeDir = homedir()) {
       const blagoCfg = JSON.parse(readFileSync(blagoConfigPath, 'utf8'));
       const envName = blagoCfg.activeEnv || activeEnv;
       const profile = blagoCfg.environments?.[envName];
-      const sessionFile = join(wsRoot, '.blago', `session.${envName}.json`);
-      if (!profile?.api_url || !existsSync(sessionFile)) continue;
-
-      const session = JSON.parse(readFileSync(sessionFile, 'utf8'));
-      if (!session?.accessToken) continue;
+      if (!profile?.api_url) continue;
 
       return {
         apiUrl: profile.api_url,
-        token: session.accessToken,
         coopname: blagoCfg.coopname || undefined,
       };
     } catch {
@@ -91,19 +88,17 @@ export function resolveLocalBlagoCredentials(homeDir = homedir()) {
 
 export function resolveBlagoGateConfig(env = process.env, homeDir = homedir()) {
   const envUrl = String(env.BLAGO_API_URL || '').trim();
-  const envToken = String(env.BLAGO_GATE_TOKEN || env.BLAGO_ACCESS_TOKEN || '').trim();
-  if (envUrl && envToken) {
+  if (envUrl) {
     return {
       apiUrl: envUrl,
-      token: envToken,
       coopname: String(env.BLAGO_COOPNAME || '').trim() || undefined,
     };
   }
-  return resolveLocalBlagoCredentials(homeDir);
+  return resolveLocalBlagoEndpoint(homeDir);
 }
 
 /**
- * Программная проверка соответствия SemVer-версии релиза юридической версии компонента.
+ * Программная проверка соответствия SemVer-версии релиза юридической версии компонента (без токенов).
  */
 export async function checkLegalVersionGate({
   remoteUrl,
@@ -136,7 +131,7 @@ export async function checkLegalVersionGate({
       ok: false,
       exitCode: 2,
       message:
-        'Ворота версии закрыты: нет доступа к API Благороста. Выполните «blago login» или задайте BLAGO_API_URL и BLAGO_GATE_TOKEN (обход только при BLAGO_VERSION_GATE=off).',
+        'Ворота версии закрыты: не задан адрес Благороста (настройте blago init или переменную BLAGO_API_URL; обход только при BLAGO_VERSION_GATE=off).',
     };
   }
 
@@ -144,10 +139,7 @@ export async function checkLegalVersionGate({
   try {
     const res = await fetchImpl(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.token}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query: VERIFY_QUERY,
         variables: {
@@ -184,6 +176,15 @@ export async function checkLegalVersionGate({
         ok: false,
         exitCode: 2,
         message: 'Ворота версии закрыты: пустой ответ capitalVerifyRepositoryReleaseVersion от API Благороста.',
+      };
+    }
+
+    if (verdict.code === 'VERSIONING_DISABLED') {
+      return {
+        ok: true,
+        bypassed: true,
+        verdict,
+        message: verdict.message,
       };
     }
 
