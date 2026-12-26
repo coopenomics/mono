@@ -37,7 +37,7 @@ export default async ({ page, context, shot, expect }) => {
   await shot(page, '03-templates', 'Шаблоны документов кооператива: документ, редакция и состояние; у неутверждённых есть галочка выбора, в шапке — «Утвердить все», у группы — «Выбрать все». Новую редакцию совет утверждает, до решения кооператив работает по прежней.');
 
   // Строка таблицы открывает бланк редакции в окне предпросмотра.
-  const firstRow = page.locator('table.base-table tbody tr').first();
+  const firstRow = page.locator('.base-table tbody tr').first();
   await expect(firstRow, 'в таблице шаблонов нет строк').toBeVisible({ timeout: 30000 });
   await firstRow.click();
   await page.waitForSelector('.document-templates__viewer-doc', { timeout: 30000 });
@@ -50,7 +50,7 @@ export default async ({ page, context, shot, expect }) => {
   // У формы заявления на возврат паевого взноса (900) вышла новая редакция:
   // строка с галочкой выбора и состоянием «Новая редакция».
   const pendingRow = page
-    .locator('table.base-table tbody tr')
+    .locator('.base-table tbody tr')
     .filter({ hasText: /возврат паевого взноса денежными средствами/i })
     .first();
   await expect(pendingRow, 'не найден шаблон заявления на возврат паевого взноса').toBeVisible({ timeout: 30000 });
