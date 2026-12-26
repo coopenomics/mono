@@ -7,9 +7,22 @@ function escapeHtml(text: string): string {
 }
 
 /** Меняем ключ — пересоздаём initialize после смены настроек Mermaid (иначе старый кэш без htmlLabels:false). */
-const MERMAID_EDITOR_INIT_VERSION = 2;
+const MERMAID_EDITOR_INIT_VERSION = 3;
 
 let lastMermaidInitKey: string | null = null;
+
+/**
+ * Mermaid при ошибке разбора оставляет служебный контейнер `#d<id>` с
+ * диаграммой «Syntax error in text» в конце `document.body` — вне редактора.
+ * Ошибка остаётся на странице после закрытия карточки и добавляет второй скролл.
+ * Убираем все временные узлы рендера по его id.
+ */
+function removeMermaidTempNodes(id: string): void {
+  if (typeof document === 'undefined') return;
+  for (const nodeId of [id, `d${id}`, `i${id}`]) {
+    document.getElementById(nodeId)?.remove();
+  }
+}
 
 /**
  * Превью для fenced-блока с языком `mermaid` в Crepe (CodeMirror code block).
@@ -28,6 +41,7 @@ export function crepeMermaidRenderPreview(dark: boolean) {
     }
 
     void (async () => {
+      const id = `mmd-${crypto.randomUUID().replace(/-/g, '')}`;
       try {
         const mermaid = (await import('mermaid')).default;
         /*
@@ -42,11 +56,11 @@ export function crepeMermaidRenderPreview(dark: boolean) {
             theme: dark ? 'dark' : 'neutral',
             securityLevel: 'antiscript',
             htmlLabels: false,
+            suppressErrorRendering: true,
           });
           lastMermaidInitKey = initKey;
         }
 
-        const id = `mmd-${crypto.randomUUID().replace(/-/g, '')}`;
         const { svg } = await mermaid.render(id, content);
         applyPreview(svg);
       } catch (e) {
@@ -54,6 +68,8 @@ export function crepeMermaidRenderPreview(dark: boolean) {
         applyPreview(
           `<p class="editor-mermaid-preview-error">${escapeHtml(msg)}</p>`,
         );
+      } finally {
+        removeMermaidTempNodes(id);
       }
     })();
 
