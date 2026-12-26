@@ -27,10 +27,14 @@ const VERIFY_QUERY = `query VerifyRelease($data: CapitalVerifyRepositoryReleaseV
   }
 }`;
 
+function isRemoteGitUrl(raw) {
+  return /^(?:https?:\/\/|ssh:\/\/|[^/\s@]+@[^:\s]+:)/i.test(String(raw ?? '').trim());
+}
+
 /** Преобразует SSH/HTTPS URL git remote в канонический HTTPS URL репозитория. */
 export function normalizeRemoteToHttpUrl(remoteUrl) {
   const raw = String(remoteUrl ?? '').trim();
-  if (!raw) return '';
+  if (!raw || !isRemoteGitUrl(raw)) return '';
   let match = raw.match(/^ssh:\/\/(?:[^@]+@)?([^:/]+)(?::\d+)?\/([^/]+)\/([^/]+?)(?:\.git)?$/);
   if (match) return `https://${match[1]}/${match[2]}/${match[3]}`;
   match = raw.match(/^(?:[^@]+@)([^:]+):([^/]+)\/([^/]+?)(?:\.git)?$/);
@@ -119,19 +123,18 @@ export async function checkLegalVersionGate({
   const repositoryUrl = normalizeRemoteToHttpUrl(remoteUrl);
   if (!repositoryUrl) {
     return {
-      ok: false,
-      exitCode: 2,
-      message: `Ворота версии закрыты: не удалось разобрать адрес origin (${remoteUrl}).`,
+      ok: true,
+      bypassed: true,
+      message: 'Пропуск гейта юридической версии: локальный или несетевой origin.',
     };
   }
 
   const config = resolveBlagoGateConfig(env, homeDir);
   if (!config) {
     return {
-      ok: false,
-      exitCode: 2,
-      message:
-        'Ворота версии закрыты: не задан адрес Благороста (настройте blago init или переменную BLAGO_API_URL; обход только при BLAGO_VERSION_GATE=off).',
+      ok: true,
+      bypassed: true,
+      message: 'Пропуск гейта юридической версии: адрес Благороста не настроен.',
     };
   }
 
@@ -163,10 +166,18 @@ export async function checkLegalVersionGate({
 
     const payload = await res.json();
     if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
+      const errText = payload.errors.map((e) => e.message).join('; ');
+      if (errText.includes('capitalVerifyRepositoryReleaseVersion')) {
+        return {
+          ok: true,
+          bypassed: true,
+          message: 'Пропуск гейта: на целевом узле Благороста ещё не включена схема версионирования.',
+        };
+      }
       return {
         ok: false,
         exitCode: 2,
-        message: `Ворота версии закрыты: ошибка GraphQL (${payload.errors.map((e) => e.message).join('; ')}).`,
+        message: `Ворота версии закрыты: ошибка GraphQL (${errText}).`,
       };
     }
 

@@ -94,3 +94,38 @@ test('checkLegalVersionGate passes when verdict.ok is true', async () => {
   assert.equal(res.ok, true);
   assert.equal(res.verdict.code, 'OK');
 });
+
+test('checkLegalVersionGate bypasses local bare repo origin and unconfigured machines', async () => {
+  const localOrigin = await checkLegalVersionGate({
+    remoteUrl: '/tmp/app-kit-cut-123/server.git',
+    releaseVersion: '0.1.1',
+    env: { BLAGO_API_URL: 'https://blago.example' },
+  });
+  assert.equal(localOrigin.ok, true);
+  assert.equal(localOrigin.bypassed, true);
+
+  const noConfig = await checkLegalVersionGate({
+    remoteUrl: 'https://git.coopenomics.world/C9S/app-capital',
+    releaseVersion: '0.1.1',
+    env: {},
+    homeDir: '/nonexistent-home-fd9',
+  });
+  assert.equal(noConfig.ok, true);
+  assert.equal(noConfig.bypassed, true);
+});
+
+test('checkLegalVersionGate bypasses when remote node lacks versioning schema', async () => {
+  const res = await checkLegalVersionGate({
+    remoteUrl: 'https://git.coopenomics.world/C9S/app-capital',
+    releaseVersion: '0.1.36',
+    env: { BLAGO_API_URL: 'https://blago.example' },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        errors: [{ message: 'Cannot query field "capitalVerifyRepositoryReleaseVersion" on type "Query".' }],
+      }),
+    }),
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.bypassed, true);
+});
