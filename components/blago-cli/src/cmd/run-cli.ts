@@ -45,6 +45,7 @@ import { restoreAllFromServer, RESTORE_ALL_PATH_SENTINELS, runRestore } from '..
 import { runStatus } from '../sync/status.js'
 import { runUpdateTranscriptionMemo } from '../sync/update-transcription-memo.js'
 import { writeWorkspaceIndexMarkdown } from '../sync/workspace-index.js'
+import { runVersionCheck, runVersionNext, runVersionRepo, runVersionSet } from '../version/run-version.js'
 import { error, formatThrownValue, info, success, warn } from '../ui/output.js'
 
 function startDir(): string {
@@ -543,6 +544,159 @@ export async function runCli(argv: string[]): Promise<void> {
       await runClean(root)
       await writeWorkspaceIndexMarkdown(root)
       success('Индекс и staging очищены, каталоги проектов удалены.')
+    })
+
+  const versionCmd = program
+    .command('version')
+    .description(
+      'Управление юридическими версиями компонентов Благороста и программный гейт соответствия версий релизов (FD9-1).',
+    )
+
+  versionCmd
+    .command('next')
+    .description('Создать следующую юридическую версию компонента с переносом настроек, команды и незавершённых задач')
+    .argument('<component>', 'числовой ID или 64-символьный хэш исходного компонента')
+    .option('--minor', 'поднять минорную версию X.(Y+1) (по умолчанию)')
+    .option('--major', 'поднять мажорную версию (X+1).0')
+    .option('--set <xy>', 'указать целевую версию X.Y вручную (например 1.0 для перехода с 0.3)')
+    .option('--base-title <title>', 'переопределить базовое название компонента без vX.Y')
+    .option('--no-invite', 'не рассылать приглашения команде предыдущей версии')
+    .option('--no-move-issues', 'не переносить незавершённые задачи без коммитов')
+    .option('--no-metrics', 'не копировать активные метрики')
+    .option('--no-repo', 'не копировать привязанные Git-репозитории')
+    .option('--bump-repo <dir>', 'поднять версию до X.Y.0 в package.json или manifest.yaml указанного репозитория')
+    .option('--no-pull', 'не выполнять автоматический blago pull после создания версии')
+    .option('--json', 'вывести результат в формате JSON')
+    .action(async (component: string, opts: {
+      minor?: boolean
+      major?: boolean
+      set?: string
+      baseTitle?: string
+      invite?: boolean
+      moveIssues?: boolean
+      metrics?: boolean
+      repo?: boolean
+      bumpRepo?: string
+      pull?: boolean
+      json?: boolean
+    }) => {
+      const root = requireRoot()
+      const cfg = await loadConfig(root)
+      const ctx = await ensureAuthenticatedContext(root, cfg)
+      const res = await runVersionNext(ctx, component, opts)
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(res)}\n`)
+        return
+      }
+      success(
+        `Создана версия #${res.component.id ?? '?'} «${res.component.title}» (${res.component.project_hash.slice(0, 12)})`,
+      )
+      info(
+        `Приглашений: ${res.invitations_created} · перенесено задач: ${res.moved_issues_count} · пропущено задач: ${res.skipped_issues_count} · метрик: ${res.copied_metrics_count}`,
+      )
+      if (res.bumped) {
+        success(`Обновлён манифест ${res.bumped.file} → ${res.bumped.version}`)
+      }
+    })
+
+  versionCmd
+    .command('set')
+    .description('Задать или выровнять юридическую версию X.Y открытого компонента (и опционально привязать репозиторий)')
+    .argument('<component>', 'числовой ID или 64-символьный хэш компонента')
+    .argument('<version>', 'целевая юридическая версия X.Y (например 1.0)')
+    .option('--base-title <title>', 'базовое название компонента без vX.Y')
+    .option('--repo-url <url>', 'одновременно привязать URL Git-репозитория к компоненту (пустая строка — очистить)')
+    .option('--json', 'вывести результат в формате JSON')
+    .action(async (component: string, version: string, opts: { baseTitle?: string, repoUrl?: string, json?: boolean }) => {
+      const root = requireRoot()
+      const cfg = await loadConfig(root)
+      const ctx = await ensureAuthenticatedContext(root, cfg)
+      const res = await runVersionSet(ctx, component, version, opts.baseTitle, opts.repoUrl)
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(res)}\n`)
+        return
+      }
+      success(`Юридическая версия компонента #${res.id ?? '?'} обновлена: «${res.title}»`)
+      if (opts.repoUrl !== undefined) {
+        info(`Репозиторий разработки: ${res.development_repository_url || 'очищен'}`)
+      }
+    })
+
+  versionCmd
+    .command('repo')
+    .description('Привязать или очистить URL Git-репозитория разработки у компонента или проекта')
+    .argument('<component>', 'числовой ID или 64-символьный хэш компонента')
+    .argument('[urls...]', 'один или несколько URL Git-репозиториев (если не указаны — берётся git remote origin)')
+    .option('--dir <path>', 'каталог Git-репозитория для автоопределения origin')
+    .option('--clear', 'очистить привязанный URL репозитория')
+    .option('--json', 'вывести результат в формате JSON')
+    .action(async (component: string, urls: string[], opts: { dir?: string, clear?: boolean, json?: boolean }) => {
+      const root = requireRoot()
+      const cfg = await loadConfig(root)
+      const ctx = await ensureAuthenticatedContext(root, cfg)
+      const res = await runVersionRepo(ctx, component, { urls, dir: opts.dir, clear: opts.clear })
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(res)}\n`)
+        return
+      }
+      if (res.development_repository_url) {
+        success(`К компоненту #${res.id ?? '?'} («${res.title}») привязан репозиторий: ${res.development_repository_url}`)
+      }
+      else {
+        success(`Привязка репозитория у компонента #${res.id ?? '?'} («${res.title}») очищена`)
+      }
+    })
+
+  versionCmd
+    .command('check')
+    .description('Программный гейт соответствия версии релиза (X.Y.Z) юридической версии активного компонента Благороста (работает без blago login)')
+    .option('--repo <url>', 'URL репозитория (по умолчанию git remote origin)')
+    .option('--release <semver>', 'версия релиза X.Y.Z (по умолчанию из package.json или manifest.yaml)')
+    .option('--dir <path>', 'каталог репозитория (по умолчанию текущий каталог)')
+    .option('--api-url <url>', 'URL GraphQL API Благороста (по умолчанию BLAGO_API_URL или активная среда .blago/config.json)')
+    .option('--allow-prerelease', 'разрешить суффикс пререлиза (-dev.N)')
+    .option('--json', 'вывести вердикт в формате JSON')
+    .action(async (opts: {
+      repo?: string
+      release?: string
+      dir?: string
+      apiUrl?: string
+      allowPrerelease?: boolean
+      json?: boolean
+    }) => {
+      let apiUrl = opts.apiUrl?.trim() || process.env.BLAGO_API_URL?.trim() || ''
+      let coopname = process.env.BLAGO_COOPNAME?.trim() || undefined
+      if (!apiUrl) {
+        const root = findBlagoRoot(startDir())
+        if (root) {
+          const cfg = await loadConfig(root)
+          apiUrl = getActiveProfile(cfg).api_url
+          if (!coopname) {
+            coopname = resolveCoopname(cfg) || undefined
+          }
+        }
+      }
+      if (!apiUrl) {
+        throw new Error(
+          'Не задан URL API Благороста: укажите --api-url, переменную BLAGO_API_URL или выполните команду внутри рабочей копии blago.',
+        )
+      }
+      const verdict = await runVersionCheck({ apiUrl, coopname }, { ...opts, version: opts.release })
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(verdict)}\n`)
+      }
+      else if (verdict.code === 'VERSIONING_DISABLED') {
+        info(verdict.message)
+      }
+      else if (verdict.ok) {
+        success(verdict.message)
+      }
+      else {
+        error(`[${verdict.code}] ${verdict.message}`)
+      }
+      if (!verdict.ok && verdict.code !== 'VERSIONING_DISABLED') {
+        process.exitCode = 3
+      }
     })
 
   const envCmd = program

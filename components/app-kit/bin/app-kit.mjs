@@ -695,11 +695,14 @@ const CUT_ATTEMPTS = 3;
  * сервер не принимает ни ветку, ни тег; cut откатывает свой коммит и тег,
  * подтягивает dev и повторяет.
  */
-function cut(args) {
+async function cut(args) {
   if (!existsSync('package.json')) fail('Нет package.json: запустите команду из папки приложения.');
   const branch = git(['branch', '--show-current'], { capture: true });
   if (branch !== 'dev') fail(`Версию поднимают на ветке dev, сейчас — ${branch || 'отсоединённый HEAD'}.`);
   if (git(['status', '--porcelain'], { capture: true })) fail('В рабочей копии есть незафиксированные правки: зафиксируйте их до выпуска.');
+
+  const { checkLegalVersionGate } = await import('../scripts/legal-version-gate.mjs');
+  const remoteUrl = git(['remote', 'get-url', 'origin'], { capture: true, allowFail: true }) || '';
 
   for (let attempt = 1; attempt <= CUT_ATTEMPTS; attempt += 1) {
     git(['pull', '-q', '--ff-only', 'origin', 'dev']);
@@ -707,6 +710,12 @@ function cut(args) {
 
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     const version = nextVersion(pkg.version, args.positional[0] ?? 'patch');
+    if (attempt === 1) {
+      const legalGate = await checkLegalVersionGate({ remoteUrl, releaseVersion: version });
+      if (legalGate.warning) process.stderr.write(`${legalGate.warning}\n`);
+      if (!legalGate.ok) fail(legalGate.message, legalGate.exitCode ?? 3);
+      if (legalGate.message) process.stdout.write(`Ворота версии открыты: ${legalGate.message}\n`);
+    }
     const tag = `v${version}`;
     if (git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { capture: true, allowFail: true })) {
       fail(`Тег ${tag} уже есть: выберите другую версию.`);
@@ -736,6 +745,7 @@ function cut(args) {
  */
 async function promote(command, args) {
   const { checkReleaseGate, parseGiteaRemote, waitForRelease } = await import('../scripts/release-gate.mjs');
+  const { checkLegalVersionGate } = await import('../scripts/legal-version-gate.mjs');
   const source = RELEASE_BRANCHES[command];
   const target = TARGET_BRANCH[command];
   git(['fetch', '-q', '--tags', 'origin']);
@@ -763,6 +773,14 @@ async function promote(command, args) {
   }
   if (current && git(['merge-base', '--is-ancestor', current, sha], { capture: true, allowFail: true }) === null) {
     fail(`Ветка ${target} разошлась с ${from}: в ней есть коммиты, которых нет в ${source}. Перемотка невозможна.`);
+  }
+  const pkgJsonAtSha = git(['show', `${sha}:package.json`], { capture: true, allowFail: true });
+  if (pkgJsonAtSha) {
+    const releaseVersion = JSON.parse(pkgJsonAtSha).version;
+    const legalGate = await checkLegalVersionGate({ remoteUrl, releaseVersion });
+    if (legalGate.warning) process.stderr.write(`${legalGate.warning}\n`);
+    if (!legalGate.ok) fail(legalGate.message, legalGate.exitCode ?? 3);
+    if (legalGate.message) process.stdout.write(`Ворота версии открыты: ${legalGate.message}\n`);
   }
   if (command === 'production') {
     const gate = checkReleaseGate({ remoteUrl, branch: 'testnet', sha });
@@ -962,7 +980,7 @@ const command = args.positional.shift();
 if (command === 'create') create(args);
 else if (command === 'example') example(args);
 else if (command === 'publish') await publish(args);
-else if (command === 'cut') cut(args);
+else if (command === 'cut') await cut(args);
 else if (command === 'sdk') await sdk(args);
 else if (command === 'link') link(args);
 else if (command === 'unlink') unlink();
