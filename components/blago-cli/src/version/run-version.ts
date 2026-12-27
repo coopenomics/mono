@@ -134,7 +134,7 @@ async function fetchComponentRemote(
     } | null
   }>(
     ctx,
-    `query GetComp($data: GetCapitalProjectInput!) {
+    `query GetComp($data: CapitalGetProjectInput!) {
       capitalProject(data: $data) {
         id
         project_hash
