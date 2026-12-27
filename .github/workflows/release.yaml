@@ -139,6 +139,7 @@ jobs:
           fi
 
           {
+            echo "RAW_VERSION=$RAW_VERSION"
             echo "TAG_NAME=$TAG_NAME"
             echo "SHA=$SHA"
             echo "BRANCH=$BRANCH"
@@ -156,6 +157,51 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           echo "Release $TAG_NAME → branch=$BRANCH, build_mode=$BUILD_MODE, contracts:$CONTRACTS_TAG, prod=$IS_PROD"
+
+      - name: Programmatic legal version gate (Blagorost)
+        if: env.BRANCH == 'testnet' || env.BRANCH == 'main'
+        env:
+          BLAGO_VERSION_GATE: ${{ vars.BLAGO_VERSION_GATE || '' }}
+          BLAGO_API_URL: ${{ vars.BLAGO_API_URL || '' }}
+          REPO_URL: https://git.coopenomics.world/C9S/mono
+        run: |
+          if [ "${BLAGO_VERSION_GATE}" = "off" ]; then
+            echo "⚠ BLAGO_VERSION_GATE=off: проверка юридической версии пропущена"
+            exit 0
+          fi
+          if [ -z "${BLAGO_API_URL}" ]; then
+            echo "ℹ BLAGO_API_URL не задан в переменных организации CI — пропуск серверного гейта"
+            exit 0
+          fi
+          ENDPOINT="${BLAGO_API_URL%/}"
+          case "$ENDPOINT" in
+            */graphql) ;;
+            *) ENDPOINT="${ENDPOINT}/backend/v1/graphql" ;;
+          esac
+          PAYLOAD=$(jq -n --arg repo "$REPO_URL" --arg ver "$RAW_VERSION" '{
+            query: "query Verify($data: CapitalVerifyRepositoryReleaseVersionInput!) { capitalVerifyRepositoryReleaseVersion(data: $data) { ok code message legal_version release_version } }",
+            variables: { data: { repository_url: $repo, release_version: $ver, allow_prerelease: false } }
+          }')
+          RESP=$(curl -sS -X POST "$ENDPOINT" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD")
+          ERRS=$(echo "$RESP" | jq -r '.errors // empty')
+          if [ -n "$ERRS" ]; then
+            echo "::error::Ошибка API Благороста: $ERRS"
+            exit 2
+          fi
+          OK=$(echo "$RESP" | jq -r '.data.capitalVerifyRepositoryReleaseVersion.ok')
+          CODE=$(echo "$RESP" | jq -r '.data.capitalVerifyRepositoryReleaseVersion.code')
+          MSG=$(echo "$RESP" | jq -r '.data.capitalVerifyRepositoryReleaseVersion.message')
+          if [ "$CODE" = "VERSIONING_DISABLED" ]; then
+            echo "ℹ ${MSG}"
+            exit 0
+          fi
+          if [ "$OK" != "true" ]; then
+            echo "::error::Гейт юридической версии [${CODE}]: ${MSG}"
+            exit 3
+          fi
+          echo "✓ Гейт юридической версии пройден: ${MSG}"
 
       - name: Login to DockerHub
         uses: docker/login-action@v3
