@@ -15,11 +15,13 @@ let lastMermaidInitKey: string | null = null;
  * Mermaid при ошибке разбора оставляет служебный контейнер `#d<id>` с
  * диаграммой «Syntax error in text» в конце `document.body` — вне редактора.
  * Ошибка остаётся на странице после закрытия карточки и добавляет второй скролл.
- * Убираем все временные узлы рендера по его id.
+ * Убираем только временные контейнеры рендера (`#d<id>`, `#i<id>`); сам `#<id>` —
+ * это корневой `<svg>` результата, который после успешного рендера уже отдан в
+ * предпросмотр, и его удалять нельзя.
  */
 function removeMermaidTempNodes(id: string): void {
   if (typeof document === 'undefined') return;
-  for (const nodeId of [id, `d${id}`, `i${id}`]) {
+  for (const nodeId of [`d${id}`, `i${id}`]) {
     document.getElementById(nodeId)?.remove();
   }
 }
