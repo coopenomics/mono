@@ -486,6 +486,937 @@ enum CapitalWavePhase {
   CORRECTION
 }
 
+"""
+Краткие сведения об активном приглашении пользователя в проект или компонент
+"""
+type CapitalProjectInvitationBrief {
+  """ID приглашения"""
+  _id: String!
+
+  """Роль, на которую приглашён пайщик"""
+  role: CapitalProjectInvitationRole!
+
+  """Имя пользователя, отправившего приглашение"""
+  invited_by: String!
+
+  """Отображаемое имя пригласившего"""
+  invited_by_display_name: String
+
+  """Опциональный текст приглашения"""
+  message: String
+
+  """Дата создания приглашения"""
+  created_at: DateTime!
+}
+
+"""Роль, на которую пайщика приглашают в проект или компонент"""
+enum CapitalProjectInvitationRole {
+  AUTHOR
+  EXECUTOR
+  MASTER
+}
+
+"""
+Приглашение пайщика на допуск к проекту или компоненту с назначением роли
+"""
+type CapitalProjectInvitation {
+  """ID приглашения"""
+  _id: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """Название проекта или компонента"""
+  project_title: String!
+
+  """Хэш родительского проекта (для компонента)"""
+  parent_hash: String
+
+  """Название родительского проекта (для компонента)"""
+  parent_title: String
+
+  """Имя приглашённого пайщика"""
+  username: String!
+
+  """Отображаемое имя приглашённого пайщика"""
+  username_display_name: String!
+
+  """Имя отправившего приглашение"""
+  invited_by: String!
+
+  """Отображаемое имя отправившего приглашение"""
+  invited_by_display_name: String!
+
+  """Назначаемая роль"""
+  role: CapitalProjectInvitationRole!
+
+  """Опциональное сообщение приглашения"""
+  message: String
+
+  """Текущий статус приглашения"""
+  status: CapitalProjectInvitationStatus!
+
+  """Хэш приложения допуска после принятия"""
+  appendix_hash: String
+
+  """Текст ошибки при автоназначении роли"""
+  error_message: String
+
+  """Дата создания"""
+  created_at: DateTime!
+
+  """Дата последнего обновления"""
+  updated_at: DateTime!
+
+  """Дата ответа пайщика"""
+  responded_at: DateTime
+
+  """Дата завершения обработки"""
+  resolved_at: DateTime
+}
+
+"""Статус приглашения на допуск к проекту или компоненту"""
+enum CapitalProjectInvitationStatus {
+  PENDING
+  AWAITING_APPROVAL
+  APPROVED
+  DECLINED
+  CHAIRMAN_DECLINED
+  REVOKED
+  ROLE_APPLY_FAILED
+}
+
+"""Итог приглашения пайщиков в проект или компонент"""
+type CapitalInviteToProjectResult {
+  """Число созданных новых приглашений"""
+  invited_count: Int!
+
+  """Число пайщиков, которым роль назначена сразу (допуск уже был)"""
+  assigned_immediately_count: Int!
+
+  """Число приглашений, привязанных к уже поданной заявке на допуск"""
+  awaiting_approval_count: Int!
+
+  """Число пропущенных пайщиков (роль или приглашение уже активны)"""
+  skipped_count: Int!
+
+  """Созданные или обновлённые приглашения"""
+  invitations: [CapitalProjectInvitation!]!
+}
+
+"""Права доступа пользователя к проекту"""
+type CapitalProjectPermissions {
+  """Может ли редактировать проект (название, описание, мета и т.д.)"""
+  can_edit_project: Boolean!
+
+  """Может ли управлять задачами в проекте"""
+  can_manage_issues: Boolean!
+
+  """Может ли изменять статус проекта"""
+  can_change_project_status: Boolean!
+
+  """Может ли удалить проект"""
+  can_delete_project: Boolean!
+
+  """Может ли устанавливать мастера проекта"""
+  can_set_master: Boolean!
+
+  """Может ли управлять авторами проекта"""
+  can_manage_authors: Boolean!
+
+  """Может ли приглашать пайщиков в проект или компонент"""
+  can_invite_contributors: Boolean!
+
+  """Может ли устанавливать план проекта"""
+  can_set_plan: Boolean!
+
+  """Может ли устанавливать приоритет проекта или компонента"""
+  can_set_priority: Boolean!
+
+  """Может ли архивировать и возвращать проект или компонент из архива"""
+  can_archive_project: Boolean!
+
+  """Может ли создавать требования к проекту"""
+  can_create_requirement: Boolean!
+
+  """Может ли редактировать требования к проекту"""
+  can_edit_requirement: Boolean!
+
+  """Может ли удалять требования к проекту"""
+  can_delete_requirement: Boolean!
+
+  """Может ли выполнять требования к проекту"""
+  can_complete_requirement: Boolean!
+
+  """Имеет ли подтвержденное приложение для проекта"""
+  has_clearance: Boolean!
+
+  """Есть ли запрос на получение допуска в рассмотрении"""
+  pending_clearance: Boolean!
+
+  """Активное входящее приглашение текущего пайщика в проект или компонент"""
+  pending_invitation: CapitalProjectInvitationBrief
+
+  """Имеет ли допуск к родительскому проекту (для компонента)"""
+  has_parent_clearance: Boolean!
+
+  """Может ли просматривать артефакты (требования) проекта/компонента"""
+  can_view_artifacts: Boolean!
+
+  """Является ли пользователь гостем (неавторизованным)"""
+  is_guest: Boolean!
+}
+
+"""Счетчики участников проекта"""
+type CapitalProjectCountsData {
+  """Общее количество уникальных участников"""
+  total_unique_participants: Int!
+
+  """Общее количество авторов"""
+  total_authors: Int!
+
+  """Общее количество координаторов"""
+  total_coordinators: Int!
+
+  """Общее количество создателей"""
+  total_creators: Int!
+
+  """Общее количество инвесторов"""
+  total_investors: Int!
+
+  """Общее количество проперторов"""
+  total_propertors: Int!
+
+  """Общее количество участников"""
+  total_contributors: Int!
+
+  """Общее количество коммитов"""
+  total_commits: Int!
+}
+
+"""Плановые показатели проекта"""
+type CapitalProjectPlanPool {
+  """Плановая стоимость часа работы"""
+  hour_cost: String!
+
+  """Плановые часы создателей"""
+  creators_hours: Int!
+
+  """Процент возврата базового пула"""
+  return_base_percent: Float!
+
+  """Процент использования инвестиций"""
+  use_invest_percent: Float!
+
+  """Базовый пул создателей"""
+  creators_base_pool: String!
+
+  """Базовый пул авторов"""
+  authors_base_pool: String!
+
+  """Базовый пул координаторов"""
+  coordinators_base_pool: String!
+
+  """Бонусный пул создателей"""
+  creators_bonus_pool: String!
+
+  """Бонусный пул авторов"""
+  authors_bonus_pool: String!
+
+  """Бонусный пул участников"""
+  contributors_bonus_pool: String!
+
+  """Целевой пул расходов"""
+  target_expense_pool: String!
+
+  """Инвестиционный пул"""
+  invest_pool: String!
+
+  """Инвестиционный пул координаторов"""
+  coordinators_investment_pool: String!
+
+  """Программный инвестиционный пул"""
+  program_invest_pool: String!
+
+  """Общий объем полученных инвестиций"""
+  total_received_investments: String!
+
+  """Общий генерационный пул"""
+  total_generation_pool: String!
+
+  """Общая сумма"""
+  total: String!
+
+  """Общая сумма"""
+  total_with_investments: String!
+}
+
+"""Фактические показатели проекта"""
+type CapitalProjectFactPool {
+  """Стоимость часа работы"""
+  hour_cost: String!
+
+  """Часы создателей"""
+  creators_hours: Int!
+
+  """Процент возврата базового пула"""
+  return_base_percent: Float!
+
+  """Процент использования инвестиций"""
+  use_invest_percent: Float!
+
+  """Базовый пул создателей"""
+  creators_base_pool: String!
+
+  """Базовый пул авторов"""
+  authors_base_pool: String!
+
+  """Базовый пул координаторов"""
+  coordinators_base_pool: String!
+
+  """Имущественный базовый пул"""
+  property_base_pool: String!
+
+  """Бонусный пул создателей"""
+  creators_bonus_pool: String!
+
+  """Бонусный пул авторов"""
+  authors_bonus_pool: String!
+
+  """Бонусный пул участников"""
+  contributors_bonus_pool: String!
+
+  """Целевой пул расходов"""
+  target_expense_pool: String!
+
+  """Накопленный пул расходов"""
+  accumulated_expense_pool: String!
+
+  """Использованный пул расходов"""
+  used_expense_pool: String!
+
+  """Инвестиционный пул"""
+  invest_pool: String!
+
+  """Инвестиционный пул координаторов"""
+  coordinators_investment_pool: String!
+
+  """Программный инвестиционный пул"""
+  program_invest_pool: String!
+
+  """Общий объем полученных инвестиций"""
+  total_received_investments: String!
+
+  """Общий объем использованных инвестиций"""
+  total_used_investments: String!
+
+  """Общий объем возвращенных инвестиций"""
+  total_returned_investments: String!
+
+  """Общий генерационный пул"""
+  total_generation_pool: String!
+
+  """Общий объем взноса старших участников"""
+  total_contribution: String!
+
+  """Общая сумма"""
+  total: String!
+
+  """Общий объем взноса старших участников"""
+  total_with_investments: String!
+}
+
+"""Данные CRPS для распределения наград проекта"""
+type CapitalProjectCrpsData {
+  """Общее количество частью участников капитала"""
+  total_capital_contributors_shares: String!
+
+  """Накопительный коэффициент вознаграждения за базовый взнос авторов"""
+  author_base_cumulative_reward_per_share: Float!
+
+  """Накопительный коэффициент вознаграждения за бонусный взнос авторов"""
+  author_bonus_cumulative_reward_per_share: Float!
+
+  """Накопительный коэффициент вознаграждения участников"""
+  contributor_cumulative_reward_per_share: Float!
+}
+
+"""Суммы голосования проекта"""
+type CapitalProjectVotingAmounts {
+  """Равномерное распределение среди авторов"""
+  authors_equal_spread: String!
+
+  """Прямое распределение среди создателей"""
+  creators_direct_spread: String!
+
+  """Бонусы авторов при голосовании"""
+  authors_bonuses_on_voting: String!
+
+  """Бонусы создателей при голосовании"""
+  creators_bonuses_on_voting: String!
+
+  """Общий пул голосования"""
+  total_voting_pool: String!
+
+  """Активная сумма голосования"""
+  active_voting_amount: String!
+
+  """Равная сумма голосования"""
+  equal_voting_amount: String!
+
+  """Равная сумма на автора"""
+  authors_equal_per_author: String!
+}
+
+"""Данные голосования по методу Водянова"""
+type CapitalProjectVotingData {
+  """Общее количество участников голосования"""
+  total_voters: Int!
+
+  """Количество полученных голосов"""
+  votes_received: Int!
+
+  """Процент голосования авторов"""
+  authors_voting_percent: Float!
+
+  """Процент голосования создателей"""
+  creators_voting_percent: Float!
+
+  """Дата окончания голосования"""
+  voting_deadline: String!
+
+  """Суммы голосования"""
+  amounts: CapitalProjectVotingAmounts!
+}
+
+"""Базовый проект в системе CAPITAL"""
+type CapitalBaseCapitalProject {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне; у персональных проектов отсутствует"""
+  id: Int
+
+  """Префикс проекта"""
+  prefix: String!
+
+  """Счетчик задач проекта"""
+  issue_counter: Int!
+
+  """Статус проекта"""
+  status: CapitalProjectStatus!
+
+  """Приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш родительского проекта"""
+  parent_hash: String!
+
+  """Название родительского проекта"""
+  parent_title: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String!
+
+  """Открыт ли проект"""
+  is_opened: Boolean!
+
+  """Запланирован ли проект"""
+  is_planed: Boolean!
+
+  """Находится ли проект или компонент в архиве (off-chain)"""
+  is_archived: Boolean!
+
+  """Мастер проекта"""
+  master: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-информация проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+
+  """
+  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
+  """
+  development_repository_url: String
+
+  """
+  Происхождение проекта: blockchain (кооперативный) или local (персональный)
+  """
+  origin: String!
+
+  """Владелец персонального проекта"""
+  local_owner: String
+
+  """Хэш корневой версии линейки компонента (серия версий)"""
+  series_hash: String
+
+  """Хэш предыдущей версии компонента в линейке"""
+  previous_version_hash: String
+
+  """Мажорный номер юридической версии компонента (X в X.Y)"""
+  version_major: Int
+
+  """Минорный номер юридической версии компонента (Y в X.Y)"""
+  version_minor: Int
+
+  """Базовое название компонента без суффикса версии vX.Y"""
+  base_title: String
+
+  """Дата создания"""
+  created_at: String!
+
+  """Счетчики участников проекта"""
+  counts: CapitalProjectCountsData!
+
+  """Плановые показатели проекта"""
+  plan: CapitalProjectPlanPool!
+
+  """Фактические показатели проекта"""
+  fact: CapitalProjectFactPool!
+
+  """Данные CRPS для распределения наград проекта"""
+  crps: CapitalProjectCrpsData!
+
+  """Данные голосования по методу Водянова"""
+  voting: CapitalProjectVotingData!
+
+  """Права доступа текущего пользователя к проекту"""
+  permissions: CapitalProjectPermissions!
+}
+
+"""Статусы проекта в системе CAPITAL"""
+enum CapitalProjectStatus {
+  PENDING
+  ACTIVE
+  VOTING
+  RESULT
+  FINALIZED
+  UNDEFINED
+}
+
+"""Приоритет проекта или компонента в системе CAPITAL"""
+enum CapitalProjectPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+"""Проект-компонент в системе CAPITAL"""
+type CapitalProjectComponent {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне; у персональных проектов отсутствует"""
+  id: Int
+
+  """Префикс проекта"""
+  prefix: String!
+
+  """Счетчик задач проекта"""
+  issue_counter: Int!
+
+  """Статус проекта"""
+  status: CapitalProjectStatus!
+
+  """Приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш родительского проекта"""
+  parent_hash: String!
+
+  """Название родительского проекта"""
+  parent_title: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String!
+
+  """Открыт ли проект"""
+  is_opened: Boolean!
+
+  """Запланирован ли проект"""
+  is_planed: Boolean!
+
+  """Находится ли проект или компонент в архиве (off-chain)"""
+  is_archived: Boolean!
+
+  """Мастер проекта"""
+  master: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-информация проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+
+  """
+  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
+  """
+  development_repository_url: String
+
+  """
+  Происхождение проекта: blockchain (кооперативный) или local (персональный)
+  """
+  origin: String!
+
+  """Владелец персонального проекта"""
+  local_owner: String
+
+  """Хэш корневой версии линейки компонента (серия версий)"""
+  series_hash: String
+
+  """Хэш предыдущей версии компонента в линейке"""
+  previous_version_hash: String
+
+  """Мажорный номер юридической версии компонента (X в X.Y)"""
+  version_major: Int
+
+  """Минорный номер юридической версии компонента (Y в X.Y)"""
+  version_minor: Int
+
+  """Базовое название компонента без суффикса версии vX.Y"""
+  base_title: String
+
+  """Дата создания"""
+  created_at: String!
+
+  """Счетчики участников проекта"""
+  counts: CapitalProjectCountsData!
+
+  """Плановые показатели проекта"""
+  plan: CapitalProjectPlanPool!
+
+  """Фактические показатели проекта"""
+  fact: CapitalProjectFactPool!
+
+  """Данные CRPS для распределения наград проекта"""
+  crps: CapitalProjectCrpsData!
+
+  """Данные голосования по методу Водянова"""
+  voting: CapitalProjectVotingData!
+
+  """Права доступа текущего пользователя к проекту"""
+  permissions: CapitalProjectPermissions!
+}
+
+"""Проект в системе CAPITAL с компонентами"""
+type CapitalProject {
+  """Внутренний ID базы данных"""
+  _id: String!
+
+  """Флаг присутствия записи в блокчейне"""
+  present: Boolean!
+
+  """Номер блока крайней синхронизации с блокчейном"""
+  block_num: Float
+
+  """Дата создания записи"""
+  _created_at: DateTime!
+
+  """Дата последнего обновления записи"""
+  _updated_at: DateTime!
+
+  """ID в блокчейне; у персональных проектов отсутствует"""
+  id: Int
+
+  """Префикс проекта"""
+  prefix: String!
+
+  """Счетчик задач проекта"""
+  issue_counter: Int!
+
+  """Статус проекта"""
+  status: CapitalProjectStatus!
+
+  """Приоритет проекта или компонента"""
+  priority: CapitalProjectPriority!
+
+  """
+  Редакция содержимого (title/description); передаётся как base_rev при сохранении
+  """
+  content_rev: Int!
+
+  """Хеш проекта"""
+  project_hash: String!
+
+  """Название кооператива"""
+  coopname: String!
+
+  """Хеш родительского проекта"""
+  parent_hash: String!
+
+  """Название родительского проекта"""
+  parent_title: String
+
+  """Статус из блокчейна"""
+  blockchain_status: String!
+
+  """Открыт ли проект"""
+  is_opened: Boolean!
+
+  """Запланирован ли проект"""
+  is_planed: Boolean!
+
+  """Находится ли проект или компонент в архиве (off-chain)"""
+  is_archived: Boolean!
+
+  """Мастер проекта"""
+  master: String!
+
+  """Название проекта"""
+  title: String!
+
+  """Описание проекта"""
+  description: String!
+
+  """Приглашение к проекту"""
+  invite: String!
+
+  """Мета-информация проекта"""
+  meta: String!
+
+  """Данные/шаблон проекта"""
+  data: String!
+
+  """
+  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
+  """
+  development_repository_url: String
+
+  """
+  Происхождение проекта: blockchain (кооперативный) или local (персональный)
+  """
+  origin: String!
+
+  """Владелец персонального проекта"""
+  local_owner: String
+
+  """Хэш корневой версии линейки компонента (серия версий)"""
+  series_hash: String
+
+  """Хэш предыдущей версии компонента в линейке"""
+  previous_version_hash: String
+
+  """Мажорный номер юридической версии компонента (X в X.Y)"""
+  version_major: Int
+
+  """Минорный номер юридической версии компонента (Y в X.Y)"""
+  version_minor: Int
+
+  """Базовое название компонента без суффикса версии vX.Y"""
+  base_title: String
+
+  """Дата создания"""
+  created_at: String!
+
+  """Счетчики участников проекта"""
+  counts: CapitalProjectCountsData!
+
+  """Плановые показатели проекта"""
+  plan: CapitalProjectPlanPool!
+
+  """Фактические показатели проекта"""
+  fact: CapitalProjectFactPool!
+
+  """Данные CRPS для распределения наград проекта"""
+  crps: CapitalProjectCrpsData!
+
+  """Данные голосования по методу Водянова"""
+  voting: CapitalProjectVotingData!
+
+  """Права доступа текущего пользователя к проекту"""
+  permissions: CapitalProjectPermissions!
+
+  """Массив проектов-компонентов"""
+  components: [CapitalProjectComponent!]!
+}
+
+type CapitalCreateComponentVersionResult {
+  """Созданный компонент новой версии"""
+  component: CapitalProject!
+
+  """Количество отправленных приглашений участникам предыдущей версии"""
+  invitations_created: Int!
+
+  """Количество перенесённых незавершённых задач без коммитов"""
+  moved_issues_count: Int!
+
+  """
+  Количество задач, оставшихся в исходной версии (выполненные или с коммитами)
+  """
+  skipped_issues_count: Int!
+
+  """Количество скопированных активных метрик компонента"""
+  copied_metrics_count: Int!
+}
+
+type CapitalRepositoryVersionStatus {
+  """Канонический URL репозитория"""
+  repository_url: String!
+
+  """Статус соответствия с юридической версией компонента"""
+  status: CapitalComponentVersionMatchStatus!
+
+  """Последний SemVer-тег репозитория (например v1.2.14)"""
+  latest_tag: String
+
+  """Версия из package.json или manifest.yaml в базовой ветке"""
+  manifest_version: String
+
+  """Имя файла манифеста (package.json или manifest.yaml)"""
+  manifest_file: String
+
+  """Активная техническая SemVer-версия, по которой выполнена сверка"""
+  effective_version: String
+
+  """Пояснение или текст ошибки чтения репозитория"""
+  message: String
+}
+
+"""
+Статус соответствия юридической версии компонента технической версии репозитория
+"""
+enum CapitalComponentVersionMatchStatus {
+  MATCHED
+  MISMATCH
+  UNSET
+  ERROR
+}
+
+type CapitalComponentVersionStatus {
+  """Хэш компонента"""
+  project_hash: String!
+
+  """Мажорный номер юридической версии компонента"""
+  version_major: Int
+
+  """Минорный номер юридической версии компонента"""
+  version_minor: Int
+
+  """Юридическая версия строкой (например 1.2)"""
+  legal_version: String
+
+  """Итоговый статус соответствия по всем привязанным репозиториям"""
+  overall_status: CapitalComponentVersionMatchStatus!
+
+  """Состояние по каждому привязанному Git-репозиторию"""
+  repositories: [CapitalRepositoryVersionStatus!]!
+}
+
+type CapitalRepositoryReleaseVersionVerdict {
+  """Пройден ли программный гейт релиза"""
+  ok: Boolean!
+
+  """Код результата проверки гейта"""
+  code: CapitalRepositoryReleaseGateCode!
+
+  """Человекочитаемое объяснение вердикта и подсказка к действию"""
+  message: String!
+
+  """Канонический URL репозитория"""
+  repository_url: String
+
+  """Проверяемая версия релиза"""
+  release_version: String
+
+  """Числовой ID найденного компонента Благороста"""
+  component_id: Int
+
+  """Хэш найденного компонента Благороста"""
+  component_hash: String
+
+  """Название найденного компонента"""
+  component_title: String
+
+  """Статус найденного компонента"""
+  component_status: String
+
+  """Юридическая версия компонента (X.Y)"""
+  legal_version: String
+}
+
+"""Машиночитаемый код вердикта программного гейта версии релиза"""
+enum CapitalRepositoryReleaseGateCode {
+  OK
+  VERSIONING_DISABLED
+  INVALID_VERSION
+  INVALID_REPOSITORY
+  COMPONENT_NOT_FOUND
+  COMPONENT_CLOSED
+  LEGAL_VERSION_UNSET
+  VERSION_MISMATCH
+  AMBIGUOUS_ACTIVE_COMPONENTS
+}
+
 """Редакция содержимого проекта/задачи/артефакта (без тела)"""
 type CapitalContentRevisionSummary {
   """Тип сущности"""
@@ -987,127 +1918,6 @@ enum CapitalFavoriteTargetType {
   ARTIFACT
 }
 
-"""
-Краткие сведения об активном приглашении пользователя в проект или компонент
-"""
-type CapitalProjectInvitationBrief {
-  """ID приглашения"""
-  _id: String!
-
-  """Роль, на которую приглашён пайщик"""
-  role: CapitalProjectInvitationRole!
-
-  """Имя пользователя, отправившего приглашение"""
-  invited_by: String!
-
-  """Отображаемое имя пригласившего"""
-  invited_by_display_name: String
-
-  """Опциональный текст приглашения"""
-  message: String
-
-  """Дата создания приглашения"""
-  created_at: DateTime!
-}
-
-"""Роль, на которую пайщика приглашают в проект или компонент"""
-enum CapitalProjectInvitationRole {
-  AUTHOR
-  EXECUTOR
-  MASTER
-}
-
-"""
-Приглашение пайщика на допуск к проекту или компоненту с назначением роли
-"""
-type CapitalProjectInvitation {
-  """ID приглашения"""
-  _id: String!
-
-  """Название кооператива"""
-  coopname: String!
-
-  """Хэш проекта или компонента"""
-  project_hash: String!
-
-  """Название проекта или компонента"""
-  project_title: String!
-
-  """Хэш родительского проекта (для компонента)"""
-  parent_hash: String
-
-  """Название родительского проекта (для компонента)"""
-  parent_title: String
-
-  """Имя приглашённого пайщика"""
-  username: String!
-
-  """Отображаемое имя приглашённого пайщика"""
-  username_display_name: String!
-
-  """Имя отправившего приглашение"""
-  invited_by: String!
-
-  """Отображаемое имя отправившего приглашение"""
-  invited_by_display_name: String!
-
-  """Назначаемая роль"""
-  role: CapitalProjectInvitationRole!
-
-  """Опциональное сообщение приглашения"""
-  message: String
-
-  """Текущий статус приглашения"""
-  status: CapitalProjectInvitationStatus!
-
-  """Хэш приложения допуска после принятия"""
-  appendix_hash: String
-
-  """Текст ошибки при автоназначении роли"""
-  error_message: String
-
-  """Дата создания"""
-  created_at: DateTime!
-
-  """Дата последнего обновления"""
-  updated_at: DateTime!
-
-  """Дата ответа пайщика"""
-  responded_at: DateTime
-
-  """Дата завершения обработки"""
-  resolved_at: DateTime
-}
-
-"""Статус приглашения на допуск к проекту или компоненту"""
-enum CapitalProjectInvitationStatus {
-  PENDING
-  AWAITING_APPROVAL
-  APPROVED
-  DECLINED
-  CHAIRMAN_DECLINED
-  REVOKED
-  ROLE_APPLY_FAILED
-}
-
-"""Итог приглашения пайщиков в проект или компонент"""
-type CapitalInviteToProjectResult {
-  """Число созданных новых приглашений"""
-  invited_count: Int!
-
-  """Число пайщиков, которым роль назначена сразу (допуск уже был)"""
-  assigned_immediately_count: Int!
-
-  """Число приглашений, привязанных к уже поданной заявке на допуск"""
-  awaiting_approval_count: Int!
-
-  """Число пропущенных пайщиков (роль или приглашение уже активны)"""
-  skipped_count: Int!
-
-  """Созданные или обновлённые приглашения"""
-  invitations: [CapitalProjectInvitation!]!
-}
-
 """Комментарий к проекту, компоненту или задаче"""
 type CapitalComment {
   """Идентификатор комментария"""
@@ -1453,642 +2263,6 @@ type CapitalIssueContributorFact {
 
   """Суммарные часы (committed + uncommitted)"""
   hours: Float!
-}
-
-"""Права доступа пользователя к проекту"""
-type CapitalProjectPermissions {
-  """Может ли редактировать проект (название, описание, мета и т.д.)"""
-  can_edit_project: Boolean!
-
-  """Может ли управлять задачами в проекте"""
-  can_manage_issues: Boolean!
-
-  """Может ли изменять статус проекта"""
-  can_change_project_status: Boolean!
-
-  """Может ли удалить проект"""
-  can_delete_project: Boolean!
-
-  """Может ли устанавливать мастера проекта"""
-  can_set_master: Boolean!
-
-  """Может ли управлять авторами проекта"""
-  can_manage_authors: Boolean!
-
-  """Может ли приглашать пайщиков в проект или компонент"""
-  can_invite_contributors: Boolean!
-
-  """Может ли устанавливать план проекта"""
-  can_set_plan: Boolean!
-
-  """Может ли устанавливать приоритет проекта или компонента"""
-  can_set_priority: Boolean!
-
-  """Может ли создавать требования к проекту"""
-  can_create_requirement: Boolean!
-
-  """Может ли редактировать требования к проекту"""
-  can_edit_requirement: Boolean!
-
-  """Может ли удалять требования к проекту"""
-  can_delete_requirement: Boolean!
-
-  """Может ли выполнять требования к проекту"""
-  can_complete_requirement: Boolean!
-
-  """Имеет ли подтвержденное приложение для проекта"""
-  has_clearance: Boolean!
-
-  """Есть ли запрос на получение допуска в рассмотрении"""
-  pending_clearance: Boolean!
-
-  """Активное входящее приглашение текущего пайщика в проект или компонент"""
-  pending_invitation: CapitalProjectInvitationBrief
-
-  """Имеет ли допуск к родительскому проекту (для компонента)"""
-  has_parent_clearance: Boolean!
-
-  """Может ли просматривать артефакты (требования) проекта/компонента"""
-  can_view_artifacts: Boolean!
-
-  """Является ли пользователь гостем (неавторизованным)"""
-  is_guest: Boolean!
-}
-
-"""Счетчики участников проекта"""
-type CapitalProjectCountsData {
-  """Общее количество уникальных участников"""
-  total_unique_participants: Int!
-
-  """Общее количество авторов"""
-  total_authors: Int!
-
-  """Общее количество координаторов"""
-  total_coordinators: Int!
-
-  """Общее количество создателей"""
-  total_creators: Int!
-
-  """Общее количество инвесторов"""
-  total_investors: Int!
-
-  """Общее количество проперторов"""
-  total_propertors: Int!
-
-  """Общее количество участников"""
-  total_contributors: Int!
-
-  """Общее количество коммитов"""
-  total_commits: Int!
-}
-
-"""Плановые показатели проекта"""
-type CapitalProjectPlanPool {
-  """Плановая стоимость часа работы"""
-  hour_cost: String!
-
-  """Плановые часы создателей"""
-  creators_hours: Int!
-
-  """Процент возврата базового пула"""
-  return_base_percent: Float!
-
-  """Процент использования инвестиций"""
-  use_invest_percent: Float!
-
-  """Базовый пул создателей"""
-  creators_base_pool: String!
-
-  """Базовый пул авторов"""
-  authors_base_pool: String!
-
-  """Базовый пул координаторов"""
-  coordinators_base_pool: String!
-
-  """Бонусный пул создателей"""
-  creators_bonus_pool: String!
-
-  """Бонусный пул авторов"""
-  authors_bonus_pool: String!
-
-  """Бонусный пул участников"""
-  contributors_bonus_pool: String!
-
-  """Целевой пул расходов"""
-  target_expense_pool: String!
-
-  """Инвестиционный пул"""
-  invest_pool: String!
-
-  """Инвестиционный пул координаторов"""
-  coordinators_investment_pool: String!
-
-  """Программный инвестиционный пул"""
-  program_invest_pool: String!
-
-  """Общий объем полученных инвестиций"""
-  total_received_investments: String!
-
-  """Общий генерационный пул"""
-  total_generation_pool: String!
-
-  """Общая сумма"""
-  total: String!
-
-  """Общая сумма"""
-  total_with_investments: String!
-}
-
-"""Фактические показатели проекта"""
-type CapitalProjectFactPool {
-  """Стоимость часа работы"""
-  hour_cost: String!
-
-  """Часы создателей"""
-  creators_hours: Int!
-
-  """Процент возврата базового пула"""
-  return_base_percent: Float!
-
-  """Процент использования инвестиций"""
-  use_invest_percent: Float!
-
-  """Базовый пул создателей"""
-  creators_base_pool: String!
-
-  """Базовый пул авторов"""
-  authors_base_pool: String!
-
-  """Базовый пул координаторов"""
-  coordinators_base_pool: String!
-
-  """Имущественный базовый пул"""
-  property_base_pool: String!
-
-  """Бонусный пул создателей"""
-  creators_bonus_pool: String!
-
-  """Бонусный пул авторов"""
-  authors_bonus_pool: String!
-
-  """Бонусный пул участников"""
-  contributors_bonus_pool: String!
-
-  """Целевой пул расходов"""
-  target_expense_pool: String!
-
-  """Накопленный пул расходов"""
-  accumulated_expense_pool: String!
-
-  """Использованный пул расходов"""
-  used_expense_pool: String!
-
-  """Инвестиционный пул"""
-  invest_pool: String!
-
-  """Инвестиционный пул координаторов"""
-  coordinators_investment_pool: String!
-
-  """Программный инвестиционный пул"""
-  program_invest_pool: String!
-
-  """Общий объем полученных инвестиций"""
-  total_received_investments: String!
-
-  """Общий объем использованных инвестиций"""
-  total_used_investments: String!
-
-  """Общий объем возвращенных инвестиций"""
-  total_returned_investments: String!
-
-  """Общий генерационный пул"""
-  total_generation_pool: String!
-
-  """Общий объем взноса старших участников"""
-  total_contribution: String!
-
-  """Общая сумма"""
-  total: String!
-
-  """Общий объем взноса старших участников"""
-  total_with_investments: String!
-}
-
-"""Данные CRPS для распределения наград проекта"""
-type CapitalProjectCrpsData {
-  """Общее количество частью участников капитала"""
-  total_capital_contributors_shares: String!
-
-  """Накопительный коэффициент вознаграждения за базовый взнос авторов"""
-  author_base_cumulative_reward_per_share: Float!
-
-  """Накопительный коэффициент вознаграждения за бонусный взнос авторов"""
-  author_bonus_cumulative_reward_per_share: Float!
-
-  """Накопительный коэффициент вознаграждения участников"""
-  contributor_cumulative_reward_per_share: Float!
-}
-
-"""Суммы голосования проекта"""
-type CapitalProjectVotingAmounts {
-  """Равномерное распределение среди авторов"""
-  authors_equal_spread: String!
-
-  """Прямое распределение среди создателей"""
-  creators_direct_spread: String!
-
-  """Бонусы авторов при голосовании"""
-  authors_bonuses_on_voting: String!
-
-  """Бонусы создателей при голосовании"""
-  creators_bonuses_on_voting: String!
-
-  """Общий пул голосования"""
-  total_voting_pool: String!
-
-  """Активная сумма голосования"""
-  active_voting_amount: String!
-
-  """Равная сумма голосования"""
-  equal_voting_amount: String!
-
-  """Равная сумма на автора"""
-  authors_equal_per_author: String!
-}
-
-"""Данные голосования по методу Водянова"""
-type CapitalProjectVotingData {
-  """Общее количество участников голосования"""
-  total_voters: Int!
-
-  """Количество полученных голосов"""
-  votes_received: Int!
-
-  """Процент голосования авторов"""
-  authors_voting_percent: Float!
-
-  """Процент голосования создателей"""
-  creators_voting_percent: Float!
-
-  """Дата окончания голосования"""
-  voting_deadline: String!
-
-  """Суммы голосования"""
-  amounts: CapitalProjectVotingAmounts!
-}
-
-"""Базовый проект в системе CAPITAL"""
-type CapitalBaseCapitalProject {
-  """Внутренний ID базы данных"""
-  _id: String!
-
-  """Флаг присутствия записи в блокчейне"""
-  present: Boolean!
-
-  """Номер блока крайней синхронизации с блокчейном"""
-  block_num: Float
-
-  """Дата создания записи"""
-  _created_at: DateTime!
-
-  """Дата последнего обновления записи"""
-  _updated_at: DateTime!
-
-  """ID в блокчейне; у персональных проектов отсутствует"""
-  id: Int
-
-  """Префикс проекта"""
-  prefix: String!
-
-  """Счетчик задач проекта"""
-  issue_counter: Int!
-
-  """Статус проекта"""
-  status: CapitalProjectStatus!
-
-  """Приоритет проекта или компонента"""
-  priority: CapitalProjectPriority!
-
-  """
-  Редакция содержимого (title/description); передаётся как base_rev при сохранении
-  """
-  content_rev: Int!
-
-  """Хеш проекта"""
-  project_hash: String!
-
-  """Название кооператива"""
-  coopname: String!
-
-  """Хеш родительского проекта"""
-  parent_hash: String!
-
-  """Название родительского проекта"""
-  parent_title: String
-
-  """Статус из блокчейна"""
-  blockchain_status: String!
-
-  """Открыт ли проект"""
-  is_opened: Boolean!
-
-  """Запланирован ли проект"""
-  is_planed: Boolean!
-
-  """Мастер проекта"""
-  master: String!
-
-  """Название проекта"""
-  title: String!
-
-  """Описание проекта"""
-  description: String!
-
-  """Приглашение к проекту"""
-  invite: String!
-
-  """Мета-информация проекта"""
-  meta: String!
-
-  """Данные/шаблон проекта"""
-  data: String!
-
-  """
-  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
-  """
-  development_repository_url: String
-
-  """
-  Происхождение проекта: blockchain (кооперативный) или local (персональный)
-  """
-  origin: String!
-
-  """Владелец персонального проекта"""
-  local_owner: String
-
-  """Дата создания"""
-  created_at: String!
-
-  """Счетчики участников проекта"""
-  counts: CapitalProjectCountsData!
-
-  """Плановые показатели проекта"""
-  plan: CapitalProjectPlanPool!
-
-  """Фактические показатели проекта"""
-  fact: CapitalProjectFactPool!
-
-  """Данные CRPS для распределения наград проекта"""
-  crps: CapitalProjectCrpsData!
-
-  """Данные голосования по методу Водянова"""
-  voting: CapitalProjectVotingData!
-
-  """Права доступа текущего пользователя к проекту"""
-  permissions: CapitalProjectPermissions!
-}
-
-"""Статусы проекта в системе CAPITAL"""
-enum CapitalProjectStatus {
-  PENDING
-  ACTIVE
-  VOTING
-  RESULT
-  FINALIZED
-  UNDEFINED
-}
-
-"""Приоритет проекта или компонента в системе CAPITAL"""
-enum CapitalProjectPriority {
-  URGENT
-  HIGH
-  MEDIUM
-  LOW
-}
-
-"""Проект-компонент в системе CAPITAL"""
-type CapitalProjectComponent {
-  """Внутренний ID базы данных"""
-  _id: String!
-
-  """Флаг присутствия записи в блокчейне"""
-  present: Boolean!
-
-  """Номер блока крайней синхронизации с блокчейном"""
-  block_num: Float
-
-  """Дата создания записи"""
-  _created_at: DateTime!
-
-  """Дата последнего обновления записи"""
-  _updated_at: DateTime!
-
-  """ID в блокчейне; у персональных проектов отсутствует"""
-  id: Int
-
-  """Префикс проекта"""
-  prefix: String!
-
-  """Счетчик задач проекта"""
-  issue_counter: Int!
-
-  """Статус проекта"""
-  status: CapitalProjectStatus!
-
-  """Приоритет проекта или компонента"""
-  priority: CapitalProjectPriority!
-
-  """
-  Редакция содержимого (title/description); передаётся как base_rev при сохранении
-  """
-  content_rev: Int!
-
-  """Хеш проекта"""
-  project_hash: String!
-
-  """Название кооператива"""
-  coopname: String!
-
-  """Хеш родительского проекта"""
-  parent_hash: String!
-
-  """Название родительского проекта"""
-  parent_title: String
-
-  """Статус из блокчейна"""
-  blockchain_status: String!
-
-  """Открыт ли проект"""
-  is_opened: Boolean!
-
-  """Запланирован ли проект"""
-  is_planed: Boolean!
-
-  """Мастер проекта"""
-  master: String!
-
-  """Название проекта"""
-  title: String!
-
-  """Описание проекта"""
-  description: String!
-
-  """Приглашение к проекту"""
-  invite: String!
-
-  """Мета-информация проекта"""
-  meta: String!
-
-  """Данные/шаблон проекта"""
-  data: String!
-
-  """
-  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
-  """
-  development_repository_url: String
-
-  """
-  Происхождение проекта: blockchain (кооперативный) или local (персональный)
-  """
-  origin: String!
-
-  """Владелец персонального проекта"""
-  local_owner: String
-
-  """Дата создания"""
-  created_at: String!
-
-  """Счетчики участников проекта"""
-  counts: CapitalProjectCountsData!
-
-  """Плановые показатели проекта"""
-  plan: CapitalProjectPlanPool!
-
-  """Фактические показатели проекта"""
-  fact: CapitalProjectFactPool!
-
-  """Данные CRPS для распределения наград проекта"""
-  crps: CapitalProjectCrpsData!
-
-  """Данные голосования по методу Водянова"""
-  voting: CapitalProjectVotingData!
-
-  """Права доступа текущего пользователя к проекту"""
-  permissions: CapitalProjectPermissions!
-}
-
-"""Проект в системе CAPITAL с компонентами"""
-type CapitalProject {
-  """Внутренний ID базы данных"""
-  _id: String!
-
-  """Флаг присутствия записи в блокчейне"""
-  present: Boolean!
-
-  """Номер блока крайней синхронизации с блокчейном"""
-  block_num: Float
-
-  """Дата создания записи"""
-  _created_at: DateTime!
-
-  """Дата последнего обновления записи"""
-  _updated_at: DateTime!
-
-  """ID в блокчейне; у персональных проектов отсутствует"""
-  id: Int
-
-  """Префикс проекта"""
-  prefix: String!
-
-  """Счетчик задач проекта"""
-  issue_counter: Int!
-
-  """Статус проекта"""
-  status: CapitalProjectStatus!
-
-  """Приоритет проекта или компонента"""
-  priority: CapitalProjectPriority!
-
-  """
-  Редакция содержимого (title/description); передаётся как base_rev при сохранении
-  """
-  content_rev: Int!
-
-  """Хеш проекта"""
-  project_hash: String!
-
-  """Название кооператива"""
-  coopname: String!
-
-  """Хеш родительского проекта"""
-  parent_hash: String!
-
-  """Название родительского проекта"""
-  parent_title: String
-
-  """Статус из блокчейна"""
-  blockchain_status: String!
-
-  """Открыт ли проект"""
-  is_opened: Boolean!
-
-  """Запланирован ли проект"""
-  is_planed: Boolean!
-
-  """Мастер проекта"""
-  master: String!
-
-  """Название проекта"""
-  title: String!
-
-  """Описание проекта"""
-  description: String!
-
-  """Приглашение к проекту"""
-  invite: String!
-
-  """Мета-информация проекта"""
-  meta: String!
-
-  """Данные/шаблон проекта"""
-  data: String!
-
-  """
-  URL репозитория разработки (GitHub) для опроса маркеров коммитов; только БД
-  """
-  development_repository_url: String
-
-  """
-  Происхождение проекта: blockchain (кооперативный) или local (персональный)
-  """
-  origin: String!
-
-  """Владелец персонального проекта"""
-  local_owner: String
-
-  """Дата создания"""
-  created_at: String!
-
-  """Счетчики участников проекта"""
-  counts: CapitalProjectCountsData!
-
-  """Плановые показатели проекта"""
-  plan: CapitalProjectPlanPool!
-
-  """Фактические показатели проекта"""
-  fact: CapitalProjectFactPool!
-
-  """Данные CRPS для распределения наград проекта"""
-  crps: CapitalProjectCrpsData!
-
-  """Данные голосования по методу Водянова"""
-  voting: CapitalProjectVotingData!
-
-  """Права доступа текущего пользователя к проекту"""
-  permissions: CapitalProjectPermissions!
-
-  """Массив проектов-компонентов"""
-  components: [CapitalProjectComponent!]!
 }
 
 """Данные amounts коммита"""
@@ -3622,6 +3796,21 @@ type Query {
   """Получение проекта по хешу с компонентами"""
   capitalProject(data: CapitalGetProjectInput!): CapitalProject
 
+  """
+  Статус соответствия юридической версии компонента техническим версиям привязанных Git-репозиториев
+  """
+  capitalGetComponentVersionStatus(data: CapitalGetComponentVersionStatusInput!): CapitalComponentVersionStatus!
+
+  """
+  Режим управления версиями компонентов в настройках приложения Благорост
+  """
+  capitalComponentVersioningMode: CapitalComponentVersioningMode!
+
+  """
+  Открытая программная проверка соответствия версии релиза (X.Y.Z) юридической версии активного компонента
+  """
+  capitalVerifyRepositoryReleaseVersion(data: CapitalVerifyRepositoryReleaseVersionInput!): CapitalRepositoryReleaseVersionVerdict!
+
   """Получение проекта с полными отношениями по хешу проекта"""
   capitalProjectWithRelations(data: CapitalGetProjectWithRelationsInput!): CapitalProject
 
@@ -4403,6 +4592,11 @@ input CapitalProjectFilter {
   Показывать только проекты и компоненты, документы которых доступны пайщику: где он ведущий или получил допуск. Председателю и члену совета видно всё
   """
   only_with_artifact_access: Boolean
+
+  """
+  Фильтр по признаку архивации: не передан — все, false — только активные, true — только архивные
+  """
+  is_archived: Boolean
 }
 
 input CapitalGetProjectInput {
@@ -4411,6 +4605,37 @@ input CapitalGetProjectInput {
 
   """Хеш родительского проекта для фильтрации компонентов"""
   parent_hash: String
+}
+
+input CapitalGetComponentVersionStatusInput {
+  """Хэш компонента"""
+  project_hash: String!
+
+  """Игнорировать краткосрочный кэш опроса Git"""
+  force_refresh: Boolean = false
+}
+
+"""
+Режим управления юридическими версиями компонентов в настройках приложения Благорост
+"""
+enum CapitalComponentVersioningMode {
+  DISABLED
+  MANUAL
+  RELEASE_SYNC
+}
+
+input CapitalVerifyRepositoryReleaseVersionInput {
+  """URL репозитория (GitHub/Gitea) или owner/repo"""
+  repository_url: String!
+
+  """Целевая SemVer-версия релиза (например 1.2.14 или v1.2.14)"""
+  release_version: String!
+
+  """Имя кооператива (по умолчанию текущий кооператив узла)"""
+  coopname: String
+
+  """Допускать пререлизный суффикс (-dev.N); для testnet/prod всегда false"""
+  allow_prerelease: Boolean = false
 }
 
 input CapitalGetProjectWithRelationsInput {
@@ -4952,6 +5177,11 @@ type Mutation {
   """
   capitalSetProjectPriority(data: CapitalSetCapitalProjectPriorityInput!): CapitalProject!
 
+  """
+  Архивация или возврат из архива проекта или компонента (хранится только в базе данных)
+  """
+  capitalSetProjectArchived(data: CapitalSetProjectArchivedInput!): CapitalProject!
+
   """Сохранение URL репозитория разработки проекта/компонента (только БД)"""
   capitalSetProjectDevelopmentRepositoryUrl(data: CapitalSetCapitalProjectDevelopmentRepositoryUrlInput!): CapitalProject!
 
@@ -4974,6 +5204,16 @@ type Mutation {
 
   """Удаление проекта в CAPITAL контракте"""
   capitalDeleteProject(data: CapitalDeleteProjectInput!): Transaction!
+
+  """
+  Создание новой юридической версии компонента с переносом настроек, команды и незакоммиченных задач
+  """
+  capitalCreateComponentVersion(data: CapitalCreateComponentVersionInput!): CapitalCreateComponentVersionResult!
+
+  """
+  Задание или выравнивание юридической версии (major.minor) открытого компонента
+  """
+  capitalSetComponentVersion(data: CapitalSetComponentVersionInput!): CapitalProject!
 
   """Создание проектного имущественного взноса в CAPITAL контракте"""
   capitalCreateProjectProperty(data: CapitalCreateProjectPropertyInput!): Transaction!
@@ -6688,6 +6928,14 @@ input CapitalSetCapitalProjectPriorityInput {
   priority: CapitalProjectPriority!
 }
 
+input CapitalSetProjectArchivedInput {
+  """Хэш проекта или компонента"""
+  project_hash: String!
+
+  """true — переместить в архив, false — вернуть из архива"""
+  is_archived: Boolean!
+}
+
 input CapitalSetCapitalProjectDevelopmentRepositoryUrlInput {
   """Хэш проекта или компонента"""
   project_hash: String!
@@ -6744,6 +6992,60 @@ input CapitalDeleteProjectInput {
 
   """Хэш проекта"""
   project_hash: String!
+}
+
+input CapitalCreateComponentVersionInput {
+  """Хэш исходного компонента, от которого создаётся следующая версия"""
+  source_project_hash: String!
+
+  """Мажорный номер новой юридической версии (X в X.Y, целое >= 0)"""
+  version_major: Int!
+
+  """Минорный номер новой юридической версии (Y в X.Y, целое >= 0)"""
+  version_minor: Int!
+
+  """
+  Базовое название компонента без суффикса версии (если не задано — наследуется от исходного)
+  """
+  base_title: String
+
+  """Описание новой версии (по умолчанию копируется из исходной)"""
+  description: String
+
+  """Приглашение новой версии (по умолчанию копируется из исходной)"""
+  invite: String
+
+  """
+  Отправить приглашения в новую версию мастеру, соавторам и исполнителям исходного компонента
+  """
+  copy_team_invitations: Boolean = true
+
+  """
+  Перенести незавершённые задачи без закоммиченного времени и использованных Git-коммитов
+  """
+  move_unfinished_issues: Boolean = true
+
+  """Скопировать активные метрики компонента"""
+  copy_metrics: Boolean = true
+
+  """Скопировать привязанные URL Git-репозиториев"""
+  copy_development_repository_url: Boolean = true
+}
+
+input CapitalSetComponentVersionInput {
+  """Хэш открытого компонента"""
+  project_hash: String!
+
+  """Мажорный номер юридической версии (X в X.Y)"""
+  version_major: Int!
+
+  """Минорный номер юридической версии (Y в X.Y)"""
+  version_minor: Int!
+
+  """
+  Базовое название компонента без суффикса версии (если не задано — извлекается из текущего)
+  """
+  base_title: String
 }
 
 input CapitalCreateProjectPropertyInput {
