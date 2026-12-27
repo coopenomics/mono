@@ -1,7 +1,8 @@
 // Сценарий: повестка совета — вопрос о новой редакции шаблона документа от
-// голосования до утверждения председателем. Вопрос ставит фаза
-// soviet:02-propose (либо председатель в сценарии документов), голоса членов
-// совета Петра и Анны — фаза soviet:02-votes.
+// голосования до утверждения председателем. В полном прогоне вопрос ставит
+// председатель в сценарии документов (галочка шаблона → «Утвердить выбранные»);
+// если сценарий запущен отдельно, фаза soviet:02-propose готовит вопрос здесь.
+// Голоса членов совета Петра и Анны — фаза soviet:02-votes.
 
 import { env, loginAsChairman } from '../../lib/harness.mjs';
 import { runPrepare } from '../../lib/prepare.mjs';
@@ -14,12 +15,17 @@ export const meta = {
   docPath: 'new/council/agenda.md',
   assetsDir: 'assets/new/council/agenda',
   role: 'chairman',
-  prepare: ['soviet:02-propose', 'soviet:04-expense'],
+  prepare: ['soviet:04-expense'],
 };
 
 const SOVIET = (p) => `${env.APP_PREFIX}/${env.COOPNAME}/soviet/${p}`;
 
 export default async ({ page, context, shot, expect }) => {
+  // Не в meta.prepare: общий prepare сюиты выполняется до всех сценариев и
+  // вынес бы шаблон на совет раньше, чем сценарий документов снимет его с
+  // галочкой выбора. Здесь фаза идемпотентна: после сценария документов
+  // вопрос уже в повестке, и повторный вызов ничего не делает.
+  runPrepare(['soviet:02-propose'], { log: (m) => console.log(`    ${m}`) });
   await loginAsChairman(page, context);
   await settleAfterLogin(page);
   await openPage(page, SOVIET('agenda'), null);
