@@ -22,7 +22,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
     workspace: 'participant',
     extension_name: 'participant',
     title: t('participant.install.title'),
-    icon: 'fa-solid fa-user',
+    icon: 'person',
     defaultRoute: 'wallet', // Маршрут по умолчанию для рабочего стола пайщика
     // Страницы стола называют право из таблицы прав ядра (`requires`). Права
     // «для всех» (`Cooperative:read`, `MembershipExit:confirm`) сервер выдаёт и
@@ -31,7 +31,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
       {
         meta: {
           title: t('participant.install.title'),
-          icon: 'fa-solid fa-id-card',
+          icon: 'badge',
           requires: 'Account:read:own',
         },
         path: '/:coopname/user',
@@ -40,7 +40,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
           {
             meta: {
               title: t('participant.install.walletTitle'),
-              icon: 'fa-solid fa-wallet',
+              icon: 'account_balance_wallet',
               requires: 'Wallet:read:own',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -69,7 +69,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
           {
             meta: {
               title: t('participant.install.identityTitle'),
-              icon: 'fa-solid fa-user',
+              icon: 'person',
               requires: 'Account:read:own',
               agreements: agreementsBase,
             },
@@ -181,7 +181,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
           {
             meta: {
               title: t('participant.install.documentsTitle'),
-              icon: 'fa-solid fa-file-invoice',
+              icon: 'description',
               requires: 'Document:read:own',
               requiresAuth: true,
             },
@@ -206,7 +206,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
           {
             meta: {
               title: t('participant.install.paymentsTitle'),
-              icon: 'fa-solid fa-money-bill-transfer',
+              icon: 'payments',
               requires: 'Payment:read:own',
               requiresAuth: true,
             },
@@ -217,7 +217,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
           {
             meta: {
               title: t('participant.install.meetingsTitle'),
-              icon: 'fa-solid fa-users-between-lines',
+              icon: 'groups',
               requires: 'Meet:read',
               requiresAuth: true,
             },
@@ -231,7 +231,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 component: markRaw(MeetDetailsPage),
                 meta: {
                   title: t('participant.install.meetingDetailsTitle'),
-                  icon: 'fa-solid fa-users-between-lines',
+                  icon: 'groups',
                   requires: 'Meet:read',
                   requiresAuth: true,
                 },
@@ -244,7 +244,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ContactsPage),
             meta: {
               title: t('participant.install.contactsTitle'),
-              icon: 'fa-solid fa-info',
+              icon: 'info',
               requires: 'Cooperative:read',
               // Контакты кооператива открыты гостю (09.12.2026).
               guest: true,
@@ -270,7 +270,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
           {
             meta: {
               title: t('participant.install.supportTitle'),
-              icon: 'fa-solid fa-headset',
+              icon: 'support_agent',
               requires: 'Account:read:own',
               requiresAuth: true,
               action: 'toggleSupportChat',

@@ -10,16 +10,18 @@ BaseButton(
   template(#icon-left)
     q-icon(name='arrow_downward', size='18px')
   | {{ short ? $t('wallet.withdrawButton.submitLabel') : $t('wallet.withdrawButton.buttonLabel') }}
-q-btn(
+BaseButton(
   v-else-if='walletStore.isWalletAgreementSigned',
-  @click='showDialog = true',
-  color='accent',
-  flat,
-  dense,
-  size='sm'
+  variant='ghost',
+  size='sm',
+  icon-only,
+  :aria-label='$t("wallet.withdrawButton.submitLabel")',
+  @click='showDialog = true'
 )
-  q-icon(name='arrow_downward')
-  q-tooltip {{ $t('wallet.withdrawButton.submitLabel') }}
+  template(#icon-left)
+    q-icon(name='arrow_downward', size='18px')
+  template(#menu)
+    q-tooltip {{ $t('wallet.withdrawButton.submitLabel') }}
 
 
 BaseDialog(
@@ -59,7 +61,8 @@ BaseDialog(
     BaseButton(variant='ghost', type='button', :disabled='isSubmitting', @click='clear') {{ $t('common.action.cancel') }}
     BaseButton(variant='primary', type='button', :loading='isSubmitting', :disabled='!isFormValid', @click='handlerSubmit') {{ $t('wallet.withdrawButton.confirm') }}
 </template>
-<script setup lang="ts">import { t } from 'src/shared/i18n';
+<script setup lang="ts">
+import { t } from 'src/shared/i18n';
 
 interface Props {
   micro?: boolean;

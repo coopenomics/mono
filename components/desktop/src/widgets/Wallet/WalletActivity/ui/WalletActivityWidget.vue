@@ -34,18 +34,18 @@
   //- нажатие на карточку кошелька (слово владельца 09.12.2026). Строка истории
   //- открывает подробности второй панелью поверх.
   DetailsDrawer(v-model='historyOpen', :title='$t("wallet.walletActivity.historyTitle")', :width='520')
-    //- Шапка — сам кошелёк: название, назначение и остаток крупно с подписью;
-    //- ниже лента движений по образцу выплат поставщику: операция и дата
-    //- слева, сумма со знаком справа (канон «Лента коротких записей с суммой»).
+    //- Шапка — сам кошелёк: название, назначение, крупный остаток и спокойная
+    //- подпись под числом (канон DetailsDrawer: без капс-eyebrow над суммой).
     .wallet-history__head(v-if='walletHistoryHead')
       .wallet-history__name {{ walletHistoryHead.title }}
       .wallet-history__desc(v-if='walletHistoryHead.subtitle') {{ walletHistoryHead.subtitle }}
-      .t-eyebrow.wallet-history__eyebrow {{ $t('wallet.walletActivity.balanceLabel') }}
-      .wallet-history__balance
-        | {{ walletHistoryHead.balance }}
-        span.wallet-history__ccy {{ walletHistoryHead.symbol }}
+      .wallet-history__balance-block
+        .wallet-history__balance
+          | {{ walletHistoryHead.balance }}
+          span.wallet-history__ccy {{ walletHistoryHead.symbol }}
+        .wallet-history__balance-label {{ $t('wallet.walletActivity.balanceLabel') }}
 
-    .t-eyebrow.wallet-history__eyebrow {{ $t('wallet.walletActivity.historyListTitle') }}
+    .wallet-history__section-title {{ $t('wallet.walletActivity.historyListTitle') }}
     .wallet-history__list(v-if='historyFirstLoad')
       .wallet-history__item(v-for='n in 4', :key='n')
         .wallet-history__main
@@ -86,9 +86,8 @@
       //- однострочной шапке панели, где оно обрезалось бы многоточием.
       .wallet-activity__drawer-heading(v-if='drawer.heading') {{ drawer.heading }}
       .wallet-activity__drawer-amount
-        .t-muted {{ drawer.amountLabel }}
         .wallet-activity__drawer-sum(:class='drawer.tone ? `wallet-history__sum--${drawer.tone}` : ""') {{ drawer.amount }}
-        .t-muted(v-if='drawer.effect') {{ drawer.effect }}
+        .t-meta {{ drawer.effect || drawer.amountLabel }}
         BaseBadge.wallet-activity__drawer-badge(v-if='drawer.state', :variant='STATE_VARIANTS[drawer.state]') {{ $t(`wallet.walletActivity.state.${drawer.state}`) }}
       .wallet-activity__drawer-group
         DataRow(align='spread', :label='$t("wallet.walletActivity.column.date")', :value='formatDateToLocalTimezone(drawer.at, "DD.MM.YYYY HH:mm")')
@@ -456,32 +455,45 @@ useLiveReload(
   line-height: var(--p-lh-body-sm);
 }
 
-.wallet-history__eyebrow {
-  margin-top: var(--p-3);
-  color: var(--p-ink-3);
+.wallet-history__balance-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--p-4);
 }
 
 .wallet-history__balance {
-  font-size: var(--p-fs-h2);
-  font-weight: 700;
+  font-size: var(--p-fs-h1);
+  font-weight: 600;
+  line-height: var(--p-lh-h1);
+  letter-spacing: -0.018em;
   font-variant-numeric: tabular-nums;
   color: var(--p-ink);
 }
 
+.wallet-history__balance-label {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-2);
+}
+
 .wallet-history__ccy {
   margin-left: var(--p-2);
-  font-size: var(--p-fs-body-sm);
+  font-size: var(--p-fs-h2);
   font-weight: 500;
   color: var(--p-ink-3);
+}
+
+.wallet-history__section-title {
+  font-size: var(--p-fs-body-sm);
+  font-weight: 600;
+  color: var(--p-ink-2);
+  margin-bottom: var(--p-2);
 }
 
 .wallet-history__list {
   display: flex;
   flex-direction: column;
-  margin-top: var(--p-2);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
-  overflow: hidden;
+  border-top: 1px solid var(--p-line);
 }
 
 .wallet-history__item {
@@ -490,10 +502,11 @@ useLiveReload(
   align-items: center;
   gap: var(--p-3);
   width: 100%;
-  padding: var(--p-3) var(--p-4);
+  padding: var(--p-3) var(--p-2);
   border: 0;
   border-bottom: 1px solid var(--p-line);
-  background: var(--p-surface);
+  border-radius: var(--p-r-xs);
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -501,12 +514,13 @@ useLiveReload(
   transition: background var(--p-dur-base);
 }
 
-.wallet-history__item:last-child {
-  border-bottom: 0;
-}
-
 .wallet-history__item:hover {
   background: var(--p-surface-2);
+}
+
+.wallet-history__item:focus-visible {
+  outline: none;
+  box-shadow: var(--p-focus-ring);
 }
 
 .wallet-history__main {
@@ -568,20 +582,6 @@ useLiveReload(
 .wallet-activity__section {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3);
-}
-
-.wallet-activity__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--p-3);
-}
-
-.wallet-activity__filter {
-  display: flex;
-  align-items: center;
   gap: var(--p-3);
 }
 
@@ -679,8 +679,10 @@ useLiveReload(
 }
 
 .wallet-activity__drawer-sum {
-  font-size: var(--p-fs-h2);
-  font-weight: 700;
+  font-size: var(--p-fs-h1);
+  font-weight: 600;
+  line-height: var(--p-lh-h1);
+  letter-spacing: -0.018em;
   color: var(--p-ink);
   font-variant-numeric: tabular-nums;
 }
