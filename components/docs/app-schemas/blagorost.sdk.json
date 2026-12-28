@@ -876,6 +876,36 @@
       "module": "src/sdk/mutations/capital/updateStory.ts",
       "kind": "mutation",
       "has_input": true
+    },
+    "capitalComponentVersioningMode": {
+      "sdk_path": "Queries.Capital.GetComponentVersioningMode",
+      "module": "src/sdk/queries/capital/getComponentVersioningMode.ts",
+      "kind": "query",
+      "has_input": false
+    },
+    "capitalGetComponentVersionStatus": {
+      "sdk_path": "Queries.Capital.GetComponentVersionStatus",
+      "module": "src/sdk/queries/capital/getComponentVersionStatus.ts",
+      "kind": "query",
+      "has_input": true
+    },
+    "capitalCreateComponentVersion": {
+      "sdk_path": "Mutations.Capital.CreateComponentVersion",
+      "module": "src/sdk/mutations/capital/createComponentVersion.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetComponentVersion": {
+      "sdk_path": "Mutations.Capital.SetComponentVersion",
+      "module": "src/sdk/mutations/capital/setComponentVersion.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
+    "capitalSetProjectArchived": {
+      "sdk_path": "Mutations.Capital.SetProjectArchived",
+      "module": "src/sdk/mutations/capital/setProjectArchived.ts",
+      "kind": "mutation",
+      "has_input": true
     }
   }
 }
