@@ -79,4 +79,12 @@ describe('verifyDocumentOffline: backward-валидность (Story 2.5)', () 
     const res = await verifyDocumentOffline({ jws: `${h}.${p}.${sig}`, signedAtBlock: 1, authority })
     expect(res.reason).toBe('unsupported_alg')
   })
+
+  it('заголовок не объект (null) → malformed_jws, а не падение', async () => {
+    const h = base64url.encode('null')
+    const p = base64url.encode('x')
+    const sig = base64url.encode(new Uint8Array(64))
+    const res = await verifyDocumentOffline({ jws: `${h}.${p}.${sig}`, signedAtBlock: 1, authority })
+    expect(res.reason).toBe('malformed_jws')
+  })
 })

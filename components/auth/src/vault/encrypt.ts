@@ -85,10 +85,10 @@ export async function decryptWithPassword(
   password: string,
   additionalData: string,
 ): Promise<string> {
-  const keyBytes = await deriveKey(password, fromB64Url(blob.salt))
-  const key = await crypto.subtle.importKey('raw', buf(keyBytes), { name: 'AES-GCM' }, false, ['decrypt'])
-  const sealed = new Uint8Array([...fromB64Url(blob.ciphertext), ...fromB64Url(blob.auth_tag)])
   try {
+    const keyBytes = await deriveKey(password, fromB64Url(blob.salt))
+    const key = await crypto.subtle.importKey('raw', buf(keyBytes), { name: 'AES-GCM' }, false, ['decrypt'])
+    const sealed = new Uint8Array([...fromB64Url(blob.ciphertext), ...fromB64Url(blob.auth_tag)])
     const plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: buf(fromB64Url(blob.nonce)), additionalData: buf(new TextEncoder().encode(additionalData)) },
       key,
@@ -97,6 +97,8 @@ export async function decryptWithPassword(
     return new TextDecoder().decode(plain)
   }
   catch {
+    // Битый блоб (некорректный base64, отсутствующие поля) и неверный пароль/AAD
+    // сводятся к одному типизированному отказу, а не к сырому DOMException.
     throw new AuthV2Error(AuthV2ErrorCode.VaultDecryptionFailed, lt('authClient.encrypt.decryptFailed'))
   }
 }
