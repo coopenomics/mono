@@ -278,13 +278,30 @@ inline void update_contributor_ratings_from_segment(eosio::name coopname, uint64
   contributors.modify(contributor, RamPayer::of(contributors, coopname), [&](auto &c) {
     // ВАЖНО: contributed_as_investor НЕ обновляется здесь, так как обновляется в момент инвестиции (createinvest)
     // Это предотвращает двойное начисление для участников с несколькими ролями (инвестор+создатель/автор и т.д.)
-    
+    //
+    // Бонусы после голосования распределены по полям equal_author_bonus /
+    // direct_creator_bonus / voting_bonus; author_bonus и creator_bonus
+    // остаются до-голосовательными пулами и в фактическую стоимость сегмента
+    // уже не входят. Рейтинг ролей должен считаться по тем же фактическим
+    // суммам, что и available_for_program (см. calculate_segment_bonus_cost).
     if (segment.is_author) {
-      c.contributed_as_author += (segment.author_base + segment.author_bonus);
+      c.contributed_as_author += (segment.author_base + segment.equal_author_bonus);
     }
     
     if (segment.is_creator) {
-      c.contributed_as_creator += (segment.creator_base + segment.creator_bonus);
+      c.contributed_as_creator += (segment.creator_base + segment.direct_creator_bonus);
+    }
+
+    // voting_bonus — единый итог голосования по авторскому и исполнительскому
+    // пулам; отдельного поля роли для него нет. Относим его к автору, а если
+    // участник не автор — к исполнителю, чтобы сумма рейтингов совпадала с
+    // фактической стоимостью сегмента.
+    if (segment.voting_bonus.amount > 0) {
+      if (segment.is_author) {
+        c.contributed_as_author += segment.voting_bonus;
+      } else if (segment.is_creator) {
+        c.contributed_as_creator += segment.voting_bonus;
+      }
     }
     
     if (segment.is_coordinator) {

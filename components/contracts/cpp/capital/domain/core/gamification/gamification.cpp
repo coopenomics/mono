@@ -217,12 +217,19 @@ namespace Capital::Gamification {
       total_contribution += segment.investor_base;
     }
 
+    // После голосования фактические премии лежат в equal_author_bonus /
+    // direct_creator_bonus / voting_bonus; author_bonus и creator_bonus —
+    // до-голосовательные пулы, которые в стоимость сегмента уже не входят.
     if (segment.is_author) {
-      total_contribution += (segment.author_base + segment.author_bonus);
+      total_contribution += (segment.author_base + segment.equal_author_bonus);
     }
 
     if (segment.is_creator) {
-      total_contribution += (segment.creator_base + segment.creator_bonus);
+      total_contribution += (segment.creator_base + segment.direct_creator_bonus);
+    }
+
+    if (segment.voting_bonus.amount > 0) {
+      total_contribution += segment.voting_bonus;
     }
 
     if (segment.is_coordinator) {
