@@ -198,7 +198,7 @@ namespace Capital::Gamification {
     }
   }
 
-  inline void update_gamification_from_segment(eosio::name coopname, uint64_t contributor_id, const Capital::Segments::segment& segment) {
+  inline void update_gamification_from_segment(eosio::name coopname, uint64_t contributor_id, const Capital::Segments::segment& segment, bool after_voting) {
     
     Capital::contributor_index contributors(_capital, coopname.value);
     auto contributor = contributors.find(contributor_id);
@@ -218,18 +218,28 @@ namespace Capital::Gamification {
     }
 
     // После голосования фактические премии лежат в equal_author_bonus /
-    // direct_creator_bonus / voting_bonus; author_bonus и creator_bonus —
-    // до-голосовательные пулы, которые в стоимость сегмента уже не входят.
-    if (segment.is_author) {
-      total_contribution += (segment.author_base + segment.equal_author_bonus);
-    }
+    // direct_creator_bonus / voting_bonus; до голосования — в author_bonus /
+    // creator_bonus (та же развилка, что в calculate_segment_bonus_cost).
+    if (after_voting) {
+      if (segment.is_author) {
+        total_contribution += (segment.author_base + segment.equal_author_bonus);
+      }
 
-    if (segment.is_creator) {
-      total_contribution += (segment.creator_base + segment.direct_creator_bonus);
-    }
+      if (segment.is_creator) {
+        total_contribution += (segment.creator_base + segment.direct_creator_bonus);
+      }
 
-    if (segment.voting_bonus.amount > 0) {
-      total_contribution += segment.voting_bonus;
+      if (segment.voting_bonus.amount > 0) {
+        total_contribution += segment.voting_bonus;
+      }
+    } else {
+      if (segment.is_author) {
+        total_contribution += (segment.author_base + segment.author_bonus);
+      }
+
+      if (segment.is_creator) {
+        total_contribution += (segment.creator_base + segment.creator_bonus);
+      }
     }
 
     if (segment.is_coordinator) {

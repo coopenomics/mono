@@ -62,6 +62,6 @@ namespace Capital::Gamification {
    * @param contributor_id ID участника
    * @param segment Сегмент с данными о вкладах участника
    */
-  inline void update_gamification_from_segment(eosio::name coopname, uint64_t contributor_id, const Capital::Segments::segment& segment);
+  inline void update_gamification_from_segment(eosio::name coopname, uint64_t contributor_id, const Capital::Segments::segment& segment, bool after_voting);
 
 } // namespace Capital::Gamification

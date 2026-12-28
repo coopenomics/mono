@@ -318,7 +318,7 @@ inline void update_contributor_ratings_from_segment(eosio::name coopname, uint64
   });
   
   // Обновляем геймификацию (уровень и энергию) после обновления рейтингов
-  Capital::Gamification::update_gamification_from_segment(coopname, contributor_id, segment);
+  Capital::Gamification::update_gamification_from_segment(coopname, contributor_id, segment, true);
 }
 
 /**
