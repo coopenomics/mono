@@ -28,7 +28,7 @@ DocumentVerifierResolver (GraphQL, @RequireRight('Document', ['verify']))
   │
   ▼  (@coopenomics/sdk)
 components/desktop
-  ├─ shared/lib/document-verifier/  (parse ZIP/PDF+.coopsig, C1–C5, C7, оркестратор)
+  ├─ shared/lib/document-verifier/  (parse ZIP/PDF+.coopsig, C1–C5, оркестратор)
   ├─ widgets/DocumentVerifier/      (dropzone, статус индекса, карточки отчётов)
   └─ pages/Cooperative/DocumentVerifier/DocumentVerifierPage.vue
        ├─ Стол совета → Реестр документов → вкладка «Верификатор документов»
@@ -238,10 +238,10 @@ CLI-скрипт `components/controller/src/scripts/backfill-permission-history.
   - `parse.ts` — `parseSingle(pdf, sig)` и `parseZip(zip)` (через `fflate.unzipSync`, поддержка `manifest.json` и пар `*.pdf` + `*.coopsig`, восстановление UTF-8 из latin1-мохибейка).
 - `src/features/DocumentVerifier/`:
   - `api/index.ts` — строго типизированные вызовы SDK `Queries.Documents.CheckPermissionKey` и `Queries.Documents.GetPermissionIndexStatus`.
-  - `model/verify.ts` — оркестратор `verifyDocument(doc)` (C1–C5 локально, C6 через API по каждой подписи, C7 самоподписанность, вычисление `verdict`).
+  - `model/verify.ts` — оркестратор `verifyDocument(doc)` (C1–C5 локально, C6 через API по каждой подписи, вычисление `verdict`). Проверка C7 (самоподписанность) не выполняется.
 - `src/widgets/DocumentVerifier/ui/`:
   - `DocumentVerifierWidget.vue` — самодостаточный виджет: строка статуса локального индекса (`BaseBadge`), подсказка `.banner.banner--info`, зона загрузки `FileUploader` (`multiple`, `accept=".pdf,.coopsig,.zip"`), ошибка валидации `.banner.banner--neg`, список отчётов `DocumentVerificationReport.vue`, кнопки `BaseButton` «Новая проверка» и «Печать отчёта».
-  - `DocumentVerificationReport.vue` — карточка `BaseCard` одного проверенного документа: шапка (название, подписанты, дата, бейдж `legacy` при необходимости, вердикт `BaseBadge`), тело со списком проверок C1–C7 через волосяные разделители `--p-line` и Material-иконками `check_circle`/`cancel`/`warning`.
+  - `DocumentVerificationReport.vue` — карточка `BaseCard` одного проверенного документа: шапка (название, подписанты, дата, бейдж `legacy` при необходимости, вердикт `BaseBadge`), тело со списком проверок C1–C6 через волосяные разделители `--p-line` и Material-иконками `check_circle`/`cancel`/`warning`.
 - `src/pages/Cooperative/DocumentVerifier/ui/DocumentVerifierPage.vue`:
   - Обёртка `q-page` (отступы `--p-6` / `--p-4` как в `DocumentTemplatesPage.vue`), монтирует `DocumentVerifierWidget` и подключает `useLiveReload(['core::permission_history'], ...)` для обновления статуса индекса.
 
@@ -280,8 +280,7 @@ CLI-скрипт `components/controller/src/scripts/backfill-permission-history.
      ```
    - В `UserDocumentsPage.vue`: добавить `PageTabs(v-if='showTabs', :tabs='tabs', :active-key='activeTab', hoist)` с вкладками «Документы» (`user-documents`) и «Верификатор документов» (`user-document-verifier`), слот `#actions` для `DocumentsToolbarActions` на десктопе (по образцу `ListOfDocumentsPage.vue`).
 
-## 8. Открытый вопрос на согласование с Мастером
+## 8. Согласованные решения Мастера
 
-- **Проверка C8 («Наличие документа в локальном реестре кооператива»):** таблица `signed_documents` уже хранит `hash` всех документов кооператива. Мы можем:
-  - **Вариант А (рекомендуемый для v1.0):** реализовать ровно C1–C7, как в глобальном верификаторе, без C8 — минимальный объём, полная паритетность с глобальным верификатором.
-  - **Вариант Б:** добавить в C1–C7 информационную проверку C8 (передаётся только SHA-256 `hash` документа, сервер отвечает лишь `found: boolean, block_num: number | null` без раскрытия персональных данных; при отсутствии в реестре — `warn`, не ломающий вердикт `valid`).
+- **Проверка C7 (самоподписанный сертификат) удалена:** все сертификаты подписантов самоподписанные, поэтому предупреждение C7 не показывается и не вычисляется.
+- **Проверка C8 (наличие документа в локальном реестре по хэшу) в v1.0 не входит:** реализуются строго проверки C1–C6.

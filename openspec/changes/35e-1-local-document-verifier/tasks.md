@@ -30,7 +30,7 @@
 
 - [ ] 5.1. Добавить зависимости `fflate` и `canonicalize` в `components/desktop/package.json`.
 - [ ] 5.2. Реализовать клиентский модуль `src/shared/lib/document-verifier/` (`types.ts`, `canonicalize.ts`, `checks.ts` для C1–C5, `parse.ts` для PDF+`.coopsig` и ZIP с восстановлением UTF-8).
-- [ ] 5.3. Реализовать `src/features/DocumentVerifier/` (`api/index.ts` на типах SDK, `model/verify.ts` — оркестратор C1–C7 и вердикта).
+- [ ] 5.3. Реализовать `src/features/DocumentVerifier/` (`api/index.ts` на типах SDK, `model/verify.ts` — оркестратор C1–C6 и вердикта).
 - [ ] 5.4. Реализовать UI по канону `mono-canon` (Pug, `@coopenomics/ui-kit`, `--p-*`, Material Icons): `DocumentVerifierWidget.vue`, `DocumentVerificationReport.vue`, `DocumentVerifierPage.vue` с `useLiveReload(['core::permission_history'], ...)`, стилями печати `@media print`.
 - [ ] 5.5. Подключить вкладку и маршрут «Верификатор документов» в реестре документов стола совета (`extensions/soviet/install.ts`, `ListOfDocumentsPage.vue`) и в разделе «Документы» стола пайщика (`extensions/participant/install.ts`, `UserDocumentsPage.vue` с `PageTabs`).
 - [ ] 5.6. Добавить ключи локализации (ru) и перегенерировать `keys.generated.ts`.
@@ -40,5 +40,5 @@
 - [ ] 6.1. Написать модульные тесты в `components/controller`: `PermissionHistorySyncService` (свой/чужой аккаунт, форк, идемпотентность, `rpc_seed`), `DocumentVerifierService` (C6 `EOS...`/`PUB_K1_...`, `CHECKED` active/inactive, `NOT_INDEXED`, `BEYOND_INDEX`), `backfill-permission-history` (фильтрация по кооперативу, `--dry-run`, очистка `rpc_seed`).
 - [ ] 6.2. Написать модульные тесты в `components/desktop` (Vitest) на `checks.ts` (C1–C5, JCS и legacy, несовпадение хэша/подписи) и `parse.ts` (одиночная пара, ZIP с `manifest.json`, ZIP без `manifest.json` с кириллическими именами).
 - [ ] 6.3. Обновить `test-registry/` сценариями локального верификатора документов.
-- [ ] 6.4. Проверить на стенде: перезапуск `parser2` и `coopback`, скачивание реального документа из реестра, загрузка в обе вкладки (совет и пайщик), проверка вердикта «Документ подлинный» (C1–C6 pass, C7 warn) и проверка изменённого файла («Документ не прошёл проверку»).
+- [ ] 6.4. Проверить на стенде: перезапуск `parser2` и `coopback`, скачивание реального документа из реестра, загрузка в обе вкладки (совет и пайщик), проверка вердикта «Документ подлинный» (C1–C6 pass) и проверка изменённого файла («Документ не прошёл проверку»).
 - [ ] 6.5. Зафиксировать в `playbooks` (отдельным PR после релиза) обновление `parser2.config.yaml` (`nativeTables: [permission]`) и инструкцию пролива прод-backfill.
