@@ -82,6 +82,28 @@ describe('Рендер шаблонов уведомлений', () => {
     });
   });
 
+  describe('ни один шаблон каталога не выводит технический coopname напрямую', () => {
+    const sentinel = 'sentinelcoopname';
+    const workflowIds = Object.keys(Workflows.workflowsById);
+
+    it.each(workflowIds)('%s', (workflowId) => {
+      const msg: ChannelMessage = {
+        coopname: sentinel,
+        workflowId,
+        payload: { coopname: sentinel },
+        recipient: { subscriberId: 'sub-1', email: 'member@example.org', username: 'member' },
+      } as unknown as ChannelMessage;
+      for (const channel of [NotificationChannel.EMAIL, NotificationChannel.IN_APP, NotificationChannel.PUSH]) {
+        const template = resolveTemplate(workflowId, channel);
+        if (!template) continue;
+        for (const text of [template.subject, template.body]) {
+          const rendered = renderTemplate(text, msg);
+          expect(rendered).not.toContain(sentinel);
+        }
+      }
+    });
+  });
+
   describe('язык получателя', () => {
     it('язык без перевода — текст шага языка по умолчанию', () => {
       const workflowId = Object.keys(Workflows.workflowsById)[0];
