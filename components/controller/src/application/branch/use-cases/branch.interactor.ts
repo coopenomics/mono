@@ -21,6 +21,7 @@ import type { SelectBranchInputDomainInterface } from '~/domain/branch/interface
 import config from '~/config/config';
 import { type IGenerationOptions, Registry } from '@coopenomics/docs-templates';
 import { DOCUMENT_REPOSITORY, DocumentRepository } from '~/domain/document/repository/document.repository';
+import { DocumentValidationService } from '~/domain/document/services/document-validation.service';
 import { DocumentInteractor } from '~/application/document/interactors/document.interactor';
 import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
 import { DomainError } from '@coopenomics/extension-kit';
@@ -38,7 +39,8 @@ export class BranchInteractor {
     @Inject(DOCUMENT_REPOSITORY) private readonly documentRepository: DocumentRepository,
     @Inject(BRANCH_BLOCKCHAIN_PORT) private readonly branchBlockchainPort: BranchBlockchainPort,
     private readonly documentInteractor: DocumentInteractor,
-    private readonly branchCard: BranchCardService
+    private readonly branchCard: BranchCardService,
+    private readonly documentValidationService: DocumentValidationService
   ) {}
 
   // Количество пайщиков на каждом участке: участники совета (status accepted),
@@ -325,9 +327,16 @@ export class BranchInteractor {
     if (currentUsername && currentUsername !== data.username)
       throw DomainError.forbidden('BRANCH_ACTION_SELF_ONLY');
 
-    // TODO move it to separate document domain service for validate
-    const document = await this.documentRepository.findByHash(data.document.doc_hash);
-    if (!document) throw DomainError.badRequest('BRANCH_DOCUMENT_NOT_FOUND');
+    // Полная сверка подписанного заявления с оригиналом в базе (подписи, doc_hash, meta_hash, hash).
+    const validation = await this.documentValidationService.validateSignedDocument('select_branch', data.document as any);
+    if (!validation.is_valid) {
+      if (!validation.original_found && validation.signatures_valid) {
+        throw DomainError.badRequest('BRANCH_DOCUMENT_NOT_FOUND');
+      }
+      throw DomainError.badRequest('BRANCH_DOCUMENT_INVALID', {
+        reason: validation.error_message ?? 'Проверка документа не пройдена',
+      });
+    }
 
     if (data.document.meta.registry_id != Registry.SelectBranchStatement.registry_id)
       throw DomainError.badRequest('BRANCH_DOCUMENT_REGISTRY_ID_INVALID');

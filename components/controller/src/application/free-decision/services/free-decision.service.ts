@@ -40,7 +40,7 @@ export class FreeDecisionService {
   public async publishProjectOfFreeDecision(
     data: PublishProjectFreeDecisionInputDTO
   ): Promise<AgendaWithDocumentsDTO | null> {
-    await this.freeDecisionInteractor.publishProjectOfFreeDecision(data);
+    await this.freeDecisionInteractor.publishProjectOfFreeDecision(data, { requireSigned: true });
 
     // decision.hash в блокчейне == «общий хэш» подписанного заявления (hash =
     // doc_hash + meta_hash), НЕ doc_hash (хэш только содержимого) — их легко

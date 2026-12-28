@@ -1,5 +1,6 @@
 {
   "errors": {
+    "FREE_DECISION_DOCUMENT_INVALID": "Документ проекта свободного решения не прошёл проверку: {reason}",
     "FREE_DECISION_WRONG_REGISTRY": "Неверный registry_id в переданном документе, ожидается registry_id == {expected}"
   }
 }

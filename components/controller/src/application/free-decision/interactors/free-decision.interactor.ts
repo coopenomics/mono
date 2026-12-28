@@ -1,5 +1,6 @@
 import { type IGenerationOptions, type IProjectData, Registry } from '@coopenomics/docs-templates';
 import { DocumentDomainService } from '~/domain/document/services/document-domain.service';
+import { DocumentValidationService } from '~/domain/document/services/document-validation.service';
 import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
 import { Inject, Injectable } from '@nestjs/common';
 import { DomainError } from '@coopenomics/extension-kit';
@@ -17,7 +18,8 @@ export class FreeDecisionInteractor {
   constructor(
     private readonly documentDomainService: DocumentDomainService,
     @Inject(PROJECT_FREE_DECISION_REPOSITORY) private readonly projectDecisionRepository: ProjectFreeDecisionRepository,
-    @Inject(SOVIET_BLOCKCHAIN_PORT) private readonly SovietBlockchainPort: SovietBlockchainPort
+    @Inject(SOVIET_BLOCKCHAIN_PORT) private readonly SovietBlockchainPort: SovietBlockchainPort,
+    private readonly documentValidationService: DocumentValidationService
   ) {}
 
   async createProjectOfFreeDecision(data: IProjectData): Promise<ProjectFreeDecisionDomainEntity> {
@@ -41,10 +43,25 @@ export class FreeDecisionInteractor {
     return await this.documentDomainService.generateDocument({ data, options });
   }
 
-  async publishProjectOfFreeDecision(data: PublishProjectFreeDecisionInputDomainInterface): Promise<boolean> {
-    const document = await this.documentDomainService.getDocumentByHash(data.document.doc_hash);
-
-    if (!document) throw DomainError.badRequest('DOCUMENT_NOT_FOUND');
+  async publishProjectOfFreeDecision(
+    data: PublishProjectFreeDecisionInputDomainInterface,
+    options?: { requireSigned?: boolean }
+  ): Promise<boolean> {
+    const hasSignatures = Array.isArray(data.document?.signatures) && data.document.signatures.length > 0;
+    if (options?.requireSigned || hasSignatures) {
+      const validation = await this.documentValidationService.validateSignedDocument('free_decision', data.document as any);
+      if (!validation.is_valid) {
+        if (!validation.original_found && validation.signatures_valid) {
+          throw DomainError.badRequest('DOCUMENT_NOT_FOUND');
+        }
+        throw DomainError.badRequest('FREE_DECISION_DOCUMENT_INVALID', {
+          reason: validation.error_message ?? 'Проверка документа не пройдена',
+        });
+      }
+    } else {
+      const document = await this.documentDomainService.getDocumentByHash(data.document.doc_hash);
+      if (!document) throw DomainError.badRequest('DOCUMENT_NOT_FOUND');
+    }
 
     if (data.document.meta.registry_id != Registry.ProjectFreeDecision.registry_id)
       throw DomainError.badRequest('FREE_DECISION_WRONG_REGISTRY', {

@@ -45,6 +45,7 @@
     "BRANCH_COOP_NOT_FOUND": "Кооператив не найден",
     "BRANCH_COOP_NOT_SERVICED_HERE": "Указанное имя аккаунта кооператива не обслуживается здесь",
     "BRANCH_DOCUMENT_BRANCH_MISMATCH": "Кооперативный участок в документе не совпадает с выбранным",
+    "BRANCH_DOCUMENT_INVALID": "Документ выбора участка не прошёл проверку: {reason}",
     "BRANCH_DOCUMENT_NOT_FOUND": "Документ не найден",
     "BRANCH_DOCUMENT_PARTICIPANT_MISMATCH": "Пайщик в документе не совпадает с пайщиком заявления",
     "BRANCH_DOCUMENT_REGISTRY_ID_INVALID": "Неверный registry_id в переданном документе, ожидается registry_id == 101",
