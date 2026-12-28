@@ -1,33 +1,46 @@
 <template lang="pug">
+//- Зоны экрана верификатора сверху вниз:
+//-   1. Закрываемая подсказка (PageHint) — пояснение про локальную проверку без отправки PDF.
+//-   2. Карточка состояния локального индекса ключей (BaseCard + бейдж состояния + 3 показателя).
+//-   3. Ошибка разбора файлов (BaseBanner variant='neg').
+//-   4. Зона загрузки файлов (BaseCard + FileUploader) либо результаты проверки с действиями.
 .doc-verifier
-  //- Зона 1: строка состояния локального индекса ключей и действия при готовом отчёте
-  .doc-verifier__topbar.no-print
-    .doc-verifier__status
-      span.doc-verifier__status-label {{ $t('documentVerifier.indexStatus.label') }}
+  PageHint.no-print(
+    storage-key='core:document-verifier:banner-dismissed',
+    icon='verified_user'
+  )
+    | {{ $t('documentVerifier.bannerText') }}
+
+  BaseCard.doc-verifier__index.no-print(
+    :title='$t("documentVerifier.indexStatus.label")',
+    :subtitle='indexStatusSubtitle'
+  )
+    template(#actions)
       BaseBadge(:variant='indexStatusView.variant') {{ indexStatusView.label }}
-      span.doc-verifier__status-meta(v-if='indexStatusMeta') {{ indexStatusMeta }}
 
-    .doc-verifier__actions(v-if='reports.length > 0')
-      BaseButton(variant='secondary', size='sm', @click='printReports')
-        template(#icon-left)
-          q-icon(name='print', size='16px')
-        | {{ $t('documentVerifier.report.printLabel') }}
-      BaseButton(variant='primary', size='sm', @click='resetVerification')
-        template(#icon-left)
-          q-icon(name='refresh', size='16px')
-        | {{ $t('documentVerifier.report.newCheckLabel') }}
+    .doc-verifier__metrics
+      .doc-verifier__metric
+        .doc-verifier__metric-label {{ $t('documentVerifier.indexStatus.accountsMetric') }}
+        q-skeleton.doc-verifier__metric-skel(v-if='indexFirstLoad', type='text', width='64px')
+        .doc-verifier__metric-val(v-else) {{ accountsDisplay }}
 
-  //- Зона 2: единая карточка-подсказка о локальной проверке без передачи файлов на сервер
-  .banner.banner--info.no-print
-    q-icon.banner__icon(name='verified_user', size='20px')
-    .banner__body {{ $t('documentVerifier.bannerText') }}
+      .doc-verifier__metric
+        .doc-verifier__metric-label {{ $t('documentVerifier.indexStatus.recordsMetric') }}
+        q-skeleton.doc-verifier__metric-skel(v-if='indexFirstLoad', type='text', width='64px')
+        .doc-verifier__metric-val(v-else) {{ recordsDisplay }}
 
-  //- Зона 3: ошибка формата/разбора файлов
-  .banner.banner--neg.no-print(v-if='errorMessage')
-    q-icon.banner__icon(name='error', size='20px')
-    .banner__body {{ errorMessage }}
+      .doc-verifier__metric
+        .doc-verifier__metric-label {{ $t('documentVerifier.indexStatus.blockMetric') }}
+        q-skeleton.doc-verifier__metric-skel(v-if='indexFirstLoad', type='text', width='112px')
+        template(v-else)
+          .doc-verifier__metric-val.t-mono {{ blockDisplay }}
+          .doc-verifier__metric-sub(v-if='blockSubDisplay') {{ blockSubDisplay }}
 
-  //- Зона 4: загрузка файлов (скрывается при печати и когда отчёт уже сформирован)
+  BaseBanner.no-print(v-if='errorMessage', variant='neg')
+    template(#icon)
+      q-icon(name='error', size='18px')
+    | {{ errorMessage }}
+
   BaseCard.doc-verifier__upload.no-print(v-if='reports.length === 0')
     FileUploader(
       :model-value='selectedFiles',
@@ -43,10 +56,21 @@
       q-spinner(color='primary', size='20px')
       span.t-sm.t-muted {{ $t('documentVerifier.upload.checking') }}
 
-  //- Зона 5: результаты проверки по каждому документу
   .doc-verifier__results(v-else)
-    .doc-verifier__summary(v-if='reports.length > 1')
-      | {{ $t('documentVerifier.report.packageSummary', { count: reports.length }) }}
+    .doc-verifier__results-bar.no-print
+      .doc-verifier__summary
+        template(v-if='reports.length > 1')
+          | {{ $t('documentVerifier.report.packageSummary', { count: reports.length }) }}
+      .doc-verifier__actions
+        BaseButton(variant='secondary', size='sm', @click='printReports')
+          template(#icon-left)
+            q-icon(name='print', size='16px')
+          | {{ $t('documentVerifier.report.printLabel') }}
+        BaseButton(variant='primary', size='sm', @click='resetVerification')
+          template(#icon-left)
+            q-icon(name='refresh', size='16px')
+          | {{ $t('documentVerifier.report.newCheckLabel') }}
+
     DocumentVerificationReport(
       v-for='(report, idx) in reports',
       :key='`${report.name}-${idx}`',
@@ -57,9 +81,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseButton, BaseCard, type BaseBadgeVariant } from '@coopenomics/ui-kit';
+import {
+  BaseBadge,
+  BaseBanner,
+  BaseButton,
+  BaseCard,
+  PageHint,
+  useFirstLoad,
+  type BaseBadgeVariant,
+} from '@coopenomics/ui-kit';
 import { FileUploader, type FileUploaderError } from 'src/shared/ui/domain';
-import { t } from 'src/shared/i18n';
+import { t, uiLocale } from 'src/shared/i18n';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { parseUploadedFiles, type DocumentVerification } from 'src/shared/lib/document-verifier';
 import {
@@ -73,11 +105,29 @@ import DocumentVerificationReport from './DocumentVerificationReport.vue';
 const indexStatus = ref<IPermissionIndexStatusOutput | null>(null);
 const indexStatusLoading = ref(true);
 const indexStatusFailed = ref(false);
+const indexFirstLoad = useFirstLoad(indexStatusLoading);
 
 const selectedFiles = ref<File[]>([]);
 const verifying = ref(false);
 const errorMessage = ref<string | null>(null);
 const reports = ref<DocumentVerification[]>([]);
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(uiLocale()).format(value);
+}
+
+function formatBlockTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(uiLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
 
 async function loadIndexStatus(): Promise<void> {
   try {
@@ -91,7 +141,7 @@ async function loadIndexStatus(): Promise<void> {
 }
 
 const indexStatusView = computed((): { label: string; variant: BaseBadgeVariant } => {
-  if (indexStatusLoading.value) {
+  if (indexFirstLoad.value) {
     return { label: t('documentVerifier.indexStatus.loading'), variant: 'neutral' };
   }
   if (indexStatusFailed.value || !indexStatus.value) {
@@ -107,23 +157,42 @@ const indexStatusView = computed((): { label: string; variant: BaseBadgeVariant 
   }
 });
 
-const indexStatusMeta = computed((): string => {
-  if (indexStatusLoading.value) return '';
+const indexStatusSubtitle = computed((): string => {
+  if (indexFirstLoad.value) {
+    return t('documentVerifier.indexStatus.subtitleSynced');
+  }
   if (indexStatusFailed.value || !indexStatus.value) {
-    return t('documentVerifier.indexStatus.metaOffline');
+    return t('documentVerifier.indexStatus.subtitleOffline');
   }
+  if (indexStatus.value.status === Zeus.PermissionIndexSyncStatus.LAGGING) {
+    return t('documentVerifier.indexStatus.subtitleLagging');
+  }
+  if (indexStatus.value.status === Zeus.PermissionIndexSyncStatus.OFFLINE) {
+    return t('documentVerifier.indexStatus.subtitleOffline');
+  }
+  return t('documentVerifier.indexStatus.subtitleSynced');
+});
+
+const accountsDisplay = computed((): string =>
+  indexStatus.value && !indexStatusFailed.value ? formatNumber(indexStatus.value.indexed_accounts_count) : '—'
+);
+
+const recordsDisplay = computed((): string =>
+  indexStatus.value && !indexStatusFailed.value ? formatNumber(indexStatus.value.total_records_count) : '—'
+);
+
+const blockDisplay = computed((): string => {
+  if (!indexStatus.value || indexStatusFailed.value || !indexStatus.value.current_block) return '—';
+  return `#${formatNumber(indexStatus.value.current_block)}`;
+});
+
+const blockSubDisplay = computed((): string => {
   const s = indexStatus.value;
+  if (!s || indexStatusFailed.value) return '';
   if (s.status === Zeus.PermissionIndexSyncStatus.LAGGING && s.stream_lag != null) {
-    return t('documentVerifier.indexStatus.metaLag', {
-      accounts: s.indexed_accounts_count,
-      lag: s.stream_lag,
-    });
+    return t('documentVerifier.indexStatus.lagHint', { lag: formatNumber(s.stream_lag) });
   }
-  return t('documentVerifier.indexStatus.meta', {
-    accounts: s.indexed_accounts_count,
-    records: s.total_records_count,
-    block: s.current_block,
-  });
+  return formatBlockTime(s.current_block_time);
 });
 
 function onUploadError(err: FileUploaderError): void {
@@ -197,37 +266,52 @@ defineExpose({
   gap: var(--p-4);
 }
 
-.doc-verifier__topbar {
+.doc-verifier__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--p-line);
+  margin-top: var(--p-1);
+}
+
+.doc-verifier__metric {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--p-3);
+  flex-direction: column;
+  gap: var(--p-1);
+  padding: var(--p-4) var(--p-5) var(--p-1) 0;
+  border-right: 1px solid var(--p-line);
+  min-width: 0;
 }
 
-.doc-verifier__status {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--p-2);
+.doc-verifier__metric:not(:first-child) {
+  padding-left: var(--p-5);
 }
 
-.doc-verifier__status-label {
-  font-size: var(--p-fs-body-sm);
-  font-weight: 500;
-  color: var(--p-ink);
+.doc-verifier__metric:last-child {
+  border-right: none;
+  padding-right: 0;
 }
 
-.doc-verifier__status-meta {
+.doc-verifier__metric-label {
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-2);
+}
+
+.doc-verifier__metric-val {
+  font-size: var(--p-fs-h2);
+  line-height: var(--p-lh-h2);
+  font-weight: 600;
+  color: var(--p-ink);
   font-variant-numeric: tabular-nums;
 }
 
-.doc-verifier__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
+.doc-verifier__metric-sub {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-verifier__metric-skel {
+  height: var(--p-lh-h2);
 }
 
 .doc-verifier__progress {
@@ -243,14 +327,47 @@ defineExpose({
   gap: var(--p-4);
 }
 
+.doc-verifier__results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--p-3);
+}
+
+.doc-verifier__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+}
+
 .doc-verifier__summary {
   font-size: var(--p-fs-body-sm);
   font-weight: 500;
   color: var(--p-ink-2);
 }
 
-@media (max-width: 600px) {
-  .doc-verifier__topbar {
+@media (max-width: 680px) {
+  .doc-verifier__metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .doc-verifier__metric {
+    border-right: none;
+    border-bottom: 1px solid var(--p-line);
+    padding: var(--p-3) 0;
+  }
+
+  .doc-verifier__metric:not(:first-child) {
+    padding-left: 0;
+  }
+
+  .doc-verifier__metric:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .doc-verifier__results-bar {
     flex-direction: column;
     align-items: stretch;
   }
