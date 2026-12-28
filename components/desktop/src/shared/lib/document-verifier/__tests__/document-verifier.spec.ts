@@ -149,7 +149,7 @@ describe('document-verifier checks (C1–C5)', () => {
 describe('document-verifier parse (PDF + .coopsig и ZIP)', () => {
   it('разбирает одиночную пару PDF + .coopsig', async () => {
     const { pdf, sig } = await buildSignedFixture('jcs-1.0');
-    const pdfFile = new File([pdf], 'statement.pdf', { type: 'application/pdf' });
+    const pdfFile = new File([pdf as BlobPart], 'statement.pdf', { type: 'application/pdf' });
     const sigFile = new File([JSON.stringify(sig)], 'statement.coopsig', { type: 'application/json' });
 
     const res = await parseSingle(pdfFile, sigFile);

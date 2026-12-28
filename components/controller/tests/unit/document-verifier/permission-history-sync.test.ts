@@ -31,7 +31,7 @@ function makeHarness(coopAccounts: string[]) {
       }
       return inserted;
     }),
-    findAtTime: jest.fn(async () => null),
+    findAtTime: jest.fn(async (_username: string, _permissionName: string, _at: Date) => null),
     hasAnyForUsername: jest.fn(async (u) => store.some((r) => r.username === u)),
     findUsernamesWithoutHistory: jest.fn(async (list) =>
       list.filter((u) => !store.some((r) => r.username === u))
@@ -45,7 +45,7 @@ function makeHarness(coopAccounts: string[]) {
       }
       return before - store.length;
     }),
-    deleteRpcSeedForUsernames: jest.fn(async () => 0),
+    deleteRpcSeedForUsernames: jest.fn(async (_usernames: string[]) => 0),
     getLatestBlock: jest.fn(async () => null),
     getCounts: jest.fn(async () => ({ indexed_accounts_count: 0, total_records_count: store.length })),
   };

@@ -16,9 +16,7 @@ import type {
 const PRIV = PrivateKey.from('5KQwrPbwdL6PhXujxW37FSSQZ1JiwsST4cqQzDeyXtP79zkvFD3');
 const PUB_MODERN = PRIV.toPublic().toString();
 const PUB_LEGACY = PRIV.toPublic().toLegacyString();
-const OTHER_PUB = PrivateKey.from('5J4G2b7K4B2d2P2e7qG1S5P3Z9B1c7D2r8F1M5N9Q2W4E6R8T1Y')
-  .toPublic()
-  .toString();
+const OTHER_PUB = PrivateKey.generate('K1').toPublic().toString();
 
 function makeService(opts: {
   record?: IPermissionHistoryRecord | null;

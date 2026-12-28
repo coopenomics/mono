@@ -14,7 +14,7 @@ import {
   type DocumentVerification,
   type LocalCheckResult,
   type ParsedDocument,
-  type SigEntry,
+  type SigSignature,
   type Verdict,
 } from 'src/shared/lib/document-verifier';
 import { documentVerifierApi, type ICheckPermissionKeyOutput } from '../api';
@@ -80,7 +80,7 @@ function mapC6Response(res: ICheckPermissionKeyOutput, keyShort: string, usernam
   };
 }
 
-async function verifySignatureC6(sig: SigEntry): Promise<C6Outcome> {
+async function verifySignatureC6(sig: SigSignature): Promise<C6Outcome> {
   const username = sig.signer_certificate?.username ?? '';
   const keyShort = shortKey(sig.public_key);
   if (!username) {
