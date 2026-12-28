@@ -39,11 +39,12 @@ void capital::signact2(eosio::name coopname, eosio::name chairman, checksum256 r
   auto contributor = Capital::Contributors::get_active_contributor_or_fail(coopname, result -> username);
   auto memo = Capital::Memo::get_push_result_memo(contributor -> id);
 
-  // Проверяем документ
+  // Проверяем документ; ключ подписи председателя (active или разрешение робота)
+  // уже проверен в soviet::confirmapprv.
   verify_document_or_fail(act, { result->username, real_chairman });
-  // Обе подписи под актом сделаны ключами своих аккаунтов: участника и председателя.
-  verify_signer_keys_or_fail(act, result->username);
-  verify_signer_keys_or_fail(act, real_chairman);
+  if (result->username != real_chairman) {
+    verify_signer_keys_or_fail(act, result->username);
+  }
 
   // Устанавливаем второй акт
   Capital::Results::set_result_act2(coopname, result -> id, act);

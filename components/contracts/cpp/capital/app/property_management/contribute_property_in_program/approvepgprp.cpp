@@ -21,10 +21,9 @@ void capital::approvepgprp(eosio::name coopname, eosio::name username, checksum2
   auto soviet = get_board_by_type_or_fail(coopname, "soviet"_n);
   auto chairman = soviet.get_chairman();
 
-  // Проверяем документ
+  // Проверяем документ; ключ подписи председателя (active или разрешение робота)
+  // уже проверен в soviet::confirmapprv.
   verify_document_or_fail(approved_statement, { chairman });
-  // Согласие подписано ключом аккаунта председателя.
-  verify_signer_keys_or_fail(approved_statement, chairman);
 
   // Совет передаёт ключ одобрения — хэш заявления; дальше работаем по ID строки.
   auto property = Capital::ProgramProperties::get_program_property_by_statement_or_fail(coopname, property_hash);

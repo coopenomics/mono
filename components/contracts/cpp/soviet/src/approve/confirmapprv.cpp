@@ -30,9 +30,22 @@ void soviet::confirmapprv(eosio::name coopname, eosio::name username, checksum25
       verify_document_or_fail(approved_document.value(), { chairman });
       // Ручное согласие председателя подписано ключом active; автоматическое —
       // ключом отдельного разрешения робота при включённом типе в approve_types.
+      // Если председатель сам подал заявление как пайщик, на документе две его
+      // подписи: первая (пайщика) — ключом active, последняя (встречная подпись
+      // председателя) — ключом eff_permission.
+      const signature_info* approval_sig = nullptr;
       for (const auto& sig : approved_document.value().signatures) {
          if (sig.signer == chairman) {
-            Automation::verify_member_signature(coopname, chairman, eff_permission, itr->type, Automation::Kind::approve,
+            if (approval_sig == nullptr || sig.id >= approval_sig->id) {
+               approval_sig = &sig;
+            }
+         }
+      }
+      eosio::check(approval_sig != nullptr, "SOVIET_APPROVE_NO_CHAIRMAN_SIG: На документе нет подписи председателя");
+      for (const auto& sig : approved_document.value().signatures) {
+         if (sig.signer == chairman) {
+            eosio::name sig_perm = (&sig == approval_sig) ? eff_permission : "active"_n;
+            Automation::verify_member_signature(coopname, chairman, sig_perm, itr->type, Automation::Kind::approve,
                                                 sig.signed_hash, sig.signature, sig.public_key);
          }
       }

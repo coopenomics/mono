@@ -3,7 +3,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { LOGGER_PORT, type ILoggerPort, ACCOUNT_PORT, type IAccountPort, NOTIFICATION_PORT, INotificationPort,
   type InnerChainActionRecord,
 } from '@coopenomics/innercoop';
-import { platformSettings } from '@coopenomics/extension-kit';
+import { DomainToBlockchainUtils, platformSettings } from '@coopenomics/extension-kit';
 import { Workflows } from '@coopenomics/notifications';
 import { SovietContract } from 'cooptypes';
 import { ApprovalRepository, APPROVAL_REPOSITORY } from '../../domain/repositories/approval.repository';
@@ -50,6 +50,17 @@ export class ApprovalResponseNotificationService implements OnModuleInit {
 
       this.logger.debug(`Обработка подтверждения одобрения для хеша: ${action.approval_hash}`);
 
+      // Если подтверждение прошло в обход ApprovalService (например, через робота совета),
+      // фиксируем статус APPROVED и подписанный документ в локальной таблице одобрений.
+      const existing = await this.approvalRepository.findByApprovalHash(action.approval_hash);
+      if (existing && existing.status === ApprovalStatus.PENDING) {
+        const approvedDoc = action.approved_document
+          ? DomainToBlockchainUtils.convertChainDocumentToDomainFormat(action.approved_document as any)
+          : undefined;
+        existing.approve(approvedDoc as any);
+        await this.approvalRepository.save(existing);
+      }
+
       await this.sendApprovalResponseNotification(action.approval_hash, 'approved');
     } catch (error: any) {
       this.logger.error(`Ошибка при обработке подтверждения одобрения: ${error.message}`, error.stack);
@@ -71,6 +82,12 @@ export class ApprovalResponseNotificationService implements OnModuleInit {
       }
 
       this.logger.debug(`Обработка отклонения одобрения для хеша: ${action.approval_hash}`);
+
+      const existing = await this.approvalRepository.findByApprovalHash(action.approval_hash);
+      if (existing && existing.status === ApprovalStatus.PENDING) {
+        existing.decline();
+        await this.approvalRepository.save(existing);
+      }
 
       await this.sendApprovalResponseNotification(action.approval_hash, 'declined');
     } catch (error: any) {

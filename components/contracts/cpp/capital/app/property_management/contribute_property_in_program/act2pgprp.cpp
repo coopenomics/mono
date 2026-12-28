@@ -37,11 +37,12 @@ void capital::act2pgprp(eosio::name coopname, eosio::name username, checksum256 
   eosio::check(property.status == Capital::ProgramProperties::Status::ACT1,
                "CAPITAL_PROPERTY_ACT1_REQUIRED: Председатель подписывает акт после подписи пайщика");
 
-  // Вторая подпись ложится на тот же акт, что подписал пайщик: в документе
-  // обе подписи, каждая — ключом своего аккаунта.
+  // Вторая подпись добавляется на тот же акт, который подписал пайщик; ключ подписи
+  // председателя (active или разрешение робота) уже проверен в soviet::confirmapprv.
   verify_document_or_fail(act, { property.username, chairman });
-  verify_signer_keys_or_fail(act, property.username);
-  verify_signer_keys_or_fail(act, chairman);
+  if (property.username != chairman) {
+    verify_signer_keys_or_fail(act, property.username);
+  }
 
   Capital::ProgramProperties::set_program_property_act2(coopname, property.id, act);
   Capital::ProgramProperties::update_program_property_status(coopname, property.id, Capital::ProgramProperties::Status::ACT2);

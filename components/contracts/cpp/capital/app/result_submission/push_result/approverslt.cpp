@@ -19,10 +19,9 @@
 void capital::approverslt(eosio::name coopname, eosio::name username, checksum256 result_hash, document2 approved_statement){
   require_auth(_soviet);
   
-  // Проверяем заявление
+  // Проверяем заявление; ключ подписи председателя (active или разрешение робота)
+  // уже проверен в soviet::confirmapprv.
   verify_document_or_fail(approved_statement);
-  // Согласие подписано ключом аккаунта одобряющего. Транзакцию шлёт кооператив, поэтому ключ сверяется с аккаунтом.
-  verify_signer_keys_or_fail(approved_statement, username);
   
   // Проверяем статус результата
   auto exist_result = Capital::Results::get_result(coopname, result_hash);
