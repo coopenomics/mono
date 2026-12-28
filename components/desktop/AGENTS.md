@@ -8,6 +8,14 @@
 
 **Стек**: Vue 3 (Composition API), Quasar 2, Pinia, Vue Router 4, Pug-шаблоны, TypeScript, Vue I18n, Wharfkit (EOSIO блокчейн), `@coopenomics/sdk` (GraphQL API клиент).
 
+## Единый источник правды UI (ОБЯЗАТЕЛЬНО)
+
+Перед созданием или правкой любого `.vue`/`.scss` файла в `components/desktop` (ядро и `extensions/*`):
+1. Следуй навыку `mono-canon` (обёртки `@coopenomics/ui-kit`, доменные компоненты `src/shared/ui/domain/`, каркас `src/shared/ui/layout/`, токены `components/ui-kit/src/css/tokens.css`, живой эталон `/_dev/ui`).
+2. Учитывай продуктовый и визуальный контекст из `components/desktop/PRODUCT.md` и `components/desktop/DESIGN.md`.
+3. Для полировки существующих экранов используй навык `mono-ui-polish`.
+4. Храповик канона `node scripts/check-ui-canon.mjs` (входит в `pnpm check`) блокирует новые сырые `q-btn`/`q-input`/`q-select`/`q-card`/`q-table`/`q-chip`/`q-badge`/`q-dialog`/`q-banner`/`q-checkbox`, голые `<table>`, FontAwesome (`fa-*`), сырые hex-цвета, запрещённые токены (`--mp-*`, `--tr-*`, `--ds-*`) и локальные переопределения `.q-btn`/`.q-card`/`.q-notification`.
+
 ---
 
 ## Feature Sliced Design (FSD)
@@ -197,7 +205,7 @@ extensions/
      workspace: string        // уникальное имя workspace
      extension_name: string   // имя расширения
      title?: string           // отображаемое название
-     icon?: string            // FontAwesome-иконка
+     icon?: string            // иконка Material Icons (FontAwesome запрещён)
      defaultRoute?: string    // маршрут по умолчанию
      routes: IWorkspaceRoute[]
    }
@@ -225,17 +233,17 @@ extensions/
        workspace: '<name>',
        extension_name: '<name>',
        title: 'Название',
-       icon: 'fa-solid fa-icon',
+       icon: 'extension',
        defaultRoute: 'my-route',
        routes: [{
-         meta: { title: 'Название', icon: 'fa-solid fa-icon', roles: [] },
+         meta: { title: 'Название', icon: 'extension', roles: [] },
          path: '/:coopname/<name>',
          name: '<name>',
          children: [{
            path: 'my-page',
            name: 'my-route',
            component: markRaw(MyPage),
-           meta: { title: 'Страница', icon: 'fa-solid fa-icon', roles: [] },
+           meta: { title: 'Страница', icon: 'article', roles: [] },
          }],
        }],
      }]
@@ -428,7 +436,7 @@ export const client = Client.create({
 ```ts
 meta: {
   title: string          // заголовок страницы
-  icon: string           // FontAwesome-иконка
+  icon: string           // иконка Material Icons
   roles: string[]        // допустимые роли ([] = все)
   agreements?: string[]  // требуемые подписанные соглашения
   requiresAuth?: boolean // требуется авторизация
@@ -449,20 +457,20 @@ meta: {
 
 ## Паттерны кода
 
-### Pug + Composition API
+### Pug + Composition API + обёртки канона
 
-Все компоненты используют Pug-шаблоны с `<script setup lang="ts">`:
+Все компоненты используют Pug-шаблоны с `<script setup lang="ts">` и обёртки `@coopenomics/ui-kit` (сырые `q-card`, `q-btn`, `q-input`, `q-table` вне `shared/ui` запрещены):
 
 ```vue
 <template lang="pug">
-q-page
-  q-card
-    q-card-section
-      .text-h6 Заголовок
+.page-content
+  BaseCard
+    .t-h2 Раздел
+    BaseButton(label='Действие', @click='onAction')
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { BaseButton, BaseCard } from '@coopenomics/ui-kit'
 // ...
 </script>
 ```

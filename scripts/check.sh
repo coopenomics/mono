@@ -208,6 +208,10 @@ gate_vue_pug() {
   node "$REPO_ROOT/scripts/check-vue-pug.mjs"
 }
 
+gate_ui_canon() {
+  node "$REPO_ROOT/scripts/check-ui-canon.mjs"
+}
+
 gate_desk_commands() {
   node "$REPO_ROOT/scripts/check-desk-commands.mjs"
 }
@@ -239,6 +243,7 @@ case "$MODE" in
     run_gate "команды столов" gate_desk_commands
     run_gate "права на ролях" gate_legacy_rights
     run_gate "шаблоны только на pug" gate_vue_pug
+    run_gate "канон UI desktop" gate_ui_canon
     run_gate "версия фабрики документов" gate_docs_factory_version
     run_gate "инструкции расширений для ИИ-помощника" gate_ai_playbooks
     ;;
@@ -261,6 +266,9 @@ case "$MODE" in
     ;;
   i18n)
     run_gate "текст в словарях i18n" gate_i18n
+    ;;
+  ui-canon)
+    run_gate "канон UI desktop" gate_ui_canon
     ;;
   changed)
     run_gate "канон: изменённые файлы" gate_changed
@@ -293,6 +301,7 @@ case "$MODE" in
     run_gate "команды столов" gate_desk_commands
     run_gate "права на ролях" gate_legacy_rights
     run_gate "шаблоны только на pug" gate_vue_pug
+    run_gate "канон UI desktop" gate_ui_canon
     run_gate "версия фабрики документов" gate_docs_factory_version
     run_gate "инструкции расширений для ИИ-помощника" gate_ai_playbooks
     run_gate "TypeORM только вниз" gate_typeorm
@@ -307,7 +316,7 @@ case "$MODE" in
     fi
     ;;
   *)
-    echo "неизвестный режим: $MODE (ожидается all | boundaries | changed | registry | ledger2 | fact | i18n | ai-playbooks | docs-ratchet | golden)" >&2
+    echo "неизвестный режим: $MODE (ожидается all | boundaries | changed | registry | ledger2 | fact | i18n | ui-canon | ai-playbooks | docs-ratchet | golden)" >&2
     exit 2
     ;;
 esac

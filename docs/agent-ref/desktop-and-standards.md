@@ -4,17 +4,19 @@
 
 **ПРИ ЛЮБОЙ ВЁРСТКЕ В `components/desktop/` НЕ ВЫДУМЫВАТЬ СТИЛИ.** Всегда сначала свериться с каноном. Не строй гипотез о цветах/радиусах/типографике/паттернах из памяти — иди и читай.
 
-**Полная спецификация канона — в skill `/mono-desktop-canon`** (правила обёрток, цвета/токены, иконки, структура страницы, stop-signals). Здесь — короткая выжимка; при расхождении побеждает skill.
+**Полная спецификация канона — в навыке `/mono-canon`** (правила обёрток, цвета/токены, иконки, структура страницы, stop-signals), а также в `components/desktop/PRODUCT.md` и `components/desktop/DESIGN.md`. Автоматический храповик — `node scripts/check-ui-canon.mjs` (входит в `pnpm check`). Здесь — короткая выжимка; при расхождении побеждает навык `mono-canon`.
 
 **Источник истины — в самом репозитории** (НЕ внешние HTML/прототипы):
 
 | Что | Путь |
 |---|---|
-| Токены палитры/типографики/spacing/radii (`--p-*`) | `components/desktop/src/css/mono-platform/tokens.css` |
-| Прототип-классы компонентов + typography-утилиты `.t-*` | `components/desktop/src/css/mono-platform/components.css` |
-| Оверрайды Quasar под канон | `components/desktop/src/css/mono-platform/quasar-canon.css` |
+| Токены палитры/типографики/spacing/radii (`--p-*`) | `components/ui-kit/src/css/tokens.css` |
+| Прототип-классы компонентов + typography-утилиты `.t-*` | `components/ui-kit/src/css/components.css` |
+| Оверрайды Quasar под канон | `components/ui-kit/src/css/quasar-canon.css` |
 | Минимальная SCSS-палитра Quasar (`$primary`/`$dark`) | `components/desktop/src/css/quasar.variables.scss` |
-| Обёртки / доменные блоки / layout | `components/desktop/src/shared/ui/{base,domain,layout}/` |
+| Базовые обёртки | `components/ui-kit/src/base/` (`@coopenomics/ui-kit`) |
+| Доменные блоки / layout | `components/desktop/src/shared/ui/{domain,layout}/` |
+| Контекст продукта и дизайн-системы | `components/desktop/PRODUCT.md`, `components/desktop/DESIGN.md` |
 | **Живой эталон** (`/_dev/ui` в dev-сборке) | `components/desktop/src/pages/_dev/ui/index.vue` |
 
 **При сомнении — открыть `tokens.css` и `_dev/ui/index.vue`, смотреть как сделано там.** Внешний `shared/MONO Design System.html` и `auth-prototype/` каноном НЕ являются — это устаревшие прототипы.
@@ -28,7 +30,7 @@
 - Никаких локальных переопределений `.q-btn`/`.q-card`/`.q-notification` в feature-файлах — Quasar-overrides централизованы в `quasar-canon.css`.
 - **Цветная полоса на карточке запрещена** (решение владельца 03.09.2026): ни accent-стрип сверху (`::before` с `--p-primary`), ни цветной рельс слева у баннеров и карточек. Плоские карточки — волосяная рамка `--p-line` и никакой тени; тень только у overlay (диалог, меню, drawer). Цвет смысла несёт мягкая заливка (`--p-*-soft`) и цвет значка, а не полоса.
 
-**Кейс 2026-05-28:** при сомнении в каноне пошёл искать его во внешнем HTML/auth-prototype вместо репозитория — перевёрстал не туда, переделывал. SoT — репо (`tokens.css` + `_dev/ui`) и skill `/mono-desktop-canon`, не внешние файлы.
+**Кейс 2026-05-28:** при сомнении в каноне пошёл искать его во внешнем HTML/auth-prototype вместо репозитория — перевёрстал не туда, переделывал. SoT — репо (`components/ui-kit/src/css/tokens.css` + `_dev/ui` + `DESIGN.md`) и навык `/mono-canon`, не внешние файлы.
 
 ## Переменная клиента desktop живёт в ЧЕТЫРЁХ файлах — правим все сразу
 

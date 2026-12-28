@@ -1,0 +1,303 @@
+{
+  "components/desktop/extensions/ai-assistant/ui/AiChatOverlay.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/extensions/chairman/features/Approval/ConfirmApproval/ui/ConfirmApprovalButton.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/extensions/chairman/features/Approval/DeclineApproval/ui/DeclineApprovalButton.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/extensions/chairman/features/Onboarding/ui/OnboardingStepsCard.vue": {
+    "fontawesome": 18
+  },
+  "components/desktop/extensions/chairman/features/PaymentProvider/ui/PaymentProviderForm.vue": {
+    "raw-quasar": 3
+  },
+  "components/desktop/extensions/chairman/features/UpdateSettings/ui/DefaultPagesForm.vue": {
+    "raw-quasar": 6
+  },
+  "components/desktop/extensions/chairman/pages/AgendaPresetsPage/ui/AgendaPresetsPage.vue": {
+    "raw-quasar": 4
+  },
+  "components/desktop/extensions/chairman/pages/PaymentProviderPage/ui/PaymentProviderPage.vue": {
+    "raw-quasar": 1,
+    "fontawesome": 2
+  },
+  "components/desktop/extensions/chairman/pages/SystemSettingsPage/ui/SystemSettingsPage.vue": {
+    "raw-quasar": 1,
+    "fontawesome": 2
+  },
+  "components/desktop/extensions/expenses/pages/ExpenseDetailPage.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/extensions/expenses/pages/ExpenseProposalCreateDialog.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/extensions/powerup/widgets/AxonWalletCard/ui/AxonWalletCard.vue": {
+    "fontawesome": 1
+  },
+  "components/desktop/extensions/powerup/widgets/CpuResourceWidget/ui/CpuResourceWidget.vue": {
+    "fontawesome": 1
+  },
+  "components/desktop/extensions/powerup/widgets/NetResourceWidget/ui/NetResourceWidget.vue": {
+    "fontawesome": 1
+  },
+  "components/desktop/extensions/powerup/widgets/RamResourceWidget/ui/RamResourceWidget.vue": {
+    "fontawesome": 1
+  },
+  "components/desktop/extensions/powerup/widgets/ResourceInfoWidget/ui/ResourceInfoWidget.vue": {
+    "raw-quasar": 6,
+    "quasar-override": 1
+  },
+  "components/desktop/extensions/reports/pages/DocumentsPage/ui/ReportEditorDialog.vue": {
+    "raw-quasar": 18,
+    "hardcoded-hex": 1
+  },
+  "components/desktop/extensions/reports/pages/SettingsPage/ui/RequisiteField.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/extensions/reports/pages/SettingsPage/ui/SettingsPage.vue": {
+    "raw-quasar": 5
+  },
+  "components/desktop/extensions/reports/pages/WalletsPage/ui/WalletTransferDialog.vue": {
+    "raw-quasar": 4,
+    "fontawesome": 2
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/BalanceRowEditor.vue": {
+    "raw-quasar": 3,
+    "hardcoded-hex": 3
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/BuhotchEditor.vue": {
+    "raw-quasar": 17,
+    "hardcoded-hex": 11
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/BuhotchForm.vue": {
+    "raw-quasar": 1,
+    "hardcoded-hex": 2
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/DusnForm.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/Efs1Form.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/Ndfl6Form.vue": {
+    "raw-quasar": 4
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/PsvForm.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/RsvForm.vue": {
+    "raw-quasar": 1,
+    "fontawesome": 2,
+    "hardcoded-hex": 3
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/UusnForm.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/ZeroReportEditor.vue": {
+    "raw-quasar": 17
+  },
+  "components/desktop/extensions/reports/widgets/report-forms/_printable-form.scss": {
+    "hardcoded-hex": 17
+  },
+  "components/desktop/src/app/layouts/default.vue": {
+    "raw-quasar": 2,
+    "fontawesome": 2
+  },
+  "components/desktop/src/app/layouts/widget.vue": {
+    "raw-quasar": 1,
+    "hardcoded-hex": 2
+  },
+  "components/desktop/src/app/styles/app.scss": {
+    "hardcoded-hex": 2
+  },
+  "components/desktop/src/app/styles/style.css": {
+    "hardcoded-hex": 14
+  },
+  "components/desktop/src/css/quasar.variables.scss": {
+    "hardcoded-hex": 5
+  },
+  "components/desktop/src/features/Branch/CreateBranch/ui/CreateBranchButton.vue": {
+    "raw-quasar": 5
+  },
+  "components/desktop/src/features/Branch/DeleteBranch/ui/DeleteBranchButton.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/features/Cooperative/UpdateBoard/ui/AddMemberDialog.vue": {
+    "raw-quasar": 5
+  },
+  "components/desktop/src/features/CooperativeOnboarding/ui/CooperativeOnboardingSteps.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/src/features/Decision/CreateProject/ui/CreateProjectButton.vue": {
+    "raw-quasar": 3
+  },
+  "components/desktop/src/features/Decision/CreateProject/ui/CreateProjectFreeDecisionButton.vue": {
+    "raw-quasar": 4
+  },
+  "components/desktop/src/features/DocumentSearch/ui/DocumentSearchDialog.vue": {
+    "raw-quasar": 4
+  },
+  "components/desktop/src/features/DocumentSearch/ui/SearchButton.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/features/DocumentSigning/ui/DocumentsChecklist.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/features/DocumentSigning/ui/DocumentsSignCanvas.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/src/features/FreeDecision/CreateProject/ui/CreateProjectFreeDecisionButton.vue": {
+    "raw-quasar": 3
+  },
+  "components/desktop/src/features/Installer/ui/SetInitForm/SetInitForm.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/features/Installer/ui/SetSovietForm/SetSovietForm.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/src/features/Meet/CreateMeet/ui/CreateMeetForm.vue": {
+    "raw-quasar": 11
+  },
+  "components/desktop/src/features/Meet/RestartMeet/ui/RestartMeet.vue": {
+    "raw-quasar": 1,
+    "fontawesome": 2
+  },
+  "components/desktop/src/features/Meet/RestartMeet/ui/RestartMeetForm.vue": {
+    "raw-quasar": 8,
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/features/Meet/SignNotification/ui/SignNotificationButton.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/features/NotificationPermissionDialog/ui/NotificationPermissionDialog.vue": {
+    "raw-quasar": 4
+  },
+  "components/desktop/src/features/Payment/SetStatus/ui/SetOrderCompletedStatusButton/SetOrderCompletedStatusButton.vue": {
+    "fontawesome": 2
+  },
+  "components/desktop/src/features/Security/LoginFactors/ui/TotpEnrollDialog.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/features/Union/AddCooperative/ui/AddCooperativeForm.vue": {
+    "raw-quasar": 5
+  },
+  "components/desktop/src/features/User/AddUser/ui/AddUserDialog/AddUserDialog.vue": {
+    "raw-quasar": 10
+  },
+  "components/desktop/src/features/User/Avatar/ui/AvatarUpload.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/features/User/ImportParticipants/ui/ParticipantsImportDialog.vue": {
+    "raw-quasar": 9
+  },
+  "components/desktop/src/features/User/ShowCertificate/ui/CertificateQr/CertificateQr.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/features/Wallet/DepositToWallet/ui/DepositButton/DepositButton.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/features/Wallet/WithdrawFromWallet/ui/withdrawButton.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/pages/Cooperative/ChangeContacts/ui/ChangeContacts.vue": {
+    "raw-quasar": 4,
+    "fontawesome": 2
+  },
+  "components/desktop/src/pages/Cooperative/ChangeRegisterPayments/ui/ChangeRegisterPayments.vue": {
+    "raw-quasar": 7,
+    "fontawesome": 2
+  },
+  "components/desktop/src/pages/Cooperative/MemberBranchList/ui/MemberBranchListPage.vue": {
+    "raw-quasar": 2,
+    "fontawesome": 2
+  },
+  "components/desktop/src/pages/Cooperative/MembersPage/MembersPage.vue": {
+    "fontawesome": 2
+  },
+  "components/desktop/src/pages/Cooperative/Personnel/ui/PersonnelPage.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/pages/Registrator/SignUp/SetUserData.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/pages/Support/SupportTrigger.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/pages/Union/InstallCooperative/ui/InstallCooperativePage.vue": {
+    "fontawesome": 2,
+    "hardcoded-hex": 2
+  },
+  "components/desktop/src/shared/ui/AutoSaveIndicator/AutoSaveIndicator.vue": {
+    "fontawesome": 1
+  },
+  "components/desktop/src/shared/ui/BaseDocument/BaseDocument.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/shared/ui/BlockchainStatusBar/BlockchainStatusBar.vue": {
+    "fontawesome": 2,
+    "hardcoded-hex": 2
+  },
+  "components/desktop/src/shared/ui/CopyableInput/ui/CopyableInput.vue": {
+    "fontawesome": 1
+  },
+  "components/desktop/src/shared/ui/Fab/Fab.vue": {
+    "fontawesome": 2
+  },
+  "components/desktop/src/shared/ui/UserSearchSelector/UserSearchSelector.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/shared/ui/VideoPlayer/VideoPlayer.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/shared/ui/domain/VerticalStepper/VerticalStepper.vue": {
+    "hardcoded-hex": 2
+  },
+  "components/desktop/src/widgets/BankDetailsCard/ui/BankDetailsCard.vue": {
+    "raw-quasar": 5
+  },
+  "components/desktop/src/widgets/BranchCard/ui/BranchCard.vue": {
+    "raw-quasar": 8
+  },
+  "components/desktop/src/widgets/Cooperative/Documents/ListOfDocuments/ui/DocumentsTable.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/widgets/Cooperative/Members/ui/Members.vue": {
+    "raw-quasar": 5
+  },
+  "components/desktop/src/widgets/Cooperative/Participants/ExitCard/ui/ExitCard.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/src/widgets/Header/BackButton/BackButton.vue": {
+    "raw-quasar": 1,
+    "fontawesome": 2
+  },
+  "components/desktop/src/widgets/Header/SettingsDropdown/SettingsDropdown.vue": {
+    "fontawesome": 6
+  },
+  "components/desktop/src/widgets/IsolatedAppFrame/ui/IsolatedAppFrame.vue": {
+    "hardcoded-hex": 1
+  },
+  "components/desktop/src/widgets/Meets/MeetsTable/ui/MeetsTable.vue": {
+    "raw-quasar": 2,
+    "fontawesome": 2
+  },
+  "components/desktop/src/widgets/Questions/ui/VotingButtons/VotingButtons.vue": {
+    "raw-quasar": 1
+  },
+  "components/desktop/src/widgets/Registrator/AlreadyRegistered/AlreadyRegistered.vue": {
+    "raw-quasar": 3,
+    "fontawesome": 3
+  },
+  "components/desktop/src/widgets/User/CoopCard/ui/CoopCard.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/src/widgets/User/LogoutCard/ui/LogoutCard.vue": {
+    "raw-quasar": 2
+  },
+  "components/desktop/src/widgets/Wallet/WalletWidget/ui/WalletWidget.vue": {
+    "raw-quasar": 1
+  }
+}
