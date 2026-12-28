@@ -334,7 +334,7 @@ export class BranchInteractor {
         throw DomainError.badRequest('BRANCH_DOCUMENT_NOT_FOUND');
       }
       throw DomainError.badRequest('BRANCH_DOCUMENT_INVALID', {
-        reason: validation.error_message ?? 'Проверка документа не пройдена',
+        reason: validation.error_message ?? t('document.documentValidation.checkFailed'),
       });
     }
 
