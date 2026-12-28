@@ -18,7 +18,7 @@
  */
 import { Injectable } from '@nestjs/common';
 import { SovietContract, SystemContract } from 'cooptypes';
-import { decisionTypesRegistry } from '@coopenomics/docs-templates';
+import { approvalTypesRegistry, decisionTypesRegistry } from '@coopenomics/docs-templates';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import { t } from '../../i18n';
 import { AppPortGrantsService } from './app-port-grants.service';
@@ -85,12 +85,22 @@ function decisionTitles(value: unknown, action: string): string[] {
   });
 }
 
+/** Названия типов одобрений председателя; неизвестный тип — отказ. */
+function approvalTitles(value: unknown, action: string): string[] {
+  if (!Array.isArray(value)) refuse(action);
+  return value.map((type) => {
+    const info = typeof type === 'string' ? approvalTypesRegistry[type] : undefined;
+    if (!info) refuse(action);
+    return `«${info.title}»`;
+  });
+}
+
 /** Нулевая сумма в записи цепи: «0.0000 RUB». */
 function isZeroAsset(value: unknown): boolean {
   return typeof value === 'string' && /^0(\.0+)? [A-Z]{1,7}$/.test(value);
 }
 
-/** Строки поручения роботу: голос «за», повтор за членом совета, подпись протоколов. */
+/** Строки поручения роботу: голос «за», повтор за членом совета, подпись протоколов и одобрений. */
 function automateLines(data: Record<string, unknown>, action: string): string[] {
   const lines: string[] = [];
   const vote = decisionTitles(data.vote_types, action);
@@ -104,6 +114,10 @@ function automateLines(data: Record<string, unknown>, action: string): string[] 
   }
   const authorize = decisionTitles(data.authorize_types, action);
   if (authorize.length) lines.push(t('appsCatalogProxy.memberTransact.automate.authorize', { decisions: authorize.join(', ') }));
+  if (data.approve_types !== undefined && data.approve_types !== null) {
+    const approve = approvalTitles(data.approve_types, action);
+    if (approve.length) lines.push(t('appsCatalogProxy.memberTransact.automate.approve', { approvals: approve.join(', ') }));
+  }
   return lines;
 }
 

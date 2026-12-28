@@ -134,6 +134,7 @@ export interface IAutomate {
   authorize_types: IName[]
   limit: IAsset
   expires_at: ITimePointSec
+  approve_types?: IName[]
 }
 
 export interface IAutomator {
@@ -149,6 +150,7 @@ export interface IAutomator {
   expires_at: ITimePointSec
   created_at: ITimePointSec
   updated_at: ITimePointSec
+  approve_types?: IName[]
 }
 
 export interface IAutosigner {
@@ -235,6 +237,7 @@ export interface IConfirmapprv {
   username: IName
   approval_hash: IChecksum256
   approved_document?: IDocument2
+  permission?: IName
 }
 
 export interface ICounts extends ICountsBase {

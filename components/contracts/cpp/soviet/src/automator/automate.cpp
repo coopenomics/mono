@@ -24,7 +24,8 @@
  */
 void soviet::automate(eosio::name coopname, uint64_t board_id, eosio::name member, eosio::name permission_name,
                       std::vector<eosio::name> vote_types, std::vector<follow_rule> follow_rules,
-                      std::vector<eosio::name> authorize_types, eosio::asset limit, eosio::time_point_sec expires_at) {
+                      std::vector<eosio::name> authorize_types, eosio::asset limit, eosio::time_point_sec expires_at,
+                      eosio::binary_extension<std::vector<eosio::name>> approve_types) {
   require_auth(member);
 
   boards_index boards(_soviet, coopname.value);
@@ -35,7 +36,19 @@ void soviet::automate(eosio::name coopname, uint64_t board_id, eosio::name membe
 
   eosio::check(permission_name != ""_n && permission_name != "active"_n && permission_name != "owner"_n,
                "Роботу выдаётся отдельное разрешение аккаунта, а не active или owner");
-  eosio::check(!vote_types.empty() || !follow_rules.empty() || !authorize_types.empty(),
+
+  automator_index automator(_soviet, coopname.value);
+  auto by_member = automator.get_index<"bymember"_n>();
+  auto existing = by_member.find(member.value);
+
+  std::vector<eosio::name> effective_approve_types;
+  if (approve_types.has_value()) {
+    effective_approve_types = approve_types.value();
+  } else if (existing != by_member.end() && existing->approve_types.has_value()) {
+    effective_approve_types = existing->approve_types.value();
+  }
+
+  eosio::check(!vote_types.empty() || !follow_rules.empty() || !authorize_types.empty() || !effective_approve_types.empty(),
                "Укажите хотя бы один тип решения для автоматизации");
 
   if (!vote_types.empty() || !follow_rules.empty()) {
@@ -66,6 +79,15 @@ void soviet::automate(eosio::name coopname, uint64_t board_id, eosio::name membe
     }
   }
 
+  if (approve_types.has_value() && !approve_types.value().empty()) {
+    eosio::check(board->is_valid_chairman(member),
+                 "SOVIET_APPROVE_CHAIRMAN_ONLY: Автоматизацию одобрений может включить только председатель совета");
+    for (const auto& type : approve_types.value()) {
+      eosio::check(approval_actions.contains(type),
+                   "SOVIET_APPROVAL_TYPE_UNKNOWN: Недопустимый тип одобрения: " + type.to_string());
+    }
+  }
+
   eosio::check(limit.is_valid() && limit.amount >= 0, "Некорректный лимит");
   eosio::check(limit.symbol == _root_govern_symbol, "Лимит указывается в валюте кооператива");
 
@@ -73,10 +95,6 @@ void soviet::automate(eosio::name coopname, uint64_t board_id, eosio::name membe
   if (expires_at.sec_since_epoch() != 0) {
     eosio::check(expires_at > now, "Срок действия автоматизации уже истёк");
   }
-
-  automator_index automator(_soviet, coopname.value);
-  auto by_member = automator.get_index<"bymember"_n>();
-  auto existing = by_member.find(member.value);
 
   if (existing == by_member.end()) {
     automator.emplace(RamPayer::of(automator, coopname), [&](auto& a) {
@@ -92,6 +110,9 @@ void soviet::automate(eosio::name coopname, uint64_t board_id, eosio::name membe
       a.expires_at = expires_at;
       a.created_at = now;
       a.updated_at = now;
+      if (approve_types.has_value()) {
+        a.approve_types = approve_types.value();
+      }
     });
   } else {
     by_member.modify(existing, RamPayer::of(by_member, coopname), [&](auto& a) {
@@ -103,6 +124,9 @@ void soviet::automate(eosio::name coopname, uint64_t board_id, eosio::name membe
       a.limit = limit;
       a.expires_at = expires_at;
       a.updated_at = now;
+      if (approve_types.has_value()) {
+        a.approve_types = approve_types.value();
+      }
     });
   }
 }

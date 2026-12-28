@@ -28,6 +28,8 @@ void soviet::createapprv(eosio::name coopname,
 {
     auto payer = check_auth_and_get_payer_or_fail(contracts_whitelist);
 
+    eosio::check(approval_actions.contains(type),
+                 "SOVIET_APPROVAL_TYPE_UNKNOWN: Недопустимый тип одобрения: " + type.to_string());
     eosio::check(callback_contract != ""_n, "callback_contract required");
     eosio::check(callback_action_approve != ""_n, "callback_action_approve required");
     eosio::check(callback_action_decline != ""_n, "callback_action_decline required");

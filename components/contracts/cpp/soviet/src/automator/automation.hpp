@@ -24,15 +24,41 @@ inline checksum256 vote_digest(eosio::name action, eosio::name coopname, uint64_
   return eosio::sha256(payload.data(), payload.size());
 }
 
-/** Что именно подписывает член совета: голос или протокол. */
-enum class Kind { vote, authorize };
+/** Что именно подписывает член совета: голос, протокол или одобрение председателя. */
+enum class Kind { vote, authorize, approve };
+
+/**
+ * @brief Проверка делегирования роботу в таблице automator
+ *
+ * Проверяет наличие записи, совпадение имени разрешения, срок действия и
+ * наличие типа действия в соответствующем списке делегирования.
+ */
+inline void verify_delegation(eosio::name coopname, eosio::name member, eosio::name permission, eosio::name action_type,
+                              Kind kind) {
+  automator_index automator(_soviet, coopname.value);
+  auto by_member = automator.get_index<"bymember"_n>();
+  auto autom = by_member.find(member.value);
+
+  eosio::check(autom != by_member.end(), "Автоматизация решений для члена совета не включена");
+  eosio::check(autom->permission_name == permission, "Разрешение не совпадает с разрешением робота в реестре автоматизаций");
+  eosio::check(!autom->is_expired(), "Срок действия автоматизации истёк");
+
+  if (kind == Kind::vote) {
+    eosio::check(autom->allows_vote(action_type), "Голосование по этому типу решения роботу не делегировано");
+  } else if (kind == Kind::authorize) {
+    eosio::check(autom->allows_authorize(action_type), "Подпись протокола по этому типу решения роботу не делегирована");
+  } else {
+    eosio::check(autom->allows_approve(action_type),
+                 "SOVIET_APPROVE_NOT_DELEGATED: Автоматическое одобрение этого типа роботу не делегировано");
+  }
+}
 
 /**
  * @brief Проверка, что подпись сделана ключом указанного разрешения аккаунта члена совета
  *
  * active — ручная подпись, ограничений нет. Любое другое разрешение — подпись
  * робота: запись в реестре автоматизаций обязана существовать, совпадать по имени
- * разрешения, не быть просроченной и содержать тип решения в нужном списке.
+ * разрешения, не быть просроченной и содержать тип решения/одобрения в нужном списке.
  * Принадлежность ключа разрешению проверяет интринзик ноды
  * assert_recover_key_account, поэтому чужим ключом подписать нельзя даже при
  * включённой автоматизации.
@@ -43,19 +69,7 @@ inline void verify_member_signature(eosio::name coopname, eosio::name member, eo
   eosio::check(permission != ""_n, "Не указано разрешение, которым подписан голос");
 
   if (permission != "active"_n) {
-    automator_index automator(_soviet, coopname.value);
-    auto by_member = automator.get_index<"bymember"_n>();
-    auto autom = by_member.find(member.value);
-
-    eosio::check(autom != by_member.end(), "Автоматизация решений для члена совета не включена");
-    eosio::check(autom->permission_name == permission, "Разрешение не совпадает с разрешением робота в реестре автоматизаций");
-    eosio::check(!autom->is_expired(), "Срок действия автоматизации истёк");
-
-    if (kind == Kind::vote) {
-      eosio::check(autom->allows_vote(decision_type), "Голосование по этому типу решения роботу не делегировано");
-    } else {
-      eosio::check(autom->allows_authorize(decision_type), "Подпись протокола по этому типу решения роботу не делегирована");
-    }
+    verify_delegation(coopname, member, permission, decision_type, kind);
   }
 
   eosio::assert_recover_key_account(signed_hash, signature, public_key, member, permission);

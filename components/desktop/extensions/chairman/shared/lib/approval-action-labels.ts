@@ -1,3 +1,4 @@
+import { approvalTypeByCallback } from '@coopenomics/docs-templates';
 import { t } from '../../i18n';
 const approval_action_labels: Record<string, string> = {
   'capital::apprvappndx': t('chairman.approvalActionLabels.blagorostProjectAccess'),
@@ -36,7 +37,11 @@ export const get_approval_action_label = (
   callback_action_approve: string,
 ): string => {
   const key = `${callback_contract}::${callback_action_approve}`;
-  return approval_action_labels[key] ?? key;
+  return (
+    approval_action_labels[key] ??
+    approvalTypeByCallback(callback_contract, callback_action_approve)?.title ??
+    key
+  );
 };
 
 export const is_approval_declinable = (

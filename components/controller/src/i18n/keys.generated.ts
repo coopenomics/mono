@@ -184,6 +184,7 @@ export type MessageKey =
   | 'appsCatalogProxy.catalog.tenantTokenFailed'
   | 'appsCatalogProxy.edubridgeSearch.membersGroup'
   | 'appsCatalogProxy.edubridgeSearch.teachersGroup'
+  | 'appsCatalogProxy.memberTransact.automate.approve'
   | 'appsCatalogProxy.memberTransact.automate.authorize'
   | 'appsCatalogProxy.memberTransact.automate.follow'
   | 'appsCatalogProxy.memberTransact.automate.vote'

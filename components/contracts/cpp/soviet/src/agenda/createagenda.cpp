@@ -18,6 +18,9 @@
  */
 [[eosio::action]] void soviet::createagenda(eosio::name coopname, eosio::name username, eosio::name type, checksum256 hash, name callback_contract, name confirm_callback, name decline_callback, document2 statement, std::string meta){
   auto payer = check_auth_and_get_payer_or_fail(contracts_whitelist);
+
+  eosio::check(soviet_actions.contains(type),
+               "SOVIET_AGENDA_TYPE_UNKNOWN: Недопустимый тип повестки: " + type.to_string());
   
   decisions_index decisions(_soviet, coopname.value);
   

@@ -134,7 +134,7 @@ public:
   [[eosio::action]] void createapprv(CREATEAPPRV_SIGNATURE);
 
   [[eosio::action]]
-  void confirmapprv(eosio::name coopname, eosio::name username, checksum256 approval_hash, std::optional<document2> approved_document);
+  void confirmapprv(eosio::name coopname, eosio::name username, checksum256 approval_hash, std::optional<document2> approved_document, eosio::binary_extension<eosio::name> permission);
 
   [[eosio::action]]
   void declineapprv(eosio::name coopname, eosio::name username, checksum256 approval_hash, std::string reason);
@@ -153,7 +153,7 @@ public:
   [[eosio::action]] void setminamt(eosio::name coopname, eosio::name username, eosio::asset minimum);
 
   //automator.cpp — реестр автоматизаций робота решений совета
-  [[eosio::action]] void automate(eosio::name coopname, uint64_t board_id, eosio::name member, eosio::name permission_name, std::vector<eosio::name> vote_types, std::vector<follow_rule> follow_rules, std::vector<eosio::name> authorize_types, eosio::asset limit, eosio::time_point_sec expires_at);
+  [[eosio::action]] void automate(eosio::name coopname, uint64_t board_id, eosio::name member, eosio::name permission_name, std::vector<eosio::name> vote_types, std::vector<follow_rule> follow_rules, std::vector<eosio::name> authorize_types, eosio::asset limit, eosio::time_point_sec expires_at, eosio::binary_extension<std::vector<eosio::name>> approve_types);
   [[eosio::action]] void disautomate(eosio::name coopname, uint64_t board_id, eosio::name member);
   static void make_base_coagreements(eosio::name coopname, eosio::symbol govern_symbol);
   
@@ -320,6 +320,7 @@ struct [[eosio::table, eosio::contract(SOVIET)]] automator {
     eosio::time_point_sec expires_at; ///< Срок действия автоматизации; нулевое значение — бессрочно
     eosio::time_point_sec created_at; ///< Момент включения автоматизации
     eosio::time_point_sec updated_at; ///< Момент последнего изменения
+    eosio::binary_extension<std::vector<eosio::name>> approve_types; ///< Типы одобрений председателя, которые робот подтверждает автоматически (только для председателя)
 
     uint64_t primary_key() const { return id; }
     uint64_t by_member() const { return member.value; } ///< Индекс по члену совета
@@ -339,6 +340,12 @@ struct [[eosio::table, eosio::contract(SOVIET)]] automator {
 
     bool allows_authorize(eosio::name decision_type) const {
       return std::find(authorize_types.begin(), authorize_types.end(), decision_type) != authorize_types.end();
+    }
+
+    bool allows_approve(eosio::name approval_type) const {
+      if (!approve_types.has_value()) return false;
+      const auto& list = approve_types.value();
+      return std::find(list.begin(), list.end(), approval_type) != list.end();
     }
 };
 
