@@ -1,5 +1,5 @@
 <template lang="pug">
-.approvals-table-widget
+.approvals-table-widget(:class="{ 'approvals-table-widget--selected': selectedPending.length }")
   template(v-if="loading || approvals.length")
     //- Постоянная полоса над таблицей: место под счётчик и кнопки пачки
     //- зарезервировано всегда, поэтому отметка строк не сдвигает таблицу.
@@ -19,7 +19,7 @@
         BaseButton(variant="primary", size="sm", :loading="bulkBusy", @click="askBulk('approve')") {{ $t('chairman.approvalsTableWidget.approveSelected') }}
         BaseButton(variant="secondary", size="sm", :loading="bulkBusy", @click="askBulk('decline')") {{ $t('chairman.approvalsTableWidget.declineSelected') }}
 
-    BaseTable(
+    BaseTable.approvals-table-widget__desktop(
       :columns="columns"
       :rows="approvals"
       row-key="approval_hash"
@@ -27,6 +27,7 @@
       selection="multiple"
       v-model:selected="selected"
       clickable-rows
+      :mobile-cards="false"
       min-width="820px"
       :server-sort="true"
       :sort-by="pagination ? pagination.sortBy : undefined"
@@ -48,6 +49,34 @@
           :rows-number="pagination.rowsNumber"
           @update:page="(page) => emit('update:page', page)"
         )
+
+    //- Телефон: компактные карточки записи вместо разложенной по строкам
+    //- таблицы. Отметка стоит в шапке карточки, а не отдельной пустой строкой.
+    .approvals-table-widget__cards
+      template(v-if="loading && !approvals.length")
+        .approval-card.approval-card--skeleton(v-for="n in 4" :key="`skel-${n}`")
+          q-skeleton(type="text" width="42%")
+          q-skeleton(type="text" width="84%")
+          q-skeleton(type="text" width="56%")
+      template(v-else)
+        .approval-card(
+          v-for="row in approvals"
+          :key="row.approval_hash"
+          :class="{ 'approval-card--selected': isSelected(row) }"
+          @click="openDetails(row)"
+        )
+          .approval-card__head
+            .approval-card__check(@click.stop)
+              BaseCheckbox(
+                :model-value="isSelected(row)"
+                :aria-label="$t('chairman.approvalsTableWidget.selectRowAriaLabel')"
+                @update:model-value="(val) => toggleSelect(row, Boolean(val))"
+              )
+            IdentityCell.approval-card__identity(:account-name="row.username" :full-name="fioCache.get(row.username) || null")
+          .approval-card__action {{ actionLabel(row) }}
+          .approval-card__foot
+            BaseBadge(:variant="statusOf(row.status).variant") {{ statusOf(row.status).label }}
+            span.approval-card__date {{ $t('chairman.approvalsTableWidget.createdLine', { date: formatDate(row.created_at) }) }}
 
   .approvals-table-widget__empty(v-else)
     EmptyState(
@@ -110,7 +139,7 @@ import { useDeclineApproval } from 'app/extensions/chairman/features/Approval/De
 import { get_approval_action_label, is_approval_declinable } from 'app/extensions/chairman/shared';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseBadge, BaseButton, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseCheckbox, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { DataRow, DetailsDrawer, IdentityCell } from 'src/shared/ui/domain';
@@ -190,6 +219,15 @@ const formatDate = (date: unknown) => {
 function openDetails(row: Approval): void {
   current.value = row;
   detailsOpen.value = true;
+}
+
+function isSelected(row: Approval): boolean {
+  return selected.value.some((a) => a.approval_hash === row.approval_hash);
+}
+
+function toggleSelect(row: Approval, checked: boolean): void {
+  const rest = selected.value.filter((a) => a.approval_hash !== row.approval_hash);
+  selected.value = checked ? [...rest, row] : rest;
 }
 
 function askSingle(kind: 'approve' | 'decline'): void {
@@ -329,9 +367,104 @@ watch(
   justify-content: center;
 }
 
+.approvals-table-widget__cards {
+  display: none;
+}
+
+.approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2);
+  padding: var(--p-3) var(--p-4);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  cursor: pointer;
+  transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard);
+
+  &:active {
+    background: var(--p-surface-2);
+  }
+}
+
+.approval-card--selected {
+  background: var(--p-primary-soft);
+  border-color: var(--p-primary-line);
+}
+
+.approval-card--skeleton {
+  cursor: default;
+}
+
+.approval-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--p-2);
+  min-width: 0;
+}
+
+.approval-card__check {
+  flex-shrink: 0;
+  margin: -4px 0 0 -4px;
+}
+
+.approval-card__identity {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.approval-card__action {
+  font-size: var(--p-fs-body);
+  line-height: var(--p-lh-body);
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.approval-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--p-2);
+}
+
+.approval-card__date {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 600px) {
-  .approvals-table-widget__bar {
-    flex-wrap: wrap;
+  .approvals-table-widget__desktop {
+    display: none;
+  }
+
+  .approvals-table-widget__cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--p-2);
+  }
+
+  .approvals-table-widget--selected {
+    // Низ карточек не прячется под закреплённой полосой действий.
+    padding-bottom: 68px;
+  }
+
+  .approvals-table-widget__actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: auto;
+    padding: var(--p-2) var(--p-3) calc(var(--p-2) + env(safe-area-inset-bottom, 0px));
+    background: var(--p-surface);
+    border-top: 1px solid var(--p-line);
+    box-shadow: var(--p-shadow-pop);
+  }
+
+  .approvals-table-widget__actions :deep(.base-btn) {
+    flex: 1 1 0;
   }
 }
 </style>

@@ -71,6 +71,7 @@
       "approveSelected": "Одобрить отмеченные",
       "approvedCount": "Одобрено: {count}",
       "clearMemberFilter": "Сбросить поиск по пайщику",
+      "createdLine": "Создан {date}",
       "column": {
         "action": "Действие",
         "actions": "Действия",
@@ -96,6 +97,7 @@
       "emptyTitle": "Запросов нет",
       "pagerLabel": "Запросы",
       "resetFilters": "Сбросить отбор",
+      "selectRowAriaLabel": "Отметить запрос",
       "selectedCount": "Отмечено запросов: {count}"
     },
     "blagorostPreset": {
