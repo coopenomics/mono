@@ -486,6 +486,8 @@ export type MessageKey =
   | 'common.answer.yes'
   | 'common.state.empty'
   | 'common.state.loading'
+  | 'document.documentValidation.approvalHashMismatch'
+  | 'document.documentValidation.checkFailed'
   | 'document.documentValidation.hashMismatch'
   | 'document.documentValidation.invalidSignatures'
   | 'document.documentValidation.originalNotFound'

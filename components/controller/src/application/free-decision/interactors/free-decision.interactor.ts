@@ -4,6 +4,7 @@ import { DocumentValidationService } from '~/domain/document/services/document-v
 import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
 import { Inject, Injectable } from '@nestjs/common';
 import { DomainError } from '@coopenomics/extension-kit';
+import { t } from '~/i18n';
 import type { PublishProjectFreeDecisionInputDomainInterface } from '~/domain/free-decision/interfaces/publish-project-free-decision.interface';
 import config from '~/config/config';
 import { SOVIET_BLOCKCHAIN_PORT, SovietBlockchainPort } from '~/domain/common/ports/soviet-blockchain.port';
@@ -55,7 +56,7 @@ export class FreeDecisionInteractor {
           throw DomainError.badRequest('DOCUMENT_NOT_FOUND');
         }
         throw DomainError.badRequest('FREE_DECISION_DOCUMENT_INVALID', {
-          reason: validation.error_message ?? 'Проверка документа не пройдена',
+          reason: validation.error_message ?? t('document.documentValidation.checkFailed'),
         });
       }
     } else {

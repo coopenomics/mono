@@ -19,6 +19,7 @@ import { CHAIRMAN_BLOCKCHAIN_PORT } from '../../domain/interfaces/chairman-block
 import { PaginationResult, PaginationInputDTO, DomainError } from '@coopenomics/extension-kit';
 import { ConfirmApproveDomainInput } from '../../domain/actions/confirm-approve-domain-input.interface';
 import { DeclineApproveDomainInput } from '../../domain/actions/decline-approve-domain-input.interface';
+import { t } from '../../i18n';
 
 /**
  * Сервис для работы с одобрениями
@@ -125,13 +126,13 @@ export class ApprovalService {
       const requestDocHash = String(approval.document?.doc_hash ?? '').trim();
       if (requestDocHash && !/^0+$/.test(requestDocHash) && requestDocHash.toUpperCase() !== approvedDocHash.toUpperCase()) {
         throw DomainError.badRequest('CHAIRMAN_APPROVAL_DOCUMENT_INVALID', {
-          reason: 'Хэш одобряемого документа не совпадает с заявлением',
+          reason: t('document.documentValidation.approvalHashMismatch'),
         });
       }
       const validation = await this.documentPort.validateSigned(input.approval_hash, input.approved_document as any);
       if (!validation.is_valid) {
         throw DomainError.badRequest('CHAIRMAN_APPROVAL_DOCUMENT_INVALID', {
-          reason: validation.error_message ?? 'Проверка документа не пройдена',
+          reason: validation.error_message ?? t('document.documentValidation.checkFailed'),
         });
       }
     }
