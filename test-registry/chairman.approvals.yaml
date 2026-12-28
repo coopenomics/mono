@@ -198,7 +198,7 @@ cases:
     level: ui
     kind: side
     scenario: В метаданных одобрения нет названий проекта, компонента или результата, но есть их хеши
-    expect: план догрузки собирается по хешам; готовые названия отключают лишние запросы; мета JSON-строкой разбирается
+    expect: план догрузки собирается по хешам, включая случай отсутствия только названия проекта; готовые названия отключают лишние запросы; мета JSON-строкой разбирается
     test: components/desktop/test/unit/approval-presentation.test.ts
     status: written
 
@@ -208,6 +208,22 @@ cases:
     scenario: В контексте запроса есть только сумма без названия проекта
     expect: сумма и доля остаются фактами панели; заголовок панели подставляет действие запроса, а не сумму
     test: components/desktop/test/unit/approval-presentation.test.ts
+    status: written
+
+  - id: chair.appr.ui.04
+    level: ui
+    kind: side
+    scenario: Догрузка контекста одобрений по хешам проекта и результата
+    expect: сетевой отказ повторяется при следующем заходе; одинаковый хеш проекта запрашивается один раз на несколько запросов; при уже известном проекте result_hash не запускает поиск результата
+    test: components/desktop/test/unit/approval-context.test.ts
+    status: written
+
+  - id: chair.appr.ui.05
+    level: ui
+    kind: side
+    scenario: Два запроса списка одобрений идут одновременно, старый отвечает позже
+    expect: ответ прежнего запроса не затирает список, полученный по более свежему запросу
+    test: components/desktop/test/unit/approval-store.test.ts
     status: written
 
   - id: chair.rights.side.03

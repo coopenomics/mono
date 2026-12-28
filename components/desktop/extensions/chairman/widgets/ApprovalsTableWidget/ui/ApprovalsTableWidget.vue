@@ -146,6 +146,7 @@ import { useConfirmApproval } from 'app/extensions/chairman/features/Approval/Co
 import { useDeclineApproval } from 'app/extensions/chairman/features/Approval/DeclineApproval';
 import { get_approval_action_label, is_approval_declinable } from 'app/extensions/chairman/shared';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
+import { getApprovalDrawerTitle } from 'src/shared/lib/approval';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
 import { BaseBadge, BaseButton, BaseCheckbox, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
@@ -209,7 +210,11 @@ const singleBusy = ref(false);
 const selectedPending = computed(() => selected.value.filter((a) => a.status === Zeus.ApprovalStatus.PENDING));
 const detailsTitle = computed(() => {
   const row = current.value;
-  return row ? actionLabel(row) : t('chairman.approvalsTableWidget.detailsDefaultTitle');
+  return getApprovalDrawerTitle(
+    row,
+    row ? actionLabel(row) : '',
+    t('chairman.approvalsTableWidget.detailsDefaultTitle'),
+  );
 });
 const confirmTitle = computed(() => (confirmKind.value === 'approve' ? t('chairman.confirmApprovalButton.title') : t('chairman.approvalsTableWidget.declineConfirmTitle')));
 const confirmText = computed(() => {
@@ -480,7 +485,7 @@ watch(
 
   .approvals-table-widget--selected {
     // Низ карточек не прячется под закреплённой полосой действий.
-    padding-bottom: calc(var(--p-9) + var(--p-3));
+    padding-bottom: calc(var(--p-9) + var(--p-3) + env(safe-area-inset-bottom, 0px));
   }
 
   .approvals-table-widget__actions {

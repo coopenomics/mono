@@ -190,12 +190,13 @@ export function useApprovalContext(getApprovals: () => ApprovalLike[]) {
     };
 
     if (plan.projectHash) {
-      await apply(`project:${plan.projectHash}`, () => getCapitalProject(plan.projectHash as string));
+      await apply(`project:${plan.projectHash}`, () => fetchCapitalProject(plan.projectHash as string));
     }
     if (plan.componentHash) {
-      await apply(`project:${plan.componentHash}`, () => getCapitalProject(plan.componentHash as string));
+      await apply(`project:${plan.componentHash}`, () => fetchCapitalProject(plan.componentHash as string));
     }
-    if (plan.resultHash) {
+    // Результат ищем только пока проект неизвестен: его ответ даёт лишь проект.
+    if (plan.resultHash && !extras.projectName) {
       await apply(`result:${plan.username || ''}:${plan.resultHash}`, () =>
         fetchResultProject(plan.resultHash as string, plan.username || '', getCapitalProject),
       );

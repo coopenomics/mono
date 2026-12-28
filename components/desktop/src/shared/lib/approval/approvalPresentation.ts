@@ -216,13 +216,11 @@ export function getApprovalLookupPlan(approval: ApprovalLike | null | undefined)
   const projectHash = text(meta, 'project_hash');
   const componentHash = text(meta, 'component_hash');
 
+  if (!projectName && projectHash) plan.projectHash = projectHash.toLowerCase();
+  if (!componentName && componentHash) plan.componentHash = componentHash.toLowerCase();
   if (!projectName && !componentName) {
-    if (projectHash) plan.projectHash = projectHash.toLowerCase();
-    if (componentHash) plan.componentHash = componentHash.toLowerCase();
     const resultHash = text(meta, 'result_hash');
     if (resultHash) plan.resultHash = resultHash.toLowerCase();
-  } else if (!componentName && componentHash) {
-    plan.componentHash = componentHash.toLowerCase();
   }
 
   if (approval.callback_contract === 'edubridge' && approval.callback_action_approve === 'apprvridact') {
@@ -241,4 +239,13 @@ export function getApprovalLookupPlan(approval: ApprovalLike | null | undefined)
 export function needsApprovalEnrichment(plan: ApprovalLookupPlan | null): boolean {
   if (!plan) return false;
   return Boolean(plan.projectHash || plan.componentHash || plan.resultHash || plan.ridHash);
+}
+
+/** Заголовок правой панели — действие запроса; сумма и прочий контекст остаются фактами. */
+export function getApprovalDrawerTitle(
+  approval: ApprovalLike | null | undefined,
+  actionTitle: string,
+  defaultTitle: string,
+): string {
+  return approval ? actionTitle : defaultTitle;
 }

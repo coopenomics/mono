@@ -17,6 +17,7 @@ vi.mock('src/shared/lib/utils/dates', () => ({
 const {
   describeApprovalContext,
   getApprovalDocumentMeta,
+  getApprovalDrawerTitle,
   getApprovalLookupPlan,
   needsApprovalEnrichment,
 } = await import('src/shared/lib/approval');
@@ -77,6 +78,14 @@ describe('контекст запроса одобрения из докумен
     expect(needsApprovalEnrichment(plan)).toBe(false);
   });
 
+  it('side: нет только названия проекта — project_hash всё равно попадает в план', () => {
+    const plan = getApprovalLookupPlan(
+      approval({ component_name: 'Компонент', project_hash: 'ABC' }),
+    );
+    expect(plan?.projectHash).toBe('abc');
+    expect(plan?.resultHash).toBeUndefined();
+  });
+
   it('side: хеш результата у акта даёт план догрузки проекта', () => {
     const plan = getApprovalLookupPlan(
       approval({ result_hash: 'ABCD', total_amount: '100.0000 RUB' }, 'signact2'),
@@ -93,9 +102,18 @@ describe('контекст запроса одобрения из докумен
   });
 
   it('side: без проекта и названий сумма остаётся фактом, а не названием', () => {
-    const context = describeApprovalContext(
-      approval({ total_amount: '79612.3279 RUB', percent_of_result: '84.47' }, 'signact2'),
+    const item = approval(
+      { total_amount: '79612.3279 RUB', percent_of_result: '84.47' },
+      'signact2',
     );
+    const context = describeApprovalContext(item);
     expect(context.facts.map((fact) => fact.key)).toEqual(['total-amount', 'percent']);
+    expect(context.summary).toContain('approvalContext.amountSummary');
+    expect(getApprovalDrawerTitle(item, 'Акт приёма-передачи РИД', 'Запрос одобрения')).toBe(
+      'Акт приёма-передачи РИД',
+    );
+    expect(getApprovalDrawerTitle(null, 'Акт приёма-передачи РИД', 'Запрос одобрения')).toBe(
+      'Запрос одобрения',
+    );
   });
 });
