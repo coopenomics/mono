@@ -196,12 +196,6 @@
   "components/desktop/src/features/User/ShowCertificate/ui/CertificateQr/CertificateQr.vue": {
     "hardcoded-hex": 1
   },
-  "components/desktop/src/features/Wallet/DepositToWallet/ui/DepositButton/DepositButton.vue": {
-    "raw-quasar": 1
-  },
-  "components/desktop/src/features/Wallet/WithdrawFromWallet/ui/withdrawButton.vue": {
-    "raw-quasar": 1
-  },
   "components/desktop/src/pages/Cooperative/ChangeContacts/ui/ChangeContacts.vue": {
     "raw-quasar": 4,
     "fontawesome": 2
