@@ -42,13 +42,8 @@ void soviet::confirmapprv(eosio::name coopname, eosio::name username, checksum25
          }
       }
       eosio::check(approval_sig != nullptr, "SOVIET_APPROVE_NO_CHAIRMAN_SIG: На документе нет подписи председателя");
-      for (const auto& sig : approved_document.value().signatures) {
-         if (sig.signer == chairman) {
-            eosio::name sig_perm = (&sig == approval_sig) ? eff_permission : "active"_n;
-            Automation::verify_member_signature(coopname, chairman, sig_perm, itr->type, Automation::Kind::approve,
-                                                sig.signed_hash, sig.signature, sig.public_key);
-         }
-      }
+      Automation::verify_member_signature(coopname, chairman, eff_permission, itr->type, Automation::Kind::approve,
+                                          approval_sig->signed_hash, approval_sig->signature, approval_sig->public_key);
    } else {
       eosio::check(is_empty_document(itr -> document), "Пустой документ может быть принят только для пустого заявления");
       if (eff_permission != "active"_n) {
