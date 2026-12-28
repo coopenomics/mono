@@ -1,7 +1,7 @@
 <template lang="pug">
 //- Зоны экрана верификатора сверху вниз:
 //-   1. Закрываемая подсказка (PageHint) — пояснение про локальную проверку без отправки PDF.
-//-   2. Карточка состояния локального индекса ключей (BaseCard + бейдж состояния + 3 показателя).
+//-   2. Карточки локального индекса ключей (.wallet-grid + WalletCard — только стол совета).
 //-   3. Ошибка разбора файлов (BaseBanner variant='neg').
 //-   4. Зона загрузки файлов (BaseCard + FileUploader) либо результаты проверки с действиями.
 .doc-verifier
@@ -11,30 +11,26 @@
   )
     | {{ $t('documentVerifier.bannerText') }}
 
-  BaseCard.doc-verifier__index.no-print(
-    :title='$t("documentVerifier.indexStatus.label")',
-    :subtitle='indexStatusSubtitle'
-  )
-    template(#actions)
-      BaseBadge(:variant='indexStatusView.variant') {{ indexStatusView.label }}
-
-    .doc-verifier__metrics
-      .doc-verifier__metric
-        .doc-verifier__metric-label {{ $t('documentVerifier.indexStatus.accountsMetric') }}
-        q-skeleton.doc-verifier__metric-skel(v-if='indexFirstLoad', type='text', width='64px')
-        .doc-verifier__metric-val(v-else) {{ accountsDisplay }}
-
-      .doc-verifier__metric
-        .doc-verifier__metric-label {{ $t('documentVerifier.indexStatus.recordsMetric') }}
-        q-skeleton.doc-verifier__metric-skel(v-if='indexFirstLoad', type='text', width='64px')
-        .doc-verifier__metric-val(v-else) {{ recordsDisplay }}
-
-      .doc-verifier__metric
-        .doc-verifier__metric-label {{ $t('documentVerifier.indexStatus.blockMetric') }}
-        q-skeleton.doc-verifier__metric-skel(v-if='indexFirstLoad', type='text', width='112px')
-        template(v-else)
-          .doc-verifier__metric-val.t-mono {{ blockDisplay }}
-          .doc-verifier__metric-sub(v-if='blockSubDisplay') {{ blockSubDisplay }}
+  .wallet-grid.no-print(v-if='showIndexStatus')
+    WalletCard(
+      program='wallet',
+      icon='group',
+      :title='$t("documentVerifier.indexStatus.accountsMetric")',
+      :subtitle='accountsSubtitle',
+      :balance='accountsDisplay',
+      symbol='',
+      :balance-label='indexStatusLabel',
+      :loading='indexFirstLoad'
+    )
+    WalletCard(
+      program='wallet',
+      icon='vpn_key',
+      :title='$t("documentVerifier.indexStatus.recordsMetric")',
+      :subtitle='$t("documentVerifier.indexStatus.recordsSubtitle")',
+      :balance='recordsDisplay',
+      symbol='',
+      :loading='indexFirstLoad'
+    )
 
   BaseBanner.no-print(v-if='errorMessage', variant='neg')
     template(#icon)
@@ -79,18 +75,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import {
-  BaseBadge,
   BaseBanner,
   BaseButton,
   BaseCard,
   PageHint,
   useFirstLoad,
-  type BaseBadgeVariant,
 } from '@coopenomics/ui-kit';
-import { FileUploader, type FileUploaderError } from 'src/shared/ui/domain';
+import { FileUploader, WalletCard, type FileUploaderError } from 'src/shared/ui/domain';
 import { t, uiLocale } from 'src/shared/i18n';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { parseUploadedFiles, type DocumentVerification } from 'src/shared/lib/document-verifier';
@@ -102,8 +96,17 @@ import {
 } from 'src/features/DocumentVerifier';
 import DocumentVerificationReport from './DocumentVerificationReport.vue';
 
+const props = withDefaults(
+  defineProps<{
+    showIndexStatus?: boolean;
+  }>(),
+  {
+    showIndexStatus: true,
+  }
+);
+
 const indexStatus = ref<IPermissionIndexStatusOutput | null>(null);
-const indexStatusLoading = ref(true);
+const indexStatusLoading = ref(props.showIndexStatus);
 const indexStatusFailed = ref(false);
 const indexFirstLoad = useFirstLoad(indexStatusLoading);
 
@@ -116,20 +119,8 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat(uiLocale()).format(value);
 }
 
-function formatBlockTime(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(uiLocale(), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-}
-
 async function loadIndexStatus(): Promise<void> {
+  if (!props.showIndexStatus) return;
   try {
     indexStatus.value = await documentVerifierApi.getPermissionIndexStatus();
     indexStatusFailed.value = false;
@@ -140,37 +131,31 @@ async function loadIndexStatus(): Promise<void> {
   }
 }
 
-const indexStatusView = computed((): { label: string; variant: BaseBadgeVariant } => {
-  if (indexFirstLoad.value) {
-    return { label: t('documentVerifier.indexStatus.loading'), variant: 'neutral' };
-  }
+const indexStatusLabel = computed((): string => {
+  if (indexFirstLoad.value) return '';
   if (indexStatusFailed.value || !indexStatus.value) {
-    return { label: t('documentVerifier.indexStatus.offline'), variant: 'neg' };
+    return t('documentVerifier.indexStatus.offline');
   }
   switch (indexStatus.value.status) {
     case Zeus.PermissionIndexSyncStatus.SYNCED:
-      return { label: t('documentVerifier.indexStatus.synced'), variant: 'pos' };
+      return t('documentVerifier.indexStatus.synced');
     case Zeus.PermissionIndexSyncStatus.LAGGING:
-      return { label: t('documentVerifier.indexStatus.lagging'), variant: 'warn' };
+      return t('documentVerifier.indexStatus.lagging');
     default:
-      return { label: t('documentVerifier.indexStatus.offline'), variant: 'neg' };
+      return t('documentVerifier.indexStatus.offline');
   }
 });
 
-const indexStatusSubtitle = computed((): string => {
-  if (indexFirstLoad.value) {
-    return t('documentVerifier.indexStatus.subtitleSynced');
+const accountsSubtitle = computed((): string => {
+  const s = indexStatus.value;
+  if (indexFirstLoad.value) return t('documentVerifier.indexStatus.accountsSubtitle');
+  if (indexStatusFailed.value || !s || s.status === Zeus.PermissionIndexSyncStatus.OFFLINE) {
+    return t('documentVerifier.indexStatus.offlineSubtitle');
   }
-  if (indexStatusFailed.value || !indexStatus.value) {
-    return t('documentVerifier.indexStatus.subtitleOffline');
+  if (s.status === Zeus.PermissionIndexSyncStatus.LAGGING && s.stream_lag != null) {
+    return t('documentVerifier.indexStatus.lagSubtitle', { lag: formatNumber(s.stream_lag) });
   }
-  if (indexStatus.value.status === Zeus.PermissionIndexSyncStatus.LAGGING) {
-    return t('documentVerifier.indexStatus.subtitleLagging');
-  }
-  if (indexStatus.value.status === Zeus.PermissionIndexSyncStatus.OFFLINE) {
-    return t('documentVerifier.indexStatus.subtitleOffline');
-  }
-  return t('documentVerifier.indexStatus.subtitleSynced');
+  return t('documentVerifier.indexStatus.accountsSubtitle');
 });
 
 const accountsDisplay = computed((): string =>
@@ -180,20 +165,6 @@ const accountsDisplay = computed((): string =>
 const recordsDisplay = computed((): string =>
   indexStatus.value && !indexStatusFailed.value ? formatNumber(indexStatus.value.total_records_count) : '—'
 );
-
-const blockDisplay = computed((): string => {
-  if (!indexStatus.value || indexStatusFailed.value || !indexStatus.value.current_block) return '—';
-  return `#${formatNumber(indexStatus.value.current_block)}`;
-});
-
-const blockSubDisplay = computed((): string => {
-  const s = indexStatus.value;
-  if (!s || indexStatusFailed.value) return '';
-  if (s.status === Zeus.PermissionIndexSyncStatus.LAGGING && s.stream_lag != null) {
-    return t('documentVerifier.indexStatus.lagHint', { lag: formatNumber(s.stream_lag) });
-  }
-  return formatBlockTime(s.current_block_time);
-});
 
 function onUploadError(err: FileUploaderError): void {
   errorMessage.value = err.message;
@@ -250,6 +221,16 @@ function printReports(): void {
 
 useLiveReload([{ code: 'core', table: 'permission_history' }], loadIndexStatus);
 
+watch(
+  () => props.showIndexStatus,
+  (show) => {
+    if (show && !indexStatus.value) {
+      indexStatusLoading.value = true;
+      void loadIndexStatus();
+    }
+  }
+);
+
 onMounted(() => {
   void loadIndexStatus();
 });
@@ -264,54 +245,6 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: var(--p-4);
-}
-
-.doc-verifier__metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--p-line);
-  margin-top: var(--p-1);
-}
-
-.doc-verifier__metric {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-  padding: var(--p-4) var(--p-5) var(--p-1) 0;
-  border-right: 1px solid var(--p-line);
-  min-width: 0;
-}
-
-.doc-verifier__metric:not(:first-child) {
-  padding-left: var(--p-5);
-}
-
-.doc-verifier__metric:last-child {
-  border-right: none;
-  padding-right: 0;
-}
-
-.doc-verifier__metric-label {
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-2);
-}
-
-.doc-verifier__metric-val {
-  font-size: var(--p-fs-h2);
-  line-height: var(--p-lh-h2);
-  font-weight: 600;
-  color: var(--p-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.doc-verifier__metric-sub {
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.doc-verifier__metric-skel {
-  height: var(--p-lh-h2);
 }
 
 .doc-verifier__progress {
@@ -348,25 +281,6 @@ defineExpose({
 }
 
 @media (max-width: 680px) {
-  .doc-verifier__metrics {
-    grid-template-columns: 1fr;
-  }
-
-  .doc-verifier__metric {
-    border-right: none;
-    border-bottom: 1px solid var(--p-line);
-    padding: var(--p-3) 0;
-  }
-
-  .doc-verifier__metric:not(:first-child) {
-    padding-left: 0;
-  }
-
-  .doc-verifier__metric:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
   .doc-verifier__results-bar {
     flex-direction: column;
     align-items: stretch;
