@@ -107,9 +107,8 @@ export class ApprovalResponseNotificationService implements OnModuleInit {
       return;
     }
 
-    // Получаем кооператив для получения short_name
-    const coop = await this.accountPort.getAccount(platformSettings().coopname);
-    const coopShortName = coop.private_account?.organization_data?.short_name || platformSettings().coopname;
+    // Получаем официальное наименование кооператива (без подстановки технического coopname)
+    const coopShortName = await this.resolveCoopShortName(platformSettings().coopname);
 
     const authorUsername = approval.username;
 
@@ -168,5 +167,12 @@ export class ApprovalResponseNotificationService implements OnModuleInit {
     } catch (error: any) {
       this.logger.error(`Ошибка при отправке уведомления об ответе на одобрение: ${error.message}`, error.stack);
     }
+  }
+
+  private async resolveCoopShortName(coopname: string): Promise<string> {
+    const coop = await this.accountPort.getAccount(coopname).catch(() => null);
+    const org = coop?.private_account?.organization_data;
+    const raw = (org?.short_name || org?.full_name || '').trim();
+    return raw && raw.toLowerCase() !== coopname.toLowerCase() ? raw : '';
   }
 }

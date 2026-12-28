@@ -103,4 +103,22 @@ describe('DocumentApprovalNotificationService', () => {
     expect(notifications.notify).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalled();
   });
+
+  it('если vars пуст или содержит технический coopname — берёт наименование из организации, без coopname', async () => {
+    const notifications = { notify: jest.fn(async () => ({ acknowledged: true, outboxIds: ['1'] })) } as any;
+    const accounts = {
+      getAccounts: jest.fn(async () => ({ items: [{ username: 'ant', provider_account: { subscriber_id: 'sub-1', email: 'ant@example.com' } }] })),
+      getDisplayName: jest.fn(async () => 'Иванов Иван'),
+      getAccount: jest.fn(async () => ({ private_account: { organization_data: { short_name: 'ПК «ВОСХОД»' } } })),
+    } as any;
+    const vars = { get: jest.fn(async () => ({ coopname: 'voskhod', shortAbbr: 'ПК', name: 'voskhod' })) } as any;
+    const declarations = { getByRegistryId: jest.fn(() => ({ registry_id: R.PrivacyPolicy.registry_id, approval: 'required' })) } as any;
+    const state = { getTemplates: jest.fn(async () => [template(R.PrivacyPolicy.registry_id)]) } as any;
+    const service = new DocumentApprovalNotificationService(notifications, accounts, vars, declarations, state, logger);
+
+    expect(await service.sendReminder()).toBe(1);
+    const { payload } = notifications.notify.mock.calls[0][0];
+    expect(payload.short_abbr).toBe('');
+    expect(payload.name).toBe('ПК «ВОСХОД»');
+  });
 });

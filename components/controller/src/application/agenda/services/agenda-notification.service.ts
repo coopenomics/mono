@@ -8,6 +8,7 @@ import type { ActionDomainInterface } from '~/domain/parser/interfaces/action-do
 import { Workflows } from '@coopenomics/notifications';
 import { NOTIFICATION_PORT, INotificationPort } from '@coopenomics/innercoop';
 import { SOVIET_BLOCKCHAIN_PORT, SovietBlockchainPort } from '~/domain/common/ports/soviet-blockchain.port';
+import { resolveCooperativeDisplayName } from '~/shared/utils/coop-display-name.util';
 
 /**
  * Сервис для отправки уведомлений о новых вопросах на повестке совета
@@ -117,9 +118,11 @@ export class AgendaNotificationService implements OnModuleInit {
         return;
       }
 
-      // Получаем кооператив для получения short_name
-      const coop = await this.accountPort.getAccount(config.coopname);
-      const coopShortName = coop.private_account?.organization_data?.short_name || config.coopname;
+      // Получаем официальное наименование кооператива (без подстановки технического coopname)
+      const coop = await this.accountPort.getAccount(config.coopname).catch(() => null);
+      const coopShortName = resolveCooperativeDisplayName(config.coopname, {
+        organization: coop?.private_account?.organization_data,
+      });
 
       // Получаем отображаемое имя автора вопроса
       const authorName = await this.accountPort.getDisplayName(action.username);

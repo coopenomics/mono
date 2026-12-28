@@ -50,11 +50,11 @@
   "approvalResponse": {
     "description": "Уведомление пользователю об одобрении или отклонении его запроса председателем",
     "email": {
-      "body": "Уважаемый {{payload.userName}}!\n\nВаш запрос {{payload.approvalStatusText}} председателем совета {{payload.coopShortName}}.\n\nПредмет запроса: {{payload.requestTitle}}\n\nПодробнее по ссылке: {{payload.approvalUrl}}",
+      "body": "Уважаемый {{payload.userName}}!\n\nВаш запрос {{payload.approvalStatusText}} председателем совета{% if payload.coopShortName %} {{payload.coopShortName}}{% endif %}.\n\nПредмет запроса: {{payload.requestTitle}}\n\nПодробнее по ссылке: {{payload.approvalUrl}}",
       "subject": "Ваш запрос {{payload.approvalStatusText}} председателем совета"
     },
     "inApp": {
-      "body": "{{payload.requestTitle}}\nВаш запрос {{payload.approvalStatusText}} председателем совета {{payload.coopShortName}}",
+      "body": "{{payload.requestTitle}}\nВаш запрос {{payload.approvalStatusText}} председателем совета{% if payload.coopShortName %} {{payload.coopShortName}}{% endif %}",
       "subject": "Ответ на запрос одобрения"
     },
     "name": "Ответ на запрос одобрения",
@@ -186,16 +186,16 @@
   "decisionExpired": {
     "description": "Уведомление пользователю об отмене решения совета по истечению срока действия",
     "email": {
-      "body": "Уважаемый {{payload.userName}}!<br><br>Решение совета по вопросу №{{payload.decision_id}} в {{payload.short_abbr}} {{payload.name}} не принято.<br><br>Вопрос: <strong>{{payload.decisionTitle}}</strong>",
-      "subject": "Решение совета по вопросу №{{payload.decision_id}} в {{payload.short_abbr}} {{payload.name}} не принято"
+      "body": "Уважаемый {{payload.userName}}!<br><br>Решение совета по вопросу №{{payload.decision_id}}{% if payload.name %} в {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %} не принято.<br><br>Вопрос: <strong>{{payload.decisionTitle}}</strong>",
+      "subject": "Решение совета по вопросу №{{payload.decision_id}}{% if payload.name %} в {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %} не принято"
     },
     "inApp": {
-      "body": "Решение совета по вопросу №{{payload.decision_id}} в {{payload.short_abbr}} {{payload.name}} не принято",
+      "body": "Решение совета по вопросу №{{payload.decision_id}}{% if payload.name %} в {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %} не принято",
       "subject": "Решение совета не принято"
     },
     "name": "Решение совета не принято по истечению срока",
     "push": {
-      "body": "Решение по вопросу №{{payload.decision_id}} в {{payload.short_abbr}} {{payload.name}} не принято",
+      "body": "Решение по вопросу №{{payload.decision_id}}{% if payload.name %} в {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %} не принято",
       "subject": "Решение совета не принято"
     }
   },
@@ -203,7 +203,7 @@
     "description": "Уведомление председателю: совет отклонил утверждение редакции документа или решение снято как просроченное",
     "email": {
       "body": "Уважаемый {{payload.userName}}!<br><br>Решение № {{payload.decision_id}} об утверждении редакции документов <strong>{{payload.documentTitles}}</strong> {{payload.reasonText}}.<br><br>Кооператив продолжает работать по прежней редакции. Вынести документ на совет повторно можно во вкладке «Шаблоны документов»: <a href=\"{{payload.templatesUrl}}\">{{payload.templatesUrl}}</a>",
-      "subject": "Утверждение редакции документа не принято советом {{payload.short_abbr}} {{payload.name}}"
+      "subject": "Утверждение редакции документа не принято советом{% if payload.name %} {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %}"
     },
     "inApp": {
       "body": "Решение № {{payload.decision_id}} по документам {{payload.documentTitles}} {{payload.reasonText}}",
@@ -218,8 +218,8 @@
   "documentEditionAvailable": {
     "description": "Уведомление председателю: оператор выпустил новую редакцию документа, её нужно вынести на утверждение совета",
     "email": {
-      "body": "Уважаемый {{payload.userName}}!<br><br>Оператор платформы выпустил редакцию № {{payload.version}} документа <strong>«{{payload.documentTitle}}»</strong>.<br><br>Пайщикам {{payload.short_abbr}} {{payload.name}} она предъявляется только после утверждения советом. Вынесите редакцию на совет во вкладке «Шаблоны документов»: <a href=\"{{payload.templatesUrl}}\">{{payload.templatesUrl}}</a>",
-      "subject": "Новая редакция документа «{{payload.documentTitle}}» ждёт утверждения совета {{payload.short_abbr}} {{payload.name}}"
+      "body": "Уважаемый {{payload.userName}}!<br><br>Оператор платформы выпустил редакцию № {{payload.version}} документа <strong>«{{payload.documentTitle}}»</strong>.<br><br>Пайщикам {% if payload.name %}{% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% else %}кооператива{% endif %} она предъявляется только после утверждения советом. Вынесите редакцию на совет во вкладке «Шаблоны документов»: <a href=\"{{payload.templatesUrl}}\">{{payload.templatesUrl}}</a>",
+      "subject": "Новая редакция документа «{{payload.documentTitle}}» ждёт утверждения совета{% if payload.name %} {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %}"
     },
     "inApp": {
       "body": "Редакция № {{payload.version}} документа «{{payload.documentTitle}}» ждёт утверждения совета",
@@ -234,8 +234,8 @@
   "documentEditionReminder": {
     "description": "Напоминание председателю о документах, редакции которых ещё не утверждены советом",
     "email": {
-      "body": "Уважаемый {{payload.userName}}!<br><br>В кооперативе {{payload.short_abbr}} {{payload.name}} редакции документов ждут решения совета: <strong>{{payload.documentTitles}}</strong>.<br><br>Пока решения нет, пайщикам предъявляются прежние редакции. Вынести документы на совет: <a href=\"{{payload.templatesUrl}}\">{{payload.templatesUrl}}</a>",
-      "subject": "Документы {{payload.short_abbr}} {{payload.name}} ждут утверждения совета: {{payload.count}}"
+      "body": "Уважаемый {{payload.userName}}!<br><br>В кооперативе{% if payload.name %} {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %} редакции документов ждут решения совета: <strong>{{payload.documentTitles}}</strong>.<br><br>Пока решения нет, пайщикам предъявляются прежние редакции. Вынести документы на совет: <a href=\"{{payload.templatesUrl}}\">{{payload.templatesUrl}}</a>",
+      "subject": "Документы{% if payload.name %} {% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% endif %} ждут утверждения совета: {{payload.count}}"
     },
     "inApp": {
       "body": "Редакции документов ждут решения совета: {{payload.documentTitles}}",
@@ -318,11 +318,11 @@
   "endorsementExpiring": {
     "description": "Предупреждение председателю о том, что признание кооператива в цепочке доверия скоро закончится и удостоверения пайщиков перестанут подтверждаться",
     "email": {
-      "body": "Уважаемый {{payload.chairmanName}}!<br><br>Признание {{payload.short_abbr}} {{payload.name}} в цепочке доверия действует до {{payload.expiresAt}} — осталось {{payload.daysLeft}} дн.<br><br>Пока оно действует, удостоверения пайщиков проходят проверку. После истечения удостоверения продолжат выпускаться, но проверяющий увидит, что принадлежность кооператива к цепочке не подтверждена.<br><br>Продлить заверение может только тот, кто его выдал.",
-      "subject": "Заверение {{payload.short_abbr}} {{payload.name}} истекает через {{payload.daysLeft}} дн."
+      "body": "Уважаемый {{payload.chairmanName}}!<br><br>Признание {% if payload.name %}{% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% else %}кооператива{% endif %} в цепочке доверия действует до {{payload.expiresAt}} — осталось {{payload.daysLeft}} дн.<br><br>Пока оно действует, удостоверения пайщиков проходят проверку. После истечения удостоверения продолжат выпускаться, но проверяющий увидит, что принадлежность кооператива к цепочке не подтверждена.<br><br>Продлить заверение может только тот, кто его выдал.",
+      "subject": "Заверение {% if payload.name %}{% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% else %}кооператива{% endif %} истекает через {{payload.daysLeft}} дн."
     },
     "inApp": {
-      "body": "Признание {{payload.short_abbr}} {{payload.name}} в цепочке доверия действует до {{payload.expiresAt}} — осталось {{payload.daysLeft}} дн.",
+      "body": "Признание {% if payload.name %}{% if payload.short_abbr %}{{payload.short_abbr}} {% endif %}{{payload.name}}{% else %}кооператива{% endif %} в цепочке доверия действует до {{payload.expiresAt}} — осталось {{payload.daysLeft}} дн.",
       "subject": "Заверение истекает"
     },
     "name": "Заверение кооператива в цепочке доверия истекает",
@@ -334,8 +334,8 @@
   "expenseAdvanceReportReminder": {
     "description": "Еженедельное напоминание пайщику предоставить отчёт по выданному авансу под отчёт",
     "email": {
-      "body": "Уважаемый пайщик!<br><br>По {% if payload.count > 1 %}следующим авансам под отчёт{% else %}авансу под отчёт{% endif %}, полученным в кооперативе «{{payload.coopName}}», ещё не предоставлен отчёт:<br><br>{% for advance in payload.advances %}• {{advance.description}} — {{advance.amount}} — <a href=\"{{advance.url}}\">открыть расход</a><br>{% endfor %}<br>Пожалуйста, приложите подтверждающие документы (чек, акт) на странице расхода в личном кабинете — после этого отчёт будет подан автоматически.<br><br><a href=\"{{payload.link}}\">Перейти к моим авансам</a>",
-      "subject": "Ожидается отчёт по авансу под отчёт — {{payload.coopName}}"
+      "body": "Уважаемый пайщик!<br><br>По {% if payload.count > 1 %}следующим авансам под отчёт{% else %}авансу под отчёт{% endif %}, полученным в {% if payload.coopName %}{{payload.coopName}}{% else %}кооперативе{% endif %}, ещё не предоставлен отчёт:<br><br>{% for advance in payload.advances %}• {{advance.description}} — {{advance.amount}} — <a href=\"{{advance.url}}\">открыть расход</a><br>{% endfor %}<br>Пожалуйста, приложите подтверждающие документы (чек, акт) на странице расхода в личном кабинете — после этого отчёт будет подан автоматически.<br><br><a href=\"{{payload.link}}\">Перейти к моим авансам</a>",
+      "subject": "Ожидается отчёт по авансу под отчёт{% if payload.coopName %} — {{payload.coopName}}{% endif %}"
     },
     "inApp": {
       "body": "По вашим авансам под отчёт ещё не предоставлен отчёт. Приложите подтверждающие документы в личном кабинете.",
@@ -891,7 +891,7 @@
     "description": "Уведомление о новом вопросе на повестке дня заседания совета для всех членов совета",
     "email": {
       "body": "Уважаемый член совета!<br><br>Добавлен новый вопрос на повестку заседания совета:<br><br><strong>{{payload.itemTitle}}</strong><br><br>{{payload.itemDescription}}<br><br>Заявитель: {{payload.authorName}}<br><br>Ссылка для рассмотрения: {{payload.agendaUrl}}<br><br>",
-      "subject": "Новый вопрос на повестке совета {{payload.coopShortName}}"
+      "subject": "Новый вопрос на повестке совета{% if payload.coopShortName %} {{payload.coopShortName}}{% endif %}"
     },
     "inApp": {
       "body": "{{payload.itemTitle}}\nОт: {{payload.authorName}}",
@@ -1018,17 +1018,17 @@
   "serverProvisioned": {
     "description": "Уведомления о успешном развертывании цифрового кооператива",
     "email": {
-      "body": "Здравствуйте!<br><br>Уведомляем вас о том, что цифровой кооператив <strong>{{payload.cooperativeName}}</strong> был успешно развернут и готов к работе.<br><br><strong>Детали развертывания:</strong><br>- Домен: {{payload.domain}}<br>- Дата развертывания: {{payload.provisionedAt}}<br><br>Ваш кооператив теперь доступен по адресу: <a href=\"https://{{payload.domain}}\">https://{{payload.domain}}</a><br><br>Перейдите по ссылке, чтобы завершить установку.<br><br>С уважением,<br>Команда технической поддержки",
-      "subject": "Цифровой кооператив развернут - {{payload.cooperativeName}}"
+      "body": "Здравствуйте!<br><br>Уведомляем вас о том, что цифровой кооператив{% if payload.cooperativeName %} <strong>{{payload.cooperativeName}}</strong>{% endif %} был успешно развернут и готов к работе.<br><br><strong>Детали развертывания:</strong><br>- Домен: {{payload.domain}}<br>- Дата развертывания: {{payload.provisionedAt}}<br><br>Ваш кооператив теперь доступен по адресу: <a href=\"https://{{payload.domain}}\">https://{{payload.domain}}</a><br><br>Перейдите по ссылке, чтобы завершить установку.<br><br>С уважением,<br>Команда технической поддержки",
+      "subject": "Цифровой кооператив развернут{% if payload.cooperativeName %} - {{payload.cooperativeName}}{% endif %}"
     },
     "inApp": {
-      "body": "Цифровой кооператив {{payload.cooperativeName}} успешно развернут. Перейдите по ссылке https://{{payload.domain}}, чтобы завершить установку.",
+      "body": "Цифровой кооператив{% if payload.cooperativeName %} {{payload.cooperativeName}}{% endif %} успешно развернут. Перейдите по ссылке https://{{payload.domain}}, чтобы завершить установку.",
       "subject": "Цифровой кооператив развернут"
     },
     "name": "Цифровой кооператив развернут",
     "push": {
       "body": "Цифровой кооператив активирован! Перейдите по ссылке, чтобы завершить установку.",
-      "subject": "Цифровой кооператив развернут - {{payload.cooperativeName}}"
+      "subject": "Цифровой кооператив развернут{% if payload.cooperativeName %} - {{payload.cooperativeName}}{% endif %}"
     }
   },
   "welcome": {
@@ -1051,7 +1051,7 @@
     "description": "Напоминание о скором окончании пробного периода и предстоящей первой оплате",
     "email": {
       "subject": "Пробный период скоро закончится",
-      "body": "Кооператив «{{payload.coopName}}», пробный период вашего инстанса заканчивается через {{payload.daysLeft}} дн. ({{payload.trialEndDate}}).<br><br>Чтобы сервис продолжил работу, потребуется первая оплата на сумму <strong>{{payload.amount}} ₽</strong>.<br><br>Подробнее: {{payload.paymentUrl}}"
+      "body": "{% if payload.coopName %}Кооператив «{{payload.coopName}}», пробный{% else %}Пробный{% endif %} период вашего инстанса заканчивается через {{payload.daysLeft}} дн. ({{payload.trialEndDate}}).<br><br>Чтобы сервис продолжил работу, потребуется первая оплата на сумму <strong>{{payload.amount}} ₽</strong>.<br><br>Подробнее: {{payload.paymentUrl}}"
     },
     "inApp": {
       "subject": "Пробный период заканчивается",
@@ -1067,7 +1067,7 @@
     "description": "Напоминание о приближающейся дате оплаты подписки",
     "email": {
       "subject": "Приближается дата оплаты подписки",
-      "body": "Кооператив «{{payload.coopName}}», срок оплаты вашей подписки наступает через {{payload.daysLeft}} дн. ({{payload.dueDate}}).<br><br>Сумма к оплате: <strong>{{payload.amount}} ₽</strong>.<br><br>Чтобы сервис не прерывался, оплатите до указанной даты.<br><br>Подробнее: {{payload.paymentUrl}}"
+      "body": "{% if payload.coopName %}Кооператив «{{payload.coopName}}», срок{% else %}Срок{% endif %} оплаты вашей подписки наступает через {{payload.daysLeft}} дн. ({{payload.dueDate}}).<br><br>Сумма к оплате: <strong>{{payload.amount}} ₽</strong>.<br><br>Чтобы сервис не прерывался, оплатите до указанной даты.<br><br>Подробнее: {{payload.paymentUrl}}"
     },
     "inApp": {
       "subject": "Приближается дата оплаты",
@@ -1083,7 +1083,7 @@
     "description": "Оплата подписки просрочена; сервис работает в течение grace-периода",
     "email": {
       "subject": "Оплата подписки просрочена",
-      "body": "Кооператив «{{payload.coopName}}», оплата вашей подписки просрочена.<br><br>Сумма к оплате: <strong>{{payload.amount}} ₽</strong>.<br><br>Сервис продолжит работать ещё {{payload.graceDays}} дн. — до {{payload.suspendDate}}. Если оплата не поступит, инстанс будет приостановлен.<br><br>Подробнее: {{payload.paymentUrl}}"
+      "body": "{% if payload.coopName %}Кооператив «{{payload.coopName}}», оплата{% else %}Оплата{% endif %} вашей подписки просрочена.<br><br>Сумма к оплате: <strong>{{payload.amount}} ₽</strong>.<br><br>Сервис продолжит работать ещё {{payload.graceDays}} дн. — до {{payload.suspendDate}}. Если оплата не поступит, инстанс будет приостановлен.<br><br>Подробнее: {{payload.paymentUrl}}"
     },
     "inApp": {
       "subject": "Оплата просрочена",
@@ -1099,7 +1099,7 @@
     "description": "Сервис приостановлен из-за неоплаты; восстановление после оплаты",
     "email": {
       "subject": "Сервис приостановлен",
-      "body": "Кооператив «{{payload.coopName}}», ваш инстанс приостановлен из-за неоплаты подписки.<br><br>Чтобы восстановить работу сервиса, оплатите <strong>{{payload.amount}} ₽</strong>.<br><br>После поступления оплаты инстанс будет автоматически возобновлён.<br><br>Подробнее: {{payload.paymentUrl}}"
+      "body": "{% if payload.coopName %}Кооператив «{{payload.coopName}}», ваш{% else %}Ваш{% endif %} инстанс приостановлен из-за неоплаты подписки.<br><br>Чтобы восстановить работу сервиса, оплатите <strong>{{payload.amount}} ₽</strong>.<br><br>После поступления оплаты инстанс будет автоматически возобновлён.<br><br>Подробнее: {{payload.paymentUrl}}"
     },
     "inApp": {
       "subject": "Сервис приостановлен",
@@ -1115,7 +1115,7 @@
     "description": "Месячная квота докупки пакетов документооборота исчерпана; для продолжения работы нужно поднять квоту",
     "email": {
       "subject": "Квота пакетов документооборота исчерпана",
-      "body": "Кооператив «{{payload.coopName}}», месячная квота докупки пакетов документооборота исчерпана: потрачено {{payload.spentRub}} ₽ при квоте {{payload.quotaRub}} ₽.<br><br>Ресурсы документооборота (AXON) закончились, и автоматическая докупка пакета за {{payload.packagePriceRub}} ₽ заблокирована до конца месяца.<br><br>Чтобы продолжить работу, поднимите месячную квоту в настройках подписки: {{payload.settingsUrl}}"
+      "body": "{% if payload.coopName %}Кооператив «{{payload.coopName}}», месячная{% else %}Месячная{% endif %} квота докупки пакетов документооборота исчерпана: потрачено {{payload.spentRub}} ₽ при квоте {{payload.quotaRub}} ₽.<br><br>Ресурсы документооборота (AXON) закончились, и автоматическая докупка пакета за {{payload.packagePriceRub}} ₽ заблокирована до конца месяца.<br><br>Чтобы продолжить работу, поднимите месячную квоту в настройках подписки: {{payload.settingsUrl}}"
     },
     "inApp": {
       "subject": "Квота пакетов исчерпана",
@@ -1131,7 +1131,7 @@
     "description": "Предупреждение о низком остатке кошелька членских взносов для оплаты документооборота",
     "email": {
       "subject": "Пополните кошелёк членских взносов для оплаты документооборота",
-      "body": "Здравствуйте!<br><br>У кооператива «{{payload.coopName}}» заканчиваются средства на кошельке членских взносов: сейчас на нём <strong>{{payload.balance}} ₽</strong>. При текущем расходе этих средств достаточно примерно на <strong>{{payload.daysLeft}} дн.</strong> работы документооборота.<br><br>Чтобы документооборот и регистрация новых пайщиков не остановились, пополните кошелёк членских взносов:<br>{{payload.walletUrl}}"
+      "body": "Здравствуйте!<br><br>У {% if payload.coopName %}кооператива «{{payload.coopName}}»{% else %}вашего кооператива{% endif %} заканчиваются средства на кошельке членских взносов: сейчас на нём <strong>{{payload.balance}} ₽</strong>. При текущем расходе этих средств достаточно примерно на <strong>{{payload.daysLeft}} дн.</strong> работы документооборота.<br><br>Чтобы документооборот и регистрация новых пайщиков не остановились, пополните кошелёк членских взносов:<br>{{payload.walletUrl}}"
     },
     "inApp": {
       "subject": "Заканчиваются средства для документооборота",
@@ -1147,7 +1147,7 @@
     "description": "Срочное уведомление об исчерпании средств на кошельке членских взносов для оплаты документооборота",
     "email": {
       "subject": "На кошельке членских взносов закончились средства для документооборота",
-      "body": "Здравствуйте!<br><br>На кошельке членских взносов кооператива «{{payload.coopName}}» осталось <strong>{{payload.balance}} ₽</strong> — этой суммы недостаточно для автоматического пополнения ресурса документооборота (минимум 50 ₽).<br><br>Когда текущий запас ресурса исчерпается, подписание документов и регистрация пайщиков приостановятся. Пополните кошелёк членских взносов для продолжения работы:<br>{{payload.walletUrl}}"
+      "body": "Здравствуйте!<br><br>На кошельке членских взносов {% if payload.coopName %}кооператива «{{payload.coopName}}»{% else %}вашего кооператива{% endif %} осталось <strong>{{payload.balance}} ₽</strong> — этой суммы недостаточно для автоматического пополнения ресурса документооборота (минимум 50 ₽).<br><br>Когда текущий запас ресурса исчерпается, подписание документов и регистрация пайщиков приостановятся. Пополните кошелёк членских взносов для продолжения работы:<br>{{payload.walletUrl}}"
     },
     "inApp": {
       "subject": "Пополните кошелёк членских взносов",
@@ -1310,7 +1310,7 @@
       "subject": "{{payload.subject}}"
     },
     "inApp": {
-      "body": "{{payload.coopShortName}} поздравляет вас с днём рождения. Письмо направлено на вашу электронную почту.",
+      "body": "{% if payload.coopShortName %}{{payload.coopShortName}}{% else %}Кооператив{% endif %} поздравляет вас с днём рождения. Письмо направлено на вашу электронную почту.",
       "subject": "{{payload.subject}}"
     },
     "name": "Поздравление с днём рождения"
@@ -1322,7 +1322,7 @@
       "subject": "{{payload.subject}}"
     },
     "inApp": {
-      "body": "{{payload.coopShortName}} направил вам письмо на электронную почту.",
+      "body": "{% if payload.coopShortName %}{{payload.coopShortName}}{% else %}Кооператив{% endif %} направил вам письмо на электронную почту.",
       "subject": "{{payload.subject}}"
     },
     "name": "Информационная рассылка кооператива"
@@ -1330,8 +1330,8 @@
   "appRightsRequested": {
     "description": "Уведомление председателю: приложение каталога запрашивает права ядра сверх согласия",
     "email": {
-      "body": "Уважаемый председатель!<br><br>Приложение «{{payload.appTitle}}» запрашивает новые права ядра. Новая версия не устанавливается, пока вы не ответите. Приложение работает на прежней версии.<br><br>Ответить на запрос можно на странице приложения:<br><a href=\"{{payload.appUrl}}\">{{payload.appUrl}}</a><br><br>С уважением, {{payload.coopShortName}}.",
-      "subject": "Приложение «{{payload.appTitle}}» запрашивает новые права ядра в {{payload.coopShortName}}"
+      "body": "Уважаемый председатель!<br><br>Приложение «{{payload.appTitle}}» запрашивает новые права ядра. Новая версия не устанавливается, пока вы не ответите. Приложение работает на прежней версии.<br><br>Ответить на запрос можно на странице приложения:<br><a href=\"{{payload.appUrl}}\">{{payload.appUrl}}</a><br><br>С уважением, {% if payload.coopShortName %}{{payload.coopShortName}}{% else %}кооператив{% endif %}.",
+      "subject": "Приложение «{{payload.appTitle}}» запрашивает новые права ядра{% if payload.coopShortName %} в {{payload.coopShortName}}{% endif %}"
     },
     "inApp": {
       "body": "«{{payload.appTitle}}» ждёт согласия на новые права ядра",

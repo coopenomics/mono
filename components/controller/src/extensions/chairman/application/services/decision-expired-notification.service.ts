@@ -110,15 +110,8 @@ export class DecisionExpiredNotificationService implements OnModuleInit, OnModul
       // Получаем отображаемое имя пайщика
       const userName = await this.accountPort.getDisplayName(username);
 
-      // Получаем данные кооператива из Vars
-      const vars = await this.cooperativeVars.get();
-      if (!vars) {
-        this.logger.warn(`Vars для кооператива ${coopname} не найдены`);
-        return;
-      }
-
-      const short_abbr = vars.shortAbbr;
-      const name = vars.name;
+      // Получаем официальное наименование кооператива (vars → карточка организации, без coopname)
+      const { short_abbr, name } = await this.resolveCoopNames(coopname);
 
       // Формируем данные для workflow
       const payload: Workflows.DecisionExpired.IPayload = {
@@ -147,6 +140,20 @@ export class DecisionExpiredNotificationService implements OnModuleInit, OnModul
     } catch (error: any) {
       this.logger.error(`Ошибка при отправке уведомления об отмене решения: ${error.message}`, error.stack);
     }
+  }
+
+  private async resolveCoopNames(coopname: string): Promise<{ short_abbr: string; name: string }> {
+    const vars = await this.cooperativeVars.get().catch(() => null);
+    const varsName = vars?.name?.trim() ?? '';
+    if (varsName && varsName.toLowerCase() !== coopname.toLowerCase()) {
+      return { short_abbr: vars?.shortAbbr?.trim() ?? '', name: varsName };
+    }
+    const coopAccount = await this.accountPort.getAccount(coopname).catch(() => null);
+    const org = coopAccount?.private_account?.organization_data;
+    const orgName = (org?.short_name || org?.full_name || '').trim();
+    return orgName && orgName.toLowerCase() !== coopname.toLowerCase()
+      ? { short_abbr: '', name: orgName }
+      : { short_abbr: '', name: '' };
   }
 
   /**

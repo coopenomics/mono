@@ -40,6 +40,8 @@ title: Согласие председателя на права ядра при
 # установки и неудачу; «Ждёт согласия председателя» на странице приложения
 # строится по прежнему признаку rightsPending. Согласие на права не менялось;
 # случаи хода обновления — apps.update.* в apps.update-progress.yaml.
+# Правка 28.12.2026 (FF5-2): AppRightsNotifierService убрал запасную подстановку
+# технического coopname в coopShortName при ошибке getDisplayName; логика согласия не менялась.
 sources:
   backend:
     - components/controller/src/extensions/apps-catalog-proxy/application/services/app-rights-consent.service.ts

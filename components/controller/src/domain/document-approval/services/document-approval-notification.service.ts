@@ -22,11 +22,12 @@ import type { DocumentTemplateView } from '../interfaces/document-template-view.
 import { DocumentApprovalStateService } from './document-approval-state.service';
 import { DOCUMENT_APPROVAL_DECLINED_EVENT, type DocumentApprovalDeclinedPayload } from './document-approval-proposal.service';
 import { t as i18nT } from '~/i18n';
+import {
+  resolveCooperativeNameParts,
+  type CooperativeDisplayParts,
+} from '~/shared/utils/coop-display-name.util';
 
-interface CoopNames {
-  short_abbr: string;
-  name: string;
-}
+type CoopNames = CooperativeDisplayParts;
 
 /**
  * Уведомления фабрики утверждений председателю.
@@ -152,8 +153,15 @@ export class DocumentApprovalNotificationService {
       username: chairman.username,
     };
     const userName = await this.accounts.getDisplayName(chairman.username);
-    const vars = await this.vars.get();
-    const names: CoopNames = { short_abbr: vars?.shortAbbr ?? '', name: vars?.name ?? '' };
+    const vars = await this.vars.get().catch(() => null);
+    let names = resolveCooperativeNameParts(config.coopname, { vars });
+    if (!names.name) {
+      const coopAccount = await this.accounts.getAccount(config.coopname).catch(() => null);
+      names = resolveCooperativeNameParts(config.coopname, {
+        vars,
+        organization: coopAccount?.private_account?.organization_data,
+      });
+    }
 
     await this.notifications.notify({
       coopname: config.coopname,

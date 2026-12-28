@@ -39,12 +39,14 @@ export class MeetWorkflowNotificationService implements OnModuleInit {
       return this.coopShortName;
     }
 
-    const account = await this.accountPort.getAccount(platformSettings().coopname);
-
-    const shortName: string | undefined = account.private_account?.organization_data?.short_name;
-
-    const resolved = shortName ?? '';
-    this.coopShortName = resolved;
+    const coopname = platformSettings().coopname;
+    const account = await this.accountPort.getAccount(coopname).catch(() => null);
+    const org = account?.private_account?.organization_data;
+    const raw = (org?.short_name || org?.full_name || '').trim();
+    const resolved = raw && raw.toLowerCase() !== coopname.toLowerCase() ? raw : '';
+    if (resolved) {
+      this.coopShortName = resolved;
+    }
     return resolved;
   }
 
