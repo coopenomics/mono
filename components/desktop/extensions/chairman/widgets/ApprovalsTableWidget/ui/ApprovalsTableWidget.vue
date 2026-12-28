@@ -1,42 +1,63 @@
 <template lang="pug">
-div
-  //- Пачкой одобряют, когда ждут несколько запросов: отметил нужные — одно
-  //- подтверждение на всю пачку вместо десяти одинаковых нажатий.
-  .row.items-center.justify-between.q-mb-md(v-if="selectedPending.length")
-    .t-sm.t-muted {{ $t('chairman.approvalsTableWidget.selectedCount', { count: selectedPending.length }) }}
-    .row.q-gutter-sm
-      BaseButton(variant="secondary" size="sm" :loading="bulkBusy" @click="askBulk('approve')") {{ $t('chairman.approvalsTableWidget.approveSelected') }}
-      BaseButton(variant="ghost" size="sm" :loading="bulkBusy" @click="askBulk('decline')") {{ $t('chairman.approvalsTableWidget.declineSelected') }}
+.approvals-table-widget
+  template(v-if="loading || approvals.length")
+    //- Постоянная полоса над таблицей: место под счётчик и кнопки пачки
+    //- зарезервировано всегда, поэтому отметка строк не сдвигает таблицу.
+    .approvals-table-widget__bar
+      .approvals-table-widget__info
+        span.approvals-table-widget__count(v-if="selectedPending.length")
+          | {{ $t('chairman.approvalsTableWidget.selectedCount', { count: selectedPending.length }) }}
+        BaseChip.approvals-table-widget__member-chip(v-if="memberFilter", variant="accent", size="sm")
+          span {{ $t('chairman.approvalsTableWidget.activeMemberFilter', { name: memberFilter.label }) }}
+          button.approvals-table-widget__chip-remove(
+            type="button"
+            :aria-label="$t('chairman.approvalsTableWidget.clearMemberFilter')"
+            @click="emit('clear-member')"
+          )
+            q-icon(name="close", size="14px")
+      .approvals-table-widget__actions(v-if="selectedPending.length")
+        BaseButton(variant="primary", size="sm", :loading="bulkBusy", @click="askBulk('approve')") {{ $t('chairman.approvalsTableWidget.approveSelected') }}
+        BaseButton(variant="secondary", size="sm", :loading="bulkBusy", @click="askBulk('decline')") {{ $t('chairman.approvalsTableWidget.declineSelected') }}
 
-  BaseTable(
-    :columns="columns"
-    :rows="approvals"
-    row-key="approval_hash"
-    :loading="loading"
-    selection="multiple"
-    v-model:selected="selected"
-    clickable-rows
-    min-width="820px"
-    @row-click="openDetails"
-  )
-    template(#cell-username="{ row }")
-      IdentityCell(:account-name="row.username" :full-name="fioCache.get(row.username) || null")
-    template(#cell-action="{ row }") {{ actionLabel(row) }}
-    template(#cell-status="{ row }")
-      BaseBadge(:variant="statusOf(row.status).variant") {{ statusOf(row.status).label }}
-    template(#cell-created_at="{ row }") {{ formatDate(row.created_at) }}
-    template(v-if="pagination && pagination.rowsNumber > pagination.rowsPerPage" #footer)
-      TablePager(
-        :label="$t('chairman.approvalsTableWidget.pagerLabel')"
-        :page="pagination.page"
-        :rows-per-page="pagination.rowsPerPage"
-        :rows-number="pagination.rowsNumber"
-        @update:page="(page) => emit('update:page', page)"
-      )
+    BaseTable(
+      :columns="columns"
+      :rows="approvals"
+      row-key="approval_hash"
+      :loading="loading"
+      selection="multiple"
+      v-model:selected="selected"
+      clickable-rows
+      min-width="820px"
+      :server-sort="true"
+      :sort-by="pagination ? pagination.sortBy : undefined"
+      :descending="pagination ? pagination.descending : undefined"
+      @sort="(payload) => emit('sort', payload)"
+      @row-click="openDetails"
+    )
+      template(#cell-username="{ row }")
+        IdentityCell(:account-name="row.username" :full-name="fioCache.get(row.username) || null")
+      template(#cell-action="{ row }") {{ actionLabel(row) }}
+      template(#cell-status="{ row }")
+        BaseBadge(:variant="statusOf(row.status).variant") {{ statusOf(row.status).label }}
+      template(#cell-created_at="{ row }") {{ formatDate(row.created_at) }}
+      template(v-if="pagination && pagination.rowsNumber > pagination.rowsPerPage" #footer)
+        TablePager(
+          :label="$t('chairman.approvalsTableWidget.pagerLabel')"
+          :page="pagination.page"
+          :rows-per-page="pagination.rowsPerPage"
+          :rows-number="pagination.rowsNumber"
+          @update:page="(page) => emit('update:page', page)"
+        )
 
-  EmptyState(v-if="!loading && !approvals.length" :title="$t('chairman.approvalsTableWidget.emptyTitle')" :body="$t('chairman.approvalsTableWidget.emptyBody')")
-    template(#icon)
-      q-icon(name="inbox" size="32px")
+  .approvals-table-widget__empty(v-else)
+    EmptyState(
+      :title="filtered ? $t('chairman.approvalsTableWidget.emptyFilteredTitle') : $t('chairman.approvalsTableWidget.emptyTitle')"
+      :body="filtered ? $t('chairman.approvalsTableWidget.emptyFilteredBody') : $t('chairman.approvalsTableWidget.emptyBody')"
+    )
+      template(#icon)
+        q-icon(name="inbox" size="22px")
+      template(#action, v-if="filtered")
+        BaseButton(variant="secondary", size="sm", @click="emit('reset-filters')") {{ $t('chairman.approvalsTableWidget.resetFilters') }}
 
   //- Подробности — справа, как у вопроса повестки: документы свёрнуты, решение
   //- принимается не закрывая панель.
@@ -52,7 +73,7 @@ div
       ComplexDocument.q-mt-md(v-if="current.document" :document="current.document" collapsible)
     template(#footer)
       .row.justify-end.q-gutter-sm(v-if="current && current.status === Zeus.ApprovalStatus.PENDING")
-        BaseButton(variant="ghost" :loading="singleBusy" @click="askSingle('decline')" v-if="declinable(current)") {{ $t('chairman.declineApprovalButton.declineLabel') }}
+        BaseButton(variant="secondary" :loading="singleBusy" @click="askSingle('decline')" v-if="declinable(current)") {{ $t('chairman.declineApprovalButton.declineLabel') }}
         BaseButton(variant="primary" :loading="singleBusy" @click="askSingle('approve')") {{ $t('chairman.confirmApprovalButton.approveLabel') }}
 
   BaseDialog(v-model="confirmOpen" :title="confirmTitle" size="sm")
@@ -69,7 +90,7 @@ div
     template(#footer)
       BaseButton(variant="ghost" :disabled="bulkBusy || singleBusy" @click="confirmOpen = false") {{ $t('chairman.confirmApprovalButton.cancelLabel') }}
       BaseButton(
-        :variant="confirmKind === 'approve' ? 'primary' : 'secondary'"
+        :variant="confirmKind === 'approve' ? 'primary' : 'danger'"
         :disabled="confirmKind === 'decline' && !declineReason.trim()"
         :loading="bulkBusy || singleBusy"
         @click="runConfirmed"
@@ -89,7 +110,7 @@ import { useDeclineApproval } from 'app/extensions/chairman/features/Approval/De
 import { get_approval_action_label, is_approval_declinable } from 'app/extensions/chairman/shared';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useFioCache } from 'src/shared/lib/account/useFioCache';
-import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { DataRow, DetailsDrawer, IdentityCell } from 'src/shared/ui/domain';
@@ -103,12 +124,21 @@ import { t } from '../../../i18n';
 interface Props {
   approvals: Approval[];
   loading?: boolean;
-  /** Страницы считает сервер — экран отдаёт номер и общее число. */
-  pagination?: { page: number; rowsPerPage: number; rowsNumber: number };
+  /** Страницы и порядок считает сервер — экран отдаёт номер, сортировку и общее число. */
+  pagination?: { page: number; rowsPerPage: number; rowsNumber: number; sortBy?: string; descending?: boolean };
+  /** Найденный в шапке пайщик: показывается чипом над таблицей. */
+  memberFilter?: { username: string; label: string } | null;
+  /** Отбор сужает выдачу: пустое состояние объясняет это и даёт сбросить. */
+  filtered?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { approvals: () => [], loading: false });
-const emit = defineEmits<{ 'update:page': [page: number] }>();
+const props = withDefaults(defineProps<Props>(), { approvals: () => [], loading: false, memberFilter: null, filtered: false });
+const emit = defineEmits<{
+  'update:page': [page: number];
+  sort: [sort: { sortBy: string; descending: boolean }];
+  'clear-member': [];
+  'reset-filters': [];
+}>();
 
 const STATUS_LABELS: Record<string, { label: string; variant: 'pos' | 'warn' | 'neg' | 'neutral' }> = {
   PENDING: { label: t('chairman.approval.status.pending'), variant: 'warn' },
@@ -117,10 +147,10 @@ const STATUS_LABELS: Record<string, { label: string; variant: 'pos' | 'warn' | '
 };
 
 const columns: BaseTableColumn<Approval>[] = [
-  { key: 'username', label: t('chairman.approvalsTableWidget.column.member'), width: '260px' },
-  { key: 'action', label: t('chairman.approvalsTableWidget.column.action') },
-  { key: 'status', label: t('chairman.approvalsTableWidget.column.state'), width: '140px', nowrap: true },
-  { key: 'created_at', label: t('chairman.approvalsTableWidget.column.created'), width: '130px', nowrap: true },
+  { key: 'username', label: t('chairman.approvalsTableWidget.column.member'), width: '260px', sortable: true },
+  { key: 'action', label: t('chairman.approvalsTableWidget.column.action'), sortable: true },
+  { key: 'status', label: t('chairman.approvalsTableWidget.column.state'), width: '140px', nowrap: true, sortable: true },
+  { key: 'created_at', label: t('chairman.approvalsTableWidget.column.created'), width: '130px', nowrap: true, sortable: true },
 ];
 
 const { fioCache, enrichFio } = useFioCache();
@@ -225,8 +255,83 @@ async function runConfirmed(): Promise<void> {
 watch(
   () => props.approvals,
   (list) => {
-    void enrichFio((list ?? []).map((a) => a.username));
+    const next = list ?? [];
+    // Строка могла сменить статус или уйти из выдачи — отметки держим только
+    // на актуальных запросах этой страницы.
+    selected.value = selected.value
+      .map((a) => next.find((row) => row.approval_hash === a.approval_hash))
+      .filter((a): a is Approval => Boolean(a));
+    void enrichFio(next.map((a) => a.username));
   },
   { immediate: true },
 );
 </script>
+
+<style scoped lang="scss">
+.approvals-table-widget {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.approvals-table-widget__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3);
+  min-height: 32px;
+  margin-bottom: var(--p-3);
+}
+
+.approvals-table-widget__info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--p-2);
+  min-width: 0;
+}
+
+.approvals-table-widget__count {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.approvals-table-widget__chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-left: var(--p-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.85;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.approvals-table-widget__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-2);
+  flex-shrink: 0;
+}
+
+.approvals-table-widget__empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .approvals-table-widget__bar {
+    flex-wrap: wrap;
+  }
+}
+</style>

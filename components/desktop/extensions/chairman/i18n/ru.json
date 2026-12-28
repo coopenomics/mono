@@ -58,11 +58,19 @@
       "statusFilterLabel": "Статус",
       "statusFilterPlaceholder": "без фильтра"
     },
+    "approvalSearchDialog": {
+      "applyLabel": "Показать",
+      "hint": "Начните вводить ФИО пайщика — поиск подскажет совпадения.",
+      "memberLabel": "Пайщик",
+      "title": "Поиск по пайщику"
+    },
     "approvalsTableWidget": {
+      "activeMemberFilter": "Пайщик: {name}",
       "approveConfirm": "Одобрить {n} документ? | Одобрить {n} документа? | Одобрить {n} документов?",
       "approveConfirmOne": "Одобрить документ?",
       "approveSelected": "Одобрить отмеченные",
       "approvedCount": "Одобрено: {count}",
+      "clearMemberFilter": "Сбросить поиск по пайщику",
       "column": {
         "action": "Действие",
         "actions": "Действия",
@@ -82,9 +90,12 @@
       "declinedCount": "Отклонено: {count}",
       "detailsDefaultTitle": "Запрос одобрения",
       "emptyBody": "Здесь отображаются документы на подпись председателя.",
+      "emptyFilteredBody": "По выбранному отбору запросов нет.",
+      "emptyFilteredTitle": "Запросов не найдено",
       "emptyLabel": "У председателя нет запросов предварительных одобрений",
       "emptyTitle": "Запросов нет",
       "pagerLabel": "Запросы",
+      "resetFilters": "Сбросить отбор",
       "selectedCount": "Отмечено запросов: {count}"
     },
     "blagorostPreset": {
