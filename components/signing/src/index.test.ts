@@ -58,6 +58,23 @@ describe('@coopenomics/signing: подпись документа', () => {
   it('[platform.signing.document.break.03] подпись без ключа — отказ', async () => {
     await expect(new Document().signDocument(generated, 'ant')).rejects.toThrow()
   })
+
+  it('[platform.signing.document.side.03] compareDocuments принимает хэши цепи в нижнем регистре и отклоняет подмену meta', async () => {
+    const signed = await new Document(key()).signDocument(generated, 'ant')
+    const fromChain = {
+      ...signed,
+      hash: signed.hash.toLowerCase(),
+      doc_hash: signed.doc_hash.toLowerCase(),
+      meta_hash: signed.meta_hash.toLowerCase(),
+    }
+    expect((await Document.compareDocuments(fromChain, generated)).isValid).toBe(true)
+
+    const tampered = { ...generated, meta: { ...generated.meta, username: 'intruder' } }
+    const mismatch = await Document.compareDocuments(fromChain, tampered)
+    expect(mismatch.isValid).toBe(false)
+    expect(mismatch.differences.meta_hash).toBeDefined()
+    expect(mismatch.differences.hash).toBeDefined()
+  })
 })
 
 describe('@coopenomics/signing: голос совета', () => {

@@ -101,6 +101,32 @@ describe('операция с аккаунта пайщика из прилож�
     }
   });
 
+  it('happy: поручение одобрений председателя (approve_types) описывается человеческим списком', async () => {
+    const { lines } = await service().describe(PKG, ME, 'Робот совета', [
+      automate({ vote_types: [], approve_types: ['regcontrib', 'createappndx'] }),
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('одобрения председателя');
+    expect(lines[0]).toContain('Договор УХД');
+    expect(lines[0]).toContain('Допуск к проекту');
+  });
+
+  it('side: только approve_types без vote_types/authorize_types — допустимо', async () => {
+    const { lines } = await service().describe(PKG, ME, 'Робот совета', [
+      automate({ vote_types: [], follow_rules: [], authorize_types: [], approve_types: ['createappndx'] }),
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('Допуск к проекту');
+  });
+
+  it('break: неизвестный тип одобрения в approve_types — отказ', async () => {
+    expect(
+      await code(() =>
+        service().describe(PKG, ME, 'Робот', [automate({ vote_types: [], approve_types: ['nosuchapproval'] })]),
+      ),
+    ).toBe('APPS_CATALOG_PROXY_MEMBER_TRANSACT_ACTION_REFUSED');
+  });
+
   it('break: нет действий или их больше 20 — отказ EMPTY', async () => {
     expect(await code(() => service().describe(PKG, ME, 'Робот', []))).toBe('APPS_CATALOG_PROXY_MEMBER_TRANSACT_EMPTY');
     expect(await code(() => service().describe(PKG, ME, 'Робот', Array.from({ length: 21 }, () => automate())))).toBe('APPS_CATALOG_PROXY_MEMBER_TRANSACT_EMPTY');

@@ -64,6 +64,37 @@ describe('ApprovalService — ответ после изменения из це
     expect(repo.save).toHaveBeenCalledWith(afterDelta);
     expect(repo.save.mock.calls[0][0].present).toBe(false);
   });
+  it('отклоняет одобрение с невалидным или подменённым approved_document до вызова цепи', async () => {
+    const chainWait = { afterTransact: jest.fn(async () => true) };
+    const { service, approval } = make(chainWait);
+    approval.document = { doc_hash: 'AA'.repeat(32) };
+    const errMismatch = await service
+      .confirmApprove(
+        { coopname: 'voskhod', approval_hash: 'abc', approved_document: { doc_hash: 'BB'.repeat(32) } } as any,
+        'ant'
+      )
+      .catch((e) => e);
+    expect(errMismatch.code).toBe('CHAIRMAN_APPROVAL_DOCUMENT_INVALID');
+
+    const documents = {
+      buildAggregate: jest.fn(async () => ({})),
+      validateSigned: jest.fn(async () => ({ is_valid: false, error_message: 'bad sig' })),
+    } as any;
+    const repo = { findBySyncKey: jest.fn(async () => approval), save: jest.fn(async (a: any) => a) } as any;
+    const chain = { confirmApprove: jest.fn() } as any;
+    const logger = { setContext: jest.fn(), info: jest.fn(), warn: jest.fn() } as any;
+    const svc = new ApprovalService(repo, chain, logger, documents, chainWait as any);
+
+    const errInvalid = await svc
+      .confirmApprove(
+        { coopname: 'voskhod', approval_hash: 'abc', approved_document: { doc_hash: 'AA'.repeat(32) } } as any,
+        'ant'
+      )
+      .catch((e) => e);
+    expect(errInvalid.code).toBe('CHAIRMAN_APPROVAL_DOCUMENT_INVALID');
+    expect(documents.validateSigned).toHaveBeenCalledTimes(1);
+    expect(chain.confirmApprove).not.toHaveBeenCalled();
+  });
 });
 
 describe('ApprovalService — отказ «не найдено»', () => {

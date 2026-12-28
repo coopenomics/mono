@@ -407,15 +407,22 @@ export class Document {
 
     const differences: Record<string, { expected: string, actual: string }> = {}
 
-    // Сравниваем хэши и версию (остальные поля проверяются через хэши)
-    const fieldsToCompare = ['version', 'hash', 'doc_hash', 'meta_hash'] as const
+    // Сравниваем хэши без учёта регистра (цепь отдаёт checksum256 в нижнем,
+    // база хранит в верхнем) и версию алгоритма строго.
+    const hexFields = ['hash', 'doc_hash', 'meta_hash'] as const
 
-    for (const field of fieldsToCompare) {
-      if (signedDocument[field] !== unsignedDocument[field]) {
-        differences[field] = {
-          expected: unsignedDocument[field],
-          actual: signedDocument[field],
-        }
+    if (signedDocument.version !== unsignedDocument.version) {
+      differences.version = {
+        expected: unsignedDocument.version,
+        actual: signedDocument.version,
+      }
+    }
+
+    for (const field of hexFields) {
+      const expected = String(unsignedDocument[field] ?? '')
+      const actual = String(signedDocument[field] ?? '')
+      if (actual.toUpperCase() !== expected.toUpperCase()) {
+        differences[field] = { expected, actual }
       }
     }
 

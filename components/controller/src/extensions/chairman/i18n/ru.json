@@ -77,6 +77,7 @@
     }
   },
   "errors": {
+    "CHAIRMAN_APPROVAL_DOCUMENT_INVALID": "Одобряемый документ не прошёл проверку: {reason}",
     "CHAIRMAN_APPROVAL_NOT_FOUND": "Одобрение с хешем {hash} не найдено",
     "CHAIRMAN_CONFIG_NOT_FOUND": "Конфиг не найден",
     "CHAIRMAN_EXTENSION_CONFIG_NOT_FOUND": "Конфигурация расширения chairman не найдена",

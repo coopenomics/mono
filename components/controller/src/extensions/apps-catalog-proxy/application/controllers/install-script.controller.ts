@@ -253,7 +253,8 @@ export class AppsCatalogInstallScriptController {
       throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_COUNTERSIGN_MISMATCH', { hash });
     }
     const validation = await this.documents.validateSigned(value, signed);
-    const document = validation.is_valid ? await this.documents.getByHash(value) : null;
+    const aggregate = validation.is_valid ? await this.documents.buildAggregate(signed) : null;
+    const document = aggregate?.rawDocument ?? null;
     if (document === null) {
       throw DomainError.badRequest('APPS_CATALOG_PROXY_APP_COUNTERSIGN_INVALID', { hash });
     }

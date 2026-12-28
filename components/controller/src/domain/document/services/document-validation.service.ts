@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { Injectable, Inject, Logger } from '@nestjs/common';
+import canonicalize from 'canonicalize';
 import { DOCUMENT_REPOSITORY, DocumentRepository } from '../repository/document.repository';
 import type { ISignedDocument } from '@coopenomics/innercoop';
 import { Classes } from '@coopenomics/sdk';
@@ -62,8 +64,8 @@ export class DocumentValidationService {
     };
 
     try {
-      // 1. Проверяем подписи через SDK
-      result.signatures_valid = this.verifySignatures(signedDoc);
+      // 1. Проверяем подписи через SDK и привязку каждого signed_hash к hash + signed_at документа
+      result.signatures_valid = this.verifySignatures(signedDoc) && this.verifySignatureHashes(signedDoc);
       if (!result.signatures_valid) {
         result.error_message = t('document.documentValidation.invalidSignatures', { id });
         this.logger.warn(result.error_message);
@@ -78,7 +80,7 @@ export class DocumentValidationService {
         return result;
       }
 
-      // 3. Сверяем с оригиналом в базе
+      // 3. Сверяем с оригиналом в базе (doc_hash, meta_hash, hash)
       const hashCheckResult = await this.verifyDocumentHash(signedDoc);
       result.original_found = hashCheckResult.found;
       result.hash_matches = hashCheckResult.matches;
@@ -127,29 +129,79 @@ export class DocumentValidationService {
   }
 
   /**
-   * Сверка хеша документа с оригиналом в базе
-   * @param signedDoc - подписанный документ
-   * @returns объект с флагами found и matches
+   * Проверка привязки каждой подписи к данному документу:
+   * `signed_hash` обязан совпадать с `sha256(hash.toLowerCase() + signed_at)`.
+   * Иначе к документу можно подставить криптографически верную подпись от другого документа.
+   */
+  verifySignatureHashes(signedDoc: ISignedDocument): boolean {
+    if (!signedDoc.hash || !signedDoc.signatures || signedDoc.signatures.length === 0) {
+      return false;
+    }
+    const baseHash = String(signedDoc.hash).toLowerCase();
+    for (const signature of signedDoc.signatures) {
+      if (!signature.signed_at || !signature.signed_hash) {
+        return false;
+      }
+      const expected = createHash('sha256').update(baseHash + String(signature.signed_at)).digest('hex');
+      if (expected.toUpperCase() !== String(signature.signed_hash).toUpperCase()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Сверка подписанного документа с оригинальным черновиком в базе:
+   * извлекает точную версию по (doc_hash, block_num, meta) и проверяет
+   * совпадение doc_hash, meta_hash и общего hash (без учёта регистра hex).
    */
   async verifyDocumentHash(signedDoc: ISignedDocument): Promise<{ found: boolean; matches: boolean }> {
     const { doc_hash } = signedDoc;
 
-    // Пустой хеш - документ не был сохранен
-    if (doc_hash === this.EMPTY_HASH) {
+    // Пустой хеш — документ не сохранён в базе.
+    if (!doc_hash || doc_hash.toUpperCase() === this.EMPTY_HASH) {
       return { found: false, matches: false };
     }
 
-    // Ищем оригинал в базе
-    const original = await this.documentRepository.findByHash(doc_hash);
+    // Точная версия черновика по (doc_hash, block_num, meta), как в DocumentAggregator.
+    const blockNum = typeof signedDoc.meta?.block_num === 'number' ? signedDoc.meta.block_num : undefined;
+    const original = await this.documentRepository.findByHash(doc_hash, blockNum, signedDoc.meta);
 
     if (!original) {
       return { found: false, matches: false };
     }
 
-    // Сверяем хеши без учёта регистра: база хранит хеш в верхнем регистре, а цепь возвращает в нижнем.
-    const matches = original.hash.toUpperCase() === doc_hash.toUpperCase();
+    const docHashMatches = original.hash.toUpperCase() === doc_hash.toUpperCase();
+    if (!docHashMatches) {
+      return { found: true, matches: false };
+    }
 
-    return { found: true, matches };
+    const effectiveVersion = signedDoc.version || '1.0.0';
+    const unsigned = await Classes.Document.createUnsignedDocument(original as any, effectiveVersion);
+    const metaHashMatches = unsigned.meta_hash.toUpperCase() === String(signedDoc.meta_hash ?? '').toUpperCase();
+    const overallHashMatches = unsigned.hash.toUpperCase() === String(signedDoc.hash ?? '').toUpperCase();
+
+    if (metaHashMatches && overallHashMatches) {
+      return { found: true, matches: true };
+    }
+
+    // Безопасная ветка для легаси-документов 1.0.0: jsonb в PostgreSQL меняет
+    // порядок ключей meta, поэтому сверяем каноническое равенство meta и пересчитываем
+    // meta_hash/hash от исходного JSON signedDoc.meta.
+    if (effectiveVersion === '1.0.0' && signedDoc.meta && original.meta) {
+      const signedCanon = canonicalize(signedDoc.meta);
+      const originalCanon = canonicalize(original.meta);
+      if (signedCanon !== undefined && signedCanon === originalCanon) {
+        const legacyMetaHash = createHash('sha256').update(JSON.stringify(signedDoc.meta)).digest('hex');
+        const legacyHash = createHash('sha256').update(legacyMetaHash + original.hash).digest('hex');
+        const matches =
+          legacyMetaHash.toUpperCase() === String(signedDoc.meta_hash ?? '').toUpperCase() &&
+          legacyHash.toUpperCase() === String(signedDoc.hash ?? '').toUpperCase();
+        return { found: true, matches };
+      }
+    }
+
+    return { found: true, matches: false };
   }
 
   /**

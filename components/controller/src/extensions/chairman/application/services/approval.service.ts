@@ -119,6 +119,23 @@ export class ApprovalService {
       throw DomainError.notFound('CHAIRMAN_APPROVAL_NOT_FOUND', { hash: input.approval_hash });
     }
 
+    // При наличии одобряемого документа проверяем его подлинность и совпадение doc_hash с заявлением.
+    const approvedDocHash = String(input.approved_document?.doc_hash ?? '').trim();
+    if (input.approved_document && approvedDocHash && !/^0+$/.test(approvedDocHash)) {
+      const requestDocHash = String(approval.document?.doc_hash ?? '').trim();
+      if (requestDocHash && !/^0+$/.test(requestDocHash) && requestDocHash.toUpperCase() !== approvedDocHash.toUpperCase()) {
+        throw DomainError.badRequest('CHAIRMAN_APPROVAL_DOCUMENT_INVALID', {
+          reason: 'Хэш одобряемого документа не совпадает с заявлением',
+        });
+      }
+      const validation = await this.documentPort.validateSigned(input.approval_hash, input.approved_document as any);
+      if (!validation.is_valid) {
+        throw DomainError.badRequest('CHAIRMAN_APPROVAL_DOCUMENT_INVALID', {
+          reason: validation.error_message ?? 'Проверка документа не пройдена',
+        });
+      }
+    }
+
     // Создать доменный объект для блокчейн действия
     const domainData: ConfirmApproveDomainInput = {
       coopname: input.coopname,

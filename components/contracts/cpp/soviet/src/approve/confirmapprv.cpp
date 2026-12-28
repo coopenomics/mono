@@ -27,6 +27,10 @@ void soviet::confirmapprv(eosio::name coopname, eosio::name username, checksum25
    auto itr = approvals.find(exist_approval -> id);
 
    if (approved_document.has_value()) {
+      if (!is_empty_document(itr->document)) {
+         eosio::check(approved_document.value().doc_hash == itr->document.doc_hash,
+                      "SOVIET_APPROVE_DOC_MISMATCH: Хэш одобряемого документа не совпадает с заявлением");
+      }
       verify_document_or_fail(approved_document.value(), { chairman });
       // Ручное согласие председателя подписано ключом active; автоматическое —
       // ключом отдельного разрешения робота при включённом типе в approve_types.

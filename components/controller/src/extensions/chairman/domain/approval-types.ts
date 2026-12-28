@@ -1,3 +1,4 @@
+import { approvalTypeByCallback, approvalTypesRegistry } from '@coopenomics/docs-templates';
 import { t } from '../i18n';
 /**
  * Маппинг типов одобрений на заголовки и описания для уведомлений
@@ -60,5 +61,13 @@ export type ApprovalInfo = (typeof APPROVAL_TYPE_MAP)[ApprovalType];
  */
 export function approvalInfoOf(approval: { type?: string; callback_action_approve?: string }): ApprovalInfo | undefined {
   const map = APPROVAL_TYPE_MAP as Record<string, ApprovalInfo>;
-  return map[approval.callback_action_approve ?? ''] ?? map[approval.type ?? ''];
+  const known = map[approval.callback_action_approve ?? ''] ?? map[approval.type ?? ''];
+  if (known) return known;
+  const fromRegistry =
+    (approval.callback_action_approve ? approvalTypeByCallback[approval.callback_action_approve] : undefined) ??
+    (approval.type ? approvalTypesRegistry[approval.type] : undefined);
+  if (fromRegistry) {
+    return { title: fromRegistry.title, description: fromRegistry.description } as unknown as ApprovalInfo;
+  }
+  return undefined;
 }
