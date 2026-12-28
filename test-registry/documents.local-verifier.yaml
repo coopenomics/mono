@@ -1,0 +1,93 @@
+feature: documents.local-verifier
+title: Локальный верификатор документов в ядре mono (C1–C6)
+
+# Компонент «Локальный верификатор документов v1.0» (#83), задача 35E-1.
+# Автономная проверка подлинности электронных документов кооператива без
+# передачи PDF на сервер: локальные криптографические проверки C1–C5 в браузере
+# и серверная проверка исторической привязки ключа к аккаунту (C6) по локальной
+# таблице `permission_history` аккаунтов кооператива. Проверки C7 и C8 не
+# выполняются и не отображаются.
+
+sources:
+  backend:
+    - components/controller/src/domain/document-verifier/**
+    - components/controller/src/infrastructure/database/migrations/1798476464007-permission-history.ts
+    - components/controller/src/infrastructure/database/kysely/repositories/permission-history.kysely-repository.ts
+    - components/controller/src/infrastructure/blockchain/services/coop-account-registry.service.ts
+    - components/controller/src/infrastructure/blockchain/services/permission-history-sync.service.ts
+    - components/controller/src/infrastructure/blockchain/services/permission-index-status.service.ts
+    - components/controller/src/infrastructure/blockchain/utils/public-key.util.ts
+    - components/controller/src/application/document/dto/document-verifier.dto.ts
+    - components/controller/src/application/document/services/document-verifier.service.ts
+    - components/controller/src/application/document/resolvers/document-verifier.resolver.ts
+    - components/controller/src/scripts/backfill-permission-history.ts
+  ui:
+    - components/desktop/src/shared/lib/document-verifier/**
+    - components/desktop/src/features/DocumentVerifier/**
+    - components/desktop/src/widgets/DocumentVerifier/**
+    - components/desktop/src/pages/Cooperative/DocumentVerifier/**
+
+cases:
+  - id: documents.local-verifier.01
+    level: backend
+    kind: happy
+    scenario: Изменение ключа аккаунта кооператива поступает в native-delta permission
+    expect: запись сохраняется идемпотентно с source=live, нормализованными keys и сигналом core::permission_history; чужие аккаунты сети и пустые genesis-записи отбрасываются
+    test: components/controller/tests/unit/document-verifier/permission-history-sync.test.ts
+    external: unreachable
+    external_reason: "внутренний потребитель потока native-delta из SHiP parser2; через внешний GraphQL API события потока не инжектируются, поведение покрыто модульным тестом"
+    status: passing
+
+  - id: documents.local-verifier.02
+    level: backend
+    kind: side
+    scenario: Форк блокчейна откатывает блоки выше точки расхождения
+    expect: записи permission_history с block_num > forkBlockNum удаляются, а начальные снимки rpc_seed (block_num = 0) сохраняются
+    test: components/controller/tests/unit/document-verifier/permission-history-sync.test.ts
+    external: unreachable
+    external_reason: "форк блокчейна на живом стенде не воспроизводится через GraphQL API; откат ForkRegistryService покрыт модульным тестом"
+    status: passing
+
+  - id: documents.local-verifier.03
+    level: backend
+    kind: happy
+    scenario: Авторизованный пользователь вызывает checkPermissionKey для активного ключа в формате EOS... или PUB_K1_...
+    expect: после канонизации ключа контроллер возвращает status=CHECKED, active=true и метаданные блока
+    test: components/controller/tests/unit/document-verifier/document-verifier.service.test.ts
+    api: components/api-tests/src/documents/local-verifier.test.ts
+    status: passing
+
+  - id: documents.local-verifier.04
+    level: backend
+    kind: break
+    scenario: Проверка C6 для другого ключа, удалённого разрешения, неиндексированного аккаунта, белой зоны или некорректной даты
+    expect: возвращаются соответственно CHECKED+active=false, NOT_INDEXED, BEYOND_INDEX и BadRequestException
+    test: components/controller/tests/unit/document-verifier/document-verifier.service.test.ts
+    api: components/api-tests/src/documents/local-verifier.test.ts
+    status: passing
+
+  - id: documents.local-verifier.05
+    level: backend
+    kind: happy
+    scenario: Оператор запускает backfill-permission-history с NDJSON-дампом глобального верификатора и с --dry-run
+    expect: отбираются только аккаунты кооператива с source=backfill, очищаются временные rpc_seed; при --dry-run база не изменяется
+    test: components/controller/tests/unit/document-verifier/backfill-permission-history.test.ts
+    external: unreachable
+    external_reason: "консольная утилита оператора для импорта NDJSON-дампа напрямую в PostgreSQL; внешнего API у неё нет, логика покрыта модульным тестом"
+    status: passing
+
+  - id: documents.local-verifier.06
+    level: ui
+    kind: happy
+    scenario: Браузер локально проверяет C1–C5 для пары PDF+.coopsig и ZIP-архива (с manifest.json и без, с кириллическими именами)
+    expect: подлинный документ проходит C1–C5 в режимах jcs-1.0 и legacy-node-stringify; подмена PDF, метаданных, подписи или сертификата даёт fail
+    test: components/desktop/src/shared/lib/document-verifier/__tests__/document-verifier.spec.ts
+    status: passing
+
+  - id: documents.local-verifier.07
+    level: ui
+    kind: happy
+    scenario: Председатель и пайщик открывают вкладку «Верификатор документов» в столах совета и пайщика и проверяют скачанный документ
+    expect: видны статус локального индекса, зона загрузки, отчёт C1–C6 без C7/C8, вердикт «Документ подлинный» для подлинного файла и «Документ не прошёл проверку» для изменённого
+    status: missing
+    decision_needed: false

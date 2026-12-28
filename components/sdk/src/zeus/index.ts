@@ -5355,6 +5355,40 @@ export type ValueTypes = {
 	/** Имя пользователя */
 	username: string | Variable<any, string>
 };
+	/** Параметры проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyInput"]: {
+	/** Момент подписания документа в формате ISO-8601 (UTC) */
+	at: string | Variable<any, string>,
+	/** Имя разрешения аккаунта (по умолчанию active) */
+	permission_name?: string | undefined | null | Variable<any, string>,
+	/** Публичный ключ, которым подписан документ */
+	public_key: string | Variable<any, string>,
+	/** Имя аккаунта подписанта */
+	username: string | Variable<any, string>
+};
+	/** Результат проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyResult"]: AliasType<{
+	/** Признак того, что указанный публичный ключ был активен у аккаунта на момент подписания */
+	active?:boolean | `@${string}`,
+	/** Проверяемый момент подписания документа (UTC ISO-8601) */
+	at?:boolean | `@${string}`,
+	/** Номер блока последнего известного состояния разрешения аккаунта не позже момента подписания */
+	last_known_block?:boolean | `@${string}`,
+	/** Время последнего известного состояния разрешения аккаунта не позже момента подписания (UTC ISO-8601) */
+	last_known_block_time?:boolean | `@${string}`,
+	/** Проверяемый публичный ключ */
+	public_key?:boolean | `@${string}`,
+	/** Статус выполнения проверки по локальному индексу истории ключей */
+	status?:boolean | `@${string}`,
+	/** Номер блока, до которого синхронизирован локальный индекс кооператива */
+	synced_to_block?:boolean | `@${string}`,
+	/** Время блока, до которого синхронизирован локальный индекс кооператива (UTC ISO-8601) */
+	synced_to_time?:boolean | `@${string}`,
+	/** Имя аккаунта подписанта */
+	username?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CheckPermissionKeyResult']?: Omit<ValueTypes["CheckPermissionKeyResult"], "...on CheckPermissionKeyResult">
+}>;
 	["CompleteExtensionOnboardingStepInput"]: {
 	/** Текст принимаемого решения (для generator=free_decision) */
 	decision?: string | undefined | null | Variable<any, string>,
@@ -11917,6 +11951,29 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 		__typename?: boolean | `@${string}`,
 	['...on Permission']?: Omit<ValueTypes["Permission"], "...on Permission">
 }>;
+	/** Состояние синхронизации локального индекса истории ключей аккаунтов кооператива */
+["PermissionIndexStatus"]: AliasType<{
+	/** Номер последнего обработанного блока */
+	current_block?:boolean | `@${string}`,
+	/** Время последнего обработанного блока (UTC ISO-8601) */
+	current_block_time?:boolean | `@${string}`,
+	/** Номер последнего блока блокчейна */
+	head_block?:boolean | `@${string}`,
+	/** Количество аккаунтов кооператива в локальном индексе ключей */
+	indexed_accounts_count?:boolean | `@${string}`,
+	/** Текущий статус синхронизации локального индекса */
+	status?:boolean | `@${string}`,
+	/** Количество необработанных событий в очереди синхронизации */
+	stream_lag?:boolean | `@${string}`,
+	/** Общее количество записей истории ключей в локальном индексе */
+	total_records_count?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PermissionIndexStatus']?: Omit<ValueTypes["PermissionIndexStatus"], "...on PermissionIndexStatus">
+}>;
+	/** Состояние синхронизации локального индекса истории ключей кооператива */
+["PermissionIndexSyncStatus"]:PermissionIndexSyncStatus;
+	/** Итог проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["PermissionKeyCheckStatus"]:PermissionKeyCheckStatus;
 	["PermissionLevel"]: AliasType<{
 	/** Актор */
 	actor?:boolean | `@${string}`,
@@ -12941,6 +12998,7 @@ catalogAppSettings?: [{	packageId: string | Variable<any, string>},ValueTypes["C
 chairmanApproval?: [{	id: string | Variable<any, string>},ValueTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ValueTypes["ApprovalFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedChairmanApprovalsPaginationResult"]],
 checkExpenseCounterpartyRequisites?: [{	data: ValueTypes["CheckExpenseCounterpartyInput"] | Variable<any, string>},ValueTypes["ExpenseCounterpartyRequisiteIssue"]],
+checkPermissionKey?: [{	data: ValueTypes["CheckPermissionKeyInput"] | Variable<any, string>},ValueTypes["CheckPermissionKeyResult"]],
 checkReportReadiness?: [{	reportType: ValueTypes["ReportType"] | Variable<any, string>},ValueTypes["ReportReadinessView"]],
 cooperativeAgreements?: [{	coopname: string | Variable<any, string>},ValueTypes["CoopAgreement"]],
 cooperativePrograms?: [{	coopname: string | Variable<any, string>},ValueTypes["CooperativeProgram"]],
@@ -13095,6 +13153,7 @@ getParticipantCapabilitySets?: [{	username: string | Variable<any, string>},Valu
 getParticipantLoginSecurity?: [{	data: ValueTypes["ResetParticipantTwoFactorInput"] | Variable<any, string>},ValueTypes["ParticipantLoginSecurity"]],
 getPaymentMethods?: [{	data?: ValueTypes["GetPaymentMethodsInput"] | undefined | null | Variable<any, string>},ValueTypes["PaymentMethodPaginationResult"]],
 getPayments?: [{	data?: ValueTypes["PaymentFiltersInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedGatewayPaymentsPaginationResult"]],
+	getPermissionIndexStatus?:ValueTypes["PermissionIndexStatus"],
 getPowersOfAttorney?: [{	filter: ValueTypes["PowerOfAttorneyFilterInput"] | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedPowersOfAttorneyPaginationResult"]],
 getProgramWallet?: [{	filter: ValueTypes["ProgramWalletFilterInput"] | Variable<any, string>},ValueTypes["ProgramWallet"]],
 getProgramWallets?: [{	filter?: ValueTypes["ProgramWalletFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["ProgramWalletsPaginationResult"]],
@@ -19710,6 +19769,39 @@ export type ResolverInputTypes = {
 	/** Имя пользователя */
 	username: string
 };
+	/** Параметры проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyInput"]: {
+	/** Момент подписания документа в формате ISO-8601 (UTC) */
+	at: string,
+	/** Имя разрешения аккаунта (по умолчанию active) */
+	permission_name?: string | undefined | null,
+	/** Публичный ключ, которым подписан документ */
+	public_key: string,
+	/** Имя аккаунта подписанта */
+	username: string
+};
+	/** Результат проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyResult"]: AliasType<{
+	/** Признак того, что указанный публичный ключ был активен у аккаунта на момент подписания */
+	active?:boolean | `@${string}`,
+	/** Проверяемый момент подписания документа (UTC ISO-8601) */
+	at?:boolean | `@${string}`,
+	/** Номер блока последнего известного состояния разрешения аккаунта не позже момента подписания */
+	last_known_block?:boolean | `@${string}`,
+	/** Время последнего известного состояния разрешения аккаунта не позже момента подписания (UTC ISO-8601) */
+	last_known_block_time?:boolean | `@${string}`,
+	/** Проверяемый публичный ключ */
+	public_key?:boolean | `@${string}`,
+	/** Статус выполнения проверки по локальному индексу истории ключей */
+	status?:boolean | `@${string}`,
+	/** Номер блока, до которого синхронизирован локальный индекс кооператива */
+	synced_to_block?:boolean | `@${string}`,
+	/** Время блока, до которого синхронизирован локальный индекс кооператива (UTC ISO-8601) */
+	synced_to_time?:boolean | `@${string}`,
+	/** Имя аккаунта подписанта */
+	username?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	["CompleteExtensionOnboardingStepInput"]: {
 	/** Текст принимаемого решения (для generator=free_decision) */
 	decision?: string | undefined | null,
@@ -26066,6 +26158,28 @@ walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputType
 	required_auth?:ResolverInputTypes["Authority"],
 		__typename?: boolean | `@${string}`
 }>;
+	/** Состояние синхронизации локального индекса истории ключей аккаунтов кооператива */
+["PermissionIndexStatus"]: AliasType<{
+	/** Номер последнего обработанного блока */
+	current_block?:boolean | `@${string}`,
+	/** Время последнего обработанного блока (UTC ISO-8601) */
+	current_block_time?:boolean | `@${string}`,
+	/** Номер последнего блока блокчейна */
+	head_block?:boolean | `@${string}`,
+	/** Количество аккаунтов кооператива в локальном индексе ключей */
+	indexed_accounts_count?:boolean | `@${string}`,
+	/** Текущий статус синхронизации локального индекса */
+	status?:boolean | `@${string}`,
+	/** Количество необработанных событий в очереди синхронизации */
+	stream_lag?:boolean | `@${string}`,
+	/** Общее количество записей истории ключей в локальном индексе */
+	total_records_count?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Состояние синхронизации локального индекса истории ключей кооператива */
+["PermissionIndexSyncStatus"]:PermissionIndexSyncStatus;
+	/** Итог проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["PermissionKeyCheckStatus"]:PermissionKeyCheckStatus;
 	["PermissionLevel"]: AliasType<{
 	/** Актор */
 	actor?:boolean | `@${string}`,
@@ -27051,6 +27165,7 @@ catalogAppSettings?: [{	packageId: string},ResolverInputTypes["CatalogAppSetting
 chairmanApproval?: [{	id: string},ResolverInputTypes["Approval"]],
 chairmanApprovals?: [{	filter?: ResolverInputTypes["ApprovalFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedChairmanApprovalsPaginationResult"]],
 checkExpenseCounterpartyRequisites?: [{	data: ResolverInputTypes["CheckExpenseCounterpartyInput"]},ResolverInputTypes["ExpenseCounterpartyRequisiteIssue"]],
+checkPermissionKey?: [{	data: ResolverInputTypes["CheckPermissionKeyInput"]},ResolverInputTypes["CheckPermissionKeyResult"]],
 checkReportReadiness?: [{	reportType: ResolverInputTypes["ReportType"]},ResolverInputTypes["ReportReadinessView"]],
 cooperativeAgreements?: [{	coopname: string},ResolverInputTypes["CoopAgreement"]],
 cooperativePrograms?: [{	coopname: string},ResolverInputTypes["CooperativeProgram"]],
@@ -27205,6 +27320,7 @@ getParticipantCapabilitySets?: [{	username: string},ResolverInputTypes["Capabili
 getParticipantLoginSecurity?: [{	data: ResolverInputTypes["ResetParticipantTwoFactorInput"]},ResolverInputTypes["ParticipantLoginSecurity"]],
 getPaymentMethods?: [{	data?: ResolverInputTypes["GetPaymentMethodsInput"] | undefined | null},ResolverInputTypes["PaymentMethodPaginationResult"]],
 getPayments?: [{	data?: ResolverInputTypes["PaymentFiltersInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedGatewayPaymentsPaginationResult"]],
+	getPermissionIndexStatus?:ResolverInputTypes["PermissionIndexStatus"],
 getPowersOfAttorney?: [{	filter: ResolverInputTypes["PowerOfAttorneyFilterInput"],	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedPowersOfAttorneyPaginationResult"]],
 getProgramWallet?: [{	filter: ResolverInputTypes["ProgramWalletFilterInput"]},ResolverInputTypes["ProgramWallet"]],
 getProgramWallets?: [{	filter?: ResolverInputTypes["ProgramWalletFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["ProgramWalletsPaginationResult"]],
@@ -33611,6 +33727,38 @@ export type ModelTypes = {
 	/** Имя пользователя */
 	username: string
 };
+	/** Параметры проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyInput"]: {
+	/** Момент подписания документа в формате ISO-8601 (UTC) */
+	at: string,
+	/** Имя разрешения аккаунта (по умолчанию active) */
+	permission_name?: string | undefined | null,
+	/** Публичный ключ, которым подписан документ */
+	public_key: string,
+	/** Имя аккаунта подписанта */
+	username: string
+};
+	/** Результат проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyResult"]: {
+		/** Признак того, что указанный публичный ключ был активен у аккаунта на момент подписания */
+	active: boolean,
+	/** Проверяемый момент подписания документа (UTC ISO-8601) */
+	at: string,
+	/** Номер блока последнего известного состояния разрешения аккаунта не позже момента подписания */
+	last_known_block?: number | undefined | null,
+	/** Время последнего известного состояния разрешения аккаунта не позже момента подписания (UTC ISO-8601) */
+	last_known_block_time?: string | undefined | null,
+	/** Проверяемый публичный ключ */
+	public_key: string,
+	/** Статус выполнения проверки по локальному индексу истории ключей */
+	status: ModelTypes["PermissionKeyCheckStatus"],
+	/** Номер блока, до которого синхронизирован локальный индекс кооператива */
+	synced_to_block?: number | undefined | null,
+	/** Время блока, до которого синхронизирован локальный индекс кооператива (UTC ISO-8601) */
+	synced_to_time?: string | undefined | null,
+	/** Имя аккаунта подписанта */
+	username: string
+};
 	["CompleteExtensionOnboardingStepInput"]: {
 	/** Текст принимаемого решения (для generator=free_decision) */
 	decision?: string | undefined | null,
@@ -39989,6 +40137,25 @@ export type ModelTypes = {
 	/** Требуемые разрешения */
 	required_auth: ModelTypes["Authority"]
 };
+	/** Состояние синхронизации локального индекса истории ключей аккаунтов кооператива */
+["PermissionIndexStatus"]: {
+		/** Номер последнего обработанного блока */
+	current_block: number,
+	/** Время последнего обработанного блока (UTC ISO-8601) */
+	current_block_time?: string | undefined | null,
+	/** Номер последнего блока блокчейна */
+	head_block: number,
+	/** Количество аккаунтов кооператива в локальном индексе ключей */
+	indexed_accounts_count: number,
+	/** Текущий статус синхронизации локального индекса */
+	status: ModelTypes["PermissionIndexSyncStatus"],
+	/** Количество необработанных событий в очереди синхронизации */
+	stream_lag?: number | undefined | null,
+	/** Общее количество записей истории ключей в локальном индексе */
+	total_records_count: number
+};
+	["PermissionIndexSyncStatus"]:PermissionIndexSyncStatus;
+	["PermissionKeyCheckStatus"]:PermissionKeyCheckStatus;
 	["PermissionLevel"]: {
 		/** Актор */
 	actor: string,
@@ -40983,6 +41150,7 @@ export type ModelTypes = {
 	/** Проверка реквизитов контрагента до сохранения: какие поля пусты, неверного вида или не проходят контрольную сумму. */
 	checkExpenseCounterpartyRequisites: Array<ModelTypes["ExpenseCounterpartyRequisiteIssue"]>,
 	/** Проверить готовность реквизитов для генерации конкретной формы */
+	checkPermissionKey: ModelTypes["CheckPermissionKeyResult"],
 	checkReportReadiness: ModelTypes["ReportReadinessView"],
 	/** Конфиг соглашений кооператива: какие типы соглашений требуются с пайщика */
 	cooperativeAgreements: Array<ModelTypes["CoopAgreement"]>,
@@ -41212,6 +41380,7 @@ export type ModelTypes = {
 	/** Получить список платежей с возможностью фильтрации по типу, статусу и направлению. */
 	getPayments: ModelTypes["PaginatedGatewayPaymentsPaginationResult"],
 	/** Реестр доверенностей кооператива */
+	getPermissionIndexStatus: ModelTypes["PermissionIndexStatus"],
 	getPowersOfAttorney: ModelTypes["PaginatedPowersOfAttorneyPaginationResult"],
 	/** Получить один программный кошелек по фильтру */
 	getProgramWallet?: ModelTypes["ProgramWallet"] | undefined | null,
@@ -47836,6 +48005,40 @@ export type GraphQLTypes = {
 	storage_agreement: GraphQLTypes["SignedDigitalDocumentInput"],
 	/** Имя пользователя */
 	username: string
+};
+	/** Параметры проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyInput"]: {
+		/** Момент подписания документа в формате ISO-8601 (UTC) */
+	at: string,
+	/** Имя разрешения аккаунта (по умолчанию active) */
+	permission_name?: string | undefined | null,
+	/** Публичный ключ, которым подписан документ */
+	public_key: string,
+	/** Имя аккаунта подписанта */
+	username: string
+};
+	/** Результат проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["CheckPermissionKeyResult"]: {
+	__typename: "CheckPermissionKeyResult",
+	/** Признак того, что указанный публичный ключ был активен у аккаунта на момент подписания */
+	active: boolean,
+	/** Проверяемый момент подписания документа (UTC ISO-8601) */
+	at: string,
+	/** Номер блока последнего известного состояния разрешения аккаунта не позже момента подписания */
+	last_known_block?: number | undefined | null,
+	/** Время последнего известного состояния разрешения аккаунта не позже момента подписания (UTC ISO-8601) */
+	last_known_block_time?: string | undefined | null,
+	/** Проверяемый публичный ключ */
+	public_key: string,
+	/** Статус выполнения проверки по локальному индексу истории ключей */
+	status: GraphQLTypes["PermissionKeyCheckStatus"],
+	/** Номер блока, до которого синхронизирован локальный индекс кооператива */
+	synced_to_block?: number | undefined | null,
+	/** Время блока, до которого синхронизирован локальный индекс кооператива (UTC ISO-8601) */
+	synced_to_time?: string | undefined | null,
+	/** Имя аккаунта подписанта */
+	username: string,
+	['...on CheckPermissionKeyResult']: Omit<GraphQLTypes["CheckPermissionKeyResult"], "...on CheckPermissionKeyResult">
 };
 	["CompleteExtensionOnboardingStepInput"]: {
 		/** Текст принимаемого решения (для generator=free_decision) */
@@ -54711,6 +54914,29 @@ export type GraphQLTypes = {
 	required_auth: GraphQLTypes["Authority"],
 	['...on Permission']: Omit<GraphQLTypes["Permission"], "...on Permission">
 };
+	/** Состояние синхронизации локального индекса истории ключей аккаунтов кооператива */
+["PermissionIndexStatus"]: {
+	__typename: "PermissionIndexStatus",
+	/** Номер последнего обработанного блока */
+	current_block: number,
+	/** Время последнего обработанного блока (UTC ISO-8601) */
+	current_block_time?: string | undefined | null,
+	/** Номер последнего блока блокчейна */
+	head_block: number,
+	/** Количество аккаунтов кооператива в локальном индексе ключей */
+	indexed_accounts_count: number,
+	/** Текущий статус синхронизации локального индекса */
+	status: GraphQLTypes["PermissionIndexSyncStatus"],
+	/** Количество необработанных событий в очереди синхронизации */
+	stream_lag?: number | undefined | null,
+	/** Общее количество записей истории ключей в локальном индексе */
+	total_records_count: number,
+	['...on PermissionIndexStatus']: Omit<GraphQLTypes["PermissionIndexStatus"], "...on PermissionIndexStatus">
+};
+	/** Состояние синхронизации локального индекса истории ключей кооператива */
+["PermissionIndexSyncStatus"]: PermissionIndexSyncStatus;
+	/** Итог проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+["PermissionKeyCheckStatus"]: PermissionKeyCheckStatus;
 	["PermissionLevel"]: {
 	__typename: "PermissionLevel",
 	/** Актор */
@@ -55803,6 +56029,7 @@ export type GraphQLTypes = {
 	/** Проверка реквизитов контрагента до сохранения: какие поля пусты, неверного вида или не проходят контрольную сумму. */
 	checkExpenseCounterpartyRequisites: Array<GraphQLTypes["ExpenseCounterpartyRequisiteIssue"]>,
 	/** Проверить готовность реквизитов для генерации конкретной формы */
+	checkPermissionKey: GraphQLTypes["CheckPermissionKeyResult"],
 	checkReportReadiness: GraphQLTypes["ReportReadinessView"],
 	/** Конфиг соглашений кооператива: какие типы соглашений требуются с пайщика */
 	cooperativeAgreements: Array<GraphQLTypes["CoopAgreement"]>,
@@ -56032,6 +56259,7 @@ export type GraphQLTypes = {
 	/** Получить список платежей с возможностью фильтрации по типу, статусу и направлению. */
 	getPayments: GraphQLTypes["PaginatedGatewayPaymentsPaginationResult"],
 	/** Реестр доверенностей кооператива */
+	getPermissionIndexStatus: GraphQLTypes["PermissionIndexStatus"],
 	getPowersOfAttorney: GraphQLTypes["PaginatedPowersOfAttorneyPaginationResult"],
 	/** Получить один программный кошелек по фильтру */
 	getProgramWallet?: GraphQLTypes["ProgramWallet"] | undefined | null,
@@ -59281,6 +59509,18 @@ export enum PaymentType {
 	TAX = "TAX",
 	WITHDRAWAL = "WITHDRAWAL"
 }
+/** Состояние синхронизации локального индекса истории ключей кооператива */
+export enum PermissionIndexSyncStatus {
+	LAGGING = "LAGGING",
+	OFFLINE = "OFFLINE",
+	SYNCED = "SYNCED"
+}
+/** Итог проверки принадлежности публичного ключа аккаунту на момент подписания документа */
+export enum PermissionKeyCheckStatus {
+	BEYOND_INDEX = "BEYOND_INDEX",
+	CHECKED = "CHECKED",
+	NOT_INDEXED = "NOT_INDEXED"
+}
 /** Состояние доверенности */
 export enum PowerOfAttorneyStatus {
 	ACTIVE = "ACTIVE",
@@ -59669,6 +59909,7 @@ type ZEUS_VARIABLES = {
 	["CommitDeclineInput"]: ValueTypes["CommitDeclineInput"];
 	["CommitStatus"]: ValueTypes["CommitStatus"];
 	["CompleteCapitalRegistrationInputDTO"]: ValueTypes["CompleteCapitalRegistrationInputDTO"];
+	["CheckPermissionKeyInput"]: ValueTypes["CheckPermissionKeyInput"];
 	["CompleteExtensionOnboardingStepInput"]: ValueTypes["CompleteExtensionOnboardingStepInput"];
 	["CompleteProcessStepInput"]: ValueTypes["CompleteProcessStepInput"];
 	["CompleteVotingInput"]: ValueTypes["CompleteVotingInput"];
@@ -59972,6 +60213,8 @@ type ZEUS_VARIABLES = {
 	["PaymentFiltersInput"]: ValueTypes["PaymentFiltersInput"];
 	["PaymentStatus"]: ValueTypes["PaymentStatus"];
 	["PaymentType"]: ValueTypes["PaymentType"];
+	["PermissionIndexSyncStatus"]: ValueTypes["PermissionIndexSyncStatus"];
+	["PermissionKeyCheckStatus"]: ValueTypes["PermissionKeyCheckStatus"];
 	["PowerOfAttorneyFilterInput"]: ValueTypes["PowerOfAttorneyFilterInput"];
 	["PowerOfAttorneyStatus"]: ValueTypes["PowerOfAttorneyStatus"];
 	["PowerOfAttorneyType"]: ValueTypes["PowerOfAttorneyType"];

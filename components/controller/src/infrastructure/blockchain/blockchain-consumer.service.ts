@@ -19,6 +19,7 @@ import { ChainChangesService } from './chain-changes.service';
 import { config } from '~/config';
 import { AppsBusOutboxService } from '../apps-bus/apps-bus-outbox.service';
 import { APPS_BUS_FORK_EVENT, AppsBusTopic } from '../apps-bus/apps-bus.types';
+import { PermissionHistorySyncService } from './services/permission-history-sync.service';
 
 // Действия, в данных которых нет кооператива: они общие для сети и нужны каждому узлу.
 const ACTION_EXCEPTIONS = {
@@ -69,7 +70,11 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
     // Необязательна: тесты потребителя собирают его без ленты.
     @Optional() @Inject(ChainChangesService) private readonly chainChanges: ChainChangesService | null = null,
     // Шина событий приложений каталога (487-42). Необязательна: тесты потребителя собирают его без шины.
-    @Optional() @Inject(AppsBusOutboxService) private readonly appsBus: AppsBusOutboxService | null = null
+    @Optional() @Inject(AppsBusOutboxService) private readonly appsBus: AppsBusOutboxService | null = null,
+    // Синхронизация локальной истории ключей аккаунтов кооператива (35E-1). Необязательна для тестов потребителя.
+    @Optional()
+    @Inject(PermissionHistorySyncService)
+    private readonly permissionHistorySync: PermissionHistorySyncService | null = null
   ) {
     this.logger.setContext(BlockchainConsumerService.name);
   }
@@ -198,8 +203,12 @@ export class BlockchainConsumerService implements OnModuleInit, OnModuleDestroy 
         await this.parserInteractor.markEventApplied(eventId, event.forked_from_block);
         return;
       }
-      case 'native-delta':
+      case 'native-delta': {
+        if (event.table === 'permission' && this.permissionHistorySync) {
+          await this.permissionHistorySync.handleNativePermissionDelta(event);
+        }
         return;
+      }
       default:
         this.logger.warn(`Неизвестный тип события parser2: ${JSON.stringify(event)}`);
     }

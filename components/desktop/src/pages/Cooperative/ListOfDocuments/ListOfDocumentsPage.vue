@@ -69,13 +69,21 @@ const clearParticipantFilter = (): void => {
 const isDocumentsRoot = computed(() => route.name === 'documents');
 const isTemplates = computed(() => route.name === 'document-templates');
 const isPowersOfAttorney = computed(() => route.name === 'document-powers-of-attorney');
-const showTabs = computed(() => isDocumentsRoot.value || isTemplates.value || isPowersOfAttorney.value);
-const activeTab = computed(() => (isTemplates.value ? 'templates' : isPowersOfAttorney.value ? 'powers' : 'documents'));
+const isVerifier = computed(() => route.name === 'document-verifier');
+const showTabs = computed(
+  () => isDocumentsRoot.value || isTemplates.value || isPowersOfAttorney.value || isVerifier.value,
+);
+const activeTab = computed(() =>
+  isTemplates.value ? 'templates' : isPowersOfAttorney.value ? 'powers' : isVerifier.value ? 'verifier' : 'documents',
+);
 
 // Вкладка доверенностей — при праве на реестр доверенностей кооператива (ядро).
 const desktop = useDesktopStore();
 const canSeePowersOfAttorney = computed(() =>
   (desktop.currentDesktop?.workspaces ?? []).some((ws) => desktop.hasGrant(ws.name, 'PowerOfAttorney:read:all')),
+);
+const canSeeVerifier = computed(() =>
+  (desktop.currentDesktop?.workspaces ?? []).some((ws) => desktop.hasGrant(ws.name, 'Document:verify')),
 );
 
 // Счётчик на вкладке шаблонов: документы, ждущие решения совета. Считает
@@ -99,6 +107,9 @@ const tabs = computed((): PageTab[] => [
     ? [{ key: 'powers', label: t('cooperative.listOfDocumentsPage.powersOfAttorneyTab'), routeName: 'document-powers-of-attorney' }]
     : []),
   { key: 'templates', label: t('cooperative.listOfDocumentsPage.templatesTab'), routeName: 'document-templates', count: attention.value || undefined },
+  ...(canSeeVerifier.value
+    ? [{ key: 'verifier', label: t('cooperative.listOfDocumentsPage.verifierTab'), routeName: 'document-verifier' }]
+    : []),
 ]);
 // «Все входящие» (newsubmitted) → status не ограничивается → совет видит ВСЕ документы кооператива
 // (submitted + resolved), как и пайщик в своём реестре. Переключатель скрыт (showFilter=false),

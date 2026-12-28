@@ -90,6 +90,8 @@ import { UserWalletDeltaMapper } from './blockchain/mappers/user-wallet-delta.ma
 import { UserWalletSyncService } from './blockchain/services/user-wallet-sync.service';
 import { SIGNED_DOCUMENT_REPOSITORY } from '~/domain/document/repository/signed-document.repository';
 import { SignedDocumentKyselyRepository } from './repositories/signed-document.kysely-repository';
+import { PERMISSION_HISTORY_REPOSITORY } from '~/domain/document-verifier/repositories/permission-history.repository';
+import { PermissionHistoryKyselyRepository } from './repositories/permission-history.kysely-repository';
 
 @Global()
 @Module({
@@ -248,6 +250,11 @@ import { SignedDocumentKyselyRepository } from './repositories/signed-document.k
       provide: SIGNED_DOCUMENT_REPOSITORY,
       useClass: SignedDocumentKyselyRepository,
     },
+    // Локальная история разрешений (ключей) аккаунтов кооператива (35E-1)
+    {
+      provide: PERMISSION_HISTORY_REPOSITORY,
+      useClass: PermissionHistoryKyselyRepository,
+    },
     // Версии и архив форка для зеркал, переведённых на Kysely (C28-81).
     ChainVersioningService,
     // Шлюзы таблиц зеркал ядра: кошельки и соглашения.
@@ -307,6 +314,7 @@ import { SignedDocumentKyselyRepository } from './repositories/signed-document.k
     UserWalletDeltaMapper,
     UserWalletSyncService,
     SIGNED_DOCUMENT_REPOSITORY,
+    PERMISSION_HISTORY_REPOSITORY,
   ],
 })
 export class KyselyModule {}

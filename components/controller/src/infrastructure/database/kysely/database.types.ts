@@ -864,6 +864,23 @@ export interface PayoutRequests {
   username: string;
 }
 
+export interface PermissionHistory {
+  accounts: Generated<Json>;
+  block_num: Int8;
+  block_time: Timestamp;
+  created_at: Generated<Timestamp>;
+  event_id: string | null;
+  id: Generated<Int8>;
+  is_deleted: Generated<boolean>;
+  keys: Generated<Json>;
+  parent: Generated<string>;
+  permission_name: string;
+  source: Generated<string>;
+  threshold: Generated<number>;
+  username: string;
+  waits: Generated<Json>;
+}
+
 export interface PowersOfAttorney {
   braname: string;
   coopname: string;
@@ -1179,6 +1196,7 @@ export interface DB {
   payment_state: PaymentState;
   payments: Payments;
   payout_requests: PayoutRequests;
+  permission_history: PermissionHistory;
   powers_of_attorney: PowersOfAttorney;
   program_wallets: ProgramWallets;
   report_drafts: ReportDrafts;

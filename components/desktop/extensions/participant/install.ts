@@ -10,6 +10,7 @@ import { ListOfMeetsPage } from 'src/pages/Cooperative/ListOfMeets';
 import { MeetDetailsPage } from 'src/pages/Cooperative/MeetDetails';
 import { UserDocumentsPage } from 'src/pages/User/DocumentsPage';
 import { DocumentDetailsPage } from 'src/pages/Cooperative/DocumentDetails';
+import { DocumentVerifierPage } from 'src/pages/Cooperative/DocumentVerifier';
 import { UserPaymentsPage } from 'src/pages/User/PaymentsPage';
 import { SupportTrigger } from 'src/pages/Support';
 import { agreementsBase } from 'src/shared/lib/consts/workspaces';
@@ -189,6 +190,19 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             name: 'user-documents',
             component: markRaw(UserDocumentsPage),
             children: [
+              {
+                // Вкладка «Верификатор документов» (35E-1): стоит раньше `:hash`,
+                // чтобы маршрут «verifier» не перехватывался параметром хэша документа.
+                meta: {
+                  title: t('participant.install.documentVerifierTitle'),
+                  requires: 'Document:verify',
+                  requiresAuth: true,
+                  hidden: true,
+                },
+                path: 'verifier',
+                name: 'user-document-verifier',
+                component: markRaw(DocumentVerifierPage),
+              },
               {
                 // Отдельная страница документа (deep-link из поиска и реестра).
                 meta: {

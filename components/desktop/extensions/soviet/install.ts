@@ -19,6 +19,7 @@ import { ParticipantDetailsPage } from 'src/pages/Cooperative/ParticipantDetails
 import { ListOfDocumentsPage } from 'src/pages/Cooperative/ListOfDocuments';
 import { DocumentDetailsPage } from 'src/pages/Cooperative/DocumentDetails';
 import { DocumentTemplatesPage } from 'src/pages/Cooperative/DocumentTemplates';
+import { DocumentVerifierPage } from 'src/pages/Cooperative/DocumentVerifier';
 import { PowersOfAttorneyPage } from 'src/pages/Cooperative/PowersOfAttorney';
 import { ListOfMeetsPage } from 'src/pages/Cooperative/ListOfMeets';
 import { MeetDetailsPage } from 'src/pages/Cooperative/MeetDetails';
@@ -154,6 +155,18 @@ export default async function (): Promise<IWorkspaceConfig[]> {
                 meta: {
                   title: t('soviet.install.documentTemplatesTitle'),
                   requires: 'DocumentTemplate:read',
+                  hidden: true,
+                },
+              },
+              {
+                // Вкладка реестра: локальный верификатор документов кооператива (35E-1).
+                // Стоит раньше `:hash`, иначе слово «verifier» примется за хэш документа.
+                path: 'verifier',
+                name: 'document-verifier',
+                component: markRaw(DocumentVerifierPage),
+                meta: {
+                  title: t('soviet.install.documentVerifierTitle'),
+                  requires: 'Document:verify',
                   hidden: true,
                 },
               },

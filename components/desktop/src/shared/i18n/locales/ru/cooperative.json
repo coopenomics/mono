@@ -183,7 +183,8 @@
     "listOfDocumentsPage": {
       "documentsTab": "Документы",
       "templatesTab": "Шаблоны документов",
-      "powersOfAttorneyTab": "Доверенности"
+      "powersOfAttorneyTab": "Доверенности",
+      "verifierTab": "Верификатор документов"
     },
     "listOfDocumentsWidget": {
       "allIncomingOption": "Все входящие",

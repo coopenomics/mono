@@ -1,3 +1,5 @@
 export * from '../agenda/documentPackageAggregateSelector'
+export * from './checkPermissionKeyResultSelector'
 export * from './documentAggregateSelector'
+export * from './permissionIndexStatusSelector'
 export * from './signedBlockchainDocumentSelector'
