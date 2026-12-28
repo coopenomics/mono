@@ -37,7 +37,10 @@
     )
       template(#cell-username="{ row }")
         IdentityCell(:account-name="row.username" :full-name="fioCache.get(row.username) || null")
-      template(#cell-action="{ row }") {{ actionLabel(row) }}
+      template(#cell-action="{ row }")
+        .approval-action
+          span.approval-action__title {{ actionLabel(row) }}
+          span.approval-action__context(v-if="contextOf(row).summary") {{ contextOf(row).summary }}
       template(#cell-status="{ row }")
         BaseBadge(:variant="statusOf(row.status).variant") {{ statusOf(row.status).label }}
       template(#cell-created_at="{ row }") {{ formatDate(row.created_at) }}
@@ -73,7 +76,10 @@
                 @update:model-value="(val) => toggleSelect(row, Boolean(val))"
               )
             IdentityCell.approval-card__identity(:account-name="row.username" :full-name="fioCache.get(row.username) || null")
-          .approval-card__action {{ actionLabel(row) }}
+          .approval-card__action
+            .approval-action
+              span.approval-action__title {{ actionLabel(row) }}
+              span.approval-action__context(v-if="contextOf(row).summary") {{ contextOf(row).summary }}
           .approval-card__foot
             BaseBadge(:variant="statusOf(row.status).variant") {{ statusOf(row.status).label }}
             span.approval-card__date {{ $t('chairman.approvalsTableWidget.createdLine', { date: formatDate(row.created_at) }) }}
@@ -95,6 +101,8 @@
       DataRow(:label="$t('chairman.approvalsTableWidget.column.member')" :value="fioCache.get(current.username) || current.username")
       DataRow(:label="$t('chairman.approvalsTableWidget.column.username')" :value="current.username" mono copyable)
       DataRow(:label="$t('chairman.approvalsTableWidget.column.action')" :value="actionLabel(current)")
+      template(v-for="fact in contextOf(current).facts" :key="fact.key")
+        DataRow(:label="fact.label" :value="fact.value" :mono="Boolean(fact.mono)")
       DataRow(:label="$t('chairman.approvalsTableWidget.column.created')" :value="formatDate(current.created_at)")
       DataRow(:label="$t('chairman.approvalsTableWidget.column.state')")
         template(#value-override)
@@ -144,6 +152,7 @@ import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { ComplexDocument } from 'src/shared/ui/ComplexDocument';
 import { DataRow, DetailsDrawer, IdentityCell } from 'src/shared/ui/domain';
 import { t } from '../../../i18n';
+import { useApprovalContext } from '../model';
 
 /**
  * Запросы предварительных одобрений председателя. Пайщик показан человеческим
@@ -185,6 +194,7 @@ const columns: BaseTableColumn<Approval>[] = [
 const { fioCache, enrichFio } = useFioCache();
 const { confirmApproval } = useConfirmApproval();
 const { declineApproval } = useDeclineApproval();
+const { contextOf } = useApprovalContext(() => props.approvals);
 
 const selected = ref<Approval[]>([]);
 const detailsOpen = ref(false);
@@ -197,7 +207,11 @@ const bulkBusy = ref(false);
 const singleBusy = ref(false);
 
 const selectedPending = computed(() => selected.value.filter((a) => a.status === Zeus.ApprovalStatus.PENDING));
-const detailsTitle = computed(() => (current.value ? actionLabel(current.value) : t('chairman.approvalsTableWidget.detailsDefaultTitle')));
+const detailsTitle = computed(() => {
+  const row = current.value;
+  if (!row) return t('chairman.approvalsTableWidget.detailsDefaultTitle');
+  return contextOf(row).summary || actionLabel(row);
+});
 const confirmTitle = computed(() => (confirmKind.value === 'approve' ? t('chairman.confirmApprovalButton.title') : t('chairman.approvalsTableWidget.declineConfirmTitle')));
 const confirmText = computed(() => {
   const n = confirmScope.value === 'bulk' ? selectedPending.value.length : 1;
@@ -417,6 +431,25 @@ watch(
   font-size: var(--p-fs-body);
   line-height: var(--p-lh-body);
   color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.approval-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.approval-action__title {
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.approval-action__context {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-2);
   overflow-wrap: anywhere;
 }
 
