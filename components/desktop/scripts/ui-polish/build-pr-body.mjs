@@ -8,11 +8,17 @@
 //   node scripts/ui-polish/build-pr-body.mjs --units src/pages/User/WalletPage --out /tmp/pr-body.md
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DESKTOP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const STATE_PATH = resolve(DESKTOP_ROOT, '.impeccable/polish/state.json');
+const GLOBAL_STATE_DIR = join(homedir(), '.agents', 'state');
+const STATE_PATH = process.env.UI_POLISH_STATE_PATH
+  ? resolve(process.env.UI_POLISH_STATE_PATH)
+  : existsSync(GLOBAL_STATE_DIR)
+    ? join(GLOBAL_STATE_DIR, 'ui-polish-state.json')
+    : resolve(DESKTOP_ROOT, '.impeccable/polish/state.json');
 
 function parseArgs(argv) {
   const args = { units: null, out: null };

@@ -12,12 +12,18 @@
 //   node scripts/ui-polish/state.mjs needs-human <unitId> --reason "..."
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DESKTOP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const QUEUE_PATH = resolve(DESKTOP_ROOT, '.impeccable/polish/queue.json');
-const STATE_PATH = resolve(DESKTOP_ROOT, '.impeccable/polish/state.json');
+const GLOBAL_STATE_DIR = join(homedir(), '.agents', 'state');
+const STATE_PATH = process.env.UI_POLISH_STATE_PATH
+  ? resolve(process.env.UI_POLISH_STATE_PATH)
+  : existsSync(GLOBAL_STATE_DIR)
+    ? join(GLOBAL_STATE_DIR, 'ui-polish-state.json')
+    : resolve(DESKTOP_ROOT, '.impeccable/polish/state.json');
 
 function loadJson(path, fallback) {
   if (!existsSync(path)) return fallback;
