@@ -20,6 +20,12 @@ sources:
     - components/controller/src/extensions/chairman/infrastructure/entities/approval.record.ts
     - components/controller/src/extensions/chairman/infrastructure/mappers/approval*.ts
     - components/controller/src/extensions/chairman/infrastructure/blockchain/**
+  ui:
+    - components/desktop/extensions/chairman/pages/ApprovalsPage/**
+    - components/desktop/extensions/chairman/widgets/ApprovalsTableWidget/**
+    - components/desktop/extensions/chairman/features/Approval/**
+    - components/desktop/extensions/chairman/entities/Approval/**
+    - components/desktop/src/shared/lib/approval/**
 
 # Правка 25.09.2026 (C28-80): одобренный документ читается из базы (конструктор
 # одобрения его терял, и стол всегда видел пустоту); после решения сохраняется
@@ -178,6 +184,30 @@ cases:
     expect: отказ KIT_INSUFFICIENT_RIGHTS — шаги ведёт председатель
     test: components/controller/tests/unit/chairman/chairman-rights.test.ts
     api: components/api-tests/src/rights/matrix.test.ts
+    status: written
+
+  - id: chair.appr.ui.01
+    level: ui
+    kind: happy
+    scenario: Запрос допуска к проекту пришёл с названиями проекта и компонента в метаданных документа
+    expect: строка списка и правая панель показывают проект и компонент; факты панели содержат их отдельными строками
+    test: components/desktop/test/unit/approval-presentation.test.ts
+    status: written
+
+  - id: chair.appr.ui.02
+    level: ui
+    kind: side
+    scenario: В метаданных одобрения нет названий проекта, компонента или результата, но есть их хеши
+    expect: план догрузки собирается по хешам; готовые названия отключают лишние запросы; мета JSON-строкой разбирается
+    test: components/desktop/test/unit/approval-presentation.test.ts
+    status: written
+
+  - id: chair.appr.ui.03
+    level: ui
+    kind: side
+    scenario: В контексте запроса есть только сумма без названия проекта
+    expect: сумма и доля остаются фактами панели; заголовок панели подставляет действие запроса, а не сумму
+    test: components/desktop/test/unit/approval-presentation.test.ts
     status: written
 
   - id: chair.rights.side.03

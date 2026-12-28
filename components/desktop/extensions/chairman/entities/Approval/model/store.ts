@@ -20,10 +20,15 @@ export const useApprovalStore = defineStore(
     const approvals = ref<IApprovalsPagination | null>(null);
     const approval = ref<IApproval | null>(null);
 
+    let loadSeq = 0;
+
     const loadApprovals = async (
       data: IGetApprovalsInput,
     ): Promise<void> => {
+      const seq = ++loadSeq;
       const loadedData = await api.loadApprovals(data);
+      // Ответ прежнего запроса не затирает список, если уже ушёл следующий.
+      if (seq !== loadSeq) return;
       approvals.value = loadedData;
     };
 

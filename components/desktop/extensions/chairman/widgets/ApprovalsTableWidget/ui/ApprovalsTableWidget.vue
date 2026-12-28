@@ -194,7 +194,7 @@ const columns: BaseTableColumn<Approval>[] = [
 const { fioCache, enrichFio } = useFioCache();
 const { confirmApproval } = useConfirmApproval();
 const { declineApproval } = useDeclineApproval();
-const { contextOf } = useApprovalContext(() => props.approvals);
+const { contextOf, ensureApprovalContext } = useApprovalContext(() => props.approvals);
 
 const selected = ref<Approval[]>([]);
 const detailsOpen = ref(false);
@@ -209,8 +209,7 @@ const singleBusy = ref(false);
 const selectedPending = computed(() => selected.value.filter((a) => a.status === Zeus.ApprovalStatus.PENDING));
 const detailsTitle = computed(() => {
   const row = current.value;
-  if (!row) return t('chairman.approvalsTableWidget.detailsDefaultTitle');
-  return contextOf(row).summary || actionLabel(row);
+  return row ? actionLabel(row) : t('chairman.approvalsTableWidget.detailsDefaultTitle');
 });
 const confirmTitle = computed(() => (confirmKind.value === 'approve' ? t('chairman.confirmApprovalButton.title') : t('chairman.approvalsTableWidget.declineConfirmTitle')));
 const confirmText = computed(() => {
@@ -233,6 +232,7 @@ const formatDate = (date: unknown) => {
 function openDetails(row: Approval): void {
   current.value = row;
   detailsOpen.value = true;
+  void ensureApprovalContext(row);
 }
 
 function isSelected(row: Approval): boolean {
@@ -332,7 +332,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--p-3);
-  min-height: 32px;
+  min-height: var(--p-7);
   margin-bottom: var(--p-3);
 }
 
@@ -419,7 +419,7 @@ watch(
 
 .approval-card__check {
   flex-shrink: 0;
-  margin: -4px 0 0 -4px;
+  margin: calc(var(--p-1) * -1) 0 0 calc(var(--p-1) * -1);
 }
 
 .approval-card__identity {
@@ -438,7 +438,7 @@ watch(
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: calc(var(--p-1) / 2);
   min-width: 0;
 }
 
@@ -480,7 +480,7 @@ watch(
 
   .approvals-table-widget--selected {
     // Низ карточек не прячется под закреплённой полосой действий.
-    padding-bottom: 68px;
+    padding-bottom: calc(var(--p-9) + var(--p-3));
   }
 
   .approvals-table-widget__actions {

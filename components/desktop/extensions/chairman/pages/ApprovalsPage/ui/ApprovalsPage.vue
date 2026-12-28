@@ -85,7 +85,7 @@ const SORT_FIELDS: Record<string, string> = {
 const hasFilter = computed(() => {
   if (memberFilter.value) return true;
   const list = statuses.value;
-  if (list.length === 0 || list.length === Object.keys(Zeus.ApprovalStatus).length) return false;
+  if (list.length === 0) return false;
   return !(list.length === 1 && list[0] === Zeus.ApprovalStatus.PENDING);
 });
 

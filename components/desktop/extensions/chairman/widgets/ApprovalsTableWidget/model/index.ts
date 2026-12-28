@@ -13,6 +13,8 @@ import {
 
 const CAPITAL_PACKAGE = '@voskhod/capital';
 const EDUBRIDGE_PACKAGE = '@voskhod/edubridge';
+const RESULT_PAGE_LIMIT = 100;
+const RESULT_MAX_PAGES = 10;
 
 const CAPITAL_PROJECT_QUERY = `query ApprovalCapitalProject($data: CapitalGetProjectInput!) {
   capitalProject(data: $data) {
@@ -25,6 +27,7 @@ const CAPITAL_PROJECT_QUERY = `query ApprovalCapitalProject($data: CapitalGetPro
 
 const CAPITAL_RESULTS_QUERY = `query ApprovalCapitalResults($filter: CapitalResultFilter, $options: PaginationInput) {
   capitalResults(filter: $filter, options: $options) {
+    totalPages
     items {
       result_hash
       project_hash
@@ -66,11 +69,13 @@ async function graphqlForApp<T>(
   }
 }
 
-async function loadCapitalProject(hash: string): Promise<ApprovalContextExtras> {
+/** null — запрос не удался (попробуем позже), {} — данных нет. */
+async function fetchCapitalProject(hash: string): Promise<ApprovalContextExtras | null> {
   const data = await graphqlForApp<{
     capitalProject?: { title?: string | null; parent_title?: string | null } | null;
   }>(CAPITAL_PACKAGE, CAPITAL_PROJECT_QUERY, { data: { hash } });
-  const project = data?.capitalProject;
+  if (!data) return null;
+  const project = data.capitalProject;
   if (!project?.title) return {};
   if (project.parent_title) {
     return { projectName: project.parent_title, componentName: project.title };
@@ -78,24 +83,38 @@ async function loadCapitalProject(hash: string): Promise<ApprovalContextExtras> 
   return { projectName: project.title };
 }
 
-async function loadResultProject(resultHash: string, username: string): Promise<ApprovalContextExtras> {
+/** null — запрос не удался (попробуем позже), {} — результата или проекта нет. */
+async function fetchResultProject(
+  resultHash: string,
+  username: string,
+  getProject: (hash: string) => Promise<ApprovalContextExtras | null>,
+): Promise<ApprovalContextExtras | null> {
   if (!username) return {};
-  const data = await graphqlForApp<{
-    capitalResults?: {
-      items?: Array<{ result_hash?: string | null; project_hash?: string | null }>;
-    };
-  }>(CAPITAL_PACKAGE, CAPITAL_RESULTS_QUERY, {
-    filter: { username },
-    options: { page: 1, limit: 100 },
-  });
-  const hit = data?.capitalResults?.items?.find(
-    (item) => (item.result_hash || '').toLowerCase() === resultHash,
-  );
-  if (!hit?.project_hash) return {};
-  return loadCapitalProject(hit.project_hash.toLowerCase());
+  for (let page = 1; page <= RESULT_MAX_PAGES; page += 1) {
+    const data = await graphqlForApp<{
+      capitalResults?: {
+        totalPages?: number | null;
+        items?: Array<{ result_hash?: string | null; project_hash?: string | null }>;
+      };
+    }>(CAPITAL_PACKAGE, CAPITAL_RESULTS_QUERY, {
+      filter: { username },
+      options: { page, limit: RESULT_PAGE_LIMIT },
+    });
+    if (!data) return null;
+    const result = data.capitalResults;
+    const hit = result?.items?.find(
+      (item) => (item.result_hash || '').toLowerCase() === resultHash,
+    );
+    if (hit?.project_hash) {
+      return getProject(hit.project_hash.toLowerCase());
+    }
+    const totalPages = Number(result?.totalPages ?? 1);
+    if (!Number.isFinite(totalPages) || page >= totalPages) break;
+  }
+  return {};
 }
 
-async function loadEdubridgeBrief(ridHash: string): Promise<ApprovalContextExtras> {
+async function fetchEdubridgeBrief(ridHash: string): Promise<ApprovalContextExtras | null> {
   const data = await graphqlForApp<{
     edubridgeContributionBrief?: {
       course_title?: string | null;
@@ -104,7 +123,8 @@ async function loadEdubridgeBrief(ridHash: string): Promise<ApprovalContextExtra
       rid_type?: string | null;
     } | null;
   }>(EDUBRIDGE_PACKAGE, EDUBRIDGE_BRIEF_QUERY, { ridHash });
-  const brief = data?.edubridgeContributionBrief;
+  if (!data) return null;
+  const brief = data.edubridgeContributionBrief;
   if (!brief) return {};
   return {
     courseTitle: brief.course_title || null,
@@ -113,46 +133,113 @@ async function loadEdubridgeBrief(ridHash: string): Promise<ApprovalContextExtra
   };
 }
 
-async function loadLookupExtras(plan: ApprovalLookupPlan): Promise<ApprovalContextExtras> {
-  let extra: ApprovalContextExtras = {};
-  if (plan.projectHash) extra = { ...extra, ...(await loadCapitalProject(plan.projectHash)) };
-  if (plan.componentHash) extra = { ...extra, ...(await loadCapitalProject(plan.componentHash)) };
-  if (plan.resultHash && !extra.projectName) {
-    extra = { ...extra, ...(await loadResultProject(plan.resultHash, plan.username || '')) };
-  }
-  if (plan.ridHash) extra = { ...extra, ...(await loadEdubridgeBrief(plan.ridHash)) };
-  return extra;
-}
-
 /**
  * Контекст одобрений для строк реестра и правой панели. Сначала читаем
  * метаданные подписанного документа; чего в них нет (название проекта по
- * хешу, курс по хешу РИД) — догружаем через приложение-владелец и кэшируем.
+ * хешу, курс по хешу РИД) — догружаем через приложение-владелец. Одинаковые
+ * хеши запрашиваются один раз, неудачная попытка повторяется при следующем
+ * обновлении списка или открытии панели.
  */
 export function useApprovalContext(getApprovals: () => ApprovalLike[]) {
   const extrasByKey = ref<Record<string, ApprovalContextExtras>>({});
-  const attempted = new Set<string>();
+  const resolvedKeys = new Set<string>();
+  const pendingByKey = new Map<string, Promise<void>>();
+  const hashCache = new Map<string, ApprovalContextExtras>();
+  const hashInFlight = new Map<string, Promise<ApprovalContextExtras | null>>();
+
+  function cachedByHash(
+    key: string,
+    load: () => Promise<ApprovalContextExtras | null>,
+  ): Promise<ApprovalContextExtras | null> {
+    if (hashCache.has(key)) return Promise.resolve(hashCache.get(key) ?? {});
+    const running = hashInFlight.get(key);
+    if (running) return running;
+    const promise = load()
+      .then((value) => {
+        if (value !== null) hashCache.set(key, value);
+        return value;
+      })
+      .catch(() => null)
+      .finally(() => {
+        hashInFlight.delete(key);
+      });
+    hashInFlight.set(key, promise);
+    return promise;
+  }
+
+  function getCapitalProject(hash: string): Promise<ApprovalContextExtras | null> {
+    return cachedByHash(`project:${hash}`, () => fetchCapitalProject(hash));
+  }
+
+  async function loadLookupExtras(plan: ApprovalLookupPlan): Promise<{
+    extras: ApprovalContextExtras;
+    failed: boolean;
+  }> {
+    let extras: ApprovalContextExtras = {};
+    let failed = false;
+    const apply = async (
+      key: string,
+      load: () => Promise<ApprovalContextExtras | null>,
+    ): Promise<void> => {
+      const value = await cachedByHash(key, load);
+      if (value === null) {
+        failed = true;
+        return;
+      }
+      extras = { ...extras, ...value };
+    };
+
+    if (plan.projectHash) {
+      await apply(`project:${plan.projectHash}`, () => getCapitalProject(plan.projectHash as string));
+    }
+    if (plan.componentHash) {
+      await apply(`project:${plan.componentHash}`, () => getCapitalProject(plan.componentHash as string));
+    }
+    if (plan.resultHash) {
+      await apply(`result:${plan.username || ''}:${plan.resultHash}`, () =>
+        fetchResultProject(plan.resultHash as string, plan.username || '', getCapitalProject),
+      );
+    }
+    if (plan.ridHash) {
+      await apply(`rid:${plan.ridHash}`, () => fetchEdubridgeBrief(plan.ridHash as string));
+    }
+    return { extras, failed };
+  }
 
   function contextKey(approval: ApprovalLike): string | null {
     return approval.approval_hash || null;
   }
 
-  async function ensureContext(approval: ApprovalLike): Promise<void> {
+  function ensureApprovalContext(approval: ApprovalLike): Promise<void> {
     const key = contextKey(approval);
-    if (!key || attempted.has(key)) return;
+    if (!key || resolvedKeys.has(key)) return Promise.resolve();
+    const running = pendingByKey.get(key);
+    if (running) return running;
     const plan = getApprovalLookupPlan(approval);
-    if (!needsApprovalEnrichment(plan) || !plan) return;
-    attempted.add(key);
-    const extra = await loadLookupExtras(plan);
-    if (Object.keys(extra).length) {
-      extrasByKey.value = { ...extrasByKey.value, [key]: extra };
-    }
+    if (!needsApprovalEnrichment(plan) || !plan) return Promise.resolve();
+
+    const task = (async () => {
+      const { extras, failed } = await loadLookupExtras(plan);
+      if (Object.keys(extras).length) {
+        extrasByKey.value = {
+          ...extrasByKey.value,
+          [key]: { ...(extrasByKey.value[key] || {}), ...extras },
+        };
+      }
+      if (!failed) resolvedKeys.add(key);
+    })()
+      .catch(() => {
+        // Ошибку догрузки не кэшируем: следующий заход попробует снова.
+      })
+      .finally(() => pendingByKey.delete(key));
+    pendingByKey.set(key, task);
+    return task;
   }
 
   watch(
     getApprovals,
     (list) => {
-      for (const approval of list ?? []) void ensureContext(approval);
+      for (const approval of list ?? []) void ensureApprovalContext(approval);
     },
     { immediate: true },
   );
@@ -162,5 +249,5 @@ export function useApprovalContext(getApprovals: () => ApprovalLike[]) {
     return describeApprovalContext(approval, key ? extrasByKey.value[key] : undefined);
   }
 
-  return { contextOf };
+  return { contextOf, ensureApprovalContext };
 }

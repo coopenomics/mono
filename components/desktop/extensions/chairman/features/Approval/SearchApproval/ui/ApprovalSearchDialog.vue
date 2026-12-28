@@ -6,8 +6,8 @@ BaseDialog(
   @update:model-value="(open) => emit('update:modelValue', open)"
 )
   .approval-search
-    //- Поле с подсказками по пайщикам переиспользует общий поиск ФИО и
-    //- учётного имени: запрос к подсказкам уходит после паузы в наборе.
+    //- Поле с подсказками по пайщикам: общий поиск по ФИО, запрос к
+    //- подсказкам уходит после паузы в наборе.
     UserSearchSelector(
       v-model="draftUsername"
       :label="$t('chairman.approvalSearchDialog.memberLabel')"
