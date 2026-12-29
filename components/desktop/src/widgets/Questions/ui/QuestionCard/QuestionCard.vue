@@ -302,10 +302,10 @@ const copyId = async () => {
 }
 .question-card__drawer-discussion-title {
   margin: 0;
-  font-size: var(--p-fs-h3, 15px);
-  line-height: var(--p-lh-h3, 1.4);
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: var(--p-lh-body-sm, 1.5);
   font-weight: 600;
-  color: var(--p-ink);
+  color: var(--p-ink-2);
 }
 .question-card__drawer-footer {
   display: flex;

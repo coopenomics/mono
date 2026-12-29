@@ -209,10 +209,10 @@ watch(
 
 .agenda-question-page__title {
   margin: 0;
-  font-size: var(--p-fs-h2);
-  line-height: var(--p-lh-h2);
+  font-size: var(--p-fs-h1);
+  line-height: var(--p-lh-h1);
   font-weight: 600;
-  letter-spacing: -0.014em;
+  letter-spacing: var(--p-ls-h1);
   color: var(--p-ink);
   overflow-wrap: anywhere;
 }
@@ -241,10 +241,10 @@ watch(
 
 .agenda-question-page__discussion-title {
   margin: 0;
-  font-size: var(--p-fs-h3);
-  line-height: var(--p-lh-h3);
+  font-size: var(--p-fs-body-sm);
+  line-height: var(--p-lh-body-sm);
   font-weight: 600;
-  color: var(--p-ink);
+  color: var(--p-ink-2);
 }
 
 /* Закреплённая правая панель решения совета */
@@ -262,9 +262,10 @@ watch(
 }
 
 .agenda-question-page__side-title {
-  font-size: var(--p-fs-h3);
+  font-size: var(--p-fs-body-sm);
+  line-height: var(--p-lh-body-sm);
   font-weight: 600;
-  color: var(--p-ink);
+  color: var(--p-ink-2);
 }
 
 .agenda-question-page__side-voting {
