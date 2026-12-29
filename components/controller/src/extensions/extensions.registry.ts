@@ -16,6 +16,7 @@ import { ReportsExtensionModule } from './reports/reports-extension.module';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
+import { sberpollDatabaseMigrations } from './sberpoll/sberpoll.database-migrations';
 import {
   AiAssistantExtension,
   AiAssistantExtensionModule,
@@ -332,13 +333,20 @@ export const AppRegistry: INamedExtension = {
   // документы сети подписывает ядро портом coopCredential.
   sberpoll: {
     is_internal: true,
-    availability: ExtensionAvailability.NOWHERE,
-    desktops: undefined, // Это не desktop расширение
+    availability: ExtensionAvailability.NON_MAINNET_ONLY,
+    desktops: [
+      {
+        name: 'sberpoll',
+        title: t('app.extensionsRegistry.sberpoll.windowTitle'),
+        icon: 'account_balance',
+      },
+    ],
     title: t('app.extensionsRegistry.sberpoll.title'),
     description: t('app.extensionsRegistry.sberpoll.description'),
     image: 'https://i.ibb.co/5rQTPLN/sber.png',
     class: SberpollExtensionModule,
     extensionClass: SberpollExtension,
+    databaseMigrations: sberpollDatabaseMigrations,
     defaults: { enabled: false, config: sberpollDefaultConfig },
     ports: sberpollPorts,
     schema: SberpollSchema,

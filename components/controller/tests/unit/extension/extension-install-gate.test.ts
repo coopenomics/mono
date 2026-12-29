@@ -21,6 +21,8 @@ jest.mock('~/config/config', () => {
   };
 });
 
+import { ExtensionAvailability } from '@coopenomics/extension-kit';
+import { AppRegistry } from '~/extensions/extensions.registry';
 import { ExtensionDomainListingService } from '~/domain/extension/services/extension-listing-domain.service';
 
 describe('ExtensionDomainListingService.assertInstallable', () => {
@@ -48,9 +50,23 @@ describe('ExtensionDomainListingService.assertInstallable', () => {
     expect(() => service.assertInstallable('reports')).not.toThrow();
   });
 
-  it('закрытое расширение не ставится даже на тестовом контуре', () => {
+  it('расширение с доступностью NON_MAINNET_ONLY (sberpoll) допускается на тестовом контуре и отклоняется в основной сети', () => {
     chainConfig.is_mainnet = false;
+    expect(() => service.assertInstallable('sberpoll')).not.toThrow();
+
+    chainConfig.is_mainnet = true;
     expect(() => service.assertInstallable('sberpoll')).toThrow('недоступно для установки');
+  });
+
+  it('закрытое расширение (NOWHERE) не устанавливается даже на тестовом контуре', () => {
+    const prev = AppRegistry.sberpoll.availability;
+    AppRegistry.sberpoll.availability = ExtensionAvailability.NOWHERE;
+    try {
+      chainConfig.is_mainnet = false;
+      expect(() => service.assertInstallable('sberpoll')).toThrow('недоступно для установки');
+    } finally {
+      AppRegistry.sberpoll.availability = prev;
+    }
   });
 
   it('неизвестное имя отвергается', () => {

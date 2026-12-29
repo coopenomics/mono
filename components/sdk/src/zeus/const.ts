@@ -2046,7 +2046,25 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		walmoveWallets:{
 			input:"WalmoveInput"
-		}
+		},
+		sberpollConfigureCredentials:{
+			data:"SberpollConfigureCredentialsInput"
+		},
+		sberpollCreateOAuthUrl:{
+			data:"SberpollCreateOAuthUrlInput"
+		},
+		sberpollCompleteOAuth:{
+			data:"SberpollCompleteOAuthInput"
+		},
+		sberpollResolveUnmatchedTransaction:{
+			data:"SberpollResolveUnmatchedInput"
+		},
+		sberpollTriggerSync:{
+			data:"SberpollTriggerSyncInput"
+		},
+		sberpollUploadCertificate:{
+			data:"SberpollUploadCertificateInput"
+		},
 	},
 	NodeSyncOutage: "enum" as const,
 	NodeSyncStatus: "enum" as const,
@@ -2820,7 +2838,11 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		verificationReviews:{
 			data:"VerificationReviewsInput"
-		}
+		},
+		sberpollUnmatchedTransactions:{
+			filter:"SberpollUnmatchedFilterInput",
+			options:"PaginationInput"
+		},
 	},
 	RecoveryStrategy: "enum" as const,
 	RefreshInput:{
@@ -3279,7 +3301,34 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	ZeroReportSignerType: "enum" as const,
-	ID: `scalar.ID` as const
+	ID: `scalar.ID` as const,
+	SberEnvironment: "enum" as const,
+	SberpollCertificateAlertLevel: "enum" as const,
+	SberpollConfigureCredentialsInput:{
+		env:"SberEnvironment"
+	},
+	SberpollResolveUnmatchedAction: "enum" as const,
+	SberpollResolveUnmatchedInput:{
+		action:"SberpollResolveUnmatchedAction"
+	},
+	SberpollTriggerSyncInput:{
+
+	},
+	SberpollUnmatchedFilterInput:{
+		reasonCode:"SberpollUnmatchedReasonCode",
+		status:"SberpollUnmatchedStatus"
+	},
+	SberpollUnmatchedReasonCode: "enum" as const,
+	SberpollUnmatchedStatus: "enum" as const,
+	SberpollCreateOAuthUrlInput:{
+
+	},
+	SberpollCompleteOAuthInput:{
+
+	},
+	SberpollUploadCertificateInput:{
+
+	},
 }
 
 export const ReturnTypes: Record<string,any> = {
@@ -6580,7 +6629,14 @@ export const ReturnTypes: Record<string,any> = {
 		verifyEmail:"Boolean",
 		verifyParticipantOnsite:"ParticipantVerification",
 		voteOnAnnualGeneralMeet:"MeetAggregate",
-		walmoveWallets:"Ledger2AdjustmentResult"
+		walmoveWallets:"Ledger2AdjustmentResult",
+		sberpollConfigureCredentials:"SberpollStatus",
+		sberpollCreateOAuthUrl:"SberpollOAuthUrl",
+		sberpollCompleteOAuth:"SberpollStatus",
+		sberpollResolveUnmatchedTransaction:"SberpollUnmatchedTransaction",
+		sberpollTestConnection:"SberpollTestConnectionResult",
+		sberpollTriggerSync:"SberpollSyncResult",
+		sberpollUploadCertificate:"SberpollStatus",
 	},
 	NodeSyncState:{
 		catch_up_blocks_per_second:"Float",
@@ -7592,7 +7648,9 @@ export const ReturnTypes: Record<string,any> = {
 		suggestAddress:"AddressSuggestion",
 		validateReportEdits:"FieldError",
 		verificationReviewPhotos:"VerificationReviewPhoto",
-		verificationReviews:"VerificationReview"
+		verificationReviews:"VerificationReview",
+		sberpollStatus:"SberpollStatus",
+		sberpollUnmatchedTransactions:"PaginatedSberpollUnmatchedTransactions",
 	},
 	Question:{
 		context:"String",
@@ -8169,7 +8227,88 @@ export const ReturnTypes: Record<string,any> = {
 		snils:"String",
 		type:"ZeroReportSignerType"
 	},
-	ID: `scalar.ID` as const
+	ID: `scalar.ID` as const,
+	PaginatedSberpollUnmatchedTransactions:{
+		currentPage:"Int",
+		items:"SberpollUnmatchedTransaction",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
+	SberpollOAuthUrl:{
+		authorizeUrl:"String",
+		redirectUri:"String"
+	},
+	SberpollStatus:{
+		accessTokenExpiresAt:"DateTime",
+		accountNumber:"String",
+		certificateAlertLevel:"SberpollCertificateAlertLevel",
+		certificateSubjectCn:"String",
+		clientSecretRotatedAt:"DateTime",
+		configured:"Boolean",
+		consecutiveFailures:"Int",
+		env:"SberEnvironment",
+		hasAccessToken:"Boolean",
+		hasCertificate:"Boolean",
+		hasClientId:"Boolean",
+		hasClientSecret:"Boolean",
+		hasExcessiveScopes:"Boolean",
+		hasRefreshToken:"Boolean",
+		lastErrorAt:"DateTime",
+		lastErrorCode:"String",
+		lastFullReconcileDate:"String",
+		lastSuccessAt:"DateTime",
+		lastSyncCreditProcessed:"Int",
+		lastSyncDebitSkipped:"Int",
+		lastSyncDuplicateCount:"Int",
+		lastSyncMatchedCount:"Int",
+		lastSyncMode:"String",
+		lastSyncPagesFetched:"Int",
+		lastSyncStatementDate:"String",
+		lastSyncTransactionsSeen:"Int",
+		lastSyncUnmatchedCount:"Int",
+		openUnmatchedCount:"Int",
+		p12ExpiresAt:"DateTime",
+		pollIntervalMinutes:"Int",
+		refreshTokenExpiresAt:"DateTime",
+		tokenScope:"String"
+	},
+	SberpollSyncResult:{
+		creditProcessed:"Int",
+		debitSkippedCount:"Int",
+		duplicateCount:"Int",
+		matchedCount:"Int",
+		mode:"String",
+		pagesFetched:"Int",
+		skipped:"Boolean",
+		statementDate:"String",
+		transactionsSeen:"Int",
+		unmatchedCount:"Int"
+	},
+	SberpollTestConnectionResult:{
+		accountNumber:"String",
+		errorCode:"String",
+		message:"String",
+		ok:"Boolean",
+		transactionsSampleCount:"Int"
+	},
+	SberpollUnmatchedTransaction:{
+		accountNumber:"String",
+		amount:"Float",
+		candidatePaymentId:"String",
+		createdAt:"DateTime",
+		currency:"String",
+		extractedMarker:"String",
+		id:"String",
+		operationId:"String",
+		payerInn:"String",
+		payerName:"String",
+		paymentPurpose:"String",
+		reasonCode:"SberpollUnmatchedReasonCode",
+		resolvedAt:"DateTime",
+		resolvedBy:"String",
+		status:"SberpollUnmatchedStatus",
+		transactionDate:"DateTime"
+	},
 }
 
 export const Ops = {
