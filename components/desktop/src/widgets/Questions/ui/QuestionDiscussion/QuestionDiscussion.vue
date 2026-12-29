@@ -31,12 +31,12 @@
           .question-discussion__meta
             span.question-discussion__author {{ comment.author_name }}
             BaseBadge(
-              v-if='isChairmanAuthor(comment)',
+              v-if='isChairmanRole(comment.author_role)',
               variant='neutral',
               :label='$t("questions.discussion.chairmanRole")'
             )
             span.question-discussion__time
-              | {{ formatToFromNow(comment.created_at) }}
+              | {{ formatRelativeDate(comment.created_at) }}
               q-tooltip {{ formatFullDate(comment.created_at) }}
             span.question-discussion__edited(v-if='comment.edited_at')
               | ({{ $t('questions.discussion.editedLabel') }})
@@ -104,7 +104,7 @@
             span.question-discussion__mention-name {{ member.display_name }}
             span.question-discussion__mention-user @{{ member.username }}
           BaseBadge(
-            v-if='member.role === "chairman"',
+            v-if='isChairmanRole(member.role)',
             variant='neutral',
             :label='$t("questions.discussion.chairmanRole")'
           )
@@ -224,8 +224,12 @@ function isOwnComment(comment: IAgendaComment): boolean {
   return Boolean(session.username) && comment.author_username === session.username;
 }
 
-function isChairmanAuthor(comment: IAgendaComment): boolean {
-  return String(comment.author_role).toLowerCase() === 'chairman';
+function isChairmanRole(role: unknown): boolean {
+  return String(role ?? '').toLowerCase() === 'chairman';
+}
+
+function formatRelativeDate(value: unknown): string {
+  return formatToFromNow(String(value ?? ''));
 }
 
 function bodySegmentsOf(body: string) {
@@ -296,31 +300,36 @@ function triggerMentionPicker(): void {
   });
 }
 
-function onComposerKeydown(event: KeyboardEvent): void {
-  if (activeMention.value && filteredMembers.value.length > 0) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      mentionIndex.value = (mentionIndex.value + 1) % filteredMembers.value.length;
-      return;
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      mentionIndex.value = (mentionIndex.value - 1 + filteredMembers.value.length) % filteredMembers.value.length;
-      return;
-    }
-    if (event.key === 'Enter' || event.key === 'Tab') {
-      event.preventDefault();
-      const target = filteredMembers.value[mentionIndex.value];
-      if (target) selectMention(target);
-      return;
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      activeMention.value = null;
-      return;
-    }
-  }
+function handleMentionMenuKeydown(event: KeyboardEvent): boolean {
+  const count = filteredMembers.value.length;
+  if (!activeMention.value || count === 0) return false;
 
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    mentionIndex.value = (mentionIndex.value + 1) % count;
+    return true;
+  }
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    mentionIndex.value = (mentionIndex.value - 1 + count) % count;
+    return true;
+  }
+  if (event.key === 'Enter' || event.key === 'Tab') {
+    event.preventDefault();
+    const target = filteredMembers.value[mentionIndex.value];
+    if (target) selectMention(target);
+    return true;
+  }
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    activeMention.value = null;
+    return true;
+  }
+  return false;
+}
+
+function onComposerKeydown(event: KeyboardEvent): void {
+  if (handleMentionMenuKeydown(event)) return;
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
     event.preventDefault();
     void sendMessage();
