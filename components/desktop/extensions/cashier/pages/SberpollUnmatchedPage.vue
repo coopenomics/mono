@@ -144,6 +144,8 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import {
   api as sberpollApi,
+  formatSberpollDate as formatDate,
+  formatSberpollDateTime as formatDateTime,
   type ISberpollUnmatchedItem,
 } from 'src/entities/Sberpoll';
 import { t } from '../i18n';
@@ -212,24 +214,6 @@ const columns = computed<BaseTableColumn<ISberpollUnmatchedItem>[]>(() => [
   { key: 'reason', label: t('cashier.sberpollUnmatchedPage.column.reason'), width: '180px' },
   { key: 'status', label: t('cashier.sberpollUnmatchedPage.column.status'), width: '140px', nowrap: true },
 ]);
-
-function formatDate(val?: string | Date | null): string {
-  if (!val) return '—';
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return '—';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `${dd}.${mm}.${d.getFullYear()}`;
-}
-
-function formatDateTime(val?: string | Date | null): string {
-  if (!val) return '—';
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return '—';
-  const hh = String(d.getHours()).padStart(2, '0');
-  const min = String(d.getMinutes()).padStart(2, '0');
-  return `${formatDate(d)} ${hh}:${min}`;
-}
 
 function formatAmount(amount: number, currency: string): string {
   return `${Number(amount).toFixed(2)} ${currency}`;

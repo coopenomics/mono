@@ -123,18 +123,18 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
 
   it('шифрует секреты при сохранении и автоматически обновляет access_token и client_secret на 30-й день', async () => {
     const pfx = generateSelfSignedP12('Pass123!', 90);
-    let storedRecord: Record<string, any> | null = null;
+    const dbState: { record: Record<string, any> | null } = { record: null };
 
     const fakeStore = {
-      findOne: jest.fn(async () => storedRecord),
+      findOne: jest.fn(async () => dbState.record),
       save: jest.fn(async (patch: Record<string, any>) => {
-        storedRecord = { ...(storedRecord ?? {}), ...patch, id: storedRecord?.id ?? 'cred-1' };
-        return storedRecord;
+        dbState.record = { ...(dbState.record ?? {}), ...patch, id: dbState.record?.id ?? 'cred-1' };
+        return dbState.record;
       }),
     };
 
     const repository = {
-      findCredentials: jest.fn(async () => storedRecord),
+      findCredentials: jest.fn(async () => dbState.record),
       saveCredentials: jest.fn(async (patch: Record<string, any>) => fakeStore.save(patch)),
       withAuthLock: jest.fn(async (_coop: string, work: (store: any) => Promise<any>) => work(fakeStore)),
     };
@@ -204,24 +204,24 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
       tokenScope: 'openid GET_STATEMENT_ACCOUNT PAY_DOC_RU',
     });
 
-    expect(storedRecord?.sber_client_secret_enc).toBe('enc:CIPHER(secret-1)');
-    expect(storedRecord?.sber_has_excessive_scopes).toBe(true);
+    expect(dbState.record?.sber_client_secret_enc).toBe('enc:CIPHER(secret-1)');
+    expect(dbState.record?.sber_has_excessive_scopes).toBe(true);
 
     // 3. Загружаем .p12 — сбрасывается кэш агента
     await authService.uploadCertificate(pfx.toString('base64'), 'Pass123!');
     expect(httpClient.destroyCachedAgent).toHaveBeenCalledTimes(1);
 
     // 4. Имитируем просроченный access_token и 31 день с прошлой ротации client_secret
-    storedRecord!.sber_access_token_expires_at = new Date(Date.now() - 10_000);
-    storedRecord!.sber_client_secret_rotated_at = new Date(
+    dbState.record!.sber_access_token_expires_at = new Date(Date.now() - 10_000);
+    dbState.record!.sber_client_secret_rotated_at = new Date(
       Date.now() - (CLIENT_SECRET_ROTATION_DAYS + 1) * 24 * 60 * 60 * 1000
     );
 
     const session = await authService.getValidSession();
     expect(session.accessToken).toBe('new-access-token');
-    expect(storedRecord?.sber_refresh_token_enc).toBe('enc:CIPHER(new-refresh-token)');
-    expect(storedRecord?.sber_client_secret_enc).toBe('enc:CIPHER(rotated-secret-42)');
-    expect(storedRecord?.sber_has_excessive_scopes).toBe(false);
+    expect(dbState.record?.sber_refresh_token_enc).toBe('enc:CIPHER(new-refresh-token)');
+    expect(dbState.record?.sber_client_secret_enc).toBe('enc:CIPHER(rotated-secret-42)');
+    expect(dbState.record?.sber_has_excessive_scopes).toBe(false);
     expect(repository.withAuthLock).toHaveBeenCalledTimes(2);
   });
 });

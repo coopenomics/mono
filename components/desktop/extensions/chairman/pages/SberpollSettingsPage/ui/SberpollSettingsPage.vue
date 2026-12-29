@@ -269,6 +269,8 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import {
   api as sberpollApi,
+  formatSberpollDate as formatDate,
+  formatSberpollDateTime as formatDateTime,
   type ISberpollStatus,
   type ISberpollSyncResult,
   type ISberpollTestConnectionResult,
@@ -364,24 +366,6 @@ const certBannerText = computed(() => {
   }
   return '';
 });
-
-function formatDate(val?: string | Date | null): string {
-  if (!val) return '—';
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return '—';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `${dd}.${mm}.${d.getFullYear()}`;
-}
-
-function formatDateTime(val?: string | Date | null): string {
-  if (!val) return '—';
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return '—';
-  const hh = String(d.getHours()).padStart(2, '0');
-  const min = String(d.getMinutes()).padStart(2, '0');
-  return `${formatDate(d)} ${hh}:${min}`;
-}
 
 function formatSyncSummary(res: ISberpollSyncResult): string {
   if (res.skipped) return t('chairman.sberpollPage.syncSkipped');
