@@ -2,7 +2,7 @@
 .question-discussion
   //- Каркас загрузки до первого ответа сервера (useFirstLoad: без мерцания на фоновых обновлениях)
   .question-discussion__skeleton(v-if='firstLoad')
-    span.skel.question-discussion__skel-row(v-for='i in 3', :key='i')
+    span.skel.question-discussion__skel-row(v-for='i in 2', :key='i')
 
   template(v-else)
     .question-discussion__load-earlier(v-if='hasEarlierPages')
@@ -13,10 +13,8 @@
         @click='loadEarlier'
       ) {{ $t('questions.discussion.loadEarlier') }}
 
-    .question-discussion__empty(v-if='!comments.length')
-      q-icon.question-discussion__empty-icon(name='forum', size='28px')
-      .question-discussion__empty-title {{ $t('questions.discussion.emptyTitle') }}
-      .question-discussion__empty-body {{ $t('questions.discussion.emptyBody') }}
+    p.question-discussion__empty(v-if='!comments.length')
+      | {{ $t('questions.discussion.emptyInline') }}
 
     .question-discussion__list(v-else, ref='listEl')
       .question-discussion__item(
@@ -30,13 +28,10 @@
         .question-discussion__content
           .question-discussion__meta
             span.question-discussion__author {{ comment.author_name }}
-            BaseBadge(
-              v-if='isChairmanRole(comment.author_role)',
-              variant='neutral',
-              :label='$t("questions.discussion.chairmanRole")'
-            )
+            span.question-discussion__role(v-if='isChairmanRole(comment.author_role)')
+              | · {{ $t('questions.discussion.chairmanRole') }}
             span.question-discussion__time
-              | {{ formatRelativeDate(comment.created_at) }}
+              | · {{ formatRelativeDate(comment.created_at) }}
               q-tooltip {{ formatFullDate(comment.created_at) }}
             span.question-discussion__edited(v-if='comment.edited_at')
               | ({{ $t('questions.discussion.editedLabel') }})
@@ -64,6 +59,7 @@
               v-model='editDraft',
               type='textarea',
               autogrow,
+              hide-bottom-space,
               :rows='2',
               autofocus,
               @keydown='onEditKeydown'
@@ -71,7 +67,7 @@
             .question-discussion__edit-actions
               BaseButton(variant='ghost', size='sm', @click='cancelEdit') {{ $t('questions.discussion.cancel') }}
               BaseButton(
-                variant='primary',
+                variant='secondary',
                 size='sm',
                 :loading='savingEdit',
                 :disabled='!editDraft.trim()',
@@ -84,7 +80,7 @@
               span.question-discussion__mention(v-if='seg.type === "mention"') @{{ seg.displayName }}
               template(v-else) {{ seg.value }}
 
-    //- Форма ввода нового сообщения с автодополнением @упоминаний
+    //- Форма ввода нового сообщения с автодополнением @упоминаний (вторичное действие — не спорит с «Утвердить»)
     .question-discussion__composer(ref='composerEl')
       .question-discussion__mentions-popup(
         v-if='activeMention && filteredMembers.length',
@@ -103,16 +99,14 @@
           .question-discussion__mention-info
             span.question-discussion__mention-name {{ member.display_name }}
             span.question-discussion__mention-user @{{ member.username }}
-          BaseBadge(
-            v-if='isChairmanRole(member.role)',
-            variant='neutral',
-            :label='$t("questions.discussion.chairmanRole")'
-          )
+          span.question-discussion__mention-role(v-if='isChairmanRole(member.role)')
+            | {{ $t('questions.discussion.chairmanRole') }}
 
       BaseInput(
         v-model='draft',
         type='textarea',
         autogrow,
+        hide-bottom-space,
         :rows='2',
         :placeholder='$t("questions.discussion.inputPlaceholder")',
         @update:model-value='onDraftChanged',
@@ -126,27 +120,31 @@
           BaseButton(
             variant='ghost',
             size='sm',
+            icon-only,
+            :aria-label='$t("questions.discussion.mentionButtonTooltip")',
             @click='triggerMentionPicker'
           )
-            q-icon(name='alternate_email', size='16px')
-            q-tooltip {{ $t('questions.discussion.mentionButtonTooltip') }}
+            template(#icon-left)
+              q-icon(name='alternate_email', size='16px')
+            template(#menu)
+              q-tooltip {{ $t('questions.discussion.mentionButtonTooltip') }}
           span.question-discussion__shortcut {{ $t('questions.discussion.sendHint') }}
 
         BaseButton(
-          variant='primary',
+          variant='secondary',
           size='sm',
           :loading='sending',
           :disabled='!draft.trim()',
           @click='sendMessage'
         )
           template(#icon-left)
-            q-icon(name='send', size='16px')
+            q-icon(name='send', size='15px')
           | {{ $t('questions.discussion.sendAction') }}
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { Avatar, BaseBadge, BaseButton, BaseInput } from '@coopenomics/ui-kit';
+import { Avatar, BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { api as agendaApi } from 'src/entities/Agenda';
 import type { IAgendaComment, ICouncilMember } from 'src/entities/Agenda/model';
 import {
@@ -211,12 +209,10 @@ const filteredMembers = computed(() => {
     if (!q) return true;
     return m.display_name.toLowerCase().includes(q) || m.username.toLowerCase().includes(q);
   });
-  // Коллеги показываются выше собственного аккаунта.
   return [...list].sort((a, b) => {
     const aSelf = a.username.toLowerCase() === me ? 1 : 0;
     const bSelf = b.username.toLowerCase() === me ? 1 : 0;
-    if (aSelf !== bSelf) return aSelf - bSelf;
-    return 0;
+    return aSelf - bSelf;
   });
 });
 
@@ -251,6 +247,14 @@ function formatFullDate(value: unknown): string {
 function getTextarea(): HTMLTextAreaElement | null {
   return composerEl.value?.querySelector('textarea') ?? null;
 }
+
+function focusInput(): void {
+  void nextTick(() => {
+    getTextarea()?.focus();
+  });
+}
+
+defineExpose({ focusInput });
 
 function syncMentionQuery(): void {
   const textarea = getTextarea();
@@ -364,8 +368,7 @@ async function loadLatest(silent = false): Promise<boolean> {
       limit: PAGE_SIZE,
       sortOrder: 'DESC',
     });
-    const latestChronological = [...result.items].reverse();
-    comments.value = latestChronological;
+    comments.value = [...result.items].reverse();
     totalPages.value = result.totalPages;
     loadedPage.value = 1;
     void markAsRead();
@@ -507,7 +510,7 @@ onMounted(() => {
 .question-discussion {
   display: flex;
   flex-direction: column;
-  gap: var(--p-4);
+  gap: var(--p-3);
 }
 
 .question-discussion__skeleton {
@@ -518,8 +521,8 @@ onMounted(() => {
 .question-discussion__skel-row {
   display: block;
   width: 100%;
-  height: 56px;
-  border-radius: var(--p-r-md);
+  height: 52px;
+  border-radius: var(--p-r-sm);
 }
 
 .question-discussion__load-earlier {
@@ -528,24 +531,8 @@ onMounted(() => {
 }
 
 .question-discussion__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--p-1);
-  padding: var(--p-6) var(--p-4);
-  color: var(--p-ink-3);
-}
-.question-discussion__empty-icon {
-  color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
-}
-.question-discussion__empty-title {
-  font-size: var(--p-fs-body);
-  font-weight: 600;
-  color: var(--p-ink-2);
-}
-.question-discussion__empty-body {
+  margin: 0;
+  padding: var(--p-1) 0 var(--p-2);
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
 }
@@ -562,13 +549,17 @@ onMounted(() => {
   padding: var(--p-3) 0;
   border-bottom: 1px solid var(--p-line);
 }
+.question-discussion__item:first-child {
+  padding-top: var(--p-1);
+}
 .question-discussion__item:last-child {
   border-bottom: none;
+  padding-bottom: var(--p-2);
 }
 
 .question-discussion__avatar {
   flex: 0 0 auto;
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 .question-discussion__content {
@@ -580,14 +571,20 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--p-2);
+  gap: 0 var(--p-1);
   margin-bottom: var(--p-1);
+  min-height: 24px;
 }
 
 .question-discussion__author {
   font-size: var(--p-fs-body-sm);
   font-weight: 600;
   color: var(--p-ink);
+}
+
+.question-discussion__role {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-2);
 }
 
 .question-discussion__time,
@@ -598,20 +595,27 @@ onMounted(() => {
 
 .question-discussion__item-actions {
   margin-left: auto;
+  opacity: 0.45;
+  transition: opacity var(--p-dur-fast, 120ms) var(--p-ease-standard);
+}
+.question-discussion__item:hover .question-discussion__item-actions,
+.question-discussion__item:focus-within .question-discussion__item-actions {
+  opacity: 1;
 }
 
 .question-discussion__body {
   font-size: var(--p-fs-body);
-  line-height: 1.5;
-  color: var(--p-ink);
+  line-height: 1.55;
+  color: var(--p-ink-1);
   white-space: pre-wrap;
   word-break: break-word;
+  max-width: 72ch;
 }
 
 .question-discussion__mention {
-  display: inline-block;
-  padding: 0 var(--p-1);
-  border-radius: var(--p-r-sm);
+  display: inline;
+  padding: 1px 5px;
+  border-radius: var(--p-r-xs);
   background: var(--p-primary-soft);
   color: var(--p-primary);
   font-weight: 500;
@@ -621,6 +625,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--p-2);
+  margin-top: var(--p-1);
 }
 .question-discussion__edit-actions {
   display: flex;
@@ -633,8 +638,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--p-2);
-  padding-top: var(--p-3);
-  border-top: 1px solid var(--p-line);
+  padding-top: var(--p-2);
 }
 
 .question-discussion__mentions-popup {
@@ -646,7 +650,7 @@ onMounted(() => {
   max-height: 220px;
   overflow-y: auto;
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   box-shadow: var(--p-shadow-pop);
   padding: var(--p-1);
@@ -691,6 +695,11 @@ onMounted(() => {
   font-family: var(--p-mono);
   color: var(--p-ink-3);
 }
+.question-discussion__mention-role {
+  font-size: var(--p-fs-meta);
+  color: var(--p-ink-3);
+  flex-shrink: 0;
+}
 
 .question-discussion__composer-bar {
   display: flex;
@@ -712,6 +721,9 @@ onMounted(() => {
 @media (max-width: 600px) {
   .question-discussion__shortcut {
     display: none;
+  }
+  .question-discussion__item-actions {
+    opacity: 1;
   }
 }
 </style>

@@ -46,7 +46,8 @@
         | {{ $t('questions.questionCard.details') }}
       ChairmanDecisionButton(:agenda='agenda', :is-processing='isChairmanProcessing', :disabled='isVotingProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
 
-  //- Подробности вопроса и обсуждение в правом дроуэре с переключением разделов.
+  //- Подробности вопроса и обсуждение в правом дроуэре единым потоком без
+  //- лишних переключений: сведения и документы сверху, ниже — лента обсуждения.
   DetailsDrawer(
     v-model='detailsOpen',
     :title='$t(`questions.questionCard.detailsTitle`, { id: agenda.table.id })',
@@ -57,11 +58,26 @@
         template(#icon-left)
           q-icon(name='open_in_full', size='16px')
         | {{ $t('questions.questionCard.openFullPageButton') }}
-    .question-card__drawer-tabs
-      BaseSegmented(v-model='drawerTab', :options='drawerTabOptions')
     .question-card__details
-      QuestionDetails(v-if='drawerTab === "question"', :agenda='agenda')
-      QuestionDiscussion(v-else, :decision-id='Number(agenda.table.id)')
+      QuestionDetails(:agenda='agenda')
+
+      section.question-card__drawer-discussion(ref='drawerDiscussionSectionRef')
+        .question-card__drawer-discussion-head
+          h3.question-card__drawer-discussion-title {{ $t('questions.discussion.title') }}
+          BaseCounter(
+            v-if='unreadCommentsCount > 0',
+            :value='unreadCommentsCount',
+            variant='accent'
+          )
+          BaseCounter(
+            v-else-if='commentsCount > 0',
+            :value='commentsCount',
+            variant='neutral'
+          )
+        QuestionDiscussion(
+          ref='drawerDiscussionRef',
+          :decision-id='Number(agenda.table.id)'
+        )
 
     //- Голосовать и утверждать можно, не закрывая подробности.
     template(#footer)
@@ -80,13 +96,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, type PropType } from 'vue';
+import { computed, nextTick, ref, type PropType } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { copyToClipboard } from 'quasar';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import type { IAgenda } from 'src/entities/Agenda/model';
 import { type AgendaActionKind, isChairmanAction, isVotingAction } from 'src/entities/Agenda/lib/vote';
-import { BaseButton, BaseCounter, BaseSegmented } from '@coopenomics/ui-kit';
+import { BaseButton, BaseCounter } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
@@ -146,27 +162,20 @@ const discussionAriaLabel = computed(() =>
   commentsCount.value > 0 ? discussionTooltip.value : t('questions.questionCard.discuss'),
 );
 
-const drawerTab = ref<'question' | 'discussion'>('question');
-const drawerTabOptions = computed(() => [
-  { value: 'question', label: t('questions.questionCard.questionTab') },
-  {
-    value: 'discussion',
-    label:
-      commentsCount.value > 0
-        ? `${t('questions.questionCard.discussionTab')} (${commentsCount.value})`
-        : t('questions.questionCard.discussionTab'),
-  },
-]);
-
 // Состояние раскрытия — локальное для каждой карточки.
 const detailsOpen = ref(false);
+const drawerDiscussionSectionRef = ref<HTMLElement | null>(null);
+const drawerDiscussionRef = ref<{ focusInput?: () => void } | null>(null);
+
 const openDetails = () => {
-  drawerTab.value = 'question';
   detailsOpen.value = true;
 };
 const openDiscussion = () => {
-  drawerTab.value = 'discussion';
   detailsOpen.value = true;
+  void nextTick(() => {
+    drawerDiscussionSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    drawerDiscussionRef.value?.focusInput?.();
+  });
 };
 
 /** Тот же вопрос на отдельной странице: на всю ширину и со своим адресом. */
@@ -276,12 +285,27 @@ const copyId = async () => {
   gap: var(--p-2, 8px);
 }
 
-/* Переключатель разделов и подробности вопроса в дроуэре */
-.question-card__drawer-tabs {
-  padding: var(--p-3, 12px) var(--p-4, 16px) 0;
-}
+/* Подробности и обсуждение вопроса в дроуэре единым потоком */
 .question-card__details {
   padding: var(--p-4, 16px);
+}
+.question-card__drawer-discussion {
+  margin-top: var(--p-5, 20px);
+  padding-top: var(--p-4, 16px);
+  border-top: 1px solid var(--p-line);
+}
+.question-card__drawer-discussion-head {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2, 8px);
+  margin-bottom: var(--p-3, 12px);
+}
+.question-card__drawer-discussion-title {
+  margin: 0;
+  font-size: var(--p-fs-h3, 15px);
+  line-height: var(--p-lh-h3, 1.4);
+  font-weight: 600;
+  color: var(--p-ink);
 }
 .question-card__drawer-footer {
   display: flex;

@@ -2,10 +2,10 @@
 //- Действие председателя по вопросу: отрицательный консенсус — отклонение,
 //- иначе утверждение, доступное после принятия решения советом.
 template(v-if='isChairman')
-  BaseButton(v-if='rejected', variant='negative', size='sm', :disabled='disabled', :loading='isProcessing', @click='openDecline')
+  BaseButton(v-if='rejected', variant='negative', size='sm', :block='block', :disabled='disabled', :loading='isProcessing', @click='openDecline')
     | {{ $t('questions.questionCard.decline') }}
-  span.chairman-decision__approve(v-else)
-    BaseButton(variant='primary', size='sm', :disabled='!approved || disabled', :loading='isProcessing', @click='emit("authorize")')
+  span.chairman-decision__approve(v-else, :class='{ "chairman-decision__approve--block": block }')
+    BaseButton(variant='primary', size='sm', :block='block', :disabled='!approved || disabled', :loading='isProcessing', @click='emit("authorize")')
       | {{ $t('questions.questionCard.approve') }}
     q-tooltip(v-if='!approved') {{ $t('questions.questionCard.approveDisabledHint') }}
   //- Отклонение — с необязательным пояснением председателя: оно хранится на
@@ -37,9 +37,10 @@ import { isQuestionRejected } from '../../model';
  * Кнопка председателя по вопросу повестки. Стоит в строке вопроса, в подвале
  * панели подробностей и на странице вопроса.
  */
-const props = withDefaults(defineProps<{ agenda: IAgenda; isProcessing?: boolean; disabled?: boolean }>(), {
+const props = withDefaults(defineProps<{ agenda: IAgenda; isProcessing?: boolean; disabled?: boolean; block?: boolean }>(), {
   isProcessing: false,
   disabled: false,
+  block: false,
 });
 /** decline — с пояснением председателя; пустая строка — без пояснения. */
 const emit = defineEmits<{ authorize: []; decline: [reason: string] }>();
@@ -64,5 +65,9 @@ function confirmDecline(): void {
 <style scoped>
 .chairman-decision__approve {
   display: inline-flex;
+}
+.chairman-decision__approve--block {
+  display: flex;
+  width: 100%;
 }
 </style>
