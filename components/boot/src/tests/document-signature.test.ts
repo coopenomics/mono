@@ -135,4 +135,32 @@ describe('подпись под документом принадлежит ак
     const foreign = signedStatement(username, OWN_KEY, 'foreign')
     await expect(regUser(username, foreign)).rejects.toThrow(/DOCUMENT_SIGNED_HASH_MISMATCH/)
   }, 120_000)
+
+  it('документ с нулевым хэшем отклоняется, даже если подписан своим ключом', async () => {
+    const username = generateRandomUsername()
+    await createAccount(username, OWN_KEY)
+
+    const zero = '0'.repeat(64)
+    const signed_at = new Date().toISOString().slice(0, 19)
+    const signed_hash = createHash('sha256').update(zero + signed_at).digest('hex')
+    const zeroDoc = {
+      hash: zero,
+      doc_hash: zero,
+      meta_hash: zero,
+      version: '1.0.0',
+      meta: '{}',
+      signatures: [
+        {
+          id: 1,
+          signer: username,
+          public_key: OWN_KEY.getPublicKey().toString(),
+          signature: OWN_KEY.sign(Buffer.from(signed_hash, 'hex'), false).toString(),
+          signed_hash,
+          signed_at,
+          meta: '{}',
+        },
+      ],
+    }
+    await expect(regUser(username, zeroDoc)).rejects.toThrow(/DOCUMENT_HASH_REQUIRED/)
+  }, 120_000)
 })

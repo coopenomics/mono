@@ -64,15 +64,21 @@ namespace DocumentCoreDetail {
   }
 } // namespace DocumentCoreDetail
 
+bool is_empty_document(const document2 &doc) {
+  return doc.hash == checksum256{};
+}
+
 void verify_document_or_fail(
     const document2 &doc,
     const std::vector<name> &required_signers = {}) {
+  eosio::check(!is_empty_document(doc),
+               "DOCUMENT_HASH_REQUIRED: Хэш документа не может быть пустым");
   eosio::check(!doc.signatures.empty(),
                "DOCUMENT_SIGNATURES_REQUIRED: Документ должен содержать хотя бы одну подпись");
   for (const auto &sig : doc.signatures) {
-    assert_recover_key(sig.signed_hash, sig.signature, sig.public_key);
     eosio::check(DocumentCoreDetail::signature_matches_document(doc, sig),
                  "DOCUMENT_SIGNED_HASH_MISMATCH: Подпись не относится к этому документу или времени подписания");
+    assert_recover_key(sig.signed_hash, sig.signature, sig.public_key);
   }
   if (!required_signers.empty()) {
     for (const auto &required : required_signers) {
@@ -102,8 +108,4 @@ void verify_signer_keys_or_fail(const document2 &doc, name signer, name permissi
       assert_recover_key_account(sig.signed_hash, sig.signature, sig.public_key, signer, permission);
     }
   }
-}
-
-bool is_empty_document(const document2 &doc) {
-  return doc.hash == checksum256{};
 }
