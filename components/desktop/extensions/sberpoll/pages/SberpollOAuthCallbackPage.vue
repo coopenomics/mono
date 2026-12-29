@@ -43,7 +43,7 @@ function goToSettings(): void {
   void router.replace(coopname ? { name: 'sberpoll-settings', params: { coopname } } : { name: 'sberpoll-settings' });
 }
 
-onMounted(async () => {
+async function finishOAuthExchange(): Promise<void> {
   const bankError = typeof route.query.error === 'string' ? route.query.error : '';
   const bankErrorDesc =
     typeof route.query.error_description === 'string' ? route.query.error_description : '';
@@ -74,6 +74,10 @@ onMounted(async () => {
     errorText.value = extractGraphQLErrorMessages(err);
     processing.value = false;
   }
+}
+
+onMounted(() => {
+  void finishOAuthExchange();
 });
 </script>
 

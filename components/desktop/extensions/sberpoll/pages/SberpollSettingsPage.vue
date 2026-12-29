@@ -1,65 +1,7 @@
 <template lang="pug">
 q-page.sberpoll-page
   .sberpoll-page__content
-    PageHint(storage-key='sberpoll:settings-page:banner-dismissed')
-      | {{ $t('sberpoll.settingsPage.hint') }}
-
-    //- Предупреждения безопасности и срока сертификата
-    BaseBanner(v-if='status?.hasExcessiveScopes', variant='neg')
-      | {{ $t('sberpoll.settingsPage.excessiveScopesWarning') }}
-
-    BaseBanner(v-if='certBannerVariant', :variant='certBannerVariant')
-      | {{ certBannerText }}
-
-    BaseBanner(v-if='status?.lastErrorCode', variant='warn')
-      | {{ $t('sberpoll.settingsPage.lastErrorBanner', { code: status.lastErrorCode, date: formatDateTime(status.lastErrorAt) }) }}
-
-    //- Показатели состояния робота (строго WalletCard в .wallet-grid)
-    .wallet-grid
-      WalletCard(
-        program='wallet',
-        icon='account_balance',
-        :title='$t("sberpoll.settingsPage.metric.connectionTitle")',
-        :subtitle='connectionSubtitle',
-        :balance='status?.configured ? $t("sberpoll.settingsPage.metric.connected") : $t("sberpoll.settingsPage.metric.notConfigured")',
-        symbol='',
-        :balance-label='envLabel',
-        :loading='firstLoad'
-      )
-      WalletCard(
-        program='blagorost',
-        icon='verified_user',
-        :title='$t("sberpoll.settingsPage.metric.certificateTitle")',
-        :subtitle='status?.certificateSubjectCn || $t("sberpoll.settingsPage.metric.certificateMissingSub")',
-        :balance='status?.p12ExpiresAt ? formatDate(status.p12ExpiresAt) : $t("sberpoll.settingsPage.metric.certificateMissing")',
-        symbol='',
-        :balance-label='status?.p12ExpiresAt ? $t("sberpoll.settingsPage.metric.certificateLabel") : $t("sberpoll.settingsPage.metric.certificateRequired")',
-        :loading='firstLoad'
-      )
-      WalletCard(
-        program='generator',
-        icon='sync',
-        :title='$t("sberpoll.settingsPage.metric.lastSyncTitle")',
-        :subtitle='lastNightlySubtitle',
-        :balance='status?.lastSuccessAt ? formatDateTime(status.lastSuccessAt) : $t("sberpoll.settingsPage.metric.never")',
-        symbol='',
-        :balance-label='$t("sberpoll.settingsPage.metric.pollInterval", { minutes: status?.pollIntervalMinutes ?? 5 })',
-        :loading='firstLoad'
-      )
-      WalletCard(
-        program='wallet',
-        icon='receipt_long',
-        :clickable='Boolean(status?.configured)',
-        :title='$t("sberpoll.settingsPage.metric.unmatchedTitle")',
-        :subtitle='status?.configured ? $t("sberpoll.settingsPage.metric.unmatchedSub") : $t("sberpoll.settingsPage.metric.unmatchedLockedSub")',
-        :balance='String(status?.openUnmatchedCount ?? 0)',
-        symbol='',
-        :balance-label='$t("sberpoll.settingsPage.metric.openCountLabel")',
-        :loading='firstLoad',
-        @click='openPaymentsRegistry'
-      )
-
-    //- Режим первичной настройки или редактирования ключей: пошаговый онбординг
+    //- Режим первичной настройки или редактирования ключей: только чистый пошаговый онбординг
     SberpollOnboardingWizard(
       v-if='showWizard',
       :status='status',
@@ -70,8 +12,66 @@ q-page.sberpoll-page
       @cancel='wizardOpen = false'
     )
 
-    //- Режим подключённого робота: интервал опроса, переавторизация и диагностика
+    //- Режим подключённого робота: сводка карточек, управление и ручная сверка
     template(v-else)
+      PageHint(storage-key='sberpoll:settings-page:banner-dismissed')
+        | {{ $t('sberpoll.settingsPage.hint') }}
+
+      //- Предупреждения безопасности и срока сертификата
+      BaseBanner(v-if='status?.hasExcessiveScopes', variant='neg')
+        | {{ $t('sberpoll.settingsPage.excessiveScopesWarning') }}
+
+      BaseBanner(v-if='certBannerVariant', :variant='certBannerVariant')
+        | {{ certBannerText }}
+
+      BaseBanner(v-if='status?.lastErrorCode', variant='warn')
+        | {{ $t('sberpoll.settingsPage.lastErrorBanner', { code: status.lastErrorCode, date: formatDateTime(status.lastErrorAt) }) }}
+
+      //- Показатели состояния робота (строго WalletCard в .wallet-grid)
+      .wallet-grid
+        WalletCard(
+          program='wallet',
+          icon='account_balance',
+          :title='$t("sberpoll.settingsPage.metric.connectionTitle")',
+          :subtitle='connectionSubtitle',
+          :balance='$t("sberpoll.settingsPage.metric.connected")',
+          symbol='',
+          :balance-label='envLabel',
+          :loading='firstLoad'
+        )
+        WalletCard(
+          program='blagorost',
+          icon='verified_user',
+          :title='$t("sberpoll.settingsPage.metric.certificateTitle")',
+          :subtitle='status?.certificateSubjectCn || $t("sberpoll.settingsPage.metric.certificateMissingSub")',
+          :balance='status?.p12ExpiresAt ? formatDate(status.p12ExpiresAt) : $t("sberpoll.settingsPage.metric.certificateMissing")',
+          symbol='',
+          :balance-label='status?.p12ExpiresAt ? $t("sberpoll.settingsPage.metric.certificateLabel") : $t("sberpoll.settingsPage.metric.certificateRequired")',
+          :loading='firstLoad'
+        )
+        WalletCard(
+          program='generator',
+          icon='sync',
+          :title='$t("sberpoll.settingsPage.metric.lastSyncTitle")',
+          :subtitle='lastNightlySubtitle',
+          :balance='status?.lastSuccessAt ? formatDateTime(status.lastSuccessAt) : $t("sberpoll.settingsPage.metric.never")',
+          symbol='',
+          :balance-label='$t("sberpoll.settingsPage.metric.pollInterval", { minutes: status?.pollIntervalMinutes ?? 5 })',
+          :loading='firstLoad'
+        )
+        WalletCard(
+          program='wallet',
+          icon='receipt_long',
+          clickable,
+          :title='$t("sberpoll.settingsPage.metric.unmatchedTitle")',
+          :subtitle='$t("sberpoll.settingsPage.metric.unmatchedSub")',
+          :balance='String(status?.openUnmatchedCount ?? 0)',
+          symbol='',
+          :balance-label='$t("sberpoll.settingsPage.metric.openCountLabel")',
+          :loading='firstLoad',
+          @click='openPaymentsRegistry'
+        )
+
       BaseCard.sberpoll-section
         .sberpoll-section__head
           .sberpoll-section__title {{ $t('sberpoll.settingsPage.manageSectionTitle') }}

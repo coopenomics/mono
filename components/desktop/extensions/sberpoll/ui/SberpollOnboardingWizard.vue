@@ -4,12 +4,15 @@ BaseCard.sberpoll-wizard
     .sberpoll-wizard__head-text
       .sberpoll-wizard__title {{ $t('sberpoll.onboarding.title') }}
       .sberpoll-wizard__sub {{ $t('sberpoll.onboarding.subtitle') }}
-    BaseButton(
-      v-if='canCancel',
-      variant='ghost',
-      size='sm',
-      @click='emit("cancel")'
-    ) {{ $t('sberpoll.onboarding.cancelEditBtn') }}
+    .sberpoll-wizard__head-meta
+      BaseBadge(v-if='displayAccountNumber', variant='neutral')
+        | {{ $t('sberpoll.onboarding.accountBadge', { account: displayAccountNumber }) }}
+      BaseButton(
+        v-if='canCancel',
+        variant='ghost',
+        size='sm',
+        @click='emit("cancel")'
+      ) {{ $t('sberpoll.onboarding.cancelEditBtn') }}
 
   VerticalStepper(
     :steps='steps',
@@ -242,6 +245,7 @@ const envLabel = computed(() =>
 );
 
 const redirectUri = computed(() => buildSberpollRedirectUri(props.coopname));
+const displayAccountNumber = computed(() => (form.accountNumber || props.status?.accountNumber || '').trim());
 
 const credentialsReady = computed(() => {
   const s = props.status;
@@ -419,8 +423,16 @@ async function startSberOAuth(): Promise<void> {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--p-3);
+  flex-wrap: wrap;
   padding-bottom: var(--p-3);
   border-bottom: 1px solid var(--p-border);
+}
+
+.sberpoll-wizard__head-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  flex-wrap: wrap;
 }
 
 .sberpoll-wizard__title {

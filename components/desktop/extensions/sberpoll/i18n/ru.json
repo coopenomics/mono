@@ -17,6 +17,7 @@
       "title": "Подключение СберБизнес ID"
     },
     "onboarding": {
+      "accountBadge": "Счёт {account}",
       "backBtn": "Назад",
       "cancelEditBtn": "Вернуться к сводке",
       "certReady": "Сертификат загружен (действует до {date})",
@@ -144,7 +145,6 @@
         "notConfigured": "Не настроено",
         "openCountLabel": "Ждут разбора",
         "pollInterval": "Опрос раз в {minutes} мин",
-        "unmatchedLockedSub": "Откроется после подключения",
         "unmatchedSub": "Нажмите для перехода в реестр",
         "unmatchedTitle": "Поступления к разбору"
       },
