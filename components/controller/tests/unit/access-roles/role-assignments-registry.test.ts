@@ -50,6 +50,23 @@ describe('объявление ролей', () => {
     const { registry } = makeRegistry();
     expect(() => registry.declare('soviet', [CASHIER, CASHIER])).toThrow(/cashier/);
   });
+
+  it('повторное объявление тем же приложением заменяет весь прежний перечень ролей', () => {
+    const { registry } = makeRegistry();
+    registry.declare('market', [STOREKEEPER]);
+    registry.declare('market', [CASHIER]);
+    expect(registry.find('storekeeper')).toBeUndefined();
+    expect(registry.find('cashier')).toEqual({ ...CASHIER, extensionName: 'market' });
+  });
+
+  it('отказ объявления не оставляет часть новых ролей', () => {
+    const { registry } = makeRegistry();
+    registry.declare('soviet', [CASHIER]);
+    const clash = { ...STOREKEEPER, key: 'cashier' };
+    expect(() => registry.declare('market', [STOREKEEPER, clash])).toThrow(/cashier/);
+    expect(registry.find('storekeeper')).toBeUndefined();
+    expect(registry.find('cashier')?.extensionName).toBe('soviet');
+  });
 });
 
 describe('роли пайщика', () => {
@@ -127,5 +144,13 @@ describe('роль, которую дополняет другое прилож�
     registry.declare('soviet', [AUDITOR]);
     registry.attach('soviet', [{ key: 'auditor', permissions: DESK_READ }]);
     expect(() => registry.onApplicationBootstrap()).toThrow(/soviet.*auditor/);
+  });
+
+  it('повторное присоединение полномочий тем же приложением заменяет их, а не задваивает', () => {
+    const { registry } = makeRegistry();
+    registry.declare('soviet', [AUDITOR]);
+    registry.attach('reports', [{ key: 'auditor', permissions: DESK_READ }]);
+    registry.attach('reports', [{ key: 'auditor', permissions: DESK_READ }]);
+    expect(registry.attachmentsOf('auditor')).toEqual([{ extensionName: 'reports', permissions: DESK_READ }]);
   });
 });

@@ -60,8 +60,13 @@ export class RoleAssignmentsRegistry implements IRoleAssignmentsPort, OnApplicat
         // i18n-ignore: ошибка разработчика — узел не запускается, пайщик этот текст не видит
         throw new Error(`Ключ назначаемой роли «${role.key}» объявлен дважды: приложениями «${known.extensionName}» и «${extensionName}»`);
       }
-      this.declared.set(role.key, { ...role, extensionName });
     }
+    // Повторное объявление заменяет весь прежний перечень приложения;
+    // проверки выше уже прошли, поэтому отказ не оставит половину новых ролей.
+    for (const [key, known] of this.declared) {
+      if (known.extensionName === extensionName) this.declared.delete(key);
+    }
+    for (const role of roles) this.declared.set(role.key, { ...role, extensionName });
   }
 
   /** Снять роли приложения при удалении приложения каталога. */
@@ -72,6 +77,13 @@ export class RoleAssignmentsRegistry implements IRoleAssignmentsPort, OnApplicat
   }
 
   attach(extensionName: string, roles: readonly InnerAttachedRole[]): void {
+    // Повторное присоединение тем же приложением заменяет весь прежний
+    // перечень, а не задваивает полномочия в карточке роли.
+    for (const [key, attachments] of this.attached) {
+      const rest = attachments.filter((attachment) => attachment.extensionName !== extensionName);
+      if (rest.length === 0) this.attached.delete(key);
+      else if (rest.length !== attachments.length) this.attached.set(key, rest);
+    }
     for (const role of roles) {
       const known = this.attached.get(role.key) ?? [];
       this.attached.set(role.key, [...known, { extensionName, permissions: role.permissions }]);
