@@ -433,8 +433,8 @@ importers:
         specifier: workspace:*
         version: link:../notifications
       '@coopenomics/parser2':
-        specifier: ^1.9.0
-        version: 1.9.0
+        specifier: ^1.10.0
+        version: 1.10.0
       '@coopenomics/provider-client':
         specifier: 2025.11.12-alpha-1
         version: 2025.11.12-alpha-1
@@ -3133,8 +3133,8 @@ packages:
   '@coopenomics/docs-templates@1.6.22':
     resolution: {integrity: sha512-4NgANQkL/t3DwYDbPGzNY1wwj1HHvtD7y/Cy4m62yJZ6Dk+vTTU9ganrDjAHWVCQSoSM7jaaBcxrRN/u8W4ocQ==}
 
-  '@coopenomics/parser2@1.9.0':
-    resolution: {integrity: sha512-9XKWslu5frjipGhbwgotBbcZciojEXQAaC1qLEFy8vmdRKpZdi8wA10eIbDA/k1/i8C7s3qMxaLfMD975bwuGw==}
+  '@coopenomics/parser2@1.10.0':
+    resolution: {integrity: sha512-DonHW78QJQdHmqFNuRnhEz9viwyhrbfNNU9X+jvtrdr61wuUSrBUiYThRekkp4riO7VSWAPwg/5WXKgxZUMzqw==}
     hasBin: true
 
   '@coopenomics/provider-client@2025.11.12-alpha-1':
@@ -21931,7 +21931,7 @@ snapshots:
 
   '@coopenomics/docs-templates@1.6.22': {}
 
-  '@coopenomics/parser2@1.9.0':
+  '@coopenomics/parser2@1.10.0':
     dependencies:
       '@coopenomics/coopos-ship-reader': 0.4.0
       '@wharfkit/antelope': 1.2.0

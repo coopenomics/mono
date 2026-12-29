@@ -4,7 +4,7 @@
 
 - [x] 1.1. В репозитории `parser2` добавить опциональный параметр `publish.nativeTables?: NativeTableName[]` в конфиг (`src/config/index.ts`, `src/config/schema.ts`), `BlockProcessor` и фильтр публикации (`src/core/streamLoop.ts`, `src/core/Parser.ts`).
 - [x] 1.2. Добавить юнит-тесты в `parser2` на фильтрацию `publish.contracts` + `publish.nativeTables: ['permission']` и на обратную совместимость без `nativeTables`.
-- [ ] 1.3. Выпустить новую версию `@coopenomics/parser2` и обновить её в `components/controller/package.json` (`pnpm-lock.yaml`). *(Коммит `2c8bec8` с версией `1.10.0` в `C9S/parser2` запушен, но `release.yml` run #8653 упал на шаге публикации npm: истёк секрет `NPM_TOKEN` организации `C9S` в Gitea — `npm whoami HTTP 401`, создан 2026-05-25. После обновления секрета владельцем — перезапустить run #8653 и поднять `^1.10.0` в `components/controller/package.json`.)*
+- [x] 1.3. Выпустить новую версию `@coopenomics/parser2` и обновить её в `components/controller/package.json` (`pnpm-lock.yaml`). *(`@coopenomics/parser2@1.10.0` опубликован 29.12.2026 после обновления `NPM_TOKEN` в Gitea C9S и GitHub; зависимость поднята до `^1.10.0`.)*
 - [x] 1.4. Добавить `nativeTables: [permission]` в `parser2.config.yaml` в корне `mono`.
 
 ## 2. База данных и синхронизация истории ключей (`components/controller`)
