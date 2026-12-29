@@ -17,7 +17,7 @@ import {
   type CanonicalizationMode,
   type Sha256Hex,
   type SigFile,
-} from '../index';
+} from 'src/shared/lib/document-verifier';
 
 const nodeSha256: Sha256Hex = async (data: Uint8Array) =>
   createHash('sha256').update(data).digest('hex');
@@ -114,7 +114,7 @@ describe('document-verifier checks (C1–C5)', () => {
     expect(c4Time.status).toBe('fail');
     expect(c4Time.detailCode).toBe('c4SignedHashMismatch');
 
-    const otherPriv = PrivateKey.from('5J4G2b7K4B2d2P2e7qG1S5P3Z9B1c7D2r8F1M5N9Q2W4E6R8T1Y');
+    const otherPriv = PrivateKey.generate('K1');
     const badCryptoSig: SigFile = {
       ...sig,
       signatures: [
@@ -129,7 +129,7 @@ describe('document-verifier checks (C1–C5)', () => {
     expect(c4Bad.detailCode).toBe('c4InvalidSignature');
   });
 
-  it('отклоняет сертификат без username (C5 fail)', async () => {
+  it('отклоняет сертификат без username или обязательных полей (C5 fail)', async () => {
     const { sig } = await buildSignedFixture('jcs-1.0');
     const noUserSig: SigFile = {
       ...sig,
@@ -143,6 +143,24 @@ describe('document-verifier checks (C1–C5)', () => {
     const c5 = checkCertificatePresence(noUserSig);
     expect(c5.status).toBe('fail');
     expect(c5.detailCode).toBe('c5MissingUsername');
+
+    const incompleteSig: SigFile = {
+      ...sig,
+      signatures: [
+        {
+          ...sig.signatures[0]!,
+          signer_certificate: {
+            type: 'individual',
+            username: 'member1',
+            first_name: 'Иван',
+            last_name: '',
+          } as SigFile['signatures'][number]['signer_certificate'],
+        },
+      ],
+    };
+    const c5Incomplete = checkCertificatePresence(incompleteSig);
+    expect(c5Incomplete.status).toBe('fail');
+    expect(c5Incomplete.detailCode).toBe('c5Incomplete');
   });
 });
 

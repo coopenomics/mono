@@ -25,7 +25,8 @@ export type LocalCheckDetailCode =
   | 'c5NoSignatures'
   | 'c5MissingCert'
   | 'c5UnknownType'
-  | 'c5MissingUsername';
+  | 'c5MissingUsername'
+  | 'c5Incomplete';
 
 export interface LocalCheckResult {
   check: LocalCheckCode;

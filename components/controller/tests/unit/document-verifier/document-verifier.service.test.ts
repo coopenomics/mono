@@ -175,6 +175,81 @@ describe('DocumentVerifierService (C6)', () => {
     expect(res.synced_to_time).toBe('2026-05-15T00:00:00.000Z');
   });
 
+  it('возвращает BEYOND_INDEX для подписи позже времени головы цепи в синхронизированном индексе', async () => {
+    const service = makeService({
+      record: {
+        username: 'member1',
+        permission_name: 'active',
+        parent: 'owner',
+        threshold: 1,
+        keys: [{ public_key: PUB_MODERN, weight: 1 }],
+        accounts: [],
+        waits: [],
+        block_num: 900,
+        block_time: new Date('2026-05-01T10:00:00.000Z'),
+        is_deleted: false,
+        source: PermissionHistorySource.LIVE,
+        event_id: null,
+      },
+      indexStatus: {
+        status: PermissionIndexSyncStatus.SYNCED,
+        stream_lag: 0,
+        current_block: 4000,
+        current_block_time: '2026-06-09T00:00:00.000Z',
+        head_block: 5000,
+        head_block_time: '2026-06-10T12:00:00.000Z',
+      },
+    });
+
+    const res = await service.checkPermissionKey({
+      username: 'member1',
+      public_key: PUB_MODERN,
+      at: '2026-06-10T12:01:00.000Z',
+    });
+
+    expect(res.status).toBe(PermissionKeyCheckStatus.BEYOND_INDEX);
+    expect(res.active).toBe(false);
+    expect(res.synced_to_block).toBe(5000);
+    expect(res.synced_to_time).toBe('2026-06-10T12:00:00.000Z');
+  });
+
+  it('возвращает BEYOND_INDEX при малом лаге потока, если подпись позже обработанного блока', async () => {
+    const service = makeService({
+      record: {
+        username: 'member1',
+        permission_name: 'active',
+        parent: 'owner',
+        threshold: 1,
+        keys: [{ public_key: PUB_MODERN, weight: 1 }],
+        accounts: [],
+        waits: [],
+        block_num: 900,
+        block_time: new Date('2026-05-01T10:00:00.000Z'),
+        is_deleted: false,
+        source: PermissionHistorySource.LIVE,
+        event_id: null,
+      },
+      indexStatus: {
+        status: PermissionIndexSyncStatus.SYNCED,
+        stream_lag: 5,
+        current_block: 4000,
+        current_block_time: '2026-06-09T00:00:00.000Z',
+        head_block: 5000,
+        head_block_time: '2026-06-10T12:00:00.000Z',
+      },
+    });
+
+    const res = await service.checkPermissionKey({
+      username: 'member1',
+      public_key: PUB_MODERN,
+      at: '2026-06-09T01:00:00.000Z',
+    });
+
+    expect(res.status).toBe(PermissionKeyCheckStatus.BEYOND_INDEX);
+    expect(res.synced_to_block).toBe(4000);
+    expect(res.synced_to_time).toBe('2026-06-09T00:00:00.000Z');
+  });
+
   it('отклоняет некорректную дату подписи', async () => {
     const service = makeService({ record: null, hasAny: false });
     await expect(

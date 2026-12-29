@@ -81,7 +81,7 @@ cases:
     kind: happy
     scenario: Браузер локально проверяет C1–C5 для пары PDF+.coopsig и ZIP-архива (с manifest.json и без, с кириллическими именами)
     expect: подлинный документ проходит C1–C5 в режимах jcs-1.0 и legacy-node-stringify; подмена PDF, метаданных, подписи или сертификата даёт fail
-    test: components/desktop/src/shared/lib/document-verifier/__tests__/document-verifier.spec.ts
+    test: components/desktop/test/unit/document-verifier.test.ts
     status: passing
 
   - id: documents.local-verifier.07

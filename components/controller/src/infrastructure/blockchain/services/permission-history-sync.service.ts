@@ -180,8 +180,16 @@ export class PermissionHistorySyncService implements OnModuleInit, OnApplication
 
       for (let i = 0; i < missing.length; i += RPC_SEED_BATCH_SIZE) {
         const batch = missing.slice(i, i + RPC_SEED_BATCH_SIZE);
-        const results = await Promise.all(batch.map((username) => this.seedAccount(username)));
-        seeded += results.filter(Boolean).length;
+        const results = await Promise.allSettled(batch.map((username) => this.seedAccount(username)));
+        for (let j = 0; j < results.length; j++) {
+          const result = results[j]!;
+          if (result.status === 'fulfilled') {
+            if (result.value) seeded += 1;
+          } else {
+            const message = result.reason instanceof Error ? result.reason.message : String(result.reason);
+            this.logger.warn(`Не удалось снять начальный снимок ключей для ${batch[j]}: ${message}`);
+          }
+        }
       }
 
       if (seeded > 0) {

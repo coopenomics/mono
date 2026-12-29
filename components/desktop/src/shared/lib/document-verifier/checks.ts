@@ -174,6 +174,15 @@ export function checkCertificatePresence(sig: SigFile): LocalCheckResult {
     if (!cert.username || typeof cert.username !== 'string') {
       return fail('C5', 'c5MissingUsername', { key: s.public_key });
     }
+    const nonEmpty = (value: unknown): boolean => typeof value === 'string' && value.trim().length > 0;
+    const complete =
+      cert.type === 'organization'
+        ? nonEmpty((cert as { short_name?: unknown }).short_name)
+        : nonEmpty((cert as { first_name?: unknown }).first_name) &&
+          nonEmpty((cert as { last_name?: unknown }).last_name);
+    if (!complete) {
+      return fail('C5', 'c5Incomplete', { key: s.public_key });
+    }
   }
   return pass('C5', 'c5Pass');
 }

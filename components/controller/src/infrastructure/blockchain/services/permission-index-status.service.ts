@@ -17,6 +17,13 @@ export interface IPermissionIndexSnapshot extends IPermissionIndexStatus {
   head_block_time: string | null;
 }
 
+export interface IPermissionIndexStatusOptions {
+  /** Считать ли объём индекса (`count(*)`); для C6 счётчики не нужны. */
+  withCounts?: boolean;
+}
+
+const CHAIN_HEAD_CACHE_MS = 2000;
+
 /** Преобразует плоский список `[k, v, k, v, ...]` из команд Redis XINFO/XREVRANGE в словарь. */
 function parseRedisPairs(flat: unknown[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -56,6 +63,7 @@ export function classifyStreamLag(streamLag: number | null): PermissionIndexSync
 export class PermissionIndexStatusService {
   private readonly streamKey = `ce:parser2:${config.blockchain.id}:events`;
   private readonly groupName = `controller-${config.coopname}`;
+  private chainHeadCache: { at: number; value: { head_block: number; head_block_time: string | null } } | null = null;
 
   constructor(
     @Inject(PERMISSION_HISTORY_REPOSITORY) private readonly repository: PermissionHistoryRepository,
@@ -65,14 +73,18 @@ export class PermissionIndexStatusService {
     private readonly redisClient: { streamManager?: Redis } | null = null
   ) {}
 
-  async getStatus(): Promise<IPermissionIndexSnapshot> {
-    const [streamLag, parserTip, chainInfo, counts, latestDbBlock] = await Promise.all([
+  async getStatus(options: IPermissionIndexStatusOptions = {}): Promise<IPermissionIndexSnapshot> {
+    const [streamLag, parserTip, chainInfo] = await Promise.all([
       this.readStreamLag(),
       this.readParserTip(),
       this.readChainHead(),
-      this.repository.getCounts(),
-      this.repository.getLatestBlock(),
     ]);
+    const counts =
+      options.withCounts === false
+        ? { indexed_accounts_count: 0, total_records_count: 0 }
+        : await this.repository.getCounts();
+    const latestDbBlock =
+      parserTip.block_num === null ? await this.repository.getLatestBlock() : null;
 
     const currentBlock = parserTip.block_num ?? latestDbBlock?.block_num ?? 0;
     const currentBlockTime = parserTip.block_time ?? (latestDbBlock ? latestDbBlock.block_time.toISOString() : null);
@@ -132,12 +144,17 @@ export class PermissionIndexStatusService {
   }
 
   private async readChainHead(): Promise<{ head_block: number; head_block_time: string | null }> {
+    if (this.chainHeadCache && Date.now() - this.chainHeadCache.at < CHAIN_HEAD_CACHE_MS) {
+      return this.chainHeadCache.value;
+    }
     try {
       const info = await this.blockchainService.getInfo();
-      return {
+      const value = {
         head_block: Number(info.head_block_num ?? 0),
         head_block_time: toUtcIso(info.head_block_time),
       };
+      this.chainHeadCache = { at: Date.now(), value };
+      return value;
     } catch {
       return { head_block: 0, head_block_time: null };
     }

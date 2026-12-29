@@ -39,8 +39,15 @@ function parseUtcTimestamp(raw: string): Date {
   return date;
 }
 
+function isIndexFullyCaughtUp(indexStatus: IPermissionIndexSnapshot): boolean {
+  return (
+    indexStatus.status === PermissionIndexSyncStatus.SYNCED &&
+    (indexStatus.stream_lag === null || indexStatus.stream_lag === 0)
+  );
+}
+
 function resolveSyncBoundary(indexStatus: IPermissionIndexSnapshot): SyncBoundary {
-  if (indexStatus.status === PermissionIndexSyncStatus.SYNCED) {
+  if (isIndexFullyCaughtUp(indexStatus)) {
     const block = Math.max(indexStatus.current_block, indexStatus.head_block);
     return {
       syncedToBlock: block || null,
@@ -54,9 +61,11 @@ function resolveSyncBoundary(indexStatus: IPermissionIndexSnapshot): SyncBoundar
 }
 
 function isBeyondIndex(indexStatus: IPermissionIndexSnapshot, atDate: Date): boolean {
-  if (indexStatus.status === PermissionIndexSyncStatus.SYNCED) return false;
-  if (indexStatus.current_block_time === null) return false;
-  return atDate.getTime() > new Date(indexStatus.current_block_time).getTime();
+  const boundaryTime = isIndexFullyCaughtUp(indexStatus)
+    ? (indexStatus.head_block_time ?? indexStatus.current_block_time)
+    : indexStatus.current_block_time;
+  if (boundaryTime === null) return true;
+  return atDate.getTime() > new Date(boundaryTime).getTime();
 }
 
 @Injectable()
@@ -75,7 +84,7 @@ export class DocumentVerifierService {
 
     const [last, indexStatus] = await Promise.all([
       this.repository.findAtTime(username, permissionName, atDate),
-      this.indexStatusService.getStatus(),
+      this.indexStatusService.getStatus({ withCounts: false }),
     ]);
 
     const boundary = resolveSyncBoundary(indexStatus);
@@ -99,8 +108,6 @@ export class DocumentVerifierService {
         ...base,
         status: PermissionKeyCheckStatus.BEYOND_INDEX,
         active: false,
-        synced_to_block: indexStatus.current_block || null,
-        synced_to_time: indexStatus.current_block_time,
       };
     }
 

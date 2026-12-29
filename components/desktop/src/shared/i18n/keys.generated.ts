@@ -2132,6 +2132,7 @@ export type MessageKey =
   | 'documentVerifier.details.c4NoSignatures'
   | 'documentVerifier.details.c4Pass'
   | 'documentVerifier.details.c4SignedHashMismatch'
+  | 'documentVerifier.details.c5Incomplete'
   | 'documentVerifier.details.c5MissingCert'
   | 'documentVerifier.details.c5MissingUsername'
   | 'documentVerifier.details.c5NoSignatures'

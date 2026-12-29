@@ -84,8 +84,9 @@ export class PermissionHistoryKyselyRepository implements PermissionHistoryRepos
       .insertInto('permission_history')
       .values(toDbValues(record))
       .onConflict((oc) => oc.columns(['block_num', 'username', 'permission_name']).doNothing())
+      .returning('id')
       .execute();
-    return affectedCount(result) > 0;
+    return result.length > 0;
   }
 
   async upsertBatch(records: IPermissionHistoryRecord[]): Promise<number> {
@@ -97,8 +98,9 @@ export class PermissionHistoryKyselyRepository implements PermissionHistoryRepos
         .insertInto('permission_history')
         .values(chunk.map(toDbValues))
         .onConflict((oc) => oc.columns(['block_num', 'username', 'permission_name']).doNothing())
+        .returning('id')
         .execute();
-      inserted += affectedCount(result);
+      inserted += result.length;
     }
     return inserted;
   }
