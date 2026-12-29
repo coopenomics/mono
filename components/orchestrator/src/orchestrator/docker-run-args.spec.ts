@@ -35,6 +35,7 @@ describe('dockerRunArgs — аргументы docker run контейнера �
 describe('isNoSuchContainer', () => {
   it('break: [apps.lifecycle.break.07] «контейнера нет» — снятие считается выполненным; прочий отказ docker — сбой', () => {
     expect(isNoSuchContainer(new Error('docker rm failed: Command failed: docker rm -f ext-a\nError response from daemon: No such container: ext-a'))).toBe(true);
+    expect(isNoSuchContainer(new Error('docker inspect failed: Error response from daemon: No such object: ext-a'))).toBe(true);
     expect(isNoSuchContainer(new Error('docker rm failed: Cannot connect to the Docker daemon at unix:///var/run/docker.sock'))).toBe(false);
     expect(isNoSuchContainer(new Error('docker rm failed: container is restarting, wait until it is running'))).toBe(false);
   });
