@@ -135,10 +135,9 @@ q-page.sberpoll-page
             .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.syncDateLabel') }}
             .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.syncDateHint') }}
           .sberpoll-setting-row__control
-            BaseInput.sberpoll-date-input(v-model='syncDate', type='date')
+            BaseInput.field-flush.sberpoll-date-input(v-model='syncDate', type='date')
             BaseButton(
               variant='primary',
-              size='sm',
               :loading='syncing',
               @click='runManualSync'
             )
@@ -179,14 +178,13 @@ q-page.sberpoll-page
               .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.pollIntervalLabel') }}
               .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.pollIntervalHint') }}
             .sberpoll-setting-row__control
-              BaseInput.sberpoll-interval-input(
+              BaseInput.field-flush.sberpoll-interval-input(
                 v-model.number='pollIntervalMinutes',
                 type='number',
                 :suffix='$t("sberpoll.settingsPage.minutesSuffix")'
               )
               BaseButton(
                 variant='secondary',
-                size='sm',
                 :loading='savingInterval',
                 @click='savePollInterval'
               ) {{ $t('sberpoll.settingsPage.saveIntervalBtn') }}

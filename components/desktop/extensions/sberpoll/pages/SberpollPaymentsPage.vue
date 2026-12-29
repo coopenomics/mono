@@ -76,8 +76,8 @@ q-page.sberpoll-payments-page
         .sberpoll-drawer__sub {{ reasonLabel(selected.reasonCode) }}
 
       .sberpoll-drawer__section
-        DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.operationId")', :value='selected.operationId', mono)
-        DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.payer")', :value='selected.payerName || "—"')
+        DataRow(align='vertical', :label='$t("sberpoll.paymentsPage.field.operationId")', :value='selected.operationId', mono, copyable)
+        DataRow(align='vertical', :label='$t("sberpoll.paymentsPage.field.payer")', :value='selected.payerName || "—"')
         DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.inn")', :value='selected.payerInn || "—"', mono)
         DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.account")', :value='selected.accountNumber', mono)
         DataRow(
@@ -401,6 +401,10 @@ async function onIgnore(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--p-2);
+
+  :deep(.data-row--vertical .data-row__value-text) {
+    overflow-wrap: anywhere;
+  }
 }
 
 .sberpoll-drawer__label {
