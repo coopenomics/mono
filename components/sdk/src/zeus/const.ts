@@ -2047,6 +2047,12 @@ export const AllTypesProps: Record<string,any> = {
 		sberpollConfigureCredentials:{
 			data:"SberpollConfigureCredentialsInput"
 		},
+		sberpollCreateOAuthUrl:{
+			data:"SberpollCreateOAuthUrlInput"
+		},
+		sberpollCompleteOAuth:{
+			data:"SberpollCompleteOAuthInput"
+		},
 		sberpollResolveUnmatchedTransaction:{
 			data:"SberpollResolveUnmatchedInput"
 		},
@@ -3303,6 +3309,12 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	SberpollUnmatchedReasonCode: "enum" as const,
 	SberpollUnmatchedStatus: "enum" as const,
+	SberpollCreateOAuthUrlInput:{
+
+	},
+	SberpollCompleteOAuthInput:{
+
+	},
 	SberpollUploadCertificateInput:{
 
 	},
@@ -6597,6 +6609,8 @@ export const ReturnTypes: Record<string,any> = {
 		voteOnAnnualGeneralMeet:"MeetAggregate",
 		walmoveWallets:"Ledger2AdjustmentResult",
 		sberpollConfigureCredentials:"SberpollStatus",
+		sberpollCreateOAuthUrl:"SberpollOAuthUrl",
+		sberpollCompleteOAuth:"SberpollStatus",
 		sberpollResolveUnmatchedTransaction:"SberpollUnmatchedTransaction",
 		sberpollTestConnection:"SberpollTestConnectionResult",
 		sberpollTriggerSync:"SberpollSyncResult",
@@ -8184,6 +8198,10 @@ export const ReturnTypes: Record<string,any> = {
 		items:"SberpollUnmatchedTransaction",
 		totalCount:"Int",
 		totalPages:"Int"
+	},
+	SberpollOAuthUrl:{
+		authorizeUrl:"String",
+		redirectUri:"String"
 	},
 	SberpollStatus:{
 		accountNumber:"String",

@@ -300,3 +300,40 @@ export class SberpollResolveUnmatchedInputDTO {
   @IsBoolean()
   confirm?: boolean;
 }
+
+@ObjectType('SberpollOAuthUrl', {
+  description: 'Ссылка авторизации СберБизнес ID (только чтение выписки)',
+})
+export class SberpollOAuthUrlDTO {
+  @Field(() => String, { description: 'Готовый адрес перехода на страницу входа СберБизнес ID' })
+  authorizeUrl!: string;
+
+  @Field(() => String, { description: 'Адрес возврата Redirect URI, включённый в ссылку' })
+  redirectUri!: string;
+}
+
+@InputType('SberpollCreateOAuthUrlInput', {
+  description: 'Запрос ссылки входа через СберБизнес ID',
+})
+export class SberpollCreateOAuthUrlInputDTO {
+  @Field(() => String, { description: 'Адрес возврата Redirect URI на узле кооператива' })
+  @IsString()
+  redirectUri!: string;
+}
+
+@InputType('SberpollCompleteOAuthInput', {
+  description: 'Завершение входа через СберБизнес ID: обмен одноразового кода на токены доступа',
+})
+export class SberpollCompleteOAuthInputDTO {
+  @Field(() => String, { description: 'Одноразовый код авторизации из параметра code' })
+  @IsString()
+  code!: string;
+
+  @Field(() => String, { description: 'Защищённый параметр state, возвращённый банком' })
+  @IsString()
+  oauthState!: string;
+
+  @Field(() => String, { description: 'Адрес возврата Redirect URI, использованный при старте входа' })
+  @IsString()
+  redirectUri!: string;
+}

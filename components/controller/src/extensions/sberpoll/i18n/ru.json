@@ -13,7 +13,11 @@
     "SBERPOLL_UNMATCHED_NOT_FOUND": "Запись несопоставленного поступления {id} не найдена",
     "SBERPOLL_UNMATCHED_ALREADY_RESOLVED": "Поступление {id} уже разобрано",
     "SBERPOLL_PAYMENT_HASH_REQUIRED": "Укажите хэш входящего платежа для привязки поступления",
-    "SBERPOLL_PAYMENT_NOT_PENDING": "Платёж {hash} не является ожидающим входящим платежом"
+    "SBERPOLL_PAYMENT_NOT_PENDING": "Платёж {hash} не является ожидающим входящим платежом",
+    "SBERPOLL_OAUTH_PREREQUISITES_MISSING": "Перед входом через СберБизнес ID сохраните расчётный счёт, Client ID, Client Secret и сертификат .p12",
+    "SBERPOLL_OAUTH_STATE_INVALID": "Ссылка входа через СберБизнес ID устарела или повреждена: начните вход заново",
+    "SBERPOLL_OAUTH_EXCHANGE_FAILED": "Банк не вернул токены доступа при завершении входа через СберБизнес ID",
+    "SBERPOLL_INVALID_REDIRECT_URI": "Указан некорректный адрес возврата Redirect URI"
   },
   "sberpoll": {
     "payment": {

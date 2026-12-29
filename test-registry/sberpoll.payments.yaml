@@ -44,6 +44,18 @@ cases:
     external: unreachable
     external_reason: "проверяется модульными тестами в памяти с OpenSSL"
 
+  - id: sberpoll.payments.oauth.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      формирование защищённой read-only ссылки СберБизнес ID и завершение OAuth2-входа с обменом кода на токены и проверкой подписи state.
+    expect: >
+      ссылка содержит read-only scope и верные хосты контура; корректный state и code сохраняют зашифрованные access_token и refresh_token; поддельный state отклоняется
+    test: components/controller/tests/unit/sberpoll/sberpoll-auth.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется модульными тестами с моком mTLS token endpoint Сбера"
+
   - id: sberpoll.payments.poller.happy.01
     level: backend
     kind: happy

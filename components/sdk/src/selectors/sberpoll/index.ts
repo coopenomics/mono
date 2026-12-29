@@ -69,3 +69,8 @@ export const sberpollSyncResultSelector = Selector('SberpollSyncResult')({
   duplicateCount: true,
   debitSkippedCount: true,
 })
+
+export const sberpollOAuthUrlSelector = Selector('SberpollOAuthUrl')({
+  authorizeUrl: true,
+  redirectUri: true,
+})

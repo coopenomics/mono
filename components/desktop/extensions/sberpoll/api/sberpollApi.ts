@@ -1,9 +1,12 @@
 import { Mutations, Queries } from '@coopenomics/sdk';
 import { client } from 'src/shared/api/client';
 import type {
+  ICompleteSberpollOAuthInput,
   IConfigureSberpollCredentialsInput,
+  ICreateSberpollOAuthUrlInput,
   IGetSberpollUnmatchedInput,
   IResolveSberpollUnmatchedInput,
+  ISberpollOAuthUrl,
   ISberpollStatus,
   ISberpollSyncResult,
   ISberpollTestConnectionResult,
@@ -50,6 +53,26 @@ async function uploadCertificate(
   return result;
 }
 
+async function createOAuthUrl(
+  data: ICreateSberpollOAuthUrlInput,
+): Promise<ISberpollOAuthUrl> {
+  const { [Mutations.Sberpoll.CreateOAuthUrl.name]: result } = await client.Mutation(
+    Mutations.Sberpoll.CreateOAuthUrl.mutation,
+    { variables: { data } },
+  );
+  return result;
+}
+
+async function completeOAuth(
+  data: ICompleteSberpollOAuthInput,
+): Promise<ISberpollStatus> {
+  const { [Mutations.Sberpoll.CompleteOAuth.name]: result } = await client.Mutation(
+    Mutations.Sberpoll.CompleteOAuth.mutation,
+    { variables: { data } },
+  );
+  return result;
+}
+
 async function testConnection(): Promise<ISberpollTestConnectionResult> {
   const { [Mutations.Sberpoll.TestConnection.name]: result } = await client.Mutation(
     Mutations.Sberpoll.TestConnection.mutation,
@@ -80,6 +103,8 @@ export const sberpollApi = {
   loadUnmatchedTransactions,
   configureCredentials,
   uploadCertificate,
+  createOAuthUrl,
+  completeOAuth,
   testConnection,
   triggerSync,
   resolveUnmatchedTransaction,

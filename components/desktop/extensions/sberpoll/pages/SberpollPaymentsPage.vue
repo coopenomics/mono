@@ -3,6 +3,12 @@ q-page.sberpoll-payments-page
   PageHint(storage-key='sberpoll:payments-page:banner-dismissed')
     | {{ $t('sberpoll.paymentsPage.hint') }}
 
+  BaseBanner(v-if='showOnboardingBanner', variant='info')
+    .sberpoll-payments-page__banner
+      span {{ $t('sberpoll.paymentsPage.notConfiguredBanner') }}
+      BaseButton(variant='primary', size='sm', @click='openOnboarding')
+        | {{ $t('sberpoll.paymentsPage.openOnboardingBtn') }}
+
   PageTabs(
     :tabs='tabs',
     :active-key='activeTab',
@@ -127,9 +133,11 @@ q-page.sberpoll-payments-page
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import {
   BaseBadge,
+  BaseBanner,
   BaseButton,
   BaseInput,
   BaseTable,
@@ -142,6 +150,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useDesktopStore } from 'src/entities/Desktop/model';
+import { useSystemStore } from 'src/entities/System/model';
 import { sberpollApi } from '../api/sberpollApi';
 import {
   formatSberpollDate as formatDate,
@@ -154,10 +163,16 @@ type TabKey = 'all' | Zeus.SberpollUnmatchedStatus;
 
 const PAGE_LIMIT = 30;
 const desktop = useDesktopStore();
+const router = useRouter();
+const route = useRoute();
+const systemStore = useSystemStore();
 const { confirm } = useConfirm();
 
+const canManage = computed(() => desktop.hasGrant('sberpoll', 'Sberpoll:manage'));
 const canSync = computed(() => desktop.hasGrant('sberpoll', 'Sberpoll:sync'));
 const canResolve = computed(() => desktop.hasGrant('sberpoll', 'Sberpoll:resolve'));
+const isConfigured = ref<boolean | null>(null);
+const showOnboardingBanner = computed(() => canManage.value && isConfigured.value === false);
 
 const activeTab = ref<TabKey>(Zeus.SberpollUnmatchedStatus.OPEN);
 const items = ref<ISberpollUnmatchedItem[]>([]);
@@ -243,7 +258,21 @@ async function fetchPage(page: number, append: boolean): Promise<void> {
 }
 
 async function reload(): Promise<void> {
-  await fetchPage(1, false);
+  await Promise.all([fetchPage(1, false), refreshConfiguredStatus()]);
+}
+
+async function refreshConfiguredStatus(): Promise<void> {
+  try {
+    const st = await sberpollApi.loadStatus();
+    isConfigured.value = st.configured;
+  } catch {
+    // Ошибка чтения статуса не блокирует отображение реестра
+  }
+}
+
+function openOnboarding(): void {
+  const coopname = String(route.params.coopname || systemStore.info?.coopname || '');
+  void router.push(coopname ? { name: 'sberpoll-settings', params: { coopname } } : { name: 'sberpoll-settings' });
 }
 
 async function loadMore(): Promise<void> {
@@ -334,6 +363,14 @@ async function onIgnore(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--p-4);
+}
+
+.sberpoll-payments-page__banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3);
+  flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {

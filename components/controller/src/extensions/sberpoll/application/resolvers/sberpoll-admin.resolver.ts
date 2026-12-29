@@ -1,4 +1,4 @@
-import { UseGuards } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import {
   CurrentUser,
@@ -10,6 +10,11 @@ import {
   platformSettings,
   type PaginationResult,
 } from '@coopenomics/extension-kit';
+import {
+  PAYMENT_METHOD_PORT,
+  type IPaymentMethodPort,
+  type InnerBankTransferData,
+} from '@coopenomics/innercoop';
 import type { SberpollUnmatchedTransactionRecord } from '../../domain/entities/sberpoll.records';
 import { SberEnvironment } from '../../domain/enums/sberpoll.enums';
 import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
@@ -21,7 +26,10 @@ import { SberStatementClient } from '../../infrastructure/sber/sber-statement.cl
 import { sanitizeSberSecretText } from '../../infrastructure/sber/sber-mtls-http.client';
 import {
   PaginatedSberpollUnmatchedDTO,
+  SberpollCompleteOAuthInputDTO,
   SberpollConfigureCredentialsInputDTO,
+  SberpollCreateOAuthUrlInputDTO,
+  SberpollOAuthUrlDTO,
   SberpollResolveUnmatchedInputDTO,
   SberpollStatusDTO,
   SberpollSyncResultDTO,
@@ -64,7 +72,8 @@ export class SberpollAdminResolver {
     private readonly repository: SberpollRepository,
     private readonly authService: SberAuthService,
     private readonly statementClient: SberStatementClient,
-    private readonly pollerService: SberStatementPollerService
+    private readonly pollerService: SberStatementPollerService,
+    @Inject(PAYMENT_METHOD_PORT) private readonly paymentMethods: IPaymentMethodPort
   ) {}
 
   @Query(() => SberpollStatusDTO, {
@@ -122,6 +131,34 @@ export class SberpollAdminResolver {
     data: SberpollUploadCertificateInputDTO
   ): Promise<SberpollStatusDTO> {
     await this.authService.uploadCertificate(data.p12Base64, data.passphrase);
+    return this.buildStatusDto();
+  }
+
+  @Mutation(() => SberpollOAuthUrlDTO, {
+    name: 'sberpollCreateOAuthUrl',
+    description: 'Сформировать ссылку для входа через СберБизнес ID с правами только на чтение выписки',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'manage')
+  async sberpollCreateOAuthUrl(
+    @Args('data', { type: () => SberpollCreateOAuthUrlInputDTO })
+    data: SberpollCreateOAuthUrlInputDTO
+  ): Promise<SberpollOAuthUrlDTO> {
+    return this.authService.createOAuthAuthorizeUrl(data.redirectUri);
+  }
+
+  @Mutation(() => SberpollStatusDTO, {
+    name: 'sberpollCompleteOAuth',
+    description: 'Завершить вход через СберБизнес ID: обменять код авторизации на токены доступа по mTLS',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'manage')
+  async sberpollCompleteOAuth(
+    @Args('data', { type: () => SberpollCompleteOAuthInputDTO })
+    data: SberpollCompleteOAuthInputDTO
+  ): Promise<SberpollStatusDTO> {
+    const saved = await this.authService.completeOAuthAuthorization(data);
+    this.pollerService.startScheduler(saved.poll_interval_minutes);
     return this.buildStatusDto();
   }
 
@@ -183,6 +220,7 @@ export class SberpollAdminResolver {
 
   private async buildStatusDto(): Promise<SberpollStatusDTO> {
     const creds = await this.repository.findCredentials(platformSettings().coopname);
+    const accountNumber = creds?.sber_account_number || (await this.resolveDefaultBankAccountNumber());
     const syncState = creds?.sber_account_number
       ? await this.repository.findSyncState(creds.sber_account_number)
       : null;
@@ -192,8 +230,8 @@ export class SberpollAdminResolver {
 
     return {
       ...flags,
-      env: creds?.sber_env ?? SberEnvironment.SANDBOX,
-      accountNumber: creds?.sber_account_number ?? '',
+      env: creds?.sber_env ?? SberEnvironment.PRODUCTION,
+      accountNumber,
       pollIntervalMinutes: creds?.poll_interval_minutes ?? 5,
       certificateSubjectCn: creds?.sber_p12_subject_cn ?? null,
       p12ExpiresAt,
@@ -206,6 +244,20 @@ export class SberpollAdminResolver {
       consecutiveFailures: syncState?.consecutive_failures ?? 0,
       openUnmatchedCount,
     };
+  }
+
+  private async resolveDefaultBankAccountNumber(): Promise<string> {
+    try {
+      const method = await this.paymentMethods.get({
+        username: platformSettings().coopname,
+        method_type: 'bank_transfer',
+        is_default: true,
+      });
+      const bank = method?.data as InnerBankTransferData | undefined;
+      return typeof bank?.account_number === 'string' ? bank.account_number.trim() : '';
+    } catch {
+      return '';
+    }
   }
 }
 

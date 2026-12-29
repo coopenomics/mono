@@ -16,6 +16,15 @@ export type IConfigureSberpollCredentialsInput =
 export type IUploadSberpollCertificateInput =
   Mutations.Sberpoll.UploadCertificate.IInput['data'];
 
+export type ICreateSberpollOAuthUrlInput =
+  Mutations.Sberpoll.CreateOAuthUrl.IInput['data'];
+
+export type ISberpollOAuthUrl =
+  Mutations.Sberpoll.CreateOAuthUrl.IOutput[typeof Mutations.Sberpoll.CreateOAuthUrl.name];
+
+export type ICompleteSberpollOAuthInput =
+  Mutations.Sberpoll.CompleteOAuth.IInput['data'];
+
 export type ITriggerSberpollSyncInput =
   NonNullable<Mutations.Sberpoll.TriggerSync.IInput['data']>;
 

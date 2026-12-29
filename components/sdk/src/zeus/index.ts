@@ -10833,6 +10833,8 @@ walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},V
 		__typename?: boolean | `@${string}`,
 	['...on Mutation']?: Omit<ValueTypes["Mutation"], "...on Mutation">
 sberpollConfigureCredentials?: [{	data: ValueTypes["SberpollConfigureCredentialsInput"] | Variable<any, string>},ValueTypes["SberpollStatus"]],
+sberpollCreateOAuthUrl?: [{	data: ValueTypes["SberpollCreateOAuthUrlInput"] | Variable<any, string>},ValueTypes["SberpollOAuthUrl"]],
+sberpollCompleteOAuth?: [{	data: ValueTypes["SberpollCompleteOAuthInput"] | Variable<any, string>},ValueTypes["SberpollStatus"]],
 sberpollResolveUnmatchedTransaction?: [{	data: ValueTypes["SberpollResolveUnmatchedInput"] | Variable<any, string>},ValueTypes["SberpollUnmatchedTransaction"]],
 	sberpollTestConnection?:ValueTypes["SberpollTestConnectionResult"],
 sberpollTriggerSync?: [{	data?: ValueTypes["SberpollTriggerSyncInput"] | undefined | null | Variable<any, string>},ValueTypes["SberpollSyncResult"]],
@@ -15772,6 +15774,26 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 		__typename?: boolean | `@${string}`,
 	['...on SberpollUnmatchedTransaction']?: Omit<ValueTypes["SberpollUnmatchedTransaction"], "...on SberpollUnmatchedTransaction">
 }>;
+["SberpollOAuthUrl"]: AliasType<{
+	/** Готовый адрес перехода на страницу входа СберБизнес ID */
+	authorizeUrl?:boolean | `@${string}`,
+	/** Адрес возврата Redirect URI, включённый в ссылку */
+	redirectUri?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on SberpollOAuthUrl']?: Omit<ValueTypes["SberpollOAuthUrl"], "...on SberpollOAuthUrl">
+}>;
+["SberpollCreateOAuthUrlInput"]: {
+	/** Адрес возврата Redirect URI на узле кооператива */
+	redirectUri: string | Variable<any, string>
+};
+["SberpollCompleteOAuthInput"]: {
+	/** Одноразовый код авторизации из параметра code */
+	code: string | Variable<any, string>,
+	/** Защищённый параметр state, возвращённый банком */
+	oauthState: string | Variable<any, string>,
+	/** Адрес возврата Redirect URI, использованный при старте входа */
+	redirectUri: string | Variable<any, string>
+};
 ["SberpollUploadCertificateInput"]: {
 	/** Содержимое файла .p12 в кодировке base64 */
 	p12Base64: string | Variable<any, string>,
@@ -25233,6 +25255,8 @@ voteOnAnnualGeneralMeet?: [{	data: ResolverInputTypes["VoteOnAnnualGeneralMeetIn
 walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputTypes["Ledger2AdjustmentResult"]],
 		__typename?: boolean | `@${string}`
 sberpollConfigureCredentials?: [{	data: ResolverInputTypes["SberpollConfigureCredentialsInput"]},ResolverInputTypes["SberpollStatus"]],
+sberpollCreateOAuthUrl?: [{	data: ResolverInputTypes["SberpollCreateOAuthUrlInput"]},ResolverInputTypes["SberpollOAuthUrl"]],
+sberpollCompleteOAuth?: [{	data: ResolverInputTypes["SberpollCompleteOAuthInput"]},ResolverInputTypes["SberpollStatus"]],
 sberpollResolveUnmatchedTransaction?: [{	data: ResolverInputTypes["SberpollResolveUnmatchedInput"]},ResolverInputTypes["SberpollUnmatchedTransaction"]],
 	sberpollTestConnection?:ResolverInputTypes["SberpollTestConnectionResult"],
 sberpollTriggerSync?: [{	data?: ResolverInputTypes["SberpollTriggerSyncInput"] | undefined | null},ResolverInputTypes["SberpollSyncResult"]],
@@ -30003,6 +30027,25 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	transactionDate?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+["SberpollOAuthUrl"]: AliasType<{
+	/** Готовый адрес перехода на страницу входа СберБизнес ID */
+	authorizeUrl?:boolean | `@${string}`,
+	/** Адрес возврата Redirect URI, включённый в ссылку */
+	redirectUri?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+["SberpollCreateOAuthUrlInput"]: {
+	/** Адрес возврата Redirect URI на узле кооператива */
+	redirectUri: string
+};
+["SberpollCompleteOAuthInput"]: {
+	/** Одноразовый код авторизации из параметра code */
+	code: string,
+	/** Защищённый параметр state, возвращённый банком */
+	oauthState: string,
+	/** Адрес возврата Redirect URI, использованный при старте входа */
+	redirectUri: string
+};
 ["SberpollUploadCertificateInput"]: {
 	/** Содержимое файла .p12 в кодировке base64 */
 	p12Base64: string,
@@ -39420,6 +39463,8 @@ export type ModelTypes = {
 	/** Перевод между кошельками одного бух.счёта (operation o.adj.walmove). Только председатель. Backend проверяет связь wallet→account до подписания. */
 	walmoveWallets: ModelTypes["Ledger2AdjustmentResult"]
 	sberpollConfigureCredentials: ModelTypes["SberpollStatus"],
+	sberpollCreateOAuthUrl: ModelTypes["SberpollOAuthUrl"],
+	sberpollCompleteOAuth: ModelTypes["SberpollStatus"],
 	sberpollResolveUnmatchedTransaction: ModelTypes["SberpollUnmatchedTransaction"],
 	sberpollTestConnection: ModelTypes["SberpollTestConnectionResult"],
 	sberpollTriggerSync: ModelTypes["SberpollSyncResult"],
@@ -44138,6 +44183,24 @@ export type ModelTypes = {
 	status: ModelTypes["SberpollUnmatchedStatus"],
 	/** Дата и время банковской операции */
 	transactionDate: ModelTypes["DateTime"]
+};
+["SberpollOAuthUrl"]: {
+	/** Готовый адрес перехода на страницу входа СберБизнес ID */
+	authorizeUrl: string,
+	/** Адрес возврата Redirect URI, включённый в ссылку */
+	redirectUri: string
+};
+["SberpollCreateOAuthUrlInput"]: {
+	/** Адрес возврата Redirect URI на узле кооператива */
+	redirectUri: string
+};
+["SberpollCompleteOAuthInput"]: {
+	/** Одноразовый код авторизации из параметра code */
+	code: string,
+	/** Защищённый параметр state, возвращённый банком */
+	oauthState: string,
+	/** Адрес возврата Redirect URI, использованный при старте входа */
+	redirectUri: string
 };
 ["SberpollUploadCertificateInput"]: {
 	/** Содержимое файла .p12 в кодировке base64 */
@@ -54188,6 +54251,8 @@ export type GraphQLTypes = {
 	walmoveWallets: GraphQLTypes["Ledger2AdjustmentResult"],
 	['...on Mutation']: Omit<GraphQLTypes["Mutation"], "...on Mutation">
 	sberpollConfigureCredentials: GraphQLTypes["SberpollStatus"],
+	sberpollCreateOAuthUrl: GraphQLTypes["SberpollOAuthUrl"],
+	sberpollCompleteOAuth: GraphQLTypes["SberpollStatus"],
 	sberpollResolveUnmatchedTransaction: GraphQLTypes["SberpollUnmatchedTransaction"],
 	sberpollTestConnection: GraphQLTypes["SberpollTestConnectionResult"],
 	sberpollTriggerSync: GraphQLTypes["SberpollSyncResult"],
@@ -59321,6 +59386,26 @@ export type GraphQLTypes = {
 	transactionDate: GraphQLTypes["DateTime"],
 	['...on SberpollUnmatchedTransaction']: Omit<GraphQLTypes["SberpollUnmatchedTransaction"], "...on SberpollUnmatchedTransaction">
 };
+["SberpollOAuthUrl"]: {
+	__typename: "SberpollOAuthUrl",
+	/** Готовый адрес перехода на страницу входа СберБизнес ID */
+	authorizeUrl: string,
+	/** Адрес возврата Redirect URI, включённый в ссылку */
+	redirectUri: string,
+	['...on SberpollOAuthUrl']: Omit<GraphQLTypes["SberpollOAuthUrl"], "...on SberpollOAuthUrl">
+};
+["SberpollCreateOAuthUrlInput"]: {
+	/** Адрес возврата Redirect URI на узле кооператива */
+	redirectUri: string
+};
+["SberpollCompleteOAuthInput"]: {
+	/** Одноразовый код авторизации из параметра code */
+	code: string,
+	/** Защищённый параметр state, возвращённый банком */
+	oauthState: string,
+	/** Адрес возврата Redirect URI, использованный при старте входа */
+	redirectUri: string
+};
 ["SberpollUploadCertificateInput"]: {
 		/** Содержимое файла .p12 в кодировке base64 */
 	p12Base64: string,
@@ -60322,6 +60407,8 @@ type ZEUS_VARIABLES = {
 	["SberpollUnmatchedFilterInput"]: ValueTypes["SberpollUnmatchedFilterInput"];
 	["SberpollUnmatchedReasonCode"]: ValueTypes["SberpollUnmatchedReasonCode"];
 	["SberpollUnmatchedStatus"]: ValueTypes["SberpollUnmatchedStatus"];
+	["SberpollCreateOAuthUrlInput"]: ValueTypes["SberpollCreateOAuthUrlInput"];
+	["SberpollCompleteOAuthInput"]: ValueTypes["SberpollCompleteOAuthInput"];
 	["SberpollUploadCertificateInput"]: ValueTypes["SberpollUploadCertificateInput"];
 	["AccountKind"]: ValueTypes["AccountKind"];
 	["AccountType"]: ValueTypes["AccountType"];

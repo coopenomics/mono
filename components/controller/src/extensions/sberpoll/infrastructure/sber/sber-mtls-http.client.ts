@@ -35,7 +35,7 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 export function getSberBaseUrl(env: SberEnvironment): string {
   return env === SberEnvironment.PRODUCTION
     ? 'https://fintech.sberbank.ru:9443'
-    : 'https://fintech-test.sberbank.ru:9443';
+    : 'https://iftfintech.testsbi.sberbank.ru:9443';
 }
 
 /** Очистить строку от потенциальных секретов перед записью в логи или ошибки. */

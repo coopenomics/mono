@@ -1,0 +1,111 @@
+<template lang="pug">
+q-page.sberpoll-callback-page
+  BaseCard.sberpoll-callback-card
+    .sberpoll-callback-card__title {{ $t('sberpoll.oauthCallback.title') }}
+
+    .sberpoll-callback-card__loading(v-if='processing')
+      q-spinner(size='28px', color='primary')
+      span {{ $t('sberpoll.oauthCallback.processing') }}
+
+    BaseBanner(v-else-if='errorText', variant='neg')
+      | {{ errorText }}
+
+    .sberpoll-callback-card__actions(v-if='!processing')
+      BaseButton(variant='primary', @click='goToSettings')
+        | {{ $t('sberpoll.oauthCallback.backToSettings') }}
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
+import { extractGraphQLErrorMessages, SuccessAlert } from 'src/shared/api';
+import { useSystemStore } from 'src/entities/System/model';
+import { sberpollApi } from '../api/sberpollApi';
+import { buildSberpollRedirectUri } from '../model/redirectUri';
+import { t } from '../i18n';
+
+const route = useRoute();
+const router = useRouter();
+const systemStore = useSystemStore();
+
+const processing = ref(true);
+const errorText = ref('');
+
+function currentCoopname(): string {
+  return String(route.params.coopname || systemStore.info?.coopname || '');
+}
+
+function goToSettings(): void {
+  const coopname = currentCoopname();
+  void router.replace(coopname ? { name: 'sberpoll-settings', params: { coopname } } : { name: 'sberpoll-settings' });
+}
+
+onMounted(async () => {
+  const bankError = typeof route.query.error === 'string' ? route.query.error : '';
+  const bankErrorDesc =
+    typeof route.query.error_description === 'string' ? route.query.error_description : '';
+  if (bankError) {
+    errorText.value = t('sberpoll.oauthCallback.bankError', {
+      detail: bankErrorDesc || bankError,
+    });
+    processing.value = false;
+    return;
+  }
+
+  const code = typeof route.query.code === 'string' ? route.query.code.trim() : '';
+  const oauthState = typeof route.query.state === 'string' ? route.query.state.trim() : '';
+  if (!code || !oauthState) {
+    errorText.value = t('sberpoll.oauthCallback.missingParams');
+    processing.value = false;
+    return;
+  }
+
+  try {
+    const redirectUri = buildSberpollRedirectUri(currentCoopname());
+    await sberpollApi.completeOAuth({ code, oauthState, redirectUri });
+    SuccessAlert(t('sberpoll.oauthCallback.success'));
+    goToSettings();
+  } catch (err: unknown) {
+    errorText.value = extractGraphQLErrorMessages(err);
+    processing.value = false;
+  }
+});
+</script>
+
+<style scoped lang="scss">
+.sberpoll-callback-page {
+  padding: var(--p-6);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.sberpoll-callback-card {
+  width: 100%;
+  max-width: 560px;
+  padding: var(--p-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4);
+}
+
+.sberpoll-callback-card__title {
+  font-size: var(--p-t-h3);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.sberpoll-callback-card__loading {
+  display: flex;
+  align-items: center;
+  gap: var(--p-3);
+  color: var(--p-ink-2);
+  font-size: var(--p-t-body);
+}
+
+.sberpoll-callback-card__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+</style>

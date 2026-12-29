@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHash, X509Certificate } from 'node:crypto';
+import { createHash, randomBytes, X509Certificate } from 'node:crypto';
 import tls from 'node:tls';
 import { Inject, Injectable } from '@nestjs/common';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
@@ -31,6 +31,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Стандартный срок жизни access_token (60 мин) и refresh_token (180 дней), если не указан в ответе. */
 const DEFAULT_ACCESS_TOKEN_TTL_SEC = 3600;
 const DEFAULT_REFRESH_TOKEN_TTL_DAYS = 180;
+/** Срок действия параметра state при прохождении OAuth2-входа через СберБизнес ID (15 минут). */
+const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
+
+interface SberOAuthStatePayload {
+  c: string;
+  r: string;
+  t: number;
+  n: string;
+}
+
+export interface SberOAuthAuthorizeUrlResult {
+  authorizeUrl: string;
+  redirectUri: string;
+}
 
 export interface ParsedP12Certificate {
   expiresAt: Date;
@@ -155,19 +169,36 @@ export function buildSberReadOnlyOAuthUrl(params: {
   clientId: string;
   redirectUri: string;
   oauthState: string;
+  nonce?: string;
 }): string {
-  const baseHost =
+  const endpoint =
     params.env === SberEnvironment.PRODUCTION
-      ? 'https://sbi.sberbank.ru:9443'
-      : 'https://sbi-test.sberbank.ru:9443';
+      ? 'https://sbi.sberbank.ru:9443/ic/sso/api/v2/oauth/authorize'
+      : 'https://edupir.testsbi.sberbank.ru:9443/ic/sso/api/v1/oauth/authorize';
   const query = new URLSearchParams({
     response_type: 'code',
     client_id: params.clientId,
     scope: SBER_READONLY_SCOPE,
     redirect_uri: params.redirectUri,
     state: params.oauthState,
+    nonce: params.nonce || randomBytes(12).toString('hex'),
+    prompt: 'login',
   });
-  return `${baseHost}/ic/sso/api/v2/oauth/authorize?${query.toString()}`;
+  return `${endpoint}?${query.toString()}`;
+}
+
+function validateRedirectUri(redirectUri: string): string {
+  const normalized = redirectUri.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    throw DomainError.badRequest('SBERPOLL_INVALID_REDIRECT_URI');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw DomainError.badRequest('SBERPOLL_INVALID_REDIRECT_URI');
+  }
+  return normalized;
 }
 
 @Injectable()
@@ -257,6 +288,110 @@ export class SberAuthService {
       `Загружен mTLS-сертификат .p12 (${parsed.subjectCn}, действует до ${parsed.expiresAt.toISOString()})`
     );
     return saved;
+  }
+
+  /** Сформировать защищённую ссылку для входа через СберБизнес ID (только Read-Only scope). */
+  async createOAuthAuthorizeUrl(redirectUri: string): Promise<SberOAuthAuthorizeUrlResult> {
+    const cleanRedirectUri = validateRedirectUri(redirectUri);
+    const creds = await this.repository.findCredentials(this.coopname);
+    this.assertOAuthPrerequisites(creds);
+
+    const clientId = this.decrypt(creds.sber_client_id_enc!);
+    const nonce = randomBytes(12).toString('hex');
+    const statePayload: SberOAuthStatePayload = {
+      c: this.coopname,
+      r: cleanRedirectUri,
+      t: Date.now(),
+      n: nonce,
+    };
+    const encryptedState = Buffer.from(this.cipher.encrypt(JSON.stringify(statePayload)), 'utf-8').toString('base64url');
+    const authorizeUrl = buildSberReadOnlyOAuthUrl({
+      env: creds.sber_env,
+      clientId,
+      redirectUri: cleanRedirectUri,
+      oauthState: encryptedState,
+      nonce,
+    });
+    return { authorizeUrl, redirectUri: cleanRedirectUri };
+  }
+
+  /** Обменять одноразовый код СберБизнес ID на access_token и refresh_token по mTLS. */
+  async completeOAuthAuthorization(params: {
+    code: string;
+    oauthState: string;
+    redirectUri: string;
+  }): Promise<SberpollCredentialsRecord> {
+    const code = params.code.trim();
+    const cleanRedirectUri = validateRedirectUri(params.redirectUri);
+    if (!code) {
+      throw DomainError.badRequest('SBERPOLL_OAUTH_EXCHANGE_FAILED');
+    }
+    this.verifyOAuthState(params.oauthState, cleanRedirectUri);
+
+    return this.repository.withAuthLock(this.coopname, async (store) => {
+      const current = await store.findOne({ coopname: this.coopname });
+      this.assertOAuthPrerequisites(current);
+
+      const form = new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        client_id: this.decrypt(current.sber_client_id_enc!),
+        client_secret: this.decrypt(current.sber_client_secret_enc!),
+        redirect_uri: cleanRedirectUri,
+      });
+
+      const response = await this.httpClient.request<SberOAuthTokenResponse>({
+        env: current.sber_env,
+        path: '/ic/sso/api/v2/oauth/token',
+        method: 'POST',
+        mtls: this.extractMtls(current),
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        data: form.toString(),
+      });
+
+      if (!response.data?.access_token) {
+        throw DomainError.internal('SBERPOLL_OAUTH_EXCHANGE_FAILED');
+      }
+
+      const patch = this.buildTokenUpdatePatch(current, response.data);
+      const saved = await store.save(patch);
+      this.logger.info('Авторизация через СберБизнес ID завершена, токены сохранены в зашифрованном виде');
+      return saved;
+    });
+  }
+
+  private assertOAuthPrerequisites(
+    creds: SberpollCredentialsRecord | null
+  ): asserts creds is SberpollCredentialsRecord {
+    if (
+      !creds ||
+      !creds.sber_account_number ||
+      !creds.sber_client_id_enc ||
+      !creds.sber_client_secret_enc ||
+      !creds.sber_p12_enc ||
+      !creds.sber_p12_passphrase_enc ||
+      !creds.sber_p12_sha256
+    ) {
+      throw DomainError.badRequest('SBERPOLL_OAUTH_PREREQUISITES_MISSING');
+    }
+  }
+
+  private verifyOAuthState(encodedState: string, expectedRedirectUri: string): void {
+    let payload: SberOAuthStatePayload;
+    try {
+      const cipherText = Buffer.from(encodedState.trim(), 'base64url').toString('utf-8');
+      payload = JSON.parse(this.cipher.decrypt(cipherText)) as SberOAuthStatePayload;
+    } catch {
+      throw DomainError.badRequest('SBERPOLL_OAUTH_STATE_INVALID');
+    }
+
+    const expired = typeof payload.t !== 'number' || Date.now() - payload.t > OAUTH_STATE_TTL_MS;
+    if (payload.c !== this.coopname || payload.r !== expectedRedirectUri || expired) {
+      throw DomainError.badRequest('SBERPOLL_OAUTH_STATE_INVALID');
+    }
   }
 
   /**
