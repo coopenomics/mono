@@ -4,7 +4,6 @@ import {
   KYSELY,
   PaginationUtils,
   TableStore,
-  inTransaction,
   rawQuery,
   type PaginationInputDTO,
   type PaginationResult,
@@ -47,9 +46,15 @@ export interface CreateUnmatchedTransactionInput {
   candidate_payment_id: string | null;
 }
 
+export interface SberpollCredentialsStoreHandle {
+  findOne(where: Partial<SberpollCredentialsRecord>): Promise<SberpollCredentialsRecord | null>;
+  save(patch: Partial<SberpollCredentialsRecord>): Promise<SberpollCredentialsRecord>;
+}
+
 @Injectable()
 export class SberpollRepository {
   private readonly activePollLocks = new Set<string>();
+  private readonly asyncMutexQueues = new Map<string, Promise<void>>();
 
   constructor(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,16 +80,24 @@ export class SberpollRepository {
     return saved;
   }
 
-  /** Выполнить операцию авторизации/ротации под транзакционной advisory-блокировкой PostgreSQL. */
+  /**
+   * Выполнить операцию авторизации/ротации/сохранения сериализованно без удержания
+   * открытой DB-транзакции на время внешних HTTP-вызовов к банку.
+   */
   async withAuthLock<T>(
     coopname: string,
-    work: (store: TableStore<SberpollCredentialsRecord>) => Promise<T>
+    work: (store: SberpollCredentialsStoreHandle) => Promise<T>
   ): Promise<T> {
-    const lockKey = `sberpoll:auth:${coopname}`;
-    return inTransaction(this.db, async (trx) => {
-      await rawQuery(trx, 'SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
-      return work(this.credentialsStore.on(trx));
-    });
+    const storeHandle: SberpollCredentialsStoreHandle = {
+      findOne: (where) => this.credentialsStore.findOne(where),
+      save: (patch) => this.saveCredentials(patch),
+    };
+    return this.runWithMutex(`sberpoll:auth:${coopname}`, () => work(storeHandle));
+  }
+
+  /** Сериализовать ручной разбор конкретного несопоставленного поступления. */
+  async withUnmatchedLock<T>(id: string, work: () => Promise<T>): Promise<T> {
+    return this.runWithMutex(`sberpoll:unmatched:${id}`, work);
   }
 
   /**
@@ -185,14 +198,39 @@ export class SberpollRepository {
     return this.unmatchedStore.findOne({ id });
   }
 
-  /** Обновить статус несопоставленного поступления. */
-  async updateUnmatched(
+  /** Атомарно обновить несопоставленное поступление только если оно ещё в статусе OPEN. */
+  async updateUnmatchedIfOpen(
     id: string,
-    patch: Partial<SberpollUnmatchedTransactionRecord>
+    patch: {
+      status: SberpollUnmatchedStatus;
+      candidate_payment_id?: string | null;
+      resolved_by: string;
+      resolved_at: Date;
+    }
   ): Promise<SberpollUnmatchedTransactionRecord | null> {
-    await this.unmatchedStore.update({ id }, patch);
-    this.notifyTable(SBERPOLL_TABLES.UNMATCHED_TRANSACTIONS);
-    return this.findUnmatchedById(id);
+    const rows = await rawQuery<SberpollUnmatchedTransactionRecord>(
+      this.db,
+      `UPDATE "${SBERPOLL_TABLES.UNMATCHED_TRANSACTIONS}"
+       SET "status" = $2,
+           "candidate_payment_id" = COALESCE($3, "candidate_payment_id"),
+           "resolved_by" = $4,
+           "resolved_at" = $5
+       WHERE "id" = $1 AND "status" = $6
+       RETURNING *`,
+      [
+        id,
+        patch.status,
+        patch.candidate_payment_id ?? null,
+        patch.resolved_by,
+        patch.resolved_at,
+        SberpollUnmatchedStatus.OPEN,
+      ]
+    );
+    if (rows.length > 0) {
+      this.notifyTable(SBERPOLL_TABLES.UNMATCHED_TRANSACTIONS);
+      return rows[0];
+    }
+    return null;
   }
 
   /** Число открытых несопоставленных поступлений. */
@@ -223,6 +261,25 @@ export class SberpollRepository {
     });
 
     return PaginationUtils.createPaginationResult(items, totalCount, validated);
+  }
+
+  private async runWithMutex<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const previous = this.asyncMutexQueues.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const chained = previous.then(() => current);
+    this.asyncMutexQueues.set(key, chained);
+    await previous;
+    try {
+      return await work();
+    } finally {
+      release();
+      if (this.asyncMutexQueues.get(key) === chained) {
+        this.asyncMutexQueues.delete(key);
+      }
+    }
   }
 
   private notifyTable(table: string): void {

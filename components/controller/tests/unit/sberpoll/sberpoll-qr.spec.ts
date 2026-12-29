@@ -89,4 +89,24 @@ describe('sberpoll QR ST00012 и маркеры платежа', () => {
   it('строит короткий маркер из hash, если в memo нет номера', () => {
     expect(buildShortPaymentMarker({ hash: 'a1b2c3d4e5f60000', memo: 'Просто взнос' })).toBe('A1B2C3D4E5F6');
   });
+
+  it('удаляет символ разделителя «|» и переводы строк в полях QR ST00012 (защита от инъекции параметров)', () => {
+    const invoice = buildSberSt00012Invoice({
+      payeeName: 'ПК | «ВОСХОД»\nТест',
+      personalAcc: '40703810000000000001',
+      bankName: 'ПАО СБЕРБАНК',
+      bik: '044525225',
+      correspAcc: '30101810400000000225',
+      amountRub: 500,
+      purpose: 'Взнос|Sum=1\r\nНДС не облагается.',
+      payeeInn: '7701000001',
+      kpp: '770101001',
+    });
+
+    expect(invoice).toContain('|Sum=50000|');
+    expect(invoice).not.toContain('|Sum=1');
+    expect(invoice).not.toContain('\n');
+    expect(invoice).not.toContain('\r');
+    expect(invoice.split('|')).toHaveLength(10);
+  });
 });

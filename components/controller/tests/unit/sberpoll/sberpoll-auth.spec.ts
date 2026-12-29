@@ -236,7 +236,7 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
     expect(dbState.record?.sber_refresh_token_enc).toBe('enc:CIPHER(new-refresh-token)');
     expect(dbState.record?.sber_client_secret_enc).toBe('enc:CIPHER(rotated-secret-42)');
     expect(dbState.record?.sber_has_excessive_scopes).toBe(false);
-    expect(repository.withAuthLock).toHaveBeenCalledTimes(2);
+    expect(repository.withAuthLock).toHaveBeenCalledTimes(4);
   });
 
   it('формирует защищённую OAuth2-ссылку СберБизнес ID и обменивает code на токены с проверкой state', async () => {
@@ -341,5 +341,28 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
     expect(saved.sber_access_token_enc).toBe('enc:CIPHER(oauth-access-token)');
     expect(saved.sber_refresh_token_enc).toBe('enc:CIPHER(oauth-refresh-token)');
     expect(saved.sber_has_excessive_scopes).toBe(false);
+
+    // Повторное использование того же state (replay) отклоняется
+    await expect(
+      authService.completeOAuthAuthorization({
+        code: 'auth-code-123',
+        oauthState: returnedState,
+        redirectUri,
+      })
+    ).rejects.toThrow();
+
+    // HTTP redirectUri в промышленном контуре отклоняется
+    await expect(
+      authService.createOAuthAuthorizeUrl('http://coop.example/voskhod/sberpoll/oauth-callback')
+    ).rejects.toThrow();
+
+    // Смена контура сбрасывает устаревшие токены и ключи прежнего контура
+    const switched = await authService.configureCredentials({
+      env: SberEnvironment.SANDBOX,
+      accountNumber: '40703810000000000001',
+    });
+    expect(switched.sber_access_token_enc).toBeNull();
+    expect(switched.sber_refresh_token_enc).toBeNull();
+    expect(switched.sber_client_id_enc).toBeNull();
   });
 });

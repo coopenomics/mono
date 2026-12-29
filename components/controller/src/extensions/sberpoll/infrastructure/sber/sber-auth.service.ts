@@ -33,6 +33,8 @@ const DEFAULT_ACCESS_TOKEN_TTL_SEC = 3600;
 const DEFAULT_REFRESH_TOKEN_TTL_DAYS = 180;
 /** Срок действия параметра state при прохождении OAuth2-входа через СберБизнес ID (15 минут). */
 const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
+/** Максимальный размер контейнера .p12 (256 КБ — достаточно для любого клиентского ключа и цепочки). */
+const MAX_P12_BYTES = 256 * 1024;
 
 interface SberOAuthStatePayload {
   c: string;
@@ -108,21 +110,21 @@ export function getCertificateAlertLevel(expiresAt: Date | null, now = new Date(
  * и извлечь дату истечения `notAfter`, `subject.CN` и SHA-256 хэш.
  */
 export function parseP12InMemory(pfx: Buffer, passphrase: string): ParsedP12Certificate {
-  if (!pfx || pfx.length === 0) {
+  if (!pfx || pfx.length === 0 || pfx.length > MAX_P12_BYTES) {
     throw DomainError.badRequest('SBERPOLL_P12_INVALID');
   }
 
-  // 1. Проверяем совместимость .p12 и пароля непосредственно в OpenSSL внутри Node.js TLS.
-  try {
-    tls.createSecureContext({ pfx, passphrase });
-  } catch {
-    throw DomainError.badRequest('SBERPOLL_P12_INVALID');
-  }
-
-  // 2. Извлекаем клиентский X.509-сертификат в PEM строго через stdin/stdout (пароль через env, без файлов на диске).
+  // 1. Извлекаем клиентский X.509-сертификат в PEM строго через stdin/stdout (с поддержкой -legacy).
   const pemOutput = extractClientCertPemInMemory(pfx, passphrase);
   const certMatch = pemOutput.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/);
   if (!certMatch) {
+    throw DomainError.badRequest('SBERPOLL_P12_INVALID');
+  }
+
+  // 2. Проверяем совместимость .p12 и пароля непосредственно в OpenSSL внутри Node.js TLS.
+  try {
+    tls.createSecureContext({ pfx, passphrase });
+  } catch {
     throw DomainError.badRequest('SBERPOLL_P12_INVALID');
   }
 
@@ -144,12 +146,16 @@ function extractClientCertPemInMemory(pfx: Buffer, passphrase: string): string {
     ['pkcs12', '-clcerts', '-nokeys', '-passin', 'env:SBERPOLL_P12_PASS'],
     ['pkcs12', '-legacy', '-clcerts', '-nokeys', '-passin', 'env:SBERPOLL_P12_PASS'],
   ];
+  const minimalEnv: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH ?? '/usr/bin:/bin',
+    SBERPOLL_P12_PASS: passphrase,
+  };
 
   for (const args of attempts) {
     try {
       const stdout = execFileSync('openssl', args, {
         input: pfx,
-        env: { ...process.env, SBERPOLL_P12_PASS: passphrase },
+        env: minimalEnv,
         stdio: ['pipe', 'pipe', 'pipe'],
         timeout: 5000,
       });
@@ -187,7 +193,7 @@ export function buildSberReadOnlyOAuthUrl(params: {
   return `${endpoint}?${query.toString()}`;
 }
 
-function validateRedirectUri(redirectUri: string): string {
+function validateRedirectUri(redirectUri: string, env?: SberEnvironment): string {
   const normalized = redirectUri.trim();
   let parsed: URL;
   try {
@@ -195,7 +201,8 @@ function validateRedirectUri(redirectUri: string): string {
   } catch {
     throw DomainError.badRequest('SBERPOLL_INVALID_REDIRECT_URI');
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+  const allowHttp = env !== SberEnvironment.PRODUCTION;
+  if (parsed.protocol !== 'https:' && !(allowHttp && parsed.protocol === 'http:')) {
     throw DomainError.badRequest('SBERPOLL_INVALID_REDIRECT_URI');
   }
   return normalized;
@@ -203,6 +210,8 @@ function validateRedirectUri(redirectUri: string): string {
 
 @Injectable()
 export class SberAuthService {
+  private readonly consumedOAuthNonces = new Map<string, number>();
+
   constructor(
     private readonly repository: SberpollRepository,
     private readonly httpClient: SberMtlsHttpClient,
@@ -223,9 +232,27 @@ export class SberAuthService {
       throw DomainError.badRequest('SBERPOLL_INVALID_ACCOUNT_NUMBER');
     }
 
-    const pollIntervalMinutes = Math.max(1, Math.min(1440, Math.round(input.pollIntervalMinutes ?? 5)));
-    const existing = await this.repository.findCredentials(this.coopname);
+    const pollIntervalMinutes = Math.max(1, Math.min(59, Math.round(input.pollIntervalMinutes ?? 5)));
+    return this.repository.withAuthLock(this.coopname, async (store) => {
+      const existing = await store.findOne({ coopname: this.coopname });
+      const patch = this.buildCredentialsPatch(existing, input, accountNumber, pollIntervalMinutes);
+      const saved = await store.save(patch);
+      this.logger.info(
+        `Сохранены настройки Sber API для кооператива ${this.coopname} (среда: ${saved.sber_env}, счёт: ***${accountNumber.slice(-4)})`
+      );
+      return saved;
+    });
+  }
+
+  private buildCredentialsPatch(
+    existing: SberpollCredentialsRecord | null,
+    input: ConfigureSberCredentialsInput,
+    accountNumber: string,
+    pollIntervalMinutes: number
+  ): Partial<SberpollCredentialsRecord> {
     const now = new Date();
+    const envChanged = Boolean(existing && existing.sber_env !== input.env);
+    const accountChanged = Boolean(existing?.sber_account_number && existing.sber_account_number !== accountNumber);
 
     const patch: Partial<SberpollCredentialsRecord> = {
       ...(existing ? { id: existing.id } : {}),
@@ -235,9 +262,33 @@ export class SberAuthService {
       poll_interval_minutes: pollIntervalMinutes,
     };
 
-    if (input.clientId?.trim()) {
-      patch.sber_client_id_enc = this.encrypt(input.clientId.trim());
+    if (envChanged || accountChanged) {
+      Object.assign(patch, {
+        sber_access_token_enc: null,
+        sber_access_token_expires_at: null,
+        sber_refresh_token_enc: null,
+        sber_refresh_token_expires_at: null,
+        sber_has_excessive_scopes: false,
+      });
     }
+    if (envChanged) {
+      Object.assign(patch, {
+        sber_client_id_enc: null,
+        sber_client_secret_enc: null,
+        sber_client_secret_rotated_at: null,
+      });
+    }
+
+    this.applySecretInputFields(patch, input, now);
+    return patch;
+  }
+
+  private applySecretInputFields(
+    patch: Partial<SberpollCredentialsRecord>,
+    input: ConfigureSberCredentialsInput,
+    now: Date
+  ): void {
+    if (input.clientId?.trim()) patch.sber_client_id_enc = this.encrypt(input.clientId.trim());
     if (input.clientSecret?.trim()) {
       patch.sber_client_secret_enc = this.encrypt(input.clientSecret.trim());
       patch.sber_client_secret_rotated_at = now;
@@ -253,12 +304,6 @@ export class SberAuthService {
     if (input.tokenScope !== undefined) {
       patch.sber_has_excessive_scopes = hasForbiddenWriteScopes(input.tokenScope);
     }
-
-    const saved = await this.repository.saveCredentials(patch);
-    this.logger.info(
-      `Сохранены настройки Sber API для кооператива ${this.coopname} (среда: ${saved.sber_env}, счёт: ***${accountNumber.slice(-4)})`
-    );
-    return saved;
   }
 
   /** Загрузить и проверить клиентский сертификат `.p12` + пароль, сохранить в зашифрованном виде. */
@@ -267,34 +312,36 @@ export class SberAuthService {
     const pfx = Buffer.from(cleanBase64, 'base64');
     const parsed = parseP12InMemory(pfx, passphrase);
 
-    const existing = await this.repository.findCredentials(this.coopname);
-    const patch: Partial<SberpollCredentialsRecord> = {
-      ...(existing ? { id: existing.id } : {}),
-      coopname: this.coopname,
-      sber_env: existing?.sber_env ?? SberEnvironment.SANDBOX,
-      sber_account_number: existing?.sber_account_number ?? '',
-      poll_interval_minutes: existing?.poll_interval_minutes ?? 5,
-      sber_p12_enc: this.encrypt(cleanBase64),
-      sber_p12_passphrase_enc: this.encrypt(passphrase),
-      sber_p12_expires_at: parsed.expiresAt,
-      sber_p12_subject_cn: parsed.subjectCn,
-      sber_p12_sha256: parsed.sha256,
-    };
+    return this.repository.withAuthLock(this.coopname, async (store) => {
+      const existing = await store.findOne({ coopname: this.coopname });
+      const patch: Partial<SberpollCredentialsRecord> = {
+        ...(existing ? { id: existing.id } : {}),
+        coopname: this.coopname,
+        sber_env: existing?.sber_env ?? SberEnvironment.PRODUCTION,
+        sber_account_number: existing?.sber_account_number ?? '',
+        poll_interval_minutes: existing?.poll_interval_minutes ?? 5,
+        sber_p12_enc: this.encrypt(cleanBase64),
+        sber_p12_passphrase_enc: this.encrypt(passphrase),
+        sber_p12_expires_at: parsed.expiresAt,
+        sber_p12_subject_cn: parsed.subjectCn,
+        sber_p12_sha256: parsed.sha256,
+      };
 
-    const saved = await this.repository.saveCredentials(patch);
-    // Сбрасываем кэш mTLS-агента, чтобы следующие запросы сразу использовали новый сертификат.
-    this.httpClient.destroyCachedAgent();
-    this.logger.info(
-      `Загружен mTLS-сертификат .p12 (${parsed.subjectCn}, действует до ${parsed.expiresAt.toISOString()})`
-    );
-    return saved;
+      const saved = await store.save(patch);
+      // Сбрасываем кэш mTLS-агента, чтобы следующие запросы сразу использовали новый сертификат.
+      this.httpClient.destroyCachedAgent();
+      this.logger.info(
+        `Загружен mTLS-сертификат .p12 (${parsed.subjectCn}, действует до ${parsed.expiresAt.toISOString()})`
+      );
+      return saved;
+    });
   }
 
   /** Сформировать защищённую ссылку для входа через СберБизнес ID (только Read-Only scope). */
   async createOAuthAuthorizeUrl(redirectUri: string): Promise<SberOAuthAuthorizeUrlResult> {
-    const cleanRedirectUri = validateRedirectUri(redirectUri);
     const creds = await this.repository.findCredentials(this.coopname);
     this.assertOAuthPrerequisites(creds);
+    const cleanRedirectUri = validateRedirectUri(redirectUri, creds.sber_env);
 
     const clientId = this.decrypt(creds.sber_client_id_enc!);
     const nonce = randomBytes(12).toString('hex');
@@ -322,15 +369,15 @@ export class SberAuthService {
     redirectUri: string;
   }): Promise<SberpollCredentialsRecord> {
     const code = params.code.trim();
-    const cleanRedirectUri = validateRedirectUri(params.redirectUri);
     if (!code) {
       throw DomainError.badRequest('SBERPOLL_OAUTH_EXCHANGE_FAILED');
     }
-    this.verifyOAuthState(params.oauthState, cleanRedirectUri);
 
     return this.repository.withAuthLock(this.coopname, async (store) => {
       const current = await store.findOne({ coopname: this.coopname });
       this.assertOAuthPrerequisites(current);
+      const cleanRedirectUri = validateRedirectUri(params.redirectUri, current.sber_env);
+      this.verifyAndConsumeOAuthState(params.oauthState, cleanRedirectUri);
 
       const form = new URLSearchParams({
         grant_type: 'authorization_code',
@@ -379,7 +426,12 @@ export class SberAuthService {
     }
   }
 
-  private verifyOAuthState(encodedState: string, expectedRedirectUri: string): void {
+  private verifyAndConsumeOAuthState(encodedState: string, expectedRedirectUri: string): void {
+    const now = Date.now();
+    for (const [nonce, expiresAt] of this.consumedOAuthNonces.entries()) {
+      if (expiresAt <= now) this.consumedOAuthNonces.delete(nonce);
+    }
+
     let payload: SberOAuthStatePayload;
     try {
       const cipherText = Buffer.from(encodedState.trim(), 'base64url').toString('utf-8');
@@ -388,10 +440,12 @@ export class SberAuthService {
       throw DomainError.badRequest('SBERPOLL_OAUTH_STATE_INVALID');
     }
 
-    const expired = typeof payload.t !== 'number' || Date.now() - payload.t > OAUTH_STATE_TTL_MS;
-    if (payload.c !== this.coopname || payload.r !== expectedRedirectUri || expired) {
+    const expired = typeof payload.t !== 'number' || now - payload.t > OAUTH_STATE_TTL_MS;
+    const replayed = !payload.n || this.consumedOAuthNonces.has(payload.n);
+    if (payload.c !== this.coopname || payload.r !== expectedRedirectUri || expired || replayed) {
       throw DomainError.badRequest('SBERPOLL_OAUTH_STATE_INVALID');
     }
+    this.consumedOAuthNonces.set(payload.n, payload.t + OAUTH_STATE_TTL_MS);
   }
 
   /**
@@ -455,8 +509,25 @@ export class SberAuthService {
     } catch (err: unknown) {
       const msg = sanitizeSberSecretText(err instanceof Error ? err.message : String(err));
       this.logger.warn(`Ошибка плановой ротации client_secret: ${msg}`);
+      await this.recordSecretRotationFailure(creds.sber_account_number);
       return creds;
     }
+  }
+
+  private async recordSecretRotationFailure(accountNumber: string): Promise<void> {
+    if (!accountNumber || typeof this.repository.findSyncState !== 'function') return;
+    const state = await this.repository.findSyncState(accountNumber);
+    await this.repository
+      .saveSyncState({
+        account_number: accountNumber,
+        last_modify_date: state?.last_modify_date ?? null,
+        last_full_reconcile_date: state?.last_full_reconcile_date ?? null,
+        last_success_at: state?.last_success_at ?? null,
+        last_error_code: 'SBERPOLL_SECRET_ROTATION_FAILED',
+        last_error_at: new Date(),
+        consecutive_failures: (state?.consecutive_failures ?? 0) + 1,
+      })
+      .catch(() => undefined);
   }
 
   private async requestRefreshedToken(current: SberpollCredentialsRecord): Promise<SberOAuthTokenResponse> {

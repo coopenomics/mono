@@ -74,6 +74,11 @@ export function buildSberQrPurpose(payment: Pick<InnerPayment, 'hash' | 'memo' |
   return { marker, purpose: bankSafeText(fullPurpose) };
 }
 
+/** Удалить разделитель `|` и переводы строк, чтобы исключить инъекцию полей в QR `ST00012`. */
+function sanitizeSt00012Field(value: string): string {
+  return bankSafeText(value).replace(/[|\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}
+
 /** Собрать строку QR-кода стандарта `ST00012` с точным расчётом копеек (`Math.round`). */
 export function buildSberSt00012Invoice(params: {
   payeeName: string;
@@ -87,9 +92,18 @@ export function buildSberSt00012Invoice(params: {
   kpp: string;
 }): string {
   const sumKopecks = Math.round(params.amountRub * 100);
-  return bankSafeText(
-    `ST00012|Name=${params.payeeName}|PersonalAcc=${params.personalAcc}|BankName=${params.bankName}|BIC=${params.bik}|CorrespAcc=${params.correspAcc}|Sum=${sumKopecks}|Purpose=${params.purpose}|PayeeINN=${params.payeeInn}|KPP=${params.kpp}`
-  );
+  return [
+    'ST00012',
+    `Name=${sanitizeSt00012Field(params.payeeName)}`,
+    `PersonalAcc=${sanitizeSt00012Field(params.personalAcc)}`,
+    `BankName=${sanitizeSt00012Field(params.bankName)}`,
+    `BIC=${sanitizeSt00012Field(params.bik)}`,
+    `CorrespAcc=${sanitizeSt00012Field(params.correspAcc)}`,
+    `Sum=${sumKopecks}`,
+    `Purpose=${sanitizeSt00012Field(params.purpose)}`,
+    `PayeeINN=${sanitizeSt00012Field(params.payeeInn)}`,
+    `KPP=${sanitizeSt00012Field(params.kpp)}`,
+  ].join('|');
 }
 
 @Injectable()

@@ -1,9 +1,11 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import {
+  EXTENSION_REPOSITORY,
   desktopGrantsOf,
   memberRolesOf,
   platformSettings,
   type AppRights,
+  type ExtensionDomainRepository,
   type MemberRole,
   type RightsCaller,
   type RightsTable,
@@ -23,6 +25,7 @@ export type SberpollCondition = 'configured';
 
 /**
  * Права расширения «Робот Сбер-платежей» (`sberpoll`):
+ * - Пока расширение выключено или не установлено — доступ закрыт всем ролям.
  * - `chairman`: всегда доступен шлюз настройки (`manage`), а после завершения
  *   подключения (`configured`) открывается реестр автоплатежей (`read`, `sync`, `resolve`).
  * - `cashier`: реестр автоплатежей, ручная синхронизация и разбор — после завершения настройки.
@@ -52,6 +55,8 @@ export class SberpollRights implements AppRights<SberpollRole, SberpollCondition
     private readonly grantsRegistry: IDesktopGrantsRegistryPort,
     @Inject(ROLE_ASSIGNMENTS_PORT)
     private readonly roleAssignments: IRoleAssignmentsPort,
+    @Inject(EXTENSION_REPOSITORY)
+    private readonly extensionRepository: ExtensionDomainRepository,
     private readonly repository: SberpollRepository
   ) {}
 
@@ -60,6 +65,9 @@ export class SberpollRights implements AppRights<SberpollRole, SberpollCondition
   }
 
   async roles(caller: RightsCaller): Promise<SberpollRole[]> {
+    const ext = await this.extensionRepository.findByName(this.extensionName);
+    if (!ext?.enabled) return [];
+
     const member: SberpollRole[] = memberRolesOf(caller);
     if (caller.status !== MonoAccountStatus.Active) return member;
     const assigned = await this.roleAssignments.rolesOf('cashier', caller.username);

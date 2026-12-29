@@ -1,10 +1,15 @@
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, Optional } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import cron, { type ScheduledTask } from 'node-cron';
 import {
   DomainError,
+  EXTENSION_APP_TERMINATE_EVENT,
+  EXTENSION_REPOSITORY,
   checkPaymentAmount,
   checkPaymentSymbol,
   platformSettings,
+  type ExtensionAppTerminatePayload,
+  type ExtensionDomainRepository,
 } from '@coopenomics/extension-kit';
 import {
   LOGGER_PORT,
@@ -27,7 +32,10 @@ import {
   SberpollUnmatchedReasonCode,
   SberpollUnmatchedStatus,
 } from '../../domain/enums/sberpoll.enums';
-import type { SberpollUnmatchedTransactionRecord } from '../../domain/entities/sberpoll.records';
+import {
+  isSberpollCredentialsConfigured,
+  type SberpollUnmatchedTransactionRecord,
+} from '../../domain/entities/sberpoll.records';
 import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
 import { SberAuthService } from '../../infrastructure/sber/sber-auth.service';
 import {
@@ -35,7 +43,12 @@ import {
   type SberStatementPageV2,
   type SberStatementTransactionV2,
 } from '../../infrastructure/sber/sber-statement.client';
-import { sanitizeSberSecretText } from '../../infrastructure/sber/sber-mtls-http.client';
+import { SberMtlsHttpClient, sanitizeSberSecretText } from '../../infrastructure/sber/sber-mtls-http.client';
+
+/** Верхний предел числа страниц выписки за один цикл (защита от зацикливания `_links[rel=next]`). */
+const MAX_STATEMENT_PAGES = 100;
+/** Часовой пояс банковского дня Сбера для ночной контрольной сверки в 02:00. */
+const SBER_BANK_TIMEZONE = 'Europe/Moscow';
 
 export interface SberpollSyncSummary {
   skipped: boolean;
@@ -91,12 +104,45 @@ function parseTransactionDate(tx: SberStatementTransactionV2): Date {
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
+function formatDateInTimezone(date: Date, timeZone = SBER_BANK_TIMEZONE): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 function getYesterdayDateIso(now = new Date()): string {
-  return new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return formatDateInTimezone(new Date(now.getTime() - 24 * 60 * 60 * 1000));
 }
 
 function getTodayDateIso(now = new Date()): string {
-  return now.toISOString().slice(0, 10);
+  return formatDateInTimezone(now);
+}
+
+/** Строгий разбор суммы из выписки: пустая/нечисловая/неположительная строка даёт NaN. */
+function parsePositiveAmount(raw: unknown): number {
+  if (raw === null || raw === undefined) return Number.NaN;
+  const text = String(raw).trim();
+  if (!text) return Number.NaN;
+  const num = Number(text);
+  return Number.isFinite(num) && num > 0 ? num : Number.NaN;
+}
+
+/**
+ * Единый формат поиска/записи уведомления в `PAYMENT_NOTICE_LOG_PORT`:
+ * `IpnKyselyRepository.findOne` фильтрует по `data -> 'object' ->> 'id'`,
+ * поэтому `operationId` дублируется в `object.id`.
+ */
+function buildNoticeLookup(operationId: string) {
+  return {
+    provider: 'sberpoll',
+    data: {
+      object: { id: operationId },
+      operationId,
+    },
+  };
 }
 
 @Injectable()
@@ -114,7 +160,9 @@ export class SberStatementPollerService implements OnModuleDestroy {
     @Inject(PAYMENT_NOTICE_LOG_PORT) private readonly noticeLog: IPaymentNoticeLogPort,
     @Inject(PAYMENT_POLLING_STATE_PORT) private readonly pollingState: IPaymentPollingStatePort,
     @Inject(MESSAGE_CHANNEL_PORT) private readonly messageChannel: IMessageChannelPort,
-    @Inject(LOGGER_PORT) private readonly logger: ILoggerPort
+    @Inject(LOGGER_PORT) private readonly logger: ILoggerPort,
+    @Optional() @Inject(EXTENSION_REPOSITORY) private readonly extensionRepository?: ExtensionDomainRepository,
+    @Optional() private readonly httpClient?: SberMtlsHttpClient
   ) {
     this.logger.setContext(SberStatementPollerService.name);
   }
@@ -127,7 +175,15 @@ export class SberStatementPollerService implements OnModuleDestroy {
     this.stopScheduler();
   }
 
-  /** Запустить или перенастроить фоновый планировщик опроса выписки (5 мин + ночная сверка в 02:00). */
+  @OnEvent(EXTENSION_APP_TERMINATE_EVENT)
+  handleExtensionTerminate(payload: ExtensionAppTerminatePayload): void {
+    if (payload?.appName !== 'sberpoll') return;
+    this.stopScheduler();
+    this.httpClient?.destroyCachedAgent();
+    this.logger.info('Планировщик SberStatementPoller и кэш mTLS остановлены при выключении расширения');
+  }
+
+  /** Запустить или перенастроить фоновый планировщик опроса выписки (5 мин + ночная сверка в 02:00 MSK). */
   startScheduler(intervalMinutes = 5): void {
     const safeMinutes = Math.max(1, Math.min(59, Math.round(intervalMinutes)));
     if (this.incrementTask && this.currentIntervalMinutes === safeMinutes) {
@@ -141,12 +197,16 @@ export class SberStatementPollerService implements OnModuleDestroy {
     this.incrementTask = cron.schedule(cronExpr, () => {
       void this.runScheduledIncrement();
     });
-    this.nightlyTask = cron.schedule('0 2 * * *', () => {
-      void this.runNightlyReconciliation();
-    });
+    this.nightlyTask = cron.schedule(
+      '0 2 * * *',
+      () => {
+        void this.runNightlyReconciliation();
+      },
+      { timezone: SBER_BANK_TIMEZONE }
+    );
 
     this.logger.info(
-      `Планировщик SberStatementPoller запущен: инкремент каждые ${safeMinutes} мин, ночная сверка в 02:00`
+      `Планировщик SberStatementPoller запущен: инкремент каждые ${safeMinutes} мин, ночная сверка в 02:00 (${SBER_BANK_TIMEZONE})`
     );
   }
 
@@ -158,7 +218,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
     this.nightlyTask = null;
   }
 
-  /** Плановый инкрементальный тик: не падает, если расширение ещё не настроено. */
+  /** Плановый инкрементальный тик: не падает, если расширение ещё не настроено или выключено. */
   async runScheduledIncrement(): Promise<SberpollSyncSummary | null> {
     if (!(await this.isConfiguredForPolling())) return null;
     try {
@@ -169,7 +229,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
     }
   }
 
-  /** Ночная контрольная сверка полной выписки за вчерашний день. */
+  /** Ночная контрольная сверка полной выписки за вчерашний день (по часовому поясу банка). */
   async runNightlyReconciliation(): Promise<SberpollSyncSummary | null> {
     if (!(await this.isConfiguredForPolling())) return null;
     const yesterday = getYesterdayDateIso();
@@ -195,9 +255,10 @@ export class SberStatementPollerService implements OnModuleDestroy {
 
   /** Инкрементальная синхронизация `/fintech/api/v2/statement/increment` под single-flight lock. */
   async syncIncremental(): Promise<SberpollSyncSummary> {
-    const session = await this.authService.getValidSession();
+    const accountNumber = await this.resolveSyncAccountNumber();
     const today = getTodayDateIso();
-    return this.runLockedSync(session.accountNumber, 'increment', null, async (state, summary) => {
+    return this.runLockedSync(accountNumber, 'increment', null, async (state, summary) => {
+      const session = await this.authService.getValidSession();
       const latestModify = await this.fetchAndProcessPages(
         session.accountNumber,
         today,
@@ -224,8 +285,9 @@ export class SberStatementPollerService implements OnModuleDestroy {
 
   /** Полная сверка выписки за конкретную дату `/fintech/api/v2/statement/transactions`. */
   async syncByStatementDate(statementDate: string): Promise<SberpollSyncSummary> {
-    const session = await this.authService.getValidSession();
-    return this.runLockedSync(session.accountNumber, 'full_date', statementDate, async (state, summary) => {
+    const accountNumber = await this.resolveSyncAccountNumber();
+    return this.runLockedSync(accountNumber, 'full_date', statementDate, async (state, summary) => {
+      const session = await this.authService.getValidSession();
       await this.fetchAndProcessPages(session.accountNumber, statementDate, summary, (page) =>
         this.statementClient.getTransactionsStatement({
           accountNumber: session.accountNumber,
@@ -258,50 +320,75 @@ export class SberStatementPollerService implements OnModuleDestroy {
       return;
     }
 
+    const operationId = (tx.id ?? '').trim();
+    if (!operationId) {
+      this.logger.warn('Пропущена входящая операция выписки Сбера без идентификатора id');
+      return;
+    }
+
     summary.creditProcessed += 1;
 
-    const existingNotice = await this.noticeLog.find({
-      provider: 'sberpoll',
-      data: { operationId: tx.id },
-    });
+    const existingNotice = await this.noticeLog.find(buildNoticeLookup(operationId));
     if (existingNotice) {
       summary.duplicateCount += 1;
       return;
     }
 
-    await this.matchAndSettleCreditTransaction(accountNumber, tx, summary);
+    await this.matchAndSettleCreditTransaction(accountNumber, { ...tx, id: operationId }, summary);
   }
 
-  /** Ручной разбор спорного поступления кассиром или председателем. */
+  /** Ручной разбор спорного поступления кассиром или председателем (с защитой от гонок). */
   async resolveUnmatchedTransaction(params: {
     id: string;
     action: SberpollResolveUnmatchedAction;
     paymentHash?: string | null;
     resolvedBy: string;
   }): Promise<SberpollUnmatchedTransactionRecord> {
-    const record = await this.repository.findUnmatchedById(params.id);
-    if (!record) {
-      throw DomainError.notFound('SBERPOLL_UNMATCHED_NOT_FOUND', { id: params.id });
-    }
-    if (record.status !== SberpollUnmatchedStatus.OPEN) {
-      throw DomainError.badRequest('SBERPOLL_UNMATCHED_ALREADY_RESOLVED', { id: params.id });
-    }
+    const run = async (): Promise<SberpollUnmatchedTransactionRecord> => {
+      const record = await this.repository.findUnmatchedById(params.id);
+      if (!record) {
+        throw DomainError.notFound('SBERPOLL_UNMATCHED_NOT_FOUND', { id: params.id });
+      }
+      if (record.status !== SberpollUnmatchedStatus.OPEN) {
+        throw DomainError.badRequest('SBERPOLL_UNMATCHED_ALREADY_RESOLVED', { id: params.id });
+      }
 
-    if (params.action === SberpollResolveUnmatchedAction.IGNORE) {
-      const updated = await this.repository.updateUnmatched(record.id, {
-        status: SberpollUnmatchedStatus.IGNORED,
-        resolved_by: params.resolvedBy,
-        resolved_at: new Date(),
-      });
-      return updated!;
-    }
+      if (params.action === SberpollResolveUnmatchedAction.IGNORE) {
+        const updated = await this.repository.updateUnmatchedIfOpen(record.id, {
+          status: SberpollUnmatchedStatus.IGNORED,
+          resolved_by: params.resolvedBy,
+          resolved_at: new Date(),
+        });
+        if (!updated) {
+          throw DomainError.badRequest('SBERPOLL_UNMATCHED_ALREADY_RESOLVED', { id: params.id });
+        }
+        return updated;
+      }
 
-    return this.linkUnmatchedToPayment(record, params.paymentHash ?? '', params.resolvedBy);
+      return this.linkUnmatchedToPayment(record, params.paymentHash ?? '', params.resolvedBy);
+    };
+
+    return typeof this.repository.withUnmatchedLock === 'function'
+      ? this.repository.withUnmatchedLock(params.id, run)
+      : run();
   }
 
   private async isConfiguredForPolling(): Promise<boolean> {
+    if (this.extensionRepository) {
+      const ext = await this.extensionRepository.findByName('sberpoll');
+      if (!ext?.enabled) return false;
+    }
     const creds = await this.repository.findCredentials(this.coopname);
-    return Boolean(creds?.sber_account_number && creds.sber_p12_enc && creds.sber_access_token_enc);
+    return isSberpollCredentialsConfigured(creds);
+  }
+
+  private async resolveSyncAccountNumber(): Promise<string> {
+    if (typeof this.repository.findCredentials === 'function') {
+      const creds = await this.repository.findCredentials(this.coopname);
+      if (creds?.sber_account_number) return creds.sber_account_number;
+    }
+    const session = await this.authService.getValidSession();
+    return session.accountNumber;
   }
 
   private async runLockedSync(
@@ -341,12 +428,13 @@ export class SberStatementPollerService implements OnModuleDestroy {
     let page = 1;
     let latestModifyDate: string | null = null;
 
-    for (;;) {
+    while (page <= MAX_STATEMENT_PAGES) {
       const data = await fetchPage(page);
       summary.pagesFetched += 1;
       if (data.lastModifyDate) latestModifyDate = data.lastModifyDate;
 
-      for (const tx of data.transactions ?? []) {
+      const txs = data.transactions ?? [];
+      for (const tx of txs) {
         await this.processTransaction(accountNumber, tx, summary);
       }
 
@@ -357,8 +445,12 @@ export class SberStatementPollerService implements OnModuleDestroy {
       });
 
       const hasNextLink = Boolean(data._links?.some((link) => link.rel === 'next'));
-      if (!hasNextLink) break;
+      if (!hasNextLink || (page > 1 && txs.length === 0)) break;
       page += 1;
+    }
+
+    if (page > MAX_STATEMENT_PAGES) {
+      this.logger.warn(`Достигнут лимит страниц выписки (${MAX_STATEMENT_PAGES}) для счёта ***${accountNumber.slice(-4)}`);
     }
 
     return latestModifyDate;
@@ -369,35 +461,32 @@ export class SberStatementPollerService implements OnModuleDestroy {
     tx: SberStatementTransactionV2,
     summary: SberpollSyncSummary
   ): Promise<void> {
-    const amount = Number.parseFloat(tx.amountRub?.amount ?? '0');
-    const currency = (tx.amountRub?.currencyName ?? 'RUB').toUpperCase();
+    const amount = parsePositiveAmount(tx.amountRub?.amount);
+    const currency = (tx.amountRub?.currencyName ?? '').trim().toUpperCase();
     const marker = extractPaymentMarker(tx.paymentPurpose ?? '');
 
+    if (!currency) {
+      await this.addUnmatched(accountNumber, tx, amount, 'UNKNOWN', marker, SberpollUnmatchedReasonCode.CURRENCY_MISMATCH, null, summary);
+      return;
+    }
+    if (!Number.isFinite(amount)) {
+      await this.addUnmatched(accountNumber, tx, 0, currency, marker, SberpollUnmatchedReasonCode.AMOUNT_MISMATCH, null, summary);
+      return;
+    }
     if (!marker) {
-      await this.recordUnmatched(accountNumber, tx, amount, currency, null, SberpollUnmatchedReasonCode.NO_MARKER, null);
-      summary.unmatchedCount += 1;
+      await this.addUnmatched(accountNumber, tx, amount, currency, null, SberpollUnmatchedReasonCode.NO_MARKER, null, summary);
       return;
     }
 
     const payment = await this.findPendingIncomingPaymentByMarker(marker);
     if (!payment?.id) {
-      await this.recordUnmatched(
-        accountNumber,
-        tx,
-        amount,
-        currency,
-        marker,
-        SberpollUnmatchedReasonCode.PAYMENT_NOT_FOUND,
-        null
-      );
-      summary.unmatchedCount += 1;
+      await this.addUnmatched(accountNumber, tx, amount, currency, marker, SberpollUnmatchedReasonCode.PAYMENT_NOT_FOUND, null, summary);
       return;
     }
 
     const mismatchReason = this.validateCurrencyAndAmount(currency, amount, payment);
     if (mismatchReason) {
-      await this.recordUnmatched(accountNumber, tx, amount, currency, marker, mismatchReason, payment.id);
-      summary.unmatchedCount += 1;
+      await this.addUnmatched(accountNumber, tx, amount, currency, marker, mismatchReason, payment.id, summary);
       return;
     }
 
@@ -405,15 +494,29 @@ export class SberStatementPollerService implements OnModuleDestroy {
     summary.matchedCount += 1;
   }
 
+  private async addUnmatched(
+    accountNumber: string,
+    tx: SberStatementTransactionV2,
+    amount: number,
+    currency: string,
+    marker: string | null,
+    reason: SberpollUnmatchedReasonCode,
+    candidatePaymentId: string | null,
+    summary: SberpollSyncSummary
+  ): Promise<void> {
+    await this.recordUnmatched(accountNumber, tx, amount, currency, marker, reason, candidatePaymentId);
+    summary.unmatchedCount += 1;
+  }
+
   private validateCurrencyAndAmount(
     currency: string,
     amount: number,
     payment: InnerPayment
   ): SberpollUnmatchedReasonCode | null {
-    if (checkPaymentSymbol(currency, payment.symbol).status === 'error') {
+    if (!currency || checkPaymentSymbol(currency, payment.symbol).status === 'error') {
       return SberpollUnmatchedReasonCode.CURRENCY_MISMATCH;
     }
-    if (checkPaymentAmount(amount, payment.quantity, this.tolerancePercent).status === 'error') {
+    if (!Number.isFinite(amount) || amount <= 0 || checkPaymentAmount(amount, payment.quantity, this.tolerancePercent).status === 'error') {
       return SberpollUnmatchedReasonCode.AMOUNT_MISMATCH;
     }
     return null;
@@ -437,14 +540,25 @@ export class SberStatementPollerService implements OnModuleDestroy {
       throw DomainError.badRequest('SBERPOLL_PAYMENT_NOT_PENDING', { hash });
     }
 
-    const existingNotice = await this.noticeLog.find({
-      provider: 'sberpoll',
-      data: { operationId: record.operation_id },
+    // Сначала атомарно фиксируем статус OPEN -> RESOLVED, чтобы исключить гонку двух кассиров.
+    const updated = await this.repository.updateUnmatchedIfOpen(record.id, {
+      status: SberpollUnmatchedStatus.RESOLVED,
+      candidate_payment_id: payment.id,
+      resolved_by: resolvedBy,
+      resolved_at: new Date(),
     });
+    if (!updated) {
+      throw DomainError.badRequest('SBERPOLL_UNMATCHED_ALREADY_RESOLVED', { id: record.id });
+    }
+
+    await this.payments.update(payment.id, { status: PaymentStatus.PAID });
+
+    const existingNotice = await this.noticeLog.find(buildNoticeLookup(record.operation_id));
     if (!existingNotice) {
       await this.noticeLog.record({
         provider: 'sberpoll',
         data: {
+          object: { id: record.operation_id },
           operationId: record.operation_id,
           amount: record.amount,
           currency: record.currency,
@@ -455,22 +569,11 @@ export class SberStatementPollerService implements OnModuleDestroy {
       });
     }
 
-    await this.payments.update(payment.id, { status: PaymentStatus.PAID });
-    await this.messageChannel.publish(`${this.coopname}:orderStatusUpdate`, {
-      id: payment.id,
-      status: PaymentStatus.PAID,
-    });
-
-    const updated = await this.repository.updateUnmatched(record.id, {
-      status: SberpollUnmatchedStatus.RESOLVED,
-      candidate_payment_id: payment.id,
-      resolved_by: resolvedBy,
-      resolved_at: new Date(),
-    });
+    await this.publishOrderPaidSafe(payment.id);
     this.logger.info(
       `Несопоставленное поступление ${record.operation_id} привязано к платежу ${payment.id} пользователем ${resolvedBy}`
     );
-    return updated!;
+    return updated;
   }
 
   private async findPendingIncomingPaymentByMarker(marker: string): Promise<InnerPayment | null> {
@@ -492,6 +595,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
 
   private async searchPendingPaymentsByMarker(marker: string): Promise<InnerPayment | null> {
     const normalized = marker.toUpperCase();
+    const allowHashPrefix = normalized.length >= 8;
     for (let page = 1; page <= 5; page += 1) {
       const pendingPage = await this.payments.list(
         { direction: PaymentDirection.INCOMING, status: PaymentStatus.PENDING },
@@ -501,7 +605,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
         const memoMarker = extractPaymentMarker(p.memo);
         return (
           (memoMarker && memoMarker.toUpperCase() === normalized) ||
-          Boolean(p.hash && p.hash.toUpperCase().startsWith(normalized))
+          Boolean(allowHashPrefix && p.hash && p.hash.toUpperCase().startsWith(normalized))
         );
       });
       if (found) return found;
@@ -511,9 +615,13 @@ export class SberStatementPollerService implements OnModuleDestroy {
   }
 
   private async confirmPaymentPaid(paymentId: string, tx: SberStatementTransactionV2): Promise<void> {
+    // Сначала переводим платёж в PAID: при сбое БД operationId не запишется в журнал уведомлений,
+    // и следующий опрос безопасно повторит зачисление.
+    await this.payments.update(paymentId, { status: PaymentStatus.PAID });
     await this.noticeLog.record({
       provider: 'sberpoll',
       data: {
+        object: { id: tx.id },
         operationId: tx.id,
         transactionDate: tx.transactionDate,
         amount: tx.amountRub?.amount,
@@ -522,12 +630,19 @@ export class SberStatementPollerService implements OnModuleDestroy {
         paymentId,
       },
     });
-    await this.payments.update(paymentId, { status: PaymentStatus.PAID });
-    await this.messageChannel.publish(`${this.coopname}:orderStatusUpdate`, {
-      id: paymentId,
-      status: PaymentStatus.PAID,
-    });
+    await this.publishOrderPaidSafe(paymentId);
     this.logger.info(`Платёж ${paymentId} подтверждён по банковской операции ${tx.id}`);
+  }
+
+  private async publishOrderPaidSafe(paymentId: string): Promise<void> {
+    try {
+      await this.messageChannel.publish(`${this.coopname}:orderStatusUpdate`, {
+        id: paymentId,
+        status: PaymentStatus.PAID,
+      });
+    } catch (err: unknown) {
+      this.logger.warn(`Не удалось опубликовать orderStatusUpdate для платежа ${paymentId}: ${this.formatError(err)}`);
+    }
   }
 
   private async recordUnmatched(
@@ -560,20 +675,21 @@ export class SberStatementPollerService implements OnModuleDestroy {
   }
 
   private async recordSyncError(accountNumber: string, prevFailures: number, err: unknown): Promise<void> {
-    const code = err instanceof DomainError ? err.code : this.formatError(err).slice(0, 120);
+    const errorCode = err instanceof DomainError ? err.code : 'SBERPOLL_SYNC_FAILED';
     const existing = await this.repository.findSyncState(accountNumber);
     await this.repository.saveSyncState({
       account_number: accountNumber,
       last_modify_date: existing?.last_modify_date ?? null,
       last_full_reconcile_date: existing?.last_full_reconcile_date ?? null,
       last_success_at: existing?.last_success_at ?? null,
-      last_error_code: code,
+      last_error_code: errorCode,
       last_error_at: new Date(),
       consecutive_failures: prevFailures + 1,
     });
   }
 
   private formatError(err: unknown): string {
-    return sanitizeSberSecretText(err instanceof Error ? err.message : String(err));
+    const raw = err instanceof Error ? err.message : String(err);
+    return sanitizeSberSecretText(raw);
   }
 }

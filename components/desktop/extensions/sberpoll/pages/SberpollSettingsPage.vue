@@ -248,12 +248,15 @@ function openCredentialsEditor(): void {
 
 async function savePollInterval(): Promise<void> {
   if (!status.value) return;
+  const parsed = Math.round(Number(pollIntervalMinutes.value));
+  const clamped = Number.isFinite(parsed) ? Math.max(1, Math.min(59, parsed)) : 5;
+  pollIntervalMinutes.value = clamped;
   savingInterval.value = true;
   try {
     const updated = await sberpollApi.configureCredentials({
       env: status.value.env,
       accountNumber: status.value.accountNumber,
-      pollIntervalMinutes: Number(pollIntervalMinutes.value) || 5,
+      pollIntervalMinutes: clamped,
     });
     applyStatus(updated);
     SuccessAlert(t('sberpoll.settingsPage.savedSuccess'));
@@ -333,7 +336,14 @@ function openPaymentsRegistry(): void {
   void router.push({ name: 'sberpoll-payments', params: { coopname: coopname.value } });
 }
 
-useLiveReload([{ code: 'sberpoll', table: 'sberpoll_unmatched_transactions' }], fetchStatus);
+useLiveReload(
+  [
+    { code: 'sberpoll', table: 'sberpoll_credentials' },
+    { code: 'sberpoll', table: 'sberpoll_sync_state' },
+    { code: 'sberpoll', table: 'sberpoll_unmatched_transactions' },
+  ],
+  fetchStatus,
+);
 
 onMounted(() => {
   void fetchStatus();

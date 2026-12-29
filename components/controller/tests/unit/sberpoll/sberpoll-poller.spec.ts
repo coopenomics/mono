@@ -61,8 +61,9 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
         return true;
       }),
       findUnmatchedById: jest.fn(async (id: string) => unmatchedRows.find((r) => r.id === id) ?? null),
-      updateUnmatched: jest.fn(async (id: string, patch: any) => {
-        const idx = unmatchedRows.findIndex((r) => r.id === id);
+      withUnmatchedLock: jest.fn(async (_id: string, work: () => Promise<any>) => work()),
+      updateUnmatchedIfOpen: jest.fn(async (id: string, patch: any) => {
+        const idx = unmatchedRows.findIndex((r) => r.id === id && r.status === SberpollUnmatchedStatus.OPEN);
         if (idx >= 0) {
           unmatchedRows[idx] = { ...unmatchedRows[idx], ...patch };
           return unmatchedRows[idx];
@@ -99,13 +100,20 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
       }),
     };
 
+    // Повторяем реальный контракт IpnKyselyRepository.findOne: фильтр строго по data.object.id;
+    // если object.id не передан — возвращается первая запись провайдера (что ломало бы все последующие платежи).
     const noticeLog = {
       find: jest.fn(async (criteria: any) => {
-        const opId = criteria?.data?.operationId;
-        return opId && notices.has(opId) ? { provider: 'sberpoll', data: { operationId: opId } } : null;
+        const objId = criteria?.data?.object?.id;
+        if (!objId) {
+          const first = notices.values().next().value;
+          return first ? { provider: 'sberpoll', data: { object: { id: first } } } : null;
+        }
+        return notices.has(objId) ? { provider: 'sberpoll', data: { object: { id: objId } } } : null;
       }),
       record: jest.fn(async (notice: any) => {
-        if (notice?.data?.operationId) notices.add(notice.data.operationId);
+        const objId = notice?.data?.object?.id;
+        if (objId) notices.add(objId);
         return notice;
       }),
     };
@@ -157,7 +165,7 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
     };
   }
 
-  it('зачисляет корректную CREDIT-операцию, пропускает DEBIT и повтор по operationId', async () => {
+  it('зачисляет несколько разных CREDIT-операций подряд (data.object.id), пропускает DEBIT и повтор', async () => {
     const h = createHarness();
     h.statementClient.getTransactionsStatement.mockResolvedValue({
       _links: [],
@@ -165,6 +173,7 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
         makeTx({ id: 'op-debit', direction: SberStatementDirection.DEBIT }),
         makeTx({ id: 'op-ok-1' }),
         makeTx({ id: 'op-ok-1' }), // повтор той же операции
+        makeTx({ id: 'op-ok-2' }), // вторая уникальная операция не должна пропускаться как дубль
       ],
     });
 
@@ -172,15 +181,14 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
 
     expect(summary.skipped).toBe(false);
     expect(summary.debitSkippedCount).toBe(1);
-    expect(summary.matchedCount).toBe(1);
+    expect(summary.matchedCount).toBe(2);
     expect(summary.duplicateCount).toBe(1);
     expect(summary.unmatchedCount).toBe(0);
-    expect(h.paymentUpdates).toEqual([{ id: 'pay-1', data: { status: PaymentStatus.PAID } }]);
-    expect(h.publishedMessages).toHaveLength(1);
-    expect(h.publishedMessages[0].payload).toEqual({ id: 'pay-1', status: PaymentStatus.PAID });
+    expect(h.paymentUpdates).toHaveLength(2);
+    expect(h.publishedMessages).toHaveLength(2);
   });
 
-  it('не переводит платёж в FAILED при расхождении суммы или валюты, а пишет в sberpoll_unmatched_transactions', async () => {
+  it('не переводит платёж в FAILED при невалидной сумме (NaN/пусто), отсутствии валюты или расхождении', async () => {
     const h = createHarness();
     h.statementClient.getIncrementStatement.mockResolvedValue({
       _links: [],
@@ -188,18 +196,22 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
       transactions: [
         makeTx({ id: 'op-no-marker', paymentPurpose: 'Перевод от Иванова' }),
         makeTx({ id: 'op-wrong-sum', amountRub: { amount: '1400.00', currencyName: 'RUB' } }),
+        makeTx({ id: 'op-nan-sum', amountRub: { amount: '', currencyName: 'RUB' } }),
         makeTx({ id: 'op-wrong-cur', amountRub: { amount: '1500.50', currencyName: 'USD' } }),
+        makeTx({ id: 'op-no-cur', amountRub: { amount: '1500.50' } }),
       ],
     });
 
     const summary = await h.service.syncIncremental();
 
     expect(summary.matchedCount).toBe(0);
-    expect(summary.unmatchedCount).toBe(3);
+    expect(summary.unmatchedCount).toBe(5);
     expect(h.paymentUpdates).toHaveLength(0);
     expect(h.unmatchedRows.map((r) => r.reason_code)).toEqual([
       SberpollUnmatchedReasonCode.NO_MARKER,
       SberpollUnmatchedReasonCode.AMOUNT_MISMATCH,
+      SberpollUnmatchedReasonCode.AMOUNT_MISMATCH,
+      SberpollUnmatchedReasonCode.CURRENCY_MISMATCH,
       SberpollUnmatchedReasonCode.CURRENCY_MISMATCH,
     ]);
   });

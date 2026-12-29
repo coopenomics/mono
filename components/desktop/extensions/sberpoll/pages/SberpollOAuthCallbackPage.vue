@@ -43,37 +43,46 @@ function goToSettings(): void {
   void router.replace(coopname ? { name: 'sberpoll-settings', params: { coopname } } : { name: 'sberpoll-settings' });
 }
 
-async function finishOAuthExchange(): Promise<void> {
-  const bankError = typeof route.query.error === 'string' ? route.query.error : '';
-  const bankErrorDesc =
-    typeof route.query.error_description === 'string' ? route.query.error_description : '';
-  if (bankError) {
-    errorText.value = t('sberpoll.oauthCallback.bankError', {
-      detail: bankErrorDesc || bankError,
-    });
-    processing.value = false;
-    return;
-  }
+function readQueryParam(name: string): string {
+  const val = route.query[name];
+  return typeof val === 'string' ? val.trim() : '';
+}
 
-  const code = typeof route.query.code === 'string' ? route.query.code.trim() : '';
-  const oauthState = typeof route.query.state === 'string' ? route.query.state.trim() : '';
+function parseCallbackParams(): { code: string; oauthState: string } | { error: string } {
+  const bankError = readQueryParam('error');
+  if (bankError) {
+    const detail = readQueryParam('error_description') || bankError;
+    return { error: t('sberpoll.oauthCallback.bankError', { detail }) };
+  }
+  const code = readQueryParam('code');
+  const oauthState = readQueryParam('state');
   if (!code || !oauthState) {
-    errorText.value = t('sberpoll.oauthCallback.missingParams');
+    return { error: t('sberpoll.oauthCallback.missingParams') };
+  }
+  return { code, oauthState };
+}
+
+async function finishOAuthExchange(): Promise<void> {
+  const parsed = parseCallbackParams();
+  if ('error' in parsed) {
+    errorText.value = parsed.error;
     processing.value = false;
     return;
   }
 
   try {
     const redirectUri = buildSberpollRedirectUri(currentCoopname());
-    await sberpollApi.completeOAuth({ code, oauthState, redirectUri });
-    // Обновляем гранты стола с сервера: после завершения настройки в меню сразу открывается «Реестр автоплатежей».
-    await desktopStore.loadDesktop();
-    SuccessAlert(t('sberpoll.oauthCallback.success'));
-    goToSettings();
+    await sberpollApi.completeOAuth({ code: parsed.code, oauthState: parsed.oauthState, redirectUri });
   } catch (err: unknown) {
     errorText.value = extractGraphQLErrorMessages(err);
     processing.value = false;
+    return;
   }
+
+  // Токены уже сохранены; сбой обновления грантов не отменяет успешную авторизацию.
+  await desktopStore.loadDesktop().catch(() => undefined);
+  SuccessAlert(t('sberpoll.oauthCallback.success'));
+  goToSettings();
 }
 
 onMounted(() => {

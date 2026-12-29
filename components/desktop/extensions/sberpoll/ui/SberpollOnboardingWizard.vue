@@ -224,6 +224,7 @@ const startingOAuth = ref(false);
 const p12InputRef = ref<HTMLInputElement | null>(null);
 const selectedFileName = ref('');
 const selectedP12Base64 = ref('');
+const readingFile = ref(false);
 const p12Passphrase = ref('');
 
 const form = reactive({
@@ -299,6 +300,7 @@ const certSummaryValue = computed(() => {
 });
 
 const canSubmitCredentials = computed(() => {
+  if (readingFile.value) return false;
   const accountOk = /^\d{20}$/.test(form.accountNumber.trim());
   const clientIdOk = Boolean(form.clientId.trim() || props.status?.hasClientId);
   const clientSecretOk = Boolean(form.clientSecret.trim() || props.status?.hasClientSecret);
@@ -358,10 +360,19 @@ function onP12FileChange(event: Event): void {
   const file = target.files?.[0];
   if (!file) return;
   selectedFileName.value = file.name;
+  selectedP12Base64.value = '';
+  readingFile.value = true;
   const reader = new FileReader();
   reader.onload = () => {
     const raw = typeof reader.result === 'string' ? reader.result : '';
     selectedP12Base64.value = raw.includes(',') ? raw.split(',')[1] : raw;
+    readingFile.value = false;
+  };
+  reader.onerror = () => {
+    readingFile.value = false;
+    selectedFileName.value = '';
+    selectedP12Base64.value = '';
+    FailAlert(t('sberpoll.onboarding.certRequiredHint'));
   };
   reader.readAsDataURL(file);
 }
@@ -375,6 +386,10 @@ async function saveCredentialsAndContinue(): Promise<void> {
       clientId: form.clientId.trim() || undefined,
       clientSecret: form.clientSecret.trim() || undefined,
     });
+    // Сразу сообщаем родителю о сохранённых ключах, даже если загрузка .p12 ниже вернёт ошибку пароля.
+    form.clientId = '';
+    form.clientSecret = '';
+    emit('updated', updated);
 
     if (selectedP12Base64.value) {
       updated = await sberpollApi.uploadCertificate({
@@ -384,11 +399,9 @@ async function saveCredentialsAndContinue(): Promise<void> {
       selectedP12Base64.value = '';
       selectedFileName.value = '';
       p12Passphrase.value = '';
+      emit('updated', updated);
     }
 
-    form.clientId = '';
-    form.clientSecret = '';
-    emit('updated', updated);
     SuccessAlert(t('sberpoll.settingsPage.savedSuccess'));
     activeStep.value = 'oauth';
   } catch (err: unknown) {

@@ -126,7 +126,7 @@ q-page.sberpoll-payments-page
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Zeus } from '@coopenomics/sdk';
 import {
   BaseBadge,
@@ -168,6 +168,7 @@ const loading = ref(false);
 const firstLoad = useFirstLoad(loading);
 const syncing = ref(false);
 const resolving = ref(false);
+let requestSeq = 0;
 
 const drawerOpen = ref(false);
 const selected = ref<ISberpollUnmatchedItem | null>(null);
@@ -220,13 +221,18 @@ function formatAmount(amount: number, currency: string): string {
 }
 
 async function fetchPage(page: number, append: boolean): Promise<void> {
+  const currentSeq = ++requestSeq;
   loading.value = true;
+  if (!append) {
+    items.value = [];
+  }
   try {
     const filter = activeTab.value === 'all' ? undefined : { status: activeTab.value };
     const res = await sberpollApi.loadUnmatchedTransactions({
       filter,
       options: { page, limit: PAGE_LIMIT, sortBy: 'created_at', sortOrder: 'DESC' },
     });
+    if (currentSeq !== requestSeq) return;
     items.value = append ? [...items.value, ...res.items] : res.items;
     totalCount.value = res.totalCount;
     currentPage.value = res.currentPage;
@@ -236,15 +242,19 @@ async function fetchPage(page: number, append: boolean): Promise<void> {
       if (updated) selected.value = updated;
     }
   } catch (err) {
-    FailAlert(err);
+    if (currentSeq === requestSeq) FailAlert(err);
   } finally {
-    loading.value = false;
+    if (currentSeq === requestSeq) loading.value = false;
   }
 }
 
 async function reload(): Promise<void> {
   await fetchPage(1, false);
 }
+
+onMounted(() => {
+  void reload();
+});
 
 async function loadMore(): Promise<void> {
   if (!hasMore.value || loading.value) return;
