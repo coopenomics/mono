@@ -1,177 +1,156 @@
 <template lang="pug">
-q-dialog(
-  :model-value='modelValue',
-  @update:model-value='$emit("update:modelValue", $event)',
-  persistent,
-  :maximized='true'
+BaseDialog.meet-wizard(
+  v-model='show',
+  :title='$t("meet.createMeetForm.title")',
+  :maximized='true',
+  :close-on-backdrop='false',
+  :close-on-escape='false'
 )
-  q-card.meet-wizard
-    //- ===== Шапка =====
-    header.meet-wizard__bar
-      .meet-wizard__bar-title {{ $t('meet.createMeetForm.title') }}
-      q-btn(
-        flat,
-        round,
-        dense,
-        icon='close',
-        :aria-label='$t("common.action.close")',
-        :disable='loading',
-        @click='$emit("update:modelValue", false)'
-      )
+  .meet-wizard__col
+    p.meet-wizard__intro
+      | {{ $t('meet.createMeetForm.introLine1') }}
+      | {{ $t('meet.createMeetForm.introLine2') }}
+      | {{ $t('meet.createMeetForm.introLine3') }}
+      | {{ $t('meet.createMeetForm.introLine4') }}
 
-    //- ===== Тело: степпер + контент шага =====
-    .meet-wizard__body
-      .meet-wizard__col
-        p.meet-wizard__intro
-          | {{ $t('meet.createMeetForm.introLine1') }}
-          | {{ $t('meet.createMeetForm.introLine2') }}
-          | {{ $t('meet.createMeetForm.introLine3') }}
-          | {{ $t('meet.createMeetForm.introLine4') }}
+    VerticalStepper(
+      :steps='steps',
+      :active-key='activeKey',
+      :completed='completedKeys',
+      @change='goToStep'
+    )
+      template(#active='{ step }')
+        //- ---------- Шаг 1: Параметры ----------
+        BaseForm.meet-wizard__step(v-if='step.key === "basics"', ref='basicsForm', greedy)
+          BaseSelect(
+            v-model='formData.type',
+            :options='meetTypeOptions',
+            :label='$t("meet.createMeetForm.typeLabel")',
+            :rules='[(v) => !!v || $t("meet.createMeetForm.typeRequired")]'
+          )
+          UserSearchSelector(
+            v-model='formData.presider',
+            v-model:display-name='presiderName',
+            :label='$t("meet.createMeetForm.presiderLabel")',
+            outlined,
+            :rules='[(v) => !!v || $t("meet.createMeetForm.presiderRequired")]'
+          )
+          UserSearchSelector(
+            v-model='formData.secretary',
+            v-model:display-name='secretaryName',
+            :label='$t("meet.createMeetForm.secretaryLabel")',
+            outlined,
+            :rules='[(v) => !!v || $t("meet.createMeetForm.secretaryRequired")]'
+          )
+          .meet-wizard__dates
+            BaseInput(
+              v-model='formData.open_at',
+              :label='$t(`meet.createMeetForm.openAtLabel`, { timezone: timezoneLabel })',
+              type='datetime-local',
+              stack-label,
+              :rules='[(v) => !!v || $t("meet.createMeetForm.openAtRequired")]'
+            )
+            BaseInput(
+              v-model='formData.close_at',
+              :label='$t(`meet.createMeetForm.closeAtLabel`, { timezone: timezoneLabel })',
+              type='datetime-local',
+              stack-label,
+              :rules='[(v) => !!v || $t("meet.createMeetForm.closeAtRequired")]'
+            )
+          BaseInput(
+            v-model='formData.details',
+            :label='$t("meet.createMeetForm.detailsLabel")',
+            :hint='$t("meet.createMeetForm.detailsHint")',
+            type='textarea',
+            autogrow,
+            :maxlength='maxMeetDetailsLength',
+            counter,
+            :rules='[validateMeetDetailsLength]'
+          )
 
-        VerticalStepper(
-          :steps='steps',
-          :active-key='activeKey',
-          :completed='completedKeys',
-          @change='goToStep'
-        )
-          template(#active='{ step }')
-            //- ---------- Шаг 1: Параметры ----------
-            q-form.meet-wizard__step(v-if='step.key === "basics"', ref='basicsForm', greedy)
-              q-select(
-                v-model='formData.type',
-                :options='meetTypeOptions',
-                :label='$t("meet.createMeetForm.typeLabel")',
-                outlined,
-                emit-value,
-                map-options,
-                :rules='[(v) => !!v || $t("meet.createMeetForm.typeRequired")]'
+        //- ---------- Шаг 2: Повестка ----------
+        BaseForm.meet-wizard__step(v-else-if='step.key === "agenda"', ref='agendaForm', greedy)
+          .meet-wizard__agenda-empty(v-if='!agendaPoints.length')
+            | {{ $t('meet.createMeetForm.agendaEmpty') }}
+          .meet-agenda-card(v-for='(point, index) in agendaPoints', :key='index')
+            .meet-agenda-card__head
+              span.meet-agenda-card__num {{ $t('meet.createMeetForm.agendaPointNumber', { index: index + 1 }) }}
+              BaseButton(
+                v-if='agendaPoints.length > 1',
+                variant='ghost',
+                size='sm',
+                icon-only,
+                :aria-label='$t("meet.createMeetForm.removeQuestion")',
+                @click='removeAgendaPoint(index)'
               )
-              UserSearchSelector(
-                v-model='formData.presider',
-                v-model:display-name='presiderName',
-                :label='$t("meet.createMeetForm.presiderLabel")',
-                outlined,
-                :rules='[(v) => !!v || $t("meet.createMeetForm.presiderRequired")]'
-              )
-              UserSearchSelector(
-                v-model='formData.secretary',
-                v-model:display-name='secretaryName',
-                :label='$t("meet.createMeetForm.secretaryLabel")',
-                outlined,
-                :rules='[(v) => !!v || $t("meet.createMeetForm.secretaryRequired")]'
-              )
-              .meet-wizard__dates
-                q-input(
-                  v-model='formData.open_at',
-                  :label='$t(`meet.createMeetForm.openAtLabel`, { timezone: timezoneLabel })',
-                  type='datetime-local',
-                  outlined,
-                  stack-label,
-                  :rules='[(v) => !!v || $t("meet.createMeetForm.openAtRequired")]'
-                )
-                q-input(
-                  v-model='formData.close_at',
-                  :label='$t(`meet.createMeetForm.closeAtLabel`, { timezone: timezoneLabel })',
-                  type='datetime-local',
-                  outlined,
-                  stack-label,
-                  :rules='[(v) => !!v || $t("meet.createMeetForm.closeAtRequired")]'
-                )
-              q-input(
-                v-model='formData.details',
-                :label='$t("meet.createMeetForm.detailsLabel")',
-                :hint='$t("meet.createMeetForm.detailsHint")',
-                type='textarea',
-                outlined,
-                autogrow,
-                :maxlength='maxMeetDetailsLength',
-                counter,
-                :rules='[validateMeetDetailsLength]'
-              )
+                template(#icon-left)
+                  q-icon(name='delete_outline', size='16px')
+                template(#menu)
+                  q-tooltip {{ $t('meet.createMeetForm.removeQuestion') }}
+            BaseInput(
+              v-model='point.title',
+              :label='$t("meet.createMeetForm.questionLabel")',
+              type='textarea',
+              autogrow,
+              :rules='[(v) => !!v || $t("meet.createMeetForm.questionRequired")]'
+            )
+            BaseInput(
+              v-model='point.decision',
+              :label='$t("meet.createMeetForm.decisionLabel")',
+              type='textarea',
+              autogrow,
+              :rules='[(v) => !!v || $t("meet.createMeetForm.decisionRequired")]'
+            )
+            BaseInput(
+              v-model='point.context',
+              :label='$t("meet.createMeetForm.contextLabel")',
+              type='textarea',
+              autogrow
+            )
+          .meet-wizard__add
+            BaseButton(variant='ghost', size='sm', @click='addAgendaPoint')
+              template(#icon-left)
+                q-icon(name='add', size='16px')
+              span.q-ml-sm {{ $t('meet.createMeetForm.addQuestion') }}
 
-            //- ---------- Шаг 2: Повестка ----------
-            q-form.meet-wizard__step(v-else-if='step.key === "agenda"', ref='agendaForm', greedy)
-              .meet-wizard__agenda-empty(v-if='!agendaPoints.length')
-                | {{ $t('meet.createMeetForm.agendaEmpty') }}
-              .meet-agenda-card(v-for='(point, index) in agendaPoints', :key='index')
-                .meet-agenda-card__head
-                  span.meet-agenda-card__num {{ $t('meet.createMeetForm.agendaPointNumber', { index: index + 1 }) }}
-                  q-btn(
-                    v-if='agendaPoints.length > 1',
-                    flat,
-                    dense,
-                    round,
-                    size='sm',
-                    icon='delete_outline',
-                    :aria-label='$t("meet.createMeetForm.removeQuestion")',
-                    @click='removeAgendaPoint(index)'
-                  )
-                q-input(
-                  v-model='point.title',
-                  :label='$t("meet.createMeetForm.questionLabel")',
-                  outlined,
-                  type='textarea',
-                  autogrow,
-                  :rules='[(v) => !!v || $t("meet.createMeetForm.questionRequired")]'
-                )
-                q-input(
-                  v-model='point.decision',
-                  :label='$t("meet.createMeetForm.decisionLabel")',
-                  outlined,
-                  type='textarea',
-                  autogrow,
-                  :rules='[(v) => !!v || $t("meet.createMeetForm.decisionRequired")]'
-                )
-                q-input(
-                  v-model='point.context',
-                  :label='$t("meet.createMeetForm.contextLabel")',
-                  outlined,
-                  type='textarea',
-                  autogrow
-                )
-              .meet-wizard__add
-                BaseButton(variant='ghost', size='sm', @click='addAgendaPoint')
-                  q-icon(name='add', size='16px')
-                  span.q-ml-sm {{ $t('meet.createMeetForm.addQuestion') }}
+        //- ---------- Шаг 3: Проверка ----------
+        .meet-wizard__step(v-else-if='step.key === "review"')
+          .meet-review
+            .meet-review__row
+              span.meet-review__label {{ $t('meet.createMeetForm.typeLabel') }}
+              span.meet-review__value {{ selectedTypeLabel }}
+            .meet-review__row
+              span.meet-review__label {{ $t('meet.createMeetForm.presiderReviewLabel') }}
+              span.meet-review__value {{ presiderName || formData.presider || '—' }}
+            .meet-review__row
+              span.meet-review__label {{ $t('meet.createMeetForm.secretaryReviewLabel') }}
+              span.meet-review__value {{ secretaryName || formData.secretary || '—' }}
+            .meet-review__row
+              span.meet-review__label {{ $t('meet.createMeetForm.openAtReviewLabel') }}
+              span.meet-review__value {{ formatLocal(formData.open_at) }}
+            .meet-review__row
+              span.meet-review__label {{ $t('meet.createMeetForm.closeAtReviewLabel') }}
+              span.meet-review__value {{ formatLocal(formData.close_at) }}
+            .meet-review__row(v-if='formData.details')
+              span.meet-review__label {{ $t('meet.createMeetForm.detailsReviewLabel') }}
+              span.meet-review__value {{ formData.details }}
+          .meet-review__agenda-title {{ $t('meet.createMeetForm.agendaCount', { count: agendaPoints.length }) }}
+          .meet-review__agenda
+            .meet-agenda-card(v-for='(p, i) in agendaPoints', :key='i')
+              .meet-agenda-card__head
+                span.meet-agenda-card__num {{ $t('meet.createMeetForm.agendaPointNumber', { index: i + 1 }) }}
+              .meet-review__field
+                span.meet-review__field-label {{ $t('meet.createMeetForm.questionLabel') }}
+                span.meet-review__field-value {{ p.title || '—' }}
+              .meet-review__field
+                span.meet-review__field-label {{ $t('meet.createMeetForm.decisionLabel') }}
+                span.meet-review__field-value {{ p.decision || '—' }}
+              .meet-review__field(v-if='p.context')
+                span.meet-review__field-label {{ $t('meet.createMeetForm.contextReviewLabel') }}
+                span.meet-review__field-value {{ p.context }}
 
-            //- ---------- Шаг 3: Проверка ----------
-            .meet-wizard__step(v-else-if='step.key === "review"')
-              .meet-review
-                .meet-review__row
-                  span.meet-review__label {{ $t('meet.createMeetForm.typeLabel') }}
-                  span.meet-review__value {{ selectedTypeLabel }}
-                .meet-review__row
-                  span.meet-review__label {{ $t('meet.createMeetForm.presiderReviewLabel') }}
-                  span.meet-review__value {{ presiderName || formData.presider || '—' }}
-                .meet-review__row
-                  span.meet-review__label {{ $t('meet.createMeetForm.secretaryReviewLabel') }}
-                  span.meet-review__value {{ secretaryName || formData.secretary || '—' }}
-                .meet-review__row
-                  span.meet-review__label {{ $t('meet.createMeetForm.openAtReviewLabel') }}
-                  span.meet-review__value {{ formatLocal(formData.open_at) }}
-                .meet-review__row
-                  span.meet-review__label {{ $t('meet.createMeetForm.closeAtReviewLabel') }}
-                  span.meet-review__value {{ formatLocal(formData.close_at) }}
-                .meet-review__row(v-if='formData.details')
-                  span.meet-review__label {{ $t('meet.createMeetForm.detailsReviewLabel') }}
-                  span.meet-review__value {{ formData.details }}
-              .meet-review__agenda-title {{ $t('meet.createMeetForm.agendaCount', { count: agendaPoints.length }) }}
-              .meet-review__agenda
-                .meet-agenda-card(v-for='(p, i) in agendaPoints', :key='i')
-                  .meet-agenda-card__head
-                    span.meet-agenda-card__num {{ $t('meet.createMeetForm.agendaPointNumber', { index: i + 1 }) }}
-                  .meet-review__field
-                    span.meet-review__field-label {{ $t('meet.createMeetForm.questionLabel') }}
-                    span.meet-review__field-value {{ p.title || '—' }}
-                  .meet-review__field
-                    span.meet-review__field-label {{ $t('meet.createMeetForm.decisionLabel') }}
-                    span.meet-review__field-value {{ p.decision || '—' }}
-                  .meet-review__field(v-if='p.context')
-                    span.meet-review__field-label {{ $t('meet.createMeetForm.contextReviewLabel') }}
-                    span.meet-review__field-value {{ p.context }}
-
-    //- ===== Подвал: навигация =====
-    footer.meet-wizard__foot
+  template(#footer)
+    .meet-wizard__foot
       BaseButton(
         v-if='activeKey === "basics"',
         variant='ghost',
@@ -184,7 +163,8 @@ q-dialog(
         :disabled='loading',
         @click='goBack'
       )
-        q-icon(name='arrow_back', size='16px')
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
         span.q-ml-sm {{ $t('common.action.back') }}
       q-space
       BaseButton(
@@ -193,21 +173,22 @@ q-dialog(
         @click='goNext'
       )
         span.q-mr-sm {{ $t('common.action.next') }}
-        q-icon(name='arrow_forward', size='16px')
+        template(#icon-right)
+          q-icon(name='arrow_forward', size='16px')
       BaseButton(
         v-else,
         variant='primary',
         :loading='loading',
         @click='handleSubmit'
       )
-        q-icon(name='campaign', size='16px')
+        template(#icon-left)
+          q-icon(name='campaign', size='16px')
         span.q-ml-sm {{ $t('meet.createMeetForm.submit') }}
 </template>
 
 <script setup lang="ts">
 import { reactive, computed, watch, ref } from 'vue';
 import { uiLocale, t } from 'src/shared/i18n';
-import type { QForm } from 'quasar';
 import { useAgendaPoints } from 'src/shared/hooks/useAgendaPoints';
 import {
   convertLocalDateToUTC,
@@ -219,7 +200,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { UserSearchSelector } from 'src/shared/ui';
 import { VerticalStepper } from 'src/shared/ui/domain/VerticalStepper';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper';
-import { BaseButton } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog, BaseForm, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import type { CreateMeetPreset } from './types';
 import type { AgendaPoint } from 'src/shared/hooks/useAgendaPoints';
@@ -240,6 +221,15 @@ const emit = defineEmits<{
   (e: 'create', data: any): void;
 }>();
 
+// Пока идёт отправка собрания, окно не закрывается крестиком.
+const show = computed({
+  get: () => props.modelValue,
+  set: (value: boolean) => {
+    if (!value && props.loading) return;
+    emit('update:modelValue', value);
+  },
+});
+
 const timezoneLabel = getTimezoneLabel();
 const session = useSessionStore();
 const system = useSystemStore();
@@ -253,8 +243,8 @@ const steps: StepperStep[] = [
 const activeKey = ref<string>('basics');
 const completedKeys = ref<string[]>([]);
 
-const basicsForm = ref<QForm | null>(null);
-const agendaForm = ref<QForm | null>(null);
+const basicsForm = ref<{ validate: () => Promise<boolean> } | null>(null);
+const agendaForm = ref<{ validate: () => Promise<boolean> } | null>(null);
 
 function markCompleted(key: string): void {
   if (!completedKeys.value.includes(key)) completedKeys.value.push(key);
@@ -412,37 +402,8 @@ const handleSubmit = () => {
 </script>
 
 <style lang="scss" scoped>
-.meet-wizard {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--p-canvas);
-}
-
-/* ===== Шапка ===== */
-.meet-wizard__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--p-3, 12px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-  background: var(--p-surface);
-  border-bottom: 1px solid var(--p-line);
-  flex-shrink: 0;
-}
-.meet-wizard__bar-title {
-  font-size: var(--p-fs-h6, 16px);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-/* ===== Тело ===== */
-.meet-wizard__body {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding: var(--p-6, 24px) var(--p-4, 16px);
-}
 .meet-wizard__col {
+  width: 100%;
   max-width: 680px;
   margin: 0 auto;
 }
@@ -476,7 +437,7 @@ const handleSubmit = () => {
   flex-direction: column;
   gap: var(--p-3, 12px);
   padding: var(--p-4, 16px);
-  background: var(--p-surface);
+  background: var(--p-surface-2);
   border: 1px solid var(--p-line);
   border-radius: var(--p-r-md, 12px);
 }
@@ -554,14 +515,11 @@ const handleSubmit = () => {
   white-space: pre-wrap;
 }
 
-/* ===== Подвал ===== */
+/* ===== Подвал: базовую рамку и отступы даёт BaseDialog ===== */
 .meet-wizard__foot {
   display: flex;
   align-items: center;
   gap: var(--p-2, 8px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-  background: var(--p-surface);
-  border-top: 1px solid var(--p-line);
-  flex-shrink: 0;
+  width: 100%;
 }
 </style>

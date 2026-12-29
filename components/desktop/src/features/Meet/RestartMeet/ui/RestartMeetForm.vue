@@ -1,123 +1,104 @@
 <template lang="pug">
-q-dialog(
-  :model-value='modelValue',
-  @update:model-value='$emit("update:modelValue", $event)',
-  persistent,
-  :maximized='true'
+BaseDialog.meet-restart(
+  v-model='show',
+  :title='$t("meet.restartMeetForm.title")',
+  :maximized='true',
+  :close-on-backdrop='false',
+  :close-on-escape='false'
 )
-  q-card
-    div
-      q-bar.bg-gradient-dark.text-white
-        span {{ $t('meet.restartMeetForm.title') }}
-        q-space
-        q-btn(
-          v-close-popup,
-          dense,
-          flat,
-          icon='close',
-          @click='$emit("update:modelValue", false)'
+  .meet-restart__col
+    p.meet-restart__intro
+      | {{ $t('meet.restartMeetForm.introLine1') }}
+      | {{ $t('meet.restartMeetForm.introLine2') }}
+
+    BaseForm.meet-restart__form(@submit='handleSubmit')
+      .meet-restart__subtitle {{ $t('meet.restartMeetForm.introLine3') }}
+
+      UserSearchSelector(
+        v-model='formData.new_presider',
+        :label='$t("meet.restartMeetForm.presiderLabel")',
+        outlined,
+        :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]'
+      )
+
+      UserSearchSelector(
+        v-model='formData.new_secretary',
+        :label='$t("meet.restartMeetForm.secretaryLabel")',
+        outlined,
+        :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]'
+      )
+
+      .meet-restart__dates
+        BaseInput(
+          v-model='formData.new_open_at',
+          :label='$t(`meet.restartMeetForm.openAtLabel`, { timezone: timezoneLabel })',
+          type='datetime-local',
+          stack-label,
+          :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]'
         )
-          q-tooltip {{ $t('common.action.close') }}
+        BaseInput(
+          v-model='formData.new_close_at',
+          :label='$t(`meet.restartMeetForm.closeAtLabel`, { timezone: timezoneLabel })',
+          type='datetime-local',
+          stack-label,
+          :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]'
+        )
 
-      .q-pa-sm.row.justify-center
-        .q-pa-md(style='max-width: 800px; width: 100%')
-          .text-caption.text-grey.q-mt-md {{ $t('meet.restartMeetForm.introLine1') }}
-            |
-            | {{ $t('meet.restartMeetForm.introLine2') }}
+      BaseInput(
+        v-model='formData.details',
+        :label='$t("meet.restartMeetForm.detailsLabel")',
+        type='textarea',
+        autogrow,
+        :maxlength='maxMeetDetailsLength',
+        counter,
+        :rules='[validateMeetDetailsLength]'
+      )
 
-          q-form.q-mt-md(@submit='handleSubmit')
-            .text-subtitle1.q-mb-sm {{ $t('meet.restartMeetForm.introLine3') }}
+      .meet-restart__agenda-title {{ $t('meet.restartMeetForm.agendaListTitle') }}
 
-            UserSearchSelector.q-mb-md(
-              v-model='formData.new_presider',
-              :label='$t("meet.restartMeetForm.presiderLabel")',
-              :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]',
-              dense,
-              standout='bg-teal text-white'
-            )
+      template(v-if='meetStore.currentMeet?.processing?.questions?.length')
+        .meet-form-agenda-item(
+          v-for='(question, index) in meetStore.currentMeet.processing.questions',
+          :key='index'
+        )
+          .row.items-start.no-wrap
+            .col-auto.q-mr-md
+              AgendaNumberAvatar(:number='index + 1')
+            .col.min-w-0
+              .meet-form-agenda-title {{ question.title }}
+              .meet-form-field-row.q-mb-xs
+                span.meet-form-field-label {{ $t('meet.restartMeetForm.decisionLabel') }}
+                span.meet-form-field-text {{ question.decision }}
+              .meet-form-field-row
+                span.meet-form-field-label {{ $t('meet.restartMeetForm.contextLabel') }}
+                span.meet-form-field-text(
+                  v-if='question.context',
+                  v-html='parseLinks(question.context)'
+                )
+                span.meet-form-field-text(v-else) —
 
-            UserSearchSelector.q-mb-md(
-              v-model='formData.new_secretary',
-              :label='$t("meet.restartMeetForm.secretaryLabel")',
-              :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]',
-              dense,
-              standout='bg-teal text-white'
-            )
+      BaseBanner.meet-restart__empty(v-else)
+        | {{ $t('meet.restartMeetForm.agendaEmpty') }}
 
-            q-input.q-mb-md(
-              v-model='formData.new_open_at',
-              :label='$t(`meet.restartMeetForm.openAtLabel`, { timezone: timezoneLabel })',
-              type='datetime-local',
-              :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]',
-              dense,
-              standout='bg-teal text-white'
-            )
-
-            q-input.q-mb-md(
-              v-model='formData.new_close_at',
-              :label='$t(`meet.restartMeetForm.closeAtLabel`, { timezone: timezoneLabel })',
-              type='datetime-local',
-              :rules='[(val) => !!val || $t("meet.restartMeetForm.requiredField")]',
-              dense,
-              standout='bg-teal text-white'
-            )
-
-            q-input.q-mb-md(
-              v-model='formData.details',
-              :label='$t("meet.restartMeetForm.detailsLabel")',
-              type='textarea',
-              autogrow,
-              :maxlength='maxMeetDetailsLength',
-              counter,
-              dense,
-              standout='bg-teal text-white',
-              :rules='[validateMeetDetailsLength]'
-            )
-
-            .text-subtitle1.q-mb-sm {{ $t('meet.restartMeetForm.agendaListTitle') }}
-
-            template(v-if='meetStore.currentMeet?.processing?.questions?.length')
-              .meet-form-agenda-item.q-mb-sm(
-                v-for='(question, index) in meetStore.currentMeet.processing.questions',
-                :key='index'
-              )
-                .row.items-start.no-wrap
-                  .col-auto.q-mr-md
-                    AgendaNumberAvatar(:number='index + 1')
-                  .col.min-w-0
-                    .text-body1.text-weight-medium.q-mb-sm {{ question.title }}
-                    .meet-form-field-row.q-mb-xs
-                      span.meet-form-field-label {{ $t('meet.restartMeetForm.decisionLabel') }}
-                      span.meet-form-field-text {{ question.decision }}
-                    .meet-form-field-row
-                      span.meet-form-field-label {{ $t('meet.restartMeetForm.contextLabel') }}
-                      span.meet-form-field-text(
-                        v-if='question.context',
-                        v-html='parseLinks(question.context)'
-                      )
-                      span.meet-form-field-text(v-else) —
-
-            .q-pa-sm.q-my-sm.bg-red-1.text-red-8.rounded-borders(v-else)
-              .text-center {{ $t('meet.restartMeetForm.agendaEmpty') }}
-
-          .q-mt-lg
-            q-btn(
-              flat,
-              :label='$t("common.action.cancel")',
-              @click='$emit("update:modelValue", false)',
-              :disable='loading'
-            )
-            q-btn.q-ml-sm(
-              color='primary',
-              :label='$t("meet.restartMeetForm.submit")',
-              @click='handleSubmit',
-              :loading='loading',
-              :disable='!meetStore.currentMeet?.processing?.questions?.length'
-            )
+  template(#footer)
+    .meet-restart__foot
+      BaseButton(
+        variant='ghost',
+        :disabled='loading',
+        @click='$emit("update:modelValue", false)'
+      ) {{ $t('common.action.cancel') }}
+      q-space
+      BaseButton(
+        variant='primary',
+        :loading='loading',
+        :disabled='!meetStore.currentMeet?.processing?.questions?.length',
+        @click='handleSubmit'
+      ) {{ $t('meet.restartMeetForm.submit') }}
 </template>
 
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
+import { BaseBanner, BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { useMeetStore } from 'src/entities/Meet';
 import {
   getCurrentLocalDateForForm,
@@ -144,6 +125,15 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
   (e: 'restart', data: any): void;
 }>();
+
+// Пока идёт перезапуск собрания, окно не закрывается крестиком.
+const show = computed({
+  get: () => props.modelValue,
+  set: (value: boolean) => {
+    if (!value && props.loading) return;
+    emit('update:modelValue', value);
+  },
+});
 
 const meetStore = useMeetStore();
 
@@ -222,43 +212,74 @@ const handleSubmit = () => {
 </script>
 
 <style lang="scss" scoped>
+.meet-restart__col {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+.meet-restart__intro {
+  margin: 0 0 var(--p-5, 20px);
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: var(--p-lh-body, 1.55);
+  color: var(--p-ink-2);
+}
+.meet-restart__subtitle {
+  font-size: var(--p-fs-h3, 15px);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+.meet-restart__dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--p-3, 12px);
+}
+@media (max-width: 600px) {
+  .meet-restart__dates {
+    grid-template-columns: 1fr;
+  }
+}
+.meet-restart__agenda-title {
+  font-size: var(--p-fs-h3, 15px);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+.meet-restart__empty {
+  text-align: center;
+}
 .meet-form-agenda-item {
-  background-color: rgba(0, 0, 0, 0.03);
-  border-radius: 12px;
-  padding: 16px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  padding: var(--p-4, 16px);
+  background-color: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md, 12px);
 }
-.meet-form-agenda-item:last-child {
-  margin-bottom: 0;
+.meet-form-agenda-title {
+  margin-bottom: var(--p-3, 12px);
+  font-size: var(--p-fs-body, 14px);
+  font-weight: 600;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
 }
-.body--dark .meet-form-agenda-item,
-.q-dark .meet-form-agenda-item {
-  background-color: color-mix(in srgb, var(--q-dark-page, #1f1c1c) 90%, var(--q-primary) 10%);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-}
-
 .meet-form-field-label {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  opacity: 0.65;
   margin-bottom: 2px;
+  font-size: var(--p-fs-meta, 12px);
+  color: var(--p-ink-2);
 }
-
-.meet-form-field-row .meet-form-field-label {
-  margin-bottom: 4px;
-}
-
 .meet-form-field-text {
-  font-size: 14px;
-  line-height: 1.45;
-  font-weight: 500;
-  word-break: break-word;
+  display: block;
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: var(--p-lh-body, 1.55);
+  color: var(--p-ink-1);
+  overflow-wrap: anywhere;
 }
-
 .meet-form-field-text :deep(a) {
   word-break: break-word;
+}
+/* ===== Подвал: базовую рамку и отступы даёт BaseDialog ===== */
+.meet-restart__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2, 8px);
+  width: 100%;
 }
 </style>
