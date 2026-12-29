@@ -18,8 +18,13 @@ void registrator::declinepay(name coopname, checksum256 registration_hash, std::
   
   Registrator::candidates_index candidates(_registrator, coopname.value);
   
-  auto candidate = candidates.find(exist_candidate -> username.value);
+  const eosio::name username = exist_candidate -> username;
+  auto candidate = candidates.find(username.value);
   
   candidates.erase(candidate);
+
+  // Кандидат закрыт до оплаты — возвращаем карточку к «можно подать заново»:
+  // reguser принимает только аккаунт с пустым типом, а тип проставлен ещё в reguser.
+  reset_account_card(username);
     
 }
