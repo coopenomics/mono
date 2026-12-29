@@ -13,13 +13,21 @@
  * @note Авторизация требуется от аккаунта: @p soviet или @p gateway
  */
 void registrator::declinexit(eosio::name coopname, checksum256 exit_hash, std::string reason) {
-  check_auth_and_get_payer_or_fail({_soviet, _gateway});
+  const eosio::name payer = check_auth_and_get_payer_or_fail({_soviet, _gateway});
 
   auto exist = Registrator::get_exit_by_hash(coopname, exit_hash);
   eosio::check(exist.has_value(), "Объект выхода не найден");
 
   Registrator::exits_index exits(_registrator, coopname.value);
   auto e = exits.find(exist->username.value);
+
+  if (payer == _soviet) {
+    eosio::check(e->status == "pending"_n,
+                 "REGISTRATOR_EXIT_NOT_PENDING: Совет может отклонить только ожидающее заявление на выход");
+  } else {
+    eosio::check(e->status == "authorized"_n,
+                 "REGISTRATOR_EXIT_NOT_AUTHORIZED: Касса может отклонить только одобренное заявление на выход");
+  }
 
   eosio::name username = e->username;
 

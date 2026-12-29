@@ -16,6 +16,8 @@ void registrator::declinereg(name coopname, checksum256 registration_hash, std::
 
   auto candidate = Registrator::get_candidate_by_hash(coopname, registration_hash);
   eosio::check(candidate.has_value(), "Кандидат не найден");
+  eosio::check(candidate -> status == "payed"_n,
+               "REGISTRATOR_CANDIDATE_NOT_PAYED: Кандидат не находится в статусе оплаченного");
 
   // оповещаем кандидата об отказе совета
   require_recipient(candidate -> username);
