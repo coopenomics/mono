@@ -1,57 +1,63 @@
 <template lang="pug">
 div
-  q-btn(@click="show = true" color="primary" icon="add") {{ $t('decision.createProjectFreeDecisionButton.openButton') }}
+  BaseButton(variant='primary', @click='show = true')
+    template(#icon-left)
+      q-icon(name='add', size='18px')
+    | {{ $t('decision.createProjectFreeDecisionButton.openButton') }}
 
   BaseDialog(
     v-model='show',
     :title='$t("decision.createProjectFreeDecisionButton.title")',
-    size='lg',
+    size='xl',
     :close-on-backdrop='false',
     :close-on-escape='false'
   )
-    Form(
-      :handler-submit="create"
-      :is-submitting="isSubmitting"
-      :showSubmit="!isLoading"
-      :showCancel="true"
-      :button-submit-txt="$t('common.action.create')"
-      @cancel="clear"
-    )
-      q-input(
-        dense
-        v-model="createProjectInput.title"
-        standout="bg-teal text-white"
-        placeholder=""
-        :label="$t('decision.createProjectFreeDecisionButton.titleLabel')"
+    BaseForm.create-project-form(ref='formRef', @submit='submit')
+      BaseInput(
+        v-model='createProjectInput.title'
+        :label='$t("decision.createProjectFreeDecisionButton.titleLabel")'
+        stack-label
         counter
-        :maxlength="200"
-        autocomplete="off"
+        :maxlength='200'
+        autocomplete='off'
       )
-      q-input(
-        dense
-        v-model="createProjectInput.question"
-        standout="bg-teal text-white"
-        placeholder=""
-        :label="$t('decision.createProjectFreeDecisionButton.questionLabel')"
-        :rules="[val => notEmpty(val)]"
-        autocomplete="off"
-        type="textarea"
+      BaseInput(
+        v-model='createProjectInput.question'
+        :label='$t("decision.createProjectFreeDecisionButton.questionLabel")'
+        stack-label
+        type='textarea'
+        :rows='4'
+        autogrow
+        :rules='[val => notEmpty(val)]'
+        autocomplete='off'
       )
-      q-input(
-        dense
-        v-model="createProjectInput.decision"
-        standout="bg-teal text-white"
-        placeholder=""
-        :label="$t('decision.createProjectFreeDecisionButton.decisionLabel')"
-        :rules="[val => notEmpty(val)]"
-        autocomplete="off"
-        type="textarea"
+      BaseInput(
+        v-model='createProjectInput.decision'
+        :label='$t("decision.createProjectFreeDecisionButton.decisionLabel")'
+        stack-label
+        type='textarea'
+        :rows='4'
+        autogrow
+        :rules='[val => notEmpty(val)]'
+        autocomplete='off'
       )
+
+    template(#footer)
+      BaseButton(
+        variant='ghost'
+        :disabled='isSubmitting'
+        @click='clear'
+      ) {{ $t('common.action.cancel') }}
+      BaseButton(
+        variant='primary'
+        :loading='isSubmitting'
+        :disabled='isLoading'
+        @click='submit'
+      ) {{ $t('common.action.create') }}
 </template>
 
 <script lang="ts" setup>
-import { BaseDialog } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
+import { BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { ref } from 'vue';
 import { useCreateProjectOfFreeDecision } from '../model';
 import { extractGraphQLErrorMessages, FailAlert, SuccessAlert } from 'src/shared/api';
@@ -63,9 +69,17 @@ import { t } from 'src/shared/i18n';
 const show = ref(false)
 const isSubmitting = ref(false)
 const isLoading = ref(false)
+const formRef = ref<{ validate: () => Promise<boolean> } | null>(null)
 const {createProjectInput, createProject} = useCreateProjectOfFreeDecision()
 const session = useSessionStore()
 const system = useSystemStore()
+
+const submit = async (): Promise<void> => {
+  if (isSubmitting.value || isLoading.value) return
+  const valid = (await formRef.value?.validate()) ?? true
+  if (!valid) return
+  await create()
+}
 
 const create = async () => {
   try {

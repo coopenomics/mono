@@ -15,17 +15,10 @@
   "components/desktop/extensions/chairman/features/PaymentProvider/ui/PaymentProviderForm.vue": {
     "raw-quasar": 3
   },
-  "components/desktop/extensions/chairman/features/UpdateSettings/ui/DefaultPagesForm.vue": {
-    "raw-quasar": 6
-  },
   "components/desktop/extensions/chairman/pages/AgendaPresetsPage/ui/AgendaPresetsPage.vue": {
     "raw-quasar": 4
   },
   "components/desktop/extensions/chairman/pages/PaymentProviderPage/ui/PaymentProviderPage.vue": {
-    "raw-quasar": 1,
-    "fontawesome": 2
-  },
-  "components/desktop/extensions/chairman/pages/SystemSettingsPage/ui/SystemSettingsPage.vue": {
     "raw-quasar": 1,
     "fontawesome": 2
   },
@@ -143,12 +136,6 @@
   "components/desktop/src/features/CooperativeOnboarding/ui/CooperativeOnboardingSteps.vue": {
     "raw-quasar": 2
   },
-  "components/desktop/src/features/Decision/CreateProject/ui/CreateProjectButton.vue": {
-    "raw-quasar": 3
-  },
-  "components/desktop/src/features/Decision/CreateProject/ui/CreateProjectFreeDecisionButton.vue": {
-    "raw-quasar": 4
-  },
   "components/desktop/src/features/DocumentSearch/ui/DocumentSearchDialog.vue": {
     "raw-quasar": 4
   },
@@ -200,10 +187,6 @@
   },
   "components/desktop/src/pages/Cooperative/ChangeContacts/ui/ChangeContacts.vue": {
     "raw-quasar": 4,
-    "fontawesome": 2
-  },
-  "components/desktop/src/pages/Cooperative/ChangeRegisterPayments/ui/ChangeRegisterPayments.vue": {
-    "raw-quasar": 7,
     "fontawesome": 2
   },
   "components/desktop/src/pages/Cooperative/MemberBranchList/ui/MemberBranchListPage.vue": {

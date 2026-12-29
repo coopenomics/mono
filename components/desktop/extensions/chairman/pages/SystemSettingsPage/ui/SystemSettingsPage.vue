@@ -1,24 +1,21 @@
 <template lang="pug">
 .settings-page
   //- Заголовок страницы не дублируем — он уже показан крошкой в шапке.
-  //- Пояснение размещаем на канон-поверхности (.banner), а не на голом фоне.
-  .banner
-    q-icon.banner__icon(name='fa-solid fa-circle-info' size='18px')
-    .banner__body
-      | {{ $t('chairman.systemSettingsPage.intro') }}
+  PageHint(storage-key='chairman:system-settings:banner-dismissed')
+    | {{ $t('chairman.systemSettingsPage.intro') }}
 
-  q-card(flat)
-    q-card-section
-      DefaultPagesForm(
-        :loading='saving'
-        @submit='onSubmit'
-        @success='onSuccess'
-        @error='onError'
-      )
+  BaseCard.settings-page__card
+    DefaultPagesForm(
+      :loading='saving'
+      @submit='onSubmit'
+      @success='onSuccess'
+      @error='onError'
+    )
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue';
+import { BaseCard, PageHint } from '@coopenomics/ui-kit';
 import { useSystemStore } from 'src/entities/System/model';
 import { DefaultPagesForm } from 'app/extensions/chairman/features/UpdateSettings/ui';
 
@@ -47,14 +44,16 @@ const onError = (error: Error) => {
 </script>
 
 <style scoped lang="scss">
-// Канон-отступы страницы (как на прочих столах).
+// Канон-отступы страницы (как на прочих столах): форма занимает всю ширину
+// рабочей области без боковых полей, чтобы не отличаться от соседних страниц.
 .settings-page {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
-  padding: var(--p-6, 24px);
+  gap: var(--p-5);
+  padding: var(--p-6);
   @media (max-width: 768px) {
-    padding: var(--p-4, 16px);
+    padding: var(--p-4);
   }
 }
 </style>

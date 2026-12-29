@@ -1,99 +1,65 @@
 <template lang="pug">
-form.full-width(@submit.prevent='submit')
-  .q-gutter-md
-    // Рабочий стол для авторизованных пользователей
-    .row.q-gutter-md
-      .col-md-6.col-sm-12
-        q-select(
-          v-model='formData.authorized_default_workspace'
-          :options='workspaceOptions'
-          :label='$t("chairman.defaultPagesForm.authDesktopLabel")'
-          :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
-          @update:model-value='onWorkspaceChange("authorized", $event)'
-          :loading='loading'
-        )
+BaseForm.default-pages-form(@submit='submit', :loading='loading')
+  .default-pages-form__group
+    .default-pages-form__title {{ $t('chairman.defaultPagesForm.authGroupTitle') }}
+    .default-pages-form__grid
+      BaseSelect(
+        v-model='formData.authorized_default_workspace'
+        :options='workspaceOptions'
+        :label='$t("chairman.defaultPagesForm.authDesktopLabel")'
+        :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
+        @update:model-value='onWorkspaceChange("authorized", $event)'
+        :loading='loading'
+      )
+      BaseSelect(
+        v-model='formData.authorized_default_route'
+        :options='getRouteOptions(formData.authorized_default_workspace)'
+        :label='$t("chairman.defaultPagesForm.authPageLabel")'
+        :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
+        :disabled='!formData.authorized_default_workspace'
+        @update:model-value='onRouteChange("authorized", $event)'
+        :loading='loading'
+      )
 
-      .col-md-6.col-sm-12
-        q-select(
-          v-model='formData.authorized_default_route'
-          :options='getRouteOptions(formData.authorized_default_workspace)'
-          :label='$t("chairman.defaultPagesForm.authPageLabel")'
-          :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
-          :disable='!formData.authorized_default_workspace'
-          @update:model-value='onRouteChange("authorized", $event)'
-          :loading='loading'
-        )
+  .default-pages-form__group
+    .default-pages-form__title {{ $t('chairman.defaultPagesForm.guestGroupTitle') }}
+    .default-pages-form__grid
+      BaseSelect(
+        v-model='formData.non_authorized_default_workspace'
+        :options='guestWorkspaceOptions'
+        :label='$t("chairman.defaultPagesForm.guestDesktopLabel")'
+        :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
+        @update:model-value='onWorkspaceChange("non_authorized", $event)'
+        :loading='loading'
+      )
+      BaseSelect(
+        v-model='formData.non_authorized_default_route'
+        :options='getRouteOptions(formData.non_authorized_default_workspace, true)'
+        :label='$t("chairman.defaultPagesForm.guestPageLabel")'
+        :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
+        :disabled='!formData.non_authorized_default_workspace'
+        @update:model-value='onRouteChange("non_authorized", $event)'
+        :loading='loading'
+      )
 
-    // Рабочий стол для неавторизованных пользователей
-    .row.q-gutter-md
-      .col-md-6.col-sm-12
-        q-select(
-          v-model='formData.non_authorized_default_workspace'
-          :options='guestWorkspaceOptions'
-          :label='$t("chairman.defaultPagesForm.guestDesktopLabel")'
-          :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
-          @update:model-value='onWorkspaceChange("non_authorized", $event)'
-          :loading='loading'
-        )
-
-      .col-md-6.col-sm-12
-        q-select(
-          v-model='formData.non_authorized_default_route'
-          :options='getRouteOptions(formData.non_authorized_default_workspace, true)'
-          :label='$t("chairman.defaultPagesForm.guestPageLabel")'
-          :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
-          :disable='!formData.non_authorized_default_workspace'
-          @update:model-value='onRouteChange("non_authorized", $event)'
-          :loading='loading'
-        )
-  .q-mt-md
-    .row.justify-start.q-gutter-sm
-      q-btn(
-        flat
-        :label='$t("chairman.defaultPagesForm.resetLabel")'
-        color='grey'
+  template(#footer)
+    .default-pages-form__actions
+      BaseButton(
+        variant='ghost'
         @click='resetForm'
         :loading='loading'
-      )
-      q-btn(
+      ) {{ $t('chairman.defaultPagesForm.resetLabel') }}
+      BaseButton(
         type='submit'
-        :label='$t("common.action.save")'
-        color='primary'
+        variant='primary'
         :loading='loading'
-        :disable='!hasChanges'
-      )
+        :disabled='!hasChanges'
+      ) {{ $t('common.action.save') }}
 </template>
 
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { BaseButton, BaseForm, BaseSelect } from '@coopenomics/ui-kit'
 import { useSystemStore } from 'src/entities/System/model'
 import { useDesktopStore } from 'src/entities/Desktop/model'
 import { useUpdateSettings } from '../model'
@@ -261,7 +227,44 @@ watch(() => desktopStore.currentDesktop?.workspaces, () => {
 </script>
 
 <style scoped>
-.full-width {
+.default-pages-form {
   width: 100%;
+}
+
+.default-pages-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
+}
+
+.default-pages-form__group + .default-pages-form__group {
+  padding-top: var(--p-4);
+  border-top: 1px solid var(--p-line);
+}
+
+.default-pages-form__title {
+  font-size: var(--p-fs-body);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.default-pages-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--p-3) var(--p-4);
+}
+
+.default-pages-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--p-2);
+  padding-top: var(--p-3);
+  border-top: 1px solid var(--p-line);
+}
+
+@media (max-width: 720px) {
+  .default-pages-form__grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
