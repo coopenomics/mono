@@ -24,6 +24,8 @@ export interface DocumentPackageBatchContext {
   linksByPackage?: Map<string, Cooperative.Blockchain.IAction[]>;
   /** Кэш приватных аккаунтов на время одного пакетного запроса. */
   accountCache?: Map<string, Promise<any>>;
+  /** Кэш найденных соглашений (`newagreement`/`newresolved`) по `doc_hash`. */
+  agreementDocCache?: Map<string, Promise<{ meta_hash: string; meta: string; signatures: any[] } | null>>;
 }
 
 @Injectable()
@@ -293,24 +295,36 @@ export class DocumentPackageV1Aggregator {
     version: string,
     context?: DocumentPackageBatchContext
   ): Promise<DocumentDomainAggregate | null> {
-    const [linkedDoc, agreementDocument] = await Promise.all([
-      this.documentPackageUtils.getDocumentByHash(linkHash),
-      this.findLinkedAgreementDocument(linkHash),
-    ]);
-    if (!linkedDoc || !agreementDocument) return null;
+    const agreementDocument = await this.findLinkedAgreementDocumentCached(linkHash, context);
+    if (!agreementDocument) return null;
 
     const signedLinkedDoc: ISignedDocument = {
       version,
-      hash: linkedDoc.hash,
-      doc_hash: linkedDoc.hash,
+      hash: linkHash,
+      doc_hash: linkHash,
       meta_hash: agreementDocument.meta_hash,
       meta: typeof agreementDocument.meta === 'string' ? JSON.parse(agreementDocument.meta) : agreementDocument.meta,
       signatures: agreementDocument.signatures || [],
     };
 
+    // Документ читается ровно один раз внутри buildDocumentAggregate с точной версией по meta.
     return this.documentAggregator.buildDocumentAggregate(signedLinkedDoc, {
       getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
     });
+  }
+
+  private findLinkedAgreementDocumentCached(
+    linkHash: string,
+    context?: DocumentPackageBatchContext
+  ): Promise<{ meta_hash: string; meta: string; signatures: any[] } | null> {
+    if (!context?.agreementDocCache) return this.findLinkedAgreementDocument(linkHash);
+    const key = String(linkHash).toUpperCase();
+    let cached = context.agreementDocCache.get(key);
+    if (!cached) {
+      cached = this.findLinkedAgreementDocument(linkHash);
+      context.agreementDocCache.set(key, cached);
+    }
+    return cached;
   }
 
   /**
@@ -379,10 +393,11 @@ export class DocumentPackageV1Aggregator {
 
     const built = await Promise.all(
       linksResults.map(async (linkAction) => {
-        const linkDocument = await this.documentPackageUtils.getDocumentByHash(linkAction?.data?.document?.doc_hash);
-        if (!linkDocument) return null;
+        const doc = linkAction?.data?.document;
+        if (!doc?.doc_hash) return null;
 
-        return this.documentAggregator.buildDocumentAggregate(linkAction?.data?.document, {
+        // Документ читается один раз внутри buildDocumentAggregate с точной версией по meta.
+        return this.documentAggregator.buildDocumentAggregate(doc, {
           getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
         });
       })

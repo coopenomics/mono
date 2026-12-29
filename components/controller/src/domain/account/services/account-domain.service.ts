@@ -189,108 +189,117 @@ export class AccountDomainService {
     }
   }
 
-  async getAccount(username: string): Promise<AccountDomainEntity> {
-    // Исключение для организации-кооператива
-    // Очень плохие решения из за того что мы содержим ТРИ разных репозитория под приватные данные и не знаем наверняка в каком искать данные заранее!
+  private toProviderAccount(user: any): IMonoAccount {
+    return {
+      username: user.username,
+      status: user.status as any,
+      message: user.message,
+      is_registered: user.is_registered,
+      has_account: user.has_account,
+      type: user.type,
+      public_key: user.public_key,
+      referer: user.referer,
+      email: user.email,
+      role: user.role,
+      is_email_verified: user.is_email_verified,
+      subscriber_id: user.subscriber_id,
+      subscriber_hash: user.subscriber_hash,
+      created_at: user.createdAt?.toISOString(),
+    } as IMonoAccount;
+  }
+
+  private async loadPrivateDataByType(
+    username: string,
+    type: string
+  ): Promise<PrivateAccountDomainInterface> {
+    const individual_data = type === 'individual' ? await this.individualRepository.findByUsername(username) : undefined;
+    const organization_data = type === 'organization' ? await this.organizationRepository.findByUsername(username) : undefined;
+    const entrepreneur_data = type === 'entrepreneur' ? await this.entrepreneurRepository.findByUsername(username) : undefined;
+    return {
+      type: type as AccountType,
+      individual_data,
+      organization_data,
+      entrepreneur_data,
+    };
+  }
+
+  /**
+   * Загружает только приватные/провайдерские данные аккаунта без обращений к
+   * таблицам `registrator::accounts`, `eosio` и `soviet::participants`.
+   * Для обычных пайщиков и самого кооператива не делает ни одного RPC к цепи.
+   */
+  private async resolvePrivateAccount(username: string): Promise<{
+    private_account: PrivateAccountDomainInterface | null;
+    provider_account: IMonoAccount | null;
+    account_kind: AccountKind;
+  }> {
     if (config.coopname === username) {
-      const user_account = await this.getUserAccount(username);
-      const blockchain_account = await this.getBlockchainAccount(username);
-      const participant_account = await this.getParticipantAccount(config.coopname, username);
       const organization_data = await this.organizationRepository.findByUsername(username);
-      const private_account: PrivateAccountDomainInterface = {
-        type: AccountType.organization,
-        individual_data: undefined,
-        organization_data,
-        entrepreneur_data: undefined,
-      };
-      return new AccountDomainEntity({
-        username,
-        user_account,
-        blockchain_account,
-        provider_account: null,
-        participant_account,
-        private_account,
-        account_kind: AccountKind.cooperative,
-      });
-    }
-
-    const user_account = await this.getUserAccount(username);
-    const blockchain_account = await this.getBlockchainAccount(username);
-    const participant_account = await this.getParticipantAccount(config.coopname, username);
-
-    const user = await this.userRepository.findByUsername(username);
-    const provider_account = user
-      ? ({
-          username: user.username,
-          status: user.status as any,
-          message: user.message,
-          is_registered: user.is_registered,
-          has_account: user.has_account,
-          type: user.type,
-          public_key: user.public_key,
-          referer: user.referer,
-          email: user.email,
-          role: user.role,
-          is_email_verified: user.is_email_verified,
-          subscriber_id: user.subscriber_id,
-          subscriber_hash: user.subscriber_hash,
-          created_at: user.createdAt?.toISOString(),
-        } as IMonoAccount)
-      : null;
-
-    let individual_data, organization_data, entrepreneur_data;
-    if (provider_account && provider_account.type == 'individual') {
-      individual_data = await this.individualRepository.findByUsername(username);
-    } else if (provider_account && provider_account.type == 'organization') {
-      organization_data = await this.organizationRepository.findByUsername(username);
-    } else if (provider_account && provider_account.type == 'entrepreneur') {
-      entrepreneur_data = await this.entrepreneurRepository.findByUsername(username);
-    }
-    let private_account: PrivateAccountDomainInterface | null = null;
-
-    if (provider_account) {
-      private_account = {
-        type: provider_account.type as AccountType,
-        individual_data,
-        organization_data,
-        entrepreneur_data,
-      };
-    }
-
-    let account_kind: AccountKind = provider_account ? AccountKind.participant : AccountKind.unknown;
-
-    // Кооперативный участок (КУ): это реальный аккаунт-подразделение кооператива
-    // без учётной записи пайщика (нет provider_account), его орг-данные хранятся
-    // в том же organizationRepository по braname (как у самого кооператива выше).
-    // Признак КУ — наличие записи в реестре участков. Резолвим имя через
-    // private_account.organization_data, чтобы getDisplayName/сертификаты/фронт
-    // получали человеческое имя участка тем же каналом, что и у организаций —
-    // без отдельной ветки у каждого потребителя.
-    if (!provider_account) {
-      const branch = await this.branchBlockchainPort.getBranch(config.coopname, username);
-      if (branch) {
-        const branch_organization_data = await this.organizationRepository.findByUsername(username);
-        private_account = {
+      return {
+        private_account: {
           type: AccountType.organization,
           individual_data: undefined,
-          organization_data: branch_organization_data,
+          organization_data,
           entrepreneur_data: undefined,
-        };
-        account_kind = AccountKind.branch;
-      }
+        },
+        provider_account: null,
+        account_kind: AccountKind.cooperative,
+      };
     }
 
-    const finalAccount = new AccountDomainEntity({
+    const user = await this.userRepository.findByUsername(username);
+    if (user) {
+      const provider_account = this.toProviderAccount(user);
+      const private_account = await this.loadPrivateDataByType(username, provider_account.type);
+      return { private_account, provider_account, account_kind: AccountKind.participant };
+    }
+
+    // Кооперативный участок (КУ): без учётной записи пайщика, орг-данные в organizationRepository по braname.
+    const branch = await this.branchBlockchainPort.getBranch(config.coopname, username);
+    if (branch) {
+      const organization_data = await this.organizationRepository.findByUsername(username);
+      return {
+        private_account: {
+          type: AccountType.organization,
+          individual_data: undefined,
+          organization_data,
+          entrepreneur_data: undefined,
+        },
+        provider_account: null,
+        account_kind: AccountKind.branch,
+      };
+    }
+
+    return { private_account: null, provider_account: null, account_kind: AccountKind.unknown };
+  }
+
+  private extractPrivateData(
+    privateAccount: PrivateAccountDomainInterface | null
+  ): IndividualDomainInterface | OrganizationDomainInterface | EntrepreneurDomainInterface | null {
+    if (!privateAccount) return null;
+    if (privateAccount.type === 'individual' && privateAccount.individual_data) return privateAccount.individual_data;
+    if (privateAccount.type === 'organization' && privateAccount.organization_data) return privateAccount.organization_data;
+    if (privateAccount.type === 'entrepreneur' && privateAccount.entrepreneur_data) return privateAccount.entrepreneur_data;
+    return null;
+  }
+
+  async getAccount(username: string): Promise<AccountDomainEntity> {
+    const [user_account, blockchain_account, participant_account, resolved] = await Promise.all([
+      this.getUserAccount(username),
+      this.getBlockchainAccount(username),
+      this.getParticipantAccount(config.coopname, username),
+      this.resolvePrivateAccount(username),
+    ]);
+
+    return new AccountDomainEntity({
       username,
       user_account,
       blockchain_account,
-      provider_account: provider_account,
+      provider_account: resolved.provider_account,
       participant_account,
-      private_account,
-      account_kind,
+      private_account: resolved.private_account,
+      account_kind: resolved.account_kind,
     });
-
-    return finalAccount;
   }
 
   async getBlockchainAccount(username: string): Promise<BlockchainAccountInterface | null> {
@@ -320,25 +329,8 @@ export class AccountDomainService {
   async getPrivateAccount(
     username: string
   ): Promise<IndividualDomainInterface | OrganizationDomainInterface | EntrepreneurDomainInterface | null> {
-    const account = await this.getAccount(username);
-
-    if (!account.private_account) {
-      return null;
-    }
-
-    if (account.private_account.type === 'individual' && account.private_account.individual_data) {
-      return account.private_account.individual_data;
-    }
-
-    if (account.private_account.type === 'organization' && account.private_account.organization_data) {
-      return account.private_account.organization_data;
-    }
-
-    if (account.private_account.type === 'entrepreneur' && account.private_account.entrepreneur_data) {
-      return account.private_account.entrepreneur_data;
-    }
-
-    return null;
+    const { private_account } = await this.resolvePrivateAccount(username);
+    return this.extractPrivateData(private_account);
   }
 
   /**
@@ -347,8 +339,7 @@ export class AccountDomainService {
    * @returns Отображаемое имя (ФИО или название организации)
    */
   async getDisplayName(username: string): Promise<string> {
-    const account = await this.getAccount(username);
-    const privateAccount = account.private_account;
+    const { private_account: privateAccount } = await this.resolvePrivateAccount(username);
 
     if (!privateAccount) {
       throw DomainError.notFound('ACCOUNT_PRIVATE_DATA_NOT_FOUND', { username });

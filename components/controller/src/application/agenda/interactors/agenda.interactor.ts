@@ -8,6 +8,22 @@ import type { VotingAgendaDomainInterface } from '~/domain/agenda/interfaces/vot
 import { DocumentPackageAggregator } from '~/domain/document/aggregators/document-package.aggregator';
 import type { DocumentPackageBatchContext } from '~/domain/document/aggregators/document-package-v1.aggregator';
 
+/** Ограничивает число одновременно собираемых пакетов, чтобы повестка из 50+ вопросов не забивала пул PG. */
+const AGENDA_BUILD_CONCURRENCY = 6;
+
+async function mapWithConcurrency<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const runWorker = async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex++;
+      results[current] = await worker(items[current]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, runWorker));
+  return results;
+}
+
 /** Группирует действия по `data.package` в верхнем регистре, сохраняя порядок (block_num DESC). */
 function groupActionsByPackage(
   actions: Cooperative.Blockchain.IAction[]
@@ -54,14 +70,12 @@ export class AgendaInteractor {
       .filter(Boolean);
     const batchContext = await this.loadBatchContext(packages);
 
-    // Шаг 3: Построить пакеты документов параллельно, сохраняя порядок повестки
-    const built = await Promise.all(
-      agenda.map(async ({ action, table }) => {
-        const documents = await this.documentPackageAggregator.buildDocumentPackageAggregate(action, batchContext);
-        if (!documents.statement?.documentAggregate) return null;
-        return { table, action, documents };
-      })
-    );
+    // Шаг 3: Построить пакеты документов с ограниченной конкурентностью, сохраняя порядок повестки
+    const built = await mapWithConcurrency(agenda, AGENDA_BUILD_CONCURRENCY, async ({ action, table }) => {
+      const documents = await this.documentPackageAggregator.buildDocumentPackageAggregate(action, batchContext);
+      if (!documents.statement?.documentAggregate) return null;
+      return { table, action, documents };
+    });
 
     return built.filter((item): item is AgendaWithDocumentsDomainInterface => item !== null);
   }
@@ -90,6 +104,7 @@ export class AgendaInteractor {
       actsByPackage: groupActionsByPackage(actActions),
       linksByPackage: groupActionsByPackage(linkActions),
       accountCache: new Map(),
+      agreementDocCache: new Map(),
     };
   }
 

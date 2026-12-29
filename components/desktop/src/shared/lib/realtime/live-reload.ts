@@ -98,18 +98,28 @@ export function liveTablesInUse(): string[] {
 
 /**
  * Перечитывание одним полётом: вызов во время полёта не запускает второй
- * запрос, а заказывает одно хвостовое перечитывание после текущего.
+ * запрос, а заказывает одно хвостовое перечитывание после текущего и возвращает
+ * промис именно хвостового перечитывания. Так `await live.refresh()` после быстрой
+ * второй мутации не резолвится старым ответом, начатым до неё.
  * `covers` — блок, который покроет запрос, стартовавший сейчас.
  */
 function singleFlight(reload: () => unknown, covers: () => number, onDone: (block: number) => void) {
   let inFlight: Promise<void> | null = null;
-  let again = false;
+  let queued: { promise: Promise<void>; resolve: () => void } | null = null;
+
+  const enqueue = (): Promise<void> => {
+    if (!queued) {
+      let resolve!: () => void;
+      const promise = new Promise<void>((r) => {
+        resolve = r;
+      });
+      queued = { promise, resolve };
+    }
+    return queued.promise;
+  };
 
   const run = (): Promise<void> => {
-    if (inFlight) {
-      again = true;
-      return inFlight;
-    }
+    if (inFlight) return enqueue();
     const block = covers();
     inFlight = (async () => {
       try {
@@ -119,9 +129,10 @@ function singleFlight(reload: () => unknown, covers: () => number, onDone: (bloc
         console.warn('[live-reload] перечитывание не удалось — повторит следующий сигнал', error);
       } finally {
         inFlight = null;
-        if (again) {
-          again = false;
-          void run();
+        if (queued) {
+          const next = queued;
+          queued = null;
+          void run().then(next.resolve);
         }
       }
     })();

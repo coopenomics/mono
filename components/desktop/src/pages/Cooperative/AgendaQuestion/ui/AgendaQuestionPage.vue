@@ -37,6 +37,7 @@
       ChairmanDecisionButton(
         :agenda='question',
         :is-processing='isChairmanProcessing(question.table.id)',
+        :disabled='isVotingProcessing(question.table.id)',
         @authorize='onAuthorizeDecision(question)',
         @decline='onDeclineDecision(question, $event)'
       )
@@ -67,6 +68,10 @@ const firstLoad = useFirstLoad(loading);
 const isChairmanProcessing = (decisionId: number | string) => {
   const action = processingActionOf(decisionId);
   return action === 'authorize' || action === 'decline';
+};
+const isVotingProcessing = (decisionId: number | string) => {
+  const action = processingActionOf(decisionId);
+  return action === 'vote-for' || action === 'vote-against';
 };
 
 const questionId = computed(() => String(route.params.id ?? ''));

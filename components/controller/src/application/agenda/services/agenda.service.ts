@@ -23,9 +23,14 @@ export class AgendaService {
     ]);
     const councilMembersCount = boards.find((b) => b.type === 'soviet')?.members.length ?? 0;
 
-    // Дедуплицируем загрузку сертификатов в рамках одного запроса: члены совета
-    // повторяются почти в каждом вопросе повестки.
+    // Дедуплицируем загрузку сертификатов в рамках одного запроса и сразу
+    // переиспользуем сертификаты заявителей, уже собранные в пакетах документов.
     const certCache = new Map<string, Promise<UserCertificateDomainInterface | null>>();
+    for (const item of agenda) {
+      const actor = item.documents.statement?.action?.data?.username;
+      const cert = item.documents.statement?.action?.actor_certificate;
+      if (actor && cert && !certCache.has(actor)) certCache.set(actor, Promise.resolve(cert));
+    }
     const getCertificateCached = (username: string): Promise<UserCertificateDomainInterface | null> => {
       let cached = certCache.get(username);
       if (!cached) {
