@@ -1,6 +1,9 @@
 <template lang="pug">
 div
-  q-btn(@click="show = true" color="primary" icon="add") {{ $t('decision.createProjectFreeDecisionButton.openButton') }}
+  BaseButton(variant='primary', @click='show = true')
+    template(#icon-left)
+      q-icon(name='add', size='18px')
+    | {{ $t('decision.createProjectFreeDecisionButton.openButton') }}
 
   BaseDialog(
     v-model='show',
@@ -17,31 +20,22 @@ div
       :button-submit-txt="$t('common.action.create')"
       @cancel="clear"
     )
-      q-input(
-        dense
+      BaseInput(
         v-model="createProjectInput.title"
-        standout="bg-teal text-white"
-        placeholder=""
         :label="$t('decision.createProjectFreeDecisionButton.titleLabel')"
         counter
         :maxlength="200"
         autocomplete="off"
       )
-      q-input(
-        dense
+      BaseInput(
         v-model="createProjectInput.question"
-        standout="bg-teal text-white"
-        placeholder=""
         :label="$t('decision.createProjectFreeDecisionButton.questionLabel')"
         :rules="[val => notEmpty(val)]"
         autocomplete="off"
         type="textarea"
       )
-      q-input(
-        dense
+      BaseInput(
         v-model="createProjectInput.decision"
-        standout="bg-teal text-white"
-        placeholder=""
         :label="$t('decision.createProjectFreeDecisionButton.decisionLabel')"
         :rules="[val => notEmpty(val)]"
         autocomplete="off"
@@ -50,7 +44,7 @@ div
 </template>
 
 <script lang="ts" setup>
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { ref } from 'vue';
 import { useCreateProjectOfFreeDecision } from '../model';

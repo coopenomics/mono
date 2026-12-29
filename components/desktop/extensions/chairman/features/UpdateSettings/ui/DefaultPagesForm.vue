@@ -1,39 +1,25 @@
 <template lang="pug">
-form.full-width(@submit.prevent='submit')
+BaseForm.full-width(@submit='submit')
   .q-gutter-md
     // Рабочий стол для авторизованных пользователей
     .row.q-gutter-md
       .col-md-6.col-sm-12
-        q-select(
+        BaseSelect(
           v-model='formData.authorized_default_workspace'
           :options='workspaceOptions'
           :label='$t("chairman.defaultPagesForm.authDesktopLabel")'
           :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
           @update:model-value='onWorkspaceChange("authorized", $event)'
           :loading='loading'
         )
 
       .col-md-6.col-sm-12
-        q-select(
+        BaseSelect(
           v-model='formData.authorized_default_route'
           :options='getRouteOptions(formData.authorized_default_workspace)'
           :label='$t("chairman.defaultPagesForm.authPageLabel")'
           :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
-          :disable='!formData.authorized_default_workspace'
+          :disabled='!formData.authorized_default_workspace'
           @update:model-value='onRouteChange("authorized", $event)'
           :loading='loading'
         )
@@ -41,59 +27,42 @@ form.full-width(@submit.prevent='submit')
     // Рабочий стол для неавторизованных пользователей
     .row.q-gutter-md
       .col-md-6.col-sm-12
-        q-select(
+        BaseSelect(
           v-model='formData.non_authorized_default_workspace'
           :options='guestWorkspaceOptions'
           :label='$t("chairman.defaultPagesForm.guestDesktopLabel")'
           :placeholder='$t("chairman.defaultPagesForm.desktopPlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
           @update:model-value='onWorkspaceChange("non_authorized", $event)'
           :loading='loading'
         )
 
       .col-md-6.col-sm-12
-        q-select(
+        BaseSelect(
           v-model='formData.non_authorized_default_route'
           :options='getRouteOptions(formData.non_authorized_default_workspace, true)'
           :label='$t("chairman.defaultPagesForm.guestPageLabel")'
           :placeholder='$t("chairman.defaultPagesForm.pagePlaceholder")'
-          dense
-          outlined
-          color="primary"
-          emit-value
-          map-options
-          option-value='value'
-          option-label='label'
-          :disable='!formData.non_authorized_default_workspace'
+          :disabled='!formData.non_authorized_default_workspace'
           @update:model-value='onRouteChange("non_authorized", $event)'
           :loading='loading'
         )
-  .q-mt-md
-    .row.justify-start.q-gutter-sm
-      q-btn(
-        flat
-        :label='$t("chairman.defaultPagesForm.resetLabel")'
-        color='grey'
-        @click='resetForm'
-        :loading='loading'
-      )
-      q-btn(
-        type='submit'
-        :label='$t("common.action.save")'
-        color='primary'
-        :loading='loading'
-        :disable='!hasChanges'
-      )
+  .row.justify-start.q-gutter-sm
+    BaseButton(
+      variant='ghost'
+      @click='resetForm'
+      :loading='loading'
+    ) {{ $t('chairman.defaultPagesForm.resetLabel') }}
+    BaseButton(
+      type='submit'
+      variant='primary'
+      :loading='loading'
+      :disabled='!hasChanges'
+    ) {{ $t('common.action.save') }}
 </template>
 
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { BaseButton, BaseForm, BaseSelect } from '@coopenomics/ui-kit'
 import { useSystemStore } from 'src/entities/System/model'
 import { useDesktopStore } from 'src/entities/Desktop/model'
 import { useUpdateSettings } from '../model'

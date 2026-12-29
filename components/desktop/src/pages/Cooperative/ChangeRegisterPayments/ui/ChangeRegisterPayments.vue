@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { currencySign } from '@coopenomics/ui-kit';
+import { BaseButton, BaseCard, BaseInput, currencySign, PageHint } from '@coopenomics/ui-kit';
 import { RegistratorContract } from 'cooptypes';
 import { useCooperativeStore } from 'src/entities/Cooperative';
 import { useSessionStore } from 'src/entities/Session';
@@ -70,64 +70,48 @@ watch(
 
 <template lang="pug">
 .contributions-page
-  .banner
-    q-icon.banner__icon(name='fa-solid fa-circle-info' size='18px')
-    .banner__body
-      | {{ $t('cooperative.changeRegisterPayments.bannerText') }}
+  PageHint(storage-key='chairman:initial-contributions:banner-dismissed')
+    | {{ $t('cooperative.changeRegisterPayments.bannerText') }}
 
   .section-grid.two-col
-    q-card.surface-card(flat bordered)
+    BaseCard.surface-card
       .section-title {{ $t('cooperative.changeRegisterPayments.individualSectionTitle') }}
       .section-note {{ $t('cooperative.changeRegisterPayments.individualSectionNote') }}
-      q-input(
-        outlined
-        color="primary"
-        dense
-        v-model="localCoop.initial"
-        :label="$t('cooperative.changeRegisterPayments.initialIndividualLabel')"
+      BaseInput(
+        v-model='localCoop.initial'
+        :label='$t("cooperative.changeRegisterPayments.initialIndividualLabel")'
       )
         template(#append)
           span.text-overline {{ currencyLabel }}
 
-      q-input(
-        outlined
-        color="primary"
-        dense
-        v-model="localCoop.minimum"
-        :label="$t('cooperative.changeRegisterPayments.minimumIndividualLabel')"
+      BaseInput(
+        v-model='localCoop.minimum'
+        :label='$t("cooperative.changeRegisterPayments.minimumIndividualLabel")'
       )
         template(#append)
           span.text-overline {{ currencyLabel }}
 
-    q-card.surface-card(flat bordered)
+    BaseCard.surface-card
       .section-title {{ $t('cooperative.changeRegisterPayments.orgSectionTitle') }}
       .section-note {{ $t('cooperative.changeRegisterPayments.orgSectionNote') }}
-      q-input(
-        outlined
-        color="primary"
-        dense
-        v-model="localCoop.org_initial"
-        :label="$t('cooperative.changeRegisterPayments.initialOrgLabel')"
+      BaseInput(
+        v-model='localCoop.org_initial'
+        :label='$t("cooperative.changeRegisterPayments.initialOrgLabel")'
       )
         template(#append)
           span.text-overline {{ currencyLabel }}
-      q-input(
-        outlined
-        color="primary"
-        dense
-        v-model="localCoop.org_minimum"
-        :label="$t('cooperative.changeRegisterPayments.minimumOrgLabel')"
+      BaseInput(
+        v-model='localCoop.org_minimum'
+        :label='$t("cooperative.changeRegisterPayments.minimumOrgLabel")'
       )
         template(#append)
           span.text-overline {{ currencyLabel }}
 
-  .action-row.q-pa-md
-    q-btn(
-      color="primary"
-      @click="save"
-    )
-      q-icon(name="save").q-mr-sm
-      span {{ $t('common.action.save') }}
+  .action-row
+    BaseButton(variant='primary', @click='save')
+      template(#icon-left)
+        q-icon(name='save', size='18px')
+      | {{ $t('common.action.save') }}
 </template>
 
 <style scoped lang="scss">
@@ -157,9 +141,7 @@ watch(
   }
 }
 
-.surface-card {
-  border-radius: var(--p-r-md, 12px);
-  padding: var(--p-5, 20px);
+.surface-card :deep(.base-card__body) {
   display: flex;
   flex-direction: column;
   gap: var(--p-3, 12px);

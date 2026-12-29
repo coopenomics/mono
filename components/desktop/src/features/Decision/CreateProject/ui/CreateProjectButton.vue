@@ -23,43 +23,34 @@ BaseDialog(
     :button-submit-txt='$t("decision.createProjectButton.submit")',
     @cancel='clear'
   )
-    q-input(
-      dense,
-      v-model='createProjectInput.title',
-      standout='bg-teal text-white',
-      placeholder='',
-      :label='$t("decision.createProjectButton.titleLabel")',
-      counter,
-      :maxlength='200',
-      autocomplete='off',
+    BaseInput(
+      v-model='createProjectInput.title'
+      :label='$t("decision.createProjectButton.titleLabel")'
+      counter
+      :maxlength='200'
+      autocomplete='off'
       :hint='$t("decision.createProjectButton.titleHint")'
-    ).q-mb-md
-    q-input(
-      dense,
-      v-model='createProjectInput.question',
-      standout='bg-teal text-white',
-      placeholder='',
-      :label='$t("decision.createProjectButton.questionLabel")',
-      :rules='[(val) => notEmpty(val)]',
-      autocomplete='off',
+    )
+    BaseInput(
+      v-model='createProjectInput.question'
+      :label='$t("decision.createProjectButton.questionLabel")'
+      :rules='[(val) => notEmpty(val)]'
+      autocomplete='off'
       type='textarea'
       :hint="$t('decision.createProjectButton.questionHint')"
-    ).q-mb-md
-    q-input(
-      dense,
-      v-model='createProjectInput.decision',
-      standout='bg-teal text-white',
-      placeholder='',
-      :label='$t("decision.createProjectButton.decisionLabel")',
-      :rules='[(val) => notEmpty(val)]',
-      autocomplete='off',
+    )
+    BaseInput(
+      v-model='createProjectInput.decision'
+      :label='$t("decision.createProjectButton.decisionLabel")'
+      :rules='[(val) => notEmpty(val)]'
+      autocomplete='off'
       type='textarea'
       :hint="$t('decision.createProjectButton.decisionHint')"
     )
 </template>
 
 <script lang="ts" setup>
-import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { ref } from 'vue';
 import { useCreateProjectOfFreeDecision } from '../model';
