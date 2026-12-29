@@ -42,6 +42,31 @@ import { PAYMENT_PORT, type IPaymentPort, type InnerPaymentDraft, PaymentStatus,
 const MECHANICS_ADVANCE = 0
 
 /**
+ * Строки СЗ адресуются по item_hash: повтор хэша внутри записки сделал бы
+ * выбор строки неоднозначным. Контракт expense проверяет то же самое, здесь —
+ * чтобы отказ пришёл до цепи и снимков реквизитов.
+ */
+function assertUniqueItemHashes(items: CreateExpenseProposalInputDTO['items']): void {
+  const seen = new Set<string>()
+  for (const item of items) {
+    const hash = item.item_hash.trim().toLowerCase()
+    if (seen.has(hash))
+      throw DomainError.badRequest('EXPENSES_DUPLICATE_ITEM_HASH')
+    seen.add(hash)
+  }
+}
+
+/**
+ * Callback финализации задают только контракты-инициаторы (branch, capital,
+ * edubridge) своим inline-вызовом expense::createexp: привязать его через
+ * общую мутацию к записи без состояния инициатора нельзя.
+ */
+function assertNoClientCallback(callback: CreateExpenseProposalInputDTO['callback']): void {
+  if (callback && ((callback.contract ?? '') !== '' || (callback.action ?? '') !== '' || (callback.data ?? '') !== ''))
+    throw DomainError.badRequest('EXPENSES_CALLBACK_FORBIDDEN')
+}
+
+/**
  * Write-сервис расходов.
  *
  * Подписывает ключом кооператива (`active`), `account = expense`. Для пайщик-actions
@@ -142,6 +167,9 @@ export class ExpensesMutationsService {
   }
 
   async createExpenseProposal(input: CreateExpenseProposalInputDTO): Promise<InnerTransactResult> {
+    assertUniqueItemHashes(input.items)
+    assertNoClientCallback(input.callback)
+
     // Валидация реквизитов ДО блокчейна, снимок — ПОСЛЕ (канон gateway
     // prepareWithdraw → persistWithdraw). Реквизиты в чейн не пишутся.
     const requisiteItems = toRequisiteItems(input.proposal_hash, input.items)

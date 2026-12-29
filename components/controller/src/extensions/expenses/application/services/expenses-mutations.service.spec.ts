@@ -216,6 +216,64 @@ describe('ExpensesMutationsService', () => {
     expect(chain.createExp).not.toHaveBeenCalled()
   })
 
+  it('createExpenseProposal: повтор item_hash в строках отклоняется до цепи и снимков реквизитов', async () => {
+    const input: CreateExpenseProposalInputDTO = {
+      coopname: 'voskhod',
+      username: 'ivanov',
+      proposal_hash: '0xabc',
+      source_wallet: 'w.sov.budget',
+      items: [
+        {
+          item_hash: '0xITEM1',
+          mechanics: ExpenseMechanics.ADVANCE,
+          recipient_type: ExpenseRecipientType.SELF,
+          recipient: 'ivanov',
+          description: 'Канцелярия',
+          planned_amount: '1000.0000 RUB',
+        },
+        {
+          item_hash: '0xitem1',
+          mechanics: ExpenseMechanics.ADVANCE,
+          recipient_type: ExpenseRecipientType.SELF,
+          recipient: 'ivanov',
+          description: 'Канцелярия повторно',
+          planned_amount: '1000.0000 RUB',
+        },
+      ],
+      statement: makeSignedDoc() as any,
+    } as CreateExpenseProposalInputDTO
+
+    await expect(service.createExpenseProposal(input)).rejects.toMatchObject({ code: 'EXPENSES_DUPLICATE_ITEM_HASH' })
+    expect(requisiteSnapshots.validate).not.toHaveBeenCalled()
+    expect(requisiteSnapshots.snapshot).not.toHaveBeenCalled()
+    expect(chain.createExp).not.toHaveBeenCalled()
+  })
+
+  it('createExpenseProposal: callback через общую мутацию запрещён — его задают контракты-инициаторы', async () => {
+    const input: CreateExpenseProposalInputDTO = {
+      coopname: 'voskhod',
+      username: 'ivanov',
+      proposal_hash: '0xabc',
+      source_wallet: 'w.brn.expns',
+      items: [
+        {
+          item_hash: '0xitem1',
+          mechanics: ExpenseMechanics.ADVANCE,
+          recipient_type: ExpenseRecipientType.SELF,
+          recipient: 'ivanov',
+          description: 'Канцелярия',
+          planned_amount: '1000.0000 RUB',
+        },
+      ],
+      callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      statement: makeSignedDoc() as any,
+    } as CreateExpenseProposalInputDTO
+
+    await expect(service.createExpenseProposal(input)).rejects.toMatchObject({ code: 'EXPENSES_CALLBACK_FORBIDDEN' })
+    expect(requisiteSnapshots.validate).not.toHaveBeenCalled()
+    expect(chain.createExp).not.toHaveBeenCalled()
+  })
+
   it('payExpenseItem → chain.payExp({coopname, proposal_hash, item_hash, actual_amount})', async () => {
     const input = {
       coopname: 'voskhod',

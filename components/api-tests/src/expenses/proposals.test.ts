@@ -15,7 +15,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, freshMember, gql, gqlError, gqlGateway, tokenOf, waitFor } from '../core'
+import { CHAIRMAN, COOP, COUNCIL, COOP_SIGNER, ROLES, caseName, chainMessage, freshMember, gql, gqlError, gqlGateway, tokenOf, transact, waitFor } from '../core'
 import { ensureCapitalInitialized, fundProgramPool } from '../capital/cap-metrics.helpers'
 import {
   CREATE_PROPOSAL,
@@ -218,6 +218,74 @@ describe('expenses: служебная записка на расход', () => 
     const err = await gqlError(council, CREATE_PROPOSAL, { d: createInput({ ...draft, proposal_hash: h, items, source_wallet: 'w.cap.blago' }, statement) })
     expect(err?.code).toBe('CHAIN_ASSERT')
     expect(err?.message).toMatch(/source_wallet|набор операций/)
+    expect((await gql<any>(chairman, GET, { h })).expenseProposal).toBeNull()
+  })
+
+  it(caseName('exp.prop.break.01', 'повтор item_hash в строках записки — отказ цепи, записки нет'), async () => {
+    const h = hash64()
+    const duplicate = hash64()
+    const items = [
+      { ...draft.items[1], item_hash: duplicate },
+      { ...draft.items[1], item_hash: duplicate, description: 'Вторая строка с тем же хэшем' },
+    ]
+
+    // Прямой вызов контракта мимо API тоже обязан отвергнуть дубль.
+    const chainErr = await transact(COOP_SIGNER, [{
+      account: 'expense',
+      name: 'createexp',
+      data: {
+        coopname: COOP,
+        username: COUNCIL.account,
+        proposal_hash: h,
+        source_wallet: PROGRAM_EXPENSE_POOL,
+        items: items.map((it) => ({
+          item_hash: it.item_hash,
+          mechanics: it.mechanics === 'DIRECT' ? 1 : 0,
+          recipient_type: it.recipient_type === 'SELF' ? 0 : it.recipient_type === 'MEMBER' ? 1 : 2,
+          recipient: it.recipient,
+          description: it.description,
+          planned_amount: it.planned_amount,
+          actual_amount: it.planned_amount,
+          status: 0,
+        })),
+        callback: { contract: '', action: '', data: '' },
+        statement: {
+          version: statement.version,
+          hash: statement.hash,
+          doc_hash: statement.doc_hash,
+          meta_hash: statement.meta_hash,
+          meta: JSON.stringify(statement.meta),
+          signatures: statement.signatures.map((s: any) => ({ ...s, meta: JSON.stringify(s.meta ?? {}) })),
+        },
+      },
+    }]).then(() => null, (e: unknown) => e)
+    expect(chainErr).not.toBeNull()
+    expect(chainMessage(chainErr)).toContain('EXPENSES_DUPLICATE_ITEM_HASH')
+    expect((await gql<any>(chairman, GET, { h })).expenseProposal).toBeNull()
+  })
+
+  it(caseName('exp.prop.break.02', 'повтор item_hash в строках записки — контроллер отклоняет до цепи и снимков реквизитов'), async () => {
+    const h = hash64()
+    const duplicate = hash64()
+    const items = [
+      { ...draft.items[1], item_hash: duplicate },
+      { ...draft.items[1], item_hash: duplicate, description: 'Вторая строка с тем же хэшем' },
+    ]
+    const err = await gqlError(council, CREATE_PROPOSAL, { d: createInput({ ...draft, proposal_hash: h, items }, statement) })
+    expect(err?.code).toBe('EXPENSES_DUPLICATE_ITEM_HASH')
+    expect((await gql<any>(chairman, GET, { h })).expenseProposal).toBeNull()
+    expect((await gql<any>(council, REQUISITES, { c: COOP, h })).expenseRequisitesByProposal).toHaveLength(0)
+  })
+
+  it(caseName('exp.prop.break.03', 'callback через общую мутацию создания СЗ запрещён'), async () => {
+    const h = hash64()
+    const items = draft.items.map(it => ({ ...it, item_hash: hash64() }))
+    const err = await gqlError(council, CREATE_PROPOSAL, {
+      d: createInput({ ...draft, proposal_hash: h, items }, statement, {
+        callback: { contract: 'branch', action: 'onexpdone', data: '' },
+      }),
+    })
+    expect(err?.code).toBe('EXPENSES_CALLBACK_FORBIDDEN')
     expect((await gql<any>(chairman, GET, { h })).expenseProposal).toBeNull()
   })
 

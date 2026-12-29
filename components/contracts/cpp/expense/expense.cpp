@@ -24,6 +24,31 @@ asset sum_planned(const std::vector<D::item>& items) {
   return total;
 }
 
+// Строки служебной записки адресуются действиями по item_hash: повтор хэша
+// внутри одной СЗ сделал бы выбор строки неоднозначным (один payexp/отчёт
+// задел бы несколько строк при одной проводке ledger2), поэтому дубли запрещены.
+void ensure_unique_item_hashes(const std::vector<D::item>& items) {
+  for (size_t i = 0; i < items.size(); ++i) {
+    for (size_t j = i + 1; j < items.size(); ++j) {
+      eosio::check(items[i].item_hash != items[j].item_hash,
+                   "EXPENSES_DUPLICATE_ITEM_HASH: В служебной записке несколько строк с одинаковым item_hash");
+    }
+  }
+}
+
+// Действия по строке требуют ровно одного совпадения item_hash: в уже созданных
+// записях (до запрета дублей) повтор тоже должен быть отклонён, а не выбран молча.
+void ensure_single_item_match(const std::vector<D::item>& items, const eosio::checksum256& item_hash) {
+  uint32_t matches = 0;
+  for (const auto& item : items) {
+    if (item.item_hash == item_hash) {
+      ++matches;
+      eosio::check(matches == 1,
+                   "EXPENSES_DUPLICATE_ITEM_HASH: В служебной записке несколько строк с одинаковым item_hash");
+    }
+  }
+}
+
 // Набор ledger2-кодов операций шасси по кошельку-источнику СЗ. Один источник =
 // один набор (EXPENSE_OPERATION_SETS в ledger2) — в коде expense нет
 // захардкоженных operation_code, контракт настраивается на любой пул.
@@ -129,6 +154,7 @@ void expense::createexp(name coopname, name username,
   // шлёт кооператив, и подпись чужим ключом иначе прошла бы как своя.
   verify_signer_keys_or_fail(statement, username);
   eosio::check(!items.empty(), "СЗ должен содержать хотя бы один item");
+  ensure_unique_item_hashes(items);
   eosio::check(ledger2_is_known_wallet(source_wallet),
                "source_wallet не найден в LEDGER2_WALLET_REGISTRY");
   // Источник определяет ledger2-коды всех операций жизненного цикла —
@@ -294,6 +320,8 @@ void expense::payexp(name coopname, checksum256 proposal_hash, checksum256 item_
   asset from_secondary = zero_like(actual_amount);
   name sec_wallet{};
 
+  ensure_single_item_match(it->items, item_hash);
+
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     bool all_reported = true;
     for (auto& i : row.items) {
@@ -363,6 +391,8 @@ void expense::reportexp(name coopname, checksum256 proposal_hash, checksum256 it
   asset item_amount = asset{0, it->total_actual.symbol};
   bool item_found = false;
   name item_recipient{};
+
+  ensure_single_item_match(it->items, item_hash);
 
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     bool all_reported = true;
@@ -437,6 +467,8 @@ void expense::returnexp(name coopname, checksum256 proposal_hash, checksum256 it
   asset to_secondary = zero_like(return_amount);
   name sec_wallet{};
 
+  ensure_single_item_match(it->items, item_hash);
+
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     for (auto& i : row.items) {
       if (i.item_hash == item_hash) {
@@ -510,16 +542,14 @@ void expense::overspendexp(name coopname, checksum256 proposal_hash, checksum256
   asset spend_secondary = zero_like(overspend_amount);
   name sec_wallet{};
 
-  const bool is_capital_expense =
-    it->callback.contract == _capital ||
-    it->source_wallet == ledger2_wallets::PROGRAM_EXPENSE_POOL;
-  const bool is_branch_expense =
-    it->callback.contract == _branch ||
-    it->source_wallet == ledger2_wallets::BRANCH_EXPENSE_POOL ||
-    it->source_wallet == ledger2_wallets::MARKETPLACE_INVEST_POOL;
-  const bool is_edubridge_expense =
-    it->callback.contract == _edubridge ||
-    it->source_wallet == ledger2_wallets::EDU_EXPENSE_POOL;
+  // Маршрут добора перерасхода — по сохранённому коллбэку инициатора, а не
+  // только по кошельку-источнику: прямую СЗ без коллбэка нельзя ошибочно
+  // отправить в программу, у которой нет записи об этом расходе.
+  const bool is_capital_expense = it->callback.contract == _capital;
+  const bool is_branch_expense = it->callback.contract == _branch;
+  const bool is_edubridge_expense = it->callback.contract == _edubridge;
+
+  ensure_single_item_match(it->items, item_hash);
 
   idx.modify(it, RamPayer::of(idx, coopname), [&](auto& row) {
     const asset old_total_actual = row.total_actual;
