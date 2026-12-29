@@ -1499,6 +1499,8 @@ export type MessageKey =
   | 'reports.zeroReportEdits.sfrRegNumberFormat'
   | 'sberpoll.payment.defaultDescription'
   | 'sberpoll.payment.purposeWithMarker'
+  | 'sberpoll.settings.envLabel'
+  | 'sberpoll.settings.envNote'
   | 'sberpoll.settings.placeholderAccountNumber'
   | 'sdkClient.error.abiNotFound'
   | 'sdkClient.error.canvasNotSupported'

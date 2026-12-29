@@ -7,7 +7,7 @@ q-page.sberpoll-page
       q-skeleton(type='rect', height='96px')
       q-skeleton(type='rect', height='96px')
 
-    //- Режим первичной настройки или редактирования ключей: только чистый пошаговый онбординг
+    //- Режим первичной настройки или обновления ключей: последовательный 5-шаговый мастер
     SberpollOnboardingWizard(
       v-else-if='showWizard',
       :status='status',
@@ -18,7 +18,7 @@ q-page.sberpoll-page
       @cancel='wizardOpen = false'
     )
 
-    //- Режим подключённого робота: сводка карточек, управление и ручная сверка
+    //- Режим подключённого робота: сводка карточек, диагностика выписки и настройки
     template(v-else)
       PageHint(storage-key='sberpoll:settings-page:banner-dismissed')
         | {{ $t('sberpoll.settingsPage.hint') }}
@@ -42,7 +42,7 @@ q-page.sberpoll-page
           :subtitle='connectionSubtitle',
           :balance='$t("sberpoll.settingsPage.metric.connected")',
           symbol='',
-          :balance-label='envLabel',
+          :balance-label='scopeSummaryLabel',
           :loading='firstLoad'
         )
         WalletCard(
@@ -59,10 +59,10 @@ q-page.sberpoll-page
           program='generator',
           icon='sync',
           :title='$t("sberpoll.settingsPage.metric.lastSyncTitle")',
-          :subtitle='lastNightlySubtitle',
+          :subtitle='$t("sberpoll.settingsPage.metric.pollInterval", { minutes: status?.pollIntervalMinutes ?? 5 })',
           :balance='status?.lastSuccessAt ? formatDateTime(status.lastSuccessAt) : $t("sberpoll.settingsPage.metric.never")',
           symbol='',
-          :balance-label='$t("sberpoll.settingsPage.metric.pollInterval", { minutes: status?.pollIntervalMinutes ?? 5 })',
+          :balance-label='lastSyncSeenLabel',
           :loading='firstLoad'
         )
         WalletCard(
@@ -78,74 +78,152 @@ q-page.sberpoll-page
           @click='openPaymentsRegistry'
         )
 
-      BaseCard.sberpoll-section
-        .sberpoll-section__head
-          .sberpoll-section__title {{ $t('sberpoll.settingsPage.manageSectionTitle') }}
-          .sberpoll-section__sub {{ $t('sberpoll.settingsPage.manageSectionSub') }}
-
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name {{ $t('sberpoll.settingsPage.pollIntervalLabel') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.pollIntervalHint') }}
-          .sberpoll-row__control.sberpoll-inline-control
-            BaseInput(
-              v-model.number='pollIntervalMinutes',
-              type='number',
-              :suffix='$t("sberpoll.settingsPage.minutesSuffix")'
-            )
-            BaseButton(
-              variant='secondary',
-              :loading='savingInterval',
-              @click='savePollInterval'
-            ) {{ $t('sberpoll.settingsPage.saveIntervalBtn') }}
-
-        .sberpoll-section__actions
-          BaseButton(
-            variant='secondary',
-            :loading='testing',
-            @click='runTestConnection'
-          ) {{ $t('sberpoll.settingsPage.testConnectionBtn') }}
-          BaseButton(
-            variant='secondary',
-            :loading='reauthorizing',
-            @click='reauthorizeWithSber'
-          )
-            template(#icon-left)
-              q-icon(name='login', size='16px')
-            | {{ $t('sberpoll.settingsPage.reauthorizeBtn') }}
-          BaseButton(
-            variant='secondary',
-            @click='openCredentialsEditor'
-          ) {{ $t('sberpoll.settingsPage.editCredentialsBtn') }}
-
-      //- Ручная синхронизация выписки и сверка за прошлую дату
+      //- Карточка 1: Живой результат получения выписки и ручная сверка
       BaseCard.sberpoll-section
         .sberpoll-section__head
           .sberpoll-section__title {{ $t('sberpoll.settingsPage.syncSectionTitle') }}
           .sberpoll-section__sub {{ $t('sberpoll.settingsPage.syncSectionSub') }}
 
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name {{ $t('sberpoll.settingsPage.syncDateLabel') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.syncDateHint') }}
-          .sberpoll-row__control.sberpoll-inline-control
-            BaseInput(v-model='syncDate', type='date')
+        .sberpoll-sync-stats(v-if='status?.lastSuccessAt')
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.period")',
+            :value='lastSyncPeriodValue'
+          )
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.seen")',
+            :value='String(status.lastSyncTransactionsSeen)',
+            mono
+          )
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.credit")',
+            :value='String(status.lastSyncCreditProcessed)',
+            mono
+          )
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.debit")',
+            :value='String(status.lastSyncDebitSkipped)',
+            mono
+          )
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.matched")',
+            :value='String(status.lastSyncMatchedCount)',
+            mono
+          )
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.unmatched")',
+            :value='String(status.lastSyncUnmatchedCount)',
+            mono
+          )
+          DataRow(
+            align='spread',
+            :label='$t("sberpoll.settingsPage.syncStat.duplicate")',
+            :value='String(status.lastSyncDuplicateCount)',
+            mono
+          )
+
+        .sberpoll-sync-empty(v-else)
+          | {{ $t('sberpoll.settingsPage.syncNoRunsYet') }}
+
+        .sberpoll-setting-row.sberpoll-setting-row--top-border
+          .sberpoll-setting-row__info
+            .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.syncDateLabel') }}
+            .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.syncDateHint') }}
+          .sberpoll-setting-row__control
+            BaseInput.sberpoll-date-input(v-model='syncDate', type='date')
             BaseButton(
-              variant='secondary',
+              variant='primary',
+              size='sm',
               :loading='syncing',
               @click='runManualSync'
             )
               template(#icon-left)
                 q-icon(name='sync', size='16px')
               | {{ $t('sberpoll.settingsPage.syncBtn') }}
+
+      //- Карточка 2: Подключение, права токена и вертикальные строки обслуживания
+      BaseCard.sberpoll-section
+        .sberpoll-section__head
+          .sberpoll-section__title {{ $t('sberpoll.settingsPage.manageSectionTitle') }}
+          .sberpoll-section__sub {{ $t('sberpoll.settingsPage.manageSectionSub') }}
+
+        .sberpoll-settings-list
+          .sberpoll-setting-row
+            .sberpoll-setting-row__info
+              .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.scopeLabel') }}
+              .sberpoll-setting-row__hint {{ tokenExpiryHint }}
+              .sberpoll-scope-code.t-mono {{ tokenScopeDisplay }}
+            .sberpoll-setting-row__control
+              BaseBadge(:variant='status?.hasExcessiveScopes ? "neg" : "pos"')
+                | {{ status?.hasExcessiveScopes ? $t('sberpoll.settingsPage.scopeBadgeExcessive') : $t('sberpoll.settingsPage.scopeBadgeReadonly') }}
+
+          .sberpoll-setting-row
+            .sberpoll-setting-row__info
+              .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.testConnectionLabel') }}
+              .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.testConnectionHint') }}
+            .sberpoll-setting-row__control
+              BaseButton(
+                variant='secondary',
+                size='sm',
+                :loading='testing',
+                @click='runTestConnection'
+              ) {{ $t('sberpoll.settingsPage.testConnectionBtn') }}
+
+          .sberpoll-setting-row
+            .sberpoll-setting-row__info
+              .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.pollIntervalLabel') }}
+              .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.pollIntervalHint') }}
+            .sberpoll-setting-row__control
+              BaseInput.sberpoll-interval-input(
+                v-model.number='pollIntervalMinutes',
+                type='number',
+                :suffix='$t("sberpoll.settingsPage.minutesSuffix")'
+              )
+              BaseButton(
+                variant='secondary',
+                size='sm',
+                :loading='savingInterval',
+                @click='savePollInterval'
+              ) {{ $t('sberpoll.settingsPage.saveIntervalBtn') }}
+
+          .sberpoll-setting-row
+            .sberpoll-setting-row__info
+              .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.reauthorizeLabel') }}
+              .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.reauthorizeHint') }}
+            .sberpoll-setting-row__control
+              BaseButton(
+                variant='secondary',
+                size='sm',
+                :loading='reauthorizing',
+                @click='reauthorizeWithSber'
+              )
+                template(#icon-left)
+                  q-icon(name='login', size='16px')
+                | {{ $t('sberpoll.settingsPage.reauthorizeBtn') }}
+
+          .sberpoll-setting-row
+            .sberpoll-setting-row__info
+              .sberpoll-setting-row__name {{ $t('sberpoll.settingsPage.editCredentialsLabel') }}
+              .sberpoll-setting-row__hint {{ $t('sberpoll.settingsPage.editCredentialsHint') }}
+            .sberpoll-setting-row__control
+              BaseButton(
+                variant='secondary',
+                size='sm',
+                @click='openCredentialsEditor'
+              ) {{ $t('sberpoll.settingsPage.editCredentialsBtn') }}
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBanner, BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
-import { PageHint, WalletCard } from 'src/shared/ui/domain';
+import { BaseBadge, BaseBanner, BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
+import { DataRow, PageHint, WalletCard } from 'src/shared/ui/domain';
 import { extractGraphQLErrorMessages, FailAlert, SuccessAlert } from 'src/shared/api';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useSystemStore } from 'src/entities/System/model';
@@ -153,7 +231,7 @@ import { sberpollApi } from '../api/sberpollApi';
 import { formatSberpollDate, formatSberpollDateTime } from '../model/format';
 import { buildSberpollRedirectUri } from '../model/redirectUri';
 import type { ISberpollStatus } from '../model/types';
-import SberpollOnboardingWizard from '../ui/SberpollOnboardingWizard.vue';
+import SberpollOnboardingWizard, { type OnboardingStepKey } from '../ui/SberpollOnboardingWizard.vue';
 import { t } from '../i18n';
 
 const router = useRouter();
@@ -163,7 +241,7 @@ const systemStore = useSystemStore();
 const firstLoad = ref(true);
 const status = ref<ISberpollStatus | null>(null);
 const wizardOpen = ref(false);
-const wizardInitialStep = ref<'prepare' | 'credentials' | 'oauth' | undefined>(undefined);
+const wizardInitialStep = ref<OnboardingStepKey | undefined>(undefined);
 const pollIntervalMinutes = ref(5);
 const savingInterval = ref(false);
 const testing = ref(false);
@@ -172,14 +250,7 @@ const syncing = ref(false);
 const syncDate = ref('');
 
 const coopname = computed(() => String(route.params.coopname || systemStore.info?.coopname || ''));
-
 const showWizard = computed(() => !status.value?.configured || wizardOpen.value);
-
-const envLabel = computed(() =>
-  status.value?.env === Zeus.SberEnvironment.SANDBOX
-    ? t('sberpoll.settingsPage.envSandbox')
-    : t('sberpoll.settingsPage.envProduction'),
-);
 
 const connectionSubtitle = computed(() => {
   const acc = status.value?.accountNumber;
@@ -187,12 +258,39 @@ const connectionSubtitle = computed(() => {
   return t('sberpoll.settingsPage.metric.accountMask', { last4: acc.slice(-4) });
 });
 
-const lastNightlySubtitle = computed(() => {
-  if (!status.value?.lastFullReconcileDate) {
-    return t('sberpoll.settingsPage.metric.noNightlyYet');
-  }
-  return t('sberpoll.settingsPage.metric.nightlyDate', { date: status.value.lastFullReconcileDate });
+const scopeSummaryLabel = computed(() =>
+  status.value?.hasExcessiveScopes
+    ? t('sberpoll.settingsPage.metric.writeScopeWarningLabel')
+    : t('sberpoll.settingsPage.metric.readonlyScopeLabel'),
+);
+
+const lastSyncSeenLabel = computed(() => {
+  if (!status.value?.lastSuccessAt) return t('sberpoll.settingsPage.metric.never');
+  return t('sberpoll.settingsPage.metric.seenOpsLabel', {
+    seen: status.value.lastSyncTransactionsSeen ?? 0,
+  });
 });
+
+const lastSyncPeriodValue = computed(() => {
+  const date = status.value?.lastSyncStatementDate || '—';
+  if (status.value?.lastSyncMode === 'full_date') {
+    return t('sberpoll.settingsPage.syncStat.modeFull', { date });
+  }
+  return t('sberpoll.settingsPage.syncStat.modeIncrement', { date });
+});
+
+const tokenScopeDisplay = computed(() =>
+  status.value?.tokenScope?.trim()
+    ? status.value.tokenScope.trim()
+    : t('sberpoll.settingsPage.scopeFallbackText'),
+);
+
+const tokenExpiryHint = computed(() =>
+  t('sberpoll.settingsPage.scopeHint', {
+    accessExp: formatDateTime(status.value?.accessTokenExpiresAt),
+    refreshExp: formatDate(status.value?.refreshTokenExpiresAt),
+  }),
+);
 
 const certBannerVariant = computed<'neg' | 'warn' | null>(() => {
   const level = status.value?.certificateAlertLevel;
@@ -248,7 +346,7 @@ function onWizardUpdated(updated: ISberpollStatus): void {
 }
 
 function openCredentialsEditor(): void {
-  wizardInitialStep.value = 'credentials';
+  wizardInitialStep.value = 'keys';
   wizardOpen.value = true;
 }
 
@@ -260,7 +358,6 @@ async function savePollInterval(): Promise<void> {
   savingInterval.value = true;
   try {
     const updated = await sberpollApi.configureCredentials({
-      env: status.value.env,
       accountNumber: status.value.accountNumber,
       pollIntervalMinutes: clamped,
     });
@@ -324,6 +421,9 @@ async function runManualSync(): Promise<void> {
     } else {
       SuccessAlert(
         t('sberpoll.settingsPage.syncDone', {
+          seen: res.transactionsSeen,
+          credit: res.creditProcessed,
+          debit: res.debitSkippedCount,
           matched: res.matchedCount,
           unmatched: res.unmatchedCount,
         }),
@@ -382,7 +482,7 @@ onMounted(() => {
 }
 
 .sberpoll-section__head {
-  padding-bottom: var(--p-2);
+  padding-bottom: var(--p-3);
   border-bottom: 1px solid var(--p-line);
 }
 
@@ -398,44 +498,91 @@ onMounted(() => {
   margin-top: var(--p-1);
 }
 
-.sberpoll-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.15fr);
-  gap: var(--p-4);
-  align-items: start;
-  padding: var(--p-2) 0;
+.sberpoll-sync-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2);
+}
+
+.sberpoll-sync-empty {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
+}
+
+.sberpoll-settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sberpoll-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-5);
+  padding: var(--p-4) 0;
+  border-bottom: 1px solid var(--p-line);
+
+  &:first-child {
+    padding-top: var(--p-1);
+  }
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: var(--p-1);
+  }
 
   @media (max-width: 767px) {
-    grid-template-columns: 1fr;
-    gap: var(--p-2);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--p-3);
   }
 }
 
-.sberpoll-row__name {
+.sberpoll-setting-row--top-border {
+  border-top: 1px solid var(--p-line);
+  border-bottom: none;
+  padding-top: var(--p-4);
+  padding-bottom: 0;
+}
+
+.sberpoll-setting-row__info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sberpoll-setting-row__name {
   font-size: var(--p-fs-body);
   font-weight: 500;
   color: var(--p-ink);
 }
 
-.sberpoll-row__hint {
+.sberpoll-setting-row__hint {
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
   margin-top: var(--p-1);
 }
 
-.sberpoll-inline-control {
-  display: flex;
-  align-items: center;
-  gap: var(--p-3);
-  flex-wrap: wrap;
+.sberpoll-scope-code {
+  margin-top: var(--p-2);
+  font-size: var(--p-fs-mono-sm);
+  color: var(--p-ink-2);
+  overflow-wrap: anywhere;
 }
 
-.sberpoll-section__actions {
+.sberpoll-setting-row__control {
+  flex: 0 0 auto;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--p-2);
   flex-wrap: wrap;
-  padding-top: var(--p-2);
-  border-top: 1px solid var(--p-line);
+}
+
+.sberpoll-interval-input {
+  width: 112px;
+}
+
+.sberpoll-date-input {
+  width: 168px;
 }
 </style>

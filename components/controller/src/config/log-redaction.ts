@@ -17,6 +17,7 @@ export const REDACTED = '[REDACTED]';
 export const SENSITIVE_LOG_KEY_PATTERNS: readonly string[] = [
   'password',
   'passwd',
+  'passphrase',
   'private_key',
   'privatekey',
   'secret',
@@ -30,6 +31,9 @@ export const SENSITIVE_LOG_KEY_PATTERNS: readonly string[] = [
   'cookie',
   'api_key',
   'apikey',
+  'p12',
+  'pfx',
+  'oauthstate',
 ];
 
 /** true, если имя ключа похоже на секрет (substring-матч без учёта регистра). */

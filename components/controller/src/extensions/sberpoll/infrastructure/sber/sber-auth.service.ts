@@ -55,7 +55,7 @@ export interface ParsedP12Certificate {
 }
 
 export interface ConfigureSberCredentialsInput {
-  env: SberEnvironment;
+  env?: SberEnvironment;
   accountNumber: string;
   clientId?: string;
   clientSecret?: string;
@@ -235,8 +235,9 @@ export class SberAuthService {
     const pollIntervalMinutes = Math.max(1, Math.min(59, Math.round(input.pollIntervalMinutes ?? 5)));
     return this.repository.withAuthLock(this.coopname, async (store) => {
       const existing = await store.findOne({ coopname: this.coopname });
-      const envChanged = Boolean(existing && existing.sber_env !== input.env);
-      const patch = this.buildCredentialsPatch(existing, input, accountNumber, pollIntervalMinutes);
+      const targetEnv = input.env ?? existing?.sber_env ?? SberEnvironment.PRODUCTION;
+      const envChanged = Boolean(existing && existing.sber_env !== targetEnv);
+      const patch = this.buildCredentialsPatch(existing, { ...input, env: targetEnv }, accountNumber, pollIntervalMinutes);
       const saved = await store.save(patch);
       if (envChanged) {
         this.httpClient.destroyCachedAgent();
@@ -250,7 +251,7 @@ export class SberAuthService {
 
   private buildCredentialsPatch(
     existing: SberpollCredentialsRecord | null,
-    input: ConfigureSberCredentialsInput,
+    input: ConfigureSberCredentialsInput & { env: SberEnvironment },
     accountNumber: string,
     pollIntervalMinutes: number
   ): Partial<SberpollCredentialsRecord> {
@@ -272,6 +273,7 @@ export class SberAuthService {
         sber_access_token_expires_at: null,
         sber_refresh_token_enc: null,
         sber_refresh_token_expires_at: null,
+        sber_token_scope: null,
         sber_has_excessive_scopes: false,
       });
     }
@@ -311,6 +313,7 @@ export class SberAuthService {
       patch.sber_refresh_token_expires_at = new Date(now.getTime() + DEFAULT_REFRESH_TOKEN_TTL_DAYS * DAY_MS);
     }
     if (input.tokenScope !== undefined) {
+      patch.sber_token_scope = input.tokenScope.trim() || null;
       patch.sber_has_excessive_scopes = hasForbiddenWriteScopes(input.tokenScope);
     }
   }
@@ -585,6 +588,7 @@ export class SberAuthService {
       patch.sber_refresh_token_expires_at = new Date(Date.now() + DEFAULT_REFRESH_TOKEN_TTL_DAYS * DAY_MS);
     }
     if (tokenData.scope) {
+      patch.sber_token_scope = tokenData.scope.trim();
       patch.sber_has_excessive_scopes = hasForbiddenWriteScopes(tokenData.scope);
     }
     return patch;

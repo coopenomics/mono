@@ -277,6 +277,8 @@ async function onTriggerSync(): Promise<void> {
     const res = await sberpollApi.triggerSync();
     SuccessAlert(
       t('sberpoll.paymentsPage.syncDone', {
+        seen: res.transactionsSeen,
+        credit: res.creditProcessed,
         matched: res.matchedCount,
         unmatched: res.unmatchedCount,
       }),

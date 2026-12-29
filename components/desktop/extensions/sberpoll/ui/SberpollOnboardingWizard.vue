@@ -9,193 +9,210 @@ BaseCard.sberpoll-wizard
         | {{ $t('sberpoll.onboarding.accountBadge', { account: displayAccountNumber }) }}
       BaseButton(
         v-if='canCancel',
-        variant='ghost',
+        variant='secondary',
         size='sm',
         @click='emit("cancel")'
       ) {{ $t('sberpoll.onboarding.cancelEditBtn') }}
 
-  VerticalStepper(
-    :steps='steps',
-    :active-key='activeStep',
-    :completed='completedSteps',
-    @change='onStepChange'
-  )
-    template(#active='{ step }')
-      //- Шаг 1: Подготовка в СберБизнесе и копирование Redirect URI
-      .sberpoll-step(v-if='step.key === "prepare"')
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name {{ $t('sberpoll.settingsPage.envLabel') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.envHint') }}
-          .sberpoll-row__control
-            BaseSelect(v-model='form.env', :options='envOptions')
+  .sberpoll-wizard__stepper
+    VerticalStepper(
+      :steps='steps',
+      :active-key='activeStep',
+      :completed='completedSteps',
+      @change='onStepChange'
+    )
+      template(#active='{ step }')
+        //- Шаг 1: Проверка 20-значного расчётного счёта кооператива
+        .sberpoll-step(v-if='step.key === "account"')
+          .sberpoll-row
+            .sberpoll-row__label
+              .sberpoll-row__name {{ $t('sberpoll.settingsPage.accountNumberLabel') }}
+              .sberpoll-row__hint {{ $t('sberpoll.settingsPage.accountNumberHint') }}
+            .sberpoll-row__control
+              BaseInput(
+                v-model='form.accountNumber',
+                mono,
+                :placeholder='$t("sberpoll.settingsPage.accountNumberPlaceholder")',
+                maxlength='20'
+              )
 
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name {{ $t('sberpoll.onboarding.redirectUriLabel') }}
-            .sberpoll-row__hint {{ $t('sberpoll.onboarding.redirectUriHint') }}
-          .sberpoll-row__control.sberpoll-copy-control
-            BaseInput(:model-value='redirectUri', readonly)
-            BaseButton(variant='secondary', size='sm', @click='copyRedirectUri')
+          BaseBanner(variant='info')
+            | {{ $t('sberpoll.onboarding.accountReadonlyNotice') }}
+
+          .sberpoll-step__actions
+            BaseButton(
+              variant='primary',
+              :disabled='!accountValid',
+              @click='activeStep = "sberapi"'
+            ) {{ $t('sberpoll.onboarding.nextToSberApiBtn') }}
+
+        //- Шаг 2: Открытие Sber API в СберБизнесе и вставка Redirect URI
+        .sberpoll-step(v-else-if='step.key === "sberapi"')
+          .sberpoll-guide
+            .sberpoll-guide__head
+              BaseButton(variant='secondary', size='sm', @click='openSberBusiness')
+                template(#icon-left)
+                  q-icon(name='open_in_new', size='16px')
+                | {{ $t('sberpoll.onboarding.openSberBusinessBtn') }}
+            ol.sberpoll-guide__list
+              li {{ $t('sberpoll.onboarding.sberApiStep1') }}
+              li {{ $t('sberpoll.onboarding.sberApiStep2') }}
+              li {{ $t('sberpoll.onboarding.sberApiStep3') }}
+              li {{ $t('sberpoll.onboarding.sberApiStep4') }}
+
+          CodeBlock(
+            :value='redirectUri',
+            :label='$t("sberpoll.onboarding.redirectUriLabel")',
+            :note='$t("sberpoll.onboarding.redirectUriNote")',
+            copyable
+          )
+
+          .sberpoll-step__actions
+            BaseButton(variant='ghost', @click='activeStep = "account"')
+              | {{ $t('sberpoll.onboarding.backBtn') }}
+            BaseButton(variant='primary', @click='activeStep = "keys"')
+              | {{ $t('sberpoll.onboarding.nextToKeysBtn') }}
+
+        //- Шаг 3: Ввод Client ID и Client Secret из карточки Sber API
+        .sberpoll-step(v-else-if='step.key === "keys"')
+          .sberpoll-guide
+            ol.sberpoll-guide__list
+              li {{ $t('sberpoll.onboarding.keysGuideStep1') }}
+              li {{ $t('sberpoll.onboarding.keysGuideStep2') }}
+              li {{ $t('sberpoll.onboarding.keysGuideStep3') }}
+
+          .sberpoll-row
+            .sberpoll-row__label
+              .sberpoll-row__name
+                | {{ $t('sberpoll.settingsPage.clientIdLabel') }}
+                BaseBadge(:variant='status?.hasClientId ? "pos" : "neutral"')
+                  | {{ status?.hasClientId ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+              .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientIdHint') }}
+            .sberpoll-row__control
+              BaseInput(
+                v-model='form.clientId',
+                mono,
+                :placeholder='secretPlaceholder(status?.hasClientId)'
+              )
+
+          .sberpoll-row
+            .sberpoll-row__label
+              .sberpoll-row__name
+                | {{ $t('sberpoll.settingsPage.clientSecretLabel') }}
+                BaseBadge(:variant='status?.hasClientSecret ? "pos" : "neutral"')
+                  | {{ status?.hasClientSecret ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+              .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientSecretHint') }}
+            .sberpoll-row__control
+              BaseInput(
+                v-model='form.clientSecret',
+                type='password',
+                :placeholder='secretPlaceholder(status?.hasClientSecret)'
+              )
+
+          .sberpoll-step__actions
+            BaseButton(variant='ghost', @click='activeStep = "sberapi"')
+              | {{ $t('sberpoll.onboarding.backBtn') }}
+            BaseButton(
+              variant='primary',
+              :loading='savingKeys',
+              :disabled='!canSubmitKeys',
+              @click='saveKeysAndContinue'
+            ) {{ $t('sberpoll.onboarding.nextToCertBtn') }}
+
+        //- Шаг 4: Генерация и загрузка клиентского сертификата .p12
+        .sberpoll-step(v-else-if='step.key === "cert"')
+          .sberpoll-guide
+            ol.sberpoll-guide__list
+              li {{ $t('sberpoll.onboarding.certGuideStep1') }}
+              li {{ $t('sberpoll.onboarding.certGuideStep2') }}
+              li {{ $t('sberpoll.onboarding.certGuideStep3') }}
+
+          .sberpoll-row
+            .sberpoll-row__label
+              .sberpoll-row__name
+                | {{ $t('sberpoll.settingsPage.p12FileLabel') }}
+                BaseBadge(:variant='status?.hasCertificate ? "pos" : "neutral"')
+                  | {{ status?.hasCertificate ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+              .sberpoll-row__hint {{ certRowHint }}
+            .sberpoll-row__control.sberpoll-cert-picker
+              input.sberpoll-hidden-file(
+                ref='p12InputRef',
+                type='file',
+                accept='.p12,.pfx,application/x-pkcs12',
+                @change='onP12FileChange'
+              )
+              BaseButton(variant='secondary', size='sm', @click='openP12Picker')
+                template(#icon-left)
+                  q-icon(name='upload_file', size='16px')
+                | {{ selectedFileName || $t('sberpoll.settingsPage.chooseP12Btn') }}
+
+          .sberpoll-row
+            .sberpoll-row__label
+              .sberpoll-row__name {{ $t('sberpoll.settingsPage.p12PassphraseLabel') }}
+              .sberpoll-row__hint {{ $t('sberpoll.settingsPage.p12PassphraseHint') }}
+            .sberpoll-row__control
+              BaseInput(
+                v-model='p12Passphrase',
+                type='password',
+                :placeholder='$t("sberpoll.settingsPage.p12PassphrasePlaceholder")'
+              )
+
+          .sberpoll-step__actions
+            BaseButton(variant='ghost', @click='activeStep = "keys"')
+              | {{ $t('sberpoll.onboarding.backBtn') }}
+            BaseButton(
+              variant='primary',
+              :loading='uploadingCert',
+              :disabled='!canSubmitCert',
+              @click='uploadCertAndContinue'
+            ) {{ certNextBtnLabel }}
+
+        //- Шаг 5: Подтверждение Read-Only доступа через СберБизнес ID
+        .sberpoll-step(v-else-if='step.key === "oauth"')
+          BaseBanner(variant='info')
+            | {{ $t('sberpoll.onboarding.oauthNotice') }}
+
+          .sberpoll-oauth-summary
+            DataRow(
+              align='spread',
+              :label='$t("sberpoll.onboarding.oauthSummaryAccount")',
+              :value='status?.accountNumber || form.accountNumber',
+              mono
+            )
+            DataRow(
+              align='spread',
+              :label='$t("sberpoll.onboarding.oauthSummaryKeys")',
+              :value='$t("sberpoll.onboarding.oauthSummaryKeysReady")'
+            )
+            DataRow(
+              align='spread',
+              :label='$t("sberpoll.onboarding.oauthSummaryCert")',
+              :value='certSummaryValue'
+            )
+            DataRow(
+              align='spread',
+              :label='$t("sberpoll.onboarding.oauthSummaryScope")',
+              value='openid GET_STATEMENT_ACCOUNT',
+              mono
+            )
+
+          .sberpoll-step__actions
+            BaseButton(variant='ghost', @click='activeStep = "cert"')
+              | {{ $t('sberpoll.onboarding.backBtn') }}
+            BaseButton(
+              variant='primary',
+              :loading='startingOAuth',
+              @click='startSberOAuth'
+            )
               template(#icon-left)
-                q-icon(name='content_copy', size='16px')
-              | {{ $t('sberpoll.onboarding.copyRedirectBtn') }}
-
-        .sberpoll-guide
-          BaseButton(
-            variant='ghost',
-            size='sm',
-            @click='showPrepareGuide = !showPrepareGuide'
-          )
-            template(#icon-left)
-              q-icon(:name='showPrepareGuide ? "expand_less" : "help_outline"', size='16px')
-            | {{ $t('sberpoll.onboarding.guidePrepareToggle') }}
-          ol.sberpoll-guide__list(v-if='showPrepareGuide')
-            li {{ $t('sberpoll.onboarding.guidePrepareStep1') }}
-            li {{ $t('sberpoll.onboarding.guidePrepareStep2') }}
-            li {{ $t('sberpoll.onboarding.guidePrepareStep3') }}
-            li {{ $t('sberpoll.onboarding.guidePrepareStep4') }}
-
-        .sberpoll-step__actions
-          BaseButton(variant='primary', @click='goToCredentialsStep')
-            | {{ $t('sberpoll.onboarding.nextToCredentialsBtn') }}
-
-      //- Шаг 2: Ввод расчётного счёта, Client ID, Client Secret и загрузка .p12
-      .sberpoll-step(v-else-if='step.key === "credentials"')
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name {{ $t('sberpoll.settingsPage.accountNumberLabel') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.accountNumberHint') }}
-          .sberpoll-row__control
-            BaseInput(
-              v-model='form.accountNumber',
-              :placeholder='$t("sberpoll.settingsPage.accountNumberPlaceholder")',
-              maxlength='20'
-            )
-
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name
-              | {{ $t('sberpoll.settingsPage.clientIdLabel') }}
-              BaseBadge.sberpoll-secret-badge(:variant='effectiveHasClientId ? "pos" : "neutral"')
-                | {{ effectiveHasClientId ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientIdHint') }}
-          .sberpoll-row__control
-            BaseInput(
-              v-model='form.clientId',
-              type='password',
-              :placeholder='secretPlaceholder(effectiveHasClientId)'
-            )
-
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name
-              | {{ $t('sberpoll.settingsPage.clientSecretLabel') }}
-              BaseBadge.sberpoll-secret-badge(:variant='effectiveHasClientSecret ? "pos" : "neutral"')
-                | {{ effectiveHasClientSecret ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientSecretHint') }}
-          .sberpoll-row__control
-            BaseInput(
-              v-model='form.clientSecret',
-              type='password',
-              :placeholder='secretPlaceholder(effectiveHasClientSecret)'
-            )
-
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name
-              | {{ $t('sberpoll.settingsPage.p12FileLabel') }}
-              BaseBadge.sberpoll-secret-badge(:variant='effectiveHasCertificate ? "pos" : "neutral"')
-                | {{ effectiveHasCertificate ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
-            .sberpoll-row__hint {{ certRowHint }}
-          .sberpoll-row__control.sberpoll-cert-picker
-            input.sberpoll-hidden-file(
-              ref='p12InputRef',
-              type='file',
-              accept='.p12,.pfx,application/x-pkcs12',
-              @change='onP12FileChange'
-            )
-            BaseButton(variant='secondary', size='sm', @click='openP12Picker')
-              template(#icon-left)
-                q-icon(name='upload_file', size='16px')
-              | {{ selectedFileName || $t('sberpoll.settingsPage.chooseP12Btn') }}
-
-        .sberpoll-row
-          .sberpoll-row__label
-            .sberpoll-row__name {{ $t('sberpoll.settingsPage.p12PassphraseLabel') }}
-            .sberpoll-row__hint {{ $t('sberpoll.settingsPage.p12PassphraseHint') }}
-          .sberpoll-row__control
-            BaseInput(
-              v-model='p12Passphrase',
-              type='password',
-              :placeholder='$t("sberpoll.settingsPage.p12PassphrasePlaceholder")'
-            )
-
-        .sberpoll-guide
-          BaseButton(
-            variant='ghost',
-            size='sm',
-            @click='showCredentialsGuide = !showCredentialsGuide'
-          )
-            template(#icon-left)
-              q-icon(:name='showCredentialsGuide ? "expand_less" : "help_outline"', size='16px')
-            | {{ $t('sberpoll.onboarding.guideCredentialsToggle') }}
-          ol.sberpoll-guide__list(v-if='showCredentialsGuide')
-            li {{ $t('sberpoll.onboarding.guideCredentialsStep1') }}
-            li {{ $t('sberpoll.onboarding.guideCredentialsStep2') }}
-            li {{ $t('sberpoll.onboarding.guideCredentialsStep3') }}
-            li {{ $t('sberpoll.onboarding.guideCredentialsStep4') }}
-
-        .sberpoll-step__actions
-          BaseButton(variant='ghost', @click='activeStep = "prepare"')
-            | {{ $t('sberpoll.onboarding.backBtn') }}
-          BaseButton(
-            variant='primary',
-            :loading='savingCredentials',
-            :disabled='!canSubmitCredentials',
-            @click='saveCredentialsAndContinue'
-          ) {{ $t('sberpoll.onboarding.saveAndNextBtn') }}
-
-      //- Шаг 3: Вход через СберБизнес ID
-      .sberpoll-step(v-else-if='step.key === "oauth"')
-        p.sberpoll-oauth-desc {{ $t('sberpoll.onboarding.oauthDescription') }}
-
-        .sberpoll-oauth-summary
-          DataRow(
-            :label='$t("sberpoll.onboarding.oauthSummaryEnv")',
-            :value='envLabel'
-          )
-          DataRow(
-            :label='$t("sberpoll.onboarding.oauthSummaryAccount")',
-            :value='status?.accountNumber || form.accountNumber'
-          )
-          DataRow(
-            :label='$t("sberpoll.onboarding.oauthSummaryCert")',
-            :value='certSummaryValue'
-          )
-          DataRow(
-            :label='$t("sberpoll.onboarding.oauthSummaryRedirect")',
-            :value='redirectUri'
-          )
-
-        .sberpoll-step__actions
-          BaseButton(variant='ghost', @click='activeStep = "credentials"')
-            | {{ $t('sberpoll.onboarding.backBtn') }}
-          BaseButton(
-            variant='primary',
-            :loading='startingOAuth',
-            @click='startSberOAuth'
-          )
-            template(#icon-left)
-              q-icon(name='login', size='18px')
-            | {{ $t('sberpoll.onboarding.oauthActionBtn') }}
+                q-icon(name='login', size='18px')
+              | {{ $t('sberpoll.onboarding.oauthActionBtn') }}
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseButton, BaseCard, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
-import { DataRow, VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
+import { BaseBadge, BaseBanner, BaseButton, BaseCard, BaseInput } from '@coopenomics/ui-kit';
+import { CodeBlock, DataRow, VerticalStepper, type StepperStep } from 'src/shared/ui/domain';
 import { extractGraphQLErrorMessages, FailAlert, SuccessAlert } from 'src/shared/api';
 import { sberpollApi } from '../api/sberpollApi';
 import { formatSberpollDate } from '../model/format';
@@ -203,10 +220,15 @@ import { buildSberpollRedirectUri } from '../model/redirectUri';
 import type { ISberpollStatus } from '../model/types';
 import { t } from '../i18n';
 
+export type OnboardingStepKey = 'account' | 'sberapi' | 'keys' | 'cert' | 'oauth';
+
+const SBER_BUSINESS_URL = 'https://sbi.sberbank.ru:9443';
+const STEP_ORDER: readonly OnboardingStepKey[] = ['account', 'sberapi', 'keys', 'cert', 'oauth'];
+
 const props = defineProps<{
   status: ISberpollStatus | null;
   coopname: string;
-  initialStep?: 'prepare' | 'credentials' | 'oauth';
+  initialStep?: OnboardingStepKey;
   canCancel?: boolean;
 }>();
 
@@ -215,10 +237,9 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
-const activeStep = ref<'prepare' | 'credentials' | 'oauth'>(props.initialStep ?? 'prepare');
-const showPrepareGuide = ref(false);
-const showCredentialsGuide = ref(false);
-const savingCredentials = ref(false);
+const activeStep = ref<OnboardingStepKey>(props.initialStep ?? 'account');
+const savingKeys = ref(false);
+const uploadingCert = ref(false);
 const startingOAuth = ref(false);
 
 const p12InputRef = ref<HTMLInputElement | null>(null);
@@ -228,78 +249,63 @@ const readingFile = ref(false);
 const p12Passphrase = ref('');
 
 const form = reactive({
-  env: Zeus.SberEnvironment.PRODUCTION as Zeus.SberEnvironment,
   accountNumber: '',
   clientId: '',
   clientSecret: '',
 });
 
-const envOptions = computed(() => [
-  { label: t('sberpoll.settingsPage.envProduction'), value: Zeus.SberEnvironment.PRODUCTION },
-  { label: t('sberpoll.settingsPage.envSandbox'), value: Zeus.SberEnvironment.SANDBOX },
-]);
-
-const envLabel = computed(() =>
-  form.env === Zeus.SberEnvironment.PRODUCTION
-    ? t('sberpoll.settingsPage.envProduction')
-    : t('sberpoll.settingsPage.envSandbox'),
-);
-
 const redirectUri = computed(() => buildSberpollRedirectUri(props.coopname));
 const displayAccountNumber = computed(() => (form.accountNumber || props.status?.accountNumber || '').trim());
-
-const envInitialized = ref(false);
-const envChanged = computed(() => Boolean(props.status && form.env !== props.status.env));
-const effectiveHasClientId = computed(() => !envChanged.value && Boolean(props.status?.hasClientId));
-const effectiveHasClientSecret = computed(() => !envChanged.value && Boolean(props.status?.hasClientSecret));
-const effectiveHasCertificate = computed(() => !envChanged.value && Boolean(props.status?.hasCertificate));
-
-const credentialsReady = computed(() => {
-  const s = props.status;
-  return Boolean(
-    !envChanged.value &&
-      s?.accountNumber &&
-      s?.hasClientId &&
-      s?.hasClientSecret &&
-      s?.hasCertificate,
-  );
-});
+const accountValid = computed(() => /^\d{20}$/.test(form.accountNumber.trim()));
+const keysSaved = computed(() => Boolean(props.status?.accountNumber && props.status?.hasClientId && props.status?.hasClientSecret));
+const certSaved = computed(() => Boolean(props.status?.hasCertificate));
+const readyForOAuth = computed(() => keysSaved.value && certSaved.value);
 
 const steps = computed<StepperStep[]>(() => [
   {
-    key: 'prepare',
+    key: 'account',
     label: t('sberpoll.onboarding.step1Title'),
     description: t('sberpoll.onboarding.step1Desc'),
   },
   {
-    key: 'credentials',
+    key: 'sberapi',
     label: t('sberpoll.onboarding.step2Title'),
     description: t('sberpoll.onboarding.step2Desc'),
+    disabled: !accountValid.value,
+  },
+  {
+    key: 'keys',
+    label: t('sberpoll.onboarding.step3Title'),
+    description: t('sberpoll.onboarding.step3Desc'),
+    disabled: !accountValid.value,
+  },
+  {
+    key: 'cert',
+    label: t('sberpoll.onboarding.step4Title'),
+    description: t('sberpoll.onboarding.step4Desc'),
+    disabled: !keysSaved.value,
   },
   {
     key: 'oauth',
-    label: t('sberpoll.onboarding.step3Title'),
-    description: t('sberpoll.onboarding.step3Desc'),
-    disabled: !credentialsReady.value,
+    label: t('sberpoll.onboarding.step5Title'),
+    description: t('sberpoll.onboarding.step5Desc'),
+    disabled: !readyForOAuth.value,
   },
 ]);
 
 const completedSteps = computed<string[]>(() => {
+  const activeIdx = STEP_ORDER.indexOf(activeStep.value);
   const done: string[] = [];
-  if (activeStep.value !== 'prepare' || credentialsReady.value) {
-    done.push('prepare');
-  }
-  if (credentialsReady.value) {
-    done.push('credentials');
-  }
-  if (props.status?.configured) {
-    done.push('oauth');
-  }
+  if (accountValid.value && activeIdx > 0) done.push('account');
+  if (activeIdx > 1 || keysSaved.value) done.push('sberapi');
+  if (keysSaved.value) done.push('keys');
+  if (certSaved.value) done.push('cert');
+  if (props.status?.configured) done.push('oauth');
   return done;
 });
 
 const certRowHint = computed(() => {
-  if (effectiveHasCertificate.value && props.status?.p12ExpiresAt) {
+  if (props.status?.p12ExpiresAt) {
     return t('sberpoll.onboarding.certReady', { date: formatSberpollDate(props.status.p12ExpiresAt) });
   }
   return t('sberpoll.settingsPage.p12FileHint');
@@ -311,31 +317,37 @@ const certSummaryValue = computed(() => {
   return `${cn}${formatSberpollDate(props.status.p12ExpiresAt)}`;
 });
 
-const canSubmitCredentials = computed(() => {
-  if (readingFile.value) return false;
-  const accountOk = /^\d{20}$/.test(form.accountNumber.trim());
-  const clientIdOk = Boolean(form.clientId.trim() || effectiveHasClientId.value);
-  const clientSecretOk = Boolean(form.clientSecret.trim() || effectiveHasClientSecret.value);
-  const newCertSelected = Boolean(selectedP12Base64.value);
-  const certOk = newCertSelected
-    ? Boolean(p12Passphrase.value.length > 0)
-    : effectiveHasCertificate.value;
-  return accountOk && clientIdOk && clientSecretOk && certOk;
+const canSubmitKeys = computed(() => {
+  const clientIdOk = Boolean(form.clientId.trim() || props.status?.hasClientId);
+  const clientSecretOk = Boolean(form.clientSecret.trim() || props.status?.hasClientSecret);
+  return accountValid.value && clientIdOk && clientSecretOk;
 });
+
+const canSubmitCert = computed(() => {
+  if (readingFile.value) return false;
+  if (selectedP12Base64.value) return p12Passphrase.value.length > 0;
+  return certSaved.value;
+});
+
+const certNextBtnLabel = computed(() =>
+  selectedP12Base64.value
+    ? t('sberpoll.onboarding.nextToOAuthBtn')
+    : t('sberpoll.onboarding.skipCertNextBtn'),
+);
 
 watch(
   () => props.status,
   (next) => {
     if (!next) return;
-    if (!envInitialized.value) {
-      form.env = next.env;
-      envInitialized.value = true;
-    }
     if (!form.accountNumber && next.accountNumber) {
       form.accountNumber = next.accountNumber;
     }
-    if (!props.initialStep && credentialsReady.value && !next.configured && activeStep.value === 'prepare') {
-      activeStep.value = 'oauth';
+    if (!props.initialStep && activeStep.value === 'account' && !next.configured) {
+      if (readyForOAuth.value) {
+        activeStep.value = 'oauth';
+      } else if (keysSaved.value) {
+        activeStep.value = 'cert';
+      }
     }
   },
   { immediate: true },
@@ -348,21 +360,14 @@ function secretPlaceholder(isSet?: boolean): string {
 }
 
 function onStepChange(key: string): void {
-  if (key === 'prepare' || key === 'credentials' || key === 'oauth') {
-    activeStep.value = key;
+  if (STEP_ORDER.includes(key as OnboardingStepKey)) {
+    activeStep.value = key as OnboardingStepKey;
   }
 }
 
-function goToCredentialsStep(): void {
-  activeStep.value = 'credentials';
-}
-
-async function copyRedirectUri(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(redirectUri.value);
-    SuccessAlert(t('sberpoll.onboarding.redirectCopied'));
-  } catch (err: unknown) {
-    FailAlert(extractGraphQLErrorMessages(err));
+function openSberBusiness(): void {
+  if (typeof window !== 'undefined') {
+    window.open(SBER_BUSINESS_URL, '_blank', 'noopener,noreferrer');
   }
 }
 
@@ -392,39 +397,47 @@ function onP12FileChange(event: Event): void {
   reader.readAsDataURL(file);
 }
 
-async function saveCredentialsAndContinue(): Promise<void> {
-  savingCredentials.value = true;
+async function saveKeysAndContinue(): Promise<void> {
+  savingKeys.value = true;
   try {
-    let updated = await sberpollApi.configureCredentials({
-      env: form.env,
+    const updated = await sberpollApi.configureCredentials({
       accountNumber: form.accountNumber.trim(),
       clientId: form.clientId.trim() || undefined,
       clientSecret: form.clientSecret.trim() || undefined,
     });
-    // Сразу сообщаем родителю о сохранённых ключах, даже если загрузка .p12 ниже вернёт ошибку пароля.
     form.clientId = '';
     form.clientSecret = '';
     emit('updated', updated);
-
-    if (selectedP12Base64.value) {
-      updated = await sberpollApi.uploadCertificate({
-        p12Base64: selectedP12Base64.value,
-        passphrase: p12Passphrase.value,
-      });
-      selectedP12Base64.value = '';
-      selectedFileName.value = '';
-      p12Passphrase.value = '';
-      emit('updated', updated);
-    }
-
     SuccessAlert(t('sberpoll.settingsPage.savedSuccess'));
-    if (updated.hasClientId && updated.hasClientSecret && updated.hasCertificate) {
-      activeStep.value = 'oauth';
-    }
+    activeStep.value = 'cert';
   } catch (err: unknown) {
     FailAlert(extractGraphQLErrorMessages(err));
   } finally {
-    savingCredentials.value = false;
+    savingKeys.value = false;
+  }
+}
+
+async function uploadCertAndContinue(): Promise<void> {
+  if (!selectedP12Base64.value) {
+    if (certSaved.value) activeStep.value = 'oauth';
+    return;
+  }
+  uploadingCert.value = true;
+  try {
+    const updated = await sberpollApi.uploadCertificate({
+      p12Base64: selectedP12Base64.value,
+      passphrase: p12Passphrase.value,
+    });
+    selectedP12Base64.value = '';
+    selectedFileName.value = '';
+    p12Passphrase.value = '';
+    emit('updated', updated);
+    SuccessAlert(t('sberpoll.settingsPage.savedSuccess'));
+    activeStep.value = 'oauth';
+  } catch (err: unknown) {
+    FailAlert(extractGraphQLErrorMessages(err));
+  } finally {
+    uploadingCert.value = false;
   }
 }
 
@@ -442,20 +455,24 @@ async function startSberOAuth(): Promise<void> {
 
 <style scoped lang="scss">
 .sberpoll-wizard {
-  padding: var(--p-5);
+  padding: var(--p-6);
   display: flex;
   flex-direction: column;
-  gap: var(--p-4);
+  gap: var(--p-5);
 }
 
 .sberpoll-wizard__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--p-3);
+  gap: var(--p-4);
   flex-wrap: wrap;
-  padding-bottom: var(--p-3);
+  padding-bottom: var(--p-4);
   border-bottom: 1px solid var(--p-line);
+}
+
+.sberpoll-wizard__stepper {
+  padding-top: var(--p-2);
 }
 
 .sberpoll-wizard__head-meta {
@@ -466,21 +483,21 @@ async function startSberOAuth(): Promise<void> {
 }
 
 .sberpoll-wizard__title {
-  font-size: var(--p-fs-h3);
+  font-size: var(--p-fs-h2);
   font-weight: 600;
   color: var(--p-ink);
 }
 
 .sberpoll-wizard__sub {
   font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-3);
+  color: var(--p-ink-2);
   margin-top: var(--p-1);
 }
 
 .sberpoll-step {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3);
+  gap: var(--p-4);
   padding: var(--p-2) 0 var(--p-3);
 }
 
@@ -518,17 +535,6 @@ async function startSberOAuth(): Promise<void> {
   margin-top: var(--p-1);
 }
 
-.sberpoll-copy-control {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--p-2);
-
-  :deep(.base-input) {
-    width: 100%;
-  }
-}
-
 .sberpoll-cert-picker {
   display: flex;
   align-items: center;
@@ -543,10 +549,17 @@ async function startSberOAuth(): Promise<void> {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--p-2);
-  padding: var(--p-2) var(--p-3);
+  gap: var(--p-3);
+  padding: var(--p-4);
   border-radius: var(--p-r-md);
   background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+}
+
+.sberpoll-guide__head {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
 }
 
 .sberpoll-guide__list {
@@ -554,21 +567,17 @@ async function startSberOAuth(): Promise<void> {
   padding-left: var(--p-5);
   display: flex;
   flex-direction: column;
-  gap: var(--p-1);
+  gap: var(--p-2);
   font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-2);
-}
-
-.sberpoll-oauth-desc {
-  margin: 0;
-  font-size: var(--p-fs-body);
-  color: var(--p-ink-2);
+  line-height: var(--p-lh-body-sm);
+  color: var(--p-ink-1);
 }
 
 .sberpoll-oauth-summary {
-  padding: var(--p-3);
+  padding: var(--p-4);
   border-radius: var(--p-r-md);
   background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
   display: flex;
   flex-direction: column;
   gap: var(--p-2);

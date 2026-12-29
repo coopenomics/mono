@@ -15620,7 +15620,7 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	/** Секретный ключ приложения банка */
 	clientSecret?: string | undefined | null | Variable<any, string>,
 	/** Среда подключения (песочница или промышленный контур) */
-	env: ValueTypes["SberEnvironment"] | Variable<any, string>,
+	env?: ValueTypes["SberEnvironment"] | undefined | null | Variable<any, string>,
 	/** Интервал опроса выписки в минутах (от 1 до 59) */
 	pollIntervalMinutes?: number | undefined | null | Variable<any, string>,
 	/** Токен продления доступа к выписке */
@@ -15641,6 +15641,8 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	paymentHash?: string | undefined | null | Variable<any, string>
 };
 ["SberpollStatus"]: AliasType<{
+	/** Время окончания действия текущего токена доступа */
+	accessTokenExpiresAt?:boolean | `@${string}`,
 	/** Номер расчётного счёта кооператива */
 	accountNumber?:boolean | `@${string}`,
 	/** Уровень предупреждения по сроку действия сертификата */
@@ -15675,12 +15677,34 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	lastFullReconcileDate?:boolean | `@${string}`,
 	/** Время последней успешной синхронизации выписки */
 	lastSuccessAt?:boolean | `@${string}`,
+	/** Число входящих операций, обработанных в последней синхронизации */
+	lastSyncCreditProcessed?:boolean | `@${string}`,
+	/** Число исходящих операций, пропущенных в последней синхронизации */
+	lastSyncDebitSkipped?:boolean | `@${string}`,
+	/** Число уже учтённых повторных операций в последней синхронизации */
+	lastSyncDuplicateCount?:boolean | `@${string}`,
+	/** Число платежей, подтверждённых автоматически в последней синхронизации */
+	lastSyncMatchedCount?:boolean | `@${string}`,
+	/** Режим последней выполненной синхронизации выписки */
+	lastSyncMode?:boolean | `@${string}`,
+	/** Число страниц выписки, загруженных в последней синхронизации */
+	lastSyncPagesFetched?:boolean | `@${string}`,
+	/** Дата выписки в последней выполненной синхронизации */
+	lastSyncStatementDate?:boolean | `@${string}`,
+	/** Общее число операций, полученных от банка в последней синхронизации */
+	lastSyncTransactionsSeen?:boolean | `@${string}`,
+	/** Число новых поступлений к разбору из последней синхронизации */
+	lastSyncUnmatchedCount?:boolean | `@${string}`,
 	/** Количество открытых несопоставленных поступлений */
 	openUnmatchedCount?:boolean | `@${string}`,
 	/** Дата окончания действия клиентского сертификата */
 	p12ExpiresAt?:boolean | `@${string}`,
 	/** Интервал автоматического опроса выписки в минутах */
 	pollIntervalMinutes?:boolean | `@${string}`,
+	/** Дата окончания действия токена автоматического продления */
+	refreshTokenExpiresAt?:boolean | `@${string}`,
+	/** Фактический набор прав (scope), выданный банком для текущего токена */
+	tokenScope?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on SberpollStatus']?: Omit<ValueTypes["SberpollStatus"], "...on SberpollStatus">
 }>;
@@ -29877,7 +29901,7 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	/** Секретный ключ приложения банка */
 	clientSecret?: string | undefined | null,
 	/** Среда подключения (песочница или промышленный контур) */
-	env: ResolverInputTypes["SberEnvironment"],
+	env?: ResolverInputTypes["SberEnvironment"] | undefined | null,
 	/** Интервал опроса выписки в минутах (от 1 до 59) */
 	pollIntervalMinutes?: number | undefined | null,
 	/** Токен продления доступа к выписке */
@@ -29898,6 +29922,8 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	paymentHash?: string | undefined | null
 };
 ["SberpollStatus"]: AliasType<{
+	/** Время окончания действия текущего токена доступа */
+	accessTokenExpiresAt?:boolean | `@${string}`,
 	/** Номер расчётного счёта кооператива */
 	accountNumber?:boolean | `@${string}`,
 	/** Уровень предупреждения по сроку действия сертификата */
@@ -29932,12 +29958,34 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	lastFullReconcileDate?:boolean | `@${string}`,
 	/** Время последней успешной синхронизации выписки */
 	lastSuccessAt?:boolean | `@${string}`,
+	/** Число входящих операций, обработанных в последней синхронизации */
+	lastSyncCreditProcessed?:boolean | `@${string}`,
+	/** Число исходящих операций, пропущенных в последней синхронизации */
+	lastSyncDebitSkipped?:boolean | `@${string}`,
+	/** Число уже учтённых повторных операций в последней синхронизации */
+	lastSyncDuplicateCount?:boolean | `@${string}`,
+	/** Число платежей, подтверждённых автоматически в последней синхронизации */
+	lastSyncMatchedCount?:boolean | `@${string}`,
+	/** Режим последней выполненной синхронизации выписки */
+	lastSyncMode?:boolean | `@${string}`,
+	/** Число страниц выписки, загруженных в последней синхронизации */
+	lastSyncPagesFetched?:boolean | `@${string}`,
+	/** Дата выписки в последней выполненной синхронизации */
+	lastSyncStatementDate?:boolean | `@${string}`,
+	/** Общее число операций, полученных от банка в последней синхронизации */
+	lastSyncTransactionsSeen?:boolean | `@${string}`,
+	/** Число новых поступлений к разбору из последней синхронизации */
+	lastSyncUnmatchedCount?:boolean | `@${string}`,
 	/** Количество открытых несопоставленных поступлений */
 	openUnmatchedCount?:boolean | `@${string}`,
 	/** Дата окончания действия клиентского сертификата */
 	p12ExpiresAt?:boolean | `@${string}`,
 	/** Интервал автоматического опроса выписки в минутах */
 	pollIntervalMinutes?:boolean | `@${string}`,
+	/** Дата окончания действия токена автоматического продления */
+	refreshTokenExpiresAt?:boolean | `@${string}`,
+	/** Фактический набор прав (scope), выданный банком для текущего токена */
+	tokenScope?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
 ["SberpollSyncResult"]: AliasType<{
@@ -44039,7 +44087,7 @@ export type ModelTypes = {
 	/** Секретный ключ приложения банка */
 	clientSecret?: string | undefined | null,
 	/** Среда подключения (песочница или промышленный контур) */
-	env: ModelTypes["SberEnvironment"],
+	env?: ModelTypes["SberEnvironment"] | undefined | null,
 	/** Интервал опроса выписки в минутах (от 1 до 59) */
 	pollIntervalMinutes?: number | undefined | null,
 	/** Токен продления доступа к выписке */
@@ -44060,7 +44108,9 @@ export type ModelTypes = {
 	paymentHash?: string | undefined | null
 };
 ["SberpollStatus"]: {
-		/** Номер расчётного счёта кооператива */
+		/** Время окончания действия текущего токена доступа */
+	accessTokenExpiresAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Номер расчётного счёта кооператива */
 	accountNumber: string,
 	/** Уровень предупреждения по сроку действия сертификата */
 	certificateAlertLevel: ModelTypes["SberpollCertificateAlertLevel"],
@@ -44094,12 +44144,34 @@ export type ModelTypes = {
 	lastFullReconcileDate?: string | undefined | null,
 	/** Время последней успешной синхронизации выписки */
 	lastSuccessAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Число входящих операций, обработанных в последней синхронизации */
+	lastSyncCreditProcessed: number,
+	/** Число исходящих операций, пропущенных в последней синхронизации */
+	lastSyncDebitSkipped: number,
+	/** Число уже учтённых повторных операций в последней синхронизации */
+	lastSyncDuplicateCount: number,
+	/** Число платежей, подтверждённых автоматически в последней синхронизации */
+	lastSyncMatchedCount: number,
+	/** Режим последней выполненной синхронизации выписки */
+	lastSyncMode?: string | undefined | null,
+	/** Число страниц выписки, загруженных в последней синхронизации */
+	lastSyncPagesFetched: number,
+	/** Дата выписки в последней выполненной синхронизации */
+	lastSyncStatementDate?: string | undefined | null,
+	/** Общее число операций, полученных от банка в последней синхронизации */
+	lastSyncTransactionsSeen: number,
+	/** Число новых поступлений к разбору из последней синхронизации */
+	lastSyncUnmatchedCount: number,
 	/** Количество открытых несопоставленных поступлений */
 	openUnmatchedCount: number,
 	/** Дата окончания действия клиентского сертификата */
 	p12ExpiresAt?: ModelTypes["DateTime"] | undefined | null,
 	/** Интервал автоматического опроса выписки в минутах */
-	pollIntervalMinutes: number
+	pollIntervalMinutes: number,
+	/** Дата окончания действия токена автоматического продления */
+	refreshTokenExpiresAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Фактический набор прав (scope), выданный банком для текущего токена */
+	tokenScope?: string | undefined | null
 };
 ["SberpollSyncResult"]: {
 		/** Обработано входящих поступлений */
@@ -59232,7 +59304,7 @@ export type GraphQLTypes = {
 	/** Секретный ключ приложения банка */
 	clientSecret?: string | undefined | null,
 	/** Среда подключения (песочница или промышленный контур) */
-	env: GraphQLTypes["SberEnvironment"],
+	env?: GraphQLTypes["SberEnvironment"] | undefined | null,
 	/** Интервал опроса выписки в минутах (от 1 до 59) */
 	pollIntervalMinutes?: number | undefined | null,
 	/** Токен продления доступа к выписке */
@@ -59254,6 +59326,8 @@ export type GraphQLTypes = {
 };
 ["SberpollStatus"]: {
 	__typename: "SberpollStatus",
+	/** Время окончания действия текущего токена доступа */
+	accessTokenExpiresAt?: GraphQLTypes["DateTime"] | undefined | null,
 	/** Номер расчётного счёта кооператива */
 	accountNumber: string,
 	/** Уровень предупреждения по сроку действия сертификата */
@@ -59288,12 +59362,34 @@ export type GraphQLTypes = {
 	lastFullReconcileDate?: string | undefined | null,
 	/** Время последней успешной синхронизации выписки */
 	lastSuccessAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Число входящих операций, обработанных в последней синхронизации */
+	lastSyncCreditProcessed: number,
+	/** Число исходящих операций, пропущенных в последней синхронизации */
+	lastSyncDebitSkipped: number,
+	/** Число уже учтённых повторных операций в последней синхронизации */
+	lastSyncDuplicateCount: number,
+	/** Число платежей, подтверждённых автоматически в последней синхронизации */
+	lastSyncMatchedCount: number,
+	/** Режим последней выполненной синхронизации выписки */
+	lastSyncMode?: string | undefined | null,
+	/** Число страниц выписки, загруженных в последней синхронизации */
+	lastSyncPagesFetched: number,
+	/** Дата выписки в последней выполненной синхронизации */
+	lastSyncStatementDate?: string | undefined | null,
+	/** Общее число операций, полученных от банка в последней синхронизации */
+	lastSyncTransactionsSeen: number,
+	/** Число новых поступлений к разбору из последней синхронизации */
+	lastSyncUnmatchedCount: number,
 	/** Количество открытых несопоставленных поступлений */
 	openUnmatchedCount: number,
 	/** Дата окончания действия клиентского сертификата */
 	p12ExpiresAt?: GraphQLTypes["DateTime"] | undefined | null,
 	/** Интервал автоматического опроса выписки в минутах */
 	pollIntervalMinutes: number,
+	/** Дата окончания действия токена автоматического продления */
+	refreshTokenExpiresAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Фактический набор прав (scope), выданный банком для текущего токена */
+	tokenScope?: string | undefined | null,
 	['...on SberpollStatus']: Omit<GraphQLTypes["SberpollStatus"], "...on SberpollStatus">
 };
 ["SberpollSyncResult"]: {

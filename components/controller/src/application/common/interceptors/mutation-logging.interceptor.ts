@@ -4,6 +4,7 @@ import { Observable, tap, catchError, throwError } from 'rxjs';
 import { MutationLogRepository, MUTATION_LOG_REPOSITORY } from '~/domain/mutation-log/repositories/mutation-log.repository';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { config } from '~/config';
+import { redactSensitive } from '~/config/log-redaction';
 
 /**
  * Интерсептор для централизованного логирования всех GraphQL мутаций
@@ -102,38 +103,16 @@ export class MutationLoggingInterceptor implements NestInterceptor {
   }
 
   /**
-   * Санитизация аргументов - удаление wif ключей
+   * Санитизация аргументов — единая рекурсивная редакция всех секретов
+   * (`password`, `passphrase`, `p12Base64`, `clientSecret`, `token`, `wif`, `privateKey` и др.).
    */
   private sanitizeArguments(args: any): Record<string, any> {
     if (!args || typeof args !== 'object') {
       return {};
     }
 
-    const sanitized = JSON.parse(JSON.stringify(args));
-    this.removeWifKeys(sanitized);
-    return sanitized;
-  }
-
-  /**
-   * Рекурсивное удаление wif ключей из объекта
-   */
-  private removeWifKeys(obj: any): void {
-    if (!obj || typeof obj !== 'object') {
-      return;
-    }
-
-    if (Array.isArray(obj)) {
-      obj.forEach((item) => this.removeWifKeys(item));
-      return;
-    }
-
-    for (const key in obj) {
-      if (key === 'wif' || key === 'private_key' || key === 'privateKey') {
-        obj[key] = '[REDACTED]';
-      } else if (typeof obj[key] === 'object') {
-        this.removeWifKeys(obj[key]);
-      }
-    }
+    const cloned = JSON.parse(JSON.stringify(args));
+    return redactSensitive(cloned) as Record<string, any>;
   }
 
   /**

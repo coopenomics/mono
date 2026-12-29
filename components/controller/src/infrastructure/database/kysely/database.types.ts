@@ -982,6 +982,7 @@ export interface SberpollCredentials {
   sber_p12_subject_cn: string | null;
   sber_refresh_token_enc: string | null;
   sber_refresh_token_expires_at: Timestamp | null;
+  sber_token_scope: string | null;
   updated_at: Generated<Timestamp>;
 }
 
@@ -993,6 +994,15 @@ export interface SberpollSyncState {
   last_full_reconcile_date: string | null;
   last_modify_date: string | null;
   last_success_at: Timestamp | null;
+  last_sync_credit_processed: Generated<number>;
+  last_sync_debit_skipped: Generated<number>;
+  last_sync_duplicate_count: Generated<number>;
+  last_sync_matched_count: Generated<number>;
+  last_sync_mode: string | null;
+  last_sync_pages_fetched: Generated<number>;
+  last_sync_statement_date: string | null;
+  last_sync_transactions_seen: Generated<number>;
+  last_sync_unmatched_count: Generated<number>;
 }
 
 export interface SberpollUnmatchedTransactions {

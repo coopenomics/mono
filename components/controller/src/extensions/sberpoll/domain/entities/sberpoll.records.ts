@@ -22,6 +22,7 @@ export class SberpollCredentialsRecord {
   sber_access_token_expires_at!: Date | null;
   sber_refresh_token_enc!: string | null;
   sber_refresh_token_expires_at!: Date | null;
+  sber_token_scope!: string | null;
   sber_has_excessive_scopes!: boolean;
   poll_interval_minutes!: number;
   updated_at!: Date;
@@ -59,6 +60,15 @@ export class SberpollSyncStateRecord {
   last_error_code!: string | null;
   last_error_at!: Date | null;
   consecutive_failures!: number;
+  last_sync_mode!: string | null;
+  last_sync_statement_date!: string | null;
+  last_sync_pages_fetched!: number;
+  last_sync_transactions_seen!: number;
+  last_sync_credit_processed!: number;
+  last_sync_debit_skipped!: number;
+  last_sync_matched_count!: number;
+  last_sync_unmatched_count!: number;
+  last_sync_duplicate_count!: number;
 }
 
 /** Запись журнала несопоставленных входящих операций выписки Сбера. */

@@ -8204,6 +8204,7 @@ export const ReturnTypes: Record<string,any> = {
 		redirectUri:"String"
 	},
 	SberpollStatus:{
+		accessTokenExpiresAt:"DateTime",
 		accountNumber:"String",
 		certificateAlertLevel:"SberpollCertificateAlertLevel",
 		certificateSubjectCn:"String",
@@ -8221,9 +8222,20 @@ export const ReturnTypes: Record<string,any> = {
 		lastErrorCode:"String",
 		lastFullReconcileDate:"String",
 		lastSuccessAt:"DateTime",
+		lastSyncCreditProcessed:"Int",
+		lastSyncDebitSkipped:"Int",
+		lastSyncDuplicateCount:"Int",
+		lastSyncMatchedCount:"Int",
+		lastSyncMode:"String",
+		lastSyncPagesFetched:"Int",
+		lastSyncStatementDate:"String",
+		lastSyncTransactionsSeen:"Int",
+		lastSyncUnmatchedCount:"Int",
 		openUnmatchedCount:"Int",
 		p12ExpiresAt:"DateTime",
-		pollIntervalMinutes:"Int"
+		pollIntervalMinutes:"Int",
+		refreshTokenExpiresAt:"DateTime",
+		tokenScope:"String"
 	},
 	SberpollSyncResult:{
 		creditProcessed:"Int",

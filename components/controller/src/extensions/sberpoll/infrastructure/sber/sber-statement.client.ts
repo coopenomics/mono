@@ -10,15 +10,27 @@ export interface SberStatementLink {
 }
 
 export interface SberStatementTransactionV2 {
-  id: string;
-  transactionDate: string;
-  paymentPurpose: string;
-  amountRub: {
+  /** Идентификатор операции в реальной выписке Sber API v2 (`operationId`). */
+  operationId?: string;
+  /** Альтернативный UUID операции в выписке Sber API v2. */
+  uuid?: string;
+  /** Поле `id` (встречается в песочнице/устаревших фикстурах). */
+  id?: string;
+  /** Дата и время операции в реальной выписке Sber API v2 (`YYYY-MM-DDTHH:mm:ss`, MSK). */
+  operationDate?: string;
+  /** Альтернативное поле даты операции (`transactionDate`). */
+  transactionDate?: string;
+  paymentPurpose?: string;
+  amountRub?: {
+    amount: string;
+    currencyName?: string;
+  };
+  amount?: {
     amount: string;
     currencyName?: string;
   };
   direction: SberStatementDirection;
-  documentDate: string;
+  documentDate?: string;
   rurTransfer?: {
     payerAccount?: string;
     payerName?: string;
@@ -34,6 +46,22 @@ export interface SberStatementTransactionV2 {
     receiptDate?: string;
     valueDate?: string;
   };
+}
+
+/** Извлечь стабильный идентификатор операции выписки Sber API v2 (`operationId` → `id` → `uuid`). */
+export function extractSberOperationId(tx: Pick<SberStatementTransactionV2, 'operationId' | 'id' | 'uuid'>): string {
+  return (tx.operationId ?? tx.id ?? tx.uuid ?? '').trim();
+}
+
+/**
+ * Нормализовать код валюты выписки Сбера к ISO-коду платформы.
+ * В реальной выписке Сбера рубль передаётся как `RUR` (код 810), в платежах платформы — `RUB`.
+ */
+export function normalizeSberCurrency(raw?: string | null): string {
+  const upper = (raw ?? '').trim().toUpperCase();
+  if (!upper) return '';
+  if (upper === 'RUR' || upper === '810' || upper === '643') return 'RUB';
+  return upper;
 }
 
 export interface SberStatementPageV2 {

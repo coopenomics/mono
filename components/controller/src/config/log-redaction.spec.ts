@@ -10,6 +10,9 @@ describe('log-redaction — маскирование секретов в лог�
       expect(isSensitiveLogKey('WIF')).toBe(true);
       expect(isSensitiveLogKey('mnemonicPhrase')).toBe(true);
       expect(isSensitiveLogKey('Authorization')).toBe(true);
+      expect(isSensitiveLogKey('passphrase')).toBe(true);
+      expect(isSensitiveLogKey('p12Base64')).toBe(true);
+      expect(isSensitiveLogKey('oauthState')).toBe(true);
     });
 
     it('НЕ ловит несекретные имена, включая publicKey/username', () => {

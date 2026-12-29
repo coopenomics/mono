@@ -359,4 +359,50 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
     expect(h.repository.reopenUnmatched).toHaveBeenCalledWith('unm-1');
     expect(h.unmatchedRows[0].status).toBe(SberpollUnmatchedStatus.OPEN);
   });
+
+  it('разбирает реальный формат выписки Sber API v2 (operationId, operationDate MSK, валюта RUR) и сохраняет счётчики синхронизации', async () => {
+    const h = createHarness();
+    h.statementClient.getTransactionsStatement.mockResolvedValue({
+      _links: [],
+      transactions: [
+        {
+          operationId: '1768466423438983169',
+          uuid: 'c70e90bb-59ab-31fc-8f02-1c82257503c4',
+          operationDate: '2026-12-21T23:15:14',
+          documentDate: '2026-12-21',
+          direction: SberStatementDirection.CREDIT,
+          amountRub: { amount: '1500.50', currencyName: 'RUR' },
+          paymentPurpose: 'Платеж №ABCD12345678. Паевой взнос. НДС не облагается.',
+          rurTransfer: { payerInn: '770123456789', payerName: 'Иванов Иван Иванович' },
+        },
+      ],
+    });
+
+    const summary = await h.service.triggerSync('2026-12-21');
+
+    expect(summary.transactionsSeen).toBe(1);
+    expect(summary.creditProcessed).toBe(1);
+    expect(summary.matchedCount).toBe(1);
+    expect(summary.unmatchedCount).toBe(0);
+    expect(h.paymentUpdates).toEqual([{ id: 'pay-1', data: { status: PaymentStatus.PAID } }]);
+    expect(h.noticeLog.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'sberpoll',
+        data: expect.objectContaining({
+          object: { id: '1768466423438983169' },
+          operationId: '1768466423438983169',
+          currency: 'RUB',
+        }),
+      })
+    );
+    expect(h.repository.saveSyncState).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        last_sync_mode: 'full_date',
+        last_sync_statement_date: '2026-12-21',
+        last_sync_transactions_seen: 1,
+        last_sync_credit_processed: 1,
+        last_sync_matched_count: 1,
+      })
+    );
+  });
 });

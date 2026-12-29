@@ -340,6 +340,7 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
     });
     expect(saved.sber_access_token_enc).toBe('enc:CIPHER(oauth-access-token)');
     expect(saved.sber_refresh_token_enc).toBe('enc:CIPHER(oauth-refresh-token)');
+    expect(saved.sber_token_scope).toBe('openid GET_STATEMENT_ACCOUNT');
     expect(saved.sber_has_excessive_scopes).toBe(false);
 
     // Повторное использование того же state (replay) отклоняется

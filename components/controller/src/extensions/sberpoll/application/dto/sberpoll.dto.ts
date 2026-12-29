@@ -43,6 +43,15 @@ export class SberpollStatusDTO {
   @Field(() => Boolean, { description: 'Обнаружены ли избыточные права на списание средств в токене' })
   hasExcessiveScopes!: boolean;
 
+  @Field(() => String, { nullable: true, description: 'Фактический набор прав (scope), выданный банком для текущего токена' })
+  tokenScope?: string | null;
+
+  @Field(() => Date, { nullable: true, description: 'Время окончания действия текущего токена доступа' })
+  accessTokenExpiresAt?: Date | null;
+
+  @Field(() => Date, { nullable: true, description: 'Дата окончания действия токена автоматического продления' })
+  refreshTokenExpiresAt?: Date | null;
+
   @Field(() => String, { nullable: true, description: 'Имя владельца загруженного клиентского сертификата' })
   certificateSubjectCn?: string | null;
 
@@ -69,6 +78,33 @@ export class SberpollStatusDTO {
 
   @Field(() => Int, { description: 'Количество подряд идущих ошибок синхронизации' })
   consecutiveFailures!: number;
+
+  @Field(() => String, { nullable: true, description: 'Режим последней выполненной синхронизации выписки' })
+  lastSyncMode?: string | null;
+
+  @Field(() => String, { nullable: true, description: 'Дата выписки в последней выполненной синхронизации' })
+  lastSyncStatementDate?: string | null;
+
+  @Field(() => Int, { description: 'Число страниц выписки, загруженных в последней синхронизации' })
+  lastSyncPagesFetched!: number;
+
+  @Field(() => Int, { description: 'Общее число операций, полученных от банка в последней синхронизации' })
+  lastSyncTransactionsSeen!: number;
+
+  @Field(() => Int, { description: 'Число входящих операций, обработанных в последней синхронизации' })
+  lastSyncCreditProcessed!: number;
+
+  @Field(() => Int, { description: 'Число исходящих операций, пропущенных в последней синхронизации' })
+  lastSyncDebitSkipped!: number;
+
+  @Field(() => Int, { description: 'Число платежей, подтверждённых автоматически в последней синхронизации' })
+  lastSyncMatchedCount!: number;
+
+  @Field(() => Int, { description: 'Число новых поступлений к разбору из последней синхронизации' })
+  lastSyncUnmatchedCount!: number;
+
+  @Field(() => Int, { description: 'Число уже учтённых повторных операций в последней синхронизации' })
+  lastSyncDuplicateCount!: number;
 
   @Field(() => Int, { description: 'Количество открытых несопоставленных поступлений' })
   openUnmatchedCount!: number;
@@ -214,9 +250,10 @@ export class SberpollUnmatchedFilterInputDTO {
   description: 'Параметры подключения к банковской выписке Сбера',
 })
 export class SberpollConfigureCredentialsInputDTO {
-  @Field(() => SberEnvironment, { description: 'Среда подключения (песочница или промышленный контур)' })
+  @Field(() => SberEnvironment, { nullable: true, description: 'Среда подключения (по умолчанию промышленный контур)' })
+  @IsOptional()
   @IsEnum(SberEnvironment)
-  env!: SberEnvironment;
+  env?: SberEnvironment;
 
   @Field(() => String, { description: 'Номер расчётного счёта (20 цифр)' })
   @IsString()

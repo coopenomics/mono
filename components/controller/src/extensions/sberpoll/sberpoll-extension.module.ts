@@ -7,6 +7,7 @@ import {
   PollingProvider,
   RightsGuard,
   bankSafeText,
+  describeConfigField,
   getAmountPlusFee,
   platformSettings,
   type ExtensionDomainEntity,
@@ -36,6 +37,7 @@ import {
   buildShortPaymentMarker,
 } from './application/services/sber-statement-poller.service';
 import { SberpollLiveFeedService } from './application/services/sberpoll-live-feed.service';
+import { SberEnvironment } from './domain/enums/sberpoll.enums';
 import { sberpollStoreProviders } from './infrastructure/database/sberpoll-stores';
 import { SberpollRepository } from './infrastructure/database/sberpoll.repository';
 import { SberAuthService } from './infrastructure/sber/sber-auth.service';
@@ -44,12 +46,25 @@ import { SberStatementClient } from './infrastructure/sber/sber-statement.client
 import { t } from './i18n';
 
 /**
- * Схема настроек расширения в `extensions.config` намеренно пустая:
- * все секреты, токены и `.p12` хранятся в отдельной таблице `sberpoll_credentials`
+ * Все секреты, токены и `.p12` хранятся в отдельной таблице `sberpoll_credentials`
  * в зашифрованном виде через `SECRET_CIPHER_PORT` (ADR-1).
+ * В конфиге расширения в каталоге оставлен только служебный переключатель контура
+ * (по умолчанию всегда промышленный контур).
  */
-export const defaultConfig = {};
-export const Schema = z.object({});
+export const defaultConfig = {
+  sberEnv: SberEnvironment.PRODUCTION,
+};
+export const Schema = z.object({
+  sberEnv: z
+    .enum([SberEnvironment.PRODUCTION, SberEnvironment.SANDBOX])
+    .default(SberEnvironment.PRODUCTION)
+    .describe(
+      describeConfigField({
+        label: t('sberpoll.settings.envLabel'),
+        note: t('sberpoll.settings.envNote'),
+      })
+    ),
+});
 export type IConfig = z.infer<typeof Schema>;
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface

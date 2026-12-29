@@ -46,6 +46,8 @@ import { SberpollRepository } from '../../infrastructure/database/sberpoll.repos
 import { SberAuthService } from '../../infrastructure/sber/sber-auth.service';
 import {
   SberStatementClient,
+  extractSberOperationId,
+  normalizeSberCurrency,
   type SberStatementPageV2,
   type SberStatementTransactionV2,
 } from '../../infrastructure/sber/sber-statement.client';
@@ -103,8 +105,11 @@ function createEmptySummary(mode: 'increment' | 'full_date', statementDate: stri
 }
 
 function parseTransactionDate(tx: SberStatementTransactionV2): Date {
-  const raw = tx.transactionDate || tx.documentDate;
-  const parsed = raw ? new Date(raw) : new Date();
+  const raw = (tx.operationDate || tx.transactionDate || tx.documentDate || '').trim();
+  if (!raw) return new Date();
+  // Реальный Sber API v2 возвращает `operationDate` без смещения (`2026-12-21T23:15:14`, время MSK +03:00).
+  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw) ? `${raw}+03:00` : raw;
+  const parsed = new Date(normalized);
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
@@ -266,6 +271,15 @@ export class SberStatementPollerService implements OnModuleDestroy {
         last_error_code: null,
         last_error_at: null,
         consecutive_failures: 0,
+        last_sync_mode: 'increment',
+        last_sync_statement_date: today,
+        last_sync_pages_fetched: summary.pagesFetched,
+        last_sync_transactions_seen: summary.transactionsSeen,
+        last_sync_credit_processed: summary.creditProcessed,
+        last_sync_debit_skipped: summary.debitSkippedCount,
+        last_sync_matched_count: summary.matchedCount,
+        last_sync_unmatched_count: summary.unmatchedCount,
+        last_sync_duplicate_count: summary.duplicateCount,
       });
     });
   }
@@ -290,6 +304,15 @@ export class SberStatementPollerService implements OnModuleDestroy {
         last_error_code: null,
         last_error_at: null,
         consecutive_failures: 0,
+        last_sync_mode: 'full_date',
+        last_sync_statement_date: statementDate,
+        last_sync_pages_fetched: summary.pagesFetched,
+        last_sync_transactions_seen: summary.transactionsSeen,
+        last_sync_credit_processed: summary.creditProcessed,
+        last_sync_debit_skipped: summary.debitSkippedCount,
+        last_sync_matched_count: summary.matchedCount,
+        last_sync_unmatched_count: summary.unmatchedCount,
+        last_sync_duplicate_count: summary.duplicateCount,
       });
     });
   }
@@ -307,9 +330,9 @@ export class SberStatementPollerService implements OnModuleDestroy {
       return;
     }
 
-    const operationId = (tx.id ?? '').trim();
+    const operationId = extractSberOperationId(tx);
     if (!operationId) {
-      this.logger.warn('Пропущена входящая операция выписки Сбера без идентификатора id');
+      this.logger.warn('Пропущена входящая операция выписки Сбера без идентификатора operationId/id/uuid');
       return;
     }
 
@@ -329,7 +352,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
       }
     }
 
-    await this.matchAndSettleCreditTransaction(accountNumber, { ...tx, id: operationId }, summary);
+    await this.matchAndSettleCreditTransaction(accountNumber, operationId, tx, summary);
   }
 
   /** Ручной разбор спорного поступления кассиром или председателем (с защитой от гонок). */
@@ -453,44 +476,47 @@ export class SberStatementPollerService implements OnModuleDestroy {
 
   private async matchAndSettleCreditTransaction(
     accountNumber: string,
+    operationId: string,
     tx: SberStatementTransactionV2,
     summary: SberpollSyncSummary
   ): Promise<void> {
-    const amount = parsePositiveAmount(tx.amountRub?.amount);
-    const currency = (tx.amountRub?.currencyName ?? '').trim().toUpperCase();
+    const amountBlock = tx.amountRub ?? tx.amount;
+    const amount = parsePositiveAmount(amountBlock?.amount);
+    const currency = normalizeSberCurrency(amountBlock?.currencyName);
     const marker = extractPaymentMarker(tx.paymentPurpose ?? '');
 
     if (!currency) {
-      await this.addUnmatched(accountNumber, tx, amount, 'UNKNOWN', marker, SberpollUnmatchedReasonCode.CURRENCY_MISMATCH, null, summary);
+      await this.addUnmatched(accountNumber, operationId, tx, amount, 'UNKNOWN', marker, SberpollUnmatchedReasonCode.CURRENCY_MISMATCH, null, summary);
       return;
     }
     if (!Number.isFinite(amount)) {
-      await this.addUnmatched(accountNumber, tx, 0, currency, marker, SberpollUnmatchedReasonCode.AMOUNT_MISMATCH, null, summary);
+      await this.addUnmatched(accountNumber, operationId, tx, 0, currency, marker, SberpollUnmatchedReasonCode.AMOUNT_MISMATCH, null, summary);
       return;
     }
     if (!marker) {
-      await this.addUnmatched(accountNumber, tx, amount, currency, null, SberpollUnmatchedReasonCode.NO_MARKER, null, summary);
+      await this.addUnmatched(accountNumber, operationId, tx, amount, currency, null, SberpollUnmatchedReasonCode.NO_MARKER, null, summary);
       return;
     }
 
     const payment = await this.findPendingIncomingPaymentByMarker(marker);
     if (!payment?.id) {
-      await this.addUnmatched(accountNumber, tx, amount, currency, marker, SberpollUnmatchedReasonCode.PAYMENT_NOT_FOUND, null, summary);
+      await this.addUnmatched(accountNumber, operationId, tx, amount, currency, marker, SberpollUnmatchedReasonCode.PAYMENT_NOT_FOUND, null, summary);
       return;
     }
 
     const mismatchReason = this.validateCurrencyAndAmount(currency, amount, payment);
     if (mismatchReason) {
-      await this.addUnmatched(accountNumber, tx, amount, currency, marker, mismatchReason, payment.id, summary);
+      await this.addUnmatched(accountNumber, operationId, tx, amount, currency, marker, mismatchReason, payment.id, summary);
       return;
     }
 
-    await this.confirmPaymentPaid(payment.id, tx);
+    await this.confirmPaymentPaid(payment.id, operationId, currency, tx);
     summary.matchedCount += 1;
   }
 
   private async addUnmatched(
     accountNumber: string,
+    operationId: string,
     tx: SberStatementTransactionV2,
     amount: number,
     currency: string,
@@ -499,7 +525,16 @@ export class SberStatementPollerService implements OnModuleDestroy {
     candidatePaymentId: string | null,
     summary: SberpollSyncSummary
   ): Promise<void> {
-    const inserted = await this.recordUnmatched(accountNumber, tx, amount, currency, marker, reason, candidatePaymentId);
+    const inserted = await this.recordUnmatched(
+      accountNumber,
+      operationId,
+      tx,
+      amount,
+      currency,
+      marker,
+      reason,
+      candidatePaymentId
+    );
     if (inserted) {
       summary.unmatchedCount += 1;
     } else {
@@ -626,24 +661,29 @@ export class SberStatementPollerService implements OnModuleDestroy {
     return null;
   }
 
-  private async confirmPaymentPaid(paymentId: string, tx: SberStatementTransactionV2): Promise<void> {
+  private async confirmPaymentPaid(
+    paymentId: string,
+    operationId: string,
+    currency: string,
+    tx: SberStatementTransactionV2
+  ): Promise<void> {
     // Сначала переводим платёж в PAID: при сбое БД operationId не запишется в журнал уведомлений,
     // и следующий опрос безопасно повторит зачисление.
     await this.payments.update(paymentId, { status: PaymentStatus.PAID });
     await this.noticeLog.record({
       provider: 'sberpoll',
       data: {
-        object: { id: tx.id },
-        operationId: tx.id,
-        transactionDate: tx.transactionDate,
-        amount: tx.amountRub?.amount,
-        currency: tx.amountRub?.currencyName,
+        object: { id: operationId },
+        operationId,
+        transactionDate: tx.operationDate ?? tx.transactionDate ?? tx.documentDate ?? null,
+        amount: (tx.amountRub ?? tx.amount)?.amount,
+        currency,
         payerInn: tx.rurTransfer?.payerInn ?? null,
         paymentId,
       },
     });
     await this.publishOrderPaidSafe(paymentId);
-    this.logger.info(`Платёж ${paymentId} подтверждён по банковской операции ${tx.id}`);
+    this.logger.info(`Платёж ${paymentId} подтверждён по банковской операции ${operationId}`);
   }
 
   private async publishOrderPaidSafe(paymentId: string): Promise<void> {
@@ -659,6 +699,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
 
   private async recordUnmatched(
     accountNumber: string,
+    operationId: string,
     tx: SberStatementTransactionV2,
     amount: number,
     currency: string,
@@ -667,7 +708,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
     candidatePaymentId: string | null
   ): Promise<boolean> {
     const inserted = await this.repository.insertUnmatchedIfAbsent({
-      operation_id: tx.id,
+      operation_id: operationId,
       account_number: accountNumber,
       transaction_date: parseTransactionDate(tx),
       amount: Number.isFinite(amount) ? amount : 0,
@@ -681,7 +722,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
     });
     if (inserted) {
       this.logger.warn(
-        `Входящая операция ${tx.id} (${amount} ${currency}) записана в несопоставленные: ${reasonCode}`
+        `Входящая операция ${operationId} (${amount} ${currency}) записана в несопоставленные: ${reasonCode}`
       );
     }
     return inserted;
@@ -698,6 +739,15 @@ export class SberStatementPollerService implements OnModuleDestroy {
       last_error_code: errorCode,
       last_error_at: new Date(),
       consecutive_failures: prevFailures + 1,
+      last_sync_mode: existing?.last_sync_mode ?? null,
+      last_sync_statement_date: existing?.last_sync_statement_date ?? null,
+      last_sync_pages_fetched: existing?.last_sync_pages_fetched ?? 0,
+      last_sync_transactions_seen: existing?.last_sync_transactions_seen ?? 0,
+      last_sync_credit_processed: existing?.last_sync_credit_processed ?? 0,
+      last_sync_debit_skipped: existing?.last_sync_debit_skipped ?? 0,
+      last_sync_matched_count: existing?.last_sync_matched_count ?? 0,
+      last_sync_unmatched_count: existing?.last_sync_unmatched_count ?? 0,
+      last_sync_duplicate_count: existing?.last_sync_duplicate_count ?? 0,
     });
   }
 

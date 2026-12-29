@@ -3,11 +3,13 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import {
   CurrentUser,
   DomainError,
+  EXTENSION_REPOSITORY,
   GqlJwtAuthGuard,
   PaginationInputDTO,
   RequireRight,
   RightsGuard,
   platformSettings,
+  type ExtensionDomainRepository,
   type PaginationResult,
 } from '@coopenomics/extension-kit';
 import {
@@ -77,7 +79,8 @@ export class SberpollAdminResolver {
     private readonly authService: SberAuthService,
     private readonly statementClient: SberStatementClient,
     private readonly pollerService: SberStatementPollerService,
-    @Inject(PAYMENT_METHOD_PORT) private readonly paymentMethods: IPaymentMethodPort
+    @Inject(PAYMENT_METHOD_PORT) private readonly paymentMethods: IPaymentMethodPort,
+    @Inject(EXTENSION_REPOSITORY) private readonly extensionRepository: ExtensionDomainRepository
   ) {}
 
   @Query(() => SberpollStatusDTO, {
@@ -119,7 +122,11 @@ export class SberpollAdminResolver {
     @Args('data', { type: () => SberpollConfigureCredentialsInputDTO })
     data: SberpollConfigureCredentialsInputDTO
   ): Promise<SberpollStatusDTO> {
-    const saved = await this.authService.configureCredentials(data);
+    const defaultEnv = await this.resolveConfiguredExtensionEnv();
+    const saved = await this.authService.configureCredentials({
+      ...data,
+      env: data.env ?? defaultEnv,
+    });
     this.pollerService.startScheduler(saved.poll_interval_minutes);
     return this.buildStatusDto();
   }
@@ -224,6 +231,7 @@ export class SberpollAdminResolver {
 
   private async buildStatusDto(): Promise<SberpollStatusDTO> {
     const creds = await this.repository.findCredentials(platformSettings().coopname);
+    const defaultEnv = await this.resolveConfiguredExtensionEnv();
     const accountNumber = creds?.sber_account_number || (await this.resolveDefaultBankAccountNumber());
     const syncState = creds?.sber_account_number
       ? await this.repository.findSyncState(creds.sber_account_number)
@@ -234,9 +242,12 @@ export class SberpollAdminResolver {
 
     return {
       ...flags,
-      env: creds?.sber_env ?? SberEnvironment.PRODUCTION,
+      env: creds?.sber_env ?? defaultEnv,
       accountNumber,
       pollIntervalMinutes: creds?.poll_interval_minutes ?? 5,
+      tokenScope: creds?.sber_token_scope ?? null,
+      accessTokenExpiresAt: toDateOrNull(creds?.sber_access_token_expires_at),
+      refreshTokenExpiresAt: toDateOrNull(creds?.sber_refresh_token_expires_at),
       certificateSubjectCn: creds?.sber_p12_subject_cn ?? null,
       p12ExpiresAt,
       certificateAlertLevel: getCertificateAlertLevel(p12ExpiresAt),
@@ -246,8 +257,28 @@ export class SberpollAdminResolver {
       lastErrorCode: syncState?.last_error_code ?? null,
       lastErrorAt: toDateOrNull(syncState?.last_error_at),
       consecutiveFailures: syncState?.consecutive_failures ?? 0,
+      lastSyncMode: syncState?.last_sync_mode ?? null,
+      lastSyncStatementDate: syncState?.last_sync_statement_date ?? null,
+      lastSyncPagesFetched: syncState?.last_sync_pages_fetched ?? 0,
+      lastSyncTransactionsSeen: syncState?.last_sync_transactions_seen ?? 0,
+      lastSyncCreditProcessed: syncState?.last_sync_credit_processed ?? 0,
+      lastSyncDebitSkipped: syncState?.last_sync_debit_skipped ?? 0,
+      lastSyncMatchedCount: syncState?.last_sync_matched_count ?? 0,
+      lastSyncUnmatchedCount: syncState?.last_sync_unmatched_count ?? 0,
+      lastSyncDuplicateCount: syncState?.last_sync_duplicate_count ?? 0,
       openUnmatchedCount,
     };
+  }
+
+  private async resolveConfiguredExtensionEnv(): Promise<SberEnvironment> {
+    try {
+      const ext = await this.extensionRepository.findByName('sberpoll');
+      const raw = (ext?.config as Record<string, unknown> | undefined)?.sberEnv;
+      if (raw === SberEnvironment.SANDBOX) return SberEnvironment.SANDBOX;
+    } catch {
+      // По умолчанию используем промышленный контур.
+    }
+    return SberEnvironment.PRODUCTION;
   }
 
   private async resolveDefaultBankAccountNumber(): Promise<string> {

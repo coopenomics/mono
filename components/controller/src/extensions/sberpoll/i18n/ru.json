@@ -25,6 +25,8 @@
       "purposeWithMarker": "Платёж №{marker}. {description}"
     },
     "settings": {
+      "envLabel": "Контур Sber API",
+      "envNote": "По умолчанию используется промышленный контур (production). Переключайте на sandbox только для тестирования на песочнице банка.",
       "placeholderAccountNumber": "40703810000000000000"
     }
   }
