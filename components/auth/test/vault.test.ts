@@ -38,6 +38,13 @@ describe('vault: Argon2id + AES-256-GCM', () => {
     expect(restored).toBe(KEY)
   })
 
+  it('битый блоб (невалидный base64) → VaultDecryptionFailed, а не сырой DOMException', async () => {
+    const blob = await encryptPrivateKey(KEY, PW, SUBJECT)
+    const err = await decryptPrivateKey({ ...blob, salt: '!!!!' }, PW, SUBJECT).then(() => null, e => e)
+    expect(err).toBeInstanceOf(AuthV2Error)
+    expect((err as AuthV2Error).code).toBe(AuthV2ErrorCode.VaultDecryptionFailed)
+  })
+
   it('подмена типа субъекта (AAD) ломает расшифровку', async () => {
     const blob = await encryptPrivateKey(KEY, PW, SUBJECT)
     const err = await decryptPrivateKey(blob, PW, { subject_type: 'coop', subject_id: 'ant' }).then(() => null, e => e)

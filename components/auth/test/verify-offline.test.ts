@@ -236,6 +236,24 @@ describe('verifyOffline: проверка удостоверения без се
     expect(res.reason).toBe('malformed_certificate')
   })
 
+  it('JSON-части не объект (payload=null) → malformed_certificate, а не падение', async () => {
+    const h = base64url.encode(JSON.stringify({ alg: 'ES256K' }))
+    const p = base64url.encode('null')
+    const cert = `${h}.${p}.${base64url.encode(new Uint8Array(64))}`
+    const res = await verifyOffline(cert, BASE)
+    expect(res.valid).toBe(false)
+    expect(res.reason).toBe('malformed_certificate')
+  })
+
+  it('JSON-части не объект (header=null) → malformed_certificate, а не падение', async () => {
+    const h = base64url.encode('null')
+    const p = base64url.encode(JSON.stringify({ coopname: 'spoke1', exp: NOW_SECONDS + 3600 }))
+    const cert = `${h}.${p}.${base64url.encode(new Uint8Array(64))}`
+    const res = await verifyOffline(cert, BASE)
+    expect(res.valid).toBe(false)
+    expect(res.reason).toBe('malformed_certificate')
+  })
+
   it('схема старее минимально поддерживаемой отклоняется', async () => {
     const res = await verifyOffline(makeCert({ schemaVersion: '0' }), { ...BASE, minSchemaVersion: '1' })
     expect(res.valid).toBe(false)

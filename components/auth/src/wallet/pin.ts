@@ -61,7 +61,15 @@ export async function loadPinProtected(
   const raw = await storage.get(STORAGE_KEY)
   if (!raw)
     return null
-  const record = JSON.parse(raw) as PinRecord
+  let record: PinRecord | null
+  try {
+    record = JSON.parse(raw) as PinRecord | null
+  }
+  catch {
+    return null
+  }
+  if (!record || typeof record.account !== 'string' || !record.blob)
+    return null
   const privateKey = await decryptWithPassword(record.blob, pin, aad(record.account))
   return { account: record.account, privateKey }
 }

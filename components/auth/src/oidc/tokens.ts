@@ -137,6 +137,8 @@ export async function refreshSession(base: string, refreshToken: string): Promis
   return { accessToken: body.access_token, refreshToken: body.refresh_token }
 }
 
+let refreshInFlight: Promise<SessionTokens> | null = null
+
 /**
  * Текущий access_token с авто-обновлением через refresh (Story 1.7). Бросает, если
  * активной сессии нет (нужно войти). Обновлённую пару кладёт обратно в сессию.
@@ -147,9 +149,25 @@ export async function getAccessToken(): Promise<string> {
   if (!accessExpired(tokens.accessToken))
     return tokens.accessToken
 
-  const refreshed = await refreshSession(apiBase, tokens.refreshToken)
-  // setSession обновляет RAM И персистентную копию — иначе на диске остался бы
-  // устаревший refresh-токен и следующий reload поднял бы протухшую сессию.
-  setSession(apiBase, refreshed)
+  // Параллельные запросы при истёкшем access не должны дёргать /coop/refresh
+  // каждый свои: сервер ротирует refresh-токен (старый сгорает), и второй вызов
+  // со старым токеном получил бы 401. Делим один in-flight промис на всех.
+  if (!refreshInFlight) {
+    const base = apiBase
+    const refreshToken = tokens.refreshToken
+    refreshInFlight = refreshSession(base, refreshToken)
+      .then((refreshed) => {
+        // setSession обновляет RAM И персистентную копию — иначе на диске остался бы
+        // устаревший refresh-токен и следующий reload поднял бы протухшую сессию.
+        // Но если пока шёл refresh сессию успели очистить (logout), не воскрешаем её.
+        if (tokens?.refreshToken === refreshToken && apiBase === base)
+          setSession(base, refreshed)
+        return refreshed
+      })
+      .finally(() => {
+        refreshInFlight = null
+      })
+  }
+  const refreshed = await refreshInFlight
   return refreshed.accessToken
 }

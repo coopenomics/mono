@@ -41,6 +41,13 @@ describe('describeAuthV2Error (Story 1.11)', () => {
     expect(view.keepSession).toBe(true)
   })
 
+  it('неизвестный серверный код → безопасный фолбэк, поля не пустые', () => {
+    const view = describeAuthV2Error(new AuthV2Error('future_server_code' as AuthV2ErrorCode, 'raw'))
+    expect(view.message).toBeTruthy()
+    expect(view.action).toBe('retry')
+    expect(view.keepSession).toBe(true)
+  })
+
   it('сообщение берётся из каталога, а не из e.message сервера', () => {
     const view = describeAuthV2Error(new AuthV2Error(AuthV2ErrorCode.TimestampTooOld, 'raw server text'))
     expect(view.message).not.toBe('raw server text')
