@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PrivateKey, generateKeyPair } from 'eosjs/dist/eosjs-key-conversions'
 import { KeyType } from 'eosjs/dist/eosjs-numeric'
@@ -29,8 +30,14 @@ beforeAll(async () => {
   await blockchain.update_pass_instance()
 }, 500_000)
 
-function signedStatement(signer: string, key: PrivateKey) {
+function signedStatement(signer: string, key: PrivateKey, mode: 'legacy' | 'modern' | 'foreign' = 'legacy') {
   const hash = generateRandomSHA256()
+  const signed_at = new Date().toISOString().slice(0, 19)
+  const signed_hash = mode === 'modern'
+    ? createHash('sha256').update(hash.toLowerCase() + signed_at).digest('hex')
+    : mode === 'foreign'
+      ? generateRandomSHA256()
+      : hash
   return {
     hash,
     doc_hash: hash,
@@ -43,9 +50,9 @@ function signedStatement(signer: string, key: PrivateKey) {
         signer,
         public_key: key.getPublicKey().toString(),
         // Подписывается уже готовый дайджест документа, второй аргумент выключает повторное хэширование.
-        signature: key.sign(Buffer.from(hash, 'hex'), false).toString(),
-        signed_hash: hash,
-        signed_at: new Date().toISOString().slice(0, 19),
+        signature: key.sign(Buffer.from(signed_hash, 'hex'), false).toString(),
+        signed_hash,
+        signed_at,
         meta: '{}',
       },
     ],
@@ -104,5 +111,28 @@ describe('подпись под документом принадлежит ак
     await createAccount(username, OWN_KEY)
 
     await expect(regUser(username, signedStatement(username, OWN_KEY))).resolves.toBeTruthy()
+  }, 120_000)
+
+  it('заявление с актуальным signed_hash = sha256(hash || signed_at) принимается', async () => {
+    const username = generateRandomUsername()
+    await createAccount(username, OWN_KEY)
+
+    await expect(regUser(username, signedStatement(username, OWN_KEY, 'modern'))).resolves.toBeTruthy()
+  }, 120_000)
+
+  it('документ без подписей отклоняется', async () => {
+    const username = generateRandomUsername()
+    await createAccount(username, OWN_KEY)
+
+    const empty = { ...signedStatement(username, OWN_KEY), signatures: [] }
+    await expect(regUser(username, empty)).rejects.toThrow(/DOCUMENT_SIGNATURES_REQUIRED/)
+  }, 120_000)
+
+  it('подпись над чужим дайджестом отклоняется, даже если криптографически верна', async () => {
+    const username = generateRandomUsername()
+    await createAccount(username, OWN_KEY)
+
+    const foreign = signedStatement(username, OWN_KEY, 'foreign')
+    await expect(regUser(username, foreign)).rejects.toThrow(/DOCUMENT_SIGNED_HASH_MISMATCH/)
   }, 120_000)
 })
