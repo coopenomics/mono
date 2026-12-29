@@ -23,9 +23,10 @@ void soviet::editprog(eosio::name coopname, eosio::name username, uint64_t progr
   programs_index programs(_soviet, coopname.value);
   auto existing_program = programs.find(program_id);
   eosio::check(existing_program != programs.end(), "Программа не найдена.");
+  eosio::check(draft_id == existing_program->draft_id,
+               "SOVIET_PROGRAM_TEMPLATE_FIXED: Шаблон оферты программы задаётся при создании и не меняется");
 
   programs.modify(existing_program, RamPayer::of(programs, coopname), [&](auto& pr) {
-    pr.draft_id = draft_id;
     pr.title = title;
     pr.announce = announce;
     pr.description = description;

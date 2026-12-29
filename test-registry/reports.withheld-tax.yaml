@@ -137,6 +137,16 @@ cases:
     api: components/api-tests/src/reports/withheld-tax.test.ts
     status: passing
 
+  - id: rep.tax.contract.side.01
+    level: contract
+    kind: side
+    scenario: Прямой вызов soviet::createtax создаёт вторую заявку на сумму, уже ожидающую кассира
+    expect: >
+      контракт отклоняет вторую заявку с кодом SOVIET_TAX_AMOUNT_EXCEEDS_AVAILABLE:
+      доступный остаток считается за вычетом всех ожидающих заявок, а не только остатка кошелька
+    test: components/api-tests/src/reports/withheld-tax.test.ts
+    status: written
+
   - id: rep.tax.break.01
     level: backend
     kind: break

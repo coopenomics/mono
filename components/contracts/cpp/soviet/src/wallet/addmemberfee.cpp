@@ -16,6 +16,7 @@ void soviet::addmemberfee(eosio::name coopname, eosio::name username, uint64_t p
   name payer = check_auth_and_get_payer_or_fail(contracts_whitelist);
   
   auto cooperative = get_cooperative_or_fail(coopname);  
+  validate_wallet_operation_quantity(cooperative, quantity, "addmemberfee"_n);
   
   programs_index programs(_soviet, coopname.value);
   auto prg = programs.find(program_id);

@@ -16,6 +16,7 @@ void soviet::creaddress(eosio::name coopname, eosio::name chairman, eosio::name 
   require_auth(chairman);
 
   auto cooperative = get_cooperative_or_fail(coopname);  
+  check_soviet_chairman_or_fail(coopname, chairman, "creaddress"_n);
 
   if (braname != ""_n) {
     auto branch = get_branch_or_fail(coopname, braname);

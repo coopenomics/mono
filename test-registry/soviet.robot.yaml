@@ -219,6 +219,24 @@ cases:
     test: components/boot/src/tests/soviet-robot.test.ts
     status: passing
 
+  - id: sov.rob.break.08
+    level: contract
+    kind: break
+    scenario: Робот с делегацией «за» пытается проголосовать «против» по тому же типу решения
+    expect: контракт отклоняет с кодом SOVIET_VOTE_AGAINST_NOT_DELEGATED; голос «против» не записан
+    test: components/boot/src/tests/soviet-robot.test.ts
+    status: written
+
+  - id: sov.rob.happy.12
+    level: contract
+    kind: happy
+    scenario: Голос робота-повторителя приходит после голоса ведомого с тем же знаком
+    expect: >
+      до голоса ведомого контракт отклоняет повтор (SOVIET_VOTE_FOLLOW_NOT_CAST), после
+      голоса ведомого «за» робот голосует «за», после голоса ведомого «против» — «против»
+    test: components/boot/src/tests/soviet-robot.test.ts
+    status: written
+
   - id: sov.rob.happy.13
     level: backend
     kind: happy

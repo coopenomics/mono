@@ -65,8 +65,8 @@ void soviet::voteagainst(
   eosio::check(signed_hash == Automation::vote_digest("voteagainst"_n, coopname, decision_id, signed_at),
                "Подписанный хэш не соответствует голосу против этого решения");
 
-  Automation::verify_member_signature(coopname, username, permission, decision->type, Automation::Kind::vote,
-                                      signed_hash, signature, public_key);
+  Automation::verify_vote_signature(coopname, username, permission, decision->type, false, *decision,
+                                    signed_hash, signature, public_key);
 
   // Голос «против» только фиксируется. Отрицательный консенсус НЕ затирает
   // решение автоматически: отказ при достигнутом большинстве «против» проводит

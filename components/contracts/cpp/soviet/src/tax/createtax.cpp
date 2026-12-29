@@ -52,8 +52,17 @@
     ? eosio::asset(0, _root_govern_symbol)
     : wallet->available;
 
-  eosio::check(amount <= withheld,
-               "Сумма платежа превышает удержанный налог: перечислить можно не больше того, что удержано");
+  eosio::asset pending(0, _root_govern_symbol);
+  for (const auto& request : taxes) {
+    pending += request.amount;
+  }
+
+  eosio::check(withheld >= pending,
+               "SOVIET_TAX_PENDING_EXCEEDS_AVAILABLE: Суммы ожидающих заявок превышают остаток удержанного налога");
+  const eosio::asset available = withheld - pending;
+
+  eosio::check(amount <= available,
+               "SOVIET_TAX_AMOUNT_EXCEEDS_AVAILABLE: Сумма платежа превышает удержанный налог за вычетом заявок в ожидании");
 
   taxes.emplace(RamPayer::of(taxes, coopname), [&](auto& t) {
     t.id     = taxes.available_primary_key();

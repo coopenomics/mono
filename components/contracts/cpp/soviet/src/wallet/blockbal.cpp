@@ -16,7 +16,7 @@ void soviet::blockbal(eosio::name coopname, eosio::name username, uint64_t progr
   name payer = check_auth_and_get_payer_or_fail(contracts_whitelist);
   
   auto cooperative = get_cooperative_or_fail(coopname);  
-  cooperative.check_symbol_or_fail(quantity);
+  validate_wallet_operation_quantity(cooperative, quantity, "blockbal"_n);
   
   programs_index programs(_soviet, coopname.value);
   auto prg = programs.find(program_id);

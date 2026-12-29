@@ -14,6 +14,7 @@ void soviet::deladdress(eosio::name coopname, eosio::name chairman, uint64_t add
   require_auth(chairman);
 
   auto cooperative = get_cooperative_or_fail(coopname);  
+  check_soviet_chairman_or_fail(coopname, chairman, "deladdress"_n);
 
   addresses_index addresses(_soviet, coopname.value);
   auto address = addresses.find(address_id);

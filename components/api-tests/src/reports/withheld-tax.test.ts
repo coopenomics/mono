@@ -11,8 +11,8 @@
  */
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, expectAuthDenied, expectCode, gql, gqlError, tokenOf, transact, waitFor } from '../core'
-import { COOP_SIGNER, amount } from '../core/wallet'
+import { CHAIRMAN, COOP, COUNCIL, ROLES, caseName, chainMessage, expectAuthDenied, expectCode, gql, gqlError, tokenOf, transact, waitFor } from '../core'
+import { COOP_SIGNER, amount, rub } from '../core/wallet'
 import {
   cashierPaid,
   mskParts,
@@ -129,6 +129,34 @@ describe('отчёты: перечисление удержанного НДФЛ
     const after = await withheldState()
     expect(before.withheld - after.withheld, 'удержанное уменьшилось на перечисленное').toBeCloseTo(2, 4)
     expect(after.in_payment).toBeCloseTo(before.in_payment, 4)
+  })
+
+  it(caseName('rep.tax.contract.side.01', 'контракт не даёт создать вторую заявку на сумму, уже ожидающую кассира'), async () => {
+    const state = await withheldState()
+    expect(state.available, 'на стенде есть удержанный налог').toBeGreaterThan(1)
+    const firstHash = crypto.randomBytes(32).toString('hex')
+    const secondHash = crypto.randomBytes(32).toString('hex')
+    await transact(COOP_SIGNER, [{
+      account: 'soviet',
+      name: 'createtax',
+      data: { coopname: COOP, tax_hash: firstHash, amount: rub(state.available), meta: 'audit guard' },
+    }])
+    let message = ''
+    try {
+      await transact(COOP_SIGNER, [{
+        account: 'soviet',
+        name: 'createtax',
+        data: { coopname: COOP, tax_hash: secondHash, amount: rub(1), meta: 'audit guard' },
+      }])
+    } catch (e) {
+      message = chainMessage(e)
+    }
+    expect(message).toContain('SOVIET_TAX_AMOUNT_EXCEEDS_AVAILABLE')
+    await transact(COOP_SIGNER, [{
+      account: 'gateway',
+      name: 'outdecline',
+      data: { coopname: COOP, outcome_hash: firstHash, reason: 'уборка после проверки контракта' },
+    }])
   })
 
   it(caseName('rep.tax.side.05', 'история постранично — от новых платежей к старым'), async () => {

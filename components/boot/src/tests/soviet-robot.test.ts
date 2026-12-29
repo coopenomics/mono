@@ -254,15 +254,33 @@ describe('робот решений совета: делегирование и 
     ])])).rejects.toThrow('за несколькими')
   })
 
-  it('режим повтора записывается в реестр и открывает роботу голос по этому типу', async () => {
+  it('режим повтора записывается в реестр и требует сначала голос ведомого', async () => {
     await transact([automateAction('mikhail', [], [], ROBOT_PERMISSION, [{ decision_type: FREE, follow: CHAIRMAN }])])
     const row = await automatorRow('mikhail')
     expect(row.vote_types).toEqual([])
     expect(row.follow_rules).toEqual([{ decision_type: FREE, follow: CHAIRMAN }])
-    // Кого и когда повторять — решает робот; контракт лишь допускает подпись по этому типу.
     const { id } = await newFreeDecision()
+    await expect(voteAsCoop(await signVote(COOP, 'mikhail', id, robotKeys.mikhail.wif, ROBOT_PERMISSION)))
+      .rejects.toThrow('Ведомый член совета ещё не проголосовал «за»')
+    await voteAsMember(await signVote(COOP, CHAIRMAN, id))
     await voteAsCoop(await signVote(COOP, 'mikhail', id, robotKeys.mikhail.wif, ROBOT_PERMISSION))
     expect((await decisionRow(id)).votes_for).toContain('mikhail')
+    await transact([automateAction('mikhail', ['joincoop'], [])])
+  })
+
+  it('робот с делегацией «за» не голосует «против», а повтор против требует голоса ведомого против', async () => {
+    const { id } = await newFreeDecision()
+    await expect(voteAsCoop(await signVote(COOP, 'petr', id, robotKeys.petr.wif, ROBOT_PERMISSION, 'voteagainst')))
+      .rejects.toThrow('SOVIET_VOTE_AGAINST_NOT_DELEGATED')
+    expect((await decisionRow(id)).votes_against).not.toContain('petr')
+
+    await transact([automateAction('mikhail', [], [], ROBOT_PERMISSION, [{ decision_type: FREE, follow: CHAIRMAN }])])
+    const { id: againstId } = await newFreeDecision()
+    await expect(voteAsCoop(await signVote(COOP, 'mikhail', againstId, robotKeys.mikhail.wif, ROBOT_PERMISSION, 'voteagainst')))
+      .rejects.toThrow('Ведомый член совета ещё не проголосовал «против»')
+    await voteAsMember(await signVote(COOP, CHAIRMAN, againstId, undefined, 'active', 'voteagainst'))
+    await voteAsCoop(await signVote(COOP, 'mikhail', againstId, robotKeys.mikhail.wif, ROBOT_PERMISSION, 'voteagainst'))
+    expect((await decisionRow(againstId)).votes_against).toContain('mikhail')
     await transact([automateAction('mikhail', ['joincoop'], [])])
   })
 

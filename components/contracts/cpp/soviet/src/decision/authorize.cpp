@@ -33,6 +33,8 @@ void soviet::authorize(eosio::name coopname, eosio::name chairman, uint64_t deci
   eosio::check(board.is_valid_chairman(chairman), "Только председатель совета может утвердить решение");
   
   eosio::check(decision -> approved == true, "Консенсус совета по решению не достигнут");
+  eosio::check(!decision -> authorized,
+               "SOVIET_DECISION_ALREADY_AUTHORIZED: Решение уже утверждено председателем совета");
 
   // Все подписи на протоколе действительны, и среди них есть подпись председателя.
   verify_document_or_fail(document, {chairman});
@@ -56,7 +58,7 @@ void soviet::authorize(eosio::name coopname, eosio::name chairman, uint64_t deci
   // поэтому увеличивать RAM аккаунта председателя нельзя (он tx не подписывал).
   decisions.modify(decision, RamPayer::of(decisions, coopname), [&](auto &d){
     d.authorized_by = chairman;
-    d.authorized = !decision -> authorized;
+    d.authorized = true;
     d.authorization = document;
   });
 
