@@ -40,9 +40,22 @@ function conditions(eb: ActionExpression, filter: ActionFilterDomainInterface): 
  * Хэш сравнивается без учёта регистра — см. isHexHash.
  */
 function dataCondition([field, value]: [string, unknown]): Condition {
-  const path = field.split('.');
   const text = String(value);
   const hex = isHexHash(text);
+  // Для индексированных путей используем литералы, чтобы планировщик PostgreSQL
+  // гарантированно применял частичные индексы IDX_blockchain_actions_package и
+  // IDX_blockchain_actions_doc_hash независимо от вывода типа параметра.
+  if (field === 'package') {
+    return hex
+      ? sql<boolean>`lower(data ->> 'package') = ${text.toLowerCase()}`
+      : sql<boolean>`(data ->> 'package') = ${text}`;
+  }
+  if (field === 'document.doc_hash') {
+    return hex
+      ? sql<boolean>`lower(data #>> '{document,doc_hash}') = ${text.toLowerCase()}`
+      : sql<boolean>`(data #>> '{document,doc_hash}') = ${text}`;
+  }
+  const path = field.split('.');
   const expression = path.length === 1 ? sql`data ->> ${field}` : sql`data #>> ${`{${path.join(',')}}`}::text[]`;
   return hex ? sql<boolean>`lower(${expression}) = ${text.toLowerCase()}` : sql<boolean>`${expression} = ${text}`;
 }

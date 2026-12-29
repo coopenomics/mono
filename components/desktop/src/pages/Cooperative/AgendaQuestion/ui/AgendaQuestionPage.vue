@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
@@ -62,18 +62,27 @@ import { ChairmanDecisionButton, QuestionDetails, VotingButtons, isQuestionRejec
 const route = useRoute();
 const router = useRouter();
 
-// realtime: живое обновление повестки по таблицам решений и состава совета — в useAgendaBoard
-const { decisions, loading, processingActionOf, isVotedFor, isVotedAgainst, isVotedAny, onAuthorizeDecision, onDeclineDecision, onVoteFor, onVoteAgainst, load } = useAgendaBoard();
+const questionId = computed(() => String(route.params.id ?? ''));
+const numericQuestionId = (): number | null => {
+  const parsed = Number(route.params.id);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
+// realtime: живое обновление одного вопроса повестки — в useAgendaBoard({ decisionId })
+const { decisions, loading, processingActionOf, isVotedFor, isVotedAgainst, isVotedAny, onAuthorizeDecision, onDeclineDecision, onVoteFor, onVoteAgainst, load } = useAgendaBoard({
+  decisionId: numericQuestionId,
+});
 const firstLoad = useFirstLoad(loading);
 
-const questionId = computed(() => String(route.params.id ?? ''));
 const question = computed(() => decisions.value.find((d) => String(d.table.id) === questionId.value) ?? null);
 
 function goBack(): void {
   void router.push({ name: 'agenda', params: { coopname: route.params.coopname } });
 }
 
-void load();
+watch(questionId, () => {
+  void load();
+}, { immediate: true });
 </script>
 
 <style scoped>

@@ -86,6 +86,7 @@ sources:
     - components/controller/src/extensions/reports/application/services/reports-live-feed.service.ts
   ui:
     - components/desktop/src/shared/lib/realtime/live-reload.ts
+    - components/desktop/src/shared/lib/realtime/queued-flight.ts
     - components/desktop/src/entities/System/model/chainChangesSubscription.ts
     - components/sdk/src/subscriptions/chain/**
     - components/desktop/extensions/edubridge/shared/lib/live.ts
@@ -191,9 +192,11 @@ cases:
       блока; экран сам перечитал после мутации.
     expect: >
       одно перечитывание в полёте, повторы сливаются в одно хвостовое; сигнал
-      блока, уже прочитанного завершённым перечитыванием, пропускается
+      блока, уже прочитанного завершённым перечитыванием, пропускается; при тихом
+      сбое отметка блока не сдвигается; скрытые в KeepAlive страницы снимают подписку
     decision_needed: false
-    status: missing
+    test: components/desktop/test/unit/live-reload-single-flight.test.ts
+    status: written
 
   - id: rt.cc.ui.03
     level: ui

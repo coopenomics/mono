@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DocumentAggregator } from './document.aggregator';
 import { DocumentPackageUtils } from './document-package-utils.aggregator';
 import { AccountDomainService, ACCOUNT_DOMAIN_SERVICE } from '~/domain/account/services/account-domain.service';
@@ -25,11 +25,24 @@ export interface DocumentPackageBatchContext {
   /** Кэш приватных аккаунтов на время одного пакетного запроса. */
   accountCache?: Map<string, Promise<any>>;
   /** Кэш найденных соглашений (`newagreement`/`newresolved`) по `doc_hash`. */
-  agreementDocCache?: Map<string, Promise<{ meta_hash: string; meta: string; signatures: any[] } | null>>;
+  agreementDocCache?: Map<string, Promise<{ meta_hash: string; meta: unknown; signatures: any[] } | null>>;
+}
+
+function parseDocumentMeta(raw: unknown): { ok: true; value: ISignedDocument['meta'] } | { ok: false } {
+  if (raw && typeof raw === 'object') return { ok: true, value: raw as ISignedDocument['meta'] };
+  if (typeof raw !== 'string' || !raw.trim()) return { ok: false };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ok: false };
+    return { ok: true, value: parsed as ISignedDocument['meta'] };
+  } catch {
+    return { ok: false };
+  }
 }
 
 @Injectable()
 export class DocumentPackageV1Aggregator {
+  private readonly logger = new Logger(DocumentPackageV1Aggregator.name);
   constructor(
     // `forwardRef` снят: циклов между агрегаторами документов нет (FC1-18).
     @Inject(DocumentAggregator) private readonly documentAggregator: DocumentAggregator,
@@ -299,12 +312,18 @@ export class DocumentPackageV1Aggregator {
     const agreementDocument = await this.findLinkedAgreementDocumentCached(normalizedLinkHash, context);
     if (!agreementDocument) return null;
 
+    const parsedMeta = parseDocumentMeta(agreementDocument.meta);
+    if (!parsedMeta.ok) {
+      this.logger.warn(`Некорректный JSON в meta связанного документа ${normalizedLinkHash}`);
+      return null;
+    }
+
     const signedLinkedDoc: ISignedDocument = {
       version,
       hash: normalizedLinkHash,
       doc_hash: normalizedLinkHash,
       meta_hash: agreementDocument.meta_hash,
-      meta: typeof agreementDocument.meta === 'string' ? JSON.parse(agreementDocument.meta) : agreementDocument.meta,
+      meta: parsedMeta.value,
       signatures: agreementDocument.signatures || [],
     };
 
@@ -317,7 +336,7 @@ export class DocumentPackageV1Aggregator {
   private findLinkedAgreementDocumentCached(
     linkHash: string,
     context?: DocumentPackageBatchContext
-  ): Promise<{ meta_hash: string; meta: string; signatures: any[] } | null> {
+  ): Promise<{ meta_hash: string; meta: unknown; signatures: any[] } | null> {
     if (!context?.agreementDocCache) return this.findLinkedAgreementDocument(linkHash);
     const key = String(linkHash).toUpperCase();
     let cached = context.agreementDocCache.get(key);
@@ -344,8 +363,8 @@ export class DocumentPackageV1Aggregator {
    */
   private async findLinkedAgreementDocument(
     linkHash: string
-  ): Promise<{ meta_hash: string; meta: string; signatures: any[] } | null> {
-    const docHashFilter = String(linkHash.toUpperCase());
+  ): Promise<{ meta_hash: string; meta: unknown; signatures: any[] } | null> {
+    const docHashFilter = String(linkHash).toUpperCase();
 
     const sovietAgreement = await this.actionHistory.findLast({
       account: SovietContract.contractName.production,

@@ -1,4 +1,5 @@
-import { onMounted, onUnmounted } from 'vue';
+import { onActivated, onDeactivated, onMounted, onUnmounted } from 'vue';
+import { createQueuedFlight } from './queued-flight';
 
 /**
  * Живое обновление экрана по ленте изменений цепи (`chainChanges`).
@@ -69,12 +70,25 @@ const DEFAULT_DEBOUNCE_MS = 150;
 const SAFETY_REASON = 'страховка';
 
 const consumers = new Set<LiveConsumer>();
+let changeRevision = 0;
+let lastResyncRevision = 0;
+const tableRevisions = new Map<string, number>();
 
 const keyOf = (code: string, table: string) => `${code}::${table}`;
+
+function latestRevisionFor(tables: ChainTableRef[]): number {
+  let latest = lastResyncRevision;
+  for (const t of tables) {
+    const rev = tableRevisions.get(keyOf(t.code, t.table)) ?? 0;
+    if (rev > latest) latest = rev;
+  }
+  return latest;
+}
 
 /** Подписка ядра кладёт сюда каждый сигнал ленты. */
 export function dispatchChainChange(signal: ChainChangeSignal): void {
   const key = keyOf(signal.code, signal.table);
+  tableRevisions.set(key, ++changeRevision);
   for (const consumer of consumers) {
     if (consumer.keys.has(key)) consumer.onChange(signal);
   }
@@ -86,6 +100,9 @@ export function dispatchChainChange(signal: ChainChangeSignal): void {
  * минуту на каждом открытом экране.
  */
 export function resyncLiveConsumers(reason: string, channelAlive: boolean): void {
+  if (!(channelAlive && reason.includes(SAFETY_REASON))) {
+    lastResyncRevision = ++changeRevision;
+  }
   for (const consumer of consumers) consumer.onResync(reason, channelAlive);
 }
 
@@ -96,161 +113,135 @@ export function liveTablesInUse(): string[] {
   return [...keys];
 }
 
-/**
- * Перечитывание одним полётом: вызов во время полёта не запускает второй
- * запрос, а заказывает одно хвостовое перечитывание после текущего и возвращает
- * промис именно хвостового перечитывания. Так `await live.refresh()` после быстрой
- * второй мутации не резолвится старым ответом, начатым до неё.
- * `covers` — блок, который покроет запрос, стартовавший сейчас.
- */
-function singleFlight(reload: () => unknown, covers: () => number, onDone: (block: number) => void) {
-  let inFlight: Promise<void> | null = null;
-  let queued: { promise: Promise<void>; resolve: () => void } | null = null;
-  let disposed = false;
-
-  const enqueue = (): Promise<void> => {
-    if (!queued) {
-      let resolve!: () => void;
-      const promise = new Promise<void>((r) => {
-        resolve = r;
-      });
-      queued = { promise, resolve };
-    }
-    return queued.promise;
-  };
-
-  const run = (): Promise<void> => {
-    if (disposed) return Promise.resolve();
-    if (inFlight) return enqueue();
-    const block = covers();
-    inFlight = (async () => {
-      try {
-        await reload();
-        if (!disposed) onDone(block);
-      } catch (error) {
-        console.warn('[live-reload] перечитывание не удалось — повторит следующий сигнал', error);
-      } finally {
-        inFlight = null;
-        if (queued) {
-          const next = queued;
-          queued = null;
-          if (disposed) next.resolve();
-          else void run().then(next.resolve);
-        }
-      }
-    })();
-    return inFlight;
-  };
-
-  const dispose = () => {
-    disposed = true;
-    if (queued) {
-      const next = queued;
-      queued = null;
-      next.resolve();
-    }
-  };
-
-  return { run, dispose };
-}
-
-/**
- * Подключить потребителя вне компонента (стор, процесс). Возвращает функцию
- * снятия. В компонентах — `useLiveReload`.
- */
-export function registerLiveReload(
-  tables: ChainTableRef[],
-  reload: () => unknown,
-  options?: LiveReloadOptions,
-): LiveReloadHandle & { dispose: () => void } {
-  const debounceMs = options?.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+function createDebouncer(delayMs: number, callback: () => void) {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  // Блок, данные которого уже прочитаны завершённым перечитыванием.
-  let freshThrough = 0;
-  // Самый поздний блок из сигналов, на которые уже запланировано перечитывание.
-  let signalled = 0;
-
-  const flight = singleFlight(
-    reload,
-    () => signalled,
-    (block) => {
-      if (block > freshThrough) freshThrough = block;
-    },
-  );
-
-  const clearDebounce = () => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
+  const clear = () => {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
   };
-
   const schedule = () => {
     if (timer) return;
     // timing: debounce — соседние сигналы одного блока перечитываются одним запросом.
     timer = setTimeout(() => {
       timer = null;
-      void flight.run();
-    }, debounceMs);
+      callback();
+    }, delayMs);
   };
+  return { schedule, clear };
+}
+
+/**
+ * Подключить потребителя вне компонента (стор, процесс). Возвращает функцию
+ * снятия. В компонентах — `useLiveReload`.
+ *
+ * В `reload` передаётся пачка сигналов, накопившихся за окно debounce; при
+ * ресинхронизации или явном `refresh()` аргумент `signals` равен `undefined`
+ * (полное перечитывание). Возврат `false` из `reload` означает тихий сбой —
+ * отметка прочитанного блока не сдвигается.
+ */
+export function registerLiveReload(
+  tables: ChainTableRef[],
+  reload: (signals?: ChainChangeSignal[]) => unknown,
+  options?: LiveReloadOptions,
+): LiveReloadHandle & { dispose: () => void } {
+  const debounceMs = options?.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+  let freshThrough = 0;
+  let signalled = 0;
+  let pendingSignals: ChainChangeSignal[] = [];
+  let needsFullReload = false;
+  let disposed = false;
+
+  const flight = createQueuedFlight(async () => {
+    const block = signalled;
+    const signals = needsFullReload ? undefined : pendingSignals.splice(0);
+    if (needsFullReload) {
+      needsFullReload = false;
+      pendingSignals = [];
+    }
+    try {
+      const result = await reload(signals);
+      if (!disposed && result !== false && block > freshThrough) freshThrough = block;
+    } catch (error) {
+      console.warn('[live-reload] перечитывание не удалось — повторит следующий сигнал', error);
+    }
+  });
+
+  const debouncer = createDebouncer(debounceMs, () => {
+    void flight.run();
+  });
 
   const consumer: LiveConsumer = {
     keys: new Set(tables.map((t) => keyOf(t.code, t.table))),
     onChange(signal) {
-      // Сигнал блока, который уже прочитан, нового не принесёт. Изменения
-      // базы узла вне цепи блока не имеют (0) и сравнению не подлежат.
       if (signal.block_num > 0 && signal.block_num < freshThrough) return;
       if (signal.block_num > signalled) signalled = signal.block_num;
-      schedule();
+      pendingSignals.push(signal);
+      debouncer.schedule();
     },
     onResync(reason, channelAlive) {
       if (channelAlive && reason.includes(SAFETY_REASON)) return;
-      schedule();
+      needsFullReload = true;
+      debouncer.schedule();
     },
   };
   consumers.add(consumer);
 
   return {
     refresh() {
-      // Явный refresh уже учитывает накопленный signalled — висящий debounce-таймер
-      // того же блока сбрасываем, чтобы он не заказал повторный хвостовой запрос.
-      clearDebounce();
+      debouncer.clear();
+      needsFullReload = true;
       return flight.run();
     },
     dispose() {
+      disposed = true;
       consumers.delete(consumer);
-      clearDebounce();
+      debouncer.clear();
+      pendingSignals = [];
       flight.dispose();
     },
   };
 }
 
 /**
- * Живое обновление экрана: пока компонент открыт, изменения в `tables`
- * перечитываются через `reload`. Загрузку при открытии экран делает сам, как
- * раньше, — здесь только реакция на изменения.
- *
- * ```ts
- * const live = useLiveReload(
- *   [liveTable(Ledger2Contract, Ledger2Contract.Tables.UserWallets)],
- *   () => walletStore.loadUserWallet({ coopname, username }),
- * );
- * // после своей мутации: await live.refresh()
- * ```
+ * Живое обновление экрана: пока компонент открыт и активен (с учётом KeepAlive),
+ * изменения в `tables` перечитываются через `reload`. При уходе страницы в кэш
+ * KeepAlive подписка снимается, а при возврате восстанавливается и дочитывает
+ * данные только если за время паузы были сигналы по отслеживаемым таблицам.
  */
 export function useLiveReload(
   tables: ChainTableRef[],
-  reload: () => unknown,
+  reload: (signals?: ChainChangeSignal[]) => unknown,
   options?: LiveReloadOptions,
 ): LiveReloadHandle {
   let handle: (LiveReloadHandle & { dispose: () => void }) | null = null;
-  onMounted(() => {
+  let deactivatedAtRevision: number | null = null;
+
+  const attach = () => {
+    if (handle) return;
     handle = registerLiveReload(tables, reload, options);
-  });
-  onUnmounted(() => {
+  };
+
+  const detach = () => {
     handle?.dispose();
     handle = null;
+  };
+
+  onMounted(attach);
+  onActivated(() => {
+    attach();
+    if (deactivatedAtRevision !== null) {
+      const missed = latestRevisionFor(tables) > deactivatedAtRevision;
+      deactivatedAtRevision = null;
+      if (missed) void handle?.refresh();
+    }
   });
+  onDeactivated(() => {
+    deactivatedAtRevision = latestRevisionFor(tables);
+    detach();
+  });
+  onUnmounted(detach);
+
   return {
     refresh: () => (handle ? handle.refresh() : Promise.resolve(reload()).then(() => undefined)),
   };

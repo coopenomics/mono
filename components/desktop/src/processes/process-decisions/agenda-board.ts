@@ -3,13 +3,46 @@ import { useRoute } from 'vue-router';
 import { SovietContract } from 'cooptypes';
 import { useAgendaStore } from 'src/entities/Agenda/model';
 import type { IAgenda } from 'src/entities/Agenda/model';
+import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
+import { type ChainChangeSignal, liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { t } from 'src/shared/i18n';
 import { useDecisionProcessor } from 'src/processes/process-decisions';
 import { type AgendaActionKind, type VoteSide, votePress, votedSide } from 'src/entities/Agenda/lib/vote';
 
 export type { AgendaActionKind };
+
+export interface UseAgendaBoardOptions {
+  /** Режим отдельной страницы вопроса: загружает и обновляет только этот пункт повестки. */
+  decisionId?: () => number | null;
+}
+
+const MAX_TARGETED_ITEMS_PER_TICK = 5;
+
+function isDecisionSignal(signal: ChainChangeSignal): boolean {
+  return (
+    signal.code === SovietContract.contractName.production &&
+    signal.table === SovietContract.Tables.Decisions.tableName
+  );
+}
+
+/**
+ * Извлекает уникальные числовые `decision_id` из пачки сигналов `soviet::decisions`.
+ * Возвращает `null`, если среди сигналов есть `soviet::boards`, невалидный ключ,
+ * их больше порога или запрошен `resync` — тогда выполняется полная перечитка повестки.
+ */
+export function extractDecisionIdsFromSignals(signals?: ChainChangeSignal[]): number[] | null {
+  if (!signals || signals.length === 0) return null;
+  const ids = new Set<number>();
+  for (const signal of signals) {
+    if (!isDecisionSignal(signal)) return null;
+    const id = Number(signal.primary_key);
+    if (!Number.isInteger(id) || id <= 0) return null;
+    ids.add(id);
+    if (ids.size > MAX_TARGETED_ITEMS_PER_TICK) return null;
+  }
+  return ids.size > 0 ? [...ids] : null;
+}
 
 function useProcessingActions() {
   const processingActions = ref<Record<number, AgendaActionKind | null>>({});
@@ -21,41 +54,38 @@ function useProcessingActions() {
   return { processingActions, setProcessingAction, processingActionOf };
 }
 
-/**
- * Работа с повесткой совета на экране: вопросы, их живое обновление и действия
- * члена совета и председателя с отметкой «идёт обработка» по вопросу. Одна
- * логика у списка повестки и у отдельной страницы вопроса.
- */
-export function useAgendaBoard() {
-  const route = useRoute();
-  const processor = useDecisionProcessor();
-  const agendaStore = useAgendaStore();
-  const coopname = () => route.params.coopname as string;
+function createLiveReloadHandler(
+  options: UseAgendaBoardOptions | undefined,
+  agendaStore: ReturnType<typeof useAgendaStore>,
+  coopname: () => string,
+) {
+  return async (signals?: ChainChangeSignal[]): Promise<boolean> => {
+    if (options?.decisionId) {
+      const targetId = options.decisionId();
+      if (!targetId) return true;
+      if (signals && signals.length > 0 && signals.every(isDecisionSignal)) {
+        if (!signals.some((s) => Number(s.primary_key) === targetId)) return true;
+      }
+      return agendaStore.refreshItem(targetId);
+    }
 
-  const decisions = computed(() => processor.decisions.value);
-  const { processingActions, setProcessingAction, processingActionOf } = useProcessingActions();
+    const ids = extractDecisionIdsFromSignals(signals);
+    if (ids) {
+      const results = await Promise.all(ids.map((id) => agendaStore.refreshItem(id)));
+      return results.every(Boolean);
+    }
+    return agendaStore.refresh({ coopname: coopname() });
+  };
+}
 
-  // Дозагрузка повестки после действия. Ошибка обновления пайщику не показывается:
-  // список — фоновая вещь, и его сбой не означает, что голос не прошёл.
-  const refreshAgendaQuietly = () => agendaStore.refresh({ coopname: coopname() });
-
-  // Живая повестка: голос члена совета, новый вопрос, утверждение или отклонение
-  // меняют soviet::decisions, смена состава совета — soviet::boards.
-  const live = useLiveReload(
-    [liveTable(SovietContract, SovietContract.Tables.Decisions), liveTable(SovietContract, SovietContract.Tables.Boards)],
-    refreshAgendaQuietly,
-  );
-
-  /** Действие по вопросу с отметкой обработки: ошибка показывается, успех перечитывает повестку. */
-  async function act(
-    row: IAgenda,
-    kind: AgendaActionKind,
-    action: (row: IAgenda) => Promise<unknown>,
-    successText: string,
-  ): Promise<boolean> {
+function createAgendaActor(
+  processing: ReturnType<typeof useProcessingActions>,
+  afterSuccess: (decisionId: number) => Promise<unknown>,
+): Act {
+  return async (row, kind, action, successText): Promise<boolean> => {
     const decision_id = Number(row.table.id);
-    if (processingActions.value[decision_id]) return false;
-    setProcessingAction(decision_id, kind);
+    if (processing.processingActions.value[decision_id]) return false;
+    processing.setProcessingAction(decision_id, kind);
     try {
       try {
         await action(row);
@@ -64,25 +94,56 @@ export function useAgendaBoard() {
         return false;
       }
       SuccessAlert(successText);
-      await live.refresh();
+      await afterSuccess(decision_id);
       return true;
     } finally {
-      setProcessingAction(decision_id, null);
+      processing.setProcessingAction(decision_id, null);
     }
-  }
+  };
+}
+
+/**
+ * Работа с повесткой совета на экране: вопросы, их живое обновление и действия
+ * члена совета и председателя с отметкой «идёт обработка» по вопросу. Одна
+ * логика у списка повестки и у отдельной страницы вопроса.
+ */
+export function useAgendaBoard(options?: UseAgendaBoardOptions) {
+  const route = useRoute();
+  const systemStore = useSystemStore();
+  const processor = useDecisionProcessor();
+  const agendaStore = useAgendaStore();
+  const coopname = () => (route.params.coopname as string) || systemStore.info.coopname;
+
+  const decisions = computed(() => processor.decisions.value);
+  const processing = useProcessingActions();
+
+  const live = useLiveReload(
+    [liveTable(SovietContract, SovietContract.Tables.Decisions), liveTable(SovietContract, SovietContract.Tables.Boards)],
+    createLiveReloadHandler(options, agendaStore, coopname),
+  );
+
+  const act = createAgendaActor(processing, (decisionId) =>
+    options?.decisionId ? live.refresh() : agendaStore.refreshItem(decisionId),
+  );
 
   const onAuthorizeDecision = (row: IAgenda) =>
     act(row, 'authorize', processor.authorizeAndExecuteDecision, t('cooperative.listOfAgendaQuestions.approvedSuccess'));
   const onDeclineDecision = (row: IAgenda, reason = '') =>
     act(row, 'decline', (r) => processor.declineDecision(r, reason), t('cooperative.listOfAgendaQuestions.rejectedSuccess'));
   const { onVoteFor, onVoteAgainst } = voteButtons(processor, act);
-  const load = () => processor.loadDecisions(coopname()).catch(FailAlert);
+  const load = () => {
+    if (!options?.decisionId) return processor.loadDecisions(coopname()).catch(FailAlert);
+    const id = options.decisionId();
+    if (!id) return Promise.resolve();
+    const alreadyLoaded = decisions.value.some((d) => Number(d.table.id) === id);
+    return agendaStore.loadAgendaItem(id, alreadyLoaded).catch(FailAlert);
+  };
 
   return {
     decisions,
     loading: processor.loading,
-    processingActions,
-    processingActionOf,
+    processingActions: processing.processingActions,
+    processingActionOf: processing.processingActionOf,
     isVotedFor: processor.isVotedFor,
     isVotedAgainst: processor.isVotedAgainst,
     isVotedAny: processor.isVotedAny,

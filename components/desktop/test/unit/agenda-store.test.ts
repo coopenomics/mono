@@ -9,8 +9,10 @@ import { createPinia, setActivePinia } from 'pinia';
  * обновление повестки (скрытое) сбрасывало флаг загрузки в начале — каркас первой
  * загрузки гас, пока список ещё грузился.
  */
-const m = vi.hoisted(() => ({ loadAgenda: vi.fn() }));
-vi.mock('src/entities/Agenda/api', () => ({ api: { loadAgenda: m.loadAgenda } }));
+const m = vi.hoisted(() => ({ loadAgenda: vi.fn(), loadAgendaItem: vi.fn() }));
+vi.mock('src/entities/Agenda/api', () => ({
+  api: { loadAgenda: m.loadAgenda, loadAgendaItem: m.loadAgendaItem },
+}));
 
 const { useAgendaStore } = await import('src/entities/Agenda/model/store');
 
@@ -28,6 +30,7 @@ describe('useAgendaStore.loadAgenda', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     m.loadAgenda.mockReset();
+    m.loadAgendaItem.mockReset();
   });
 
   it('скрытое обновление во время первой загрузки не гасит флаг загрузки', async () => {
@@ -108,5 +111,40 @@ describe('useAgendaStore.loadAgenda', () => {
     expect(secondDone).toBe(true);
     expect(store.refreshing).toBe(false);
     expect(store.agenda.map((item: { table: { id: number } }) => item.table.id)).toEqual([1, 2]);
+  });
+
+  it('refreshItem точечно обновляет существующий вопрос, добавляет новый и удаляет снятый при null', async () => {
+    m.loadAgenda.mockResolvedValueOnce([
+      { table: { id: 1, votes_for: [] } },
+      { table: { id: 2, votes_for: [] } },
+    ]);
+    const store = useAgendaStore();
+    await store.loadAgenda({ coopname: 'voskhod' });
+
+    m.loadAgendaItem.mockResolvedValueOnce({ table: { id: 1, votes_for: ['alice'] } });
+    expect(await store.refreshItem(1)).toBe(true);
+    expect((store.agenda.find((item: { table: { id: number } }) => item.table.id === 1) as any).table.votes_for).toEqual(['alice']);
+
+    m.loadAgendaItem.mockResolvedValueOnce({ table: { id: 3, votes_for: [] } });
+    expect(await store.refreshItem(3)).toBe(true);
+    expect(store.agenda.map((item: { table: { id: number } }) => item.table.id)).toEqual([3, 1, 2]);
+
+    m.loadAgendaItem.mockResolvedValueOnce(null);
+    expect(await store.refreshItem(2)).toBe(true);
+    expect(store.agenda.map((item: { table: { id: number } }) => item.table.id)).toEqual([3, 1]);
+  });
+
+  it('refresh и refreshItem возвращают false при ошибке сети без проброса исключения', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      m.loadAgenda.mockRejectedValueOnce(new Error('offline'));
+      m.loadAgendaItem.mockRejectedValueOnce(new Error('offline'));
+      const store = useAgendaStore();
+
+      await expect(store.refresh({ coopname: 'voskhod' })).resolves.toBe(false);
+      await expect(store.refreshItem(5)).resolves.toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

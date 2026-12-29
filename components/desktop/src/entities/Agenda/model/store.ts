@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { createQueuedFlight, type QueuedFlight } from 'src/shared/lib/realtime'
 import { api } from '../api'
 import type { IAgenda, IGetAgendaInput } from './types';
 
@@ -13,47 +14,104 @@ const notLoaded = (items: IAgenda[], loaded: IAgenda[]): IAgenda[] => {
   return items.filter((item) => !loadedIds.has(idOf(item)))
 }
 
-/**
- * Коалесинг фонового обновления повестки на уровне стора: если один запрос
- * уже летит (например, от другого экрана при переходе /agenda -> /agenda/:id),
- * повторный `refresh()` заказывает ровно одно хвостовое перечитывание и
- * возвращает его промис, а не завершается сразу устаревшим состоянием.
- */
-function createQueuedRefresh(
-  execute: (data: IGetAgendaInput) => Promise<void>,
-  refreshing: Ref<boolean>,
-): (data: IGetAgendaInput) => Promise<void> {
-  let inFlight: Promise<void> | null = null
-  let queued: { data: IGetAgendaInput; promise: Promise<void>; resolve: () => void } | null = null
+function upsertAgendaList(list: IAgenda[], item: IAgenda): IAgenda[] {
+  const targetId = idOf(item)
+  if (!targetId) return list
+  const idx = list.findIndex((existing) => idOf(existing) === targetId)
+  if (idx < 0) return [item, ...list]
+  const next = list.slice()
+  next[idx] = item
+  return next
+}
 
-  const run = (data: IGetAgendaInput): Promise<void> => {
-    refreshing.value = true
-    inFlight = execute(data).finally(() => {
-      inFlight = null
-      if (queued) {
-        const next = queued
-        queued = null
-        void run(next.data).then(next.resolve)
-      } else {
-        refreshing.value = false
-      }
-    })
-    return inFlight
-  }
+function removeFromAgendaList(list: IAgenda[], targetId: string): IAgenda[] {
+  return list.some((existing) => idOf(existing) === targetId)
+    ? list.filter((existing) => idOf(existing) !== targetId)
+    : list
+}
 
-  return (data: IGetAgendaInput): Promise<void> => {
-    if (!inFlight) return run(data)
-    if (!queued) {
-      let resolve!: () => void
-      const promise = new Promise<void>((r) => {
-        resolve = r
-      })
-      queued = { data, promise, resolve }
+function mergeWithNewerItems(
+  incoming: IAgenda[],
+  current: IAgenda[],
+  itemAppliedSeq: Map<string, number>,
+  seq: number,
+): IAgenda[] {
+  const currentById = new Map(current.map((item) => [idOf(item), item]))
+  const result: IAgenda[] = []
+  const seen = new Set<string>()
+  for (const item of incoming) {
+    const id = idOf(item)
+    seen.add(id)
+    if ((itemAppliedSeq.get(id) ?? 0) > seq) {
+      const fresh = currentById.get(id)
+      if (fresh) result.push(fresh)
     } else {
-      queued.data = data
+      result.push(item)
     }
-    return queued.promise
   }
+  for (const [id, itemSeq] of itemAppliedSeq.entries()) {
+    if (itemSeq > seq && !seen.has(id)) {
+      const fresh = currentById.get(id)
+      if (fresh) result.unshift(fresh)
+    }
+  }
+  return result
+}
+
+function createAgendaRefreshers(
+  loadAgenda: (data: IGetAgendaInput, hidden: boolean) => Promise<IAgenda[]>,
+  loadAgendaItem: (decisionId: number, hidden: boolean) => Promise<IAgenda | null>,
+  refreshing: Ref<boolean>,
+) {
+  let lastRefreshOk = true
+  const refreshFlight = createQueuedFlight<[IGetAgendaInput]>(
+    async (data) => {
+      try {
+        await loadAgenda(data, true)
+        lastRefreshOk = true
+      } catch (e) {
+        lastRefreshOk = false
+        console.error('[agenda] обновление повестки не удалось', e)
+      }
+    },
+    { onBusyChange: (busy) => { refreshing.value = busy } },
+  )
+
+  const refresh = async (data: IGetAgendaInput): Promise<boolean> => {
+    await refreshFlight.run(data)
+    return lastRefreshOk
+  }
+
+  const itemFlights = new Map<number, { flight: QueuedFlight<[]>; lastOk: boolean }>()
+
+  const refreshItem = async (decisionId: number): Promise<boolean> => {
+    let entry = itemFlights.get(decisionId)
+    if (!entry) {
+      const state = { lastOk: true, flight: null as unknown as QueuedFlight<[]> }
+      state.flight = createQueuedFlight<[]>(
+        async () => {
+          try {
+            await loadAgendaItem(decisionId, true)
+            state.lastOk = true
+          } catch (e) {
+            state.lastOk = false
+            console.error(`[agenda] обновление вопроса #${decisionId} не удалось`, e)
+          }
+        },
+        {
+          onBusyChange: (busy) => {
+            if (!busy && itemFlights.get(decisionId) === state) itemFlights.delete(decisionId)
+          },
+        },
+      )
+      entry = state
+      itemFlights.set(decisionId, entry)
+    }
+    await entry.flight.run()
+    return entry.lastOk
+  }
+
+  return { refresh, refreshItem }
 }
 
 interface IAgendaStore {
@@ -61,73 +119,61 @@ interface IAgendaStore {
   loading: Ref<boolean>
   refreshing: Ref<boolean>
   loadAgenda: (data: IGetAgendaInput, hidden?: boolean) => Promise<IAgenda[]>;
-  refresh: (data: IGetAgendaInput) => Promise<void>;
+  loadAgendaItem: (decisionId: number, hidden?: boolean) => Promise<IAgenda | null>;
+  refresh: (data: IGetAgendaInput) => Promise<boolean>;
+  refreshItem: (decisionId: number) => Promise<boolean>;
   insertCreated: (item: IAgenda) => void;
 }
 
 export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
-  // Authoritative-список из getAgenda (поллинг).
   const loadedAgenda = ref<IAgenda[]>([])
   const loading = ref(false)
-  // Оптимистично вставленные вопросы, которых ещё нет в loadedAgenda: бэкенд
-  // вернул созданный вопрос сразу после публикации (с settle-паузой), но
-  // getAgenda-поллинг его ещё не отдаёт — лаг индексации блокчейна парсером.
-  // Держим в буфере до подтверждения, чтобы вопрос не «мигал» (появился из
-  // publish → исчез на ближайшем поллинге → снова появился).
+  const refreshing = ref(false)
   const createdBuffer = ref<IAgenda[]>([])
 
-  // Итоговая повестка: ещё не подтверждённые из буфера (сверху) + authoritative.
   const agenda = computed<IAgenda[]>(() => {
     if (!createdBuffer.value.length) return loadedAgenda.value
     return [...notLoaded(createdBuffer.value, loadedAgenda.value), ...loadedAgenda.value]
   })
 
-  // Запросы повестки идут внахлёст (первая загрузка экрана, живое обновление,
-  // дозагрузка после действия). Ответ более раннего запроса, пришедший позже,
-  // затёр бы свежий список старым — применяем только ответ новее последнего применённого.
   let requestSeq = 0
   let appliedSeq = 0
+  const itemAppliedSeq = new Map<string, number>()
 
   const loadAgenda = async (data: IGetAgendaInput, hidden = false): Promise<IAgenda[]> => {
     const seq = ++requestSeq
-    // Скрытое обновление (живая повестка, дозагрузка после действия) флаг загрузки
-    // не трогает. Прежде оно сбрасывало его в начале и в конце — и гасило каркас
-    // идущей первой загрузки: страница вопроса, открытая из оповещения о новом
-    // решении, на миг показывала «вопроса нет», пока список ещё грузился (16.10.2026).
     try {
       if (!hidden) loading.value = true
-      const loadedData = await api.loadAgenda(data);
-      if (seq < appliedSeq) {
-        if (!hidden) loading.value = false
-        return loadedAgenda.value;
-      }
+      const loadedData = await api.loadAgenda(data)
+      if (seq < appliedSeq) return loadedAgenda.value
       appliedSeq = seq
-      loadedAgenda.value = loadedData;
-      // Подтверждённые вопросы убираем из буфера: authoritative-данные пришли.
-      if (createdBuffer.value.length) createdBuffer.value = notLoaded(createdBuffer.value, loadedData)
+      loadedAgenda.value = mergeWithNewerItems(loadedData, loadedAgenda.value, itemAppliedSeq, seq)
+      if (createdBuffer.value.length) createdBuffer.value = notLoaded(createdBuffer.value, loadedAgenda.value)
+      return loadedAgenda.value
+    } finally {
       if (!hidden) loading.value = false
-      return loadedData;
-    } catch (error) {
-      if (!hidden) loading.value = false
-      throw error;
     }
-  };
+  }
 
-  // Фоновое обновление повестки: живая лента и дозагрузка после действия пайщика.
-  // Ошибку наружу не отдаём: обновление списка фоновое, и его падение не должно
-  // выглядеть как несостоявшееся действие пайщика (см. C28-41 — из-за этого
-  // таймаут обновления показывался как провал голоса).
-  const refreshing = ref(false)
-
-  const refresh = createQueuedRefresh(async (data: IGetAgendaInput) => {
+  const loadAgendaItem = async (decisionId: number, hidden = false): Promise<IAgenda | null> => {
+    const seq = ++requestSeq
+    const key = String(decisionId)
     try {
-      await loadAgenda(data, true)
-    } catch (e) {
-      console.error('[agenda] обновление повестки не удалось', e)
+      if (!hidden) loading.value = true
+      const item = await api.loadAgendaItem(decisionId)
+      if (seq >= Math.max(appliedSeq, itemAppliedSeq.get(key) ?? 0)) {
+        itemAppliedSeq.set(key, seq)
+        loadedAgenda.value = item ? upsertAgendaList(loadedAgenda.value, item) : removeFromAgendaList(loadedAgenda.value, key)
+        createdBuffer.value = removeFromAgendaList(createdBuffer.value, key)
+      }
+      return item
+    } finally {
+      if (!hidden) loading.value = false
     }
-  }, refreshing)
+  }
 
-  // Оптимистично добавляет только что созданный вопрос (из ответа publish).
+  const { refresh, refreshItem } = createAgendaRefreshers(loadAgenda, loadAgendaItem, refreshing)
+
   const insertCreated = (item: IAgenda): void => {
     if (!item?.table?.id) return
     const id = idOf(item)
@@ -136,12 +182,5 @@ export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
     createdBuffer.value = [item, ...createdBuffer.value]
   }
 
-  return {
-    agenda,
-    loading,
-    refreshing,
-    loadAgenda,
-    refresh,
-    insertCreated
-  }
+  return { agenda, loading, refreshing, loadAgenda, loadAgendaItem, refresh, refreshItem, insertCreated }
 })

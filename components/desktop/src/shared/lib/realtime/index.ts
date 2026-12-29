@@ -17,4 +17,5 @@ export {
   type LiveReloadOptions,
 } from './live-reload';
 export { liveWindow, type LiveWindow } from './live-window';
+export { createQueuedFlight, type QueuedFlight, type QueuedFlightOptions } from './queued-flight';
 export { APPS_CATALOG_LIVE } from './apps-catalog-live';

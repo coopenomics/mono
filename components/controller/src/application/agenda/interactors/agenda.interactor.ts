@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { BLOCKCHAIN_PORT, BlockchainPort } from '~/domain/common/ports/blockchain.port';
+import { SOVIET_BLOCKCHAIN_PORT, SovietBlockchainPort } from '~/domain/common/ports/soviet-blockchain.port';
 import config from '~/config/config';
 import { Cooperative, SovietContract } from 'cooptypes';
 import type { AgendaWithDocumentsDomainInterface } from '~/domain/agenda/interfaces/agenda-with-documents-domain.interface';
@@ -55,7 +55,7 @@ function latestActionsByPackage(
 export class AgendaInteractor {
   constructor(
     private readonly documentPackageAggregator: DocumentPackageAggregator,
-    @Inject(BLOCKCHAIN_PORT) private readonly blockchainPort: BlockchainPort,
+    @Inject(SOVIET_BLOCKCHAIN_PORT) private readonly sovietBlockchainPort: SovietBlockchainPort,
     private readonly actionHistory: BlockchainActionHistoryService
   ) {}
 
@@ -112,15 +112,11 @@ export class AgendaInteractor {
    * Загружает повестку дня (agenda) на основании решений и связанных действий.
    */
   async loadQuestion(coopname: string): Promise<VotingAgendaDomainInterface[]> {
-    const decisions = (await this.blockchainPort.getAllRows(
-      SovietContract.contractName.production,
-      coopname,
-      'decisions'
-    )) as SovietContract.Tables.Decisions.IDecision[];
+    const decisions = await this.sovietBlockchainPort.getDecisions(coopname);
 
     if (decisions.length === 0) return [];
 
-    const hashes = decisions.map((d) => String(d.hash).toUpperCase()).filter(Boolean);
+    const hashes = decisions.map((d) => (d.hash ? String(d.hash).toUpperCase() : '')).filter(Boolean);
     const submittedActions = await this.actionHistory.findByPackages(
       SovietContract.contractName.production,
       SovietContract.Actions.Registry.NewSubmitted.actionName,
@@ -147,11 +143,7 @@ export class AgendaInteractor {
     const target = String(hash).toUpperCase();
 
     // decision появляется на чейне почти мгновенно после публикации.
-    const decisions = (await this.blockchainPort.getAllRows(
-      SovietContract.contractName.production,
-      coopname,
-      'decisions'
-    )) as SovietContract.Tables.Decisions.IDecision[];
+    const decisions = await this.sovietBlockchainPort.getDecisions(coopname);
 
     const decision = decisions.find((d) => String(d.hash).toUpperCase() === target);
     if (!decision) return null;
@@ -165,7 +157,49 @@ export class AgendaInteractor {
     });
     if (!action) return null;
 
-    const documents = await this.documentPackageAggregator.buildDocumentPackageAggregate(action);
+    return this.buildSingleAgendaItem(decision, action);
+  }
+
+  /**
+   * Собирает ОДИН пункт повестки по номеру решения `decision_id` (или null,
+   * если решение утверждено, отклонено или срок истёк). Читает одну строку
+   * `soviet::decisions` по первичному ключу, не перечитывая всю повестку.
+   */
+  async getAgendaItemById(coopname: string, decisionId: number): Promise<AgendaWithDocumentsDomainInterface | null> {
+    const decision = await this.sovietBlockchainPort.getDecision(coopname, String(decisionId));
+    if (!decision) return null;
+
+    const target = decision.hash ? String(decision.hash).toUpperCase() : '';
+    if (!target) return null;
+
+    const action = await this.actionHistory.findLast({
+      account: SovietContract.contractName.production,
+      name: SovietContract.Actions.Registry.NewSubmitted.actionName,
+      data: { package: target },
+    });
+    if (!action) return null;
+
+    return this.buildSingleAgendaItem(decision, action);
+  }
+
+  /**
+   * Число вопросов повестки, по которым член совета ещё не голосовал.
+   * Читает только таблицу `soviet::decisions` без сборки пакетов документов.
+   */
+  async getUnvotedCount(coopname: string, username: string): Promise<number> {
+    if (!username) return 0;
+    const decisions = await this.sovietBlockchainPort.getDecisions(coopname);
+    return decisions.filter((d) => !d.votes_for.includes(username) && !d.votes_against.includes(username)).length;
+  }
+
+  private async buildSingleAgendaItem(
+    decision: SovietContract.Tables.Decisions.IDecision,
+    action: Cooperative.Blockchain.IAction
+  ): Promise<AgendaWithDocumentsDomainInterface | null> {
+    const documents = await this.documentPackageAggregator.buildDocumentPackageAggregate(action, {
+      accountCache: new Map(),
+      agreementDocCache: new Map(),
+    });
     // Тот же фильтр, что в getAgenda: без агрегата заявления пункт не отображается.
     if (!documents.statement?.documentAggregate) return null;
 

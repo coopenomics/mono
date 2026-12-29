@@ -93,4 +93,49 @@ describe('registerLiveReload singleFlight', () => {
     await p1;
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  it('возврат false из reload не сдвигает freshThrough — повторный сигнал того же блока не теряется', async () => {
+    vi.useFakeTimers();
+    try {
+      const reload = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      const live = registerLiveReload([{ code: 'soviet', table: 'decisions' }], reload, { debounceMs: 50 });
+
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '7', block_num: 200 });
+      await vi.advanceTimersByTimeAsync(60);
+      expect(reload).toHaveBeenCalledTimes(1);
+
+      // Предыдущая попытка вернула false — сигнал более раннего или того же блока 199 не отброшен.
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '7', block_num: 199 });
+      await vi.advanceTimersByTimeAsync(60);
+      expect(reload).toHaveBeenCalledTimes(2);
+
+      live.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('передаёт накопленные сигналы окна debounce в reload, а при явном refresh передаёт undefined', async () => {
+    vi.useFakeTimers();
+    try {
+      const reload = vi.fn().mockResolvedValue(true);
+      const live = registerLiveReload([{ code: 'soviet', table: 'decisions' }], reload, { debounceMs: 50 });
+
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '10', block_num: 300 });
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '11', block_num: 300 });
+      await vi.advanceTimersByTimeAsync(60);
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(reload.mock.calls[0][0]).toHaveLength(2);
+      expect(reload.mock.calls[0][0].map((s: { primary_key: string }) => s.primary_key)).toEqual(['10', '11']);
+
+      await live.refresh();
+      expect(reload).toHaveBeenCalledTimes(2);
+      expect(reload.mock.calls[1][0]).toBeUndefined();
+
+      live.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
