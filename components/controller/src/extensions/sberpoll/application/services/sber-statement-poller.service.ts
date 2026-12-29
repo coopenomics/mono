@@ -516,7 +516,13 @@ export class SberStatementPollerService implements OnModuleDestroy {
     if (!currency || checkPaymentSymbol(currency, payment.symbol).status === 'error') {
       return SberpollUnmatchedReasonCode.CURRENCY_MISMATCH;
     }
-    if (!Number.isFinite(amount) || amount <= 0 || checkPaymentAmount(amount, payment.quantity, this.tolerancePercent).status === 'error') {
+    const underpaid =
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      checkPaymentAmount(amount, payment.quantity, this.tolerancePercent).status === 'error';
+    const tolerance = payment.quantity * (this.tolerancePercent / 100);
+    const overpaid = Math.round(amount * 100) > Math.round((payment.quantity + tolerance) * 100);
+    if (underpaid || overpaid) {
       return SberpollUnmatchedReasonCode.AMOUNT_MISMATCH;
     }
     return null;

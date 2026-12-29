@@ -188,7 +188,7 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
     expect(h.publishedMessages).toHaveLength(2);
   });
 
-  it('не переводит платёж в FAILED при невалидной сумме (NaN/пусто), отсутствии валюты или расхождении', async () => {
+  it('не переводит платёж в FAILED при недоплате, переплате, невалидной сумме (NaN/пусто) или чужой валюте', async () => {
     const h = createHarness();
     h.statementClient.getIncrementStatement.mockResolvedValue({
       _links: [],
@@ -196,6 +196,7 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
       transactions: [
         makeTx({ id: 'op-no-marker', paymentPurpose: 'Перевод от Иванова' }),
         makeTx({ id: 'op-wrong-sum', amountRub: { amount: '1400.00', currencyName: 'RUB' } }),
+        makeTx({ id: 'op-overpay', amountRub: { amount: '1550.00', currencyName: 'RUB' } }),
         makeTx({ id: 'op-nan-sum', amountRub: { amount: '', currencyName: 'RUB' } }),
         makeTx({ id: 'op-wrong-cur', amountRub: { amount: '1500.50', currencyName: 'USD' } }),
         makeTx({ id: 'op-no-cur', amountRub: { amount: '1500.50' } }),
@@ -205,10 +206,11 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
     const summary = await h.service.syncIncremental();
 
     expect(summary.matchedCount).toBe(0);
-    expect(summary.unmatchedCount).toBe(5);
+    expect(summary.unmatchedCount).toBe(6);
     expect(h.paymentUpdates).toHaveLength(0);
     expect(h.unmatchedRows.map((r) => r.reason_code)).toEqual([
       SberpollUnmatchedReasonCode.NO_MARKER,
+      SberpollUnmatchedReasonCode.AMOUNT_MISMATCH,
       SberpollUnmatchedReasonCode.AMOUNT_MISMATCH,
       SberpollUnmatchedReasonCode.AMOUNT_MISMATCH,
       SberpollUnmatchedReasonCode.CURRENCY_MISMATCH,
