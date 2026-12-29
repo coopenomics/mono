@@ -92,6 +92,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .sberpoll-callback-page {
+  background: var(--p-canvas);
   padding: var(--p-6);
   display: flex;
   justify-content: center;
@@ -108,7 +109,7 @@ onMounted(() => {
 }
 
 .sberpoll-callback-card__title {
-  font-size: var(--p-t-h3);
+  font-size: var(--p-fs-h3);
   font-weight: 600;
   color: var(--p-ink);
 }
@@ -118,7 +119,7 @@ onMounted(() => {
   align-items: center;
   gap: var(--p-3);
   color: var(--p-ink-2);
-  font-size: var(--p-t-body);
+  font-size: var(--p-fs-body);
 }
 
 .sberpoll-callback-card__actions {

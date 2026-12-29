@@ -235,8 +235,12 @@ export class SberAuthService {
     const pollIntervalMinutes = Math.max(1, Math.min(59, Math.round(input.pollIntervalMinutes ?? 5)));
     return this.repository.withAuthLock(this.coopname, async (store) => {
       const existing = await store.findOne({ coopname: this.coopname });
+      const envChanged = Boolean(existing && existing.sber_env !== input.env);
       const patch = this.buildCredentialsPatch(existing, input, accountNumber, pollIntervalMinutes);
       const saved = await store.save(patch);
+      if (envChanged) {
+        this.httpClient.destroyCachedAgent();
+      }
       this.logger.info(
         `Сохранены настройки Sber API для кооператива ${this.coopname} (среда: ${saved.sber_env}, счёт: ***${accountNumber.slice(-4)})`
       );
@@ -276,6 +280,11 @@ export class SberAuthService {
         sber_client_id_enc: null,
         sber_client_secret_enc: null,
         sber_client_secret_rotated_at: null,
+        sber_p12_enc: null,
+        sber_p12_passphrase_enc: null,
+        sber_p12_expires_at: null,
+        sber_p12_subject_cn: null,
+        sber_p12_sha256: null,
       });
     }
 

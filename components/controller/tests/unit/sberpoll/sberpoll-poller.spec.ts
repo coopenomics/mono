@@ -61,6 +61,20 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
         return true;
       }),
       findUnmatchedById: jest.fn(async (id: string) => unmatchedRows.find((r) => r.id === id) ?? null),
+      findUnmatchedByOperationId: jest.fn(
+        async (opId: string) => unmatchedRows.find((r) => r.operation_id === opId) ?? null
+      ),
+      reopenUnmatched: jest.fn(async (id: string) => {
+        const idx = unmatchedRows.findIndex((r) => r.id === id && r.status === SberpollUnmatchedStatus.RESOLVED);
+        if (idx >= 0) {
+          unmatchedRows[idx] = {
+            ...unmatchedRows[idx],
+            status: SberpollUnmatchedStatus.OPEN,
+            resolved_by: null,
+            resolved_at: null,
+          };
+        }
+      }),
       withUnmatchedLock: jest.fn(async (_id: string, work: () => Promise<any>) => work()),
       updateUnmatchedIfOpen: jest.fn(async (id: string, patch: any) => {
         const idx = unmatchedRows.findIndex((r) => r.id === id && r.status === SberpollUnmatchedStatus.OPEN);
@@ -266,8 +280,83 @@ describe('sberpoll SberStatementPollerService — сверка выписки и
     ).rejects.toThrow();
   });
 
-  it('отклоняет некорректный формат statementDate в triggerSync', async () => {
+  it('отклоняет некорректный формат и несуществующие календарные даты statementDate в triggerSync', async () => {
     const h = createHarness();
     await expect(h.service.triggerSync('28.12.2026')).rejects.toThrow();
+    await expect(h.service.triggerSync('2026-02-31')).rejects.toThrow();
+  });
+
+  it('не выдумывает last_modify_date при пустой первой выписке и не дублирует проигнорированные операции', async () => {
+    const h = createHarness();
+    h.statementClient.getIncrementStatement.mockResolvedValue({
+      _links: [],
+      transactions: [],
+    });
+
+    await h.service.syncIncremental();
+    expect(h.repository.saveSyncState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ last_modify_date: null })
+    );
+
+    // Записываем операцию без маркера и помечаем её IGNORED
+    await h.repository.insertUnmatchedIfAbsent({
+      operation_id: 'op-ignored-1',
+      account_number: '40703810000000000001',
+      transaction_date: new Date(),
+      amount: 1500.5,
+      currency: 'RUB',
+      payer_inn: '770123456789',
+      payer_name: 'Иванов',
+      payment_purpose: 'Платеж №ABCD12345678. Ошибочный перевод',
+      extracted_marker: 'ABCD12345678',
+      reason_code: SberpollUnmatchedReasonCode.NO_MARKER,
+      candidate_payment_id: null,
+    });
+    await h.service.resolveUnmatchedTransaction({
+      id: 'unm-1',
+      action: SberpollResolveUnmatchedAction.IGNORE,
+      resolvedBy: 'cashier1',
+    });
+
+    // Повторная выписка с этой же операцией (даже с валидным маркером и суммой) пропускается как дубликат
+    h.statementClient.getTransactionsStatement.mockResolvedValue({
+      _links: [],
+      transactions: [makeTx({ id: 'op-ignored-1' })],
+    });
+    const summary = await h.service.triggerSync('2026-12-28');
+    expect(summary.duplicateCount).toBe(1);
+    expect(summary.matchedCount).toBe(0);
+    expect(summary.unmatchedCount).toBe(0);
+    expect(h.paymentUpdates).toHaveLength(0);
+  });
+
+  it('откатывает статус OPEN при сбое обновления платежа во время ручной привязки', async () => {
+    const h = createHarness();
+    await h.repository.insertUnmatchedIfAbsent({
+      operation_id: 'op-rollback-1',
+      account_number: '40703810000000000001',
+      transaction_date: new Date(),
+      amount: 1500.5,
+      currency: 'RUB',
+      payer_inn: '770123456789',
+      payer_name: 'Иванов',
+      payment_purpose: 'Без номера',
+      extracted_marker: null,
+      reason_code: SberpollUnmatchedReasonCode.NO_MARKER,
+      candidate_payment_id: null,
+    });
+    h.payments.update.mockRejectedValueOnce(new Error('DB transient error'));
+
+    await expect(
+      h.service.resolveUnmatchedTransaction({
+        id: 'unm-1',
+        action: SberpollResolveUnmatchedAction.LINK_PAYMENT,
+        paymentHash: h.pendingPayment.hash,
+        resolvedBy: 'cashier1',
+      })
+    ).rejects.toThrow('DB transient error');
+
+    expect(h.repository.reopenUnmatched).toHaveBeenCalledWith('unm-1');
+    expect(h.unmatchedRows[0].status).toBe(SberpollUnmatchedStatus.OPEN);
   });
 });

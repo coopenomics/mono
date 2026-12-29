@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SberStatementDirection } from '../../domain/enums/sberpoll.enums';
+import { getTodayBankDateIso } from '../../domain/utils/sber-date.utils';
 import { SberAuthService, type ActiveSberSession } from './sber-auth.service';
 import { SberMtlsHttpClient, SberUnauthorizedError } from './sber-mtls-http.client';
 
@@ -111,7 +112,7 @@ export class SberStatementClient {
   /** Проверить mTLS, токен и доступность выписки по настроенному расчётному счёту. */
   async testConnection(): Promise<SberConnectionTestResult> {
     const session = await this.authService.getValidSession();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayBankDateIso();
     const page = await this.getTransactionsStatement({
       accountNumber: session.accountNumber,
       statementDate: today,

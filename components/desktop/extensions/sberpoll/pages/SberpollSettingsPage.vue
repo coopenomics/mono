@@ -1,9 +1,15 @@
 <template lang="pug">
 q-page.sberpoll-page
   .sberpoll-page__content
+    //- Скелетон первой загрузки: исключает мигание мастера онбординга на подключённом роботе
+    BaseCard.sberpoll-section(v-if='firstLoad && !status')
+      q-skeleton(type='text', width='240px', height='24px')
+      q-skeleton(type='rect', height='96px')
+      q-skeleton(type='rect', height='96px')
+
     //- Режим первичной настройки или редактирования ключей: только чистый пошаговый онбординг
     SberpollOnboardingWizard(
-      v-if='showWizard',
+      v-else-if='showWizard',
       :status='status',
       :coopname='coopname',
       :initial-step='wizardInitialStep',
@@ -108,7 +114,7 @@ q-page.sberpoll-page
               q-icon(name='login', size='16px')
             | {{ $t('sberpoll.settingsPage.reauthorizeBtn') }}
           BaseButton(
-            variant='ghost',
+            variant='secondary',
             @click='openCredentialsEditor'
           ) {{ $t('sberpoll.settingsPage.editCredentialsBtn') }}
 
@@ -352,6 +358,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .sberpoll-page {
+  background: var(--p-canvas);
   padding: var(--p-5) var(--p-6);
 
   @media (max-width: 767px) {
@@ -376,17 +383,17 @@ onMounted(() => {
 
 .sberpoll-section__head {
   padding-bottom: var(--p-2);
-  border-bottom: 1px solid var(--p-border);
+  border-bottom: 1px solid var(--p-line);
 }
 
 .sberpoll-section__title {
-  font-size: var(--p-t-h3);
+  font-size: var(--p-fs-h3);
   font-weight: 600;
   color: var(--p-ink);
 }
 
 .sberpoll-section__sub {
-  font-size: var(--p-t-body-sm);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
   margin-top: var(--p-1);
 }
@@ -405,13 +412,13 @@ onMounted(() => {
 }
 
 .sberpoll-row__name {
-  font-size: var(--p-t-body);
+  font-size: var(--p-fs-body);
   font-weight: 500;
   color: var(--p-ink);
 }
 
 .sberpoll-row__hint {
-  font-size: var(--p-t-body-sm);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
   margin-top: var(--p-1);
 }
@@ -429,6 +436,6 @@ onMounted(() => {
   gap: var(--p-2);
   flex-wrap: wrap;
   padding-top: var(--p-2);
-  border-top: 1px solid var(--p-border);
+  border-top: 1px solid var(--p-line);
 }
 </style>

@@ -223,9 +223,6 @@ function formatAmount(amount: number, currency: string): string {
 async function fetchPage(page: number, append: boolean): Promise<void> {
   const currentSeq = ++requestSeq;
   loading.value = true;
-  if (!append) {
-    items.value = [];
-  }
   try {
     const filter = activeTab.value === 'all' ? undefined : { status: activeTab.value };
     const res = await sberpollApi.loadUnmatchedTransactions({

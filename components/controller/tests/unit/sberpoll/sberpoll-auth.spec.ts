@@ -356,7 +356,7 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
       authService.createOAuthAuthorizeUrl('http://coop.example/voskhod/sberpoll/oauth-callback')
     ).rejects.toThrow();
 
-    // Смена контура сбрасывает устаревшие токены и ключи прежнего контура
+    // Смена контура сбрасывает устаревшие токены, ключи и сертификат .p12 прежнего контура
     const switched = await authService.configureCredentials({
       env: SberEnvironment.SANDBOX,
       accountNumber: '40703810000000000001',
@@ -364,5 +364,7 @@ describe('sberpoll авторизация, .p12, шифрование и рот�
     expect(switched.sber_access_token_enc).toBeNull();
     expect(switched.sber_refresh_token_enc).toBeNull();
     expect(switched.sber_client_id_enc).toBeNull();
+    expect(switched.sber_p12_enc).toBeNull();
+    expect(httpClient.destroyCachedAgent).toHaveBeenCalledTimes(2);
   });
 });

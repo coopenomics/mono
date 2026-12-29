@@ -36,6 +36,12 @@ import {
   isSberpollCredentialsConfigured,
   type SberpollUnmatchedTransactionRecord,
 } from '../../domain/entities/sberpoll.records';
+import {
+  SBER_BANK_TIMEZONE,
+  getTodayBankDateIso,
+  getYesterdayBankDateIso,
+  isValidIsoCalendarDate,
+} from '../../domain/utils/sber-date.utils';
 import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
 import { SberAuthService } from '../../infrastructure/sber/sber-auth.service';
 import {
@@ -47,8 +53,6 @@ import { SberMtlsHttpClient, sanitizeSberSecretText } from '../../infrastructure
 
 /** Верхний предел числа страниц выписки за один цикл (защита от зацикливания `_links[rel=next]`). */
 const MAX_STATEMENT_PAGES = 100;
-/** Часовой пояс банковского дня Сбера для ночной контрольной сверки в 02:00. */
-const SBER_BANK_TIMEZONE = 'Europe/Moscow';
 
 export interface SberpollSyncSummary {
   skipped: boolean;
@@ -102,23 +106,6 @@ function parseTransactionDate(tx: SberStatementTransactionV2): Date {
   const raw = tx.transactionDate || tx.documentDate;
   const parsed = raw ? new Date(raw) : new Date();
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-}
-
-function formatDateInTimezone(date: Date, timeZone = SBER_BANK_TIMEZONE): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-}
-
-function getYesterdayDateIso(now = new Date()): string {
-  return formatDateInTimezone(new Date(now.getTime() - 24 * 60 * 60 * 1000));
-}
-
-function getTodayDateIso(now = new Date()): string {
-  return formatDateInTimezone(now);
 }
 
 /** Строгий разбор суммы из выписки: пустая/нечисловая/неположительная строка даёт NaN. */
@@ -232,7 +219,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
   /** Ночная контрольная сверка полной выписки за вчерашний день (по часовому поясу банка). */
   async runNightlyReconciliation(): Promise<SberpollSyncSummary | null> {
     if (!(await this.isConfiguredForPolling())) return null;
-    const yesterday = getYesterdayDateIso();
+    const yesterday = getYesterdayBankDateIso();
     try {
       return await this.syncByStatementDate(yesterday);
     } catch (err: unknown) {
@@ -245,7 +232,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
   async triggerSync(statementDate?: string | null): Promise<SberpollSyncSummary> {
     if (statementDate && statementDate.trim()) {
       const cleanDate = statementDate.trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+      if (!isValidIsoCalendarDate(cleanDate)) {
         throw DomainError.badRequest('SBERPOLL_INVALID_STATEMENT_DATE');
       }
       return this.syncByStatementDate(cleanDate);
@@ -256,7 +243,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
   /** Инкрементальная синхронизация `/fintech/api/v2/statement/increment` под single-flight lock. */
   async syncIncremental(): Promise<SberpollSyncSummary> {
     const accountNumber = await this.resolveSyncAccountNumber();
-    const today = getTodayDateIso();
+    const today = getTodayBankDateIso();
     return this.runLockedSync(accountNumber, 'increment', null, async (state, summary) => {
       const session = await this.authService.getValidSession();
       const latestModify = await this.fetchAndProcessPages(
@@ -273,7 +260,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
       );
       await this.repository.saveSyncState({
         account_number: session.accountNumber,
-        last_modify_date: latestModify ?? state?.last_modify_date ?? new Date().toISOString().slice(0, 23),
+        last_modify_date: latestModify ?? state?.last_modify_date ?? null,
         last_full_reconcile_date: state?.last_full_reconcile_date ?? null,
         last_success_at: new Date(),
         last_error_code: null,
@@ -332,6 +319,14 @@ export class SberStatementPollerService implements OnModuleDestroy {
     if (existingNotice) {
       summary.duplicateCount += 1;
       return;
+    }
+
+    if (typeof this.repository.findUnmatchedByOperationId === 'function') {
+      const existingUnmatched = await this.repository.findUnmatchedByOperationId(operationId);
+      if (existingUnmatched && existingUnmatched.status !== SberpollUnmatchedStatus.OPEN) {
+        summary.duplicateCount += 1;
+        return;
+      }
     }
 
     await this.matchAndSettleCreditTransaction(accountNumber, { ...tx, id: operationId }, summary);
@@ -504,8 +499,12 @@ export class SberStatementPollerService implements OnModuleDestroy {
     candidatePaymentId: string | null,
     summary: SberpollSyncSummary
   ): Promise<void> {
-    await this.recordUnmatched(accountNumber, tx, amount, currency, marker, reason, candidatePaymentId);
-    summary.unmatchedCount += 1;
+    const inserted = await this.recordUnmatched(accountNumber, tx, amount, currency, marker, reason, candidatePaymentId);
+    if (inserted) {
+      summary.unmatchedCount += 1;
+    } else {
+      summary.duplicateCount += 1;
+    }
   }
 
   private validateCurrencyAndAmount(
@@ -557,7 +556,14 @@ export class SberStatementPollerService implements OnModuleDestroy {
       throw DomainError.badRequest('SBERPOLL_UNMATCHED_ALREADY_RESOLVED', { id: record.id });
     }
 
-    await this.payments.update(payment.id, { status: PaymentStatus.PAID });
+    try {
+      await this.payments.update(payment.id, { status: PaymentStatus.PAID });
+    } catch (err) {
+      if (typeof this.repository.reopenUnmatched === 'function') {
+        await this.repository.reopenUnmatched(record.id).catch(() => undefined);
+      }
+      throw err;
+    }
 
     const existingNotice = await this.noticeLog.find(buildNoticeLookup(record.operation_id));
     if (!existingNotice) {
@@ -659,7 +665,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
     extractedMarker: string | null,
     reasonCode: SberpollUnmatchedReasonCode,
     candidatePaymentId: string | null
-  ): Promise<void> {
+  ): Promise<boolean> {
     const inserted = await this.repository.insertUnmatchedIfAbsent({
       operation_id: tx.id,
       account_number: accountNumber,
@@ -678,6 +684,7 @@ export class SberStatementPollerService implements OnModuleDestroy {
         `Входящая операция ${tx.id} (${amount} ${currency}) записана в несопоставленные: ${reasonCode}`
       );
     }
+    return inserted;
   }
 
   private async recordSyncError(accountNumber: string, prevFailures: number, err: unknown): Promise<void> {

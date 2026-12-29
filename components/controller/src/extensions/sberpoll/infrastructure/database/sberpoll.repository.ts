@@ -81,18 +81,29 @@ export class SberpollRepository {
   }
 
   /**
-   * Выполнить операцию авторизации/ротации/сохранения сериализованно без удержания
-   * открытой DB-транзакции на время внешних HTTP-вызовов к банку.
+   * Выполнить операцию авторизации/ротации/сохранения сериализованно под
+   * PostgreSQL advisory lock (на выделенном соединении без удержания открытой
+   * DB-транзакции на время внешних HTTP-вызовов к банку).
    */
   async withAuthLock<T>(
     coopname: string,
     work: (store: SberpollCredentialsStoreHandle) => Promise<T>
   ): Promise<T> {
+    const lockKey = `sberpoll:auth:${coopname}`;
     const storeHandle: SberpollCredentialsStoreHandle = {
       findOne: (where) => this.credentialsStore.findOne(where),
       save: (patch) => this.saveCredentials(patch),
     };
-    return this.runWithMutex(`sberpoll:auth:${coopname}`, () => work(storeHandle));
+    return this.runWithMutex(lockKey, () =>
+      this.db.connection().execute(async (conn) => {
+        await rawQuery(conn, 'SELECT pg_advisory_lock(hashtext($1))', [lockKey]);
+        try {
+          return await work(storeHandle);
+        } finally {
+          await rawQuery(conn, 'SELECT pg_advisory_unlock(hashtext($1))', [lockKey]).catch(() => undefined);
+        }
+      })
+    );
   }
 
   /** Сериализовать ручной разбор конкретного несопоставленного поступления. */
@@ -198,6 +209,28 @@ export class SberpollRepository {
     return this.unmatchedStore.findOne({ id });
   }
 
+  /** Найти несопоставленное поступление по банковскому идентификатору операции. */
+  async findUnmatchedByOperationId(operationId: string): Promise<SberpollUnmatchedTransactionRecord | null> {
+    return this.unmatchedStore.findOne({ operation_id: operationId });
+  }
+
+  /** Вернуть несопоставленное поступление в статус OPEN при откате неудавшейся привязки платежа. */
+  async reopenUnmatched(id: string): Promise<void> {
+    const rows = await rawQuery<{ id: string }>(
+      this.db,
+      `UPDATE "${SBERPOLL_TABLES.UNMATCHED_TRANSACTIONS}"
+       SET "status" = $2,
+           "resolved_by" = NULL,
+           "resolved_at" = NULL
+       WHERE "id" = $1 AND "status" = $3
+       RETURNING "id"`,
+      [id, SberpollUnmatchedStatus.OPEN, SberpollUnmatchedStatus.RESOLVED]
+    );
+    if (rows.length > 0) {
+      this.notifyTable(SBERPOLL_TABLES.UNMATCHED_TRANSACTIONS);
+    }
+  }
+
   /** Атомарно обновить несопоставленное поступление только если оно ещё в статусе OPEN. */
   async updateUnmatchedIfOpen(
     id: string,
@@ -228,7 +261,10 @@ export class SberpollRepository {
     );
     if (rows.length > 0) {
       this.notifyTable(SBERPOLL_TABLES.UNMATCHED_TRANSACTIONS);
-      return rows[0];
+      return {
+        ...rows[0],
+        amount: Number(rows[0].amount),
+      };
     }
     return null;
   }

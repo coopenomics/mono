@@ -77,36 +77,36 @@ BaseCard.sberpoll-wizard
           .sberpoll-row__label
             .sberpoll-row__name
               | {{ $t('sberpoll.settingsPage.clientIdLabel') }}
-              BaseBadge.sberpoll-secret-badge(:variant='status?.hasClientId ? "pos" : "neutral"')
-                | {{ status?.hasClientId ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+              BaseBadge.sberpoll-secret-badge(:variant='effectiveHasClientId ? "pos" : "neutral"')
+                | {{ effectiveHasClientId ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
             .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientIdHint') }}
           .sberpoll-row__control
             BaseInput(
               v-model='form.clientId',
               type='password',
-              :placeholder='secretPlaceholder(status?.hasClientId)'
+              :placeholder='secretPlaceholder(effectiveHasClientId)'
             )
 
         .sberpoll-row
           .sberpoll-row__label
             .sberpoll-row__name
               | {{ $t('sberpoll.settingsPage.clientSecretLabel') }}
-              BaseBadge.sberpoll-secret-badge(:variant='status?.hasClientSecret ? "pos" : "neutral"')
-                | {{ status?.hasClientSecret ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+              BaseBadge.sberpoll-secret-badge(:variant='effectiveHasClientSecret ? "pos" : "neutral"')
+                | {{ effectiveHasClientSecret ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
             .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientSecretHint') }}
           .sberpoll-row__control
             BaseInput(
               v-model='form.clientSecret',
               type='password',
-              :placeholder='secretPlaceholder(status?.hasClientSecret)'
+              :placeholder='secretPlaceholder(effectiveHasClientSecret)'
             )
 
         .sberpoll-row
           .sberpoll-row__label
             .sberpoll-row__name
               | {{ $t('sberpoll.settingsPage.p12FileLabel') }}
-              BaseBadge.sberpoll-secret-badge(:variant='status?.hasCertificate ? "pos" : "neutral"')
-                | {{ status?.hasCertificate ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+              BaseBadge.sberpoll-secret-badge(:variant='effectiveHasCertificate ? "pos" : "neutral"')
+                | {{ effectiveHasCertificate ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
             .sberpoll-row__hint {{ certRowHint }}
           .sberpoll-row__control.sberpoll-cert-picker
             input.sberpoll-hidden-file(
@@ -248,9 +248,21 @@ const envLabel = computed(() =>
 const redirectUri = computed(() => buildSberpollRedirectUri(props.coopname));
 const displayAccountNumber = computed(() => (form.accountNumber || props.status?.accountNumber || '').trim());
 
+const envInitialized = ref(false);
+const envChanged = computed(() => Boolean(props.status && form.env !== props.status.env));
+const effectiveHasClientId = computed(() => !envChanged.value && Boolean(props.status?.hasClientId));
+const effectiveHasClientSecret = computed(() => !envChanged.value && Boolean(props.status?.hasClientSecret));
+const effectiveHasCertificate = computed(() => !envChanged.value && Boolean(props.status?.hasCertificate));
+
 const credentialsReady = computed(() => {
   const s = props.status;
-  return Boolean(s?.accountNumber && s?.hasClientId && s?.hasClientSecret && s?.hasCertificate);
+  return Boolean(
+    !envChanged.value &&
+      s?.accountNumber &&
+      s?.hasClientId &&
+      s?.hasClientSecret &&
+      s?.hasCertificate,
+  );
 });
 
 const steps = computed<StepperStep[]>(() => [
@@ -287,7 +299,7 @@ const completedSteps = computed<string[]>(() => {
 });
 
 const certRowHint = computed(() => {
-  if (props.status?.p12ExpiresAt) {
+  if (effectiveHasCertificate.value && props.status?.p12ExpiresAt) {
     return t('sberpoll.onboarding.certReady', { date: formatSberpollDate(props.status.p12ExpiresAt) });
   }
   return t('sberpoll.settingsPage.p12FileHint');
@@ -302,12 +314,12 @@ const certSummaryValue = computed(() => {
 const canSubmitCredentials = computed(() => {
   if (readingFile.value) return false;
   const accountOk = /^\d{20}$/.test(form.accountNumber.trim());
-  const clientIdOk = Boolean(form.clientId.trim() || props.status?.hasClientId);
-  const clientSecretOk = Boolean(form.clientSecret.trim() || props.status?.hasClientSecret);
+  const clientIdOk = Boolean(form.clientId.trim() || effectiveHasClientId.value);
+  const clientSecretOk = Boolean(form.clientSecret.trim() || effectiveHasClientSecret.value);
   const newCertSelected = Boolean(selectedP12Base64.value);
   const certOk = newCertSelected
     ? Boolean(p12Passphrase.value.length > 0)
-    : Boolean(props.status?.hasCertificate);
+    : effectiveHasCertificate.value;
   return accountOk && clientIdOk && clientSecretOk && certOk;
 });
 
@@ -315,7 +327,10 @@ watch(
   () => props.status,
   (next) => {
     if (!next) return;
-    form.env = next.env;
+    if (!envInitialized.value) {
+      form.env = next.env;
+      envInitialized.value = true;
+    }
     if (!form.accountNumber && next.accountNumber) {
       form.accountNumber = next.accountNumber;
     }
@@ -403,7 +418,9 @@ async function saveCredentialsAndContinue(): Promise<void> {
     }
 
     SuccessAlert(t('sberpoll.settingsPage.savedSuccess'));
-    activeStep.value = 'oauth';
+    if (updated.hasClientId && updated.hasClientSecret && updated.hasCertificate) {
+      activeStep.value = 'oauth';
+    }
   } catch (err: unknown) {
     FailAlert(extractGraphQLErrorMessages(err));
   } finally {
@@ -438,7 +455,7 @@ async function startSberOAuth(): Promise<void> {
   gap: var(--p-3);
   flex-wrap: wrap;
   padding-bottom: var(--p-3);
-  border-bottom: 1px solid var(--p-border);
+  border-bottom: 1px solid var(--p-line);
 }
 
 .sberpoll-wizard__head-meta {
@@ -449,13 +466,13 @@ async function startSberOAuth(): Promise<void> {
 }
 
 .sberpoll-wizard__title {
-  font-size: var(--p-t-h3);
+  font-size: var(--p-fs-h3);
   font-weight: 600;
   color: var(--p-ink);
 }
 
 .sberpoll-wizard__sub {
-  font-size: var(--p-t-body-sm);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
   margin-top: var(--p-1);
 }
@@ -473,7 +490,7 @@ async function startSberOAuth(): Promise<void> {
   gap: var(--p-4);
   align-items: start;
   padding: var(--p-2) 0;
-  border-bottom: 1px solid var(--p-border);
+  border-bottom: 1px solid var(--p-line);
 
   &:last-of-type {
     border-bottom: none;
@@ -486,7 +503,7 @@ async function startSberOAuth(): Promise<void> {
 }
 
 .sberpoll-row__name {
-  font-size: var(--p-t-body);
+  font-size: var(--p-fs-body);
   font-weight: 500;
   color: var(--p-ink);
   display: flex;
@@ -496,7 +513,7 @@ async function startSberOAuth(): Promise<void> {
 }
 
 .sberpoll-row__hint {
-  font-size: var(--p-t-body-sm);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
   margin-top: var(--p-1);
 }
@@ -529,7 +546,7 @@ async function startSberOAuth(): Promise<void> {
   gap: var(--p-2);
   padding: var(--p-2) var(--p-3);
   border-radius: var(--p-r-md);
-  background: var(--p-bg-subtle);
+  background: var(--p-surface-2);
 }
 
 .sberpoll-guide__list {
@@ -538,20 +555,20 @@ async function startSberOAuth(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--p-1);
-  font-size: var(--p-t-body-sm);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-2);
 }
 
 .sberpoll-oauth-desc {
   margin: 0;
-  font-size: var(--p-t-body);
+  font-size: var(--p-fs-body);
   color: var(--p-ink-2);
 }
 
 .sberpoll-oauth-summary {
   padding: var(--p-3);
   border-radius: var(--p-r-md);
-  background: var(--p-bg-subtle);
+  background: var(--p-surface-2);
   display: flex;
   flex-direction: column;
   gap: var(--p-2);
