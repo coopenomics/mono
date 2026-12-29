@@ -22,10 +22,6 @@
     "raw-quasar": 1,
     "fontawesome": 2
   },
-  "components/desktop/extensions/chairman/pages/SystemSettingsPage/ui/SystemSettingsPage.vue": {
-    "raw-quasar": 1,
-    "fontawesome": 2
-  },
   "components/desktop/extensions/expenses/pages/ExpenseDetailPage.vue": {
     "raw-quasar": 1
   },

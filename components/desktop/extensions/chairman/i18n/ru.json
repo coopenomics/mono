@@ -123,9 +123,11 @@
     },
     "defaultPagesForm": {
       "authDesktopLabel": "Рабочий стол для авторизованных пользователей",
+      "authGroupTitle": "Для авторизованных пользователей",
       "authPageLabel": "Страница для авторизованных пользователей",
       "desktopPlaceholder": "Выберите рабочий стол",
       "guestDesktopLabel": "Рабочий стол для неавторизованных пользователей",
+      "guestGroupTitle": "Для неавторизованных пользователей",
       "guestPageLabel": "Страница для неавторизованных пользователей",
       "loginPageName": "Вход",
       "pagePlaceholder": "Выберите страницу",

@@ -11,21 +11,15 @@ BaseButton(
 BaseDialog(
   v-model='show',
   :title='$t("decision.createProjectButton.title")',
-  :maximized='true',
+  size='xl',
   :close-on-backdrop='false',
   :close-on-escape='false'
 )
-  Form(
-    :handler-submit='create',
-    :is-submitting='isSubmitting',
-    :showSubmit='!isLoading',
-    :showCancel='true',
-    :button-submit-txt='$t("decision.createProjectButton.submit")',
-    @cancel='clear'
-  )
+  BaseForm.create-project-form(ref='formRef', @submit='submit')
     BaseInput(
       v-model='createProjectInput.title'
       :label='$t("decision.createProjectButton.titleLabel")'
+      stack-label
       counter
       :maxlength='200'
       autocomplete='off'
@@ -34,24 +28,42 @@ BaseDialog(
     BaseInput(
       v-model='createProjectInput.question'
       :label='$t("decision.createProjectButton.questionLabel")'
+      stack-label
+      type='textarea'
+      :rows='4'
+      autogrow
       :rules='[(val) => notEmpty(val)]'
       autocomplete='off'
-      type='textarea'
       :hint="$t('decision.createProjectButton.questionHint')"
     )
     BaseInput(
       v-model='createProjectInput.decision'
       :label='$t("decision.createProjectButton.decisionLabel")'
+      stack-label
+      type='textarea'
+      :rows='4'
+      autogrow
       :rules='[(val) => notEmpty(val)]'
       autocomplete='off'
-      type='textarea'
       :hint="$t('decision.createProjectButton.decisionHint')"
     )
+
+  template(#footer)
+    BaseButton(
+      variant='ghost'
+      :disabled='isSubmitting'
+      @click='clear'
+    ) {{ $t('common.action.cancel') }}
+    BaseButton(
+      variant='primary'
+      :loading='isSubmitting'
+      :disabled='isLoading'
+      @click='submit'
+    ) {{ $t('decision.createProjectButton.submit') }}
 </template>
 
 <script lang="ts" setup>
-import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
+import { BaseButton, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { ref } from 'vue';
 import { useCreateProjectOfFreeDecision } from '../model';
 import {
@@ -64,13 +76,22 @@ import { useSessionStore } from 'src/entities/Session';
 import { useSystemStore } from 'src/entities/System/model';
 import { useAgendaStore } from 'src/entities/Agenda/model';
 import { t } from 'src/shared/i18n';
+
 const show = ref(false);
 const isSubmitting = ref(false);
 const isLoading = ref(false);
+const formRef = ref<{ validate: () => Promise<boolean> } | null>(null);
 const { createProjectInput, createProject } = useCreateProjectOfFreeDecision();
 const session = useSessionStore();
 const system = useSystemStore();
 const agendaStore = useAgendaStore();
+
+const submit = async (): Promise<void> => {
+  if (isSubmitting.value || isLoading.value) return;
+  const valid = (await formRef.value?.validate()) ?? true;
+  if (!valid) return;
+  await create();
+};
 
 const create = async () => {
   try {

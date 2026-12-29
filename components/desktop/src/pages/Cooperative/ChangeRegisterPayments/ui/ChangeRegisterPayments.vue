@@ -73,39 +73,42 @@ watch(
   PageHint(storage-key='chairman:initial-contributions:banner-dismissed')
     | {{ $t('cooperative.changeRegisterPayments.bannerText') }}
 
-  .section-grid.two-col
-    BaseCard.surface-card
-      .section-title {{ $t('cooperative.changeRegisterPayments.individualSectionTitle') }}
-      .section-note {{ $t('cooperative.changeRegisterPayments.individualSectionNote') }}
-      BaseInput(
-        v-model='localCoop.initial'
-        :label='$t("cooperative.changeRegisterPayments.initialIndividualLabel")'
-      )
-        template(#append)
-          span.text-overline {{ currencyLabel }}
+  .section-grid
+    BaseCard.surface-card(
+      :title='$t("cooperative.changeRegisterPayments.individualSectionTitle")'
+      :subtitle='$t("cooperative.changeRegisterPayments.individualSectionNote")'
+    )
+      .surface-card__fields
+        BaseInput(
+          v-model='localCoop.initial'
+          :label='$t("cooperative.changeRegisterPayments.initialIndividualLabel")'
+          :suffix='currencyLabel'
+          stack-label
+        )
+        BaseInput(
+          v-model='localCoop.minimum'
+          :label='$t("cooperative.changeRegisterPayments.minimumIndividualLabel")'
+          :suffix='currencyLabel'
+          stack-label
+        )
 
-      BaseInput(
-        v-model='localCoop.minimum'
-        :label='$t("cooperative.changeRegisterPayments.minimumIndividualLabel")'
-      )
-        template(#append)
-          span.text-overline {{ currencyLabel }}
-
-    BaseCard.surface-card
-      .section-title {{ $t('cooperative.changeRegisterPayments.orgSectionTitle') }}
-      .section-note {{ $t('cooperative.changeRegisterPayments.orgSectionNote') }}
-      BaseInput(
-        v-model='localCoop.org_initial'
-        :label='$t("cooperative.changeRegisterPayments.initialOrgLabel")'
-      )
-        template(#append)
-          span.text-overline {{ currencyLabel }}
-      BaseInput(
-        v-model='localCoop.org_minimum'
-        :label='$t("cooperative.changeRegisterPayments.minimumOrgLabel")'
-      )
-        template(#append)
-          span.text-overline {{ currencyLabel }}
+    BaseCard.surface-card(
+      :title='$t("cooperative.changeRegisterPayments.orgSectionTitle")'
+      :subtitle='$t("cooperative.changeRegisterPayments.orgSectionNote")'
+    )
+      .surface-card__fields
+        BaseInput(
+          v-model='localCoop.org_initial'
+          :label='$t("cooperative.changeRegisterPayments.initialOrgLabel")'
+          :suffix='currencyLabel'
+          stack-label
+        )
+        BaseInput(
+          v-model='localCoop.org_minimum'
+          :label='$t("cooperative.changeRegisterPayments.minimumOrgLabel")'
+          :suffix='currencyLabel'
+          stack-label
+        )
 
   .action-row
     BaseButton(variant='primary', @click='save')
@@ -117,52 +120,38 @@ watch(
 <style scoped lang="scss">
 .contributions-page {
   width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
-  padding: var(--p-6, 24px);
+  gap: var(--p-5);
+  padding: var(--p-6);
   @media (max-width: 768px) {
-    padding: var(--p-4, 16px);
+    padding: var(--p-4);
   }
 }
 
 .section-grid {
   display: grid;
-  gap: var(--p-4, 16px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--p-4);
 }
 
-.two-col {
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 900px) {
-  .two-col {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 900px) {
+  .section-grid {
+    grid-template-columns: 1fr;
   }
 }
 
-.surface-card :deep(.base-card__body) {
+.surface-card__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
-}
-
-.section-title {
-  font-size: var(--p-fs-h3);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-.section-note {
-  font-size: var(--p-fs-body-sm);
-  line-height: 1.45;
-  color: var(--p-ink-2);
-  margin-bottom: var(--p-1, 4px);
+  gap: 0;
 }
 
 .action-row {
   display: flex;
-  justify-content: flex-start;
-  padding-top: var(--p-2, 8px);
+  justify-content: flex-end;
+  padding-top: var(--p-2);
 }
 </style>
