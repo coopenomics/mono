@@ -120,8 +120,6 @@ watch(
 <style scoped lang="scss">
 .contributions-page {
   width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--p-5);
