@@ -11,6 +11,17 @@ import { type AgendaActionKind, type VoteSide, votePress, votedSide } from 'src/
 
 export type { AgendaActionKind };
 
+function useProcessingActions() {
+  const processingActions = ref<Record<number, AgendaActionKind | null>>({});
+  const setProcessingAction = (decision_id: number, kind: AgendaActionKind | null) => {
+    processingActions.value = { ...processingActions.value, [decision_id]: kind };
+  };
+  const processingActionOf = (decision_id: number | string): AgendaActionKind | null =>
+    processingActions.value[Number(decision_id)] ?? null;
+  const isProcessing = (decision_id: number | string) => Boolean(processingActionOf(decision_id));
+  return { processingActions, setProcessingAction, processingActionOf, isProcessing };
+}
+
 /**
  * Работа с повесткой совета на экране: вопросы, их живое обновление и действия
  * члена совета и председателя с отметкой «идёт обработка» по вопросу. Одна
@@ -23,19 +34,10 @@ export function useAgendaBoard() {
   const coopname = () => route.params.coopname as string;
 
   const decisions = computed(() => processor.decisions.value);
-  const processingActions = ref<Record<number, AgendaActionKind | null>>({});
+  const { processingActions, setProcessingAction, processingActionOf, isProcessing } = useProcessingActions();
 
-  // Состояние обработки проставляется заменой объекта: так его видит реактивность.
-  const setProcessingAction = (decision_id: number, kind: AgendaActionKind | null) => {
-    processingActions.value = { ...processingActions.value, [decision_id]: kind };
-  };
-  const processingActionOf = (decision_id: number | string): AgendaActionKind | null =>
-    processingActions.value[Number(decision_id)] ?? null;
-  const isProcessing = (decision_id: number | string) => Boolean(processingActionOf(decision_id));
-
-  // Дозагрузка повестки после действия. Наложение запросов и ошибку гасит
-  // store.refresh. Ошибка обновления пайщику не показывается: список — фоновая
-  // вещь, и его сбой не означает, что голос не прошёл.
+  // Дозагрузка повестки после действия. Ошибка обновления пайщику не показывается:
+  // список — фоновая вещь, и его сбой не означает, что голос не прошёл.
   const refreshAgendaQuietly = () => agendaStore.refresh({ coopname: coopname() });
 
   // Живая повестка: голос члена совета, новый вопрос, утверждение или отклонение
@@ -63,7 +65,6 @@ export function useAgendaBoard() {
       return false;
     }
     SuccessAlert(successText);
-    // Ответ мутации приходит, когда узел разобрал её блок: перечитанная повестка уже изменена.
     await live.refresh();
     setProcessingAction(decision_id, null);
     return true;
@@ -71,14 +72,9 @@ export function useAgendaBoard() {
 
   const onAuthorizeDecision = (row: IAgenda) =>
     act(row, 'authorize', processor.authorizeAndExecuteDecision, t('cooperative.listOfAgendaQuestions.approvedSuccess'));
-  // Отклонённое решение контракт стирает — повестка перечитывается без него.
-  // Пояснение председателя (необязательное) хранится на узле и показывается тем, кого касается решение.
   const onDeclineDecision = (row: IAgenda, reason = '') =>
     act(row, 'decline', (r) => processor.declineDecision(r, reason), t('cooperative.listOfAgendaQuestions.rejectedSuccess'));
-  // Голос вопрос из повестки не убирает: он остаётся с отметкой голоса.
   const { onVoteFor, onVoteAgainst } = voteButtons(processor, act);
-
-  /** Первая загрузка повестки экрана; сбой показывается сообщением. */
   const load = () => processor.loadDecisions(coopname()).catch(FailAlert);
 
   return {

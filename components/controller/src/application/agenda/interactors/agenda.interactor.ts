@@ -8,6 +8,33 @@ import type { VotingAgendaDomainInterface } from '~/domain/agenda/interfaces/vot
 import { DocumentPackageAggregator } from '~/domain/document/aggregators/document-package.aggregator';
 import type { DocumentPackageBatchContext } from '~/domain/document/aggregators/document-package-v1.aggregator';
 
+/** Группирует действия по `data.package` в верхнем регистре, сохраняя порядок (block_num DESC). */
+function groupActionsByPackage(
+  actions: Cooperative.Blockchain.IAction[]
+): Map<string, Cooperative.Blockchain.IAction[]> {
+  const map = new Map<string, Cooperative.Blockchain.IAction[]>();
+  for (const act of actions) {
+    const key = String(act.data?.package ?? '').toUpperCase();
+    if (!key) continue;
+    const list = map.get(key);
+    if (list) list.push(act);
+    else map.set(key, [act]);
+  }
+  return map;
+}
+
+/** Берёт последнее действие (`block_num DESC` → первое встреченное) по каждому `data.package`. */
+function latestActionsByPackage(
+  actions: Cooperative.Blockchain.IAction[]
+): Map<string, Cooperative.Blockchain.IAction> {
+  const map = new Map<string, Cooperative.Blockchain.IAction>();
+  for (const act of actions) {
+    const key = String(act.data?.package ?? '').toUpperCase();
+    if (key && !map.has(key)) map.set(key, act);
+  }
+  return map;
+}
+
 @Injectable()
 export class AgendaInteractor {
   constructor(
@@ -22,11 +49,24 @@ export class AgendaInteractor {
     if (agenda.length === 0) return [];
 
     // Шаг 2: Предзагрузить newdecision/newact/newlink для всех пакетов тремя батч-запросами
-    // вместо 3×N последовательных запросов к blockchain_actions.
     const packages = agenda
       .map(({ action }) => String(action.data?.package ?? '').toUpperCase())
       .filter(Boolean);
+    const batchContext = await this.loadBatchContext(packages);
 
+    // Шаг 3: Построить пакеты документов параллельно, сохраняя порядок повестки
+    const built = await Promise.all(
+      agenda.map(async ({ action, table }) => {
+        const documents = await this.documentPackageAggregator.buildDocumentPackageAggregate(action, batchContext);
+        if (!documents.statement?.documentAggregate) return null;
+        return { table, action, documents };
+      })
+    );
+
+    return built.filter((item): item is AgendaWithDocumentsDomainInterface => item !== null);
+  }
+
+  private async loadBatchContext(packages: string[]): Promise<DocumentPackageBatchContext> {
     const [decisionActions, actActions, linkActions] = await Promise.all([
       this.actionHistory.findByPackages(
         SovietContract.contractName.production,
@@ -45,58 +85,18 @@ export class AgendaInteractor {
       ),
     ]);
 
-    const decisionsByPackage = new Map<string, Cooperative.Blockchain.IAction>();
-    for (const act of decisionActions) {
-      const key = String(act.data?.package ?? '').toUpperCase();
-      // Действия уже отсортированы по block_num DESC — первое встреченное и есть последнее.
-      if (key && !decisionsByPackage.has(key)) decisionsByPackage.set(key, act);
-    }
-
-    const actsByPackage = new Map<string, Cooperative.Blockchain.IAction[]>();
-    for (const act of actActions) {
-      const key = String(act.data?.package ?? '').toUpperCase();
-      if (!key) continue;
-      const list = actsByPackage.get(key);
-      if (list) list.push(act);
-      else actsByPackage.set(key, [act]);
-    }
-
-    const linksByPackage = new Map<string, Cooperative.Blockchain.IAction[]>();
-    for (const act of linkActions) {
-      const key = String(act.data?.package ?? '').toUpperCase();
-      if (!key) continue;
-      const list = linksByPackage.get(key);
-      if (list) list.push(act);
-      else linksByPackage.set(key, [act]);
-    }
-
-    const batchContext: DocumentPackageBatchContext = {
-      decisionsByPackage,
-      actsByPackage,
-      linksByPackage,
+    return {
+      decisionsByPackage: latestActionsByPackage(decisionActions),
+      actsByPackage: groupActionsByPackage(actActions),
+      linksByPackage: groupActionsByPackage(linkActions),
       accountCache: new Map(),
     };
-
-    // Шаг 3: Построить пакеты документов параллельно, сохраняя порядок повестки
-    const built = await Promise.all(
-      agenda.map(async ({ action, table }) => {
-        const documents = await this.documentPackageAggregator.buildDocumentPackageAggregate(action, batchContext);
-        // Проверяем наличие заявления, прежде чем добавлять в комплексную повестку
-        // Делаем только потому что в локальной разработке заявлений после перезапуска блокчейна может и не быть в истории цепочки,
-        // а это ломает отображение на фронте. При нормальных условиях заявление всегда должно быть.
-        if (!documents.statement?.documentAggregate) return null;
-        return { table, action, documents };
-      })
-    );
-
-    return built.filter((item): item is AgendaWithDocumentsDomainInterface => item !== null);
   }
 
   /**
    * Загружает повестку дня (agenda) на основании решений и связанных действий.
    */
   async loadQuestion(coopname: string): Promise<VotingAgendaDomainInterface[]> {
-    // Загружаем таблицу решений
     const decisions = (await this.blockchainPort.getAllRows(
       SovietContract.contractName.production,
       coopname,
@@ -111,23 +111,12 @@ export class AgendaInteractor {
       SovietContract.Actions.Registry.NewSubmitted.actionName,
       hashes
     );
-
-    // Действия отсортированы по block_num DESC: берём последнее действие на каждый пакет.
-    const latestByPackage = new Map<string, Cooperative.Blockchain.IAction>();
-    for (const action of submittedActions) {
-      const key = String(action.data?.package ?? '').toUpperCase();
-      if (key && !latestByPackage.has(key)) latestByPackage.set(key, action);
-    }
+    const latestByPackage = latestActionsByPackage(submittedActions);
 
     const agenda: VotingAgendaDomainInterface[] = [];
     for (const decision of decisions) {
       const action = latestByPackage.get(String(decision.hash).toUpperCase());
-      if (action) {
-        agenda.push({
-          table: decision,
-          action,
-        });
-      }
+      if (action) agenda.push({ table: decision, action });
     }
     return agenda;
   }

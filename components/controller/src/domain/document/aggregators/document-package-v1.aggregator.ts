@@ -220,51 +220,7 @@ export class DocumentPackageV1Aggregator {
 
     if (actsResults.length === 0) return { details: [], links: [] };
 
-    const built = await Promise.all(
-      actsResults.map(async (actAction) => {
-        const [account, actDocument] = await Promise.all([
-          this.getPrivateAccountCached(actAction.data?.username, context),
-          this.documentPackageUtils.getDocumentByHash(actAction?.data?.document?.doc_hash),
-        ]);
-        if (!account || !actDocument) return { detail: null, links: [] as DocumentDomainAggregate[] };
-
-        const actor_certificate = this.userCertificateService.createCertificateFromUserData(account);
-
-        const extendedActAction: ExtendedBlockchainActionDomainInterface = {
-          ...actAction,
-          actor_certificate,
-        };
-
-        const signedActDoc: ISignedDocument = {
-          version: actAction.data?.document?.version,
-          hash: actAction.data?.document?.hash,
-          doc_hash: actAction.data?.document?.doc_hash,
-          meta_hash: actAction.data?.document?.meta_hash,
-          meta: actDocument.meta,
-          signatures: actAction.data?.document?.signatures || [],
-        };
-
-        const [documentAggregate, links] = await Promise.all([
-          this.documentAggregator.buildDocumentAggregate(signedActDoc, {
-            preloadedDocument: actDocument,
-            getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
-          }),
-          this.buildLinkedAggregates(actDocument?.meta?.links, actAction.data?.document?.version, context),
-        ]);
-
-        return {
-          detail: documentAggregate
-            ? {
-                action: extendedActAction,
-                documentAggregate,
-                votes_for: [],
-                votes_against: [],
-              }
-            : null,
-          links,
-        };
-      })
-    );
+    const built = await Promise.all(actsResults.map((actAction) => this.buildSingleActV1(actAction, context)));
 
     const details: DecisionDetailAggregateDomainInterface[] = [];
     const links: DocumentDomainAggregate[] = [];
@@ -274,6 +230,41 @@ export class DocumentPackageV1Aggregator {
     }
 
     return { details, links };
+  }
+
+  private async buildSingleActV1(
+    actAction: Cooperative.Blockchain.IAction,
+    context?: DocumentPackageBatchContext
+  ): Promise<{ detail: DecisionDetailAggregateDomainInterface | null; links: DocumentDomainAggregate[] }> {
+    const [account, actDocument] = await Promise.all([
+      this.getPrivateAccountCached(actAction.data?.username, context),
+      this.documentPackageUtils.getDocumentByHash(actAction?.data?.document?.doc_hash),
+    ]);
+    if (!account || !actDocument) return { detail: null, links: [] };
+
+    const actor_certificate = this.userCertificateService.createCertificateFromUserData(account);
+    const extendedActAction: ExtendedBlockchainActionDomainInterface = { ...actAction, actor_certificate };
+    const signedActDoc: ISignedDocument = {
+      version: actAction.data?.document?.version,
+      hash: actAction.data?.document?.hash,
+      doc_hash: actAction.data?.document?.doc_hash,
+      meta_hash: actAction.data?.document?.meta_hash,
+      meta: actDocument.meta,
+      signatures: actAction.data?.document?.signatures || [],
+    };
+
+    const [documentAggregate, links] = await Promise.all([
+      this.documentAggregator.buildDocumentAggregate(signedActDoc, {
+        preloadedDocument: actDocument,
+        getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
+      }),
+      this.buildLinkedAggregates(actDocument?.meta?.links, actAction.data?.document?.version, context),
+    ]);
+
+    return {
+      detail: documentAggregate ? { action: extendedActAction, documentAggregate, votes_for: [], votes_against: [] } : null,
+      links,
+    };
   }
 
   /**
