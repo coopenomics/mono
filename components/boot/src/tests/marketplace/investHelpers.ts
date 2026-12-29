@@ -7,6 +7,7 @@ import crypto from 'node:crypto'
 import ecc from 'eosjs-ecc'
 import { MarketContract } from 'cooptypes'
 import type Blockchain from '../../blockchain'
+import { computeSignedHash } from '../../utils/signedHash'
 import { COOP, type Who, ensureShareFunds, signAs } from './chainHelpers'
 import { asset, coopPusher, investBranch, userWallet } from './periodHelpers'
 
@@ -23,6 +24,8 @@ export async function signedDoc(who: Who, registry_id: number) {
 
 /** Заявление на материальную помощь, подписанное ключом получателя (контракт сверяет ключ подписанта). */
 export function aidStatement(who: Who, hash: string) {
+  const signed_at = new Date().toISOString().slice(0, 19)
+  const signed_hash = computeSignedHash(hash, signed_at)
   return {
     version: '1.0.0',
     hash,
@@ -31,11 +34,11 @@ export function aidStatement(who: Who, hash: string) {
     meta: '{}',
     signatures: [{
       id: 1,
-      signed_hash: hash,
+      signed_hash,
       signer: who.account,
       public_key: ecc.privateToPublic(who.wif),
-      signature: ecc.signHash(hash, who.wif),
-      signed_at: new Date().toISOString().slice(0, 19),
+      signature: ecc.signHash(signed_hash, who.wif),
+      signed_at,
       meta: '{}',
     }],
   }

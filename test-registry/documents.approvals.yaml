@@ -531,3 +531,16 @@ cases:
     status: written
     external: unreachable
     external_reason: "ведущего называет цепь, через API стенда его не сменить"
+
+  # 28.12.2026 (FF5-2): напоминания о неутверждённых редакциях никогда не выводят технический coopname.
+  - id: doc.appr.side.32
+    level: backend
+    kind: side
+    scenario: >
+      при периодическом напоминании о неутверждённых редакциях реквизиты vars пусты либо содержат технический coopname
+    expect: >
+      напоминание продолжает отправляться с официальным наименованием из карточки организации без технического coopname
+    test: components/controller/tests/unit/document-approval/document-approval-notification.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "напоминание запускается по расписанию cron, и через API стенда нельзя подменить vars на технический coopname"

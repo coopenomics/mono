@@ -134,9 +134,17 @@ function splitCompact(jws: string): CompactParts | null {
     return null
   const [h, p, s] = parts
   try {
+    const head: unknown = JSON.parse(new TextDecoder().decode(base64url.decode(h)))
+    const payload: unknown = JSON.parse(new TextDecoder().decode(base64url.decode(p)))
+    // JSON.parse принимает не только объекты (null, число, строку, массив):
+    // без проверки обращение к head.alg / payload.exp падает TypeError вместо отказа.
+    if (typeof head !== 'object' || head === null || Array.isArray(head))
+      return null
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload))
+      return null
     return {
-      head: JSON.parse(new TextDecoder().decode(base64url.decode(h))),
-      payload: JSON.parse(new TextDecoder().decode(base64url.decode(p))),
+      head: head as Record<string, unknown>,
+      payload: payload as Record<string, unknown>,
       signingInput: new TextEncoder().encode(`${h}.${p}`),
       signature: base64url.decode(s),
     }
@@ -322,7 +330,10 @@ export async function verifyDocumentOffline(params: VerifyDocumentParams): Promi
 
   let header: { alg?: string }
   try {
-    header = JSON.parse(new TextDecoder().decode(base64url.decode(h)))
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(base64url.decode(h)))
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+      return { valid: false, reason: 'malformed_jws' }
+    header = parsed as { alg?: string }
   }
   catch {
     return { valid: false, reason: 'malformed_jws' }

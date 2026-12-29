@@ -1,96 +1,100 @@
 <template lang="pug">
-q-dialog(v-model='show', persistent, :maximized='true')
-  q-card.add-user-wizard
-    //- ===== Шапка =====
-    header.add-user-wizard__bar
-      .add-user-wizard__bar-title {{ $t('user.addUserDialog.title') }}
-      q-btn(
-        flat,
-        round,
-        dense,
-        icon='close',
-        :aria-label='$t("common.action.close")',
-        :disable='loading',
-        @click='closeDialog'
-      )
+BaseDialog(
+  v-model='show',
+  :title='$t("user.addUserDialog.title")',
+  :maximized='true',
+  :close-on-backdrop='false',
+  :close-on-escape='false'
+)
+  .add-user-wizard__col
+    p.add-user-wizard__intro
+      | {{ $t('user.addUserDialog.introLine1') }}
+      | {{ $t('user.addUserDialog.introLine2') }}
+      | {{ $t('user.addUserDialog.introLine3') }}
+      | {{ $t('user.addUserDialog.introLine4') }}
 
-    //- ===== Тело: вступление + степпер =====
-    .add-user-wizard__body
-      .add-user-wizard__col
-        p.add-user-wizard__intro
-          | {{ $t('user.addUserDialog.introLine1') }}
-          | {{ $t('user.addUserDialog.introLine2') }}
-          | {{ $t('user.addUserDialog.introLine3') }}
-          | {{ $t('user.addUserDialog.introLine4') }}
+    VerticalStepper(
+      :steps='steps',
+      :active-key='activeKey',
+      :completed='completedKeys',
+      @change='goToStep'
+    )
+      template(#active='{ step }')
+        //- ---------- Шаг 1: Электронная почта ----------
+        BaseForm.add-user-wizard__step(v-if='step.key === "contact"', ref='contactForm', greedy)
+          BaseInput(
+            v-model='state.email',
+            :label='$t("user.addUserDialog.emailLabel")',
+            autocomplete='off',
+            :hint='$t("user.addUserDialog.emailHint")',
+            :rules='[validateEmail, validateExists]'
+          )
 
-        VerticalStepper(
-          :steps='steps',
-          :active-key='activeKey',
-          :completed='completedKeys',
-          @change='goToStep'
-        )
-          template(#active='{ step }')
-            //- ---------- Шаг 1: Электронная почта ----------
-            q-form.add-user-wizard__step(v-if='step.key === "contact"', ref='contactForm', greedy)
-              q-input(
-                v-model='state.email',
-                :label='$t("user.addUserDialog.emailLabel")',
-                outlined,
-                autocomplete='off',
-                :hint='$t("user.addUserDialog.emailHint")',
-                :rules='[validateEmail, validateExists]'
+        //- ---------- Шаг 2: Тип и данные пайщика ----------
+        .add-user-wizard__step(v-else-if='step.key === "profile"')
+          UserDataForm(v-model:user-data='state.userData')
+
+        //- ---------- Шаг 3: Вступительный взнос ----------
+        BaseForm.add-user-wizard__step(v-else-if='step.key === "contribution"', greedy)
+          BaseInput(
+            v-model='addUserState.created_at',
+            mask='datetime',
+            :label='$t("user.addUserDialog.signedAtLabel")',
+            :placeholder='$t("user.addUserDialog.signedAtPlaceholder")',
+            autocomplete='off',
+            :hint='$t("user.addUserDialog.signedAtHint")',
+            :rules='[(val) => notEmpty(val), (val) => validateDateWithinRange(100)(val)]'
+          )
+          BaseInput(
+            v-model='initial',
+            type='number',
+            :min='0',
+            :label='$t("user.addUserDialog.initialAmountLabel")',
+            :hint='$t("user.addUserDialog.initialAmountHint")',
+            :rules='[(val) => moreThenZero(val)]'
+          )
+            template(#append)
+              span.add-user-wizard__symbol {{ coop.governSymbol }}
+              BaseButton(
+                variant='ghost',
+                size='sm',
+                icon-only,
+                :aria-label='$t("user.addUserDialog.resetToDefaultTooltip")',
+                @click='refresh("initial")'
               )
-
-            //- ---------- Шаг 2: Тип и данные пайщика ----------
-            .add-user-wizard__step(v-else-if='step.key === "profile"')
-              UserDataForm(v-model:userData='state.userData')
-
-            //- ---------- Шаг 3: Вступительный взнос ----------
-            q-form.add-user-wizard__step(v-else-if='step.key === "contribution"', greedy)
-              q-input(
-                v-model='addUserState.created_at',
-                outlined,
-                mask='datetime',
-                :label='$t("user.addUserDialog.signedAtLabel")',
-                :placeholder='$t("user.addUserDialog.signedAtPlaceholder")',
-                autocomplete='off',
-                :hint='$t("user.addUserDialog.signedAtHint")',
-                :rules='[(val) => notEmpty(val), (val) => validateDateWithinRange(100)(val)]'
+                template(#icon-left)
+                  q-icon(name='sync', size='16px')
+                template(#menu)
+                  q-tooltip {{ $t('user.addUserDialog.resetToDefaultTooltip') }}
+          BaseInput(
+            v-model='minimum',
+            type='number',
+            :label='$t("user.addUserDialog.minimumAmountLabel")',
+            :hint='$t("user.addUserDialog.initialAmountHint")',
+            :rules='[(val) => moreThenZero(val)]'
+          )
+            template(#append)
+              span.add-user-wizard__symbol {{ coop.governSymbol }}
+              BaseButton(
+                variant='ghost',
+                size='sm',
+                icon-only,
+                :aria-label='$t("user.addUserDialog.resetToDefaultTooltip")',
+                @click='refresh("minimum")'
               )
-              q-input(
-                v-model='initial',
-                outlined,
-                type='number',
-                :min='0',
-                :label='$t("user.addUserDialog.initialAmountLabel")',
-                :hint='$t("user.addUserDialog.initialAmountHint")',
-                :rules='[(val) => moreThenZero(val)]'
-              )
-                template(#append)
-                  span.add-user-wizard__symbol {{ coop.governSymbol }}
-                  q-btn(icon='sync', flat, dense, round, size='sm', @click='refresh("initial")')
-                    q-tooltip {{ $t('user.addUserDialog.resetToDefaultTooltip') }}
-              q-input(
-                v-model='minimum',
-                outlined,
-                type='number',
-                :label='$t("user.addUserDialog.minimumAmountLabel")',
-                :hint='$t("user.addUserDialog.initialAmountHint")',
-                :rules='[(val) => moreThenZero(val)]'
-              )
-                template(#append)
-                  span.add-user-wizard__symbol {{ coop.governSymbol }}
-                  q-btn(icon='sync', flat, dense, round, size='sm', @click='refresh("minimum")')
-                    q-tooltip {{ $t('user.addUserDialog.resetToDefaultTooltip') }}
+                template(#icon-left)
+                  q-icon(name='sync', size='16px')
+                template(#menu)
+                  q-tooltip {{ $t('user.addUserDialog.resetToDefaultTooltip') }}
 
-              label.add-user-wizard__option
-                q-checkbox(v-model='addUserState.spread_initial', color='primary')
-                .add-user-wizard__option-text
-                  .add-user-wizard__option-title {{ $t('user.addUserDialog.spreadInitialTitle') }}
-                  .add-user-wizard__option-caption {{ $t('user.addUserDialog.spreadInitialCaption') }}
+          label.add-user-wizard__option
+            BaseCheckbox(v-model='addUserState.spread_initial')
+            .add-user-wizard__option-text
+              .add-user-wizard__option-title {{ $t('user.addUserDialog.spreadInitialTitle') }}
+              .add-user-wizard__option-caption {{ $t('user.addUserDialog.spreadInitialCaption') }}
 
-    //- ===== Подвал: навигация =====
-    footer.add-user-wizard__foot
+  template(#footer)
+    .add-user-wizard__foot
       BaseButton(
         v-if='activeKey === "contact"',
         variant='ghost',
@@ -103,7 +107,8 @@ q-dialog(v-model='show', persistent, :maximized='true')
         :disabled='loading',
         @click='goBack'
       )
-        q-icon(name='arrow_back', size='16px')
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
         span.q-ml-sm {{ $t('common.action.back') }}
       q-space
       BaseButton(
@@ -112,7 +117,8 @@ q-dialog(v-model='show', persistent, :maximized='true')
         @click='goNext'
       )
         span.q-mr-sm {{ $t('common.action.next') }}
-        q-icon(name='arrow_forward', size='16px')
+        template(#icon-right)
+          q-icon(name='arrow_forward', size='16px')
       BaseButton(
         v-else,
         variant='primary',
@@ -120,17 +126,17 @@ q-dialog(v-model='show', persistent, :maximized='true')
         :loading='loading',
         @click='addUserNow'
       )
-        q-icon(name='person_add', size='16px')
+        template(#icon-left)
+          q-icon(name='person_add', size='16px')
         span.q-ml-sm {{ $t('user.addUserDialog.submit') }}
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import type { QForm } from 'quasar';
 import { UserDataForm } from 'src/shared/ui/UserDataForm/UserDataForm';
 import { VerticalStepper } from 'src/shared/ui/domain/VerticalStepper';
 import type { StepperStep } from 'src/shared/ui/domain/VerticalStepper';
-import { BaseButton } from '@coopenomics/ui-kit';
+import { BaseButton, BaseCheckbox, BaseDialog, BaseForm, BaseInput } from '@coopenomics/ui-kit';
 import { useAddUser } from '../../model';
 import { useCooperativeStore } from 'src/entities/Cooperative';
 import { useRegistratorStore } from 'src/entities/Registrator';
@@ -154,16 +160,20 @@ const emit = defineEmits<{
 }>();
 
 // Вычисляемое свойство для v-model
+const loading = ref(false);
 const show = computed({
   get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value),
+  set: (value) => {
+    // Пока идёт добавление пайщика, окно не закрывается крестиком и Escape.
+    if (!value && loading.value) return;
+    emit('update:modelValue', value);
+  },
 });
 
 const { state, addUserState, clearUserData } = useRegistratorStore();
 
 const minimum = ref(0);
 const initial = ref(0);
-const loading = ref(false);
 
 // ===== Шаги мастера =====
 const steps: StepperStep[] = [
@@ -174,7 +184,7 @@ const steps: StepperStep[] = [
 const activeKey = ref<string>('contact');
 const completedKeys = ref<string[]>([]);
 
-const contactForm = ref<QForm | null>(null);
+const contactForm = ref<{ validate: () => Promise<boolean> } | null>(null);
 
 function markCompleted(key: string): void {
   if (!completedKeys.value.includes(key)) completedKeys.value.push(key);
@@ -242,9 +252,10 @@ const addUserNow = async () => {
   }
 };
 
-// Функция для закрытия диалога
+// Функция для закрытия диалога: после успешного добавления закрываем сразу,
+// даже пока флаг loading ещё не снят в finally.
 const closeDialog = () => {
-  show.value = false;
+  emit('update:modelValue', false);
 };
 
 // Функция для проверки значения больше нуля
@@ -345,37 +356,8 @@ const validateExists = () => {
 </script>
 
 <style lang="scss" scoped>
-.add-user-wizard {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--p-canvas);
-}
-
-/* ===== Шапка ===== */
-.add-user-wizard__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--p-3, 12px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-  background: var(--p-surface);
-  border-bottom: 1px solid var(--p-line);
-  flex-shrink: 0;
-}
-.add-user-wizard__bar-title {
-  font-size: var(--p-fs-h2, 18px);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-/* ===== Тело ===== */
-.add-user-wizard__body {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding: var(--p-6, 24px) var(--p-4, 16px);
-}
 .add-user-wizard__col {
+  width: 100%;
   max-width: 680px;
   margin: 0 auto;
 }
@@ -427,14 +409,11 @@ const validateExists = () => {
   color: var(--p-ink-2);
 }
 
-/* ===== Подвал ===== */
+/* ===== Подвал: базовую рамку и отступы даёт BaseDialog ===== */
 .add-user-wizard__foot {
   display: flex;
   align-items: center;
   gap: var(--p-2, 8px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-  background: var(--p-surface);
-  border-top: 1px solid var(--p-line);
-  flex-shrink: 0;
+  width: 100%;
 }
 </style>

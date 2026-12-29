@@ -67,7 +67,8 @@
  *    частью (MARKETPLACE_PERIOD_EMPTY);
  *  - ПО, СЗ, МП, ЦП — не меньше нуля, в валюте кооператива;
  *  - строки за этот период у участка ещё нет (MARKETPLACE_PERIOD_EXISTS);
- *  - сумма процентов фондов не выше 100 %.
+ *  - сумма процентов фондов накопления больше нуля и не выше 100 %
+ *    (MARKETPLACE_PERIOD_FUNDS_INVALID) — иначе отчисления в фонды молча обнулились бы.
  *
  * @ingroup public_marketplace_actions
  */
@@ -160,8 +161,8 @@ void marketplace::closeperiod(eosio::name coopname, eosio::name braname, uint32_
   // Проценты фондов накопления кооператива — из реестра фондов (`funds`
   // контракта fund), единственной точкой чтения в shared lib (задача 99D-25).
   const uint64_t funds_percent = Fund::accumulation_percent_sum(coopname);
-  eosio::check(funds_percent <= HUNDR_PERCENTS,
-               "MARKETPLACE_PERIOD_FUNDS_INVALID: Сумма процентов фондов накопления не может быть выше 100%");
+  eosio::check(funds_percent > 0 && funds_percent <= HUNDR_PERCENTS,
+               "MARKETPLACE_PERIOD_FUNDS_INVALID: Сумма процентов фондов накопления должна быть больше 0 и не выше 100%");
 
   // Порядок по решению владельца 03.11.2026: сначала расходы участка, из
   // остатка — проценты фондов накопления, остаток — экономия инициатора и пайщиков.

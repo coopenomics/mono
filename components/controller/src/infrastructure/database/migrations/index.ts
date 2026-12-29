@@ -23,6 +23,7 @@ import { CoreDropRemovedExtensionTables1796558150049 } from './1796558150049-dro
 import { CoreSignedDocumentPackageSignedAt1796645462772 } from './1796645462772-signed-document-package-signed-at';
 import { CoreAddSignedDocumentsSearchVector1798019756985 } from './1798019756985-add-signed-documents-search-vector';
 import { CoreBillingBalanceAlerts1798196570002 } from './1798196570002-billing-balance-alerts';
+import { CoreBlockchainActionsJsonbIndexes1798300000000 } from './1798300000000-blockchain-actions-jsonb-indexes';
 import { CorePermissionHistory1798476464007 } from './1798476464007-permission-history';
 
 /**
@@ -49,4 +50,5 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CoreMeetPreReplacedBy1795536951950, CoreDecisionDeclineReasons1795596709426,
   CoreBillingPaymentLogCreatedAt1795893595065, CoreAppsBusOutbox1796053525145,
   CorePowersOfAttorneyRegistry1796281216691, CoreDropRemovedExtensionTables1796558150049,
-  CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985, CoreBillingBalanceAlerts1798196570002, CorePermissionHistory1798476464007];
+  CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985, CoreBillingBalanceAlerts1798196570002,
+  CoreBlockchainActionsJsonbIndexes1798300000000, CorePermissionHistory1798476464007];

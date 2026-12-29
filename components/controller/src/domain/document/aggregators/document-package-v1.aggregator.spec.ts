@@ -151,4 +151,82 @@ describe('DocumentPackageV1Aggregator — приложения к заявлен
     expect(offerNewagreementIdx).toBeGreaterThanOrEqual(0);
     expect(offerResolvedIdx).toBeGreaterThan(offerNewagreementIdx);
   });
+
+  it('нормализует строчный linkHash в верхний регистр при сборке связанного документа', async () => {
+    documentByHash['LOW1'] = { hash: 'LOW1', meta: { links: ['bbbb'] } };
+    const rawAction = {
+      data: {
+        package: 'PACKAGE_LOW',
+        username: 'alice',
+        document: {
+          hash: 'LOW1',
+          doc_hash: 'LOW1',
+          meta_hash: 'META_STATEMENT',
+          version: '1',
+          signatures: [{ id: 'statement-sig' }],
+        },
+      },
+    } as any;
+
+    const result = await aggregator.buildDocumentPackageAggregateV1(rawAction, {
+      decisionsByPackage: new Map(),
+      actsByPackage: new Map(),
+      linksByPackage: new Map(),
+      accountCache: new Map(),
+      agreementDocCache: new Map(),
+    });
+
+    expect(result.links).toHaveLength(1);
+    expect((result.links[0] as any).doc_hash).toBe('BBBB');
+  });
+
+  it('пропускает связанный документ с битым JSON в meta и не роняет весь пакет', async () => {
+    documentByHash['BROKEN_STMT'] = { hash: 'BROKEN_STMT', meta: { links: ['BAD_JSON', PLATFORM_HASH] } };
+    findLast.mockImplementation(async (filter: any) => {
+      const docHash = filter?.data?.['document.doc_hash'];
+      if (filter.name === 'newagreement' && docHash === 'BAD_JSON') {
+        return {
+          data: {
+            document: {
+              meta_hash: 'META_BAD',
+              meta: '{некорректный json',
+              signatures: [{ id: 'bad-sig' }],
+            },
+          },
+        };
+      }
+      if (filter.name === 'newagreement' && docHash === PLATFORM_HASH) {
+        return {
+          data: {
+            document: {
+              meta_hash: 'META_PLATFORM',
+              meta: JSON.stringify({ title: 'Политика' }),
+              signatures: [{ id: 'platform-sig' }],
+            },
+          },
+        };
+      }
+      return null;
+    });
+
+    const rawAction = {
+      data: {
+        package: 'PACKAGE_BROKEN',
+        username: 'alice',
+        document: {
+          hash: 'BROKEN_STMT',
+          doc_hash: 'BROKEN_STMT',
+          meta_hash: 'META_STATEMENT',
+          version: '1',
+          signatures: [{ id: 'statement-sig' }],
+        },
+      },
+    } as any;
+
+    const result = await aggregator.buildDocumentPackageAggregateV1(rawAction);
+
+    expect(result.statement).not.toBeNull();
+    expect(result.links).toHaveLength(1);
+    expect((result.links[0] as any).doc_hash).toBe(PLATFORM_HASH);
+  });
 });

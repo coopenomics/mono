@@ -3,8 +3,6 @@ import { markRaw } from 'vue';
 import { SovietContract } from 'cooptypes';
 import { refreshMenuBadges, registerMenuBadge } from 'src/shared/lib/menuBadges';
 import { liveTable, registerLiveReload } from 'src/shared/lib/realtime';
-import { useSystemStore } from 'src/entities/System/model';
-import { useSessionStore } from 'src/entities/Session';
 import { api as agendaApi } from 'src/entities/Agenda';
 import { ListOfAgendaQuestions } from 'src/pages/Cooperative/ListOfAgenda';
 import { AgendaQuestionPage } from 'src/pages/Cooperative/AgendaQuestion';
@@ -31,13 +29,10 @@ import { t, t as i18nT } from './i18n';
 
 export default async function (): Promise<IWorkspaceConfig[]> {
   // Число на пункте «Повестка»: вопросы, по которым член совета ещё не голосовал.
-  // Меняется по таблице решений — голос, принятие, снятие вопроса.
+  // Читаем лёгкий счётчик без сборки документов; обновляется по таблице решений.
   registerMenuBadge('agenda', async () => {
     try {
-      const { info } = useSystemStore();
-      const me = useSessionStore().username;
-      const agenda = await agendaApi.loadAgenda({ coopname: info.coopname });
-      return agenda.filter((a) => !a.table.votes_for.includes(me) && !a.table.votes_against.includes(me)).length;
+      return await agendaApi.loadAgendaUnvotedCount();
     } catch {
       // Повестку читает совет — остальным число не показывается.
       return 0;

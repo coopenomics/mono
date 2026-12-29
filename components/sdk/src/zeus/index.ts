@@ -13095,6 +13095,11 @@ getActions?: [{	filters?: ValueTypes["ActionFiltersInput"] | undefined | null | 
 	getAddressLookupCountries?:boolean | `@${string}`,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda?:ValueTypes["AgendaWithDocuments"],
+	/** Получить один вопрос повестки совета по номеру решения */
+	getAgendaItem?: [{	/** Номер решения совета */
+	decision_id: number | Variable<any, string>},ValueTypes["AgendaWithDocuments"]],
+	/** Количество вопросов повестки совета без голоса текущего члена совета */
+	getAgendaUnvotedCount?:boolean | `@${string}`,
 	/** Роли приложений кооператива и пайщики, которым они назначены */
 	getAssignableRoles?:ValueTypes["AssignableRole"],
 	/** Получить список доступных типов отчётов */
@@ -27262,6 +27267,11 @@ getActions?: [{	filters?: ResolverInputTypes["ActionFiltersInput"] | undefined |
 	getAddressLookupCountries?:boolean | `@${string}`,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda?:ResolverInputTypes["AgendaWithDocuments"],
+	/** Получить один вопрос повестки совета по номеру решения */
+	getAgendaItem?: [{	/** Номер решения совета */
+	decision_id: number},ResolverInputTypes["AgendaWithDocuments"]],
+	/** Количество вопросов повестки совета без голоса текущего члена совета */
+	getAgendaUnvotedCount?:boolean | `@${string}`,
 	/** Роли приложений кооператива и пайщики, которым они назначены */
 	getAssignableRoles?:ResolverInputTypes["AssignableRole"],
 	/** Получить список доступных типов отчётов */
@@ -41290,6 +41300,10 @@ export type ModelTypes = {
 	getAddressLookupCountries: Array<string>,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda: Array<ModelTypes["AgendaWithDocuments"]>,
+	/** Получить один вопрос повестки совета по номеру решения */
+	getAgendaItem?: ModelTypes["AgendaWithDocuments"] | undefined,
+	/** Количество вопросов повестки совета без голоса текущего члена совета */
+	getAgendaUnvotedCount: number,
 	/** Роли приложений кооператива и пайщики, которым они назначены */
 	getAssignableRoles: Array<ModelTypes["AssignableRole"]>,
 	/** Получить список доступных типов отчётов */
@@ -56169,6 +56183,10 @@ export type GraphQLTypes = {
 	getAddressLookupCountries: Array<string>,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda: Array<GraphQLTypes["AgendaWithDocuments"]>,
+	/** Получить один вопрос повестки совета по номеру решения */
+	getAgendaItem?: GraphQLTypes["AgendaWithDocuments"] | undefined,
+	/** Количество вопросов повестки совета без голоса текущего члена совета */
+	getAgendaUnvotedCount: number,
 	/** Роли приложений кооператива и пайщики, которым они назначены */
 	getAssignableRoles: Array<GraphQLTypes["AssignableRole"]>,
 	/** Получить список доступных типов отчётов */

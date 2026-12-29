@@ -9,6 +9,19 @@
  */
 export type VoteSide = 'for' | 'against';
 
+/** Вид выполняемого действия по вопросу повестки — чтобы спиннер крутился ровно на нажатой кнопке. */
+export type AgendaActionKind = 'vote-for' | 'vote-against' | 'authorize' | 'decline';
+
+/** Идёт утверждение или отклонение вопроса председателем. */
+export function isChairmanAction(action: AgendaActionKind | null | undefined): boolean {
+  return action === 'authorize' || action === 'decline';
+}
+
+/** Идёт подача или снятие голоса членом совета. */
+export function isVotingAction(action: AgendaActionKind | null | undefined): boolean {
+  return action === 'vote-for' || action === 'vote-against';
+}
+
 /** Сторона голоса члена совета по признакам «голосовал за» и «голосовал против»; null — не голосовал. */
 export function votedSide(votedFor: boolean, votedAgainst: boolean): VoteSide | null {
   if (votedFor) return 'for';

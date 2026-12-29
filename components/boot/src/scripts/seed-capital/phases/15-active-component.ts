@@ -32,24 +32,11 @@ const COMPONENT_HASH = '759ac130a21c9586e3b9028ecbbc42805cc0593fe51042c4ad2113cb
 
 const PARTICIPANTS = ['ant', 'ivanpetrov', 'ekaterina'] as const
 
+import { signedDocumentBy } from '../signed-document'
+
 const FAKE_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
 function fakeDoc(signer: string) {
-  return {
-    version: '1.0.0',
-    hash: FAKE_HASH,
-    doc_hash: FAKE_HASH,
-    meta_hash: FAKE_HASH,
-    meta: '{}',
-    signatures: [{
-      id: 1,
-      signed_hash: FAKE_HASH,
-      signer,
-      public_key: 'EOS5JhMfxbsNebajHcTEK8yC9uNN9Dit9hEmzE8ri8yMhhzxrLg3J',
-      signature: 'SIG_K1_KmKWPBC8dZGGDGhbKEoZEzPr3h5crRrR2uLdGRF5DJbeibY1MY1bZ9sPwHsgmPfiGFv9psfoCVsXFh9TekcLuvaeuxRKA8',
-      signed_at: '2025-05-14T12:22:26',
-      meta: '{}',
-    }],
-  }
+  return signedDocumentBy(signer, FAKE_HASH)
 }
 
 import { createHash } from 'node:crypto'

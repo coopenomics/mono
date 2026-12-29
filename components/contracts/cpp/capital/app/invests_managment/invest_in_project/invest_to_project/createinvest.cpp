@@ -108,7 +108,12 @@
   // Получаем обновленный сегмент и обновляем геймификацию (уровень и энергию)
   // Это важно для чистых инвесторов, которые не проходят через signact2
   auto updated_segment = Capital::Segments::get_segment_by_id_or_fail(coopname, segment_id, "Сегмент инвестора не найден");
-  Capital::Gamification::update_gamification_from_segment(coopname, contributor->id, updated_segment);
+  Capital::Gamification::update_gamification_from_segment(
+    coopname,
+    contributor->id,
+    updated_segment,
+    project.status == Capital::Projects::Status::RESULT
+  );
 
   // ledger2: TRANSFER w.wal.share → w.cap.blago (без бухпроводки — оба счёта 80).
   // Источник правды UI для балансов кошельков пайщика — L3 ledger2::userwallets.

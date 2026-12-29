@@ -1,6 +1,8 @@
 {
   "document": {
     "documentValidation": {
+      "approvalHashMismatch": "Хэш одобряемого документа не совпадает с заявлением",
+      "checkFailed": "Проверка документа не пройдена",
       "hashMismatch": "Хеш документа \"{id}\" не совпадает с оригиналом",
       "invalidSignatures": "Документ \"{id}\" имеет недействительные подписи",
       "originalNotFound": "Оригинал документа \"{id}\" не найден в базе",

@@ -21,6 +21,7 @@ import {
   TRUST_ANCHOR_ACCOUNT,
   TRUST_ANCHOR_STEWARD,
 } from '~/application/auth-v2/certificate/cert-key.service';
+import { resolveCooperativeNameParts } from '~/shared/utils/coop-display-name.util';
 
 /**
  * Тип подписанного заверения. Отличается от типа удостоверения пайщика намеренно:
@@ -470,11 +471,16 @@ export class EndorsementService implements OnApplicationBootstrap {
       const chairman = await this.resolveChairman();
       if (!chairman) return { warned: false };
 
+      const [vars, organization] = await Promise.all([
+        this.varsPort?.get().catch(() => null) ?? Promise.resolve(null),
+        this.organizationPort?.findByUsername(coopname).catch(() => null) ?? Promise.resolve(null),
+      ]);
+      const names = resolveCooperativeNameParts(coopname, { vars, organization });
+
       const payload: Workflows.EndorsementExpiring.IPayload = {
         chairmanName: await this.accountPort.getDisplayName(chairman.username),
-        // i18n-ignore: аббревиатура организационно-правовой формы для данных workflow-уведомления, не текст интерфейса
-        short_abbr: 'ПК',
-        name: coopname,
+        short_abbr: names.short_abbr,
+        name: names.name,
         daysLeft: String(Math.max(0, Math.floor(left / 86400))),
         expiresAt: own.expires_at.replace('T', ' '),
       };

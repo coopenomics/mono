@@ -86,6 +86,7 @@
     "check:ledger2": "bash scripts/check.sh ledger2",
     "check:fact": "bash scripts/check.sh fact",
     "check:i18n": "bash scripts/check.sh i18n",
+    "check:ui-canon": "bash scripts/check.sh ui-canon",
     "check:ai-playbooks": "bash scripts/check.sh ai-playbooks",
     "check:docs-ratchet": "bash scripts/check.sh docs-ratchet",
     "check:golden": "bash scripts/check.sh golden",

@@ -12,6 +12,7 @@ import { CooperativeChainStatus, ProviderPackageInvoiceStatus } from '~/domain/b
 import { NotificationSenderService } from '~/application/notification/services/notification-sender.service';
 import { BILLING_WALLET, MIN_QUANT_RUB, type BillingBalanceAlertPort } from '~/domain/billing/billing.constants';
 import { estimateReserve } from './billing-reserve-metrics.service';
+import { isOfficialCoopName } from '~/shared/utils/coop-display-name.util';
 
 export { MIN_QUANT_RUB };
 
@@ -185,7 +186,8 @@ export class BillingBalanceAlertService implements OnModuleInit, OnModuleDestroy
             continue;
           }
 
-          await this.sendAndRecord(coop.coopname, coop.name || coop.coopname, verdict);
+          const coopDisplayName = isOfficialCoopName(coop.name, coop.coopname) ? coop.name.trim() : '';
+          await this.sendAndRecord(coop.coopname, coopDisplayName, verdict);
         } catch (err: any) {
           this.logger.error(
             `BillingBalanceAlertService: ошибка проверки ${coop.coopname}: ${err?.message ?? err}`,
@@ -232,9 +234,9 @@ export class BillingBalanceAlertService implements OnModuleInit, OnModuleDestroy
     try {
       const registry = await this.providerService.getCooperativesRegistry();
       const found = registry.find((c) => c.coopname === coopname);
-      return found?.name || coopname;
+      return isOfficialCoopName(found?.name, coopname) ? found.name.trim() : '';
     } catch {
-      return coopname;
+      return '';
     }
   }
 

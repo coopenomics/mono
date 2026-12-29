@@ -221,14 +221,18 @@ export class Document {
       const { signatures } = document
 
       // Проверка наличия подписей
-      if (!signatures || signatures.length === 0) {
+      if (!Array.isArray(signatures) || signatures.length === 0) {
         return false
       }
 
       // Проверка сортировки и последовательности id
+      const startId = signatures[0]?.id
+      if (startId !== 0 && startId !== 1) {
+        return false
+      }
       for (let i = 0; i < signatures.length; i++) {
-        // Проверка, что id начинаются с 0 или 1 и увеличиваются последовательно
-        if ((signatures[i].id !== i && signatures[i].id !== i + 1)) {
+        // Проверка, что id начинаются с 0 или 1 и увеличиваются последовательно без пропусков и повторов
+        if (signatures[i]?.id !== startId + i) {
           return false
         }
 

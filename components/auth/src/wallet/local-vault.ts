@@ -36,8 +36,15 @@ export async function loadLocalVault(storage: StorageAdapter, account: string): 
   const raw = await storage.get(LOCAL_VAULT_KEY)
   if (!raw)
     return null
-  const record = JSON.parse(raw) as LocalVaultRecord
-  return record.account === account ? record.blob : null
+  try {
+    const record = JSON.parse(raw) as LocalVaultRecord | null
+    if (!record || typeof record.account !== 'string' || !record.blob)
+      return null
+    return record.account === account ? record.blob : null
+  }
+  catch {
+    return null
+  }
 }
 
 /** Удаляет локальную копию vault'а (смена аккаунта / «забыть устройство»). */

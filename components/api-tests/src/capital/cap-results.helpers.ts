@@ -15,6 +15,7 @@
  */
 import crypto from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import ecc from 'eosjs-ecc'
 import type { Who } from '../core/auth'
 import { tokenOf } from '../core/auth'
 import { tableRows, transact } from '../core/chain'
@@ -103,13 +104,65 @@ async function coop(name: string, data: Record<string, unknown>, account = CAPIT
   return transact(COOP_SIGNER, [{ account, name, data: { coopname: COOP, ...data } }])
 }
 
+function isZeroHash(value: unknown): boolean {
+  const text = String(value ?? '').trim()
+  return !text || /^0+$/.test(text)
+}
+
+/** Заявка на одобрение из таблицы цепи по хэшу (вторичный индекс byhash). */
+export async function chainApproval(approvalHash: string): Promise<any | null> {
+  const hash = approvalHash.toLowerCase()
+  const rows = await tableRows<any>('soviet', COOP, 'approvals', { index: 2, keyType: 'sha256', lower: hash, upper: hash })
+  return rows.find(r => String(r.approval_hash).toLowerCase() === hash) ?? rows[0] ?? null
+}
+
+/**
+ * Документ одобрения для soviet::confirmapprv: исходный документ заявки из
+ * цепи со второй подписью председателя. Контракт сверяет doc_hash одобряемого
+ * документа с заявлением, поэтому новый документ со случайным хэшем не подходит;
+ * пустую заявку заменяет документ с подписью председателя.
+ */
+export function approveWithChairmanSignature(requestDocument: any): any {
+  if (!requestDocument || isZeroHash(requestDocument.hash)) {
+    return chainDoc([CHAIRMAN])
+  }
+  const signatures = Array.isArray(requestDocument.signatures) ? [...requestDocument.signatures] : []
+  const nextId = signatures.reduce((max, sig) => Math.max(max, Number(sig?.id) || 0), 0) + 1
+  const signedHash = String(requestDocument.hash)
+  signatures.push({
+    id: nextId,
+    signed_hash: signedHash,
+    signer: CHAIRMAN.account,
+    public_key: ecc.privateToPublic(CHAIRMAN.wif),
+    signature: ecc.signHash(signedHash, CHAIRMAN.wif),
+    signed_at: new Date().toISOString().slice(0, 19),
+    meta: '{}',
+  })
+  return {
+    version: requestDocument.version,
+    hash: requestDocument.hash,
+    doc_hash: requestDocument.doc_hash,
+    meta_hash: requestDocument.meta_hash,
+    meta: typeof requestDocument.meta === 'string' ? requestDocument.meta : JSON.stringify(requestDocument.meta ?? {}),
+    signatures,
+  }
+}
+
 /**
  * Одобрение председателем (soviet::confirmapprv) — договор УХД, приложение,
  * результат. Документ одобрения заменяет в цепи исходный: для заявления о
  * результате это то же заявление со второй подписью (`approveStatement`).
  */
-export async function chairmanApprove(approvalHash: string, approvedDocument: unknown = chainDoc([CHAIRMAN])): Promise<void> {
-  await coop('confirmapprv', { username: CHAIRMAN.account, approval_hash: approvalHash, approved_document: approvedDocument }, 'soviet')
+export async function chairmanApprove(approvalHash: string, approvedDocument?: unknown): Promise<void> {
+  let document = approvedDocument
+  if (!document) {
+    const approval = await chainApproval(approvalHash)
+    if (!approval) {
+      throw new Error(`Аппрувал не найден с указанным хэшем: ${approvalHash}`)
+    }
+    document = approveWithChairmanSignature(approval.document)
+  }
+  await coop('confirmapprv', { username: CHAIRMAN.account, approval_hash: approvalHash, approved_document: document }, 'soviet')
 }
 
 /**

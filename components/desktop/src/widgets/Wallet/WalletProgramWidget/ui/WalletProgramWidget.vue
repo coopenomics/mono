@@ -27,6 +27,7 @@
     :balance='entry.balance',
     :symbol='entry.symbol',
     :locked-balance='entry.locked',
+    :empty='entry.empty',
     clickable,
     @click='openEntryHistory(entry)',
     @keyup.enter='openEntryHistory(entry)'
@@ -64,6 +65,7 @@ interface WalletCardEntry {
   balance: string;
   symbol: string;
   locked?: string;
+  empty?: boolean;
 }
 
 interface MinimumBalance {
@@ -117,6 +119,7 @@ const cardEntries = computed<WalletCardEntry[]>(() =>
       balance: available.amount,
       symbol: available.symbol || info.symbols?.root_govern_symbol || 'RUB',
       locked: hasBlocked ? blocked.amount : undefined,
+      empty: !hasFunds(row),
     };
   }),
 );

@@ -28,6 +28,11 @@ title: Ядро, совет — права собраний, решений, п�
 # `document-verifier` под правом `Document:verify` (роль `account`). Права
 # прежних маршрутов совета не менялись; случаи верификатора в
 # `test-registry/documents.local-verifier.yaml`.
+#
+# Правка 29.12.2026 (FF5-3, оптимизация стола совета): добавлены запросы
+# getAgendaItem и getAgendaUnvotedCount под тем же правом Agenda:read; бейдж
+# пункта «Повестка» в soviet/install.ts переведён на getAgendaUnvotedCount.
+# Матрица прав и набор случаев не менялись.
 sources:
   backend:
     - components/controller/src/application/rights/**

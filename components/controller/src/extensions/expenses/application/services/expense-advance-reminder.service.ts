@@ -1,5 +1,10 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { NOTIFICATION_PORT, type INotificationPort } from '@coopenomics/innercoop';
+import { Inject, Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import {
+  NOTIFICATION_PORT,
+  ORGANIZATION_PORT,
+  type INotificationPort,
+  type IOrganizationPort,
+} from '@coopenomics/innercoop';
 import { Interval } from '@nestjs/schedule';
 import { Workflows } from '@coopenomics/notifications';
 import { platformSettings, AmountFormatterUtils } from '@coopenomics/extension-kit';
@@ -58,7 +63,8 @@ export class ExpenseAdvanceReminderService implements OnModuleInit {
   constructor(
     @Inject(EXPENSE_PROPOSAL_REPOSITORY)
     private readonly proposals: ExpenseProposalRepository,
-    @Inject(NOTIFICATION_PORT) private readonly notificationSender: INotificationPort
+    @Inject(NOTIFICATION_PORT) private readonly notificationSender: INotificationPort,
+    @Optional() @Inject(ORGANIZATION_PORT) private readonly organizations?: IOrganizationPort
   ) {}
 
   onModuleInit(): void {
@@ -110,12 +116,30 @@ export class ExpenseAdvanceReminderService implements OnModuleInit {
     if (byUser.size === 0) return;
     this.logger.debug(`Напоминания об авансах: пайщиков к уведомлению ${byUser.size}`);
 
+    const coopName = await this.resolveCoopName(coopname);
+
     for (const [username, advances] of byUser) {
-      await this.sendDigest(coopname, username, advances);
+      await this.sendDigest(coopname, coopName, username, advances);
     }
   }
 
-  private async sendDigest(coopname: string, username: string, advances: OutstandingAdvance[]): Promise<void> {
+  private async resolveCoopName(coopname: string): Promise<string> {
+    try {
+      const org = await this.organizations?.findByUsername(coopname);
+      const raw = (org?.short_name || org?.full_name || '').trim();
+      if (raw && raw.toLowerCase() !== coopname.trim().toLowerCase()) return raw;
+    } catch {
+      // Организация ещё не заполнена — Центр уведомлений подставит из vars либо оставит пустым.
+    }
+    return '';
+  }
+
+  private async sendDigest(
+    coopname: string,
+    coopName: string,
+    username: string,
+    advances: OutstandingAdvance[]
+  ): Promise<void> {
     const base = `${platformSettings().frontendUrl}/${coopname}/expenses`;
     // Один аванс — ведём прямо на сам расход; несколько — на личную страницу
     // «Платежи» пайщика (там строки авансов с панелью «приложить чек/отчитаться»).
@@ -125,7 +149,7 @@ export class ExpenseAdvanceReminderService implements OnModuleInit {
         : `${platformSettings().frontendUrl}/${coopname}/user/payments`;
 
     const payload: Workflows.ExpenseAdvanceReportReminder.IPayload = {
-      coopName: coopname,
+      coopName,
       period: isoWeekBucket(new Date()),
       count: advances.length,
       link,

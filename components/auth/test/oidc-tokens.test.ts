@@ -63,6 +63,44 @@ describe('getAccessToken lifecycle (Story 1.7) — токен внутри SDK, 
     expect(currentTokens()).toEqual({ accessToken: fresh, refreshToken: 'r-new' })
   })
 
+  it('параллельные вызовы на истёкшем access делают один refresh (не жгут ротированный токен)', async () => {
+    const expired = await jwtExpIn(-10)
+    const fresh = await jwtExpIn(3600)
+    setSession('https://coop.example', { accessToken: expired, refreshToken: 'r-old' })
+    let finish: () => void = () => undefined
+    const fetchMock = vi.fn(() => new Promise((resolve) => {
+      finish = () => resolve(okJson({ access_token: fresh, refresh_token: 'r-new' }))
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const first = getAccessToken()
+    const second = getAccessToken()
+    await Promise.resolve()
+    finish()
+
+    expect(await Promise.all([first, second])).toEqual([fresh, fresh])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(currentTokens()).toEqual({ accessToken: fresh, refreshToken: 'r-new' })
+  })
+
+  it('refresh не воскрешает сессию, если её успели очистить (logout во время refresh)', async () => {
+    const expired = await jwtExpIn(-10)
+    const fresh = await jwtExpIn(3600)
+    setSession('https://coop.example', { accessToken: expired, refreshToken: 'r-old' })
+    let finish: () => void = () => undefined
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => {
+      finish = () => resolve(okJson({ access_token: fresh, refresh_token: 'r-new' }))
+    })))
+
+    const pending = getAccessToken()
+    await Promise.resolve()
+    await clearSession()
+    finish()
+
+    await expect(pending).resolves.toBe(fresh)
+    expect(currentTokens()).toBeNull()
+  })
+
   it('refresh 401 → SessionBindingExpired (нужен повторный вход)', async () => {
     const expired = await jwtExpIn(-10)
     setSession('https://coop.example', { accessToken: expired, refreshToken: 'r' })

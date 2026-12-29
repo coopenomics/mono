@@ -16,7 +16,6 @@
  */
 void capital::approvereg(eosio::name coopname, eosio::name username, checksum256 contributor_hash, document2 contract) {
   name payer = check_auth_and_get_payer_or_fail(contracts_whitelist);
-  verify_document_or_fail(contract);
   // Ключ подписи председателя (active или разрешение робота) уже проверен в soviet::confirmapprv.
   
   auto exist = Capital::Contributors::get_contributor_by_hash(coopname, contributor_hash);
@@ -32,6 +31,7 @@ void capital::approvereg(eosio::name coopname, eosio::name username, checksum256
     eosio::check(contributor -> is_external_contract, "Договор УХД должен быть внешним для приёма пустого документа");
 
   } else {
+    verify_document_or_fail(contract);
     // Фиксируем документ в реестре как принятый
     Soviet::make_complete_document(_capital, coopname, contributor -> username, Names::Capital::REGISTER_CONTRIBUTOR, contract.hash, contract);
   };

@@ -40,9 +40,22 @@ function conditions(eb: ActionExpression, filter: ActionFilterDomainInterface): 
  * Хэш сравнивается без учёта регистра — см. isHexHash.
  */
 function dataCondition([field, value]: [string, unknown]): Condition {
-  const path = field.split('.');
   const text = String(value);
   const hex = isHexHash(text);
+  // Для индексированных путей используем литералы, чтобы планировщик PostgreSQL
+  // гарантированно применял частичные индексы IDX_blockchain_actions_package и
+  // IDX_blockchain_actions_doc_hash независимо от вывода типа параметра.
+  if (field === 'package') {
+    return hex
+      ? sql<boolean>`lower(data ->> 'package') = ${text.toLowerCase()}`
+      : sql<boolean>`(data ->> 'package') = ${text}`;
+  }
+  if (field === 'document.doc_hash') {
+    return hex
+      ? sql<boolean>`lower(data #>> '{document,doc_hash}') = ${text.toLowerCase()}`
+      : sql<boolean>`(data #>> '{document,doc_hash}') = ${text}`;
+  }
+  const path = field.split('.');
   const expression = path.length === 1 ? sql`data ->> ${field}` : sql`data #>> ${`{${path.join(',')}}`}::text[]`;
   return hex ? sql<boolean>`lower(${expression}) = ${text.toLowerCase()}` : sql<boolean>`${expression} = ${text}`;
 }
@@ -110,6 +123,35 @@ export class BlockchainActionKyselyRepository implements ActionRepositoryPort {
       .execute();
     const total = await query.select((eb) => eb.fn.countAll<string>().as('count')).executeTakeFirstOrThrow();
     return { results: rows.map(toAction), page, limit, total: Number(total.count) };
+  }
+
+  /** Последнее действие под фильтр без лишнего `COUNT(*)`. */
+  async findLast(filter: ActionFilterDomainInterface): Promise<ActionDomainInterface | null> {
+    const row = await this.db
+      .selectFrom('blockchain_actions')
+      .selectAll()
+      .where((eb) => eb.and(conditions(eb, filter)))
+      .orderBy('block_num', 'desc')
+      .orderBy(sql`global_sequence::numeric`, 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row ? toAction(row) : null;
+  }
+
+  /** Пакетная выборка действий по массиву хэшей `data->>'package'` (использует индекс `IDX_blockchain_actions_package`). */
+  async findByPackages(account: string, name: string, packages: string[]): Promise<ActionDomainInterface[]> {
+    const normalized = Array.from(new Set(packages.map((p) => String(p ?? '').toLowerCase()).filter(Boolean)));
+    if (normalized.length === 0) return [];
+    const rows = await this.db
+      .selectFrom('blockchain_actions')
+      .selectAll()
+      .where('account', '=', account)
+      .where('name', '=', name)
+      .where(sql<boolean>`lower(data ->> 'package') = ANY(${normalized}::text[])`)
+      .orderBy('block_num', 'desc')
+      .orderBy(sql`global_sequence::numeric`, 'desc')
+      .execute();
+    return rows.map(toAction);
   }
 
   async findById(id: string): Promise<ActionDomainInterface | null> {

@@ -232,3 +232,13 @@ cases:
     external: unreachable
     external_reason: порт вызывается расширением внутри узла, у API стенда такой операции нет; строк другого кооператива на стенде одного кооператива не бывает
     status: written
+
+  - id: ntf.center.side.07
+    level: backend
+    kind: side
+    scenario: отправитель (ядро, расширение или внешнее приложение) передаёт технический coopname вместо официального наименования кооператива
+    expect: Центр уведомлений подменяет технический coopname на официальное наименование из организации/vars, а при их отсутствии очищает поле и не пропускает coopname в текст письма
+    test: components/controller/tests/unit/notification/coop-name-sanitization.test.ts
+    external: unreachable
+    external_reason: санитизация payload работает на входе роутера очереди до рендера шаблона и покрывает вызовы внутренних сервисов и внешних приложений
+    status: written

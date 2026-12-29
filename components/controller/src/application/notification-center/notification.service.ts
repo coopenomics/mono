@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Workflows } from '@coopenomics/notifications';
 import {
   NOTIFICATION_OUTBOX_REPOSITORY,
@@ -9,6 +9,14 @@ import {
 import { NotificationOutboxStatus } from '~/domain/notification/interfaces/notification-outbox.domain.interface';
 import type { InnerNotifyInput, InnerNotifyRecipient, InnerNotifyResult } from '@coopenomics/innercoop';
 import { NotificationChannel } from '~/domain/notification/interfaces/notify-input.domain.interface';
+import { VARS_REPOSITORY, type VarsRepository } from '~/domain/common/repositories/vars.repository';
+import { ORGANIZATION_REPOSITORY, type OrganizationRepository } from '~/domain/common/repositories/organization.repository';
+import {
+  isOfficialCoopName,
+  resolveCooperativeDisplayName,
+  resolveCooperativeNameParts,
+  type CooperativeNameSources,
+} from '~/shared/utils/coop-display-name.util';
 
 /** Каналы, активные в MVP. step.type каталога может нести и delay/digest/sms — игнорируем. */
 const ACTIVE_CHANNELS: readonly NotificationChannel[] = [
@@ -16,6 +24,24 @@ const ACTIVE_CHANNELS: readonly NotificationChannel[] = [
   NotificationChannel.IN_APP,
   NotificationChannel.PUSH,
 ];
+
+/** Поля payload, в которых шаблоны выводят отображаемое наименование кооператива. */
+const COOP_DISPLAY_NAME_FIELDS = ['coopShortName', 'coopName', 'cooperativeName'] as const;
+
+/**
+ * Сценарии узла оператора/провайдера, где получателем (`recipient.username`) выступает
+ * подключаемый/обслуживаемый кооператив, а не пайщик текущего узла.
+ */
+const HUB_COOP_TARGET_WORKFLOWS = new Set<string>([
+  Workflows.BillingBalanceLow.id,
+  Workflows.BillingBalanceDepleted.id,
+  Workflows.TrialEnding.id,
+  Workflows.SubscriptionPaymentDue.id,
+  Workflows.SubscriptionPastDue.id,
+  Workflows.SubscriptionSuspended.id,
+  Workflows.PackageQuotaExceeded.id,
+  Workflows.ServerProvisioned.id,
+]);
 
 /**
  * Роутер Центра уведомлений: половина порта `INotificationPort`, отвечающая за
@@ -36,7 +62,13 @@ export class NotificationService {
 
   constructor(
     @Inject(NOTIFICATION_OUTBOX_REPOSITORY)
-    private readonly outboxRepository: NotificationOutboxRepository
+    private readonly outboxRepository: NotificationOutboxRepository,
+    @Optional()
+    @Inject(VARS_REPOSITORY)
+    private readonly varsRepository?: VarsRepository,
+    @Optional()
+    @Inject(ORGANIZATION_REPOSITORY)
+    private readonly organizationRepository?: OrganizationRepository
   ) {}
 
   /** Строки очереди пишутся одной пачкой (at-least-once). */
@@ -49,12 +81,17 @@ export class NotificationService {
 
     const recipients = Array.isArray(input.to) ? input.to : [input.to];
     const rows: NotificationOutboxCreate[] = [];
+    const sourcesCache = new Map<string, CooperativeNameSources>();
 
     for (const recipient of recipients) {
+      const sanitizedPayload = await this.sanitizeCoopNameFields(input, recipient, sourcesCache);
+      const normalizedInput: InnerNotifyInput =
+        sanitizedPayload === input.payload ? input : { ...input, payload: sanitizedPayload };
+
       for (const channel of channels) {
         // email-канал требует подтверждённого адреса (gate); иначе строку не плодим.
         if (channel === NotificationChannel.EMAIL && !recipient.email) continue;
-        rows.push(this.buildRow(input, recipient, channel));
+        rows.push(this.buildRow(normalizedInput, recipient, channel));
       }
     }
 
@@ -64,6 +101,112 @@ export class NotificationService {
     // возвращаются ключи только реально вставленных.
     const outboxIds = await this.outboxRepository.insertIgnoringDuplicates(rows);
     return { acknowledged: true, outboxIds };
+  }
+
+  /**
+   * Защита от утечки технического `coopname` в тексты пользовательских уведомлений.
+   *
+   * Любой отправитель (ядро, встроенное расширение, внешнее приложение каталога или
+   * внешний биллинг) может передать `coopname` вместо официального наименования
+   * кооператива (или пустую строку). Центр уведомлений подменяет такие значения на
+   * официальное наименование из реквизитов/карточки организации; если оно недоступно —
+   * очищает поле, чтобы техническое имя аккаунта не попадало в письмо.
+   */
+  private async sanitizeCoopNameFields(
+    input: InnerNotifyInput,
+    recipient: InnerNotifyRecipient,
+    sourcesCache: Map<string, CooperativeNameSources>
+  ): Promise<Record<string, unknown> | undefined> {
+    const rawPayload = input.payload;
+    if (!rawPayload || typeof rawPayload !== 'object') return rawPayload;
+
+    let next: Record<string, unknown> | null = null;
+    const setField = (key: string, value: string): void => {
+      if (!next) next = { ...rawPayload };
+      next[key] = value;
+    };
+
+    for (const field of COOP_DISPLAY_NAME_FIELDS) {
+      await this.sanitizeDisplayField(input, recipient, rawPayload, field, sourcesCache, setField);
+    }
+
+    await this.sanitizeNameParts(input.coopname, rawPayload, sourcesCache, setField);
+
+    return next ?? rawPayload;
+  }
+
+  private async sanitizeDisplayField(
+    input: InnerNotifyInput,
+    recipient: InnerNotifyRecipient,
+    rawPayload: Record<string, unknown>,
+    field: (typeof COOP_DISPLAY_NAME_FIELDS)[number],
+    sourcesCache: Map<string, CooperativeNameSources>,
+    setField: (key: string, value: string) => void
+  ): Promise<void> {
+    if (!(field in rawPayload)) return;
+    const rawValue = typeof rawPayload[field] === 'string' ? rawPayload[field] : '';
+    const targetCoop = this.targetCoopForDisplayField(input, recipient, field, rawValue);
+    if (!targetCoop) return;
+
+    const sources = await this.loadCoopNameSources(targetCoop, targetCoop === input.coopname, sourcesCache);
+    const resolved = resolveCooperativeDisplayName(targetCoop, sources);
+    if (resolved !== rawValue) setField(field, resolved);
+  }
+
+  private targetCoopForDisplayField(
+    input: InnerNotifyInput,
+    recipient: InnerNotifyRecipient,
+    field: (typeof COOP_DISPLAY_NAME_FIELDS)[number],
+    rawValue: string
+  ): string | null {
+    const trimmed = rawValue.trim();
+    const matchesOwn = trimmed.toLowerCase() === input.coopname.trim().toLowerCase();
+    const matchesRecipient =
+      Boolean(recipient.username) &&
+      field !== 'coopShortName' &&
+      trimmed.toLowerCase() === recipient.username!.trim().toLowerCase();
+
+    if (trimmed && !matchesOwn && !matchesRecipient) return null;
+    const useRecipient = (HUB_COOP_TARGET_WORKFLOWS.has(input.workflowId) || matchesRecipient) && recipient.username;
+    return useRecipient ? recipient.username! : input.coopname;
+  }
+
+  private async sanitizeNameParts(
+    coopname: string,
+    rawPayload: Record<string, unknown>,
+    sourcesCache: Map<string, CooperativeNameSources>,
+    setField: (key: string, value: string) => void
+  ): Promise<void> {
+    if (!('short_abbr' in rawPayload) || !('name' in rawPayload)) return;
+    const rawName = typeof rawPayload.name === 'string' ? rawPayload.name : '';
+    if (isOfficialCoopName(rawName, coopname)) return;
+
+    const rawAbbr = typeof rawPayload.short_abbr === 'string' ? rawPayload.short_abbr : '';
+    const sources = await this.loadCoopNameSources(coopname, true, sourcesCache);
+    const parts = resolveCooperativeNameParts(coopname, sources);
+    if (parts.short_abbr !== rawAbbr) setField('short_abbr', parts.short_abbr);
+    if (parts.name !== rawName) setField('name', parts.name);
+  }
+
+  private async loadCoopNameSources(
+    coopname: string,
+    includeOwnVars: boolean,
+    cache: Map<string, CooperativeNameSources>
+  ): Promise<CooperativeNameSources> {
+    const cacheKey = `${coopname}:${includeOwnVars ? '1' : '0'}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
+    const [organization, vars] = await Promise.all([
+      this.organizationRepository
+        ? this.organizationRepository.findByUsername(coopname).catch(() => null)
+        : Promise.resolve(null),
+      includeOwnVars && this.varsRepository ? this.varsRepository.get().catch(() => null) : Promise.resolve(null),
+    ]);
+
+    const sources: CooperativeNameSources = { organization, vars };
+    cache.set(cacheKey, sources);
+    return sources;
   }
 
   /** Каналы доставки типа уведомления из каталога (steps[].type), только активные в MVP, без дублей. */

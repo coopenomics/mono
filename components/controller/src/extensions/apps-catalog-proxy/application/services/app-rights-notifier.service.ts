@@ -30,8 +30,10 @@ export class AppRightsNotifierService {
         this.logger.warn(`запрос прав ${packageId}: председатель не найден, уведомление не отправлено`);
         return;
       }
+      const rawCoopName = (await this.account.getDisplayName(coopname).catch(() => '')).trim();
+      const coopShortName = rawCoopName && rawCoopName.toLowerCase() !== coopname.toLowerCase() ? rawCoopName : '';
       const payload: Workflows.AppRightsRequested.IPayload = {
-        coopShortName: await this.account.getDisplayName(coopname).catch(() => coopname),
+        coopShortName,
         appTitle: catalogAppTitle(packageId),
         appUrl: `${frontendUrl}/${coopname}/apps/app/${encodeURIComponent(packageId)}`,
       };

@@ -74,4 +74,42 @@ describe('BlockchainActionHistoryService', () => {
 
     expect(findMany).toHaveBeenCalledWith({ account: 'soviet', name: 'newlink' }, 1, 10);
   });
+
+  it('findLast использует быстрый метод репозитория без COUNT(*), когда он реализован', async () => {
+    const repoFindLast = jest.fn().mockResolvedValue({ account: 'soviet', name: 'newdecision', block_num: 42 });
+    const fastService = new BlockchainActionHistoryService({ findMany, findLast: repoFindLast } as any);
+
+    const action = await fastService.findLast({ account: 'soviet', name: 'newdecision' });
+
+    expect(action).toMatchObject({ account: 'soviet', name: 'newdecision', block_num: 42 });
+    expect(repoFindLast).toHaveBeenCalledWith({ account: 'soviet', name: 'newdecision' });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('фолбэк findByPackages дедуплицирует хэши без учёта регистра, отбрасывает пустые и сортирует по block_num/global_sequence DESC', async () => {
+    findMany.mockImplementation(async (filter: any) => {
+      if (filter.data.package === 'AAA') {
+        return {
+          results: [
+            { block_num: 10, global_sequence: '100', data: { package: 'AAA' } },
+            { block_num: 20, global_sequence: '201', data: { package: 'AAA' } },
+          ],
+          page: 1,
+          limit: 1000,
+          total: 2,
+        };
+      }
+      return {
+        results: [{ block_num: 20, global_sequence: '205', data: { package: 'BBB' } }],
+        page: 1,
+        limit: 1000,
+        total: 1,
+      };
+    });
+
+    const rows = await service.findByPackages('soviet', 'newact', ['aaa', 'AAA', '', 'bbb']);
+
+    expect(findMany).toHaveBeenCalledTimes(2);
+    expect(rows.map((r: any) => r.global_sequence)).toEqual(['205', '201', '100']);
+  });
 });

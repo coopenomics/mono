@@ -10,20 +10,26 @@ BaseButton(
   template(#icon-left)
     q-icon(name='arrow_upward', size='18px')
   | {{ short ? $t('wallet.depositButton.submitLabel') : $t('wallet.depositButton.buttonLabel') }}
-q-btn(
+BaseButton(
+  v-else-if='canContribute && micro',
+  variant='ghost',
+  size='sm',
+  icon-only,
+  :aria-label='$t("wallet.depositButton.submitLabel")',
+  @click='openDialog'
+)
+  template(#icon-left)
+    q-icon(name='arrow_upward', size='18px')
+  template(#menu)
+    q-tooltip {{ $t('wallet.depositButton.submitLabel') }}
+BaseButton(
   v-else-if='canContribute',
-  @click='openDialog',
-  :color='micro ? "accent" : "primary"',
-  :flat='micro',
-  :outline='Boolean(label) && !primary',
-  :no-caps='Boolean(label)',
-  :dense='micro',
-  :size='micro || (label && !primary) ? "sm" : undefined'
+  :variant='primary ? "primary" : "secondary"',
+  :size='primary ? "md" : "sm"',
+  @click='openDialog'
 )
   //- С подписью кнопка стоит внутри чужой формы (например, запись на курс) и называет действие словами.
-  span(v-if='label') {{ label }}
-  q-icon(v-else, name='arrow_upward')
-  q-tooltip(v-if='micro') {{ $t('wallet.depositButton.submitLabel') }}
+  | {{ label }}
 
 
 BaseDialog(
@@ -80,7 +86,8 @@ BaseDialog(
   )
 </template>
 
-<script setup lang="ts">import { t } from 'src/shared/i18n';
+<script setup lang="ts">
+import { t } from 'src/shared/i18n';
 
 interface Props {
   micro?: boolean;
