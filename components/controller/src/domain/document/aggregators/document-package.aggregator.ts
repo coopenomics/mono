@@ -5,7 +5,7 @@ import { AccountDomainService, ACCOUNT_DOMAIN_SERVICE } from '~/domain/account/s
 import { Cooperative } from 'cooptypes';
 import type { DocumentPackageAggregateDomainInterface } from '../interfaces/document-package-aggregate-domain.interface';
 import { DocumentPackageV0Aggregator } from './document-package-v0.aggregator';
-import { DocumentPackageV1Aggregator } from './document-package-v1.aggregator';
+import { DocumentPackageV1Aggregator, type DocumentPackageBatchContext } from './document-package-v1.aggregator';
 import { DocumentPackageUtils } from './document-package-utils.aggregator';
 
 @Injectable()
@@ -25,10 +25,12 @@ export class DocumentPackageAggregator {
    * Создает агрегат пакета документов из блокчейн-действия
    * Определяет версию документа и делегирует обработку соответствующему агрегатору
    * @param rawAction Блокчейн-действие
+   * @param context Опциональный батч-контекст предзагруженных действий и кэша аккаунтов
    * @returns Агрегат пакета документов
    */
   async buildDocumentPackageAggregate(
-    rawAction: Cooperative.Blockchain.IAction
+    rawAction: Cooperative.Blockchain.IAction,
+    context?: DocumentPackageBatchContext
   ): Promise<DocumentPackageAggregateDomainInterface> {
     // Определяем версию документа
     const docVersion = this.determineDocumentVersion(rawAction);
@@ -39,7 +41,7 @@ export class DocumentPackageAggregator {
       return this.documentPackageV0Aggregator.buildDocumentPackageAggregateV0(rawAction);
     } else {
       // Новый формат
-      return this.documentPackageV1Aggregator.buildDocumentPackageAggregateV1(rawAction);
+      return this.documentPackageV1Aggregator.buildDocumentPackageAggregateV1(rawAction, context);
     }
   }
 

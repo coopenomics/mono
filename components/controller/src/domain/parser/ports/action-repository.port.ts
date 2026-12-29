@@ -23,6 +23,16 @@ export interface ActionRepositoryPort {
   ): Promise<PaginatedResultDomainInterface<ActionDomainInterface>>;
 
   /**
+   * Последнее действие под фильтр без подсчёта общего числа строк
+   */
+  findLast?(filter: ActionFilterDomainInterface): Promise<ActionDomainInterface | null>;
+
+  /**
+   * Пакетная выборка действий по списку хэшей пакетов (`data->>'package'`), от свежих блоков к старым
+   */
+  findByPackages?(account: string, name: string, packages: string[]): Promise<ActionDomainInterface[]>;
+
+  /**
    * Получение действия по ID
    */
   findById(id: string): Promise<ActionDomainInterface | null>;

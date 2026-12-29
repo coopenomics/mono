@@ -8,7 +8,7 @@
     :is-voted-for='isVotedFor',
     :is-voted-against='isVotedAgainst',
     :is-voted-any='isVotedAny',
-    :processing-decisions='processingDecisions',
+    :processing-actions='processingActions',
     @authorize='onAuthorizeDecision',
     @decline='onDeclineDecision',
     @vote-for='onVoteFor',
@@ -20,22 +20,16 @@
 import { onMounted } from 'vue';
 import { useSessionStore } from 'src/entities/Session';
 import { CreateProjectButton } from 'src/features/Decision/CreateProject';
-import { RefreshAgendaButton } from 'src/features/Decision/RefreshAgenda';
 import { useAgendaBoard } from 'src/processes/process-decisions/agenda-board';
 import { QuestionsTable } from 'src/widgets/Questions';
 import { useHeaderActions } from 'src/shared/hooks';
 
 const session = useSessionStore();
 
-// Инжектим кнопки повестки в заголовок: обновление слева от создания решения.
+// Инжектим кнопку создания решения в заголовок повестки.
 const { registerAction } = useHeaderActions();
 
 onMounted(() => {
-  registerAction({
-    id: 'refresh-agenda',
-    component: RefreshAgendaButton,
-    order: 0,
-  });
   registerAction({
     id: 'create-project',
     component: CreateProjectButton,
@@ -48,7 +42,7 @@ onMounted(() => {
 const {
   decisions,
   loading,
-  processingDecisions,
+  processingActions,
   isVotedFor,
   isVotedAgainst,
   isVotedAny,
@@ -62,10 +56,8 @@ const {
 
 void load();
 
-// Опроса по таймеру здесь нет: один ответ повестки — пакет документов по
-// каждому решению (около 200 КБ), и перечитывать его раз в 10 секунд незачем
-// (C28-41). Список перечитывается только по факту изменения — ленте цепи, —
-// после своего действия и по кнопке «Обновить» в шапке (C28-83).
+// Опроса по таймеру здесь нет: повестка перечитывается по факту изменения —
+// через WebSocket-канал ленты цепи — и сразу после своего действия (FF5-3).
 </script>
 
 <style lang="scss" scoped>

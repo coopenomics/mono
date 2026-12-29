@@ -2556,6 +2556,9 @@ export const AllTypesProps: Record<string,any> = {
 			filters:"ActionFiltersInput",
 			pagination:"PaginationInput"
 		},
+		getAgendaItem:{
+
+		},
 		getBillingSummary:{
 
 		},
@@ -7453,6 +7456,8 @@ export const ReturnTypes: Record<string,any> = {
 		getActions:"PaginatedActionsPaginationResult",
 		getAddressLookupCountries:"String",
 		getAgenda:"AgendaWithDocuments",
+		getAgendaItem:"AgendaWithDocuments",
+		getAgendaUnvotedCount:"Int",
 		getAssignableRoles:"AssignableRole",
 		getAvailableReports:"AvailableReport",
 		getBillingSummary:"BillingSummary",

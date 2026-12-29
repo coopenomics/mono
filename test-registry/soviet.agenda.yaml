@@ -9,12 +9,23 @@ title: "Совет — вопрос повестки, его сведения о
 sources:
   backend:
     - components/controller/src/application/agenda/services/agenda-notification.service.ts
+    - components/controller/src/application/agenda/interactors/agenda.interactor.ts
+    - components/controller/src/application/agenda/services/agenda.service.ts
+    - components/controller/src/application/agenda/resolvers/agenda.resolver.ts
+    - components/controller/src/domain/account/services/account-domain.service.ts
+    - components/controller/src/domain/document/aggregators/document-package-v1.aggregator.ts
+    - components/controller/src/domain/document/aggregators/document-package.aggregator.ts
+    - components/controller/src/domain/document/aggregators/document.aggregator.ts
+    - components/controller/src/domain/parser/ports/action-repository.port.ts
+    - components/controller/src/domain/parser/services/blockchain-action-history.service.ts
+    - components/controller/src/infrastructure/database/kysely/repositories/blockchain-action.kysely-repository.ts
   ui:
     - components/desktop/src/widgets/Questions/**
     - components/desktop/src/pages/Cooperative/AgendaQuestion/**
     - components/desktop/src/pages/Cooperative/ListOfAgenda/**
     - components/desktop/src/processes/process-decisions/agenda-board.ts
     - components/desktop/src/entities/Agenda/model/store.ts
+    - components/desktop/extensions/soviet/install.ts
 
 cases:
   - id: sov.agenda.happy.01
@@ -89,3 +100,31 @@ cases:
       затирает свежий список
     test: components/desktop/test/unit/agenda-store.test.ts
     status: written   # прогон — CI на полигоне ci/tests
+
+  - id: sov.agenda.perf.01
+    level: backend
+    kind: happy
+    scenario: >
+      Загрузка одного вопроса повестки по decision_id и подсчёт числа вопросов без
+      голоса члена совета для бейджа меню; загрузка приватного аккаунта и ФИО без
+      лишних RPC к цепи
+    expect: >
+      getAgendaItem читает одну строку decisions по первичному ключу,
+      getAgendaUnvotedCount считает непроголосованные без сборки документов,
+      getPrivateAccount/getDisplayName не вызывают getUserAccount/getBlockchainAccount/getParticipantAccount
+    test: components/controller/src/application/agenda/interactors/agenda.interactor.spec.ts
+    external: unreachable
+    external_reason: "отсутствие лишних внутренних RPC и чтение одной строки таблицы проверяются модульными тестами"
+    status: written
+
+  - id: sov.agenda.ui.actions
+    level: ui
+    kind: side
+    scenario: >
+      Член совета или председатель нажимает кнопку голоса или утверждения по вопросу,
+      поступают сигналы ленты по конкретному вопросу; повторный клик во время обработки
+    expect: >
+      повторный клик по тому же вопросу блокируется, состояние обработки сбрасывается
+      в finally, сигналы soviet::decisions обновляют точечно только затронутый пункт
+    test: components/desktop/test/unit/agenda-board.test.ts
+    status: written

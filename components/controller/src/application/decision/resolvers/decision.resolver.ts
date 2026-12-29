@@ -1,7 +1,14 @@
 import { Resolver, Mutation, Args } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { GqlJwtAuthGuard, TransactionDTO, RequireRight, RightsGuard, CurrentUser } from '@coopenomics/extension-kit';
+import {
+  GqlJwtAuthGuard,
+  TransactionDTO,
+  RequireRight,
+  RightsGuard,
+  CurrentUser,
+  DOCUMENT_GENERATION_THROTTLE,
+} from '@coopenomics/extension-kit';
 import type { IMonoAccount } from '@coopenomics/innercoop';
 import { DecisionService } from '../services/decision.service';
 import { AuthorizeDecisionInputDTO } from '../dto/authorize-decision-input.dto';
@@ -15,7 +22,9 @@ export class DecisionResolver {
     name: 'authorizeDecision',
     description: 'Утвердить и исполнить решение совета',
   })
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  // Председатель утверждает пакеты по 20–50 решений подряд: порог 60/мин (как у
+  // генерации документов) сохраняет защиту от флуда и не стопорит разбор повестки.
+  @Throttle(DOCUMENT_GENERATION_THROTTLE)
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('Decision', 'authorize')
   async authorizeDecision(
@@ -28,7 +37,7 @@ export class DecisionResolver {
     name: 'declineDecision',
     description: 'Отклонить решение совета по отрицательному консенсусу (большинство голосов против); председатель может пояснить отказ',
   })
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle(DOCUMENT_GENERATION_THROTTLE)
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('Decision', 'authorize')
   async declineDecision(

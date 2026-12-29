@@ -15,6 +15,13 @@ import {
   USER_CERTIFICATE_DOMAIN_SERVICE,
 } from '~/domain/user/services/user-certificate-domain.service';
 
+export interface BuildDocumentAggregateOptions {
+  /** Уже прочитанный документ из хранилища (исключает повторное чтение BYTEA/HTML). */
+  preloadedDocument?: DocumentDomainEntity | null;
+  /** Кэшированный загрузчик приватного аккаунта в рамках одного пакетного запроса. */
+  getPrivateAccount?: (username: string) => Promise<any>;
+}
+
 @Injectable()
 export class DocumentAggregator {
   constructor(
@@ -26,12 +33,16 @@ export class DocumentAggregator {
   private readonly EMPTY_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
   /**
-   * Создает агрегатор документов на основе полного документа и подписанного документа
+   * Создает агрегат документов на основе полного документа и подписанного документа
    * Автоматически извлекает подписанта на основе username из документа
    * @param signedDoc Подписанный документ (метаинформация) в новом формате
+   * @param options Опционально: предзагруженный документ и кэшированный загрузчик аккаунтов
    * @returns Агрегатор документов
    */
-  public async buildDocumentAggregate(signedDoc: ISignedDocument): Promise<DocumentDomainAggregate | null> {
+  public async buildDocumentAggregate(
+    signedDoc: ISignedDocument,
+    options?: BuildDocumentAggregateOptions
+  ): Promise<DocumentDomainAggregate | null> {
     // Получаем полный документ по хешу
     if (signedDoc.doc_hash === this.EMPTY_HASH) return null;
 
@@ -39,40 +50,42 @@ export class DocumentAggregator {
     // одно тело (doc_hash) может иметь несколько версий черновика с разным
     // meta.block_num. Второй подписант обязан re-sign'ить ровно ту версию,
     // которую подписал первый, иначе meta_hash не сойдётся.
-    const document = await this.getDocumentByHash(
-      signedDoc.doc_hash,
-      typeof signedDoc.meta?.block_num === 'number' ? signedDoc.meta.block_num : undefined,
-      signedDoc.meta
-    );
+    const document =
+      options?.preloadedDocument !== undefined
+        ? options.preloadedDocument
+        : await this.getDocumentByHash(
+            signedDoc.doc_hash,
+            typeof signedDoc.meta?.block_num === 'number' ? signedDoc.meta.block_num : undefined,
+            signedDoc.meta
+          );
 
-    // Массив для хранения информации о подписантах
-    const signatureInfos: IExtendedSignatureInfo[] = [];
+    if (!document) return null;
 
-    // Если есть хотя бы одна подпись
-    if (signedDoc.signatures && signedDoc.signatures.length > 0) {
-      for (const signature of signedDoc.signatures) {
-        // Получаем данные подписанта на основе signer из подписи
-        const signer = await this.accountDomainService.getPrivateAccount(signature.signer);
+    const loadPrivateAccount =
+      options?.getPrivateAccount ?? ((username: string) => this.accountDomainService.getPrivateAccount(username));
 
-        // Создаем сертификат подписанта из полной информации
-        const signerCertificate = this.userCertificateService.createCertificateFromUserData(signer);
+    // Загружаем данные всех подписантов параллельно
+    const signatureInfos: IExtendedSignatureInfo[] =
+      signedDoc.signatures && signedDoc.signatures.length > 0
+        ? await Promise.all(
+            signedDoc.signatures.map(async (signature) => {
+              const signer = await loadPrivateAccount(signature.signer);
+              const signerCertificate = this.userCertificateService.createCertificateFromUserData(signer);
 
-        // Формируем объект информации о подписи
-        const signatureInfo: IExtendedSignatureInfo = {
-          id: signature.id,
-          signed_hash: signature.signed_hash,
-          signer: signature.signer,
-          public_key: signature.public_key,
-          signature: signature.signature,
-          signed_at: signature.signed_at,
-          is_valid: Classes.Document.validateSignature(signature),
-          signer_certificate: signerCertificate,
-          meta: signature.meta,
-        };
-
-        signatureInfos.push(signatureInfo);
-      }
-    }
+              return {
+                id: signature.id,
+                signed_hash: signature.signed_hash,
+                signer: signature.signer,
+                public_key: signature.public_key,
+                signature: signature.signature,
+                signed_at: signature.signed_at,
+                is_valid: Classes.Document.validateSignature(signature),
+                signer_certificate: signerCertificate,
+                meta: signature.meta,
+              };
+            })
+          )
+        : [];
 
     // Формируем документ в соответствии с интерфейсом IExtendedSignedDocument
     const extendedDoc: IExtendedSignedDocument = {
@@ -83,8 +96,6 @@ export class DocumentAggregator {
       meta: signedDoc.meta,
       signatures: signatureInfos,
     };
-
-    if (!document) return null;
 
     return new DocumentDomainAggregate(signedDoc.hash, extendedDoc, document);
   }

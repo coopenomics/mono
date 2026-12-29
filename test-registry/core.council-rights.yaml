@@ -22,6 +22,11 @@ title: Ядро, совет — права собраний, решений, п�
 # документов стола совета добавлена вкладка «Доверенности» — маршрут
 # document-powers-of-attorney под правом KuAuthority:read:all из таблицы прав
 # кооперативного участка. Права прежних маршрутов совета не менялись.
+#
+# Правка 29.12.2026 (FF5-3, оптимизация стола совета): добавлены запросы
+# getAgendaItem и getAgendaUnvotedCount под тем же правом Agenda:read; бейдж
+# пункта «Повестка» в soviet/install.ts переведён на getAgendaUnvotedCount.
+# Матрица прав и набор случаев не менялись.
 sources:
   backend:
     - components/controller/src/application/rights/**
