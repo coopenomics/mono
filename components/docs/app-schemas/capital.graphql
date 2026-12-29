@@ -639,6 +639,9 @@ type CapitalProjectPermissions {
   """Может ли архивировать и возвращать проект или компонент из архива"""
   can_archive_project: Boolean!
 
+  """Может ли перенести компонент в другой родительский проект"""
+  can_move_component: Boolean!
+
   """Может ли создавать требования к проекту"""
   can_create_requirement: Boolean!
 
@@ -1417,6 +1420,23 @@ enum CapitalRepositoryReleaseGateCode {
   AMBIGUOUS_ACTIVE_COMPONENTS
 }
 
+type CapitalVersionedRepository {
+  """Канонический URL репозитория"""
+  repository_url: String!
+
+  """Числовой ID активного компонента Благороста"""
+  component_id: Int
+
+  """Название компонента Благороста"""
+  component_title: String
+
+  """Статус компонента"""
+  component_status: String
+
+  """Юридическая версия компонента (X.Y)"""
+  legal_version: String
+}
+
 """Редакция содержимого проекта/задачи/артефакта (без тела)"""
 type CapitalContentRevisionSummary {
   """Тип сущности"""
@@ -1649,6 +1669,39 @@ enum CapitalBlagorostShareSegmentKind {
   OTHER_RID
 }
 
+"""Строка расшифровки фактического остатка кошелька Благорост по ролям"""
+type CapitalBlagorostRoleSegment {
+  """Уникальный ключ роли"""
+  key: String!
+
+  """Роль или вид начисления"""
+  kind: CapitalBlagorostRoleKind!
+
+  """Название роли"""
+  label: String!
+
+  """Сумма в формате актива цепи"""
+  amount: String!
+
+  """Числовое значение суммы"""
+  amount_value: Float!
+
+  """Доля строки внутри остатка кошелька пайщика (%)"""
+  share_of_user_percent: Float!
+}
+
+"""Роль или вид начисления в фактическом остатке кошелька Благорост"""
+enum CapitalBlagorostRoleKind {
+  AUTHOR
+  CREATOR
+  INVESTOR
+  COORDINATOR
+  PROPERTOR
+  VOTING
+  CONTRIBUTOR
+  OTHER
+}
+
 """
 Структура доли пайщика в объекте авторских прав по проектам и видам взносов
 """
@@ -1682,6 +1735,11 @@ type CapitalBlagorostShareBreakdown {
 
   """Сегменты доли пайщика по проектам и видам взносов"""
   segments: [CapitalBlagorostShareSegment!]!
+
+  """
+  Расшифровка фактического остатка кошелька по ролям и видам начислений; сумма строк равна user_total
+  """
+  role_segments: [CapitalBlagorostRoleSegment!]!
 }
 
 type CapitalProgramWallet {
@@ -2977,6 +3035,27 @@ enum CapitalExpenseProposalState {
   UNDEFINED
 }
 
+"""Результат переноса компонента в другой родительский проект"""
+type CapitalMoveComponentResult {
+  """Перенесённый компонент (для кооперативного — созданный с новым хэшем)"""
+  component: CapitalProject!
+
+  """Прежний хэш компонента до переноса"""
+  previous_project_hash: String!
+
+  """Количество перевыпущенных приглашений команде компонента"""
+  invitations_created: Int!
+
+  """Количество перенесённых задач"""
+  moved_issues_count: Int!
+
+  """Количество перенесённых артефактов (требований)"""
+  moved_stories_count: Int!
+
+  """Количество перенесённых метрик компонента"""
+  moved_metrics_count: Int!
+}
+
 """Паевой взнос имуществом в программу «Благорост»"""
 type CapitalProgramProperty {
   """Внутренний ID базы данных"""
@@ -3810,6 +3889,11 @@ type Query {
   Открытая программная проверка соответствия версии релиза (X.Y.Z) юридической версии активного компонента
   """
   capitalVerifyRepositoryReleaseVersion(data: CapitalVerifyRepositoryReleaseVersionInput!): CapitalRepositoryReleaseVersionVerdict!
+
+  """
+  Открытый read-only список репозиториев, привязанных к активным версионируемым компонентам Благороста
+  """
+  capitalVersionedRepositories: [CapitalVersionedRepository!]!
 
   """Получение проекта с полными отношениями по хешу проекта"""
   capitalProjectWithRelations(data: CapitalGetProjectWithRelationsInput!): CapitalProject
@@ -5201,6 +5285,11 @@ type Mutation {
   Финализация проекта в CAPITAL контракте после завершения всех конвертаций участников
   """
   capitalFinalizeProject(data: CapitalFinalizeProjectInput!): CapitalProject!
+
+  """
+  Перенос пустого компонента в другой родительский проект (для кооперативного — через пересоздание в цепи и автоматический перевыпуск приглашений)
+  """
+  capitalMoveComponent(data: CapitalMoveComponentInput!): CapitalMoveComponentResult!
 
   """Удаление проекта в CAPITAL контракте"""
   capitalDeleteProject(data: CapitalDeleteProjectInput!): Transaction!
@@ -6984,6 +7073,15 @@ input CapitalFinalizeProjectInput {
 
   """Хэш проекта для финализации"""
   project_hash: String!
+}
+
+"""Входные данные для переноса компонента в другой родительский проект"""
+input CapitalMoveComponentInput {
+  """Хэш переносимого компонента"""
+  project_hash: String!
+
+  """Хэш целевого родительского проекта"""
+  target_parent_hash: String!
 }
 
 input CapitalDeleteProjectInput {
