@@ -84,6 +84,30 @@ cases:
     external: unreachable
     external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
 
+  - id: platform.signing.document.break.04
+    level: backend
+    kind: break
+    scenario: >
+      в документе поле signatures передано не массивом
+    expect: >
+      проверка структуры отклоняет документ
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.document.break.05
+    level: backend
+    kind: break
+    scenario: >
+      номера подписей идут с пропуском или повторяются
+    expect: >
+      проверка структуры отклоняет документ
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
   - id: platform.signing.vote.happy.01
     level: backend
     kind: happy
@@ -115,6 +139,30 @@ cases:
       голос предъявлен по другому решению
     expect: >
       проверка хэша отказывает
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.vote.break.03
+    level: backend
+    kind: break
+    scenario: >
+      в голосе нечитаемое время подписи
+    expect: >
+      проверка подписи и хэша отклоняет голос
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
+
+  - id: platform.signing.vote.side.03
+    level: backend
+    kind: side
+    scenario: >
+      свежий голос проверяется на машине в часовом поясе западнее UTC
+    expect: >
+      проверка подписи и хэша принимает голос
     test: components/signing/src/index.test.ts
     status: written
     external: unreachable

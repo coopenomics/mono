@@ -75,6 +75,22 @@ describe('@coopenomics/signing: подпись документа', () => {
     expect(mismatch.differences.meta_hash).toBeDefined()
     expect(mismatch.differences.hash).toBeDefined()
   })
+
+  it('[platform.signing.document.break.04] список подписей не массивом — документ отклоняется', async () => {
+    const signed = await new Document(key()).signDocument(generated, 'ant')
+    expect(Document.validateDocument({ ...signed, signatures: {} as any })).toBe(false)
+  })
+
+  it('[platform.signing.document.break.05] пропуск или повтор номера подписи — документ отклоняется', async () => {
+    const first = await new Document(key()).signDocument(generated, 'ant')
+    const both = await new Document(key()).signDocument({ ...generated, meta: generated.meta }, 'voskhod', 2, [
+      { ...first, meta: generated.meta },
+    ])
+    const skipped = { ...both, signatures: [{ ...both.signatures[0], id: 0 }, { ...both.signatures[1], id: 2 }] }
+    expect(Document.validateDocument(skipped)).toBe(false)
+    const repeated = { ...both, signatures: [{ ...both.signatures[0], id: 1 }, { ...both.signatures[1], id: 1 }] }
+    expect(Document.validateDocument(repeated)).toBe(false)
+  })
 })
 
 describe('@coopenomics/signing: голос совета', () => {
@@ -95,5 +111,28 @@ describe('@coopenomics/signing: голос совета', () => {
   it('[platform.signing.vote.break.02] голос по другому решению не проходит проверку хэша', async () => {
     const vote = await new Vote(key()).voteFor('voskhod', 'ant', 7)
     expect(await Vote.validateVoteWithHashCheck({ ...vote, decision_id: 8 }, 'votefor')).toBe(false)
+  })
+
+  it('[platform.signing.vote.break.03] нечитаемое время подписи — голос отклоняется', async () => {
+    const vote = await new Vote(key()).voteFor('voskhod', 'ant', 7)
+    const broken = { ...vote, signed_at: 'not-a-date', signed_hash: vote.signed_hash }
+    expect(Vote.validateVote(broken)).toBe(false)
+    expect(await Vote.validateVoteWithHashCheck(broken, 'votefor')).toBe(false)
+  })
+
+  it('[platform.signing.vote.side.03] свежий голос проходит проверку в часовом поясе западнее UTC', async () => {
+    const previousTz = process.env.TZ
+    process.env.TZ = 'America/New_York'
+    try {
+      const vote = await new Vote(key()).voteFor('voskhod', 'ant', 7)
+      expect(Vote.validateVote(vote)).toBe(true)
+      expect(await Vote.validateVoteWithHashCheck(vote, 'votefor')).toBe(true)
+    }
+    finally {
+      if (previousTz === undefined)
+        delete process.env.TZ
+      else
+        process.env.TZ = previousTz
+    }
   })
 })
