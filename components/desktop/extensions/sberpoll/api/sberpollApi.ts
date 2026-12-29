@@ -75,7 +75,7 @@ async function resolveUnmatchedTransaction(
   return result;
 }
 
-export const api = {
+export const sberpollApi = {
   loadStatus,
   loadUnmatchedTransactions,
   configureCredentials,

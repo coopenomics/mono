@@ -157,6 +157,7 @@ export type MessageKey =
   | 'app.extensionsRegistry.sberpoll.description'
   | 'app.extensionsRegistry.sberpoll.tagPayments'
   | 'app.extensionsRegistry.sberpoll.title'
+  | 'app.extensionsRegistry.sberpoll.windowTitle'
   | 'app.extensionsRegistry.soviet.description'
   | 'app.extensionsRegistry.soviet.tagDesk'
   | 'app.extensionsRegistry.soviet.tagManagement'

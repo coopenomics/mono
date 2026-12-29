@@ -29,10 +29,10 @@
 - [x] 4.3 Создать `application/resolvers/sberpoll-admin.resolver.ts`: `sberpollStatus`, `sberpollUnmatchedTransactions`, `sberpollConfigureCredentials`, `sberpollUploadCertificate`, `sberpollTestConnection`, `sberpollTriggerSync`, `sberpollResolveUnmatchedTransaction` с проверкой ролей (`Chairman` для настроек, `Chairman`/`Member`/кассир для просмотра и разбора).
 - [x] 4.4 Перегенерировать схему и SDK (`generate-schema` → `generate-client` → сборка `@coopenomics/sdk`).
 
-## 5. Интерфейс в `components/desktop` (по канону `mono-canon`)
+## 5. Интерфейс в изолированном расширении `components/desktop/extensions/sberpoll` (`mono-canon`)
 
-- [x] 5.1 Создать экран настройки и диагностики `sberpoll` на столе председателя (`pug`, `@coopenomics/ui-kit`, `WalletCard` в `.wallet-grid`, `PageHint`, загрузка `.p12`, маскированные поля секретов, кнопки «Проверить подключение» и «Синхронизировать» с выбором даты, `useLiveReload`).
-- [x] 5.2 Создать вкладку/экран «Неразобранные поступления» на столе кассира/председателя (`BaseTable`, пагинация, диалог «Связать с платежом», действие «Игнорировать», `useLiveReload`).
+- [x] 5.1 Зарегистрировать собственный рабочий стол `sberpoll` в `extensions.registry.ts` (controller) и `extensions-registry.ts` (desktop), изолировав права `SberpollRights` строго на стол `sberpoll` (без правок `chairman` и `cashier`).
+- [x] 5.2 Создать изолированное расширение `components/desktop/extensions/sberpoll/` (`install.ts`, `i18n/`, `api/`, `model/`, `pages/SberpollPaymentsPage.vue` — «Реестр автоплатежей», `pages/SberpollSettingsPage.vue` — «Настройки подключения») по канону `mono-canon` с `WalletCard`, `PageHint`, `BaseTable`, `DetailsDrawer` и `useLiveReload`.
 
 ## 6. Тестирование и стендовая проверка с реальной выпиской
 

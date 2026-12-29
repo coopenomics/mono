@@ -1,7 +1,7 @@
 <template lang="pug">
-q-page.unmatched-page
-  PageHint(storage-key='cashier:sberpoll-unmatched:banner-dismissed')
-    | {{ $t('cashier.sberpollUnmatchedPage.hint') }}
+q-page.sberpoll-payments-page
+  PageHint(storage-key='sberpoll:payments-page:banner-dismissed')
+    | {{ $t('sberpoll.paymentsPage.hint') }}
 
   PageTabs(
     :tabs='tabs',
@@ -17,7 +17,7 @@ q-page.unmatched-page
         @click='onTriggerSync'
       )
         q-icon(name='sync', size='16px')
-        span.q-ml-xs {{ $t('cashier.sberpollUnmatchedPage.syncAction') }}
+        span.q-ml-xs {{ $t('sberpoll.paymentsPage.syncAction') }}
 
   BaseTable(
     v-if='firstLoad || items.length',
@@ -31,12 +31,12 @@ q-page.unmatched-page
     @row-click='openDrawer'
   )
     template(#cell-payer='{ row }')
-      .unmatched-page__primary {{ row.payerName || $t('cashier.sberpollUnmatchedPage.unknownPayer') }}
-      .unmatched-page__meta {{ row.payerInn ? $t('cashier.sberpollUnmatchedPage.innMeta', { inn: row.payerInn, date: formatDate(row.transactionDate) }) : formatDate(row.transactionDate) }}
+      .sberpoll-payments-page__primary {{ row.payerName || $t('sberpoll.paymentsPage.unknownPayer') }}
+      .sberpoll-payments-page__meta {{ row.payerInn ? $t('sberpoll.paymentsPage.innMeta', { inn: row.payerInn, date: formatDate(row.transactionDate) }) : formatDate(row.transactionDate) }}
     template(#cell-purpose='{ row }')
-      .unmatched-page__purpose {{ row.paymentPurpose || '—' }}
-      .unmatched-page__meta(v-if='row.extractedMarker')
-        | {{ $t('cashier.sberpollUnmatchedPage.markerMeta', { marker: row.extractedMarker }) }}
+      .sberpoll-payments-page__purpose {{ row.paymentPurpose || '—' }}
+      .sberpoll-payments-page__meta(v-if='row.extractedMarker')
+        | {{ $t('sberpoll.paymentsPage.markerMeta', { marker: row.extractedMarker }) }}
     template(#cell-amount='{ row }')
       span.t-mono {{ formatAmount(row.amount, row.currency) }}
     template(#cell-reason='{ row }')
@@ -44,20 +44,20 @@ q-page.unmatched-page
     template(#cell-status='{ row }')
       BaseBadge(:variant='statusVariant[row.status]') {{ statusLabel(row.status) }}
     template(#footer)
-      .unmatched-page__foot
-        span {{ $t('cashier.sberpollUnmatchedPage.rangeSummary', { shown: items.length, total: totalCount }) }}
+      .sberpoll-payments-page__foot
+        span {{ $t('sberpoll.paymentsPage.rangeSummary', { shown: items.length, total: totalCount }) }}
         BaseButton(
           v-if='hasMore',
           variant='secondary',
           size='sm',
           :loading='loading',
           @click='loadMore'
-        ) {{ $t('cashier.sberpollUnmatchedPage.loadMore') }}
+        ) {{ $t('sberpoll.paymentsPage.loadMore') }}
 
   EmptyState(
     v-else,
-    :title='$t("cashier.sberpollUnmatchedPage.emptyTitle")',
-    :body='$t("cashier.sberpollUnmatchedPage.emptyBody")'
+    :title='$t("sberpoll.paymentsPage.emptyTitle")',
+    :body='$t("sberpoll.paymentsPage.emptyBody")'
   )
     template(#icon)
       q-icon(name='account_balance', size='48px')
@@ -65,51 +65,51 @@ q-page.unmatched-page
   //- Правая панель подробностей и разбора поступления
   DetailsDrawer(
     v-model='drawerOpen',
-    :title='$t("cashier.sberpollUnmatchedPage.drawerTitle")'
+    :title='$t("sberpoll.paymentsPage.drawerTitle")'
   )
     template(v-if='selected')
-      .unmatched-drawer__hero
+      .sberpoll-drawer__hero
         .row.items-center.justify-between.q-mb-sm
           BaseBadge(:variant='statusVariant[selected.status]') {{ statusLabel(selected.status) }}
-          span.unmatched-drawer__date {{ formatDateTime(selected.transactionDate) }}
-        .unmatched-drawer__amount.t-mono {{ formatAmount(selected.amount, selected.currency) }}
-        .unmatched-drawer__sub {{ reasonLabel(selected.reasonCode) }}
+          span.sberpoll-drawer__date {{ formatDateTime(selected.transactionDate) }}
+        .sberpoll-drawer__amount.t-mono {{ formatAmount(selected.amount, selected.currency) }}
+        .sberpoll-drawer__sub {{ reasonLabel(selected.reasonCode) }}
 
-      .unmatched-drawer__section
-        DataRow(align='spread', :label='$t("cashier.sberpollUnmatchedPage.field.operationId")', :value='selected.operationId', mono)
-        DataRow(align='spread', :label='$t("cashier.sberpollUnmatchedPage.field.payer")', :value='selected.payerName || "—"')
-        DataRow(align='spread', :label='$t("cashier.sberpollUnmatchedPage.field.inn")', :value='selected.payerInn || "—"', mono)
-        DataRow(align='spread', :label='$t("cashier.sberpollUnmatchedPage.field.account")', :value='selected.accountNumber', mono)
+      .sberpoll-drawer__section
+        DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.operationId")', :value='selected.operationId', mono)
+        DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.payer")', :value='selected.payerName || "—"')
+        DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.inn")', :value='selected.payerInn || "—"', mono)
+        DataRow(align='spread', :label='$t("sberpoll.paymentsPage.field.account")', :value='selected.accountNumber', mono)
         DataRow(
           v-if='selected.extractedMarker',
           align='spread',
-          :label='$t("cashier.sberpollUnmatchedPage.field.marker")',
+          :label='$t("sberpoll.paymentsPage.field.marker")',
           :value='selected.extractedMarker',
           mono
         )
         DataRow(
           v-if='selected.resolvedBy',
           align='spread',
-          :label='$t("cashier.sberpollUnmatchedPage.field.resolvedBy")',
+          :label='$t("sberpoll.paymentsPage.field.resolvedBy")',
           :value='selected.resolvedBy'
         )
         DataRow(
           v-if='selected.resolvedAt',
           align='spread',
-          :label='$t("cashier.sberpollUnmatchedPage.field.resolvedAt")',
+          :label='$t("sberpoll.paymentsPage.field.resolvedAt")',
           :value='formatDateTime(selected.resolvedAt)'
         )
 
-      .unmatched-drawer__section
-        .unmatched-drawer__label {{ $t('cashier.sberpollUnmatchedPage.field.purpose') }}
-        .unmatched-drawer__purpose {{ selected.paymentPurpose || '—' }}
+      .sberpoll-drawer__section
+        .sberpoll-drawer__label {{ $t('sberpoll.paymentsPage.field.purpose') }}
+        .sberpoll-drawer__purpose {{ selected.paymentPurpose || '—' }}
 
-      .unmatched-drawer__actions(v-if='canResolve && selected.status === Zeus.SberpollUnmatchedStatus.OPEN')
+      .sberpoll-drawer__actions(v-if='canResolve && selected.status === Zeus.SberpollUnmatchedStatus.OPEN')
         BaseInput(
           v-model='linkPaymentHash',
           mono,
-          :label='$t("cashier.sberpollUnmatchedPage.linkPaymentHashLabel")',
-          :placeholder='$t("cashier.sberpollUnmatchedPage.linkPaymentHashPlaceholder")'
+          :label='$t("sberpoll.paymentsPage.linkPaymentHashLabel")',
+          :placeholder='$t("sberpoll.paymentsPage.linkPaymentHashPlaceholder")'
         )
         .row.q-gutter-sm.q-mt-sm
           BaseButton(
@@ -117,12 +117,12 @@ q-page.unmatched-page
             :loading='resolving',
             :disabled='!linkPaymentHash.trim()',
             @click='onLinkPayment'
-          ) {{ $t('cashier.sberpollUnmatchedPage.linkAction') }}
+          ) {{ $t('sberpoll.paymentsPage.linkAction') }}
           BaseButton(
             variant='secondary',
             :loading='resolving',
             @click='onIgnore'
-          ) {{ $t('cashier.sberpollUnmatchedPage.ignoreAction') }}
+          ) {{ $t('sberpoll.paymentsPage.ignoreAction') }}
 </template>
 
 <script setup lang="ts">
@@ -142,12 +142,12 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useDesktopStore } from 'src/entities/Desktop/model';
+import { sberpollApi } from '../api/sberpollApi';
 import {
-  api as sberpollApi,
   formatSberpollDate as formatDate,
   formatSberpollDateTime as formatDateTime,
-  type ISberpollUnmatchedItem,
-} from 'src/entities/Sberpoll';
+} from '../model/format';
+import type { ISberpollUnmatchedItem } from '../model/types';
 import { t } from '../i18n';
 
 type TabKey = 'all' | Zeus.SberpollUnmatchedStatus;
@@ -156,8 +156,8 @@ const PAGE_LIMIT = 30;
 const desktop = useDesktopStore();
 const { confirm } = useConfirm();
 
-const canSync = computed(() => desktop.hasGrant('cashier', 'Sberpoll:sync'));
-const canResolve = computed(() => desktop.hasGrant('cashier', 'Sberpoll:resolve'));
+const canSync = computed(() => desktop.hasGrant('sberpoll', 'Sberpoll:sync'));
+const canResolve = computed(() => desktop.hasGrant('sberpoll', 'Sberpoll:resolve'));
 
 const activeTab = ref<TabKey>(Zeus.SberpollUnmatchedStatus.OPEN);
 const items = ref<ISberpollUnmatchedItem[]>([]);
@@ -183,36 +183,36 @@ const statusVariant: Record<Zeus.SberpollUnmatchedStatus, BaseBadgeVariant> = {
 
 function statusLabel(status: Zeus.SberpollUnmatchedStatus): string {
   const map: Record<Zeus.SberpollUnmatchedStatus, string> = {
-    [Zeus.SberpollUnmatchedStatus.OPEN]: t('cashier.sberpollUnmatchedPage.status.open'),
-    [Zeus.SberpollUnmatchedStatus.RESOLVED]: t('cashier.sberpollUnmatchedPage.status.resolved'),
-    [Zeus.SberpollUnmatchedStatus.IGNORED]: t('cashier.sberpollUnmatchedPage.status.ignored'),
+    [Zeus.SberpollUnmatchedStatus.OPEN]: t('sberpoll.paymentsPage.status.open'),
+    [Zeus.SberpollUnmatchedStatus.RESOLVED]: t('sberpoll.paymentsPage.status.resolved'),
+    [Zeus.SberpollUnmatchedStatus.IGNORED]: t('sberpoll.paymentsPage.status.ignored'),
   };
   return map[status];
 }
 
 function reasonLabel(reason: Zeus.SberpollUnmatchedReasonCode): string {
   const map: Record<Zeus.SberpollUnmatchedReasonCode, string> = {
-    [Zeus.SberpollUnmatchedReasonCode.NO_MARKER]: t('cashier.sberpollUnmatchedPage.reason.noMarker'),
-    [Zeus.SberpollUnmatchedReasonCode.PAYMENT_NOT_FOUND]: t('cashier.sberpollUnmatchedPage.reason.paymentNotFound'),
-    [Zeus.SberpollUnmatchedReasonCode.AMOUNT_MISMATCH]: t('cashier.sberpollUnmatchedPage.reason.amountMismatch'),
-    [Zeus.SberpollUnmatchedReasonCode.CURRENCY_MISMATCH]: t('cashier.sberpollUnmatchedPage.reason.currencyMismatch'),
+    [Zeus.SberpollUnmatchedReasonCode.NO_MARKER]: t('sberpoll.paymentsPage.reason.noMarker'),
+    [Zeus.SberpollUnmatchedReasonCode.PAYMENT_NOT_FOUND]: t('sberpoll.paymentsPage.reason.paymentNotFound'),
+    [Zeus.SberpollUnmatchedReasonCode.AMOUNT_MISMATCH]: t('sberpoll.paymentsPage.reason.amountMismatch'),
+    [Zeus.SberpollUnmatchedReasonCode.CURRENCY_MISMATCH]: t('sberpoll.paymentsPage.reason.currencyMismatch'),
   };
   return map[reason];
 }
 
 const tabs = computed(() => [
-  { key: Zeus.SberpollUnmatchedStatus.OPEN, label: t('cashier.sberpollUnmatchedPage.status.open') },
-  { key: Zeus.SberpollUnmatchedStatus.RESOLVED, label: t('cashier.sberpollUnmatchedPage.status.resolved') },
-  { key: Zeus.SberpollUnmatchedStatus.IGNORED, label: t('cashier.sberpollUnmatchedPage.status.ignored') },
-  { key: 'all', label: t('cashier.sberpollUnmatchedPage.tab.all') },
+  { key: Zeus.SberpollUnmatchedStatus.OPEN, label: t('sberpoll.paymentsPage.status.open') },
+  { key: Zeus.SberpollUnmatchedStatus.RESOLVED, label: t('sberpoll.paymentsPage.status.resolved') },
+  { key: Zeus.SberpollUnmatchedStatus.IGNORED, label: t('sberpoll.paymentsPage.status.ignored') },
+  { key: 'all', label: t('sberpoll.paymentsPage.tab.all') },
 ]);
 
 const columns = computed<BaseTableColumn<ISberpollUnmatchedItem>[]>(() => [
-  { key: 'payer', label: t('cashier.sberpollUnmatchedPage.column.payer'), width: '210px' },
-  { key: 'purpose', label: t('cashier.sberpollUnmatchedPage.column.purpose') },
-  { key: 'amount', label: t('cashier.sberpollUnmatchedPage.column.amount'), width: '130px', numeric: true, nowrap: true },
-  { key: 'reason', label: t('cashier.sberpollUnmatchedPage.column.reason'), width: '180px' },
-  { key: 'status', label: t('cashier.sberpollUnmatchedPage.column.status'), width: '140px', nowrap: true },
+  { key: 'payer', label: t('sberpoll.paymentsPage.column.payer'), width: '210px' },
+  { key: 'purpose', label: t('sberpoll.paymentsPage.column.purpose') },
+  { key: 'amount', label: t('sberpoll.paymentsPage.column.amount'), width: '130px', numeric: true, nowrap: true },
+  { key: 'reason', label: t('sberpoll.paymentsPage.column.reason'), width: '180px' },
+  { key: 'status', label: t('sberpoll.paymentsPage.column.status'), width: '140px', nowrap: true },
 ]);
 
 function formatAmount(amount: number, currency: string): string {
@@ -269,7 +269,7 @@ async function onTriggerSync(): Promise<void> {
   try {
     const res = await sberpollApi.triggerSync();
     SuccessAlert(
-      t('cashier.sberpollUnmatchedPage.syncDone', {
+      t('sberpoll.paymentsPage.syncDone', {
         matched: res.matchedCount,
         unmatched: res.unmatchedCount,
       }),
@@ -293,7 +293,7 @@ async function onLinkPayment(): Promise<void> {
     });
     selected.value = updated;
     linkPaymentHash.value = '';
-    SuccessAlert(t('cashier.sberpollUnmatchedPage.linkedSuccess'));
+    SuccessAlert(t('sberpoll.paymentsPage.linkedSuccess'));
     await reload();
   } catch (err) {
     FailAlert(err);
@@ -305,9 +305,9 @@ async function onLinkPayment(): Promise<void> {
 async function onIgnore(): Promise<void> {
   if (!selected.value) return;
   const accepted = await confirm({
-    title: t('cashier.sberpollUnmatchedPage.ignoreConfirmTitle'),
-    message: t('cashier.sberpollUnmatchedPage.ignoreConfirmBody'),
-    confirmLabel: t('cashier.sberpollUnmatchedPage.ignoreAction'),
+    title: t('sberpoll.paymentsPage.ignoreConfirmTitle'),
+    message: t('sberpoll.paymentsPage.ignoreConfirmBody'),
+    confirmLabel: t('sberpoll.paymentsPage.ignoreAction'),
   });
   if (!accepted) return;
 
@@ -317,7 +317,7 @@ async function onIgnore(): Promise<void> {
       id: selected.value.id,
       action: Zeus.SberpollResolveUnmatchedAction.IGNORE,
     });
-    SuccessAlert(t('cashier.sberpollUnmatchedPage.ignoredSuccess'));
+    SuccessAlert(t('sberpoll.paymentsPage.ignoredSuccess'));
     await reload();
   } catch (err) {
     FailAlert(err);
@@ -328,7 +328,7 @@ async function onIgnore(): Promise<void> {
 </script>
 
 <style scoped lang="scss">
-.unmatched-page {
+.sberpoll-payments-page {
   background: var(--p-canvas);
   padding: var(--p-6);
   display: flex;
@@ -337,56 +337,56 @@ async function onIgnore(): Promise<void> {
 }
 
 @media (max-width: 768px) {
-  .unmatched-page {
+  .sberpoll-payments-page {
     padding: var(--p-4);
   }
 }
 
-.unmatched-page__primary {
+.sberpoll-payments-page__primary {
   font-weight: 500;
   color: var(--p-ink);
 }
 
-.unmatched-page__purpose {
+.sberpoll-payments-page__purpose {
   overflow-wrap: break-word;
 }
 
-.unmatched-page__meta {
+.sberpoll-payments-page__meta {
   margin-top: var(--p-1);
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
 }
 
-.unmatched-page__foot {
+.sberpoll-payments-page__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--p-3);
 }
 
-.unmatched-drawer__hero {
+.sberpoll-drawer__hero {
   padding-bottom: var(--p-4);
   border-bottom: 1px solid var(--p-line);
 }
 
-.unmatched-drawer__date {
+.sberpoll-drawer__date {
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
 }
 
-.unmatched-drawer__amount {
+.sberpoll-drawer__amount {
   font-size: var(--p-fs-h1);
   font-weight: 700;
   color: var(--p-ink);
 }
 
-.unmatched-drawer__sub {
+.sberpoll-drawer__sub {
   margin-top: var(--p-1);
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-2);
 }
 
-.unmatched-drawer__section {
+.sberpoll-drawer__section {
   padding: var(--p-4) 0;
   border-bottom: 1px solid var(--p-line);
   display: flex;
@@ -394,18 +394,18 @@ async function onIgnore(): Promise<void> {
   gap: var(--p-2);
 }
 
-.unmatched-drawer__label {
+.sberpoll-drawer__label {
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
 }
 
-.unmatched-drawer__purpose {
+.sberpoll-drawer__purpose {
   font-size: var(--p-fs-body);
   color: var(--p-ink);
   overflow-wrap: break-word;
 }
 
-.unmatched-drawer__actions {
+.sberpoll-drawer__actions {
   padding-top: var(--p-4);
   display: flex;
   flex-direction: column;

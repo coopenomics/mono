@@ -1,27 +1,27 @@
 <template lang="pug">
 q-page.sberpoll-page
   .sberpoll-page__content
-    PageHint(storage-key='chairman:sberpoll-settings:banner-dismissed')
-      | {{ $t('chairman.sberpollPage.hint') }}
+    PageHint(storage-key='sberpoll:settings-page:banner-dismissed')
+      | {{ $t('sberpoll.settingsPage.hint') }}
 
     //- Предупреждения безопасности и срока сертификата
     BaseBanner(v-if='status?.hasExcessiveScopes', variant='neg')
-      | {{ $t('chairman.sberpollPage.excessiveScopesWarning') }}
+      | {{ $t('sberpoll.settingsPage.excessiveScopesWarning') }}
 
     BaseBanner(v-if='certBannerVariant', :variant='certBannerVariant')
       | {{ certBannerText }}
 
     BaseBanner(v-if='status?.lastErrorCode', variant='warn')
-      | {{ $t('chairman.sberpollPage.lastErrorBanner', { code: status.lastErrorCode, date: formatDateTime(status.lastErrorAt) }) }}
+      | {{ $t('sberpoll.settingsPage.lastErrorBanner', { code: status.lastErrorCode, date: formatDateTime(status.lastErrorAt) }) }}
 
     //- Показатели состояния робота (строго WalletCard в .wallet-grid)
     .wallet-grid
       WalletCard(
         program='wallet',
         icon='account_balance',
-        :title='$t("chairman.sberpollPage.metric.connectionTitle")',
+        :title='$t("sberpoll.settingsPage.metric.connectionTitle")',
         :subtitle='connectionSubtitle',
-        :balance='status?.configured ? $t("chairman.sberpollPage.metric.connected") : $t("chairman.sberpollPage.metric.notConfigured")',
+        :balance='status?.configured ? $t("sberpoll.settingsPage.metric.connected") : $t("sberpoll.settingsPage.metric.notConfigured")',
         symbol='',
         :balance-label='envLabel',
         :loading='firstLoad'
@@ -29,131 +29,131 @@ q-page.sberpoll-page
       WalletCard(
         program='blagorost',
         icon='verified_user',
-        :title='$t("chairman.sberpollPage.metric.certificateTitle")',
-        :subtitle='status?.certificateSubjectCn || $t("chairman.sberpollPage.metric.certificateMissingSub")',
-        :balance='status?.p12ExpiresAt ? formatDate(status.p12ExpiresAt) : $t("chairman.sberpollPage.metric.certificateMissing")',
+        :title='$t("sberpoll.settingsPage.metric.certificateTitle")',
+        :subtitle='status?.certificateSubjectCn || $t("sberpoll.settingsPage.metric.certificateMissingSub")',
+        :balance='status?.p12ExpiresAt ? formatDate(status.p12ExpiresAt) : $t("sberpoll.settingsPage.metric.certificateMissing")',
         symbol='',
-        :balance-label='$t("chairman.sberpollPage.metric.certificateLabel")',
+        :balance-label='status?.p12ExpiresAt ? $t("sberpoll.settingsPage.metric.certificateLabel") : $t("sberpoll.settingsPage.metric.certificateRequired")',
         :loading='firstLoad'
       )
       WalletCard(
         program='generator',
         icon='sync',
-        :title='$t("chairman.sberpollPage.metric.lastSyncTitle")',
+        :title='$t("sberpoll.settingsPage.metric.lastSyncTitle")',
         :subtitle='lastNightlySubtitle',
-        :balance='status?.lastSuccessAt ? formatDateTime(status.lastSuccessAt) : $t("chairman.sberpollPage.metric.never")',
+        :balance='status?.lastSuccessAt ? formatDateTime(status.lastSuccessAt) : $t("sberpoll.settingsPage.metric.never")',
         symbol='',
-        :balance-label='$t("chairman.sberpollPage.metric.pollInterval", { minutes: status?.pollIntervalMinutes ?? 5 })',
+        :balance-label='$t("sberpoll.settingsPage.metric.pollInterval", { minutes: status?.pollIntervalMinutes ?? 5 })',
         :loading='firstLoad'
       )
       WalletCard(
         program='wallet',
         icon='receipt_long',
         clickable,
-        :title='$t("chairman.sberpollPage.metric.unmatchedTitle")',
-        :subtitle='$t("chairman.sberpollPage.metric.unmatchedSub")',
+        :title='$t("sberpoll.settingsPage.metric.unmatchedTitle")',
+        :subtitle='$t("sberpoll.settingsPage.metric.unmatchedSub")',
         :balance='String(status?.openUnmatchedCount ?? 0)',
         symbol='',
-        :balance-label='$t("chairman.sberpollPage.metric.openCountLabel")',
+        :balance-label='$t("sberpoll.settingsPage.metric.openCountLabel")',
         :loading='firstLoad',
-        @click='openUnmatched'
+        @click='openPaymentsRegistry'
       )
 
     //- Секция 1: Подключение и ключи Sber API (Read-Only)
     BaseCard.sberpoll-section
       .sberpoll-section__head
-        .sberpoll-section__title {{ $t('chairman.sberpollPage.credentialsSectionTitle') }}
-        .sberpoll-section__sub {{ $t('chairman.sberpollPage.credentialsSectionSub') }}
+        .sberpoll-section__title {{ $t('sberpoll.settingsPage.credentialsSectionTitle') }}
+        .sberpoll-section__sub {{ $t('sberpoll.settingsPage.credentialsSectionSub') }}
 
       .sberpoll-row
         .sberpoll-row__label
-          .sberpoll-row__name {{ $t('chairman.sberpollPage.envLabel') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.envHint') }}
+          .sberpoll-row__name {{ $t('sberpoll.settingsPage.envLabel') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.envHint') }}
         .sberpoll-row__control
           BaseSelect(v-model='form.env', :options='envOptions')
 
       .sberpoll-row
         .sberpoll-row__label
-          .sberpoll-row__name {{ $t('chairman.sberpollPage.accountNumberLabel') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.accountNumberHint') }}
+          .sberpoll-row__name {{ $t('sberpoll.settingsPage.accountNumberLabel') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.accountNumberHint') }}
         .sberpoll-row__control
           BaseInput(
             v-model='form.accountNumber',
             mono,
-            :placeholder='$t("chairman.sberpollPage.accountNumberPlaceholder")'
+            :placeholder='$t("sberpoll.settingsPage.accountNumberPlaceholder")'
           )
 
       .sberpoll-row
         .sberpoll-row__label
-          .sberpoll-row__name {{ $t('chairman.sberpollPage.pollIntervalLabel') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.pollIntervalHint') }}
+          .sberpoll-row__name {{ $t('sberpoll.settingsPage.pollIntervalLabel') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.pollIntervalHint') }}
         .sberpoll-row__control
           BaseInput(
             v-model.number='form.pollIntervalMinutes',
             type='number',
-            :suffix='$t("chairman.sberpollPage.minutesSuffix")'
+            :suffix='$t("sberpoll.settingsPage.minutesSuffix")'
           )
 
       .sberpoll-row
         .sberpoll-row__label
           .row.items-center.q-gutter-xs
-            span.sberpoll-row__name {{ $t('chairman.sberpollPage.clientIdLabel') }}
+            span.sberpoll-row__name {{ $t('sberpoll.settingsPage.clientIdLabel') }}
             BaseBadge(:variant='status?.hasClientId ? "pos" : "neutral"')
-              | {{ status?.hasClientId ? $t('chairman.sberpollPage.secretSet') : $t('chairman.sberpollPage.secretUnset') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.clientIdHint') }}
+              | {{ status?.hasClientId ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.clientIdHint') }}
         .sberpoll-row__control
           BaseInput(
             v-model='form.clientId',
             type='password',
-            :placeholder='status?.hasClientId ? $t("chairman.sberpollPage.secretReplacePlaceholder") : $t("chairman.sberpollPage.secretEnterPlaceholder")'
+            :placeholder='status?.hasClientId ? $t("sberpoll.settingsPage.secretReplacePlaceholder") : $t("sberpoll.settingsPage.secretEnterPlaceholder")'
           )
 
       .sberpoll-row
         .sberpoll-row__label
           .row.items-center.q-gutter-xs
-            span.sberpoll-row__name {{ $t('chairman.sberpollPage.clientSecretLabel') }}
+            span.sberpoll-row__name {{ $t('sberpoll.settingsPage.clientSecretLabel') }}
             BaseBadge(:variant='status?.hasClientSecret ? "pos" : "neutral"')
-              | {{ status?.hasClientSecret ? $t('chairman.sberpollPage.secretSet') : $t('chairman.sberpollPage.secretUnset') }}
+              | {{ status?.hasClientSecret ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
           .sberpoll-row__hint {{ secretRotationHint }}
         .sberpoll-row__control
           BaseInput(
             v-model='form.clientSecret',
             type='password',
-            :placeholder='status?.hasClientSecret ? $t("chairman.sberpollPage.secretReplacePlaceholder") : $t("chairman.sberpollPage.secretEnterPlaceholder")'
+            :placeholder='status?.hasClientSecret ? $t("sberpoll.settingsPage.secretReplacePlaceholder") : $t("sberpoll.settingsPage.secretEnterPlaceholder")'
           )
 
       .sberpoll-row
         .sberpoll-row__label
           .row.items-center.q-gutter-xs
-            span.sberpoll-row__name {{ $t('chairman.sberpollPage.accessTokenLabel') }}
+            span.sberpoll-row__name {{ $t('sberpoll.settingsPage.accessTokenLabel') }}
             BaseBadge(:variant='status?.hasAccessToken ? "pos" : "neutral"')
-              | {{ status?.hasAccessToken ? $t('chairman.sberpollPage.secretSet') : $t('chairman.sberpollPage.secretUnset') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.accessTokenHint') }}
+              | {{ status?.hasAccessToken ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.accessTokenHint') }}
         .sberpoll-row__control
           BaseInput(
             v-model='form.accessToken',
             type='password',
-            :placeholder='status?.hasAccessToken ? $t("chairman.sberpollPage.secretReplacePlaceholder") : $t("chairman.sberpollPage.secretEnterPlaceholder")'
+            :placeholder='status?.hasAccessToken ? $t("sberpoll.settingsPage.secretReplacePlaceholder") : $t("sberpoll.settingsPage.secretEnterPlaceholder")'
           )
 
       .sberpoll-row
         .sberpoll-row__label
           .row.items-center.q-gutter-xs
-            span.sberpoll-row__name {{ $t('chairman.sberpollPage.refreshTokenLabel') }}
+            span.sberpoll-row__name {{ $t('sberpoll.settingsPage.refreshTokenLabel') }}
             BaseBadge(:variant='status?.hasRefreshToken ? "pos" : "neutral"')
-              | {{ status?.hasRefreshToken ? $t('chairman.sberpollPage.secretSet') : $t('chairman.sberpollPage.secretUnset') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.refreshTokenHint') }}
+              | {{ status?.hasRefreshToken ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.refreshTokenHint') }}
         .sberpoll-row__control
           BaseInput(
             v-model='form.refreshToken',
             type='password',
-            :placeholder='status?.hasRefreshToken ? $t("chairman.sberpollPage.secretReplacePlaceholder") : $t("chairman.sberpollPage.secretEnterPlaceholder")'
+            :placeholder='status?.hasRefreshToken ? $t("sberpoll.settingsPage.secretReplacePlaceholder") : $t("sberpoll.settingsPage.secretEnterPlaceholder")'
           )
 
       .sberpoll-row
         .sberpoll-row__label
-          .sberpoll-row__name {{ $t('chairman.sberpollPage.tokenScopeLabel') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.tokenScopeHint') }}
+          .sberpoll-row__name {{ $t('sberpoll.settingsPage.tokenScopeLabel') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.tokenScopeHint') }}
         .sberpoll-row__control
           BaseInput(
             v-model='form.tokenScope',
@@ -163,9 +163,9 @@ q-page.sberpoll-page
 
       BaseBanner(v-if='testResult', :variant='testResult.ok ? "pos" : "neg"')
         template(v-if='testResult.ok')
-          | {{ $t('chairman.sberpollPage.testOk', { account: testResult.accountNumber, count: testResult.transactionsSampleCount }) }}
+          | {{ $t('sberpoll.settingsPage.testOk', { account: testResult.accountNumber, count: testResult.transactionsSampleCount }) }}
         template(v-else)
-          | {{ $t('chairman.sberpollPage.testFail', { code: testResult.errorCode || 'ERROR', message: testResult.message }) }}
+          | {{ $t('sberpoll.settingsPage.testFail', { code: testResult.errorCode || 'ERROR', message: testResult.message }) }}
 
       .sberpoll-section__actions
         BaseButton(
@@ -173,26 +173,26 @@ q-page.sberpoll-page
           :loading='testing',
           :disabled='!status?.configured',
           @click='onTestConnection'
-        ) {{ $t('chairman.sberpollPage.testBtn') }}
+        ) {{ $t('sberpoll.settingsPage.testBtn') }}
         BaseButton(
           variant='primary',
           :loading='saving',
           @click='onSaveCredentials'
-        ) {{ $t('chairman.sberpollPage.saveBtn') }}
+        ) {{ $t('sberpoll.settingsPage.saveBtn') }}
 
     //- Секция 2: Клиентский mTLS-сертификат .p12
     BaseCard.sberpoll-section
       .sberpoll-section__head
-        .sberpoll-section__title {{ $t('chairman.sberpollPage.certificateSectionTitle') }}
-        .sberpoll-section__sub {{ $t('chairman.sberpollPage.certificateSectionSub') }}
+        .sberpoll-section__title {{ $t('sberpoll.settingsPage.certificateSectionTitle') }}
+        .sberpoll-section__sub {{ $t('sberpoll.settingsPage.certificateSectionSub') }}
 
       .sberpoll-row
         .sberpoll-row__label
           .row.items-center.q-gutter-xs
-            span.sberpoll-row__name {{ $t('chairman.sberpollPage.p12FileLabel') }}
+            span.sberpoll-row__name {{ $t('sberpoll.settingsPage.p12FileLabel') }}
             BaseBadge(:variant='status?.hasCertificate ? "pos" : "neutral"')
-              | {{ status?.hasCertificate ? $t('chairman.sberpollPage.secretSet') : $t('chairman.sberpollPage.secretUnset') }}
-          .sberpoll-row__hint {{ p12FileName || $t('chairman.sberpollPage.p12FileHint') }}
+              | {{ status?.hasCertificate ? $t('sberpoll.settingsPage.secretSet') : $t('sberpoll.settingsPage.secretUnset') }}
+          .sberpoll-row__hint {{ p12FileName || $t('sberpoll.settingsPage.p12FileHint') }}
         .sberpoll-row__control.sberpoll-row__control--start
           input.sberpoll-file-input(
             ref='fileInputRef',
@@ -202,35 +202,35 @@ q-page.sberpoll-page
           )
           BaseButton(variant='secondary', size='sm', @click='openFilePicker')
             q-icon(name='upload_file', size='16px')
-            span.q-ml-xs {{ $t('chairman.sberpollPage.chooseP12Btn') }}
+            span.q-ml-xs {{ $t('sberpoll.settingsPage.chooseP12Btn') }}
 
       .sberpoll-row
         .sberpoll-row__label
-          .sberpoll-row__name {{ $t('chairman.sberpollPage.p12PassphraseLabel') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.p12PassphraseHint') }}
+          .sberpoll-row__name {{ $t('sberpoll.settingsPage.p12PassphraseLabel') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.p12PassphraseHint') }}
         .sberpoll-row__control.sberpoll-row__control--inline
           BaseInput(
             v-model='p12Passphrase',
             type='password',
-            :placeholder='$t("chairman.sberpollPage.p12PassphrasePlaceholder")'
+            :placeholder='$t("sberpoll.settingsPage.p12PassphrasePlaceholder")'
           )
           BaseButton(
             variant='secondary',
             :loading='uploadingCert',
             :disabled='!p12Base64 || !p12Passphrase',
             @click='onUploadCertificate'
-          ) {{ $t('chairman.sberpollPage.uploadCertBtn') }}
+          ) {{ $t('sberpoll.settingsPage.uploadCertBtn') }}
 
     //- Секция 3: Ручная синхронизация выписки (включая сверку за историческую дату)
     BaseCard.sberpoll-section
       .sberpoll-section__head
-        .sberpoll-section__title {{ $t('chairman.sberpollPage.syncSectionTitle') }}
-        .sberpoll-section__sub {{ $t('chairman.sberpollPage.syncSectionSub') }}
+        .sberpoll-section__title {{ $t('sberpoll.settingsPage.syncSectionTitle') }}
+        .sberpoll-section__sub {{ $t('sberpoll.settingsPage.syncSectionSub') }}
 
       .sberpoll-row
         .sberpoll-row__label
-          .sberpoll-row__name {{ $t('chairman.sberpollPage.statementDateLabel') }}
-          .sberpoll-row__hint {{ $t('chairman.sberpollPage.statementDateHint') }}
+          .sberpoll-row__name {{ $t('sberpoll.settingsPage.statementDateLabel') }}
+          .sberpoll-row__hint {{ $t('sberpoll.settingsPage.statementDateHint') }}
         .sberpoll-row__control.sberpoll-row__control--inline
           BaseInput(
             v-model='syncStatementDate',
@@ -244,7 +244,7 @@ q-page.sberpoll-page
             @click='onTriggerSync'
           )
             q-icon(name='sync', size='16px')
-            span.q-ml-xs {{ $t('chairman.sberpollPage.syncBtn') }}
+            span.q-ml-xs {{ $t('sberpoll.settingsPage.syncBtn') }}
 
       BaseBanner(v-if='lastSyncResult', :variant='lastSyncResult.skipped ? "warn" : "pos"')
         | {{ formatSyncSummary(lastSyncResult) }}
@@ -267,15 +267,17 @@ import { PageHint, WalletCard } from 'src/shared/ui/domain';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useFirstLoad } from 'src/shared/lib/composables';
+import { sberpollApi } from '../api/sberpollApi';
 import {
-  api as sberpollApi,
   formatSberpollDate as formatDate,
   formatSberpollDateTime as formatDateTime,
-  type ISberpollStatus,
-  type ISberpollSyncResult,
-  type ISberpollTestConnectionResult,
-} from 'src/entities/Sberpoll';
-import { t } from '../../../i18n';
+} from '../model/format';
+import type {
+  ISberpollStatus,
+  ISberpollSyncResult,
+  ISberpollTestConnectionResult,
+} from '../model/types';
+import { t } from '../i18n';
 
 const route = useRoute();
 const router = useRouter();
@@ -309,34 +311,34 @@ const form = reactive({
 });
 
 const envOptions = computed(() => [
-  { label: t('chairman.sberpollPage.envSandbox'), value: Zeus.SberEnvironment.SANDBOX },
-  { label: t('chairman.sberpollPage.envProduction'), value: Zeus.SberEnvironment.PRODUCTION },
+  { label: t('sberpoll.settingsPage.envSandbox'), value: Zeus.SberEnvironment.SANDBOX },
+  { label: t('sberpoll.settingsPage.envProduction'), value: Zeus.SberEnvironment.PRODUCTION },
 ]);
 
 const envLabel = computed(() =>
   status.value?.env === Zeus.SberEnvironment.PRODUCTION
-    ? t('chairman.sberpollPage.envProduction')
-    : t('chairman.sberpollPage.envSandbox'),
+    ? t('sberpoll.settingsPage.envProduction')
+    : t('sberpoll.settingsPage.envSandbox'),
 );
 
 const connectionSubtitle = computed(() => {
   const acc = status.value?.accountNumber;
-  if (!acc) return t('chairman.sberpollPage.metric.accountUnset');
-  return t('chairman.sberpollPage.metric.accountMask', { last4: acc.slice(-4) });
+  if (!acc) return t('sberpoll.settingsPage.metric.accountUnset');
+  return t('sberpoll.settingsPage.metric.accountMask', { last4: acc.slice(-4) });
 });
 
 const lastNightlySubtitle = computed(() => {
   if (!status.value?.lastFullReconcileDate) {
-    return t('chairman.sberpollPage.metric.noNightlyYet');
+    return t('sberpoll.settingsPage.metric.noNightlyYet');
   }
-  return t('chairman.sberpollPage.metric.nightlyDate', { date: status.value.lastFullReconcileDate });
+  return t('sberpoll.settingsPage.metric.nightlyDate', { date: status.value.lastFullReconcileDate });
 });
 
 const secretRotationHint = computed(() => {
   if (!status.value?.clientSecretRotatedAt) {
-    return t('chairman.sberpollPage.clientSecretHint');
+    return t('sberpoll.settingsPage.clientSecretHint');
   }
-  return t('chairman.sberpollPage.clientSecretRotatedHint', {
+  return t('sberpoll.settingsPage.clientSecretRotatedHint', {
     date: formatDate(status.value.clientSecretRotatedAt),
   });
 });
@@ -356,20 +358,20 @@ const certBannerText = computed(() => {
   const level = status.value?.certificateAlertLevel;
   const dateStr = formatDate(status.value?.p12ExpiresAt);
   if (level === Zeus.SberpollCertificateAlertLevel.EXPIRED) {
-    return t('chairman.sberpollPage.certExpiredBanner', { date: dateStr });
+    return t('sberpoll.settingsPage.certExpiredBanner', { date: dateStr });
   }
   if (level === Zeus.SberpollCertificateAlertLevel.EXPIRING_7D) {
-    return t('chairman.sberpollPage.certExpiring7dBanner', { date: dateStr });
+    return t('sberpoll.settingsPage.certExpiring7dBanner', { date: dateStr });
   }
   if (level === Zeus.SberpollCertificateAlertLevel.EXPIRING_30D) {
-    return t('chairman.sberpollPage.certExpiring30dBanner', { date: dateStr });
+    return t('sberpoll.settingsPage.certExpiring30dBanner', { date: dateStr });
   }
   return '';
 });
 
 function formatSyncSummary(res: ISberpollSyncResult): string {
-  if (res.skipped) return t('chairman.sberpollPage.syncSkipped');
-  return t('chairman.sberpollPage.syncSummary', {
+  if (res.skipped) return t('sberpoll.settingsPage.syncSkipped');
+  return t('sberpoll.settingsPage.syncSummary', {
     seen: res.transactionsSeen,
     matched: res.matchedCount,
     unmatched: res.unmatchedCount,
@@ -439,7 +441,7 @@ async function onSaveCredentials(): Promise<void> {
     form.clientSecret = '';
     form.accessToken = '';
     form.refreshToken = '';
-    SuccessAlert(t('chairman.sberpollPage.savedSuccess'));
+    SuccessAlert(t('sberpoll.settingsPage.savedSuccess'));
   } catch (err) {
     FailAlert(err);
   } finally {
@@ -458,7 +460,7 @@ async function onUploadCertificate(): Promise<void> {
     p12Base64.value = '';
     p12Passphrase.value = '';
     p12FileName.value = '';
-    SuccessAlert(t('chairman.sberpollPage.certUploadedSuccess'));
+    SuccessAlert(t('sberpoll.settingsPage.certUploadedSuccess'));
   } catch (err) {
     FailAlert(err);
   } finally {
@@ -493,9 +495,9 @@ async function onTriggerSync(): Promise<void> {
   }
 }
 
-function openUnmatched(): void {
+function openPaymentsRegistry(): void {
   const coopname = route.params.coopname as string;
-  void router.push({ name: 'cashier-sberpoll-unmatched', params: { coopname } });
+  void router.push({ name: 'sberpoll-payments', params: { coopname } });
 }
 </script>
 

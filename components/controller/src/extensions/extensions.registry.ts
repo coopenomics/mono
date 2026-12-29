@@ -334,7 +334,13 @@ export const AppRegistry: INamedExtension = {
   sberpoll: {
     is_internal: true,
     availability: ExtensionAvailability.NON_MAINNET_ONLY,
-    desktops: undefined, // Это не desktop расширение
+    desktops: [
+      {
+        name: 'sberpoll',
+        title: t('app.extensionsRegistry.sberpoll.windowTitle'),
+        icon: 'account_balance',
+      },
+    ],
     title: t('app.extensionsRegistry.sberpoll.title'),
     description: t('app.extensionsRegistry.sberpoll.description'),
     image: 'https://i.ibb.co/5rQTPLN/sber.png',

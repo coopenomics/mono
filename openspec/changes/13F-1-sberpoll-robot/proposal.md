@@ -28,7 +28,7 @@
 - **GraphQL API, SDK и Desktop UI:**
   - Code-first GraphQL резолверы и DTO (статус, настройка ключей, загрузка `.p12`, проверка подключения, ручная синхронизация, список и разбор несопоставленных поступлений).
   - Перегенерация `schema.gql` и `@coopenomics/sdk`.
-  - UI-экраны в `components/desktop` по канону `mono-canon` (pug, `@coopenomics/ui-kit`, `WalletCard`, `PageHint`, `useLiveReload`): карточка настройки и диагностики `sberpoll` (стол председателя) и список «Неразобранные поступления» (стол кассира/председателя).
+  - UI-экраны в изолированном расширении `components/desktop/extensions/sberpoll/` со своим рабочим столом `sberpoll` в навигаторе по канону `mono-canon` (pug, `@coopenomics/ui-kit`, `WalletCard`, `PageHint`, `useLiveReload`): «Реестр автоплатежей» (`/:coopname/sberpoll/payments`) и «Настройки подключения» (`/:coopname/sberpoll/settings`), без встраивания маршрутов в Стол Председателя или Стол Кассира.
 - **План проверки на 5-м стенде:**
   - Модульные тесты с моками Sber API.
   - Read-only подключение реального банковского счёта владельца на 5-м стенде и ручной запуск сверки за историческую дату `statementDate` против тестовых или выгруженных `PENDING`-платежей с продакшена (без реальных переводов).

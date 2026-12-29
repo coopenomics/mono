@@ -5,8 +5,7 @@ sources:
   backend:
     - components/controller/src/extensions/sberpoll/**
   ui:
-    - components/desktop/extensions/chairman/pages/SberpollSettingsPage/**
-    - components/desktop/extensions/cashier/pages/SberpollUnmatchedPage.vue
+    - components/desktop/extensions/sberpoll/**
 
 cases:
   - id: sberpoll.payments.qr.happy.01

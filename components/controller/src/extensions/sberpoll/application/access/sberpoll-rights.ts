@@ -17,13 +17,11 @@ import {
 
 export type SberpollRole = MemberRole | 'cashier';
 
-const SBERPOLL_DESKTOPS = ['chairman', 'cashier'] as const;
-
 /**
  * Права расширения «Робот Сбер-платежей» (`sberpoll`):
  * - `chairman`: полная настройка ключей/сертификата, проверка подключения, синхронизация и разбор.
- * - `cashier`: просмотр статуса и несопоставленных поступлений, ручная синхронизация и разбор.
- * - `council`: просмотр статуса и журнала несопоставленных поступлений (read-only).
+ * - `cashier`: просмотр реестра автоплатежей, ручная синхронизация и разбор.
+ * - `council`: просмотр статуса и реестра автоплатежей (read-only).
  * - `participant`: доступ закрыт.
  */
 export const sberpollRightsTable: RightsTable<SberpollRole, never> = {
@@ -46,10 +44,7 @@ export class SberpollRights implements AppRights<SberpollRole, never>, OnModuleI
   ) {}
 
   onModuleInit(): void {
-    const hook = desktopGrantsOf(this);
-    for (const extensionName of SBERPOLL_DESKTOPS) {
-      this.grantsRegistry.register({ extensionName, resolveGrants: (ctx) => hook.resolveGrants(ctx) });
-    }
+    this.grantsRegistry.register(desktopGrantsOf(this));
   }
 
   async roles(caller: RightsCaller): Promise<SberpollRole[]> {
