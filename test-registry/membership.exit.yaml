@@ -165,6 +165,20 @@ cases:
     expect: Резерв возвращается, соглашения продолжают действовать, пайщик остаётся членом.
     test: ~
     status: missing
+  - id: exit.chain.side.02
+    level: contract
+    kind: side
+    scenario: >
+      Совет пытается отклонить уже одобренный выход (authorized), либо касса — ожидающий (pending),
+      либо отказ приходит с чужого разрешения.
+    expect: >
+      Отказ с кодом REGISTRATOR_EXIT_NOT_PENDING / REGISTRATOR_EXIT_NOT_AUTHORIZED либо отказ авторизации;
+      запись выхода и резерв не меняются.
+    test: ~
+    status: missing
+    note: >
+      Сценарий проверяется на стенде с поднятым процессом выхода; в обычном потоке совет отклоняет
+      только pending, касса — только authorized.
   - id: exit.api.happy.01
     level: backend
     kind: happy

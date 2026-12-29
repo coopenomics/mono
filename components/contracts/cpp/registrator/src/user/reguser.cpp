@@ -60,6 +60,8 @@
   Registrator::candidates_index candidates(_registrator, coopname.value);
   auto candidate = candidates.find(username.value);
   eosio::check(candidate == candidates.end(), "Кандидат уже существует");
+  eosio::check(!Registrator::get_candidate_by_hash(coopname, registration_hash).has_value(),
+               "REGISTRATOR_REGISTRATION_HASH_DUPLICATE: Регистрация с этим хэшем уже существует");
   
   candidates.emplace(RamPayer::of(candidates, coopname), [&](auto &c) {
     c.coopname = coopname;

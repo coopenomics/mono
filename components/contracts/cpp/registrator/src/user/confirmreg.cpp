@@ -17,6 +17,8 @@ void registrator::confirmreg(eosio::name coopname, checksum256 registration_hash
   
   auto candidate = Registrator::get_candidate_by_hash(coopname, registration_hash);
   eosio::check(candidate.has_value(), "Кандидат не найден");
+  eosio::check(candidate -> status == "payed"_n,
+               "REGISTRATOR_CANDIDATE_NOT_PAYED: Кандидат не находится в статусе оплаченного");
   
   accounts_index accounts(_registrator, _registrator.value);
   auto account = accounts.find(candidate -> username.value);
