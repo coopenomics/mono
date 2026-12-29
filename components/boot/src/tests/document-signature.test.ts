@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PrivateKey, generateKeyPair } from 'eosjs/dist/eosjs-key-conversions'
 import { KeyType } from 'eosjs/dist/eosjs-numeric'
@@ -7,6 +6,7 @@ import Blockchain from '../blockchain'
 import config from '../configs'
 import { generateRandomUsername } from '../utils/randomUsername'
 import { generateRandomSHA256 } from '../utils/randomHash'
+import { computeSignedHash } from '../utils/signedHash'
 
 /**
  * Подпись пайщика под документом сделана ключом его аккаунта.
@@ -30,11 +30,11 @@ beforeAll(async () => {
   await blockchain.update_pass_instance()
 }, 500_000)
 
-function signedStatement(signer: string, key: PrivateKey, mode: 'legacy' | 'modern' | 'foreign' = 'legacy') {
+function signedStatement(signer: string, key: PrivateKey, mode: 'modern' | 'legacy' | 'foreign' = 'modern') {
   const hash = generateRandomSHA256()
   const signed_at = new Date().toISOString().slice(0, 19)
   const signed_hash = mode === 'modern'
-    ? createHash('sha256').update(hash.toLowerCase() + signed_at).digest('hex')
+    ? computeSignedHash(hash, signed_at)
     : mode === 'foreign'
       ? generateRandomSHA256()
       : hash
@@ -113,11 +113,13 @@ describe('подпись под документом принадлежит ак
     await expect(regUser(username, signedStatement(username, OWN_KEY))).resolves.toBeTruthy()
   }, 120_000)
 
-  it('заявление с актуальным signed_hash = sha256(hash || signed_at) принимается', async () => {
+  it('легаси-подпись (signed_hash == hash без signed_at) отклоняется', async () => {
     const username = generateRandomUsername()
     await createAccount(username, OWN_KEY)
 
-    await expect(regUser(username, signedStatement(username, OWN_KEY, 'modern'))).resolves.toBeTruthy()
+    await expect(regUser(username, signedStatement(username, OWN_KEY, 'legacy'))).rejects.toThrow(
+      /DOCUMENT_SIGNED_HASH_MISMATCH/,
+    )
   }, 120_000)
 
   it('документ без подписей отклоняется', async () => {
@@ -142,7 +144,7 @@ describe('подпись под документом принадлежит ак
 
     const zero = '0'.repeat(64)
     const signed_at = new Date().toISOString().slice(0, 19)
-    const signed_hash = createHash('sha256').update(zero + signed_at).digest('hex')
+    const signed_hash = computeSignedHash(zero, signed_at)
     const zeroDoc = {
       hash: zero,
       doc_hash: zero,

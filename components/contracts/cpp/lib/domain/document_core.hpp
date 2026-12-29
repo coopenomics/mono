@@ -48,17 +48,11 @@ namespace DocumentCoreDetail {
   }
 
   /**
-   * Подпись относится к этому документу.
+   * Подпись относится к этому документу и времени подписания.
    *
-   * Актуальная цепочка SDK: signed_hash = sha256(hash_hex_lower || signed_at).
-   * Легаси-записи (миграции и стендовые фикстуры) подписывают сам общий хэш
-   * документа (signed_hash == hash) — их принимаем, чтобы не сломать уже
-   * действующие соглашения и тесты. Подпись от чужого документа не пройдёт
-   * ни по одной из ветвей: хэш документа входит в проверяемый дайджест.
+   * Цепочка SDK: signed_hash = sha256(hash_hex_lower || signed_at).
    */
   inline bool signature_matches_document(const document2 &doc, const signature_info &sig) {
-    if (sig.signed_hash == doc.hash)
-      return true;
     const std::string payload = checksum256_hex_lower(doc.hash) + sig.signed_at.to_string();
     return sig.signed_hash == eosio::sha256(payload.data(), static_cast<uint32_t>(payload.size()));
   }

@@ -6,32 +6,9 @@ import { generateRandomSHA256 } from '../utils/randomHash'
 import { processLastDecision } from '../tests/soviet/processLastDecision'
 import { signProgramAgreement } from './sign-program-agreement'
 import { walletDraftId, walletProgramId } from '../tests/capital/consts'
+import { fakeDocument } from '../tests/shared/fakeDocument'
 
-const test_hash
-  = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
-const test_sign
-  = 'SIG_K1_KmKWPBC8dZGGDGhbKEoZEzPr3h5crRrR2uLdGRF5DJbeibY1MY1bZ9sPwHsgmPfiGFv9psfoCVsXFh9TekcLuvaeuxRKA8'
-const test_pkey = 'EOS5JhMfxbsNebajHcTEK8yC9uNN9Dit9hEmzE8ri8yMhhzxrLg3J'
-const test_meta = JSON.stringify({})
-
-const document: Cooperative.Document.ISignedDocument2 = {
-  hash: test_hash,
-  signatures: [
-    {
-      id: 1,
-      signed_hash: test_hash,
-      public_key: test_pkey,
-      signed_at: '2025-05-14T12:22:26',
-      meta: test_meta,
-      signer: 'cooperative1',
-      signature: test_sign,
-    },
-  ],
-  meta: test_meta,
-  version: '1.0.0',
-  doc_hash: test_hash,
-  meta_hash: test_hash,
-}
+const document: Cooperative.Document.ISignedDocument2 = fakeDocument
 
 export class CooperativeClass {
   public blockchain: Blockchain

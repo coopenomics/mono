@@ -11,12 +11,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ecc from 'eosjs-ecc'
+import { computeSignedHash } from '../../utils/signedHash'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(here, '../../../../..')
 const STATE_DIR = path.join(REPO_ROOT, 'components/docs-harness/state/participants')
 
 export const FAKE_DOCUMENT_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
+const SIGNED_AT = '2025-05-14T12:22:26'
 
 function keyOf(signer: string): string {
   if (signer === 'ant') {
@@ -35,6 +37,7 @@ function keyOf(signer: string): string {
 
 export function signedDocumentBy(signer: string, hash = FAKE_DOCUMENT_HASH) {
   const wif = keyOf(signer)
+  const signed_hash = computeSignedHash(hash, SIGNED_AT)
   return {
     version: '1.0.0',
     hash,
@@ -43,11 +46,11 @@ export function signedDocumentBy(signer: string, hash = FAKE_DOCUMENT_HASH) {
     meta: '{}',
     signatures: [{
       id: 1,
-      signed_hash: hash,
+      signed_hash,
       signer,
       public_key: ecc.privateToPublic(wif),
-      signature: ecc.signHash(hash, wif),
-      signed_at: '2025-05-14T12:22:26',
+      signature: ecc.signHash(signed_hash, wif),
+      signed_at: SIGNED_AT,
       meta: '{}',
     }],
   }
