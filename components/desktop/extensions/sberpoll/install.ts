@@ -36,7 +36,6 @@ function buildRoutes(): IWorkspaceConfig['routes'] {
       meta: {
         title: t('sberpoll.install.workspaceTitle'),
         icon: 'account_balance',
-        requires: 'Sberpoll:read',
       },
       path: '/:coopname/sberpoll',
       name: 'sberpoll',
@@ -61,6 +60,7 @@ function buildRoutes(): IWorkspaceConfig['routes'] {
             title: t('sberpoll.install.settingsTitle'),
             icon: 'tune',
             requires: 'Sberpoll:manage',
+            gate: true,
             agreements: agreementsBase,
             requiresAuth: true,
           },

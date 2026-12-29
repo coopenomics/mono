@@ -27,6 +27,29 @@ export class SberpollCredentialsRecord {
   updated_at!: Date;
 }
 
+/** Проверить, завершена ли настройка подключения к выписке Сбера (счёт, .p12 и токены). */
+export function isSberpollCredentialsConfigured(
+  creds: Pick<
+    SberpollCredentialsRecord,
+    | 'sber_account_number'
+    | 'sber_client_id_enc'
+    | 'sber_client_secret_enc'
+    | 'sber_p12_enc'
+    | 'sber_p12_passphrase_enc'
+    | 'sber_access_token_enc'
+    | 'sber_refresh_token_enc'
+  > | null | undefined
+): boolean {
+  if (!creds?.sber_account_number) return false;
+  const hasCertificate = Boolean(creds.sber_p12_enc && creds.sber_p12_passphrase_enc);
+  if (!hasCertificate) return false;
+  const hasAccessToken = Boolean(creds.sber_access_token_enc);
+  const hasRefreshFlow = Boolean(
+    creds.sber_refresh_token_enc && creds.sber_client_id_enc && creds.sber_client_secret_enc
+  );
+  return hasAccessToken || hasRefreshFlow;
+}
+
 /** Состояние курсора и диагностики опроса выписки по расчётному счёту. */
 export class SberpollSyncStateRecord {
   account_number!: string;

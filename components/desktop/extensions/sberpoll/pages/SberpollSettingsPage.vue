@@ -49,9 +49,9 @@ q-page.sberpoll-page
       WalletCard(
         program='wallet',
         icon='receipt_long',
-        clickable,
+        :clickable='Boolean(status?.configured)',
         :title='$t("sberpoll.settingsPage.metric.unmatchedTitle")',
-        :subtitle='$t("sberpoll.settingsPage.metric.unmatchedSub")',
+        :subtitle='status?.configured ? $t("sberpoll.settingsPage.metric.unmatchedSub") : $t("sberpoll.settingsPage.metric.unmatchedLockedSub")',
         :balance='String(status?.openUnmatchedCount ?? 0)',
         symbol='',
         :balance-label='$t("sberpoll.settingsPage.metric.openCountLabel")',
@@ -329,10 +329,11 @@ async function runManualSync(): Promise<void> {
 }
 
 function openPaymentsRegistry(): void {
+  if (!status.value?.configured) return;
   void router.push({ name: 'sberpoll-payments', params: { coopname: coopname.value } });
 }
 
-useLiveReload(['sberpoll:unmatched:updated'], fetchStatus);
+useLiveReload([{ code: 'sberpoll', table: 'sberpoll_unmatched_transactions' }], fetchStatus);
 
 onMounted(() => {
   void fetchStatus();

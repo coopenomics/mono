@@ -20,6 +20,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BaseBanner, BaseButton, BaseCard } from '@coopenomics/ui-kit';
 import { extractGraphQLErrorMessages, SuccessAlert } from 'src/shared/api';
+import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { sberpollApi } from '../api/sberpollApi';
 import { buildSberpollRedirectUri } from '../model/redirectUri';
@@ -27,6 +28,7 @@ import { t } from '../i18n';
 
 const route = useRoute();
 const router = useRouter();
+const desktopStore = useDesktopStore();
 const systemStore = useSystemStore();
 
 const processing = ref(true);
@@ -64,6 +66,8 @@ onMounted(async () => {
   try {
     const redirectUri = buildSberpollRedirectUri(currentCoopname());
     await sberpollApi.completeOAuth({ code, oauthState, redirectUri });
+    // Обновляем гранты стола с сервера: после завершения настройки в меню сразу открывается «Реестр автоплатежей».
+    await desktopStore.loadDesktop();
     SuccessAlert(t('sberpoll.oauthCallback.success'));
     goToSettings();
   } catch (err: unknown) {

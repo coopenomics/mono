@@ -15,7 +15,11 @@ import {
   type IPaymentMethodPort,
   type InnerBankTransferData,
 } from '@coopenomics/innercoop';
-import type { SberpollUnmatchedTransactionRecord } from '../../domain/entities/sberpoll.records';
+import {
+  isSberpollCredentialsConfigured,
+  type SberpollCredentialsRecord,
+  type SberpollUnmatchedTransactionRecord,
+} from '../../domain/entities/sberpoll.records';
 import { SberEnvironment } from '../../domain/enums/sberpoll.enums';
 import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
 import {
@@ -81,7 +85,7 @@ export class SberpollAdminResolver {
     description: 'Получить статус подключения, срок действия сертификата и диагностику синхронизации Сбера',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
-  @RequireRight('Sberpoll', 'read')
+  @RequireRight('Sberpoll', ['read', 'manage'])
   async sberpollStatus(): Promise<SberpollStatusDTO> {
     return this.buildStatusDto();
   }
@@ -265,24 +269,14 @@ function toDateOrNull(val?: Date | string | null): Date | null {
   return val ? new Date(val) : null;
 }
 
-function extractCredentialFlags(creds: {
-  sber_account_number?: string;
-  sber_client_id_enc?: string | null;
-  sber_client_secret_enc?: string | null;
-  sber_p12_enc?: string | null;
-  sber_p12_passphrase_enc?: string | null;
-  sber_access_token_enc?: string | null;
-  sber_refresh_token_enc?: string | null;
-  sber_has_excessive_scopes?: boolean;
-} | null) {
+function extractCredentialFlags(creds: SberpollCredentialsRecord | null) {
   const hasClientId = Boolean(creds?.sber_client_id_enc);
   const hasClientSecret = Boolean(creds?.sber_client_secret_enc);
   const hasCertificate = Boolean(creds?.sber_p12_enc && creds?.sber_p12_passphrase_enc);
   const hasAccessToken = Boolean(creds?.sber_access_token_enc);
   const hasRefreshToken = Boolean(creds?.sber_refresh_token_enc);
-  const hasAuth = hasAccessToken || (hasRefreshToken && hasClientId && hasClientSecret);
   return {
-    configured: Boolean(creds?.sber_account_number && hasCertificate && hasAuth),
+    configured: isSberpollCredentialsConfigured(creds),
     hasClientId,
     hasClientSecret,
     hasCertificate,

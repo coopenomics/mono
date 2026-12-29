@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import {
   desktopGrantsOf,
   memberRolesOf,
+  platformSettings,
   type AppRights,
   type MemberRole,
   type RightsCaller,
@@ -14,33 +15,44 @@ import {
   type IDesktopGrantsRegistryPort,
   type IRoleAssignmentsPort,
 } from '@coopenomics/innercoop';
+import { isSberpollCredentialsConfigured } from '../../domain/entities/sberpoll.records';
+import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
 
 export type SberpollRole = MemberRole | 'cashier';
+export type SberpollCondition = 'configured';
 
 /**
  * Права расширения «Робот Сбер-платежей» (`sberpoll`):
- * - `chairman`: полная настройка ключей/сертификата, проверка подключения, синхронизация и разбор.
- * - `cashier`: просмотр реестра автоплатежей, ручная синхронизация и разбор.
- * - `council`: просмотр статуса и реестра автоплатежей (read-only).
+ * - `chairman`: всегда доступен шлюз настройки (`manage`), а после завершения
+ *   подключения (`configured`) открывается реестр автоплатежей (`read`, `sync`, `resolve`).
+ * - `cashier`: реестр автоплатежей, ручная синхронизация и разбор — после завершения настройки.
+ * - `council`: просмотр реестра автоплатежей — после завершения настройки.
  * - `participant`: доступ закрыт.
  */
-export const sberpollRightsTable: RightsTable<SberpollRole, never> = {
+export const sberpollRightsTable: RightsTable<SberpollRole, SberpollCondition> = {
   participant: [],
-  council: [{ when: [], rights: { Sberpoll: ['read'] } }],
-  cashier: [{ when: [], rights: { Sberpoll: ['read', 'sync', 'resolve'] } }],
-  chairman: [{ when: [], rights: { Sberpoll: ['manage', 'read', 'sync', 'resolve'] } }],
+  council: [{ when: ['configured'], rights: { Sberpoll: ['read'] } }],
+  cashier: [{ when: ['configured'], rights: { Sberpoll: ['read', 'sync', 'resolve'] } }],
+  chairman: [
+    { when: [], rights: { Sberpoll: ['manage'] } },
+    { when: ['configured'], rights: { Sberpoll: ['read', 'sync', 'resolve'] } },
+  ],
 };
 
 @Injectable()
-export class SberpollRights implements AppRights<SberpollRole, never>, OnModuleInit {
+export class SberpollRights implements AppRights<SberpollRole, SberpollCondition>, OnModuleInit {
   readonly extensionName = 'sberpoll';
   readonly table = sberpollRightsTable;
+  readonly conditionDenials: Record<SberpollCondition, string> = {
+    configured: 'SBERPOLL_NOT_CONFIGURED',
+  };
 
   constructor(
     @Inject(DESKTOP_GRANTS_REGISTRY_PORT)
     private readonly grantsRegistry: IDesktopGrantsRegistryPort,
     @Inject(ROLE_ASSIGNMENTS_PORT)
-    private readonly roleAssignments: IRoleAssignmentsPort
+    private readonly roleAssignments: IRoleAssignmentsPort,
+    private readonly repository: SberpollRepository
   ) {}
 
   onModuleInit(): void {
@@ -55,5 +67,19 @@ export class SberpollRights implements AppRights<SberpollRole, never>, OnModuleI
       return [...member, 'cashier'];
     }
     return member;
+  }
+
+  async conditions(
+    _caller: RightsCaller,
+    _roles: SberpollRole[],
+    wanted: SberpollCondition[]
+  ): Promise<Set<SberpollCondition>> {
+    const held = new Set<SberpollCondition>();
+    if (!wanted.includes('configured')) return held;
+    const creds = await this.repository.findCredentials(platformSettings().coopname);
+    if (isSberpollCredentialsConfigured(creds)) {
+      held.add('configured');
+    }
+    return held;
   }
 }
