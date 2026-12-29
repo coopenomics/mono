@@ -104,13 +104,23 @@ export class SberMtlsHttpClient implements OnModuleDestroy {
     return agent;
   }
 
+  /** Базовый URL Sber API (вынесен в protected-метод для подмены в локальных mTLS-тестах). */
+  protected resolveBaseUrl(env: SberEnvironment): string {
+    return getSberBaseUrl(env);
+  }
+
+  /** Минимальная пауза между запросами к Sber API (вынесена в protected-метод для локальных тестов). */
+  protected getMinRequestIntervalMs(): number {
+    return SBER_MIN_REQUEST_INTERVAL_MS;
+  }
+
   /**
    * Выполнить mTLS HTTP-запрос к Sber API с соблюдением паузы >= 2100 мс,
    * экспоненциальным backoff на 429/5xx и санитизацией ошибок.
    */
   async request<T>(options: SberRequestOptions): Promise<{ status: number; data: T }> {
     const config: AxiosRequestConfig = {
-      url: `${getSberBaseUrl(options.env)}${options.path}`,
+      url: `${this.resolveBaseUrl(options.env)}${options.path}`,
       method: options.method,
       httpsAgent: this.getOrCreateAgent(options.mtls),
       headers: options.headers,
@@ -180,10 +190,11 @@ export class SberMtlsHttpClient implements OnModuleDestroy {
 
     await prev;
     try {
+      const minIntervalMs = this.getMinRequestIntervalMs();
       const elapsed = Date.now() - this.lastRequestAt;
-      if (this.lastRequestAt > 0 && elapsed < SBER_MIN_REQUEST_INTERVAL_MS) {
+      if (minIntervalMs > 0 && this.lastRequestAt > 0 && elapsed < minIntervalMs) {
         // timing: throttle — минимальная пауза 2.1 с между запросами к Sber API
-        await pauseMs(SBER_MIN_REQUEST_INTERVAL_MS - elapsed);
+        await pauseMs(minIntervalMs - elapsed);
       }
       this.lastRequestAt = Date.now();
     } finally {

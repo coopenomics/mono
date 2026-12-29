@@ -91,3 +91,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "проверяется модульными тестами"
+
+  - id: sberpoll.payments.e2e.mtls.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      сквозной сценарий через локальный mTLS HTTPS-имитатор Sber API v2: OAuth2 Read-Only, паевой взнос (DEPOSIT) с пагинацией и RUR до зачисления в кошелёк, вступительный взнос (REGISTRATION) с автообновлением токена при 401 до решения совета, ручная привязка несопоставленного поступления и отклонение недоверенного .p12.
+    expect: >
+      клиентский .p12 проходит взаимный TLS, паевой и вступительный платежи переходят PENDING → PAID → COMPLETED через GatewayNotificationHandler и GatewayInteractor с защитой от дублей, недоверенный .p12 отклоняется на рукопожатии
+    test: components/controller/tests/unit/sberpoll/sberpoll-e2e-mtls.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозной mTLS-сценарий выполняется в CI против локального HTTPS-имитатора Sber API v2"
