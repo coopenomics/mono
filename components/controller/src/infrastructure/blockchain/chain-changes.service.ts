@@ -148,6 +148,8 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   { code: 'core', table: 'participant_capability_sets', owner_field: 'username' },
   // Реестр подписанных документов: пайщику — его, совету — все.
   { code: 'core', table: 'signed_documents', owner_field: 'username' },
+  // Локальный индекс истории ключей кооператива: статус синхронизации верификатора виден всем авторизованным.
+  { code: 'core', table: 'permission_history' },
   // Вопросы повестки, которые узел отслеживает (утверждение редакций и т. п.) — совету.
   { code: 'core', table: 'tracking_rules', staff_only: true },
   // Заявление о выходе из кооператива — пайщику и совету.

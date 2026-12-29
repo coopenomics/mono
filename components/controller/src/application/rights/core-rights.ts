@@ -49,7 +49,7 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         // Свои данные и вступление — каждому вошедшему: кандидат проходит
         // вступление, вышедший пайщик сохраняет доступ к своим данным.
         Account: ['read:own'],
-        Document: ['read:own'],
+        Document: ['read:own', 'verify'],
         Agreement: ['read:own', 'generate:own', 'sign:own'],
         Registration: ['read:own', 'generate:own', 'submit:own', 'pay:own'],
         BranchChoice: ['select:own'],

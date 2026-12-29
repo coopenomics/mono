@@ -16,6 +16,10 @@
     "search": {
       "protocolOnly": "Протокол № {id}",
       "titleWithProtocol": "{title} · Протокол № {id}"
+    },
+    "verifier": {
+      "invalidSignedAt": "Некорректная дата подписания: {raw}",
+      "signedAtRequired": "Укажите момент подписания документа"
     }
   },
   "errors": {

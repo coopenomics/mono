@@ -7,6 +7,9 @@ import { ActionReleaseGate } from './action-release-gate.service';
 import { ChainChangesService } from './chain-changes.service';
 import { DraftRegistrySyncService } from './services/draft-registry-sync.service';
 import { BlockchainRepeatService } from './services/blockchain-repeat.service';
+import { CoopAccountRegistryService } from './services/coop-account-registry.service';
+import { PermissionHistorySyncService } from './services/permission-history-sync.service';
+import { PermissionIndexStatusService } from './services/permission-index-status.service';
 import { RedisModule } from '../redis/redis.module';
 import { EventsInfrastructureModule } from '../events/events.module';
 import { VaultInfrastructureModule } from '~/infrastructure/vault/vault-infrastructure.module';
@@ -57,6 +60,9 @@ import { AppsBusModule } from '../apps-bus/apps-bus.module';
     // Сигналы ленты для таблиц базы узла — после фиксации записи.
     DraftRegistrySyncService,
     BlockchainRepeatService,
+    CoopAccountRegistryService,
+    PermissionHistorySyncService,
+    PermissionIndexStatusService,
     {
       provide: BLOCKCHAIN_PORT,
       useClass: BlockchainService,
@@ -124,6 +130,9 @@ import { AppsBusModule } from '../apps-bus/apps-bus.module';
     BlockchainService,
     BlockchainConsumerService,
     BlockchainRepeatService,
+    CoopAccountRegistryService,
+    PermissionHistorySyncService,
+    PermissionIndexStatusService,
     BLOCKCHAIN_PORT,
     BRANCH_BLOCKCHAIN_PORT,
     SYSTEM_BLOCKCHAIN_PORT,

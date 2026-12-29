@@ -308,6 +308,9 @@ export const AllTypesProps: Record<string,any> = {
 		kind:"ExpenseCounterpartyKind",
 		requisites:"ExpenseCounterpartyRequisiteInput"
 	},
+	CheckPermissionKeyInput:{
+
+	},
 	CloseProjectInput:{
 
 	},
@@ -2110,6 +2113,8 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	PaymentStatus: "enum" as const,
 	PaymentType: "enum" as const,
+	PermissionIndexSyncStatus: "enum" as const,
+	PermissionKeyCheckStatus: "enum" as const,
 	PowerOfAttorneyFilterInput:{
 		type:"PowerOfAttorneyType"
 	},
@@ -2415,6 +2420,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		checkExpenseCounterpartyRequisites:{
 			data:"CheckExpenseCounterpartyInput"
+		},
+		checkPermissionKey:{
+			data:"CheckPermissionKeyInput"
 		},
 		checkReportReadiness:{
 			reportType:"ReportType"
@@ -4818,6 +4826,17 @@ export const ReturnTypes: Record<string,any> = {
 		name:"String",
 		writeoff:"String"
 	},
+	CheckPermissionKeyResult:{
+		active:"Boolean",
+		at:"String",
+		last_known_block:"Int",
+		last_known_block_time:"String",
+		public_key:"String",
+		status:"PermissionKeyCheckStatus",
+		synced_to_block:"Int",
+		synced_to_time:"String",
+		username:"String"
+	},
 	ContactsDTO:{
 		chairman:"PublicChairman",
 		details:"OrganizationDetails",
@@ -6992,6 +7011,15 @@ export const ReturnTypes: Record<string,any> = {
 		perm_name:"String",
 		required_auth:"Authority"
 	},
+	PermissionIndexStatus:{
+		current_block:"Int",
+		current_block_time:"String",
+		head_block:"Int",
+		indexed_accounts_count:"Int",
+		status:"PermissionIndexSyncStatus",
+		stream_lag:"Int",
+		total_records_count:"Int"
+	},
 	PermissionLevel:{
 		actor:"String",
 		permission:"String"
@@ -7386,6 +7414,7 @@ export const ReturnTypes: Record<string,any> = {
 		chairmanApproval:"Approval",
 		chairmanApprovals:"PaginatedChairmanApprovalsPaginationResult",
 		checkExpenseCounterpartyRequisites:"ExpenseCounterpartyRequisiteIssue",
+		checkPermissionKey:"CheckPermissionKeyResult",
 		checkReportReadiness:"ReportReadinessView",
 		cooperativeAgreements:"CoopAgreement",
 		cooperativePrograms:"CooperativeProgram",
@@ -7503,6 +7532,7 @@ export const ReturnTypes: Record<string,any> = {
 		getParticipantLoginSecurity:"ParticipantLoginSecurity",
 		getPaymentMethods:"PaymentMethodPaginationResult",
 		getPayments:"PaginatedGatewayPaymentsPaginationResult",
+		getPermissionIndexStatus:"PermissionIndexStatus",
 		getPowersOfAttorney:"PaginatedPowersOfAttorneyPaginationResult",
 		getProgramWallet:"ProgramWallet",
 		getProgramWallets:"ProgramWalletsPaginationResult",

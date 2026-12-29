@@ -1,5 +1,9 @@
 {
   "user": {
+    "documentsPage": {
+      "documentsTab": "Документы",
+      "verifierTab": "Верификатор документов"
+    },
     "addUserButton": {
       "tooltip": "Добавить пайщика"
     },

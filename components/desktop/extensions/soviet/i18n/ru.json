@@ -14,7 +14,8 @@
       "participantsRegistryTitle": "Реестр пайщиков",
       "title": "Стол совета",
       "counterpartiesTitle": "Реестр контрагентов",
-      "powersOfAttorneyTitle": "Доверенности"
+      "powersOfAttorneyTitle": "Доверенности",
+      "documentVerifierTitle": "Верификатор документов"
     }
   }
 }
