@@ -1,6 +1,7 @@
 {
   "errors": {
     "EXPENSES_BRANCH_NOT_FOUND": "Кооперативный участок не найден",
+    "EXPENSES_CALLBACK_FORBIDDEN": "Callback задают только контракты-инициаторы; подача служебной записки через API коллбэк не принимает",
     "EXPENSES_COUNTERPARTY_ARCHIVED": "Контрагент «{name}» в архиве — выберите действующего контрагента",
     "EXPENSES_COUNTERPARTY_CHANGED": "Реквизиты контрагента изменились после составления записки — составьте записку заново",
     "EXPENSES_COUNTERPARTY_COUNTRY_UNKNOWN": "Для страны кооператива не заданы реквизиты контрагента",
@@ -11,6 +12,7 @@
     "EXPENSES_COUNTERPARTY_NOT_FOUND": "Контрагент не найден",
     "EXPENSES_COUNTERPARTY_READ_FORBIDDEN": "Контрагентов видят совет и операторы кооперативных участков",
     "EXPENSES_COUNTERPARTY_REQUISITES_INVALID": "Реквизиты контрагента заполнены неверно: {fields}",
+    "EXPENSES_DUPLICATE_ITEM_HASH": "В служебной записке несколько строк с одинаковым хэшем позиции — у каждой строки должен быть свой item_hash",
     "EXPENSES_FILE_ACCESS_DENIED": "Файлы расхода читают совет, подавший записку и получатель строки; прикладывают председатель, кассир и получатель к своей строке",
     "EXPENSES_FILE_CHECKSUM_MISMATCH": "checksum_sha256 не совпадает с реальным SHA-256 содержимого.",
     "EXPENSES_FILE_DUPLICATE": "Файл с таким SHA-256 уже зарегистрирован в этом кооперативе (id={id}).",
