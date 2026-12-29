@@ -33,7 +33,8 @@ export function createQueuedFlight<Args extends unknown[]>(
   execute: (...args: Args) => Promise<void>,
   options?: QueuedFlightOptions,
 ): QueuedFlight<Args> {
-  let inFlight: Promise<void> | null = null;
+  let flightSeq = 0;
+  let inFlightId = 0;
   let queued: (DeferredVoid & { args: Args }) | null = null;
   let disposed = false;
 
@@ -60,25 +61,22 @@ export function createQueuedFlight<Args extends unknown[]>(
 
   const start = (args: Args): Promise<void> => {
     options?.onBusyChange?.(true);
-    let settled = false;
-    let current!: Promise<void>;
-    current = (async () => {
+    const id = ++flightSeq;
+    inFlightId = id;
+    return (async () => {
       try {
         await execute(...args);
       } finally {
-        settled = true;
-        if (inFlight === current) inFlight = null;
+        if (inFlightId === id) inFlightId = 0;
         finish();
       }
     })();
-    if (!settled) inFlight = current;
-    return current;
   };
 
   return {
     run(...args: Args): Promise<void> {
       if (disposed) return Promise.resolve();
-      return inFlight ? enqueue(args) : start(args);
+      return inFlightId !== 0 ? enqueue(args) : start(args);
     },
     dispose() {
       disposed = true;
