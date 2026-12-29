@@ -17,6 +17,7 @@ void soviet::editaddress(eosio::name coopname, eosio::name chairman, eosio::name
   require_auth(chairman);
 
   auto cooperative = get_cooperative_or_fail(coopname);  
+  check_soviet_chairman_or_fail(coopname, chairman, "editaddress"_n);
 
   addresses_index addresses(_soviet, coopname.value);
  

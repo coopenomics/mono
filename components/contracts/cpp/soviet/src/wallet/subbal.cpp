@@ -21,6 +21,7 @@ void soviet::subbal(eosio::name coopname, eosio::name username, uint64_t program
   eosio::check(prg != programs.end(), "Программа с указанным program_id не найдена");
   
   auto cooperative = get_cooperative_or_fail(coopname);  
+  validate_wallet_operation_quantity(cooperative, quantity, "subbal"_n);
   auto participant = get_participant_or_fail(coopname, username);
   auto exist_wallet = get_user_program_wallet_or_fail(coopname, username, program_id);
   

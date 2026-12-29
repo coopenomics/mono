@@ -20,7 +20,7 @@ void soviet::unblockbal(eosio::name coopname, eosio::name username, uint64_t pro
   eosio::check(prg != programs.end(), "Программа с указанным program_id не найдена");
   
   auto cooperative = get_cooperative_or_fail(coopname);  
-  cooperative.check_symbol_or_fail(quantity);
+  validate_wallet_operation_quantity(cooperative, quantity, "unblockbal"_n);
   
   auto participant = get_participant_or_fail(coopname, username);
   auto exist_wallet = get_user_program_wallet_or_fail(coopname, username, program_id);

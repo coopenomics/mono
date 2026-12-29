@@ -48,6 +48,8 @@ void soviet::cancelexprd(eosio::name coopname, uint64_t decision_id) {
   decisions_index decisions(_soviet, coopname.value);
   auto decision = decisions.find(decision_id);
   eosio::check(decision != decisions.end(), "Решение не найдено");
+  eosio::check(!decision -> authorized,
+               "SOVIET_DECISION_AUTHORIZED: Утверждённое решение нельзя отменить по сроку");
 
   // Проверка истечения срока
   bool expired = true;
@@ -79,6 +81,8 @@ void soviet::declinedec(eosio::name coopname, uint64_t decision_id) {
   decisions_index decisions(_soviet, coopname.value);
   auto decision = decisions.find(decision_id);
   eosio::check(decision != decisions.end(), "Решение не найдено");
+  eosio::check(!decision -> authorized,
+               "SOVIET_DECISION_AUTHORIZED: Утверждённое решение нельзя отклонить советом");
 
   // Отрицательный консенсус: против должно высказаться больше половины состава
   // совета (порог зеркален votefor — 50%, строгое «больше»).

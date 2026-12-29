@@ -21,6 +21,7 @@ void soviet::addbal(eosio::name coopname, eosio::name username, uint64_t program
   eosio::check(prg != programs.end(), "Программа с указанным program_id не найдена");
 
   auto cooperative = get_cooperative_or_fail(coopname);
+  validate_wallet_operation_quantity(cooperative, quantity, "addbal"_n);
   auto participant = get_participant_or_fail(coopname, username);
 
   // Upsert: если у пайщика ещё нет progwallets-записи для этой программы —

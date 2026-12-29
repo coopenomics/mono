@@ -1,0 +1,62 @@
+feature: soviet.contract-guards
+title: Контракт совета — защита адресов, шаблона программы, состава совета, кошельков и статусов решения
+
+# Защитные проверки контракта soviet, добавленные по ночному аудиту зоны
+# mono:contract:soviet (решения владельца 29.12.2026).
+sources:
+  contract:
+    - components/contracts/cpp/soviet/soviet.hpp
+    - components/contracts/cpp/soviet/src/address/**
+    - components/contracts/cpp/soviet/src/board/updateboard.cpp
+    - components/contracts/cpp/soviet/src/program/editprog.cpp
+    - components/contracts/cpp/soviet/src/decision/cancelexprd.cpp
+    - components/contracts/cpp/soviet/src/wallet/*.cpp
+
+cases:
+  - id: sov.guard.address.chairman
+    level: contract
+    kind: side
+    scenario: Не председатель совета пытается создать, изменить или удалить адрес кооператива
+    expect: >
+      контракт отклоняет с кодом SOVIET_CHAIRMAN_ONLY; действующий председатель
+      создаёт, редактирует и удаляет адрес
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written
+
+  - id: sov.guard.program.template
+    level: contract
+    kind: side
+    scenario: Через editprog пытаются сменить шаблон оферты программы на другой draft_id
+    expect: контракт отклоняет с кодом SOVIET_PROGRAM_TEMPLATE_FIXED; шаблон программы не меняется
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written
+
+  - id: sov.guard.board.minimum
+    level: contract
+    kind: side
+    scenario: updateboard пытается оставить совет меньше минимального состава
+    expect: >
+      контракт отклоняет с кодом SOVIET_BOARD_TOO_SMALL; на тестовой сборке минимум
+      1 член, на боевой — 3 (MIN_SOVIET_MEMBERS_COUNT)
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written
+
+  - id: sov.guard.wallet.quantity
+    level: contract
+    kind: side
+    scenario: Действия кошелька addbal/subbal/blockbal/unblockbal/addmemberfee/submemberfee получают отрицательную сумму или чужую валюту
+    expect: >
+      контракт отклоняет с кодом SOVIET_WALLET_AMOUNT_NOT_POSITIVE или
+      SOVIET_WALLET_SYMBOL_MISMATCH; балансы и суммы программ не меняются
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written
+
+  - id: sov.guard.decision.authorized
+    level: contract
+    kind: side
+    scenario: Повторно утверждают решение либо пытаются отменить утверждённое решение просрочкой или большинством против
+    expect: >
+      повтор authorize отклоняется кодом SOVIET_DECISION_ALREADY_AUTHORIZED и не снимает
+      утверждение; cancelexprd и declinedec отклоняются кодом SOVIET_DECISION_AUTHORIZED
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written

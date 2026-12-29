@@ -30,6 +30,9 @@ void soviet::updateboard(eosio::name coopname, eosio::name username, uint64_t bo
   participants_index participants(_soviet, coopname.value);
 
   if (board -> type == "soviet"_n) {
+    eosio::check(members.size() >= MIN_SOVIET_MEMBERS_COUNT,
+                 "SOVIET_BOARD_TOO_SMALL: Количество членов совета должно быть не менее " +
+                 std::to_string(MIN_SOVIET_MEMBERS_COUNT));
     bool has_chairman = false;
     std::set<eosio::name> usernames;
     eosio::name chairman;

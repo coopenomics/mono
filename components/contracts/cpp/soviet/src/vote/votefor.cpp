@@ -72,8 +72,8 @@ void soviet::votefor(
 
   // Ключ подписи принадлежит разрешению аккаунта члена совета; для разрешения робота —
   // ещё и включена автоматизация по типу решения.
-  Automation::verify_member_signature(coopname, username, permission, decision->type, Automation::Kind::vote,
-                                      signed_hash, signature, public_key);
+  Automation::verify_vote_signature(coopname, username, permission, decision->type, true, *decision,
+                                    signed_hash, signature, public_key);
 
   auto [votes_for_count, votes_against_count] = decision->get_votes_count();
 

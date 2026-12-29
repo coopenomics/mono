@@ -12,6 +12,26 @@
 #include "../lib/index.hpp"
 
 
+inline void check_soviet_chairman_or_fail(eosio::name coopname, eosio::name chairman, eosio::name action) {
+  auto board = get_board_by_type_or_fail(coopname, "soviet"_n);
+  eosio::check(board.is_valid_chairman(chairman),
+               "SOVIET_CHAIRMAN_ONLY: Действие " + action.to_string() +
+               " доступно только действующему председателю совета");
+}
+
+inline void validate_wallet_operation_quantity(const cooperative2 &cooperative,
+                                               const eosio::asset &quantity,
+                                               eosio::name action) {
+  eosio::check(quantity.is_valid() && quantity.amount > 0,
+               "SOVIET_WALLET_AMOUNT_NOT_POSITIVE: Сумма действия " + action.to_string() +
+               " должна быть больше нуля");
+  eosio::check(cooperative.initial.symbol == quantity.symbol &&
+               cooperative.minimum.symbol == quantity.symbol,
+               "SOVIET_WALLET_SYMBOL_MISMATCH: Валюта действия " + action.to_string() +
+               " не совпадает с валютой кооператива");
+}
+
+
 /**
 \defgroup public_soviet Контракт SOVIET
 
