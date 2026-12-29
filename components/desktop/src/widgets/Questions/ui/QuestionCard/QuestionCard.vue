@@ -25,19 +25,28 @@
         @vote-against='$emit("vote-against")'
       )
 
-  //- Нижняя полоска: срок слева, действия справа — «Подробнее» у всех,
+  //- Нижняя полоска: срок слева, действия справа — «Обсудить», «Подробнее» у всех,
   //- утверждение или отклонение у председателя.
   .question-card__footer(@click.stop)
     span.question-card__expires {{ $t('questions.questionCard.expiresIn', { fromNow: formatToFromNow(agenda.table.expired_at) }) }}
     .question-card__actions
+      BaseButton(
+        variant='ghost',
+        size='sm',
+        :aria-label='discussionAriaLabel',
+        @click='openDiscussion'
+      )
+        q-icon.q-mr-xs(name='chat_bubble_outline', size='16px')
+        BaseCounter(v-if='unreadCommentsCount > 0', :value='unreadCommentsCount', variant='accent')
+        BaseCounter(v-else-if='commentsCount > 0', :value='commentsCount', variant='neutral')
+        template(v-else) {{ $t('questions.questionCard.discuss') }}
+        q-tooltip(v-if='commentsCount > 0') {{ discussionTooltip }}
       BaseButton(variant='ghost', size='sm', @click='openDetails')
         q-icon.q-mr-xs(name='open_in_new', size='16px')
         | {{ $t('questions.questionCard.details') }}
       ChairmanDecisionButton(:agenda='agenda', :is-processing='isChairmanProcessing', :disabled='isVotingProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
 
-  //- Подробности вопроса: сведения по нему — первыми, ниже документы пакета
-  //- строками. Содержимое панели рисуется только открытой: сведения грузятся по
-  //- первому открытию. Тот же вопрос открывается отдельной страницей кнопкой в шапке.
+  //- Подробности вопроса и обсуждение в правом дроуэре с переключением разделов.
   DetailsDrawer(
     v-model='detailsOpen',
     :title='$t(`questions.questionCard.detailsTitle`, { id: agenda.table.id })',
@@ -48,8 +57,11 @@
         template(#icon-left)
           q-icon(name='open_in_full', size='16px')
         | {{ $t('questions.questionCard.openFullPageButton') }}
+    .question-card__drawer-tabs
+      BaseSegmented(v-model='drawerTab', :options='drawerTabOptions')
     .question-card__details
-      QuestionDetails(:agenda='agenda')
+      QuestionDetails(v-if='drawerTab === "question"', :agenda='agenda')
+      QuestionDiscussion(v-else, :decision-id='Number(agenda.table.id)')
 
     //- Голосовать и утверждать можно, не закрывая подробности.
     template(#footer)
@@ -74,13 +86,14 @@ import { copyToClipboard } from 'quasar';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import type { IAgenda } from 'src/entities/Agenda/model';
 import { type AgendaActionKind, isChairmanAction, isVotingAction } from 'src/entities/Agenda/lib/vote';
-import { BaseButton } from '@coopenomics/ui-kit';
+import { BaseButton, BaseCounter, BaseSegmented } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
 import { VotingButtons } from '../VotingButtons';
 import { ChairmanDecisionButton } from '../ChairmanDecisionButton';
 import { QuestionDetails } from '../QuestionDetails';
+import { QuestionDiscussion } from '../QuestionDiscussion';
 import { AGENDA_QUESTION_ROUTE, applicantNameOf, isQuestionRejected, questionTitleOf } from '../../model';
 
 const props = defineProps({
@@ -117,9 +130,42 @@ const isVotingProcessing = computed(() => isVotingAction(props.processingAction)
 const documentTitle = computed(() => questionTitleOf(props.agenda));
 const applicantName = computed(() => applicantNameOf(props.agenda));
 
+const commentsCount = computed(() => Number(props.agenda.comments_count ?? 0));
+const unreadCommentsCount = computed(() => Number(props.agenda.unread_comments_count ?? 0));
+
+const discussionTooltip = computed(() =>
+  unreadCommentsCount.value > 0
+    ? t('questions.questionCard.discussionUnreadTooltip', {
+        unread: unreadCommentsCount.value,
+        total: commentsCount.value,
+      })
+    : t('questions.questionCard.discussionCountTooltip', { total: commentsCount.value }),
+);
+
+const discussionAriaLabel = computed(() =>
+  commentsCount.value > 0 ? discussionTooltip.value : t('questions.questionCard.discuss'),
+);
+
+const drawerTab = ref<'question' | 'discussion'>('question');
+const drawerTabOptions = computed(() => [
+  { value: 'question', label: t('questions.questionCard.questionTab') },
+  {
+    value: 'discussion',
+    label:
+      commentsCount.value > 0
+        ? `${t('questions.questionCard.discussionTab')} (${commentsCount.value})`
+        : t('questions.questionCard.discussionTab'),
+  },
+]);
+
 // Состояние раскрытия — локальное для каждой карточки.
 const detailsOpen = ref(false);
 const openDetails = () => {
+  drawerTab.value = 'question';
+  detailsOpen.value = true;
+};
+const openDiscussion = () => {
+  drawerTab.value = 'discussion';
   detailsOpen.value = true;
 };
 
@@ -230,7 +276,10 @@ const copyId = async () => {
   gap: var(--p-2, 8px);
 }
 
-/* Подробности вопроса в дроуэре */
+/* Переключатель разделов и подробности вопроса в дроуэре */
+.question-card__drawer-tabs {
+  padding: var(--p-3, 12px) var(--p-4, 16px) 0;
+}
 .question-card__details {
   padding: var(--p-4, 16px);
 }

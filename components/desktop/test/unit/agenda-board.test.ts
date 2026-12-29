@@ -91,11 +91,11 @@ describe('extractDecisionIdsFromSignals', () => {
   const decisionsTable = SovietContract.Tables.Decisions.tableName;
   const boardsTable = SovietContract.Tables.Boards.tableName;
 
-  it('возвращает уникальные числовые id для пачки сигналов soviet::decisions', () => {
+  it('возвращает уникальные числовые id для пачки сигналов soviet::decisions, core::agenda_comments и core::agenda_comment_reads', () => {
     const ids = extractDecisionIdsFromSignals([
       { code, table: decisionsTable, scope: 'voskhod', primary_key: '7', block_num: 10 },
-      { code, table: decisionsTable, scope: 'voskhod', primary_key: '7', block_num: 10 },
-      { code, table: decisionsTable, scope: 'voskhod', primary_key: '12', block_num: 11 },
+      { code: 'core', table: 'agenda_comments', scope: 'voskhod', primary_key: '7', block_num: 0 },
+      { code: 'core', table: 'agenda_comment_reads', scope: 'voskhod', primary_key: '12', block_num: 0 },
     ]);
     expect(ids).toEqual([7, 12]);
   });

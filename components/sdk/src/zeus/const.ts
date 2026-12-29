@@ -357,7 +357,11 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	CooperativeChainStatus: "enum" as const,
 	CooperativePaymentStatus: "enum" as const,
+	CouncilMemberRole: "enum" as const,
 	Country: "enum" as const,
+	CreateAgendaCommentInput:{
+
+	},
 	CreateAnnualGeneralMeetInput:{
 		agenda:"AgendaGeneralMeetPointInput",
 		close_at:"DateTime",
@@ -484,6 +488,9 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	DeleteAccountInput:{
+
+	},
+	DeleteAgendaCommentInput:{
 
 	},
 	DeleteBranchInput:{
@@ -1463,6 +1470,9 @@ export const AllTypesProps: Record<string,any> = {
 		confirmMembershipExit:{
 
 		},
+		createAgendaComment:{
+			data:"CreateAgendaCommentInput"
+		},
 		createAnnualGeneralMeet:{
 			data:"CreateAnnualGeneralMeetInput"
 		},
@@ -1507,6 +1517,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		deleteAccount:{
 			data:"DeleteAccountInput"
+		},
+		deleteAgendaComment:{
+			data:"DeleteAgendaCommentInput"
 		},
 		deleteBranch:{
 			data:"DeleteBranchInput"
@@ -1816,6 +1829,9 @@ export const AllTypesProps: Record<string,any> = {
 		logout:{
 			data:"LogoutInput"
 		},
+		markAgendaDiscussionRead:{
+
+		},
 		markAllNotificationsRead:{
 
 		},
@@ -2001,6 +2017,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		updateAccount:{
 			data:"UpdateAccountInput"
+		},
+		updateAgendaComment:{
+			data:"UpdateAgendaCommentInput"
 		},
 		updateBankAccount:{
 			data:"UpdateBankAccountInput"
@@ -2563,6 +2582,9 @@ export const AllTypesProps: Record<string,any> = {
 		getActions:{
 			filters:"ActionFiltersInput",
 			pagination:"PaginationInput"
+		},
+		getAgendaComments:{
+			options:"PaginationInput"
 		},
 		getAgendaItem:{
 
@@ -3162,6 +3184,9 @@ export const AllTypesProps: Record<string,any> = {
 		individual_data:"UpdateIndividualDataInput",
 		organization_data:"UpdateOrganizationDataInput"
 	},
+	UpdateAgendaCommentInput:{
+
+	},
 	UpdateBankAccountInput:{
 		data:"BankAccountInput"
 	},
@@ -3345,6 +3370,17 @@ export const ReturnTypes: Record<string,any> = {
 		id:"String",
 		value:"String"
 	},
+	AgendaComment:{
+		author_name:"String",
+		author_role:"CouncilMemberRole",
+		author_username:"String",
+		body:"String",
+		created_at:"DateTime",
+		decision_id:"Int",
+		edited_at:"DateTime",
+		id:"String",
+		mentions:"String"
+	},
 	AgendaMeetPoint:{
 		context:"String",
 		decision:"String",
@@ -3352,8 +3388,10 @@ export const ReturnTypes: Record<string,any> = {
 	},
 	AgendaWithDocuments:{
 		action:"BlockchainAction",
+		comments_count:"Int",
 		documents:"DocumentPackageAggregate",
-		table:"BlockchainDecision"
+		table:"BlockchainDecision",
+		unread_comments_count:"Int"
 	},
 	Agreement:{
 		_created_at:"DateTime",
@@ -4941,6 +4979,11 @@ export const ReturnTypes: Record<string,any> = {
 		tariff:"ProviderTariff",
 		tariff_billing_period:"ProviderBillingPeriod"
 	},
+	CouncilMember:{
+		display_name:"String",
+		role:"CouncilMemberRole",
+		username:"String"
+	},
 	CreatePublisherTokenResultDTO:{
 		error:"String",
 		record:"AppsCatalogPublisherToken",
@@ -6390,6 +6433,7 @@ export const ReturnTypes: Record<string,any> = {
 		confirmAgreement:"Transaction",
 		confirmEmailVerification:"Boolean",
 		confirmMembershipExit:"MembershipExitResult",
+		createAgendaComment:"AgendaComment",
 		createAnnualGeneralMeet:"MeetAggregate",
 		createBranch:"Branch",
 		createDepositPayment:"GatewayPayment",
@@ -6405,6 +6449,7 @@ export const ReturnTypes: Record<string,any> = {
 		declineAgreement:"Transaction",
 		declineDecision:"Transaction",
 		deleteAccount:"Boolean",
+		deleteAgendaComment:"Boolean",
 		deleteBranch:"Boolean",
 		deleteBranchWhitelist:"Branch",
 		deleteExpenseCounterparty:"Boolean",
@@ -6501,6 +6546,7 @@ export const ReturnTypes: Record<string,any> = {
 		issueMyPublisherToken:"CreatePublisherTokenResultDTO",
 		login:"RegisteredAccount",
 		logout:"Boolean",
+		markAgendaDiscussionRead:"Boolean",
 		markAllNotificationsRead:"UnreadNotificationsCount",
 		markNotificationRead:"InboxNotification",
 		markReportPeriod:"Boolean",
@@ -6566,6 +6612,7 @@ export const ReturnTypes: Record<string,any> = {
 		unsubscribePackage:"UnsubscribePackageResultDTO",
 		unverifyParticipant:"ParticipantVerification",
 		updateAccount:"Account",
+		updateAgendaComment:"AgendaComment",
 		updateBankAccount:"PaymentMethod",
 		updateCatalogApp:"Boolean",
 		updateExpenseCounterparty:"ExpenseCounterparty",
@@ -6700,6 +6747,12 @@ export const ReturnTypes: Record<string,any> = {
 	PaginatedActionsPaginationResult:{
 		currentPage:"Int",
 		items:"BlockchainAction",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
+	PaginatedAgendaCommentsPaginationResult:{
+		currentPage:"Int",
+		items:"AgendaComment",
 		totalCount:"Int",
 		totalPages:"Int"
 	},
@@ -7485,6 +7538,7 @@ export const ReturnTypes: Record<string,any> = {
 		getActions:"PaginatedActionsPaginationResult",
 		getAddressLookupCountries:"String",
 		getAgenda:"AgendaWithDocuments",
+		getAgendaComments:"PaginatedAgendaCommentsPaginationResult",
 		getAgendaItem:"AgendaWithDocuments",
 		getAgendaUnvotedCount:"Int",
 		getAssignableRoles:"AssignableRole",
@@ -7501,6 +7555,7 @@ export const ReturnTypes: Record<string,any> = {
 		getCooperativeCharter:"CooperativeCharter",
 		getCooperativePayments:"CooperativePayment",
 		getCooperativesRegistry:"CooperativeRegistryItem",
+		getCouncilMembers:"CouncilMember",
 		getCurrentInstance:"CurrentInstanceDTO",
 		getCurrentTableStates:"PaginatedCurrentTableStatesPaginationResult",
 		getDeltas:"PaginatedDeltasPaginationResult",

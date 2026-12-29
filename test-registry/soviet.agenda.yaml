@@ -9,6 +9,13 @@ title: "Совет — вопрос повестки, его сведения о
 sources:
   backend:
     - components/controller/src/application/agenda/services/agenda-notification.service.ts
+    - components/controller/src/application/agenda/services/agenda-discussion.service.ts
+    - components/controller/src/application/agenda/services/agenda-discussion-digest.service.ts
+    - components/controller/src/application/agenda/resolvers/agenda-discussion.resolver.ts
+    - components/controller/src/domain/agenda/interfaces/agenda-comment-domain.interface.ts
+    - components/controller/src/domain/agenda/repositories/agenda-comment.repository.ts
+    - components/controller/src/domain/agenda/utils/extract-mentions.util.ts
+    - components/controller/src/infrastructure/database/kysely/repositories/agenda-comment.kysely-repository.ts
     - components/controller/src/application/agenda/interactors/agenda.interactor.ts
     - components/controller/src/application/agenda/services/agenda.service.ts
     - components/controller/src/application/agenda/resolvers/agenda.resolver.ts
@@ -24,6 +31,7 @@ sources:
     - components/desktop/src/pages/Cooperative/AgendaQuestion/**
     - components/desktop/src/pages/Cooperative/ListOfAgenda/**
     - components/desktop/src/processes/process-decisions/agenda-board.ts
+    - components/desktop/src/entities/Agenda/lib/mentions.ts
     - components/desktop/src/entities/Agenda/model/store.ts
     - components/desktop/extensions/soviet/install.ts
 
@@ -125,6 +133,64 @@ cases:
       поступают сигналы ленты по конкретному вопросу; повторный клик во время обработки
     expect: >
       повторный клик по тому же вопросу блокируется, состояние обработки сбрасывается
-      в finally, сигналы soviet::decisions обновляют точечно только затронутый пункт
+      в finally, сигналы soviet::decisions, core::agenda_comments и core::agenda_comment_reads
+      обновляют точечно только затронутый пункт
     test: components/desktop/test/unit/agenda-board.test.ts
+    status: written
+
+  - id: sov.agenda.discussion.crud
+    level: backend
+    kind: happy
+    scenario: >
+      Член совета создаёт, редактирует и удаляет собственное сообщение в активном вопросе повестки,
+      упоминает коллегу через @username и отмечает обсуждение прочитанным; попытка править чужое
+      сообщение или комментировать снятый с повестки вопрос отклоняется
+    expect: >
+      сообщение сохраняется с нормализованным списком упоминаний, автору обновляется last_read_at,
+      публикуется сигнал core::agenda_comments / core::agenda_comment_reads; чужие правки получают
+      Forbidden, снятый с повестки вопрос — BadRequest
+    test: components/controller/tests/unit/agenda/agenda-discussion.service.test.ts
+    external: unreachable
+    external_reason: "проверки прав автора, снятого с повестки вопроса и live-сигналов локальных таблиц проверяются модульно"
+    status: written
+
+  - id: sov.agenda.discussion.mentions
+    level: backend
+    kind: side
+    scenario: >
+      Парсинг @упоминаний в тексте сообщения с дубликатами, самоупоминанием, email-адресом
+      и аккаунтами вне состава совета
+    expect: >
+      сохраняются только уникальные имена действующих членов совета без автора и без ложных
+      срабатываний на email-адреса
+    test: components/controller/tests/unit/agenda/agenda-mentions.test.ts
+    external: unreachable
+    external_reason: "чистая функция нормализации упоминаний проверяется модульным тестом"
+    status: written
+
+  - id: sov.agenda.discussion.digest
+    level: backend
+    kind: happy
+    scenario: >
+      Воркер пакетных уведомлений собирает несколько новых сообщений по вопросу повестки за окно
+      для председателя и членов совета, включая прочитавшего и упомянутого через @
+    expect: >
+      каждый непрочитавший коллега получает одно сводное уведомление со ссылкой на #discussion,
+      автор и уже прочитавший пропускаются, упомянутый получает hasMention=true и выдержку
+      упоминающего сообщения
+    test: components/controller/tests/unit/agenda/agenda-discussion-digest.service.test.ts
+    external: unreachable
+    external_reason: "интервальная пакетная группировка и подавление для прочитавших проверяются модульно"
+    status: written
+
+  - id: sov.agenda.discussion.ui.mentions
+    level: ui
+    kind: happy
+    scenario: >
+      Разбор текста сообщения с @упоминаниями в безопасные сегменты и автодополнение
+      @упоминания в поле ввода
+    expect: >
+      упоминания действующих членов совета выделяются отдельными сегментами с ФИО без v-html,
+      email-адреса остаются обычным текстом, выбор из подсказки подставляет @username
+    test: components/desktop/test/unit/agenda-mentions.test.ts
     status: written

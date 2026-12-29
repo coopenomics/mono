@@ -101,7 +101,7 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
       rights: {
         Meet: ['read', 'create', 'sign:own'],
         FreeDecision: ['propose', 'generate'],
-        Agenda: ['read'],
+        Agenda: ['read', 'comment'],
         DocumentTemplate: ['read'],
         // Документы решений совета по заявлениям собираются на имя заявителя.
         DecisionDocument: ['generate'],

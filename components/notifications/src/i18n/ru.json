@@ -887,6 +887,22 @@
     },
     "name": "Подтверждение выхода из кооператива"
   },
+  "agendaDiscussionDigest": {
+    "description": "Пакетное уведомление членам совета о новых сообщениях и упоминаниях в обсуждении вопроса повестки",
+    "email": {
+      "body": "Уважаемый член совета!<br><br>{% if payload.hasMention %}Вас упомянули в обсуждении вопроса повестки{% elsif payload.messagesCount > 1 %}Новые сообщения ({{payload.messagesCount}}) в обсуждении вопроса повестки{% else %}Новое сообщение в обсуждении вопроса повестки{% endif %}:<br><br><strong>{{payload.questionTitle}}</strong><br><br>Авторы: {{payload.authorsSummary}}<br><br>«{{payload.previewText}}»<br><br>Открыть обсуждение: {{payload.discussionUrl}}<br><br>",
+      "subject": "{% if payload.hasMention %}Вас упомянули в обсуждении вопроса №{{payload.decision_id}}{% elsif payload.messagesCount > 1 %}Новые сообщения ({{payload.messagesCount}}) по вопросу №{{payload.decision_id}}{% else %}Новое сообщение по вопросу №{{payload.decision_id}}{% endif %}{% if payload.coopShortName %} — {{payload.coopShortName}}{% endif %}"
+    },
+    "inApp": {
+      "body": "{{payload.questionTitle}}\n{{payload.authorsSummary}}: {{payload.previewText}}",
+      "subject": "{% if payload.hasMention %}Вас упомянули в вопросе №{{payload.decision_id}}{% elsif payload.messagesCount > 1 %}Новые сообщения ({{payload.messagesCount}}) в вопросе №{{payload.decision_id}}{% else %}Новое сообщение в вопросе №{{payload.decision_id}}{% endif %}"
+    },
+    "name": "Обсуждение вопроса на повестке совета",
+    "push": {
+      "body": "{{payload.authorsSummary}}: {{payload.previewText}}",
+      "subject": "{% if payload.hasMention %}Вас упомянули в вопросе №{{payload.decision_id}}{% elsif payload.messagesCount > 1 %}Новые сообщения ({{payload.messagesCount}}) по вопросу №{{payload.decision_id}}{% else %}Обсуждение вопроса №{{payload.decision_id}}{% endif %}"
+    }
+  },
   "newAgendaItem": {
     "description": "Уведомление о новом вопросе на повестке дня заседания совета для всех членов совета",
     "email": {

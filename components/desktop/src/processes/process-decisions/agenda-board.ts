@@ -19,6 +19,9 @@ export interface UseAgendaBoardOptions {
 
 const MAX_TARGETED_ITEMS_PER_TICK = 5;
 
+const CORE_AGENDA_COMMENTS_TABLE = { code: 'core', table: 'agenda_comments' } as const;
+const CORE_AGENDA_COMMENT_READS_TABLE = { code: 'core', table: 'agenda_comment_reads' } as const;
+
 function decisionSignal(coopname: string, decisionId: number): ChainChangeSignal {
   return {
     code: SovietContract.contractName.production,
@@ -29,15 +32,22 @@ function decisionSignal(coopname: string, decisionId: number): ChainChangeSignal
   };
 }
 
-function isDecisionSignal(signal: ChainChangeSignal): boolean {
-  return (
+function isTargetedDecisionSignal(signal: ChainChangeSignal): boolean {
+  if (
     signal.code === SovietContract.contractName.production &&
     signal.table === SovietContract.Tables.Decisions.tableName
+  ) {
+    return true;
+  }
+  return (
+    signal.code === 'core' &&
+    (signal.table === CORE_AGENDA_COMMENTS_TABLE.table || signal.table === CORE_AGENDA_COMMENT_READS_TABLE.table)
   );
 }
 
 /**
- * Извлекает уникальные числовые `decision_id` из пачки сигналов `soviet::decisions`.
+ * Извлекает уникальные числовые `decision_id` из пачки сигналов `soviet::decisions`,
+ * `core::agenda_comments` и `core::agenda_comment_reads`.
  * Возвращает `null`, если среди сигналов есть `soviet::boards`, невалидный ключ,
  * их больше порога или запрошен `resync` — тогда выполняется полная перечитка повестки.
  */
@@ -45,7 +55,7 @@ export function extractDecisionIdsFromSignals(signals?: ChainChangeSignal[]): nu
   if (!signals || signals.length === 0) return null;
   const ids = new Set<number>();
   for (const signal of signals) {
-    if (!isDecisionSignal(signal)) return null;
+    if (!isTargetedDecisionSignal(signal)) return null;
     const id = Number(signal.primary_key);
     if (!Number.isInteger(id) || id <= 0) return null;
     ids.add(id);
@@ -73,7 +83,7 @@ function createLiveReloadHandler(
     if (options?.decisionId) {
       const targetId = options.decisionId();
       if (!targetId) return true;
-      if (signals && signals.length > 0 && signals.every(isDecisionSignal)) {
+      if (signals && signals.length > 0 && signals.every(isTargetedDecisionSignal)) {
         if (!signals.some((s) => Number(s.primary_key) === targetId)) return true;
       }
       return agendaStore.refreshItem(targetId);
@@ -128,7 +138,12 @@ export function useAgendaBoard(options?: UseAgendaBoardOptions) {
   const processing = useProcessingActions();
 
   const live = useLiveReload(
-    [liveTable(SovietContract, SovietContract.Tables.Decisions), liveTable(SovietContract, SovietContract.Tables.Boards)],
+    [
+      liveTable(SovietContract, SovietContract.Tables.Decisions),
+      liveTable(SovietContract, SovietContract.Tables.Boards),
+      CORE_AGENDA_COMMENTS_TABLE,
+      CORE_AGENDA_COMMENT_READS_TABLE,
+    ],
     createLiveReloadHandler(options, agendaStore, coopname),
   );
 

@@ -14,45 +14,57 @@
       BaseButton.q-mt-md(variant='secondary', @click='goBack') {{ $t('cooperative.agendaQuestionPage.backToAgenda') }}
 
   //- Вопрос на белой подложке во всю ширину: сведения, документы, голосование и утверждение.
-  BaseCard(v-else, variant='default')
-    .agenda-question-page__crumb
-      BackLink(:label='$t("cooperative.agendaQuestionPage.backToAgenda")', @click='goBack')
-    .agenda-question-page__head
-      .agenda-question-page__title {{ $t('questions.questionCard.detailsTitle', { id: question.table.id }) }}
-      .agenda-question-page__expires {{ $t('questions.questionCard.expiresIn', { fromNow: formatToFromNow(question.table.expired_at) }) }}
+  template(v-else)
+    BaseCard(variant='default')
+      .agenda-question-page__crumb
+        BackLink(:label='$t("cooperative.agendaQuestionPage.backToAgenda")', @click='goBack')
+      .agenda-question-page__head
+        .agenda-question-page__title {{ $t('questions.questionCard.detailsTitle', { id: question.table.id }) }}
+        .agenda-question-page__expires {{ $t('questions.questionCard.expiresIn', { fromNow: formatToFromNow(question.table.expired_at) }) }}
 
-    QuestionDetails(:agenda='question')
+      QuestionDetails(:agenda='question')
 
-    .agenda-question-page__footer
-      VotingButtons(
-        :decision='question.table',
-        :is-rejected='isQuestionRejected(question)',
-        :is-voted-for='isVotedFor',
-        :is-voted-against='isVotedAgainst',
-        :is-voted-any='isVotedAny',
-        :processing-action='processingActionOf(question.table.id)',
-        @vote-for='onVoteFor(question)',
-        @vote-against='onVoteAgainst(question)'
-      )
-      ChairmanDecisionButton(
-        :agenda='question',
-        :is-processing='isChairmanAction(processingActionOf(question.table.id))',
-        :disabled='isVotingAction(processingActionOf(question.table.id))',
-        @authorize='onAuthorizeDecision(question)',
-        @decline='onDeclineDecision(question, $event)'
-      )
+      .agenda-question-page__footer
+        VotingButtons(
+          :decision='question.table',
+          :is-rejected='isQuestionRejected(question)',
+          :is-voted-for='isVotedFor',
+          :is-voted-against='isVotedAgainst',
+          :is-voted-any='isVotedAny',
+          :processing-action='processingActionOf(question.table.id)',
+          @vote-for='onVoteFor(question)',
+          @vote-against='onVoteAgainst(question)'
+        )
+        ChairmanDecisionButton(
+          :agenda='question',
+          :is-processing='isChairmanAction(processingActionOf(question.table.id))',
+          :disabled='isVotingAction(processingActionOf(question.table.id))',
+          @authorize='onAuthorizeDecision(question)',
+          @decline='onDeclineDecision(question, $event)'
+        )
+
+    //- Обсуждение вопроса членами совета (прямая ссылка из уведомления ведёт на #discussion).
+    BaseCard#discussion.q-mt-md(ref='discussionCardRef', variant='default')
+      .agenda-question-page__discussion-head
+        .agenda-question-page__discussion-title {{ $t('questions.discussion.title') }}
+        BaseCounter(
+          v-if='Number(question.comments_count ?? 0) > 0',
+          :value='Number(question.comments_count ?? 0)',
+          variant='neutral'
+        )
+      QuestionDiscussion(:decision-id='Number(question.table.id)')
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useFirstLoad } from 'src/shared/lib/composables';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
-import { BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
+import { BaseButton, BaseCard, BaseCounter, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { BackLink } from 'src/shared/ui/domain';
 import { isChairmanAction, isVotingAction } from 'src/entities/Agenda/lib/vote';
 import { useAgendaBoard } from 'src/processes/process-decisions/agenda-board';
-import { ChairmanDecisionButton, QuestionDetails, VotingButtons, isQuestionRejected } from 'src/widgets/Questions';
+import { ChairmanDecisionButton, QuestionDetails, QuestionDiscussion, VotingButtons, isQuestionRejected } from 'src/widgets/Questions';
 
 /**
  * Отдельная страница вопроса повестки совета. У вопроса свой адрес: на него
@@ -75,6 +87,7 @@ const { decisions, loading, processingActionOf, isVotedFor, isVotedAgainst, isVo
 const firstLoad = useFirstLoad(loading);
 
 const question = computed(() => decisions.value.find((d) => String(d.table.id) === questionId.value) ?? null);
+const discussionCardRef = ref<{ $el?: HTMLElement } | HTMLElement | null>(null);
 
 function goBack(): void {
   void router.push({ name: 'agenda', params: { coopname: route.params.coopname } });
@@ -83,6 +96,21 @@ function goBack(): void {
 watch(questionId, () => {
   void load();
 }, { immediate: true });
+
+watch(
+  [() => Boolean(question.value), () => route.hash],
+  ([loaded, hash]) => {
+    if (!loaded || hash !== '#discussion') return;
+    void nextTick(() => {
+      const target =
+        discussionCardRef.value instanceof HTMLElement
+          ? discussionCardRef.value
+          : discussionCardRef.value?.$el ?? document.getElementById('discussion');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  },
+  { immediate: true },
+);
 </script>
 
 <style scoped>
@@ -123,6 +151,17 @@ watch(questionId, () => {
   margin-top: var(--p-5);
   padding-top: var(--p-4);
   border-top: 1px solid var(--p-line);
+}
+.agenda-question-page__discussion-head {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  margin-bottom: var(--p-4);
+}
+.agenda-question-page__discussion-title {
+  font-size: var(--p-fs-h3);
+  font-weight: 600;
+  color: var(--p-ink);
 }
 @media (max-width: 768px) {
   .agenda-question-page {

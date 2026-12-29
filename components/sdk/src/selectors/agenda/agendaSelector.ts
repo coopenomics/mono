@@ -6,8 +6,10 @@ import { rawDocumentPackageAggregateSelector } from './documentPackageAggregateS
 
 export const rawAgendaSelector = {
   action: rawBlockchainActionSelector,
+  comments_count: true,
   documents: rawDocumentPackageAggregateSelector,
   table: rawBlockchainDecisionSelector,
+  unread_comments_count: true,
 }
 
 // Проверка валидности

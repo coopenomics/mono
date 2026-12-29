@@ -15,8 +15,8 @@ export class AgendaResolver {
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('Agenda', 'read')
-  async getAgenda(): Promise<AgendaWithDocumentsDTO[]> {
-    return this.agendaService.getAgenda();
+  async getAgenda(@CurrentUser() currentUser?: IMonoAccount): Promise<AgendaWithDocumentsDTO[]> {
+    return this.agendaService.getAgenda(currentUser?.username ?? '');
   }
 
   @Query(() => AgendaWithDocumentsDTO, {
@@ -27,9 +27,10 @@ export class AgendaResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('Agenda', 'read')
   async getAgendaItem(
-    @Args('decision_id', { type: () => Int, description: 'Номер решения совета' }) decision_id: number
+    @Args('decision_id', { type: () => Int, description: 'Номер решения совета' }) decision_id: number,
+    @CurrentUser() currentUser?: IMonoAccount
   ): Promise<AgendaWithDocumentsDTO | null> {
-    return this.agendaService.getAgendaItem(decision_id);
+    return this.agendaService.getAgendaItem(decision_id, currentUser?.username ?? '');
   }
 
   @Query(() => Int, {

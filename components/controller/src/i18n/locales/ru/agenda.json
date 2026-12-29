@@ -2,6 +2,17 @@
   "agenda": {
     "decisionNotificationService": {
       "decisionTitle": "Решение №{decisionId}"
+    },
+    "discussion": {
+      "authorsMore": "{authors} и ещё {count}",
+      "commentNotFound": "Сообщение не найдено",
+      "deleteForbidden": "Удалять можно только собственные сообщения",
+      "editForbidden": "Редактировать можно только собственные сообщения",
+      "emptyBody": "Текст сообщения не может быть пустым",
+      "invalidDecisionId": "Некорректный номер решения совета",
+      "maxLengthExceeded": "Текст сообщения не должен превышать {maxLength} символов",
+      "questionClosed": "Вопрос уже снят с повестки, добавление комментариев недоступно",
+      "questionTitle": "Вопрос №{decisionId}"
     }
   }
 }

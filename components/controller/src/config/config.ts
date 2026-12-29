@@ -579,6 +579,10 @@ const envVarsSchema = z.object({
     .optional()
     // i18n-ignore: описание/валидация переменной окружения для схемы конфигурации при старте, до пайщика не доходит
     .describe('Минимум членов совета при install; пусто — 3 на production, 1 на development/test'),
+  AGENDA_DISCUSSION_NOTIFY_INTERVAL_MS: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1000).default(600000))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Период пакетной отправки уведомлений членам совета о новых сообщениях в обсуждениях повестки, мс (по умолчанию 600000 — 10 минут)'),
 });
 
 const envInput = isSchemaGeneration ? { ...PLACEHOLDER_ENV_DEFAULTS, ...process.env } : process.env;
@@ -854,5 +858,8 @@ export default {
     enabled: Boolean(envVars.data.ORCHESTRATOR_URL),
     retention_days: envVars.data.APPS_BUS_RETENTION_DAYS,
     max_len: envVars.data.APPS_BUS_MAX_LEN,
+  },
+  agenda_discussion: {
+    notify_interval_ms: envVars.data.AGENDA_DISCUSSION_NOTIFY_INTERVAL_MS,
   },
 };
