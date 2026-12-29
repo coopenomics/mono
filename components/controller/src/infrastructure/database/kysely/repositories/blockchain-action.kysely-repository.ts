@@ -119,6 +119,7 @@ export class BlockchainActionKyselyRepository implements ActionRepositoryPort {
       .selectAll()
       .where((eb) => eb.and(conditions(eb, filter)))
       .orderBy('block_num', 'desc')
+      .orderBy(sql`global_sequence::numeric`, 'desc')
       .limit(1)
       .executeTakeFirst();
     return row ? toAction(row) : null;
@@ -126,15 +127,16 @@ export class BlockchainActionKyselyRepository implements ActionRepositoryPort {
 
   /** Пакетная выборка действий по массиву хэшей `data->>'package'` (использует индекс `IDX_blockchain_actions_package`). */
   async findByPackages(account: string, name: string, packages: string[]): Promise<ActionDomainInterface[]> {
-    const normalized = Array.from(new Set(packages.map((p) => String(p).toLowerCase()).filter(Boolean)));
+    const normalized = Array.from(new Set(packages.map((p) => String(p ?? '').toLowerCase()).filter(Boolean)));
     if (normalized.length === 0) return [];
     const rows = await this.db
       .selectFrom('blockchain_actions')
       .selectAll()
       .where('account', '=', account)
       .where('name', '=', name)
-      .where(sql<boolean>`lower(data ->> 'package') in (${sql.join(normalized.map((p) => sql`${p}`))})`)
+      .where(sql<boolean>`lower(data ->> 'package') = ANY(${normalized}::text[])`)
       .orderBy('block_num', 'desc')
+      .orderBy(sql`global_sequence::numeric`, 'desc')
       .execute();
     return rows.map(toAction);
   }

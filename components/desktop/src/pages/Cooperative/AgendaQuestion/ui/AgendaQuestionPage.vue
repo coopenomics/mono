@@ -36,8 +36,8 @@
       )
       ChairmanDecisionButton(
         :agenda='question',
-        :is-processing='isChairmanProcessing(question.table.id)',
-        :disabled='isVotingProcessing(question.table.id)',
+        :is-processing='isChairmanAction(processingActionOf(question.table.id))',
+        :disabled='isVotingAction(processingActionOf(question.table.id))',
         @authorize='onAuthorizeDecision(question)',
         @decline='onDeclineDecision(question, $event)'
       )
@@ -50,6 +50,7 @@ import { useFirstLoad } from 'src/shared/lib/composables';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import { BaseButton, BaseCard, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { BackLink } from 'src/shared/ui/domain';
+import { isChairmanAction, isVotingAction } from 'src/entities/Agenda/lib/vote';
 import { useAgendaBoard } from 'src/processes/process-decisions/agenda-board';
 import { ChairmanDecisionButton, QuestionDetails, VotingButtons, isQuestionRejected } from 'src/widgets/Questions';
 
@@ -64,15 +65,6 @@ const router = useRouter();
 // realtime: живое обновление повестки по таблицам решений и состава совета — в useAgendaBoard
 const { decisions, loading, processingActionOf, isVotedFor, isVotedAgainst, isVotedAny, onAuthorizeDecision, onDeclineDecision, onVoteFor, onVoteAgainst, load } = useAgendaBoard();
 const firstLoad = useFirstLoad(loading);
-
-const isChairmanProcessing = (decisionId: number | string) => {
-  const action = processingActionOf(decisionId);
-  return action === 'authorize' || action === 'decline';
-};
-const isVotingProcessing = (decisionId: number | string) => {
-  const action = processingActionOf(decisionId);
-  return action === 'vote-for' || action === 'vote-against';
-};
 
 const questionId = computed(() => String(route.params.id ?? ''));
 const question = computed(() => decisions.value.find((d) => String(d.table.id) === questionId.value) ?? null);

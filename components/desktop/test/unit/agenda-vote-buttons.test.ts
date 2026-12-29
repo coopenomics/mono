@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
  * Повторное нажатие на выбранную кнопку снимает голос; другая кнопка до
  * снятия заблокирована; по утверждённому решению голос не меняется.
  */
-const { votedSide, votePress, voteButtonLocked } = await import('src/entities/Agenda/lib/vote');
+const { votedSide, votePress, voteButtonLocked, isChairmanAction, isVotingAction } = await import(
+  'src/entities/Agenda/lib/vote'
+);
 
 describe('sov.cancel.ui.toggle — кнопки голоса члена совета', () => {
   it('сторона голоса берётся из признаков «за» и «против»', () => {
@@ -42,5 +44,17 @@ describe('sov.cancel.ui.toggle — кнопки голоса члена сове
       expect(voteButtonLocked(voted, 'for', true)).toBe(true);
       expect(voteButtonLocked(voted, 'against', true)).toBe(true);
     }
+  });
+
+  it('предикаты действий совета различают голосование и действие председателя', () => {
+    expect(isVotingAction('vote-for')).toBe(true);
+    expect(isVotingAction('vote-against')).toBe(true);
+    expect(isVotingAction('authorize')).toBe(false);
+    expect(isVotingAction(null)).toBe(false);
+
+    expect(isChairmanAction('authorize')).toBe(true);
+    expect(isChairmanAction('decline')).toBe(true);
+    expect(isChairmanAction('vote-for')).toBe(false);
+    expect(isChairmanAction(undefined)).toBe(false);
   });
 });

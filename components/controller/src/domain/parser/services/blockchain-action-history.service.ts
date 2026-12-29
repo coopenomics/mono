@@ -69,25 +69,34 @@ export class BlockchainActionHistoryService {
 
   /**
    * Пакетная выборка действий по списку хэшей пакетов (`data->>'package'`).
-   * Заменяет N последовательных запросов одним SQL-запросом с `IN (...)`.
+   * Заменяет N последовательных запросов одним SQL-запросом с `= ANY(...)`.
    */
   async findByPackages<T = any>(
     account: string,
     name: string,
     packages: string[]
   ): Promise<Cooperative.Blockchain.IAction<T>[]> {
-    if (packages.length === 0) return [];
+    const normalized = Array.from(new Set(packages.map((p) => String(p ?? '').toUpperCase()).filter(Boolean)));
+    if (normalized.length === 0) return [];
     if (this.actionRepository.findByPackages) {
-      const rows = await this.actionRepository.findByPackages(account, name, packages);
+      const rows = await this.actionRepository.findByPackages(account, name, normalized);
       return rows as unknown as Cooperative.Blockchain.IAction<T>[];
     }
     // Фолбэк для окружений/тестов с подменённым репозиторием без findByPackages.
     const results = await Promise.all(
-      packages.map((pkg) =>
-        this.find({ account, name, data: { package: String(pkg).toUpperCase() } }, 1, 1000).then((r) => r.results)
+      normalized.map((pkg) =>
+        this.find({ account, name, data: { package: pkg } }, 1, 1000).then((r) => r.results)
       )
     );
-    return results.flat() as Cooperative.Blockchain.IAction<T>[];
+    return results
+      .flat()
+      .sort((a, b) => {
+        const blockDiff = Number(b.block_num ?? 0) - Number(a.block_num ?? 0);
+        if (blockDiff !== 0) return blockDiff;
+        const seqA = BigInt(a.global_sequence ?? 0);
+        const seqB = BigInt(b.global_sequence ?? 0);
+        return seqB > seqA ? 1 : seqB < seqA ? -1 : 0;
+      }) as Cooperative.Blockchain.IAction<T>[];
   }
 
   /**

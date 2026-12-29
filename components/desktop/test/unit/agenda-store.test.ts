@@ -76,4 +76,37 @@ describe('useAgendaStore.loadAgenda', () => {
     await expect(store.loadAgenda({ coopname: 'voskhod' })).rejects.toThrow('сеть');
     expect(store.loading).toBe(false);
   });
+
+  it('повторный store.refresh во время летящего обновления дожидается хвостового перечитывания', async () => {
+    const first = deferred<unknown[]>();
+    const second = deferred<unknown[]>();
+    m.loadAgenda.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const store = useAgendaStore();
+
+    let firstDone = false;
+    let secondDone = false;
+
+    const p1 = store.refresh({ coopname: 'voskhod' }).then(() => {
+      firstDone = true;
+    });
+    const p2 = store.refresh({ coopname: 'voskhod' }).then(() => {
+      secondDone = true;
+    });
+
+    expect(m.loadAgenda).toHaveBeenCalledTimes(1);
+    expect(store.refreshing).toBe(true);
+
+    first.resolve([question(1)]);
+    await p1;
+    expect(firstDone).toBe(true);
+    expect(secondDone).toBe(false);
+    expect(store.refreshing).toBe(true);
+    expect(m.loadAgenda).toHaveBeenCalledTimes(2);
+
+    second.resolve([question(1), question(2)]);
+    await p2;
+    expect(secondDone).toBe(true);
+    expect(store.refreshing).toBe(false);
+    expect(store.agenda.map((item: { table: { id: number } }) => item.table.id)).toEqual([1, 2]);
+  });
 });

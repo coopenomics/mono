@@ -80,4 +80,32 @@ describe('AccountDomainService — getPrivateAccount и getDisplayName без л
     expect(accountBlockchainPort.getParticipantAccount).not.toHaveBeenCalled();
     expect(userRepository.findByUsername).not.toHaveBeenCalled();
   });
+
+  it('getPrivateAccount для КУ (branch) делает только getBranch и читает organizationRepository', async () => {
+    userRepository.findByUsername.mockResolvedValue(null);
+    branchBlockchainPort.getBranch.mockResolvedValue({ braname: 'branch1' });
+    organizationRepository.findByUsername.mockResolvedValue({
+      username: 'branch1',
+      short_name: 'КУ Северный',
+    });
+
+    const priv = await service.getPrivateAccount('branch1');
+    const name = await service.getDisplayName('branch1');
+
+    expect(priv).toMatchObject({ short_name: 'КУ Северный' });
+    expect(name).toBe('КУ Северный');
+    expect(branchBlockchainPort.getBranch).toHaveBeenCalledWith(config.coopname, 'branch1');
+    expect(accountBlockchainPort.getUserAccount).not.toHaveBeenCalled();
+    expect(accountBlockchainPort.getBlockchainAccount).not.toHaveBeenCalled();
+    expect(accountBlockchainPort.getParticipantAccount).not.toHaveBeenCalled();
+  });
+
+  it('getPrivateAccount возвращает null, а getDisplayName кидает ACCOUNT_PRIVATE_DATA_NOT_FOUND для неизвестного аккаунта', async () => {
+    userRepository.findByUsername.mockResolvedValue(null);
+    branchBlockchainPort.getBranch.mockResolvedValue(null);
+
+    await expect(service.getPrivateAccount('ghost')).resolves.toBeNull();
+    await expect(service.getDisplayName('ghost')).rejects.toThrow();
+    expect(accountBlockchainPort.getUserAccount).not.toHaveBeenCalled();
+  });
 });

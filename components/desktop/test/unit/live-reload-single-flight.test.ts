@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { registerLiveReload } from 'src/shared/lib/realtime/live-reload';
+import { dispatchChainChange, registerLiveReload } from 'src/shared/lib/realtime/live-reload';
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
@@ -53,5 +53,44 @@ describe('registerLiveReload singleFlight', () => {
     expect(reload).toHaveBeenCalledTimes(2);
 
     live.dispose();
+  });
+
+  it('явный refresh сбрасывает запущенный debounce-таймер сигнала и не порождает второй запрос', async () => {
+    vi.useFakeTimers();
+    try {
+      const first = deferred();
+      const reload = vi.fn().mockReturnValue(first.promise);
+      const live = registerLiveReload([{ code: 'soviet', table: 'decisions' }], reload, { debounceMs: 150 });
+
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '1', block_num: 100 });
+      const p = live.refresh();
+      expect(reload).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(200);
+      first.resolve();
+      await p;
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      live.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('dispose отменяет хвостовое перечитывание и завершает ожидающий промис без лишнего вызова reload', async () => {
+    const first = deferred();
+    const reload = vi.fn().mockReturnValueOnce(first.promise);
+    const live = registerLiveReload([{ code: 'soviet', table: 'decisions' }], reload);
+
+    const p1 = live.refresh();
+    const p2 = live.refresh();
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    live.dispose();
+    await p2;
+
+    first.resolve();
+    await p1;
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

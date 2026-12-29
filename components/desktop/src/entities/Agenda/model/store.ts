@@ -13,6 +13,49 @@ const notLoaded = (items: IAgenda[], loaded: IAgenda[]): IAgenda[] => {
   return items.filter((item) => !loadedIds.has(idOf(item)))
 }
 
+/**
+ * Коалесинг фонового обновления повестки на уровне стора: если один запрос
+ * уже летит (например, от другого экрана при переходе /agenda -> /agenda/:id),
+ * повторный `refresh()` заказывает ровно одно хвостовое перечитывание и
+ * возвращает его промис, а не завершается сразу устаревшим состоянием.
+ */
+function createQueuedRefresh(
+  execute: (data: IGetAgendaInput) => Promise<void>,
+  refreshing: Ref<boolean>,
+): (data: IGetAgendaInput) => Promise<void> {
+  let inFlight: Promise<void> | null = null
+  let queued: { data: IGetAgendaInput; promise: Promise<void>; resolve: () => void } | null = null
+
+  const run = (data: IGetAgendaInput): Promise<void> => {
+    refreshing.value = true
+    inFlight = execute(data).finally(() => {
+      inFlight = null
+      if (queued) {
+        const next = queued
+        queued = null
+        void run(next.data).then(next.resolve)
+      } else {
+        refreshing.value = false
+      }
+    })
+    return inFlight
+  }
+
+  return (data: IGetAgendaInput): Promise<void> => {
+    if (!inFlight) return run(data)
+    if (!queued) {
+      let resolve!: () => void
+      const promise = new Promise<void>((r) => {
+        resolve = r
+      })
+      queued = { data, promise, resolve }
+    } else {
+      queued.data = data
+    }
+    return queued.promise
+  }
+}
+
 interface IAgendaStore {
   agenda: ComputedRef<IAgenda[]>
   loading: Ref<boolean>
@@ -40,15 +83,15 @@ export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
   })
 
   // Запросы повестки идут внахлёст (первая загрузка экрана, живое обновление,
-  // кнопка «Обновить»). Ответ более раннего запроса, пришедший позже, затёр бы
-  // свежий список старым — применяем только ответ новее последнего применённого.
+  // дозагрузка после действия). Ответ более раннего запроса, пришедший позже,
+  // затёр бы свежий список старым — применяем только ответ новее последнего применённого.
   let requestSeq = 0
   let appliedSeq = 0
 
   const loadAgenda = async (data: IGetAgendaInput, hidden = false): Promise<IAgenda[]> => {
     const seq = ++requestSeq
-    // Скрытое обновление (живая повестка, кнопка «Обновить») флаг загрузки не
-    // трогает. Прежде оно сбрасывало его в начале и в конце — и гасило каркас
+    // Скрытое обновление (живая повестка, дозагрузка после действия) флаг загрузки
+    // не трогает. Прежде оно сбрасывало его в начале и в конце — и гасило каркас
     // идущей первой загрузки: страница вопроса, открытая из оповещения о новом
     // решении, на миг показывала «вопроса нет», пока список ещё грузился (16.10.2026).
     try {
@@ -70,28 +113,19 @@ export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
     }
   };
 
-  // Обновление повестки по требованию: кнопка в шапке и дозагрузка после
-  // действия пайщика. Живёт в сторе, а не на странице, потому что кнопка
-  // рендерится в топбаре — вне дерева страницы, — и оба пути обязаны делить
-  // одно состояние загрузки и один guard.
-  //
+  // Фоновое обновление повестки: живая лента и дозагрузка после действия пайщика.
   // Ошибку наружу не отдаём: обновление списка фоновое, и его падение не должно
   // выглядеть как несостоявшееся действие пайщика (см. C28-41 — из-за этого
   // таймаут обновления показывался как провал голоса).
   const refreshing = ref(false)
 
-  const refresh = async (data: IGetAgendaInput): Promise<void> => {
-    if (refreshing.value) return
-
-    refreshing.value = true
+  const refresh = createQueuedRefresh(async (data: IGetAgendaInput) => {
     try {
       await loadAgenda(data, true)
     } catch (e) {
       console.error('[agenda] обновление повестки не удалось', e)
-    } finally {
-      refreshing.value = false
     }
-  }
+  }, refreshing)
 
   // Оптимистично добавляет только что созданный вопрос (из ответа publish).
   const insertCreated = (item: IAgenda): void => {

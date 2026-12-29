@@ -73,7 +73,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { copyToClipboard } from 'quasar';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import type { IAgenda } from 'src/entities/Agenda/model';
-import type { AgendaActionKind } from 'src/entities/Agenda/lib/vote';
+import { type AgendaActionKind, isChairmanAction, isVotingAction } from 'src/entities/Agenda/lib/vote';
 import { BaseButton } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
@@ -112,12 +112,8 @@ const route = useRoute();
 const router = useRouter();
 
 const isRejected = computed(() => isQuestionRejected(props.agenda));
-const isChairmanProcessing = computed(
-  () => props.processingAction === 'authorize' || props.processingAction === 'decline',
-);
-const isVotingProcessing = computed(
-  () => props.processingAction === 'vote-for' || props.processingAction === 'vote-against',
-);
+const isChairmanProcessing = computed(() => isChairmanAction(props.processingAction));
+const isVotingProcessing = computed(() => isVotingAction(props.processingAction));
 const documentTitle = computed(() => questionTitleOf(props.agenda));
 const applicantName = computed(() => applicantNameOf(props.agenda));
 

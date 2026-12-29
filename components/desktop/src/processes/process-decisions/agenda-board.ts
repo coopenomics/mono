@@ -18,8 +18,7 @@ function useProcessingActions() {
   };
   const processingActionOf = (decision_id: number | string): AgendaActionKind | null =>
     processingActions.value[Number(decision_id)] ?? null;
-  const isProcessing = (decision_id: number | string) => Boolean(processingActionOf(decision_id));
-  return { processingActions, setProcessingAction, processingActionOf, isProcessing };
+  return { processingActions, setProcessingAction, processingActionOf };
 }
 
 /**
@@ -34,7 +33,7 @@ export function useAgendaBoard() {
   const coopname = () => route.params.coopname as string;
 
   const decisions = computed(() => processor.decisions.value);
-  const { processingActions, setProcessingAction, processingActionOf, isProcessing } = useProcessingActions();
+  const { processingActions, setProcessingAction, processingActionOf } = useProcessingActions();
 
   // Дозагрузка повестки после действия. Ошибка обновления пайщику не показывается:
   // список — фоновая вещь, и его сбой не означает, что голос не прошёл.
@@ -84,7 +83,6 @@ export function useAgendaBoard() {
     loading: processor.loading,
     processingActions,
     processingActionOf,
-    isProcessing,
     isVotedFor: processor.isVotedFor,
     isVotedAgainst: processor.isVotedAgainst,
     isVotedAny: processor.isVotedAny,

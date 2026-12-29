@@ -295,13 +295,14 @@ export class DocumentPackageV1Aggregator {
     version: string,
     context?: DocumentPackageBatchContext
   ): Promise<DocumentDomainAggregate | null> {
-    const agreementDocument = await this.findLinkedAgreementDocumentCached(linkHash, context);
+    const normalizedLinkHash = String(linkHash).toUpperCase();
+    const agreementDocument = await this.findLinkedAgreementDocumentCached(normalizedLinkHash, context);
     if (!agreementDocument) return null;
 
     const signedLinkedDoc: ISignedDocument = {
       version,
-      hash: linkHash,
-      doc_hash: linkHash,
+      hash: normalizedLinkHash,
+      doc_hash: normalizedLinkHash,
       meta_hash: agreementDocument.meta_hash,
       meta: typeof agreementDocument.meta === 'string' ? JSON.parse(agreementDocument.meta) : agreementDocument.meta,
       signatures: agreementDocument.signatures || [],

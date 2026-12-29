@@ -106,6 +106,7 @@ export function liveTablesInUse(): string[] {
 function singleFlight(reload: () => unknown, covers: () => number, onDone: (block: number) => void) {
   let inFlight: Promise<void> | null = null;
   let queued: { promise: Promise<void>; resolve: () => void } | null = null;
+  let disposed = false;
 
   const enqueue = (): Promise<void> => {
     if (!queued) {
@@ -119,12 +120,13 @@ function singleFlight(reload: () => unknown, covers: () => number, onDone: (bloc
   };
 
   const run = (): Promise<void> => {
+    if (disposed) return Promise.resolve();
     if (inFlight) return enqueue();
     const block = covers();
     inFlight = (async () => {
       try {
         await reload();
-        onDone(block);
+        if (!disposed) onDone(block);
       } catch (error) {
         console.warn('[live-reload] перечитывание не удалось — повторит следующий сигнал', error);
       } finally {
@@ -132,13 +134,24 @@ function singleFlight(reload: () => unknown, covers: () => number, onDone: (bloc
         if (queued) {
           const next = queued;
           queued = null;
-          void run().then(next.resolve);
+          if (disposed) next.resolve();
+          else void run().then(next.resolve);
         }
       }
     })();
     return inFlight;
   };
-  return run;
+
+  const dispose = () => {
+    disposed = true;
+    if (queued) {
+      const next = queued;
+      queued = null;
+      next.resolve();
+    }
+  };
+
+  return { run, dispose };
 }
 
 /**
@@ -157,7 +170,7 @@ export function registerLiveReload(
   // Самый поздний блок из сигналов, на которые уже запланировано перечитывание.
   let signalled = 0;
 
-  const run = singleFlight(
+  const flight = singleFlight(
     reload,
     () => signalled,
     (block) => {
@@ -165,12 +178,19 @@ export function registerLiveReload(
     },
   );
 
+  const clearDebounce = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+
   const schedule = () => {
     if (timer) return;
     // timing: debounce — соседние сигналы одного блока перечитываются одним запросом.
     timer = setTimeout(() => {
       timer = null;
-      void run();
+      void flight.run();
     }, debounceMs);
   };
 
@@ -191,11 +211,16 @@ export function registerLiveReload(
   consumers.add(consumer);
 
   return {
-    refresh: run,
+    refresh() {
+      // Явный refresh уже учитывает накопленный signalled — висящий debounce-таймер
+      // того же блока сбрасываем, чтобы он не заказал повторный хвостовой запрос.
+      clearDebounce();
+      return flight.run();
+    },
     dispose() {
       consumers.delete(consumer);
-      if (timer) clearTimeout(timer);
-      timer = null;
+      clearDebounce();
+      flight.dispose();
     },
   };
 }

@@ -20,6 +20,7 @@ import { useSystemStore } from './store';
  */
 export function createChainChangesSubscription(): RealtimeSubscription {
   let alive = false;
+  let isStreamActive = () => false;
   return {
     id: 'core:chain-changes',
     open() {
@@ -28,6 +29,7 @@ export function createChainChangesSubscription(): RealtimeSubscription {
         Subscriptions.Chain.ChainChanges.subscription,
         { variables: { input: { coopname } } },
       );
+      isStreamActive = () => stream.isActive();
 
       stream.on((payload) => {
         alive = true;
@@ -54,13 +56,14 @@ export function createChainChangesSubscription(): RealtimeSubscription {
         isAlive: () => alive && stream.isActive(),
         close: () => {
           alive = false;
+          isStreamActive = () => false;
           stream.ws.close();
         },
       };
     },
     resync(reason) {
       // i18n-ignore: служебная метка причины дочитки, передаётся в код, до пайщика не доходит
-      resyncLiveConsumers(reason ?? 'дочитка', alive);
+      resyncLiveConsumers(reason ?? 'дочитка', alive && isStreamActive());
     },
   };
 }
