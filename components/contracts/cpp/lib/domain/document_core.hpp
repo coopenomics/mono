@@ -33,10 +33,45 @@ struct document2 {
   std::vector<signature_info> signatures;
 };
 
+namespace DocumentCoreDetail {
+  /// Общий хэш документа в hex нижним регистром — как его подписывает SDK.
+  inline std::string checksum256_hex_lower(const checksum256 &value) {
+    const auto bytes = value.extract_as_byte_array();
+    static const char *digits = "0123456789abcdef";
+    std::string out;
+    out.reserve(64);
+    for (const auto byte : bytes) {
+      out.push_back(digits[(byte >> 4) & 0x0f]);
+      out.push_back(digits[byte & 0x0f]);
+    }
+    return out;
+  }
+
+  /**
+   * Подпись относится к этому документу и времени подписания.
+   *
+   * Цепочка SDK: signed_hash = sha256(hash_hex_lower || signed_at).
+   */
+  inline bool signature_matches_document(const document2 &doc, const signature_info &sig) {
+    const std::string payload = checksum256_hex_lower(doc.hash) + sig.signed_at.to_string();
+    return sig.signed_hash == eosio::sha256(payload.data(), static_cast<uint32_t>(payload.size()));
+  }
+} // namespace DocumentCoreDetail
+
+bool is_empty_document(const document2 &doc) {
+  return doc.hash == checksum256{};
+}
+
 void verify_document_or_fail(
     const document2 &doc,
     const std::vector<name> &required_signers = {}) {
+  eosio::check(!is_empty_document(doc),
+               "DOCUMENT_HASH_REQUIRED: Хэш документа не может быть пустым");
+  eosio::check(!doc.signatures.empty(),
+               "DOCUMENT_SIGNATURES_REQUIRED: Документ должен содержать хотя бы одну подпись");
   for (const auto &sig : doc.signatures) {
+    eosio::check(DocumentCoreDetail::signature_matches_document(doc, sig),
+                 "DOCUMENT_SIGNED_HASH_MISMATCH: Подпись не относится к этому документу или времени подписания");
     assert_recover_key(sig.signed_hash, sig.signature, sig.public_key);
   }
   if (!required_signers.empty()) {
@@ -67,8 +102,4 @@ void verify_signer_keys_or_fail(const document2 &doc, name signer, name permissi
       assert_recover_key_account(sig.signed_hash, sig.signature, sig.public_key, signer, permission);
     }
   }
-}
-
-bool is_empty_document(const document2 &doc) {
-  return doc.hash == checksum256{};
 }

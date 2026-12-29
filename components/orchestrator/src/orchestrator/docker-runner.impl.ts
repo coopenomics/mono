@@ -79,9 +79,9 @@ export function dockerRunArgs(opts: RunContainerOptions): string[] {
   return args;
 }
 
-/** Отказ docker «контейнера с таким именем нет». */
+/** Отказ docker «контейнера или объекта с таким именем нет». */
 export function isNoSuchContainer(e: unknown): boolean {
-  return /no such container/i.test(e instanceof Error ? e.message : String(e));
+  return /no such (container|object)/i.test(e instanceof Error ? e.message : String(e));
 }
 
 @Injectable()
@@ -154,8 +154,12 @@ export class ShellDockerRunner implements DockerRunnerPort {
       // restart unless-stopped: остановленный руками контейнер docker не
       // поднимает ни сам, ни после перезапуска демона.
       await this.run('docker', ['stop', name]);
-    } catch {
-      // контейнера нет — выключать нечего
+    } catch (e) {
+      // Контейнера нет — выключать нечего. Прочий отказ docker (демон
+      // недоступен, контейнер занят) — сбой: молчаливое проглатывание
+      // оставляло приложение работающим при отметке «выключено» (487-56, О7).
+      if (isNoSuchContainer(e)) return;
+      throw e;
     }
   }
 
@@ -207,8 +211,11 @@ export class ShellDockerRunner implements DockerRunnerPort {
         imageRef: imageRef ?? '',
         networks: (networks ?? '').split(',').filter((network) => network.length > 0),
       };
-    } catch {
+    } catch (e) {
       // docker inspect падает, когда контейнера нет — это и есть ответ.
+      if (!isNoSuchContainer(e)) {
+        this.logger.warn(`docker inspect ${name} не удался: ${e instanceof Error ? e.message : String(e)}`);
+      }
       return null;
     }
   }

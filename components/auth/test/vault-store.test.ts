@@ -37,6 +37,12 @@ describe('локальная копия vault (Story 11.3)', () => {
     expect(await loadLocalVault(storage, 'someone-else')).toBeNull()
   })
 
+  it('повреждённая запись в хранилище → null, а не падение', async () => {
+    const storage = memStorage()
+    await storage.set('coopid.wallet.vault', '{не json')
+    expect(await loadLocalVault(storage, 'ant')).toBeNull()
+  })
+
   it('нет записи → null; clear удаляет', async () => {
     const storage = memStorage()
     expect(await loadLocalVault(storage, 'ant')).toBeNull()

@@ -68,6 +68,15 @@ export class Vote {
   }
 
   /**
+   * Время подписи читается и не находится в будущем. Время без зоны считается UTC —
+   * так же, как в signedAtSeconds и контракте совета.
+   */
+  private static hasValidSignedAt(signed_at: string): boolean {
+    const seconds = Vote.signedAtSeconds(signed_at)
+    return Number.isFinite(seconds) && seconds <= Math.floor(Date.now() / 1000)
+  }
+
+  /**
    * Хэш, который подписывает член совета: «<действие>:<кооператив>:<номер решения>:<секунды подписи>».
    * Ровно так же его считает контракт soviet (Automation::vote_digest), поэтому подпись
    * привязана к конкретному голосу и не переиспользуется для другого решения или знака голоса.
@@ -180,9 +189,8 @@ export class Vote {
         return false
       }
 
-      // Проверка, что время подписи не в будущем
-      const signedAtDate = new Date(data.signed_at)
-      if (signedAtDate > new Date()) {
+      // Проверка, что время подписи читается и не в будущем
+      if (!Vote.hasValidSignedAt(data.signed_at)) {
         return false
       }
 
@@ -211,9 +219,8 @@ export class Vote {
         return false
       }
 
-      // Проверка, что время подписи не в будущем
-      const signedAtDate = new Date(data.signed_at)
-      if (signedAtDate > new Date()) {
+      // Проверка, что время подписи читается и не в будущем
+      if (!Vote.hasValidSignedAt(data.signed_at)) {
         return false
       }
 

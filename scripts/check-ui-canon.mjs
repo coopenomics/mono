@@ -8,7 +8,11 @@
 //   - fontawesome: иконки fa-* вместо Material Icons (q-icon);
 //   - hardcoded-hex: сырые #hex цвета в стилях вместо токенов var(--p-*);
 //   - forbidden-token: удалённые словари токенов --mp-*, --tr-*, --ds-*;
-//   - quasar-override: локальные переопределения .q-btn/.q-card/.q-notification.
+//   - quasar-override: локальные переопределения .q-btn/.q-card/.q-notification;
+//   - decorative-effect: стекломорфизм (backdrop-filter: blur), градиентный текст и градиенты в экранах;
+//   - accent-strip: толстая цветная боковая/верхняя полоса (>=3px) на карточках и баннерах;
+//   - raw-rgba: сырые rgb()/rgba() в стилях вместо токенов --p-line*/--p-*-soft;
+//   - tiny-text: нечитаемый шрифт меньше 11px (минимум канона — 11px eyebrow / 12px meta).
 //
 // Долг зафиксирован пофайлово в scripts/lib/ui-canon-baseline.json.
 // Вердикт роняет любой РОСТ долга (новый файл с нарушением или рост счётчика
@@ -48,6 +52,10 @@ const HINTS = {
   'hardcoded-hex': 'замените сырой #hex в стилях на токен var(--p-*) из components/ui-kit/src/css/tokens.css',
   'forbidden-token': 'удалите запрещённый токен (--mp-*/--tr-*/--ds-*), используйте --p-*',
   'quasar-override': 'уберите локальное переопределение .q-btn/.q-card/.q-notification — стили Quasar централизованы в quasar-canon.css',
+  'decorative-effect': 'уберите AI-слоп эффект (backdrop-filter: blur, background-clip: text, linear/radial-gradient) — поверхности MONO плоские на токенах --p-*',
+  'accent-strip': 'уберите цветную акцентную полосу (>=3px border-left/border-top) — используйте мягкую заливку --p-*-soft или бейдж',
+  'raw-rgba': 'замените сырой rgb()/rgba() на токен var(--p-line*), var(--p-*-soft) или var(--p-overlay)',
+  'tiny-text': 'увеличьте шрифт минимум до 11px (eyebrow) или 12px (var(--p-fs-meta))',
 };
 
 function walk(dir, out = []) {
@@ -119,6 +127,36 @@ function countQuasarOverrides(styleText) {
   return m ? m.length : 0;
 }
 
+function countDecorativeEffects(styleText) {
+  if (!styleText) return 0;
+  const clean = stripCssComments(styleText);
+  const blur = clean.match(/backdrop-filter\s*:\s*[^;]*blur\(/gi)?.length || 0;
+  const gradText = clean.match(/(?:-webkit-)?background-clip\s*:\s*text\b/gi)?.length || 0;
+  const grad = clean.match(/\b(?:linear|radial|conic)-gradient\s*\(/gi)?.length || 0;
+  return blur + gradText + grad;
+}
+
+function countAccentStrips(styleText) {
+  if (!styleText) return 0;
+  const clean = stripCssComments(styleText);
+  const m = clean.match(/border-(?:left|top)\s*:\s*(?:[3-9]|\d{2,})px\s+solid\b/gi);
+  return m ? m.length : 0;
+}
+
+function countRawRgba(styleText) {
+  if (!styleText) return 0;
+  const clean = stripCssComments(styleText);
+  const m = clean.match(/\brgba?\s*\(/gi);
+  return m ? m.length : 0;
+}
+
+function countTinyText(styleText) {
+  if (!styleText) return 0;
+  const clean = stripCssComments(styleText);
+  const m = clean.match(/font-size\s*:\s*(?:[1-9]|10)(?:\.\d+)?px\b/gi);
+  return m ? m.length : 0;
+}
+
 function measure() {
   const result = {};
   const files = ROOTS.flatMap((root) => walk(join(REPO_ROOT, root))).sort();
@@ -152,6 +190,18 @@ function measure() {
     if (!isSharedUi) {
       const qo = countQuasarOverrides(styles);
       if (qo > 0) counts['quasar-override'] = qo;
+
+      const de = countDecorativeEffects(styles);
+      if (de > 0) counts['decorative-effect'] = de;
+
+      const as = countAccentStrips(styles);
+      if (as > 0) counts['accent-strip'] = as;
+
+      const rgba = countRawRgba(styles);
+      if (rgba > 0) counts['raw-rgba'] = rgba;
+
+      const tiny = countTinyText(styles);
+      if (tiny > 0) counts['tiny-text'] = tiny;
     }
 
     if (Object.keys(counts).length > 0) {

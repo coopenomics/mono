@@ -256,7 +256,12 @@ const GENERIC_ERROR_VIEW: AuthV2ErrorViewBody = {
  * Не-типизированные ошибки сводятся к безопасному фолбэку (не показываем `e.message`).
  */
 export function describeAuthV2Error(error: unknown): AuthV2ErrorView {
-  if (error instanceof AuthV2Error)
-    return { code: error.code, ...AUTH_V2_ERROR_VIEWS[error.code] }
+  if (error instanceof AuthV2Error) {
+    const view = AUTH_V2_ERROR_VIEWS[error.code]
+    if (view)
+      return { code: error.code, ...view }
+    // Код с сервера новее нашего каталога — не отдаём пустые поля, а показываем безопасный фолбэк.
+    return { code: error.code, ...GENERIC_ERROR_VIEW }
+  }
   return { code: null, ...GENERIC_ERROR_VIEW }
 }

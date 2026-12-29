@@ -1,6 +1,10 @@
 {
+  "components/desktop/extensions/ai-assistant/pages/AiAnalyticsPage.vue": {
+    "accent-strip": 1
+  },
   "components/desktop/extensions/ai-assistant/ui/AiChatOverlay.vue": {
-    "hardcoded-hex": 1
+    "hardcoded-hex": 1,
+    "accent-strip": 1
   },
   "components/desktop/extensions/chairman/features/Approval/ConfirmApproval/ui/ConfirmApprovalButton.vue": {
     "raw-quasar": 1
@@ -45,11 +49,13 @@
   },
   "components/desktop/extensions/powerup/widgets/ResourceInfoWidget/ui/ResourceInfoWidget.vue": {
     "raw-quasar": 6,
-    "quasar-override": 1
+    "quasar-override": 1,
+    "accent-strip": 1
   },
   "components/desktop/extensions/reports/pages/DocumentsPage/ui/ReportEditorDialog.vue": {
     "raw-quasar": 18,
-    "hardcoded-hex": 1
+    "hardcoded-hex": 1,
+    "raw-rgba": 2
   },
   "components/desktop/extensions/reports/pages/SettingsPage/ui/RequisiteField.vue": {
     "raw-quasar": 1
@@ -67,7 +73,8 @@
   },
   "components/desktop/extensions/reports/widgets/report-forms/BuhotchEditor.vue": {
     "raw-quasar": 17,
-    "hardcoded-hex": 11
+    "hardcoded-hex": 11,
+    "accent-strip": 1
   },
   "components/desktop/extensions/reports/widgets/report-forms/BuhotchForm.vue": {
     "raw-quasar": 1,
@@ -97,7 +104,11 @@
     "raw-quasar": 17
   },
   "components/desktop/extensions/reports/widgets/report-forms/_printable-form.scss": {
-    "hardcoded-hex": 17
+    "hardcoded-hex": 17,
+    "raw-rgba": 1
+  },
+  "components/desktop/extensions/reports/widgets/reports-calendar/CalendarCell.vue": {
+    "tiny-text": 1
   },
   "components/desktop/src/app/layouts/default.vue": {
     "raw-quasar": 2,
@@ -108,10 +119,14 @@
     "hardcoded-hex": 2
   },
   "components/desktop/src/app/styles/app.scss": {
-    "hardcoded-hex": 2
+    "hardcoded-hex": 2,
+    "raw-rgba": 2
   },
   "components/desktop/src/app/styles/style.css": {
-    "hardcoded-hex": 14
+    "hardcoded-hex": 14,
+    "decorative-effect": 1,
+    "accent-strip": 1,
+    "raw-rgba": 7
   },
   "components/desktop/src/css/quasar.variables.scss": {
     "hardcoded-hex": 5
@@ -144,7 +159,9 @@
     "raw-quasar": 1
   },
   "components/desktop/src/features/DocumentSigning/ui/DocumentsSignCanvas.vue": {
-    "raw-quasar": 2
+    "raw-quasar": 2,
+    "decorative-effect": 1,
+    "raw-rgba": 6
   },
   "components/desktop/src/features/FreeDecision/CreateProject/ui/CreateProjectFreeDecisionButton.vue": {
     "raw-quasar": 3
@@ -164,13 +181,15 @@
   },
   "components/desktop/src/features/Meet/RestartMeet/ui/RestartMeetForm.vue": {
     "raw-quasar": 8,
-    "hardcoded-hex": 1
+    "hardcoded-hex": 1,
+    "raw-rgba": 3
   },
   "components/desktop/src/features/Meet/SignNotification/ui/SignNotificationButton.vue": {
     "raw-quasar": 1
   },
   "components/desktop/src/features/NotificationPermissionDialog/ui/NotificationPermissionDialog.vue": {
-    "raw-quasar": 4
+    "raw-quasar": 4,
+    "raw-rgba": 2
   },
   "components/desktop/src/features/Payment/SetStatus/ui/SetOrderCompletedStatusButton/SetOrderCompletedStatusButton.vue": {
     "fontawesome": 2
@@ -182,7 +201,8 @@
     "raw-quasar": 5
   },
   "components/desktop/src/features/User/Avatar/ui/AvatarUpload.vue": {
-    "hardcoded-hex": 1
+    "hardcoded-hex": 1,
+    "raw-rgba": 1
   },
   "components/desktop/src/features/User/ImportParticipants/ui/ParticipantsImportDialog.vue": {
     "raw-quasar": 9
@@ -216,7 +236,8 @@
   },
   "components/desktop/src/pages/Union/InstallCooperative/ui/InstallCooperativePage.vue": {
     "fontawesome": 2,
-    "hardcoded-hex": 2
+    "hardcoded-hex": 2,
+    "raw-rgba": 4
   },
   "components/desktop/src/shared/ui/AutoSaveIndicator/AutoSaveIndicator.vue": {
     "fontawesome": 1
@@ -258,12 +279,19 @@
   "components/desktop/src/widgets/Cooperative/Participants/ExitCard/ui/ExitCard.vue": {
     "raw-quasar": 2
   },
+  "components/desktop/src/widgets/Desktop/LeftDrawerMenu/LeftDrawerMenu.vue": {
+    "tiny-text": 1
+  },
+  "components/desktop/src/widgets/ExtensionCard/AppCard.vue": {
+    "raw-rgba": 1
+  },
   "components/desktop/src/widgets/Header/BackButton/BackButton.vue": {
     "raw-quasar": 1,
     "fontawesome": 2
   },
   "components/desktop/src/widgets/Header/SettingsDropdown/SettingsDropdown.vue": {
-    "fontawesome": 6
+    "fontawesome": 6,
+    "tiny-text": 1
   },
   "components/desktop/src/widgets/IsolatedAppFrame/ui/IsolatedAppFrame.vue": {
     "hardcoded-hex": 1

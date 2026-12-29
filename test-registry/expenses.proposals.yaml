@@ -181,6 +181,40 @@ cases:
     api: components/api-tests/src/expenses/proposals.test.ts
     status: passing
 
+  - id: exp.prop.break.01
+    level: contract
+    kind: break
+    scenario: >
+      В служебной записке две строки с одинаковым item_hash поданы прямо в контракт
+    expect: >
+      контракт отклоняет EXPENSES_DUPLICATE_ITEM_HASH; записки нет
+    test: components/api-tests/src/expenses/proposals.test.ts
+    status: written
+
+  - id: exp.prop.break.02
+    level: backend
+    kind: break
+    scenario: >
+      В служебной записке две строки с одинаковым item_hash (в разном регистре)
+      поданы через createExpenseProposal
+    expect: >
+      EXPENSES_DUPLICATE_ITEM_HASH до цепи; снимков реквизитов и записки нет
+    test: components/controller/src/extensions/expenses/application/services/expenses-mutations.service.spec.ts
+    api: components/api-tests/src/expenses/proposals.test.ts
+    status: written
+
+  - id: exp.prop.break.03
+    level: backend
+    kind: break
+    scenario: >
+      Подача СЗ через общую мутацию с callback на финализацию
+    expect: >
+      EXPENSES_CALLBACK_FORBIDDEN до цепи; callback задают только
+      контракты-инициаторы своим inline-вызовом
+    test: components/controller/src/extensions/expenses/application/services/expenses-mutations.service.spec.ts
+    api: components/api-tests/src/expenses/proposals.test.ts
+    status: written
+
   - id: exp.prop.side.06
     level: backend
     kind: side
