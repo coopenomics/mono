@@ -199,19 +199,28 @@
   //
   // Перебор реестров — разовая работа раскатки: кооперативов на сети единицы,
   // пайщиков в каждом — десятки. Идемпотентно: верный счётчик не меняется.
+  //
+  // Там же пересчитывается флаг мажоритарной системы: 18.11.2026 порог поднят
+  // до 100 активных пайщиков, а миграция до этого флаг не трогала — кооператив
+  // с тремя участками и меньшим числом пайщиков оставался на системе участков
+  // до первого изменения счётчика или числа участков.
   for (auto it = coops2.begin(); it != coops2.end(); ++it) {
-    if (!it->is_cooperative || !it->active_participants_count.has_value()) continue;
+    if (!it->is_cooperative) continue;
 
-    participants_index participants(_soviet, it->username.value);
-    uint64_t active = 0;
-    for (auto p = participants.begin(); p != participants.end(); ++p) {
-      if (p->is_active() && p->has_vote) active++;
+    if (it->active_participants_count.has_value()) {
+      participants_index participants(_soviet, it->username.value);
+      uint64_t active = 0;
+      for (auto p = participants.begin(); p != participants.end(); ++p) {
+        if (p->is_active() && p->has_vote) active++;
+      }
+
+      if (it->active_participants_count.value() != active) {
+        coops2.modify(it, RamPayer::of(coops2), [&](auto& coop) {
+          coop.active_participants_count = active;
+        });
+      }
     }
 
-    if (it->active_participants_count.value() == active) continue;
-
-    coops2.modify(it, RamPayer::of(coops2), [&](auto& coop) {
-      coop.active_participants_count = active;
-    });
+    sync_branched(coops2, it);
   }
 }
