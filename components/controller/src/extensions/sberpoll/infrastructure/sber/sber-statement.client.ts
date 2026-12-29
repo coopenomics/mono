@@ -53,6 +53,8 @@ export function extractSberOperationId(tx: Pick<SberStatementTransactionV2, 'ope
   return (tx.operationId ?? tx.id ?? tx.uuid ?? '').trim();
 }
 
+const SBER_RUB_CURRENCY_ALIASES = new Set(['RUR', '810', '643']);
+
 /**
  * Нормализовать код валюты выписки Сбера к ISO-коду платформы.
  * В реальной выписке Сбера рубль передаётся как `RUR` (код 810), в платежах платформы — `RUB`.
@@ -60,7 +62,7 @@ export function extractSberOperationId(tx: Pick<SberStatementTransactionV2, 'ope
 export function normalizeSberCurrency(raw?: string | null): string {
   const upper = (raw ?? '').trim().toUpperCase();
   if (!upper) return '';
-  if (upper === 'RUR' || upper === '810' || upper === '643') return 'RUB';
+  if (SBER_RUB_CURRENCY_ALIASES.has(upper)) return 'RUB';
   return upper;
 }
 

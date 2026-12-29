@@ -20,6 +20,7 @@ import {
 import {
   isSberpollCredentialsConfigured,
   type SberpollCredentialsRecord,
+  type SberpollSyncStateRecord,
   type SberpollUnmatchedTransactionRecord,
 } from '../../domain/entities/sberpoll.records';
 import { SberEnvironment } from '../../domain/enums/sberpoll.enums';
@@ -238,34 +239,11 @@ export class SberpollAdminResolver {
       : null;
     const openUnmatchedCount = await this.repository.countOpenUnmatched();
     const p12ExpiresAt = toDateOrNull(creds?.sber_p12_expires_at);
-    const flags = extractCredentialFlags(creds);
 
     return {
-      ...flags,
-      env: creds?.sber_env ?? defaultEnv,
-      accountNumber,
-      pollIntervalMinutes: creds?.poll_interval_minutes ?? 5,
-      tokenScope: creds?.sber_token_scope ?? null,
-      accessTokenExpiresAt: toDateOrNull(creds?.sber_access_token_expires_at),
-      refreshTokenExpiresAt: toDateOrNull(creds?.sber_refresh_token_expires_at),
-      certificateSubjectCn: creds?.sber_p12_subject_cn ?? null,
-      p12ExpiresAt,
-      certificateAlertLevel: getCertificateAlertLevel(p12ExpiresAt),
-      clientSecretRotatedAt: toDateOrNull(creds?.sber_client_secret_rotated_at),
-      lastSuccessAt: toDateOrNull(syncState?.last_success_at),
-      lastFullReconcileDate: syncState?.last_full_reconcile_date ?? null,
-      lastErrorCode: syncState?.last_error_code ?? null,
-      lastErrorAt: toDateOrNull(syncState?.last_error_at),
-      consecutiveFailures: syncState?.consecutive_failures ?? 0,
-      lastSyncMode: syncState?.last_sync_mode ?? null,
-      lastSyncStatementDate: syncState?.last_sync_statement_date ?? null,
-      lastSyncPagesFetched: syncState?.last_sync_pages_fetched ?? 0,
-      lastSyncTransactionsSeen: syncState?.last_sync_transactions_seen ?? 0,
-      lastSyncCreditProcessed: syncState?.last_sync_credit_processed ?? 0,
-      lastSyncDebitSkipped: syncState?.last_sync_debit_skipped ?? 0,
-      lastSyncMatchedCount: syncState?.last_sync_matched_count ?? 0,
-      lastSyncUnmatchedCount: syncState?.last_sync_unmatched_count ?? 0,
-      lastSyncDuplicateCount: syncState?.last_sync_duplicate_count ?? 0,
+      ...extractCredentialFlags(creds),
+      ...extractCredentialMeta(creds, defaultEnv, accountNumber, p12ExpiresAt),
+      ...extractSyncDiagnostics(syncState),
       openUnmatchedCount,
     };
   }
@@ -298,6 +276,77 @@ export class SberpollAdminResolver {
 
 function toDateOrNull(val?: Date | string | null): Date | null {
   return val ? new Date(val) : null;
+}
+
+function extractCredentialMeta(
+  creds: SberpollCredentialsRecord | null,
+  defaultEnv: SberEnvironment,
+  accountNumber: string,
+  p12ExpiresAt: Date | null
+) {
+  if (!creds) {
+    return {
+      env: defaultEnv,
+      accountNumber,
+      pollIntervalMinutes: 5,
+      tokenScope: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+      certificateSubjectCn: null,
+      p12ExpiresAt,
+      certificateAlertLevel: getCertificateAlertLevel(p12ExpiresAt),
+      clientSecretRotatedAt: null,
+    };
+  }
+  return {
+    env: creds.sber_env,
+    accountNumber,
+    pollIntervalMinutes: creds.poll_interval_minutes,
+    tokenScope: creds.sber_token_scope,
+    accessTokenExpiresAt: toDateOrNull(creds.sber_access_token_expires_at),
+    refreshTokenExpiresAt: toDateOrNull(creds.sber_refresh_token_expires_at),
+    certificateSubjectCn: creds.sber_p12_subject_cn,
+    p12ExpiresAt,
+    certificateAlertLevel: getCertificateAlertLevel(p12ExpiresAt),
+    clientSecretRotatedAt: toDateOrNull(creds.sber_client_secret_rotated_at),
+  };
+}
+
+const EMPTY_SYNC_DIAGNOSTICS = {
+  lastSuccessAt: null,
+  lastFullReconcileDate: null,
+  lastErrorCode: null,
+  lastErrorAt: null,
+  consecutiveFailures: 0,
+  lastSyncMode: null,
+  lastSyncStatementDate: null,
+  lastSyncPagesFetched: 0,
+  lastSyncTransactionsSeen: 0,
+  lastSyncCreditProcessed: 0,
+  lastSyncDebitSkipped: 0,
+  lastSyncMatchedCount: 0,
+  lastSyncUnmatchedCount: 0,
+  lastSyncDuplicateCount: 0,
+};
+
+function extractSyncDiagnostics(syncState: SberpollSyncStateRecord | null) {
+  if (!syncState) return EMPTY_SYNC_DIAGNOSTICS;
+  return {
+    lastSuccessAt: toDateOrNull(syncState.last_success_at),
+    lastFullReconcileDate: syncState.last_full_reconcile_date,
+    lastErrorCode: syncState.last_error_code,
+    lastErrorAt: toDateOrNull(syncState.last_error_at),
+    consecutiveFailures: syncState.consecutive_failures,
+    lastSyncMode: syncState.last_sync_mode,
+    lastSyncStatementDate: syncState.last_sync_statement_date,
+    lastSyncPagesFetched: syncState.last_sync_pages_fetched,
+    lastSyncTransactionsSeen: syncState.last_sync_transactions_seen,
+    lastSyncCreditProcessed: syncState.last_sync_credit_processed,
+    lastSyncDebitSkipped: syncState.last_sync_debit_skipped,
+    lastSyncMatchedCount: syncState.last_sync_matched_count,
+    lastSyncUnmatchedCount: syncState.last_sync_unmatched_count,
+    lastSyncDuplicateCount: syncState.last_sync_duplicate_count,
+  };
 }
 
 function extractCredentialFlags(creds: SberpollCredentialsRecord | null) {

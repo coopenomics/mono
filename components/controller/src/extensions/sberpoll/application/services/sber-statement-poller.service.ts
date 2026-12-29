@@ -34,6 +34,7 @@ import {
 } from '../../domain/enums/sberpoll.enums';
 import {
   isSberpollCredentialsConfigured,
+  type SberpollSyncStateRecord,
   type SberpollUnmatchedTransactionRecord,
 } from '../../domain/entities/sberpoll.records';
 import {
@@ -732,22 +733,10 @@ export class SberStatementPollerService implements OnModuleDestroy {
     const errorCode = err instanceof DomainError ? err.code : 'SBERPOLL_SYNC_FAILED';
     const existing = await this.repository.findSyncState(accountNumber);
     await this.repository.saveSyncState({
-      account_number: accountNumber,
-      last_modify_date: existing?.last_modify_date ?? null,
-      last_full_reconcile_date: existing?.last_full_reconcile_date ?? null,
-      last_success_at: existing?.last_success_at ?? null,
+      ...preserveSyncStateBase(accountNumber, existing),
       last_error_code: errorCode,
       last_error_at: new Date(),
       consecutive_failures: prevFailures + 1,
-      last_sync_mode: existing?.last_sync_mode ?? null,
-      last_sync_statement_date: existing?.last_sync_statement_date ?? null,
-      last_sync_pages_fetched: existing?.last_sync_pages_fetched ?? 0,
-      last_sync_transactions_seen: existing?.last_sync_transactions_seen ?? 0,
-      last_sync_credit_processed: existing?.last_sync_credit_processed ?? 0,
-      last_sync_debit_skipped: existing?.last_sync_debit_skipped ?? 0,
-      last_sync_matched_count: existing?.last_sync_matched_count ?? 0,
-      last_sync_unmatched_count: existing?.last_sync_unmatched_count ?? 0,
-      last_sync_duplicate_count: existing?.last_sync_duplicate_count ?? 0,
     });
   }
 
@@ -755,4 +744,24 @@ export class SberStatementPollerService implements OnModuleDestroy {
     const raw = err instanceof Error ? err.message : String(err);
     return sanitizeSberSecretText(raw);
   }
+}
+
+const EMPTY_SYNC_STATE_BASE = {
+  last_modify_date: null,
+  last_full_reconcile_date: null,
+  last_success_at: null,
+  last_sync_mode: null,
+  last_sync_statement_date: null,
+  last_sync_pages_fetched: 0,
+  last_sync_transactions_seen: 0,
+  last_sync_credit_processed: 0,
+  last_sync_debit_skipped: 0,
+  last_sync_matched_count: 0,
+  last_sync_unmatched_count: 0,
+  last_sync_duplicate_count: 0,
+};
+
+function preserveSyncStateBase(accountNumber: string, existing: SberpollSyncStateRecord | null) {
+  if (!existing) return { ...EMPTY_SYNC_STATE_BASE, account_number: accountNumber };
+  return { ...existing, account_number: accountNumber };
 }
