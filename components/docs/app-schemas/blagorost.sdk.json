@@ -721,6 +721,12 @@
       "kind": "mutation",
       "has_input": true
     },
+    "capitalMoveComponent": {
+      "sdk_path": "Mutations.Capital.MoveComponent",
+      "module": "src/sdk/mutations/capital/moveComponent.ts",
+      "kind": "mutation",
+      "has_input": true
+    },
     "capitalOpenProject": {
       "sdk_path": "Mutations.Capital.OpenProject",
       "module": "src/sdk/mutations/capital/openProject.ts",
