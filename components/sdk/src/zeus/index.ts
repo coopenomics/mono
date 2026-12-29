@@ -10832,6 +10832,11 @@ voteOnAnnualGeneralMeet?: [{	data: ValueTypes["VoteOnAnnualGeneralMeetInput"] | 
 walmoveWallets?: [{	input: ValueTypes["WalmoveInput"] | Variable<any, string>},ValueTypes["Ledger2AdjustmentResult"]],
 		__typename?: boolean | `@${string}`,
 	['...on Mutation']?: Omit<ValueTypes["Mutation"], "...on Mutation">
+sberpollConfigureCredentials?: [{	data: ValueTypes["SberpollConfigureCredentialsInput"] | Variable<any, string>},ValueTypes["SberpollStatus"]],
+sberpollResolveUnmatchedTransaction?: [{	data: ValueTypes["SberpollResolveUnmatchedInput"] | Variable<any, string>},ValueTypes["SberpollUnmatchedTransaction"]],
+	sberpollTestConnection?:ValueTypes["SberpollTestConnectionResult"],
+sberpollTriggerSync?: [{	data?: ValueTypes["SberpollTriggerSyncInput"] | undefined | null | Variable<any, string>},ValueTypes["SberpollSyncResult"]],
+sberpollUploadCertificate?: [{	data: ValueTypes["SberpollUploadCertificateInput"] | Variable<any, string>},ValueTypes["SberpollStatus"]],
 }>;
 	/** Причина отсутствия связи с цепью */
 ["NodeSyncOutage"]:NodeSyncOutage;
@@ -13168,6 +13173,8 @@ verificationReviewPhotos?: [{	data: ValueTypes["VerificationReviewPhotosInput"] 
 verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefined | null | Variable<any, string>},ValueTypes["VerificationReview"]],
 		__typename?: boolean | `@${string}`,
 	['...on Query']?: Omit<ValueTypes["Query"], "...on Query">
+	sberpollStatus?:ValueTypes["SberpollStatus"],
+sberpollUnmatchedTransactions?: [{	filter?: ValueTypes["SberpollUnmatchedFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedSberpollUnmatchedTransactions"]],
 }>;
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: AliasType<{
@@ -15585,6 +15592,192 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	/** Тип подписанта для нулевых форм: руководитель или представитель */
 ["ZeroReportSignerType"]:ZeroReportSignerType;
 	["ID"]:unknown
+["PaginatedSberpollUnmatchedTransactions"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["SberpollUnmatchedTransaction"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedSberpollUnmatchedTransactions']?: Omit<ValueTypes["PaginatedSberpollUnmatchedTransactions"], "...on PaginatedSberpollUnmatchedTransactions">
+}>;
+["SberEnvironment"]:SberEnvironment;
+	/** Уровень предупреждения о сроке действия клиентского сертификата .p12 */
+["SberpollCertificateAlertLevel"]:SberpollCertificateAlertLevel;
+	/** Параметры подключения к банковской выписке Сбера */
+["SberpollConfigureCredentialsInput"]: {
+	/** Токен доступа к выписке */
+	accessToken?: string | undefined | null | Variable<any, string>,
+	/** Номер расчётного счёта (20 цифр) */
+	accountNumber: string | Variable<any, string>,
+	/** Идентификатор приложения банка */
+	clientId?: string | undefined | null | Variable<any, string>,
+	/** Секретный ключ приложения банка */
+	clientSecret?: string | undefined | null | Variable<any, string>,
+	/** Среда подключения (песочница или промышленный контур) */
+	env: ValueTypes["SberEnvironment"] | Variable<any, string>,
+	/** Интервал опроса выписки в минутах (от 1 до 59) */
+	pollIntervalMinutes?: number | undefined | null | Variable<any, string>,
+	/** Токен продления доступа к выписке */
+	refreshToken?: string | undefined | null | Variable<any, string>,
+	/** Перечень прав, выданных токену в кабинете банка */
+	tokenScope?: string | undefined | null | Variable<any, string>
+};
+["SberpollResolveUnmatchedAction"]:SberpollResolveUnmatchedAction;
+	/** Параметры ручного разбора несопоставленного поступления */
+["SberpollResolveUnmatchedInput"]: {
+	/** Действие: привязать к платежу или игнорировать */
+	action: ValueTypes["SberpollResolveUnmatchedAction"] | Variable<any, string>,
+	/** Подтверждение операции разбора */
+	confirm?: boolean | undefined | null | Variable<any, string>,
+	/** Идентификатор записи несопоставленного поступления */
+	id: string | Variable<any, string>,
+	/** Хэш ожидающего входящего платежа при привязке */
+	paymentHash?: string | undefined | null | Variable<any, string>
+};
+["SberpollStatus"]: AliasType<{
+	/** Номер расчётного счёта кооператива */
+	accountNumber?:boolean | `@${string}`,
+	/** Уровень предупреждения по сроку действия сертификата */
+	certificateAlertLevel?:boolean | `@${string}`,
+	/** Имя владельца загруженного клиентского сертификата */
+	certificateSubjectCn?:boolean | `@${string}`,
+	/** Дата последнего обновления секрета приложения */
+	clientSecretRotatedAt?:boolean | `@${string}`,
+	/** Настроены ли основные параметры подключения к банку */
+	configured?:boolean | `@${string}`,
+	/** Количество подряд идущих ошибок синхронизации */
+	consecutiveFailures?:boolean | `@${string}`,
+	/** Выбранная среда подключения (песочница или промышленный контур) */
+	env?:boolean | `@${string}`,
+	/** Задан ли токен доступа к выписке */
+	hasAccessToken?:boolean | `@${string}`,
+	/** Загружен ли клиентский сертификат для защищённого соединения */
+	hasCertificate?:boolean | `@${string}`,
+	/** Задан ли идентификатор приложения банка */
+	hasClientId?:boolean | `@${string}`,
+	/** Задан ли секрет приложения банка */
+	hasClientSecret?:boolean | `@${string}`,
+	/** Обнаружены ли избыточные права на списание средств в токене */
+	hasExcessiveScopes?:boolean | `@${string}`,
+	/** Задан ли токен автоматического продления доступа */
+	hasRefreshToken?:boolean | `@${string}`,
+	/** Время последней ошибки синхронизации */
+	lastErrorAt?:boolean | `@${string}`,
+	/** Код последней ошибки синхронизации */
+	lastErrorCode?:boolean | `@${string}`,
+	/** Дата последней полной ночной сверки выписки */
+	lastFullReconcileDate?:boolean | `@${string}`,
+	/** Время последней успешной синхронизации выписки */
+	lastSuccessAt?:boolean | `@${string}`,
+	/** Количество открытых несопоставленных поступлений */
+	openUnmatchedCount?:boolean | `@${string}`,
+	/** Дата окончания действия клиентского сертификата */
+	p12ExpiresAt?:boolean | `@${string}`,
+	/** Интервал автоматического опроса выписки в минутах */
+	pollIntervalMinutes?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on SberpollStatus']?: Omit<ValueTypes["SberpollStatus"], "...on SberpollStatus">
+}>;
+["SberpollSyncResult"]: AliasType<{
+	/** Обработано входящих поступлений */
+	creditProcessed?:boolean | `@${string}`,
+	/** Пропущено исходящих операций */
+	debitSkippedCount?:boolean | `@${string}`,
+	/** Пропущено повторных операций */
+	duplicateCount?:boolean | `@${string}`,
+	/** Автоматически подтверждено платежей */
+	matchedCount?:boolean | `@${string}`,
+	/** Режим синхронизации (инкрементальный или за выбранную дату) */
+	mode?:boolean | `@${string}`,
+	/** Число загруженных страниц выписки */
+	pagesFetched?:boolean | `@${string}`,
+	/** Пропущен ли запуск из-за уже выполняемой синхронизации */
+	skipped?:boolean | `@${string}`,
+	/** Дата выписки, за которую выполнена сверка */
+	statementDate?:boolean | `@${string}`,
+	/** Всего просмотрено операций выписки */
+	transactionsSeen?:boolean | `@${string}`,
+	/** Записано несопоставленных поступлений */
+	unmatchedCount?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on SberpollSyncResult']?: Omit<ValueTypes["SberpollSyncResult"], "...on SberpollSyncResult">
+}>;
+["SberpollTestConnectionResult"]: AliasType<{
+	/** Проверенный расчётный счёт */
+	accountNumber?:boolean | `@${string}`,
+	/** Код ошибки при сбое проверки */
+	errorCode?:boolean | `@${string}`,
+	/** Пояснение результата проверки */
+	message?:boolean | `@${string}`,
+	/** Успешно ли установлено соединение и получена выписка */
+	ok?:boolean | `@${string}`,
+	/** Количество операций в тестовом ответе выписки */
+	transactionsSampleCount?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on SberpollTestConnectionResult']?: Omit<ValueTypes["SberpollTestConnectionResult"], "...on SberpollTestConnectionResult">
+}>;
+["SberpollTriggerSyncInput"]: {
+	/** Дата выписки в формате ГГГГ-ММ-ДД (необязательно) */
+	statementDate?: string | undefined | null | Variable<any, string>
+};
+["SberpollUnmatchedFilterInput"]: {
+	/** Фильтр по ИНН плательщика */
+	payerInn?: string | undefined | null | Variable<any, string>,
+	/** Фильтр по причине расхождения */
+	reasonCode?: ValueTypes["SberpollUnmatchedReasonCode"] | undefined | null | Variable<any, string>,
+	/** Фильтр по статусу разбора */
+	status?: ValueTypes["SberpollUnmatchedStatus"] | undefined | null | Variable<any, string>
+};
+["SberpollUnmatchedReasonCode"]:SberpollUnmatchedReasonCode;
+	/** Статус разбора несопоставленного банковского поступления */
+["SberpollUnmatchedStatus"]:SberpollUnmatchedStatus;
+	/** Входящая банковская операция, не сопоставленная с ожидающим платежом автоматически */
+["SberpollUnmatchedTransaction"]: AliasType<{
+	/** Номер расчётного счёта получателя */
+	accountNumber?:boolean | `@${string}`,
+	/** Сумма поступления */
+	amount?:boolean | `@${string}`,
+	/** Идентификатор связанного платежа-кандидата */
+	candidatePaymentId?:boolean | `@${string}`,
+	/** Дата и время фиксации записи */
+	createdAt?:boolean | `@${string}`,
+	/** Валюта поступления */
+	currency?:boolean | `@${string}`,
+	/** Распознанный номер платежа в назначении */
+	extractedMarker?:boolean | `@${string}`,
+	/** Идентификатор записи */
+	id?:boolean | `@${string}`,
+	/** Идентификатор банковской операции в выписке */
+	operationId?:boolean | `@${string}`,
+	/** ИНН плательщика */
+	payerInn?:boolean | `@${string}`,
+	/** Наименование или ФИО плательщика */
+	payerName?:boolean | `@${string}`,
+	/** Назначение платежа из банковской выписки */
+	paymentPurpose?:boolean | `@${string}`,
+	/** Причина, по которой поступление требует разбора */
+	reasonCode?:boolean | `@${string}`,
+	/** Дата и время разбора поступления */
+	resolvedAt?:boolean | `@${string}`,
+	/** Логин сотрудника, выполнившего разбор */
+	resolvedBy?:boolean | `@${string}`,
+	/** Статус разбора поступления */
+	status?:boolean | `@${string}`,
+	/** Дата и время банковской операции */
+	transactionDate?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on SberpollUnmatchedTransaction']?: Omit<ValueTypes["SberpollUnmatchedTransaction"], "...on SberpollUnmatchedTransaction">
+}>;
+["SberpollUploadCertificateInput"]: {
+	/** Содержимое файла .p12 в кодировке base64 */
+	p12Base64: string | Variable<any, string>,
+	/** Пароль от контейнера сертификата .p12 */
+	passphrase: string | Variable<any, string>
+};
   }
 
 export type ResolverInputTypes = {
@@ -25039,6 +25232,11 @@ verifyParticipantOnsite?: [{	data: ResolverInputTypes["VerifyParticipantOnsiteIn
 voteOnAnnualGeneralMeet?: [{	data: ResolverInputTypes["VoteOnAnnualGeneralMeetInput"]},ResolverInputTypes["MeetAggregate"]],
 walmoveWallets?: [{	input: ResolverInputTypes["WalmoveInput"]},ResolverInputTypes["Ledger2AdjustmentResult"]],
 		__typename?: boolean | `@${string}`
+sberpollConfigureCredentials?: [{	data: ResolverInputTypes["SberpollConfigureCredentialsInput"]},ResolverInputTypes["SberpollStatus"]],
+sberpollResolveUnmatchedTransaction?: [{	data: ResolverInputTypes["SberpollResolveUnmatchedInput"]},ResolverInputTypes["SberpollUnmatchedTransaction"]],
+	sberpollTestConnection?:ResolverInputTypes["SberpollTestConnectionResult"],
+sberpollTriggerSync?: [{	data?: ResolverInputTypes["SberpollTriggerSyncInput"] | undefined | null},ResolverInputTypes["SberpollSyncResult"]],
+sberpollUploadCertificate?: [{	data: ResolverInputTypes["SberpollUploadCertificateInput"]},ResolverInputTypes["SberpollStatus"]],
 }>;
 	/** Причина отсутствия связи с цепью */
 ["NodeSyncOutage"]:NodeSyncOutage;
@@ -27277,6 +27475,8 @@ validateReportEdits?: [{	editsJson: string,	reportType: ResolverInputTypes["Repo
 verificationReviewPhotos?: [{	data: ResolverInputTypes["VerificationReviewPhotosInput"]},ResolverInputTypes["VerificationReviewPhoto"]],
 verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] | undefined | null},ResolverInputTypes["VerificationReview"]],
 		__typename?: boolean | `@${string}`
+	sberpollStatus?:ResolverInputTypes["SberpollStatus"],
+sberpollUnmatchedTransactions?: [{	filter?: ResolverInputTypes["SberpollUnmatchedFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedSberpollUnmatchedTransactions"]],
 }>;
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: AliasType<{
@@ -29628,6 +29828,187 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 		__typename?: boolean | `@${string}`
 }>;
 	["ID"]:unknown
+["PaginatedSberpollUnmatchedTransactions"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["SberpollUnmatchedTransaction"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+["SberEnvironment"]:SberEnvironment;
+	/** Уровень предупреждения о сроке действия клиентского сертификата .p12 */
+["SberpollCertificateAlertLevel"]:SberpollCertificateAlertLevel;
+	/** Параметры подключения к банковской выписке Сбера */
+["SberpollConfigureCredentialsInput"]: {
+	/** Токен доступа к выписке */
+	accessToken?: string | undefined | null,
+	/** Номер расчётного счёта (20 цифр) */
+	accountNumber: string,
+	/** Идентификатор приложения банка */
+	clientId?: string | undefined | null,
+	/** Секретный ключ приложения банка */
+	clientSecret?: string | undefined | null,
+	/** Среда подключения (песочница или промышленный контур) */
+	env: ResolverInputTypes["SberEnvironment"],
+	/** Интервал опроса выписки в минутах (от 1 до 59) */
+	pollIntervalMinutes?: number | undefined | null,
+	/** Токен продления доступа к выписке */
+	refreshToken?: string | undefined | null,
+	/** Перечень прав, выданных токену в кабинете банка */
+	tokenScope?: string | undefined | null
+};
+["SberpollResolveUnmatchedAction"]:SberpollResolveUnmatchedAction;
+	/** Параметры ручного разбора несопоставленного поступления */
+["SberpollResolveUnmatchedInput"]: {
+	/** Действие: привязать к платежу или игнорировать */
+	action: ResolverInputTypes["SberpollResolveUnmatchedAction"],
+	/** Подтверждение операции разбора */
+	confirm?: boolean | undefined | null,
+	/** Идентификатор записи несопоставленного поступления */
+	id: string,
+	/** Хэш ожидающего входящего платежа при привязке */
+	paymentHash?: string | undefined | null
+};
+["SberpollStatus"]: AliasType<{
+	/** Номер расчётного счёта кооператива */
+	accountNumber?:boolean | `@${string}`,
+	/** Уровень предупреждения по сроку действия сертификата */
+	certificateAlertLevel?:boolean | `@${string}`,
+	/** Имя владельца загруженного клиентского сертификата */
+	certificateSubjectCn?:boolean | `@${string}`,
+	/** Дата последнего обновления секрета приложения */
+	clientSecretRotatedAt?:boolean | `@${string}`,
+	/** Настроены ли основные параметры подключения к банку */
+	configured?:boolean | `@${string}`,
+	/** Количество подряд идущих ошибок синхронизации */
+	consecutiveFailures?:boolean | `@${string}`,
+	/** Выбранная среда подключения (песочница или промышленный контур) */
+	env?:boolean | `@${string}`,
+	/** Задан ли токен доступа к выписке */
+	hasAccessToken?:boolean | `@${string}`,
+	/** Загружен ли клиентский сертификат для защищённого соединения */
+	hasCertificate?:boolean | `@${string}`,
+	/** Задан ли идентификатор приложения банка */
+	hasClientId?:boolean | `@${string}`,
+	/** Задан ли секрет приложения банка */
+	hasClientSecret?:boolean | `@${string}`,
+	/** Обнаружены ли избыточные права на списание средств в токене */
+	hasExcessiveScopes?:boolean | `@${string}`,
+	/** Задан ли токен автоматического продления доступа */
+	hasRefreshToken?:boolean | `@${string}`,
+	/** Время последней ошибки синхронизации */
+	lastErrorAt?:boolean | `@${string}`,
+	/** Код последней ошибки синхронизации */
+	lastErrorCode?:boolean | `@${string}`,
+	/** Дата последней полной ночной сверки выписки */
+	lastFullReconcileDate?:boolean | `@${string}`,
+	/** Время последней успешной синхронизации выписки */
+	lastSuccessAt?:boolean | `@${string}`,
+	/** Количество открытых несопоставленных поступлений */
+	openUnmatchedCount?:boolean | `@${string}`,
+	/** Дата окончания действия клиентского сертификата */
+	p12ExpiresAt?:boolean | `@${string}`,
+	/** Интервал автоматического опроса выписки в минутах */
+	pollIntervalMinutes?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+["SberpollSyncResult"]: AliasType<{
+	/** Обработано входящих поступлений */
+	creditProcessed?:boolean | `@${string}`,
+	/** Пропущено исходящих операций */
+	debitSkippedCount?:boolean | `@${string}`,
+	/** Пропущено повторных операций */
+	duplicateCount?:boolean | `@${string}`,
+	/** Автоматически подтверждено платежей */
+	matchedCount?:boolean | `@${string}`,
+	/** Режим синхронизации (инкрементальный или за выбранную дату) */
+	mode?:boolean | `@${string}`,
+	/** Число загруженных страниц выписки */
+	pagesFetched?:boolean | `@${string}`,
+	/** Пропущен ли запуск из-за уже выполняемой синхронизации */
+	skipped?:boolean | `@${string}`,
+	/** Дата выписки, за которую выполнена сверка */
+	statementDate?:boolean | `@${string}`,
+	/** Всего просмотрено операций выписки */
+	transactionsSeen?:boolean | `@${string}`,
+	/** Записано несопоставленных поступлений */
+	unmatchedCount?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+["SberpollTestConnectionResult"]: AliasType<{
+	/** Проверенный расчётный счёт */
+	accountNumber?:boolean | `@${string}`,
+	/** Код ошибки при сбое проверки */
+	errorCode?:boolean | `@${string}`,
+	/** Пояснение результата проверки */
+	message?:boolean | `@${string}`,
+	/** Успешно ли установлено соединение и получена выписка */
+	ok?:boolean | `@${string}`,
+	/** Количество операций в тестовом ответе выписки */
+	transactionsSampleCount?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+["SberpollTriggerSyncInput"]: {
+	/** Дата выписки в формате ГГГГ-ММ-ДД (необязательно) */
+	statementDate?: string | undefined | null
+};
+["SberpollUnmatchedFilterInput"]: {
+	/** Фильтр по ИНН плательщика */
+	payerInn?: string | undefined | null,
+	/** Фильтр по причине расхождения */
+	reasonCode?: ResolverInputTypes["SberpollUnmatchedReasonCode"] | undefined | null,
+	/** Фильтр по статусу разбора */
+	status?: ResolverInputTypes["SberpollUnmatchedStatus"] | undefined | null
+};
+["SberpollUnmatchedReasonCode"]:SberpollUnmatchedReasonCode;
+	/** Статус разбора несопоставленного банковского поступления */
+["SberpollUnmatchedStatus"]:SberpollUnmatchedStatus;
+	/** Входящая банковская операция, не сопоставленная с ожидающим платежом автоматически */
+["SberpollUnmatchedTransaction"]: AliasType<{
+	/** Номер расчётного счёта получателя */
+	accountNumber?:boolean | `@${string}`,
+	/** Сумма поступления */
+	amount?:boolean | `@${string}`,
+	/** Идентификатор связанного платежа-кандидата */
+	candidatePaymentId?:boolean | `@${string}`,
+	/** Дата и время фиксации записи */
+	createdAt?:boolean | `@${string}`,
+	/** Валюта поступления */
+	currency?:boolean | `@${string}`,
+	/** Распознанный номер платежа в назначении */
+	extractedMarker?:boolean | `@${string}`,
+	/** Идентификатор записи */
+	id?:boolean | `@${string}`,
+	/** Идентификатор банковской операции в выписке */
+	operationId?:boolean | `@${string}`,
+	/** ИНН плательщика */
+	payerInn?:boolean | `@${string}`,
+	/** Наименование или ФИО плательщика */
+	payerName?:boolean | `@${string}`,
+	/** Назначение платежа из банковской выписки */
+	paymentPurpose?:boolean | `@${string}`,
+	/** Причина, по которой поступление требует разбора */
+	reasonCode?:boolean | `@${string}`,
+	/** Дата и время разбора поступления */
+	resolvedAt?:boolean | `@${string}`,
+	/** Логин сотрудника, выполнившего разбор */
+	resolvedBy?:boolean | `@${string}`,
+	/** Статус разбора поступления */
+	status?:boolean | `@${string}`,
+	/** Дата и время банковской операции */
+	transactionDate?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+["SberpollUploadCertificateInput"]: {
+	/** Содержимое файла .p12 в кодировке base64 */
+	p12Base64: string,
+	/** Пароль от контейнера сертификата .p12 */
+	passphrase: string
+};
   }
 
 export type ModelTypes = {
@@ -39038,6 +39419,11 @@ export type ModelTypes = {
 	voteOnAnnualGeneralMeet: ModelTypes["MeetAggregate"],
 	/** Перевод между кошельками одного бух.счёта (operation o.adj.walmove). Только председатель. Backend проверяет связь wallet→account до подписания. */
 	walmoveWallets: ModelTypes["Ledger2AdjustmentResult"]
+	sberpollConfigureCredentials: ModelTypes["SberpollStatus"],
+	sberpollResolveUnmatchedTransaction: ModelTypes["SberpollUnmatchedTransaction"],
+	sberpollTestConnection: ModelTypes["SberpollTestConnectionResult"],
+	sberpollTriggerSync: ModelTypes["SberpollSyncResult"],
+	sberpollUploadCertificate: ModelTypes["SberpollStatus"],
 };
 	["NodeSyncOutage"]:NodeSyncOutage;
 	/** Насколько узел кооператива отстал от цепи и когда догонит */
@@ -41331,6 +41717,8 @@ export type ModelTypes = {
 	verificationReviewPhotos: Array<ModelTypes["VerificationReviewPhoto"]>,
 	/** Журнал верификаций личности: кто, где и когда сверял и чем это закончилось */
 	verificationReviews: Array<ModelTypes["VerificationReview"]>
+	sberpollStatus: ModelTypes["SberpollStatus"],
+	sberpollUnmatchedTransactions: ModelTypes["PaginatedSberpollUnmatchedTransactions"],
 };
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: {
@@ -43583,6 +43971,180 @@ export type ModelTypes = {
 	subscription?: ModelTypes["Subscription"] | undefined | null
 };
 	["ID"]:any
+["PaginatedSberpollUnmatchedTransactions"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["SberpollUnmatchedTransaction"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+	["SberEnvironment"]:SberEnvironment;
+	["SberpollCertificateAlertLevel"]:SberpollCertificateAlertLevel;
+	/** Параметры подключения к банковской выписке Сбера */
+["SberpollConfigureCredentialsInput"]: {
+	/** Токен доступа к выписке */
+	accessToken?: string | undefined | null,
+	/** Номер расчётного счёта (20 цифр) */
+	accountNumber: string,
+	/** Идентификатор приложения банка */
+	clientId?: string | undefined | null,
+	/** Секретный ключ приложения банка */
+	clientSecret?: string | undefined | null,
+	/** Среда подключения (песочница или промышленный контур) */
+	env: ModelTypes["SberEnvironment"],
+	/** Интервал опроса выписки в минутах (от 1 до 59) */
+	pollIntervalMinutes?: number | undefined | null,
+	/** Токен продления доступа к выписке */
+	refreshToken?: string | undefined | null,
+	/** Перечень прав, выданных токену в кабинете банка */
+	tokenScope?: string | undefined | null
+};
+	["SberpollResolveUnmatchedAction"]:SberpollResolveUnmatchedAction;
+	/** Параметры ручного разбора несопоставленного поступления */
+["SberpollResolveUnmatchedInput"]: {
+	/** Действие: привязать к платежу или игнорировать */
+	action: ModelTypes["SberpollResolveUnmatchedAction"],
+	/** Подтверждение операции разбора */
+	confirm?: boolean | undefined | null,
+	/** Идентификатор записи несопоставленного поступления */
+	id: string,
+	/** Хэш ожидающего входящего платежа при привязке */
+	paymentHash?: string | undefined | null
+};
+["SberpollStatus"]: {
+		/** Номер расчётного счёта кооператива */
+	accountNumber: string,
+	/** Уровень предупреждения по сроку действия сертификата */
+	certificateAlertLevel: ModelTypes["SberpollCertificateAlertLevel"],
+	/** Имя владельца загруженного клиентского сертификата */
+	certificateSubjectCn?: string | undefined | null,
+	/** Дата последнего обновления секрета приложения */
+	clientSecretRotatedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Настроены ли основные параметры подключения к банку */
+	configured: boolean,
+	/** Количество подряд идущих ошибок синхронизации */
+	consecutiveFailures: number,
+	/** Выбранная среда подключения (песочница или промышленный контур) */
+	env: ModelTypes["SberEnvironment"],
+	/** Задан ли токен доступа к выписке */
+	hasAccessToken: boolean,
+	/** Загружен ли клиентский сертификат для защищённого соединения */
+	hasCertificate: boolean,
+	/** Задан ли идентификатор приложения банка */
+	hasClientId: boolean,
+	/** Задан ли секрет приложения банка */
+	hasClientSecret: boolean,
+	/** Обнаружены ли избыточные права на списание средств в токене */
+	hasExcessiveScopes: boolean,
+	/** Задан ли токен автоматического продления доступа */
+	hasRefreshToken: boolean,
+	/** Время последней ошибки синхронизации */
+	lastErrorAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Код последней ошибки синхронизации */
+	lastErrorCode?: string | undefined | null,
+	/** Дата последней полной ночной сверки выписки */
+	lastFullReconcileDate?: string | undefined | null,
+	/** Время последней успешной синхронизации выписки */
+	lastSuccessAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Количество открытых несопоставленных поступлений */
+	openUnmatchedCount: number,
+	/** Дата окончания действия клиентского сертификата */
+	p12ExpiresAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Интервал автоматического опроса выписки в минутах */
+	pollIntervalMinutes: number
+};
+["SberpollSyncResult"]: {
+		/** Обработано входящих поступлений */
+	creditProcessed: number,
+	/** Пропущено исходящих операций */
+	debitSkippedCount: number,
+	/** Пропущено повторных операций */
+	duplicateCount: number,
+	/** Автоматически подтверждено платежей */
+	matchedCount: number,
+	/** Режим синхронизации (инкрементальный или за выбранную дату) */
+	mode: string,
+	/** Число загруженных страниц выписки */
+	pagesFetched: number,
+	/** Пропущен ли запуск из-за уже выполняемой синхронизации */
+	skipped: boolean,
+	/** Дата выписки, за которую выполнена сверка */
+	statementDate?: string | undefined | null,
+	/** Всего просмотрено операций выписки */
+	transactionsSeen: number,
+	/** Записано несопоставленных поступлений */
+	unmatchedCount: number
+};
+["SberpollTestConnectionResult"]: {
+		/** Проверенный расчётный счёт */
+	accountNumber: string,
+	/** Код ошибки при сбое проверки */
+	errorCode?: string | undefined | null,
+	/** Пояснение результата проверки */
+	message: string,
+	/** Успешно ли установлено соединение и получена выписка */
+	ok: boolean,
+	/** Количество операций в тестовом ответе выписки */
+	transactionsSampleCount: number
+};
+["SberpollTriggerSyncInput"]: {
+	/** Дата выписки в формате ГГГГ-ММ-ДД (необязательно) */
+	statementDate?: string | undefined | null
+};
+["SberpollUnmatchedFilterInput"]: {
+	/** Фильтр по ИНН плательщика */
+	payerInn?: string | undefined | null,
+	/** Фильтр по причине расхождения */
+	reasonCode?: ModelTypes["SberpollUnmatchedReasonCode"] | undefined | null,
+	/** Фильтр по статусу разбора */
+	status?: ModelTypes["SberpollUnmatchedStatus"] | undefined | null
+};
+	["SberpollUnmatchedReasonCode"]:SberpollUnmatchedReasonCode;
+	["SberpollUnmatchedStatus"]:SberpollUnmatchedStatus;
+	/** Входящая банковская операция, не сопоставленная с ожидающим платежом автоматически */
+["SberpollUnmatchedTransaction"]: {
+		/** Номер расчётного счёта получателя */
+	accountNumber: string,
+	/** Сумма поступления */
+	amount: number,
+	/** Идентификатор связанного платежа-кандидата */
+	candidatePaymentId?: string | undefined | null,
+	/** Дата и время фиксации записи */
+	createdAt: ModelTypes["DateTime"],
+	/** Валюта поступления */
+	currency: string,
+	/** Распознанный номер платежа в назначении */
+	extractedMarker?: string | undefined | null,
+	/** Идентификатор записи */
+	id: string,
+	/** Идентификатор банковской операции в выписке */
+	operationId: string,
+	/** ИНН плательщика */
+	payerInn?: string | undefined | null,
+	/** Наименование или ФИО плательщика */
+	payerName?: string | undefined | null,
+	/** Назначение платежа из банковской выписки */
+	paymentPurpose: string,
+	/** Причина, по которой поступление требует разбора */
+	reasonCode: ModelTypes["SberpollUnmatchedReasonCode"],
+	/** Дата и время разбора поступления */
+	resolvedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Логин сотрудника, выполнившего разбор */
+	resolvedBy?: string | undefined | null,
+	/** Статус разбора поступления */
+	status: ModelTypes["SberpollUnmatchedStatus"],
+	/** Дата и время банковской операции */
+	transactionDate: ModelTypes["DateTime"]
+};
+["SberpollUploadCertificateInput"]: {
+	/** Содержимое файла .p12 в кодировке base64 */
+	p12Base64: string,
+	/** Пароль от контейнера сертификата .p12 */
+	passphrase: string
+};
     }
 
 export type GraphQLTypes = {
@@ -53625,6 +54187,11 @@ export type GraphQLTypes = {
 	/** Перевод между кошельками одного бух.счёта (operation o.adj.walmove). Только председатель. Backend проверяет связь wallet→account до подписания. */
 	walmoveWallets: GraphQLTypes["Ledger2AdjustmentResult"],
 	['...on Mutation']: Omit<GraphQLTypes["Mutation"], "...on Mutation">
+	sberpollConfigureCredentials: GraphQLTypes["SberpollStatus"],
+	sberpollResolveUnmatchedTransaction: GraphQLTypes["SberpollUnmatchedTransaction"],
+	sberpollTestConnection: GraphQLTypes["SberpollTestConnectionResult"],
+	sberpollTriggerSync: GraphQLTypes["SberpollSyncResult"],
+	sberpollUploadCertificate: GraphQLTypes["SberpollStatus"],
 };
 	/** Причина отсутствия связи с цепью */
 ["NodeSyncOutage"]: NodeSyncOutage;
@@ -56152,6 +56719,8 @@ export type GraphQLTypes = {
 	/** Журнал верификаций личности: кто, где и когда сверял и чем это закончилось */
 	verificationReviews: Array<GraphQLTypes["VerificationReview"]>,
 	['...on Query']: Omit<GraphQLTypes["Query"], "...on Query">
+	sberpollStatus: GraphQLTypes["SberpollStatus"],
+	sberpollUnmatchedTransactions: GraphQLTypes["PaginatedSberpollUnmatchedTransactions"],
 };
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: {
@@ -58572,6 +59141,192 @@ export type GraphQLTypes = {
 	/** Тип подписанта для нулевых форм: руководитель или представитель */
 ["ZeroReportSignerType"]: ZeroReportSignerType;
 	["ID"]: "scalar" & { name: "ID" }
+["PaginatedSberpollUnmatchedTransactions"]: {
+	__typename: "PaginatedSberpollUnmatchedTransactions",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["SberpollUnmatchedTransaction"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedSberpollUnmatchedTransactions']: Omit<GraphQLTypes["PaginatedSberpollUnmatchedTransactions"], "...on PaginatedSberpollUnmatchedTransactions">
+};
+["SberEnvironment"]: SberEnvironment;
+	/** Уровень предупреждения о сроке действия клиентского сертификата .p12 */
+["SberpollCertificateAlertLevel"]: SberpollCertificateAlertLevel;
+	/** Параметры подключения к банковской выписке Сбера */
+["SberpollConfigureCredentialsInput"]: {
+		/** Токен доступа к выписке */
+	accessToken?: string | undefined | null,
+	/** Номер расчётного счёта (20 цифр) */
+	accountNumber: string,
+	/** Идентификатор приложения банка */
+	clientId?: string | undefined | null,
+	/** Секретный ключ приложения банка */
+	clientSecret?: string | undefined | null,
+	/** Среда подключения (песочница или промышленный контур) */
+	env: GraphQLTypes["SberEnvironment"],
+	/** Интервал опроса выписки в минутах (от 1 до 59) */
+	pollIntervalMinutes?: number | undefined | null,
+	/** Токен продления доступа к выписке */
+	refreshToken?: string | undefined | null,
+	/** Перечень прав, выданных токену в кабинете банка */
+	tokenScope?: string | undefined | null
+};
+["SberpollResolveUnmatchedAction"]: SberpollResolveUnmatchedAction;
+	/** Параметры ручного разбора несопоставленного поступления */
+["SberpollResolveUnmatchedInput"]: {
+		/** Действие: привязать к платежу или игнорировать */
+	action: GraphQLTypes["SberpollResolveUnmatchedAction"],
+	/** Подтверждение операции разбора */
+	confirm?: boolean | undefined | null,
+	/** Идентификатор записи несопоставленного поступления */
+	id: string,
+	/** Хэш ожидающего входящего платежа при привязке */
+	paymentHash?: string | undefined | null
+};
+["SberpollStatus"]: {
+	__typename: "SberpollStatus",
+	/** Номер расчётного счёта кооператива */
+	accountNumber: string,
+	/** Уровень предупреждения по сроку действия сертификата */
+	certificateAlertLevel: GraphQLTypes["SberpollCertificateAlertLevel"],
+	/** Имя владельца загруженного клиентского сертификата */
+	certificateSubjectCn?: string | undefined | null,
+	/** Дата последнего обновления секрета приложения */
+	clientSecretRotatedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Настроены ли основные параметры подключения к банку */
+	configured: boolean,
+	/** Количество подряд идущих ошибок синхронизации */
+	consecutiveFailures: number,
+	/** Выбранная среда подключения (песочница или промышленный контур) */
+	env: GraphQLTypes["SberEnvironment"],
+	/** Задан ли токен доступа к выписке */
+	hasAccessToken: boolean,
+	/** Загружен ли клиентский сертификат для защищённого соединения */
+	hasCertificate: boolean,
+	/** Задан ли идентификатор приложения банка */
+	hasClientId: boolean,
+	/** Задан ли секрет приложения банка */
+	hasClientSecret: boolean,
+	/** Обнаружены ли избыточные права на списание средств в токене */
+	hasExcessiveScopes: boolean,
+	/** Задан ли токен автоматического продления доступа */
+	hasRefreshToken: boolean,
+	/** Время последней ошибки синхронизации */
+	lastErrorAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Код последней ошибки синхронизации */
+	lastErrorCode?: string | undefined | null,
+	/** Дата последней полной ночной сверки выписки */
+	lastFullReconcileDate?: string | undefined | null,
+	/** Время последней успешной синхронизации выписки */
+	lastSuccessAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Количество открытых несопоставленных поступлений */
+	openUnmatchedCount: number,
+	/** Дата окончания действия клиентского сертификата */
+	p12ExpiresAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Интервал автоматического опроса выписки в минутах */
+	pollIntervalMinutes: number,
+	['...on SberpollStatus']: Omit<GraphQLTypes["SberpollStatus"], "...on SberpollStatus">
+};
+["SberpollSyncResult"]: {
+	__typename: "SberpollSyncResult",
+	/** Обработано входящих поступлений */
+	creditProcessed: number,
+	/** Пропущено исходящих операций */
+	debitSkippedCount: number,
+	/** Пропущено повторных операций */
+	duplicateCount: number,
+	/** Автоматически подтверждено платежей */
+	matchedCount: number,
+	/** Режим синхронизации (инкрементальный или за выбранную дату) */
+	mode: string,
+	/** Число загруженных страниц выписки */
+	pagesFetched: number,
+	/** Пропущен ли запуск из-за уже выполняемой синхронизации */
+	skipped: boolean,
+	/** Дата выписки, за которую выполнена сверка */
+	statementDate?: string | undefined | null,
+	/** Всего просмотрено операций выписки */
+	transactionsSeen: number,
+	/** Записано несопоставленных поступлений */
+	unmatchedCount: number,
+	['...on SberpollSyncResult']: Omit<GraphQLTypes["SberpollSyncResult"], "...on SberpollSyncResult">
+};
+["SberpollTestConnectionResult"]: {
+	__typename: "SberpollTestConnectionResult",
+	/** Проверенный расчётный счёт */
+	accountNumber: string,
+	/** Код ошибки при сбое проверки */
+	errorCode?: string | undefined | null,
+	/** Пояснение результата проверки */
+	message: string,
+	/** Успешно ли установлено соединение и получена выписка */
+	ok: boolean,
+	/** Количество операций в тестовом ответе выписки */
+	transactionsSampleCount: number,
+	['...on SberpollTestConnectionResult']: Omit<GraphQLTypes["SberpollTestConnectionResult"], "...on SberpollTestConnectionResult">
+};
+["SberpollTriggerSyncInput"]: {
+		/** Дата выписки в формате ГГГГ-ММ-ДД (необязательно) */
+	statementDate?: string | undefined | null
+};
+["SberpollUnmatchedFilterInput"]: {
+		/** Фильтр по ИНН плательщика */
+	payerInn?: string | undefined | null,
+	/** Фильтр по причине расхождения */
+	reasonCode?: GraphQLTypes["SberpollUnmatchedReasonCode"] | undefined | null,
+	/** Фильтр по статусу разбора */
+	status?: GraphQLTypes["SberpollUnmatchedStatus"] | undefined | null
+};
+["SberpollUnmatchedReasonCode"]: SberpollUnmatchedReasonCode;
+	/** Статус разбора несопоставленного банковского поступления */
+["SberpollUnmatchedStatus"]: SberpollUnmatchedStatus;
+	/** Входящая банковская операция, не сопоставленная с ожидающим платежом автоматически */
+["SberpollUnmatchedTransaction"]: {
+	__typename: "SberpollUnmatchedTransaction",
+	/** Номер расчётного счёта получателя */
+	accountNumber: string,
+	/** Сумма поступления */
+	amount: number,
+	/** Идентификатор связанного платежа-кандидата */
+	candidatePaymentId?: string | undefined | null,
+	/** Дата и время фиксации записи */
+	createdAt: GraphQLTypes["DateTime"],
+	/** Валюта поступления */
+	currency: string,
+	/** Распознанный номер платежа в назначении */
+	extractedMarker?: string | undefined | null,
+	/** Идентификатор записи */
+	id: string,
+	/** Идентификатор банковской операции в выписке */
+	operationId: string,
+	/** ИНН плательщика */
+	payerInn?: string | undefined | null,
+	/** Наименование или ФИО плательщика */
+	payerName?: string | undefined | null,
+	/** Назначение платежа из банковской выписки */
+	paymentPurpose: string,
+	/** Причина, по которой поступление требует разбора */
+	reasonCode: GraphQLTypes["SberpollUnmatchedReasonCode"],
+	/** Дата и время разбора поступления */
+	resolvedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Логин сотрудника, выполнившего разбор */
+	resolvedBy?: string | undefined | null,
+	/** Статус разбора поступления */
+	status: GraphQLTypes["SberpollUnmatchedStatus"],
+	/** Дата и время банковской операции */
+	transactionDate: GraphQLTypes["DateTime"],
+	['...on SberpollUnmatchedTransaction']: Omit<GraphQLTypes["SberpollUnmatchedTransaction"], "...on SberpollUnmatchedTransaction">
+};
+["SberpollUploadCertificateInput"]: {
+		/** Содержимое файла .p12 в кодировке base64 */
+	p12Base64: string,
+	/** Пароль от контейнера сертификата .p12 */
+	passphrase: string
+};
     }
 /** Вид аккаунта: пайщик, кооперативный участок, кооператив или нераспознанный */
 export enum AccountKind {
@@ -59558,6 +60313,16 @@ export enum ZeroReportSignerType {
 }
 
 type ZEUS_VARIABLES = {
+	["SberEnvironment"]: ValueTypes["SberEnvironment"];
+	["SberpollCertificateAlertLevel"]: ValueTypes["SberpollCertificateAlertLevel"];
+	["SberpollConfigureCredentialsInput"]: ValueTypes["SberpollConfigureCredentialsInput"];
+	["SberpollResolveUnmatchedAction"]: ValueTypes["SberpollResolveUnmatchedAction"];
+	["SberpollResolveUnmatchedInput"]: ValueTypes["SberpollResolveUnmatchedInput"];
+	["SberpollTriggerSyncInput"]: ValueTypes["SberpollTriggerSyncInput"];
+	["SberpollUnmatchedFilterInput"]: ValueTypes["SberpollUnmatchedFilterInput"];
+	["SberpollUnmatchedReasonCode"]: ValueTypes["SberpollUnmatchedReasonCode"];
+	["SberpollUnmatchedStatus"]: ValueTypes["SberpollUnmatchedStatus"];
+	["SberpollUploadCertificateInput"]: ValueTypes["SberpollUploadCertificateInput"];
 	["AccountKind"]: ValueTypes["AccountKind"];
 	["AccountType"]: ValueTypes["AccountType"];
 	["AccountVerificationFilter"]: ValueTypes["AccountVerificationFilter"];
@@ -60161,4 +60926,35 @@ type ZEUS_VARIABLES = {
 	["WebPushSubscriptionKeysInput"]: ValueTypes["WebPushSubscriptionKeysInput"];
 	["ZeroReportSignerType"]: ValueTypes["ZeroReportSignerType"];
 	["ID"]: ValueTypes["ID"];
+}
+
+export enum SberEnvironment {
+	PRODUCTION = "PRODUCTION",
+	SANDBOX = "SANDBOX"
+}
+
+export enum SberpollCertificateAlertLevel {
+	EXPIRED = "EXPIRED",
+	EXPIRING_7D = "EXPIRING_7D",
+	EXPIRING_30D = "EXPIRING_30D",
+	MISSING = "MISSING",
+	NONE = "NONE"
+}
+
+export enum SberpollResolveUnmatchedAction {
+	IGNORE = "IGNORE",
+	LINK_PAYMENT = "LINK_PAYMENT"
+}
+
+export enum SberpollUnmatchedReasonCode {
+	AMOUNT_MISMATCH = "AMOUNT_MISMATCH",
+	CURRENCY_MISMATCH = "CURRENCY_MISMATCH",
+	NO_MARKER = "NO_MARKER",
+	PAYMENT_NOT_FOUND = "PAYMENT_NOT_FOUND"
+}
+
+export enum SberpollUnmatchedStatus {
+	IGNORED = "IGNORED",
+	OPEN = "OPEN",
+	RESOLVED = "RESOLVED"
 }

@@ -14,6 +14,7 @@ import { ApprovalsPage } from 'app/extensions/chairman/pages/ApprovalsPage';
 import { SystemSettingsPage } from 'app/extensions/chairman/pages/SystemSettingsPage';
 import { CooperativeVarsPage } from 'app/extensions/chairman/pages/CooperativeVarsPage';
 import { PaymentProviderPage } from 'app/extensions/chairman/pages/PaymentProviderPage';
+import { SberpollSettingsPage } from 'app/extensions/chairman/pages/SberpollSettingsPage';
 import { ConnectPage } from 'app/extensions/chairman/pages/ConnectPage';
 import { AgendaPresetsPage } from 'app/extensions/chairman/pages/AgendaPresetsPage';
 import { AccessRolesPage } from 'app/extensions/chairman/pages/AccessRolesPage';
@@ -205,6 +206,19 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               title: t('chairman.install.paymentProviderNavTitle'),
               icon: 'fa-solid fa-credit-card',
               requires: 'System:manage',
+              agreements: agreementsBase,
+              requiresAuth: true,
+            },
+            children: [],
+          },
+          {
+            path: 'settings/sberpoll',
+            name: 'chairman-sberpoll',
+            component: markRaw(SberpollSettingsPage),
+            meta: {
+              title: t('chairman.install.sberpollNavTitle'),
+              icon: 'account_balance',
+              requires: 'Sberpoll:manage',
               agreements: agreementsBase,
               requiresAuth: true,
             },

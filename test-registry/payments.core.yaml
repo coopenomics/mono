@@ -449,3 +449,7 @@ cases:
     external: unreachable
     external_reason: "отказ цепи при доплате перерасхода и частичный сбой между двумя транзакциями воспроизводятся модульным тестом"
     status: written
+
+# 29.12.2026 (13F-1): расширение sberpoll переведено на mTLS/OAuth2/Kysely и
+# вынесено в отдельный реестр test-registry/sberpoll.payments.yaml; базовые правила
+# gateway не менялись.

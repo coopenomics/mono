@@ -339,3 +339,7 @@ cases:
 # 14.12.2026: в AppRegistry добавлено встроенное расширение «Персональный помощник»
 # (ai-assistant, availability EVERYWHERE, defaults enabled=false) — правила
 # доступности расширений в сетях не менялись.
+
+# 29.12.2026 (13F-1): расширение sberpoll переведено из NOWHERE в NON_MAINNET_ONLY
+# с подключением Kysely-миграций sberpollDatabaseMigrations; логика проверки
+# доступности расширений в сетях не менялась, кейсы sberpoll — в test-registry/sberpoll.payments.yaml.

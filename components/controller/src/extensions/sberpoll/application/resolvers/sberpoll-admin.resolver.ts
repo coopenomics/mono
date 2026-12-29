@@ -1,0 +1,241 @@
+import { UseGuards } from '@nestjs/common';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import {
+  CurrentUser,
+  DomainError,
+  GqlJwtAuthGuard,
+  PaginationInputDTO,
+  RequireRight,
+  RightsGuard,
+  platformSettings,
+  type PaginationResult,
+} from '@coopenomics/extension-kit';
+import type { SberpollUnmatchedTransactionRecord } from '../../domain/entities/sberpoll.records';
+import { SberEnvironment } from '../../domain/enums/sberpoll.enums';
+import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
+import {
+  SberAuthService,
+  getCertificateAlertLevel,
+} from '../../infrastructure/sber/sber-auth.service';
+import { SberStatementClient } from '../../infrastructure/sber/sber-statement.client';
+import { sanitizeSberSecretText } from '../../infrastructure/sber/sber-mtls-http.client';
+import {
+  PaginatedSberpollUnmatchedDTO,
+  SberpollConfigureCredentialsInputDTO,
+  SberpollResolveUnmatchedInputDTO,
+  SberpollStatusDTO,
+  SberpollSyncResultDTO,
+  SberpollTestConnectionResultDTO,
+  SberpollTriggerSyncInputDTO,
+  SberpollUnmatchedFilterInputDTO,
+  SberpollUnmatchedTransactionDTO,
+  SberpollUploadCertificateInputDTO,
+} from '../dto/sberpoll.dto';
+import { SberStatementPollerService } from '../services/sber-statement-poller.service';
+
+interface SberpollCallerUser {
+  username: string;
+}
+
+function mapUnmatchedRecord(rec: SberpollUnmatchedTransactionRecord): SberpollUnmatchedTransactionDTO {
+  return {
+    id: rec.id,
+    operationId: rec.operation_id,
+    accountNumber: rec.account_number,
+    transactionDate: new Date(rec.transaction_date),
+    amount: Number(rec.amount),
+    currency: rec.currency,
+    payerInn: rec.payer_inn ?? null,
+    payerName: rec.payer_name ?? null,
+    paymentPurpose: rec.payment_purpose,
+    extractedMarker: rec.extracted_marker ?? null,
+    reasonCode: rec.reason_code,
+    candidatePaymentId: rec.candidate_payment_id ?? null,
+    status: rec.status,
+    resolvedBy: rec.resolved_by ?? null,
+    resolvedAt: rec.resolved_at ? new Date(rec.resolved_at) : null,
+    createdAt: new Date(rec.created_at),
+  };
+}
+
+@Resolver()
+export class SberpollAdminResolver {
+  constructor(
+    private readonly repository: SberpollRepository,
+    private readonly authService: SberAuthService,
+    private readonly statementClient: SberStatementClient,
+    private readonly pollerService: SberStatementPollerService
+  ) {}
+
+  @Query(() => SberpollStatusDTO, {
+    name: 'sberpollStatus',
+    description: 'Получить статус подключения, срок действия сертификата и диагностику синхронизации Сбера',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'read')
+  async sberpollStatus(): Promise<SberpollStatusDTO> {
+    return this.buildStatusDto();
+  }
+
+  @Query(() => PaginatedSberpollUnmatchedDTO, {
+    name: 'sberpollUnmatchedTransactions',
+    description: 'Получить постраничный журнал несопоставленных входящих поступлений из выписки Сбера',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'read')
+  async sberpollUnmatchedTransactions(
+    @Args('filter', { type: () => SberpollUnmatchedFilterInputDTO, nullable: true })
+    filter?: SberpollUnmatchedFilterInputDTO,
+    @Args('options', { type: () => PaginationInputDTO, nullable: true })
+    options?: PaginationInputDTO
+  ): Promise<PaginationResult<SberpollUnmatchedTransactionDTO>> {
+    const page = await this.repository.listUnmatched(filter, options);
+    return {
+      ...page,
+      items: page.items.map(mapUnmatchedRecord),
+    };
+  }
+
+  @Mutation(() => SberpollStatusDTO, {
+    name: 'sberpollConfigureCredentials',
+    description: 'Сохранить учётные данные подключения к выписке Сбера в зашифрованном виде',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'manage')
+  async sberpollConfigureCredentials(
+    @Args('data', { type: () => SberpollConfigureCredentialsInputDTO })
+    data: SberpollConfigureCredentialsInputDTO
+  ): Promise<SberpollStatusDTO> {
+    const saved = await this.authService.configureCredentials(data);
+    this.pollerService.startScheduler(saved.poll_interval_minutes);
+    return this.buildStatusDto();
+  }
+
+  @Mutation(() => SberpollStatusDTO, {
+    name: 'sberpollUploadCertificate',
+    description: 'Загрузить и проверить клиентский сертификат .p12 с сохранением в зашифрованном виде',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'manage')
+  async sberpollUploadCertificate(
+    @Args('data', { type: () => SberpollUploadCertificateInputDTO })
+    data: SberpollUploadCertificateInputDTO
+  ): Promise<SberpollStatusDTO> {
+    await this.authService.uploadCertificate(data.p12Base64, data.passphrase);
+    return this.buildStatusDto();
+  }
+
+  @Mutation(() => SberpollTestConnectionResultDTO, {
+    name: 'sberpollTestConnection',
+    description: 'Проверить защищённое соединение, токен и доступность банковской выписки по счёту',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'manage')
+  async sberpollTestConnection(): Promise<SberpollTestConnectionResultDTO> {
+    try {
+      return await this.statementClient.testConnection();
+    } catch (err: unknown) {
+      const creds = await this.repository.findCredentials(platformSettings().coopname);
+      const errorCode = err instanceof DomainError ? err.code : 'SBERPOLL_CONNECTION_FAILED';
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      return {
+        ok: false,
+        accountNumber: creds?.sber_account_number ?? '',
+        transactionsSampleCount: 0,
+        errorCode,
+        message: sanitizeSberSecretText(rawMessage).slice(0, 240),
+      };
+    }
+  }
+
+  @Mutation(() => SberpollSyncResultDTO, {
+    name: 'sberpollTriggerSync',
+    description: 'Запустить внеочередную синхронизацию выписки (инкрементальную или за указанную дату)',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'sync')
+  async sberpollTriggerSync(
+    @Args('data', { type: () => SberpollTriggerSyncInputDTO, nullable: true })
+    data?: SberpollTriggerSyncInputDTO
+  ): Promise<SberpollSyncResultDTO> {
+    return this.pollerService.triggerSync(data?.statementDate ?? null);
+  }
+
+  @Mutation(() => SberpollUnmatchedTransactionDTO, {
+    name: 'sberpollResolveUnmatchedTransaction',
+    description: 'Привязать несопоставленное банковское поступление к платежу или пометить как проигнорированное',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('Sberpoll', 'resolve')
+  async sberpollResolveUnmatchedTransaction(
+    @CurrentUser() user: SberpollCallerUser,
+    @Args('data', { type: () => SberpollResolveUnmatchedInputDTO })
+    data: SberpollResolveUnmatchedInputDTO
+  ): Promise<SberpollUnmatchedTransactionDTO> {
+    const updated = await this.pollerService.resolveUnmatchedTransaction({
+      id: data.id,
+      action: data.action,
+      paymentHash: data.paymentHash ?? null,
+      resolvedBy: user.username,
+    });
+    return mapUnmatchedRecord(updated);
+  }
+
+  private async buildStatusDto(): Promise<SberpollStatusDTO> {
+    const creds = await this.repository.findCredentials(platformSettings().coopname);
+    const syncState = creds?.sber_account_number
+      ? await this.repository.findSyncState(creds.sber_account_number)
+      : null;
+    const openUnmatchedCount = await this.repository.countOpenUnmatched();
+    const p12ExpiresAt = toDateOrNull(creds?.sber_p12_expires_at);
+    const flags = extractCredentialFlags(creds);
+
+    return {
+      ...flags,
+      env: creds?.sber_env ?? SberEnvironment.SANDBOX,
+      accountNumber: creds?.sber_account_number ?? '',
+      pollIntervalMinutes: creds?.poll_interval_minutes ?? 5,
+      certificateSubjectCn: creds?.sber_p12_subject_cn ?? null,
+      p12ExpiresAt,
+      certificateAlertLevel: getCertificateAlertLevel(p12ExpiresAt),
+      clientSecretRotatedAt: toDateOrNull(creds?.sber_client_secret_rotated_at),
+      lastSuccessAt: toDateOrNull(syncState?.last_success_at),
+      lastFullReconcileDate: syncState?.last_full_reconcile_date ?? null,
+      lastErrorCode: syncState?.last_error_code ?? null,
+      lastErrorAt: toDateOrNull(syncState?.last_error_at),
+      consecutiveFailures: syncState?.consecutive_failures ?? 0,
+      openUnmatchedCount,
+    };
+  }
+}
+
+function toDateOrNull(val?: Date | string | null): Date | null {
+  return val ? new Date(val) : null;
+}
+
+function extractCredentialFlags(creds: {
+  sber_account_number?: string;
+  sber_client_id_enc?: string | null;
+  sber_client_secret_enc?: string | null;
+  sber_p12_enc?: string | null;
+  sber_p12_passphrase_enc?: string | null;
+  sber_access_token_enc?: string | null;
+  sber_refresh_token_enc?: string | null;
+  sber_has_excessive_scopes?: boolean;
+} | null) {
+  const hasClientId = Boolean(creds?.sber_client_id_enc);
+  const hasClientSecret = Boolean(creds?.sber_client_secret_enc);
+  const hasCertificate = Boolean(creds?.sber_p12_enc && creds?.sber_p12_passphrase_enc);
+  const hasAccessToken = Boolean(creds?.sber_access_token_enc);
+  const hasRefreshToken = Boolean(creds?.sber_refresh_token_enc);
+  const hasAuth = hasAccessToken || (hasRefreshToken && hasClientId && hasClientSecret);
+  return {
+    configured: Boolean(creds?.sber_account_number && hasCertificate && hasAuth),
+    hasClientId,
+    hasClientSecret,
+    hasCertificate,
+    hasAccessToken,
+    hasRefreshToken,
+    hasExcessiveScopes: Boolean(creds?.sber_has_excessive_scopes),
+  };
+}

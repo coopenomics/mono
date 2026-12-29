@@ -1,0 +1,71 @@
+import { Selector } from '../../zeus/index'
+
+export const sberpollStatusSelector = Selector('SberpollStatus')({
+  configured: true,
+  env: true,
+  accountNumber: true,
+  pollIntervalMinutes: true,
+  hasClientId: true,
+  hasClientSecret: true,
+  hasCertificate: true,
+  hasAccessToken: true,
+  hasRefreshToken: true,
+  hasExcessiveScopes: true,
+  certificateSubjectCn: true,
+  p12ExpiresAt: true,
+  certificateAlertLevel: true,
+  clientSecretRotatedAt: true,
+  lastSuccessAt: true,
+  lastFullReconcileDate: true,
+  lastErrorCode: true,
+  lastErrorAt: true,
+  consecutiveFailures: true,
+  openUnmatchedCount: true,
+})
+
+export const sberpollUnmatchedTransactionSelector = Selector('SberpollUnmatchedTransaction')({
+  id: true,
+  operationId: true,
+  accountNumber: true,
+  transactionDate: true,
+  amount: true,
+  currency: true,
+  payerInn: true,
+  payerName: true,
+  paymentPurpose: true,
+  extractedMarker: true,
+  reasonCode: true,
+  candidatePaymentId: true,
+  status: true,
+  resolvedBy: true,
+  resolvedAt: true,
+  createdAt: true,
+})
+
+export const paginatedSberpollUnmatchedSelector = Selector('PaginatedSberpollUnmatchedTransactions')({
+  items: sberpollUnmatchedTransactionSelector,
+  totalCount: true,
+  totalPages: true,
+  currentPage: true,
+})
+
+export const sberpollTestConnectionResultSelector = Selector('SberpollTestConnectionResult')({
+  ok: true,
+  accountNumber: true,
+  transactionsSampleCount: true,
+  errorCode: true,
+  message: true,
+})
+
+export const sberpollSyncResultSelector = Selector('SberpollSyncResult')({
+  skipped: true,
+  mode: true,
+  statementDate: true,
+  pagesFetched: true,
+  transactionsSeen: true,
+  creditProcessed: true,
+  matchedCount: true,
+  unmatchedCount: true,
+  duplicateCount: true,
+  debitSkippedCount: true,
+})

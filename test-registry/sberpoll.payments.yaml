@@ -1,0 +1,82 @@
+feature: sberpoll.payments
+title: Робот Сбер-платежей — приём входящих взносов по выписке Sber API
+
+sources:
+  backend:
+    - components/controller/src/extensions/sberpoll/**
+  ui:
+    - components/desktop/extensions/chairman/pages/SberpollSettingsPage/**
+    - components/desktop/extensions/cashier/pages/SberpollUnmatchedPage.vue
+
+cases:
+  - id: sberpoll.payments.qr.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      генерация QR-кода ST00012 для входящего взноса с дробной суммой (копейками) и буквой «ё» в назначении.
+    expect: >
+      Sum вычисляется через Math.round(amount * 100), маркер «Платеж №<id>» добавляется в начало, «ё» заменена, VAT_EXEMPT_NOTE не дублируется
+    test: components/controller/tests/unit/sberpoll/sberpoll-qr.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "внешний слой не подключает боевой Sber API с клиентским mTLS-сертификатом .p12"
+
+  - id: sberpoll.payments.auth.side.01
+    level: backend
+    kind: side
+    scenario: >
+      автоматическое обновление access_token и плановая ротация client_secret на 30-й день под PostgreSQL advisory lock.
+    expect: >
+      новые токены и client_secret шифруются через SECRET_CIPHER_PORT и сохраняются атомарно; write-права в scope выставляют флаг has_excessive_scopes
+    test: components/controller/tests/unit/sberpoll/sberpoll-auth.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется модульными тестами с моком mTLS/OAuth2 Sber API"
+
+  - id: sberpoll.payments.auth.break.01
+    level: backend
+    kind: break
+    scenario: >
+      загрузка повреждённого .p12 или с неверным паролем, либо сохранение счёта не из 20 цифр.
+    expect: >
+      операция отклоняется с типизированной ошибкой DomainError без перезаписи действующих учётных данных и без утечки секретов в логи
+    test: components/controller/tests/unit/sberpoll/sberpoll-auth.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется модульными тестами в памяти с OpenSSL"
+
+  - id: sberpoll.payments.poller.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      получение выписки с CREDIT-операцией, DEBIT-операцией и повтором по operationId.
+    expect: >
+      CREDIT-операция переводит ожидающий платёж в PAID с записью в PAYMENT_NOTICE_LOG_PORT и публикацией orderStatusUpdate; DEBIT и дубль пропускаются
+    test: components/controller/tests/unit/sberpoll/sberpoll-poller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется модульными тестами и ручной сверкой реальной выписки на пятом стенде"
+
+  - id: sberpoll.payments.poller.side.01
+    level: backend
+    kind: side
+    scenario: >
+      входящая CREDIT-операция без маркера, с расхождением суммы или валюты; ручной разбор кассиром.
+    expect: >
+      платёж не переводится в FAILED, операция сохраняется в sberpoll_unmatched_transactions с кодом причины; ручная привязка переводит платёж в PAID
+    test: components/controller/tests/unit/sberpoll/sberpoll-poller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется модульными тестами и на пятом стенде"
+
+  - id: sberpoll.payments.poller.break.01
+    level: backend
+    kind: break
+    scenario: >
+      пересекающийся тик планировщика при занятой advisory-блокировке либо неверный формат statementDate.
+    expect: >
+      тик пропускается без запросов к банку; неверный statementDate отклоняется ошибкой DomainError
+    test: components/controller/tests/unit/sberpoll/sberpoll-poller.spec.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется модульными тестами"
