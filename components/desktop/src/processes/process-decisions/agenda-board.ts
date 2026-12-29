@@ -7,7 +7,9 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { t } from 'src/shared/i18n';
 import { useDecisionProcessor } from 'src/processes/process-decisions';
-import { type VoteSide, votePress, votedSide } from 'src/entities/Agenda/lib/vote';
+import { type AgendaActionKind, type VoteSide, votePress, votedSide } from 'src/entities/Agenda/lib/vote';
+
+export type { AgendaActionKind };
 
 /**
  * Работа с повесткой совета на экране: вопросы, их живое обновление и действия
@@ -21,18 +23,19 @@ export function useAgendaBoard() {
   const coopname = () => route.params.coopname as string;
 
   const decisions = computed(() => processor.decisions.value);
-  const processingDecisions = ref<Record<number, boolean>>({});
+  const processingActions = ref<Record<number, AgendaActionKind | null>>({});
 
   // Состояние обработки проставляется заменой объекта: так его видит реактивность.
-  const setProcessing = (decision_id: number, value: boolean) => {
-    processingDecisions.value = { ...processingDecisions.value, [decision_id]: value };
+  const setProcessingAction = (decision_id: number, kind: AgendaActionKind | null) => {
+    processingActions.value = { ...processingActions.value, [decision_id]: kind };
   };
-  const isProcessing = (decision_id: number | string) => Boolean(processingDecisions.value[Number(decision_id)]);
+  const processingActionOf = (decision_id: number | string): AgendaActionKind | null =>
+    processingActions.value[Number(decision_id)] ?? null;
+  const isProcessing = (decision_id: number | string) => Boolean(processingActionOf(decision_id));
 
   // Дозагрузка повестки после действия. Наложение запросов и ошибку гасит
-  // store.refresh: ту же дозагрузку делает кнопка «Обновить» в шапке. Ошибка
-  // обновления пайщику не показывается: список — фоновая вещь, и его сбой не
-  // означает, что голос не прошёл.
+  // store.refresh. Ошибка обновления пайщику не показывается: список — фоновая
+  // вещь, и его сбой не означает, что голос не прошёл.
   const refreshAgendaQuietly = () => agendaStore.refresh({ coopname: coopname() });
 
   // Живая повестка: голос члена совета, новый вопрос, утверждение или отклонение
@@ -43,28 +46,35 @@ export function useAgendaBoard() {
   );
 
   /** Действие по вопросу с отметкой обработки: ошибка показывается, успех перечитывает повестку. */
-  async function act(row: IAgenda, action: (row: IAgenda) => Promise<unknown>, successText: string): Promise<boolean> {
+  async function act(
+    row: IAgenda,
+    kind: AgendaActionKind,
+    action: (row: IAgenda) => Promise<unknown>,
+    successText: string,
+  ): Promise<boolean> {
     const decision_id = Number(row.table.id);
-    setProcessing(decision_id, true);
+    if (processingActions.value[decision_id]) return false;
+    setProcessingAction(decision_id, kind);
     try {
       await action(row);
     } catch (e) {
       FailAlert(e);
-      setProcessing(decision_id, false);
+      setProcessingAction(decision_id, null);
       return false;
     }
     SuccessAlert(successText);
     // Ответ мутации приходит, когда узел разобрал её блок: перечитанная повестка уже изменена.
     await live.refresh();
-    setProcessing(decision_id, false);
+    setProcessingAction(decision_id, null);
     return true;
   }
 
-  const onAuthorizeDecision = (row: IAgenda) => act(row, processor.authorizeAndExecuteDecision, t('cooperative.listOfAgendaQuestions.approvedSuccess'));
+  const onAuthorizeDecision = (row: IAgenda) =>
+    act(row, 'authorize', processor.authorizeAndExecuteDecision, t('cooperative.listOfAgendaQuestions.approvedSuccess'));
   // Отклонённое решение контракт стирает — повестка перечитывается без него.
   // Пояснение председателя (необязательное) хранится на узле и показывается тем, кого касается решение.
   const onDeclineDecision = (row: IAgenda, reason = '') =>
-    act(row, (r) => processor.declineDecision(r, reason), t('cooperative.listOfAgendaQuestions.rejectedSuccess'));
+    act(row, 'decline', (r) => processor.declineDecision(r, reason), t('cooperative.listOfAgendaQuestions.rejectedSuccess'));
   // Голос вопрос из повестки не убирает: он остаётся с отметкой голоса.
   const { onVoteFor, onVoteAgainst } = voteButtons(processor, act);
 
@@ -74,7 +84,8 @@ export function useAgendaBoard() {
   return {
     decisions,
     loading: processor.loading,
-    processingDecisions,
+    processingActions,
+    processingActionOf,
     isProcessing,
     isVotedFor: processor.isVotedFor,
     isVotedAgainst: processor.isVotedAgainst,
@@ -89,7 +100,12 @@ export function useAgendaBoard() {
 }
 
 type Processor = ReturnType<typeof useDecisionProcessor>;
-type Act = (row: IAgenda, action: (row: IAgenda) => Promise<unknown>, successText: string) => Promise<boolean>;
+type Act = (
+  row: IAgenda,
+  kind: AgendaActionKind,
+  action: (row: IAgenda) => Promise<unknown>,
+  successText: string,
+) => Promise<boolean>;
 
 /**
  * Кнопки голоса члена совета. Повторное нажатие на выбранную кнопку снимает
@@ -98,11 +114,12 @@ type Act = (row: IAgenda, action: (row: IAgenda) => Promise<unknown>, successTex
  */
 function voteButtons(processor: Processor, act: Act) {
   const press = (row: IAgenda, side: VoteSide) => {
+    const kind: AgendaActionKind = side === 'for' ? 'vote-for' : 'vote-against';
     const voted = votedSide(processor.isVotedFor(row.table), processor.isVotedAgainst(row.table));
     if (votePress(voted, side) === 'cancel')
-      return act(row, processor.cancelVoteDecision, t('cooperative.listOfAgendaQuestions.voteCancelledSuccess'));
+      return act(row, kind, processor.cancelVoteDecision, t('cooperative.listOfAgendaQuestions.voteCancelledSuccess'));
     const vote = side === 'for' ? processor.voteForDecision : processor.voteAgainstDecision;
-    return act(row, vote, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
+    return act(row, kind, vote, t('cooperative.listOfAgendaQuestions.voteAcceptedSuccess'));
   };
   return {
     onVoteFor: (row: IAgenda) => press(row, 'for'),

@@ -59,8 +59,35 @@ export class BlockchainActionHistoryService {
    * действием, а не со страницей.
    */
   async findLast<T = any>(filter: ActionFilterDomainInterface): Promise<Cooperative.Blockchain.IAction<T> | null> {
+    if (this.actionRepository.findLast) {
+      const row = await this.actionRepository.findLast(filter);
+      return (row as unknown as Cooperative.Blockchain.IAction<T>) ?? null;
+    }
     const { results } = await this.find(filter, 1, 1);
     return (results[0] as Cooperative.Blockchain.IAction<T>) ?? null;
+  }
+
+  /**
+   * Пакетная выборка действий по списку хэшей пакетов (`data->>'package'`).
+   * Заменяет N последовательных запросов одним SQL-запросом с `IN (...)`.
+   */
+  async findByPackages<T = any>(
+    account: string,
+    name: string,
+    packages: string[]
+  ): Promise<Cooperative.Blockchain.IAction<T>[]> {
+    if (packages.length === 0) return [];
+    if (this.actionRepository.findByPackages) {
+      const rows = await this.actionRepository.findByPackages(account, name, packages);
+      return rows as unknown as Cooperative.Blockchain.IAction<T>[];
+    }
+    // Фолбэк для окружений/тестов с подменённым репозиторием без findByPackages.
+    const results = await Promise.all(
+      packages.map((pkg) =>
+        this.find({ account, name, data: { package: String(pkg).toUpperCase() } }, 1, 1000).then((r) => r.results)
+      )
+    );
+    return results.flat() as Cooperative.Blockchain.IAction<T>[];
   }
 
   /**

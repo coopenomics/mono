@@ -20,6 +20,7 @@
         :is-voted-for='isVotedFor',
         :is-voted-against='isVotedAgainst',
         :is-voted-any='isVotedAny',
+        :processing-action='processingAction',
         @vote-for='$emit("vote-for")',
         @vote-against='$emit("vote-against")'
       )
@@ -32,7 +33,7 @@
       BaseButton(variant='ghost', size='sm', @click='openDetails')
         q-icon.q-mr-xs(name='open_in_new', size='16px')
         | {{ $t('questions.questionCard.details') }}
-      ChairmanDecisionButton(:agenda='agenda', :is-processing='isProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
+      ChairmanDecisionButton(:agenda='agenda', :is-processing='isChairmanProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
 
   //- Подробности вопроса: сведения по нему — первыми, ниже документы пакета
   //- строками. Содержимое панели рисуется только открытой: сведения грузятся по
@@ -59,18 +60,20 @@
           :is-voted-for='isVotedFor',
           :is-voted-against='isVotedAgainst',
           :is-voted-any='isVotedAny',
+          :processing-action='processingAction',
           @vote-for='$emit("vote-for")',
           @vote-against='$emit("vote-against")'
         )
-        ChairmanDecisionButton(:agenda='agenda', :is-processing='isProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
+        ChairmanDecisionButton(:agenda='agenda', :is-processing='isChairmanProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, type PropType } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { copyToClipboard } from 'quasar';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import type { IAgenda } from 'src/entities/Agenda/model';
+import type { AgendaActionKind } from 'src/entities/Agenda/lib/vote';
 import { BaseButton } from '@coopenomics/ui-kit';
 import { DetailsDrawer } from 'src/shared/ui/domain';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
@@ -85,9 +88,9 @@ const props = defineProps({
     type: Object as () => IAgenda,
     required: true,
   },
-  isProcessing: {
-    type: Boolean,
-    default: false,
+  processingAction: {
+    type: String as PropType<AgendaActionKind | null>,
+    default: null,
   },
   isVotedFor: {
     type: Function,
@@ -109,6 +112,9 @@ const route = useRoute();
 const router = useRouter();
 
 const isRejected = computed(() => isQuestionRejected(props.agenda));
+const isChairmanProcessing = computed(
+  () => props.processingAction === 'authorize' || props.processingAction === 'decline',
+);
 const documentTitle = computed(() => questionTitleOf(props.agenda));
 const applicantName = computed(() => applicantNameOf(props.agenda));
 

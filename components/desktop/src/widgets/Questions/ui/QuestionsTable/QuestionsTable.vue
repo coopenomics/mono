@@ -21,7 +21,7 @@
       v-for='row in decisions',
       :key='row.table.id',
       :agenda='row',
-      :is-processing='isProcessing(row.table.id)',
+      :processing-action='processingActionOf(row.table.id)',
       :is-voted-for='isVotedFor',
       :is-voted-against='isVotedAgainst',
       :is-voted-any='isVotedAny',
@@ -36,6 +36,7 @@
 import type { PropType } from 'vue';
 import { EmptyState } from '@coopenomics/ui-kit';
 import type { IAgenda } from 'src/entities/Agenda/model';
+import type { AgendaActionKind } from 'src/entities/Agenda/lib/vote';
 import { QuestionCard } from '../QuestionCard';
 
 const props = defineProps({
@@ -68,16 +69,16 @@ const props = defineProps({
     type: Function,
     required: true,
   },
-  processingDecisions: {
-    type: Object,
+  processingActions: {
+    type: Object as PropType<Record<number, AgendaActionKind | null>>,
     default: () => ({}),
   },
 });
 
 const emit = defineEmits(['authorize', 'decline', 'vote-for', 'vote-against']);
 
-const isProcessing = (decisionId: number) => {
-  return Boolean(props.processingDecisions[decisionId]);
+const processingActionOf = (decisionId: number): AgendaActionKind | null => {
+  return props.processingActions[decisionId] ?? null;
 };
 
 const onAuthorizeDecision = (row: IAgenda) => {

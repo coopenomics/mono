@@ -15,6 +15,17 @@ import type { DocumentDomainAggregate } from '../aggregates/document-domain.aggr
 import type { ISignedDocument } from '@coopenomics/innercoop';
 import type { ExtendedBlockchainActionDomainInterface } from '~/domain/agenda/interfaces/extended-blockchain-action-domain.interface';
 
+export interface DocumentPackageBatchContext {
+  /** Предзагруженные последние `soviet::newdecision` по хэшу пакета (в верхнем регистре). */
+  decisionsByPackage?: Map<string, Cooperative.Blockchain.IAction>;
+  /** Предзагруженные `soviet::newact` по хэшу пакета (в верхнем регистре). */
+  actsByPackage?: Map<string, Cooperative.Blockchain.IAction[]>;
+  /** Предзагруженные `soviet::newlink` по хэшу пакета (в верхнем регистре). */
+  linksByPackage?: Map<string, Cooperative.Blockchain.IAction[]>;
+  /** Кэш приватных аккаунтов на время одного пакетного запроса. */
+  accountCache?: Map<string, Promise<any>>;
+}
+
 @Injectable()
 export class DocumentPackageV1Aggregator {
   constructor(
@@ -27,69 +38,73 @@ export class DocumentPackageV1Aggregator {
     private readonly actionHistory: BlockchainActionHistoryService
   ) {}
 
+  private getPrivateAccountCached(username: string, context?: DocumentPackageBatchContext): Promise<any> {
+    if (!context?.accountCache) return this.accountDomainService.getPrivateAccount(username);
+    let cached = context.accountCache.get(username);
+    if (!cached) {
+      cached = this.accountDomainService.getPrivateAccount(username);
+      context.accountCache.set(username, cached);
+    }
+    return cached;
+  }
+
   /**
    * Обрабатывает пакет документов версии 1 и выше (новый формат)
    * @param rawAction Блокчейн-действие
+   * @param context Опциональный батч-контекст предзагруженных действий и кэша аккаунтов
    * @returns Агрегат пакета документов
    */
   async buildDocumentPackageAggregateV1(
-    rawAction: Cooperative.Blockchain.IAction
+    rawAction: Cooperative.Blockchain.IAction,
+    context?: DocumentPackageBatchContext
   ): Promise<DocumentPackageAggregateDomainInterface> {
-    // Инициализация частей
-    let statementDetail: StatementDetailAggregateDomainInterface | null = null;
-    let decisionDetail: DecisionDetailAggregateDomainInterface | null = null;
-    const links: DocumentDomainAggregate[] = [];
-
-    // Обработка данных в новом формате
     const rawData: SovietContract.Actions.Registry.NewSubmitted.INewSubmitted = rawAction.data;
 
-    // Создаем заявление (Statement)
-    statementDetail = await this.buildStatementV1(rawAction, rawData, links);
+    // Собираем заявление, решение, акты и дополнительные ссылки параллельно.
+    const [statementRes, decisionRes, actsRes, extraLinks] = await Promise.all([
+      this.buildStatementV1(rawAction, rawData, context),
+      this.buildDecisionV1(rawData, context),
+      this.buildActsV1(rawData, context),
+      this.buildLinksV1(rawData, context),
+    ]);
 
-    // Создаем решение (Decision)
-    decisionDetail = await this.buildDecisionV1(rawData, links);
-
-    // Создаем акты (Acts)
-    const actDetails = await this.buildActsV1(rawData, links);
-
-    // Собираем дополнительные связанные документы
-    await this.buildLinksV1(rawData, links);
-
-    // Возвращаем итоговый объект
     return {
-      statement: statementDetail,
-      decision: decisionDetail,
-      acts: actDetails,
-      links,
+      statement: statementRes.detail,
+      decision: decisionRes.detail,
+      acts: actsRes.details,
+      links: [...statementRes.links, ...decisionRes.links, ...actsRes.links, ...extraLinks],
     };
+  }
+
+  private async buildLinkedAggregates(
+    linkHashes: unknown,
+    version: string,
+    context?: DocumentPackageBatchContext
+  ): Promise<DocumentDomainAggregate[]> {
+    if (!Array.isArray(linkHashes) || linkHashes.length === 0) return [];
+    const results = await Promise.all(linkHashes.map((linkHash) => this.buildLinkedAggregate(linkHash, version, context)));
+    return results.filter((item): item is DocumentDomainAggregate => item !== null);
   }
 
   /**
    * Создает заявление (Statement) для версии 1+
-   * @param rawAction Блокчейн-действие
-   * @param rawData Данные действия
-   * @param links Массив связанных документов
-   * @returns Детали заявления
    */
   private async buildStatementV1(
     rawAction: Cooperative.Blockchain.IAction,
     rawData: SovietContract.Actions.Registry.NewSubmitted.INewSubmitted,
-    links: DocumentDomainAggregate[]
-  ): Promise<StatementDetailAggregateDomainInterface | null> {
-    const mainDocument = await this.documentPackageUtils.getDocumentByHash(rawData.document.doc_hash);
-    if (!mainDocument) return null;
+    context?: DocumentPackageBatchContext
+  ): Promise<{ detail: StatementDetailAggregateDomainInterface | null; links: DocumentDomainAggregate[] }> {
+    const [mainDocument, account] = await Promise.all([
+      this.documentPackageUtils.getDocumentByHash(rawData.document.doc_hash),
+      this.getPrivateAccountCached(rawData.username, context),
+    ]);
+    if (!mainDocument) return { detail: null, links: [] };
 
-    if (mainDocument?.meta?.links && Array.isArray(mainDocument.meta.links)) {
-      for (const linkHash of mainDocument.meta.links) {
-        const linkAggregate = await this.buildLinkedAggregate(linkHash, rawData.document.version);
-        if (linkAggregate) {
-          links.push(linkAggregate);
-        }
-      }
+    const linksPromise = this.buildLinkedAggregates(mainDocument?.meta?.links, rawData.document.version, context);
+
+    if (!account) {
+      return { detail: null, links: await linksPromise };
     }
-
-    const account = await this.accountDomainService.getPrivateAccount(rawData.username);
-    if (!account) return null;
 
     const actor_certificate = this.userCertificateService.createCertificateFromUserData(account);
 
@@ -98,7 +113,6 @@ export class DocumentPackageV1Aggregator {
       actor_certificate,
     };
 
-    // signatures уже есть в rawData.document
     const signedMainDoc: ISignedDocument = {
       version: rawData.document.version,
       hash: rawData.document.hash,
@@ -108,36 +122,42 @@ export class DocumentPackageV1Aggregator {
       signatures: rawData.document.signatures,
     };
 
-    const documentAggregate = await this.documentAggregator.buildDocumentAggregate(signedMainDoc);
-    if (documentAggregate) {
-      return {
-        action: extendedAction,
-        documentAggregate,
-      };
-    }
+    const [documentAggregate, links] = await Promise.all([
+      this.documentAggregator.buildDocumentAggregate(signedMainDoc, {
+        preloadedDocument: mainDocument,
+        getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
+      }),
+      linksPromise,
+    ]);
 
-    return null;
+    return {
+      detail: documentAggregate ? { action: extendedAction, documentAggregate } : null,
+      links,
+    };
   }
 
   /**
    * Создает решение (Decision) для версии 1+
-   * @param rawData Данные действия
-   * @param links Массив связанных документов
-   * @returns Детали решения
    */
   private async buildDecisionV1(
     rawData: SovietContract.Actions.Registry.NewSubmitted.INewSubmitted,
-    links: DocumentDomainAggregate[]
-  ): Promise<DecisionDetailAggregateDomainInterface | null> {
-    const decisionAction = await this.actionHistory.findLast({
-      account: SovietContract.contractName.production,
-      name: SovietContract.Actions.Registry.NewDecision.actionName,
-      data: { package: String(rawData.package).toUpperCase() },
-    });
-    if (!decisionAction) return null;
+    context?: DocumentPackageBatchContext
+  ): Promise<{ detail: DecisionDetailAggregateDomainInterface | null; links: DocumentDomainAggregate[] }> {
+    const packageKey = String(rawData.package).toUpperCase();
+    const decisionAction = context?.decisionsByPackage
+      ? (context.decisionsByPackage.get(packageKey) ?? null)
+      : await this.actionHistory.findLast({
+          account: SovietContract.contractName.production,
+          name: SovietContract.Actions.Registry.NewDecision.actionName,
+          data: { package: packageKey },
+        });
+    if (!decisionAction) return { detail: null, links: [] };
 
-    const account = await this.accountDomainService.getPrivateAccount(decisionAction.data?.username);
-    if (!account) return null;
+    const [account, decisionDocument] = await Promise.all([
+      this.getPrivateAccountCached(decisionAction.data?.username, context),
+      this.documentPackageUtils.getDocumentByHash(decisionAction?.data?.document?.doc_hash),
+    ]);
+    if (!account || !decisionDocument) return { detail: null, links: [] };
 
     const actor_certificate = this.userCertificateService.createCertificateFromUserData(account);
 
@@ -146,19 +166,6 @@ export class DocumentPackageV1Aggregator {
       actor_certificate,
     };
 
-    const decisionDocument = await this.documentPackageUtils.getDocumentByHash(decisionAction?.data?.document?.doc_hash);
-    if (!decisionDocument) return null;
-
-    if (decisionDocument?.meta?.links && Array.isArray(decisionDocument.meta.links)) {
-      for (const linkHash of decisionDocument.meta.links) {
-        const linkAggregate = await this.buildLinkedAggregate(linkHash, decisionAction.data?.document?.version);
-        if (linkAggregate) {
-          links.push(linkAggregate);
-        }
-      }
-    }
-
-    // signatures уже есть в decisionAction.data.document
     const signedDecisionDoc: ISignedDocument = {
       version: decisionAction.data?.document?.version,
       hash: decisionAction.data?.document?.hash,
@@ -168,87 +175,105 @@ export class DocumentPackageV1Aggregator {
       signatures: decisionAction.data?.document?.signatures || [],
     };
 
-    const documentAggregate = await this.documentAggregator.buildDocumentAggregate(signedDecisionDoc);
-    if (documentAggregate) {
-      return {
-        action: extendedDecisionAction,
-        documentAggregate,
-        votes_for: [],
-        votes_against: [],
-      };
-    }
+    const [documentAggregate, links] = await Promise.all([
+      this.documentAggregator.buildDocumentAggregate(signedDecisionDoc, {
+        preloadedDocument: decisionDocument,
+        getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
+      }),
+      this.buildLinkedAggregates(decisionDocument?.meta?.links, decisionAction.data?.document?.version, context),
+    ]);
 
-    return null;
+    return {
+      detail: documentAggregate
+        ? {
+            action: extendedDecisionAction,
+            documentAggregate,
+            votes_for: [],
+            votes_against: [],
+          }
+        : null,
+      links,
+    };
   }
 
   /**
    * Создает акты (Acts) для версии 1+
-   * @param rawData Данные действия
-   * @param links Массив связанных документов
-   * @returns Массив деталей актов
    */
   private async buildActsV1(
     rawData: SovietContract.Actions.Registry.NewSubmitted.INewSubmitted,
-    links: DocumentDomainAggregate[]
-  ): Promise<DecisionDetailAggregateDomainInterface[]> {
-    const actsActionResponse = await this.actionHistory.find(
-      {
-        account: SovietContract.contractName.production,
-        name: SovietContract.Actions.Registry.NewAct.actionName,
-        data: { package: String(rawData.package).toUpperCase() },
-      },
-      1,
-      100 // Получаем до 100 актов для пакета
+    context?: DocumentPackageBatchContext
+  ): Promise<{ details: DecisionDetailAggregateDomainInterface[]; links: DocumentDomainAggregate[] }> {
+    const packageKey = String(rawData.package).toUpperCase();
+    const actsResults = context?.actsByPackage
+      ? (context.actsByPackage.get(packageKey) ?? [])
+      : (
+          await this.actionHistory.find(
+            {
+              account: SovietContract.contractName.production,
+              name: SovietContract.Actions.Registry.NewAct.actionName,
+              data: { package: packageKey },
+            },
+            1,
+            100 // Получаем до 100 актов для пакета
+          )
+        )?.results || [];
+
+    if (actsResults.length === 0) return { details: [], links: [] };
+
+    const built = await Promise.all(
+      actsResults.map(async (actAction) => {
+        const [account, actDocument] = await Promise.all([
+          this.getPrivateAccountCached(actAction.data?.username, context),
+          this.documentPackageUtils.getDocumentByHash(actAction?.data?.document?.doc_hash),
+        ]);
+        if (!account || !actDocument) return { detail: null, links: [] as DocumentDomainAggregate[] };
+
+        const actor_certificate = this.userCertificateService.createCertificateFromUserData(account);
+
+        const extendedActAction: ExtendedBlockchainActionDomainInterface = {
+          ...actAction,
+          actor_certificate,
+        };
+
+        const signedActDoc: ISignedDocument = {
+          version: actAction.data?.document?.version,
+          hash: actAction.data?.document?.hash,
+          doc_hash: actAction.data?.document?.doc_hash,
+          meta_hash: actAction.data?.document?.meta_hash,
+          meta: actDocument.meta,
+          signatures: actAction.data?.document?.signatures || [],
+        };
+
+        const [documentAggregate, links] = await Promise.all([
+          this.documentAggregator.buildDocumentAggregate(signedActDoc, {
+            preloadedDocument: actDocument,
+            getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
+          }),
+          this.buildLinkedAggregates(actDocument?.meta?.links, actAction.data?.document?.version, context),
+        ]);
+
+        return {
+          detail: documentAggregate
+            ? {
+                action: extendedActAction,
+                documentAggregate,
+                votes_for: [],
+                votes_against: [],
+              }
+            : null,
+          links,
+        };
+      })
     );
 
-    const actsResults = actsActionResponse?.results || [];
-    const actsDetails: DecisionDetailAggregateDomainInterface[] = [];
-
-    for (const actAction of actsResults) {
-      const account = await this.accountDomainService.getPrivateAccount(actAction.data?.username);
-      if (!account) continue;
-
-      const actor_certificate = this.userCertificateService.createCertificateFromUserData(account);
-
-      const extendedActAction: ExtendedBlockchainActionDomainInterface = {
-        ...actAction,
-        actor_certificate,
-      };
-
-      const actDocument = await this.documentPackageUtils.getDocumentByHash(actAction?.data?.document?.doc_hash);
-      if (!actDocument) continue;
-
-      if (actDocument?.meta?.links && Array.isArray(actDocument.meta.links)) {
-        for (const linkHash of actDocument.meta.links) {
-          const linkAggregate = await this.buildLinkedAggregate(linkHash, actAction.data?.document?.version);
-          if (linkAggregate) {
-            links.push(linkAggregate);
-          }
-        }
-      }
-
-      // signatures уже есть в actAction.data.document
-      const signedActDoc: ISignedDocument = {
-        version: actAction.data?.document?.version,
-        hash: actAction.data?.document?.hash,
-        doc_hash: actAction.data?.document?.doc_hash,
-        meta_hash: actAction.data?.document?.meta_hash,
-        meta: actDocument.meta,
-        signatures: actAction.data?.document?.signatures || [],
-      };
-
-      const documentAggregate = await this.documentAggregator.buildDocumentAggregate(signedActDoc);
-      if (documentAggregate) {
-        actsDetails.push({
-          action: extendedActAction,
-          documentAggregate,
-          votes_for: [],
-          votes_against: [],
-        });
-      }
+    const details: DecisionDetailAggregateDomainInterface[] = [];
+    const links: DocumentDomainAggregate[] = [];
+    for (const item of built) {
+      if (item.detail) details.push(item.detail);
+      if (item.links.length) links.push(...item.links);
     }
 
-    return actsDetails;
+    return { details, links };
   }
 
   /**
@@ -273,13 +298,14 @@ export class DocumentPackageV1Aggregator {
    */
   private async buildLinkedAggregate(
     linkHash: string,
-    version: string
+    version: string,
+    context?: DocumentPackageBatchContext
   ): Promise<DocumentDomainAggregate | null> {
-    const linkedDoc = await this.documentPackageUtils.getDocumentByHash(linkHash);
-    if (!linkedDoc) return null;
-
-    const agreementDocument = await this.findLinkedAgreementDocument(linkHash);
-    if (!agreementDocument) return null;
+    const [linkedDoc, agreementDocument] = await Promise.all([
+      this.documentPackageUtils.getDocumentByHash(linkHash),
+      this.findLinkedAgreementDocument(linkHash),
+    ]);
+    if (!linkedDoc || !agreementDocument) return null;
 
     const signedLinkedDoc: ISignedDocument = {
       version,
@@ -290,7 +316,10 @@ export class DocumentPackageV1Aggregator {
       signatures: agreementDocument.signatures || [],
     };
 
-    return this.documentAggregator.buildDocumentAggregate(signedLinkedDoc);
+    return this.documentAggregator.buildDocumentAggregate(signedLinkedDoc, {
+      preloadedDocument: linkedDoc,
+      getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
+    });
   }
 
   /**
@@ -335,33 +364,40 @@ export class DocumentPackageV1Aggregator {
 
   /**
    * Собирает связанные документы (Links) для версии 1+
-   * @param rawData Данные действия
-   * @param links Массив связанных документов
    */
   private async buildLinksV1(
     rawData: SovietContract.Actions.Registry.NewSubmitted.INewSubmitted,
-    links: DocumentDomainAggregate[]
-  ): Promise<void> {
-    const linksActionResponse = await this.actionHistory.find(
-      {
-        account: SovietContract.contractName.production,
-        name: SovietContract.Actions.Registry.NewLink.actionName,
-        data: { package: String(rawData.package).toUpperCase() },
-      },
-      1,
-      10000 // Получаем до 10000 связанных документов для пакета
+    context?: DocumentPackageBatchContext
+  ): Promise<DocumentDomainAggregate[]> {
+    const packageKey = String(rawData.package).toUpperCase();
+    const linksResults = context?.linksByPackage
+      ? (context.linksByPackage.get(packageKey) ?? [])
+      : (
+          await this.actionHistory.find(
+            {
+              account: SovietContract.contractName.production,
+              name: SovietContract.Actions.Registry.NewLink.actionName,
+              data: { package: packageKey },
+            },
+            1,
+            10000 // Получаем до 10000 связанных документов для пакета
+          )
+        )?.results || [];
+
+    if (linksResults.length === 0) return [];
+
+    const built = await Promise.all(
+      linksResults.map(async (linkAction) => {
+        const linkDocument = await this.documentPackageUtils.getDocumentByHash(linkAction?.data?.document?.doc_hash);
+        if (!linkDocument) return null;
+
+        return this.documentAggregator.buildDocumentAggregate(linkAction?.data?.document, {
+          preloadedDocument: linkDocument,
+          getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
+        });
+      })
     );
 
-    const linksResults = linksActionResponse?.results || [];
-
-    for (const linkAction of linksResults) {
-      const linkDocument = await this.documentPackageUtils.getDocumentByHash(linkAction?.data?.document?.doc_hash);
-      if (!linkDocument) continue;
-
-      const linkAggregate = await this.documentAggregator.buildDocumentAggregate(linkAction?.data?.document);
-      if (linkAggregate) {
-        links.push(linkAggregate);
-      }
-    }
+    return built.filter((item): item is DocumentDomainAggregate => item !== null);
   }
 }

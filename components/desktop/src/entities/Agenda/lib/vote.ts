@@ -9,6 +9,9 @@
  */
 export type VoteSide = 'for' | 'against';
 
+/** Вид выполняемого действия по вопросу повестки — чтобы спиннер крутился ровно на нажатой кнопке. */
+export type AgendaActionKind = 'vote-for' | 'vote-against' | 'authorize' | 'decline';
+
 /** Сторона голоса члена совета по признакам «голосовал за» и «голосовал против»; null — не голосовал. */
 export function votedSide(votedFor: boolean, votedAgainst: boolean): VoteSide | null {
   if (votedFor) return 'for';

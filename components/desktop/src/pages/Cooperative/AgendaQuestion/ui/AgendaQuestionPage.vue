@@ -30,12 +30,13 @@
         :is-voted-for='isVotedFor',
         :is-voted-against='isVotedAgainst',
         :is-voted-any='isVotedAny',
+        :processing-action='processingActionOf(question.table.id)',
         @vote-for='onVoteFor(question)',
         @vote-against='onVoteAgainst(question)'
       )
       ChairmanDecisionButton(
         :agenda='question',
-        :is-processing='isProcessing(question.table.id)',
+        :is-processing='isChairmanProcessing(question.table.id)',
         @authorize='onAuthorizeDecision(question)',
         @decline='onDeclineDecision(question, $event)'
       )
@@ -60,8 +61,13 @@ const route = useRoute();
 const router = useRouter();
 
 // realtime: живое обновление повестки по таблицам решений и состава совета — в useAgendaBoard
-const { decisions, loading, isProcessing, isVotedFor, isVotedAgainst, isVotedAny, onAuthorizeDecision, onDeclineDecision, onVoteFor, onVoteAgainst, load } = useAgendaBoard();
+const { decisions, loading, processingActionOf, isVotedFor, isVotedAgainst, isVotedAny, onAuthorizeDecision, onDeclineDecision, onVoteFor, onVoteAgainst, load } = useAgendaBoard();
 const firstLoad = useFirstLoad(loading);
+
+const isChairmanProcessing = (decisionId: number | string) => {
+  const action = processingActionOf(decisionId);
+  return action === 'authorize' || action === 'decline';
+};
 
 const questionId = computed(() => String(route.params.id ?? ''));
 const question = computed(() => decisions.value.find((d) => String(d.table.id) === questionId.value) ?? null);

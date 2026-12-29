@@ -15,7 +15,9 @@ export class DecisionResolver {
     name: 'authorizeDecision',
     description: 'Утвердить и исполнить решение совета',
   })
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  // Председатель утверждает пакеты по 20–50 решений подряд: порог 60/мин (как у
+  // генерации документов) сохраняет защиту от флуда и не стопорит разбор повестки.
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('Decision', 'authorize')
   async authorizeDecision(
@@ -28,7 +30,7 @@ export class DecisionResolver {
     name: 'declineDecision',
     description: 'Отклонить решение совета по отрицательному консенсусу (большинство голосов против); председатель может пояснить отказ',
   })
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('Decision', 'authorize')
   async declineDecision(

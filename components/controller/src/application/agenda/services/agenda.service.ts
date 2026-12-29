@@ -15,36 +15,40 @@ export class AgendaService {
   ) {}
 
   public async getAgenda(): Promise<AgendaWithDocumentsDTO[]> {
-    const agenda = await this.agendaInteractor.getAgenda();
-
-    // Состав совета (`soviet`) дёргаем один раз — фронту нужен порог консенсуса.
+    // Повестку и состав совета (`soviet`) читаем параллельно: фронту нужен порог консенсуса.
     // Считаем всех членов совета (как контрактный get_members_count = members.size()).
-    const boards = await this.sovietBlockchainPort.getBoards(config.coopname);
+    const [agenda, boards] = await Promise.all([
+      this.agendaInteractor.getAgenda(),
+      this.sovietBlockchainPort.getBoards(config.coopname),
+    ]);
     const councilMembersCount = boards.find((b) => b.type === 'soviet')?.members.length ?? 0;
 
-    // Обрабатываем каждый элемент повестки дня
+    // Дедуплицируем загрузку сертификатов в рамках одного запроса: члены совета
+    // повторяются почти в каждом вопросе повестки.
+    const certCache = new Map<string, Promise<UserCertificateDomainInterface | null>>();
+    const getCertificateCached = (username: string): Promise<UserCertificateDomainInterface | null> => {
+      let cached = certCache.get(username);
+      if (!cached) {
+        cached = this.userCertificateDomainPort.getCertificateByUsername(username);
+        certCache.set(username, cached);
+      }
+      return cached;
+    };
+
     const processedAgenda = await Promise.all(
       agenda.map(async (item) => {
-        // Получаем сертификат создателя решения
-        const usernameCertificate = await this.userCertificateDomainPort.getCertificateByUsername(item.table.username);
+        const [usernameCertificate, votesForRaw, votesAgainstRaw] = await Promise.all([
+          getCertificateCached(item.table.username),
+          Promise.all(item.table.votes_for.map(getCertificateCached)),
+          Promise.all(item.table.votes_against.map(getCertificateCached)),
+        ]);
 
-        // Получаем сертификаты для голосовавших "за"
-        const votesForCertificates: UserCertificateDomainInterface[] = [];
-        for (const username of item.table.votes_for) {
-          const certificate = await this.userCertificateDomainPort.getCertificateByUsername(username);
-          if (certificate) {
-            votesForCertificates.push(certificate);
-          }
-        }
-
-        // Получаем сертификаты для голосовавших "против"
-        const votesAgainstCertificates: UserCertificateDomainInterface[] = [];
-        for (const username of item.table.votes_against) {
-          const certificate = await this.userCertificateDomainPort.getCertificateByUsername(username);
-          if (certificate) {
-            votesAgainstCertificates.push(certificate);
-          }
-        }
+        const votesForCertificates = votesForRaw.filter(
+          (c): c is UserCertificateDomainInterface => c !== null
+        );
+        const votesAgainstCertificates = votesAgainstRaw.filter(
+          (c): c is UserCertificateDomainInterface => c !== null
+        );
 
         return new AgendaWithDocumentsDTO(
           item,

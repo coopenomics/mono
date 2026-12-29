@@ -4,11 +4,13 @@
   .vote-side
     button.vote-btn.vote-btn--against(
       type='button',
-      :class='{ "is-active": isVotedAgainst(decision), "is-locked": lockedAgainst }',
+      :class='{ "is-active": isVotedAgainst(decision), "is-locked": lockedAgainst, "is-loading": loadingAgainst }',
       :disabled='lockedAgainst',
+      :aria-busy='loadingAgainst || undefined',
       @click.stop='$emit("vote-against")'
     )
-      q-icon(name='thumb_down', size='15px')
+      q-spinner(v-if='loadingAgainst', size='15px')
+      q-icon(v-else, name='thumb_down', size='15px')
       span.vote-btn__count {{ decision.votes_against.length }}
       q-tooltip(v-if='isVotedAgainst(decision) && !lockedAgainst') {{ $t('questions.votingButtons.cancelHint') }}
     .vote-voters(v-if='decision.votes_against_certificates?.length')
@@ -40,12 +42,14 @@
   .vote-side
     button.vote-btn.vote-btn--for(
       type='button',
-      :class='{ "is-active": isVotedFor(decision), "is-locked": lockedFor }',
+      :class='{ "is-active": isVotedFor(decision), "is-locked": lockedFor, "is-loading": loadingFor }',
       :disabled='lockedFor',
+      :aria-busy='loadingFor || undefined',
       @click.stop='$emit("vote-for")'
     )
       span.vote-btn__count {{ decision.votes_for.length }}
-      q-icon(name='thumb_up', size='15px')
+      q-spinner(v-if='loadingFor', size='15px')
+      q-icon(v-else, name='thumb_up', size='15px')
       q-tooltip(v-if='isVotedFor(decision) && !lockedFor') {{ $t('questions.votingButtons.cancelHint') }}
     .vote-voters(v-if='decision.votes_for_certificates?.length')
       span.vote-voter(
@@ -55,9 +59,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type PropType } from 'vue'
 import { getShortNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate'
-import { voteButtonLocked, votedSide } from 'src/entities/Agenda/lib/vote'
+import { type AgendaActionKind, voteButtonLocked, votedSide } from 'src/entities/Agenda/lib/vote'
 
 const props = defineProps({
   decision: {
@@ -67,6 +71,10 @@ const props = defineProps({
   isRejected: {
     type: Boolean,
     default: false
+  },
+  processingAction: {
+    type: String as PropType<AgendaActionKind | null>,
+    default: null
   },
   isVotedFor: {
     type: Function,
@@ -85,12 +93,15 @@ const props = defineProps({
 defineEmits(['vote-for', 'vote-against'])
 
 const approved = computed(() => props.decision.approved)
+const loadingFor = computed(() => props.processingAction === 'vote-for')
+const loadingAgainst = computed(() => props.processingAction === 'vote-against')
+const isBusy = computed(() => Boolean(props.processingAction))
 
 // Выбранная кнопка снимает голос повторным нажатием, другая заблокирована до
-// снятия; по утверждённому решению голос не меняется (entities/Agenda/lib/vote).
+// снятия; по утверждённому решению и на время отправки голоса кнопки блокируются.
 const voted = computed(() => votedSide(props.isVotedFor(props.decision), props.isVotedAgainst(props.decision)))
-const lockedFor = computed(() => voteButtonLocked(voted.value, 'for', Boolean(props.decision.authorized)))
-const lockedAgainst = computed(() => voteButtonLocked(voted.value, 'against', Boolean(props.decision.authorized)))
+const lockedFor = computed(() => isBusy.value || voteButtonLocked(voted.value, 'for', Boolean(props.decision.authorized)))
+const lockedAgainst = computed(() => isBusy.value || voteButtonLocked(voted.value, 'against', Boolean(props.decision.authorized)))
 
 const getVoterKey = (certificate: any) => {
   if (certificate.username) return certificate.username
@@ -166,8 +177,11 @@ const getVoterKey = (certificate: any) => {
 .vote-btn.is-locked {
   cursor: default;
 }
-.vote-btn.is-locked:not(.is-active) {
+.vote-btn.is-locked:not(.is-active):not(.is-loading) {
   opacity: 0.45;
+}
+.vote-btn.is-loading {
+  cursor: wait;
 }
 
 .vote-status {
