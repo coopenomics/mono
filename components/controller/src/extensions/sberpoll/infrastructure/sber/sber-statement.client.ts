@@ -14,7 +14,7 @@ export interface SberStatementTransactionV2 {
   paymentPurpose: string;
   amountRub: {
     amount: string;
-    currencyName: string;
+    currencyName?: string;
   };
   direction: SberStatementDirection;
   documentDate: string;
