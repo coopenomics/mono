@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
-import { createQueuedFlight, type QueuedFlight } from 'src/shared/lib/realtime'
+import { createQueuedFlight, type QueuedFlight } from 'src/shared/lib/realtime/queued-flight'
 import { api } from '../api'
 import type { IAgenda, IGetAgendaInput } from './types';
 
@@ -125,11 +125,36 @@ interface IAgendaStore {
   insertCreated: (item: IAgenda) => void;
 }
 
+function pruneAppliedSeq(itemAppliedSeq: Map<string, number>, appliedSeq: number): void {
+  for (const [id, itemSeq] of itemAppliedSeq.entries()) {
+    if (itemSeq <= appliedSeq) itemAppliedSeq.delete(id)
+  }
+}
+
+function createVisibleLoadTracker(loading: Ref<boolean>) {
+  let count = 0
+  return async <T>(hidden: boolean, run: () => Promise<T>): Promise<T> => {
+    if (!hidden) {
+      count += 1
+      loading.value = true
+    }
+    try {
+      return await run()
+    } finally {
+      if (!hidden) {
+        count = Math.max(0, count - 1)
+        loading.value = count > 0
+      }
+    }
+  }
+}
+
 export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
   const loadedAgenda = ref<IAgenda[]>([])
   const loading = ref(false)
   const refreshing = ref(false)
   const createdBuffer = ref<IAgenda[]>([])
+  const withVisibleLoad = createVisibleLoadTracker(loading)
 
   const agenda = computed<IAgenda[]>(() => {
     if (!createdBuffer.value.length) return loadedAgenda.value
@@ -140,26 +165,23 @@ export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
   let appliedSeq = 0
   const itemAppliedSeq = new Map<string, number>()
 
-  const loadAgenda = async (data: IGetAgendaInput, hidden = false): Promise<IAgenda[]> => {
+  const loadAgenda = (data: IGetAgendaInput, hidden = false): Promise<IAgenda[]> => {
     const seq = ++requestSeq
-    try {
-      if (!hidden) loading.value = true
+    return withVisibleLoad(hidden, async () => {
       const loadedData = await api.loadAgenda(data)
       if (seq < appliedSeq) return loadedAgenda.value
       appliedSeq = seq
       loadedAgenda.value = mergeWithNewerItems(loadedData, loadedAgenda.value, itemAppliedSeq, seq)
+      pruneAppliedSeq(itemAppliedSeq, appliedSeq)
       if (createdBuffer.value.length) createdBuffer.value = notLoaded(createdBuffer.value, loadedAgenda.value)
       return loadedAgenda.value
-    } finally {
-      if (!hidden) loading.value = false
-    }
+    })
   }
 
-  const loadAgendaItem = async (decisionId: number, hidden = false): Promise<IAgenda | null> => {
+  const loadAgendaItem = (decisionId: number, hidden = false): Promise<IAgenda | null> => {
     const seq = ++requestSeq
     const key = String(decisionId)
-    try {
-      if (!hidden) loading.value = true
+    return withVisibleLoad(hidden, async () => {
       const item = await api.loadAgendaItem(decisionId)
       if (seq >= Math.max(appliedSeq, itemAppliedSeq.get(key) ?? 0)) {
         itemAppliedSeq.set(key, seq)
@@ -167,9 +189,7 @@ export const useAgendaStore = defineStore(namespace, (): IAgendaStore => {
         createdBuffer.value = removeFromAgendaList(createdBuffer.value, key)
       }
       return item
-    } finally {
-      if (!hidden) loading.value = false
-    }
+    })
   }
 
   const { refresh, refreshItem } = createAgendaRefreshers(loadAgenda, loadAgendaItem, refreshing)

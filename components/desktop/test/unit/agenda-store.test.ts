@@ -147,4 +147,23 @@ describe('useAgendaStore.loadAgenda', () => {
       spy.mockRestore();
     }
   });
+
+  it('две параллельные видимые загрузки не гасят loading раньше завершения второй', async () => {
+    const first = deferred<unknown>();
+    const second = deferred<unknown>();
+    m.loadAgendaItem.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const store = useAgendaStore();
+
+    const p1 = store.loadAgendaItem(7, false);
+    const p2 = store.loadAgendaItem(8, false);
+    expect(store.loading).toBe(true);
+
+    first.resolve(question(7));
+    await p1;
+    expect(store.loading).toBe(true);
+
+    second.resolve(question(8));
+    await p2;
+    expect(store.loading).toBe(false);
+  });
 });

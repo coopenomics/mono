@@ -19,6 +19,16 @@ export interface UseAgendaBoardOptions {
 
 const MAX_TARGETED_ITEMS_PER_TICK = 5;
 
+function decisionSignal(coopname: string, decisionId: number): ChainChangeSignal {
+  return {
+    code: SovietContract.contractName.production,
+    table: SovietContract.Tables.Decisions.tableName,
+    scope: coopname,
+    primary_key: String(decisionId),
+    block_num: 0,
+  };
+}
+
 function isDecisionSignal(signal: ChainChangeSignal): boolean {
   return (
     signal.code === SovietContract.contractName.production &&
@@ -123,7 +133,7 @@ export function useAgendaBoard(options?: UseAgendaBoardOptions) {
   );
 
   const act = createAgendaActor(processing, (decisionId) =>
-    options?.decisionId ? live.refresh() : agendaStore.refreshItem(decisionId),
+    options?.decisionId ? live.refresh() : live.refresh([decisionSignal(coopname(), decisionId)]),
   );
 
   const onAuthorizeDecision = (row: IAgenda) =>

@@ -166,6 +166,7 @@ export class AgendaInteractor {
    * `soviet::decisions` по первичному ключу, не перечитывая всю повестку.
    */
   async getAgendaItemById(coopname: string, decisionId: number): Promise<AgendaWithDocumentsDomainInterface | null> {
+    if (!Number.isInteger(decisionId) || decisionId <= 0) return null;
     const decision = await this.sovietBlockchainPort.getDecision(coopname, String(decisionId));
     if (!decision) return null;
 

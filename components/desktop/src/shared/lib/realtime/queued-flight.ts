@@ -60,15 +60,18 @@ export function createQueuedFlight<Args extends unknown[]>(
 
   const start = (args: Args): Promise<void> => {
     options?.onBusyChange?.(true);
-    const current = (async () => {
+    let settled = false;
+    let current!: Promise<void>;
+    current = (async () => {
       try {
         await execute(...args);
       } finally {
+        settled = true;
         if (inFlight === current) inFlight = null;
         finish();
       }
     })();
-    inFlight = current;
+    if (!settled) inFlight = current;
     return current;
   };
 

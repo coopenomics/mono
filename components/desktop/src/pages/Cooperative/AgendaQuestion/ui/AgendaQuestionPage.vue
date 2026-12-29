@@ -1,6 +1,6 @@
 <template lang="pug">
 .agenda-question-page
-  CardListSkeleton(v-if='firstLoad', :count='1')
+  CardListSkeleton(v-if='firstLoad || (loading && !question)', :count='1')
 
   //- Вопроса в повестке нет: совет его уже решил либо срок вопроса вышел.
   EmptyState(

@@ -59,6 +59,13 @@ describe('AgendaInteractor — getAgendaItemById и getUnvotedCount', () => {
     expect(documentPackageAggregator.buildDocumentPackageAggregate).not.toHaveBeenCalled();
   });
 
+  it('getAgendaItemById возвращает null для неположительных и нецелых decision_id без обращения к цепи', async () => {
+    for (const invalid of [0, -1, 1.5, Number.NaN]) {
+      await expect(interactor.getAgendaItemById('voskhod', invalid)).resolves.toBeNull();
+    }
+    expect(sovietBlockchainPort.getDecision).not.toHaveBeenCalled();
+  });
+
   it('getUnvotedCount считает вопросы без голоса члена совета, не загружая документы и действия', async () => {
     sovietBlockchainPort.getDecisions.mockResolvedValue([
       { id: 1, votes_for: ['alice'], votes_against: [] },

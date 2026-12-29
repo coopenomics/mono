@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dispatchChainChange, registerLiveReload } from 'src/shared/lib/realtime/live-reload';
+import { createQueuedFlight } from 'src/shared/lib/realtime/queued-flight';
+import { dispatchChainChange, registerLiveReload, resyncLiveConsumers } from 'src/shared/lib/realtime/live-reload';
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
@@ -132,6 +133,65 @@ describe('registerLiveReload singleFlight', () => {
       await live.refresh();
       expect(reload).toHaveBeenCalledTimes(2);
       expect(reload.mock.calls[1][0]).toBeUndefined();
+
+      live.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('синхронное исключение в execute не блокирует createQueuedFlight навсегда', async () => {
+    const busyStates: boolean[] = [];
+    const fn = vi
+      .fn<() => Promise<void>>()
+      .mockImplementationOnce(() => {
+        throw new Error('sync boom');
+      })
+      .mockResolvedValueOnce(undefined);
+    const flight = createQueuedFlight(fn, { onBusyChange: (b) => busyStates.push(b) });
+
+    await expect(flight.run()).rejects.toThrow('sync boom');
+    await expect(flight.run()).resolves.toBeUndefined();
+
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(busyStates).toEqual([true, false, true, false]);
+  });
+
+  it('сбой reload после resync восстанавливает needsFullReload — следующий сигнал читает полностью', async () => {
+    vi.useFakeTimers();
+    try {
+      const reload = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      const live = registerLiveReload([{ code: 'soviet', table: 'decisions' }], reload, { debounceMs: 50 });
+
+      resyncLiveConsumers('реконнект', true);
+      await vi.advanceTimersByTimeAsync(60);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(reload.mock.calls[0][0]).toBeUndefined();
+
+      // Поступает одиночный сигнал — но предыдущий resync упал, поэтому ожидаем полное перечитывание (undefined).
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '7', block_num: 310 });
+      await vi.advanceTimersByTimeAsync(60);
+      expect(reload).toHaveBeenCalledTimes(2);
+      expect(reload.mock.calls[1][0]).toBeUndefined();
+
+      live.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('точечный refresh(signals) сбрасывает debounce и объединяется с накопленным сигналом', async () => {
+    vi.useFakeTimers();
+    try {
+      const reload = vi.fn().mockResolvedValue(true);
+      const live = registerLiveReload([{ code: 'soviet', table: 'decisions' }], reload, { debounceMs: 150 });
+
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '7', block_num: 400 });
+      await live.refresh([{ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '7', block_num: 0 }]);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(reload.mock.calls[0][0]?.map((s: { primary_key: string }) => s.primary_key)).toEqual(['7', '7']);
 
       live.dispose();
     } finally {

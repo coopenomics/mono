@@ -63,7 +63,12 @@ vi.mock('src/shared/lib/realtime', () => ({
   }),
   useLiveReload: (_tables: unknown, reload: (signals?: any[]) => unknown) => {
     m.capturedLiveReload = reload;
-    return { refresh: m.liveRefresh };
+    return {
+      refresh: (signals?: any[]) => {
+        m.liveRefresh(signals);
+        return Promise.resolve(reload(signals)).then(() => undefined);
+      },
+    };
   },
 }));
 
@@ -146,6 +151,7 @@ describe('useAgendaBoard — действия, guard и точечное обн�
     tx.resolve();
     expect(await first).toBe(true);
     expect(board.processingActionOf(7)).toBeNull();
+    expect(m.liveRefresh).toHaveBeenCalledTimes(1);
     expect(m.refreshItem).toHaveBeenCalledWith(7);
     expect(m.refresh).not.toHaveBeenCalled();
   });

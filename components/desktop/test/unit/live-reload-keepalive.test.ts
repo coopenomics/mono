@@ -56,6 +56,17 @@ describe('useLiveReload — жизненный цикл KeepAlive', () => {
       await vi.advanceTimersByTimeAsync(100);
       expect(reload).toHaveBeenCalledTimes(1);
 
+      // Сигнал поступил перед самым уходом в KeepAlive (debounce ещё не сработал) -> при возврате не теряется.
+      dispatchChainChange({ code: 'soviet', table: 'decisions', scope: 'voskhod', primary_key: '8', block_num: 501 });
+      await vi.advanceTimersByTimeAsync(20);
+      hooks.deactivated.forEach((fn) => fn());
+      await vi.advanceTimersByTimeAsync(200);
+      expect(reload).toHaveBeenCalledTimes(1);
+
+      hooks.activated.forEach((fn) => fn());
+      await vi.advanceTimersByTimeAsync(100);
+      expect(reload).toHaveBeenCalledTimes(2);
+
       hooks.unmounted.forEach((fn) => fn());
     } finally {
       vi.useRealTimers();

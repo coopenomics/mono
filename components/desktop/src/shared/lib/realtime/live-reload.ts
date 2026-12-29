@@ -54,8 +54,10 @@ export interface LiveReloadHandle {
    * Перечитать сейчас — через тот же одиночный полёт. Экран зовёт его после
    * своей мутации вместо прямого вызова загрузки: если сигнал уже запустил
    * перечитывание, второе к нему присоединится, а не пойдёт параллельно.
+   * Передача `signals` запускает точечную дочитку без полного перечитывания,
+   * объединяясь с уже накопленными сигналами окна debounce.
    */
-  refresh(): Promise<void>;
+  refresh(signals?: ChainChangeSignal[]): Promise<void>;
 }
 
 interface LiveConsumer {
@@ -128,7 +130,45 @@ function createDebouncer(delayMs: number, callback: () => void) {
       callback();
     }, delayMs);
   };
-  return { schedule, clear };
+  return { schedule, clear, isPending: () => timer !== null };
+}
+
+interface LiveReloadState {
+  freshThrough: number;
+  signalled: number;
+  pendingSignals: ChainChangeSignal[];
+  needsFullReload: boolean;
+  busy: boolean;
+  disposed: boolean;
+}
+
+function createReloadFlight(
+  state: LiveReloadState,
+  reload: (signals?: ChainChangeSignal[]) => unknown,
+) {
+  return createQueuedFlight(
+    async () => {
+      const block = state.signalled;
+      const signals = state.needsFullReload ? undefined : state.pendingSignals.splice(0);
+      if (state.needsFullReload) {
+        state.needsFullReload = false;
+        state.pendingSignals = [];
+      }
+      try {
+        const result = await reload(signals);
+        if (state.disposed) return;
+        if (result === false) {
+          state.needsFullReload = true;
+          return;
+        }
+        if (block > state.freshThrough) state.freshThrough = block;
+      } catch (error) {
+        if (!state.disposed) state.needsFullReload = true;
+        console.warn('[live-reload] перечитывание не удалось — повторит следующий сигнал', error);
+      }
+    },
+    { onBusyChange: (value) => { state.busy = value; } },
+  );
 }
 
 /**
@@ -144,60 +184,50 @@ export function registerLiveReload(
   tables: ChainTableRef[],
   reload: (signals?: ChainChangeSignal[]) => unknown,
   options?: LiveReloadOptions,
-): LiveReloadHandle & { dispose: () => void } {
+): LiveReloadHandle & { dispose: () => void; hasPending: () => boolean } {
   const debounceMs = options?.debounceMs ?? DEFAULT_DEBOUNCE_MS;
-  let freshThrough = 0;
-  let signalled = 0;
-  let pendingSignals: ChainChangeSignal[] = [];
-  let needsFullReload = false;
-  let disposed = false;
-
-  const flight = createQueuedFlight(async () => {
-    const block = signalled;
-    const signals = needsFullReload ? undefined : pendingSignals.splice(0);
-    if (needsFullReload) {
-      needsFullReload = false;
-      pendingSignals = [];
-    }
-    try {
-      const result = await reload(signals);
-      if (!disposed && result !== false && block > freshThrough) freshThrough = block;
-    } catch (error) {
-      console.warn('[live-reload] перечитывание не удалось — повторит следующий сигнал', error);
-    }
-  });
-
-  const debouncer = createDebouncer(debounceMs, () => {
-    void flight.run();
-  });
+  const state: LiveReloadState = {
+    freshThrough: 0,
+    signalled: 0,
+    pendingSignals: [],
+    needsFullReload: false,
+    busy: false,
+    disposed: false,
+  };
+  const flight = createReloadFlight(state, reload);
+  const debouncer = createDebouncer(debounceMs, () => { void flight.run(); });
 
   const consumer: LiveConsumer = {
     keys: new Set(tables.map((t) => keyOf(t.code, t.table))),
     onChange(signal) {
-      if (signal.block_num > 0 && signal.block_num < freshThrough) return;
-      if (signal.block_num > signalled) signalled = signal.block_num;
-      pendingSignals.push(signal);
+      if (signal.block_num > 0 && signal.block_num < state.freshThrough) return;
+      if (signal.block_num > state.signalled) state.signalled = signal.block_num;
+      state.pendingSignals.push(signal);
       debouncer.schedule();
     },
     onResync(reason, channelAlive) {
       if (channelAlive && reason.includes(SAFETY_REASON)) return;
-      needsFullReload = true;
+      state.needsFullReload = true;
       debouncer.schedule();
     },
   };
   consumers.add(consumer);
 
   return {
-    refresh() {
+    refresh(signals?: ChainChangeSignal[]) {
       debouncer.clear();
-      needsFullReload = true;
+      if (signals && signals.length > 0) state.pendingSignals.push(...signals);
+      else state.needsFullReload = true;
       return flight.run();
     },
+    hasPending() {
+      return state.busy || debouncer.isPending() || state.pendingSignals.length > 0 || state.needsFullReload;
+    },
     dispose() {
-      disposed = true;
+      state.disposed = true;
       consumers.delete(consumer);
       debouncer.clear();
-      pendingSignals = [];
+      state.pendingSignals = [];
       flight.dispose();
     },
   };
@@ -207,15 +237,16 @@ export function registerLiveReload(
  * Живое обновление экрана: пока компонент открыт и активен (с учётом KeepAlive),
  * изменения в `tables` перечитываются через `reload`. При уходе страницы в кэш
  * KeepAlive подписка снимается, а при возврате восстанавливается и дочитывает
- * данные только если за время паузы были сигналы по отслеживаемым таблицам.
+ * данные если за время паузы были сигналы либо деактивация прервала незавершённое обновление.
  */
 export function useLiveReload(
   tables: ChainTableRef[],
   reload: (signals?: ChainChangeSignal[]) => unknown,
   options?: LiveReloadOptions,
 ): LiveReloadHandle {
-  let handle: (LiveReloadHandle & { dispose: () => void }) | null = null;
+  let handle: (LiveReloadHandle & { dispose: () => void; hasPending: () => boolean }) | null = null;
   let deactivatedAtRevision: number | null = null;
+  let dirtyOnDeactivate = false;
 
   const attach = () => {
     if (handle) return;
@@ -231,18 +262,21 @@ export function useLiveReload(
   onActivated(() => {
     attach();
     if (deactivatedAtRevision !== null) {
-      const missed = latestRevisionFor(tables) > deactivatedAtRevision;
+      const missed = dirtyOnDeactivate || latestRevisionFor(tables) > deactivatedAtRevision;
       deactivatedAtRevision = null;
+      dirtyOnDeactivate = false;
       if (missed) void handle?.refresh();
     }
   });
   onDeactivated(() => {
+    dirtyOnDeactivate = handle?.hasPending() ?? false;
     deactivatedAtRevision = latestRevisionFor(tables);
     detach();
   });
   onUnmounted(detach);
 
   return {
-    refresh: () => (handle ? handle.refresh() : Promise.resolve(reload()).then(() => undefined)),
+    refresh: (signals?: ChainChangeSignal[]) =>
+      handle ? handle.refresh(signals) : Promise.resolve(reload(signals)).then(() => undefined),
   };
 }

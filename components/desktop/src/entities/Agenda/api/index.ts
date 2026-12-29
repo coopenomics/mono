@@ -16,13 +16,10 @@ async function loadAgenda(data: IGetAgendaInput): Promise<IAgenda[]> {
 }
 
 async function loadAgendaItem(decision_id: number): Promise<IAgenda | null> {
+  const variables: Queries.Agenda.GetAgendaItem.IInput = { decision_id };
   const { [Queries.Agenda.GetAgendaItem.name]: output } = await client.Query(
     Queries.Agenda.GetAgendaItem.query,
-    {
-      variables: {
-        decision_id,
-      },
-    },
+    { variables },
   );
 
   return output ?? null;
