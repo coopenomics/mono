@@ -3,6 +3,7 @@
  * стола. Первая подпись — id=1; вторая подпись поверх чужой (двухподписные
  * акты) — id=2 с агрегатом документа.
  */
+import { createHash } from 'node:crypto'
 import ecc from 'eosjs-ecc'
 import type { Who } from './auth'
 import { randomHash } from './chain'
@@ -29,12 +30,13 @@ export function docMeta(meta: unknown): Record<string, any> {
 
 function signatures(hash: string, signers: Who[]) {
   const signedAt = new Date().toISOString().slice(0, 19)
+  const signedHash = createHash('sha256').update(hash.toLowerCase() + signedAt).digest('hex')
   return signers.map((s, i) => ({
     id: i + 1,
-    signed_hash: hash,
+    signed_hash: signedHash,
     signer: s.account,
     public_key: ecc.privateToPublic(s.wif),
-    signature: ecc.signHash(hash, s.wif),
+    signature: ecc.signHash(signedHash, s.wif),
     signed_at: signedAt,
     meta: '{}',
   }))

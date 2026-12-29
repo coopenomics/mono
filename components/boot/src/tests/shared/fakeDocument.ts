@@ -1,10 +1,12 @@
 import ecc from 'eosjs-ecc'
 import { config } from 'dotenv'
+import { computeSignedHash } from '../../utils/signedHash'
 
 // Ключ берётся из .env стенда; загрузка здесь не зависит от порядка импортов в тесте.
 config()
 
 const DOCUMENT_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6b76c777'
+const SIGNED_AT = '2025-05-14T12:22:26'
 
 /**
  * Подписанный документ для тестов с произвольным хэшем.
@@ -16,6 +18,7 @@ const DOCUMENT_HASH = '157192b276da23cc84ab078fc8755c051c5f0430bf4802e55718221e6
  * соглашения обязана заменить doc_hash, а с одной фикстурой его не отличить.
  */
 export function signedDocument(hash: string) {
+  const signed_hash = computeSignedHash(hash, SIGNED_AT)
   return {
     version: '1.0.0',
     hash,
@@ -24,7 +27,7 @@ export function signedDocument(hash: string) {
     meta: '{}',
     signatures: [{
       id: 1,
-      signed_hash: hash,
+      signed_hash,
       signer: 'cooperative1',
       // Ключ и подпись читаются при обращении, а не при загрузке модуля: фикстуру импортирует рабочий код boot, и весь
       // бандл вычислял бы подпись на любом запуске. `drafts:sync --plan` в плейбуке идёт без ключа и падал на
@@ -35,9 +38,9 @@ export function signedDocument(hash: string) {
       },
       get signature(): string {
         // eslint-disable-next-line node/prefer-global/process
-        return ecc.signHash(hash, process.env.EOSIO_PRV_KEY!)
+        return ecc.signHash(signed_hash, process.env.EOSIO_PRV_KEY!)
       },
-      signed_at: '2025-05-14T12:22:26',
+      signed_at: SIGNED_AT,
       meta: '{}',
     }],
   }
