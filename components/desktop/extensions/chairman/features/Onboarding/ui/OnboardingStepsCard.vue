@@ -19,7 +19,7 @@ WindowLoader(
     p.onboarding__lead
       | {{ $t('chairman.onboardingStepsCard.intro') }}
     .onboarding__deadline
-      q-icon(name="fa-regular fa-clock" size="15px")
+      q-icon(name="schedule" size="15px")
       span {{ countdownLabel ? $t(`chairman.onboardingStepsCard.deadlineLabel`, { countdown: countdownLabel }) : $t('chairman.onboardingStepsCard.deadlinePendingLabel') }}
 
   q-separator.onboarding__sep
@@ -32,14 +32,14 @@ WindowLoader(
       )
         .step__rail
           .step__num
-            q-icon(v-if="step.done" name="fa-solid fa-check")
+            q-icon(v-if="step.done" name="check")
             template(v-else) {{ index + 1 }}
           .step__line
         .step__body
           .step__label {{ step.title }}
           .step__sublabel {{ step.description }}
           .step__meta(v-if="!step.done && step.pending")
-            q-icon(name="fa-solid fa-hourglass-half" size="12px")
+            q-icon(name="hourglass_empty" size="12px")
             span {{ getPendingText() }}
 
           .step__action(v-if="showAction(index)")
@@ -51,7 +51,7 @@ WindowLoader(
               @click="openAgendaDialog(step)"
             )
               template(#icon-left)
-                q-icon(name="fa-solid fa-bullhorn" size="14px")
+                q-icon(name="campaign" size="14px")
               | {{ $t('chairman.onboardingStepsCard.announceCouncilMeeting') }}
 
             //- Последний шаг: импорт пайщиков по желанию и завершение онбординга.
@@ -64,7 +64,7 @@ WindowLoader(
                 @click="importDialog = true"
               )
                 template(#icon-left)
-                  q-icon(name="fa-solid fa-file-arrow-up" size="14px")
+                  q-icon(name="upload_file" size="14px")
                 | {{ $t('chairman.onboardingStepsCard.importMembersLabel') }}
               BaseButton(
                 variant="primary"
@@ -74,7 +74,7 @@ WindowLoader(
                 @click="completeOnboarding"
               )
                 template(#icon-left)
-                  q-icon(name="fa-solid fa-flag-checkered" size="14px")
+                  q-icon(name="flag" size="14px")
                 | {{ $t('chairman.onboardingStepsCard.completeOnboardingLabel') }}
               q-tooltip(
                 v-if="isActionDisabled(index)"
@@ -93,13 +93,13 @@ WindowLoader(
     .agenda-dialog
       .agenda-dialog__section
         .agenda-dialog__label
-          q-icon(name="fa-regular fa-circle-question" size="16px")
+          q-icon(name="help_outline" size="16px")
           span {{ $t('chairman.onboardingStepsCard.agendaQuestionLabel') }}
         .agenda-dialog__question {{ agendaDialog.question }}
 
       .agenda-dialog__section
         .agenda-dialog__label
-          q-icon(name="fa-solid fa-gavel" size="16px")
+          q-icon(name="gavel" size="16px")
           span {{ $t('chairman.onboardingStepsCard.decisionDraftLabel') }}
         .agenda-dialog__decision
           DocumentHtmlReader(:html="agendaDialog.decision" profile="document")
@@ -116,7 +116,7 @@ WindowLoader(
         @click="submitAgenda"
       )
         template(#icon-left)
-          q-icon(name="fa-solid fa-bullhorn" size="15px")
+          q-icon(name="campaign" size="15px")
         | {{ $t('chairman.onboardingStepsCard.announceSubmitLabel') }}
 
   ParticipantsImportDialog(v-model="importDialog")

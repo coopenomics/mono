@@ -8,9 +8,6 @@
   "components/desktop/extensions/chairman/features/Approval/DeclineApproval/ui/DeclineApprovalButton.vue": {
     "raw-quasar": 2
   },
-  "components/desktop/extensions/chairman/features/Onboarding/ui/OnboardingStepsCard.vue": {
-    "fontawesome": 18
-  },
   "components/desktop/extensions/chairman/features/PaymentProvider/ui/PaymentProviderForm.vue": {
     "raw-quasar": 3
   },
