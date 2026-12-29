@@ -1152,9 +1152,24 @@ cases:
       инициатором и пайщиками; три ставки сходятся по формулам документа; повтор —
       MARKETPLACE_PERIOD_EXISTS; период ещё идёт — MARKETPLACE_PERIOD_OPEN; период
       без заказов — MARKETPLACE_PERIOD_EMPTY; отрицательный факт, чужая валюта,
-      период ноль — MARKETPLACE_PERIOD_AMOUNT_INVALID
+      период ноль — MARKETPLACE_PERIOD_AMOUNT_INVALID; сумма процентов фондов
+      накопления ноль или выше 100 % — MARKETPLACE_PERIOD_FUNDS_INVALID
     test: components/boot/src/tests/marketplace-period.test.ts
     status: written
+
+  - id: mkt.order.keu.32
+    level: contract
+    kind: break
+    scenario: >
+      Итог периода при пустом реестре фондов накопления: у кооператива нет
+      ни одной строки фонда с ненулевым процентом (например, миграция фондов
+      не проведена или кооператив заведён в обход активации).
+    expect: >
+      closeperiod отклоняется с MARKETPLACE_PERIOD_FUNDS_INVALID; строка итога
+      не записывается, счётчик участка не стирается, доля фондов не становится
+      нулевой и не расходится при списании
+    test: ~
+    status: missing   # на стенде нельзя удалить строки funds контрактным действием; контрактный тест — отдельной задачей
 
   - id: mkt.order.keu.02
     level: contract
