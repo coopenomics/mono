@@ -184,9 +184,6 @@
   "components/desktop/src/features/Union/AddCooperative/ui/AddCooperativeForm.vue": {
     "raw-quasar": 5
   },
-  "components/desktop/src/features/User/AddUser/ui/AddUserDialog/AddUserDialog.vue": {
-    "raw-quasar": 10
-  },
   "components/desktop/src/features/User/Avatar/ui/AvatarUpload.vue": {
     "hardcoded-hex": 1
   },
