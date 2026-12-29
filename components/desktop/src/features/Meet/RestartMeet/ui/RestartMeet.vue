@@ -1,13 +1,14 @@
 <template lang="pug">
 div
-  q-btn(
-    v-if="showButton"
-    color="primary"
-    icon="fa-solid fa-rotate"
-    :label="$t('meet.restartMeet.label')"
+  BaseButton(
+    v-if="showButton",
+    variant="primary",
+    :loading="loading || isProcessing",
     @click="showRestartDialog = true"
-    :loading="loading || isProcessing"
   )
+    template(#icon-left)
+      q-icon(name="restart_alt", size="18px")
+    | {{ $t('meet.restartMeet.label') }}
 
   RestartMeetForm(
     v-model="showRestartDialog"
@@ -18,6 +19,7 @@ div
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { BaseButton } from '@coopenomics/ui-kit'
 import { RestartMeetForm } from '.';
 
 defineProps<{

@@ -172,18 +172,6 @@
   "components/desktop/src/features/Installer/ui/SetSovietForm/SetSovietForm.vue": {
     "raw-quasar": 2
   },
-  "components/desktop/src/features/Meet/CreateMeet/ui/CreateMeetForm.vue": {
-    "raw-quasar": 11
-  },
-  "components/desktop/src/features/Meet/RestartMeet/ui/RestartMeet.vue": {
-    "raw-quasar": 1,
-    "fontawesome": 2
-  },
-  "components/desktop/src/features/Meet/RestartMeet/ui/RestartMeetForm.vue": {
-    "raw-quasar": 8,
-    "hardcoded-hex": 1,
-    "raw-rgba": 3
-  },
   "components/desktop/src/features/Meet/SignNotification/ui/SignNotificationButton.vue": {
     "raw-quasar": 1
   },
