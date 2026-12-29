@@ -642,7 +642,7 @@ describe('sberpoll сквозной сценарий через локальны
       expect(h.paymentsMap.get('pay-manual-e2e')?.status).toBe(PaymentStatusEnum.PENDING);
 
       // Ручная привязка кассиром запускает тот же сквозной путь до зачисления в кошелёк
-      const resolved = await h.poller.resolveUnmatched({
+      const resolved = await h.poller.resolveUnmatchedTransaction({
         id: h.unmatchedRows[0].id,
         action: SberpollResolveUnmatchedAction.LINK_PAYMENT,
         paymentHash: pendingDeposit.hash,
