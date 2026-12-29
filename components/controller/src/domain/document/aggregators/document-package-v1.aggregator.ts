@@ -38,7 +38,8 @@ export class DocumentPackageV1Aggregator {
     private readonly actionHistory: BlockchainActionHistoryService
   ) {}
 
-  private getPrivateAccountCached(username: string, context?: DocumentPackageBatchContext): Promise<any> {
+  private getPrivateAccountCached(username: string | undefined, context?: DocumentPackageBatchContext): Promise<any> {
+    if (!username) return Promise.resolve(null);
     if (!context?.accountCache) return this.accountDomainService.getPrivateAccount(username);
     let cached = context.accountCache.get(username);
     if (!cached) {
@@ -308,7 +309,6 @@ export class DocumentPackageV1Aggregator {
     };
 
     return this.documentAggregator.buildDocumentAggregate(signedLinkedDoc, {
-      preloadedDocument: linkedDoc,
       getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
     });
   }
@@ -383,7 +383,6 @@ export class DocumentPackageV1Aggregator {
         if (!linkDocument) return null;
 
         return this.documentAggregator.buildDocumentAggregate(linkAction?.data?.document, {
-          preloadedDocument: linkDocument,
           getPrivateAccount: (u) => this.getPrivateAccountCached(u, context),
         });
       })

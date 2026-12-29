@@ -9,8 +9,8 @@ import type { SchemaMigration, SchemaQueryRunner } from '@coopenomics/extension-
  * `newdecision`, `newact`, `newlink`, `newagreement` и `newresolved`.
  */
 const UP: readonly string[] = [
-  `CREATE INDEX IF NOT EXISTS "IDX_blockchain_actions_package" ON "blockchain_actions" ("account", "name", lower("data" ->> 'package')) WHERE ("data" ? 'package')`,
-  `CREATE INDEX IF NOT EXISTS "IDX_blockchain_actions_doc_hash" ON "blockchain_actions" ("account", "name", lower("data" #>> '{document,doc_hash}')) WHERE ("data" -> 'document' ? 'doc_hash')`,
+  `CREATE INDEX IF NOT EXISTS "IDX_blockchain_actions_package" ON "blockchain_actions" ("account", "name", lower("data" ->> 'package')) WHERE lower("data" ->> 'package') IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS "IDX_blockchain_actions_doc_hash" ON "blockchain_actions" ("account", "name", lower("data" #>> '{document,doc_hash}')) WHERE lower("data" #>> '{document,doc_hash}') IS NOT NULL`,
 ];
 
 const DOWN: readonly string[] = [

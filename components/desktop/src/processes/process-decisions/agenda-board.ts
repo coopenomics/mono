@@ -58,16 +58,18 @@ export function useAgendaBoard() {
     if (processingActions.value[decision_id]) return false;
     setProcessingAction(decision_id, kind);
     try {
-      await action(row);
-    } catch (e) {
-      FailAlert(e);
+      try {
+        await action(row);
+      } catch (e) {
+        FailAlert(e);
+        return false;
+      }
+      SuccessAlert(successText);
+      await live.refresh();
+      return true;
+    } finally {
       setProcessingAction(decision_id, null);
-      return false;
     }
-    SuccessAlert(successText);
-    await live.refresh();
-    setProcessingAction(decision_id, null);
-    return true;
   }
 
   const onAuthorizeDecision = (row: IAgenda) =>
