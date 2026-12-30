@@ -75,33 +75,38 @@ describe('локальный верификатор документов (C6)', 
     expect(status.indexed_accounts_count).toBeGreaterThan(0)
     expect(status.total_records_count).toBeGreaterThan(0)
 
-    const nowIso = new Date().toISOString()
+    // Момент подписи — время уже обработанного блока: новое `new Date()` обгоняет
+    // индекс и даёт BEYOND_INDEX (белая зона), а не проверку активного ключа.
+    const at = status.current_block_time
+    expect(at, 'индекс отдаёт время обработанного блока').toBeTruthy()
 
     const { checkPermissionKey: modern } = await gql<any>(memberToken, CHECK_KEY, {
-      d: { username: memberAccount, public_key: memberPublicChain, at: nowIso },
+      d: { username: memberAccount, public_key: memberPublicChain, at },
     })
     expect(modern.status).toBe('CHECKED')
     expect(modern.active).toBe(true)
     expect(modern.username).toBe(memberAccount)
 
     const { checkPermissionKey: legacy } = await gql<any>(chairToken, CHECK_KEY, {
-      d: { username: memberAccount, public_key: memberPublicLegacy, at: nowIso },
+      d: { username: memberAccount, public_key: memberPublicLegacy, at },
     })
     expect(legacy.status).toBe('CHECKED')
     expect(legacy.active).toBe(true)
   })
 
   it(caseName('documents.local-verifier.04', 'чужой ключ даёт active=false, неизвестный аккаунт — NOT_INDEXED, неверная дата и гость отклоняются'), async () => {
-    const nowIso = new Date().toISOString()
+    const { getPermissionIndexStatus: status } = await gql<any>(chairToken, GET_STATUS)
+    const at = status.current_block_time
+    expect(at, 'индекс отдаёт время обработанного блока').toBeTruthy()
 
     const { checkPermissionKey: wrongKey } = await gql<any>(memberToken, CHECK_KEY, {
-      d: { username: memberAccount, public_key: OTHER_KEY, at: nowIso },
+      d: { username: memberAccount, public_key: OTHER_KEY, at },
     })
     expect(wrongKey.status).toBe('CHECKED')
     expect(wrongKey.active).toBe(false)
 
     const { checkPermissionKey: unknownAcc } = await gql<any>(memberToken, CHECK_KEY, {
-      d: { username: 'zzzznonexist', public_key: OTHER_KEY, at: nowIso },
+      d: { username: 'zzzznonexist', public_key: OTHER_KEY, at },
     })
     expect(unknownAcc.status).toBe('NOT_INDEXED')
     expect(unknownAcc.active).toBe(false)
@@ -113,7 +118,7 @@ describe('локальный верификатор документов (C6)', 
 
     expectAuthDenied(await gqlError(null, GET_STATUS))
     expectAuthDenied(await gqlError(null, CHECK_KEY, {
-      d: { username: memberAccount, public_key: memberPublicChain, at: nowIso },
+      d: { username: memberAccount, public_key: memberPublicChain, at },
     }))
   })
 })

@@ -28,9 +28,14 @@ export function docMeta(meta: unknown): Record<string, any> {
 
 // ── Документы в формате цепи ───────────────────────────────────────────────
 
+/** Дайджест подписи документа по канону контрактов: sha256(hash_lower || signed_at). */
+export function computeSignedHash(hash: string, signedAt: string): string {
+  return createHash('sha256').update(hash.toLowerCase() + signedAt).digest('hex')
+}
+
 function signatures(hash: string, signers: Who[]) {
   const signedAt = new Date().toISOString().slice(0, 19)
-  const signedHash = createHash('sha256').update(hash.toLowerCase() + signedAt).digest('hex')
+  const signedHash = computeSignedHash(hash, signedAt)
   return signers.map((s, i) => ({
     id: i + 1,
     signed_hash: signedHash,

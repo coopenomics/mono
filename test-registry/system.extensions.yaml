@@ -75,7 +75,7 @@ cases:
     level: backend
     kind: happy
     scenario: Председатель открывает каталог расширений, в том числе с фильтром «установленные»
-    expect: расширения по умолчанию установлены и включены, закрытое везде — недоступно и не установлено; фильтр отдаёт только установленные
+    expect: расширения по умолчанию установлены и включены; sberpoll с 30.12.2026 открыт вне основной сети и установлен по умолчанию выключенным; фильтр отдаёт только установленные
     test: components/api-tests/src/system/extensions.test.ts
     api: components/api-tests/src/system/extensions.test.ts
     status: passing

@@ -19,11 +19,16 @@ const INSTALL = `mutation($d:ExtensionInput!){ installExtension(data:$d){ name i
 const EVERYWHERE = ['soviet', 'chairman', 'participant']
 /**
  * Открыто только вне основной сети. «Стол заказов» (market) с 04.12.2026 —
- * приложение каталога @voskhod/marketplace, в реестре ядра его нет.
+ * приложение каталога @voskhod/marketplace, в реестре ядра его нет. sberpoll
+ * переведён сюда 29.12.2026 (13F-1, f8c34fc14).
  */
-const NON_MAINNET_ONLY = ['yookassa']
-/** Закрыто везде: ещё не открыто для установки. */
-const NOWHERE = ['sberpoll']
+const NON_MAINNET_ONLY = ['yookassa', 'sberpoll']
+/**
+ * Закрыто везде: ещё не открыто для установки. Встроенных таких на 30.12.2026
+ * нет — sberpoll открыт вне основной сети; сам гейт NOWHERE остаётся в юните
+ * контроллера (extension-install-gate.test.ts) с подменой реестра.
+ */
+const NOWHERE: string[] = []
 
 async function catalog(): Promise<Map<string, any>> {
   const d = await gql<any>(await tokenOf(CHAIRMAN), LIST, { d: {} })
@@ -77,16 +82,26 @@ describe('extensions.availability: доступность расширений �
     expect((await catalog()).get('cardcoop')).toBeUndefined()
   })
 
-  it(caseName('ext.avail.side.03', 'закрытое везде расширение недоступно и вне основной сети, в состав столов не попадает'), async () => {
+  it(caseName('ext.avail.side.03', 'sberpoll открыт вне основной сети: доступен, установлен по умолчанию выключенным; закрытых везде встроенных расширений нет'), async () => {
     const all = await catalog()
     for (const name of NOWHERE) {
       const ext = all.get(name)
       expect(ext, name).toBeDefined()
       expect(ext.is_available, name).toBe(false)
     }
+    const sberpoll = all.get('sberpoll')
+    expect(sberpoll, 'sberpoll').toBeDefined()
+    expect(sberpoll.is_available, 'sberpoll доступен на тестовом контуре').toBe(true)
+    expect(sberpoll.is_installed, 'sberpoll ставится по умолчанию').toBe(true)
+    expect(sberpoll.enabled ?? false, 'sberpoll выключен по умолчанию').toBe(false)
+    expect(
+      [...all.values()].filter(e => !e.is_available).map(e => e.name),
+      'на тестовом контуре все встроенные расширения доступны',
+    ).toEqual([])
+
     const filtered = await gql<any>(await tokenOf(CHAIRMAN), LIST, { d: { is_available: true } })
     const names = (filtered.getExtensions as any[]).map(e => e.name)
-    for (const name of NOWHERE) expect(names).not.toContain(name)
+    for (const name of [...EVERYWHERE, ...NON_MAINNET_ONLY]) expect(names, name).toContain(name)
 
     for (const token of [null, await tokenOf(CHAIRMAN)]) {
       const desk = await gql<any>(token, `query{ getDesktop{ workspaces{ extension_name name } } }`)
@@ -95,13 +110,15 @@ describe('extensions.availability: доступность расширений �
     }
   })
 
-  it(caseName('ext.avail.break.01', 'прямой вызов установки закрытого в этой сети приложения — отказ сервера'), async () => {
+  it(caseName('ext.avail.break.01', 'прямой вызов установки открытого вне основной сети sberpoll упирается в «уже установлено», а не в отказ доступности'), async () => {
     for (const name of NOWHERE) {
       const r = await install(name)
       expect(r.errors[0]?.code, name).toBe('EXTENSION_NOT_AVAILABLE_FOR_INSTALL')
     }
+    const r = await install('sberpoll')
+    expect(r.errors[0]?.code).toBe('EXTENSION_ALREADY_INSTALLED')
     const after = await catalog()
-    for (const name of NOWHERE) expect(after.get(name).is_installed, name).toBe(false)
+    expect(after.get('sberpoll').is_installed).toBe(true)
   })
 
   it(caseName('ext.avail.break.02', 'имя не из реестра — отказ «приложение не найдено»'), async () => {

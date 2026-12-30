@@ -35,7 +35,7 @@ async function transactCapital(blockchain: Blockchain, coopname: string, name: s
  * хэшем одобряемого документа, и у заявления и акта хэши должны различаться.
  */
 export function documentWithHash(hash: string, signers: string[]) {
-  return { ...setDocumentSignatures(signers), hash }
+  return setDocumentSignatures(signers, hash)
 }
 
 /**
