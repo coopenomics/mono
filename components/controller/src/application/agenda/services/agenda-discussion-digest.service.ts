@@ -9,6 +9,7 @@ import {
   type AgendaCommentRepository,
 } from '~/domain/agenda/repositories/agenda-comment.repository';
 import type { AgendaCommentDomainInterface } from '~/domain/agenda/interfaces/agenda-comment-domain.interface';
+import { replaceMentionUsernamesWithDisplayNames } from '~/domain/agenda/utils/extract-mentions.util';
 import { resolveCooperativeDisplayName } from '~/shared/utils/coop-display-name.util';
 import config from '~/config/config';
 import { t } from '~/i18n';
@@ -23,7 +24,7 @@ function truncatePreview(text: string, maxLength = PREVIEW_MAX_LENGTH): string {
 }
 
 function buildAuthorsSummary(usernames: string[], namesMap: Map<string, string>): string {
-  const unique = [...new Set(usernames)];
+  const unique = [...new Set(usernames.map((u) => u.trim().toLowerCase()))];
   const resolved = unique.map((u) => namesMap.get(u) ?? u);
   if (resolved.length <= MAX_AUTHORS_IN_SUMMARY) {
     return resolved.join(', ');
@@ -132,10 +133,10 @@ export class AgendaDiscussionDigestService implements OnModuleInit {
 
     const readMap = new Map<string, Date>();
     for (const r of reads) {
-      readMap.set(`${r.decision_id}:${r.username}`, r.last_read_at);
+      readMap.set(`${r.decision_id}:${r.username.trim().toLowerCase()}`, r.last_read_at);
     }
 
-    const authorNames = await this.resolveAuthorNames(claimed);
+    const displayNames = await this.resolveDisplayNames(claimed);
     const coopShortName = resolveCooperativeDisplayName(coopname, {
       organization: coop?.private_account?.organization_data,
     });
@@ -143,24 +144,30 @@ export class AgendaDiscussionDigestService implements OnModuleInit {
     return {
       councilMembers: [...councilByUsername.values()],
       readMap,
-      authorNames,
+      displayNames,
       coopShortName,
     };
   }
 
-  private async resolveAuthorNames(claimed: AgendaCommentDomainInterface[]): Promise<Map<string, string>> {
-    const authorUsernames = [...new Set(claimed.map((c) => c.author_username))];
-    const authorNames = new Map<string, string>();
+  private async resolveDisplayNames(claimed: AgendaCommentDomainInterface[]): Promise<Map<string, string>> {
+    const usernames = [
+      ...new Set(
+        [...claimed.map((c) => c.author_username), ...claimed.flatMap((c) => c.mentions)]
+          .map((u) => u.trim().toLowerCase())
+          .filter(Boolean)
+      ),
+    ];
+    const names = new Map<string, string>();
     await Promise.all(
-      authorUsernames.map(async (username) => {
+      usernames.map(async (username) => {
         try {
-          authorNames.set(username, (await this.accountPort.getDisplayName(username)) || username);
+          names.set(username, (await this.accountPort.getDisplayName(username)) || username);
         } catch {
-          authorNames.set(username, username);
+          names.set(username, username);
         }
       })
     );
-    return authorNames;
+    return names;
   }
 
   private async sendDecisionDigests(
@@ -211,17 +218,19 @@ export class AgendaDiscussionDigestService implements OnModuleInit {
     discussionUrl: string,
     ctx: Awaited<ReturnType<AgendaDiscussionDigestService['loadDigestContext']>>
   ): Workflows.AgendaDiscussionDigest.IPayload | null {
-    const lastReadAt = ctx.readMap.get(`${decisionId}:${username}`);
+    const normalizedUsername = username.trim().toLowerCase();
+    const lastReadAt = ctx.readMap.get(`${decisionId}:${normalizedUsername}`);
     const unreadForMember = comments.filter(
-      (c) => c.author_username !== username && (!lastReadAt || c.created_at > lastReadAt)
+      (c) => c.author_username.trim().toLowerCase() !== normalizedUsername && (!lastReadAt || c.created_at > lastReadAt)
     );
     if (unreadForMember.length === 0) return null;
 
-    const mentionComments = unreadForMember.filter((c) => c.mentions.includes(username));
+    const mentionComments = unreadForMember.filter((c) => c.mentions.includes(normalizedUsername));
     const hasMention = mentionComments.length > 0;
     const previewSource = hasMention
       ? mentionComments[mentionComments.length - 1]
       : unreadForMember[unreadForMember.length - 1];
+    const readableBody = replaceMentionUsernamesWithDisplayNames(previewSource.body, ctx.displayNames);
 
     return {
       coopname,
@@ -231,10 +240,10 @@ export class AgendaDiscussionDigestService implements OnModuleInit {
       messagesCount: unreadForMember.length,
       authorsSummary: buildAuthorsSummary(
         unreadForMember.map((c) => c.author_username),
-        ctx.authorNames
+        ctx.displayNames
       ),
       hasMention,
-      previewText: truncatePreview(previewSource.body),
+      previewText: truncatePreview(readableBody),
       discussionUrl,
       batchKey,
     };

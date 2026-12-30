@@ -3411,7 +3411,7 @@ export type MessageKey =
   | 'questions.discussion.emptyInline'
   | 'questions.discussion.inputPlaceholder'
   | 'questions.discussion.loadEarlier'
-  | 'questions.discussion.mentionButtonTooltip'
+  | 'questions.discussion.mentionButtonLabel'
   | 'questions.discussion.mentionEmpty'
   | 'questions.discussion.saveAction'
   | 'questions.discussion.sendAction'

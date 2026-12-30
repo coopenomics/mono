@@ -120,26 +120,24 @@
           BaseButton(
             variant='ghost',
             size='sm',
-            icon-only,
-            :aria-label='$t("questions.discussion.mentionButtonTooltip")',
             @click='triggerMentionPicker'
           )
             template(#icon-left)
               q-icon(name='alternate_email', size='16px')
-            template(#menu)
-              q-tooltip {{ $t('questions.discussion.mentionButtonTooltip') }}
-          span.question-discussion__shortcut {{ $t('questions.discussion.sendHint') }}
+            | {{ $t('questions.discussion.mentionButtonLabel') }}
 
-        BaseButton(
-          variant='secondary',
-          size='sm',
-          :loading='sending',
-          :disabled='!draft.trim()',
-          @click='sendMessage'
-        )
-          template(#icon-left)
-            q-icon(name='send', size='15px')
-          | {{ $t('questions.discussion.sendAction') }}
+        .question-discussion__composer-right
+          span.question-discussion__shortcut {{ $t('questions.discussion.sendHint') }}
+          BaseButton(
+            variant='secondary',
+            size='sm',
+            :loading='sending',
+            :disabled='!draft.trim()',
+            @click='sendMessage'
+          )
+            template(#icon-left)
+              q-icon(name='send', size='15px')
+            | {{ $t('questions.discussion.sendAction') }}
 </template>
 
 <script setup lang="ts">
@@ -338,16 +336,22 @@ function handleMentionMenuKeydown(event: KeyboardEvent): boolean {
   return false;
 }
 
+function isSubmitEnter(event: KeyboardEvent): boolean {
+  if (event.key !== 'Enter' || event.isComposing) return false;
+  if (event.shiftKey || event.altKey) return false;
+  return true;
+}
+
 function onComposerKeydown(event: KeyboardEvent): void {
   if (handleMentionMenuKeydown(event)) return;
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+  if (isSubmitEnter(event)) {
     event.preventDefault();
     void sendMessage();
   }
 }
 
 function onEditKeydown(event: KeyboardEvent): void {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+  if (isSubmitEnter(event)) {
     event.preventDefault();
     void saveEdit();
   } else if (event.key === 'Escape') {
@@ -717,20 +721,25 @@ onMounted(() => {
   justify-content: space-between;
   gap: var(--p-2);
 }
-.question-discussion__composer-left {
+.question-discussion__composer-left,
+.question-discussion__composer-right {
   display: inline-flex;
   align-items: center;
-  gap: var(--p-2);
+  gap: var(--p-3);
 }
 .question-discussion__shortcut {
   font-size: var(--p-fs-meta);
   color: var(--p-ink-3);
+  white-space: nowrap;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .question-discussion__shortcut {
     display: none;
   }
+}
+
+@media (max-width: 600px) {
   .question-discussion__item-actions {
     opacity: 1;
   }

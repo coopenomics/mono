@@ -44,6 +44,14 @@ export class AgendaDiscussionService {
     private readonly chainChanges: ChainChangesService | null = null
   ) {}
 
+  private normalizeCommentId(rawId: string): string {
+    const trimmed = String(rawId ?? '').trim();
+    if (!/^\d+$/.test(trimmed)) {
+      throw new NotFoundException(t('agenda.discussion.commentNotFound'));
+    }
+    return trimmed;
+  }
+
   private normalizeBody(raw: string): string {
     const trimmed = String(raw ?? '').trim();
     if (!trimmed) {
@@ -187,8 +195,9 @@ export class AgendaDiscussionService {
     rawBody: string,
     explicitMentions?: string[]
   ): Promise<AgendaCommentDTO> {
+    const normalizedId = this.normalizeCommentId(commentId);
     const body = this.normalizeBody(rawBody);
-    const existing = await this.commentRepository.findById(config.coopname, commentId);
+    const existing = await this.commentRepository.findById(config.coopname, normalizedId);
     if (!existing) {
       throw new NotFoundException(t('agenda.discussion.commentNotFound'));
     }
@@ -200,7 +209,7 @@ export class AgendaDiscussionService {
     const councilSet = new Set(directory.map((d) => d.username.toLowerCase()));
     const mentions = extractMentionsFromBody(body, explicitMentions, councilSet, authorUsername);
 
-    const updated = await this.commentRepository.updateBody(config.coopname, commentId, body, mentions);
+    const updated = await this.commentRepository.updateBody(config.coopname, normalizedId, body, mentions);
     if (!updated) {
       throw new NotFoundException(t('agenda.discussion.commentNotFound'));
     }
@@ -212,7 +221,8 @@ export class AgendaDiscussionService {
   }
 
   public async deleteComment(authorUsername: string, commentId: string): Promise<boolean> {
-    const existing = await this.commentRepository.findById(config.coopname, commentId);
+    const normalizedId = this.normalizeCommentId(commentId);
+    const existing = await this.commentRepository.findById(config.coopname, normalizedId);
     if (!existing) {
       throw new NotFoundException(t('agenda.discussion.commentNotFound'));
     }
@@ -220,7 +230,7 @@ export class AgendaDiscussionService {
       throw new ForbiddenException(t('agenda.discussion.deleteForbidden'));
     }
 
-    const deleted = await this.commentRepository.softDelete(config.coopname, commentId);
+    const deleted = await this.commentRepository.softDelete(config.coopname, normalizedId);
     if (deleted) {
       await this.chainChanges?.publishLocal('agenda_comments', String(existing.decision_id));
     }
