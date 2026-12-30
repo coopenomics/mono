@@ -267,3 +267,18 @@ cases:
       подтверждения выхода; логотип в шапке ведёт на стартовую страницу
     test: ~
     status: missing   # сценарий harness не написан
+
+# 2026-12-30 (FF5-6): добавлено право ядра DataExport:manage исключительно для
+# роли chairman (экспорт реестров и подписанных документов со Стола Председателя).
+  - id: core.rights.chairman.data-export
+    level: backend
+    kind: happy
+    scenario: >
+      председатель получает право DataExport:manage и доступ к странице
+      «Экспорт данных» на Столе Председателя; совет, кассир, ревизор и пайщики
+      права не имеют
+    expect: >
+      coreRightsTable выдаёт DataExport:manage только chairman, маршрут
+      chairman-data-export защищён requires='DataExport:manage'
+    test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    status: written

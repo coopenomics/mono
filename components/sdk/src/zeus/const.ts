@@ -7,9 +7,6 @@ export const AllTypesProps: Record<string,any> = {
 	ActionFiltersInput:{
 
 	},
-	AddAuthorInput:{
-
-	},
 	AddBranchWhitelistInput:{
 
 	},
@@ -46,6 +43,31 @@ export const AllTypesProps: Record<string,any> = {
 	AgreementStatus: "enum" as const,
 	AgreementVarInput:{
 
+	},
+	AiAnalyticsFilterInput:{
+
+	},
+	AiConfirmActionInput:{
+
+	},
+	AiCreateSessionInput:{
+
+	},
+	AiInvokeMentionInput:{
+
+	},
+	AiPendingActionStatus: "enum" as const,
+	AiSendMessageInput:{
+
+	},
+	AiTestConnectionInput:{
+
+	},
+	AiTranscribeVoiceInput:{
+
+	},
+	AiUpdateConfigInput:{
+		config:"JSON"
 	},
 	AnnualGeneralMeetingAgendaGenerateDocumentInput:{
 		meet:"AgendaMeet",
@@ -111,9 +133,6 @@ export const AllTypesProps: Record<string,any> = {
 	AppsPublisherAssignmentInputDTO:{
 
 	},
-	ArchiveComponentMetricInput:{
-
-	},
 	ArchiveExpenseCounterpartyInput:{
 
 	},
@@ -152,143 +171,11 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	BuhotchSignerType: "enum" as const,
-	CalculateVotesInput:{
-
-	},
 	CalendarEntryStatus: "enum" as const,
 	CandidateFilterInput:{
 
 	},
 	CandidateStatus: "enum" as const,
-	CapitalAddWorklogInput:{
-
-	},
-	CapitalAllocateFundsInput:{
-
-	},
-	CapitalCommitFilter:{
-		status:"CommitStatus"
-	},
-	CapitalContentEntityType: "enum" as const,
-	CapitalContentRevisionOrigin: "enum" as const,
-	CapitalContributionKind: "enum" as const,
-	CapitalContributionsFilter:{
-
-	},
-	CapitalContributorFilter:{
-		status:"ContributorStatus"
-	},
-	CapitalCreateProgramExpenseInput:{
-		items:"CapitalExpenseItemInput",
-		statement:"ExpenseProposalStatementSignedDocumentInput"
-	},
-	CapitalCycleFilter:{
-		status:"CycleStatus"
-	},
-	CapitalDeallocateFundsInput:{
-
-	},
-	CapitalDeallocationLimitInput:{
-
-	},
-	CapitalExpenseItemInput:{
-		mechanics:"ExpenseMechanics",
-		recipient_type:"ExpenseRecipientType"
-	},
-	CapitalFavoriteInput:{
-		target_type:"CapitalFavoriteTargetType"
-	},
-	CapitalFavoriteTargetType: "enum" as const,
-	CapitalFavoritesFilter:{
-
-	},
-	CapitalGetContentRevisionInput:{
-		entity_type:"CapitalContentEntityType"
-	},
-	CapitalGetContentRevisionsInput:{
-		entity_type:"CapitalContentEntityType"
-	},
-	CapitalGetOpenTimerInput:{
-
-	},
-	CapitalInvestFilter:{
-		status:"InvestStatus"
-	},
-	CapitalIssueFilter:{
-		priorities:"IssuePriority",
-		statuses:"IssueStatus"
-	},
-	CapitalLogFilterInput:{
-		date_from:"DateTime",
-		date_to:"DateTime",
-		event_types:"LogEventType"
-	},
-	CapitalOnboardingStep: "enum" as const,
-	CapitalOnboardingStepInput:{
-		step:"CapitalOnboardingStep"
-	},
-	CapitalPauseTimerInput:{
-
-	},
-	CapitalProgramPropertyFilter:{
-		status:"ProgramPropertyStatus"
-	},
-	CapitalProjectFilter:{
-		has_issues_with_priorities:"IssuePriority",
-		has_issues_with_statuses:"IssueStatus",
-		priorities:"ProjectPriority",
-		statuses:"ProjectStatus"
-	},
-	CapitalRestoreContentRevisionInput:{
-		entity_type:"CapitalContentEntityType"
-	},
-	CapitalResumeTimerInput:{
-
-	},
-	CapitalSegmentFilter:{
-		status:"SegmentStatus"
-	},
-	CapitalShareTransferFilter:{
-
-	},
-	CapitalShareTransferStateInput:{
-
-	},
-	CapitalStartTimerInput:{
-
-	},
-	CapitalStopTimerInput:{
-
-	},
-	CapitalStoryContentFormat: "enum" as const,
-	CapitalStoryFilter:{
-		status:"StoryStatus"
-	},
-	CapitalTimeEntriesFilter:{
-
-	},
-	CapitalTimeStatsInput:{
-
-	},
-	CapitalTopupProgramExpenseInput:{
-
-	},
-	CapitalTransferShareInput:{
-		statement:"ShareTransferStatementSignedDocumentInput"
-	},
-	CapitalizationPropertyInvestDecisionGenerateDocumentInput:{
-
-	},
-	CapitalizationPropertyInvestStatementGenerateDocumentInput:{
-
-	},
-	CapitalizationPropertyInvestStatementSignedDocumentInput:{
-		meta:"CapitalizationPropertyInvestStatementSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	CapitalizationPropertyInvestStatementSignedMetaDocumentInput:{
-
-	},
 	CatalogAppInstallFailureReason: "enum" as const,
 	CatalogAppInstallPhase: "enum" as const,
 	ChainChangesInput:{
@@ -311,35 +198,7 @@ export const AllTypesProps: Record<string,any> = {
 	CheckPermissionKeyInput:{
 
 	},
-	CloseProjectInput:{
-
-	},
-	CommitApproveInput:{
-
-	},
-	CommitDeclineInput:{
-
-	},
-	CommitStatus: "enum" as const,
-	CompleteCapitalRegistrationInputDTO:{
-		blagorost_agreement:"SignedDigitalDocumentInput",
-		generation_contract:"SignedDigitalDocumentInput",
-		generator_offer:"SignedDigitalDocumentInput",
-		storage_agreement:"SignedDigitalDocumentInput"
-	},
 	CompleteExtensionOnboardingStepInput:{
-
-	},
-	CompleteProcessStepInput:{
-
-	},
-	CompleteVotingInput:{
-
-	},
-	ComponentGenerationContractGenerateDocumentInput:{
-
-	},
-	ConfigInput:{
 
 	},
 	ConfirmAgreementInput:{
@@ -348,12 +207,11 @@ export const AllTypesProps: Record<string,any> = {
 	ConfirmApproveInput:{
 		approved_document:"SignedDigitalDocumentInput"
 	},
-	ConfirmEmailVerificationInputDTO:{
+	ConfirmDataExportInput:{
 
 	},
-	ContributorStatus: "enum" as const,
-	ConvertSegmentInput:{
-		convert_statement:"SignedDigitalDocumentInput"
+	ConfirmEmailVerificationInputDTO:{
+
 	},
 	CooperativeChainStatus: "enum" as const,
 	CooperativePaymentStatus: "enum" as const,
@@ -371,19 +229,6 @@ export const AllTypesProps: Record<string,any> = {
 	CreateBranchInput:{
 
 	},
-	CreateCommitInput:{
-		data:"JSON"
-	},
-	CreateComponentMetricInput:{
-		deadline:"DateTime",
-		series_mode:"MetricSeriesMode"
-	},
-	CreateCycleInput:{
-		status:"CycleStatus"
-	},
-	CreateDebtInput:{
-		statement:"SignedDigitalDocumentInput"
-	},
 	CreateDepositPaymentInput:{
 
 	},
@@ -391,9 +236,6 @@ export const AllTypesProps: Record<string,any> = {
 		bank_account:"BankAccountInput",
 		country:"Country",
 		details:"EntrepreneurDetailsInput"
-	},
-	CreateExpenseInput:{
-		statement:"SignedDigitalDocumentInput"
 	},
 	CreateExpensePlanInput:{
 		due_date:"DateTime",
@@ -417,10 +259,6 @@ export const AllTypesProps: Record<string,any> = {
 	CreateInitialPaymentInput:{
 
 	},
-	CreateIssueInput:{
-		priority:"IssuePriority",
-		status:"IssueStatus"
-	},
 	CreateMembershipExitInput:{
 		annulment:"ProgramAgreementsAnnulmentSignedDocumentInput",
 		statement:"MembershipExitApplicationSignedDocumentInput"
@@ -431,34 +269,12 @@ export const AllTypesProps: Record<string,any> = {
 		represented_by:"RepresentedByInput",
 		type:"OrganizationType"
 	},
-	CreateProcessTemplateInput:{
-
-	},
-	CreateProgramInvestInput:{
-		statement:"ProgramCapitalizationMoneyInvestStatementSignedDocumentInput"
-	},
-	CreateProgramPropertyInput:{
-		statement:"CapitalizationPropertyInvestStatementSignedDocumentInput"
-	},
 	CreateProjectFreeDecisionInput:{
-
-	},
-	CreateProjectInput:{
-
-	},
-	CreateProjectInvestInput:{
-		statement:"GenerationMoneyInvestStatementSignedDocumentInput"
-	},
-	CreateProjectPropertyInput:{
 
 	},
 	CreatePublisherTokenStatus: "enum" as const,
 	CreateSovietIndividualDataInput:{
 		passport:"PassportInput"
-	},
-	CreateStoryInput:{
-		content_format:"CapitalStoryContentFormat",
-		status:"StoryStatus"
 	},
 	CreateSubscriptionInput:{
 		subscription:"WebPushSubscriptionDataInput"
@@ -469,15 +285,14 @@ export const AllTypesProps: Record<string,any> = {
 	CurrentTableStatesFiltersInput:{
 
 	},
-	CycleStatus: "enum" as const,
+	DataExportChallengeMethod: "enum" as const,
+	DataExportJobStatus: "enum" as const,
+	DataExportSection: "enum" as const,
+	DataExportTableFormat: "enum" as const,
 	DateTime: `scalar.DateTime` as const,
 	DeactivateSubscriptionInput:{
 
 	},
-	DebtFilter:{
-
-	},
-	DebtStatus: "enum" as const,
 	DeclineAgreementInput:{
 
 	},
@@ -499,19 +314,10 @@ export const AllTypesProps: Record<string,any> = {
 	DeleteBranchWhitelistInput:{
 
 	},
-	DeleteCapitalIssueByHashInput:{
-
-	},
-	DeleteCapitalStoryByHashInput:{
-
-	},
 	DeleteExpensePlanInput:{
 
 	},
 	DeletePaymentMethodInput:{
-
-	},
-	DeleteProjectInput:{
 
 	},
 	DeleteTrustedAccountInput:{
@@ -531,199 +337,6 @@ export const AllTypesProps: Record<string,any> = {
 	DocumentsView: "enum" as const,
 	EditBranchInput:{
 
-	},
-	EditContributorInput:{
-
-	},
-	EditProjectInput:{
-		origin:"CapitalContentRevisionOrigin"
-	},
-	EduAccessCarrier: "enum" as const,
-	EduAccessState: "enum" as const,
-	EduAccessTaskKind: "enum" as const,
-	EduAccessTaskStatus: "enum" as const,
-	EduArchiveInput:{
-
-	},
-	EduAssignmentInput:{
-
-	},
-	EduAssignmentStatus: "enum" as const,
-	EduCatalogFilterInput:{
-
-	},
-	EduCloseContributionInput:{
-
-	},
-	EduConnectorCredentialInput:{
-
-	},
-	EduConnectorHealth: "enum" as const,
-	EduContractStatus: "enum" as const,
-	EduContributionDocumentKind: "enum" as const,
-	EduContributionStatus: "enum" as const,
-	EduCouncilOutcome: "enum" as const,
-	EduCourseDirection: "enum" as const,
-	EduCourseEconomyInput:{
-		schedule_slots:"EduScheduleSlotInput"
-	},
-	EduCourseImageUploadInput:{
-
-	},
-	EduCourseInput:{
-		carrier:"EduAccessCarrier",
-		direction:"EduCourseDirection",
-		image:"EduCourseImageUploadInput",
-		schedule_slots:"EduScheduleSlotInput"
-	},
-	EduCourseStatus: "enum" as const,
-	EduCoursesFilterInput:{
-		status:"EduCourseStatus"
-	},
-	EduCreateExpenseInput:{
-		items:"EduExpenseItemInput",
-		statement:"ExpenseProposalStatementSignedDocumentInput"
-	},
-	EduCreateGroupInput:{
-
-	},
-	EduEnrollmentPeriod: "enum" as const,
-	EduEnrollmentStatus: "enum" as const,
-	EduExpenseItemInput:{
-		mechanics:"ExpenseMechanics",
-		recipient_type:"ExpenseRecipientType"
-	},
-	EduGroupStatus: "enum" as const,
-	EduGuaranteeClaimStatus: "enum" as const,
-	EduGuaranteeStatementInput:{
-
-	},
-	EduHoldContributionInput:{
-		document:"SignedDigitalDocumentInput"
-	},
-	EduLearnerInput:{
-		recipient_type:"EduRecipientType"
-	},
-	EduLessonCalendarFilter:{
-
-	},
-	EduLessonOrigin: "enum" as const,
-	EduLessonReportInput:{
-
-	},
-	EduLessonStatus: "enum" as const,
-	EduMarkLearnerRemovedInput:{
-
-	},
-	EduMoveLessonInput:{
-
-	},
-	EduOfferKind: "enum" as const,
-	EduOnboardingSource: "enum" as const,
-	EduPlanLessonInput:{
-
-	},
-	EduQueueFilterInput:{
-		statuses:"EduAccessTaskStatus"
-	},
-	EduQuoteInput:{
-		period:"EduEnrollmentPeriod"
-	},
-	EduRecipientType: "enum" as const,
-	EduReorderInput:{
-
-	},
-	EduRequestShareReturnInput:{
-		return_statement:"SignedDigitalDocumentInput",
-		transfer_statement:"SignedDigitalDocumentInput"
-	},
-	EduRetryEnrollmentCloseInput:{
-
-	},
-	EduRetryTaskInput:{
-
-	},
-	EduReworkContributionInput:{
-		lessons:"EduReworkLessonInput"
-	},
-	EduReworkLessonInput:{
-
-	},
-	EduRidType: "enum" as const,
-	EduSaveLevelInput:{
-
-	},
-	EduSaveSectionInput:{
-
-	},
-	EduScheduleSlotInput:{
-
-	},
-	EduSectionsFilterInput:{
-
-	},
-	EduSetAssignmentRateInput:{
-
-	},
-	EduSetConnectorCredentialsInput:{
-		carrier:"EduAccessCarrier",
-		values:"EduConnectorCredentialInput"
-	},
-	EduSetConnectorEnabledInput:{
-		carrier:"EduAccessCarrier"
-	},
-	EduSetCourseStatusInput:{
-		status:"EduCourseStatus"
-	},
-	EduSetEconomySettingsInput:{
-
-	},
-	EduSetGroupScheduleInput:{
-		slots:"EduScheduleSlotInput"
-	},
-	EduSetTeacherRateInput:{
-
-	},
-	EduSettlementEntryKind: "enum" as const,
-	EduSettlementEntryStatus: "enum" as const,
-	EduShareReturnDocumentKind: "enum" as const,
-	EduShareWithdrawStatementInput:{
-
-	},
-	EduSignActInput:{
-		document:"SignedDigitalDocumentInput"
-	},
-	EduSignContractInput:{
-		document:"SignedDigitalDocumentInput"
-	},
-	EduSignOfferInput:{
-		document:"SignedDigitalDocumentInput",
-		kind:"EduOfferKind"
-	},
-	EduSubmitContributionInput:{
-		document:"SignedDigitalDocumentInput"
-	},
-	EduSubmitGuaranteeClaimInput:{
-		document:"SignedDigitalDocumentInput"
-	},
-	EduSubscribeInput:{
-		document:"SignedDigitalDocumentInput",
-		period:"EduEnrollmentPeriod"
-	},
-	EduTeacherProfileInput:{
-
-	},
-	EduUpdateCourseInput:{
-		carrier:"EduAccessCarrier",
-		direction:"EduCourseDirection",
-		image:"EduCourseImageUploadInput",
-		schedule_slots:"EduScheduleSlotInput"
-	},
-	EduUpdateGroupInput:{
-
-	},
-	EduUpdateLearnerInput:{
-		recipient_type:"EduRecipientType"
 	},
 	EmailRegistrationCheckInputDTO:{
 
@@ -747,9 +360,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	ExpenseFileKind: "enum" as const,
-	ExpenseFilter:{
-
-	},
 	ExpenseItemInput:{
 		mechanics:"ExpenseMechanics",
 		recipient_type:"ExpenseRecipientType"
@@ -799,29 +409,19 @@ export const AllTypesProps: Record<string,any> = {
 	ExpenseProposalStatus: "enum" as const,
 	ExpenseRecipientType: "enum" as const,
 	ExpenseReportOutcome: "enum" as const,
-	ExpenseStatus: "enum" as const,
 	ExtendedMeetStatus: "enum" as const,
 	ExtensionInput:{
 		config:"JSON",
 		created_at:"DateTime",
 		updated_at:"DateTime"
 	},
-	FinalizeProjectInput:{
-
-	},
 	ForceRecoveryConsentVia: "enum" as const,
 	FreeDecisionGenerateDocumentInput:{
-
-	},
-	FundProgramInput:{
 
 	},
 	GenerateAnyDocumentInput:{
 		data:"JSON",
 		options:"GenerateDocumentOptionsInput"
-	},
-	GenerateCapitalRegistrationDocumentsInputDTO:{
-
 	},
 	GenerateDocumentInput:{
 
@@ -829,34 +429,8 @@ export const AllTypesProps: Record<string,any> = {
 	GenerateDocumentOptionsInput:{
 
 	},
-	GenerateProgramPropertyActInput:{
-
-	},
 	GenerateRegistrationDocumentsInput:{
 		account_type:"AccountType"
-	},
-	GenerationContractGenerateDocumentInput:{
-
-	},
-	GenerationContractSignedDocumentInput:{
-		meta:"GenerationContractSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	GenerationContractSignedMetaDocumentInput:{
-
-	},
-	GenerationConvertStatementGenerateDocumentInput:{
-
-	},
-	GenerationMoneyInvestStatementGenerateDocumentInput:{
-
-	},
-	GenerationMoneyInvestStatementSignedDocumentInput:{
-		meta:"GenerationMoneyInvestStatementSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	GenerationMoneyInvestStatementSignedMetaDocumentInput:{
-
 	},
 	GetAccountInput:{
 
@@ -867,43 +441,12 @@ export const AllTypesProps: Record<string,any> = {
 	GetBranchesInput:{
 
 	},
-	GetCapitalCommitByHashInput:{
-
-	},
-	GetCapitalConfigInput:{
-
-	},
-	GetCapitalIssueByHashInput:{
-
-	},
-	GetCapitalIssueLogsInput:{
-
-	},
-	GetCapitalLogsInput:{
-		filter:"CapitalLogFilterInput",
-		pagination:"PaginationInput"
-	},
-	GetCapitalStoryByHashInput:{
-
-	},
-	GetComponentMetricsInput:{
-		status:"MetricStatus"
-	},
-	GetContributorInput:{
-
-	},
-	GetDebtInput:{
-
-	},
 	GetDocumentsInput:{
 		actions:"DocumentAction",
 		filter:"JSON",
 		signed_from:"DateTime",
 		signed_to:"DateTime",
 		view:"DocumentsView"
-	},
-	GetExpenseInput:{
-
 	},
 	GetExtensionLogsInput:{
 		createdFrom:"DateTime",
@@ -913,12 +456,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	GetInstallationStatusInput:{
-
-	},
-	GetInvestInput:{
-
-	},
-	GetIssueMetricBindingsInput:{
 
 	},
 	GetLedger2HistoryInput:{
@@ -935,29 +472,10 @@ export const AllTypesProps: Record<string,any> = {
 	GetLedgerInput:{
 
 	},
-	GetMeasuresInput:{
-		status:"MetricStatus"
-	},
 	GetMeetInput:{
 
 	},
 	GetMeetsInput:{
-
-	},
-	GetMetricContributionsInput:{
-
-	},
-	GetMetricSeriesInput:{
-		from:"DateTime",
-		to:"DateTime"
-	},
-	GetMetricSuperpositionHistoryInput:{
-
-	},
-	GetMetricSuperpositionInput:{
-
-	},
-	GetMetricWaveInput:{
 
 	},
 	GetMyPendingPayoutsInput:{
@@ -969,22 +487,10 @@ export const AllTypesProps: Record<string,any> = {
 	GetPaymentMethodsInput:{
 
 	},
-	GetProjectInput:{
-
-	},
-	GetProjectWithRelationsInput:{
-
-	},
 	GetPublicProvisionInput:{
 
 	},
-	GetResultInput:{
-
-	},
 	GetUserSubscriptionsInput:{
-
-	},
-	GetVoteInput:{
 
 	},
 	GlobalSearchGroupStatus: "enum" as const,
@@ -992,9 +498,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	GrantCatalogAppRightsInput:{
-
-	},
-	ImportContributorInput:{
 
 	},
 	Init:{
@@ -1008,18 +511,12 @@ export const AllTypesProps: Record<string,any> = {
 	IntakeFormAnswerInput:{
 		values:"JSON"
 	},
-	InvestStatus: "enum" as const,
 	InviteRecipientInput:{
-
-	},
-	IssueMetricBindingItemInput:{
 
 	},
 	IssueMyPublisherTokenInputDTO:{
 
 	},
-	IssuePriority: "enum" as const,
-	IssueStatus: "enum" as const,
 	JSON: `scalar.JSON` as const,
 	JSONObject: `scalar.JSONObject` as const,
 	KeyRevocationStatus: "enum" as const,
@@ -1032,11 +529,6 @@ export const AllTypesProps: Record<string,any> = {
 	ListReportDraftsFilterInput:{
 		reportType:"ReportType"
 	},
-	LogEntityType: "enum" as const,
-	LogEventType: "enum" as const,
-	LogMetricContributionInput:{
-
-	},
 	LoginInput:{
 
 	},
@@ -1045,9 +537,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	LookupOrganizationInput:{
 
-	},
-	MakeClearanceInput:{
-		document:"SignedDigitalDocumentInput"
 	},
 	MarkReportPeriodInput:{
 		mark:"ReportSubmissionMark",
@@ -1067,14 +556,7 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	MembershipExitStatus: "enum" as const,
-	MetricContributionSource: "enum" as const,
-	MetricDriveDirection: "enum" as const,
-	MetricSeriesMode: "enum" as const,
-	MetricStatus: "enum" as const,
 	ModerationStatusEnum: "enum" as const,
-	MoveCapitalIssueToComponentInput:{
-
-	},
 	Mutation:{
 		activateTwoFactor:{
 			data:"TwoFactorCodeInput"
@@ -1093,6 +575,33 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		addTrustedAccount:{
 			data:"AddTrustedAccountInput"
+		},
+		aiAssistantConfirmAction:{
+			input:"AiConfirmActionInput"
+		},
+		aiAssistantCreateSession:{
+			input:"AiCreateSessionInput"
+		},
+		aiAssistantDeleteSession:{
+
+		},
+		aiAssistantDeleteUserMemory:{
+
+		},
+		aiAssistantInvokeMention:{
+			input:"AiInvokeMentionInput"
+		},
+		aiAssistantSendMessage:{
+			input:"AiSendMessageInput"
+		},
+		aiAssistantTestConnection:{
+			input:"AiTestConnectionInput"
+		},
+		aiAssistantTranscribeVoice:{
+			input:"AiTranscribeVoiceInput"
+		},
+		aiAssistantUpdateConfig:{
+			input:"AiUpdateConfigInput"
 		},
 		applyDocumentApprovalsSeed:{
 
@@ -1127,316 +636,6 @@ export const AllTypesProps: Record<string,any> = {
 		cancelMembershipExit:{
 
 		},
-		capitalAddAuthor:{
-			data:"AddAuthorInput"
-		},
-		capitalAddFavorite:{
-			data:"CapitalFavoriteInput"
-		},
-		capitalAddWorklog:{
-			data:"CapitalAddWorklogInput"
-		},
-		capitalAllocateFunds:{
-			data:"CapitalAllocateFundsInput"
-		},
-		capitalApproveCommit:{
-			data:"CommitApproveInput"
-		},
-		capitalArchiveComponentMetric:{
-			data:"ArchiveComponentMetricInput"
-		},
-		capitalCalculateVotes:{
-			data:"CalculateVotesInput"
-		},
-		capitalCloseProject:{
-			data:"CloseProjectInput"
-		},
-		capitalCompleteProcessStep:{
-			data:"CompleteProcessStepInput"
-		},
-		capitalCompleteRegistration:{
-			data:"CompleteCapitalRegistrationInputDTO"
-		},
-		capitalCompleteVoting:{
-			data:"CompleteVotingInput"
-		},
-		capitalConvertSegment:{
-			data:"ConvertSegmentInput"
-		},
-		capitalCreateCommit:{
-			data:"CreateCommitInput"
-		},
-		capitalCreateComponentMetric:{
-			data:"CreateComponentMetricInput"
-		},
-		capitalCreateCycle:{
-			data:"CreateCycleInput"
-		},
-		capitalCreateDebt:{
-			data:"CreateDebtInput"
-		},
-		capitalCreateExpense:{
-			data:"CreateExpenseInput"
-		},
-		capitalCreateIssue:{
-			data:"CreateIssueInput"
-		},
-		capitalCreateLocalProject:{
-			data:"CreateProjectInput"
-		},
-		capitalCreateProcessTemplate:{
-			data:"CreateProcessTemplateInput"
-		},
-		capitalCreateProgramExpense:{
-			data:"CapitalCreateProgramExpenseInput"
-		},
-		capitalCreateProgramInvest:{
-			data:"CreateProgramInvestInput"
-		},
-		capitalCreateProgramProperty:{
-			data:"CreateProgramPropertyInput"
-		},
-		capitalCreateProject:{
-			data:"CreateProjectInput"
-		},
-		capitalCreateProjectInvest:{
-			data:"CreateProjectInvestInput"
-		},
-		capitalCreateProjectProperty:{
-			data:"CreateProjectPropertyInput"
-		},
-		capitalCreateStory:{
-			data:"CreateStoryInput"
-		},
-		capitalDeallocateFunds:{
-			data:"CapitalDeallocateFundsInput"
-		},
-		capitalDeclineCommit:{
-			data:"CommitDeclineInput"
-		},
-		capitalDeleteIssue:{
-			data:"DeleteCapitalIssueByHashInput"
-		},
-		capitalDeleteProcessTemplate:{
-
-		},
-		capitalDeleteProject:{
-			data:"DeleteProjectInput"
-		},
-		capitalDeleteStory:{
-			data:"DeleteCapitalStoryByHashInput"
-		},
-		capitalEditContributor:{
-			data:"EditContributorInput"
-		},
-		capitalEditProject:{
-			data:"EditProjectInput"
-		},
-		capitalFinalizeProject:{
-			data:"FinalizeProjectInput"
-		},
-		capitalFundProgram:{
-			data:"FundProgramInput"
-		},
-		capitalGenerateCapitalizationAgreement:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateCapitalizationMoneyInvestStatement:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateCapitalizationPropertyInvestAct:{
-			data:"GenerateProgramPropertyActInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateCapitalizationPropertyInvestDecision:{
-			data:"CapitalizationPropertyInvestDecisionGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateCapitalizationPropertyInvestStatement:{
-			data:"CapitalizationPropertyInvestStatementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateCapitalizationToMainWalletConvertStatement:{
-			data:"ShareTransferStatementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateComponentGenerationContract:{
-			data:"ComponentGenerationContractGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateExpenseDecision:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateExpenseStatement:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGenerationContract:{
-			data:"GenerationContractGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGenerationConvertStatement:{
-			data:"GenerationConvertStatementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGenerationMoneyInvestStatement:{
-			data:"GenerationMoneyInvestStatementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGenerationPropertyInvestAct:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGenerationPropertyInvestDecision:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGenerationPropertyInvestStatement:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGetLoanDecision:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateGetLoanStatement:{
-			data:"GenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateProgramMoneyInvestStatement:{
-			data:"ProgramCapitalizationMoneyInvestStatementGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateProjectGenerationContract:{
-			data:"ProjectGenerationContractGenerateDocumentInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateRegistrationDocuments:{
-			data:"GenerateCapitalRegistrationDocumentsInputDTO"
-		},
-		capitalGenerateResultContributionAct:{
-			data:"ResultContributionActGenerateInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateResultContributionDecision:{
-			data:"ResultContributionDecisionGenerateInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalGenerateResultContributionStatement:{
-			data:"ResultContributionStatementGenerateInput",
-			options:"GenerateDocumentOptionsInput"
-		},
-		capitalImportContributor:{
-			data:"ImportContributorInput"
-		},
-		capitalLogMetricContribution:{
-			data:"LogMetricContributionInput"
-		},
-		capitalMakeClearance:{
-			data:"MakeClearanceInput"
-		},
-		capitalMoveIssueToComponent:{
-			data:"MoveCapitalIssueToComponentInput"
-		},
-		capitalOpenProject:{
-			data:"OpenProjectInput"
-		},
-		capitalPauseTimer:{
-			data:"CapitalPauseTimerInput"
-		},
-		capitalPushResult:{
-			data:"PushResultInput"
-		},
-		capitalRefreshProgram:{
-			data:"RefreshProgramInput"
-		},
-		capitalRefreshSegment:{
-			data:"RefreshSegmentInput"
-		},
-		capitalRegisterContributor:{
-			data:"RegisterContributorInput"
-		},
-		capitalRemoveFavorite:{
-			data:"CapitalFavoriteInput"
-		},
-		capitalRestoreContentRevision:{
-			data:"CapitalRestoreContentRevisionInput"
-		},
-		capitalResumeTimer:{
-			data:"CapitalResumeTimerInput"
-		},
-		capitalSetConfig:{
-			data:"SetConfigInput"
-		},
-		capitalSetIssueMetricBindings:{
-			data:"SetIssueMetricBindingsInput"
-		},
-		capitalSetMaster:{
-			data:"SetMasterInput"
-		},
-		capitalSetPlan:{
-			data:"SetPlanInput"
-		},
-		capitalSetProjectDevelopmentRepositoryUrl:{
-			data:"SetCapitalProjectDevelopmentRepositoryUrlInput"
-		},
-		capitalSetProjectPriority:{
-			data:"SetCapitalProjectPriorityInput"
-		},
-		capitalSignActAsChairman:{
-			data:"SignActAsChairmanInput"
-		},
-		capitalSignActAsContributor:{
-			data:"SignActAsContributorInput"
-		},
-		capitalSignProgramPropertyAct:{
-			data:"SignProgramPropertyActInput"
-		},
-		capitalStartProcess:{
-			data:"StartProcessInput"
-		},
-		capitalStartProject:{
-			data:"StartProjectInput"
-		},
-		capitalStartTimer:{
-			data:"CapitalStartTimerInput"
-		},
-		capitalStartVoting:{
-			data:"StartVotingInput"
-		},
-		capitalStopProject:{
-			data:"StopProjectInput"
-		},
-		capitalStopTimer:{
-			data:"CapitalStopTimerInput"
-		},
-		capitalSubmitVote:{
-			data:"SubmitVoteInput"
-		},
-		capitalTopupProgramExpensePool:{
-			data:"CapitalTopupProgramExpenseInput"
-		},
-		capitalTransferShare:{
-			data:"CapitalTransferShareInput"
-		},
-		capitalUpdateComponentMetric:{
-			data:"UpdateComponentMetricInput"
-		},
-		capitalUpdateIssue:{
-			data:"UpdateIssueInput"
-		},
-		capitalUpdateMeasure:{
-			data:"UpdateMeasureInput"
-		},
-		capitalUpdateProcessTemplate:{
-			data:"UpdateProcessTemplateInput"
-		},
-		capitalUpdateStory:{
-			data:"UpdateStoryInput"
-		},
 		chairmanConfirmApprove:{
 			data:"ConfirmApproveInput"
 		},
@@ -1449,9 +648,6 @@ export const AllTypesProps: Record<string,any> = {
 		changeProviderTariff:{
 
 		},
-		completeCapitalOnboardingStep:{
-			data:"CapitalOnboardingStepInput"
-		},
 		completeChairmanAgendaStep:{
 			data:"ChairmanOnboardingAgendaInput"
 		},
@@ -1463,6 +659,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		confirmAgreement:{
 			data:"ConfirmAgreementInput"
+		},
+		confirmDataExport:{
+			data:"ConfirmDataExportInput"
 		},
 		confirmEmailVerification:{
 			data:"ConfirmEmailVerificationInputDTO"
@@ -1527,6 +726,9 @@ export const AllTypesProps: Record<string,any> = {
 		deleteBranchWhitelist:{
 			data:"DeleteBranchWhitelistInput"
 		},
+		deleteDataExportJob:{
+
+		},
 		deleteExpenseCounterparty:{
 			data:"ExpenseCounterpartyIdInput"
 		},
@@ -1547,165 +749,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		editBranch:{
 			data:"EditBranchInput"
-		},
-		edubridgeAddLearner:{
-			data:"EduLearnerInput"
-		},
-		edubridgeArchiveLevel:{
-			data:"EduArchiveInput"
-		},
-		edubridgeArchiveSection:{
-			data:"EduArchiveInput"
-		},
-		edubridgeCancelEnrollment:{
-
-		},
-		edubridgeCancelGroupUnderfilled:{
-
-		},
-		edubridgeCancelLesson:{
-
-		},
-		edubridgeCheckConnector:{
-			carrier:"EduAccessCarrier"
-		},
-		edubridgeCloseAssignment:{
-
-		},
-		edubridgeCloseContribution:{
-			data:"EduCloseContributionInput"
-		},
-		edubridgeConvertStatement:{
-			data:"EduQuoteInput"
-		},
-		edubridgeCreateAssignment:{
-			data:"EduAssignmentInput"
-		},
-		edubridgeCreateCourse:{
-			data:"EduCourseInput"
-		},
-		edubridgeCreateExpense:{
-			data:"EduCreateExpenseInput"
-		},
-		edubridgeCreateGroup:{
-			data:"EduCreateGroupInput"
-		},
-		edubridgeDeleteCourse:{
-
-		},
-		edubridgeFinishGroup:{
-
-		},
-		edubridgeGuaranteeStatement:{
-			data:"EduGuaranteeStatementInput"
-		},
-		edubridgeHoldContribution:{
-			data:"EduHoldContributionInput"
-		},
-		edubridgeMarkLearnerRemoved:{
-			data:"EduMarkLearnerRemovedInput"
-		},
-		edubridgeMoveLesson:{
-			data:"EduMoveLessonInput"
-		},
-		edubridgePlanLesson:{
-			data:"EduPlanLessonInput"
-		},
-		edubridgeRemoveLearner:{
-
-		},
-		edubridgeReorderLevels:{
-			data:"EduReorderInput"
-		},
-		edubridgeReorderSections:{
-			data:"EduReorderInput"
-		},
-		edubridgeReportLesson:{
-			data:"EduLessonReportInput"
-		},
-		edubridgeRequestShareReturn:{
-			data:"EduRequestShareReturnInput"
-		},
-		edubridgeRetryEnrollmentClose:{
-			data:"EduRetryEnrollmentCloseInput"
-		},
-		edubridgeRetryTask:{
-			data:"EduRetryTaskInput"
-		},
-		edubridgeReworkContribution:{
-			data:"EduReworkContributionInput"
-		},
-		edubridgeRidAct:{
-
-		},
-		edubridgeRidStatement:{
-
-		},
-		edubridgeRidStorageAct:{
-
-		},
-		edubridgeSaveLevel:{
-			data:"EduSaveLevelInput"
-		},
-		edubridgeSaveSection:{
-			data:"EduSaveSectionInput"
-		},
-		edubridgeSaveTeacherProfile:{
-			data:"EduTeacherProfileInput"
-		},
-		edubridgeSetAssignmentRate:{
-			data:"EduSetAssignmentRateInput"
-		},
-		edubridgeSetConnectorCredentials:{
-			data:"EduSetConnectorCredentialsInput"
-		},
-		edubridgeSetConnectorEnabled:{
-			data:"EduSetConnectorEnabledInput"
-		},
-		edubridgeSetCourseStatus:{
-			data:"EduSetCourseStatusInput"
-		},
-		edubridgeSetEconomySettings:{
-			data:"EduSetEconomySettingsInput"
-		},
-		edubridgeSetGroupSchedule:{
-			data:"EduSetGroupScheduleInput"
-		},
-		edubridgeSetTeacherRate:{
-			data:"EduSetTeacherRateInput"
-		},
-		edubridgeShareWithdrawStatement:{
-			data:"EduShareWithdrawStatementInput"
-		},
-		edubridgeSignAct:{
-			data:"EduSignActInput"
-		},
-		edubridgeSignContract:{
-			data:"EduSignContractInput"
-		},
-		edubridgeSignOffer:{
-			input:"EduSignOfferInput"
-		},
-		edubridgeSubmitContribution:{
-			data:"EduSubmitContributionInput"
-		},
-		edubridgeSubmitGuaranteeClaim:{
-			data:"EduSubmitGuaranteeClaimInput"
-		},
-		edubridgeSubscribe:{
-			data:"EduSubscribeInput"
-		},
-		edubridgeTerminateContract:{
-
-		},
-		edubridgeUpdateCourse:{
-			data:"EduUpdateCourseInput"
-		},
-		edubridgeUpdateGroup:{
-			data:"EduUpdateGroupInput"
-		},
-		edubridgeUpdateLearner:{
-			data:"EduUpdateLearnerInput"
 		},
 		generateAnnualGeneralMeetAgendaDocument:{
 			data:"AnnualGeneralMeetingAgendaGenerateDocumentInput",
@@ -1820,6 +863,9 @@ export const AllTypesProps: Record<string,any> = {
 		installSystem:{
 			data:"Install"
 		},
+		issueDataExportDownloadToken:{
+
+		},
 		issueMyPublisherToken:{
 			data:"IssueMyPublisherTokenInputDTO"
 		},
@@ -1898,6 +944,9 @@ export const AllTypesProps: Record<string,any> = {
 		requestCooperativeEndorsement:{
 			data:"RequestCooperativeEndorsementInput"
 		},
+		requestDataExportChallenge:{
+			data:"RequestDataExportChallengeInput"
+		},
 		requestEmailVerification:{
 			data:"RequestEmailVerificationInputDTO"
 		},
@@ -1906,6 +955,9 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		requestTankTopup:{
 			data:"RequestTankTopupInput"
+		},
+		resendDataExportChallengeCode:{
+			data:"ResendDataExportChallengeInput"
 		},
 		resendNotification:{
 
@@ -1937,9 +989,6 @@ export const AllTypesProps: Record<string,any> = {
 		revokeSession:{
 			data:"RevokeSessionInput"
 		},
-		saveCapitalProgramDocDataHash:{
-			data:"SaveCapitalProgramDocDataInput"
-		},
 		saveCatalogAppSettings:{
 			data:"SaveCatalogAppSettingsInput"
 		},
@@ -1948,6 +997,24 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		saveReportDraft:{
 			input:"SaveReportDraftInput"
+		},
+		sberpollCompleteOAuth:{
+			data:"SberpollCompleteOAuthInput"
+		},
+		sberpollConfigureCredentials:{
+			data:"SberpollConfigureCredentialsInput"
+		},
+		sberpollCreateOAuthUrl:{
+			data:"SberpollCreateOAuthUrlInput"
+		},
+		sberpollResolveUnmatchedTransaction:{
+			data:"SberpollResolveUnmatchedInput"
+		},
+		sberpollTriggerSync:{
+			data:"SberpollTriggerSyncInput"
+		},
+		sberpollUploadCertificate:{
+			data:"SberpollUploadCertificateInput"
 		},
 		selectBranch:{
 			data:"SelectBranchInput"
@@ -2065,25 +1132,7 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		walmoveWallets:{
 			input:"WalmoveInput"
-		},
-		sberpollConfigureCredentials:{
-			data:"SberpollConfigureCredentialsInput"
-		},
-		sberpollCreateOAuthUrl:{
-			data:"SberpollCreateOAuthUrlInput"
-		},
-		sberpollCompleteOAuth:{
-			data:"SberpollCompleteOAuthInput"
-		},
-		sberpollResolveUnmatchedTransaction:{
-			data:"SberpollResolveUnmatchedInput"
-		},
-		sberpollTriggerSync:{
-			data:"SberpollTriggerSyncInput"
-		},
-		sberpollUploadCertificate:{
-			data:"SberpollUploadCertificateInput"
-		},
+		}
 	},
 	NodeSyncOutage: "enum" as const,
 	NodeSyncStatus: "enum" as const,
@@ -2099,9 +1148,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	NotifyOnAnnualGeneralMeetInput:{
 		notification:"AnnualGeneralMeetingNotificationSignedDocumentInput"
-	},
-	OpenProjectInput:{
-
 	},
 	OrganizationDetailsInput:{
 
@@ -2157,18 +1203,6 @@ export const AllTypesProps: Record<string,any> = {
 	},
 	PowerOfAttorneyStatus: "enum" as const,
 	PowerOfAttorneyType: "enum" as const,
-	ProcessEdgeInput:{
-
-	},
-	ProcessInstanceStatus: "enum" as const,
-	ProcessStepPositionInput:{
-
-	},
-	ProcessStepStatus: "enum" as const,
-	ProcessStepTemplateInput:{
-		position:"ProcessStepPositionInput"
-	},
-	ProcessTemplateStatus: "enum" as const,
 	ProcessesFilter:{
 
 	},
@@ -2188,18 +1222,7 @@ export const AllTypesProps: Record<string,any> = {
 	ProgramAgreementsAnnulmentSignedMetaDocumentInput:{
 		programs:"ProgramAgreementInput"
 	},
-	ProgramCapitalizationMoneyInvestStatementGenerateDocumentInput:{
-
-	},
-	ProgramCapitalizationMoneyInvestStatementSignedDocumentInput:{
-		meta:"ProgramCapitalizationMoneyInvestStatementSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	ProgramCapitalizationMoneyInvestStatementSignedMetaDocumentInput:{
-
-	},
 	ProgramKey: "enum" as const,
-	ProgramPropertyStatus: "enum" as const,
 	ProgramType: "enum" as const,
 	ProgramWalletFilterInput:{
 		program_type:"ProgramType"
@@ -2214,11 +1237,6 @@ export const AllTypesProps: Record<string,any> = {
 	ProjectFreeDecisionSignedMetaDocumentInput:{
 
 	},
-	ProjectGenerationContractGenerateDocumentInput:{
-
-	},
-	ProjectPriority: "enum" as const,
-	ProjectStatus: "enum" as const,
 	ProposeDocumentApprovalInput:{
 
 	},
@@ -2236,9 +1254,6 @@ export const AllTypesProps: Record<string,any> = {
 		manifest:"JSON"
 	},
 	PublishReleaseStatus: "enum" as const,
-	PushResultInput:{
-		statement:"SignedDigitalDocumentInput"
-	},
 	Query:{
 		agreementTemplates:{
 
@@ -2246,6 +1261,18 @@ export const AllTypesProps: Record<string,any> = {
 		agreements:{
 			filter:"AgreementFilter",
 			options:"PaginationInput"
+		},
+		aiAssistantAdminUserMessages:{
+
+		},
+		aiAssistantAnalytics:{
+			filter:"AiAnalyticsFilterInput"
+		},
+		aiAssistantListModels:{
+			input:"AiTestConnectionInput"
+		},
+		aiAssistantMessages:{
+
 		},
 		appsCatalogPackageAbout:{
 
@@ -2264,182 +1291,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		candidates:{
 			filter:"CandidateFilterInput",
-			options:"PaginationInput"
-		},
-		capitalCandidates:{
-			filter:"CandidateFilterInput",
-			options:"PaginationInput"
-		},
-		capitalCommit:{
-			data:"GetCapitalCommitByHashInput"
-		},
-		capitalCommits:{
-			filter:"CapitalCommitFilter",
-			options:"PaginationInput"
-		},
-		capitalComponentMetrics:{
-			data:"GetComponentMetricsInput"
-		},
-		capitalContributions:{
-			filter:"CapitalContributionsFilter",
-			options:"PaginationInput"
-		},
-		capitalContributor:{
-			data:"GetContributorInput"
-		},
-		capitalContributors:{
-			filter:"CapitalContributorFilter",
-			options:"PaginationInput"
-		},
-		capitalCycles:{
-			filter:"CapitalCycleFilter",
-			options:"PaginationInput"
-		},
-		capitalDeallocationLimit:{
-			data:"CapitalDeallocationLimitInput"
-		},
-		capitalDebt:{
-			data:"GetDebtInput"
-		},
-		capitalDebts:{
-			filter:"DebtFilter",
-			options:"PaginationInput"
-		},
-		capitalExpense:{
-			data:"GetExpenseInput"
-		},
-		capitalExpenses:{
-			filter:"ExpenseFilter",
-			options:"PaginationInput"
-		},
-		capitalFavorites:{
-			filter:"CapitalFavoritesFilter"
-		},
-		capitalGetContentRevision:{
-			data:"CapitalGetContentRevisionInput"
-		},
-		capitalGetContentRevisions:{
-			data:"CapitalGetContentRevisionsInput"
-		},
-		capitalGetOpenTimer:{
-			data:"CapitalGetOpenTimerInput"
-		},
-		capitalGetProcessInstance:{
-
-		},
-		capitalGetProcessInstances:{
-
-		},
-		capitalGetProcessTemplate:{
-
-		},
-		capitalGetProcessTemplates:{
-
-		},
-		capitalInvest:{
-			data:"GetInvestInput"
-		},
-		capitalInvests:{
-			filter:"CapitalInvestFilter",
-			options:"PaginationInput"
-		},
-		capitalIssue:{
-			data:"GetCapitalIssueByHashInput"
-		},
-		capitalIssueMetricBindings:{
-			data:"GetIssueMetricBindingsInput"
-		},
-		capitalIssues:{
-			filter:"CapitalIssueFilter",
-			options:"PaginationInput"
-		},
-		capitalMeasures:{
-			data:"GetMeasuresInput"
-		},
-		capitalMetricContributions:{
-			data:"GetMetricContributionsInput",
-			options:"PaginationInput"
-		},
-		capitalMetricSeries:{
-			data:"GetMetricSeriesInput"
-		},
-		capitalMetricSuperposition:{
-			data:"GetMetricSuperpositionInput"
-		},
-		capitalMetricSuperpositionHistory:{
-			data:"GetMetricSuperpositionHistoryInput"
-		},
-		capitalMetricWave:{
-			data:"GetMetricWaveInput"
-		},
-		capitalProgramExpense:{
-
-		},
-		capitalProgramExpenses:{
-			options:"PaginationInput"
-		},
-		capitalProgramProperties:{
-			filter:"CapitalProgramPropertyFilter",
-			options:"PaginationInput"
-		},
-		capitalProject:{
-			data:"GetProjectInput"
-		},
-		capitalProjectWithRelations:{
-			data:"GetProjectWithRelationsInput"
-		},
-		capitalProjects:{
-			filter:"CapitalProjectFilter",
-			options:"PaginationInput"
-		},
-		capitalResult:{
-			data:"GetResultInput"
-		},
-		capitalResults:{
-			filter:"ResultFilter",
-			options:"PaginationInput"
-		},
-		capitalSegment:{
-			filter:"CapitalSegmentFilter"
-		},
-		capitalSegments:{
-			filter:"CapitalSegmentFilter",
-			options:"PaginationInput"
-		},
-		capitalShareTransferState:{
-			data:"CapitalShareTransferStateInput"
-		},
-		capitalShareTransfers:{
-			filter:"CapitalShareTransferFilter",
-			options:"PaginationInput"
-		},
-		capitalState:{
-			data:"GetCapitalConfigInput"
-		},
-		capitalStories:{
-			filter:"CapitalStoryFilter",
-			options:"PaginationInput"
-		},
-		capitalStory:{
-			data:"GetCapitalStoryByHashInput"
-		},
-		capitalTimeEntries:{
-			filter:"CapitalTimeEntriesFilter",
-			options:"PaginationInput"
-		},
-		capitalTimeEntriesByIssues:{
-			filter:"CapitalTimeEntriesFilter",
-			options:"PaginationInput"
-		},
-		capitalTimeStats:{
-			data:"CapitalTimeStatsInput",
-			options:"PaginationInput"
-		},
-		capitalVote:{
-			data:"GetVoteInput"
-		},
-		capitalVotes:{
-			filter:"VoteFilter",
 			options:"PaginationInput"
 		},
 		catalogAppRights:{
@@ -2470,6 +1321,9 @@ export const AllTypesProps: Record<string,any> = {
 		cooperativePrograms:{
 
 		},
+		dataExportJobs:{
+			options:"PaginationInput"
+		},
 		documentApprovalsSeedPlan:{
 
 		},
@@ -2480,83 +1334,6 @@ export const AllTypesProps: Record<string,any> = {
 
 		},
 		documentTemplatesAttention:{
-
-		},
-		edubridgeCatalog:{
-			filter:"EduCatalogFilterInput",
-			options:"PaginationInput"
-		},
-		edubridgeCatalogCourse:{
-
-		},
-		edubridgeContributionBrief:{
-
-		},
-		edubridgeContributionDocuments:{
-
-		},
-		edubridgeCourse:{
-
-		},
-		edubridgeCourseEconomy:{
-
-		},
-		edubridgeCourseFeePreview:{
-			data:"EduCourseEconomyInput"
-		},
-		edubridgeCourseGroups:{
-
-		},
-		edubridgeCourses:{
-			filter:"EduCoursesFilterInput",
-			options:"PaginationInput"
-		},
-		edubridgeExpenses:{
-			options:"PaginationInput"
-		},
-		edubridgeGroupLessons:{
-
-		},
-		edubridgeLessonCalendar:{
-			filter:"EduLessonCalendarFilter"
-		},
-		edubridgeMemberCard:{
-
-		},
-		edubridgeMembers:{
-
-		},
-		edubridgeMyContributionDocuments:{
-
-		},
-		edubridgeMyGuaranteeClaimDocument:{
-
-		},
-		edubridgeMyShareReturnDocuments:{
-
-		},
-		edubridgeOpenGroups:{
-
-		},
-		edubridgePlatformCourses:{
-			carrier:"EduAccessCarrier"
-		},
-		edubridgeQueue:{
-			filter:"EduQueueFilterInput"
-		},
-		edubridgeQuote:{
-			data:"EduQuoteInput"
-		},
-		edubridgeRefundPreview:{
-
-		},
-		edubridgeSections:{
-			filter:"EduSectionsFilterInput"
-		},
-		edubridgeTeacherApprovals:{
-
-		},
-		edubridgeTeacherContractDocument:{
 
 		},
 		expenseAdvancesByCooperative:{
@@ -2615,13 +1392,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		getCandidateIntake:{
 
-		},
-		getCapitalIssueLogs:{
-			data:"GetCapitalIssueLogsInput",
-			options:"PaginationInput"
-		},
-		getCapitalProjectLogs:{
-			data:"GetCapitalLogsInput"
 		},
 		getCoopPrices:{
 
@@ -2843,6 +1613,10 @@ export const AllTypesProps: Record<string,any> = {
 		reportsSubjects:{
 
 		},
+		sberpollUnmatchedTransactions:{
+			filter:"SberpollUnmatchedFilterInput",
+			options:"PaginationInput"
+		},
 		searchDocuments:{
 			data:"SearchDocumentsInput"
 		},
@@ -2860,20 +1634,10 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		verificationReviews:{
 			data:"VerificationReviewsInput"
-		},
-		sberpollUnmatchedTransactions:{
-			filter:"SberpollUnmatchedFilterInput",
-			options:"PaginationInput"
-		},
+		}
 	},
 	RecoveryStrategy: "enum" as const,
 	RefreshInput:{
-
-	},
-	RefreshProgramInput:{
-
-	},
-	RefreshSegmentInput:{
 
 	},
 	RegisterAccountInput:{
@@ -2881,9 +1645,6 @@ export const AllTypesProps: Record<string,any> = {
 		individual_data:"CreateIndividualDataInput",
 		organization_data:"CreateOrganizationDataInput",
 		type:"AccountType"
-	},
-	RegisterContributorInput:{
-		contract:"GenerationContractSignedDocumentInput"
 	},
 	RegisterParticipantInput:{
 		blagorost_offer:"SignedDigitalDocumentInput",
@@ -2945,6 +1706,12 @@ export const AllTypesProps: Record<string,any> = {
 	RequestCooperativeEndorsementInput:{
 
 	},
+	RequestDataExportChallengeInput:{
+		dateFrom:"DateTime",
+		dateTo:"DateTime",
+		sections:"DataExportSection",
+		tableFormat:"DataExportTableFormat"
+	},
 	RequestEmailVerificationInputDTO:{
 		purpose:"EmailVerificationPurpose"
 	},
@@ -2955,6 +1722,9 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	RequisiteSource: "enum" as const,
+	ResendDataExportChallengeInput:{
+
+	},
 	ResetKeyInput:{
 
 	},
@@ -2966,19 +1736,6 @@ export const AllTypesProps: Record<string,any> = {
 		new_open_at:"DateTime",
 		newproposal:"AnnualGeneralMeetingAgendaSignedDocumentInput"
 	},
-	ResultContributionActGenerateInput:{
-
-	},
-	ResultContributionDecisionGenerateInput:{
-
-	},
-	ResultContributionStatementGenerateInput:{
-
-	},
-	ResultFilter:{
-
-	},
-	ResultStatus: "enum" as const,
 	ReturnByMoneyDecisionGenerateDocumentInput:{
 
 	},
@@ -3011,9 +1768,6 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	RolePermissionAccess: "enum" as const,
-	SaveCapitalProgramDocDataInput:{
-
-	},
 	SaveCatalogAppSettingsInput:{
 		values:"JSON"
 	},
@@ -3024,6 +1778,33 @@ export const AllTypesProps: Record<string,any> = {
 	SaveReportDraftInput:{
 		reportType:"ReportType"
 	},
+	SberEnvironment: "enum" as const,
+	SberpollCertificateAlertLevel: "enum" as const,
+	SberpollCompleteOAuthInput:{
+
+	},
+	SberpollConfigureCredentialsInput:{
+		env:"SberEnvironment"
+	},
+	SberpollCreateOAuthUrlInput:{
+
+	},
+	SberpollResolveUnmatchedAction: "enum" as const,
+	SberpollResolveUnmatchedInput:{
+		action:"SberpollResolveUnmatchedAction"
+	},
+	SberpollTriggerSyncInput:{
+
+	},
+	SberpollUnmatchedFilterInput:{
+		reasonCode:"SberpollUnmatchedReasonCode",
+		status:"SberpollUnmatchedStatus"
+	},
+	SberpollUnmatchedReasonCode: "enum" as const,
+	SberpollUnmatchedStatus: "enum" as const,
+	SberpollUploadCertificateInput:{
+
+	},
 	SbpDataInput:{
 
 	},
@@ -3033,7 +1814,6 @@ export const AllTypesProps: Record<string,any> = {
 	SearchPrivateAccountsInput:{
 
 	},
-	SegmentStatus: "enum" as const,
 	SelectBranchGenerateDocumentInput:{
 
 	},
@@ -3059,38 +1839,20 @@ export const AllTypesProps: Record<string,any> = {
 	SetBranchPrivateInput:{
 
 	},
-	SetCapitalProjectDevelopmentRepositoryUrlInput:{
-
-	},
-	SetCapitalProjectPriorityInput:{
-		priority:"ProjectPriority"
-	},
 	SetCatalogAppEnabledInput:{
 
 	},
 	SetCatalogAppRightsAutoAcceptInput:{
 
 	},
-	SetConfigInput:{
-		config:"ConfigInput"
-	},
 	SetCoopPriceInput:{
 
-	},
-	SetIssueMetricBindingsInput:{
-		bindings:"IssueMetricBindingItemInput"
 	},
 	SetLoginFactorsInput:{
 
 	},
-	SetMasterInput:{
-
-	},
 	SetPaymentStatusInput:{
 		status:"PaymentStatus"
-	},
-	SetPlanInput:{
-
 	},
 	SetRecoveryStrategyInput:{
 		strategy:"RecoveryStrategy"
@@ -3106,30 +1868,11 @@ export const AllTypesProps: Record<string,any> = {
 	SetWifInput:{
 
 	},
-	ShareTransferStatementGenerateDocumentInput:{
-
-	},
-	ShareTransferStatementSignedDocumentInput:{
-		meta:"ShareTransferStatementSignedMetaDocumentInput",
-		signatures:"SignatureInfoInput"
-	},
-	ShareTransferStatementSignedMetaDocumentInput:{
-
-	},
-	SignActAsChairmanInput:{
-		act:"SignedDigitalDocumentInput"
-	},
-	SignActAsContributorInput:{
-		act:"SignedDigitalDocumentInput"
-	},
 	SignByPresiderOnAnnualGeneralMeetInput:{
 		presider_decision:"AnnualGeneralMeetingDecisionSignedDocumentInput"
 	},
 	SignBySecretaryOnAnnualGeneralMeetInput:{
 		secretary_decision:"AnnualGeneralMeetingDecisionSignedDocumentInput"
-	},
-	SignProgramPropertyActInput:{
-		act:"SignedDigitalDocumentInput"
 	},
 	SignatureInfoInput:{
 
@@ -3144,27 +1887,11 @@ export const AllTypesProps: Record<string,any> = {
 	StartInstallInput:{
 
 	},
-	StartProcessInput:{
-
-	},
-	StartProjectInput:{
-
-	},
 	StartResetKeyInput:{
 
 	},
-	StartVotingInput:{
-
-	},
-	StopProjectInput:{
-
-	},
-	StoryStatus: "enum" as const,
 	SubmitExpenseReportInput:{
 
-	},
-	SubmitVoteInput:{
-		votes:"VoteDistributionInput"
 	},
 	SubscribePackageInputDTO:{
 
@@ -3215,10 +1942,6 @@ export const AllTypesProps: Record<string,any> = {
 	UpdateCatalogAppInput:{
 
 	},
-	UpdateComponentMetricInput:{
-		deadline:"DateTime",
-		series_mode:"MetricSeriesMode"
-	},
 	UpdateEntrepreneurDataInput:{
 		country:"Country",
 		details:"EntrepreneurDetailsInput"
@@ -3230,34 +1953,15 @@ export const AllTypesProps: Record<string,any> = {
 	UpdateIndividualDataInput:{
 		passport:"PassportInput"
 	},
-	UpdateIssueInput:{
-		origin:"CapitalContentRevisionOrigin",
-		priority:"IssuePriority",
-		status:"IssueStatus"
-	},
-	UpdateMeasureInput:{
-		series_mode:"MetricSeriesMode",
-		status:"MetricStatus"
-	},
 	UpdateOrganizationDataInput:{
 		details:"OrganizationDetailsInput",
 		represented_by:"RepresentedByInput"
-	},
-	UpdateProcessTemplateInput:{
-		edges:"ProcessEdgeInput",
-		status:"ProcessTemplateStatus",
-		steps:"ProcessStepTemplateInput"
 	},
 	UpdateReportRequisitesInput:{
 
 	},
 	UpdateSettingsInput:{
 
-	},
-	UpdateStoryInput:{
-		content_format:"CapitalStoryContentFormat",
-		origin:"CapitalContentRevisionOrigin",
-		status:"StoryStatus"
 	},
 	UploadAvatarInput:{
 
@@ -3296,12 +2000,6 @@ export const AllTypesProps: Record<string,any> = {
 	VerifyParticipantOnsiteInput:{
 		photos:"VerificationPhotoInput"
 	},
-	VoteDistributionInput:{
-
-	},
-	VoteFilter:{
-
-	},
 	VoteItemInput:{
 
 	},
@@ -3317,8 +2015,6 @@ export const AllTypesProps: Record<string,any> = {
 	WalmoveInput:{
 
 	},
-	WaveLabel: "enum" as const,
-	WavePhase: "enum" as const,
 	WebPushSubscriptionDataInput:{
 		keys:"WebPushSubscriptionKeysInput"
 	},
@@ -3326,34 +2022,7 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	ZeroReportSignerType: "enum" as const,
-	ID: `scalar.ID` as const,
-	SberEnvironment: "enum" as const,
-	SberpollCertificateAlertLevel: "enum" as const,
-	SberpollConfigureCredentialsInput:{
-		env:"SberEnvironment"
-	},
-	SberpollResolveUnmatchedAction: "enum" as const,
-	SberpollResolveUnmatchedInput:{
-		action:"SberpollResolveUnmatchedAction"
-	},
-	SberpollTriggerSyncInput:{
-
-	},
-	SberpollUnmatchedFilterInput:{
-		reasonCode:"SberpollUnmatchedReasonCode",
-		status:"SberpollUnmatchedStatus"
-	},
-	SberpollUnmatchedReasonCode: "enum" as const,
-	SberpollUnmatchedStatus: "enum" as const,
-	SberpollCreateOAuthUrlInput:{
-
-	},
-	SberpollCompleteOAuthInput:{
-
-	},
-	SberpollUploadCertificateInput:{
-
-	},
+	ID: `scalar.ID` as const
 }
 
 export const ReturnTypes: Record<string,any> = {
@@ -3471,6 +2140,126 @@ export const ReturnTypes: Record<string,any> = {
 	AgreementVar:{
 		protocol_day_month_year:"String",
 		protocol_number:"String"
+	},
+	AiAdminConfig:{
+		config:"JSON",
+		enabled:"Boolean",
+		hasApiKey:"Boolean"
+	},
+	AiAssistantAccess:{
+		canAdmin:"Boolean",
+		canUse:"Boolean",
+		dailyLimitRub:"Float",
+		dailySpentRub:"Float",
+		enabled:"Boolean",
+		isFreeModel:"Boolean",
+		monthlyGroupLimitRub:"Float",
+		monthlyGroupSpentRub:"Float",
+		roleGroup:"String",
+		voiceEnabled:"Boolean",
+		voiceMaxDurationSec:"Int"
+	},
+	AiMessage:{
+		audioSeconds:"Float",
+		content:"String",
+		costRub:"Float",
+		createdAt:"DateTime",
+		id:"String",
+		inputTokens:"Int",
+		model:"String",
+		outputTokens:"Int",
+		pendingAction:"AiPendingAction",
+		role:"String",
+		sessionId:"String",
+		toolCalls:"JSON"
+	},
+	AiPendingAction:{
+		actionId:"String",
+		error:"String",
+		mutation:"String",
+		result:"JSON",
+		status:"AiPendingActionStatus",
+		summary:"String",
+		variables:"JSON"
+	},
+	AiProviderModel:{
+		category:"String",
+		contextLength:"Int",
+		functionCalling:"Boolean",
+		generatedCostRub:"Float",
+		id:"String",
+		isFree:"Boolean",
+		name:"String",
+		promptCostRub:"Float",
+		provider:"String"
+	},
+	AiSession:{
+		contextId:"String",
+		contextType:"String",
+		createdAt:"DateTime",
+		id:"String",
+		title:"String",
+		updatedAt:"DateTime",
+		username:"String"
+	},
+	AiStreamEvent:{
+		error:"String",
+		messageId:"String",
+		pendingAction:"AiPendingAction",
+		sessionId:"String",
+		text:"String",
+		toolName:"String",
+		toolStatus:"String",
+		type:"String"
+	},
+	AiTestConnectionResult:{
+		error:"String",
+		latencyMs:"Int",
+		model:"String",
+		ok:"Boolean",
+		reply:"String"
+	},
+	AiUsageDayRow:{
+		audioSeconds:"Float",
+		costRub:"Float",
+		date:"String",
+		inputTokens:"Int",
+		outputTokens:"Int",
+		requestsCount:"Int"
+	},
+	AiUsageSummary:{
+		byDays:"AiUsageDayRow",
+		byUsers:"AiUsageUserRow",
+		totalAudioSeconds:"Float",
+		totalCostRub:"Float",
+		totalInputTokens:"Int",
+		totalOutputTokens:"Int",
+		totalRequests:"Int",
+		totalTextCostRub:"Float",
+		totalVoiceCostRub:"Float",
+		yearMonth:"String"
+	},
+	AiUsageUserRow:{
+		audioSeconds:"Float",
+		costRub:"Float",
+		displayName:"String",
+		inputTokens:"Int",
+		outputTokens:"Int",
+		requestsCount:"Int",
+		roleGroup:"String",
+		textCostRub:"Float",
+		username:"String",
+		voiceCostRub:"Float"
+	},
+	AiUserMemory:{
+		fact:"String",
+		id:"String",
+		updatedAt:"DateTime"
+	},
+	AiVoiceTranscription:{
+		audioSeconds:"Float",
+		costRub:"Float",
+		text:"String"
 	},
 	Approval:{
 		_created_at:"DateTime",
@@ -3636,42 +2425,6 @@ export const ReturnTypes: Record<string,any> = {
 		method_type:"String",
 		updated_at:"DateTime",
 		username:"String"
-	},
-	BaseCapitalProject:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		blockchain_status:"String",
-		content_rev:"Int",
-		coopname:"String",
-		counts:"CapitalProjectCountsData",
-		created_at:"String",
-		crps:"CapitalProjectCrpsData",
-		data:"String",
-		description:"String",
-		development_repository_url:"String",
-		fact:"CapitalProjectFactPool",
-		id:"Int",
-		invite:"String",
-		is_opened:"Boolean",
-		is_planed:"Boolean",
-		issue_counter:"Int",
-		local_owner:"String",
-		master:"String",
-		meta:"String",
-		origin:"String",
-		parent_hash:"String",
-		parent_title:"String",
-		permissions:"CapitalProjectPermissions",
-		plan:"CapitalProjectPlanPool",
-		prefix:"String",
-		present:"Boolean",
-		priority:"ProjectPriority",
-		project_hash:"String",
-		status:"ProjectStatus",
-		title:"String",
-		voting:"CapitalProjectVotingData"
 	},
 	BillingResult:{
 		paymentHash:"String",
@@ -3891,947 +2644,6 @@ export const ReturnTypes: Record<string,any> = {
 		set_key:"String",
 		username:"String"
 	},
-	CapitalCandidate:{
-		about:"String",
-		braname:"String",
-		capital_status:"ContributorStatus",
-		contributed_as_author:"String",
-		contributed_as_contributor:"String",
-		contributed_as_coordinator:"String",
-		contributed_as_creator:"String",
-		contributed_as_investor:"String",
-		contributed_as_propertor:"String",
-		contributor_hash:"String",
-		coopname:"String",
-		created_at:"DateTime",
-		hours_per_day:"Float",
-		level:"Float",
-		memo:"String",
-		program_key:"String",
-		public_key:"String",
-		rate_per_hour:"String",
-		referer:"String",
-		referer_display_name:"String",
-		registered_at:"DateTime",
-		status:"CandidateStatus",
-		type:"String",
-		username:"String",
-		username_display_name:"String"
-	},
-	CapitalCommit:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		amounts:"CapitalCommitAmounts",
-		block_num:"Float",
-		blockchain_status:"String",
-		commit_hash:"String",
-		coopname:"String",
-		created_at:"String",
-		data:"JSON",
-		description:"String",
-		display_name:"String",
-		id:"Int",
-		meta:"String",
-		present:"Boolean",
-		project:"BaseCapitalProject",
-		project_hash:"String",
-		status:"CommitStatus",
-		username:"String"
-	},
-	CapitalCommitAmounts:{
-		authors_base_pool:"String",
-		authors_bonus_pool:"String",
-		contributors_bonus_pool:"String",
-		creators_base_pool:"String",
-		creators_bonus_pool:"String",
-		creators_hours:"String",
-		hour_cost:"String",
-		total_contribution:"String",
-		total_generation_pool:"String"
-	},
-	CapitalComponentMetric:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		coopname:"String",
-		created_by:"String",
-		deadline:"DateTime",
-		fact:"Float",
-		measure_hash:"String",
-		metric_hash:"String",
-		present:"Boolean",
-		project_hash:"String",
-		series_mode:"MetricSeriesMode",
-		status:"MetricStatus",
-		target_value:"Float",
-		title:"String",
-		unit:"String"
-	},
-	CapitalConfigObject:{
-		authors_voting_percent:"Float",
-		coordinator_bonus_percent:"Float",
-		coordinator_invite_validity_days:"Float",
-		creators_voting_percent:"Float",
-		energy_decay_rate_per_day:"Float",
-		energy_gain_coefficient:"Float",
-		expense_pool_percent:"Float",
-		level_depth_base:"Float",
-		level_growth_coefficient:"Float",
-		voting_period_in_days:"Float"
-	},
-	CapitalContentRevision:{
-		author:"String",
-		base_rev:"Int",
-		content_format:"String",
-		content_hash:"String",
-		created_at:"DateTime",
-		description:"String",
-		description_delta:"Int",
-		description_length:"Int",
-		entity_hash:"String",
-		entity_type:"CapitalContentEntityType",
-		merged:"Boolean",
-		origin:"CapitalContentRevisionOrigin",
-		restored_from_rev:"Int",
-		rev:"Int",
-		title:"String"
-	},
-	CapitalContentRevisionSummary:{
-		author:"String",
-		base_rev:"Int",
-		content_hash:"String",
-		created_at:"DateTime",
-		description_delta:"Int",
-		description_length:"Int",
-		entity_hash:"String",
-		entity_type:"CapitalContentEntityType",
-		merged:"Boolean",
-		origin:"CapitalContentRevisionOrigin",
-		restored_from_rev:"Int",
-		rev:"Int",
-		title:"String"
-	},
-	CapitalContribution:{
-		amount:"String",
-		created_at:"String",
-		id:"String",
-		kind:"CapitalContributionKind",
-		memo:"String",
-		process_hash:"String"
-	},
-	CapitalContributor:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		about:"String",
-		appendixes:"String",
-		blagorost_agreement_hash:"String",
-		blagorost_offer_hash:"String",
-		blagorost_wallet:"CapitalProgramWallet",
-		block_num:"Float",
-		blockchain_status:"String",
-		contract:"DocumentAggregate",
-		contributed_as_author:"String",
-		contributed_as_contributor:"String",
-		contributed_as_coordinator:"String",
-		contributed_as_creator:"String",
-		contributed_as_investor:"String",
-		contributed_as_propertor:"String",
-		contributor_hash:"String",
-		coopname:"String",
-		created_at:"String",
-		debt_amount:"String",
-		display_name:"String",
-		document_parameters:"ContributorDocumentParameters",
-		energy:"Float",
-		generation_contract_hash:"String",
-		generation_wallet:"CapitalProgramWallet",
-		generator_offer_hash:"String",
-		hours_per_day:"Float",
-		id:"Int",
-		is_external_blagorost_agreement:"Boolean",
-		is_external_contract:"Boolean",
-		last_energy_update:"String",
-		level:"Int",
-		main_wallet:"CapitalProgramWallet",
-		memo:"String",
-		present:"Boolean",
-		program_key:"String",
-		rate_per_hour:"String",
-		status:"ContributorStatus",
-		storage_agreement_hash:"String",
-		username:"String"
-	},
-	CapitalCycle:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		end_date:"DateTime",
-		name:"String",
-		present:"Boolean",
-		start_date:"DateTime",
-		status:"CycleStatus"
-	},
-	CapitalDeallocationLimit:{
-		is_allowed_by_status:"Boolean",
-		max_amount:"String",
-		outstanding_debt:"String",
-		program_invest_pool:"String",
-		unspent:"String"
-	},
-	CapitalDebt:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		amount:"String",
-		approved_statement:"DocumentAggregate",
-		authorization:"DocumentAggregate",
-		block_num:"Int",
-		blockchain_status:"String",
-		coopname:"String",
-		debt_hash:"String",
-		id:"Int",
-		memo:"String",
-		present:"Boolean",
-		project_hash:"String",
-		repaid_at:"String",
-		statement:"DocumentAggregate",
-		status:"DebtStatus",
-		username:"String"
-	},
-	CapitalExpense:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		amount:"String",
-		approved_statement:"DocumentAggregate",
-		authorization:"DocumentAggregate",
-		block_num:"Int",
-		blockchain_status:"String",
-		coopname:"String",
-		description:"String",
-		expense_hash:"String",
-		expense_statement:"DocumentAggregate",
-		fund_id:"Float",
-		id:"Int",
-		present:"Boolean",
-		project_hash:"String",
-		spended_at:"String",
-		status:"ExpenseStatus",
-		username:"String"
-	},
-	CapitalFavorite:{
-		coopname:"String",
-		created_at:"DateTime",
-		parent_hash:"String",
-		target_hash:"String",
-		target_type:"CapitalFavoriteTargetType",
-		title:"String",
-		username:"String"
-	},
-	CapitalFibLevel:{
-		ratio:"Float",
-		value:"Float"
-	},
-	CapitalInvest:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		amount:"String",
-		block_num:"Int",
-		blockchain_status:"String",
-		coopname:"String",
-		coordinator:"String",
-		coordinator_amount:"String",
-		id:"Int",
-		invest_hash:"String",
-		invested_at:"String",
-		present:"Boolean",
-		project_hash:"String",
-		statement:"String",
-		status:"InvestStatus",
-		username:"String"
-	},
-	CapitalIssue:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		content_rev:"Int",
-		created_by:"String",
-		creators:"String",
-		cycle_id:"String",
-		description:"String",
-		estimate:"Float",
-		fact:"Float",
-		fact_by_contributor:"CapitalIssueContributorFact",
-		fact_committed:"Float",
-		fact_uncommitted:"Float",
-		id:"String",
-		issue_hash:"String",
-		linked_git_commits:"CapitalIssueLinkedGitCommit",
-		metadata:"JSON",
-		permissions:"CapitalIssuePermissions",
-		present:"Boolean",
-		priority:"IssuePriority",
-		project_hash:"String",
-		sort_order:"Int",
-		status:"IssueStatus",
-		submaster:"String",
-		title:"String"
-	},
-	CapitalIssueContributorFact:{
-		contributor_hash:"String",
-		hours:"Float"
-	},
-	CapitalIssueLinkedGitCommit:{
-		branch:"String",
-		commit_message:"String",
-		committed_at:"DateTime",
-		consumed:"Boolean",
-		github_sha:"String",
-		html_url:"String",
-		in_default_branch:"Boolean",
-		username:"String"
-	},
-	CapitalIssueMetricBinding:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		delta:"Float",
-		issue_hash:"String",
-		metric_hash:"String",
-		present:"Boolean"
-	},
-	CapitalIssuePermissions:{
-		allowed_status_transitions:"IssueStatus",
-		can_assign_creator:"Boolean",
-		can_change_status:"Boolean",
-		can_complete_requirement:"Boolean",
-		can_create_requirement:"Boolean",
-		can_delete_issue:"Boolean",
-		can_delete_requirement:"Boolean",
-		can_edit_issue:"Boolean",
-		can_edit_requirement:"Boolean",
-		can_move_issue:"Boolean",
-		can_set_done:"Boolean",
-		can_set_estimate:"Boolean",
-		can_set_on_review:"Boolean",
-		can_set_priority:"Boolean",
-		has_clearance:"Boolean",
-		is_guest:"Boolean"
-	},
-	CapitalLog:{
-		_id:"String",
-		actor_name:"String",
-		coopname:"String",
-		created_at:"DateTime",
-		description:"String",
-		entity_id:"String",
-		entity_type:"LogEntityType",
-		event_type:"LogEventType",
-		initiator:"String",
-		message:"String",
-		metadata:"JSON",
-		project_hash:"String",
-		reference_id:"String",
-		title:"String"
-	},
-	CapitalMeasure:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		coopname:"String",
-		created_by:"String",
-		measure_hash:"String",
-		present:"Boolean",
-		series_mode:"MetricSeriesMode",
-		status:"MetricStatus",
-		title:"String",
-		unit:"String"
-	},
-	CapitalMetricComponentRollup:{
-		fact_sum:"Float",
-		metrics_count:"Int",
-		project_hash:"String",
-		project_title:"String",
-		target_sum:"Float"
-	},
-	CapitalMetricContribution:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		contribution_hash:"String",
-		delta:"Float",
-		issue_hash:"String",
-		metric_hash:"String",
-		occurred_at:"DateTime",
-		present:"Boolean",
-		source:"MetricContributionSource",
-		username:"String"
-	},
-	CapitalMetricSeries:{
-		fact:"Float",
-		metric_hash:"String",
-		points:"CapitalMetricSeriesPoint",
-		series_mode:"MetricSeriesMode",
-		target_value:"Float",
-		title:"String",
-		unit:"String"
-	},
-	CapitalMetricSeriesPoint:{
-		cumulative:"Float",
-		delta:"Float",
-		ideal_cumulative:"Float",
-		period_end:"DateTime",
-		period_start:"DateTime"
-	},
-	CapitalMetricSuperposition:{
-		activity:"Float",
-		balance:"Float",
-		coherence:"Float",
-		components:"CapitalMetricComponentRollup",
-		disclaimer:"String",
-		down_count:"Int",
-		fact_sum:"Float",
-		flat_count:"Int",
-		growth:"Float",
-		items:"CapitalMetricSuperpositionItem",
-		project_hash:"String",
-		resultant_angle:"Float",
-		resultant_im:"Float",
-		resultant_magnitude:"Float",
-		resultant_re:"Float",
-		target_sum:"Float",
-		up_count:"Int"
-	},
-	CapitalMetricSuperpositionFrame:{
-		activity:"Float",
-		at:"DateTime",
-		balance:"Float",
-		coherence:"Float",
-		down_count:"Int",
-		fact_sum:"Float",
-		flat_count:"Int",
-		growth:"Float",
-		items:"CapitalMetricSuperpositionItem",
-		resultant_angle:"Float",
-		resultant_im:"Float",
-		resultant_magnitude:"Float",
-		resultant_re:"Float",
-		target_sum:"Float",
-		up_count:"Int"
-	},
-	CapitalMetricSuperpositionHistory:{
-		frames:"CapitalMetricSuperpositionFrame",
-		from:"DateTime",
-		project_hash:"String",
-		to:"DateTime"
-	},
-	CapitalMetricSuperpositionItem:{
-		amplitude:"Float",
-		current_label:"WaveLabel",
-		current_phase:"WavePhase",
-		drive:"MetricDriveDirection",
-		fact:"Float",
-		metric_hash:"String",
-		phase_rad:"Float",
-		project_hash:"String",
-		project_title:"String",
-		recent_velocity:"Float",
-		series_mode:"MetricSeriesMode",
-		target_value:"Float",
-		title:"String",
-		unit:"String"
-	},
-	CapitalMetricWave:{
-		corridor:"CapitalWaveCorridor",
-		current_label:"WaveLabel",
-		current_phase:"WavePhase",
-		disclaimer:"String",
-		fact:"Float",
-		fib_levels:"CapitalFibLevel",
-		metric_hash:"String",
-		point_labels:"WaveLabel",
-		series_mode:"MetricSeriesMode",
-		swings:"CapitalWaveSwing",
-		target_value:"Float",
-		title:"String",
-		unit:"String",
-		values:"Float"
-	},
-	CapitalOnboardingState:{
-		blagorost_offer_template_done:"Boolean",
-		blagorost_provision_done:"Boolean",
-		capital_program_doc_data_hash:"String",
-		generation_contract_template_done:"Boolean",
-		generator_offer_template_done:"Boolean",
-		generator_program_template_done:"Boolean",
-		onboarding_blagorost_offer_template_hash:"String",
-		onboarding_blagorost_provision_hash:"String",
-		onboarding_expire_at:"String",
-		onboarding_generation_contract_template_hash:"String",
-		onboarding_generator_offer_template_hash:"String",
-		onboarding_generator_program_template_hash:"String",
-		onboarding_init_at:"String"
-	},
-	CapitalProgramExpense:{
-		callback:"CapitalProgramExpenseCallback",
-		coopname:"String",
-		created_at:"String",
-		creator:"String",
-		creator_name:"String",
-		expense_hash:"String",
-		items:"CapitalProgramExpenseItem",
-		source_wallet:"String",
-		status:"ExpenseProposalStatus",
-		total_actual:"String",
-		total_planned:"String",
-		updated_at:"String"
-	},
-	CapitalProgramExpenseCallback:{
-		action:"String",
-		contract:"String",
-		data:"String"
-	},
-	CapitalProgramExpenseItem:{
-		actual_amount:"String",
-		description:"String",
-		item_hash:"String",
-		mechanics:"ExpenseMechanics",
-		planned_amount:"String",
-		recipient:"String",
-		recipient_name:"String",
-		recipient_type:"ExpenseRecipientType",
-		status:"ExpenseItemStatus"
-	},
-	CapitalProgramProperty:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		act:"DocumentAggregate",
-		authorization:"DocumentAggregate",
-		block_num:"Int",
-		blockchain_status:"String",
-		coopname:"String",
-		created_at:"String",
-		id:"Int",
-		present:"Boolean",
-		property_amount:"String",
-		property_description:"String",
-		property_details:"String",
-		property_form:"String",
-		property_hash:"String",
-		property_name:"String",
-		property_quantity:"String",
-		property_unit:"String",
-		statement:"DocumentAggregate",
-		status:"ProgramPropertyStatus",
-		username:"String"
-	},
-	CapitalProgramWallet:{
-		agreement_id:"ID",
-		available:"String",
-		coopname:"String",
-		id:"ID",
-		membership_contribution:"String",
-		program_id:"ID",
-		program_type:"ProgramType",
-		username:"String"
-	},
-	CapitalProject:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		blockchain_status:"String",
-		components:"CapitalProjectComponent",
-		content_rev:"Int",
-		coopname:"String",
-		counts:"CapitalProjectCountsData",
-		created_at:"String",
-		crps:"CapitalProjectCrpsData",
-		data:"String",
-		description:"String",
-		development_repository_url:"String",
-		fact:"CapitalProjectFactPool",
-		id:"Int",
-		invite:"String",
-		is_opened:"Boolean",
-		is_planed:"Boolean",
-		issue_counter:"Int",
-		local_owner:"String",
-		master:"String",
-		meta:"String",
-		origin:"String",
-		parent_hash:"String",
-		parent_title:"String",
-		permissions:"CapitalProjectPermissions",
-		plan:"CapitalProjectPlanPool",
-		prefix:"String",
-		present:"Boolean",
-		priority:"ProjectPriority",
-		project_hash:"String",
-		status:"ProjectStatus",
-		title:"String",
-		voting:"CapitalProjectVotingData"
-	},
-	CapitalProjectComponent:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		blockchain_status:"String",
-		content_rev:"Int",
-		coopname:"String",
-		counts:"CapitalProjectCountsData",
-		created_at:"String",
-		crps:"CapitalProjectCrpsData",
-		data:"String",
-		description:"String",
-		development_repository_url:"String",
-		fact:"CapitalProjectFactPool",
-		id:"Int",
-		invite:"String",
-		is_opened:"Boolean",
-		is_planed:"Boolean",
-		issue_counter:"Int",
-		local_owner:"String",
-		master:"String",
-		meta:"String",
-		origin:"String",
-		parent_hash:"String",
-		parent_title:"String",
-		permissions:"CapitalProjectPermissions",
-		plan:"CapitalProjectPlanPool",
-		prefix:"String",
-		present:"Boolean",
-		priority:"ProjectPriority",
-		project_hash:"String",
-		status:"ProjectStatus",
-		title:"String",
-		voting:"CapitalProjectVotingData"
-	},
-	CapitalProjectCountsData:{
-		total_authors:"Int",
-		total_commits:"Int",
-		total_contributors:"Int",
-		total_coordinators:"Int",
-		total_creators:"Int",
-		total_investors:"Int",
-		total_propertors:"Int",
-		total_unique_participants:"Int"
-	},
-	CapitalProjectCrpsData:{
-		author_base_cumulative_reward_per_share:"Float",
-		author_bonus_cumulative_reward_per_share:"Float",
-		contributor_cumulative_reward_per_share:"Float",
-		total_capital_contributors_shares:"String"
-	},
-	CapitalProjectFactPool:{
-		accumulated_expense_pool:"String",
-		authors_base_pool:"String",
-		authors_bonus_pool:"String",
-		contributors_bonus_pool:"String",
-		coordinators_base_pool:"String",
-		coordinators_investment_pool:"String",
-		creators_base_pool:"String",
-		creators_bonus_pool:"String",
-		creators_hours:"Int",
-		hour_cost:"String",
-		invest_pool:"String",
-		program_invest_pool:"String",
-		property_base_pool:"String",
-		return_base_percent:"Float",
-		target_expense_pool:"String",
-		total:"String",
-		total_contribution:"String",
-		total_generation_pool:"String",
-		total_received_investments:"String",
-		total_returned_investments:"String",
-		total_used_investments:"String",
-		total_with_investments:"String",
-		use_invest_percent:"Float",
-		used_expense_pool:"String"
-	},
-	CapitalProjectPermissions:{
-		can_change_project_status:"Boolean",
-		can_complete_requirement:"Boolean",
-		can_create_requirement:"Boolean",
-		can_delete_project:"Boolean",
-		can_delete_requirement:"Boolean",
-		can_edit_project:"Boolean",
-		can_edit_requirement:"Boolean",
-		can_manage_authors:"Boolean",
-		can_manage_issues:"Boolean",
-		can_set_master:"Boolean",
-		can_set_plan:"Boolean",
-		can_set_priority:"Boolean",
-		can_view_artifacts:"Boolean",
-		has_clearance:"Boolean",
-		has_parent_clearance:"Boolean",
-		is_guest:"Boolean",
-		pending_clearance:"Boolean"
-	},
-	CapitalProjectPlanPool:{
-		authors_base_pool:"String",
-		authors_bonus_pool:"String",
-		contributors_bonus_pool:"String",
-		coordinators_base_pool:"String",
-		coordinators_investment_pool:"String",
-		creators_base_pool:"String",
-		creators_bonus_pool:"String",
-		creators_hours:"Int",
-		hour_cost:"String",
-		invest_pool:"String",
-		program_invest_pool:"String",
-		return_base_percent:"Float",
-		target_expense_pool:"String",
-		total:"String",
-		total_generation_pool:"String",
-		total_received_investments:"String",
-		total_with_investments:"String",
-		use_invest_percent:"Float"
-	},
-	CapitalProjectTimeStats:{
-		available_hours:"Float",
-		contributor_hash:"String",
-		pending_hours:"Float",
-		project_hash:"String",
-		project_name:"String",
-		total_committed_hours:"Float",
-		total_uncommitted_hours:"Float"
-	},
-	CapitalProjectVotingAmounts:{
-		active_voting_amount:"String",
-		authors_bonuses_on_voting:"String",
-		authors_equal_per_author:"String",
-		authors_equal_spread:"String",
-		creators_bonuses_on_voting:"String",
-		creators_direct_spread:"String",
-		equal_voting_amount:"String",
-		total_voting_pool:"String"
-	},
-	CapitalProjectVotingData:{
-		amounts:"CapitalProjectVotingAmounts",
-		authors_voting_percent:"Float",
-		creators_voting_percent:"Float",
-		total_voters:"Int",
-		votes_received:"Int",
-		voting_deadline:"String"
-	},
-	CapitalResult:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		act:"DocumentAggregate",
-		authorization:"DocumentAggregate",
-		block_num:"Float",
-		blockchain_status:"String",
-		coopname:"String",
-		created_at:"String",
-		data:"String",
-		debt_amount:"String",
-		id:"Int",
-		present:"Boolean",
-		project_hash:"String",
-		result_hash:"String",
-		statement:"DocumentAggregate",
-		status:"ResultStatus",
-		total_amount:"String",
-		username:"String"
-	},
-	CapitalSegment:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		author_base:"String",
-		author_bonus:"String",
-		available_for_program:"String",
-		available_for_wallet:"String",
-		block_num:"Float",
-		capital_contributor_shares:"String",
-		contributor_bonus:"String",
-		coopname:"String",
-		coordinator_base:"String",
-		coordinator_investments:"String",
-		creator_base:"String",
-		creator_bonus:"String",
-		debt_amount:"String",
-		debt_settled:"String",
-		direct_creator_bonus:"String",
-		display_name:"String",
-		equal_author_bonus:"String",
-		has_vote:"Boolean",
-		has_voted:"Boolean",
-		id:"Int",
-		intellectual_cost:"String",
-		investor_amount:"String",
-		investor_base:"String",
-		is_author:"Boolean",
-		is_completed:"Boolean",
-		is_contributor:"Boolean",
-		is_coordinator:"Boolean",
-		is_creator:"Boolean",
-		is_investor:"Boolean",
-		is_propertor:"Boolean",
-		is_votes_calculated:"Boolean",
-		last_author_base_reward_per_share:"Float",
-		last_author_bonus_reward_per_share:"Float",
-		last_contributor_reward_per_share:"Float",
-		last_known_coordinators_investment_pool:"String",
-		last_known_creators_base_pool:"String",
-		last_known_invest_pool:"String",
-		parent_hash:"String",
-		parent_title:"String",
-		present:"Boolean",
-		project_hash:"String",
-		project_status:"ProjectStatus",
-		project_title:"String",
-		property_base:"String",
-		provisional_amount:"String",
-		share_percent:"Float",
-		status:"SegmentStatus",
-		total_segment_base_cost:"String",
-		total_segment_bonus_cost:"String",
-		total_segment_cost:"String",
-		username:"String",
-		value:"String",
-		voting_bonus:"String",
-		voting_completed:"Boolean"
-	},
-	CapitalShareTransfer:{
-		_id:"String",
-		amount:"String",
-		created_at:"DateTime",
-		display_name:"String",
-		statement_hash:"String",
-		transaction_id:"String",
-		username:"String"
-	},
-	CapitalShareTransferState:{
-		blagorost_balance:"String",
-		username:"String"
-	},
-	CapitalState:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		config:"CapitalConfigObject",
-		coopname:"String",
-		global_available_invest_pool:"String",
-		present:"Boolean",
-		program_expense_pool:"String",
-		program_expense_reserved:"String",
-		program_membership_available:"String",
-		program_membership_cumulative_reward_per_share:"Float",
-		program_membership_distributed:"String",
-		program_membership_funded:"String"
-	},
-	CapitalStory:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		block_num:"Float",
-		content_format:"CapitalStoryContentFormat",
-		content_rev:"Int",
-		coopname:"String",
-		created_by:"String",
-		description:"String",
-		issue_hash:"String",
-		present:"Boolean",
-		project_hash:"String",
-		sort_order:"Int",
-		status:"StoryStatus",
-		story_hash:"String",
-		title:"String"
-	},
-	CapitalTimeEntriesByIssues:{
-		available_hours:"Float",
-		committed_hours:"Float",
-		contributor_hash:"String",
-		contributor_name:"String",
-		coopname:"String",
-		issue_hash:"String",
-		issue_title:"String",
-		pending_hours:"Float",
-		project_hash:"String",
-		project_name:"String",
-		total_hours:"Float",
-		uncommitted_hours:"Float"
-	},
-	CapitalTimeEntry:{
-		_created_at:"String",
-		_id:"String",
-		_updated_at:"String",
-		commit_hash:"String",
-		contributor_hash:"String",
-		coopname:"String",
-		date:"String",
-		entry_type:"String",
-		estimate_snapshot:"Float",
-		hours:"Float",
-		is_committed:"Boolean",
-		issue_hash:"String",
-		project_hash:"String"
-	},
-	CapitalTimeStats:{
-		currentPage:"Float",
-		items:"CapitalProjectTimeStats",
-		totalCount:"Float",
-		totalPages:"Float"
-	},
-	CapitalTimerSession:{
-		_id:"String",
-		contributor_hash:"String",
-		coopname:"String",
-		elapsed_seconds:"Int",
-		is_paused:"Boolean",
-		issue_hash:"String",
-		issue_title:"String",
-		paused_at:"DateTime",
-		project_hash:"String",
-		started_at:"DateTime",
-		stopped_at:"DateTime",
-		total_paused_ms:"Float"
-	},
-	CapitalVote:{
-		_created_at:"DateTime",
-		_id:"String",
-		_updated_at:"DateTime",
-		amount:"String",
-		block_num:"Float",
-		coopname:"String",
-		id:"Int",
-		present:"Boolean",
-		project_hash:"String",
-		recipient:"String",
-		recipient_display_name:"String",
-		voted_at:"String",
-		voter:"String",
-		voter_display_name:"String"
-	},
-	CapitalWaveCorridor:{
-		base:"Float",
-		eta_base_periods:"Int",
-		eta_optimistic_periods:"Int",
-		eta_pessimistic_periods:"Int",
-		optimistic:"Float",
-		periods_ahead:"Int",
-		pessimistic:"Float"
-	},
-	CapitalWaveSwing:{
-		index:"Int",
-		label:"WaveLabel",
-		value:"Float"
-	},
 	CatalogAppAbout:{
 		catalogMd:"String",
 		description:"String",
@@ -4931,16 +2743,6 @@ export const ReturnTypes: Record<string,any> = {
 		full_address:"String",
 		full_name:"String",
 		phone:"String"
-	},
-	ContributorDocumentParameters:{
-		blagorost_agreement_created_at:"String",
-		blagorost_agreement_number:"String",
-		blagorost_contributor_contract_created_at:"String",
-		blagorost_contributor_contract_number:"String",
-		blagorost_storage_agreement_created_at:"String",
-		blagorost_storage_agreement_number:"String",
-		generator_agreement_created_at:"String",
-		generator_agreement_number:"String"
 	},
 	CoopAgreement:{
 		coopname:"String",
@@ -5078,6 +2880,59 @@ export const ReturnTypes: Record<string,any> = {
 		table:"String",
 		value:"JSON"
 	},
+	DataExportChallenge:{
+		challengeToken:"String",
+		cooldownSeconds:"Int",
+		expiresSeconds:"Int",
+		maskedEmail:"String",
+		method:"DataExportChallengeMethod"
+	},
+	DataExportConfig:{
+		attachmentsAvailable:"Boolean",
+		availableSections:"DataExportSection",
+		downloadTokenTtlSeconds:"Int",
+		fileTtlSeconds:"Int",
+		maskedEmail:"String",
+		verificationAvailable:"Boolean",
+		verificationMethod:"DataExportChallengeMethod"
+	},
+	DataExportDownloadToken:{
+		downloadPath:"String",
+		downloadUrl:"String",
+		expiresSeconds:"Int"
+	},
+	DataExportJob:{
+		checksumSha256:"String",
+		completedAt:"DateTime",
+		createdAt:"DateTime",
+		createdByUsername:"String",
+		dateFrom:"DateTime",
+		dateTo:"DateTime",
+		downloadCount:"Int",
+		errorCode:"String",
+		errorMessage:"String",
+		expiresAt:"DateTime",
+		fileName:"String",
+		id:"String",
+		includeAttachments:"Boolean",
+		includeDocumentFiles:"Boolean",
+		lastDownloadedAt:"DateTime",
+		progressMessage:"String",
+		progressPercent:"Int",
+		sections:"DataExportSection",
+		sizeBytes:"String",
+		startedAt:"DateTime",
+		status:"DataExportJobStatus",
+		summary:"DataExportSummary",
+		tableFormat:"DataExportTableFormat",
+		verificationMethod:"DataExportChallengeMethod"
+	},
+	DataExportSummary:{
+		attachmentCount:"Int",
+		pdfCount:"Int",
+		totalRows:"Int",
+		warningCount:"Int"
+	},
 	DateTime: `scalar.DateTime` as const,
 	DecisionDetailAggregate:{
 		action:"ExtendedBlockchainAction",
@@ -5198,509 +3053,6 @@ export const ReturnTypes: Record<string,any> = {
 		items:"DocumentPackageAggregate",
 		totalCount:"Int",
 		totalPages:"Int"
-	},
-	EduAccessTask:{
-		attempts:"Int",
-		carrier:"EduAccessCarrier",
-		created_at:"DateTime",
-		done_at:"DateTime",
-		enrollment_id:"ID",
-		id:"ID",
-		kind:"EduAccessTaskKind",
-		last_error:"String",
-		last_result:"String",
-		next_attempt_at:"DateTime",
-		status:"EduAccessTaskStatus",
-		updated_at:"DateTime"
-	},
-	EduApproval:{
-		action:"String",
-		approval_hash:"String",
-		created_at:"DateTime",
-		title:"String",
-		username:"String"
-	},
-	EduAssignment:{
-		course_description:"String",
-		course_id:"ID",
-		course_syllabus:"String",
-		course_title:"String",
-		created_at:"DateTime",
-		expected_result:"String",
-		hourly_rate:"String",
-		id:"ID",
-		minutes_per_month:"Int",
-		period_from:"String",
-		period_to:"String",
-		schedule:"String",
-		status:"EduAssignmentStatus",
-		teacher_username:"String"
-	},
-	EduAttention:{
-		learners:"Int",
-		teachers:"Int"
-	},
-	EduCatalogCourse:{
-		course_discount_amount:"String",
-		course_months:"Float",
-		description:"String",
-		fee_course:"String",
-		fee_course_base:"String",
-		fee_month:"String",
-		id:"ID",
-		image_url:"String",
-		lesson_minutes:"Int",
-		lessons_per_month:"Float",
-		lessons_total:"Float",
-		level_id:"ID",
-		level_title:"String",
-		minutes_per_month:"Int",
-		minutes_total:"Int",
-		program_months:"Float",
-		report_days:"Int",
-		schedule:"String",
-		schedule_slots:"EduScheduleSlot",
-		section_id:"ID",
-		section_title:"String",
-		starts_at:"String",
-		syllabus:"String",
-		teacher_usernames:"String",
-		title:"String"
-	},
-	EduConnectorBinding:{
-		carrier:"EduAccessCarrier",
-		configured:"Boolean",
-		credential_fields:"EduConnectorCredentialField",
-		enabled:"Boolean",
-		health:"EduConnectorHealth",
-		last_check_at:"DateTime",
-		last_check_message:"String"
-	},
-	EduConnectorCredentialField:{
-		is_set:"Boolean",
-		key:"String",
-		label:"String",
-		note:"String",
-		secret:"Boolean"
-	},
-	EduContribution:{
-		act_hash:"String",
-		amount:"String",
-		assignment_id:"ID",
-		council_decision_id:"String",
-		council_outcome:"EduCouncilOutcome",
-		created_at:"DateTime",
-		decided_at:"DateTime",
-		decision_hash:"String",
-		decline_reason:"String",
-		description:"String",
-		hold_until:"DateTime",
-		id:"ID",
-		learners_count:"Int",
-		links:"String",
-		rid_hash:"String",
-		rid_type:"EduRidType",
-		statement_hash:"String",
-		status:"EduContributionStatus",
-		storage_act_hash:"String",
-		teacher_username:"String"
-	},
-	EduContributionBrief:{
-		amount:"String",
-		course_id:"ID",
-		course_title:"String",
-		created_at:"DateTime",
-		description:"String",
-		duration_minutes:"Int",
-		group_title:"String",
-		held_at:"DateTime",
-		hold_until:"DateTime",
-		hourly_rate:"String",
-		learners_count:"Int",
-		lesson_number:"Int",
-		lesson_topic:"String",
-		links:"String",
-		rid_hash:"String",
-		rid_type:"EduRidType",
-		teacher_name:"String",
-		teacher_username:"String"
-	},
-	EduContributionDocument:{
-		document:"DocumentAggregate",
-		kind:"EduContributionDocumentKind"
-	},
-	EduCourse:{
-		carrier:"EduAccessCarrier",
-		course_discount_amount:"String",
-		course_discount_percent:"Float",
-		course_months:"Float",
-		course_payment_enabled:"Boolean",
-		created_at:"DateTime",
-		description:"String",
-		direction:"EduCourseDirection",
-		external_ref:"String",
-		external_title_seen:"String",
-		fee_course:"String",
-		fee_course_base:"String",
-		fee_month:"String",
-		guarantee_days:"Int",
-		id:"ID",
-		image_url:"String",
-		lesson_minutes:"Int",
-		lessons_per_month:"Float",
-		lessons_total:"Float",
-		level_id:"ID",
-		level_title:"String",
-		minutes_per_month:"Int",
-		minutes_total:"Int",
-		pay_per_learner:"Boolean",
-		planned_hourly_rate:"String",
-		program_months:"Float",
-		report_days:"Int",
-		schedule:"String",
-		schedule_slots:"EduScheduleSlot",
-		section_id:"ID",
-		section_title:"String",
-		sort_order:"Int",
-		starts_at:"String",
-		status:"EduCourseStatus",
-		syllabus:"String",
-		teacher_usernames:"String",
-		title:"String",
-		updated_at:"DateTime"
-	},
-	EduCourseEconomy:{
-		actual_cost_month:"String",
-		actual_hours_per_month:"Float",
-		group_fee_month:"String",
-		group_id:"String",
-		group_program_month:"String",
-		group_teachers_month:"String",
-		learners_active:"Int",
-		over_fee:"Boolean",
-		pay_per_learner:"Boolean",
-		plan:"EduCourseFee",
-		start_locked:"Boolean",
-		teachers:"EduCourseTeacherLoad",
-		terms_locked:"Boolean"
-	},
-	EduCourseFee:{
-		cost_course:"String",
-		cost_month:"String",
-		course_discount_amount:"String",
-		course_months:"Float",
-		fee_course:"String",
-		fee_course_base:"String",
-		fee_month:"String",
-		hours_per_month:"Float",
-		lessons_per_month:"Float",
-		markup_month:"String",
-		markup_percent:"Float",
-		max_course_discount_percent:"Float",
-		reserve_hours_per_month:"Float"
-	},
-	EduCourseTeacherLoad:{
-		cost_month:"String",
-		display_name:"String",
-		hourly_rate:"String",
-		hours_per_month:"Float",
-		username:"String"
-	},
-	EduEconomySettings:{
-		day_seconds:"Int",
-		markup_percent:"Float",
-		max_course_discount_percent:"Float",
-		month_seconds:"Int",
-		time_compressed:"Boolean"
-	},
-	EduEnrollment:{
-		access_state:"EduAccessState",
-		cancelled_at:"DateTime",
-		carrier:"EduAccessCarrier",
-		close_error:"String",
-		close_pending:"Boolean",
-		course_id:"ID",
-		course_title:"String",
-		group_id:"ID",
-		id:"ID",
-		learner_id:"ID",
-		paid_amount:"String",
-		paid_until:"DateTime",
-		period:"EduEnrollmentPeriod",
-		refund_reason:"String",
-		refunded_amount:"String",
-		renewable:"Boolean",
-		status:"EduEnrollmentStatus",
-		sub_hash:"String"
-	},
-	EduExpense:{
-		created_at:"DateTime",
-		creator:"String",
-		creator_name:"String",
-		expense_hash:"ID",
-		items:"EduExpenseItem",
-		status:"ExpenseProposalStatus",
-		total_actual:"String",
-		total_planned:"String",
-		updated_at:"DateTime"
-	},
-	EduExpenseItem:{
-		actual_amount:"String",
-		description:"String",
-		item_hash:"String",
-		mechanics:"ExpenseMechanics",
-		planned_amount:"String",
-		recipient:"String",
-		recipient_name:"String",
-		recipient_type:"ExpenseRecipientType",
-		status:"ExpenseItemStatus"
-	},
-	EduFundMovement:{
-		amount:"String",
-		at:"DateTime",
-		direction:"String",
-		display_name:"String",
-		id:"String",
-		title:"String",
-		username:"String"
-	},
-	EduGroup:{
-		course_id:"ID",
-		created_at:"DateTime",
-		enrollment_open:"Boolean",
-		external_ref:"String",
-		fee_month:"String",
-		guarantee_days:"Int",
-		id:"ID",
-		learners_active:"Int",
-		lesson_minutes:"Int",
-		lessons_held:"Int",
-		lessons_per_month:"Float",
-		lessons_total:"Float",
-		minutes_per_month:"Int",
-		minutes_total:"Int",
-		pay_per_learner:"Boolean",
-		planned_hourly_rate:"String",
-		program_months:"Float",
-		report_days:"Int",
-		schedule:"String",
-		schedule_slots:"EduScheduleSlot",
-		settlement_pending:"Int",
-		starts_at:"String",
-		starts_at_time:"DateTime",
-		status:"EduGroupStatus",
-		teacher_reserve_balance:"String",
-		teacher_settled_total:"String",
-		title:"String"
-	},
-	EduGuaranteeClaim:{
-		amount:"String",
-		created_at:"DateTime",
-		decided_at:"DateTime",
-		id:"ID",
-		links:"String",
-		number:"String",
-		reason:"String",
-		status:"EduGuaranteeClaimStatus"
-	},
-	EduGuaranteeState:{
-		amount:"String",
-		available:"Boolean",
-		claim:"EduGuaranteeClaim",
-		enrollment_id:"ID",
-		guarantee_until:"DateTime"
-	},
-	EduLearner:{
-		created_at:"DateTime",
-		display_name:"String",
-		id:"ID",
-		is_self:"Boolean",
-		recipient_type:"EduRecipientType",
-		recipient_value:"String"
-	},
-	EduLearnerAccount:{
-		active_enrollments:"Int",
-		carriers:"EduAccessCarrier",
-		learner_id:"ID",
-		removed_at:"DateTime"
-	},
-	EduLesson:{
-		assignment_id:"ID",
-		contribution_id:"ID",
-		course_id:"ID",
-		course_title:"String",
-		duration_minutes:"Int",
-		ends_at:"DateTime",
-		expected_amount:"String",
-		group_id:"ID",
-		group_title:"String",
-		guarantee_until:"DateTime",
-		held_at:"DateTime",
-		id:"ID",
-		learners_count:"Int",
-		learners_paid:"Int",
-		lesson_number:"Int",
-		materials:"String",
-		origin:"EduLessonOrigin",
-		overdue:"Boolean",
-		report_until:"DateTime",
-		reported_at:"DateTime",
-		status:"EduLessonStatus",
-		teacher_username:"String",
-		topic:"String"
-	},
-	EduLevel:{
-		archived:"Boolean",
-		id:"ID",
-		section_id:"ID",
-		sort_order:"Int",
-		title:"String"
-	},
-	EduMemberCard:{
-		display_name:"String",
-		enrollments:"EduEnrollment",
-		learner_accounts:"EduLearnerAccount",
-		learners:"EduLearner",
-		tasks:"EduAccessTask",
-		username:"String"
-	},
-	EduMemberRow:{
-		active_enrollments:"Int",
-		attention_count:"Int",
-		display_name:"String",
-		learners_count:"Int",
-		username:"String"
-	},
-	EduOfferState:{
-		kind:"EduOfferKind",
-		registry_id:"Float",
-		requires_gate:"Boolean",
-		signed_at:"String",
-		source:"EduOnboardingSource"
-	},
-	EduOnboardingState:{
-		parent:"EduOfferState",
-		teacher:"EduOfferState"
-	},
-	EduPlatformCourse:{
-		groups:"EduPlatformGroup",
-		id:"String",
-		name:"String"
-	},
-	EduPlatformGroup:{
-		id:"String",
-		name:"String"
-	},
-	EduProgramFund:{
-		fund_balance:"String",
-		members_balance:"String",
-		movements:"EduFundMovement",
-		wallets:"EduProgramWallet"
-	},
-	EduProgramWallet:{
-		available:"String",
-		hint:"String",
-		id:"String",
-		name:"String",
-		summary:"String"
-	},
-	EduQuote:{
-		amount:"String",
-		available:"String",
-		base_amount:"String",
-		discount_amount:"String",
-		enough:"Boolean",
-		from_program:"String",
-		group_id:"ID",
-		is_extension:"Boolean",
-		months:"Float",
-		paid_until:"DateTime",
-		shortfall:"String",
-		sub_hash:"String",
-		to_convert:"String"
-	},
-	EduRefundPreview:{
-		minutes_paid:"Int",
-		minutes_used:"Int",
-		reason:"String",
-		refund:"String",
-		to_share:"Boolean",
-		withheld:"String"
-	},
-	EduReturnBalance:{
-		available:"String",
-		refunds:"String",
-		subscriptions:"Int",
-		total:"String"
-	},
-	EduScheduleSlot:{
-		assignment_id:"ID",
-		hourly_rate:"String",
-		minutes:"Int",
-		time:"String",
-		weekday:"Int"
-	},
-	EduSection:{
-		archived:"Boolean",
-		id:"ID",
-		levels:"EduLevel",
-		sort_order:"Int",
-		title:"String"
-	},
-	EduSettlementEntry:{
-		amount:"String",
-		at:"DateTime",
-		contribution_id:"ID",
-		id:"String",
-		kind:"EduSettlementEntryKind",
-		payment_hash:"String",
-		return_id:"ID",
-		status:"EduSettlementEntryStatus",
-		title:"String"
-	},
-	EduShareReturnDocument:{
-		document:"DocumentAggregate",
-		kind:"EduShareReturnDocumentKind"
-	},
-	EduTeacher:{
-		about:"String",
-		approved_at:"DateTime",
-		assignments_active:"Float",
-		assignments_total:"Float",
-		avatar_url:"String",
-		contract_number:"String",
-		contract_status:"EduContractStatus",
-		display_name:"String",
-		hourly_rate:"String",
-		pending_approvals:"String",
-		signed_at:"DateTime",
-		username:"String"
-	},
-	EduTeacherContract:{
-		approved_at:"DateTime",
-		contract_hash:"String",
-		contract_number:"String",
-		decline_reason:"String",
-		hourly_rate:"String",
-		signed_at:"DateTime",
-		status:"EduContractStatus"
-	},
-	EduTeacherOption:{
-		contract_number:"String",
-		display_name:"String",
-		signed_at:"DateTime",
-		username:"String"
-	},
-	EduTeacherProfile:{
-		about:"String",
-		hourly_rate:"String",
-		rate_locked:"Boolean"
-	},
-	EduTeacherSettlement:{
-		accepted_total:"String",
-		available:"String",
-		last_accepted_at:"DateTime",
-		program_share:"String"
 	},
 	EmailVerificationRequestDTO:{
 		cooldown_seconds:"Int",
@@ -5989,12 +3341,6 @@ export const ReturnTypes: Record<string,any> = {
 		updated_at:"DateTime",
 		username:"String",
 		username_certificate:"UserCertificateUnion"
-	},
-	GenerateCapitalRegistrationDocumentsOutputDTO:{
-		blagorost_agreement:"GeneratedDocument",
-		generation_contract:"GeneratedDocument",
-		generator_offer:"GeneratedDocument",
-		storage_agreement:"GeneratedDocument"
 	},
 	GenerateRegistrationDocumentsOutput:{
 		account_type:"AccountType",
@@ -6363,6 +3709,15 @@ export const ReturnTypes: Record<string,any> = {
 		addParticipant:"Account",
 		addPaymentMethod:"PaymentMethod",
 		addTrustedAccount:"Branch",
+		aiAssistantConfirmAction:"AiMessage",
+		aiAssistantCreateSession:"AiSession",
+		aiAssistantDeleteSession:"Boolean",
+		aiAssistantDeleteUserMemory:"Boolean",
+		aiAssistantInvokeMention:"AiMessage",
+		aiAssistantSendMessage:"AiMessage",
+		aiAssistantTestConnection:"AiTestConnectionResult",
+		aiAssistantTranscribeVoice:"AiVoiceTranscription",
+		aiAssistantUpdateConfig:"AiAdminConfig",
 		applyDocumentApprovalsSeed:"DocumentApprovalSeedResult",
 		approveModeration:"ApproveModerationResultDTO",
 		approveVerification:"VerificationReview",
@@ -6374,112 +3729,16 @@ export const ReturnTypes: Record<string,any> = {
 		billingConvert:"BillingResult",
 		billingPay:"BillingResult",
 		cancelMembershipExit:"Boolean",
-		capitalAddAuthor:"CapitalProject",
-		capitalAddFavorite:"CapitalFavorite",
-		capitalAddWorklog:"CapitalTimeEntry",
-		capitalAllocateFunds:"Transaction",
-		capitalApproveCommit:"CapitalCommit",
-		capitalArchiveComponentMetric:"CapitalComponentMetric",
-		capitalCalculateVotes:"CapitalSegment",
-		capitalCloseProject:"CapitalProject",
-		capitalCompleteProcessStep:"ProcessInstance",
-		capitalCompleteRegistration:"Transaction",
-		capitalCompleteVoting:"Transaction",
-		capitalConvertSegment:"CapitalSegment",
-		capitalCreateCommit:"CapitalCommit",
-		capitalCreateComponentMetric:"CapitalComponentMetric",
-		capitalCreateCycle:"CapitalCycle",
-		capitalCreateDebt:"Transaction",
-		capitalCreateExpense:"Transaction",
-		capitalCreateIssue:"CapitalIssue",
-		capitalCreateLocalProject:"CapitalProject",
-		capitalCreateProcessTemplate:"ProcessTemplate",
-		capitalCreateProgramExpense:"Transaction",
-		capitalCreateProgramInvest:"Transaction",
-		capitalCreateProgramProperty:"Transaction",
-		capitalCreateProject:"Transaction",
-		capitalCreateProjectInvest:"Transaction",
-		capitalCreateProjectProperty:"Transaction",
-		capitalCreateStory:"CapitalStory",
-		capitalDeallocateFunds:"Transaction",
-		capitalDeclineCommit:"CapitalCommit",
-		capitalDeleteIssue:"Boolean",
-		capitalDeleteProcessTemplate:"Boolean",
-		capitalDeleteProject:"Transaction",
-		capitalDeleteStory:"Boolean",
-		capitalEditContributor:"CapitalContributor",
-		capitalEditProject:"Transaction",
-		capitalFinalizeProject:"CapitalProject",
-		capitalFundProgram:"Transaction",
-		capitalGenerateCapitalizationAgreement:"GeneratedDocument",
-		capitalGenerateCapitalizationMoneyInvestStatement:"GeneratedDocument",
-		capitalGenerateCapitalizationPropertyInvestAct:"GeneratedDocument",
-		capitalGenerateCapitalizationPropertyInvestDecision:"GeneratedDocument",
-		capitalGenerateCapitalizationPropertyInvestStatement:"GeneratedDocument",
-		capitalGenerateCapitalizationToMainWalletConvertStatement:"GeneratedDocument",
-		capitalGenerateComponentGenerationContract:"GeneratedDocument",
-		capitalGenerateExpenseDecision:"GeneratedDocument",
-		capitalGenerateExpenseStatement:"GeneratedDocument",
-		capitalGenerateGenerationContract:"GeneratedDocument",
-		capitalGenerateGenerationConvertStatement:"GeneratedDocument",
-		capitalGenerateGenerationMoneyInvestStatement:"GeneratedDocument",
-		capitalGenerateGenerationPropertyInvestAct:"GeneratedDocument",
-		capitalGenerateGenerationPropertyInvestDecision:"GeneratedDocument",
-		capitalGenerateGenerationPropertyInvestStatement:"GeneratedDocument",
-		capitalGenerateGetLoanDecision:"GeneratedDocument",
-		capitalGenerateGetLoanStatement:"GeneratedDocument",
-		capitalGenerateProgramMoneyInvestStatement:"GeneratedDocument",
-		capitalGenerateProjectGenerationContract:"GeneratedDocument",
-		capitalGenerateRegistrationDocuments:"GenerateCapitalRegistrationDocumentsOutputDTO",
-		capitalGenerateResultContributionAct:"GeneratedDocument",
-		capitalGenerateResultContributionDecision:"GeneratedDocument",
-		capitalGenerateResultContributionStatement:"GeneratedDocument",
-		capitalImportContributor:"Transaction",
-		capitalLogMetricContribution:"CapitalMetricContribution",
-		capitalMakeClearance:"Transaction",
-		capitalMoveIssueToComponent:"CapitalIssue",
-		capitalOpenProject:"CapitalProject",
-		capitalPauseTimer:"CapitalTimerSession",
-		capitalPushResult:"CapitalSegment",
-		capitalRefreshProgram:"Transaction",
-		capitalRefreshSegment:"CapitalSegment",
-		capitalRegisterContributor:"Transaction",
-		capitalRemoveFavorite:"CapitalFavorite",
-		capitalRestoreContentRevision:"CapitalContentRevisionSummary",
-		capitalResumeTimer:"CapitalTimerSession",
-		capitalSetConfig:"Transaction",
-		capitalSetIssueMetricBindings:"CapitalIssueMetricBinding",
-		capitalSetMaster:"Transaction",
-		capitalSetPlan:"CapitalProject",
-		capitalSetProjectDevelopmentRepositoryUrl:"CapitalProject",
-		capitalSetProjectPriority:"CapitalProject",
-		capitalSignActAsChairman:"CapitalSegment",
-		capitalSignActAsContributor:"CapitalSegment",
-		capitalSignProgramPropertyAct:"Transaction",
-		capitalStartProcess:"ProcessInstance",
-		capitalStartProject:"CapitalProject",
-		capitalStartTimer:"CapitalTimerSession",
-		capitalStartVoting:"Transaction",
-		capitalStopProject:"CapitalProject",
-		capitalStopTimer:"CapitalTimeEntry",
-		capitalSubmitVote:"Transaction",
-		capitalTopupProgramExpensePool:"Transaction",
-		capitalTransferShare:"CapitalShareTransferState",
-		capitalUpdateComponentMetric:"CapitalComponentMetric",
-		capitalUpdateIssue:"CapitalIssue",
-		capitalUpdateMeasure:"CapitalMeasure",
-		capitalUpdateProcessTemplate:"ProcessTemplate",
-		capitalUpdateStory:"CapitalStory",
 		chairmanConfirmApprove:"Approval",
 		chairmanDeclineApprove:"Approval",
 		changeProviderHostingPlan:"ChangeHostingPlanResult",
 		changeProviderTariff:"ChangeProviderTariffResult",
-		completeCapitalOnboardingStep:"CapitalOnboardingState",
 		completeChairmanAgendaStep:"ChairmanOnboardingState",
 		completeChairmanGeneralMeetStep:"ChairmanOnboardingState",
 		completeCooperativeOnboarding:"Settings",
 		completeExtensionOnboardingStep:"ExtensionOnboardingState",
 		confirmAgreement:"Transaction",
+		confirmDataExport:"DataExportJob",
 		confirmEmailVerification:"Boolean",
 		confirmMembershipExit:"MembershipExitResult",
 		createAgendaComment:"AgendaComment",
@@ -6501,6 +3760,7 @@ export const ReturnTypes: Record<string,any> = {
 		deleteAgendaComment:"Boolean",
 		deleteBranch:"Boolean",
 		deleteBranchWhitelist:"Branch",
+		deleteDataExportJob:"DataExportJob",
 		deleteExpenseCounterparty:"Boolean",
 		deleteExpensePlan:"Boolean",
 		deletePaymentMethod:"Boolean",
@@ -6508,59 +3768,6 @@ export const ReturnTypes: Record<string,any> = {
 		deleteTrustedAccount:"Branch",
 		disableTwoFactor:"Boolean",
 		editBranch:"Branch",
-		edubridgeAddLearner:"EduLearner",
-		edubridgeArchiveLevel:"EduLevel",
-		edubridgeArchiveSection:"EduSection",
-		edubridgeCancelEnrollment:"EduEnrollment",
-		edubridgeCancelGroupUnderfilled:"Int",
-		edubridgeCancelLesson:"EduLesson",
-		edubridgeCheckConnector:"EduConnectorBinding",
-		edubridgeCloseAssignment:"EduAssignment",
-		edubridgeCloseContribution:"EduContribution",
-		edubridgeConvertStatement:"GeneratedDocument",
-		edubridgeCreateAssignment:"EduAssignment",
-		edubridgeCreateCourse:"EduCourse",
-		edubridgeCreateExpense:"String",
-		edubridgeCreateGroup:"EduGroup",
-		edubridgeDeleteCourse:"Boolean",
-		edubridgeFinishGroup:"EduGroup",
-		edubridgeGuaranteeStatement:"GeneratedDocument",
-		edubridgeHoldContribution:"EduContribution",
-		edubridgeMarkLearnerRemoved:"EduLearnerAccount",
-		edubridgeMoveLesson:"EduLesson",
-		edubridgePlanLesson:"EduLesson",
-		edubridgeRemoveLearner:"Boolean",
-		edubridgeReorderLevels:"EduSection",
-		edubridgeReorderSections:"EduSection",
-		edubridgeReportLesson:"EduLesson",
-		edubridgeRequestShareReturn:"EduTeacherSettlement",
-		edubridgeRetryEnrollmentClose:"EduEnrollment",
-		edubridgeRetryTask:"EduAccessTask",
-		edubridgeReworkContribution:"EduContribution",
-		edubridgeRidAct:"GeneratedDocument",
-		edubridgeRidStatement:"GeneratedDocument",
-		edubridgeRidStorageAct:"GeneratedDocument",
-		edubridgeSaveLevel:"EduLevel",
-		edubridgeSaveSection:"EduSection",
-		edubridgeSaveTeacherProfile:"EduTeacherProfile",
-		edubridgeSetAssignmentRate:"EduAssignment",
-		edubridgeSetConnectorCredentials:"EduConnectorBinding",
-		edubridgeSetConnectorEnabled:"EduConnectorBinding",
-		edubridgeSetCourseStatus:"EduCourse",
-		edubridgeSetEconomySettings:"EduEconomySettings",
-		edubridgeSetGroupSchedule:"EduGroup",
-		edubridgeSetTeacherRate:"String",
-		edubridgeShareWithdrawStatement:"GeneratedDocument",
-		edubridgeSignAct:"EduContribution",
-		edubridgeSignContract:"EduTeacherContract",
-		edubridgeSignOffer:"EduOnboardingState",
-		edubridgeSubmitContribution:"EduContribution",
-		edubridgeSubmitGuaranteeClaim:"EduGuaranteeClaim",
-		edubridgeSubscribe:"EduEnrollment",
-		edubridgeTerminateContract:"EduTeacherContract",
-		edubridgeUpdateCourse:"EduCourse",
-		edubridgeUpdateGroup:"EduGroup",
-		edubridgeUpdateLearner:"EduLearner",
 		enrollTwoFactor:"TwoFactorEnrollment",
 		generateAnnualGeneralMeetAgendaDocument:"GeneratedDocument",
 		generateAnnualGeneralMeetDecisionDocument:"GeneratedDocument",
@@ -6592,6 +3799,7 @@ export const ReturnTypes: Record<string,any> = {
 		initSystem:"SystemInfo",
 		installExtension:"Extension",
 		installSystem:"SystemInfo",
+		issueDataExportDownloadToken:"DataExportDownloadToken",
 		issueMyPublisherToken:"CreatePublisherTokenResultDTO",
 		login:"RegisteredAccount",
 		logout:"Boolean",
@@ -6619,9 +3827,11 @@ export const ReturnTypes: Record<string,any> = {
 		reportNotMe:"RevokedSessionsResult",
 		reportsEditFund:"ReportsFund",
 		requestCooperativeEndorsement:"Boolean",
+		requestDataExportChallenge:"DataExportChallenge",
 		requestEmailVerification:"EmailVerificationRequestDTO",
 		requestForceRecoveryConsent:"Boolean",
 		requestTankTopup:"Boolean",
+		resendDataExportChallengeCode:"DataExportChallenge",
 		resendNotification:"Notification",
 		resetKey:"Boolean",
 		resetParticipantTwoFactor:"Boolean",
@@ -6634,10 +3844,16 @@ export const ReturnTypes: Record<string,any> = {
 		revokeParticipantKey:"RevokeKeyResult",
 		revokeRole:"AssignableRole",
 		revokeSession:"Boolean",
-		saveCapitalProgramDocDataHash:"CapitalOnboardingState",
 		saveCatalogAppSettings:"CatalogAppSettings",
 		saveMyPassport:"Account",
 		saveReportDraft:"ReportDraft",
+		sberpollCompleteOAuth:"SberpollStatus",
+		sberpollConfigureCredentials:"SberpollStatus",
+		sberpollCreateOAuthUrl:"SberpollOAuthUrl",
+		sberpollResolveUnmatchedTransaction:"SberpollUnmatchedTransaction",
+		sberpollTestConnection:"SberpollTestConnectionResult",
+		sberpollTriggerSync:"SberpollSyncResult",
+		sberpollUploadCertificate:"SberpollStatus",
 		selectBranch:"Boolean",
 		selectProviderTariff:"SelectProviderTariffResult",
 		sendAgreement:"Transaction",
@@ -6676,14 +3892,7 @@ export const ReturnTypes: Record<string,any> = {
 		verifyEmail:"Boolean",
 		verifyParticipantOnsite:"ParticipantVerification",
 		voteOnAnnualGeneralMeet:"MeetAggregate",
-		walmoveWallets:"Ledger2AdjustmentResult",
-		sberpollConfigureCredentials:"SberpollStatus",
-		sberpollCreateOAuthUrl:"SberpollOAuthUrl",
-		sberpollCompleteOAuth:"SberpollStatus",
-		sberpollResolveUnmatchedTransaction:"SberpollUnmatchedTransaction",
-		sberpollTestConnection:"SberpollTestConnectionResult",
-		sberpollTriggerSync:"SberpollSyncResult",
-		sberpollUploadCertificate:"SberpollStatus",
+		walmoveWallets:"Ledger2AdjustmentResult"
 	},
 	NodeSyncState:{
 		catch_up_blocks_per_second:"Float",
@@ -6824,132 +4033,6 @@ export const ReturnTypes: Record<string,any> = {
 		totalCount:"Int",
 		totalPages:"Int"
 	},
-	PaginatedCapitalCandidatesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalCandidate",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalCommitsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalCommit",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalContributionsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalContribution",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalContributorsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalContributor",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalCyclesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalCycle",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalDebtsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalDebt",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalExpensesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalExpense",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalInvestsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalInvest",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalIssuesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalIssue",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalLogsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalLog",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalMetricContributionsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalMetricContribution",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalProgramExpensesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalProgramExpense",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalProgramPropertiesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalProgramProperty",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalProjectsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalProject",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalResultsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalResult",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalSegmentsPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalSegment",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalShareTransfersPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalShareTransfer",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalStoriesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalStory",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalTimeEntriesByIssuesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalTimeEntriesByIssues",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalTimeEntriesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalTimeEntry",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedCapitalVotesPaginationResult:{
-		currentPage:"Int",
-		items:"CapitalVote",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
 	PaginatedChairmanApprovalsPaginationResult:{
 		currentPage:"Int",
 		items:"Approval",
@@ -6962,27 +4045,15 @@ export const ReturnTypes: Record<string,any> = {
 		totalCount:"Int",
 		totalPages:"Int"
 	},
+	PaginatedDataExportJobsPaginationResult:{
+		currentPage:"Int",
+		items:"DataExportJob",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
 	PaginatedDeltasPaginationResult:{
 		currentPage:"Int",
 		items:"Delta",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedEduCatalogCoursesPaginationResult:{
-		currentPage:"Int",
-		items:"EduCatalogCourse",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedEduCoursesPaginationResult:{
-		currentPage:"Int",
-		items:"EduCourse",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	PaginatedEduExpensesPaginationResult:{
-		currentPage:"Int",
-		items:"EduExpense",
 		totalCount:"Int",
 		totalPages:"Int"
 	},
@@ -7007,6 +4078,12 @@ export const ReturnTypes: Record<string,any> = {
 	PaginatedPowersOfAttorneyPaginationResult:{
 		currentPage:"Int",
 		items:"PowerOfAttorney",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
+	PaginatedSberpollUnmatchedTransactions:{
+		currentPage:"Int",
+		items:"SberpollUnmatchedTransaction",
 		totalCount:"Int",
 		totalPages:"Int"
 	},
@@ -7228,41 +4305,6 @@ export const ReturnTypes: Record<string,any> = {
 		primary_key:"String",
 		table:"String"
 	},
-	ProcessEdge:{
-		id:"String",
-		source:"String",
-		target:"String"
-	},
-	ProcessInstance:{
-		completed_at:"DateTime",
-		coopname:"String",
-		cycle:"Int",
-		id:"String",
-		project_hash:"String",
-		started_at:"DateTime",
-		started_by:"String",
-		status:"ProcessInstanceStatus",
-		step_states:"ProcessStepState",
-		template_id:"String"
-	},
-	ProcessStepPosition:{
-		x:"Float",
-		y:"Float"
-	},
-	ProcessStepState:{
-		completed_at:"DateTime",
-		issue_hash:"String",
-		status:"ProcessStepStatus",
-		step_id:"String"
-	},
-	ProcessStepTemplate:{
-		description:"String",
-		estimate:"Float",
-		id:"String",
-		is_start:"Boolean",
-		position:"ProcessStepPosition",
-		title:"String"
-	},
 	ProcessSummary:{
 		amount:"String",
 		coopname:"String",
@@ -7278,19 +4320,6 @@ export const ReturnTypes: Record<string,any> = {
 		items:"ProcessSummary",
 		totalCount:"Int",
 		totalPages:"Int"
-	},
-	ProcessTemplate:{
-		coopname:"String",
-		created_at:"DateTime",
-		created_by:"String",
-		description:"String",
-		edges:"ProcessEdge",
-		id:"String",
-		project_hash:"String",
-		status:"ProcessTemplateStatus",
-		steps:"ProcessStepTemplate",
-		title:"String",
-		updated_at:"DateTime"
 	},
 	ProcessView:{
 		actions:"ProcessAction",
@@ -7456,6 +4485,14 @@ export const ReturnTypes: Record<string,any> = {
 	Query:{
 		agreementTemplates:"AgreementTemplate",
 		agreements:"PaginatedAgreementsPaginationResult",
+		aiAssistantAccess:"AiAssistantAccess",
+		aiAssistantAdminConfig:"AiAdminConfig",
+		aiAssistantAdminUserMessages:"AiMessage",
+		aiAssistantAnalytics:"AiUsageSummary",
+		aiAssistantListModels:"AiProviderModel",
+		aiAssistantMessages:"AiMessage",
+		aiAssistantSessions:"AiSession",
+		aiAssistantUserMemories:"AiUserMemory",
 		appsCatalogPackageAbout:"CatalogAppAbout",
 		appsCatalogPendingModerations:"ModerationRequestDTO",
 		appsCatalogPublicUrl:"String",
@@ -7466,58 +4503,6 @@ export const ReturnTypes: Record<string,any> = {
 		auditDocumentReproducibility:"DocumentReproducibilityAudit",
 		buildInitialReportEdits:"BuildInitialReportEdits",
 		candidates:"PaginatedCandidatesPaginationResult",
-		capitalCandidates:"PaginatedCapitalCandidatesPaginationResult",
-		capitalCommit:"CapitalCommit",
-		capitalCommits:"PaginatedCapitalCommitsPaginationResult",
-		capitalComponentMetrics:"CapitalComponentMetric",
-		capitalContributions:"PaginatedCapitalContributionsPaginationResult",
-		capitalContributor:"CapitalContributor",
-		capitalContributors:"PaginatedCapitalContributorsPaginationResult",
-		capitalCycles:"PaginatedCapitalCyclesPaginationResult",
-		capitalDeallocationLimit:"CapitalDeallocationLimit",
-		capitalDebt:"CapitalDebt",
-		capitalDebts:"PaginatedCapitalDebtsPaginationResult",
-		capitalExpense:"CapitalExpense",
-		capitalExpenses:"PaginatedCapitalExpensesPaginationResult",
-		capitalFavorites:"CapitalFavorite",
-		capitalGetContentRevision:"CapitalContentRevision",
-		capitalGetContentRevisions:"CapitalContentRevisionSummary",
-		capitalGetOpenTimer:"CapitalTimerSession",
-		capitalGetProcessInstance:"ProcessInstance",
-		capitalGetProcessInstances:"ProcessInstance",
-		capitalGetProcessTemplate:"ProcessTemplate",
-		capitalGetProcessTemplates:"ProcessTemplate",
-		capitalInvest:"CapitalInvest",
-		capitalInvests:"PaginatedCapitalInvestsPaginationResult",
-		capitalIssue:"CapitalIssue",
-		capitalIssueMetricBindings:"CapitalIssueMetricBinding",
-		capitalIssues:"PaginatedCapitalIssuesPaginationResult",
-		capitalMeasures:"CapitalMeasure",
-		capitalMetricContributions:"PaginatedCapitalMetricContributionsPaginationResult",
-		capitalMetricSeries:"CapitalMetricSeries",
-		capitalMetricSuperposition:"CapitalMetricSuperposition",
-		capitalMetricSuperpositionHistory:"CapitalMetricSuperpositionHistory",
-		capitalMetricWave:"CapitalMetricWave",
-		capitalProgramExpense:"CapitalProgramExpense",
-		capitalProgramExpenses:"PaginatedCapitalProgramExpensesPaginationResult",
-		capitalProgramProperties:"PaginatedCapitalProgramPropertiesPaginationResult",
-		capitalProject:"CapitalProject",
-		capitalProjectWithRelations:"CapitalProject",
-		capitalProjects:"PaginatedCapitalProjectsPaginationResult",
-		capitalResult:"CapitalResult",
-		capitalResults:"PaginatedCapitalResultsPaginationResult",
-		capitalSegment:"CapitalSegment",
-		capitalSegments:"PaginatedCapitalSegmentsPaginationResult",
-		capitalShareTransferState:"CapitalShareTransferState",
-		capitalShareTransfers:"PaginatedCapitalShareTransfersPaginationResult",
-		capitalState:"CapitalState",
-		capitalStories:"PaginatedCapitalStoriesPaginationResult",
-		capitalStory:"CapitalStory",
-		capitalTimeEntries:"PaginatedCapitalTimeEntriesPaginationResult",
-		capitalTimeEntriesByIssues:"PaginatedCapitalTimeEntriesByIssuesPaginationResult",
-		capitalTimeStats:"CapitalTimeStats",
-		capitalVote:"CapitalVote",
-		capitalVotes:"PaginatedCapitalVotesPaginationResult",
 		catalogAppRights:"CatalogAppRights",
 		catalogAppSettings:"CatalogAppSettings",
 		chairmanApproval:"Approval",
@@ -7527,57 +4512,12 @@ export const ReturnTypes: Record<string,any> = {
 		checkReportReadiness:"ReportReadinessView",
 		cooperativeAgreements:"CoopAgreement",
 		cooperativePrograms:"CooperativeProgram",
+		dataExportConfig:"DataExportConfig",
+		dataExportJobs:"PaginatedDataExportJobsPaginationResult",
 		documentApprovalsSeedPlan:"DocumentApprovalSeedItem",
 		documentTemplateBlank:"DocumentTemplateBlank",
 		documentTemplates:"DocumentTemplate",
 		documentTemplatesAttention:"Int",
-		edubridgeAssignments:"EduAssignment",
-		edubridgeAttention:"EduAttention",
-		edubridgeCatalog:"PaginatedEduCatalogCoursesPaginationResult",
-		edubridgeCatalogCourse:"EduCatalogCourse",
-		edubridgeConnectors:"EduConnectorBinding",
-		edubridgeContributionBrief:"EduContributionBrief",
-		edubridgeContributionDocuments:"EduContributionDocument",
-		edubridgeContributions:"EduContribution",
-		edubridgeCourse:"EduCourse",
-		edubridgeCourseEconomy:"EduCourseEconomy",
-		edubridgeCourseFeePreview:"EduCourseFee",
-		edubridgeCourseGroups:"EduGroup",
-		edubridgeCourses:"PaginatedEduCoursesPaginationResult",
-		edubridgeEconomySettings:"EduEconomySettings",
-		edubridgeExpenses:"PaginatedEduExpensesPaginationResult",
-		edubridgeGroupLessons:"EduLesson",
-		edubridgeLessonCalendar:"EduLesson",
-		edubridgeMemberCard:"EduMemberCard",
-		edubridgeMembers:"EduMemberRow",
-		edubridgeMyAssignments:"EduAssignment",
-		edubridgeMyContract:"EduTeacherContract",
-		edubridgeMyContractDocument:"DocumentAggregate",
-		edubridgeMyContributionDocuments:"EduContributionDocument",
-		edubridgeMyContributions:"EduContribution",
-		edubridgeMyEnrollments:"EduEnrollment",
-		edubridgeMyGuaranteeClaimDocument:"DocumentAggregate",
-		edubridgeMyGuarantees:"EduGuaranteeState",
-		edubridgeMyLearners:"EduLearner",
-		edubridgeMyLessons:"EduLesson",
-		edubridgeMySettlement:"EduTeacherSettlement",
-		edubridgeMySettlementJournal:"EduSettlementEntry",
-		edubridgeMyShareReturnDocuments:"EduShareReturnDocument",
-		edubridgeMyTeacherProfile:"EduTeacherProfile",
-		edubridgeMyTeachingGroups:"EduGroup",
-		edubridgeOnboardingState:"EduOnboardingState",
-		edubridgeOpenGroups:"EduGroup",
-		edubridgePlatformCourses:"EduPlatformCourse",
-		edubridgeProgramFund:"EduProgramFund",
-		edubridgeQueue:"EduAccessTask",
-		edubridgeQuote:"EduQuote",
-		edubridgeRefundPreview:"EduRefundPreview",
-		edubridgeReturnBalance:"EduReturnBalance",
-		edubridgeSections:"EduSection",
-		edubridgeTeacherApprovals:"EduApproval",
-		edubridgeTeacherContractDocument:"DocumentAggregate",
-		edubridgeTeacherOptions:"EduTeacherOption",
-		edubridgeTeachers:"EduTeacher",
 		expenseAdvancesByCooperative:"PaginatedExpenseAdvancesPaginationResult",
 		expenseCounterparties:"ExpenseCounterparty",
 		expenseCounterpartyForm:"ExpenseCounterpartyForm",
@@ -7603,9 +4543,6 @@ export const ReturnTypes: Record<string,any> = {
 		getBranches:"Branch",
 		getCandidateIntake:"CandidateIntake",
 		getCapabilitySets:"CapabilitySet",
-		getCapitalIssueLogs:"PaginatedCapitalLogsPaginationResult",
-		getCapitalOnboardingState:"CapitalOnboardingState",
-		getCapitalProjectLogs:"PaginatedCapitalLogsPaginationResult",
 		getChairmanOnboardingState:"ChairmanOnboardingState",
 		getCoopPrices:"CoopPrice",
 		getCooperativeCharter:"CooperativeCharter",
@@ -7698,14 +4635,14 @@ export const ReturnTypes: Record<string,any> = {
 		reportsProcessContent:"ProcessContent",
 		reportsProcesses:"ProcessSummaryPaginationResult",
 		reportsSubjects:"ReportsSubject",
+		sberpollStatus:"SberpollStatus",
+		sberpollUnmatchedTransactions:"PaginatedSberpollUnmatchedTransactions",
 		searchDocuments:"SearchResult",
 		searchPrivateAccounts:"PrivateAccountSearchResult",
 		suggestAddress:"AddressSuggestion",
 		validateReportEdits:"FieldError",
 		verificationReviewPhotos:"VerificationReviewPhoto",
-		verificationReviews:"VerificationReview",
-		sberpollStatus:"SberpollStatus",
-		sberpollUnmatchedTransactions:"PaginatedSberpollUnmatchedTransactions",
+		verificationReviews:"VerificationReview"
 	},
 	Question:{
 		context:"String",
@@ -7955,6 +4892,81 @@ export const ReturnTypes: Record<string,any> = {
 		access:"RolePermissionAccess",
 		title:"String"
 	},
+	SberpollOAuthUrl:{
+		authorizeUrl:"String",
+		redirectUri:"String"
+	},
+	SberpollStatus:{
+		accessTokenExpiresAt:"DateTime",
+		accountNumber:"String",
+		certificateAlertLevel:"SberpollCertificateAlertLevel",
+		certificateSubjectCn:"String",
+		clientSecretRotatedAt:"DateTime",
+		configured:"Boolean",
+		consecutiveFailures:"Int",
+		env:"SberEnvironment",
+		hasAccessToken:"Boolean",
+		hasCertificate:"Boolean",
+		hasClientId:"Boolean",
+		hasClientSecret:"Boolean",
+		hasExcessiveScopes:"Boolean",
+		hasRefreshToken:"Boolean",
+		lastErrorAt:"DateTime",
+		lastErrorCode:"String",
+		lastFullReconcileDate:"String",
+		lastSuccessAt:"DateTime",
+		lastSyncCreditProcessed:"Int",
+		lastSyncDebitSkipped:"Int",
+		lastSyncDuplicateCount:"Int",
+		lastSyncMatchedCount:"Int",
+		lastSyncMode:"String",
+		lastSyncPagesFetched:"Int",
+		lastSyncStatementDate:"String",
+		lastSyncTransactionsSeen:"Int",
+		lastSyncUnmatchedCount:"Int",
+		openUnmatchedCount:"Int",
+		p12ExpiresAt:"DateTime",
+		pollIntervalMinutes:"Int",
+		refreshTokenExpiresAt:"DateTime",
+		tokenScope:"String"
+	},
+	SberpollSyncResult:{
+		creditProcessed:"Int",
+		debitSkippedCount:"Int",
+		duplicateCount:"Int",
+		matchedCount:"Int",
+		mode:"String",
+		pagesFetched:"Int",
+		skipped:"Boolean",
+		statementDate:"String",
+		transactionsSeen:"Int",
+		unmatchedCount:"Int"
+	},
+	SberpollTestConnectionResult:{
+		accountNumber:"String",
+		errorCode:"String",
+		message:"String",
+		ok:"Boolean",
+		transactionsSampleCount:"Int"
+	},
+	SberpollUnmatchedTransaction:{
+		accountNumber:"String",
+		amount:"Float",
+		candidatePaymentId:"String",
+		createdAt:"DateTime",
+		currency:"String",
+		extractedMarker:"String",
+		id:"String",
+		operationId:"String",
+		payerInn:"String",
+		payerName:"String",
+		paymentPurpose:"String",
+		reasonCode:"SberpollUnmatchedReasonCode",
+		resolvedAt:"DateTime",
+		resolvedBy:"String",
+		status:"SberpollUnmatchedStatus",
+		transactionDate:"DateTime"
+	},
 	SbpAccount:{
 		bank_name:"String",
 		phone:"String"
@@ -8032,6 +5044,7 @@ export const ReturnTypes: Record<string,any> = {
 		status:"SubscribePackageStatus"
 	},
 	Subscription:{
+		aiAssistantEvents:"AiStreamEvent",
 		chainChanges:"ChainChange",
 		nodeSyncState:"NodeSyncState",
 		walletEvents:"WalletChangedEvent"
@@ -8282,88 +5295,7 @@ export const ReturnTypes: Record<string,any> = {
 		snils:"String",
 		type:"ZeroReportSignerType"
 	},
-	ID: `scalar.ID` as const,
-	PaginatedSberpollUnmatchedTransactions:{
-		currentPage:"Int",
-		items:"SberpollUnmatchedTransaction",
-		totalCount:"Int",
-		totalPages:"Int"
-	},
-	SberpollOAuthUrl:{
-		authorizeUrl:"String",
-		redirectUri:"String"
-	},
-	SberpollStatus:{
-		accessTokenExpiresAt:"DateTime",
-		accountNumber:"String",
-		certificateAlertLevel:"SberpollCertificateAlertLevel",
-		certificateSubjectCn:"String",
-		clientSecretRotatedAt:"DateTime",
-		configured:"Boolean",
-		consecutiveFailures:"Int",
-		env:"SberEnvironment",
-		hasAccessToken:"Boolean",
-		hasCertificate:"Boolean",
-		hasClientId:"Boolean",
-		hasClientSecret:"Boolean",
-		hasExcessiveScopes:"Boolean",
-		hasRefreshToken:"Boolean",
-		lastErrorAt:"DateTime",
-		lastErrorCode:"String",
-		lastFullReconcileDate:"String",
-		lastSuccessAt:"DateTime",
-		lastSyncCreditProcessed:"Int",
-		lastSyncDebitSkipped:"Int",
-		lastSyncDuplicateCount:"Int",
-		lastSyncMatchedCount:"Int",
-		lastSyncMode:"String",
-		lastSyncPagesFetched:"Int",
-		lastSyncStatementDate:"String",
-		lastSyncTransactionsSeen:"Int",
-		lastSyncUnmatchedCount:"Int",
-		openUnmatchedCount:"Int",
-		p12ExpiresAt:"DateTime",
-		pollIntervalMinutes:"Int",
-		refreshTokenExpiresAt:"DateTime",
-		tokenScope:"String"
-	},
-	SberpollSyncResult:{
-		creditProcessed:"Int",
-		debitSkippedCount:"Int",
-		duplicateCount:"Int",
-		matchedCount:"Int",
-		mode:"String",
-		pagesFetched:"Int",
-		skipped:"Boolean",
-		statementDate:"String",
-		transactionsSeen:"Int",
-		unmatchedCount:"Int"
-	},
-	SberpollTestConnectionResult:{
-		accountNumber:"String",
-		errorCode:"String",
-		message:"String",
-		ok:"Boolean",
-		transactionsSampleCount:"Int"
-	},
-	SberpollUnmatchedTransaction:{
-		accountNumber:"String",
-		amount:"Float",
-		candidatePaymentId:"String",
-		createdAt:"DateTime",
-		currency:"String",
-		extractedMarker:"String",
-		id:"String",
-		operationId:"String",
-		payerInn:"String",
-		payerName:"String",
-		paymentPurpose:"String",
-		reasonCode:"SberpollUnmatchedReasonCode",
-		resolvedAt:"DateTime",
-		resolvedBy:"String",
-		status:"SberpollUnmatchedStatus",
-		transactionDate:"DateTime"
-	},
+	ID: `scalar.ID` as const
 }
 
 export const Ops = {

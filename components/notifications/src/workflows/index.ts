@@ -21,6 +21,7 @@ import { workflow as newDepositPaymentRequestWorkflow } from './new-deposit-paym
 import { workflow as resetKeyWorkflow } from './reset-key';
 import { workflow as newDeviceLoginWorkflow } from './new-device-login';
 import { workflow as loginEmailCodeWorkflow } from './login-email-code';
+import { workflow as dataExportVerificationCodeWorkflow } from './data-export-verification-code';
 import { workflow as securityEventWorkflow } from './security-event';
 import { workflow as inviteWorkflow } from './invite';
 import { workflow as emailVerificationWorkflow } from './email-verification';
@@ -118,6 +119,7 @@ export * as NewInitialPaymentRequest from './new-initial-payment-request';
 export * as NewDepositPaymentRequest from './new-deposit-payment-request';
 export * as ResetKey from './reset-key';
 export * as NewDeviceLogin from './new-device-login';
+export * as DataExportVerificationCode from './data-export-verification-code';
 export * as LoginEmailCode from './login-email-code';
 export * as SecurityEvent from './security-event';
 export * as Invite from './invite';
@@ -212,6 +214,7 @@ export const allWorkflows: WorkflowDefinition[] = [
   resetKeyWorkflow,
   newDeviceLoginWorkflow,
   loginEmailCodeWorkflow,
+  dataExportVerificationCodeWorkflow,
   securityEventWorkflow,
   inviteWorkflow,
   emailVerificationWorkflow,

@@ -34,6 +34,9 @@ export const SENSITIVE_LOG_KEY_PATTERNS: readonly string[] = [
   'p12',
   'pfx',
   'oauthstate',
+  'verificationcode',
+  'otpcode',
+  'downloadurl',
 ];
 
 /** true, если имя ключа похоже на секрет (substring-матч без учёта регистра). */

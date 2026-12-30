@@ -3,6 +3,7 @@ import { parseTrustProxy } from './trust-proxy';
 import { z } from 'zod';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { PLACEHOLDER_ENV_DEFAULTS } from './placeholder-env';
 
 // Файл настроек лежит в корне пакета, а глубина текущего файла зависит от
@@ -583,6 +584,28 @@ const envVarsSchema = z.object({
     .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1000).default(600000))
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
     .describe('Период пакетной отправки уведомлений членам совета о новых сообщениях в обсуждениях повестки, мс (по умолчанию 600000 — 10 минут)'),
+  // Экспорт реестров и подписанных документов кооператива (FF5-6).
+  DATA_EXPORT_STORAGE_DIR: z
+    .string()
+    .optional()
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Каталог временного хранения готовых архивов экспорта; пусто — os.tmpdir()/coop-data-exports'),
+  DATA_EXPORT_FILE_TTL_SECONDS: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(60).default(86400))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Срок хранения готового архива экспорта на диске, секунд (по умолчанию 86400 — 24 часа)'),
+  DATA_EXPORT_DOWNLOAD_TOKEN_TTL_SECONDS: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(30).max(600).default(120))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Срок действия одноразовой ссылки скачивания архива экспорта, секунд (по умолчанию 120)'),
+  DATA_EXPORT_MAX_ACTIVE_JOBS: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1).max(10).default(2))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Максимум одновременно активных заданий экспорта (в очереди или в работе) на кооператив'),
+  DATA_EXPORT_MAX_ARCHIVE_BYTES: z
+    .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1048576).default(10737418240))
+    // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
+    .describe('Предел размера одного архива экспорта в байтах (по умолчанию 10 ГБ)'),
 });
 
 const envInput = isSchemaGeneration ? { ...PLACEHOLDER_ENV_DEFAULTS, ...process.env } : process.env;
@@ -861,5 +884,12 @@ export default {
   },
   agenda_discussion: {
     notify_interval_ms: envVars.data.AGENDA_DISCUSSION_NOTIFY_INTERVAL_MS,
+  },
+  data_export: {
+    storage_dir: envVars.data.DATA_EXPORT_STORAGE_DIR?.trim() || path.join(os.tmpdir(), 'coop-data-exports'),
+    file_ttl_seconds: envVars.data.DATA_EXPORT_FILE_TTL_SECONDS,
+    download_token_ttl_seconds: envVars.data.DATA_EXPORT_DOWNLOAD_TOKEN_TTL_SECONDS,
+    max_active_jobs: envVars.data.DATA_EXPORT_MAX_ACTIVE_JOBS,
+    max_archive_bytes: envVars.data.DATA_EXPORT_MAX_ARCHIVE_BYTES,
   },
 };

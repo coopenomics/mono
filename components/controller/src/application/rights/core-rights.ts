@@ -161,6 +161,7 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         PaymentFile: ['upload'],
         Ledger: ['move'],
         System: ['manage'],
+        DataExport: ['manage'],
         NotificationJournal: ['resend'],
         PushSubscription: ['read'],
         // Страница управления доступом: назначение ролей приложений пайщикам.
