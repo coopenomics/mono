@@ -14,7 +14,7 @@ void intercoop::proposeresume(eosio::name coopname,
     [](uint8_t s) {
       return s == static_cast<uint8_t>(LinkStatus::PAUSED);
     },
-    "INTERCOOP_INVALID_LINK_STATUS: Возобновить можно только связь в статусе паузы (PAUSED)"
+    "Возобновить можно только связь в статусе паузы (PAUSED)"
   );
 
   Soviet::create_agenda(

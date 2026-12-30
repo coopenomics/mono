@@ -16,6 +16,6 @@ void intercoop::cfmsusp(eosio::name coopname,
              s == static_cast<uint8_t>(LinkStatus::PAUSED);
     },
     LinkStatus::SUSPENDED,
-    "INTERCOOP_INVALID_LINK_STATUS: Перевести в выход можно только активную, деградировавшую или приостановленную связь"
+    "Перевести в выход можно только активную, деградировавшую или приостановленную связь"
   );
 }

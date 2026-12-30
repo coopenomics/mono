@@ -94,14 +94,15 @@ inline void validate_governance_proposal(eosio::name coopname,
                                          const eosio::checksum256& edge_key,
                                          const document2& statement,
                                          bool (*status_allowed)(uint8_t),
-                                         const char* status_err_msg) {
+                                         const char* status_detail) {
   require_auth(coopname);
   require_active_coop(coopname);
   require_signed_document(statement);
 
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, edge_key);
-  eosio::check(status_allowed(it->status), status_err_msg);
+  eosio::check(status_allowed(it->status),
+               std::string("INTERCOOP_INVALID_LINK_STATUS: ") + status_detail);
 }
 
 /// Общий коллбэк Совета для смены статуса ребра (cfmpause / cfmresume / cfmsusp).
@@ -110,14 +111,15 @@ inline void confirm_governance_status(eosio::name coopname,
                                       const document2& authorization,
                                       bool (*status_allowed)(uint8_t),
                                       LinkStatus target_status,
-                                      const char* status_err_msg) {
+                                      const char* status_detail) {
   require_auth(_soviet);
   eosio::check(!is_empty_document(authorization),
                "INTERCOOP_DOCUMENT_REQUIRED: Отсутствует протокол решения совета");
 
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, edge_key);
-  eosio::check(status_allowed(it->status), status_err_msg);
+  eosio::check(status_allowed(it->status),
+               std::string("INTERCOOP_INVALID_LINK_STATUS: ") + status_detail);
 
   links.modify(it, RamPayer::of(links, coopname), [&](auto& l) {
     l.status = static_cast<uint8_t>(target_status);

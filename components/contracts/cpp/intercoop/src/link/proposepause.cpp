@@ -15,7 +15,7 @@ void intercoop::proposepause(eosio::name coopname,
       return s == static_cast<uint8_t>(LinkStatus::ACTIVE) ||
              s == static_cast<uint8_t>(LinkStatus::DEGRADED);
     },
-    "INTERCOOP_INVALID_LINK_STATUS: Приостановить можно только активную или деградировавшую связь"
+    "Приостановить можно только активную или деградировавшую связь"
   );
 
   Soviet::create_agenda(

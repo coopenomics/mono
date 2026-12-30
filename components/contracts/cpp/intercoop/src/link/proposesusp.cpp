@@ -16,7 +16,7 @@ void intercoop::proposesusp(eosio::name coopname,
              s == static_cast<uint8_t>(LinkStatus::DEGRADED) ||
              s == static_cast<uint8_t>(LinkStatus::PAUSED);
     },
-    "INTERCOOP_INVALID_LINK_STATUS: Выйти можно только из активной, деградировавшей или приостановленной связи"
+    "Выйти можно только из активной, деградировавшей или приостановленной связи"
   );
 
   Soviet::create_agenda(

@@ -14,6 +14,6 @@ void intercoop::cfmresume(eosio::name coopname,
       return s == static_cast<uint8_t>(LinkStatus::PAUSED);
     },
     LinkStatus::ACTIVE,
-    "INTERCOOP_INVALID_LINK_STATUS: Возобновить можно только связь в статусе паузы (PAUSED)"
+    "Возобновить можно только связь в статусе паузы (PAUSED)"
   );
 }

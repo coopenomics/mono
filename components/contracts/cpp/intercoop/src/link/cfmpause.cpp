@@ -15,6 +15,6 @@ void intercoop::cfmpause(eosio::name coopname,
              s == static_cast<uint8_t>(LinkStatus::DEGRADED);
     },
     LinkStatus::PAUSED,
-    "INTERCOOP_INVALID_LINK_STATUS: Перевести в паузу можно только активную или деградировавшую связь"
+    "Перевести в паузу можно только активную или деградировавшую связь"
   );
 }
