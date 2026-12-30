@@ -172,10 +172,10 @@ type AutoboardQuorum {
   """
   delegated_count: Int!
 
-  """Голоса, которые придут вслед за ведомыми, по каждому ведомому"""
+  """Голоса, которые добавляются вслед за ведомыми, по каждому ведомому"""
   follow_groups: [AutoboardFollowGroup!]!
 
-  """Сколько голосов «за» нужно по правилу совета"""
+  """Сколько голосов «за» требуется по правилу совета"""
   required_count: Int!
 
   """Состав совета"""
@@ -245,6 +245,30 @@ type AutoboardDecisionType {
   my_authorize: Boolean!
 }
 
+"""Тип предварительного одобрения председателя в реестре автоматизации"""
+type AutoboardApprovalType {
+  """Тип одобрения в контракте soviet"""
+  type: String!
+
+  """Название одобрения"""
+  title: String!
+
+  """Описание одобрения"""
+  description: String!
+
+  """Контракт-инициатор одобрения"""
+  callback_contract: String!
+
+  """Действие обратного вызова при одобрении"""
+  callback_action_approve: String!
+
+  """Состояние автоматизации председателем"""
+  chairman: AutoboardChairmanDelegation!
+
+  """Председатель делегировал роботу это одобрение"""
+  my_approve: Boolean!
+}
+
 """Член совета кооператива"""
 type AutoboardCouncilMember {
   """Учётное имя"""
@@ -271,7 +295,7 @@ type AutoboardCouncil {
   """Председатель совета"""
   chairman: String
 
-  """Сколько голосов «за» нужно по правилу совета"""
+  """Сколько голосов «за» требуется по правилу совета"""
   required_votes: Int!
 
   """Состав совета"""
@@ -367,6 +391,53 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""Запись журнала автоматического одобрения председателя"""
+type AutoboardApproval {
+  id: String!
+  coopname: String!
+
+  """Хэш одобрения в контракте soviet"""
+  approval_hash: String!
+
+  """Тип одобрения (soviet::createapprv)"""
+  approval_type: String!
+
+  """Пайщик-инициатор запроса одобрения"""
+  username: String!
+
+  """Контракт обратного вызова"""
+  callback_contract: String!
+
+  """Действие обратного вызова при подтверждении"""
+  callback_action_approve: String!
+
+  """Текущий этап обработки роботом"""
+  stage: AutoboardApprovalStage!
+
+  """Идентификатор транзакции подтверждения в цепи"""
+  tx_hash: String
+
+  """Текст последней ошибки, если проход не удался"""
+  last_error: String
+
+  """Количество неудачных попыток"""
+  attempts: Int!
+
+  """Время следующей попытки"""
+  next_attempt_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+"""Этап прохождения предварительного одобрения председателя через робота"""
+enum AutoboardApprovalStage {
+  NEW
+  AWAITING_CHAIRMAN
+  EXECUTED
+  CLOSED
+  FAILED
+}
+
 """Состояние ключа робота у члена совета"""
 type AutoboardKeyStatus {
   """Член совета"""
@@ -406,11 +477,31 @@ type AutoboardPaginatedDecisions {
   currentPage: Int!
 }
 
+"""Страница списка"""
+type AutoboardPaginatedApprovals {
+  """Записи страницы"""
+  items: [AutoboardApproval!]!
+
+  """Всего записей"""
+  totalCount: Int!
+
+  """Всего страниц"""
+  totalPages: Int!
+
+  """Номер страницы"""
+  currentPage: Int!
+}
+
 type Query {
   """
   Реестр действий автоматизации: кто и что делегировал роботу по каждому типу решения и достигнут ли кворум робота
   """
   autoboardRegistry: [AutoboardDecisionType!]!
+
+  """
+  Реестр предварительных одобрений председателя, доступных для автоматизации роботом
+  """
+  autoboardApprovalRegistry: [AutoboardApprovalType!]!
 
   """Совет кооператива: идентификатор, председатель, состав и порог голосов"""
   autoboardCouncil: AutoboardCouncil!
@@ -423,6 +514,11 @@ type Query {
 
   """Журнал решений робота: этапы, голоса, транзакции и ошибки"""
   autoboardJournal(options: PaginationInput): AutoboardPaginatedDecisions!
+
+  """
+  Журнал автоматических одобрений председателя: этапы, транзакции и ошибки
+  """
+  autoboardApprovalJournal(options: PaginationInput): AutoboardPaginatedApprovals!
 }
 
 input PaginationInput {
@@ -450,6 +546,9 @@ type Mutation {
 
   """Повторить обработку застрявшего решения"""
   autoboardRetryDecision(data: AutoboardRetryDecisionInput!): AutoboardDecision
+
+  """Повторить обработку застрявшего одобрения председателя"""
+  autoboardRetryApproval(data: AutoboardRetryApprovalInput!): AutoboardApproval
 }
 
 """Передача роботу приватного ключа разрешения"""
@@ -467,4 +566,10 @@ input AutoboardDelegateKeyInput {
 input AutoboardRetryDecisionInput {
   """Номер решения совета"""
   decision_id: Int!
+}
+
+"""Повтор обработки застрявшего одобрения"""
+input AutoboardRetryApprovalInput {
+  """Хэш одобрения"""
+  approval_hash: String!
 }
