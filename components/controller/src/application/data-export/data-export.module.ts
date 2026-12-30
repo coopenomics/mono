@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RedisModule } from '~/infrastructure/redis/redis.module';
 import { AuthV2Module } from '~/application/auth-v2/auth-v2.module';
 import { NotificationCenterModule } from '~/application/notification-center/notification-center.module';
 import { UserDomainModule } from '~/domain/user/user-domain.module';
@@ -22,6 +23,7 @@ import { DataExportDownloadController } from './controllers/data-export-download
 
 @Module({
   imports: [
+    RedisModule,
     AuthV2Module,
     NotificationCenterModule,
     UserDomainModule,

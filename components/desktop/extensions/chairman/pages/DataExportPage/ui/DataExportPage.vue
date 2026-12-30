@@ -5,7 +5,7 @@
     | {{ $t('chairman.dataExportPage.hint') }}
 
   //- Зона 2: показатели готовности (только WalletCard в .wallet-grid, symbol='').
-  .wallet-grid
+  .wallet-grid.data-export-page__metrics
     WalletCard(
       program='wallet'
       icon='verified_user'
@@ -73,12 +73,11 @@
             :class='{ "export-section-item--checked": isSectionSelected(item.key) }'
             @click='toggleSection(item.key)'
           )
-            BaseCheckbox(
-              :model-value='isSectionSelected(item.key)'
-              block
-              @update:model-value='setSection(item.key, Boolean($event))'
-              @click.stop
-            )
+            .export-section-item__check(@click.stop)
+              BaseCheckbox(
+                :model-value='isSectionSelected(item.key)'
+                @update:model-value='setSection(item.key, Boolean($event))'
+              )
             .export-section-item__body
               .export-section-item__title {{ item.title }}
               .export-section-item__desc {{ item.description }}
@@ -647,6 +646,10 @@ async function onDelete(job: IDataExportJob): Promise<void> {
   }
 }
 
+.data-export-page__metrics {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
 .data-export-page__banner-row {
   display: flex;
   align-items: center;
@@ -685,6 +688,7 @@ async function onDelete(job: IDataExportJob): Promise<void> {
   display: flex;
   align-items: flex-start;
   gap: var(--p-3);
+  height: 100%;
   padding: var(--p-3);
   border: 1px solid var(--p-line);
   border-radius: var(--p-r-md);
@@ -702,7 +706,13 @@ async function onDelete(job: IDataExportJob): Promise<void> {
   }
 }
 
+.export-section-item__check {
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+
 .export-section-item__body {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: var(--p-1);
@@ -769,7 +779,7 @@ async function onDelete(job: IDataExportJob): Promise<void> {
 
 .export-builder__dates {
   display: grid;
-  grid-template-columns: repeat(2, minmax(160px, 210px));
+  grid-template-columns: repeat(2, minmax(215px, 240px));
   gap: var(--p-3);
 
   @media (max-width: 600px) {
