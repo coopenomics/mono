@@ -20,6 +20,16 @@ import { t } from '~/i18n';
 /** TTL recovery-токена (Story 3.1 AC): magic-link живёт 5 минут. */
 const RECOVERY_TOKEN_TTL_SEC = 5 * 60;
 
+/** Ссылка принудительного восстановления живёт дольше: председатель успевает позвать пайщика. */
+export const FORCE_RECOVERY_LINK_TTL_SEC = 15 * 60;
+
+export interface RecoveryLinkRecipient {
+  id: string;
+  username: string;
+  email: string;
+  subscriber_id?: string | null;
+}
+
 /**
  * Маска адреса для журнала: `iv***@yandex.ru`. Полный email не пишем — логи
  * читает более широкий круг, чем профиль пайщика, — но домена и двух первых
@@ -65,6 +75,58 @@ export class RecoveryService {
    * (контроллер всегда отвечает 202): существование email наружу не раскрывается —
    * защита от перечисления пользователей (user enumeration).
    */
+  /**
+   * Ссылка восстановления по разрешённому force-recovery: токен помечен forceRecovery,
+   * поэтому confirm не спрашивает TOTP (доступ мог быть утрачен вместе с телефоном),
+   * а финализация пишет в аудит trigger `force_recovery`.
+   */
+  async issueForceRecoveryLink(user: RecoveryLinkRecipient): Promise<void> {
+    const email = normalizeUserEmail(user.email);
+    await this.deliverRecoveryLink(user, { email, forceRecovery: true, ttlSec: FORCE_RECOVERY_LINK_TTL_SEC });
+    this.logger.log(
+      `recovery: принудительная ссылка восстановления поставлена в очередь пайщику ${user.username} (${maskEmail(email)})`,
+    );
+  }
+
+  /**
+   * Выпустить recovery-токен и поставить письмо со ссылкой в Центр уведомлений.
+   * Общий путь обычного и принудительного восстановления: формат ссылки и workflow
+   * обязаны совпадать, чтобы экран восстановления честно принимал оба токена.
+   */
+  private async deliverRecoveryLink(
+    user: RecoveryLinkRecipient,
+    options: { email?: string; forceRecovery?: boolean; ttlSec: number },
+  ): Promise<string> {
+    const email = options.email ?? normalizeUserEmail(user.email);
+    const token = randomUUID();
+    await this.tokenStore.issue(
+      token,
+      {
+        subjectId: user.id,
+        username: user.username,
+        coopname: config.coopname,
+        ...(options.forceRecovery ? { forceRecovery: true } : {}),
+      },
+      options.ttlSec,
+    );
+
+    // Канонический формат ссылок платформы — путь БЕЗ `#` (прод работает в
+    // history-режиме роутера). Dev-контур с hash-роутером не проблема: App.vue
+    // при загрузке сам переносит path в hash (нормализация режима).
+    const resetUrl = `${config.frontend_url}/${config.coopname}/auth/recover/${token}`;
+    await this.notifications.notify({
+      coopname: config.coopname,
+      workflowId: Workflows.ResetKey.id,
+      to: {
+        subscriberId: user.subscriber_id || `email:${email}`,
+        email,
+        username: user.username,
+      },
+      payload: { resetUrl },
+    });
+    return token;
+  }
+
   async requestByEmail(rawEmail: string, ip: string | null): Promise<void> {
     const email = normalizeUserEmail(rawEmail);
     const masked = maskEmail(email);
@@ -103,23 +165,10 @@ export class RecoveryService {
       return;
     }
 
-    const token = randomUUID();
-    await this.tokenStore.issue(
-      token,
-      { subjectId: user.id, username: user.username, coopname: config.coopname },
-      RECOVERY_TOKEN_TTL_SEC,
+    await this.deliverRecoveryLink(
+      { id: user.id, username: user.username, email, subscriber_id: user.subscriber_id },
+      { ttlSec: RECOVERY_TOKEN_TTL_SEC },
     );
-
-    // Канонический формат ссылок платформы — путь БЕЗ `#` (прод работает в
-    // history-режиме роутера). Dev-контур с hash-роутером не проблема: App.vue
-    // при загрузке сам переносит path в hash (нормализация режима).
-    const resetUrl = `${config.frontend_url}/${config.coopname}/auth/recover/${token}`;
-    await this.notifications.notify({
-      coopname: config.coopname,
-      workflowId: Workflows.ResetKey.id,
-      to: { subscriberId: user.subscriber_id, email, username: user.username },
-      payload: { resetUrl },
-    });
 
     this.logger.log(
       `recovery: письмо со ссылкой восстановления поставлено в очередь пайщику ${user.username} (${masked}), email_verified=${Boolean(user.is_email_verified)}`,
@@ -165,7 +214,9 @@ export class RecoveryService {
         t('authV2.recoveryService.invalidRecoveryLinkMessage'),
       );
     }
-    const two_factor_required = await this.twoFactor.isEnabled(payload.subjectId);
+    const two_factor_required = payload.forceRecovery
+      ? false
+      : await this.twoFactor.isEnabled(payload.subjectId);
     return { email: user.email, two_factor_required };
   }
 

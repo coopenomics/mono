@@ -23,6 +23,8 @@ export interface IForceRecoveryConsentStore {
   markGranted(targetId: string, initiatorId: string, ttlSec: number): Promise<void>;
   /** Есть ли действующая отметка согласия для пары (target, initiator). */
   isGranted(targetId: string, initiatorId: string): Promise<boolean>;
+  /** Атомарно прочитать и снять отметку согласия: одно согласие — одно восстановление. */
+  consumeGranted(targetId: string, initiatorId: string): Promise<boolean>;
 }
 
 export const FORCE_RECOVERY_CONSENT_NOTIFIER = Symbol('ForceRecoveryConsentNotifier');

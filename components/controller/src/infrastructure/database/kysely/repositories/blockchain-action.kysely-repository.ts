@@ -159,6 +159,19 @@ export class BlockchainActionKyselyRepository implements ActionRepositoryPort {
     return row ? toAction(row) : null;
   }
 
+  async findByTransactionId(transactionId: string): Promise<ActionDomainInterface[]> {
+    const normalized = transactionId.trim().toLowerCase();
+    if (!normalized) return [];
+    const rows = await this.db
+      .selectFrom('blockchain_actions')
+      .selectAll()
+      .where(sql<boolean>`lower(transaction_id) = ${normalized}`)
+      .orderBy('action_ordinal', 'asc')
+      .orderBy(sql`global_sequence::numeric`, 'asc')
+      .execute();
+    return rows.map(toAction);
+  }
+
   async deleteAfterBlock(blockNum: number): Promise<void> {
     await this.db.deleteFrom('blockchain_actions').where('block_num', '>', String(blockNum)).execute();
   }

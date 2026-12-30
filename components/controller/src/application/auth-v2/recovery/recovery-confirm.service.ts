@@ -66,24 +66,8 @@ export class RecoveryConfirmService {
     const payload = await this.tokenStore.peek(input.token);
     if (!payload) throw this.invalidToken();
 
-    // 2. Второй фактор — только если пайщик его подключал (решение владельца 03.09.2026).
-    //    До этого TOTP требовался безусловно, и восстановление было мертво у всех, кто
-    //    2FA не заводил: экран просил код, которого у человека нет и быть не может, а
-    //    оба входных канала (magic-link 3.1 и offline-код 3.4) сходятся сюда же. У кого
-    //    2FA есть — контур прежний, два независимых канала; у кого нет — ссылка из почты
-    //    остаётся единственным фактором, как в обычном сбросе пароля.
-    const enabled = await this.twoFactor.isEnabled(payload.subjectId);
-    if (enabled) {
-      const codeOk = await this.twoFactor.verify(payload.subjectId, input.code ?? '');
-      if (!codeOk) {
-        throw new AuthV2Error(
-          AuthV2ErrorCode.InvalidTwoFactorCode,
-          t('authV2.recoveryConfirmService.invalidTotpCodeMessage'),
-        );
-      }
-    }
-    // Чем подтверждено — пишем в audit ниже: 'totp' либо 'none' (только magic-link).
-    const secondFactor = enabled ? 'totp' : 'none';
+    // 2. Второй фактор — только если пайщик его подключал и это не force-recovery.
+    const secondFactor = await this.checkSecondFactor(payload, input.code);
 
     // 3. Claim токена (атомарный single-use) — только после успешной проверки.
     //    Если параллельный confirm уже потребил — null → токен невалиден.
@@ -100,30 +84,56 @@ export class RecoveryConfirmService {
         vaultBlob: input.vaultBlob,
         newPassword: input.newPassword,
         ip,
+        trigger: claimed.forceRecovery ? 'force_recovery' : 'recovery',
       });
     } catch (err) {
-      // Контекст без секретов: ни пароля, ни ключа, ни кода, ни токена.
-      await this.audit.record({
-        event: 'coopid.recovery.confirmed',
-        subjectId: claimed.subjectId,
-        actor: 'self',
-        result: 'failure',
-        context: { strategy: 'email_magic_link', second_factor: secondFactor },
-        ip,
-      });
+      await this.recordConfirmed(claimed, secondFactor, 'failure', ip);
       throw err;
     }
 
+    await this.recordConfirmed(claimed, secondFactor, 'success', ip);
+    return { username: claimed.username };
+  }
+
+  /**
+   * Второй фактор подтверждения. У пайщика без TOTP (и у ссылки force-recovery,
+   * выданной председателем по согласию/решению собрания) кода нет — это не отказ.
+   */
+  private async checkSecondFactor(
+    payload: { subjectId: string; forceRecovery?: boolean },
+    code: string | undefined,
+  ): Promise<'totp' | 'none'> {
+    if (payload.forceRecovery) return 'none';
+    if (!(await this.twoFactor.isEnabled(payload.subjectId))) return 'none';
+    const codeOk = await this.twoFactor.verify(payload.subjectId, code ?? '');
+    if (!codeOk) {
+      throw new AuthV2Error(
+        AuthV2ErrorCode.InvalidTwoFactorCode,
+        t('authV2.recoveryConfirmService.invalidTotpCodeMessage'),
+      );
+    }
+    return 'totp';
+  }
+
+  /** Аудит подтверждения без секретов: ни пароля, ни ключа, ни кода, ни токена. */
+  private async recordConfirmed(
+    claimed: { subjectId: string; forceRecovery?: boolean },
+    secondFactor: 'totp' | 'none',
+    result: 'success' | 'failure',
+    ip: string | null,
+  ): Promise<void> {
     await this.audit.record({
       event: 'coopid.recovery.confirmed',
       subjectId: claimed.subjectId,
       actor: 'self',
-      result: 'success',
-      context: { strategy: 'email_magic_link', second_factor: secondFactor },
+      result,
+      context: {
+        strategy: 'email_magic_link',
+        second_factor: secondFactor,
+        ...(claimed.forceRecovery ? { force_recovery: true } : {}),
+      },
       ip,
     });
-
-    return { username: claimed.username };
   }
 
   /**

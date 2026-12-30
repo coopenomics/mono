@@ -135,6 +135,28 @@ describe('RecoveryConfirmService (Story 3.2 — двухканальное по�
     expect(finalization.finalize).not.toHaveBeenCalled();
   });
 
+  it('confirm force-recovery: TOTP не спрашивается даже при подключённом 2FA, финализация с trigger force_recovery', async () => {
+    const { service, tokenStore, twoFactor, finalization, audit } = setup();
+    const forced = { ...PAYLOAD, forceRecovery: true };
+    tokenStore.peek.mockResolvedValueOnce(forced);
+    tokenStore.consume.mockResolvedValueOnce(forced);
+    twoFactor.isEnabled.mockResolvedValueOnce(true);
+
+    await expect(service.confirm({ ...INPUT, code: undefined }, null)).resolves.toEqual({ username: PAYLOAD.username });
+
+    expect(twoFactor.verify).not.toHaveBeenCalled();
+    expect(finalization.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger: 'force_recovery', subjectId: PAYLOAD.subjectId, username: PAYLOAD.username }),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'coopid.recovery.confirmed',
+        result: 'success',
+        context: expect.objectContaining({ second_factor: 'none', force_recovery: true }),
+      }),
+    );
+  });
+
   it('confirm: финализация упала → audit failure + проброс ошибки', async () => {
     const { service, tokenStore, twoFactor, finalization, audit } = setup();
     tokenStore.peek.mockResolvedValueOnce(PAYLOAD);

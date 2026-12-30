@@ -48,6 +48,13 @@ describe('KeyRevocationService — manual revoke (Story 4.7)', () => {
     }));
   });
 
+  it('сессии отзывает по UUID пайщика (subjectId), а запись отзыва — по имени аккаунта', async () => {
+    const { service, record, revokeAll } = make();
+    await service.revoke({ targetId: 'ant', subjectId: 'user-uuid-1', reason: 'force_recovery', chairmanId: 'chief' });
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ targetId: 'ant' }));
+    expect(revokeAll).toHaveBeenCalledWith('user-uuid-1', null);
+  });
+
   it('записывает отзыв до отзыва сессий (порядок: pending-state → сессии → аудит)', async () => {
     const order: string[] = [];
     const { service, repo, revokeAll, auditRecord } = make();

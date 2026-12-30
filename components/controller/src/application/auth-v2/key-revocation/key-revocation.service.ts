@@ -8,7 +8,10 @@ import { AuditService } from '../audit/audit.service';
 import { SessionsService } from '../sessions/sessions.service';
 
 export interface RevokeKeyInput {
+  /** Имя аккаунта пайщика — им же закрывается отзыв при восстановлении. */
   targetId: string;
+  /** UUID пайщика (user.id) для отзыва сессий: токены хранят именно его. По умолчанию targetId. */
+  subjectId?: string;
   reason: string;
   chairmanId: string;
   ip?: string | null;
@@ -50,7 +53,8 @@ export class KeyRevocationService {
     await this.repo.record({ targetId, reason, revokedBy: chairmanId });
 
     // 2. Отозвать все активные сессии пайщика (доступ по старому ключу прекращается).
-    const { revoked } = await this.sessions.revokeAll(targetId, ip);
+    //    Сессии живут под user.id; имя аккаунта (targetId) — ключ revoked_keys.
+    const { revoked } = await this.sessions.revokeAll(input.subjectId ?? targetId, ip);
 
     // 3. Аудит ручного отзыва с обоснованием и инициатором.
     await this.audit.record({
