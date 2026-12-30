@@ -21,6 +21,8 @@ sources:
     - components/controller/src/application/data-export/resolvers/data-export.resolver.ts
   ui:
     - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportPage.vue
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportHeaderAction.vue
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportBuilderDialog.vue
     - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportConfirmDialog.vue
     - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportJobDrawer.vue
 

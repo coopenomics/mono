@@ -47,173 +47,93 @@
         @click='goToProfileSecurity'
       ) {{ $t('chairman.dataExportPage.goToSecurityAction') }}
 
-  //- Зона 3: настройка состава выгрузки и запуск.
-  BaseCard.data-export-page__builder
-    .export-builder
-      .export-builder__header
-        .export-builder__heading
-          .t-h3 {{ $t('chairman.dataExportPage.builder.title') }}
-          .t-sm.t-muted {{ $t('chairman.dataExportPage.builder.subtitle') }}
-        .export-builder__quick
-          BaseButton(
-            variant='secondary'
-            size='sm'
-            @click='selectAllSections'
-          ) {{ $t('chairman.dataExportPage.builder.selectAll') }}
-          BaseButton(
-            variant='secondary'
-            size='sm'
-            :disabled='selectedSections.length === 0'
-            @click='clearSections'
-          ) {{ $t('chairman.dataExportPage.builder.clearAll') }}
+  //- Зона 3: история экспортов (BaseTable напрямую на странице, клик по строке открывает DetailsDrawer).
+  BaseTable(
+    v-if='firstLoad || jobs.length > 0'
+    :columns='columns'
+    :rows='jobs'
+    row-key='id'
+    :loading='firstLoad'
+    :clickable-rows='true'
+    min-width='1040px'
+    @row-click='openDrawer'
+  )
+    template(#cell-createdAt='{ row }')
+      span.t-mono-sm {{ formatDate(row.createdAt) }}
 
-      .row.q-col-gutter-md
-        .col-12.col-md-6(v-for='item in sectionItems', :key='item.key')
-          .export-section-item(
-            :class='{ "export-section-item--checked": isSectionSelected(item.key) }'
-            @click='toggleSection(item.key)'
-          )
-            .export-section-item__check(@click.stop)
-              BaseCheckbox(
-                :model-value='isSectionSelected(item.key)'
-                @update:model-value='setSection(item.key, Boolean($event))'
-              )
-            .export-section-item__body
-              .export-section-item__title {{ item.title }}
-              .export-section-item__desc {{ item.description }}
+    template(#cell-sections='{ row }')
+      .export-history__sections
+        .export-history__sections-title {{ formatSectionsSummary(row.sections) }}
+        .export-history__sections-meta.t-sm.t-muted(v-if='row.summary')
+          | {{ $t('chairman.dataExportPage.history.countsLine', { rows: row.summary.totalRows, pdfs: row.summary.pdfCount }) }}
 
-      .export-builder__options
-        .export-builder__option-group
-          .export-builder__group-label {{ $t('chairman.dataExportPage.builder.filesGroupLabel') }}
-          .export-builder__toggles
-            BaseCheckbox(
-              v-model='includeDocumentFiles'
-              :disabled='!isDocumentsSelected'
-              :label='$t("chairman.dataExportPage.builder.includePdfLabel")'
-            )
-            BaseCheckbox(
-              v-model='includeAttachments'
-              :disabled='!hasAttachmentSectionSelected || !attachmentsAvailable'
-              :label='attachmentsLabel'
-            )
+    template(#cell-tableFormat='{ row }')
+      span.t-mono-sm {{ formatLabel(row.tableFormat) }}
 
-        .export-builder__controls
-          .export-builder__format
-            .export-builder__group-label {{ $t('chairman.dataExportPage.builder.formatGroupLabel') }}
-            .export-builder__format-buttons
-              BaseButton(
-                :variant='tableFormat === Zeus.DataExportTableFormat.XLSX ? "primary" : "secondary"'
-                size='sm'
-                @click='tableFormat = Zeus.DataExportTableFormat.XLSX'
-              ) {{ $t('chairman.dataExportPage.format.xlsx') }}
-              BaseButton(
-                :variant='tableFormat === Zeus.DataExportTableFormat.CSV ? "primary" : "secondary"'
-                size='sm'
-                @click='tableFormat = Zeus.DataExportTableFormat.CSV'
-              ) {{ $t('chairman.dataExportPage.format.csv') }}
+    template(#cell-status='{ row }')
+      .export-history__status
+        BaseBadge(:variant='statusMeta(row.status).variant') {{ statusMeta(row.status).label }}
+        .export-history__status-note.t-sm.t-muted(v-if='row.status === Zeus.DataExportJobStatus.RUNNING')
+          | {{ row.progressPercent }}% · {{ row.progressMessage || '' }}
+        .export-history__status-note.t-sm.t-muted(v-else-if='row.status === Zeus.DataExportJobStatus.FAILED && row.errorMessage')
+          | {{ row.errorMessage }}
 
-          .export-builder__dates
-            BaseInput(
-              v-model='dateFrom'
-              type='date'
-              :label='$t("chairman.dataExportPage.builder.dateFromLabel")'
-              reserve-hint-space
-              clearable
-            )
-            BaseInput(
-              v-model='dateTo'
-              type='date'
-              :label='$t("chairman.dataExportPage.builder.dateToLabel")'
-              reserve-hint-space
-              clearable
-            )
+    template(#cell-sizeBytes='{ row }')
+      span.t-mono-sm {{ row.sizeBytes ? formatSize(row.sizeBytes) : '—' }}
 
-      .export-builder__footer
-        .export-builder__notice
-          q-icon(name='lock', size='16px')
-          span {{ $t('chairman.dataExportPage.builder.confidentialNotice') }}
+    template(#cell-expiresAt='{ row }')
+      span.t-mono-sm {{ row.expiresAt && row.status === Zeus.DataExportJobStatus.READY ? formatDate(row.expiresAt) : '—' }}
+
+    template(#cell-actions='{ row }')
+      .export-history__actions(@click.stop)
         BaseButton(
-          variant='primary'
-          :disabled='!canStartExport'
-          :loading='requestingChallenge'
-          @click='onRequestExport'
+          v-if='row.status === Zeus.DataExportJobStatus.READY'
+          variant='secondary'
+          size='sm'
+          :loading='downloadingJobId === row.id'
+          @click='onDownload(row)'
         )
           template(#icon-left)
-            q-icon(name='download', size='16px')
-          | {{ $t('chairman.dataExportPage.builder.startAction') }}
+            q-icon(name='download', size='15px')
+          | {{ $t('chairman.dataExportPage.action.download') }}
+        BaseButton(
+          v-if='row.status === Zeus.DataExportJobStatus.READY'
+          variant='danger'
+          size='sm'
+          :loading='deletingJobId === row.id'
+          @click='onDelete(row)'
+        ) {{ $t('chairman.dataExportPage.action.deleteShort') }}
 
-  //- Зона 4: история выгрузок (BaseTable напрямую на странице, клик по строке открывает DetailsDrawer).
-  .data-export-page__history
-    .t-h3.q-mb-sm {{ $t('chairman.dataExportPage.history.title') }}
-    BaseTable(
-      v-if='firstLoad || jobs.length > 0'
-      :columns='columns'
-      :rows='jobs'
-      row-key='id'
-      :loading='firstLoad'
-      :clickable-rows='true'
-      min-width='760px'
-      @row-click='openDrawer'
-    )
-      template(#cell-createdAt='{ row }')
-        span.t-mono-sm {{ formatDate(row.createdAt) }}
+  EmptyState(
+    v-else
+    :title='$t("chairman.dataExportPage.history.emptyTitle")'
+    :body='$t("chairman.dataExportPage.history.emptyBody")'
+  )
+    template(#icon)
+      q-icon(name='folder_zip', size='44px')
+    template(#action)
+      BaseButton(
+        variant='primary'
+        :disabled='!canOpenBuilder'
+        @click='openBuilderDialog'
+      )
+        template(#icon-left)
+          q-icon(name='download', size='16px')
+        | {{ $t('chairman.dataExportPage.headerAction') }}
 
-      template(#cell-sections='{ row }')
-        .export-history__sections
-          .export-history__sections-title {{ formatSectionsSummary(row.sections) }}
-          .t-sm.t-muted(v-if='row.summary')
-            | {{ $t('chairman.dataExportPage.history.countsLine', { rows: row.summary.totalRows, pdfs: row.summary.pdfCount }) }}
-
-      template(#cell-tableFormat='{ row }')
-        span.t-mono-sm {{ formatLabel(row.tableFormat) }}
-
-      template(#cell-status='{ row }')
-        .export-history__status
-          BaseBadge(:variant='statusMeta(row.status).variant') {{ statusMeta(row.status).label }}
-          .export-history__status-note.t-sm.t-muted(v-if='row.status === Zeus.DataExportJobStatus.RUNNING')
-            | {{ row.progressPercent }}% · {{ row.progressMessage || '' }}
-          .export-history__status-note.t-sm.t-muted(v-else-if='row.status === Zeus.DataExportJobStatus.FAILED && row.errorMessage')
-            | {{ row.errorMessage }}
-
-      template(#cell-sizeBytes='{ row }')
-        span.t-mono-sm {{ row.sizeBytes ? formatSize(row.sizeBytes) : '—' }}
-
-      template(#cell-expiresAt='{ row }')
-        span.t-mono-sm {{ row.expiresAt && row.status === Zeus.DataExportJobStatus.READY ? formatDate(row.expiresAt) : '—' }}
-
-      template(#cell-actions='{ row }')
-        .export-history__actions(@click.stop)
-          BaseButton(
-            v-if='row.status === Zeus.DataExportJobStatus.READY'
-            variant='secondary'
-            size='sm'
-            :loading='downloadingJobId === row.id'
-            @click='onDownload(row)'
-          )
-            template(#icon-left)
-              q-icon(name='download', size='15px')
-            | {{ $t('chairman.dataExportPage.action.download') }}
-          BaseButton(
-            v-if='row.status === Zeus.DataExportJobStatus.READY'
-            variant='danger'
-            size='sm'
-            :loading='deletingJobId === row.id'
-            @click='onDelete(row)'
-          ) {{ $t('chairman.dataExportPage.action.deleteShort') }}
-
-    EmptyState(
-      v-else
-      :title='$t("chairman.dataExportPage.history.emptyTitle")'
-      :body='$t("chairman.dataExportPage.history.emptyBody")'
-    )
-      template(#icon)
-        q-icon(name='folder_zip', size='44px')
+  DataExportBuilderDialog(
+    v-model='builderDialogOpen'
+    :attachments-available='attachmentsAvailable'
+    :submitting='requestingChallenge'
+    :section-label='sectionLabel'
+    @submit='onRequestExport'
+  )
 
   DataExportConfirmDialog(
     v-model='confirmDialogOpen'
     :challenge='activeChallenge'
-    :sections-count='selectedSections.length'
-    :format-label='formatLabel(tableFormat)'
+    :sections-count='pendingSummary.sectionsCount'
+    :format-label='pendingSummary.formatLabel'
     :submitting='confirmingExport'
     :resending='resendingCode'
     :error-text='confirmError'
@@ -238,15 +158,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   BaseBadge,
   BaseBanner,
   BaseButton,
-  BaseCard,
-  BaseCheckbox,
-  BaseInput,
   BaseTable,
   EmptyState,
   PageHint,
@@ -257,6 +174,7 @@ import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { extractErrorCodes, extractGraphQLErrorMessages } from 'src/shared/api/errors';
 import { env } from 'src/shared/config';
+import { useHeaderActions } from 'src/shared/hooks';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { useSystemStore } from 'src/entities/System/model';
@@ -267,12 +185,17 @@ import {
   type IDataExportConfig,
   type IDataExportJob,
 } from 'app/extensions/chairman/entities/DataExport';
+import DataExportBuilderDialog, { type IDataExportBuilderPayload } from './DataExportBuilderDialog.vue';
 import DataExportConfirmDialog from './DataExportConfirmDialog.vue';
+import DataExportHeaderAction from './DataExportHeaderAction.vue';
 import DataExportJobDrawer from './DataExportJobDrawer.vue';
+
+const ALL_SECTIONS_COUNT = Object.values(Zeus.DataExportSection).length;
 
 const router = useRouter();
 const systemStore = useSystemStore();
 const { confirm } = useConfirm();
+const { registerAction } = useHeaderActions();
 
 const loadingConfig = ref(true);
 const loadingJobs = ref(true);
@@ -283,27 +206,11 @@ const jobs = ref<IDataExportJob[]>([]);
 const totalJobsCount = ref(0);
 const selectedJobId = ref<string | null>(null);
 
-const allSections: Zeus.DataExportSection[] = [
-  Zeus.DataExportSection.PARTICIPANTS,
-  Zeus.DataExportSection.DOCUMENTS,
-  Zeus.DataExportSection.PAYMENTS,
-  Zeus.DataExportSection.MEETS,
-  Zeus.DataExportSection.EXPENSES,
-  Zeus.DataExportSection.LEDGER_ACCOUNTS,
-  Zeus.DataExportSection.LEDGER_POSTINGS,
-  Zeus.DataExportSection.POWERS_OF_ATTORNEY_AND_BRANCHES,
-];
-
-const selectedSections = ref<Zeus.DataExportSection[]>([...allSections]);
-const tableFormat = ref<Zeus.DataExportTableFormat>(Zeus.DataExportTableFormat.XLSX);
-const includeDocumentFiles = ref(true);
-const includeAttachments = ref(true);
-const dateFrom = ref<string>('');
-const dateTo = ref<string>('');
-
+const builderDialogOpen = ref(false);
 const requestingChallenge = ref(false);
 const confirmDialogOpen = ref(false);
 const activeChallenge = ref<IDataExportChallenge | null>(null);
+const pendingSummary = ref({ sectionsCount: 0, formatLabel: '' });
 const confirmingExport = ref(false);
 const resendingCode = ref(false);
 const confirmError = ref('');
@@ -319,23 +226,9 @@ const readyCount = computed(
   () => jobs.value.filter((item) => item.status === Zeus.DataExportJobStatus.READY).length,
 );
 
-const isDocumentsSelected = computed(() =>
-  selectedSections.value.includes(Zeus.DataExportSection.DOCUMENTS),
-);
-
-const hasAttachmentSectionSelected = computed(
-  () =>
-    selectedSections.value.includes(Zeus.DataExportSection.PAYMENTS) ||
-    selectedSections.value.includes(Zeus.DataExportSection.EXPENSES),
-);
-
 const attachmentsAvailable = computed(() => Boolean(exportConfig.value?.attachmentsAvailable));
 
-const attachmentsLabel = computed(() =>
-  attachmentsAvailable.value
-    ? t('chairman.dataExportPage.builder.includeAttachmentsLabel')
-    : t('chairman.dataExportPage.builder.includeAttachmentsUnavailableLabel'),
-);
+const canOpenBuilder = computed(() => Boolean(exportConfig.value?.verificationAvailable));
 
 const verificationValue = computed(() => {
   if (!exportConfig.value?.verificationAvailable || !exportConfig.value.verificationMethod) {
@@ -354,54 +247,36 @@ const verificationSubtitle = computed(() => {
   return t('chairman.dataExportPage.metric.verificationTotpHint');
 });
 
-const canStartExport = computed(
-  () =>
-    Boolean(exportConfig.value?.verificationAvailable) &&
-    selectedSections.value.length > 0 &&
-    !requestingChallenge.value,
-);
-
-const sectionItems = computed(() =>
-  allSections.map((key) => ({
-    key,
-    title: sectionLabel(key),
-    description: t(`chairman.dataExportPage.sectionDesc.${key}` as never),
-  })),
-);
-
 const columns = computed<BaseTableColumn<IDataExportJob>[]>(() => [
-  { key: 'createdAt', label: t('chairman.dataExportPage.column.createdAt'), width: '150px', nowrap: true },
+  { key: 'createdAt', label: t('chairman.dataExportPage.column.createdAt'), width: '140px', nowrap: true },
   { key: 'sections', label: t('chairman.dataExportPage.column.sections') },
-  { key: 'tableFormat', label: t('chairman.dataExportPage.column.format'), width: '100px', nowrap: true },
-  { key: 'status', label: t('chairman.dataExportPage.column.status'), width: '190px', nowrap: true },
-  { key: 'sizeBytes', label: t('chairman.dataExportPage.column.size'), width: '110px', numeric: true, nowrap: true },
-  { key: 'expiresAt', label: t('chairman.dataExportPage.column.expiresAt'), width: '150px', nowrap: true },
-  { key: 'actions', label: t('chairman.dataExportPage.column.actions'), width: '210px', align: 'right', nowrap: true },
+  { key: 'tableFormat', label: t('chairman.dataExportPage.column.format'), width: '105px', nowrap: true },
+  { key: 'status', label: t('chairman.dataExportPage.column.status'), width: '130px', nowrap: true },
+  { key: 'sizeBytes', label: t('chairman.dataExportPage.column.size'), width: '90px', numeric: true, nowrap: true },
+  { key: 'expiresAt', label: t('chairman.dataExportPage.column.expiresAt'), width: '140px', nowrap: true },
+  { key: 'actions', label: t('chairman.dataExportPage.column.actions'), width: '220px', align: 'right', nowrap: true },
 ]);
 
-function isSectionSelected(section: Zeus.DataExportSection): boolean {
-  return selectedSections.value.includes(section);
+function openBuilderDialog(): void {
+  if (!canOpenBuilder.value) return;
+  builderDialogOpen.value = true;
 }
 
-function setSection(section: Zeus.DataExportSection, checked: boolean): void {
-  if (checked && !selectedSections.value.includes(section)) {
-    selectedSections.value = [...selectedSections.value, section];
-  } else if (!checked) {
-    selectedSections.value = selectedSections.value.filter((item) => item !== section);
-  }
+function syncHeaderAction(): void {
+  registerAction({
+    id: 'chairman-data-export-start',
+    component: DataExportHeaderAction,
+    props: {
+      disabled: !canOpenBuilder.value,
+      onOpen: openBuilderDialog,
+    },
+    order: 1,
+  });
 }
 
-function toggleSection(section: Zeus.DataExportSection): void {
-  setSection(section, !isSectionSelected(section));
-}
-
-function selectAllSections(): void {
-  selectedSections.value = [...allSections];
-}
-
-function clearSections(): void {
-  selectedSections.value = [];
-}
+watch(canOpenBuilder, () => {
+  syncHeaderAction();
+});
 
 function sectionLabel(section: Zeus.DataExportSection): string {
   return t(`chairman.dataExportPage.section.${section}` as never);
@@ -437,7 +312,7 @@ function statusMeta(status: Zeus.DataExportJobStatus): { label: string; variant:
 }
 
 function formatSectionsSummary(sections: Zeus.DataExportSection[]): string {
-  if (sections.length === allSections.length) {
+  if (sections.length === ALL_SECTIONS_COUNT) {
     return t('chairman.dataExportPage.history.allSections');
   }
   const labels = sections.map(sectionLabel);
@@ -479,9 +354,6 @@ async function loadConfig(): Promise<void> {
   try {
     loadingConfig.value = true;
     exportConfig.value = await dataExportApi.loadConfig();
-    if (!exportConfig.value.attachmentsAvailable) {
-      includeAttachments.value = false;
-    }
   } catch (e) {
     FailAlert(e);
   } finally {
@@ -507,6 +379,7 @@ async function loadJobs(silent = false): Promise<void> {
 useLiveReload([{ code: 'core', table: 'data_export_jobs' }], () => loadJobs(true));
 
 onMounted(async () => {
+  syncHeaderAction();
   await Promise.all([loadConfig(), loadJobs()]);
 });
 
@@ -520,22 +393,25 @@ function openDrawer(job: IDataExportJob): void {
   selectedJobId.value = job.id;
 }
 
-async function onRequestExport(): Promise<void> {
-  if (!canStartExport.value) return;
+async function onRequestExport(payload: IDataExportBuilderPayload): Promise<void> {
+  if (!canOpenBuilder.value || requestingChallenge.value) return;
   confirmError.value = '';
   try {
     requestingChallenge.value = true;
-    const parsedFrom = dateFrom.value ? new Date(`${dateFrom.value}T00:00:00.000Z`).toISOString() : null;
-    const parsedTo = dateTo.value ? new Date(`${dateTo.value}T23:59:59.999Z`).toISOString() : null;
     const challenge = await dataExportApi.requestChallenge({
-      sections: selectedSections.value,
-      tableFormat: tableFormat.value,
-      includeDocumentFiles: isDocumentsSelected.value ? includeDocumentFiles.value : false,
-      includeAttachments: hasAttachmentSectionSelected.value && attachmentsAvailable.value ? includeAttachments.value : false,
-      dateFrom: parsedFrom,
-      dateTo: parsedTo,
+      sections: payload.sections,
+      tableFormat: payload.tableFormat,
+      includeDocumentFiles: payload.includeDocumentFiles,
+      includeAttachments: payload.includeAttachments,
+      dateFrom: payload.dateFrom,
+      dateTo: payload.dateTo,
     });
+    pendingSummary.value = {
+      sectionsCount: payload.sections.length,
+      formatLabel: formatLabel(payload.tableFormat),
+    };
     activeChallenge.value = challenge;
+    builderDialogOpen.value = false;
     confirmDialogOpen.value = true;
   } catch (e) {
     FailAlert(e);
@@ -678,173 +554,24 @@ async function onDelete(job: IDataExportJob): Promise<void> {
   gap: var(--p-3);
 }
 
-.export-builder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-5);
-}
-
-.export-builder__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--p-3);
-}
-
-.export-builder__heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-}
-
-.export-builder__quick {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
-}
-
-.export-section-item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--p-3);
-  height: 100%;
-  padding: var(--p-3);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
-  background: var(--p-surface);
-  cursor: pointer;
-  transition: border-color var(--p-dur-fast) var(--p-ease-standard), background var(--p-dur-fast) var(--p-ease-standard);
-
-  &:hover {
-    border-color: var(--p-line-2);
-  }
-
-  &--checked {
-    border-color: var(--p-primary-line);
-    background: var(--p-primary-soft);
-  }
-}
-
-.export-section-item__check {
-  flex: 0 0 auto;
-  padding-top: 2px;
-}
-
-.export-section-item__body {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-1);
-  min-width: 0;
-}
-
-.export-section-item__title {
-  font-size: var(--p-fs-body);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-.export-section-item__desc {
-  font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-2);
-  line-height: var(--p-lh-body);
-}
-
-.export-builder__options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-4);
-  padding-top: var(--p-4);
-  border-top: 1px solid var(--p-line);
-}
-
-.export-builder__option-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-2);
-}
-
-.export-builder__group-label {
-  font-size: var(--p-fs-body-sm);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-.export-builder__toggles {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-2);
-}
-
-.export-builder__controls {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--p-4);
-}
-
-.export-builder__format {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-2);
-}
-
-.export-builder__format-buttons {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
-}
-
-.export-builder__dates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(215px, 240px));
-  gap: var(--p-3);
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-    width: 100%;
-  }
-}
-
-.export-builder__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--p-3);
-  padding-top: var(--p-4);
-  border-top: 1px solid var(--p-line);
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-.export-builder__notice {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--p-2);
-  color: var(--p-ink-2);
-  font-size: var(--p-fs-body-sm);
-}
-
-.data-export-page__history {
-  display: flex;
-  flex-direction: column;
-}
-
 .export-history__sections {
   display: flex;
   flex-direction: column;
   gap: var(--p-1);
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .export-history__sections-title {
   font-weight: 500;
   color: var(--p-ink);
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.export-history__sections-meta {
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .export-history__status {
@@ -866,7 +593,7 @@ async function onDelete(job: IDataExportJob): Promise<void> {
 
   @media (max-width: 600px) {
     flex-wrap: wrap;
-    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>
