@@ -221,7 +221,7 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const v = raw as Record<string, unknown>;
   const federation = parseFederationManifest(v.federation);
-  const parsed: AppRegistries = {
+  const collections = {
     onboardingSteps: list(v.onboardingSteps).map(onboardingStep).filter(present),
     documents: list(v.documents).map(document).filter(present),
     agreements: list(v.agreements).map(agreement).filter(present),
@@ -230,19 +230,10 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
     chainTables: list(v.chainTables).map(chainTable).filter(present),
     assignableRoles: list(v.assignableRoles).map(assignableRole).filter(present),
     attachedRoles: list(v.attachedRoles).map(attachedRole).filter(present),
-    ...(federation ? { federation } : {}),
   };
-  const empty =
-    !federation &&
-    parsed.onboardingSteps.length === 0 &&
-    parsed.documents.length === 0 &&
-    parsed.agreements.length === 0 &&
-    parsed.programs.length === 0 &&
-    parsed.intakeForms.length === 0 &&
-    parsed.chainTables.length === 0 &&
-    parsed.assignableRoles.length === 0 &&
-    parsed.attachedRoles.length === 0;
-  return empty ? null : parsed;
+  const hasCollections = Object.values(collections).some((items) => items.length > 0);
+  if (!federation && !hasCollections) return null;
+  return { ...collections, ...(federation ? { federation } : {}) };
 }
 
 const doneKey = (stepKey: string): string => `onboarding_${stepKey}_done`;
@@ -281,9 +272,18 @@ export class AppRegistriesService implements OnModuleInit {
 
   /** Запуск ядра: объявления установленных наследников и связки федеративных приложений — снова в реестры. */
   async onModuleInit(): Promise<void> {
+    await this.restoreHeirRegistries();
+    await this.restoreFederationBindings();
+  }
+
+  private async isPackageEnabled(packageId: string): Promise<boolean> {
+    return this.appState ? this.appState.isEnabled(packageId) : true;
+  }
+
+  private async restoreHeirRegistries(): Promise<void> {
     for (const [extension, data] of Object.entries(HEIR_EXTENSIONS)) {
       for (const packageId of data.heirs) {
-        if (this.appState && !(await this.appState.isEnabled(packageId))) continue;
+        if (!(await this.isPackageEnabled(packageId))) continue;
         const grant = await this.grants.findOne({ packageId });
         const registries = parseAppRegistries(grant?.registries);
         if (!registries) continue;
@@ -293,14 +293,16 @@ export class AppRegistriesService implements OnModuleInit {
         if (registries.federation) this.registerFederationBinding(packageId, registries.federation);
       }
     }
+  }
+
+  private async restoreFederationBindings(): Promise<void> {
     // Федеративные приложения не обязаны быть наследниками снятых расширений (например intercoop-probe).
-    if (typeof this.grants.find === 'function') {
-      const allGrants = await this.grants.find({});
-      for (const grant of allGrants) {
-        if (this.appState && !(await this.appState.isEnabled(grant.packageId))) continue;
-        const registries = parseAppRegistries(grant.registries);
-        if (registries?.federation) this.registerFederationBinding(grant.packageId, registries.federation);
-      }
+    if (typeof this.grants.find !== 'function') return;
+    const allGrants = await this.grants.find({});
+    for (const grant of allGrants) {
+      if (!(await this.isPackageEnabled(grant.packageId))) continue;
+      const registries = parseAppRegistries(grant.registries);
+      if (registries?.federation) this.registerFederationBinding(grant.packageId, registries.federation);
     }
   }
 

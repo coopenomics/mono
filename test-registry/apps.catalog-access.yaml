@@ -3094,3 +3094,33 @@ cases:
     external: unreachable
     external_reason: "объявления и выключение контейнерного приложения требуют стенда с оркестратором и двумя приложениями; модульный тест проверяет разбор, применение и снятие"
     status: written
+
+# 30.12.2026, 99D-4 (Эпик 2 Федерации v4.0): в REMOTE_PORTS добавлены
+# federation.sync, federation.route, federation.clearing и необязательные методы
+# document.{fetchFromPeer,countersignAsCoop}; в AppRegistriesService поддержана
+# связка `coopenomics.federation.app → packageId` для IntercoopAppHooksDispatcher
+# (`intercoop-hooks`) с согласием председателя через apps_rights_consents.
+
+  - id: apps.catalog-access.intercoop.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      контейнерное приложение объявляет coopenomics.federation (app, dtoVersions, ports, hooks) и запрашивает грант портов федерации; председатель даёт согласие и ядро вызывает intercoop-hooks по имени app
+    expect: >
+      до согласия председателя выдача ключа отклоняется 409; после согласия порты federation.* открыты, app → packageId зарегистрирован в AppRegistriesService, IntercoopAppHooksDispatcher вызывает callAppPort('intercoop-hooks', ...) с таймаутами 500 мс для reserve и 15 000 мс для commit/transitCommit
+    test: components/controller/tests/unit/apps-catalog-proxy/intercoop-gateway.test.ts
+    external: unreachable
+    external_reason: "шлюз контейнерных приложений Федерации v4.0 проверяется модульно в Эпике 2 (99D-4); сквозная проверка на стенде из 3 кооперативов выполняется в Эпике 9 (99D-11)"
+    status: written
+
+  - id: apps.catalog-access.intercoop.break.01
+    level: backend
+    kind: break
+    scenario: >
+      приложение передаёт анкетные ПДн пайщика в исходящий вызов federation.sync.publishChange либо пытается занять уже зарегистрированное другим пакетом имя federation.app
+    expect: >
+      шлюз отклоняет ПДн кодом INTERCOOP_PERSONAL_DATA_FORBIDDEN до вызова движка, а коллизию имени app — кодом APPS_CATALOG_PROXY_FEDERATION_APP_COLLISION; приложения без coopenomics.federation работают без изменений
+    test: components/controller/tests/unit/apps-catalog-proxy/intercoop-gateway.test.ts
+    external: unreachable
+    external_reason: "шлюз контейнерных приложений Федерации v4.0 проверяется модульно в Эпике 2 (99D-4); сквозная проверка ПДн и изоляции на стенде из 3 кооперативов выполняется в Эпике 9 (99D-11)"
+    status: written

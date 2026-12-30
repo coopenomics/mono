@@ -404,7 +404,7 @@ describe('шлюз контейнерных приложений Федерац�
       callAppPort.mockRejectedValueOnce(timeoutErr);
       try {
         await dispatcher.dispatchRoute('probe', { kind: 'release', hold_id: 'h-1', app: 'probe' });
-        expect.unreachable('Ожидался IntercoopError');
+        throw new Error('Ожидался IntercoopError');
       } catch (err) {
         expect(err).toBeInstanceOf(IntercoopError);
         expect((err as IntercoopError).code).toBe(IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT);

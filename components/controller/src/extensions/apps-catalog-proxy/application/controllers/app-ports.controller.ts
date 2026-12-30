@@ -67,6 +67,28 @@ export class AppPortsController {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
+}
+
+function extractGrantRequest(body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown; federation?: unknown } | undefined) {
+  const rawRegistries = asRecord(body?.registries);
+  const federation = parseFederationManifest(body?.federation ?? rawRegistries?.federation);
+  const basePorts = stringList(body?.ports);
+  return {
+    declared: {
+      ports: federation ? [...basePorts, ...federation.ports] : basePorts,
+      chainActions: stringList(body?.chain_actions),
+    },
+    version: typeof body?.version === 'string' ? body.version : '',
+    registriesPayload: federation ? { ...(rawRegistries ?? {}), federation } : body?.registries,
+  };
+}
+
 /**
  * Заявки приложений: оркестратор узла заводит заявку при установке приложения
  * и стирает при снятии. Вход — межсервисный `server-secret`, как у остальных
@@ -105,16 +127,8 @@ export class AppPortGrantsController {
     @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown; federation?: unknown } | undefined,
   ): Promise<{ token: string; ports: string[]; chain_actions: string[] }> {
     this.assertService(secret);
-    const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
     const packageId = packageIdOf(scope, name);
-    const rawRegistries =
-      body?.registries && typeof body.registries === 'object' && !Array.isArray(body.registries)
-        ? (body.registries as Record<string, unknown>)
-        : undefined;
-    const federation = parseFederationManifest(body?.federation ?? rawRegistries?.federation);
-    const declaredPorts = federation ? [...strings(body?.ports), ...federation.ports] : strings(body?.ports);
-    const declared = { ports: declaredPorts, chainActions: strings(body?.chain_actions) };
-    const version = typeof body?.version === 'string' ? body.version : '';
+    const { declared, version, registriesPayload } = extractGrantRequest(body);
     // Режим разработки (`app-kit dev`): права из исходников разработчика на
     // стенде разработки выдаются без согласия председателя — только пока
     // подключение открыто; выпуск после выключения снова проходит согласие.
@@ -123,7 +137,6 @@ export class AppPortGrantsController {
       throw DomainError.conflict('APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED', { package_id: packageId });
     }
     const issued = await this.grants.issue(packageId, declared);
-    const registriesPayload = federation ? { ...(rawRegistries ?? {}), federation } : body?.registries;
     await this.registries.declare(packageId, registriesPayload);
     return { token: issued.token, ports: issued.ports, chain_actions: issued.chainActions };
   }
