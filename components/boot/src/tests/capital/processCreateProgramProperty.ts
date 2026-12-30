@@ -56,7 +56,7 @@ export async function submitProgramPropertyStatement(
 
 /** Шаги 2–3: председатель одобряет заявление (ключ — хэш заявления), совет принимает решение. */
 export async function authorizeProgramProperty(blockchain: Blockchain, coopname: string, statementHash: string) {
-  await processApprove(blockchain as any, coopname, statementHash)
+  await processApprove(blockchain as any, coopname, statementHash, documentWithHash(statementHash, ['ant']))
   await processLastDecision(blockchain, coopname)
 }
 
