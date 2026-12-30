@@ -266,8 +266,8 @@ function buildProposalRow(
   row: {
     id: number | null;
     proposal_hash: string;
-    created_at: Date | string;
-    updated_at: Date | string;
+    created_at: Date | string | null;
+    updated_at: Date | string | null;
     username: string;
     source_wallet: string;
     status: unknown;
@@ -304,7 +304,7 @@ function buildProposalRow(
 function buildPlanRow(
   row: {
     id: number;
-    created_at: Date | string;
+    created_at: Date | string | null;
     due_date: Date | string | null;
     paid_at: Date | string | null;
     title: string;
