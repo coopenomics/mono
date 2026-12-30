@@ -4,6 +4,7 @@ import { z } from 'zod';
 import path from 'path';
 import fs from 'fs';
 import { PLACEHOLDER_ENV_DEFAULTS } from './placeholder-env';
+import { buildIntercoopConfig, intercoopEnvSchema } from './intercoop.config';
 
 // Файл настроек лежит в корне пакета, а глубина текущего файла зависит от
 // режима запуска: в исходниках это `src/config`, в сборке — `dist/src/config`.
@@ -583,7 +584,7 @@ const envVarsSchema = z.object({
     .preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1000).default(600000))
     // i18n-ignore: описание переменной окружения для схемы конфигурации при старте, до пайщика не доходит
     .describe('Период пакетной отправки уведомлений членам совета о новых сообщениях в обсуждениях повестки, мс (по умолчанию 600000 — 10 минут)'),
-});
+}).merge(intercoopEnvSchema);
 
 const envInput = isSchemaGeneration ? { ...PLACEHOLDER_ENV_DEFAULTS, ...process.env } : process.env;
 
@@ -862,4 +863,8 @@ export default {
   agenda_discussion: {
     notify_interval_ms: envVars.data.AGENDA_DISCUSSION_NOTIFY_INTERVAL_MS,
   },
+  intercoop: buildIntercoopConfig(envVars.data, {
+    backendUrl: envVars.data.BACKEND_URL,
+    blockchainRpc: envVars.data.BLOCKCHAIN_RPC,
+  }),
 };

@@ -1,0 +1,150 @@
+feature: intercoop.membership-attestation
+title: Ядро контроллера Федерации v4.0 — БД, криптографическая аутентификация, discovery и аттестация
+
+# Эпик 3 (99D-5): SQL-миграции 8 таблиц intercoop_*, форкоустойчивая проекция
+# intercoop_links (BaseChainRepository + ForkRegistry + ChainChangesService),
+# аутентификация без общих секретов (IntercoopAuthGuard), read-only клиент
+# MultiChainReadClient, локальная проверка манифеста CompatibilityManifestService,
+# discovery /.well-known и управление жизненным циклом связи.
+
+sources:
+  backend:
+    - components/controller/src/config/intercoop.config.ts
+    - components/controller/src/domain/intercoop/**
+    - components/controller/src/infrastructure/intercoop/**
+    - components/controller/src/application/intercoop/**
+    - components/controller/src/infrastructure/database/migrations/1798700000000-create-intercoop-tables.ts
+    - components/controller/scripts/sign-intercoop-manifest.ts
+
+cases:
+  - id: intercoop.auth.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Запрос с валидными заголовками X-Coop, X-Chain, X-Timestamp, X-Signature, подписанный ключом разрешения intercoop.
+    expect: >
+      Запрос принят, ключи кэшированы в Redis на 5 минут, прикреплён AuthenticatedIntercoopPeer.
+    test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.auth.side.01
+    level: backend
+    kind: side
+    scenario: >
+      У партнёра нет разрешения intercoop, запрос подписан ключом active (включая legacy EOS-формат).
+    expect: >
+      Срабатывает fallback на разрешение active, запрос проходит проверку.
+    test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.auth.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Прозрачная ротация ключа: в кэше старый ключ, запрос подписан новым ключом из цепи партнёра.
+    expect: >
+      Выполняется одно принудительное обновление ключей из MultiChainReadClient и запрос принимается.
+    test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.auth.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Метка времени X-Timestamp выходит за окно ±300 с.
+    expect: >
+      Отказ 401 INTERCOOP_SIGNATURE_EXPIRED.
+    test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.auth.break.02
+    level: backend
+    kind: break
+    scenario: >
+      Повторная отправка того же подписанного запроса (replay-атака).
+    expect: >
+      Отказ 401 INTERCOOP_REPLAY_DETECTED через Redis SET EX 360 NX.
+    test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.manifest.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Режим ANO_SIGNED: валидный манифест, подписанный CLI-утилитой ключом АНО.
+    expect: >
+      Локальная проверка sha256(JCS(manifest)) и подписи проходит, манифест отдаётся через GET /intercoop/manifest.
+    test: components/controller/tests/unit/intercoop/compatibility-manifest.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.manifest.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Попытка подсунуть манифест с меньшей версией (downgrade) или чужой подписью.
+    expect: >
+      Отказ INTERCOOP_MANIFEST_MISMATCH или INTERCOOP_INVALID_SIGNATURE.
+    test: components/controller/tests/unit/intercoop/compatibility-manifest.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.manifest.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Режим PINNED_CUSTOM: сверка sha256(JCS(custom_manifest)) против записи в цепи.
+    expect: >
+      При совпадении сохраняется в intercoop_manifest_cache, при расхождении отказ INTERCOOP_MANIFEST_MISMATCH.
+    test: components/controller/tests/unit/intercoop/compatibility-manifest.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.attestation.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Расхождение get_code_hash или недоступность партнёра дольше 5 минут, затем восстановление.
+    expect: >
+      Автоматический перевод в degraded (intercoop::setdegraded) с уведомлением председателя и автовозврат в active.
+    test: components/controller/tests/unit/intercoop/discovery-attestation.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.readclient.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Чтение intercoop::links по 64-битному edgeIdOf при коллизии id с другим 256-битным edge_key.
+    expect: >
+      MultiChainReadClient.getLinkRow возвращает null после проверки полного 256-битного равенства.
+    test: components/controller/tests/unit/intercoop/discovery-attestation.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.protocol.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      WellKnownController, IntercoopPublicController, IntercoopLinkController и микробенчмарк NFR3.
+    expect: >
+      Ответы проходят строгую валидацию Zod/OpenAPI v1, ПДн отклоняются, p95 проверки подписи и манифеста < 50 мс.
+    test: components/controller/tests/unit/intercoop/intercoop-controllers-and-nfr3.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"

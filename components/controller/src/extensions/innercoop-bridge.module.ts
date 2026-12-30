@@ -168,7 +168,12 @@ import { DocumentModule } from '~/application/document/document.module';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { AppsCatalogHttpService } from './apps-catalog-proxy/infrastructure/apps-catalog-http.service';
+import { AppRegistriesService } from './apps-catalog-proxy/application/services/app-registries.service';
 import { IntercoopAppHooksDispatcher } from './apps-catalog-proxy/application/services/intercoop-hooks.dispatcher';
+import {
+  INTERCOOP_APPS_CATALOG_PORT,
+  type IIntercoopAppsCatalogPort,
+} from '~/application/intercoop/ports/intercoop-apps-catalog.port';
 import {
   AppPortMatrixRoomMessaging,
   AppPortProjectCommunicationArtifacts,
@@ -645,6 +650,26 @@ function unavailableFederationMethod(operation: string): () => Promise<never> {
       useExisting: IntercoopAppHooksDispatcher,
     },
     {
+      // Перечень установленных федеративных приложений для WellKnown и аттестации Уровня 2 (99D-5).
+      provide: INTERCOOP_APPS_CATALOG_PORT,
+      inject: [AppRegistriesService],
+      useFactory: (registries: AppRegistriesService): IIntercoopAppsCatalogPort => ({
+        listFederationApps: () =>
+          registries.listFederationApps().map((entry) => ({
+            app: entry.federation.app,
+            dto_versions: [...entry.federation.dtoVersions],
+          })),
+        getFederationApp: (app: string) => {
+          const found = registries.getFederationApp(app);
+          if (!found) return null;
+          return {
+            app: found.federation.app,
+            dto_versions: [...found.federation.dtoVersions],
+          };
+        },
+      }),
+    },
+    {
       // Исходящие порты Федерации v4.0 (99D-4): временные заглушки до подключения
       // адаптеров движка ядра в Эпиках 4–6; исключают падение DI и `forwardRef`.
       provide: FEDERATION_SYNC_PORT,
@@ -672,6 +697,7 @@ function unavailableFederationMethod(operation: string): () => Promise<never> {
     },
   ],
   exports: [
+    INTERCOOP_APPS_CATALOG_PORT,
     INTERCOOP_HOOKS_DISPATCHER,
     FEDERATION_SYNC_PORT,
     FEDERATION_ROUTE_PORT,
