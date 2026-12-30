@@ -13,7 +13,11 @@ export async function resolveUserBySub(
   userDomainService: UserDomainService
 ) {
   if (isLegacyMongoId(sub)) {
-    return userDomainService.getUserByLegacyMongoId(sub);
+    const user = await userDomainService.findUserByLegacyMongoId(sub);
+    if (!user) {
+      throw DomainError.unauthorized('AUTH_JWT_USER_NOT_FOUND');
+    }
+    return user;
   }
   if (isValidUuid(sub)) {
     const user = await userRepository.findById(sub);

@@ -23,16 +23,25 @@ export class AuthDomainService {
       throw DomainError.unauthorized('USER_NOT_FOUND');
     }
 
-    const bytes = Bytes.fromString(now, 'utf8');
-    const checksum = Checksum256.hash(bytes);
-    const wharf_signature = Signature.from(signature);
-    const publicKey = wharf_signature.recoverDigest(checksum);
+    let publicKey: PublicKey;
+    try {
+      const bytes = Bytes.fromString(now, 'utf8');
+      const checksum = Checksum256.hash(bytes);
+      const wharf_signature = Signature.from(signature);
+      publicKey = wharf_signature.recoverDigest(checksum);
+    } catch {
+      throw DomainError.unauthorized('AUTH_INVALID_PRIVATE_KEY');
+    }
 
     const info = await this.blockchainPort.getInfo();
     const blockchainDate = new Date(info.head_block_time).getTime();
     const userData = new Date(now).getTime();
 
-    const differenceInSeconds = (blockchainDate - userData) / 1000;
+    if (!Number.isFinite(userData) || !Number.isFinite(blockchainDate)) {
+      throw DomainError.badRequest('AUTH_SIGNATURE_TIME_DRIFT_TOO_LARGE');
+    }
+
+    const differenceInSeconds = Math.abs(blockchainDate - userData) / 1000;
 
     if (differenceInSeconds > 30) {
       throw DomainError.badRequest('AUTH_SIGNATURE_TIME_DRIFT_TOO_LARGE');
