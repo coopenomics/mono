@@ -53,7 +53,7 @@ function harness(config: Record<string, unknown> = {}) {
   };
   const extensions = { findByName: jest.fn(async (name: string) => (name === 'market' ? { name, config } : null)) };
   const service = new AppRegistriesService(grants as any, steps as any, documents as any, registration as any, extensions as any);
-  return { service, rows, grants, steps, documents, registration };
+  return { service, rows, grants, steps, documents, registration, extensions };
 }
 
 const harnessParts = () => harness();
@@ -184,6 +184,55 @@ describe('объявления приложения в реестрах ядра
     expect(steps.unregisterStepsByExtension).toHaveBeenCalledWith('market');
     expect(documents.unregisterByExtension).toHaveBeenCalledWith('market');
   });
+  it('happy: вклад приложения в общие роли разбирается, применяется и снимается вместе с приложением', async () => {
+    const { grants, steps, documents, registration, extensions } = harness();
+    const roleAssignments = { declare: jest.fn(), undeclare: jest.fn(), attach: jest.fn() };
+    const service = new AppRegistriesService(
+      grants as any,
+      steps as any,
+      documents as any,
+      registration as any,
+      extensions as any,
+      null as any,
+      roleAssignments as any
+    );
+    await service.declare(MKT, {
+      ...MANIFEST,
+      assignableRoles: [
+        { key: 'storekeeper', title: 'Кладовщик', description: 'Ведёт склад', permissions: [{ title: 'Склад', access: 'write', rights: ['Stock:manage'] }] },
+      ],
+      attachedRoles: [
+        { key: 'cashier', permissions: [{ title: 'Синхронизация Сбера', access: 'write', rights: ['Sberpoll:sync'] }] },
+      ],
+    });
+    expect(roleAssignments.declare).toHaveBeenCalledWith('market', [expect.objectContaining({ key: 'storekeeper' })]);
+    expect(roleAssignments.attach).toHaveBeenCalledWith('market', [
+      { key: 'cashier', permissions: [{ title: 'Синхронизация Сбера', access: 'write', rights: ['Sberpoll:sync'] }] },
+    ]);
+    await service.withdraw(MKT);
+    expect(roleAssignments.undeclare).toHaveBeenCalledWith('market');
+    expect(roleAssignments.attach).toHaveBeenLastCalledWith('market', []);
+  });
+
+  it('side: запуск ядра не восстанавливает объявления выключенного приложения', async () => {
+    const { rows, steps, grants, documents, registration, extensions } = harness(allDone);
+    rows.get(MKT)!.registries = MANIFEST;
+    const appState = { isEnabled: jest.fn(async () => false) };
+    const service = new AppRegistriesService(
+      grants as any,
+      steps as any,
+      documents as any,
+      registration as any,
+      extensions as any,
+      null as any,
+      null as any,
+      appState as any
+    );
+    await service.onModuleInit();
+    expect(appState.isEnabled).toHaveBeenCalledWith(MKT);
+    expect(steps.registerStep).not.toHaveBeenCalled();
+  });
+
   it('happy: таблицы цепи «Стола заказов» объявляются в ленте ядра; имена вне правил цепи отбрасываются', async () => {
     const { grants, steps, documents, registration } = harnessParts();
     const chainChanges = { declareTables: jest.fn() };

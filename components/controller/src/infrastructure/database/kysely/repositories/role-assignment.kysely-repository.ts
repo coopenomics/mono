@@ -67,15 +67,22 @@ export class RoleAssignmentKyselyRepository implements RoleAssignmentRepository 
     }
   }
 
-  async revoke(coopname: string, username: string, role: string, revokedBy: string): Promise<boolean> {
-    const result = await this.db
+  async revoke(
+    coopname: string,
+    username: string,
+    role: string,
+    extensionName: string | null,
+    revokedBy: string
+  ): Promise<boolean> {
+    let query = this.db
       .updateTable('role_assignments')
       .set({ revoked_by: revokedBy, revoked_at: new Date() })
       .where('coopname', '=', coopname)
       .where('username', '=', username)
       .where('role', '=', role)
-      .where('revoked_at', 'is', null)
-      .execute();
+      .where('revoked_at', 'is', null);
+    query = extensionName === null ? query.where('extension_name', 'is', null) : query.where('extension_name', '=', extensionName);
+    const result = await query.execute();
     return affectedCount(result) > 0;
   }
 }

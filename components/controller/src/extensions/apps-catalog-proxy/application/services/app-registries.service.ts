@@ -12,6 +12,7 @@ import {
   type IChainChangesPort,
   type IDocumentDeclarationPort,
   type InnerAssignableRole,
+  type InnerAttachedRole,
   type InnerChainChangesTable,
   type InnerDocumentApproval,
   type InnerDocumentKind,
@@ -32,6 +33,7 @@ import {
 import { APP_PORT_GRANT_STORE } from '../../infrastructure/database/apps-catalog-proxy-stores';
 import { AppPortGrantRecord } from '../../infrastructure/records/app-port-grant.record';
 import { HEIR_EXTENSIONS, heirExtensionOf } from './heir-extensions.catalog';
+import { CatalogAppsStateService } from './catalog-apps-state.service';
 
 export { heirExtensionOf };
 
@@ -50,8 +52,10 @@ export interface AppRegistries {
   intakeForms: Declared<InnerIntakeFormRegistration>[];
   /** Таблицы цепи, по которым стол приложения обновляется живьём. */
   chainTables: InnerChainChangesTable[];
-  /** Назначаемые роли приложения на странице управления доступом (487-44). */
+  /** Собственные назначаемые роли приложения на странице управления доступом (487-44). */
   assignableRoles: InnerAssignableRole[];
+  /** Вклад приложения в общие роли платформы (кассир, бухгалтер, ревизор). */
+  attachedRoles: InnerAttachedRole[];
 }
 
 const ACCOUNT_TYPES: ReadonlySet<string> = new Set(Object.values(InnerAccountType));
@@ -186,6 +190,14 @@ function chainTable(item: unknown): InnerChainChangesTable | null {
   };
 }
 
+function attachedRole(item: unknown): InnerAttachedRole | null {
+  const v = fields(item);
+  if (!(typeof v.key === 'string' && ROLE_KEY.test(v.key))) return null;
+  const permissions = list(v.permissions).map(rolePermission).filter(present);
+  if (permissions.length === 0) return null;
+  return { key: v.key, permissions };
+}
+
 const present = <T>(v: T | null): v is T => v !== null;
 
 /**
@@ -204,6 +216,7 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
     intakeForms: list(v.intakeForms).map(intakeForm).filter(present),
     chainTables: list(v.chainTables).map(chainTable).filter(present),
     assignableRoles: list(v.assignableRoles).map(assignableRole).filter(present),
+    attachedRoles: list(v.attachedRoles).map(attachedRole).filter(present),
   };
   const empty = Object.values(parsed).every((items) => items.length === 0);
   return empty ? null : parsed;
@@ -238,12 +251,14 @@ export class AppRegistriesService implements OnModuleInit {
     @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository,
     @Optional() @Inject(CHAIN_CHANGES_PORT) private readonly chainChanges: IChainChangesPort | null = null,
     @Optional() @Inject(ROLE_ASSIGNMENTS_PORT) private readonly roleAssignments: IRoleAssignmentsPort | null = null,
+    @Optional() private readonly appState: CatalogAppsStateService | null = null,
   ) {}
 
   /** Запуск ядра: объявления установленных наследников — снова в реестры. */
   async onModuleInit(): Promise<void> {
     for (const [extension, data] of Object.entries(HEIR_EXTENSIONS)) {
       for (const packageId of data.heirs) {
+        if (this.appState && !(await this.appState.isEnabled(packageId))) continue;
         const grant = await this.grants.findOne({ packageId });
         const registries = parseAppRegistries(grant?.registries);
         if (!registries) continue;
@@ -313,6 +328,7 @@ export class AppRegistriesService implements OnModuleInit {
     if (registries.chainTables.length > 0) this.chainChanges?.declareTables(registries.chainTables);
     this.roleAssignments?.undeclare?.(extension);
     if (registries.assignableRoles.length > 0) this.roleAssignments?.declare(extension, registries.assignableRoles);
+    this.roleAssignments?.attach(extension, registries.attachedRoles);
     await this.offer(extension, registries);
   }
 
@@ -347,6 +363,7 @@ export class AppRegistriesService implements OnModuleInit {
     this.steps.unregisterStepsByExtension(extension);
     await this.documents.unregisterByExtension(extension);
     this.roleAssignments?.undeclare?.(extension);
+    this.roleAssignments?.attach(extension, []);
     this.unregisterOffer(extension, registries);
   }
 

@@ -3,7 +3,7 @@ import {
   desktopGrantsOf,
   memberRolesOf,
   type AppRights,
-  type AssignableRole,
+  type AttachedRole,
   type RightFacts,
   type RightsCaller,
   type RightsTable,
@@ -204,16 +204,6 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
 };
 
 /**
- * Приложения, под именами которых ядро объявляет назначаемые роли: роль
- * числится за столом, где стоят её страницы. Ревизор читает реестры стола
- * совета, кассир работает на своём столе.
- */
-export const CORE_ROLES_APPS: Readonly<Record<CoreAssignableRole, string>> = {
-  cashier: 'cashier',
-  auditor: 'soviet',
-};
-
-/**
  * Столы, страницы которых открывает назначенная роль ядра. Кассир работает на
  * столе кассира; ревизор читает реестры стола совета и кассу.
  */
@@ -222,17 +212,10 @@ export const CORE_ROLE_DESKS: Readonly<Record<CoreAssignableRole, readonly strin
   auditor: ['soviet', 'cashier'],
 };
 
-/** Приложения, за которыми числятся роли ядра, без повторов. */
-function coreRolesApps(): string[] {
-  return [...new Set(Object.values(CORE_ROLES_APPS))];
-}
-
-/** Роли ядра, которые председатель назначает пайщикам. */
-export const coreAssignableRoles: readonly AssignableRole<CoreAssignableRole>[] = [
+/** Вклад ядра в общие роли платформы: что каждая роль читает и ведёт в ядре. */
+export const coreRoleContributions: readonly AttachedRole<CoreAssignableRole>[] = [
   {
     key: 'cashier',
-    title: t('accessRoles.roles.cashier.title'),
-    description: t('accessRoles.roles.cashier.description'),
     permissions: [
       { title: t('accessRoles.roles.cashier.permissions.registry'), access: 'read', rights: ['Payment:read:all'] },
       { title: t('accessRoles.roles.cashier.permissions.proofs'), access: 'read', rights: ['PaymentFile:read:all'] },
@@ -242,8 +225,6 @@ export const coreAssignableRoles: readonly AssignableRole<CoreAssignableRole>[] 
   },
   {
     key: 'auditor',
-    title: t('accessRoles.roles.auditor.title'),
-    description: t('accessRoles.roles.auditor.description'),
     permissions: [
       { title: t('accessRoles.roles.cashier.permissions.registry'), access: 'read', rights: ['Payment:read:all'] },
       { title: t('accessRoles.roles.cashier.permissions.proofs'), access: 'read', rights: ['PaymentFile:read:all'] },
@@ -278,7 +259,7 @@ export class CoreRights implements AppRights<CoreRightsRole, never>, OnModuleIni
   readonly table = coreRightsTable;
 
   readonly publicGrants = corePublicGrants;
-  readonly assignableRoles = coreAssignableRoles;
+  readonly attachedRoles = coreRoleContributions;
 
   /**
    * Справочник объектов ядра: вид объекта → его владельцы по номеру.
@@ -302,9 +283,7 @@ export class CoreRights implements AppRights<CoreRightsRole, never>, OnModuleIni
   ) {}
 
   onModuleInit(): void {
-    for (const app of coreRolesApps()) {
-      this.roleAssignments.declare(app, this.assignableRoles.filter((role) => CORE_ROLES_APPS[role.key] === app));
-    }
+    this.roleAssignments.attach(this.extensionName, this.attachedRoles);
     for (const extensionName of CORE_DESKTOPS) {
       const hook = desktopGrantsOf(this.onDesk(extensionName));
       this.grantsRegistry.register({ extensionName, resolveGrants: (ctx) => hook.resolveGrants(ctx) });
@@ -318,7 +297,7 @@ export class CoreRights implements AppRights<CoreRightsRole, never>, OnModuleIni
    * Операции проверяются по полному набору ролей — это только видимость страниц.
    */
   private onDesk(desk: string): AppRights<CoreRightsRole, never> {
-    const assignable = new Set<string>(Object.keys(CORE_ROLES_APPS));
+    const assignable = new Set<string>(Object.keys(CORE_ROLE_DESKS));
     return {
       extensionName: desk,
       table: this.table,
@@ -335,10 +314,10 @@ export class CoreRights implements AppRights<CoreRightsRole, never>, OnModuleIni
   async roles(caller: RightsCaller): Promise<CoreRightsRole[]> {
     const node = coreRolesOf(caller);
     if (!node.includes('participant')) return node;
-    const byApp = await Promise.all(coreRolesApps().map((app) => this.roleAssignments.rolesOf(app, caller.username)));
-    const assigned = [...new Set(byApp.flat())];
+    const assigned = await this.roleAssignments.rolesOf(this.extensionName, caller.username);
     // Роль узла назначением не получить: её даёт состав совета.
-    return [...node, ...(assigned.filter((role) => !NODE_ROLE_KEYS.has(role)) as CoreAssignableRole[])];
+    const coreRoles = assigned.filter((role) => role in CORE_ROLE_DESKS && !NODE_ROLE_KEYS.has(role)) as CoreAssignableRole[];
+    return [...node, ...coreRoles];
   }
 
   async locate(kind: string, ids: string[]): Promise<RightFacts[]> {

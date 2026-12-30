@@ -81,7 +81,7 @@ export function makeGuard(stand: CoreStand = {}) {
     findById: jest.fn(async (id: number) => (stand.files?.[id] ? { payment_hash: stand.files[id] } : null)),
   };
   const roleAssignments = {
-    declare: jest.fn(),
+    attach: jest.fn(),
     rolesOf: jest.fn(async (_app: string, username: string) => stand.assigned?.[username] ?? []),
   };
   const rights = new CoreRights(registry as any, roleAssignments as any, meetRepo as any, paymentRepo as any, fileRepo as any);

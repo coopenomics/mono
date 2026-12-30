@@ -1,5 +1,3 @@
-import { CORE_ROLES_APPS } from './core-rights';
-
 /** Поиск председателя: та же выборка учётных записей по роли узла, что у портов счетов. */
 interface ChairmanDirectory {
   getAccounts(
@@ -24,7 +22,7 @@ export const CASHIER_ROLE = 'cashier';
 export async function cashDeskConfirmers(accounts: ChairmanDirectory, roles: RoleHolders): Promise<string[]> {
   const [chairmen, cashiers] = await Promise.all([
     accounts.getAccounts({ role: 'chairman' }, { page: 1, limit: 1, sortOrder: 'ASC' }),
-    roles.holdersOf(CORE_ROLES_APPS.cashier, CASHIER_ROLE),
+    roles.holdersOf('core', CASHIER_ROLE),
   ]);
   return [...new Set([...(chairmen.items ?? []).map((account) => account.username), ...cashiers])];
 }

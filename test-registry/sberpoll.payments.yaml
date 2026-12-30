@@ -103,3 +103,21 @@ cases:
     status: written
     external: unreachable
     external_reason: "сквозной mTLS-сценарий выполняется в CI против локального HTTPS-имитатора Sber API v2"
+
+# 30.12.2026, FF5-5: робот Сбер-платежей привязан к общим ролям платформы:
+# кассиру даёт просмотр, синхронизацию и разбор поступлений, бухгалтеру —
+# только просмотр реестра.
+
+  - id: sberpoll.payments.roles.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      робот Сбер-платежей подключён к ролям кассира и бухгалтера; касса и
+      бухгалтерия назначены пайщику, подключение к Сберу настроено.
+    expect: >
+      кассир проходит Sberpoll:read/sync/resolve, бухгалтер — только Sberpoll:read;
+      вклад приложения привязан к обеим ролям, выключенное расширение закрывает доступ.
+    test: components/controller/tests/unit/access-roles/sberpoll-role-contribution.test.ts
+    external: unreachable
+    external_reason: "внешний слой не подключает боевой Sber API с клиентским mTLS-сертификатом .p12; права ролей проверены модульным тестом"
+    status: written

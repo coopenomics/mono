@@ -5,6 +5,7 @@ import {
   memberRolesOf,
   platformSettings,
   type AppRights,
+  type AttachedRole,
   type ExtensionDomainRepository,
   type MemberRole,
   type RightsCaller,
@@ -19,8 +20,9 @@ import {
 } from '@coopenomics/innercoop';
 import { isSberpollCredentialsConfigured } from '../../domain/entities/sberpoll.records';
 import { SberpollRepository } from '../../infrastructure/database/sberpoll.repository';
+import { t } from '../../i18n';
 
-export type SberpollRole = MemberRole | 'cashier';
+export type SberpollRole = MemberRole | 'cashier' | 'accountant';
 export type SberpollCondition = 'configured';
 
 /**
@@ -29,6 +31,7 @@ export type SberpollCondition = 'configured';
  * - `chairman`: всегда доступен шлюз настройки (`manage`), а после завершения
  *   подключения (`configured`) открывается реестр автоплатежей (`read`, `sync`, `resolve`).
  * - `cashier`: реестр автоплатежей, ручная синхронизация и разбор — после завершения настройки.
+ * - `accountant`: просмотр реестра автоплатежей — после завершения настройки.
  * - `council`: просмотр реестра автоплатежей — после завершения настройки.
  * - `participant`: доступ закрыт.
  */
@@ -36,6 +39,7 @@ export const sberpollRightsTable: RightsTable<SberpollRole, SberpollCondition> =
   participant: [],
   council: [{ when: ['configured'], rights: { Sberpoll: ['read'] } }],
   cashier: [{ when: ['configured'], rights: { Sberpoll: ['read', 'sync', 'resolve'] } }],
+  accountant: [{ when: ['configured'], rights: { Sberpoll: ['read'] } }],
   chairman: [
     { when: [], rights: { Sberpoll: ['manage'] } },
     { when: ['configured'], rights: { Sberpoll: ['read', 'sync', 'resolve'] } },
@@ -46,6 +50,22 @@ export const sberpollRightsTable: RightsTable<SberpollRole, SberpollCondition> =
 export class SberpollRights implements AppRights<SberpollRole, SberpollCondition>, OnModuleInit {
   readonly extensionName = 'sberpoll';
   readonly table = sberpollRightsTable;
+  readonly attachedRoles: readonly AttachedRole<'cashier' | 'accountant'>[] = [
+    {
+      key: 'cashier',
+      permissions: [
+        { title: t('sberpoll.roles.cashier.permissions.read'), access: 'read', rights: ['Sberpoll:read'] },
+        { title: t('sberpoll.roles.cashier.permissions.sync'), access: 'write', rights: ['Sberpoll:sync'] },
+        { title: t('sberpoll.roles.cashier.permissions.resolve'), access: 'write', rights: ['Sberpoll:resolve'] },
+      ],
+    },
+    {
+      key: 'accountant',
+      permissions: [
+        { title: t('sberpoll.roles.accountant.permissions.read'), access: 'read', rights: ['Sberpoll:read'] },
+      ],
+    },
+  ];
   readonly conditionDenials: Record<SberpollCondition, string> = {
     configured: 'SBERPOLL_NOT_CONFIGURED',
   };
@@ -61,6 +81,7 @@ export class SberpollRights implements AppRights<SberpollRole, SberpollCondition
   ) {}
 
   onModuleInit(): void {
+    this.roleAssignments.attach(this.extensionName, this.attachedRoles);
     this.grantsRegistry.register(desktopGrantsOf(this));
   }
 
@@ -70,11 +91,9 @@ export class SberpollRights implements AppRights<SberpollRole, SberpollCondition
 
     const member: SberpollRole[] = memberRolesOf(caller);
     if (caller.status !== MonoAccountStatus.Active) return member;
-    const assigned = await this.roleAssignments.rolesOf('cashier', caller.username);
-    if (assigned.includes('cashier')) {
-      return [...member, 'cashier'];
-    }
-    return member;
+    const assigned = await this.roleAssignments.rolesOf(this.extensionName, caller.username);
+    const roles = assigned.filter((role): role is 'cashier' | 'accountant' => role === 'cashier' || role === 'accountant');
+    return [...member, ...roles];
   }
 
   async conditions(

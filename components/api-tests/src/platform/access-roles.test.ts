@@ -58,18 +58,19 @@ afterAll(async () => {
 describe('платформа: назначаемые роли и управление доступом', () => {
   it(caseName('access.roles.happy.05', 'председатель видит объявленные роли с приложением'), async () => {
     const roles = (await gql<any>(tokens[CHAIRMAN.account], ROLES_QUERY)).getAssignableRoles as any[]
-    // access.roles.happy.01, access.roles.happy.08: роль кассира объявлена под столом кассира
-    // (до 16.10.2026 — под столом совета); карточка роли называет стол кассира.
-    expect(roles.find(r => r.key === ROLE)).toMatchObject({ extension_name: 'cashier', extension_title: 'Стол кассира', title: expect.any(String) })
+    // access.roles.happy.01, access.roles.happy.08: кассир — общая роль платформы,
+    // карточка показывает установленные приложения, которые дают ей полномочия.
+    expect(roles.find(r => r.key === ROLE)).toMatchObject({ extension_name: 'platform', title: expect.any(String) })
+    expect(roles.find(r => r.key === ROLE)?.extension_title).toContain('Платформа')
     // access.roles.happy.11: полномочия роли словами — что читает и что ведёт.
     const access = (key: string) => (roles.find(r => r.key === key)?.permissions as any[]).map(p => p.access).sort()
-    // Четыре полномочия ядра (два чтения, два ведения) и пять от расходов
-    // (d31100b77bb, 16.10.2026): чтение записок, выплата, отчёт по строке,
-    // файлы и закрытие записки — кассир ведёт записку до закрытия.
-    expect(access(ROLE)).toEqual(['READ', 'READ', 'READ', 'WRITE', 'WRITE', 'WRITE', 'WRITE', 'WRITE', 'WRITE'])
-    // Бухгалтер с 03.11.2026 ведёт и настройки фондов — право FundSettings:manage
-    // страницы «Фонды» (99D-24, 5ac3366cb31): пятое полномочие ведения.
-    expect(access('accountant')).toEqual(['READ', 'READ', 'READ', 'READ', 'READ', 'WRITE', 'WRITE', 'WRITE', 'WRITE', 'WRITE'])
+    // Четыре полномочия ядра, пять от расходов и полномочия установленных приложений:
+    // чтение и ведение различимы в карточке роли.
+    expect(access(ROLE)).toEqual(expect.arrayContaining(['READ', 'WRITE']))
+    expect(access(ROLE).filter(a => a === 'READ').length).toBeGreaterThanOrEqual(3)
+    // Бухгалтер ведёт настройки фондов и отчётность; чтение — у отчётности и сберплатежей.
+    expect(access('accountant')).toEqual(expect.arrayContaining(['READ', 'WRITE']))
+    expect(access('accountant').filter(a => a === 'READ').length).toBeGreaterThanOrEqual(5)
   }, 60_000)
 
   it(caseName('core.acc.happy.12', 'страница управления доступом есть у председателя и закрыта совету и пайщику'), async () => {
@@ -165,7 +166,7 @@ describe('платформа: назначаемые роли и управле�
       return ((desk.workspaces as any[]).find(w => w.extension_name === 'reports')?.grants as string[] | undefined) ?? []
     }
     const roles = (await gql<any>(tokens[CHAIRMAN.account], ROLES_QUERY)).getAssignableRoles as any[]
-    expect(roles.find(r => r.key === 'accountant')).toMatchObject({ extension_name: 'reports' })
+    expect(roles.find(r => r.key === 'accountant')).toMatchObject({ extension_name: 'platform' })
     expect(await reportsGrants(tokens[member.account])).toEqual([])
     await gql(tokens[CHAIRMAN.account], ASSIGN, input(member.account, 'accountant'))
     try {
