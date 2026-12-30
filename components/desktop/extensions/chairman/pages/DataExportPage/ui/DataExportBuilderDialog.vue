@@ -8,24 +8,51 @@ BaseDialog(
   @update:model-value='onVisibleChange'
 )
   .export-dialog
-    //- Шаг 1: период (необязательно — пустой период означает экспорт всех данных).
+    //- Шаг 1: период (пресеты BaseSegmented; поля дат отображаются только для выбранного периода).
     .export-dialog__section
       .export-dialog__section-head
         .export-dialog__section-title {{ $t('chairman.dataExportPage.builder.periodTitle') }}
-        .t-sm.t-muted {{ $t('chairman.dataExportPage.builder.periodHint') }}
-      .export-dialog__dates
+        .t-sm.t-muted {{ periodHintText }}
+      BaseSegmented(
+        v-model='periodPreset'
+        :options='periodOptions'
+        :aria-label='$t("chairman.dataExportPage.builder.periodTitle")'
+      )
+      .export-dialog__dates(v-if='periodPreset === ExportPeriodPreset.CUSTOM')
         BaseInput(
           v-model='dateFrom'
-          type='date'
-          :label='$t("chairman.dataExportPage.builder.dateFromLabel")'
+          :placeholder='$t("chairman.dataExportPage.builder.dateFromLabel")'
+          mask='##.##.####'
           clearable
         )
+          template(#append)
+            q-icon.cursor-pointer(name='event', size='18px')
+              q-popup-proxy(cover, transition-show='scale', transition-hide='scale')
+                q-date(
+                  v-model='dateFrom'
+                  mask='DD.MM.YYYY'
+                  today-btn
+                )
+                  .row.items-center.justify-end
+                    BaseButton(v-close-popup, variant='ghost', size='sm')
+                      | {{ $t('chairman.dataExportPage.builder.dateDoneLabel') }}
         BaseInput(
           v-model='dateTo'
-          type='date'
-          :label='$t("chairman.dataExportPage.builder.dateToLabel")'
+          :placeholder='$t("chairman.dataExportPage.builder.dateToLabel")'
+          mask='##.##.####'
           clearable
         )
+          template(#append)
+            q-icon.cursor-pointer(name='event', size='18px')
+              q-popup-proxy(cover, transition-show='scale', transition-hide='scale')
+                q-date(
+                  v-model='dateTo'
+                  mask='DD.MM.YYYY'
+                  today-btn
+                )
+                  .row.items-center.justify-end
+                    BaseButton(v-close-popup, variant='ghost', size='sm')
+                      | {{ $t('chairman.dataExportPage.builder.dateDoneLabel') }}
 
     //- Шаг 2: состав экспорта (последовательный список разделов на галочках).
     .export-dialog__section
@@ -143,6 +170,13 @@ const emit = defineEmits<{
   submit: [payload: IDataExportBuilderPayload];
 }>();
 
+enum ExportPeriodPreset {
+  ALL = 'all',
+  MONTH = 'month',
+  YEAR = 'year',
+  CUSTOM = 'custom',
+}
+
 const allSections: Zeus.DataExportSection[] = [
   Zeus.DataExportSection.PARTICIPANTS,
   Zeus.DataExportSection.DOCUMENTS,
@@ -154,12 +188,75 @@ const allSections: Zeus.DataExportSection[] = [
   Zeus.DataExportSection.POWERS_OF_ATTORNEY_AND_BRANCHES,
 ];
 
+const periodPreset = ref<ExportPeriodPreset>(ExportPeriodPreset.ALL);
 const selectedSections = ref<Zeus.DataExportSection[]>([...allSections]);
 const tableFormat = ref<Zeus.DataExportTableFormat>(Zeus.DataExportTableFormat.XLSX);
 const includeDocumentFiles = ref(true);
 const includeAttachments = ref(true);
 const dateFrom = ref<string>('');
 const dateTo = ref<string>('');
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function formatDayMonthYear(d: Date): string {
+  return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+function toIsoBoundary(d: Date, endOfDay: boolean): string {
+  const isoDay = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  return new Date(`${isoDay}${endOfDay ? 'T23:59:59.999Z' : 'T00:00:00.000Z'}`).toISOString();
+}
+
+function parseRuDateToIso(raw: string | null | undefined, endOfDay: boolean): string | null {
+  if (!raw) return null;
+  const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(raw.trim());
+  if (!match) return null;
+  const dd = Number(match[1]);
+  const mm = Number(match[2]);
+  const yyyy = Number(match[3]);
+  const probe = new Date(Date.UTC(yyyy, mm - 1, dd));
+  if (probe.getUTCFullYear() !== yyyy || probe.getUTCMonth() !== mm - 1 || probe.getUTCDate() !== dd) {
+    return null;
+  }
+  return new Date(`${yyyy}-${pad2(mm)}-${pad2(dd)}${endOfDay ? 'T23:59:59.999Z' : 'T00:00:00.000Z'}`).toISOString();
+}
+
+function computePresetBounds(preset: ExportPeriodPreset): { from: Date; to: Date } | null {
+  const now = new Date();
+  if (preset === ExportPeriodPreset.MONTH) {
+    const from = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    return { from, to: now };
+  }
+  if (preset === ExportPeriodPreset.YEAR) {
+    const from = new Date(now.getFullYear(), 0, 1);
+    return { from, to: now };
+  }
+  return null;
+}
+
+const periodOptions = computed<BaseSegmentedOption[]>(() => [
+  { value: ExportPeriodPreset.ALL, label: t('chairman.dataExportPage.builder.periodAll') },
+  { value: ExportPeriodPreset.MONTH, label: t('chairman.dataExportPage.builder.periodMonth') },
+  { value: ExportPeriodPreset.YEAR, label: t('chairman.dataExportPage.builder.periodYear') },
+  { value: ExportPeriodPreset.CUSTOM, label: t('chairman.dataExportPage.builder.periodCustom') },
+]);
+
+const periodHintText = computed(() => {
+  if (periodPreset.value === ExportPeriodPreset.ALL) {
+    return t('chairman.dataExportPage.builder.periodAllHint');
+  }
+  if (periodPreset.value === ExportPeriodPreset.CUSTOM) {
+    return t('chairman.dataExportPage.builder.periodCustomHint');
+  }
+  const bounds = computePresetBounds(periodPreset.value);
+  if (!bounds) return '';
+  return t('chairman.dataExportPage.builder.periodRangeHint', {
+    from: formatDayMonthYear(bounds.from),
+    to: formatDayMonthYear(bounds.to),
+  });
+});
 
 watch(
   () => props.attachmentsAvailable,
@@ -236,8 +333,18 @@ function onClose(): void {
 
 function onSubmit(): void {
   if (!canSubmit.value) return;
-  const parsedFrom = dateFrom.value ? new Date(`${dateFrom.value}T00:00:00.000Z`).toISOString() : null;
-  const parsedTo = dateTo.value ? new Date(`${dateTo.value}T23:59:59.999Z`).toISOString() : null;
+  let parsedFrom: string | null = null;
+  let parsedTo: string | null = null;
+  if (periodPreset.value === ExportPeriodPreset.CUSTOM) {
+    parsedFrom = parseRuDateToIso(dateFrom.value, false);
+    parsedTo = parseRuDateToIso(dateTo.value, true);
+  } else {
+    const bounds = computePresetBounds(periodPreset.value);
+    if (bounds) {
+      parsedFrom = toIsoBoundary(bounds.from, false);
+      parsedTo = toIsoBoundary(bounds.to, true);
+    }
+  }
   emit('submit', {
     sections: [...selectedSections.value],
     tableFormat: tableFormat.value,
