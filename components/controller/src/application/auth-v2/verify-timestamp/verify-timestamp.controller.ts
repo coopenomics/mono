@@ -6,7 +6,7 @@ import { AuthRateLimitGuard } from '../rate-limit/auth-rate-limit.guard';
 import { LOGIN_IP_RULE } from '../rate-limit/auth-rate-limit.types';
 import { VerifyTimestampService } from './verify-timestamp.service';
 import type { VerifyTimestampOutcome } from './verify-timestamp.service';
-import { setSessionCookie } from '../session-cookie/session-cookie';
+import { decodeCookieValue, setSessionCookie } from '../session-cookie/session-cookie';
 import { DomainError } from '@coopenomics/extension-kit';
 
 const BINDING_COOKIE_NAME = 'coop_session_binding';
@@ -68,6 +68,6 @@ export class VerifyTimestampController {
     if (fromParser) return fromParser;
     const header = req.headers.cookie ?? '';
     const match = header.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${BINDING_COOKIE_NAME}=`));
-    return match ? decodeURIComponent(match.slice(BINDING_COOKIE_NAME.length + 1)) : undefined;
+    return match ? decodeCookieValue(match.slice(BINDING_COOKIE_NAME.length + 1)) || undefined : undefined;
   }
 }
