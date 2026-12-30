@@ -723,3 +723,59 @@ cases:
     status: written
     external: unreachable
     external_reason: "уведомления проверяются на уровне контроллера с моком Центра уведомлений и провайдера"
+
+  # 30.12.2026 (ночной аудит mono:domain:billing): технические правки устойчивости
+  # биллинг-крона и клиента провайдера.
+  - id: bill.side.24
+    level: backend
+    kind: side
+    scenario: >
+      Запрос сводки провайдера (getBillingSummary) при зависшем соединении.
+    expect: >
+      клиент передаёт срок ожидания 10 секунд, как и остальные запросы провайдера;
+      такт оплат не зависает навсегда с занятым флагом
+    test: components/controller/tests/unit/billing/billing-provider.client.test.ts
+    external: unreachable
+    external_reason: "таймаут внешнего HTTP-запроса проверяется моком axios в модульном тесте"
+    status: written
+
+  - id: bill.break.21
+    level: backend
+    kind: break
+    scenario: >
+      Открытый запрос пополнения бака с мусорными или неактивными именами аккаунтов;
+      параллельные запросы при протухшем списке кооперативов.
+    expect: >
+      некорректный формат отклоняется до обращения к реестру; пауза помнится только
+      за действующим кооперативом и не копится по посторонним именам; параллельные
+      запросы читают реестр кооперативов один раз
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    external: unreachable
+    external_reason: "состояние памяти тика и протухание кэша реестра — внутреннее состояние узла"
+    status: written
+
+  - id: bill.break.22
+    level: backend
+    kind: break
+    scenario: >
+      Провайдер вернул package-invoice со статусом PENDING и отрицательной,
+      нулевой или нечисловой суммой.
+    expect: >
+      конвертации и записи журнала нет
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    external: unreachable
+    external_reason: "некорректный ответ провайдера проверяется моком в модульном тесте"
+    status: written
+
+  - id: bill.side.25
+    level: backend
+    kind: side
+    scenario: >
+      Пополнение кошелька членских взносов (billing::convert) при ненастроенном
+      провайдере.
+    expect: >
+      settleCoop молча пропускает списание, не обращаясь к провайдеру
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    external: unreachable
+    external_reason: "ненастроенный провайдер — конфигурация узла, снаружи не задаётся"
+    status: written
