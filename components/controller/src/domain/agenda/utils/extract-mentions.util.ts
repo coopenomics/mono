@@ -38,3 +38,21 @@ export function extractMentionsFromBody(
 
   return [...result];
 }
+
+/**
+ * Заменяет канонические токены `@username` в тексте сообщения на человекочитаемые
+ * `@ФИО` по словарю имён (для выдержек в письмах, push и in-app уведомлениях).
+ */
+export function replaceMentionUsernamesWithDisplayNames(
+  body: string,
+  namesByUsername: ReadonlyMap<string, string>
+): string {
+  if (!body || namesByUsername.size === 0) return body;
+
+  MENTION_REGEX.lastIndex = 0;
+  return body.replace(MENTION_REGEX, (full, prefix: string, rawUsername: string) => {
+    const displayName = namesByUsername.get(rawUsername.toLowerCase());
+    if (!displayName) return full;
+    return `${prefix}@${displayName}`;
+  });
+}
