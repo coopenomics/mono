@@ -6,6 +6,7 @@
  * - связка `app → packageId` в `AppRegistriesService`;
  * - `IntercoopAppHooksDispatcher` с жёсткими таймаутами (`500 мс` reserve, `15 000 мс` commit/transitCommit).
  */
+import { HttpException } from '@nestjs/common';
 import { DomainError, configurePlatformSettings } from '@coopenomics/extension-kit';
 import {
   INTERCOOP_HOOK_COMMIT_TIMEOUT_MS,
@@ -24,7 +25,7 @@ import { RemotePortsService } from '~/extensions/apps-catalog-proxy/application/
 import { AppPortGrantsService } from '~/extensions/apps-catalog-proxy/application/services/app-port-grants.service';
 import { AppRightsConsentService } from '~/extensions/apps-catalog-proxy/application/services/app-rights-consent.service';
 import { AppRegistriesService } from '~/extensions/apps-catalog-proxy/application/services/app-registries.service';
-import { AppPortGrantsController } from '~/extensions/apps-catalog-proxy/application/controllers/app-ports.controller';
+import { AppPortGrantsController, AppPortsController } from '~/extensions/apps-catalog-proxy/application/controllers/app-ports.controller';
 import {
   IntercoopAppHooksDispatcher,
   resolveIntercoopRouteTimeoutMs,
@@ -180,8 +181,41 @@ describe('шлюз контейнерных приложений Федерац�
         code: 'APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE',
       });
       await expect(svc.call(grant, 'coopa', 'document', 'fetchFromPeer', [{ chain_id: CHAIN_B, account: 'coopb' }, 'a'.repeat(64)])).rejects.toMatchObject({
-        code: 'APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE',
+        code: 'APPS_CATALOG_PROXY_PORT_METHOD_UNAVAILABLE',
       });
+    });
+
+    it('break: ошибка INTERCOOP_* из шлюза отдаётся клиенту с HTTP-статусом и телом протокола', async () => {
+      const grant: AppPortGrantRecord = {
+        packageId: PROBE_PKG,
+        tokenHash: 'h',
+        ports: ['federation.sync'],
+        chainActions: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const controller = new AppPortsController(
+        { byToken: jest.fn(async () => grant) } as any,
+        {
+          call: jest.fn(async () => {
+            throw new IntercoopError(IntercoopErrorCode.INTERCOOP_PERSONAL_DATA_FORBIDDEN, 'ПДн запрещены');
+          }),
+        } as any,
+      );
+
+      try {
+        await controller.call('Bearer apt_test', 'federation.sync', 'publishChange', {
+          args: [{ app: 'probe', payload: { passport_number: '999' } }],
+        });
+        throw new Error('Ожидался HTTP-отказ шлюза');
+      } catch (err) {
+        expect(err).toBeInstanceOf(HttpException);
+        expect((err as HttpException).getStatus()).toBe(400);
+        expect((err as HttpException).getResponse()).toMatchObject({
+          code: IntercoopErrorCode.INTERCOOP_PERSONAL_DATA_FORBIDDEN,
+          retryable: false,
+        });
+      }
     });
   });
 
@@ -295,6 +329,32 @@ describe('шлюз контейнерных приложений Федерац�
       await gw.registries.onModuleInit();
       expect(gw.registries.resolveFederationPackage('probe')).toBe(PROBE_PKG);
     });
+
+    it('break: коллизия app в сохранённых заявках не роняет запуск контроллера', async () => {
+      const gw = buildGateway();
+      const now = new Date();
+      const federation = { app: 'probe', dtoVersions: ['1.0'], ports: ['federation.sync'], hooks: ['onSync'] };
+      await gw.grantStore.insert({
+        packageId: '@voskhod/app-a',
+        tokenHash: 'a',
+        ports: ['federation.sync'],
+        chainActions: [],
+        registries: { federation },
+        createdAt: now,
+        updatedAt: now,
+      });
+      await gw.grantStore.insert({
+        packageId: '@voskhod/app-b',
+        tokenHash: 'b',
+        ports: ['federation.sync'],
+        chainActions: [],
+        registries: { federation },
+        createdAt: now,
+        updatedAt: now,
+      });
+      await expect(gw.registries.onModuleInit()).resolves.toBeUndefined();
+      expect(gw.registries.resolveFederationPackage('probe')).toBe('@voskhod/app-a');
+    });
   });
 
   describe('IntercoopAppHooksDispatcher', () => {
@@ -394,6 +454,17 @@ describe('шлюз контейнерных приложений Федерац�
       await expect(
         dispatcher.dispatchRoute('unknown', { kind: 'release', hold_id: 'h-1', app: 'unknown' }),
       ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_APP_NOT_REGISTERED });
+
+      await expect(
+        dispatcher.dispatchRoute('probe', {
+          kind: 'release',
+          hold_id: 'h-1',
+          app: 'probe',
+          reason: 'отмена',
+          metadata: { phone: '+79990001122' },
+        } as any),
+      ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_PERSONAL_DATA_FORBIDDEN });
+      expect(callAppPort).not.toHaveBeenCalled();
 
       callAppPort.mockRejectedValueOnce(new AppPortNotConnectedError('intercoop-hooks'));
       await expect(

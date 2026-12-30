@@ -85,12 +85,14 @@ describe('@coopenomics/intercoop — примитивы протокола (99D-
       expect(a).toBe(b);
     });
 
-    it('canonicalJcs отклоняет невалидные для JSON значения (undefined, NaN)', () => {
-      expect(() => canonicalJcs(undefined)).toThrow(IntercoopError);
-      try {
-        canonicalJcs(undefined);
-      } catch (err) {
-        expect((err as IntercoopError).code).toBe(IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD);
+    it('canonicalJcs отклоняет невалидные для JSON значения (undefined, NaN, Infinity, BigInt)', () => {
+      for (const bad of [undefined, NaN, Infinity, 1n]) {
+        expect(() => canonicalJcs(bad)).toThrow(IntercoopError);
+        try {
+          canonicalJcs(bad);
+        } catch (err) {
+          expect((err as IntercoopError).code).toBe(IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD);
+        }
       }
     });
 
@@ -167,6 +169,22 @@ describe('@coopenomics/intercoop — примитивы протокола (99D-
       const obj: Record<string, unknown> = { app: 'marketplace' };
       obj.self = obj;
       expect(() => assertNoPersonalData(obj)).not.toThrow();
+    });
+
+    it('отсекает банковские, адресные и предпринимательские анкетные ключи в camelCase', () => {
+      const paths = findPersonalDataPaths({
+        seller: {
+          factAddress: 'г. Москва',
+          bankAccount: '40817810000000000000',
+          entrepreneurData: { birthday: '1990-01-01' },
+        },
+      });
+      expect(paths).toEqual([
+        'seller.factAddress',
+        'seller.bankAccount',
+        'seller.entrepreneurData',
+        'seller.entrepreneurData.birthday',
+      ]);
     });
   });
 

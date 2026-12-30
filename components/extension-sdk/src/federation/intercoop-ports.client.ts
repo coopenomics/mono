@@ -13,30 +13,31 @@ import type {
   IFederationSyncPort,
 } from '@coopenomics/intercoop';
 import { CorePortsClient } from '../ports/core-ports.client';
+import {
+  REMOTE_PORT_METHODS,
+  REMOTE_PORT_TOKENS,
+  remotePort,
+} from '../ports/extension-ports.module';
 
 export const FEDERATION_REMOTE_PORT_TOKENS = {
-  'federation.sync': Symbol.for('Intercoop.Port.Sync'),
-  'federation.route': Symbol.for('Intercoop.Port.Route'),
-  'federation.clearing': Symbol.for('Intercoop.Port.Clearing'),
+  'federation.sync': REMOTE_PORT_TOKENS['federation.sync'],
+  'federation.route': REMOTE_PORT_TOKENS['federation.route'],
+  'federation.clearing': REMOTE_PORT_TOKENS['federation.clearing'],
 } as const;
 
 export type FederationRemotePortName = keyof typeof FEDERATION_REMOTE_PORT_TOKENS;
 
 export const FEDERATION_REMOTE_PORT_METHODS: Record<FederationRemotePortName, readonly string[]> = {
-  'federation.sync': ['publishChange', 'listPeers'],
-  'federation.route': ['reserve', 'commit', 'release', 'sendCommand'],
-  'federation.clearing': ['recordObligation', 'getEdgeBalance', 'getConversionRate'],
+  'federation.sync': REMOTE_PORT_METHODS['federation.sync'],
+  'federation.route': REMOTE_PORT_METHODS['federation.route'],
+  'federation.clearing': REMOTE_PORT_METHODS['federation.clearing'],
 };
 
 function createFederationProxy<T extends object>(
   client: CorePortsClient,
   port: FederationRemotePortName,
 ): T {
-  const target: Record<string, (...args: unknown[]) => unknown> = {};
-  for (const method of FEDERATION_REMOTE_PORT_METHODS[port]) {
-    target[method] = (...args: unknown[]) => client.call(port, method, args);
-  }
-  return Object.freeze(target) as T;
+  return remotePort(client, port) as T;
 }
 
 /** Клиентский прокси порта `federation.sync` (`FEDERATION_SYNC_PORT`). */

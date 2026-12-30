@@ -28,7 +28,16 @@ export interface ObligationLedgerHashInput {
  * `NaN`, `Infinity`, функция).
  */
 export function canonicalJcs(value: unknown): string {
-  const result = canonicalize(value);
+  let result: string | undefined;
+  try {
+    result = canonicalize(value);
+  } catch (err) {
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+      `Не удалось канонизировать значение по JCS (RFC 8785): ${err instanceof Error ? err.message : String(err)}`,
+      { retryable: false },
+    );
+  }
   if (typeof result !== 'string') {
     throw new IntercoopError(
       IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,

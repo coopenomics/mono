@@ -544,7 +544,7 @@
 
 ## Порты приложений для ядра
 
-Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop`.
+Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop` и `@coopenomics/intercoop`.
 
 | Порт | Методы | Кто в ядре пользуется | Назначение |
 |---|---|---|---|
@@ -556,13 +556,14 @@
 | [`edubridge-global-search`](#provides-edubridge-global-search) | `extensionName`, `key`, `title`, `icon`, `order`, `search` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования» для единого поиска по ученикам и преподавателям (487-44). |
 | [`edubridge-offer`](#provides-edubridge-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования», через который ядро готовит параметры оферт ученика и преподавателя при вступлении (487-44). |
 | [`edubridge-process-content`](#provides-edubridge-process-content) | `content` | — | Имя порта содержания процессов «Стола образования» (487-44). |
+| [`intercoop-hooks`](#provides-intercoop-hooks) | `onSync`, `onRoute`, `onClearingEvent` | [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts) | Имя порта приложения-поставщика в `coopenomics.provides` и посреднике оркестратора. |
 | [`marketplace-desktop-grants`](#provides-marketplace-desktop-grants) | `extensionName`, `resolveGrants` | [ai-assistant-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/ai-assistant/application/access/ai-assistant-rights.ts), [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts), [sberpoll-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/sberpoll/application/access/sberpoll-rights.ts) | Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). |
 | [`marketplace-offer`](#provides-marketplace-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). |
 | [`marketplace-process-content`](#provides-marketplace-process-content) | `content` | [app-port-marketplace-process-content.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-process-content.ts) | Содержание процессов «Стола заказов» в отчётах ядра после выноса в приложение каталога (05.12.2026, 487-46). |
 | [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
 | [`organization-lookup`](#provides-organization-lookup) | `countries`, `findByInn`, `findEntrepreneurByInn` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. |
 | [`project-communication-artifacts`](#provides-project-communication-artifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts) | Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. |
-| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts), [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
+| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
 
 ### `address-lookup` { #provides-address-lookup }
 
@@ -628,6 +629,14 @@
 
 Адаптер ядра: —. Пользуются в ядре: только адаптер.
 
+### `intercoop-hooks` { #provides-intercoop-hooks }
+
+Контракт: `IIntercoopHooksProvider` в [intercoop-hooks.contract.ts](https://github.com/coopenomics/mono/blob/dev/components/intercoop/src/hooks/intercoop-hooks.contract.ts). Методы: `onSync`, `onRoute`, `onClearingEvent`.
+
+Имя порта приложения-поставщика в `coopenomics.provides` и посреднике оркестратора.
+
+Адаптер ядра: [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts). Пользуются в ядре: только адаптер.
+
 ### `marketplace-desktop-grants` { #provides-marketplace-desktop-grants }
 
 Контракт: `IDesktopGrantsHook` в [desktop-grants.hook.ts](https://github.com/coopenomics/mono/blob/dev/components/innercoop/src/hooks/desktop-grants.hook.ts). Методы: `extensionName`, `resolveGrants`.
@@ -686,7 +695,7 @@
 
 Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора.
 
-Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts), [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts).
+Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts).
 
 ## Команды моста рамки
 

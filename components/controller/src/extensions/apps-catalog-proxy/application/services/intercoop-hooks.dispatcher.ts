@@ -6,6 +6,7 @@ import {
   INTERCOOP_HOOK_RESERVE_TIMEOUT_MS,
   IntercoopError,
   IntercoopErrorCode,
+  assertNoPersonalData,
   type IIntercoopHooksDispatcher,
   type IntercoopClearingEventHookPayload,
   type IntercoopClearingEventHookResult,
@@ -21,7 +22,7 @@ import { AppRegistriesService } from './app-registries.service';
 /**
  * Выбирает жёсткий локальный таймаут вызова `onRoute` по виду шага:
  * - `reserve`: `500 мс` (укладывается в бюджет `700 мс`/переход, NFR2);
- * - `transitCommit` / `commit`: `15 000 мс` (с учётом подписи и `SOVIET_ROBOT_PORT`);
+ * - `transitCommit` / `commit`: `15 000 мс` (с учётом подписи и автоматических решений ядра);
  * - остальные (`release`, `compensate`, `command`): `5 000 мс`.
  */
 export function resolveIntercoopRouteTimeoutMs(payload: IntercoopRouteHookPayload): number {
@@ -80,6 +81,7 @@ export class IntercoopAppHooksDispatcher implements IIntercoopHooksDispatcher {
   }
 
   private async invoke<T>(app: string, method: IntercoopHookMethod, payload: unknown, timeoutMs: number): Promise<T> {
+    assertNoPersonalData(payload, `intercoop-hooks.${method}`);
     const packageId = this.registries.resolveFederationPackage(app);
     if (!packageId) {
       throw new IntercoopError(

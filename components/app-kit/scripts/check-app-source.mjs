@@ -66,7 +66,7 @@ const RULES = [
     title: 'пакеты mono — версией из npm, без file: и link: (app-kit sdk dev; app-kit unlink)',
     manifests: true,
     strict: true,
-    patterns: [/"(@coopenomics\/(app-kit|auth|extension-kit|extension-sdk|i18n|innercoop|jurisdictions|notifications|sdk|ui-kit)|cooptypes)"\s*:\s*"(file|link):/],
+    patterns: [/"(@coopenomics\/(app-kit|auth|extension-kit|extension-sdk|i18n|innercoop|intercoop|jurisdictions|notifications|sdk|ui-kit)|cooptypes)"\s*:\s*"(file|link):/],
   },
 ];
 

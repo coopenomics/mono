@@ -1,8 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Body, Controller, Delete, Headers, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Headers, HttpCode, HttpException, Param, Post, Put } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
-import { parseFederationManifest } from '@coopenomics/intercoop';
+import { IntercoopError, parseFederationManifest } from '@coopenomics/intercoop';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { AppRightsConsentService } from '../services/app-rights-consent.service';
 import { AppRegistriesService } from '../services/app-registries.service';
@@ -61,7 +61,15 @@ export class AppPortsController {
     const grant = await this.grants.byToken(token);
     if (!grant) throw DomainError.unauthorized('APPS_CATALOG_PROXY_APP_PORT_TOKEN_INVALID');
     const args = Array.isArray(body?.args) ? body.args : [];
-    const result = await this.ports.call(grant, platformSettings().coopname, port, method, args);
+    let result: unknown;
+    try {
+      result = await this.ports.call(grant, platformSettings().coopname, port, method, args);
+    } catch (err) {
+      // Ошибки протокола федерации (`INTERCOOP_*`) несут собственный HTTP-статус
+      // и тело `{ code, message, params?, retryable }` (ARCH §Formats).
+      if (err instanceof IntercoopError) throw new HttpException(err.toPayload(), err.httpStatus);
+      throw err;
+    }
     // undefined в JSON пропадает вместе с ключом — клиенту отдаём явный null.
     return { result: result === undefined ? null : result };
   }

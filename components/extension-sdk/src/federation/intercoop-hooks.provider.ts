@@ -74,7 +74,11 @@ export function intercoopHooksProvision(
 export interface IntercoopHooksModuleOptions {
   /** Входящий токен приложения (`APP_PORTS_INBOUND_TOKEN`). */
   inboundToken?: string;
-  /** Класс реализации `IIntercoopHooksProvider`. */
+  /**
+   * Класс реализации `IIntercoopHooksProvider`. Как и в `AppPortsProviderModule`,
+   * класс остаётся провайдером своего модуля приложения (со всеми зависимостями);
+   * здесь он находится по классу во всём приложении через `ModuleRef.get`.
+   */
   provider: Type<Partial<IIntercoopHooksProvider>>;
   /** Явный список методов; если не задан, берётся из `@IntercoopHooks` или все 3 метода. */
   methods?: readonly IntercoopHookMethod[];

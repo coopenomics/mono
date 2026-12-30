@@ -184,7 +184,7 @@ export class RemotePortsService {
     const target = this.targets[port as RemotePortName] as Record<string, (..._a: unknown[]) => unknown> | undefined;
     const fn = target?.[method];
     if (typeof fn !== 'function') {
-      throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE', { port, method });
+      throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_PORT_METHOD_UNAVAILABLE', { port, method });
     }
     return fn.apply(target, args);
   }

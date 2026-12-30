@@ -290,7 +290,7 @@ export class AppRegistriesService implements OnModuleInit {
         await this.apply(extension, registries).catch((e: unknown) =>
           this.logger.warn(`объявления ${packageId}: ${e instanceof Error ? e.message : String(e)}`),
         );
-        if (registries.federation) this.registerFederationBinding(packageId, registries.federation);
+        if (registries.federation) this.restoreFederationBinding(packageId, registries.federation);
       }
     }
   }
@@ -302,7 +302,21 @@ export class AppRegistriesService implements OnModuleInit {
     for (const grant of allGrants) {
       if (!(await this.isPackageEnabled(grant.packageId))) continue;
       const registries = parseAppRegistries(grant.registries);
-      if (registries?.federation) this.registerFederationBinding(grant.packageId, registries.federation);
+      if (registries?.federation) this.restoreFederationBinding(grant.packageId, registries.federation);
+    }
+  }
+
+  /**
+   * Восстановление связки при старте не должно ронять контроллер из-за
+   * конфликтующих строк в базе: коллизия логируется, первая связка остаётся.
+   */
+  private restoreFederationBinding(packageId: string, federation: AppFederationManifestDeclaration): void {
+    try {
+      this.registerFederationBinding(packageId, federation);
+    } catch (e: unknown) {
+      this.logger.warn(
+        `связка федерации ${packageId} (${federation.app}) не восстановлена: ${e instanceof Error ? e.message : String(e)}`,
+      );
     }
   }
 
