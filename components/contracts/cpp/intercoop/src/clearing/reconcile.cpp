@@ -20,6 +20,8 @@ void intercoop::reconcile(eosio::name coopname,
   eosio::check(reconcile_act_hash != checksum256{},
                "INTERCOOP_RECONCILE_HASH_REQUIRED: Пустой хэш Акта сверки");
   require_signed_document(reconcile_act);
+  eosio::check(reconcile_act.hash == reconcile_act_hash,
+               "INTERCOOP_DOCUMENT_HASH_MISMATCH: Хэш Акта сверки не совпадает с хэшем подписанного документа");
 
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, edge_key);
@@ -38,7 +40,10 @@ void intercoop::reconcile(eosio::name coopname,
     if (offset_amount > 0) {
       l.outbound_balance.amount -= offset_amount;
       l.inbound_balance.amount  -= offset_amount;
-      l.decayed_clearing_vol    += static_cast<uint64_t>(offset_amount);
+      const uint64_t offset_u64 = static_cast<uint64_t>(offset_amount);
+      l.decayed_clearing_vol = (UINT64_MAX - l.decayed_clearing_vol < offset_u64)
+        ? UINT64_MAX
+        : (l.decayed_clearing_vol + offset_u64);
     }
     l.last_reconcile_hash = reconcile_act_hash;
     l.last_reconcile_at   = now;

@@ -39,6 +39,9 @@ void intercoop::recordoblg(eosio::name coopname,
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, edge_key);
 
+  eosio::check(!(self_chain_id == it->peer_chain_id && coopname == it->peer_account),
+               "INTERCOOP_INVALID_PEER: Нельзя записать обязательство кооператива перед самим собой");
+
   eosio::check(it->status != static_cast<uint8_t>(LinkStatus::PROPOSED) &&
                it->status != static_cast<uint8_t>(LinkStatus::CLOSED),
                "INTERCOOP_INVALID_LINK_STATUS: Запись обязательства недопустима в текущем статусе связи");

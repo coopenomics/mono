@@ -32,7 +32,9 @@ void intercoop::proposelink(eosio::name coopname,
                "INTERCOOP_INVALID_MANIFEST_HASH: Пустой хэш манифеста совместимости");
   eosio::check(protocol_min >= 1 && protocol_min <= protocol_max,
                "INTERCOOP_INVALID_PROTOCOL_RANGE: Некорректный диапазон версий протокола");
-  eosio::check(open_balance_limit.is_valid() && open_balance_limit.amount >= 0,
+  eosio::check(open_balance_limit.is_valid() &&
+               open_balance_limit.symbol.code().raw() != 0 &&
+               open_balance_limit.amount >= 0,
                "INTERCOOP_INVALID_LIMIT: Некорректный лимит открытого сальдо по ребру");
 
   require_signed_document(statement, username);

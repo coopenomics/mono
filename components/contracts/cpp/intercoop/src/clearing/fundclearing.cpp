@@ -38,7 +38,8 @@ void intercoop::fundclearing(eosio::name coopname,
 
   const eosio::asset current_clear =
     Ledger2::get_user_available(coopname, ledger2_wallets::INTERCOOP_CLEARING, it->peer_account);
-  eosio::check(current_clear.amount + amount.amount <= it->open_balance_limit.amount,
+  eosio::check(current_clear.amount <= it->open_balance_limit.amount &&
+               amount.amount <= it->open_balance_limit.amount - current_clear.amount,
                "INTERCOOP_EDGE_LIMIT_EXCEEDED: Превышен клиринговый лимит финансирования по ребру");
 
   Ledger2::apply(

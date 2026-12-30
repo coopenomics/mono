@@ -574,22 +574,32 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
     expect(afterOblg?.inbound_balance).toBe('1000.0000 RUB')
     expect(afterOblg?.outbound_balance).toBe('600.0000 RUB')
 
-    // Негатив: расхождение Hₙ блокирует reconcile
+    // Негатив: расхождение Hₙ или несовпадение хэша документа блокирует reconcile
+    const mismatchAct = makeSignedDoc(CHAIRMAN, defaultWif)
     await expect(transact(COOP, INTERCOOP, 'reconcile', {
       coopname: COOP,
       edge_key: edgeKey,
       expected_ledger_hash: h1,
-      reconcile_act_hash: generateRandomSHA256(),
-      reconcile_act: makeSignedDoc(CHAIRMAN, defaultWif),
+      reconcile_act_hash: mismatchAct.hash,
+      reconcile_act: mismatchAct,
     })).rejects.toThrow(/INTERCOOP_LEDGER_HASH_MISMATCH/)
 
-    // 3. Акт сверки зачитывает 600 RUB и пополняет W_clear
-    await transact(COOP, INTERCOOP, 'reconcile', {
+    await expect(transact(COOP, INTERCOOP, 'reconcile', {
       coopname: COOP,
       edge_key: edgeKey,
       expected_ledger_hash: h2,
       reconcile_act_hash: generateRandomSHA256(),
-      reconcile_act: makeSignedDoc(CHAIRMAN, defaultWif),
+      reconcile_act: mismatchAct,
+    })).rejects.toThrow(/INTERCOOP_DOCUMENT_HASH_MISMATCH/)
+
+    // 3. Акт сверки зачитывает 600 RUB и пополняет W_clear
+    const reconcileAct = makeSignedDoc(CHAIRMAN, defaultWif)
+    await transact(COOP, INTERCOOP, 'reconcile', {
+      coopname: COOP,
+      edge_key: edgeKey,
+      expected_ledger_hash: h2,
+      reconcile_act_hash: reconcileAct.hash,
+      reconcile_act: reconcileAct,
     })
 
     const afterRec = await getLink(COOP, edgeKey)

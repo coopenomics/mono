@@ -189,13 +189,14 @@ describe('тест Registrator', () => {
       registration_hash: generateRandomSHA256(),
     })
 
+    const orgRegHashB = generateRandomSHA256()
     await transactAsCoop(coopB, RegistratorContract.contractName.production, RegistratorContract.Actions.RegisterUser.actionName, {
       coopname: coopB,
       braname: '',
       username: orgUser,
       type: 'organization',
       statement: makeOrgStatement(),
-      registration_hash: generateRandomSHA256(),
+      registration_hash: orgRegHashB,
     })
 
     const rows = await blockchain.getTableRows(
@@ -210,6 +211,37 @@ describe('тест Registrator', () => {
     expect(storages).toContain(coopA)
     expect(storages).toContain(coopB)
     expect(new Set(storages).size).toBe(storages.length)
+
+    // Отказ оплаты в coopB удаляет только coopB из storages, сохраняя членство/карточку в coopA
+    await transactAsCoop(coopB, GatewayContract.contractName.production, GatewayContract.Actions.DeclineIncome.actionName, {
+      coopname: coopB,
+      income_hash: orgRegHashB,
+      reason: 'проверка точечного сброса storages для организации',
+    })
+
+    const rowsAfterDecline = await blockchain.getTableRows(
+      RegistratorContract.contractName.production,
+      RegistratorContract.contractName.production,
+      'accounts',
+      1,
+      orgUser,
+      orgUser,
+    )
+    expect(rowsAfterDecline[0]?.type).toBe('organization')
+    expect(rowsAfterDecline[0]?.storages).toContain(coopA)
+    expect(rowsAfterDecline[0]?.storages).not.toContain(coopB)
+
+    // Для individual повторная подача reguser в другой кооператив по-прежнему заблокирована
+    const individual = await createRegistrant(coopA)
+    await individual.registerWith(generateRandomSHA256())
+    await expect(transactAsCoop(coopB, RegistratorContract.contractName.production, RegistratorContract.Actions.RegisterUser.actionName, {
+      coopname: coopB,
+      braname: '',
+      username: individual.username,
+      type: 'individual',
+      statement: individual.makeStatement(),
+      registration_hash: generateRandomSHA256(),
+    })).rejects.toThrow(/повторное получение невозможно/)
   }, 240_000)
 })
 
