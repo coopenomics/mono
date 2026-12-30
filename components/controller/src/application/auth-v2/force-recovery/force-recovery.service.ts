@@ -19,6 +19,7 @@ import {
 import { USER_DOMAIN_SERVICE, type UserDomainService } from '~/domain/user/services/user-domain.service';
 import { DEFAULT_RECOVERY_STRATEGY, RecoveryStrategy } from '~/domain/auth-v2/recovery-strategy/recovery-strategy.types';
 import { AuditService } from '../audit/audit.service';
+import { AccountTwoFactorResetService } from '../account-security/account-two-factor-reset.service';
 import { KeyRevocationService } from '../key-revocation/key-revocation.service';
 import { RecoveryService } from '../recovery/recovery.service';
 import { t } from '~/i18n';
@@ -107,6 +108,7 @@ export class ForceRecoveryService {
     @Inject(USER_DOMAIN_SERVICE) private readonly users: UserDomainService,
     private readonly keyRevocation: KeyRevocationService,
     private readonly recovery: RecoveryService,
+    private readonly twoFactorReset: AccountTwoFactorResetService,
     private readonly audit: AuditService,
   ) {}
 
@@ -176,10 +178,11 @@ export class ForceRecoveryService {
         recovery_link_sent: true,
         key_revoked: true,
         sessions_revoked: revocation.sessionsRevoked,
+        two_factor_reset: revocation.twoFactorReset,
       },
     });
     this.logger.log(
-      `force-recovery авторизован и сброшен: target=${user.username} via=${consentVia} sessions=${revocation.sessionsRevoked}`,
+      `force-recovery авторизован и сброшен: target=${user.username} via=${consentVia} sessions=${revocation.sessionsRevoked} totp_reset=${revocation.twoFactorReset}`,
     );
     return { authorized: true, consentVia, triggeredBy: 'chairman' };
   }
@@ -221,11 +224,11 @@ export class ForceRecoveryService {
     );
   }
 
-  /** Выпустить ссылку восстановления и погасить старый ключ и сессии пайщика. */
+  /** Выпустить ссылку восстановления и погасить старый ключ, сессии и TOTP пайщика. */
   private async completeReset(
     user: { id: string; username: string; email: string; subscriber_id: string },
     input: ForceRecoveryAuthorizeInput,
-  ): Promise<{ sessionsRevoked: number }> {
+  ): Promise<{ sessionsRevoked: number; twoFactorReset: boolean }> {
     try {
       await this.recovery.issueForceRecoveryLink({
         id: user.id,
@@ -233,13 +236,22 @@ export class ForceRecoveryService {
         email: user.email,
         subscriber_id: user.subscriber_id,
       });
-      return await this.keyRevocation.revoke({
+      const revocation = await this.keyRevocation.revoke({
         targetId: user.username,
         subjectId: user.id,
         reason: 'force_recovery',
         chairmanId: input.initiatorId,
         ip: input.ip ?? null,
       });
+      // Телефон с приложением-аутентификатором мог быть утрачен вместе с доступом:
+      // без снятия TOTP пайщик после смены пароля всё равно упёрся бы в код при входе.
+      const twoFactorReset = await this.twoFactorReset.resetByChairman(
+        user.id,
+        input.initiatorId,
+        input.ip ?? null,
+        'force_recovery',
+      );
+      return { sessionsRevoked: revocation.sessionsRevoked, twoFactorReset };
     } catch (error) {
       this.logger.error(`force-recovery: сброс не доведён (target=${user.username}): ${error instanceof Error ? error.message : String(error)}`);
       throw error;

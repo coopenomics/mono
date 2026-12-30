@@ -135,6 +135,15 @@ describe('TwoFactorService (Story 3.6 — TOTP)', () => {
     );
   });
 
+  it('resetByChairman: пишет причину force_recovery, когда снимает TOTP принудительное восстановление', async () => {
+    const { service, repo, audit } = setup();
+    repo.get.mockResolvedValueOnce({ subjectId: 'u1', secretEnc: 'enc(SECRET32)', enabled: true });
+    await service.resetByChairman('u1', 'chief', null, 'force_recovery');
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'coopid.2fa.disabled', actor: 'chief', context: { reason: 'force_recovery' } }),
+    );
+  });
+
   it('resetByChairman: сбрасывать нечего — ничего не пишем и не уведомляем', async () => {
     const { service, repo, audit, securityEvents } = setup();
     repo.get.mockResolvedValueOnce(null);

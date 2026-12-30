@@ -3,6 +3,7 @@ import type { TwoFactorService } from '../two-factor/two-factor.service';
 import type { RecoveryStrategyService } from '../recovery/recovery-strategy.service';
 import type { SecurityIncidentService } from '../security/security-incident.service';
 import type { LoginFactorsService } from '../login-2fa/login-factors.service';
+import type { AccountTwoFactorResetService } from './account-two-factor-reset.service';
 import { RecoveryStrategy } from '~/domain/auth-v2/recovery-strategy/recovery-strategy.types';
 import { AccountSecurityResolver } from './account-security.resolver';
 
@@ -49,6 +50,7 @@ function build() {
   const users = {
     getUserByUsername: jest.fn(async (username: string) => ({ id: 'target-id', username })),
   };
+  const twoFactorReset = { resetByChairman: jest.fn(async () => true) };
   const resolver = new AccountSecurityResolver(
     sessions as unknown as SessionsService,
     twoFactor as unknown as TwoFactorService,
@@ -56,8 +58,9 @@ function build() {
     incidents as unknown as SecurityIncidentService,
     loginFactors as unknown as LoginFactorsService,
     users as any,
+    twoFactorReset as unknown as AccountTwoFactorResetService,
   );
-  return { resolver, sessions, twoFactor, recoveryStrategy, incidents, loginFactors, users };
+  return { resolver, sessions, twoFactor, recoveryStrategy, incidents, loginFactors, users, twoFactorReset };
 }
 
 describe('AccountSecurityResolver', () => {
@@ -156,27 +159,20 @@ describe('AccountSecurityResolver', () => {
     });
   });
   it('resetParticipantTwoFactor снимает фактор у названного пайщика от имени председателя', async () => {
-    const { resolver, twoFactor, users } = build();
+    const { resolver, twoFactorReset, users } = build();
     const chairman = { ...USER, username: 'ant', role: 'chairman' };
     const ok = await resolver.resetParticipantTwoFactor({ username: 'payer1' }, chairman, IP);
     expect(ok).toBe(true);
     expect(users.getUserByUsername).toHaveBeenCalledWith('payer1');
     // Код не спрашиваем: устройство пайщика утеряно, взять его негде.
-    expect(twoFactor.resetByChairman).toHaveBeenCalledWith('target-id', 'ant', IP);
+    expect(twoFactorReset.resetByChairman).toHaveBeenCalledWith('target-id', 'ant', IP);
   });
 
-  it('resetParticipantTwoFactor гасит настройку «код при входе» вместе с приложением', async () => {
-    const { resolver, loginFactors } = build();
-    await resolver.resetParticipantTwoFactor({ username: 'payer1' }, { ...USER, username: 'ant' }, IP);
-    expect(loginFactors.onTotpUnenrolled).toHaveBeenCalledWith('target-id');
-  });
-
-  it('resetParticipantTwoFactor: сбрасывать нечего — настройку не трогаем', async () => {
-    const { resolver, twoFactor, loginFactors } = build();
-    twoFactor.resetByChairman.mockResolvedValueOnce(false);
+  it('resetParticipantTwoFactor: сбрасывать нечего — возвращает false', async () => {
+    const { resolver, twoFactorReset } = build();
+    twoFactorReset.resetByChairman.mockResolvedValueOnce(false);
     const ok = await resolver.resetParticipantTwoFactor({ username: 'payer1' }, { ...USER, username: 'ant' }, IP);
     expect(ok).toBe(false);
-    expect(loginFactors.onTotpUnenrolled).not.toHaveBeenCalled();
   });
 
   it('getParticipantLoginSecurity отдаёт состояние приложения у пайщика', async () => {

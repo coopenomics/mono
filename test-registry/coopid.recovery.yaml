@@ -38,6 +38,7 @@ sources:
     - components/controller/src/application/auth-v2/force-recovery/force-recovery.service.ts
     - components/controller/src/application/auth-v2/force-recovery/force-recovery.resolver.ts
     - components/controller/src/application/auth-v2/force-recovery/force-recovery.controller.ts
+    - components/controller/src/application/auth-v2/account-security/account-two-factor-reset.service.ts
     - components/controller/src/domain/auth-v2/ports/force-recovery-consent.port.ts
     - components/controller/src/domain/auth-v2/ports/force-recovery-assembly.port.ts
     - components/controller/src/infrastructure/auth-v2/chain-force-recovery-assembly.verifier.ts
@@ -285,7 +286,10 @@ cases:
 
   # 30.12.2026 (04E-15): force-recovery закрыт юнит-тестами сервисов — решение
   # собрания проверяется по цепи и журналу действий, ссылка идёт без TOTP с
-  # trigger=force_recovery. Внешний слой стенда сценарий force-recovery пока не
-  # обкатывает, поэтому отдельные backend-случаи здесь не заведены.
+  # trigger=force_recovery, а приложение-аутентификатор (TOTP) автоматически
+  # снимается вместе с ключом и сессиями, чтобы пайщик мог войти без утраченного
+  # телефона. Внешний слой стенда сценарий force-recovery пока не обкатывает,
+  # поэтому отдельные backend-случаи здесь не заведены.
   # См. force-recovery.service.spec.ts, recovery-confirm.service.spec.ts,
-  # recovery.service.spec.ts и tests/unit/auth-v2/force-recovery-assembly-verifier.test.ts.
+  # recovery.service.spec.ts, account-two-factor-reset.service.spec.ts и
+  # tests/unit/auth-v2/force-recovery-assembly-verifier.test.ts.
