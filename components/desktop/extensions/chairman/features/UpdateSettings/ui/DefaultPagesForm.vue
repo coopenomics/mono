@@ -169,22 +169,27 @@ onMounted(() => {
 })
 
 // Обработчики изменений
-const onWorkspaceChange = (type: 'authorized' | 'non_authorized', value: string) => {
+const toOptionValue = (value: string | number | null | undefined): string =>
+  value === null || value === undefined ? '' : String(value)
+
+const onWorkspaceChange = (type: 'authorized' | 'non_authorized', value: string | number | null) => {
+  const nextValue = toOptionValue(value)
   if (type === 'authorized') {
-    formData.value.authorized_default_workspace = value
+    formData.value.authorized_default_workspace = nextValue
     // Сбрасываем маршрут при изменении рабочего стола
     formData.value.authorized_default_route = ''
   } else {
-    formData.value.non_authorized_default_workspace = value
+    formData.value.non_authorized_default_workspace = nextValue
     formData.value.non_authorized_default_route = ''
   }
 }
 
-const onRouteChange = (type: 'authorized' | 'non_authorized', value: string) => {
+const onRouteChange = (type: 'authorized' | 'non_authorized', value: string | number | null) => {
+  const nextValue = toOptionValue(value)
   if (type === 'authorized') {
-    formData.value.authorized_default_route = value
+    formData.value.authorized_default_route = nextValue
   } else {
-    formData.value.non_authorized_default_route = value
+    formData.value.non_authorized_default_route = nextValue
   }
 }
 
