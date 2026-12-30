@@ -35,7 +35,7 @@ export class BuiltinExtension extends BaseExtensionModule {
 }
 
 @Module({
-  providers: [BuiltinExtension], // Регистрируем SberpollExtension как провайдер
+  providers: [BuiltinExtension],
   exports: [BuiltinExtension], // Экспортируем его для доступа в других модулях
 })
 export class BuiltinExtensionModule {

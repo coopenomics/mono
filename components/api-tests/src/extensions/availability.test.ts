@@ -22,7 +22,7 @@ const EVERYWHERE = ['soviet', 'chairman', 'participant']
  * приложение каталога @voskhod/marketplace, в реестре ядра его нет. sberpoll
  * переведён сюда 29.12.2026 (13F-1, f8c34fc14).
  */
-const NON_MAINNET_ONLY = ['yookassa', 'sberpoll']
+const NON_MAINNET_ONLY = ['yookassa']
 /**
  * Закрыто везде: ещё не открыто для установки. Встроенных таких на 30.12.2026
  * нет — sberpoll открыт вне основной сети; сам гейт NOWHERE остаётся в юните
@@ -82,18 +82,14 @@ describe('extensions.availability: доступность расширений �
     expect((await catalog()).get('cardcoop')).toBeUndefined()
   })
 
-  it(caseName('ext.avail.side.03', 'sberpoll открыт вне основной сети: доступен, установлен по умолчанию выключенным; закрытых везде встроенных расширений нет'), async () => {
+  it(caseName('ext.avail.side.03', 'закрытых везде встроенных расширений нет; sberpoll вынесен в приложение каталога'), async () => {
     const all = await catalog()
     for (const name of NOWHERE) {
       const ext = all.get(name)
       expect(ext, name).toBeDefined()
       expect(ext.is_available, name).toBe(false)
     }
-    const sberpoll = all.get('sberpoll')
-    expect(sberpoll, 'sberpoll').toBeDefined()
-    expect(sberpoll.is_available, 'sberpoll доступен на тестовом контуре').toBe(true)
-    expect(sberpoll.is_installed, 'sberpoll ставится по умолчанию').toBe(true)
-    expect(sberpoll.enabled ?? false, 'sberpoll выключен по умолчанию').toBe(false)
+    expect(all.get('sberpoll'), 'sberpoll — приложение каталога @voskhod/sberkassa, не встроенное').toBeUndefined()
     expect(
       [...all.values()].filter(e => !e.is_available).map(e => e.name),
       'на тестовом контуре все встроенные расширения доступны',
@@ -110,15 +106,15 @@ describe('extensions.availability: доступность расширений �
     }
   })
 
-  it(caseName('ext.avail.break.01', 'прямой вызов установки открытого вне основной сети sberpoll упирается в «уже установлено», а не в отказ доступности'), async () => {
+  it(caseName('ext.avail.break.01', 'установка вынесенного sberpoll из ядра отвергается: расширения нет в реестре'), async () => {
     for (const name of NOWHERE) {
       const r = await install(name)
       expect(r.errors[0]?.code, name).toBe('EXTENSION_NOT_AVAILABLE_FOR_INSTALL')
     }
     const r = await install('sberpoll')
-    expect(r.errors[0]?.code).toBe('EXTENSION_ALREADY_INSTALLED')
+    expect(r.errors[0]?.code).toBe('EXTENSION_NOT_FOUND')
     const after = await catalog()
-    expect(after.get('sberpoll').is_installed).toBe(true)
+    expect(after.get('sberpoll')).toBeUndefined()
   })
 
   it(caseName('ext.avail.break.02', 'имя не из реестра — отказ «приложение не найдено»'), async () => {

@@ -16,7 +16,6 @@ import reportsInstall from '../../../extensions/reports/install';
 import developerInstall from '../../../extensions/developer/install';
 import appsAdminInstall from '../../../extensions/developer/admin/install';
 import aiAssistantInstall from '../../../extensions/ai-assistant/install';
-import sberpollInstall from '../../../extensions/sberpoll/install';
 
 /**
  * Единый регистр всех доступных расширений
@@ -34,7 +33,6 @@ export const extensionsRegistry: Record<string, () => Promise<IWorkspaceConfig[]
   developer: developerInstall,
   appsadmin: appsAdminInstall,
   'ai-assistant': aiAssistantInstall,
-  sberpoll: sberpollInstall,
 };
 
 /**

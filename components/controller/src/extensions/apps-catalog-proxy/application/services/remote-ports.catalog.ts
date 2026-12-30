@@ -5,6 +5,7 @@ import { MEMBER_IDENTITY_METHODS } from './member-identity.remote';
 import { MARKETPLACE_REMOTE_PORTS } from './marketplace.remote';
 import { EDUBRIDGE_REMOTE_PORTS } from './edubridge.remote';
 import { CAPITAL_REMOTE_PORTS } from './capital.remote';
+import { SBERKASSA_REMOTE_PORTS } from './sberkassa.remote';
 import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
 
 /**
@@ -167,6 +168,12 @@ export const REMOTE_PORTS = {
    * Закреплены за пакетом `@voskhod/capital` — `capital.remote.ts`.
    */
   ...CAPITAL_REMOTE_PORTS,
+  /**
+   * Порты «Сберкассы»: поиск ожидающих входящих платежей, подтверждение
+   * оплаты и сигнал шлюзу. Закреплены за `@voskhod/sberkassa` —
+   * `sberkassa.remote.ts`.
+   */
+  ...SBERKASSA_REMOTE_PORTS,
   /**
    * Перенос данных снятого расширения «Благорост» (487-45): 34 таблицы
    * `capital_*` и конфиг строки `capital` с перешифровкой токена GitHub.

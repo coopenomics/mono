@@ -34,6 +34,7 @@ import { AppPortEdubridgeExitBlockers } from './app-port-edubridge-exit-blockers
 import { AppPortEdubridgeGlobalSearch } from './app-port-edubridge-global-search';
 import { AppPortEdubridgeCapitalNarrowing } from './app-port-edubridge-capital-narrowing';
 import { AppPortCapitalDesktopGrants } from './app-port-capital-desktop-grants';
+import { AppPortSberkassaDesktopGrants } from './app-port-sberkassa-desktop-grants';
 import { AppPortCapitalDocumentParameters } from './app-port-capital-document-parameters';
 import { AppPortCapitalGlobalSearch } from './app-port-capital-global-search';
 import { AppPortCapitalProcessContent, CAPITAL_CONTENT_PROCESS_TYPES } from './app-port-capital-process-content';
@@ -110,6 +111,10 @@ export class AppHooksRegistrar implements OnModuleInit {
     this.grants.register(capitalGrants);
     this.packageGrants.register(capitalGrants);
     processContentRegistry.register(CAPITAL_CONTENT_PROCESS_TYPES, new AppPortCapitalProcessContent(this.catalog));
+    // «Сберкасса» (@voskhod/sberkassa) — робот Сбер-платежей.
+    const sberkassaGrants = new AppPortSberkassaDesktopGrants(this.catalog);
+    this.grants.register(sberkassaGrants);
+    this.packageGrants.register(sberkassaGrants);
     if (this.globalSearch) {
       this.globalSearch.register(
         new AppPortCapitalGlobalSearch(

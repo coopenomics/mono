@@ -99,6 +99,7 @@
     "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы данных таблицы {table} расширения {extension} составлена неверно",
     "APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE": "Секрет столбца {column} таблицы {table} расширения {extension} не расшифрован ключом узла",
     "APPS_CATALOG_PROXY_APP_EMAIL_INVALID": "Приложение {package_id} указало неверный адрес электронной почты",
-    "APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE": "Порт мессенджера {port} недоступен: расширение связи не установлено"
+    "APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE": "Порт мессенджера {port} недоступен: расширение связи не установлено",
+    "APPS_CATALOG_PROXY_SBERKASSA_STATUS_INVALID": "Сигнал о статусе платежа Сберкассы составлен неверно"
   }
 }

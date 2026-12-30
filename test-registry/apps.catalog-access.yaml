@@ -3094,3 +3094,47 @@ cases:
     external: unreachable
     external_reason: "объявления и выключение контейнерного приложения требуют стенда с оркестратором и двумя приложениями; модульный тест проверяет разбор, применение и снятие"
     status: written
+
+# 30.12.2026 (13F-1): робот Сбер-платежей вынесен из ядра в приложение каталога
+# @voskhod/sberkassa. В ядре остались порты для пакета @voskhod/sberkassa:
+# удалённый порт sberkassaPayments (платежи и сигнал шлюзу) и обратный вызов
+# sberkassa-desktop-grants (права стола по роли и подключению к банку).
+
+  - id: apps.sberkassa.remote.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      @voskhod/sberkassa вызывает порт sberkassaPayments (findByHash, list) и
+      получает платежи с датами Date; обратный вызов прав стола отдаёт ответ приложения
+    expect: >
+      ядро пропускает вызовы @voskhod/sberkassa, оживляет даты платежей, а без
+      контейнера приложения права стола пусты
+    test: components/controller/tests/unit/apps-catalog-proxy/sberkassa-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "границы порта и обратного вызова проверяются модульным тестом; сквозной сценарий Сберкассы — в её собственном репозитории и на стенде"
+
+  - id: apps.sberkassa.remote.side.01
+    level: backend
+    kind: side
+    scenario: >
+      notifyOrderStatus с id и status сообщает шлюзу о подтверждённом платеже;
+      пустой id отклоняется
+    expect: >
+      публикация в канал <coopname>:orderStatusUpdate с id и status; пустой id — отказ
+    test: components/controller/tests/unit/apps-catalog-proxy/sberkassa-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "проверка сигнала шлюзу на границе порта; сквозная зачисление платежа — в тестах приложения и на стенде"
+
+  - id: apps.sberkassa.remote.break.01
+    level: backend
+    kind: break
+    scenario: >
+      чужой пакет, чужой порт или неизвестный метод вызывают порт sberkassaPayments
+    expect: >
+      ядро отказывает; порт и обратный вызов закреплены только за @voskhod/sberkassa
+    test: components/controller/tests/unit/apps-catalog-proxy/sberkassa-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "границы удалённых портов видны только на API узла; модульный тест проверяет отказ по пакету, порту и методу"

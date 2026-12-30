@@ -50,22 +50,22 @@ describe('ExtensionDomainListingService.assertInstallable', () => {
     expect(() => service.assertInstallable('reports')).not.toThrow();
   });
 
-  it('расширение с доступностью NON_MAINNET_ONLY (sberpoll) допускается на тестовом контуре и отклоняется в основной сети', () => {
+  it('расширение с доступностью NON_MAINNET_ONLY (yookassa) допускается на тестовом контуре и отклоняется в основной сети', () => {
     chainConfig.is_mainnet = false;
-    expect(() => service.assertInstallable('sberpoll')).not.toThrow();
+    expect(() => service.assertInstallable('yookassa')).not.toThrow();
 
     chainConfig.is_mainnet = true;
-    expect(() => service.assertInstallable('sberpoll')).toThrow('недоступно для установки');
+    expect(() => service.assertInstallable('yookassa')).toThrow('недоступно для установки');
   });
 
   it('закрытое расширение (NOWHERE) не устанавливается даже на тестовом контуре', () => {
-    const prev = AppRegistry.sberpoll.availability;
-    AppRegistry.sberpoll.availability = ExtensionAvailability.NOWHERE;
+    const prev = AppRegistry.yookassa.availability;
+    AppRegistry.yookassa.availability = ExtensionAvailability.NOWHERE;
     try {
       chainConfig.is_mainnet = false;
-      expect(() => service.assertInstallable('sberpoll')).toThrow('недоступно для установки');
+      expect(() => service.assertInstallable('yookassa')).toThrow('недоступно для установки');
     } finally {
-      AppRegistry.sberpoll.availability = prev;
+      AppRegistry.yookassa.availability = prev;
     }
   });
 
@@ -88,7 +88,7 @@ describe('ext.avail.side.04: закрытие расширения в реест
     chainConfig.is_mainnet = true;
 
     // Закрытое расширение не ставится ни в одной сети.
-    expect(() => service.assertInstallable('sberpoll')).toThrow('недоступно для установки');
+    expect(() => service.assertInstallable('yookassa')).toThrow('недоступно для установки');
 
     // Никакого «остановить уже установленное» в этом гейте нет: он не знает
     // ни про установленные приложения, ни про их признак «включено».
