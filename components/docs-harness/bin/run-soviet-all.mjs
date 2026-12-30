@@ -15,6 +15,7 @@ const GROUPS = [
     scenarios: [
       'soviet/participants',
       'soviet/documents',
+      'soviet/document-verifier',
       'soviet/payments',
       'soviet/expenses',
       'soviet/agenda',

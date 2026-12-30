@@ -25,6 +25,7 @@ const GROUPS = [
       'chairman/cooperative-key',
       'chairman/payment-provider',
       'chairman/cooperative-contacts',
+      'chairman/sberpoll',
     ],
   },
 ];
