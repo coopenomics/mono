@@ -113,11 +113,11 @@ describe('сводка системы и настройки кооператив
 })
 
 describe('каталог расширений и рабочие столы', () => {
-  it(caseName('sys.ext.happy.03', 'каталог: установленные по умолчанию отмечены, закрытое везде — недоступно'), async () => {
+  it(caseName('sys.ext.happy.03', 'каталог: установленные по умолчанию отмечены, sberpoll открыт вне основной сети и установлен выключенным'), async () => {
     const powerup = await extension('powerup')
     expect(powerup).toMatchObject({ is_installed: true, enabled: true, is_available: true })
     const sberpoll = await extension('sberpoll')
-    expect(sberpoll).toMatchObject({ is_installed: false, is_available: false })
+    expect(sberpoll).toMatchObject({ is_installed: true, enabled: false, is_available: true })
     const probe = await extension(PROBE_EXT)
     expect(probe.is_installed, `${PROBE_EXT} не должен стоять на стенде до теста`).toBe(false)
     expect(probe.desktops.map((d: any) => d.name)).toContain(PROBE_EXT)
@@ -151,16 +151,18 @@ describe('каталог расширений и рабочие столы', () 
     expect((await extension('powerup')).is_installed).toBe(true)
   })
 
-  it(caseName('ext.avail.side.03', 'закрытое везде расширение на тестовом контуре не ставится'), async () => {
-    expectCode(await gqlError(chairToken, INSTALL, { d: { name: 'sberpoll', enabled: false, config: {} } }), 'EXTENSION_NOT_AVAILABLE_FOR_INSTALL')
-    expect((await extension('sberpoll')).is_installed).toBe(false)
+  it(caseName('ext.avail.side.03', 'sberpoll открыт вне основной сети и установлен по умолчанию выключенным — в рабочие столы без включения не попадает'), async () => {
+    const sberpoll = await extension('sberpoll')
+    expect(sberpoll).toMatchObject({ is_available: true, is_installed: true, enabled: false })
+    expect(await desktopExtensions(chairToken)).not.toContain('sberpoll')
+    expect(await desktopExtensions(memberToken)).not.toContain('sberpoll')
   })
 
-  it(caseName('ext.avail.break.01', 'прямой вызов установки закрытого приложения: пайщику — отказ по роли, председателю — отказ по сети'), async () => {
+  it(caseName('ext.avail.break.01', 'прямой вызов установки sberpoll: пайщику — отказ по роли, председателю — «уже установлено» (открыто вне основной сети)'), async () => {
     const d = { d: { name: 'sberpoll', enabled: false, config: {} } }
     expectCode(await gqlError(memberToken, INSTALL, d), 'KIT_INSUFFICIENT_RIGHTS')
-    expectCode(await gqlError(chairToken, INSTALL, d), 'EXTENSION_NOT_AVAILABLE_FOR_INSTALL')
-    expect((await extension('sberpoll')).is_installed).toBe(false)
+    expectCode(await gqlError(chairToken, INSTALL, d), 'EXTENSION_ALREADY_INSTALLED')
+    expect((await extension('sberpoll')).is_installed).toBe(true)
   })
 
   it(caseName('ext.avail.break.02', 'установка по имени, которого нет в реестре'), async () => {

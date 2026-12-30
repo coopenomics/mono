@@ -2,7 +2,7 @@ import config, { SYMBOL } from '../configs'
 import Blockchain from '../blockchain'
 import { generateRandomSHA256 } from '../utils/randomHash'
 import { signProgramAgreement } from './sign-program-agreement'
-import { fakeDocument } from '../tests/shared/fakeDocument'
+import { fakeDocument, signedDocument } from '../tests/shared/fakeDocument'
 import { walletDraftId, walletProgramId } from '../tests/capital/consts'
 
 export interface SubnetCoopOptions {
@@ -65,19 +65,17 @@ export async function registerCoopInSubnet(opts: SubnetCoopOptions) {
   })
 
   const registration_hash = generateRandomSHA256()
+  // Заявление подписывает сам регистрируемый аккаунт: ключ сети стоит на нём
+  // после createAccount, контракт сверяет подпись с этим аккаунтом.
+  const statement = signedDocument(registration_hash)
+  statement.signatures = statement.signatures.map(sig => ({ ...sig, signer: coopname }))
+
   await blockchain.registerUser({
     coopname: config.provider,
     braname: '',
     username: coopname,
     type: 'organization',
-    statement: {
-      hash: registration_hash,
-      signatures: [],
-      meta: '{}',
-      version: '1.0.0',
-      doc_hash: registration_hash,
-      meta_hash: registration_hash,
-    } as any,
+    statement: statement as any,
     registration_hash,
   })
 
@@ -94,14 +92,7 @@ export async function registerCoopInSubnet(opts: SubnetCoopOptions) {
       org_initial: `1000.0000 ${config.token.govern_symbol}`,
       org_minimum: `3000.0000 ${config.token.govern_symbol}`,
     },
-    document: {
-      hash: registration_hash,
-      signatures: [],
-      meta: '{}',
-      version: '1.0.0',
-      doc_hash: registration_hash,
-      meta_hash: registration_hash,
-    } as any,
+    document: statement as any,
   })
 
   await blockchain.preInit({

@@ -135,20 +135,28 @@ async function newFreeDecision(): Promise<{ id: number, submittedId: number }> {
   return { id, submittedId }
 }
 
+type VoteAction = 'votefor' | 'voteagainst'
+
+function voteActionName(action: VoteAction) {
+  return action === 'votefor'
+    ? SovietContract.Actions.Decisions.VoteFor.actionName
+    : SovietContract.Actions.Decisions.VoteAgainst.actionName
+}
+
 /** Голос от имени члена совета: транзакцию подаёт кооператив, подпись — переданным ключом. */
-function voteAsCoop(voteData: SovietContract.Actions.Decisions.VoteFor.IVoteForDecision) {
+function voteAsCoop(voteData: SovietContract.Actions.Decisions.VoteFor.IVoteForDecision, action: VoteAction = 'votefor') {
   return transact([{
     account: SovietContract.contractName.production,
-    name: SovietContract.Actions.Decisions.VoteFor.actionName,
+    name: voteActionName(action),
     authorization: [{ actor: COOP, permission: 'active' }],
     data: voteData,
   }])
 }
 
-function voteAsMember(voteData: SovietContract.Actions.Decisions.VoteFor.IVoteForDecision) {
+function voteAsMember(voteData: SovietContract.Actions.Decisions.VoteFor.IVoteForDecision, action: VoteAction = 'votefor') {
   return transact([{
     account: SovietContract.contractName.production,
-    name: SovietContract.Actions.Decisions.VoteFor.actionName,
+    name: voteActionName(action),
     authorization: [{ actor: voteData.username, permission: 'active' }],
     data: voteData,
   }])
@@ -238,7 +246,7 @@ describe('робот решений совета: делегирование и 
     await transact([automateAction('mikhail', ['joincoop'], [])])
     const { id } = await newFreeDecision()
     await expect(voteAsCoop(await signVote(COOP, 'mikhail', id, robotKeys.mikhail.wif, ROBOT_PERMISSION)))
-      .rejects.toThrow('не делегировано')
+      .rejects.toThrow('SOVIET_VOTE_DELEGATION_NOT_ALLOWED')
   })
 
   it('режим повтора: за себя, за не-члена совета и два режима на тип отклоняются', async () => {
@@ -270,16 +278,16 @@ describe('робот решений совета: делегирование и 
 
   it('робот с делегацией «за» не голосует «против», а повтор против требует голоса ведомого против', async () => {
     const { id } = await newFreeDecision()
-    await expect(voteAsCoop(await signVote(COOP, 'petr', id, robotKeys.petr.wif, ROBOT_PERMISSION, 'voteagainst')))
+    await expect(voteAsCoop(await signVote(COOP, 'petr', id, robotKeys.petr.wif, ROBOT_PERMISSION, 'voteagainst'), 'voteagainst'))
       .rejects.toThrow('SOVIET_VOTE_AGAINST_NOT_DELEGATED')
     expect((await decisionRow(id)).votes_against).not.toContain('petr')
 
     await transact([automateAction('mikhail', [], [], ROBOT_PERMISSION, [{ decision_type: FREE, follow: CHAIRMAN }])])
     const { id: againstId } = await newFreeDecision()
-    await expect(voteAsCoop(await signVote(COOP, 'mikhail', againstId, robotKeys.mikhail.wif, ROBOT_PERMISSION, 'voteagainst')))
+    await expect(voteAsCoop(await signVote(COOP, 'mikhail', againstId, robotKeys.mikhail.wif, ROBOT_PERMISSION, 'voteagainst'), 'voteagainst'))
       .rejects.toThrow('Ведомый член совета ещё не проголосовал «против»')
-    await voteAsMember(await signVote(COOP, CHAIRMAN, againstId, undefined, 'active', 'voteagainst'))
-    await voteAsCoop(await signVote(COOP, 'mikhail', againstId, robotKeys.mikhail.wif, ROBOT_PERMISSION, 'voteagainst'))
+    await voteAsMember(await signVote(COOP, CHAIRMAN, againstId, undefined, 'active', 'voteagainst'), 'voteagainst')
+    await voteAsCoop(await signVote(COOP, 'mikhail', againstId, robotKeys.mikhail.wif, ROBOT_PERMISSION, 'voteagainst'), 'voteagainst')
     expect((await decisionRow(againstId)).votes_against).toContain('mikhail')
     await transact([automateAction('mikhail', ['joincoop'], [])])
   })

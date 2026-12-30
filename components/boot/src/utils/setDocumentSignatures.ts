@@ -1,34 +1,26 @@
-import { fakeDocument } from '../tests/shared/fakeDocument'
+import { fakeDocument, signedDocument } from '../tests/shared/fakeDocument'
 
 /**
  * Устанавливает подписи документа на основе массива имен аккаунтов
  * @param usernames массив имен аккаунтов для подписи документа
+ * @param hash хэш документа — от него считается signed_hash подписи
  * @returns документ с подписями
  *
  * С 17.09.2026 контракты сверяют подпись с ключом аккаунта подписанта
  * (`verify_signer_keys_or_fail`). Пайщиков стенда `addUser` заводит ключом
- * `EOSIO_PRV_KEY`, поэтому каждая подпись берёт ключ и подпись из той же
- * фикстуры `fakeDocument` — прежде здесь были вшиты посторонний ключ и готовая
- * подпись, и контракт отклонял каждый документ («Public key does not belong
- * to account»).
+ * `EOSIO_PRV_KEY`, поэтому подпись берётся из той же фикстуры `signedDocument`
+ * для нужного хэша: контракт сверяет `signed_hash` с `hash` и `signed_at`.
  */
-export function setDocumentSignatures(usernames: string[]) {
-  const [base] = fakeDocument.signatures
+export function setDocumentSignatures(usernames: string[], hash: string = fakeDocument.hash) {
+  const base = signedDocument(hash)
+  const [signature] = base.signatures
 
   return {
-    version: fakeDocument.version,
-    hash: fakeDocument.hash,
-    doc_hash: fakeDocument.doc_hash,
-    meta_hash: fakeDocument.meta_hash,
-    meta: fakeDocument.meta,
+    ...base,
     signatures: usernames.map((username, index) => ({
+      ...signature,
       id: index + 1,
-      signed_hash: base.signed_hash,
       signer: username,
-      public_key: base.public_key,
-      signature: base.signature,
-      signed_at: base.signed_at,
-      meta: '{}',
     })),
   }
 }

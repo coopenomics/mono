@@ -25,7 +25,7 @@ import { CHAIN_URL, COOP, DEFAULT_WIF, REPO_ROOT } from '../core/env'
 import { freshMember } from '../core/participants'
 import { CHAIRMAN } from '../core/roles'
 import { authorizeDecisionOnChain, decisionByHash, voteOnDecision } from '../core/council'
-import { apiDoc, chainDoc, signDocument, toChainDoc } from '../core/documents'
+import { apiDoc, chainDoc, computeSignedHash, signDocument, toChainDoc } from '../core/documents'
 import { waitFor } from '../core/wait'
 import { COOP_SIGNER, amount, rub } from '../core/wallet'
 import { randomHash } from '../core/chain'
@@ -128,14 +128,15 @@ export function approveWithChairmanSignature(requestDocument: any): any {
   }
   const signatures = Array.isArray(requestDocument.signatures) ? [...requestDocument.signatures] : []
   const nextId = signatures.reduce((max, sig) => Math.max(max, Number(sig?.id) || 0), 0) + 1
-  const signedHash = String(requestDocument.hash)
+  const signedAt = new Date().toISOString().slice(0, 19)
+  const signedHash = computeSignedHash(String(requestDocument.hash), signedAt)
   signatures.push({
     id: nextId,
     signed_hash: signedHash,
     signer: CHAIRMAN.account,
     public_key: ecc.privateToPublic(CHAIRMAN.wif),
     signature: ecc.signHash(signedHash, CHAIRMAN.wif),
-    signed_at: new Date().toISOString().slice(0, 19),
+    signed_at: signedAt,
     meta: '{}',
   })
   return {

@@ -35,7 +35,7 @@ async function transactCapital(blockchain: Blockchain, coopname: string, name: s
  * хэшем одобряемого документа, и у заявления и акта хэши должны различаться.
  */
 export function documentWithHash(hash: string, signers: string[]) {
-  return { ...setDocumentSignatures(signers), hash }
+  return setDocumentSignatures(signers, hash)
 }
 
 /**
@@ -56,7 +56,7 @@ export async function submitProgramPropertyStatement(
 
 /** Шаги 2–3: председатель одобряет заявление (ключ — хэш заявления), совет принимает решение. */
 export async function authorizeProgramProperty(blockchain: Blockchain, coopname: string, statementHash: string) {
-  await processApprove(blockchain as any, coopname, statementHash)
+  await processApprove(blockchain as any, coopname, statementHash, documentWithHash(statementHash, ['ant']))
   await processLastDecision(blockchain, coopname)
 }
 
