@@ -11,6 +11,10 @@ title: "Совет — снятие голоса членом совета по�
 # совета, без снятий подсчёт прежний — старые протоколы пересобираются теми
 # же. Модульный тест подсчёта живёт в репозитории фабрики:
 # test/decision-votes.test.ts.
+#
+# Правка 30.12.2026 (99D-3): в манифест sov.authpkg.standard.yaml добавлена
+# симметричная связь provides: p.ico.link (стандарт федерации intercoop).
+# Логика cancelvote и подсчёта голосов не менялась, случаи прежние.
 sources:
   contract:
     - components/contracts/cpp/soviet/src/vote/cancelvote.cpp

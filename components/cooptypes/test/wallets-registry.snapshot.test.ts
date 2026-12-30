@@ -72,8 +72,8 @@ describe('ledger2 wallets registry (generated from C++)', () => {
     }
   })
 
-  it('выход держат резерв и обеспечительная часть под заказы, незакрытый подотчёт и материалы на хранении', () => {
-    expect(EXIT_BLOCKER_WALLET_RULES.map(r => r.wallet_name).sort()).toEqual(['w.edu.hold', 'w.exp.adv', 'w.mkt.order', 'w.mkt.secure'])
+  it('выход держат резерв и обеспечительная часть под заказы, незакрытый подотчёт, материалы на хранении и клиринг федерации', () => {
+    expect(EXIT_BLOCKER_WALLET_RULES.map(r => r.wallet_name).sort()).toEqual(['w.edu.hold', 'w.exp.adv', 'w.ico.clear', 'w.mkt.order', 'w.mkt.secure'])
     for (const r of EXIT_BLOCKER_WALLET_RULES) expect(r.note.length).toBeGreaterThan(0)
   })
 

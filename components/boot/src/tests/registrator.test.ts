@@ -101,6 +101,148 @@ describe('тест Registrator', () => {
       reason: 'проверка статуса кандидата',
     })).rejects.toThrow(/REGISTRATOR_CANDIDATE_NOT_PAYED/)
   }, 240_000)
+
+  it('организация может повторно подать reguser в другой кооператив без дублей в storages, individual по-прежнему блокируется (99D-3)', async () => {
+    const coopA = 'voskhod'
+    const coopB = generateRandomUsername()
+    const orgUser = generateRandomUsername()
+
+    // Создаём второй активный кооператив coopB в той же подсети
+    const coopBKey = await blockchain.generateKeypair(coopB, undefined, 'Второй кооператив теста')
+    await blockchain.addUser({
+      coopname: coopA,
+      referer: '',
+      username: coopB,
+      type: 'organization',
+      created_at: '2026-01-15T10:00:00',
+      initial: '100.0000 RUB',
+      minimum: '300.0000 RUB',
+      spread_initial: true,
+      meta: '',
+      registration_hash: generateRandomSHA256(),
+    })
+    await blockchain.changeKey({ coopname: coopA, changer: coopA, username: coopB, public_key: coopBKey.publicKey })
+    const regCoopHash = generateRandomSHA256()
+    await blockchain.registerCooperative({
+      username: coopB,
+      coopname: coopB,
+      params: {
+        is_cooperative: true,
+        coop_type: 'conscoop',
+        announce: `${coopB}.test.coop`,
+        description: 'Тестовый кооператив B',
+        initial: '100.0000 RUB',
+        minimum: '300.0000 RUB',
+        org_initial: '100.0000 RUB',
+        org_minimum: '300.0000 RUB',
+      },
+      document: {
+        hash: regCoopHash,
+        signatures: [],
+        meta: '{}',
+        version: '1.0.0',
+        doc_hash: regCoopHash,
+        meta_hash: regCoopHash,
+      } as any,
+    })
+    await blockchain.preInit({ coopname: coopB, username: coopA, status: 'active' })
+
+    // Создаём аккаунт организации и регистрируем сначала в coopA, затем в coopB
+    const orgAccount = await blockchain.generateKeypair(orgUser, undefined, 'Организация-член двух кооперативов')
+    const orgPriv = PrivateKey.fromString(orgAccount.privateKey)
+    const makeOrgStatement = () => {
+      const hash = generateRandomSHA256()
+      const signed_at = new Date().toISOString().slice(0, 19)
+      const signed_hash = computeSignedHash(hash, signed_at)
+      return {
+        version: '1.0.0',
+        hash,
+        doc_hash: hash,
+        meta_hash: hash,
+        meta: '{}',
+        signatures: [{
+          id: 1,
+          signer: orgUser,
+          public_key: orgPriv.getPublicKey().toString(),
+          signature: orgPriv.sign(Buffer.from(signed_hash, 'hex'), false).toString(),
+          signed_hash,
+          signed_at,
+          meta: '{}',
+        }],
+      }
+    }
+
+    await transactAsCoop(coopA, RegistratorContract.contractName.production, RegistratorContract.Actions.CreateAccount.actionName, {
+      coopname: coopA,
+      referer: '',
+      username: orgUser,
+      public_key: orgAccount.publicKey,
+      meta: '',
+    })
+
+    await transactAsCoop(coopA, RegistratorContract.contractName.production, RegistratorContract.Actions.RegisterUser.actionName, {
+      coopname: coopA,
+      braname: '',
+      username: orgUser,
+      type: 'organization',
+      statement: makeOrgStatement(),
+      registration_hash: generateRandomSHA256(),
+    })
+
+    const orgRegHashB = generateRandomSHA256()
+    await transactAsCoop(coopB, RegistratorContract.contractName.production, RegistratorContract.Actions.RegisterUser.actionName, {
+      coopname: coopB,
+      braname: '',
+      username: orgUser,
+      type: 'organization',
+      statement: makeOrgStatement(),
+      registration_hash: orgRegHashB,
+    })
+
+    const rows = await blockchain.getTableRows(
+      RegistratorContract.contractName.production,
+      RegistratorContract.contractName.production,
+      'accounts',
+      1,
+      orgUser,
+      orgUser,
+    )
+    const storages = (rows[0]?.storages ?? []) as string[]
+    expect(storages).toContain(coopA)
+    expect(storages).toContain(coopB)
+    expect(new Set(storages).size).toBe(storages.length)
+
+    // Отказ оплаты в coopB удаляет только coopB из storages, сохраняя членство/карточку в coopA
+    await transactAsCoop(coopB, GatewayContract.contractName.production, GatewayContract.Actions.DeclineIncome.actionName, {
+      coopname: coopB,
+      income_hash: orgRegHashB,
+      reason: 'проверка точечного сброса storages для организации',
+    })
+
+    const rowsAfterDecline = await blockchain.getTableRows(
+      RegistratorContract.contractName.production,
+      RegistratorContract.contractName.production,
+      'accounts',
+      1,
+      orgUser,
+      orgUser,
+    )
+    expect(rowsAfterDecline[0]?.type).toBe('organization')
+    expect(rowsAfterDecline[0]?.storages).toContain(coopA)
+    expect(rowsAfterDecline[0]?.storages).not.toContain(coopB)
+
+    // Для individual повторная подача reguser в другой кооператив по-прежнему заблокирована
+    const individual = await createRegistrant(coopA)
+    await individual.registerWith(generateRandomSHA256())
+    await expect(transactAsCoop(coopB, RegistratorContract.contractName.production, RegistratorContract.Actions.RegisterUser.actionName, {
+      coopname: coopB,
+      braname: '',
+      username: individual.username,
+      type: 'individual',
+      statement: individual.makeStatement(),
+      registration_hash: generateRandomSHA256(),
+    })).rejects.toThrow(/повторное получение невозможно/)
+  }, 240_000)
 })
 
 async function transactAs(actor: string, account: string, name: string, data: unknown) {

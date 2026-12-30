@@ -18,6 +18,7 @@ export const CONTRACT_HUMAN: Record<string, string> = {
   fund: 'Фонды',
   loan: 'Займы',
   expense: 'Расходы кооператива',
+  intercoop: 'Федерация кооперативов',
 };
 
 /** Имя контракта для людей; неизвестный контракт — по коду. */

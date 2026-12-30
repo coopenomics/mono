@@ -369,6 +369,11 @@ related:
     relation: provides
     note: >
       Ставит вопрос в повестку совета и получает решение.
+  - process_type: p.ico.link
+    relation: provides
+    note: >
+      Вносит вопросы об установлении, паузе, возобновлении и выходе из
+      федеративной связи в повестку совета и получает решение.
   - process_type: p.mkt.return
     relation: provides
     note: >

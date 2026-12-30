@@ -120,6 +120,12 @@ struct ledger2_wallets {
   // На момент выдачи аванса фиксирует ответственность пайщика; на отчёте — BURN без новой бухпроводки
   // (canal Дт 08 / Кт 51 уже сделан на o.exp.blgadv).
   static constexpr eosio::name ADVANCE_HOLD         = "w.exp.adv"_n;     ///< Подотчётные средства пайщика (USER_SHARED; резерв при ADVANCE-механике шасси расходов)
+
+  // intercoop — Федерация v4.0 (клиринговые расчёты по ребру с кооперативом-партнёром, задача 99D-3).
+  // USER_SHARED с разрезом по peer_account на счёте 76 (OTHER_SETTLEMENTS);
+  // в exit_policy.hpp закреплён ExitWalletPolicy::BLOCKER — выход организации-партнёра
+  // запрещён до обнуления клирингового сальдо и подписания финального Акта сверки.
+  static constexpr eosio::name INTERCOOP_CLEARING   = "w.ico.clear"_n;   ///< Клиринговые расчёты по федеративному ребру с кооперативом-партнёром (USER_SHARED по peer_account, счёт 76)
 };
 
 /**
@@ -152,7 +158,7 @@ struct Ledger2WalletMeta {
   uint64_t         account;
 };
 
-inline constexpr std::array<Ledger2WalletMeta, 51> LEDGER2_WALLET_REGISTRY = {{
+inline constexpr std::array<Ledger2WalletMeta, 52> LEDGER2_WALLET_REGISTRY = {{
   // USER_SHARED (20) — L3-разрез по пайщику (у w.brn.common — по braname КУ)
   { ledger2_wallets::MIN_SHARE_FUND,        "Минимальный паевой взнос",                                 WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
   { ledger2_wallets::SHARE_FUND_PAY,        "Паевой взнос пайщика",                                     WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
@@ -180,6 +186,7 @@ inline constexpr std::array<Ledger2WalletMeta, 51> LEDGER2_WALLET_REGISTRY = {{
   { ledger2_wallets::EDU_MEMBER_FEE,        "ЦПП «Образование» — членский взнос пайщика за доступ к курсу", WalletKind::USER_SHARED, ledger2_accounts::TARGET_RECEIPTS },
   { ledger2_wallets::EDU_RID_HOLD,          "ЦПП «Образование» — материалы преподавателя на ответственном хранении", WalletKind::USER_SHARED, ledger2_accounts::OTHER_SETTLEMENTS },
   { ledger2_wallets::EDU_SHARE_FUND,        "ЦПП «Образование» — паевой взнос преподавателя по договору", WalletKind::USER_SHARED, ledger2_accounts::SHARE_FUND },
+  { ledger2_wallets::INTERCOOP_CLEARING,    "Федерация — клиринговые расчёты по ребру с кооперативом-партнёром", WalletKind::USER_SHARED, ledger2_accounts::OTHER_SETTLEMENTS },
 
   // COOPERATIVE (24) — единый кооперативный баланс, без L3
   // GENERATOR_FUND переведён сюда из USER_SHARED (см. wallets.hpp:64) —
@@ -348,7 +355,7 @@ struct Ledger2WalletProgramMapping {
   uint64_t    required_program_id; // 0 = исключение (без проверки)
 };
 
-inline constexpr std::array<Ledger2WalletProgramMapping, 24> LEDGER2_USER_SHARED_PROGRAM_MAPPING = {{
+inline constexpr std::array<Ledger2WalletProgramMapping, 25> LEDGER2_USER_SHARED_PROGRAM_MAPPING = {{
   { ledger2_wallets::MIN_SHARE_FUND,         0 /* w.reg.minshr — без проверки */    },
   { ledger2_wallets::SHARE_FUND_PAY,         1 /* ЦК */                              },
   { ledger2_wallets::CK_MEMBER,              1 /* ЦК */                              },
@@ -373,6 +380,7 @@ inline constexpr std::array<Ledger2WalletProgramMapping, 24> LEDGER2_USER_SHARED
   { ledger2_wallets::EDU_MEMBER_FEE,         5 /* Образование */ }, // w.edu.member — членский взнос по ЦПП «Образование»: конвертация только при подписанной оферте родителя-слушателя (program_id 5, draft 3002)
   { ledger2_wallets::EDU_RID_HOLD,           6 /* Образование-преподавание */ }, // w.edu.hold — материалы на ответственном хранении: приём только при подписанной оферте преподавателя (program_id 6, draft 3004)
   { ledger2_wallets::EDU_SHARE_FUND,         6 /* Образование-преподавание */ }, // w.edu.share — паевой взнос преподавателя по договору: зачисление только при подписанной оферте преподавателя (program_id 6, draft 3004)
+  { ledger2_wallets::INTERCOOP_CLEARING,     0 /* w.ico.clear — клиринговые расчёты с организацией-партнёром по ребру федерации, без проверки программного соглашения */ },
 }};
 
 /*

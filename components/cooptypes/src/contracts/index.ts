@@ -121,3 +121,11 @@ export * as AnoContract from './ano'
  * по `payment_hash`). Состав и цены подписок on-chain не хранятся.
  */
 export * as BillingContract from './billing'
+
+/**
+ * Смарт-контракт Федерации цифровых кооперативов v4.0 (задача 99D-3):
+ * управление рёбрами взаимного членства (`links`), он-чейн книга обязательств
+ * с бегущим хэшем Hₙ, целочисленное затухание веса клиринга W_clear и связка
+ * с ledger2 (`w.ico.clear`).
+ */
+export * as IntercoopContract from './intercoop'

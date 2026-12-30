@@ -97,3 +97,8 @@ export const _billing = {
   production: 'billing',
   testnet: 'billing',
 } as const
+
+export const _intercoop = {
+  production: 'intercoop',
+  testnet: 'intercoop',
+} as const

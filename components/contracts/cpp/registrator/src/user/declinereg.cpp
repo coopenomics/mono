@@ -61,6 +61,6 @@ void registrator::declinereg(name coopname, checksum256 registration_hash, std::
     // Миграционный путь: возвращать на цепи нечего — закрываем кандидата и
     // освобождаем аккаунт для повторной подачи (снимаем карточку участника).
     if (it != candidates.end()) candidates.erase(it);
-    reset_account_card(candidate -> username);
+    reset_account_card(candidate -> username, coopname);
   }
 }

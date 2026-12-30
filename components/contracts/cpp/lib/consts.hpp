@@ -79,6 +79,13 @@ static constexpr eosio::name _edubridge_guarantee_action = "eduguarantee"_n; ///
 // branch linked actions
 static constexpr eosio::name _branch_aid_action = "brnaid"_n;                ///< Материальная помощь доверенному КУ по решению совета (p.brn.aid)
 
+// intercoop linked actions (Федерация v4.0, задача 99D-3)
+static constexpr eosio::name _intercoop_link_action    = "iclink"_n;         ///< Установление федеративной связи и параметров ребра по решению совета (p.ico.link)
+static constexpr eosio::name _intercoop_pause_action   = "icpause"_n;        ///< Временная приостановка федеративной связи (paused) по решению совета (p.ico.link)
+static constexpr eosio::name _intercoop_resume_action  = "icresume"_n;       ///< Возобновление федеративной связи после паузы по решению совета (p.ico.link)
+static constexpr eosio::name _intercoop_suspend_action = "icsuspend"_n;      ///< Окончательный выход из федеративной связи (suspended) по решению совета (p.ico.link)
+static constexpr eosio::name _intercoop_reconcile_action = "reconcile"_n;     ///< Фиксация двустороннего Акта сверки и зачёта в реестре документов (p.ico.clear)
+
 // capitalization linked actions
 
 
@@ -142,6 +149,12 @@ static const std::set<eosio::name> soviet_actions = {
     //EDUBRIDGE
     "eduacptrid"_n, //заявление преподавателя о паевом взносе результатом интеллектуальной деятельности на повестку совета (p.edu.rid)
     "eduguarantee"_n, //заявление участника об аннулировании подписки по гарантийным условиям на повестку совета (p.edu.access)
+
+    //INTERCOOP (Федерация v4.0, задача 99D-3)
+    "iclink"_n, //установление федеративной связи и параметров ребра на повестку совета (p.ico.link)
+    "icpause"_n, //временная приостановка федеративной связи (paused) на повестку совета (p.ico.link)
+    "icresume"_n, //возобновление федеративной связи после паузы на повестку совета (p.ico.link)
+    "icsuspend"_n, //окончательный выход из федеративной связи (suspended) на повестку совета (p.ico.link)
 };
 
 // Допустимые типы предварительных одобрений председателя (soviet::createapprv).
@@ -203,6 +216,7 @@ static constexpr uint64_t _eduteacher_program_id = 6;
 #define LEDGER2 "ledger2"
 #define BILLING "billing"
 #define EDUBRIDGE "edubridge"
+#define INTERCOOP "intercoop"
 
 
 /**
@@ -234,6 +248,7 @@ static constexpr uint64_t _eduteacher_program_id = 6;
     static constexpr eosio::name _edubridge = "edubridge"_n;
     static constexpr eosio::name _expense = "expense"_n;
     static constexpr eosio::name _billing = "billing"_n;
+    static constexpr eosio::name _intercoop = "intercoop"_n;
     static constexpr eosio::name _power_account = "eosio.power"_n;
     static constexpr eosio::name _saving_account = "eosio.saving"_n;
     
@@ -264,7 +279,8 @@ static constexpr uint64_t _eduteacher_program_id = 6;
         "capital"_n,
         "expense"_n,
         "billing"_n,
-        "edubridge"_n
+        "edubridge"_n,
+        "intercoop"_n
         // Добавьте остальные стандартные или пользовательские контракты по необходимости
       };
 

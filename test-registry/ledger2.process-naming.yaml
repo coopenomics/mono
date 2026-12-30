@@ -53,6 +53,11 @@ title: Имя нитки процесса ledger2
 # p.edu.rid — запись материалов стирают acceptrid и recallrid (действия
 # declinerid в контракте больше нет). Код и случаи фичи не менялись.
 
+# Правка 30.12.2026 (99D-3): добавлен процесс межкооперативного клиринга
+# p.ico.clear (processes.hpp, cooptypes/src/ledger2/processes.ts) с операциями
+# o.ico.* и пустым списком локаторов в process-hash-locator.ts (process_hash
+# формирует бэкенд-клиринг при fundclearing/settle). Гейт check:ledger2 зелёный.
+
 sources:
   contract:
     - components/contracts/cpp/lib/core/ledger2/processes.hpp

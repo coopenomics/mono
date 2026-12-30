@@ -187,6 +187,10 @@ export default {
       name: 'billing',
       code_permissions_to: ['billing'],
     },
+    {
+      name: 'intercoop',
+      code_permissions_to: ['intercoop'],
+    },
     // {
     //   name: provider_chairman,
     // },
