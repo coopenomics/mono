@@ -120,16 +120,15 @@ async function approveLatestDecision(coopname: string, hash: string, doc: any) {
 
 async function getLink(coopname: string, edgeKey: string): Promise<IntercoopContract.Tables.Links.ILink | undefined> {
   const pk = IntercoopContract.edgeIdOf(edgeKey)
-  const rows = await blockchain.rpc.get_table_rows({
-    json: true,
-    code: INTERCOOP,
-    scope: coopname,
-    table: IntercoopContract.Tables.Links.tableName,
-    lower_bound: pk,
-    upper_bound: pk,
-    limit: 1,
-  })
-  return rows.rows[0] as IntercoopContract.Tables.Links.ILink | undefined
+  const rows = await blockchain.getTableRows(
+    INTERCOOP,
+    coopname,
+    IntercoopContract.Tables.Links.tableName,
+    1,
+    pk,
+    pk,
+  )
+  return rows[0] as IntercoopContract.Tables.Links.ILink | undefined
 }
 
 function sumContractRamDelta(txResult: any, account: string): number {
@@ -151,7 +150,7 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
 
   beforeAll(async () => {
     await blockchain.update_pass_instance()
-    const info = await blockchain.rpc.get_info()
+    const info = await blockchain.getInfo()
     selfChainId = info.chain_id
   }, 120_000)
 
@@ -324,7 +323,7 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
       username: peerAccount,
       public_key: peerKey.publicKey,
     })
-    await signWalletAgreement(blockchain, COOP, peerAccount)
+    await signWalletAgreement(blockchain, COOP, peerAccount, makeSignedDoc(peerAccount, peerKey.privateKey))
 
     const peerChainId = generateRandomSHA256()
     const edgeKey = edgeKeyOf(peerChainId, peerAccount)

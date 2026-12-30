@@ -28,6 +28,12 @@ title: Выход пайщика из кооператива с аннулиро
 # гарантийном возврате (feepend, payretfee) сняты. Случаи слайса,
 # описывавшие прежнюю модель, переписаны.
 
+# Правка 30.12.2026 (99D-3): в exit_policy.hpp добавлен кошелёк межкооперативного
+# клиринга w.ico.clear с политикой ExitWalletPolicy::BLOCKER — незакрытый долг
+# клиринга блокирует выход пайщика-кооператива. Покрыто тестами
+# cooptypes/test/wallets-registry.snapshot.test.ts и cooptypes/test/intercoop.test.ts;
+# существующие случаи выхода без изменений.
+
 sources:
   backend:
     - components/controller/src/application/membership-exit/**

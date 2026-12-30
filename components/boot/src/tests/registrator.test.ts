@@ -198,16 +198,15 @@ describe('тест Registrator', () => {
       registration_hash: generateRandomSHA256(),
     })
 
-    const rows = await blockchain.rpc.get_table_rows({
-      json: true,
-      code: RegistratorContract.contractName.production,
-      scope: RegistratorContract.contractName.production,
-      table: 'accounts',
-      lower_bound: orgUser,
-      upper_bound: orgUser,
-      limit: 1,
-    })
-    const storages = (rows.rows[0]?.storages ?? []) as string[]
+    const rows = await blockchain.getTableRows(
+      RegistratorContract.contractName.production,
+      RegistratorContract.contractName.production,
+      'accounts',
+      1,
+      orgUser,
+      orgUser,
+    )
+    const storages = (rows[0]?.storages ?? []) as string[]
     expect(storages).toContain(coopA)
     expect(storages).toContain(coopB)
     expect(new Set(storages).size).toBe(storages.length)
