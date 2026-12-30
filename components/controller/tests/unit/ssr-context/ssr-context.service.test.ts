@@ -98,5 +98,7 @@ describe('cookie сессии', () => {
     expect(readSessionCookie('a=1')).toBeNull();
     expect(readSessionCookie('coop_session=')).toBeNull();
     expect(readSessionCookie(undefined)).toBeNull();
+    // Битая процентная последовательность в cookie — гость, а не 500 из decodeURIComponent.
+    expect(readSessionCookie('a=1; coop_session=%E0%A4%A')).toBeNull();
   });
 });

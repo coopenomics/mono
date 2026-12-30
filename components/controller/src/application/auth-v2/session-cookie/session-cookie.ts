@@ -55,6 +55,19 @@ export function clearSessionCookie(req: Request, res: Response): void {
   res.clearCookie(SESSION_COOKIE_NAME, { httpOnly: true, secure: isSecure(req), sameSite: 'lax', path: '/' });
 }
 
+/**
+ * Раскодировать значение cookie. Битая последовательность процентов (`%E0%A4%A`)
+ * роняла `decodeURIComponent` исключением URIError — запрос с такой cookie
+ * получал 500 вместо гостя/отказа. Некорректное значение считаем отсутствующим.
+ */
+export function decodeCookieValue(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 /** `sid` из заголовка Cookie документ-запроса (парсер cookie в контроллере не подключён). */
 export function readSessionCookie(cookieHeader: string | undefined): string | null {
   if (!cookieHeader) return null;
@@ -63,6 +76,6 @@ export function readSessionCookie(cookieHeader: string | undefined): string | nu
     .map((c) => c.trim())
     .find((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`));
   if (!pair) return null;
-  const value = decodeURIComponent(pair.slice(SESSION_COOKIE_NAME.length + 1));
+  const value = decodeCookieValue(pair.slice(SESSION_COOKIE_NAME.length + 1));
   return value || null;
 }
