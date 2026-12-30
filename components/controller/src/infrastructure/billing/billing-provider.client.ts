@@ -109,6 +109,7 @@ export class BillingProviderClient {
     const { data } = await axios.get<ProviderBillingSummary>(url, {
       params: { period: periodDays },
       headers: this.headers(),
+      timeout: 10_000,
     });
     return data;
   }

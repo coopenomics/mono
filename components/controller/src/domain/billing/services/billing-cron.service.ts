@@ -68,6 +68,8 @@ import {
 const TANK_CHECK_MIN_INTERVAL_MS = 15_000;
 /** Срок памяти списка действующих кооперативов сети, мс. */
 const ACTIVE_COOPS_TTL_MS = 60_000;
+/** Допустимое имя аккаунта цепи: строчные латинские буквы, цифры 1–5 и точка, до 13 знаков. */
+const EOSIO_NAME_PATTERN = /^[a-z1-5.]{1,13}$/;
 
 @Injectable()
 export class BillingCronService implements OnModuleInit, OnModuleDestroy {
@@ -170,7 +172,7 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
    * processCoop — пополнение не должно падать из-за списания.
    */
   async settleCoop(coopname: string): Promise<void> {
-    if (this.running) return;
+    if (this.running || !this.providerClient.isConfigured()) return;
     this.running = true;
     try {
       await this.processCoop(coopname);
@@ -371,12 +373,25 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
   private readonly tankCheckedAt = new Map<string, number>();
   /** Действующие кооперативы сети с короткой памятью: событие остатка объявляется на каждый перевод токена. */
   private activeCoops: { at: number; names: Set<string> } | null = null;
+  /** Общий запрос реестра при протухшей памяти, чтобы параллельные запросы не дублировали чтение цепи. */
+  private activeCoopsRefresh: Promise<Set<string>> | null = null;
 
   private async isActiveCoop(coopname: string): Promise<boolean> {
-    if (!this.activeCoops || Date.now() - this.activeCoops.at > ACTIVE_COOPS_TTL_MS) {
-      this.activeCoops = { at: Date.now(), names: new Set(await this.activeCoopnames()) };
+    if (this.activeCoops && Date.now() - this.activeCoops.at <= ACTIVE_COOPS_TTL_MS) {
+      return this.activeCoops.names.has(coopname);
     }
-    return this.activeCoops.names.has(coopname);
+    if (!this.activeCoopsRefresh) {
+      this.activeCoopsRefresh = this.activeCoopnames()
+        .then((names) => {
+          const set = new Set(names);
+          this.activeCoops = { at: Date.now(), names: set };
+          return set;
+        })
+        .finally(() => {
+          this.activeCoopsRefresh = null;
+        });
+    }
+    return (await this.activeCoopsRefresh).has(coopname);
   }
 
   /**
@@ -391,14 +406,22 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
    * `TANK_CHECK_MIN_INTERVAL_MS`, и только у действующего кооператива сети.
    */
   async topUpTankNow(coopname: string): Promise<boolean> {
-    if (!coopname || coopname === config.coopname || !this.providerClient.isConfigured()) return false;
+    if (!coopname || coopname === config.coopname || !EOSIO_NAME_PATTERN.test(coopname) || !this.providerClient.isConfigured()) {
+      return false;
+    }
     const pending = this.tankInFlight.get(coopname);
     if (pending) return pending;
-    if (Date.now() - (this.tankCheckedAt.get(coopname) ?? 0) < TANK_CHECK_MIN_INTERVAL_MS) return false;
-    this.tankCheckedAt.set(coopname, Date.now());
+    const checkedAt = this.tankCheckedAt.get(coopname);
+    if (checkedAt !== undefined) {
+      if (Date.now() - checkedAt < TANK_CHECK_MIN_INTERVAL_MS) return false;
+      this.tankCheckedAt.delete(coopname);
+    }
     const run = (async () => {
       try {
         if (!(await this.isActiveCoop(coopname))) return false;
+        // Пауза помнится только за действующим кооперативом: открытый запрос
+        // узла не должен копить в памяти произвольные имена аккаунтов.
+        this.tankCheckedAt.set(coopname, Date.now());
         return await this.processPackageTopup(coopname);
       } catch (error: any) {
         this.logger.error(`BillingCronService: внеочередная проверка бака ${coopname} не выполнена: ${error?.message ?? error}`);
@@ -427,7 +450,14 @@ export class BillingCronService implements OnModuleInit, OnModuleDestroy {
     coopname: string,
     balance: number,
   ): invoice is ProviderPackageInvoice & { payment_hash: string; total_amount: number } {
-    if (invoice.status === ProviderPackageInvoiceStatus.PENDING && invoice.payment_hash && invoice.total_amount) {
+    const amount = invoice.total_amount;
+    if (
+      invoice.status === ProviderPackageInvoiceStatus.PENDING &&
+      invoice.payment_hash &&
+      typeof amount === 'number' &&
+      Number.isFinite(amount) &&
+      amount > 0
+    ) {
       return true;
     }
     if (invoice.status === ProviderPackageInvoiceStatus.BLOCKED) {

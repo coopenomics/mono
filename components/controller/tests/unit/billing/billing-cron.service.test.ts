@@ -195,6 +195,14 @@ describe('BillingCronService — списание сразу после попо
     const h = build({ payError: Object.assign(new Error('assertion failure with message: недостаточно средств'), { json: { error: { what: 'assertion failure' } } }) });
     await expect(h.svc.settleCoop('partner1')).resolves.toBeUndefined();
   });
+
+  it('side: провайдер не настроен → settleCoop молча пропускает списание, не обращаясь к провайдеру', async () => {
+    const h = build();
+    h.providerClient.isConfigured.mockReturnValue(false);
+    await expect(h.svc.settleCoop('partner1')).resolves.toBeUndefined();
+    expect(h.providerClient.getBillingSummary).not.toHaveBeenCalled();
+    expect(h.blockchainPort.pay).not.toHaveBeenCalled();
+  });
 });
 
 describe('BillingCronService — идентификатор транзакции', () => {
@@ -373,6 +381,19 @@ describe('BillingCronService — бак AXON: объём месяца и ква�
       expect(h.paymentLog.begin).not.toHaveBeenCalled();
     }
   });
+
+  it('break: package-invoice с отрицательной или нечисловой суммой → конвертации и записи журнала нет', async () => {
+    for (const total_amount of [-50, 0, '1500']) {
+      const h = build({
+        summary: summary({ total_amount: 0 }),
+        axon: 2,
+        packageInvoice: { status: 'PENDING', kind: 'quant', payment_hash: HASH, coopname: 'partner1', total_amount },
+      });
+      await h.svc.tickPackages();
+      expect(h.blockchainPort.convertToAxn).not.toHaveBeenCalled();
+      expect(h.paymentLog.begin).not.toHaveBeenCalled();
+    }
+  });
 });
 
 // 28.11.2026, слово владельца: «если ресурсов не хватает, весь кооператив сидит
@@ -443,5 +464,36 @@ describe('BillingCronService — внеочередное пополнение �
     const h = tank();
     h.providerService.getCooperativesRegistry.mockRejectedValue(new Error('rpc timeout'));
     await expect(h.svc.topUpTankNow('partner1')).resolves.toBe(false);
+  });
+
+  it('break: мусорные и неактивные имена не копятся в памяти пауз и не дёргают реестр кооперативов', async () => {
+    const h = tank();
+    for (let i = 0; i < 60; i++) {
+      const name = `spam${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`;
+      expect(await h.svc.topUpTankNow(name)).toBe(false);
+    }
+    expect((h.svc as any).tankCheckedAt.size).toBe(0);
+    expect(h.providerService.getCooperativesRegistry).toHaveBeenCalledTimes(1);
+
+    const invalid = tank();
+    expect(await invalid.svc.topUpTankNow('BAD NAME!')).toBe(false);
+    expect(await invalid.svc.topUpTankNow('a'.repeat(14))).toBe(false);
+    expect(invalid.providerService.getCooperativesRegistry).not.toHaveBeenCalled();
+    expect((invalid.svc as any).tankCheckedAt.size).toBe(0);
+  });
+
+  it('side: параллельные запросы при пустом списке кооперативов читают реестр цепи один раз', async () => {
+    const h = tank();
+    let release!: () => void;
+    h.providerService.getCooperativesRegistry.mockImplementationOnce(
+      () => new Promise((resolve) => { release = () => resolve([{ coopname: 'partner1', status: 'active' }]); }),
+    );
+    const first = h.svc.topUpTankNow('partner1');
+    const second = h.svc.topUpTankNow('other1');
+    expect(h.providerService.getCooperativesRegistry).toHaveBeenCalledTimes(1);
+    release();
+    await expect(first).resolves.toBe(true);
+    await expect(second).resolves.toBe(false);
+    expect(h.blockchainPort.convertToAxn).toHaveBeenCalledTimes(1);
   });
 });
