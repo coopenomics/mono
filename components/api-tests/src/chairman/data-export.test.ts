@@ -8,7 +8,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { CHAIRMAN, COUNCIL, ROLES, apiUrl, caseName, gql, tokenOf } from '../core'
+import { BACKEND_URL, CHAIRMAN, COUNCIL, ROLES, caseName, gql, tokenOf } from '../core'
 import type { RightsProbe } from '../rights/probe'
 import { NO_RIGHT, loadRightsProbe } from '../rights/probe'
 
@@ -52,7 +52,7 @@ describe('стол председателя: экспорт данных коо�
   }, 90_000)
 
   it(caseName('data-export.download.01', 'недействительный токен скачивания архива возвращает 410 Gone'), async () => {
-    const res = await fetch(`${apiUrl()}/v1/data-export/download/0000000000000000000000000000000000000000000000000000000000000000`)
+    const res = await fetch(`${BACKEND_URL}/v1/data-export/download/0000000000000000000000000000000000000000000000000000000000000000`)
     expect(res.status).toBe(410)
   }, 30_000)
 })
