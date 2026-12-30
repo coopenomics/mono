@@ -99,6 +99,8 @@
     "APPS_CATALOG_PROXY_LEGACY_DATA_KEY_INVALID": "Закладка страницы данных таблицы {table} расширения {extension} составлена неверно",
     "APPS_CATALOG_PROXY_LEGACY_DATA_SECRET_UNREADABLE": "Секрет столбца {column} таблицы {table} расширения {extension} не расшифрован ключом узла",
     "APPS_CATALOG_PROXY_APP_EMAIL_INVALID": "Приложение {package_id} указало неверный адрес электронной почты",
-    "APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE": "Порт мессенджера {port} недоступен: расширение связи не установлено"
+    "APPS_CATALOG_PROXY_CHATCOOP_PORT_UNAVAILABLE": "Порт мессенджера {port} недоступен: расширение связи не установлено",
+    "APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE": "Федеративный порт {port}.{method} недоступен: движок федерации не подключён",
+    "APPS_CATALOG_PROXY_FEDERATION_APP_COLLISION": "Имя федеративного приложения {app} уже закреплено за пакетом {existing_package_id} и не может быть занято пакетом {package_id}"
   }
 }

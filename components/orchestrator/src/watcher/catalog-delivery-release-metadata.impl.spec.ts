@@ -163,6 +163,39 @@ describe('CatalogDeliveryReleaseMetadata', () => {
     }
   });
 
+  it('happy: манифест с coopenomics.federation добавляет federation.* порты и передаёт декларацию в registries (99D-4)', async () => {
+    const withFederation = structuredClone(PACKUMENT) as typeof PACKUMENT;
+    const manifest = withFederation.versions['1.2.0'].coopenomics as Record<string, unknown>;
+    manifest.ports = ['document'];
+    manifest.federation = {
+      app: 'probe',
+      dtoVersions: ['1.0'],
+      ports: ['federation.sync', 'federation.route', 'federation.clearing'],
+      hooks: ['onSync', 'onRoute', 'onClearingEvent'],
+    };
+    global.fetch = buildFetch(withFederation) as typeof fetch;
+    const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
+    expect(spec?.corePorts?.ports).toEqual([
+      'document',
+      'federation.clearing',
+      'federation.route',
+      'federation.sync',
+    ]);
+    expect(spec?.corePorts?.registries).toEqual({
+      federation: {
+        app: 'probe',
+        dtoVersions: ['1.0'],
+        ports: ['federation.clearing', 'federation.route', 'federation.sync'],
+        hooks: ['onClearingEvent', 'onRoute', 'onSync'],
+      },
+    });
+  });
+
+  it('side: манифест без coopenomics.federation полностью обратно совместим (99D-4)', async () => {
+    const spec = await build().fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '1.2.0' });
+    expect(spec?.corePorts?.registries).toBeUndefined();
+  });
+
   it('break: tenant JWT от ядра ещё не получен — в каталог не ходим', async () => {
     await expect(
       build(tenantToken(null)).fetchInstallSpec({ packageId: '@voskhod/chatcoop', version: '' }),

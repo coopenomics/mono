@@ -43,6 +43,7 @@ const RETRYABLE = new Set([
   'document.getByHash',
   'document.validateSigned',
   'document.buildAggregate',
+  'document.fetchFromPeer',
   'cooperativeVars.get',
   'accessToken.identify',
   'account.getDisplayName',
@@ -59,6 +60,10 @@ const RETRYABLE = new Set([
   'identity.get',
   'chain.getSingleRow',
   'chain.queryRows',
+  // Федерация v4.0 (99D-4): только идемпотентные чтения.
+  'federation.sync.listPeers',
+  'federation.clearing.getEdgeBalance',
+  'federation.clearing.getConversionRate',
 ]);
 
 /** Порты только для чтения целиком: данные снятого расширения и ключи служб (487-42). */

@@ -1,0 +1,70 @@
+{
+  "name": "@coopenomics/intercoop",
+  "type": "module",
+  "version": "3.2.41",
+  "description": "Предметно-нейтральный пакет портов, хуков, конвертов и схем протокола Федерации цифровых кооперативов v4.0",
+  "author": "Alex Ant <dacom.dark.sun@gmail.com>",
+  "license": "MIT",
+  "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "schemas": [
+        "./dist/schemas/index.d.ts"
+      ],
+      "edge-key": [
+        "./dist/protocol/edge-key.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./schemas": {
+      "types": "./dist/schemas/index.d.ts",
+      "import": "./dist/schemas/index.mjs",
+      "require": "./dist/schemas/index.cjs"
+    },
+    "./edge-key": {
+      "types": "./dist/protocol/edge-key.d.ts",
+      "import": "./dist/protocol/edge-key.mjs",
+      "require": "./dist/protocol/edge-key.cjs"
+    },
+    "./openapi.json": "./dist/openapi.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "unbuild && node scripts/generate-openapi.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "canonicalize": "^2.1.0",
+    "zod": "^3.23.8",
+    "zod-to-json-schema": "^3.23.5"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^10.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/common": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.26",
+    "typescript": "^5.4.5",
+    "unbuild": "^2.0.0",
+    "vitest": "^2.1.9"
+  }
+}

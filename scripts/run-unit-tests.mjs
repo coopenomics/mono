@@ -23,6 +23,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPORT_DIR = join(ROOT, 'node_modules', '.cache', 'unit-reports');
 
 const PACKAGES = [
+  { title: 'intercoop', filter: '@coopenomics/intercoop', runner: 'vitest' },
   { title: 'cooptypes', filter: 'cooptypes', runner: 'vitest' },
   { title: 'notifications', filter: '@coopenomics/notifications', runner: 'vitest' },
   // Подпись документов и голосов совета (487-69): пакет для приложений каталога.

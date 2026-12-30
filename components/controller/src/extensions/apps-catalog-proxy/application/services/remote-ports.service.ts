@@ -2,6 +2,18 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
+  FEDERATION_CLEARING_PORT,
+  FEDERATION_CLEARING_REMOTE_PORT,
+  FEDERATION_ROUTE_PORT,
+  FEDERATION_ROUTE_REMOTE_PORT,
+  FEDERATION_SYNC_PORT,
+  FEDERATION_SYNC_REMOTE_PORT,
+  assertNoPersonalData,
+  type IFederationClearingPort,
+  type IFederationRoutePort,
+  type IFederationSyncPort,
+} from '@coopenomics/intercoop';
+import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
   APP_BRANCH_CARD_PORT,
@@ -105,6 +117,9 @@ export class RemotePortsService {
     @Optional() private readonly capital?: CapitalRemote,
     @Optional() private readonly legacyData?: LegacyDataService,
     @Optional() private readonly moduleRef?: ModuleRef,
+    @Optional() @Inject(FEDERATION_SYNC_PORT) private readonly federationSync?: IFederationSyncPort,
+    @Optional() @Inject(FEDERATION_ROUTE_PORT) private readonly federationRoute?: IFederationRoutePort,
+    @Optional() @Inject(FEDERATION_CLEARING_PORT) private readonly federationClearing?: IFederationClearingPort,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
     // портов не пропустит `get`, а объект-цель отдаёт один метод.
@@ -137,6 +152,13 @@ export class RemotePortsService {
     if (port === 'notification' && method === 'notifyEmail') {
       return this.notifyEmail(grant, coopname, args[0], args[1], args[2]);
     }
+    if (
+      port === FEDERATION_SYNC_REMOTE_PORT ||
+      port === FEDERATION_ROUTE_REMOTE_PORT ||
+      port === FEDERATION_CLEARING_REMOTE_PORT
+    ) {
+      return this.callFederationPort(port, method, args);
+    }
     const scoped = this.packageScoped(grant.packageId, coopname, port, method, args);
     if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
@@ -159,8 +181,38 @@ export class RemotePortsService {
       }
       return verified;
     }
-    const target = this.targets[port as RemotePortName] as Record<string, (..._a: unknown[]) => unknown>;
-    return target[method](...args);
+    const target = this.targets[port as RemotePortName] as Record<string, (..._a: unknown[]) => unknown> | undefined;
+    const fn = target?.[method];
+    if (typeof fn !== 'function') {
+      throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE', { port, method });
+    }
+    return fn.apply(target, args);
+  }
+
+  /**
+   * Вызов исходящего порта Федерации v4.0 (`federation.sync`, `federation.route`,
+   * `federation.clearing`). Перед отправкой исходящих данных проверяет отсутствие
+   * анкетных ПДн пайщиков-физлиц (FR35, NFR10).
+   */
+  private callFederationPort(port: string, method: string, args: unknown[]): unknown {
+    const portMap: Record<string, object | undefined> = {
+      [FEDERATION_SYNC_REMOTE_PORT]: this.federationSync,
+      [FEDERATION_ROUTE_REMOTE_PORT]: this.federationRoute,
+      [FEDERATION_CLEARING_REMOTE_PORT]: this.federationClearing,
+    };
+    const target = portMap[port] as Record<string, (..._a: unknown[]) => unknown> | undefined;
+    const fn = target?.[method];
+    if (typeof fn !== 'function') {
+      throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE', { port, method });
+    }
+    if (
+      (port === FEDERATION_SYNC_REMOTE_PORT && method === 'publishChange') ||
+      (port === FEDERATION_ROUTE_REMOTE_PORT && (method === 'reserve' || method === 'commit' || method === 'sendCommand')) ||
+      (port === FEDERATION_CLEARING_REMOTE_PORT && method === 'recordObligation')
+    ) {
+      assertNoPersonalData(args[0], `${port}.${method}`);
+    }
+    return fn.apply(target, args);
   }
 
   private async callAiAssistantMention(rawInput: unknown): Promise<{ reply: string }> {

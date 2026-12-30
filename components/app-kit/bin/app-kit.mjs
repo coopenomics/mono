@@ -286,6 +286,7 @@ const MONO_PACKAGES = new Set([
   '@coopenomics/extension-sdk',
   '@coopenomics/i18n',
   '@coopenomics/innercoop',
+  '@coopenomics/intercoop',
   '@coopenomics/jurisdictions',
   '@coopenomics/notifications',
   '@coopenomics/sdk',

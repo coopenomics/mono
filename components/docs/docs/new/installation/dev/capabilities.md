@@ -18,7 +18,7 @@
 
 | Порт | Методы | Назначение |
 |---|---|---|
-| [`document`](#port-document) | `generate`, `getByHash`, `validateSigned`, `buildAggregate` | Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат. |
+| [`document`](#port-document) | `generate`, `getByHash`, `validateSigned`, `buildAggregate`, `fetchFromPeer`, `countersignAsCoop` | Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат, запросить у партнёра и удостоверить ключом кооператива. |
 | [`cooperativeVars`](#port-cooperativevars) | `get` | Реквизиты кооператива узла. |
 | [`accessToken`](#port-accesstoken) | `identify` | Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. |
 | [`account`](#port-account) | `getDisplayName`, `getAccount`, `getAccounts` | Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с личными данными (ФИО, тип, статус членства, дата рождения). |
@@ -80,13 +80,16 @@
 | [`projectCommunicationArtifacts`](#port-projectcommunicationartifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | Чтение комнат, переписки и расшифровок звонков проектов («Стол связи»). |
 | [`legacyData.capital`](#port-legacydata-capital) | `describe`, `page` | Перенос данных снятого расширения «Благорост» (487-45): 34 таблицы `capital_*` и конфиг строки `capital` с перешифровкой токена GitHub. |
 | [`aiAssistant`](#port-aiassistant) | `invokeMention` | Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only). |
+| [`federation.sync`](#port-federation-sync) | `publishChange`, `listPeers` | Репликация каталогов и список соседей Федерации v4.0 (`FEDERATION_SYNC_PORT`, 99D-4): публикация обезличенных изменений в `intercoop_changelog` и чтение активных рёбер без доступа к ключам узла. |
+| [`federation.route`](#port-federation-route) | `reserve`, `commit`, `release`, `sendCommand` | Маршрутизация и двухфазный каскадный резерв Федерации v4.0 (`FEDERATION_ROUTE_PORT`, 99D-4): `reserve → HoldTicket → commit / release` и адресные команды по графу без прямого выхода контейнера к чужим узлам. |
+| [`federation.clearing`](#port-federation-clearing) | `recordObligation`, `getEdgeBalance`, `getConversionRate` | Он-чейн учёт обязательств и курсы конвертации Федерации v4.0 (`FEDERATION_CLEARING_PORT`, 99D-4): запись обязательств по ребру, чтение остатков и котировок валют. |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
 
 ### `document` { #port-document }
 
-Методы: `generate`, `getByHash`, `validateSigned`, `buildAggregate`.
+Методы: `generate`, `getByHash`, `validateSigned`, `buildAggregate`, `fetchFromPeer`, `countersignAsCoop`.
 
-Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат.
+Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат, запросить у партнёра и удостоверить ключом кооператива.
 
 ### `cooperativeVars` { #port-cooperativevars }
 
@@ -454,6 +457,24 @@
 
 Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only).
 
+### `federation.sync` { #port-federation-sync }
+
+Методы: `publishChange`, `listPeers`.
+
+Репликация каталогов и список соседей Федерации v4.0 (`FEDERATION_SYNC_PORT`, 99D-4): публикация обезличенных изменений в `intercoop_changelog` и чтение активных рёбер без доступа к ключам узла.
+
+### `federation.route` { #port-federation-route }
+
+Методы: `reserve`, `commit`, `release`, `sendCommand`.
+
+Маршрутизация и двухфазный каскадный резерв Федерации v4.0 (`FEDERATION_ROUTE_PORT`, 99D-4): `reserve → HoldTicket → commit / release` и адресные команды по графу без прямого выхода контейнера к чужим узлам.
+
+### `federation.clearing` { #port-federation-clearing }
+
+Методы: `recordObligation`, `getEdgeBalance`, `getConversionRate`.
+
+Он-чейн учёт обязательств и курсы конвертации Федерации v4.0 (`FEDERATION_CLEARING_PORT`, 99D-4): запись обязательств по ребру, чтение остатков и котировок валют.
+
 ## Письма приложений
 
 Письмо пайщику приложение отправляет портом `notification` по сценарию из этого перечня. Служебные сценарии ядра (вход, подписи, решения совета) приложению закрыты. Источник: [remote-ports.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts), ключи `REMOTE_NOTIFICATION_WORKFLOWS` и `PACKAGE_NOTIFICATION_WORKFLOWS`.
@@ -541,7 +562,7 @@
 | [`matrix-room-messaging`](#provides-matrix-room-messaging) | `sendTextMessage`, `sendTextMessageAndPin`, `replaceTextMessage`, `unpinAndRedactAnnouncement` | [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts) | Сообщения в комнатах Matrix от имени кооператива: отправить, закрепить, заменить текст, снять и удалить объявление. |
 | [`organization-lookup`](#provides-organization-lookup) | `countries`, `findByInn`, `findEntrepreneurByInn` | [apps-extension.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/apps-extension.ts) | Порт приложений «поиск организаций» (01.12.2026): приложение каталога (для России — «Анкета по ИНН») даёт его ядру через посредника оркестратора. |
 | [`project-communication-artifacts`](#provides-project-communication-artifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | [capital.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/capital.remote.ts) | Переписка и расшифровки звонков комнат проекта: комнаты, сообщения по суткам, завершённые расшифровки. |
-| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
+| [`soviet-robot`](#provides-soviet-robot) | `isEnabled`, `requestDecision` | [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts), [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts) | Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора. |
 
 ### `address-lookup` { #provides-address-lookup }
 
@@ -665,7 +686,7 @@
 
 Имя порта приложения «Робот совета» (487-49): приложение объявляет его в `coopenomics.provides` с методами `isEnabled` и `requestDecision`, ядро зовёт его через посредника портов оркестратора.
 
-Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts).
+Адаптер ядра: [app-port-soviet-robot.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-soviet-robot.ts). Пользуются в ядре: [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts), [marketplace.remote.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/marketplace.remote.ts).
 
 ## Команды моста рамки
 

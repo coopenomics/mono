@@ -1,6 +1,10 @@
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { EXTENSION_REPOSITORY, TableStore, type ExtensionDomainRepository } from '@coopenomics/extension-kit';
+import { DomainError, EXTENSION_REPOSITORY, TableStore, type ExtensionDomainRepository } from '@coopenomics/extension-kit';
+import {
+  parseFederationManifest,
+  type AppFederationManifestDeclaration,
+} from '@coopenomics/intercoop';
 import {
   CHAIN_CHANGES_PORT,
   DOCUMENT_DECLARATION_PORT,
@@ -56,6 +60,14 @@ export interface AppRegistries {
   assignableRoles: InnerAssignableRole[];
   /** Вклад приложения в общие роли платформы (кассир, бухгалтер, ревизор). */
   attachedRoles: InnerAttachedRole[];
+  /** Декларация поддержки Федерации v4.0 (`coopenomics.federation`, 99D-4). */
+  federation?: AppFederationManifestDeclaration;
+}
+
+/** Зарегистрированная связка `app → packageId` для федеративных приложений. */
+export interface RegisteredFederationApp {
+  packageId: string;
+  federation: AppFederationManifestDeclaration;
 }
 
 const ACCOUNT_TYPES: ReadonlySet<string> = new Set(Object.values(InnerAccountType));
@@ -208,6 +220,7 @@ const present = <T>(v: T | null): v is T => v !== null;
 export function parseAppRegistries(raw: unknown): AppRegistries | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const v = raw as Record<string, unknown>;
+  const federation = parseFederationManifest(v.federation);
   const parsed: AppRegistries = {
     onboardingSteps: list(v.onboardingSteps).map(onboardingStep).filter(present),
     documents: list(v.documents).map(document).filter(present),
@@ -217,8 +230,18 @@ export function parseAppRegistries(raw: unknown): AppRegistries | null {
     chainTables: list(v.chainTables).map(chainTable).filter(present),
     assignableRoles: list(v.assignableRoles).map(assignableRole).filter(present),
     attachedRoles: list(v.attachedRoles).map(attachedRole).filter(present),
+    ...(federation ? { federation } : {}),
   };
-  const empty = Object.values(parsed).every((items) => items.length === 0);
+  const empty =
+    !federation &&
+    parsed.onboardingSteps.length === 0 &&
+    parsed.documents.length === 0 &&
+    parsed.agreements.length === 0 &&
+    parsed.programs.length === 0 &&
+    parsed.intakeForms.length === 0 &&
+    parsed.chainTables.length === 0 &&
+    parsed.assignableRoles.length === 0 &&
+    parsed.attachedRoles.length === 0;
   return empty ? null : parsed;
 }
 
@@ -242,6 +265,8 @@ const doneKey = (stepKey: string): string => `onboarding_${stepKey}_done`;
 @Injectable()
 export class AppRegistriesService implements OnModuleInit {
   private readonly logger = new Logger(AppRegistriesService.name);
+  /** Активная связка `federation.app → { packageId, federation }` для `IntercoopAppHooksDispatcher`. */
+  private readonly federationApps = new Map<string, RegisteredFederationApp>();
 
   constructor(
     @Inject(APP_PORT_GRANT_STORE) private readonly grants: TableStore<AppPortGrantRecord>,
@@ -254,7 +279,7 @@ export class AppRegistriesService implements OnModuleInit {
     @Optional() private readonly appState: CatalogAppsStateService | null = null,
   ) {}
 
-  /** Запуск ядра: объявления установленных наследников — снова в реестры. */
+  /** Запуск ядра: объявления установленных наследников и связки федеративных приложений — снова в реестры. */
   async onModuleInit(): Promise<void> {
     for (const [extension, data] of Object.entries(HEIR_EXTENSIONS)) {
       for (const packageId of data.heirs) {
@@ -265,44 +290,104 @@ export class AppRegistriesService implements OnModuleInit {
         await this.apply(extension, registries).catch((e: unknown) =>
           this.logger.warn(`объявления ${packageId}: ${e instanceof Error ? e.message : String(e)}`),
         );
+        if (registries.federation) this.registerFederationBinding(packageId, registries.federation);
       }
     }
+    // Федеративные приложения не обязаны быть наследниками снятых расширений (например intercoop-probe).
+    if (typeof this.grants.find === 'function') {
+      const allGrants = await this.grants.find({});
+      for (const grant of allGrants) {
+        if (this.appState && !(await this.appState.isEnabled(grant.packageId))) continue;
+        const registries = parseAppRegistries(grant.registries);
+        if (registries?.federation) this.registerFederationBinding(grant.packageId, registries.federation);
+      }
+    }
+  }
+
+  /** Получить `packageId` установленного федеративного приложения по его `app`-имени. */
+  resolveFederationPackage(app: string): string | null {
+    return this.federationApps.get(app)?.packageId ?? null;
+  }
+
+  /** Получить полную декларацию федеративного приложения по его `app`-имени. */
+  getFederationApp(app: string): RegisteredFederationApp | null {
+    return this.federationApps.get(app) ?? null;
+  }
+
+  /** Список всех активных федеративных приложений на узле. */
+  listFederationApps(): RegisteredFederationApp[] {
+    return [...this.federationApps.values()];
   }
 
   /**
    * Объявление при выдаче заявки: раскладывается по реестрам и только после
    * успешной раскладки записывается в заявку (находка Я2 аудита: реестр
-   * отклонял чужой шаблон, а заявка уже хранила объявление). Пакет не
-   * наследник — объявление не принимается.
+   * отклонял чужой шаблон, а заявка уже хранила объявление).
+   *
+   * Пакет не наследник снятого расширения может объявить только `federation`
+   * (`coopenomics.federation`); прочие реестры ядра принимаются только у наследников.
    */
   async declare(packageId: string, raw: unknown): Promise<void> {
     const extension = heirExtensionOf(packageId);
-    const registries = extension ? parseAppRegistries(raw) : null;
+    const parsed = parseAppRegistries(raw);
+    const federation = parsed?.federation ?? null;
+
     if (!extension) {
+      if (federation) {
+        this.registerFederationBinding(packageId, federation);
+        await this.grants.update({ packageId }, { registries: { federation } });
+        return;
+      }
+      this.unregisterFederationBindingsForPackage(packageId);
       await this.grants.update({ packageId }, { registries: null });
       if (raw) this.logger.warn(`пакет ${packageId} не наследник снятого расширения — объявления в реестрах ядра не принимаются`);
       return;
     }
-    if (registries) await this.apply(extension, registries);
+
+    if (federation) this.registerFederationBinding(packageId, federation);
+    else this.unregisterFederationBindingsForPackage(packageId);
+
+    if (parsed) await this.apply(extension, parsed);
     else await this.withdrawExtension(extension, null);
-    await this.grants.update({ packageId }, { registries });
+    await this.grants.update({ packageId }, { registries: parsed });
   }
 
-  /** Снятие или остановка приложения: его объявления убираются из реестров. */
+  /** Снятие или остановка приложения: его объявления и связка федерации убираются из реестров. */
   async withdraw(packageId: string): Promise<void> {
+    this.unregisterFederationBindingsForPackage(packageId);
     const extension = heirExtensionOf(packageId);
     if (!extension) return;
     const grant = await this.grants.findOne({ packageId });
     await this.withdrawExtension(extension, parseAppRegistries(grant?.registries));
   }
 
-  /** Повторное включение приложения: его объявления возвращаются в реестры без дублей. */
+  /** Повторное включение приложения: его объявления и связка федерации возвращаются без дублей. */
   async restore(packageId: string): Promise<void> {
-    const extension = heirExtensionOf(packageId);
-    if (!extension) return;
     const grant = await this.grants.findOne({ packageId });
     const registries = parseAppRegistries(grant?.registries);
+    if (registries?.federation) this.registerFederationBinding(packageId, registries.federation);
+    const extension = heirExtensionOf(packageId);
+    if (!extension) return;
     if (registries) await this.apply(extension, registries);
+  }
+
+  private registerFederationBinding(packageId: string, federation: AppFederationManifestDeclaration): void {
+    const existing = this.federationApps.get(federation.app);
+    if (existing && existing.packageId !== packageId) {
+      throw DomainError.conflict('APPS_CATALOG_PROXY_FEDERATION_APP_COLLISION', {
+        app: federation.app,
+        existing_package_id: existing.packageId,
+        package_id: packageId,
+      });
+    }
+    this.unregisterFederationBindingsForPackage(packageId);
+    this.federationApps.set(federation.app, { packageId, federation });
+  }
+
+  private unregisterFederationBindingsForPackage(packageId: string): void {
+    for (const [app, entry] of this.federationApps) {
+      if (entry.packageId === packageId) this.federationApps.delete(app);
+    }
   }
 
   /** Совет прошёл все шаги подключения: оферта и программа — во вступление. */

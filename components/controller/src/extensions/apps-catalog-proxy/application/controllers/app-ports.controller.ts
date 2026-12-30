@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Body, Controller, Delete, Headers, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
+import { parseFederationManifest } from '@coopenomics/intercoop';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { AppRightsConsentService } from '../services/app-rights-consent.service';
 import { AppRegistriesService } from '../services/app-registries.service';
@@ -101,12 +102,18 @@ export class AppPortGrantsController {
     @Headers('server-secret') secret: string | undefined,
     @Param('scope') scope: string,
     @Param('name') name: string,
-    @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown } | undefined,
+    @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown; federation?: unknown } | undefined,
   ): Promise<{ token: string; ports: string[]; chain_actions: string[] }> {
     this.assertService(secret);
     const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
     const packageId = packageIdOf(scope, name);
-    const declared = { ports: strings(body?.ports), chainActions: strings(body?.chain_actions) };
+    const rawRegistries =
+      body?.registries && typeof body.registries === 'object' && !Array.isArray(body.registries)
+        ? (body.registries as Record<string, unknown>)
+        : undefined;
+    const federation = parseFederationManifest(body?.federation ?? rawRegistries?.federation);
+    const declaredPorts = federation ? [...strings(body?.ports), ...federation.ports] : strings(body?.ports);
+    const declared = { ports: declaredPorts, chainActions: strings(body?.chain_actions) };
     const version = typeof body?.version === 'string' ? body.version : '';
     // Режим разработки (`app-kit dev`): права из исходников разработчика на
     // стенде разработки выдаются без согласия председателя — только пока
@@ -116,7 +123,8 @@ export class AppPortGrantsController {
       throw DomainError.conflict('APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED', { package_id: packageId });
     }
     const issued = await this.grants.issue(packageId, declared);
-    await this.registries.declare(packageId, body?.registries);
+    const registriesPayload = federation ? { ...(rawRegistries ?? {}), federation } : body?.registries;
+    await this.registries.declare(packageId, registriesPayload);
     return { token: issued.token, ports: issued.ports, chain_actions: issued.chainActions };
   }
 

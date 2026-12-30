@@ -3,28 +3,11 @@ import * as Permissions from '../common/permissions'
 import { Actors } from '../common'
 import type * as Intercoop from '../interfaces/intercoop'
 
+export { edgeIdOf, edgeKeyOf } from '@coopenomics/intercoop/edge-key'
 export { LinkStatus, ManifestMode, ObligationDirection } from '../interfaces/intercoop'
 export * as Interfaces from '../interfaces/intercoop'
 
 export const contractName = contractNames._intercoop
-
-/**
- * Извлекает 64-битный первичный ключ строки `intercoop::links` из первых 8 байт
- * `edge_key` (little-endian) — совпадает с `Intercoop::edge_id_of` в C++ контракте.
- * Используется для O(1)-чтения строки через `get_table_rows` по первичному индексу.
- */
-export function edgeIdOf(edgeKeyHex: string): string {
-  const clean = edgeKeyHex.trim().toLowerCase()
-  if (!/^[0-9a-f]{64}$/.test(clean)) {
-    throw new Error(`Invalid edge_key hex: expected 64 hex chars, got "${edgeKeyHex}"`)
-  }
-  let id = 0n
-  for (let i = 0; i < 8; i++) {
-    const byte = BigInt(Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16))
-    id |= byte << BigInt(8 * i)
-  }
-  return id.toString()
-}
 
 export namespace Tables {
   export namespace Links {
