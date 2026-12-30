@@ -40,6 +40,13 @@ export type IntercoopAuthenticatedRequest = Request & {
   intercoopPeer?: AuthenticatedIntercoopPeer;
 };
 
+export type IntercoopAuthRequestInput = Pick<
+  IntercoopAuthenticatedRequest,
+  'method' | 'originalUrl' | 'url' | 'headers' | 'rawBody'
+> & {
+  body?: unknown;
+};
+
 const BODYLESS_HTTP_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'DELETE']);
 
 interface ParsedAuthHeaders {
@@ -83,9 +90,7 @@ export class IntercoopAuthGuard implements CanActivate {
    * Вынесена в публичный метод для прямого модульного тестирования и микробенчмарка NFR3.
    */
   async authenticateRequest(
-    request: Pick<IntercoopAuthenticatedRequest, 'method' | 'originalUrl' | 'url' | 'headers' | 'rawBody'> & {
-      body?: unknown;
-    },
+    request: IntercoopAuthRequestInput,
     nowMs = Date.now(),
   ): Promise<AuthenticatedIntercoopPeer> {
     const parsed = this.parseAndValidateHeaders(request.headers, nowMs);
@@ -264,7 +269,7 @@ export class IntercoopAuthGuard implements CanActivate {
   }
 
   private resolveRawBody(
-    request: Pick<IntercoopAuthenticatedRequest, 'rawBody' | 'body' | 'method'>,
+    request: Pick<IntercoopAuthRequestInput, 'rawBody' | 'body' | 'method'>,
   ): Buffer | string {
     if (request.rawBody !== undefined) return request.rawBody;
     const method = (request.method || 'GET').toUpperCase();
