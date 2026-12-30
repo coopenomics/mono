@@ -83,7 +83,9 @@ export class IntercoopAuthGuard implements CanActivate {
    * Вынесена в публичный метод для прямого модульного тестирования и микробенчмарка NFR3.
    */
   async authenticateRequest(
-    request: Pick<IntercoopAuthenticatedRequest, 'method' | 'originalUrl' | 'url' | 'headers' | 'rawBody' | 'body'>,
+    request: Pick<IntercoopAuthenticatedRequest, 'method' | 'originalUrl' | 'url' | 'headers' | 'rawBody'> & {
+      body?: unknown;
+    },
     nowMs = Date.now(),
   ): Promise<AuthenticatedIntercoopPeer> {
     const parsed = this.parseAndValidateHeaders(request.headers, nowMs);
