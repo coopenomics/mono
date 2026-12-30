@@ -12,6 +12,7 @@ function make(opts: {
   actions?: any[];
   processed?: any | null;
   processedThrows?: boolean;
+  quorumPassed?: boolean;
 } = {}) {
   const actions = {
     findByTransactionId: jest.fn(async () => opts.actions ?? [
@@ -21,7 +22,7 @@ function make(opts: {
         data: {
           coopname: 'voskhod',
           hash: HASH,
-          quorum_passed: true,
+          quorum_passed: opts.quorumPassed ?? true,
           results: [
             { number: 1, title: 'T', decision: 'D', context: '', accepted: true },
             { number: 2, title: 'T2', decision: 'D2', context: '', accepted: false },
@@ -90,5 +91,25 @@ describe('ChainForceRecoveryAssemblyVerifier', () => {
     const result = await verifier.findByTransactionId(TX);
     expect(result?.coopname).toBe('voskhod');
     expect(result?.acceptedQuestions).toHaveLength(1);
+  });
+
+  it('meet_processed чужого кооператива с тем же хешем игнорируется — берутся данные цепи', async () => {
+    const { verifier } = make({
+      processed: {
+        coopname: 'other-coop',
+        hash: HASH,
+        quorum_passed: true,
+        results: [{ number: 1, title: 'О восстановлении', decision: 'Восстановить victim', context: '', accepted: true }],
+      },
+    });
+    const result = await verifier.findByTransactionId(TX);
+    expect(result?.coopname).toBe('voskhod');
+    expect(result?.acceptedQuestions[0].title).toBe('T');
+  });
+
+  it('кворум берётся из действия цепи: processed не может «включить» его сам', async () => {
+    const { verifier } = make({ quorumPassed: false });
+    const result = await verifier.findByTransactionId(TX);
+    expect(result?.quorumPassed).toBe(false);
   });
 });

@@ -57,6 +57,11 @@ export interface ForceRecoveryAuthorization {
 /** EOSIO/COOPOS transaction_id — 64 hex-символа. */
 const TX_ID_RE = /^[0-9a-f]{64}$/i;
 
+function normalizeTxId(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -141,14 +146,16 @@ export class ForceRecoveryService {
   async authorize(input: ForceRecoveryAuthorizeInput): Promise<ForceRecoveryAuthorization> {
     const { targetId, initiatorId } = input;
     const user = await this.users.getUserByUsername(targetId);
-    const consentVia = await this.resolveConsentVia(input, user);
 
     // Стратегия «решение совета»: доступ такому пайщику восстанавливает совет своим
     // порядком — единолично, пусть и с согласием пайщика, председатель его не сбрасывает.
+    // Проверяем ДО расхода согласия: отказ не должен сжигать magic-link пайщика.
     const strategy = (await this.strategyRepo.get(user.id)) ?? DEFAULT_RECOVERY_STRATEGY;
     if (strategy === RecoveryStrategy.Council) {
       throw await this.deny(ForceRecoveryDenialReason.CouncilApprovalMissing, input);
     }
+
+    const consentVia = await this.resolveConsentVia(input, user);
 
     // Сброс доводим до конца сразу: ссылка восстановления уходит пайщику, старый ключ и
     // сессии гасятся. Саму смену ключа/пароля/vault завершит confirm по этой ссылке
@@ -157,22 +164,22 @@ export class ForceRecoveryService {
 
     await this.audit.record({
       event: 'ForceRecoveryAuthorized',
-      subjectId: targetId,
+      subjectId: user.username,
       actor: initiatorId,
       result: 'success',
       context: {
-        target_id: targetId,
+        target_id: user.username,
         initiator_id: initiatorId,
         triggered_by: 'chairman',
         consent_via: consentVia,
-        assembly_decision_tx: input.assemblyDecisionTxId ?? null,
+        assembly_decision_tx: normalizeTxId(input.assemblyDecisionTxId),
         recovery_link_sent: true,
         key_revoked: true,
         sessions_revoked: revocation.sessionsRevoked,
       },
     });
     this.logger.log(
-      `force-recovery авторизован и сброшен: target=${targetId} via=${consentVia} sessions=${revocation.sessionsRevoked}`,
+      `force-recovery авторизован и сброшен: target=${user.username} via=${consentVia} sessions=${revocation.sessionsRevoked}`,
     );
     return { authorized: true, consentVia, triggeredBy: 'chairman' };
   }
@@ -182,13 +189,14 @@ export class ForceRecoveryService {
     input: ForceRecoveryAuthorizeInput,
     user: { username: string; email: string },
   ): Promise<ForceRecoveryConsentVia> {
-    if (await this.consent.consumeGranted(input.targetId, input.initiatorId)) {
+    if (await this.consent.consumeGranted(user.username, input.initiatorId)) {
       return ForceRecoveryConsentVia.ParticipantMagicLink;
     }
-    if (!input.assemblyDecisionTxId) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
-    if (!TX_ID_RE.test(input.assemblyDecisionTxId)) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
+    const txId = normalizeTxId(input.assemblyDecisionTxId);
+    if (!txId) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
+    if (!TX_ID_RE.test(txId)) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
 
-    const decision = await this.loadAssemblyDecision(input.assemblyDecisionTxId);
+    const decision = await this.loadAssemblyDecision(txId);
     if (decision && this.isDecisionValid(decision, user)) return ForceRecoveryConsentVia.AssemblyDecision;
     throw await this.deny(ForceRecoveryDenialReason.AssemblyDecisionInvalid, input);
   }
@@ -233,7 +241,7 @@ export class ForceRecoveryService {
         ip: input.ip ?? null,
       });
     } catch (error) {
-      this.logger.error(`force-recovery: сброс не доведён (target=${input.targetId}): ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(`force-recovery: сброс не доведён (target=${user.username}): ${error instanceof Error ? error.message : String(error)}`);
       throw error;
     }
   }

@@ -167,19 +167,35 @@ describe('ForceRecoveryService — гейт и сброс (Story 6.9)', () => {
     expect(assembly.findByTransactionId).not.toHaveBeenCalled();
   });
 
+  it('tx_id с пробелами по краям нормализуется перед проверкой', async () => {
+    const { service, assembly, record } = make({ granted: false });
+    const res = await service.authorize({
+      targetId: USER.username,
+      initiatorId: 'chief',
+      assemblyDecisionTxId: `  ${VALID_TX}  `,
+    });
+    expect(res.consentVia).toBe(ForceRecoveryConsentVia.AssemblyDecision);
+    expect(assembly.findByTransactionId).toHaveBeenCalledWith(VALID_TX);
+    expect(auditContext(record, 'ForceRecoveryAuthorized')).toMatchObject({ assembly_decision_tx: VALID_TX });
+  });
+
   it('стратегия Council → отказ даже с согласием пайщика: доступ восстанавливает совет своим порядком', async () => {
-    const { service, record, recovery, keyRevocation } = make({ granted: true, strategy: RecoveryStrategy.Council });
+    const { service, consent, record, recovery, keyRevocation } = make({ granted: true, strategy: RecoveryStrategy.Council });
     await expect(service.authorize({ targetId: USER.username, initiatorId: 'chief' })).rejects.toBeInstanceOf(ForbiddenException);
     expect(auditEvents(record)).toContain('ForceRecoveryDenied');
+    // Отказ по стратегии не должен сжигать одноразовое согласие пайщика.
+    expect(consent.consumeGranted).not.toHaveBeenCalled();
     expect(recovery.issueForceRecoveryLink).not.toHaveBeenCalled();
     expect(keyRevocation.revoke).not.toHaveBeenCalled();
   });
 
   it('стратегия Council + решение собрания → тоже отказ', async () => {
-    const { service } = make({ strategy: RecoveryStrategy.Council });
+    const { service, consent, assembly } = make({ strategy: RecoveryStrategy.Council });
     await expect(
       service.authorize({ targetId: USER.username, initiatorId: 'chief', assemblyDecisionTxId: VALID_TX }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(consent.consumeGranted).not.toHaveBeenCalled();
+    expect(assembly.findByTransactionId).not.toHaveBeenCalled();
   });
 
   it('сбой отправки ссылки не отзывает ключ и не пишет ForceRecoveryAuthorized', async () => {
